@@ -670,3 +670,34 @@ export function useEndsTheConnectingOnceTaken(): void {
     chromecastSendingNow(castId, isAccepted);
   }, [castId, isAccepted]);
 }
+
+/**
+ * What this page casts to a Google Cast device with, where the Cast menu offers Chromecast
+ * (guestCastOf); Google's sender script is loaded then, at the menu's first opening, and not before
+ * (D465 §3: the owner, 2026-11-12), so no page loads it until someone means to cast. Its grant is
+ * the person's (useGuestCastAskingBy for another's).
+ */
+export function useGuestCast(): GuestCastWays | undefined {
+  return useGuestCastAskingBy(useServices().askGuestCastGrant);
+}
+
+/**
+ * What this page casts to a Google Cast device with, as useGuestCast, its grant asked for by
+ * askGrant: a Watch Together guest's by their membership (D518), or none, where none is offered.
+ */
+export function useGuestCastAskingBy(
+  askGrant: AskGuestCastGrant | undefined,
+): GuestCastWays | undefined {
+  const services = useServices();
+  const guest = guestCastOf(
+    { ...services, askGuestCastGrant: askGrant },
+    globalThis.location.origin,
+  );
+  const isOffered = guest !== undefined;
+  useEffect(() => {
+    if (isOffered) {
+      loadCastSender().catch(() => undefined); // loaded again at the press, which says its failure
+    }
+  }, [isOffered]);
+  return guest;
+}

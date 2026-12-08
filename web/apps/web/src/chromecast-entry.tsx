@@ -1,56 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Chromecast in Cast's menu (D465 §3): the entry that opens Chrome's own picker, and the Google
- * Cast sender it needs; the start of a cast to the device picked there is cast-starts.ts's.
+ * Chromecast in Cast's menu (D465 §3): the entry that opens Chrome's own picker (the Google Cast
+ * sender it needs is loaded by google-cast.ts's useGuestCast); the start of a cast to the device picked there is cast-starts.ts's.
  */
 
 import "./cast-words.ts";
 
-import { useEffect, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { loadCastSender } from "./cast-sdk.ts";
 import { useShowsDebugTools } from "./debug-tools.tsx";
-import {
-  guestCastOf,
-  isCastLogTicked,
-  keepCastLogTicked,
-  type GuestCastWays,
-} from "./google-cast.ts";
+import { isCastLogTicked, keepCastLogTicked } from "./google-cast.ts";
 import { FindDevicesIcon } from "./icons.tsx";
-import { useServices, type AskGuestCastGrant } from "./services.tsx";
-
-/**
- * What this page casts to a Google Cast device with, where the Cast menu offers Chromecast
- * (guestCastOf); Google's sender script is loaded then, at the menu's first opening, and not before
- * (D465 §3: the owner, 2026-11-12), so no page loads it until someone means to cast. Its grant is
- * the person's (useGuestCastAskingBy for another's).
- */
-export function useGuestCast(): GuestCastWays | undefined {
-  return useGuestCastAskingBy(useServices().askGuestCastGrant);
-}
-
-/**
- * What this page casts to a Google Cast device with, as useGuestCast, its grant asked for by
- * askGrant: a Watch Together guest's by their membership (D518), or none, where none is offered.
- */
-export function useGuestCastAskingBy(
-  askGrant: AskGuestCastGrant | undefined,
-): GuestCastWays | undefined {
-  const services = useServices();
-  const guest = guestCastOf(
-    { ...services, askGuestCastGrant: askGrant },
-    globalThis.location.origin,
-  );
-  const isOffered = guest !== undefined;
-  useEffect(() => {
-    if (isOffered) {
-      loadCastSender().catch(() => undefined); // loaded again at the press, which says its failure
-    }
-  }, [isOffered]);
-  return guest;
-}
 
 /**
  * Show cast log, ticked or not in this browser (isTicked, kept by google-cast.ts), and
