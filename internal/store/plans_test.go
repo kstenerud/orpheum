@@ -382,6 +382,8 @@ func wholeReadsAllowed() map[string]string {
 		"ListNamesWithSortAndSearchKeys": sweep + "the key refresh reads every name, each with its key by item",
 		"ListOtherVideoFileNames": sweep + "the key refresh reads every other video's file name with its key, " +
 			"as it reads every name (D349)",
+		"ListFilesProbedBefore": sweep + "the files a probe raise concerns are listed once a start, every kept " +
+			"probe's version read to choose which (D649 sections 1 and 6)",
 		"ListFilesByUse": sweep + "owed work is put in order of use once a pass, every live file's latest play " +
 			"and first find read by play_position_file and place_file (D649 section 4)",
 		"ListPartwayPositions": "owed work is put in order of use once a pass, from every position past a " +

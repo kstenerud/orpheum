@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/raises"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -91,5 +93,96 @@ func TestReadAgainOlderProbes_AFileIsAskedOnceAStart(t *testing.T) {
 	restarted := NewAdmin(bench.database, bench.clock, nodes, bench.scans, retirementOf(&fakeWork{}))
 	if asked, err := restarted.ReadAgainOlderProbes(ctx); err != nil || asked != 1 {
 		t.Errorf("ReadAgainOlderProbes after a start = %d, %v; want the file asked again", asked, err)
+	}
+}
+
+// codecRecord is currentRecord with its picture of codec.
+func codecRecord(path, content, codec string) nodeproto.ScanRecord {
+	record := currentRecord(path, content)
+	record.Observed.Probe.Streams[0].Codec = codec
+	return record
+}
+
+// mpeg2ProbeRaise is the shipped raises with the probe raised once more, for MPEG-2 pictures alone.
+func mpeg2ProbeRaise(t *testing.T) raises.Set {
+	t.Helper()
+	set, err := raises.Set{}.Raised(raises.Probe, raises.Raise{
+		Version: nodeproto.ProbeVersion + 1, Why: "a test's: MPEG-2 pictures are read anew",
+		Concerns: []raises.Concern{{Facts: map[string][]string{"picture.codec": {"mpeg2video"}}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return set
+}
+
+// D649 §1, §2: a probe raise concerning some files reads those again, by the facts their older probe
+// holds, and no other file a probe of the same version read; a start counts them as owed.
+func TestReadAgainOlderProbes_AProbeRaiseReadsAgainOnlyTheFilesItConcerns(t *testing.T) {
+	t.Parallel()
+	bench := newScanBench(t)
+	bench.scan([]nodeproto.ScanRecord{
+		codecRecord("Arkon (1979)/Arkon.mkv", "arkon", "mpeg2video"),
+		codecRecord("Arkon (1979)/Trailer.mkv", "trailer", "h264"),
+	}, true)
+	ctx := t.Context()
+	nodes := &fakeNodes{id: bench.nodeID, roots: []string{root}}
+	shipped := NewAdmin(bench.database, bench.clock, nodes, bench.scans, retirementOf(&fakeWork{}))
+	if asked, err := shipped.ReadAgainOlderProbes(ctx); err != nil || asked != 0 {
+		t.Fatalf("ReadAgainOlderProbes at the shipped raises = %d, %v; want none: both read by the newest", asked, err)
+	}
+	raised := NewAdmin(bench.database, bench.clock, nodes, bench.scans, retirementOf(&fakeWork{}))
+	raised.UseRaises(mpeg2ProbeRaise(t))
+	if owed, err := raised.CountFilesOwingAProbe(ctx); err != nil || owed != 1 {
+		t.Errorf("CountFilesOwingAProbe = %d, %v; want the one MPEG-2 file", owed, err)
+	}
+	if asked, err := raised.ReadAgainOlderProbes(ctx); err != nil || asked != 1 {
+		t.Fatalf("ReadAgainOlderProbes after a raise for MPEG-2 = %d, %v; want the one file it concerns", asked, err)
+	}
+	bench.listedIn("Arkon (1979)", listedDirectory("Arkon (1979)"),
+		listedFile("Arkon (1979)/Arkon.mkv", int64(len("arkon")), 1),
+		listedFile("Arkon (1979)/Trailer.mkv", int64(len("trailer")), 1))
+	_, files := bench.examine()
+	if got, want := examinedPaths(files), []string{"Arkon (1979)/Arkon.mkv"}; !slices.Equal(got, want) {
+		t.Errorf("the scan read %v; want %v: the MPEG-2 file the raise concerns, not the H.264 one", got, want)
+	}
+}
+
+// D649 §4: the files a probe raise concerns are read again in order of use: one played before one
+// never played, whichever was found first.
+func TestReadAgainOlderProbes_TheLatestWatchedAreReadFirst(t *testing.T) {
+	t.Parallel()
+	bench := newScanBench(t)
+	bench.scan([]nodeproto.ScanRecord{
+		codecRecord("Arkon (1979)/Arkon.mkv", "arkon", "mpeg2video"),
+		codecRecord("Metropolis (1927)/Metropolis.mkv", "metropolis", "mpeg2video"),
+	}, true)
+	ctx := t.Context()
+	admin := NewAdmin(bench.database, bench.clock, &fakeNodes{id: bench.nodeID, roots: []string{root}}, bench.scans,
+		retirementOf(&fakeWork{}))
+	admin.UseRaises(mpeg2ProbeRaise(t))
+	owing := func() []int64 {
+		t.Helper()
+		files, err := admin.filesOwingAProbe(ctx, bench.nodeID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ids []int64
+		for _, file := range files {
+			ids = append(ids, file.ID)
+		}
+		return ids
+	}
+	unplayed := owing()
+	if len(unplayed) != 2 {
+		t.Fatalf("the files owing a probe are %v; want both", unplayed)
+	}
+	last := unplayed[1]
+	storetest.ExecRaw(t, bench.database.Path(),
+		`INSERT INTO user (id, name, role_id, created_at) VALUES (901, 'watcher', 1, 1)`,
+		fmt.Sprintf(`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at,
+		position_read_at) VALUES (901, %d, 10, 1, 5, 5)`, last))
+	if got := owing(); !slices.Equal(got, []int64{last, unplayed[0]}) {
+		t.Errorf("the files owing a probe after file %d was played are %v; want it first", last, got)
 	}
 }

@@ -38,12 +38,14 @@ func restoreTrickplays(ctx context.Context, logger *slog.Logger, pictures *trick
 }
 
 // owedWork are the owners of each kind of derived work that say, at a start, how many files owe it
-// (D649 §6): one line each, as a kind's owner comes to choose its files by the raises. The probe's
-// would decode every kept probe at each start, so it says nothing until its sweep counts as it goes.
+// (D649 §6): one line each, as a kind's owner comes to choose its files by the raises.
 func owedWork(services *Services) []raises.OwedWork {
 	return []raises.OwedWork{
 		// The scrub pictures: the files whose pictures ended at a version older than the one wanted.
 		{Kind: raises.Trickplay, CountFiles: services.Trickplay.CountOwedByRaise},
+		{Kind: raises.Probe, CountFiles: func(ctx context.Context) (int, error) {
+			return services.API.Libraries.CountFilesOwingAProbe(ctx)
+		}},
 	}
 }
 

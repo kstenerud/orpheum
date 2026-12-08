@@ -48,3 +48,10 @@ func (set Set) raises() raisesDocument {
 	}
 	return *set.document
 }
+
+// Owed is whether a file's work of kind, kept at version kept, is owed in the set (the package's
+// Owed).
+func (set Set) Owed(kind Kind, facts Facts, kept int) bool { return kept < set.Wanted(kind, facts) }
+
+// Since are a kind's raises in the set newer than version (the package's Since).
+func (set Set) Since(kind Kind, version int) []Raise { return set.raises().since(kind, version) }

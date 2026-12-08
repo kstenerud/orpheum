@@ -222,18 +222,19 @@ SELECT file_nfo.body AS nfo_body FROM file LEFT JOIN file_nfo ON file_nfo.file_i
 SELECT probe_json FROM file_probe WHERE file_id = sqlc.arg(file_id);
 
 -- name: ListFilesProbedBefore :many
--- A node's live videos read by a probe older than probe_version, one kept before probes had a
--- version among them, after the file after_id, by id: what is read again on its own (D535 section 2).
-SELECT file.id, place.path
+-- The live videos read by a probe older than probe_version, one kept before probes had a version
+-- among them, on the node named, or on every node for 0, each with its kept probe, by id: those a
+-- probe raise may concern, which the sweep asks of the raises before it reads any again (D535
+-- section 2, D649 section 1). A file at two places is listed at each.
+SELECT file.id, place.node_id, place.path, file_probe.probe_json
 FROM file_probe
 CROSS JOIN file ON file.id = file_probe.file_id
 CROSS JOIN file_place ON file_place.file_id = file.id
 CROSS JOIN place ON place.id = file_place.place_id AND place.filing = 'read' AND place.removed_at IS NULL
-WHERE file_probe.file_id > sqlc.arg(after_id) AND place.node_id = sqlc.arg(node_id)
+WHERE (place.node_id = sqlc.arg(node_id) OR sqlc.arg(node_id) = 0)
   AND file.sidecar_kind IS NULL
   AND coalesce(json_extract(file_probe.probe_json, '$.version'), 0) < CAST(sqlc.arg(probe_version) AS INTEGER)
-ORDER BY file_probe.file_id
-LIMIT sqlc.arg(max_rows);
+ORDER BY file_probe.file_id;
 
 -- name: UpsertFileProbe :exec
 -- A file's probe, and its duration, written only when they changed (D303, DL9).

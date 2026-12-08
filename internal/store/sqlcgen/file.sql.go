@@ -813,39 +813,35 @@ func (q *Queries) ListFilesAtSeveralPlaces(ctx context.Context, arg ListFilesAtS
 }
 
 const listFilesProbedBefore = `-- name: ListFilesProbedBefore :many
-SELECT file.id, place.path
+SELECT file.id, place.node_id, place.path, file_probe.probe_json
 FROM file_probe
 CROSS JOIN file ON file.id = file_probe.file_id
 CROSS JOIN file_place ON file_place.file_id = file.id
 CROSS JOIN place ON place.id = file_place.place_id AND place.filing = 'read' AND place.removed_at IS NULL
-WHERE file_probe.file_id > ?1 AND place.node_id = ?2
+WHERE (place.node_id = ?1 OR ?1 = 0)
   AND file.sidecar_kind IS NULL
-  AND coalesce(json_extract(file_probe.probe_json, '$.version'), 0) < CAST(?3 AS INTEGER)
+  AND coalesce(json_extract(file_probe.probe_json, '$.version'), 0) < CAST(?2 AS INTEGER)
 ORDER BY file_probe.file_id
-LIMIT ?4
 `
 
 type ListFilesProbedBeforeParams struct {
-	AfterID      int64
 	NodeID       int64
 	ProbeVersion int64
-	MaxRows      int64
 }
 
 type ListFilesProbedBeforeRow struct {
-	ID   int64
-	Path string
+	ID        int64
+	NodeID    int64
+	Path      string
+	ProbeJSON string
 }
 
-// A node's live videos read by a probe older than probe_version, one kept before probes had a
-// version among them, after the file after_id, by id: what is read again on its own (D535 section 2).
+// The live videos read by a probe older than probe_version, one kept before probes had a version
+// among them, on the node named, or on every node for 0, each with its kept probe, by id: those a
+// probe raise may concern, which the sweep asks of the raises before it reads any again (D535
+// section 2, D649 section 1). A file at two places is listed at each.
 func (q *Queries) ListFilesProbedBefore(ctx context.Context, arg ListFilesProbedBeforeParams) ([]ListFilesProbedBeforeRow, error) {
-	rows, err := q.db.QueryContext(ctx, listFilesProbedBefore,
-		arg.AfterID,
-		arg.NodeID,
-		arg.ProbeVersion,
-		arg.MaxRows,
-	)
+	rows, err := q.db.QueryContext(ctx, listFilesProbedBefore, arg.NodeID, arg.ProbeVersion)
 	if err != nil {
 		return nil, err
 	}
@@ -853,7 +849,12 @@ func (q *Queries) ListFilesProbedBefore(ctx context.Context, arg ListFilesProbed
 	items := []ListFilesProbedBeforeRow{}
 	for rows.Next() {
 		var i ListFilesProbedBeforeRow
-		if err := rows.Scan(&i.ID, &i.Path); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.NodeID,
+			&i.Path,
+			&i.ProbeJSON,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

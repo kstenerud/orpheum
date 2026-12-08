@@ -14,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -85,6 +86,9 @@ type Admin struct {
 	// olderProbes is how far the files an older probe read have been asked read again
 	// (ReadAgainOlderProbes).
 	olderProbes olderProbesRead
+	// raises are the raises it reads the probe's versions from (UseRaises); the zero Set is the
+	// shipped ones.
+	raises raises.Set
 }
 
 // NewAdmin returns the admin service; scans is how it asks for a scan, and retirement what a retire

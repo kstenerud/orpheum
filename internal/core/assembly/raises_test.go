@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -60,4 +61,18 @@ func quoted(t *testing.T, text string) string {
 		t.Fatal(err)
 	}
 	return strings.TrimSpace(line.String())
+}
+
+// TestOwedWork_EachKindWhoseFilesAreChosenByTheRaisesIsCounted: a start counts the files owing each
+// kind of derived work whose owner chooses its files by the raises (D649 §6); chunk stores are made
+// at play, so none owes them.
+func TestOwedWork_EachKindWhoseFilesAreChosenByTheRaisesIsCounted(t *testing.T) {
+	t.Parallel()
+	var kinds []raises.Kind
+	for _, work := range owedWork(&Services{}) {
+		kinds = append(kinds, work.Kind)
+	}
+	if want := []raises.Kind{raises.Trickplay, raises.Probe}; !slices.Equal(kinds, want) {
+		t.Errorf("owedWork counts %v; want %v", kinds, want)
+	}
 }
