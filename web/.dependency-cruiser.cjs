@@ -33,6 +33,20 @@ module.exports = {
       to: {},
     },
     {
+      name: "behaviour-not-to-view",
+      severity: "error",
+      comment:
+        "A behaviour (a .ts file) never imports a view (a .tsx file): what both need lives in a .ts file (D647). Loading a screen's code ahead, import(), takes nothing from it.",
+      from: {
+        path: String.raw`^(apps|packages)/[^/]+/src/.+\.ts$`,
+        pathNot: [testFile, String.raw`(^|/)test-[^/]+\.ts$`],
+      },
+      to: {
+        path: String.raw`^(apps|packages)/[^/]+/src/.+\.tsx$`,
+        dependencyTypesNot: ["dynamic-import"],
+      },
+    },
+    {
       name: "app-not-to-other-app",
       severity: "error",
       comment: "Apps share code only through packages/; an app never imports another app.",

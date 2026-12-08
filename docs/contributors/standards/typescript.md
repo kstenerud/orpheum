@@ -149,6 +149,7 @@ provides when it exists), `no-alert`, `eqeqeq`, `no-param-reassign`, `prefer-con
 | No import cycles | Neither module can be understood alone | dependency-cruiser `no-circular` |
 | Apps import packages; **an app never imports another app** | Shared code lives in `packages/` | `app-not-to-other-app` |
 | **Packages never import apps** | Layering | `package-not-to-app` |
+| **A behaviour (`.ts`) never imports a view (`.tsx`)**; loading a screen's code ahead with `import()` is no import of it | What a view and a behaviour both need is a behaviour's, or the view is doing a behaviour's job ([D647](../decisions/working-notes.md)) | `behaviour-not-to-view` |
 | **The SDK imports no React, React DOM or player** | It must work from a plain page and from the device-lab harness ([D28](../decisions/working-notes.md), [web-client.md](../design/plans/web-client.md)) | `sdk-not-to-react-or-player`; `no-restricted-imports` for `packages/sdk/**` |
 | **A package is imported by its name** (`@orpheum/sdk`), never by a path into its `src/` | Its public surface is one file | `exports` in each `package.json` (deep paths do not resolve); `not-into-another-package-by-path`; `no-restricted-imports` patterns |
 | **No barrel files.** A package's `src/index.ts` is its one public entry; nowhere else has an `index.ts` | An import names the file that defines the thing | `no-barrel-files` |
