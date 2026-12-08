@@ -2,14 +2,14 @@
 
 import "./play-words.ts";
 
-import { languageName, type Api, type components, type SoundTrack } from "@orpheum/sdk";
+import { languageName, type components, type SoundTrack } from "@orpheum/sdk";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useIsGuest } from "./guest-page.ts";
-import { problemText, throwIfRefused } from "./problem.ts";
+import { useFilePreferenceWrites } from "./file-preferences.ts";
+import { problemText } from "./problem.ts";
 import type { ActionChoice } from "./route-chooser.tsx";
-import { useServices } from "./services.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 
 /** The server's decision on how a file plays, as play.tsx names it. */
@@ -17,19 +17,6 @@ type PlaybackDecision = components["schemas"]["StartPlaybackOutputBody"];
 
 /** One of a file's own audio tracks, which a person chooses among (D230 §5). */
 export type AudioTrack = components["schemas"]["AudioTrackBody"];
-
-/**
- * Keeps a person's choice of an audio track in a file. Its language is their last choice in the
- * file's work, which the work's unwatched files start with (D230).
- */
-export async function keepAudioChoice(api: Api, fileId: number, streamId: number): Promise<void> {
-  throwIfRefused(
-    await api.PUT("/files/{id}/preferences", {
-      params: { path: { id: fileId } },
-      body: { audioChoice: { streamId } },
-    }),
-  );
-}
 
 /** The audio track a playback starts with, or undefined for a file with no sound. */
 export function startingAudioTrack(decision: PlaybackDecision): AudioTrack | undefined {
@@ -115,7 +102,7 @@ interface AudioChoiceWays {
  */
 export function useAudioChoice(props: AudioChoiceWays): AudioChoice {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const writes = useFilePreferenceWrites();
   const [chosenStreamId, setChosenStreamId] = useState(props.decision.startingAudioStreamId);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const tracks = useMemo(() => props.decision.audioTracks ?? [], [props.decision.audioTracks]);
@@ -124,7 +111,7 @@ export function useAudioChoice(props: AudioChoiceWays): AudioChoice {
   const choose = (track: AudioTrack): void => {
     setProblem(undefined);
     setChosenStreamId(track.streamId);
-    (isGuest ? Promise.resolve() : keepAudioChoice(api, props.fileId, track.streamId)).then(
+    (isGuest ? Promise.resolve() : writes.keepAudioChoice(props.fileId, track.streamId)).then(
       () => {
         props.onChosen(track);
       },

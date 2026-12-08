@@ -12,7 +12,7 @@ import type {
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { keepAudioChoice } from "./audio-tracks.tsx";
+import { keepAudioChoice } from "./file-preferences.ts";
 import { keepOffset, keepSubtitleChoice } from "./file-subtitle-keeping.ts";
 import { useIsGuest } from "./guest-page.ts";
 import { keepOwnChoice } from "./own-sound-keeping.ts";

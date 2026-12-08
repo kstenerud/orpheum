@@ -3,18 +3,16 @@
 import "./play-words.ts";
 
 import type { TFunction } from "i18next";
-import { reportFailure, type Api } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk";
 import { use, useEffect, useState, useSyncExternalStore, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { setEveryonesSoundOffset } from "./everyones-sound-offset.ts";
+import { useFilePreferenceWrites, type FilePreferenceWrites } from "./file-preferences.ts";
 import { useIsGuest } from "./guest-page.ts";
 import { latestWrite } from "./latest-write.ts";
 import { KeptOpen } from "./over-video-menu.tsx";
 import { ListOption } from "./list-box.tsx";
-import { throwIfRefused } from "./problem.ts";
 import type { SuggestedSoundOffset } from "./problem-report.tsx";
-import { useServices } from "./services.tsx";
 import {
   heldToLongest,
   isEarlierRefusedFor,
@@ -47,31 +45,6 @@ const failureInThisTab = tabValue<FileOffsetFailure | undefined>(undefined);
 /** Forgets the failure this tab met for a file's timing, for a test. */
 export function forgetFileSoundOffsetFailure(): void {
   failureInThisTab.set(undefined);
-}
-
-/** Keeps the person's own offset for a file (D537 §2), which overrides every person's for them. */
-async function keepOwnFileOffset(api: Api, fileId: number, soundOffsetMs: number): Promise<void> {
-  throwIfRefused(
-    await api.PUT("/files/{id}/preferences", {
-      params: { path: { id: fileId } },
-      body: { soundOffsetMs },
-    }),
-  );
-}
-
-/**
- * Makes ms the file's offset for every person, an admin's (D537 §3), then forgets the admin's own,
- * which now says the same, so a later change for everyone reaches them too. The setting itself is
- * everyones-sound-offset.ts's, a module the System page reaches without this one's player.
- */
-async function makeEveryones(api: Api, fileId: number, soundOffsetMs: number): Promise<void> {
-  await setEveryonesSoundOffset(api, fileId, soundOffsetMs);
-  throwIfRefused(
-    await api.PUT("/files/{id}/preferences", {
-      params: { path: { id: fileId } },
-      body: { isSoundOffsetEveryones: true },
-    }),
-  );
 }
 
 /**
@@ -112,13 +85,13 @@ function FileTiming(props: {
   readonly onTellTheAdmin: (suggested: SuggestedSoundOffset) => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const preferences = useFilePreferenceWrites();
   const isAdmin = use(IsAdminContext);
   const now = useFileSoundOffset(props.file);
   const deviceMs = useDeviceSoundOffsetMs(props.deviceInitialMs);
   const shownFailure = useFailureOf(props.file.fileId);
   const [isEarlierRefused, setIsEarlierRefused] = useState(false);
-  const writes = useOwnKept(api);
+  const writes = useOwnKept(preferences);
   const { fileId } = props.file;
   const setTo = (wanted: number): void => {
     const next = heldToLongest(wanted);
@@ -152,7 +125,7 @@ function FileTiming(props: {
         <FileOffsetAction
           isAdmin={isAdmin}
           onEveryones={() => {
-            void madeEveryones(api, writes.settled, { fileId, ownMs: own });
+            void madeEveryones(preferences, writes.settled, { fileId, ownMs: own });
           }}
           onTellTheAdmin={() => {
             writes.flush();
@@ -189,14 +162,14 @@ function FileOffsetAction(props: {
  * the menu to show as it opens again.
  */
 async function madeEveryones(
-  api: Api,
+  preferences: FilePreferenceWrites,
   settled: () => Promise<void>,
   own: { readonly fileId: number; readonly ownMs: number },
 ): Promise<void> {
   const { fileId, ownMs } = own;
   await settled();
   try {
-    await makeEveryones(api, fileId, ownMs);
+    await preferences.makeSoundOffsetEveryones(fileId, ownMs);
     failureInThisTab.set(undefined);
     const now: FileOffsetNow = { fileId, everyonesMs: ownMs, ownMs: undefined };
     setFileSoundOffsetInThisTab(now);
@@ -210,7 +183,7 @@ async function madeEveryones(
  * Keeps the person's own offset for a file as presses settle, one write at a time, as the device's
  * is (sound-delay.tsx's useKeptOnDevice); a press still waiting is kept as the menu closes.
  */
-function useOwnKept(api: Api): {
+function useOwnKept(preferences: FilePreferenceWrites): {
   readonly write: (own: { readonly fileId: number; readonly ms: number }) => void;
   readonly flush: () => void;
   readonly settled: () => Promise<void>;
@@ -219,7 +192,7 @@ function useOwnKept(api: Api): {
     latestWrite<{ readonly fileId: number; readonly ms: number }>(
       async ({ fileId, ms }) => {
         try {
-          await keepOwnFileOffset(api, fileId, ms);
+          await preferences.keepOwnSoundOffset(fileId, ms);
         } catch (cause: unknown) {
           failureInThisTab.set({ fileId, key: "fileNotKept", cause });
           throw cause;
