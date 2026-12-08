@@ -7,10 +7,10 @@ import type { TFunction } from "i18next";
 
 import { camelKey } from "./catalogue-key.ts";
 import type { MoreAction, MoreSubmenu } from "./more-actions.tsx";
-import { problemText, throwIfRefused } from "./problem.ts";
+import { problemText } from "./problem.ts";
+import { useFilesOrderingChoice, useViewingOrderingChoice } from "./series-ordering-choice.ts";
 import { useServices } from "./services.tsx";
 import { StatusNote, type SaveTold } from "./status-note.tsx";
-import { useRequest } from "./use-request.ts";
 import { IsAdminContext } from "./warning-sign.tsx";
 
 /**
@@ -44,10 +44,14 @@ export function useOrderingActions(
   onChosen: (() => void) | undefined,
 ): OrderingActions {
   const { t } = useTranslation();
-  const { api, navigation } = useServices();
+  const { navigation } = useServices();
   const isAdmin = use(IsAdminContext);
-  const watching = useRequest((cause) => t("ordering.failed", { why: problemText(t, cause) }));
-  const filing = useRequest((cause) => t("ordering.filesFailed", { why: problemText(t, cause) }));
+  const watching = useViewingOrderingChoice(series.id, (cause) =>
+    t("ordering.failed", { why: problemText(t, cause) }),
+  );
+  const filing = useFilesOrderingChoice(series.id, (cause) =>
+    t("ordering.filesFailed", { why: problemText(t, cause) }),
+  );
   const orderings = series.orderings ?? [];
   if (orderings.length < 2) {
     return { actions: [], told: undefined };
@@ -56,13 +60,7 @@ export function useOrderingActions(
     t,
     { orderings, current: series.ordering ?? orderingAired },
     (chosen) => {
-      watching.runRequest(async () => {
-        throwIfRefused(
-          await api.PUT("/items/{id}/preferences", {
-            params: { path: { id: series.id } },
-            body: { episodeOrdering: chosen },
-          }),
-        );
+      watching.choose(chosen, () => {
         // Another ordering is a view of the same series: no step in the history (D367 §9).
         navigation.replace({ screen: "series-page", collectionId: series.id });
         onChosen?.();
@@ -73,13 +71,7 @@ export function useOrderingActions(
     t,
     { orderings, current: series.filesOrdering ?? orderingAired },
     (chosen) => {
-      filing.runRequest(async () => {
-        throwIfRefused(
-          await api.PUT("/items/{id}/files-ordering", {
-            params: { path: { id: series.id } },
-            body: { filesOrdering: chosen },
-          }),
-        );
+      filing.choose(chosen, () => {
         onChosen?.();
       });
     },

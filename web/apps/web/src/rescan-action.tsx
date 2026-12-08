@@ -2,17 +2,14 @@
 
 import "./libraries-words.ts";
 
-import type { Api, paths } from "@orpheum/sdk";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { identifyProblemText } from "./candidate-chooser.tsx";
 import { ConfirmDialog } from "./confirm-button.tsx";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { useItemRescan, type ItemRescanQuery } from "./item-rescan.ts";
 import type { MoreAction } from "./more-actions.tsx";
 import { showNotice } from "./notice.ts";
-import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
 
 /**
  * An admin's "Rescan" in a video page's "…" menu, a film's, a series', an episode's or an other
@@ -60,11 +57,8 @@ export function RescanQuestion(props: {
   );
 }
 
-/** A rescan's query, the same on each of the three rescans (D535 §6). */
-type RescanQuery = NonNullable<paths["/items/{id}/rescan"]["post"]["parameters"]["query"]>;
-
 /** A rescan request's query: discard, when the question's box was ticked (D535 §6). */
-export function discardQuery(isDiscarding: boolean): RescanQuery {
+export function discardQuery(isDiscarding: boolean): ItemRescanQuery {
   return isDiscarding ? { discard: true } : {};
 }
 
@@ -80,41 +74,20 @@ function ItemRescanQuestion(props: {
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const startRescan = useItemRescan();
   return (
     <RescanQuestion
       isLong={false}
       onClose={props.onClose}
       onRescan={(isDiscarding) => {
-        void rescanItem(api, t, { itemId: props.itemId, isDiscarding, onStarted: props.onStarted });
+        // The page, read again, says it is being rescanned, the rescan started now or one already
+        // running; the notice says why it could not start.
+        void startRescan(props.itemId, discardQuery(isDiscarding))
+          .then(props.onStarted)
+          .catch((cause: unknown) => {
+            showNotice(identifyProblemText(t, cause));
+          });
       }}
     />
   );
-}
-
-/**
- * Asks the item's rescan, then has the page read again, which then says it is being rescanned, the
- * rescan started now or one already running; says in the notice why it could not start.
- */
-async function rescanItem(
-  api: Api,
-  t: ReturnType<typeof useTranslation>["t"],
-  asked: {
-    readonly itemId: number;
-    readonly isDiscarding: boolean;
-    readonly onStarted: () => void;
-  },
-): Promise<void> {
-  const { itemId, isDiscarding } = asked;
-  try {
-    dataOrThrow(
-      await api.POST("/items/{id}/rescan", {
-        params: { path: { id: itemId }, query: discardQuery(isDiscarding) },
-        ...idempotent(newIdempotencyKey()),
-      }),
-    );
-    asked.onStarted();
-  } catch (cause: unknown) {
-    showNotice(identifyProblemText(t, cause));
-  }
 }

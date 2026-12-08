@@ -9,13 +9,12 @@ import { useTranslation } from "react-i18next";
 
 import { connectionOf } from "./data-cap.ts";
 import { submitWith } from "./form-row.tsx";
-import { idempotent } from "./idempotent.ts";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { Field, useFormFields, type FormFields } from "./field.tsx";
-import { problemText, throwIfRefused } from "./problem.ts";
+import { problemText } from "./problem.ts";
+import { useProblemReportSending } from "./problem-report-send.ts";
 import { routeHref } from "./router.ts";
 import { useServices } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 
@@ -137,33 +136,32 @@ function ReportForm(props: {
   readonly onCancel: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api, navigation } = useServices();
+  const { navigation } = useServices();
   const formId = useId();
   const [words, setWords] = useState("");
   const fields = useFormFields(undefined, []);
-  const { isBusy, problem, runRequest } = useRequest((cause) =>
+  const {
+    isBusy,
+    problem,
+    send: sendReport,
+  } = useProblemReportSending((cause) =>
     problemText(t, cause, { rateLimited: t("problemReport.tooMany") }),
   );
   const send = submitWith(() => {
     if (!fields.check([["words", words.trim() === "" ? t("problemReport.missing") : undefined]])) {
       return;
     }
-    runRequest(async (idempotencyKey) => {
-      throwIfRefused(
-        await api.POST("/problem-reports", {
-          body: {
-            words: words.trim(),
-            page: routeHref(navigation.route()),
-            device: deviceFacts(),
-            ...(props.playback === undefined ? {} : { playback: props.playback }),
-            ...(props.soundOffset === undefined ? {} : { soundOffset: props.soundOffset }),
-            ...pageFailuresAndClock(),
-          },
-          ...idempotent(idempotencyKey),
-        }),
-      );
-      props.onSent();
-    });
+    sendReport(
+      () => ({
+        words: words.trim(),
+        page: routeHref(navigation.route()),
+        device: deviceFacts(),
+        ...(props.playback === undefined ? {} : { playback: props.playback }),
+        ...(props.soundOffset === undefined ? {} : { soundOffset: props.soundOffset }),
+        ...pageFailuresAndClock(),
+      }),
+      props.onSent,
+    );
   });
   return (
     <ModalDialog

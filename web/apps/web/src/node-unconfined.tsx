@@ -10,9 +10,8 @@ import { ConfirmButton } from "./confirm-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
 import { NodeConfinementView } from "./node-confinement.tsx";
-import { problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
+import { useUnconfinedLeaveGiving } from "./node-unconfined-leave.ts";
+import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 
 type SystemNode = components["schemas"]["SystemNodeBody"];
@@ -29,14 +28,11 @@ export function NodeUnconfinedLeave(props: {
   readonly onChanged?: (() => void) | undefined;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const { api } = useServices();
   const { node } = props;
-  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  const giving = useUnconfinedLeaveGiving(node.name, (cause) => problemText(t, cause));
+  const { isBusy, problem } = giving;
   const allow = (): void => {
-    runRequest(async () => {
-      throwIfRefused(
-        await api.PUT("/nodes/{name}/unconfined", { params: { path: { name: node.name } } }),
-      );
+    giving.allow(() => {
       props.onChanged?.();
     });
   };

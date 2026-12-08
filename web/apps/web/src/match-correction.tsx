@@ -8,12 +8,9 @@ import { useTranslation } from "react-i18next";
 import { CandidateChooser, identifyProblemText } from "./candidate-chooser.tsx";
 import { FilingReportButton } from "./filing-report.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
-import { idempotent } from "./idempotent.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
 import type { MoreAction } from "./more-actions.tsx";
-import { throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
+import { useMatchConfirming } from "./match-confirm.ts";
 
 /**
  * An admin's "Identified incorrectly" on a film's, an episode's or a series' page, one entry of its
@@ -60,8 +57,7 @@ function IdentifiedCorrectlyDialog(props: {
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const confirming = useRequest((cause) => identifyProblemText(t, cause));
+  const confirming = useMatchConfirming(props.itemId, (cause) => identifyProblemText(t, cause));
   const heading = t("title.identifiedCorrectly");
   const confirmMatch = (
     <button
@@ -69,13 +65,7 @@ function IdentifiedCorrectlyDialog(props: {
       {...arrivalMark}
       disabled={confirming.isBusy}
       onClick={() => {
-        confirming.runRequest(async (idempotencyKey) => {
-          throwIfRefused(
-            await api.POST("/items/{id}/confirm-match", {
-              params: { path: { id: props.itemId } },
-              ...idempotent(idempotencyKey),
-            }),
-          );
+        confirming.confirm(() => {
           props.onClose();
           props.onConfirmed();
         });
