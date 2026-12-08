@@ -441,6 +441,7 @@ func TestIngest_WhatANodeReportsIsCleanWhereItEnters(t *testing.T) {
 	world := newHarness(t)
 	hostile := observedRecord("evil\u202Evkm.mkv", "hostile")
 	hostile.Observed.Probe.Streams[1].ContainerTitle = "Commentary\u2066\u0007\u200B"
+	hostile.Observed.Probe.Streams[0].Video.FieldOrder = "tt\u2066\u0007"
 	world.scan([]nodeproto.ScanRecord{hostile}, true)
 	rows, err := world.database.Read().ListLiveFilesByNode(t.Context(), world.nodeID)
 	if err != nil || len(rows) != 1 {
@@ -455,6 +456,10 @@ func TestIngest_WhatANodeReportsIsCleanWhereItEnters(t *testing.T) {
 	if err != nil || len(streams) < 2 || streams[1].ContainerTitle == nil ||
 		*streams[1].ContainerTitle != "Commentary" {
 		t.Errorf("streams %+v, %v; want the track title clean", streams, err)
+	}
+	probeJSON, err := world.database.Read().GetFileProbeJSON(t.Context(), file.ID)
+	if err != nil || !strings.Contains(probeJSON, `"fieldOrder":"tt"`) {
+		t.Errorf("probe %s, %v; want the picture's field order clean", probeJSON, err)
 	}
 }
 
