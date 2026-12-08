@@ -6,9 +6,10 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { DiscoveryGate, type GateParts } from "./discovery-gate.tsx";
+import { DiscoveryGate } from "./discovery-gate.tsx";
 import type { Start } from "./discovery-start.ts";
 import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
+import type { GateParts } from "./discovery-reach.ts";
 
 let mounted: Mounted | undefined;
 

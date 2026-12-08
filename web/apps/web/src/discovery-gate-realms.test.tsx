@@ -14,10 +14,11 @@ import {
 } from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DiscoveryGate, type GateParts } from "./discovery-gate.tsx";
+import { DiscoveryGate } from "./discovery-gate.tsx";
 import { whenSignedOut } from "./discovery-start.ts";
 import { buttonWithText, click, enter, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { offlineRetryAfterMs } from "./discovery-retry.ts";
+import type { GateParts } from "./discovery-reach.ts";
 
 let mounted: Mounted | undefined;
 

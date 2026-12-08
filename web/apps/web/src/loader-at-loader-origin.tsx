@@ -11,7 +11,7 @@ import { readLinkFragment, type KeptCore } from "@orpheum/sdk";
 import { useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DiscoveryGate, type GateParts } from "./discovery-gate.tsx";
+import { DiscoveryGate } from "./discovery-gate.tsx";
 import { handOffFragment } from "./discovery-start.ts";
 import type { LoaderConfig } from "./loader-config.ts";
 import { clientOriginOf } from "./loader-config.ts";
@@ -39,6 +39,7 @@ import { parseRoute, type Scanned } from "./router.ts";
 import { PrivacyPage } from "./privacy.tsx";
 import "./loader-households.css";
 import type { DeviceCodeParts } from "./device-code-run.ts";
+import type { GateParts } from "./discovery-reach.ts";
 
 /** What the page at the loader's origin starts from. */
 export interface AtLoaderOrigin {

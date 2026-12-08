@@ -19,7 +19,7 @@ import {
 import { PageNotControlled } from "@orpheum/sdk-web";
 import { useRef, type JSX } from "react";
 
-import { DiscoveryGate, type GateParts } from "./discovery-gate.tsx";
+import { DiscoveryGate } from "./discovery-gate.tsx";
 import {
   heldWith,
   readHandOffFragment,
@@ -50,6 +50,7 @@ import { tellCoreLog } from "./loader-core-log.ts";
 import { forgetMembership, membershipText, readMembership } from "./together-storage.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { startRefusedText, type StartRefusal } from "./client-not-started.ts";
+import type { GateParts } from "./discovery-reach.ts";
 
 /** What the page at a client origin starts from. */
 export interface AtClientOrigin {

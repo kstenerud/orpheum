@@ -17,8 +17,9 @@ import {
 } from "@orpheum/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { DiscoveryGate, type GateParts } from "./discovery-gate.tsx";
+import { DiscoveryGate } from "./discovery-gate.tsx";
 import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
+import type { GateParts } from "./discovery-reach.ts";
 
 /** Go's chains of key changes (discovery/proof's rekey_vectors_test.go), as far as this test reads. */
 interface RekeyVectors {

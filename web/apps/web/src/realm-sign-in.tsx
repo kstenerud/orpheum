@@ -11,6 +11,7 @@ import { missingText, TextField, useFormFields, type FieldProblem } from "./fiel
 import { PasswordField } from "./password-field.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 import { StatusNote } from "./status-note.tsx";
+import type { RealmCredentials } from "./discovery-reach.ts";
 
 /** What a person typed to sign in by realm, and whether this device keeps the realm (D297 §5). */
 /**
@@ -28,13 +29,6 @@ export type RealmProblem =
   | "offline"
   | "again"
   | "keyRefused";
-
-export interface RealmCredentials {
-  readonly realm: string;
-  readonly name: string;
-  readonly password: string;
-  readonly isRemembered: boolean;
-}
 
 /** What the realm sign-in shows, and is told. */
 interface RealmSignInProps {

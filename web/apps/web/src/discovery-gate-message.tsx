@@ -7,31 +7,13 @@ import { useTranslation } from "react-i18next";
 import { CredentialsForm } from "./credentials-form.tsx";
 import { useOfflineRetried, usePathLostRetried, type Waiting } from "./discovery-retry.ts";
 import { OpenInBrowser } from "./open-in-browser.tsx";
+import type { Phase } from "./discovery-reach.ts";
 
 /**
  * The pages the discovery's gate says how it stands by, kept apart from how it reaches its core
  * (discovery-gate.tsx) so each fits in one read: turned away, its server not connected, a browser
  * that cannot play, and a dead end by the cause the page knows (D398 §3).
  */
-
-/** Where the gate stands: what it shows. */
-export type Phase =
-  | "waiting"
-  | "connecting"
-  | "notFound"
-  | "deadEnd"
-  | "pathLost"
-  | "noWorker"
-  | "turnedAway"
-  | "offline"
-  | "keyRefused"
-  | "realm"
-  | "realmWrong"
-  | "realmUnreached"
-  | "realmTurnedAway"
-  | "realmOffline"
-  | "realmAgain"
-  | "realmKeyRefused";
 
 /**
  * The page a core that turned this device away for its network's share leaves: what to do, and a way

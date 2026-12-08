@@ -6,8 +6,9 @@ import "./i18n.ts";
 import { KeyRefused, type HeldSession, type KeptCore } from "@orpheum/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { DiscoveryGate, type GateParts } from "./discovery-gate.tsx";
+import { DiscoveryGate } from "./discovery-gate.tsx";
 import { mount, settleUntil, type Mounted } from "./test-dom.tsx";
+import type { GateParts } from "./discovery-reach.ts";
 
 let mounted: Mounted | undefined;
 
