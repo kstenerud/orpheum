@@ -61,7 +61,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 /** The notice shown now, re-rendering as one is shown or taken away. */
-export function useNotice(): Notice | undefined {
+function useNotice(): Notice | undefined {
   return useSyncExternalStore(subscribe, currentNotice, currentNotice);
 }
 

@@ -36,7 +36,7 @@ async function previewRepoint(api: Api, from: Place, to: Place): Promise<Repoint
 }
 
 /** Asks for a repoint's dry run through this page's API (previewRepoint). */
-export function useRepointPreview(): (from: Place, to: Place) => Promise<RepointReport> {
+function useRepointPreview(): (from: Place, to: Place) => Promise<RepointReport> {
   const { api } = useServices();
   return (from, to) => previewRepoint(api, from, to);
 }
