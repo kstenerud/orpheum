@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { Api } from "@orpheum/sdk";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { tabStorage, type StringStorage } from "./browser-storage.ts";
 import { discoveryClientApiOf } from "./discovery-page.ts";
@@ -116,3 +117,29 @@ export function createUpdateWatch(storage: () => StringStorage = tabStorage): Up
 
 /** This page's watch. */
 export const pageUpdateWatch: UpdateWatch = createUpdateWatch();
+
+/**
+ * Whether the page's client is out of date, reloading it at once when it is and nothing plays on
+ * the screen (ReloadWhenOutdated): the playing screen waits, and reloads as its person leaves it.
+ */
+export function useReloadsWhenSafe(page: {
+  readonly watch: UpdateWatch;
+  readonly isPlayingScreen: boolean;
+  readonly reload?: (() => void) | undefined;
+}): boolean {
+  const { watch, isPlayingScreen } = page;
+  const reload = page.reload ?? reloadPage;
+  const isOutdated = useSyncExternalStore(watch.subscribe, watch.isOutdated, watch.isOutdated);
+  useEffect(() => {
+    if (isOutdated && !isPlayingScreen) {
+      watch.beforeReload();
+      reload();
+    }
+  }, [isOutdated, isPlayingScreen, reload, watch]);
+  return isOutdated;
+}
+
+/** Loads the page again, with the server's client. */
+function reloadPage(): void {
+  window.location.reload();
+}

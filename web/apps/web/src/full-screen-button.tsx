@@ -2,14 +2,10 @@
 
 import "./play-words.ts";
 
-import { useRef, useSyncExternalStore, type JSX, type RefObject } from "react";
+import { useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import {
-  followFillsWindow,
-  isAStageFillingTheWindow,
-  toggleFullScreen,
-} from "./film-fullscreen.ts";
+import { useFullScreenToggle, useIsBrowserFullScreen } from "./full-screen.ts";
 import { IconButton } from "./icon-button.tsx";
 import { FullScreenIcon, LeaveFullScreenIcon } from "./player-icons.tsx";
 
@@ -27,58 +23,17 @@ export function FullScreenButton(props: {
   const { t } = useTranslation();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const isFullScreen = useIsBrowserFullScreen();
+  const toggle = useFullScreenToggle(props.inStageRef, buttonRef);
   return (
     <IconButton
       ref={buttonRef}
       isOverVideo
       label={isFullScreen ? t("playerControls.leaveFullScreen") : t("playerControls.fullScreen")}
       icon={isFullScreen ? <LeaveFullScreenIcon /> : <FullScreenIcon />}
-      onClick={() => {
-        const inStage = props.inStageRef?.current ?? buttonRef.current;
-        toggleFullScreen(inStage?.closest(".film-player__stage"), document);
-      }}
+      onClick={toggle}
     />
   );
 }
 
-/** Follows the browser's full screen and a stage's filling the window; returns the stopping. */
-function followFullScreen(changed: () => void): () => void {
-  document.addEventListener("fullscreenchange", changed);
-  const stopFollowingFill = followFillsWindow(changed);
-  return () => {
-    document.removeEventListener("fullscreenchange", changed);
-    stopFollowingFill();
-  };
-}
-
-/** Whether the browser has put something on the page full screen. */
-function isBrowserFullScreen(): boolean {
-  return document.fullscreenElement instanceof Element;
-}
-
-/** Whether the film shows full screen: the browser's, or a stage filling the window it refused. */
-function isShownFullScreen(): boolean {
-  return isBrowserFullScreen() || isAStageFillingTheWindow(document);
-}
-
-/** A page drawn with no document, as a test draws it to markup, is not full screen. */
-function isNotFullScreen(): boolean {
-  return false;
-}
-
-/**
- * Whether the film shows full screen now: the browser's full screen, or a player's stage filling the
- * window where the browser refused it (fillTheScreen), which looks the same (plans/player-overlay.md
- * §2.1, D407).
- */
-export function useIsFullScreen(): boolean {
-  return useSyncExternalStore(followFullScreen, isShownFullScreen, isNotFullScreen);
-}
-
-/**
- * Whether the browser's full screen is on now, which the button's press leaves; a stage filling the
- * window is not, as its press asks for full screen (toggleFullScreen).
- */
-function useIsBrowserFullScreen(): boolean {
-  return useSyncExternalStore(followFullScreen, isBrowserFullScreen, isNotFullScreen);
-}
+/** Whether the film shows full screen, for the views that drew it from here (full-screen.ts). */
+export { useIsFullScreen } from "./full-screen.ts";

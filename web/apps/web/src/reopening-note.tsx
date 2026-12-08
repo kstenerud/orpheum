@@ -3,11 +3,12 @@
 import "./play.css";
 import "./play-words.ts";
 
-import { useSyncExternalStore, type JSX } from "react";
+import type { JSX } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import { CentreNote } from "./centre-note.tsx";
+import { useDrawnFilmStage } from "./drawn-film-stage.ts";
 import { Pill } from "./pill.tsx";
 
 /**
@@ -18,25 +19,11 @@ import { Pill } from "./pill.tsx";
  */
 export function ReopeningNote(): JSX.Element {
   const { t } = useTranslation();
-  const stage = useSyncExternalStore(watchThePage, drawnStage);
+  const stage = useDrawnFilmStage();
   const note = (
     <CentreNote className="play__reopening">
       <Pill>{t("play.reopening")}</Pill>
     </CentreNote>
   );
   return stage === null ? note : createPortal(note, stage);
-}
-
-/** The film's stage the page draws, or null while it draws none. */
-function drawnStage(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(".film-player__stage");
-}
-
-/** Calls changed whenever the page's elements change, so a stage drawn later is found. */
-function watchThePage(changed: () => void): () => void {
-  const watcher = new MutationObserver(changed);
-  watcher.observe(document.body, { childList: true, subtree: true });
-  return () => {
-    watcher.disconnect();
-  };
 }

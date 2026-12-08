@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useIsFullScreen } from "./full-screen-button.tsx";
+import { useIsFullScreen } from "./full-screen.ts";
 import { useIsUpright } from "./input-mode.ts";
 
 /**

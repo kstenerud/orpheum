@@ -40,7 +40,8 @@ import { StatusNote } from "./status-note.tsx";
 import { PosterCard, PosterDetail } from "./poster-card.tsx";
 import { isPictureAlone, Still } from "./poster.tsx";
 import { itemRoute, routeHref, type ListFilters, type ListState } from "./router.ts";
-import { EndOfList, useAskedWhenNear } from "./end-of-list.tsx";
+import { useAskedWhenNear } from "./asked-when-near.ts";
+import { EndOfList } from "./end-of-list.tsx";
 import { useServices } from "./services.tsx";
 import { orderOf, orderQuery, type SortChoice } from "./sort-choices.ts";
 import {

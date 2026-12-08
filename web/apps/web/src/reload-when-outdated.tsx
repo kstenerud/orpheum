@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect, useSyncExternalStore, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { pageUpdateWatch, type UpdateWatch } from "./app-update.ts";
+import { pageUpdateWatch, useReloadsWhenSafe, type UpdateWatch } from "./app-update.ts";
 import { useIsFilmShowing } from "./film-showing.ts";
 import type { Route } from "./router.ts";
 
@@ -19,24 +19,15 @@ export function ReloadWhenOutdated(props: {
   readonly watch?: UpdateWatch;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const watch = props.watch ?? pageUpdateWatch;
-  const isOutdated = useSyncExternalStore(watch.subscribe, watch.isOutdated, watch.isOutdated);
   const isGuestFilmShowing = useIsFilmShowing();
   const isPlayingScreen =
     props.route.screen === "play" || (props.route.screen === "together" && isGuestFilmShowing);
-  const reload = props.reload ?? reloadPage;
-  useEffect(() => {
-    if (isOutdated && !isPlayingScreen) {
-      watch.beforeReload();
-      reload();
-    }
-  }, [isOutdated, isPlayingScreen, reload, watch]);
+  const isOutdated = useReloadsWhenSafe({
+    watch: props.watch ?? pageUpdateWatch,
+    isPlayingScreen,
+    reload: props.reload,
+  });
   return isOutdated && isPlayingScreen ? (
     <output className="reload-when-outdated">{t("shell.updateAfterFilm")}</output>
   ) : null;
-}
-
-/** Loads the page again, with the server's client. */
-function reloadPage(): void {
-  window.location.reload();
 }
