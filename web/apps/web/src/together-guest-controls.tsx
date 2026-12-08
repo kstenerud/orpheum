@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 
 import type { UpNext } from "./around-file.ts";
 import logo from "./assets/orpheum-logo.svg";
-import { CommandRightsContext, useVideoTarget, type SequenceMoves } from "./player-controls.tsx";
+import type { SequenceMoves } from "./player-controls.tsx";
+import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
 import { usePlayerCommands } from "./player-commands.ts";
 import { productName } from "./product-name.ts";
 import { GuestsCastEntry, type GuestsCast } from "./together-guest-cast.tsx";

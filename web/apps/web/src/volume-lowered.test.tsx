@@ -9,7 +9,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { filmVolume, followFilmVolume, setFilmVolume } from "./film-volume.ts";
 import { answerPlayerCommand } from "./player-commands.ts";
-import { PlayerControls, useVideoTarget } from "./player-controls.tsx";
+import { PlayerControls } from "./player-controls.tsx";
+import { useVideoTarget } from "./video-target.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 

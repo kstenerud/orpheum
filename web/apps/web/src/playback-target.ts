@@ -50,7 +50,7 @@ export interface PlayerSound {
 
 /**
  * What a person's controls play and command (D555 §8, §10): the playback target, one interface for
- * the video on this device (useVideoTarget, player-controls.tsx) and for the castee through the
+ * the video on this device (useVideoTarget, video-target.ts) and for the castee through the
  * session (useCasteeTarget, castee-target.ts). The bar, the timeline (TargetTimeline), the menus
  * (TargetMenus) and the cast's pad read it alone, so the one Play page can swap its target as a cast
  * starts and ends (the rework plan, phase 4). Play or pause, seeks and the film's sound are the

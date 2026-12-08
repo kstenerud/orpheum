@@ -7,12 +7,8 @@ import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PlayerSource } from "./playback-target.ts";
-import {
-  CommandRightsContext,
-  PlayerControls,
-  useVideoTarget,
-  type SequenceMoves,
-} from "./player-controls.tsx";
+import { PlayerControls, type SequenceMoves } from "./player-controls.tsx";
+import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
 import { buttonNamed, click, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 

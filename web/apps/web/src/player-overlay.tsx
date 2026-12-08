@@ -24,13 +24,8 @@ import { GuestsMenusContext } from "./guest-page.ts";
 import { OverlayUp, PlayUpwardContext } from "./play-up.tsx";
 import { usePlayersControls } from "./player-commands.ts";
 import type { PlaybackTarget, PlayerSource } from "./playback-target.ts";
-import {
-  CommandRightsContext,
-  PlayerControls,
-  useVideoTarget,
-  type PlayerControl,
-  type SequenceMoves,
-} from "./player-controls.tsx";
+import { PlayerControls, type PlayerControl, type SequenceMoves } from "./player-controls.tsx";
+import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
 import {
   afterPictureTap,
   controlsShown,

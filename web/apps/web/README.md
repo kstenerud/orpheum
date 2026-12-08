@@ -1417,7 +1417,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   video and the castee alike. `src/icon-button.test.tsx`, `src/timeline.test.tsx`,
   `src/player-controls.test.tsx`, `src/play-castee-controls.test.tsx`.
 - **The controls command a playback target** (D555 §8, §10): a `PlaybackTarget`
-  (`src/playback-target.ts`), the video here (`useVideoTarget`) or the castee through the session
+  (`src/playback-target.ts`), the video here (`useVideoTarget`, `src/video-target.ts`) or the castee through the session
   (`useCasteeTarget`, `src/castee-target.ts`), its place, play or pause, seeks, sound and the
   choices its menus make, which one entry point draws, `TargetMenus` (`src/target-menus.tsx`), on
   the Play page's bar and overlay, over the video and the castee alike, a choice the target has no use for not

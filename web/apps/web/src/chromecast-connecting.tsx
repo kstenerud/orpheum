@@ -15,7 +15,7 @@ import { ActionPill } from "./pill.tsx";
  * connected (D570 §2): "Connecting to ‹TV›…" by the name Chrome gives it, as the cast's page says
  * it from then on (D569 §1, castee-start.tsx), with Cancel under it, which gives the cast up (§3),
  * the film carrying on here as it stands. Drawn in and out of full screen; the film's transport
- * waits meanwhile (player-controls.tsx's useVideoTarget, player-commands.ts's stageOfVideo).
+ * waits meanwhile (video-target.ts's useVideoTarget, player-commands.ts's stageOfVideo).
  */
 export function ChromecastConnectingOverTheFilm(): JSX.Element | null {
   const { t } = useTranslation();

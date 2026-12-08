@@ -6,7 +6,6 @@ import "./i18n.ts";
 import type { CastToReceive } from "@orpheum/sdk";
 import { act, createRef, Profiler, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 import { fromTheStart } from "./router.ts";
 import type { Command } from "./input-buttons.ts";
 import { commandEventName } from "./input-commands.ts";
@@ -20,7 +19,8 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
-import { PlayerControls, useVideoTarget } from "./player-controls.tsx";
+import { PlayerControls } from "./player-controls.tsx";
+import { useVideoTarget } from "./video-target.ts";
 import { OpenedAsContext, useAroundFile, type Previous, type UpNext } from "./around-file.ts";
 import type { Services } from "./services.ts";
 import { SegmentsContext } from "./segments.tsx";

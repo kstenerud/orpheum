@@ -6,7 +6,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { useIsVolumeSettable } from "./film-volume.ts";
 import type { PlayerSound } from "./playback-target.ts";
 
-// The sound of the video the player's controls play (player-controls.tsx useVideoTarget): read at the
+// The sound of the video the player's controls play (video-target.ts useVideoTarget): read at the
 // video's volumechange, set on the video itself.
 
 /** The video's sound, read at its volumechange, set on the video itself. */

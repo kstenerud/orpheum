@@ -37,7 +37,7 @@ import { FilmPlayer, type FilmComposition } from "./film-player.tsx";
 import { EmptyStage } from "./film-stage.tsx";
 import type { PlaybackDecision } from "./watching.ts";
 import { ownTrackPlaying } from "./ladder-sound.ts";
-import { CommandRightsContext } from "./player-controls.tsx";
+import { CommandRightsContext } from "./video-target.ts";
 import { GuestTracksProvider } from "./together-guest-tracks.tsx";
 import { useShowsAFilm } from "./film-showing.ts";
 import { useMembership } from "./together-membership.ts";
