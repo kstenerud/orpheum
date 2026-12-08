@@ -4,11 +4,15 @@
 
 -- name: ListSeasonVideos :many
 -- The live videos of each season, a group of a series' aired ordering, whose sound can be measured,
--- by season, node and file, with their bytes' measurement at version when there is one: a video
--- filed as an episode in a live version, read at its own place in a library, probed with a length,
--- with a sound track. group_id 0 lists every season's; another lists that season's alone.
+-- by season, node and file, with their kept probe and their bytes' newest measurement, its version
+-- 0 and its outcome empty when there is none, so the detector asks the raises which are owed one
+-- (D649 section 1): a video filed as an episode in a live version, read at its own place in a
+-- library, probed with a length, with a sound track. group_id 0 lists every season's; another lists
+-- that season's alone.
 SELECT DISTINCT CAST(position.grp_id AS INTEGER) AS group_id, own.node_id, version.work_id, f.id AS file_id, f.payload_hash,
-  measured.outcome AS measured_outcome
+  file_probe.probe_json,
+  CAST(coalesce(measured.version, 0) AS INTEGER) AS measured_version,
+  CAST(coalesce(measured.outcome, '') AS TEXT) AS measured_outcome
 FROM ordering
 CROSS JOIN position ON position.ordering_id = ordering.id
 CROSS JOIN item AS episode ON episode.id = position.work_id
@@ -19,7 +23,8 @@ CROSS JOIN file_place ON file_place.file_id = f.id
 CROSS JOIN place AS own ON own.id = file_place.place_id
 CROSS JOIN file_probe ON file_probe.file_id = f.id
 LEFT JOIN repeat_measurement AS measured
-  ON measured.payload_hash = f.payload_hash AND measured.version = sqlc.arg(version)
+  ON measured.payload_hash = f.payload_hash AND measured.version = (SELECT max(newest.version)
+    FROM repeat_measurement AS newest WHERE newest.payload_hash = f.payload_hash)
 WHERE ordering.name = 'aired' AND position.grp_id IS NOT NULL
   AND (position.grp_id = sqlc.arg(group_id) OR sqlc.arg(group_id) = 0)
   AND episode.kind = 'episode' AND episode.removed_at IS NULL AND version.removed_at IS NULL

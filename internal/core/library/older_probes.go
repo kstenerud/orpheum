@@ -11,7 +11,6 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
-	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -189,17 +188,9 @@ func (admin *Admin) UseRaises(set raises.Set) { admin.raises = set }
 // intSettings are the settings the order of use reads: the admin's, or their starting values.
 func (admin *Admin) intSettings() IntSettings {
 	if admin.settings == nil {
-		return startingSettings{}
+		return StartingSettings{}
 	}
 	return admin.settings
-}
-
-// startingSettings read each setting's starting value: an admin given no settings (UseSettings).
-type startingSettings struct{}
-
-// Int is the starting value of the setting key.
-func (startingSettings) Int(_ context.Context, key settings.Key) (int64, error) {
-	return settings.StartingInt(key), nil
 }
 
 // askToReadAgain asks, for each live library folder on a node holding any of files, the innermost

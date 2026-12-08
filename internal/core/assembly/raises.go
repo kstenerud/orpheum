@@ -46,6 +46,9 @@ func owedWork(services *Services) []raises.OwedWork {
 		{Kind: raises.Probe, CountFiles: func(ctx context.Context) (int, error) {
 			return services.API.Libraries.CountFilesOwingAProbe(ctx)
 		}},
+		{Kind: raises.RepeatsMeasurement, CountFiles: func(ctx context.Context) (int, error) {
+			return services.repeats.CountFilesOwingAMeasurement(ctx)
+		}},
 	}
 }
 

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/store"
 )
 
@@ -60,4 +61,13 @@ func FilesByUse(ctx context.Context, database *store.Database, config IntSetting
 		return cmp.Compare(partwayAt[second], partwayAt[first])
 	})
 	return append(partway, rest...), nil
+}
+
+// StartingSettings read each setting's starting value: the order of use for an owner given no
+// settings.
+type StartingSettings struct{}
+
+// Int is the starting value of the setting key.
+func (StartingSettings) Int(_ context.Context, key settings.Key) (int64, error) {
+	return settings.StartingInt(key), nil
 }

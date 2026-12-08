@@ -43,7 +43,9 @@ func (q *Queries) ForgetFailedRepeatMeasurementsOfFiles(ctx context.Context, fil
 const listSeasonVideos = `-- name: ListSeasonVideos :many
 
 SELECT DISTINCT CAST(position.grp_id AS INTEGER) AS group_id, own.node_id, version.work_id, f.id AS file_id, f.payload_hash,
-  measured.outcome AS measured_outcome
+  file_probe.probe_json,
+  CAST(coalesce(measured.version, 0) AS INTEGER) AS measured_version,
+  CAST(coalesce(measured.outcome, '') AS TEXT) AS measured_outcome
 FROM ordering
 CROSS JOIN position ON position.ordering_id = ordering.id
 CROSS JOIN item AS episode ON episode.id = position.work_id
@@ -54,9 +56,10 @@ CROSS JOIN file_place ON file_place.file_id = f.id
 CROSS JOIN place AS own ON own.id = file_place.place_id
 CROSS JOIN file_probe ON file_probe.file_id = f.id
 LEFT JOIN repeat_measurement AS measured
-  ON measured.payload_hash = f.payload_hash AND measured.version = ?1
+  ON measured.payload_hash = f.payload_hash AND measured.version = (SELECT max(newest.version)
+    FROM repeat_measurement AS newest WHERE newest.payload_hash = f.payload_hash)
 WHERE ordering.name = 'aired' AND position.grp_id IS NOT NULL
-  AND (position.grp_id = ?2 OR ?2 = 0)
+  AND (position.grp_id = ?1 OR ?1 = 0)
   AND episode.kind = 'episode' AND episode.removed_at IS NULL AND version.removed_at IS NULL
   AND file_filing.filing = 'listed' AND f.sidecar_kind IS NULL AND f.payload_hash IS NOT NULL
   AND own.removed_at IS NULL AND own.filing = 'read' AND file_probe.duration_ms > 0
@@ -65,29 +68,28 @@ WHERE ordering.name = 'aired' AND position.grp_id IS NOT NULL
 ORDER BY position.grp_id, own.node_id, f.id
 `
 
-type ListSeasonVideosParams struct {
-	Version int64
-	GroupID *int64
-}
-
 type ListSeasonVideosRow struct {
 	GroupID         int64
 	NodeID          int64
 	WorkID          int64
 	FileID          int64
 	PayloadHash     []byte
-	MeasuredOutcome *string
+	ProbeJSON       string
+	MeasuredVersion int64
+	MeasuredOutcome string
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The fingerprint detector's seasons (D101, D115; plans/media-segments.md): which videos of each
 // season of an aired ordering its sound can be compared across, and which of their bytes were.
 // The live videos of each season, a group of a series' aired ordering, whose sound can be measured,
-// by season, node and file, with their bytes' measurement at version when there is one: a video
-// filed as an episode in a live version, read at its own place in a library, probed with a length,
-// with a sound track. group_id 0 lists every season's; another lists that season's alone.
-func (q *Queries) ListSeasonVideos(ctx context.Context, arg ListSeasonVideosParams) ([]ListSeasonVideosRow, error) {
-	rows, err := q.db.QueryContext(ctx, listSeasonVideos, arg.Version, arg.GroupID)
+// by season, node and file, with their kept probe and their bytes' newest measurement, its version
+// 0 and its outcome empty when there is none, so the detector asks the raises which are owed one
+// (D649 section 1): a video filed as an episode in a live version, read at its own place in a
+// library, probed with a length, with a sound track. group_id 0 lists every season's; another lists
+// that season's alone.
+func (q *Queries) ListSeasonVideos(ctx context.Context, groupID *int64) ([]ListSeasonVideosRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSeasonVideos, groupID)
 	if err != nil {
 		return nil, err
 	}
@@ -101,6 +103,8 @@ func (q *Queries) ListSeasonVideos(ctx context.Context, arg ListSeasonVideosPara
 			&i.WorkID,
 			&i.FileID,
 			&i.PayloadHash,
+			&i.ProbeJSON,
+			&i.MeasuredVersion,
 			&i.MeasuredOutcome,
 		); err != nil {
 			return nil, err

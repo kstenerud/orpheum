@@ -29,7 +29,7 @@
 //     TestForgetMeasurements_ThrowsOutTheSegmentsItsRepeatsWereKeptAs.
 //
 //   - The sweep queues a find_repeats job for each season of an aired ordering, on a node, of two
-//     episodes or more, with a video whose bytes are not measured at the measurement version, aimed at
+//     episodes or more, with a video whose bytes are not measured at the version wanted of them, aimed at
 //     the season (its group) and naming the node in its arguments, so the job is the season's and one
 //     is open for a season at a time; a season on two nodes is compared on one, then the other. It
 //     parks on the lowest such video and names one video of each episode, at most repeatsVideosPerJob,
@@ -42,6 +42,13 @@
 //     TestRepeats_APersonsSegmentSurvivesAFingerprintAgain,
 //     TestRepeats_AFailedVideoIsNotAskedAgainAndARefusedOneIs,
 //     TestRepeats_AnswersForAVideoGoneFromTheSeasonAreIgnored.
+//
+//   - A video's measurement is owed below the version the raises want of its main sound's facts
+//     (raises.Wanted, D649 §2), and kept at that version: a raise measures again only the seasons of
+//     the videos it concerns, the season with the video used latest first (library.FilesByUse, D649
+//     §4), and the segments found before serve until the new comparison replaces them (D649 §1).
+//     TestRepeats_ARaiseMeasuresAgainOnlyTheSeasonsItConcerns,
+//     TestRepeats_TheSeasonWatchedLatestIsMeasuredFirst.
 //
 // # Read before changing
 //

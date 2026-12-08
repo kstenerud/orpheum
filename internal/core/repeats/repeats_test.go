@@ -90,9 +90,17 @@ func newRepeatsBench(t *testing.T) *repeatsBench {
 // stream, and returns their files in order.
 func (bench *repeatsBench) season(number, episodes int) []int64 {
 	bench.t.Helper()
+	return bench.seasonSounding(number, episodes, "")
+}
+
+// seasonSounding is season, its videos' sound of codec.
+func (bench *repeatsBench) seasonSounding(number, episodes int, codec string) []int64 {
+	bench.t.Helper()
 	probe, err := json.Marshal(nodeproto.Probe{
-		Format:  nodeproto.ProbeFormat{DurationMs: 3_600_000},
-		Streams: []nodeproto.ProbeStream{{StreamIndex: 0, Kind: "video"}, {StreamIndex: 1, Kind: "audio"}},
+		Format: nodeproto.ProbeFormat{DurationMs: 3_600_000},
+		Streams: []nodeproto.ProbeStream{
+			{StreamIndex: 0, Kind: "video"}, {StreamIndex: 1, Kind: "audio", Codec: codec},
+		},
 	})
 	if err != nil {
 		bench.t.Fatal(err)

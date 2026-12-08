@@ -108,7 +108,7 @@ func (services *Services) openNodeWork(parts Parts) {
 	services.copies = openCopies(services, parts)
 	services.repeats = repeats.New(repeats.Parts{
 		Database: parts.Database, Jobs: services.Queue, Assigner: services.Exchanges, Nodes: services.nodes,
-		Clock: parts.Clock, Logger: parts.Logger,
+		Clock: parts.Clock, Logger: parts.Logger, Settings: parts.Settings,
 	})
 	services.Exchanges.Record(nodeproto.CommandFindRepeats, services.repeats.Record)
 }

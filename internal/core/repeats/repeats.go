@@ -29,15 +29,11 @@ import (
 // The fingerprint detector (D101, D115; plans/media-segments.md): the sound a season's episodes share
 // at their opening is their intro, and at their closing their credits. The season is library
 // knowledge, so the core names its videos and the node compares them (the findRepeats command). Each
-// video's bytes are measured once at repeatsMeasurementVersion, kept in repeat_measurement; a sweep
-// queues one find_repeats job for each season, on each node, with a video not measured yet.
-
-// repeatsMeasurementVersion is the measurement's version, kept with each video measured: its newest
-// raise in raises.json (D649), and raising it measures every video again, as a better comparison
-// would want.
-func repeatsMeasurementVersion() int64 {
-	return int64(raises.Newest(raises.RepeatsMeasurement))
-}
+// video's bytes are measured once at the version the raises want of its main sound, kept in
+// repeat_measurement; a sweep queues one find_repeats job for each season, on each node, with a
+// video not measured at that version yet. A raise of the measurement measures again only the
+// seasons of the videos it concerns (D649 §1), and the segments found before serve until the new
+// measurement replaces them.
 
 // repeatsOpening and repeatsClosing are how much of each video's start and end is fingerprinted: an
 // intro rarely ends past the tenth minute, and credits rarely start more than six from the end (the
@@ -69,6 +65,10 @@ type Parts struct {
 	Nodes    library.NodeConnections
 	Clock    clock.Clock
 	Logger   *slog.Logger
+	// Settings are what the order of use reads (library.FilesByUse); none reads the starting values.
+	Settings library.IntSettings
+	// Raises are the raises the measurement's version is read from; the zero Set is the shipped ones.
+	Raises raises.Set
 }
 
 // Detector queues and keeps the fingerprint detector's work: the intro and credits a season's videos
@@ -88,56 +88,63 @@ type repeatsArgs struct {
 	NodeID int64 `json:"nodeId"`
 }
 
+// seasonVideo is a video of a season as listed, with the measurement's version wanted of it.
+type seasonVideo struct {
+	sqlcgen.ListSeasonVideosRow
+	// wanted is the version the raises want its bytes measured at, by the facts of its main sound
+	// (raises.Wanted, D649 §2).
+	wanted int64
+}
+
+// isMeasured is whether a season video's bytes were measured at the version wanted of it, or later.
+func (video seasonVideo) isMeasured() bool { return video.MeasuredVersion >= video.wanted }
+
 // seasonOnNode is the videos of one season whose bytes are on one node: what one job compares, for
 // the node reads only its own.
 type seasonOnNode struct {
 	groupID, nodeID int64
-	videos          []sqlcgen.ListSeasonVideosRow
+	videos          []seasonVideo
 }
 
 // seasonsOnNodes groups the season videos listed, in their order, by season and node, leaving out a
-// video whose sound could not be fingerprinted: a fact about its bytes, which another try would not
-// change.
-func seasonsOnNodes(rows []sqlcgen.ListSeasonVideosRow) []seasonOnNode {
+// video whose sound could not be fingerprinted at the version wanted: a fact about its bytes, which
+// another try would not change.
+func seasonsOnNodes(videos []seasonVideo) []seasonOnNode {
 	var seasons []seasonOnNode
-	for _, row := range rows {
-		if row.MeasuredOutcome != nil && *row.MeasuredOutcome == repeatsFailed {
+	for _, video := range videos {
+		if video.isMeasured() && video.MeasuredOutcome == repeatsFailed {
 			continue
 		}
-		if last := len(seasons) - 1; last >= 0 && seasons[last].groupID == row.GroupID &&
-			seasons[last].nodeID == row.NodeID {
-			seasons[last].videos = append(seasons[last].videos, row)
+		if last := len(seasons) - 1; last >= 0 && seasons[last].groupID == video.GroupID &&
+			seasons[last].nodeID == video.NodeID {
+			seasons[last].videos = append(seasons[last].videos, video)
 			continue
 		}
 		seasons = append(seasons, seasonOnNode{
-			groupID: row.GroupID, nodeID: row.NodeID,
-			videos: []sqlcgen.ListSeasonVideosRow{row},
+			groupID: video.GroupID, nodeID: video.NodeID, videos: []seasonVideo{video},
 		})
 	}
 	return seasons
 }
 
-// isMeasured is whether a season video's bytes were measured at this version.
-func isMeasured(row sqlcgen.ListSeasonVideosRow) bool { return row.MeasuredOutcome != nil }
-
 // set is what a job compares of a season: one video of each episode, for two versions of one episode
 // share all their sound and would be heard as one long repeat; of an episode's, the lowest not measured
 // yet, else its lowest. Those not measured come first, by id, the lowest of them the job's target, and
 // at most repeatsVideosPerJob.
-func (season seasonOnNode) set() []sqlcgen.ListSeasonVideosRow {
-	chosen := map[int64]sqlcgen.ListSeasonVideosRow{}
+func (season seasonOnNode) set() []seasonVideo {
+	chosen := map[int64]seasonVideo{}
 	for _, video := range season.videos { // by file id
 		kept, isKept := chosen[video.WorkID]
-		if !isKept || (isMeasured(kept) && !isMeasured(video)) {
+		if !isKept || (kept.isMeasured() && !video.isMeasured()) {
 			chosen[video.WorkID] = video
 		}
 	}
-	set := make([]sqlcgen.ListSeasonVideosRow, 0, len(chosen))
+	set := make([]seasonVideo, 0, len(chosen))
 	for _, video := range chosen {
 		set = append(set, video)
 	}
-	slices.SortFunc(set, func(one, other sqlcgen.ListSeasonVideosRow) int {
-		return cmp.Or(compareBool(isMeasured(one), isMeasured(other)), cmp.Compare(one.FileID, other.FileID))
+	slices.SortFunc(set, func(one, other seasonVideo) int {
+		return cmp.Or(compareBool(one.isMeasured(), other.isMeasured()), cmp.Compare(one.FileID, other.FileID))
 	})
 	return set[:min(len(set), repeatsVideosPerJob)]
 }
@@ -153,33 +160,117 @@ func compareBool(one, other bool) int {
 	return -1
 }
 
-// listSeasonVideos lists the season videos, of every season for group 0.
-func (detector *Detector) listSeasonVideos(ctx context.Context, groupID int64) ([]sqlcgen.ListSeasonVideosRow, error) {
-	rows, err := detector.parts.Database.Read().ListSeasonVideos(ctx, sqlcgen.ListSeasonVideosParams{
-		Version: repeatsMeasurementVersion(), GroupID: &groupID,
-	})
+// listSeasonVideos lists the season videos, of every season for group 0, each with the version
+// wanted of its measurement.
+func (detector *Detector) listSeasonVideos(ctx context.Context, groupID int64) ([]seasonVideo, error) {
+	rows, err := detector.parts.Database.Read().ListSeasonVideos(ctx, &groupID)
 	if err != nil {
 		return nil, fmt.Errorf("list the seasons' videos: %w", err)
 	}
-	return rows, nil
+	videos := make([]seasonVideo, 0, len(rows))
+	for _, row := range rows {
+		videos = append(videos, seasonVideo{ListSeasonVideosRow: row, wanted: detector.wantedOf(row.ProbeJSON)})
+	}
+	return videos, nil
+}
+
+// wantedOf is the measurement's version wanted of a video whose kept probe is probeJSON: what the
+// raises want of its main sound's facts, or the newest when its probe or sound cannot be read.
+func (detector *Detector) wantedOf(probeJSON string) int64 {
+	set := detector.parts.Raises
+	newest := int64(set.Newest(raises.RepeatsMeasurement))
+	probe, err := library.DecodeProbe(probeJSON)
+	if err != nil {
+		return newest
+	}
+	sound, hasSound := decide.MainAudio(probe)
+	if !hasSound {
+		return newest
+	}
+	facts, err := raises.FactsOfSound(probe, sound.StreamIndex)
+	if err != nil {
+		return newest
+	}
+	return int64(set.Wanted(raises.RepeatsMeasurement, facts))
+}
+
+// owedSeasons are the seasons on nodes whose comparison is owed: of repeatsLeastVideos episodes or
+// more, one of their videos not measured at the version wanted of it; the season whose video was
+// used latest first (library.FilesByUse, D649 §4).
+func (detector *Detector) owedSeasons(ctx context.Context) ([]seasonOnNode, error) {
+	videos, err := detector.listSeasonVideos(ctx, 0)
+	if err != nil {
+		return nil, err
+	}
+	var owed []seasonOnNode
+	for _, season := range seasonsOnNodes(videos) {
+		if set := season.set(); len(set) >= repeatsLeastVideos && !set[0].isMeasured() {
+			owed = append(owed, season)
+		}
+	}
+	if len(owed) == 0 {
+		return nil, nil
+	}
+	config := detector.parts.Settings
+	if config == nil {
+		config = library.StartingSettings{}
+	}
+	order, err := library.FilesByUse(ctx, detector.parts.Database, config)
+	if err != nil {
+		return nil, err
+	}
+	rank := make(map[int64]int, len(order))
+	for place, fileID := range order {
+		rank[fileID] = place
+	}
+	firstUsed := func(season seasonOnNode) int {
+		first := len(order)
+		for _, video := range season.videos {
+			if place, isRanked := rank[video.FileID]; isRanked {
+				first = min(first, place)
+			}
+		}
+		return first
+	}
+	slices.SortStableFunc(owed, func(one, other seasonOnNode) int {
+		return cmp.Compare(firstUsed(one), firstUsed(other))
+	})
+	return owed, nil
+}
+
+// CountFilesOwingAMeasurement counts the videos not measured at the version wanted of them in the
+// seasons whose comparison is owed: what a start logs as owed (raises.OwedWork, D649 §6).
+func (detector *Detector) CountFilesOwingAMeasurement(ctx context.Context) (int, error) {
+	videos, err := detector.listSeasonVideos(ctx, 0)
+	if err != nil {
+		return 0, err
+	}
+	owing := map[int64]bool{}
+	for _, season := range seasonsOnNodes(videos) {
+		if set := season.set(); len(set) < repeatsLeastVideos || set[0].isMeasured() {
+			continue
+		}
+		for _, video := range season.videos {
+			if !video.isMeasured() {
+				owing[video.FileID] = true
+			}
+		}
+	}
+	return len(owing), nil
 }
 
 // QueueRepeats is the fingerprint detector's sweep: a job for each season, on a node, of at least
-// repeatsLeastVideos episodes, one of whose videos is not measured yet. The job is the season's, its
-// target, and its arguments name the node; a season's open job takes a second node's request into
-// it, so a season on two nodes is compared on one, then on the other at a sweep after. It says how
-// many it queued.
+// repeatsLeastVideos episodes, one of whose videos is not measured at the version wanted of it yet,
+// the season with the video used latest first. The job is the season's, its target, and its
+// arguments name the node; a season's open job takes a second node's request into it, so a season
+// on two nodes is compared on one, then on the other at a sweep after. It says how many it queued.
 func (detector *Detector) QueueRepeats(ctx context.Context) (int, error) {
-	rows, err := detector.listSeasonVideos(ctx, 0)
+	seasons, err := detector.owedSeasons(ctx)
 	if err != nil {
 		return 0, err
 	}
 	queued := 0
-	for _, season := range seasonsOnNodes(rows) {
-		set := season.set()
-		if len(set) < repeatsLeastVideos || isMeasured(set[0]) {
-			continue
-		}
+	for _, season := range seasons {
 		args, err := json.Marshal(repeatsArgs{NodeID: season.nodeID})
 		if err != nil {
 			return queued, fmt.Errorf("encode season %d's arguments: %w", season.groupID, err)
@@ -224,7 +315,7 @@ func (detector *Detector) seasonOf(ctx context.Context, job jobs.Job) (seasonOnN
 	for _, season := range seasonsOnNodes(rows) {
 		if season.nodeID == nodeID {
 			set := season.set()
-			return season, len(set) > 0 && !isMeasured(set[0]), nil
+			return season, len(set) > 0 && !set[0].isMeasured(), nil
 		}
 	}
 	return seasonOnNode{}, false, nil
@@ -328,7 +419,7 @@ func (detector *Detector) Record(ctx context.Context, _ int64, result nodeproto.
 // video the node did not read is left for the next sweep, and so is one compared with no other; an
 // answer for a video no longer in the season, or whose bytes are not those sent, is not kept.
 func (detector *Detector) keep(
-	ctx context.Context, groupID int64, season map[int64]sqlcgen.ListSeasonVideosRow, sent *nodeproto.FindRepeats,
+	ctx context.Context, groupID int64, season map[int64]seasonVideo, sent *nodeproto.FindRepeats,
 	answer nodeproto.Repeats,
 ) error {
 	sentHashes := sentPayloads(sent)
@@ -342,7 +433,8 @@ func (detector *Detector) keep(
 				(isSent && hex.EncodeToString(row.PayloadHash) != sentHash) {
 				continue
 			}
-			isKept, keepErr := keepVideoRepeats(ctx, queries, video, row.PayloadHash, compared, now)
+			isKept, keepErr := keepVideoRepeats(ctx, queries, video,
+				measuredAs{payloadHash: row.PayloadHash, version: row.wanted, at: now}, compared)
 			if keepErr != nil {
 				return keepErr
 			}
@@ -386,7 +478,7 @@ func comparedVideos(answer nodeproto.Repeats) int {
 // equally many, and that season's videos, of every node, by file id: none when no video sent is in one.
 func (detector *Detector) seasonOfSent(
 	ctx context.Context, sent *nodeproto.FindRepeats,
-) (int64, map[int64]sqlcgen.ListSeasonVideosRow, error) {
+) (int64, map[int64]seasonVideo, error) {
 	rows, err := detector.listSeasonVideos(ctx, 0)
 	if err != nil {
 		return 0, nil, err
@@ -404,7 +496,7 @@ func (detector *Detector) seasonOfSent(
 			groupID = each
 		}
 	}
-	byFile := make(map[int64]sqlcgen.ListSeasonVideosRow)
+	byFile := make(map[int64]seasonVideo)
 	for _, row := range rows {
 		if groupID != 0 && row.GroupID == groupID {
 			byFile[row.FileID] = row
@@ -417,23 +509,29 @@ func (detector *Detector) seasonOfSent(
 // anything: a refused video is left for the next sweep, changed since the scan or gone, and so is one
 // heard alone, compared with nothing; a failure is kept as its bytes' measurement.
 func keepVideoRepeats(
-	ctx context.Context, queries *sqlcgen.Queries, video nodeproto.VideoRepeats, payloadHash []byte,
-	compared int, now int64,
+	ctx context.Context, queries *sqlcgen.Queries, video nodeproto.VideoRepeats, measured measuredAs, compared int,
 ) (bool, error) {
 	switch {
 	case video.Refusal != "", video.Failure == "" && compared < repeatsLeastVideos:
 		return false, nil
 	case video.Failure != "":
-		return true, upsertMeasurement(ctx, queries, payloadHash, repeatsFailed, &video.Failure, now)
+		return true, upsertMeasurement(ctx, queries, measured, repeatsFailed, &video.Failure)
 	}
-	return true, keepRepeatSegments(ctx, queries, video, payloadHash, now)
+	return true, keepRepeatSegments(ctx, queries, video, measured)
+}
+
+// measuredAs is how a video's bytes are kept as measured: their hash, the version wanted of them, and
+// when.
+type measuredAs struct {
+	payloadHash []byte
+	version, at int64
 }
 
 // keepRepeatSegments replaces a video's fingerprint segments with its repeats, and keeps its bytes as
 // measured: found when it has either, none when not. No other provider's segment is touched, a
 // person's above all.
 func keepRepeatSegments(
-	ctx context.Context, queries *sqlcgen.Queries, video nodeproto.VideoRepeats, payloadHash []byte, now int64,
+	ctx context.Context, queries *sqlcgen.Queries, video nodeproto.VideoRepeats, measured measuredAs,
 ) error {
 	var found []library.DetectedSegment
 	for _, repeat := range []struct {
@@ -456,7 +554,7 @@ func keepRepeatSegments(
 	if len(found) > 0 {
 		outcome = repeatsFound
 	}
-	return upsertMeasurement(ctx, queries, payloadHash, outcome, nil, now)
+	return upsertMeasurement(ctx, queries, measured, outcome, nil)
 }
 
 // repeatConfidence is how sure a repeat is: the share of the videos it was compared with that it is
@@ -471,16 +569,16 @@ func repeatConfidence(span *nodeproto.RepeatedSpan) (float64, bool) {
 // errNoPayload is a measurement of a video with no payload hash, which the season's list never lists.
 var errNoPayload = errors.New("a video measured has no payload hash")
 
-// upsertMeasurement keeps a video's bytes as measured at this version.
+// upsertMeasurement keeps a video's bytes as measured at the version wanted of them.
 func upsertMeasurement(
-	ctx context.Context, queries *sqlcgen.Queries, payloadHash []byte, outcome string, failure *string, now int64,
+	ctx context.Context, queries *sqlcgen.Queries, measured measuredAs, outcome string, failure *string,
 ) error {
-	if len(payloadHash) == 0 {
+	if len(measured.payloadHash) == 0 {
 		return errNoPayload
 	}
 	err := queries.UpsertRepeatMeasurement(ctx, sqlcgen.UpsertRepeatMeasurementParams{
-		PayloadHash: payloadHash, Version: repeatsMeasurementVersion(), Outcome: outcome, Failure: failure,
-		MeasuredAt: now,
+		PayloadHash: measured.payloadHash, Version: measured.version, Outcome: outcome, Failure: failure,
+		MeasuredAt: measured.at,
 	})
 	if err != nil {
 		return fmt.Errorf("keep a video as measured: %w", err)
