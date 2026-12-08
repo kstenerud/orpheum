@@ -4,17 +4,16 @@ import "./play-words.ts";
 
 import type { TFunction } from "i18next";
 import { reportFailure } from "@orpheum/sdk";
-import { use, useEffect, useState, useSyncExternalStore, type JSX, type RefObject } from "react";
+import { use, useState, useSyncExternalStore, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useFilePreferenceWrites, type FilePreferenceWrites } from "./file-preferences.ts";
 import { useIsGuest } from "./guest-page.ts";
-import { latestWrite } from "./latest-write.ts";
+import { latestWrite, useSendsWhatWaitsAsItCloses } from "./latest-write.ts";
 import { KeptOpen } from "./over-video-menu.tsx";
 import { ListOption } from "./list-box.tsx";
 import type { SuggestedSoundOffset } from "./problem-report.tsx";
 import {
-  heldToLongest,
   isEarlierRefusedFor,
   setFileSoundOffsetInThisTab,
   soundOffsetKeptAfterMs,
@@ -27,6 +26,7 @@ import {
   type FileOffsetNow,
   type FileOffsetOf,
 } from "./sound-delay.tsx";
+import { heldToLongest } from "./sound-offset-applied.ts";
 import { IsAdminContext } from "./warning-sign.tsx";
 
 /** What failed last for a file's own timing: keeping the person's (fileNotKept), or making it everyone's. */
@@ -207,12 +207,7 @@ function useOwnKept(preferences: FilePreferenceWrites): {
       },
     ),
   );
-  useEffect(
-    () => () => {
-      writes.flush();
-    },
-    [writes],
-  );
+  useSendsWhatWaitsAsItCloses(writes);
   return writes;
 }
 

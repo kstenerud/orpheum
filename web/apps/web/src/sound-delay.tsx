@@ -4,27 +4,20 @@ import "./devices-words.ts";
 import "./play-words.ts";
 
 import type { TFunction } from "i18next";
-import { canMoveSoundEarlier, newAudioContext, soundOffset } from "@orpheum/player";
+import { canMoveSoundEarlier } from "@orpheum/player";
 import { longestSoundOffsetMs } from "@orpheum/player/without-hls";
 import { reportFailure, type components } from "@orpheum/sdk";
-import {
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useState, useSyncExternalStore, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
   useDeviceSoundOffsetKeeping,
   type DeviceSoundOffset,
 } from "./device-sound-offset-keeping.ts";
-import { latestWrite } from "./latest-write.ts";
+import { latestWrite, useSendsWhatWaitsAsItCloses } from "./latest-write.ts";
 import { Stack } from "./layout.tsx";
 import { problemText } from "./problem.ts";
-import { soundLatencyMemory } from "./sound-latency.ts";
+import { heldToLongest, useSoundOffsetApplied } from "./sound-offset-applied.ts";
 import { Stepper } from "./stepper.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 import { useServices } from "./services.tsx";
@@ -88,11 +81,6 @@ export function useDeviceSoundOffsetMs(initialMs: number): number {
 export function forgetSoundOffsetSetInThisTab(): void {
   deviceInThisTab.set(undefined);
   forgetFileSoundOffsetSetInThisTab();
-}
-
-/** A sound offset held to the furthest the player moves the sound either way. */
-export function heldToLongest(ms: number): number {
-  return Math.min(Math.max(ms, -longestSoundOffsetMs), longestSoundOffsetMs);
 }
 
 /** A file's sound offset as a playback's start says it (D537 §4). */
@@ -201,21 +189,6 @@ export function SoundOffsetControl(props: {
       )}
     </TimingRow>
   );
-}
-
-/**
- * Plays the sound of the video in videoRef ms from its picture, the device's and the file's added
- * (D537 §1), held to the furthest the player plays either way: whichever control is drawn applies
- * the one sum, as each hears the same values.
- */
-function useSoundOffsetApplied(videoRef: RefObject<HTMLVideoElement | null>, ms: number): void {
-  const heldMs = heldToLongest(ms);
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video !== null) {
-      soundOffset(video, newAudioContext, soundLatencyMemory()).setMs(heldMs);
-    }
-  }, [heldMs, videoRef]);
 }
 
 /** Whether a sound wanted ms from its picture is earlier than the film can play it: its own file's. */
@@ -393,12 +366,7 @@ function useKeptOnDevice(): {
       },
     ),
   );
-  useEffect(
-    () => () => {
-      writes.flush();
-    },
-    [writes],
-  );
+  useSendsWhatWaitsAsItCloses(writes);
   return { keep: writes.write, failure };
 }
 

@@ -7,7 +7,7 @@
  */
 
 import type { components } from "@orpheum/sdk";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
 import { useNeedsAttention } from "./needs-attention-read.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
@@ -46,4 +46,20 @@ export function useFailedFiles(): FailedFilesRead {
     look().then(readAttentionAgain, () => undefined);
   }, [api, readAttentionAgain]);
   return { files, lookAt };
+}
+
+/**
+ * Tells the server, with lookAt, that the admin has looked at the files that failed once files shows
+ * one failed since they last looked (D583), so what needs the admin no longer lists them.
+ */
+export function useLooksAtFailuresShown(
+  files: Resource<readonly FailedFile[]>,
+  lookAt: () => void,
+): void {
+  const isAnyUnseen = files.state === "loaded" && files.value.some((file) => file.isUnseen);
+  useEffect(() => {
+    if (isAnyUnseen) {
+      lookAt();
+    }
+  }, [isAnyUnseen, lookAt]);
 }

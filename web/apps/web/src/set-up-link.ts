@@ -7,6 +7,10 @@
  * cmd/orpheum/setup_link.go writes the link; this reads it.
  */
 
+import { useEffect, useState } from "react";
+
+import { useServices } from "./services.tsx";
+
 /** The fragment's key the link carries the code under (cmd/orpheum's setupLinkCodeKey). */
 const codeKey = "code";
 
@@ -18,4 +22,16 @@ export function setupCodeFromFragment(fragment: string): string | undefined {
   const bare = fragment.startsWith("#") ? fragment.slice(1) : fragment;
   const code = new URLSearchParams(bare).get(codeKey)?.trim();
   return code === undefined || code === "" ? undefined : code;
+}
+
+/** The code the address carried (D527 §1.2), read once; the address is rewritten without it at once. */
+export function useLinkedCode(): string | undefined {
+  const { navigation } = useServices();
+  const [linkedCode] = useState(() => setupCodeFromFragment(navigation.fragment()));
+  useEffect(() => {
+    if (linkedCode !== undefined) {
+      navigation.replace(navigation.route());
+    }
+  }, [linkedCode, navigation]);
+  return linkedCode;
 }

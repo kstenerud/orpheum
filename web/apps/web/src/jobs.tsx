@@ -2,7 +2,7 @@
 
 import "./jobs.css";
 
-import { useEffect, useRef, useState, type JSX } from "react";
+import { useRef, useState, type JSX } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -12,12 +12,12 @@ import { BusyGroup } from "./busy-group.tsx";
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateText, dateTimeText } from "./date-time-text.ts";
+import { useFocusesTheEndedJobsForFailures } from "./jobs-arrival.ts";
 import { useJobs } from "./jobs-read.ts";
 import { problemText } from "./problem.ts";
 import { Loaded } from "./loaded.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { ValueChooser } from "./route-chooser.tsx";
-import { focusAPlace } from "./focus-navigation.ts";
 import type { Job } from "./jobs-read.ts";
 
 /**
@@ -183,11 +183,7 @@ export function JobsView(props: {
     kind: "",
   });
   const endedRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (isFailedOnly) {
-      focusAPlace(endedRef.current);
-    }
-  }, [isFailedOnly]);
+  useFocusesTheEndedJobsForFailures(isFailedOnly, endedRef);
   if (props.jobs.length === 0) {
     return <p>{t("jobs.none")}</p>;
   }

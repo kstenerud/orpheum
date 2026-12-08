@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { useEffect } from "react";
+
 /** A value written once asks for it settle: the latest only, one write at a time. */
 export interface LatestWrite<T> {
   /** Asks for value to be written once no newer ask has come for the wait. */
@@ -83,4 +85,17 @@ export function latestWrite<T>(
             settlers.push(settle);
           }),
   };
+}
+
+/**
+ * Writes what waits in writes as the control that asked closes (a menu, a dialog), so a press still
+ * waiting for the wait is kept, not lost.
+ */
+export function useSendsWhatWaitsAsItCloses(writes: LatestWrite<never>): void {
+  useEffect(
+    () => () => {
+      writes.flush();
+    },
+    [writes],
+  );
 }

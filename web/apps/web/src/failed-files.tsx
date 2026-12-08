@@ -2,14 +2,14 @@
 
 import "./failed-files.css";
 
-import { useEffect, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { camelKey } from "./catalogue-key.ts";
 import { CopyButton } from "./copy-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
-import { useFailedFiles, type FailedFile } from "./failed-files-read.ts";
+import { useFailedFiles, useLooksAtFailuresShown, type FailedFile } from "./failed-files-read.ts";
 import { arrivalMark, readThroughMark } from "./focus-navigation.ts";
 import { Loaded } from "./loaded.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
@@ -25,12 +25,7 @@ import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 export function FailedFiles(): JSX.Element {
   const { t } = useTranslation();
   const { files, lookAt } = useFailedFiles();
-  const isAnyUnseen = files.state === "loaded" && files.value.some((file) => file.isUnseen);
-  useEffect(() => {
-    if (isAnyUnseen) {
-      lookAt();
-    }
-  }, [isAnyUnseen, lookAt]);
+  useLooksAtFailuresShown(files, lookAt);
   return (
     <section aria-labelledby="failed-files-heading">
       <h1 id="failed-files-heading">{t("failedFiles.heading")}</h1>

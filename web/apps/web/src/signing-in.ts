@@ -7,7 +7,7 @@
  * which keeps the session the server answers with.
  */
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import {
   completeSetup,
@@ -82,4 +82,16 @@ export function useSigningIn(): SigningIn {
     }),
     [api, session],
   );
+}
+
+/**
+ * Takes a device still signed in home in a used invitation link's place (register.tsx): its person
+ * has nothing to do with the link, whose secret leaves the address and the history as at a
+ * registration.
+ */
+export function useGoesHomeInTheLinksPlace(): void {
+  const { navigation } = useServices();
+  useEffect(() => {
+    navigation.replace({ screen: "home" });
+  }, [navigation]);
 }

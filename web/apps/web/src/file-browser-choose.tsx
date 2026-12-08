@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect, useLayoutEffect, useRef, useState, type JSX } from "react";
+import { useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
@@ -23,7 +23,7 @@ import { isOnTelevision } from "./input-mode.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { Resource } from "./resource.ts";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { useGoesUpFromAGoneFolder, useSelectsTheFieldAtOpen } from "./folder-choosing.ts";
 
 /** Where Choose is: inside one of the places, at a folder in it; undefined at the places. */
 interface ChooseAt {
@@ -240,11 +240,7 @@ function ChooseFolder(props: ChooseMoves & { readonly at: ChooseAt }): JSX.Eleme
   // Opened at a folder that has gone, it goes up until one is there (D539 §2).
   const isGone =
     at.isSeeking === true && listing.state === "loaded" && listing.value.state === "missing";
-  useEffect(() => {
-    if (isGone && above !== undefined) {
-      onGo({ ...at, path: above });
-    }
-  }, [isGone, above, at, onGo]);
+  useGoesUpFromAGoneFolder({ isGone, above, at }, onGo);
   const crumbs = crumbsOf(at, props.onGo, t);
   return (
     <ChooseBrowser
@@ -422,11 +418,7 @@ function GoToField(props: {
   const [error, setError] = useState<string | undefined>(undefined);
   const formRef = useRef<HTMLFormElement>(null);
   // It opens filled with where Choose is, selected, so typing replaces it.
-  useLayoutEffect(() => {
-    const field = formRef.current?.querySelector("input");
-    focusWithTheBrowsersRing(field);
-    field?.select();
-  }, []);
+  useSelectsTheFieldAtOpen(formRef);
   const typed = moves.goTo ?? "";
   const open = (): void => {
     const path = typed.length > 1 ? typed.replace(/\/+$/u, "") : typed;

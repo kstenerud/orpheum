@@ -2,22 +2,13 @@
 
 import "./file-browser.css";
 
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type JSX,
-  type MouseEvent,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useId, useRef, useState, type JSX, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DropDown } from "./drop-down.tsx";
-import { arrivalMark, focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { arrivalMark } from "./focus-navigation.ts";
+import { useArrival, useRest } from "./file-browser-focus.ts";
+import { useIsFolded } from "./crumbs-folding.ts";
 import { FolderIcon, MachineIcon, VideoFileIcon, WatchedIcon } from "./icons.tsx";
 import { ListOption } from "./list-box.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
@@ -103,9 +94,6 @@ export type FileBrowserShown =
     }
   | { readonly kind: "told"; readonly told: StatusNoteTold };
 
-/** How long focus rests on a row before the side panel shows it (D539 §5). */
-export const sidePanelRestMs = 150;
-
 /** How many skeleton rows stand in for a folder while it loads. */
 const skeletonRows = 8;
 
@@ -170,74 +158,6 @@ export function FileBrowser(props: {
       ) : null}
     </div>
   );
-}
-
-/**
- * Focuses a folder's arrival row once its rows are drawn, each time what is shown changes: the row
- * with arrivalKey, else the first, else a state's first button, else (a folder with nothing in it
- * and nothing to press) the dialog's main button or the path bar's first, so focus never lands on
- * nothing (D539 §4); only where focus is inside the browser, in the dialog around it, or nowhere,
- * so it never takes focus from elsewhere on a page.
- */
-function useArrival(
-  rootRef: RefObject<HTMLDivElement | null>,
-  shownKey: string,
-  arrivalKey: string | undefined,
-): void {
-  const arrivalRef = useRef(arrivalKey);
-  useLayoutEffect(() => {
-    arrivalRef.current = arrivalKey;
-  });
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (root !== null && isFocusOurs(root)) {
-      focusWithTheBrowsersRing(arrivalIn(root, arrivalRef.current));
-    }
-  }, [rootRef, shownKey]);
-}
-
-/** Whether focus is inside the browser, in the dialog around it, or nowhere. */
-function isFocusOurs(root: HTMLElement): boolean {
-  const focused = document.activeElement;
-  const around = root.closest("dialog") ?? root;
-  return (
-    focused === null ||
-    focused === document.body ||
-    around.contains(focused) ||
-    !focused.isConnected
-  );
-}
-
-/** Where focus arrives in the browser at root: see useArrival. */
-function arrivalIn(root: HTMLElement, arrivalKey: string | undefined): HTMLElement | null {
-  const around = root.closest("dialog") ?? root;
-  const rows = [...root.querySelectorAll<HTMLElement>(".file-browser__row")];
-  return (
-    rows.find((row) => row.dataset["rowKey"] === arrivalKey) ??
-    rows[0] ??
-    root.querySelector<HTMLElement>(".file-browser__shown button") ??
-    around.querySelector<HTMLElement>(
-      ".modal-dialog__foot .action-row__buttons > button:last-child",
-    ) ??
-    root.querySelector<HTMLElement>(".file-browser__bar button")
-  );
-}
-
-/** A row focus rested on for sidePanelRestMs, told to onRested; a move before then starts again. */
-function useRest(onRested: (row: FileRow | undefined) => void): (row: FileRow) => void {
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(
-    () => () => {
-      clearTimeout(timerRef.current);
-    },
-    [],
-  );
-  return (row) => {
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      onRested(row);
-    }, sidePanelRestMs);
-  };
 }
 
 /**
@@ -367,62 +287,6 @@ function CrumbMenu(props: {
         </ListOption>
       ))}
     </DropDown>
-  );
-}
-
-/**
- * Whether the crumbs in listRef fold their middle ones: where there are more than three and, drawn
- * unfolded, they are wider than the bar. Their width unfolded is measured each time they are drawn
- * so, a new path drawn unfolded once to be measured; a change of the bar's width alone, as a dialog
- * opening hides the page's scroll bar, decides again from it, so the "…" stays drawn, its menu open,
- * unless the answer changes.
- */
-function useIsFolded(
-  listRef: RefObject<HTMLOListElement | null>,
-  where: string,
-  count: number,
-): boolean {
-  const [folded, setFolded] = useState({ where: "", isFolded: false });
-  // A fold decided for another path is no fold: a new path is drawn unfolded, to be measured.
-  const isFolded = folded.where === where && folded.isFolded;
-  const isFoldedRef = useRef(false);
-  const naturalWidthRef = useRef(0);
-  useLayoutEffect(() => {
-    isFoldedRef.current = isFolded;
-  });
-  const decide = useCallback((): void => {
-    const list = listRef.current;
-    if (list === null) {
-      return;
-    }
-    if (!isFoldedRef.current) {
-      naturalWidthRef.current = naturalWidthOf(list);
-    }
-    setFolded({ where, isFolded: count > 3 && naturalWidthRef.current > list.clientWidth });
-  }, [listRef, where, count]);
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (list === null || typeof ResizeObserver === "undefined") {
-      return undefined;
-    }
-    // An observer tells its first size at once, so a new path, a new decide, is measured as drawn.
-    const watch = new ResizeObserver(decide);
-    watch.observe(list);
-    return () => {
-      watch.disconnect();
-    };
-  }, [listRef, decide]);
-  return isFolded;
-}
-
-/** How wide list's entries are side by side on one line, with the gaps between them. */
-function naturalWidthOf(list: HTMLElement): number {
-  const entries = [...list.children].filter((each) => each instanceof HTMLElement);
-  const columnGap = Number.parseFloat(getComputedStyle(list).columnGap);
-  const gap = Number.isNaN(columnGap) ? 0 : columnGap;
-  return (
-    entries.reduce((sum, each) => sum + each.getBoundingClientRect().width, 0) +
-    gap * Math.max(0, entries.length - 1)
   );
 }
 

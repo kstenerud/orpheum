@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { TFunction } from "i18next";
-import { useEffect, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { secretFromHash, type LinkKind } from "./accounts.ts";
@@ -12,7 +12,7 @@ import { PasswordField } from "./password-field.tsx";
 import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import type { ProblemCode } from "@orpheum/sdk";
 import { useServices, useToken } from "./services.tsx";
-import { useLinkKind, useSigningIn } from "./signing-in.ts";
+import { useGoesHomeInTheLinksPlace, useLinkKind, useSigningIn } from "./signing-in.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -97,10 +97,7 @@ function UsedLink(): JSX.Element {
  */
 function HomeInPlace(): JSX.Element {
   const { t } = useTranslation();
-  const { navigation } = useServices();
-  useEffect(() => {
-    navigation.replace({ screen: "home" });
-  }, [navigation]);
+  useGoesHomeInTheLinksPlace();
   return <CredentialsNotice heading={t("common.loading")}>{null}</CredentialsNotice>;
 }
 

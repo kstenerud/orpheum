@@ -3,7 +3,7 @@
 import "./people-words.ts";
 
 import type { TFunction } from "i18next";
-import { useEffect, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CredentialsForm } from "./credentials-form.tsx";
@@ -16,7 +16,7 @@ import {
 } from "./field.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
-import { setupCodeFromFragment } from "./set-up-link.ts";
+import { useLinkedCode } from "./set-up-link.ts";
 import { useServices } from "./services.tsx";
 import { useSigningIn } from "./signing-in.ts";
 import { SubmitButton } from "./submit-button.tsx";
@@ -119,18 +119,6 @@ function missingOf(
     ["body.name", missingText(t, t("signIn.name"), typed.name)],
     ["body.password", missingText(t, t("signIn.password"), typed.password)],
   ];
-}
-
-/** The code the address carried (D527 §1.2), read once; the address is rewritten without it at once. */
-function useLinkedCode(): string | undefined {
-  const { navigation } = useServices();
-  const [linkedCode] = useState(() => setupCodeFromFragment(navigation.fragment()));
-  useEffect(() => {
-    if (linkedCode !== undefined) {
-      navigation.replace(navigation.route());
-    }
-  }, [linkedCode, navigation]);
-  return linkedCode;
 }
 
 /** A field's value, its change handler, and where it stands: its id, its error and its mark. */

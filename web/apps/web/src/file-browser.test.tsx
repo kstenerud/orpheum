@@ -13,9 +13,9 @@ import {
   folderAbove,
   folderInside,
   inNaturalOrder,
-  sidePanelRestMs,
   type Place,
 } from "./file-browser.tsx";
+import { sidePanelRestMs } from "./file-browser-focus.ts";
 import { blankLibrary, type NewLibrary } from "./library-draft.ts";
 import { RepointDialog } from "./repoint-root.tsx";
 import {
