@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
+/**
+ * The roles, a person's whole access (D243 §4), as the admin reads and changes them: every role and
+ * the capabilities one may have, read under one key for every page that shows them (GET /roles);
+ * a role made (POST /roles), changed (PUT /roles/{id}) or deleted (DELETE /roles/{id}); a person
+ * given one (PUT /users/{id}/role); and a role's and a capability's words.
+ */
+
 import "./people-words.ts";
 
 import type { Api, components } from "@orpheum/sdk";
