@@ -17,9 +17,8 @@ apps/web/src/cast-start.tsx | effect listener page
 apps/web/src/cast-to.tsx | effect ref timer
 apps/web/src/castee-session.tsx | effect ref
 apps/web/src/castee-start.tsx | effect timer
-apps/web/src/chromecast-entry.tsx | effect
 apps/web/src/client-failed.tsx | listener page
-apps/web/src/client-main.tsx | page timer
+apps/web/src/client-main.tsx | page server timer
 apps/web/src/continue-watching.tsx | effect ref
 apps/web/src/convenience-area.tsx | effect page
 apps/web/src/corner-notes.tsx | effect timer

@@ -74,7 +74,7 @@ export default tseslint.config({
       {
         // Taking the client to hand it to a helper is the same reach, one call away.
         selector:
-          "VariableDeclarator[init.callee.name='useServices'] > ObjectPattern > Property[key.name='api'], MemberExpression[object.callee.name='useServices'][property.name='api']",
+          "VariableDeclarator > ObjectPattern > Property[key.name='api'], MemberExpression[object.callee.name='useServices'][property.name='api'], MemberExpression[object.name='services'][property.name='api']",
         message:
           "server: a view takes no server client from the services; a behaviour hook does, and the view calls it.",
       },
