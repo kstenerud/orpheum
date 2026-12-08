@@ -4,31 +4,16 @@ import "./film-player.css";
 import "./play-words.ts";
 
 import {
-  keepScreenAwake,
-  pauseWhenHidden,
   mediaErrorFailure,
-  meterBufferGrowth,
-  shapeChunkLoads,
-  chooseSoundInPlace,
-  ladderAudioRenditionIndex,
-  ladderStartingAudio,
-  type ChunkedPlayback,
-  type LinkMeter,
-  type PlaybackFailed,
   type PlaybackFailure,
   type PlayedLevel,
   type PlayingSound,
-  type SoundChoiceCause,
 } from "@orpheum/player";
-import { healPageAudio, startGateOf, type PlaybackReport } from "@orpheum/sdk";
+import type { PlaybackReport } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import {
   useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
   useRef,
-  useState,
   type ComponentType,
   type JSX,
   type ReactNode,
@@ -36,26 +21,27 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ladderSoundLevelOf } from "./ladder-sound.ts";
 import { FilmAsAnswered, FilmStage } from "./film-stage.tsx";
 import { FilmWaitsSpinner } from "./film-waits.tsx";
 import { ForTesters } from "./for-testers.tsx";
 import type { LadderOffer } from "./moving-down.ts";
-import { isThisHandheld } from "./handheld.ts";
-import { useChunkedPlayback } from "./ladder-playback.ts";
 import { rateText } from "./rate-text.ts";
-import { stopSeekAheadOf } from "./seek-ahead.ts";
 import { usePlaybackFailure, type FailedPlayback, type TellMediaBack } from "./playback-failure.ts";
-import { useServices } from "./services.ts";
-import { noteIfStartRefused } from "./start-refused.ts";
 import { useTellsTooSlowAtLowest } from "./too-slow-at-lowest.ts";
 import { playingPicture, TracksNote } from "./tracks-note.tsx";
-import { monotonicMs } from "./use-together.ts";
 import { isStartThePages, playsOwnFile, type PlaybackDecision } from "./watching.ts";
-import type { SoundLevel } from "./level-gain.ts";
 import { StatusNote } from "./status-note.tsx";
 import { startingAudioTrack } from "./audio-track.ts";
 import type { FilmParts, MovedDown } from "./film-parts.ts";
+import { useBufferMeter, useLadderPlayback, usePlaybackReads } from "./film-ladder-run.ts";
+import {
+  useHealedOnEmptied,
+  useKeptVideoPlaced,
+  usePausedWhenHidden,
+  useScreenKeptAwake,
+  useStartsWithEnoughAhead,
+  useWaitsStopWithTheVideo,
+} from "./film-stage-video.ts";
 
 /** The height of the rung a film on its ladder plays: the one playing, else the one offered. */
 export function heightOf(ladder: NonNullable<FilmParts["ladder"]>): number {
@@ -221,17 +207,9 @@ export function Stage(
     failure,
     ladder,
   } = props;
-  useEffect(() => {
-    const video = videoRef.current;
-    // Absent where the page is not served over HTTPS, or the browser has no Screen Wake Lock.
-    const locks = "wakeLock" in navigator ? navigator.wakeLock : undefined;
-    return video === null ? undefined : keepScreenAwake(video, document, locks);
-  }, [videoRef]);
+  useScreenKeptAwake(videoRef);
   useHealedOnEmptied(videoRef);
-  useEffect(() => {
-    const video = videoRef.current;
-    return video === null ? undefined : pauseWhenHidden(video, document, isThisHandheld());
-  }, [videoRef]);
+  usePausedWhenHidden(videoRef);
   useWaitsStopWithTheVideo(videoRef, props.keptVideo);
   useStartsWithEnoughAhead(videoRef, props.isAutoPlay);
   useTellsTooSlowAtLowest(videoRef, ladder);
@@ -280,155 +258,8 @@ function KeptVideo(props: {
   readonly onError?: ((error: MediaError | null) => void) | undefined;
 }): JSX.Element {
   const slotRef = useRef<HTMLDivElement>(null);
-  const { video, videoRef, hasControls, isAutoPlay, src, onError } = props;
-  useLayoutEffect(() => {
-    const slot = slotRef.current;
-    if (slot === null) {
-      return undefined;
-    }
-    placeVideo(video, slot);
-    videoRef.current = video;
-    return () => {
-      videoRef.current = null;
-      video.remove();
-      emptyVideo(video);
-    };
-  }, [video, videoRef]);
-  useLayoutEffect(() => {
-    showControls(video, { hasControls, isAutoPlay });
-  }, [video, hasControls, isAutoPlay]);
-  useLayoutEffect(() => {
-    if (src !== undefined) {
-      video.setAttribute("src", src);
-    }
-  }, [video, src]);
-  useEffect(() => {
-    if (onError === undefined) {
-      return undefined;
-    }
-    const failed = (): void => {
-      onError(video.error);
-    };
-    video.addEventListener("error", failed);
-    return () => {
-      video.removeEventListener("error", failed);
-    };
-  }, [video, onError]);
+  useKeptVideoPlaced(slotRef, props);
   return <div ref={slotRef} className="film-player__kept" />;
-}
-
-/** Places a kept video in its slot, dressed as Stage's own, its sound on. */
-function placeVideo(video: HTMLVideoElement, slot: HTMLElement): void {
-  /* eslint-disable no-param-reassign -- the kept video is dressed as Stage's own would be */
-  video.className = "film-player__video";
-  video.playsInline = true;
-  // A film the last one played muted (playedMutedEvent) starts asking for its sound again.
-  video.muted = false;
-  /* eslint-enable no-param-reassign -- the video is placed */
-  slot.append(video);
-}
-
-/**
- * Gives a kept video the player's own controls, as the page composes it; never the autoplay
- * attribute, as its start gate plays it (useStartsWithEnoughAhead).
- */
-function showControls(
-  video: HTMLVideoElement,
-  composed: Pick<FilmComposition, "hasControls" | "isAutoPlay">,
-): void {
-  /* eslint-disable no-param-reassign -- as Stage's own video's attributes */
-  video.controls = composed.hasControls;
-  video.autoplay = false;
-  /* eslint-enable no-param-reassign -- only these */
-}
-
-/**
- * Plays the video at each of its loads, where the page composes it to play at once, as the autoplay
- * attribute did, but only once its start gate has enough loaded ahead (start-gate.ts in the SDK):
- * the browser plays at canplay, and a Fire TV's cast, resumed with 1.4 s loaded, ran dry and stalled
- * (the owner, 2026-10-28). It loads ahead meanwhile, as an autoplaying video does. A play the
- * browser refuses for want of a press leaves it paused, as it left an autoplaying one, and tells the
- * core's log and the player's overlay (noteIfStartRefused, VQ272); a session
- * this video leads plays it its own way, muted if it must (together-follow.ts).
- */
-function useStartsWithEnoughAhead(
-  videoRef: RefObject<HTMLVideoElement | null>,
-  isAutoPlay: boolean,
-): void {
-  useLayoutEffect(() => {
-    const video = videoRef.current;
-    if (video === null || !isAutoPlay) {
-      return undefined;
-    }
-    const gate = startGateOf(video);
-    const start = (): void => {
-      gate.play(() => {
-        // A refusal leaves it paused for the person's press.
-        video.play().catch(noteIfStartRefused(video));
-      });
-    };
-    video.preload = "auto";
-    video.addEventListener("loadstart", start);
-    if (video.networkState !== HTMLMediaElement.NETWORK_EMPTY) {
-      start();
-    }
-    return () => {
-      video.removeEventListener("loadstart", start);
-      gate.cancel();
-    };
-  }, [videoRef, isAutoPlay]);
-}
-
-/**
- * Stops what waits on the stage's video as the stage lets the video go, gone or kept for the next
- * film (keptVideo). A seek chosen on it (seekAheadOf): a seek a press aimed waits for the presses to
- * rest, and it outlived the player, seeking a video no page showed (check-pr, 2026-11-18). And a
- * play its start gate holds until enough is loaded, whoever asked it (the page, a session's leader,
- * a seek the gate held): its look-again timer outlived the player, and told a video of a page
- * already torn down (the gate, 2026-11-27).
- */
-function useWaitsStopWithTheVideo(
-  videoRef: RefObject<HTMLVideoElement | null>,
-  keptVideo: HTMLVideoElement | undefined,
-): void {
-  useEffect(() => {
-    const video = videoRef.current;
-    return video === null
-      ? undefined
-      : () => {
-          stopSeekAheadOf(video);
-          startGateOf(video).cancel();
-        };
-  }, [videoRef, keptVideo]);
-}
-
-/**
- * Stops the video and lets go of its film, the source hls.js gave it too, which it leaves to whoever
- * changed it last (its BufferController): the video waits for the next.
- */
-function emptyVideo(video: HTMLVideoElement): void {
-  video.pause();
-  video.removeAttribute("src");
-  video.replaceChildren();
-  video.load();
-}
-
-/**
- * Heals the page's audio session each time the video's media is torn down (emptied), as when its
- * player moves to another quality or rebuilds its decoding: where an iPhone's session became stuck in
- * the silent switch's category (WebKit bug 323104, page-audio.ts).
- */
-function useHealedOnEmptied(videoRef: RefObject<HTMLVideoElement | null>): void {
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video === null) {
-      return undefined;
-    }
-    video.addEventListener("emptied", healPageAudio);
-    return () => {
-      video.removeEventListener("emptied", healPageAudio);
-    };
-  }, [videoRef]);
 }
 
 /** The original file, playing; when the browser cannot play it, why, in words. */
@@ -565,120 +396,6 @@ function ChunkedFilm(props: {
       )}
     </>
   );
-}
-
-/**
- * A chunked playback (useChunkedPlayback) with the sound it plays, among its tracks' sounds: the one
- * it starts with, the boosted mix as the person left the boost, and another chosen by playSound, the
- * boost turned on or off or another track, heard once its chunk at the playhead has loaded, which a
- * playback started again, as for another place, starts with too; and the level of the sound heard,
- * which changes as the new one is heard, so the old never plays at the new one's gain.
- */
-function useLadderPlayback(
-  videoRef: RefObject<HTMLVideoElement | null>,
-  starting: {
-    readonly offer: LadderOffer;
-    readonly positionMs: number;
-    readonly tracks: PlaybackDecision["tracks"] | undefined;
-    readonly sound: PlayingSound | undefined;
-    /** The track it plays where it names no sound of its tracks (ChunkedFilm's playedTrack). */
-    readonly playedTrack: number | undefined;
-    readonly shouldStartByRememberedLink: boolean;
-    readonly mediaToken: string | undefined;
-  },
-  onFailed: PlaybackFailed,
-): ReturnType<typeof useChunkedPlayback> & {
-  readonly sound: PlayingSound | undefined;
-  readonly heardLevel: SoundLevel | undefined;
-  readonly playSound: (sound: PlayingSound, cause: SoundChoiceCause) => boolean;
-} {
-  const { offer, positionMs, tracks, shouldStartByRememberedLink, mediaToken } = starting;
-  useShapedByTheTabsLink();
-  const [sound, setSound] = useState(starting.sound);
-  const [heard, setHeard] = useState(starting.sound);
-  const startAudioRef = useRef(ladderStartingAudio(tracks, starting.sound));
-  // AirPlay plays the track the page plays as its grant is asked for (D521 §2): a lower quality a
-  // stalled player moved to names none of its tracks, and plays the one its original played.
-  const playingTrack = sound?.audioTrackIndex ?? starting.playedTrack;
-  const chunked = useChunkedPlayback(
-    videoRef,
-    { offer, positionMs, startAudioRef, shouldStartByRememberedLink, mediaToken, playingTrack },
-    onFailed,
-  );
-  const { playbackRef } = chunked;
-  const playSound = useCallback(
-    (chosen: PlayingSound, cause: SoundChoiceCause): boolean => {
-      const index = ladderAudioRenditionIndex(tracks, chosen);
-      const isInPlace = chooseSoundInPlace(playbackRef.current, index, {
-        cause,
-        heard: () => {
-          setHeard(chosen);
-        },
-      });
-      // The next of its playbacks starts with it, switched in place or not, as the boost did.
-      if (index !== undefined) {
-        setSound(chosen);
-        startAudioRef.current = index;
-      }
-      return isInPlace;
-    },
-    [tracks, playbackRef],
-  );
-  const heardLevel = useMemo(() => ladderSoundLevelOf(tracks, heard), [tracks, heard]);
-  return { ...chunked, sound, heardLevel, playSound };
-}
-
-/**
- * What a film on its ladder reads of its playback in playbackRef as it plays, for the stage: whether
- * its buffer is full, whether it loads its lowest quality, and a watch of a wait for data; nothing
- * before its player is made.
- */
-function usePlaybackReads(
-  playbackRef: RefObject<ChunkedPlayback | undefined>,
-): Pick<NonNullable<FilmParts["ladder"]>, "isAheadFull" | "isAtLowestRung" | "watchLinkWait"> {
-  return useMemo(
-    () => ({
-      isAheadFull: () => playbackRef.current?.isAheadFull() === true,
-      isAtLowestRung: () => playbackRef.current?.isAtLowestRung() === true,
-      watchLinkWait: () => playbackRef.current?.watchLinkWait(),
-    }),
-    [playbackRef],
-  );
-}
-
-/**
- * Measures the link of a video playing a file of fileBitRateKbps as it is, from how fast its buffer
- * grows (D247 §1); none for a file whose bit rate is not known.
- */
-function useBufferMeter(
-  videoRef: RefObject<HTMLVideoElement | null>,
-  fileBitRateKbps: number,
-): () => number | undefined {
-  const meterRef = useRef<LinkMeter | undefined>(undefined);
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video === null || fileBitRateKbps <= 0) {
-      return undefined;
-    }
-    const meter = meterBufferGrowth(video, { fileBitRateKbps, monotonicMs });
-    meterRef.current = meter;
-    return () => {
-      meter.stop();
-      meterRef.current = undefined;
-    };
-  }, [videoRef, fileBitRateKbps]);
-  return () => meterRef.current?.estimateKbps();
-}
-
-/**
- * Has the tab's chunk loads shaped by its debug link, its cap and its drop (D380), where the page
- * has one: handed to the player here, with the player, so the home page loads no player for it.
- */
-function useShapedByTheTabsLink(): void {
-  const { linkDebug } = useServices();
-  useEffect(() => {
-    shapeChunkLoads(linkDebug);
-  }, [linkDebug]);
 }
 
 /**
