@@ -121,38 +121,23 @@ apps/web/src/status-tray.tsx | effect
 apps/web/src/still-watching.tsx | effect listener page
 apps/web/src/subtitle-search.tsx | server
 apps/web/src/subtitles.tsx | effect ref server
-apps/web/src/system-address-at-home.tsx | server
-apps/web/src/system-backups.tsx | server
-apps/web/src/system-card.tsx | server
 apps/web/src/system-contents.tsx | page
-apps/web/src/system-discovery-connect.tsx | server
-apps/web/src/system-discovery-connecting.tsx | ref server
-apps/web/src/system-discovery.tsx | server
-apps/web/src/system-network.tsx | server
-apps/web/src/system-problem-reports.tsx | page server timer
-apps/web/src/system-reachability.tsx | server
-apps/web/src/system-rekey.tsx | server
-apps/web/src/system-resource-use.tsx | server
-apps/web/src/system-videos.tsx | server
-apps/web/src/system-waiting.tsx | server
-apps/web/src/system-work.tsx | server
-apps/web/src/system.tsx | server
+apps/web/src/system-discovery-connecting.tsx | ref
+apps/web/src/system-problem-reports.tsx | page timer
 apps/web/src/timeline.tsx | effect listener ref timer
 apps/web/src/title-head.tsx | effect
 apps/web/src/title.tsx | effect server
 apps/web/src/together-dialog.tsx | effect
-apps/web/src/together-guest-cast.tsx | effect server
+apps/web/src/together-guest-cast.tsx | effect
 apps/web/src/together-guest-tracks.tsx | page
 apps/web/src/together-host.tsx | effect listener ref
-apps/web/src/together-join.tsx | effect server
-apps/web/src/together-leave.tsx | server
+apps/web/src/together-join.tsx | effect
 apps/web/src/together-over-the-film.tsx | effect page
-apps/web/src/together-people.tsx | server
 apps/web/src/together-plays.tsx | effect
 apps/web/src/together-viewer-outside.tsx | effect
 apps/web/src/together-viewer-tap.tsx | effect listener page
 apps/web/src/together-viewer.tsx | effect
-apps/web/src/together-voice.tsx | effect page server timer
+apps/web/src/together-voice.tsx | effect page timer
 apps/web/src/together-what-plays.tsx | effect ref timer
 apps/web/src/tray-dialog-code.tsx | effect timer
 apps/web/src/unknown-failures.tsx | server
@@ -160,8 +145,6 @@ apps/web/src/up-next.tsx | effect listener page timer
 apps/web/src/update-page.tsx | server
 apps/web/src/update.tsx | ref server
 apps/web/src/volume-row.tsx | effect listener
-apps/web/src/watch-together.tsx | effect server
-apps/web/src/watched-mark.tsx | server
-apps/web/src/welcome.tsx | server
+apps/web/src/watch-together.tsx | effect
 apps/web/src/worker-bypassed-note.tsx | effect listener page
 apps/web/src/your-devices.tsx | effect ref
