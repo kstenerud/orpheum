@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { StringStorage } from "./browser-storage.ts";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+
+import { browserStorage, tabStorage, type StringStorage } from "./browser-storage.ts";
+import { linkOf, useCardHold } from "./card-hold.ts";
+import { inputModeNow } from "./input-mode.ts";
 
 /*
  * The hint a focused card shows where a remote presses, "Hold OK for more" (D597 §4): shown the first
@@ -36,7 +40,7 @@ function timesShown(browser: StringStorage): number | "used" {
 }
 
 /** Whether a focused card shows the hint now, in this tab. */
-export function isCardMenuHintDue(browser: StringStorage, tab: StringStorage): boolean {
+function isCardMenuHintDue(browser: StringStorage, tab: StringStorage): boolean {
   const times = timesShown(browser);
   if (times === "used") {
     return false;
@@ -47,7 +51,7 @@ export function isCardMenuHintDue(browser: StringStorage, tab: StringStorage): b
 }
 
 /** Notes that a card showed the hint: the tab's first counts one time. */
-export function noteCardMenuHintShown(browser: StringStorage, tab: StringStorage): void {
+function noteCardMenuHintShown(browser: StringStorage, tab: StringStorage): void {
   const times = timesShown(browser);
   if (times === "used" || tab.getItem(cardMenuHintCountedKey) !== null) {
     return;
@@ -57,6 +61,84 @@ export function noteCardMenuHintShown(browser: StringStorage, tab: StringStorage
 }
 
 /** Notes that a long press opened a card's "…": the hint is never shown again on this device. */
-export function noteCardMenuHeld(browser: StringStorage): void {
+function noteCardMenuHeld(browser: StringStorage): void {
   browser.setItem(cardMenuHintKey, "used");
+}
+
+/** What a card's "…" asks of how the card is drawn (useCardMenu). */
+export interface CardMenu {
+  /** The "…"'s classes: undrawn, and no focus stop, where a remote presses (D597 §2). */
+  readonly moreClass: string;
+  /** What the link says of the "…" where it is not drawn (D597 §3). */
+  readonly linkSays: typeof menuNaming | undefined;
+  /** Whether the card shows "Hold OK for more" (D597 §4). */
+  readonly isHintShown: boolean;
+}
+
+/**
+ * A card's "…" as D597 has it: opened by a long press of OK or the Menu key on its link
+ * (useCardHold), which presses the "…" itself, drawn or not, as a file's row opens its own
+ * (file-browser.tsx); where a remote presses, the link says it has a menu, and while it has focus
+ * the hint shows the first few times (card-menu-hint.ts).
+ */
+export function useCardMenu(cardRef: RefObject<HTMLLIElement | null>, hasMore: boolean): CardMenu {
+  const [isLinkFocused, setIsLinkFocused] = useState(false);
+  const isRemote = inputModeNow() === "remote";
+  const isHinting = hasMore && isRemote;
+  useCardHold(cardRef, hasMore, () => {
+    noteCardMenuHeld(browserStorage());
+    cardRef.current?.querySelector<HTMLElement>(".poster-card__more")?.click();
+  });
+  useEffect(() => {
+    const link = linkOf(cardRef.current);
+    if (!isHinting || link === null) {
+      return undefined;
+    }
+    const focused = (): void => {
+      noteCardMenuHintShown(browserStorage(), tabStorage());
+      setIsLinkFocused(true);
+    };
+    const left = (): void => {
+      setIsLinkFocused(false);
+    };
+    link.addEventListener("focus", focused);
+    link.addEventListener("blur", left);
+    return () => {
+      link.removeEventListener("focus", focused);
+      link.removeEventListener("blur", left);
+    };
+  }, [cardRef, isHinting]);
+  return {
+    moreClass: isRemote ? "poster-card__more poster-card__more--undrawn" : "poster-card__more",
+    linkSays: isHinting ? menuNaming : undefined,
+    isHintShown: isHinting && isLinkFocused && isCardMenuHintDue(browserStorage(), tabStorage()),
+  };
+}
+
+/**
+ * What a card's link says of its "…" where the "…" is not drawn (D597 §3): that it opens a pop-up,
+ * and by which keys; a long press, which no attribute names, the hint shows.
+ */
+const menuNaming = {
+  "aria-haspopup": "dialog",
+  "aria-keyshortcuts": "ContextMenu Shift+F10",
+} as const;
+
+/**
+ * A card's element, kept for its "…" (useCardMenu) and told to watch, where given, as it is drawn
+ * and gone (PosterCard): placeRef is the card's ref.
+ */
+export function useCardPlace(watch: ((element: Element | null) => void) | undefined): {
+  readonly cardRef: RefObject<HTMLLIElement | null>;
+  readonly placeRef: (element: HTMLLIElement | null) => void;
+} {
+  const cardRef = useRef<HTMLLIElement | null>(null);
+  const placeRef = useCallback(
+    (element: HTMLLIElement | null) => {
+      cardRef.current = element;
+      watch?.(element);
+    },
+    [watch],
+  );
+  return { cardRef, placeRef };
 }

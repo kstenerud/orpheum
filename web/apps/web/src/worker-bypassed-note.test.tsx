@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mount, settleAnswers, type Mounted } from "./test-dom.tsx";
 import { Banners } from "./banner.tsx";
-import { probeWorker, suspectWorker, useWorkerBypassedNotice } from "./worker-bypassed-note.tsx";
+import { probeWorker, suspectWorker, useWorkerBypassedNotice } from "./worker-bypassed-note.ts";
 
 /** The note as the shell draws it, a warning Banner (D538 §1). */
 function WorkerBypassedNote(props: {

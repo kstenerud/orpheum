@@ -115,7 +115,7 @@ export interface ChooserRequests {
  * link, and a pick of a candidate, each of which but the searches chooses the match for the item
  * itemId, onChosen told once it has. describe says why one failed.
  */
-export function useChooserRequests(
+function useChooserRequests(
   itemId: number,
   asked: {
     readonly onChosen: () => void;

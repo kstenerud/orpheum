@@ -2,22 +2,11 @@
 
 import "./poster-card.css";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { browserStorage, tabStorage } from "./browser-storage.ts";
-import { linkOf, useCardHold } from "./card-hold.ts";
-import { isCardMenuHintDue, noteCardMenuHeld, noteCardMenuHintShown } from "./card-menu-hint.ts";
+import { useCardMenu, useCardPlace } from "./card-menu-hint.ts";
 import { tabOnlyAttribute } from "./focus-engine.ts";
-import { inputModeNow } from "./input-mode.ts";
 import { Link } from "./link.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { Poster } from "./poster.tsx";
@@ -77,16 +66,8 @@ export function PosterCard(props: {
   readonly isReplacing?: boolean;
 }): JSX.Element {
   const { to, posterSha256, noPosterStillSha256, art, name, details, progress, isDimmed } = props;
-  const cardRef = useRef<HTMLLIElement | null>(null);
-  const { watch } = props;
-  const placeRef = useCallback(
-    (element: HTMLLIElement | null) => {
-      cardRef.current = element;
-      watch?.(element);
-    },
-    [watch],
-  );
-  const menu = useCardMenu(cardRef, props.more);
+  const { cardRef, placeRef } = useCardPlace(props.watch);
+  const menu = useCardMenu(cardRef, props.more !== undefined && props.more.actions.length > 0);
   return (
     <li ref={placeRef} className="poster-card">
       <Link
@@ -129,69 +110,6 @@ function CardMenuHint(): JSX.Element {
     </span>
   );
 }
-
-/** What a card's "…" asks of how the card is drawn (useCardMenu). */
-interface CardMenu {
-  /** The "…"'s classes: undrawn, and no focus stop, where a remote presses (D597 §2). */
-  readonly moreClass: string;
-  /** What the link says of the "…" where it is not drawn (D597 §3). */
-  readonly linkSays: typeof menuNaming | undefined;
-  /** Whether the card shows "Hold OK for more" (D597 §4). */
-  readonly isHintShown: boolean;
-}
-
-/**
- * A card's "…" as D597 has it: opened by a long press of OK or the Menu key on its link
- * (useCardHold), which presses the "…" itself, drawn or not, as a file's row opens its own
- * (file-browser.tsx); where a remote presses, the link says it has a menu, and while it has focus
- * the hint shows the first few times (card-menu-hint.ts).
- */
-function useCardMenu(
-  cardRef: RefObject<HTMLLIElement | null>,
-  more: CardMore | undefined,
-): CardMenu {
-  const [isLinkFocused, setIsLinkFocused] = useState(false);
-  const isRemote = inputModeNow() === "remote";
-  const hasMore = more !== undefined && more.actions.length > 0;
-  const isHinting = hasMore && isRemote;
-  useCardHold(cardRef, hasMore, () => {
-    noteCardMenuHeld(browserStorage());
-    cardRef.current?.querySelector<HTMLElement>(".poster-card__more")?.click();
-  });
-  useEffect(() => {
-    const link = linkOf(cardRef.current);
-    if (!isHinting || link === null) {
-      return undefined;
-    }
-    const focused = (): void => {
-      noteCardMenuHintShown(browserStorage(), tabStorage());
-      setIsLinkFocused(true);
-    };
-    const left = (): void => {
-      setIsLinkFocused(false);
-    };
-    link.addEventListener("focus", focused);
-    link.addEventListener("blur", left);
-    return () => {
-      link.removeEventListener("focus", focused);
-      link.removeEventListener("blur", left);
-    };
-  }, [cardRef, isHinting]);
-  return {
-    moreClass: isRemote ? "poster-card__more poster-card__more--undrawn" : "poster-card__more",
-    linkSays: isHinting ? menuNaming : undefined,
-    isHintShown: isHinting && isLinkFocused && isCardMenuHintDue(browserStorage(), tabStorage()),
-  };
-}
-
-/**
- * What a card's link says of its "…" where the "…" is not drawn (D597 §3): that it opens a pop-up,
- * and by which keys; a long press, which no attribute names, the hint shows.
- */
-const menuNaming = {
-  "aria-haspopup": "dialog",
-  "aria-keyshortcuts": "ContextMenu Shift+F10",
-} as const;
 
 /** One line under a poster's name, quieter than it: a year, a file, why it cannot play now. */
 export function PosterDetail(props: {

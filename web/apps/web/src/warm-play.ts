@@ -14,7 +14,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { pageWorkerOf } from "./screen-load.tsx";
+import { pageWorkerOf } from "./screen-code-load.ts";
 import { whenIdle } from "./when-idle.ts";
 
 /**

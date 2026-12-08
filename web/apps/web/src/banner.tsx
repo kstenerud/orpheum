@@ -2,38 +2,14 @@
 
 import "./banner.css";
 
-import { useRef, type JSX, type ReactNode } from "react";
+import { useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { BannerNotice, BannerPutAway } from "./banner-notice.ts";
 import { useFocusPastBanner } from "./banner-put-away.ts";
 import { IconButton } from "./icon-button.tsx";
 import { AboutIcon, WarningIcon } from "./icons.tsx";
 import { CloseIcon } from "./player-icons.tsx";
-
-/** A banner's tone (D538): information, in the status blue, or a warning, the triangle's yellow. */
-type BannerTone = "information" | "warning";
-
-/**
- * How a banner is put away, its one way (D538): a Dismiss, a quiet "Remind me tomorrow" in its
- * place, or nothing, where it goes by itself as its cause ends.
- */
-type BannerPutAway =
-  | { readonly kind: "dismiss"; readonly onDismiss: () => void }
-  | { readonly kind: "remind tomorrow"; readonly onRemind: () => void }
-  | { readonly kind: "none" };
-
-/** A notice a page's banners may show (Banners): its key, its tone and what it says and does. */
-export interface BannerNotice {
-  readonly key: string;
-  readonly tone: BannerTone;
-  /** Whether it came after the page was drawn, so a screen reader says it at once (role alert). */
-  readonly isAnnounced?: boolean;
-  /** Its words, a line or two. */
-  readonly text: ReactNode;
-  /** What it offers after its words: a link or a button or two ("Update now", "Reload"). */
-  readonly actions?: ReactNode;
-  readonly putAway: BannerPutAway;
-}
 
 /** The most banners shown at once (D538); the rest wait until one goes. */
 const mostBannersShown = 2;
@@ -131,3 +107,6 @@ function PutAway(props: {
     />
   );
 }
+
+/** A notice a page's banners may show, for the files that took it from here (banner-notice.ts). */
+export type { BannerNotice } from "./banner-notice.ts";

@@ -7,7 +7,7 @@ import { useLinkCapNotice } from "./link-debug-tools.tsx";
 import { useLocalNetworkNotice } from "./local-network-note.tsx";
 import { usePlainHttpNotice } from "./plain-http-note.tsx";
 import { useSecurityUpdateNotice } from "./security-update-note.tsx";
-import { useWorkerBypassedNotice } from "./worker-bypassed-note.tsx";
+import { useWorkerBypassedNotice } from "./worker-bypassed-note.ts";
 
 /**
  * The shell's banners, at the top of its main area under the top bar (D538 §1): every notice the

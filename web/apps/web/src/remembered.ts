@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { resetOnEachTestMount } from "./screen-load.tsx";
+import { resetOnEachTestMount } from "./screen-code-load.ts";
 import type { Resource } from "./resource.ts";
 import { forgottenWithTheSession } from "./session-forgetting.ts";
 

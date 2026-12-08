@@ -5,8 +5,8 @@ import { isPageWorkerBypassed } from "@orpheum/sdk-web";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { BannerNotice } from "./banner.tsx";
-import { pageWorkerOf, type PageWorker } from "./screen-load.tsx";
+import type { BannerNotice } from "./banner-notice.ts";
+import { pageWorkerOf, type PageWorker } from "./screen-code-load.ts";
 
 /**
  * The page's probe of its worker: a page under a discovery's loader that a worker controls asks it

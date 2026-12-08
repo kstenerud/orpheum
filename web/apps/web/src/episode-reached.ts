@@ -11,7 +11,7 @@
 
 import { useEffect } from "react";
 
-import { resetOnEachTestMount } from "./screen-load.tsx";
+import { resetOnEachTestMount } from "./screen-code-load.ts";
 import { useServices } from "./services.tsx";
 import { forgottenWithTheSession } from "./session-forgetting.ts";
 
