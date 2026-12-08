@@ -5,7 +5,6 @@ apps/web/src/alphabet-rail.tsx | effect listener page ref
 apps/web/src/app-shell.tsx | effect page
 apps/web/src/app.tsx | effect server
 apps/web/src/audio-tracks.tsx | server
-apps/web/src/autoplay-setting.tsx | server
 apps/web/src/banner.tsx | page
 apps/web/src/bare-player.tsx | ref
 apps/web/src/browse.tsx | effect listener ref server

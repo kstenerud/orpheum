@@ -2,12 +2,11 @@
 
 import "./play-words.ts";
 
-import { useState, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useMe } from "./signed-in-me.ts";
+import { useAutoplayChoice } from "./autoplay-choice.ts";
+import { problemText } from "./problem.ts";
 
 /**
  * The person's own Playing settings on their account: whether the next episode plays by itself as
@@ -18,11 +17,8 @@ import { useMe } from "./signed-in-me.ts";
  */
 export function AutoplaySetting(): JSX.Element | null {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const { me, readMeAgain } = useMe();
-  const [problem, setProblem] = useState<string | undefined>(undefined);
-  const preferences = me.state === "loaded" ? me.value.preferences : undefined;
-  if (preferences === undefined) {
+  const { isAutoplayOn, choose, refusal } = useAutoplayChoice();
+  if (isAutoplayOn === undefined) {
     return null;
   }
   return (
@@ -32,21 +28,14 @@ export function AutoplaySetting(): JSX.Element | null {
       <label>
         <input
           type="checkbox"
-          checked={preferences.isAutoplayOn}
+          checked={isAutoplayOn}
           onChange={(event) => {
-            setProblem(undefined);
-            const isAutoplayOn = event.target.checked;
-            api
-              .PUT("/me/preferences", { body: { isAutoplayOn } })
-              .then(throwIfRefused)
-              .then(readMeAgain, (cause: unknown) => {
-                setProblem(problemText(t, cause));
-              });
+            choose(event.target.checked);
           }}
         />{" "}
         {t("upNext.autoplay")}
       </label>
-      {problem === undefined ? null : <output>{problem}</output>}
+      {refusal === undefined ? null : <output>{problemText(t, refusal)}</output>}
     </section>
   );
 }
