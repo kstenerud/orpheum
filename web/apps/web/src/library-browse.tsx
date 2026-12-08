@@ -34,7 +34,6 @@ import {
 } from "./router.ts";
 import { LibraryConfigure } from "./library-configure.tsx";
 import { useLibrariesReached, sortedLibraries, type LibraryBody } from "./libraries-reached.ts";
-import type { ChipsKind, Genre } from "./list-chips.tsx";
 import {
   chipsOf,
   criteriaKey,
@@ -42,16 +41,14 @@ import {
   filtersQuery,
   hasFilters,
   kindsQuery,
+  type ChipsKind,
+  type Genre,
   type ListedKind,
   type ListCriteria,
 } from "./list-filters.ts";
 import { RouteChooser, type Choice } from "./route-chooser.tsx";
-import {
-  ListCriteriaButton,
-  ListingTools,
-  useListCriteria,
-  type ShownCriteria,
-} from "./listing-tools.tsx";
+import { useListCriteria, type ShownCriteria } from "./list-criteria.ts";
+import { ListCriteriaButton, ListingTools } from "./listing-tools.tsx";
 import { useServices } from "./services.tsx";
 import { isByName, isSameChoice, orderOf, orderQuery, type SortChoice } from "./sort-choices.ts";
 import { useItemsPages, type ItemsQuery } from "./items-pages.ts";

@@ -54,7 +54,7 @@ import { useTellsTooSlowAtLowest } from "./too-slow-at-lowest.ts";
 import { playingPicture, TracksNote } from "./tracks-note.tsx";
 import { monotonicMs } from "./use-together.ts";
 import { isStartThePages, playsOwnFile, type PlaybackDecision } from "./watching.ts";
-import type { SoundLevel } from "./levelling.tsx";
+import type { SoundLevel } from "./level-gain.ts";
 import { StatusNote } from "./status-note.tsx";
 
 /**

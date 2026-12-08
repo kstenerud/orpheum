@@ -1,19 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components } from "@orpheum/sdk";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ButtonByRole } from "./button-by-role.tsx";
-import { chipsOf, decades } from "./list-filters.ts";
+import { chipsOf, decades, type Genre } from "./list-filters.ts";
 import { ActionChooser } from "./route-chooser.tsx";
 import type { ListFilters } from "./router.ts";
-
-/** A genre the chip offers, as a list's first page names it (GET /items' genres, D480 §1). */
-export type Genre = components["schemas"]["GenreBody"];
-
-/** The kinds of list that have genres to choose among: films and series. */
-export type ChipsKind = "film" | "series";
 
 /**
  * A list's chips (search-by-more §4.3), in its pop-up (D417): a genre from those the list's titles

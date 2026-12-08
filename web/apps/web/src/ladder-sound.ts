@@ -10,7 +10,7 @@ import { sendInterest } from "@orpheum/sdk";
 import { useState, type RefObject } from "react";
 
 import { startingAudioTrack, type AudioTrack } from "./audio-tracks.tsx";
-import { soundLevelOf, type SoundLevel } from "./levelling.tsx";
+import { soundLevelOf, type SoundLevel } from "./level-gain.ts";
 import { useServices } from "./services.tsx";
 import type { PlaybackDecision } from "./watching.ts";
 

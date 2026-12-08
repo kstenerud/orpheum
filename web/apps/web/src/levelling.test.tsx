@@ -6,15 +6,13 @@ import "./i18n.ts";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { addedGainDb, soundLevelOf, type SoundLevel } from "./level-gain.ts";
 import {
-  addedGainDb,
   LevelLoudnessEntry,
   levelNote,
   measuredLevel,
   measuringNote,
-  soundLevelOf,
   useMeasuredLevel,
-  type SoundLevel,
 } from "./levelling.tsx";
 import { useOwnChoice } from "./sound.tsx";
 import {

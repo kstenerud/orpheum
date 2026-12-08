@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { paths } from "@orpheum/sdk";
+import type { components, paths } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 
 import type { ListFilters } from "./router.ts";
@@ -127,3 +127,9 @@ export function criteriaSummary(
     ...(filters.isUnwatchedOnly === true ? [t("chips.unwatched")] : []),
   ].join(" · ");
 }
+
+/** A genre the chip offers, as a list's first page names it (GET /items' genres, D480 §1). */
+export type Genre = components["schemas"]["GenreBody"];
+
+/** The kinds of list that have genres to choose among: films and series. */
+export type ChipsKind = "film" | "series";

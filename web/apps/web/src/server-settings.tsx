@@ -5,14 +5,14 @@ import "./settings-words.ts";
 
 import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
-import { memo, useCallback, useEffect, useRef, useState, type JSX } from "react";
+import { memo, useCallback, useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { Field } from "./field.tsx";
-import { firstFocusTargetIn } from "./focus-engine.ts";
-import { arrivalMark, focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { arrivalMark } from "./focus-navigation.ts";
+import { useFocusKeptAtTheDefault, useSavedField } from "./setting-field.ts";
 import type { SettingsSection } from "./settings-pages.ts";
 import { SettingInfo } from "./setting-info.tsx";
 import { shownSaveTold, StatusNote } from "./status-note.tsx";
@@ -73,52 +73,6 @@ export function isFound(search: string, texts: readonly string[]): boolean {
     .filter((word) => word !== "");
   const haystack = texts.join(" ").toLowerCase();
   return words.every((word) => haystack.includes(word));
-}
-
-/**
- * A setting's field and what saves it: the text in the field, and commit, which saves it when it
- * differs from the server's. The server's value, saved or reset, becomes the field's. Nothing saves
- * as the page closes or the person moves to another (D538 §9): what is typed and left unsaved is
- * dropped, as a form's is.
- */
-function useSavedField(
-  setting: Setting,
-  onSave: (key: string, value: SettingValue) => void,
-): {
-  readonly text: string;
-  readonly setText: (text: string) => void;
-  readonly commit: (text?: string) => void;
-} {
-  const valueText = settingText(setting.value);
-  const [fieldText, setFieldText] = useState(valueText);
-  const [shownValue, setShownValue] = useState(valueText);
-  if (shownValue !== valueText) {
-    setShownValue(valueText);
-    setFieldText(valueText);
-  }
-  // What the field holds and what the server holds, for the save the field's commit makes.
-  const typedRef = useRef(valueText);
-  const savedRef = useRef(valueText);
-  useEffect(() => {
-    typedRef.current = valueText;
-    savedRef.current = valueText;
-  }, [valueText]);
-  const setText = useCallback((next: string): void => {
-    typedRef.current = next;
-    setFieldText(next);
-  }, []);
-  const { key, kind } = setting;
-  const commit = useCallback(
-    (committed?: string): void => {
-      const toSave = committed ?? typedRef.current;
-      if (toSave !== savedRef.current) {
-        savedRef.current = toSave;
-        onSave(key, parseSettingText(kind, toSave));
-      }
-    },
-    [onSave, key, kind],
-  );
-  return { text: fieldText, setText, commit };
 }
 
 /** A whole-number setting with both its bounds, which the server sends for every one. */
@@ -199,8 +153,15 @@ function SettingTextField(props: {
   readonly label: string;
   readonly onSave: (key: string, value: SettingValue) => void;
 }): JSX.Element {
-  const { setting } = props;
-  const { text, setText, commit } = useSavedField(setting, props.onSave);
+  const { setting, onSave } = props;
+  const { key, kind } = setting;
+  const save = useCallback(
+    (text: string): void => {
+      onSave(key, parseSettingText(kind, text));
+    },
+    [onSave, key, kind],
+  );
+  const { text, setText, commit } = useSavedField(settingText(setting.value), save);
   return (
     <form
       className="settings__text"
@@ -325,26 +286,6 @@ const SettingRow = memo(function SettingRow(props: {
     </div>
   );
 });
-
-/**
- * Keeps focus in a setting's row as its value comes back to the default: the row's Use the default,
- * which had it as its confirm closed, goes with the value's difference, and focus would be left on
- * nothing, so it moves to the setting's control, where the next press acts on the setting.
- */
-function useFocusKeptAtTheDefault(
-  rowRef: { readonly current: HTMLElement | null },
-  isModified: boolean,
-): void {
-  const wasModifiedRef = useRef(isModified);
-  useEffect(() => {
-    const isNowAtTheDefault = wasModifiedRef.current && !isModified;
-    wasModifiedRef.current = isModified;
-    const isFocusLost = document.activeElement === null || document.activeElement === document.body;
-    if (isNowAtTheDefault && isFocusLost && rowRef.current !== null) {
-      focusWithTheBrowsersRing(firstFocusTargetIn(rowRef.current));
-    }
-  }, [rowRef, isModified]);
-}
 
 /**
  * The keys of the remote access settings whose home is Network, which sets the address in the home

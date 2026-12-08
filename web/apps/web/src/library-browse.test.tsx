@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, type JSX } from "react";
 
 import { LibraryBrowse } from "./library-browse.tsx";
-import { typingRestMs } from "./listing-tools.tsx";
+import { typingRestMs } from "./list-criteria.ts";
 import { chipsOf } from "./list-filters.ts";
 import { useRoute } from "./services.tsx";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";

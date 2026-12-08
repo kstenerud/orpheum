@@ -39,7 +39,6 @@ import { StatusTray } from "./status-cues.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { PosterCard, PosterDetail } from "./poster-card.tsx";
 import { isPictureAlone, Still } from "./poster.tsx";
-import type { Genre } from "./list-chips.tsx";
 import { itemRoute, routeHref, type ListFilters, type ListState } from "./router.ts";
 import { EndOfList, useAskedWhenNear } from "./end-of-list.tsx";
 import { useServices } from "./services.tsx";
@@ -49,14 +48,11 @@ import {
   criteriaKey,
   filtersQuery,
   hasFilters,
+  type Genre,
   type ListCriteria,
 } from "./list-filters.ts";
-import {
-  ListCriteriaButton,
-  ListingTools,
-  useListCriteria,
-  type ShownCriteria,
-} from "./listing-tools.tsx";
+import { useListCriteria, type ShownCriteria } from "./list-criteria.ts";
+import { ListCriteriaButton, ListingTools } from "./listing-tools.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useListDrawsToFocusNoted } from "./input-layer.tsx";
 import { useItemsInView } from "./items-in-view.ts";

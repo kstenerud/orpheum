@@ -10,7 +10,7 @@ import type { components } from "@orpheum/sdk";
 import type { paths } from "@orpheum/sdk";
 import { useCallback } from "react";
 
-import type { Genre } from "./list-chips.tsx";
+import type { Genre } from "./list-filters.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.tsx";
