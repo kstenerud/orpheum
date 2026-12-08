@@ -12,7 +12,7 @@
  * Runs then once the browser is idle, or withinMs have passed, whichever comes first; where the
  * browser has no idle wait, on a timer's next turn. Returns what cancels it.
  */
-export function whenIdle(then: () => void, withinMs: number): () => void {
+function whenIdle(then: () => void, withinMs: number): () => void {
   if (typeof requestIdleCallback === "function") {
     const handle = requestIdleCallback(then, { timeout: withinMs });
     return () => {
