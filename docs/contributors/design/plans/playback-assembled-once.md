@@ -101,7 +101,7 @@ Already shared, as the audit's correction said: sdk `requestPlayback`,
    `report.go` `rememberReported`), so a Chromecast's next start learns nothing from its last.
    Bug by omission, I believe.
 6. **G sends no play reports, no stall reports and shows no subtitles**, as the receiver README
-   says ("part E2"). Unfinished, not decided.
+   says ("part E2"). Unfinished, not decided. Its subtitles are built in phase 4 (B4).
 7. **C, W and G never reopen a playback the server lost.** P does. Bug for C at least: after a
    core restart its reports are refused for good and its chunks fail. UNVERIFIED on a device.
 8. **Only P tells the core its interest** (D309). A receiver's runs are stopped only by its
@@ -292,7 +292,7 @@ bundle risks a method Chromium 90 lacks; §5 Q3 asks for the guard.
   thirteen in `film-player.tsx`, not traced); `Watching`'s preload and warm-ups, which outlive a
   mount; AirPlay's hand-off inside `useChunkedPlayback`.
 
-### Phase 4. Tracks — M
+### Phase 4. Tracks — M — built (2026-12-08)
 
 - **What moves:** the sound choice (`ladder-sound.ts` `chooseSoundInPlace`,
   `ladderStartingAudio`, `playTrackChosen`) into the player; `ReceiverSoundPanel` and the guest's
@@ -303,6 +303,30 @@ bundle risks a method Chromium 90 lacks; §5 Q3 asks for the guard.
   the web and the receiver's tests alike.
 - **Walk:** Chromecast and Fire TV: switch sound mid-film; subtitles on, off, another language.
 - **Could go wrong:** `canSwitchSoundInPlace` differs by engine; the Chromecast's Web Audio.
+
+**Phase 4 as built (2026-12-08).** Four commits:
+
+1. *test(player): shared vectors of which ladder sound plays for a decision and a choice*:
+   `packages/player/testdata/sound-choice.json`, read by the web app's and the receiver's
+   `sound-choice.test.ts` alike.
+2. *refactor(player): which ladder sound plays is the player's, the receiver's sound panel calling
+   it*: `chooseSoundInPlace`, `ladderStartingAudio` and `playTrackChosen` are
+   `packages/player/src/ladder-sound.ts`'s; the web's tracks and the receiver's `ReceiverSoundPanel`
+   call them. `canSwitchSoundInPlace` stays each engine's own, passed in; nothing of the
+   Chromecast's Web Audio moved.
+3. *refactor(sdk): the subtitle track a playback starts showing is one rule, the Play page's and a
+   Chromecast's*: `startingSubtitleKey` in the sdk. **Not as planned:** there is no
+   `PlaybackSession.chooseSubtitles`. The session would hold nothing: the choice is the core's and
+   the sender's, and each view draws its own way (React's `<track>` on the web, `ReceiverPicturePanel`
+   on the receiver, WebVTT alone, D616 not this batch). The one rule both shared is which track a
+   playback starts with, and that is what moved.
+4. B4, a behaviour change: a guest part shows subtitles, its own commit with its VQ item.
+
+Differences kept as they are, each a question for the owner rather than a move: the receiver's
+starting sound, where the decision names none, is the first converted ladder track, the web's
+track 0; with the boost on and no boosted mix, the web says the boost on, the receiver off; a choice
+that cannot switch in place updates the web's sound but not the receiver's; and the Play page asks
+for the film again on it, a receiver and a guest playing on.
 
 ### Phase 5. The film's end, Up next and the receiver's words — S — built (2026-12-07)
 
@@ -332,7 +356,8 @@ it possible, red-on-revert, with a VQ item where only a device shows it.
 - **B3. A Google Cast guest part sends play and stall reports** under its membership's headers,
   as the web guest does (§1.2 item 6). Question: should it, given a guest by link keeps no
   watching (D243 §2, D191 §2)? The core decides whose watching it is either way.
-- **B4. A Google Cast guest part shows subtitles.** Question.
+- **B4. A Google Cast guest part shows subtitles.** Built in phase 4 (2026-12-08): chosen on the
+  guest's cast's controls, relayed by the session, carried out by the receiver's picture panel.
 - **B5. A receiver, and the web guest, ask again for a playback the server lost** (§1.2 item 7).
   Proposed for C; question for W and G.
 - **B6. Every player says its interest** (`/wants`, D309) (§1.2 item 8). Question: is the
