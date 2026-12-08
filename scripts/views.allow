@@ -2,14 +2,6 @@
 # kinds of reach it had when the rule came: <path from web/> | <kinds>. The list only shrinks:
 # move the reach into a behaviour hook, then run `python3 scripts/check_views.py --write`.
 apps/web/src/alphabet-rail.tsx | effect listener page ref
-apps/web/src/cast-dialog.tsx | effect
-apps/web/src/cast-frame.tsx | effect
-apps/web/src/cast-ready.tsx | page
-apps/web/src/cast-receiver.tsx | effect listener page ref
-apps/web/src/cast-start.tsx | effect listener page
-apps/web/src/cast-to.tsx | effect ref timer
-apps/web/src/castee-session.tsx | effect ref
-apps/web/src/castee-start.tsx | effect timer
 apps/web/src/client-main.tsx | page server timer
 apps/web/src/input-layer.tsx | effect page ref timer
 apps/web/src/list-box.tsx | effect listener page ref
@@ -17,7 +9,4 @@ apps/web/src/loader-main.tsx | page
 apps/web/src/main.tsx | page
 apps/web/src/modal-dialog.tsx | effect
 apps/web/src/modal-layer.tsx | effect listener page
-apps/web/src/play-castee.tsx | effect ref
-apps/web/src/play-or-send-on.tsx | effect ref
 apps/web/src/popover.tsx | effect listener page ref timer
-apps/web/src/remote-pad.tsx | effect listener page ref timer
