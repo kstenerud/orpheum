@@ -3,14 +3,13 @@
 import {
   createContext,
   use,
-  useLayoutEffect,
   type CSSProperties,
   type JSX,
   type ReactNode,
   type RefObject,
 } from "react";
 
-import { tellFilmLength } from "./video-standing.ts";
+import { FilmLengthContext, useAnsweredFilmLength } from "./answered-film-length.ts";
 
 /** A picture's size as the server probed it; 0 where it is not known. */
 interface PictureSize {
@@ -29,9 +28,6 @@ export const FilmShapeContext: React.Context<PictureSize | undefined> = createCo
   PictureSize | undefined
 >(undefined);
 
-/** How long the film being played is, in milliseconds, as its playback's answer says; 0 for none. */
-const FilmLengthContext: React.Context<number> = createContext(0);
-
 /** What a playback's answer says of its film before the video does: its picture's size, its length. */
 export function FilmAsAnswered(props: {
   readonly picture: PictureSize | undefined;
@@ -43,20 +39,6 @@ export function FilmAsAnswered(props: {
       <FilmLengthContext value={props.durationMs}>{props.children}</FilmLengthContext>
     </FilmShapeContext>
   );
-}
-
-/**
- * Tells the video in videoRef the film's length as its playback answered it (tellFilmLength), before
- * anything that draws by its standing first reads it.
- */
-function useAnsweredFilmLength(videoRef: RefObject<HTMLVideoElement | null> | undefined): void {
-  const durationMs = use(FilmLengthContext);
-  useLayoutEffect(() => {
-    const video = videoRef?.current ?? null;
-    if (video !== null) {
-      tellFilmLength(video, durationMs);
-    }
-  }, [videoRef, durationMs]);
 }
 
 /**

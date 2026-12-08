@@ -2,25 +2,11 @@
 
 import "./film-volume-slider.css";
 
-import { canSetVolume } from "@orpheum/player/without-hls";
-import { useState, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { setFilmVolume, useFilmVolume } from "./film-volume.ts";
+import { setFilmVolume, useFilmVolume, useIsVolumeSettable } from "./film-volume.ts";
 import { VolumeRange } from "./volume-range.tsx";
-
-/**
- * Whether this browser lets a page set a film's volume: an iPhone's does not, its volume buttons
- * alone set it, and a slider there moved nothing (the owner's test, 2026-10-12; idiosyncrasies.md,
- * "iOS: an element's volume is read-only to the page").
- */
-export function useIsVolumeSettable(): boolean {
-  // A page drawn with no document, as a test draws it to markup, is taken to be able to.
-  const [isSettable] = useState(
-    () => typeof document === "undefined" || canSetVolume(document.createElement("video")),
-  );
-  return isSettable;
-}
 
 /** Where the page cannot set the film's volume, what does: the phone's own buttons. */
 export function VolumeButtonsNote(): JSX.Element {

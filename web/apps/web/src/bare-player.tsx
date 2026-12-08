@@ -2,9 +2,10 @@
 
 import "./play-words.ts";
 
-import { useRef, useState, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useBareVideo } from "./bare-video.ts";
 import { FrameTimingNote } from "./frame-timing-note.tsx";
 import { usePlayerCommands } from "./player-commands.ts";
 import { SoundOffsetControl } from "./sound-delay.tsx";
@@ -23,17 +24,13 @@ export function BarePlayer(props: {
   readonly onBack: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const { video, videoRef, takeVideo } = useBareVideo();
   usePlayerCommands(video);
   return (
     <div className="play" data-focus-container="">
       {/* eslint-disable-next-line jsx-a11y-x/media-has-caption -- nothing over the picture, subtitles included: the test is of the video alone */}
       <video
-        ref={(element) => {
-          videoRef.current = element;
-          setVideo(element);
-        }}
+        ref={takeVideo}
         className="bare-player"
         src={props.url}
         controls

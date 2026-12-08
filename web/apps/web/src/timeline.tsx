@@ -3,7 +3,6 @@
 import "./timeline.css";
 
 import {
-  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -15,28 +14,13 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { clockText } from "./date-time-text.ts"; // the one way a film's clock is written
-import { useLatest } from "./latest.ts";
 import { fractionAlong, useTouchAnywhere } from "./range-touch.ts";
+import { useStepped, useSteppedElsewhere } from "./timeline-stepped.ts";
 import { ScrubPicture, scrubCellAt, shownPictureWidthPx } from "./scrub-pictures.tsx";
 import type { ScrubPictures } from "@orpheum/sdk";
 
 /** How finely a drag along a timeline moves the film: a second. */
 const dragStepMs = 1000;
-
-/** How long the picture of a place stepped or dragged to stays after the last move. */
-const steppedPictureMs = 1500;
-
-/** The event a slider hears when its player stepped its marker by a press made elsewhere. */
-const steppedElsewhereEvent = "orpheum:timeline-stepped";
-
-/**
- * Tells slider's timeline that its player stepped the marker by a press not made on the slider: a
- * television's Left or Right while the film alone shows, focus on the picture. The timeline shows
- * the picture of the marker's place as for an arrow on the slider itself.
- */
-export function noteSteppedElsewhere(slider: HTMLInputElement | null): void {
-  slider?.dispatchEvent(new Event(steppedElsewhereEvent));
-}
 
 /** Where the film stands and its length, "1:01 / 10:00"; where it alone while its length is not known. */
 export function ClockTimes(props: {
@@ -199,52 +183,6 @@ function useShownPlace(
 interface Place {
   readonly fraction: number;
   readonly widthPx: number;
-}
-
-/** Calls note at each step of the marker told from elsewhere (noteSteppedElsewhere). */
-function useSteppedElsewhere(inputRef: RefObject<HTMLInputElement | null>, note: () => void): void {
-  const noteRef = useLatest(note);
-  useEffect(() => {
-    const input = inputRef.current;
-    const heard = (): void => {
-      noteRef.current();
-    };
-    input?.addEventListener(steppedElsewhereEvent, heard);
-    return () => {
-      input?.removeEventListener(steppedElsewhereEvent, heard);
-    };
-  }, [inputRef, noteRef]);
-}
-
-/**
- * Whether a finger's drag or an arrow's step moved the marker lately (steppedPictureMs), and the
- * slider's width as it moved: the picture of the marker's place is shown then. Only where
- * isPictured: with no pictures a drag and a step show nothing above the slider, as before.
- */
-function useStepped(
-  inputRef: RefObject<HTMLInputElement | null>,
-  isPictured: boolean,
-): { readonly widthPx: number | undefined; readonly note: () => void } {
-  const [widthPx, setWidthPx] = useState<number | undefined>(undefined);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(
-    () => () => {
-      clearTimeout(timerRef.current);
-    },
-    [],
-  );
-  const note = (): void => {
-    const input = inputRef.current;
-    if (!isPictured || input === null) {
-      return;
-    }
-    setWidthPx(input.getBoundingClientRect().width);
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      setWidthPx(undefined);
-    }, steppedPictureMs);
-  };
-  return { widthPx: isPictured ? widthPx : undefined, note };
 }
 
 /**

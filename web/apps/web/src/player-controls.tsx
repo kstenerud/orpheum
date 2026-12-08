@@ -19,7 +19,7 @@ import { useTranslation } from "react-i18next";
 
 import { FullScreenButton } from "./full-screen-button.tsx";
 import { isChromecastConnecting, useChromecastConnecting } from "./google-cast-connecting.ts";
-import { useIsVolumeSettable } from "./film-volume-slider.tsx";
+import { useIsVolumeSettable } from "./film-volume.ts";
 import { IconButton } from "./icon-button.tsx";
 import { answerPlayerCommand, type CommandRights } from "./player-commands.ts";
 import {

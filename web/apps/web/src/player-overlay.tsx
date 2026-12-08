@@ -17,7 +17,7 @@ import {
 
 import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { ConvenienceArea, EndsAt, leftMsOf, type OfferPiece } from "./convenience-area.tsx";
-import { useIsVolumeSettable } from "./film-volume-slider.tsx";
+import { useIsVolumeSettable } from "./film-volume.ts";
 import { holdsArrowsAttribute, levelRowAttribute } from "./focus-engine.ts";
 import { isThisHandheld } from "./handheld.ts";
 import { useHeldDown } from "./held-down.ts";
@@ -53,7 +53,7 @@ import { useStageNow } from "./overlay-stage.ts";
 import { StopCastingHere } from "./stop-casting-here.tsx";
 import { TargetMenus } from "./target-menus.tsx";
 import { TargetTimeline } from "./target-timeline.tsx";
-import { noteSteppedElsewhere } from "./timeline.tsx";
+import { noteSteppedElsewhere } from "./timeline-stepped.ts";
 import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 import { peopleOf, useSessionVoice } from "./together-voice.tsx";
 import { isOnTelevision, isTouchPointer } from "./input-mode.ts";

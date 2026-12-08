@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
-import { useSyncExternalStore } from "react";
+import { canSetVolume, heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
+import { useState, useSyncExternalStore } from "react";
 
 import { browserStorage } from "./browser-storage.ts";
 
@@ -78,4 +78,17 @@ export function followFilmVolume(video: HTMLVideoElement): () => void {
     unsubscribe();
     video.removeEventListener("volumechange", taken);
   };
+}
+
+/**
+ * Whether this browser lets a page set a film's volume: an iPhone's does not, its volume buttons
+ * alone set it, and a slider there moved nothing (the owner's test, 2026-10-12; idiosyncrasies.md,
+ * "iOS: an element's volume is read-only to the page").
+ */
+export function useIsVolumeSettable(): boolean {
+  // A page drawn with no document, as a test draws it to markup, is taken to be able to.
+  const [isSettable] = useState(
+    () => typeof document === "undefined" || canSetVolume(document.createElement("video")),
+  );
+  return isSettable;
 }
