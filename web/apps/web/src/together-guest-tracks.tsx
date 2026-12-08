@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  ladderAudioRenditionIndex,
-  ownAudioTracksOf,
-  playTrackChosen,
-  soundChoiceCause,
-} from "@orpheum/player";
-import { useMemo, useState, type JSX, type ReactNode } from "react";
+import { ladderAudioRenditionIndex, playTrackChosen, soundChoiceCause } from "@orpheum/player";
+import { useMemo, type JSX, type ReactNode } from "react";
 
 import { useAudioChoice } from "./audio-tracks.tsx";
 import type { FilmParts } from "./film-player.tsx";
-import { hasACentre, useOwnTrackChoice } from "./ladder-sound.ts";
+import { hasACentre, useHasOwnAudioTracks, useOwnTrackChoice } from "./ladder-sound.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
 import { useOwnChoice, useSoundRangeChoice, type OwnChoiceState } from "./sound.tsx";
 import { useThisDeviceSoundTiming } from "./sound-delay.tsx";
@@ -136,18 +131,4 @@ function useGuestsBoost(
 /** What a guest's choice that cannot play in place does: nothing, the film playing on as it is. */
 function staysAsItPlays(): void {
   // A guest cannot ask for the host's film again (D471).
-}
-
-/**
- * Whether this browser's video lists a file's own audio tracks, as Safari's does, so another switches
- * in place (own-tracks.ts). A page drawn with no document, as a test draws it to markup, is taken not
- * to.
- */
-function useHasOwnAudioTracks(): boolean {
-  const [hasOwn] = useState(
-    () =>
-      typeof document !== "undefined" &&
-      ownAudioTracksOf(document.createElement("video")) !== undefined,
-  );
-  return hasOwn;
 }

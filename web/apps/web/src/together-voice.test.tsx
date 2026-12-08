@@ -36,14 +36,12 @@ import { TogetherViewer } from "./together-viewer.tsx";
 import {
   HostVoiceControls,
   SessionVoiceProvider,
-  movesSoundToTheEarpiece,
   SessionVoiceContext,
-  talkRingEveryMs,
-  talkRingOf,
   useHostVoice,
-  useVoice,
   VoiceControls,
 } from "./together-voice.tsx";
+import { movesSoundToTheEarpiece, talkRingEveryMs, talkRingOf } from "./together-talk.ts";
+import { useVoice } from "./use-voice.ts";
 
 /** A call as a test sees it. */
 interface FakeCall extends VoiceCall {

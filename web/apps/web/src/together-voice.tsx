@@ -2,114 +2,42 @@
 
 import "./together-voice.css";
 
-import {
-  createTogetherVoice,
-  partnerGainMost,
-  type TogetherEndReason,
-  type TogetherSnapshot,
-  type TogetherVoice,
-  type VoiceSnapshot,
-} from "@orpheum/sdk";
+import { partnerGainMost, type TogetherVoice, type VoiceSnapshot } from "@orpheum/sdk";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import type { TFunction } from "i18next";
 import {
   createContext,
   use,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type Context,
   type JSX,
   type ReactNode,
-  type RefObject,
 } from "react";
 import { useTranslation } from "react-i18next";
 
-import { builtScriptOf } from "./app-update.ts";
 import { useHasMicrophone } from "./has-microphone.ts";
 import { MicrophoneIcon } from "./icons.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { volumeAfter } from "./volume-step.ts";
-import { useServices, useToken } from "./services.tsx";
-import { useIceServersFetch } from "./together-ice.ts";
-import { useHostsSessionOver } from "./together-session-end.ts";
+import { useToken } from "./services.tsx";
+import { useHostLeavesAsTheSessionEnds } from "./together-session-end.ts";
+import { movesSoundToTheEarpiece, useTalkRing } from "./together-talk.ts";
+import {
+  GuestHoldContext,
+  useHandsUpWhileHeld,
+  type GuestClaim,
+  type GuestSession,
+} from "./together-voice-hold.ts";
 import type { Membership } from "./together-storage.ts";
-import { monotonicMs, useReloadsForProtocolVersion, useTogether } from "./use-together.ts";
+import { useVoice, type VoiceInUse } from "./use-voice.ts";
+import { useReloadsForProtocolVersion, useTogether } from "./use-together.ts";
 import { VolumeRange } from "./volume-range.tsx";
 import { StatusNote } from "./status-note.tsx";
 
-/** A person's voice, and what it knows now. */
-export interface VoiceInUse {
-  readonly voice: TogetherVoice;
-  readonly snapshot: VoiceSnapshot;
-  /**
-   * Whether the others' voices wait for a tap, the browser having refused to play them, and the
-   * tap's play (the owner's test, 2026-10-11, where an iPhone heard no one until it tapped).
-   */
-  readonly tap: { readonly isWaiting: boolean; readonly play: () => void };
-}
-
-/**
- * This person's voice in their session, by their membership: hearing everyone from the start
- * (D281 §1), once isReady, and left as the component goes. Made again only for another membership.
- * Its devices are its own, closed with it, unless the page gives those it keeps: a guest's page has
- * them before its Join, whose tap readies them (useViewerVoiceDevices).
- */
-export function useVoice(
-  membership: Membership,
-  sessionToken: string | undefined,
-  page: {
-    readonly isReady?: boolean;
-    readonly devices?: BrowserVoiceDevices | undefined;
-  } = {},
-): VoiceInUse {
-  const isReady = page.isReady ?? true;
-  const pageDevices = page.devices;
-  const { openTogetherSocket, voiceDevices } = useServices();
-  const devices = useMemo(() => pageDevices ?? voiceDevices(), [pageDevices, voiceDevices]);
-  const { sessionId, credential } = membership;
-  const fetchIceServers = useIceServersFetch(sessionId, credential);
-  const voice = useMemo(
-    () =>
-      createTogetherVoice({
-        credential,
-        client: builtScriptOf(document),
-        sessionToken,
-        openSocket: openTogetherSocket,
-        monotonicMs,
-        fetchIceServers,
-        devices,
-        page: document,
-        // Left, its socket closes at once; back from the back/forward cache, it connects again.
-        leftPage: window,
-      }),
-    [fetchIceServers, credential, sessionToken, openTogetherSocket, devices],
-  );
-  useEffect(
-    () => () => {
-      voice.leave();
-      if (pageDevices === undefined) {
-        devices.close();
-      }
-    },
-    [voice, devices, pageDevices],
-  );
-  useEffect(() => {
-    if (isReady) {
-      voice.hear();
-    }
-  }, [voice, isReady]);
-  const snapshot = useSyncExternalStore(voice.subscribe, voice.snapshot);
-  const isWaiting = useSyncExternalStore(
-    devices.subscribeToTapWaiting,
-    devices.isWaitingForATap,
-    devices.isWaitingForATap,
-  );
-  return { voice, snapshot, tap: { isWaiting, play: devices.playAtTap } };
-}
+export type { VoiceInUse } from "./use-voice.ts";
 
 /**
  * The host's voice in the session this tab hosts, one for the whole tab, so the status tray's
@@ -170,32 +98,6 @@ export function SessionVoiceProvider(props: {
     </>
   );
 }
-
-/**
- * A guest's session as the holder above their page keeps it (GuestSessionHolder): this device's
- * connection to it as a playback device, what that knows now, and the guest's voice in it.
- */
-export interface GuestSession {
-  readonly sessionId: number;
-  readonly connection: ReturnType<typeof useTogether>["connection"];
-  readonly snapshot: TogetherSnapshot | undefined;
-  readonly voice: VoiceInUse;
-}
-
-/** What a page showing a guest's session asks its holder for: whose, and whether it had its tap. */
-interface GuestClaim {
-  readonly membership: Membership;
-  readonly hasHadATap: boolean;
-}
-
-/** A GuestSessionHolder: the session it holds, and the claim by which a page asks for it. */
-interface GuestHold {
-  readonly held: GuestSession | undefined;
-  /** Asks for claim's session, held until the returned release. */
-  readonly claim: (claim: GuestClaim) => () => void;
-}
-
-const GuestHoldContext = createContext<GuestHold | undefined>(undefined);
 
 /**
  * Holds a guest's session while a page under it shows that session (useGuestSession), so one such
@@ -262,58 +164,8 @@ function GuestSessionOf(props: {
     }),
     [membership.sessionId, connection, snapshot, voice, inUse.snapshot, isWaiting, play],
   );
-  useEffect(() => {
-    onSession(told);
-  }, [onSession, told]);
-  useEffect(
-    () => () => {
-      onSession(undefined);
-    },
-    [onSession],
-  );
+  useHandsUpWhileHeld(told, onSession);
   return null;
-}
-
-/** Whether a GuestSessionHolder is above this page. */
-export function useHasGuestSessionHolder(): boolean {
-  return use(GuestHoldContext) !== undefined;
-}
-
-/**
- * The guest's session by membership, held for this page by the GuestSessionHolder above it while it
- * shows it, hasHadATap saying whether the page had its tap; undefined until held.
- */
-export function useGuestSession(
-  membership: Membership,
-  hasHadATap: boolean,
-): GuestSession | undefined {
-  const hold = use(GuestHoldContext);
-  if (hold === undefined) {
-    throw new Error("useGuestSession needs a GuestSessionHolder above it");
-  }
-  const { claim } = hold;
-  const { sessionId, credential } = membership;
-  useEffect(
-    () => claim({ membership: { sessionId, credential }, hasHadATap }),
-    [claim, sessionId, credential, hasHadATap],
-  );
-  return heldFor(hold, sessionId);
-}
-
-/**
- * The guest's session by membership as it is already held for a page showing it, not asked for:
- * what a page about to show it knows of it; undefined while none is held.
- */
-export function useHeldGuestSession(membership: Membership | undefined): GuestSession | undefined {
-  const hold = use(GuestHoldContext);
-  return hold === undefined || membership === undefined
-    ? undefined
-    : heldFor(hold, membership.sessionId);
-}
-
-/** The session hold holds, if it is sessionId's. */
-function heldFor(hold: GuestHold, sessionId: number): GuestSession | undefined {
-  return hold.held?.sessionId === sessionId ? hold.held : undefined;
 }
 
 /** The host's voice in membership's session, told onVoice as it changes and undefined as it goes. */
@@ -332,33 +184,8 @@ function HostVoiceOf(props: {
     [voice, snapshot, isWaiting, play],
   );
   const { onVoice } = props;
-  useEffect(() => {
-    onVoice(told);
-  }, [onVoice, told]);
-  useEffect(
-    () => () => {
-      onVoice(undefined);
-    },
-    [onVoice],
-  );
+  useHandsUpWhileHeld(told, onVoice);
   return null;
-}
-
-/**
- * Takes the host's page home as the session it hosts ends, whatever page it shows (D389 §1): the
- * tab's voice is its one connection to the session on every page, a film's Play page or none, so
- * its end, as that connection is told, is heard here.
- */
-function useHostLeavesAsTheSessionEnds(
-  sessionId: number,
-  endReason: TogetherEndReason | undefined,
-): void {
-  const over = useHostsSessionOver();
-  useEffect(() => {
-    if (endReason !== undefined) {
-      over(sessionId, endReason);
-    }
-  }, [endReason, over, sessionId]);
 }
 
 /**
@@ -380,38 +207,6 @@ function voiceStatusText(t: TFunction, snapshot: VoiceSnapshot): string {
   }
   // A call that fails is made again (D281 §6), so every call not connected is connecting.
   return t("together.voice.connectingTo", { names: namesIn("connecting") });
-}
-
-/** How often the Talk button's ring follows the voice going out, in ms. */
-export const talkRingEveryMs = 100;
-
-/**
- * How far the Talk button's ring reaches for a voice's level, from 0 to 1: a speaking voice
- * (voiceTargetLevel, 0.1) fills it, and a quiet one still shows, the scale a square root's.
- */
-export function talkRingOf(level: number): number {
-  return Math.min(1, Math.sqrt(Math.max(0, level) / 0.1));
-}
-
-/** Has the Talk button's ring follow the voice going out, every talkRingEveryMs while talking. */
-function useTalkRing(
-  ref: RefObject<HTMLButtonElement | null>,
-  isTalking: boolean,
-  voice: TogetherVoice | undefined,
-): void {
-  useEffect(() => {
-    const button = ref.current;
-    if (!isTalking || button === null || voice === undefined) {
-      return undefined;
-    }
-    const follow = setInterval(() => {
-      button.style.setProperty("--level", String(talkRingOf(voice.readMicrophoneLevel())));
-    }, talkRingEveryMs);
-    return () => {
-      clearInterval(follow);
-      button.style.removeProperty("--level");
-    };
-  }, [ref, isTalking, voice]);
 }
 
 /**
@@ -614,18 +409,6 @@ export function PersonVoiceVolume(
       />
     </label>
   );
-}
-
-/**
- * Whether this browser's sound goes to the earpiece while its microphone is open: an iPhone's or an
- * iPad's, told by a touch screen and Safari's audio session (feature, never the User-Agent). Its
- * film went silent for a guest on the phone's speaker who turned voice on, until some 20 s after he
- * turned it off (the owner's test, 2026-10-08; WebKit 230902, 236219; idiosyncrasies.md).
- */
-export function movesSoundToTheEarpiece(
-  browser: { readonly maxTouchPoints: number; readonly audioSession?: unknown } = navigator,
-): boolean {
-  return browser.maxTouchPoints > 0 && "audioSession" in browser;
 }
 
 /**

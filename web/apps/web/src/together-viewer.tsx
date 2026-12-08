@@ -3,20 +3,18 @@
 import "./together-viewer.css";
 import "./cast-words.ts";
 
-import {
-  tellsNoFilmHere,
-  type CannotKeepUp,
-  type Standing,
-  type TellsCannotKeepUp,
-  type TogetherConnection,
-  type TogetherEndReason,
-  type TogetherSnapshot,
+import type {
+  CannotKeepUp,
+  Standing,
+  TellsCannotKeepUp,
+  TogetherConnection,
+  TogetherEndReason,
+  TogetherSnapshot,
 } from "@orpheum/sdk";
 import {
   createContext,
   use,
   useCallback,
-  useEffect,
   useMemo,
   useState,
   type JSX,
@@ -45,33 +43,42 @@ import { useMembership } from "./together-membership.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { useGoneFromUnder, useSessionEnd } from "./together-session-end.ts";
 import { useServices, useToken } from "./services.tsx";
-import { NoSessionHere, SessionOver, usePastedLinks } from "./together-viewer-outside.tsx";
+import { NoSessionHere, SessionOver } from "./together-viewer-outside.tsx";
+import {
+  useGoesToTheGroupsFilm,
+  useJoinedLinkLeavesTheAddress,
+  usePastedLinks,
+} from "./together-viewer-address.ts";
 import { Loaded } from "./loaded.tsx";
 import { TogetherDebug } from "./together-debug.tsx";
 import { TogetherNews } from "./together-news.tsx";
 import type { PlayerSeen } from "@orpheum/player";
 import { useNotesTheGroupsFilmShown } from "./playing-here.ts";
-import { useGroupFilmPlayback, type GroupFilmShown } from "./together-film-session.ts";
+import {
+  useGroupFilmPlayback,
+  useToldNoFilmHereWhileCasting,
+  useToldThePlayersLink,
+  type GroupFilmShown,
+} from "./together-film-session.ts";
 import { viewersStartOf, viewersStartPlace } from "./together-start.ts";
 import { startNeededMemory } from "./start-needed.ts";
 import { useFollowing, type Following } from "./together-viewer-following.ts";
 import { useGuestSound, type GuestSoundOf } from "./together-sound.ts";
 import { creditsStartOf } from "./segments.tsx";
+import { AsksWhatPlays } from "./together-what-plays.tsx";
 import {
-  AsksWhatPlays,
   groupPlaysOf,
   useFollowsTheGroupsFilm,
   useOverWhenEnded,
   type GroupPlays,
-} from "./together-what-plays.tsx";
+} from "./together-group-plays.ts";
+import { TapToContinue, ViewerPage } from "./together-viewer-tap.tsx";
 import {
   hasBeenPressed,
-  TapToContinue,
   useKeptVideo,
   useViewerVoiceDevices,
-  ViewerPage,
   type KeptVideo,
-} from "./together-viewer-tap.tsx";
+} from "./together-tap.ts";
 import { ComingAndGoing, TogetherPanel } from "./together-over-the-film.tsx";
 import {
   CastingStage,
@@ -87,14 +94,12 @@ import {
   useGuestsKeys,
   useGuestsMoves,
 } from "./together-guest-controls.tsx";
+import { GuestSessionHolder, SessionVoiceContext, VoiceControls } from "./together-voice.tsx";
 import {
-  GuestSessionHolder,
-  SessionVoiceContext,
   useGuestSession,
   useHasGuestSessionHolder,
   useHeldGuestSession,
-  VoiceControls,
-} from "./together-voice.tsx";
+} from "./together-voice-hold.ts";
 import {
   forgetEndedHere,
   keepMembership,
@@ -126,12 +131,8 @@ export function TogetherViewer(): JSX.Element {
   const devices = useViewerVoiceDevices();
   const hasMembership = membership !== undefined;
   const sessionsAsked = useGoneFromUnder({ isSignedIn, secret, hasMembership, over });
-  useEffect(() => {
-    if (membership !== undefined && secret !== undefined) {
-      // Come back by the link already joined by: it leaves the address, as at the join.
-      navigation.replace({ screen: "together" });
-    }
-  }, [membership, secret, navigation]);
+  // Come back by the link already joined by: it leaves the address, as at the join.
+  useJoinedLinkLeavesTheAddress(membership, secret);
   usePastedLinks(setSecret, over.again);
   if (endReason !== undefined) {
     return <SessionOver reason={endReason} onAgain={over.again} />;
@@ -235,7 +236,6 @@ export function GroupFilmPage(props: { readonly membership: Membership }): JSX.E
  * owner, 2026-10-30: a guest who joined saw the dialog over home, "Nothing is playing", no video).
  */
 function ToTheGroupsFilm(props: { readonly membership: Membership }): JSX.Element | null {
-  const { navigation } = useServices();
   // Known at once where the session is held already, as from the Play page of a film it stopped.
   const held = useHeldGuestSession(props.membership);
   const [plays, setPlays] = useState<GroupPlays | undefined>(() => groupPlaysOf(held?.snapshot));
@@ -244,11 +244,7 @@ function ToTheGroupsFilm(props: { readonly membership: Membership }): JSX.Elemen
     setPlays((now) => now ?? first);
   }, []);
   const fileId = plays?.kind === "film" ? plays.fileId : 0;
-  useEffect(() => {
-    if (fileId !== 0) {
-      navigation.replace({ screen: "play", fileId, start: resumes });
-    }
-  }, [fileId, navigation]);
+  useGoesToTheGroupsFilm(fileId);
   if (plays?.kind === "nothing") {
     return <GroupFilmPage membership={props.membership} />;
   }
@@ -376,10 +372,7 @@ function ViewingArea(props: {
   const { connection } = props;
   const airPlayGrants = props.guestCast?.airPlayGrants;
   const { isCasting, stage } = useCastingTheGroupsFilm(props.snapshot, props.guestCast);
-  useEffect(
-    () => (isCasting && connection !== undefined ? tellsNoFilmHere(connection) : undefined),
-    [isCasting, connection],
-  );
+  useToldNoFilmHereWhileCasting(connection, isCasting);
   if (stage !== undefined) {
     return <CastingStage snapshot={props.snapshot} connection={connection} {...stage} />;
   }
@@ -662,10 +655,7 @@ function GuestStalls(props: FilmParts): JSX.Element {
 function ToldTheSession(
   props: Pick<FilmParts, "readLinkKbps" | "failure"> & { readonly player: PlayerSeen },
 ): null {
-  const { player, readLinkKbps, failure } = props;
-  useEffect(() => {
-    player.sees({ readLinkKbps, failure });
-  }, [player, readLinkKbps, failure]);
+  useToldThePlayersLink(props.player, props.readLinkKbps, props.failure);
   return null;
 }
 

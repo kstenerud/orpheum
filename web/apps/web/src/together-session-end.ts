@@ -206,3 +206,20 @@ export function useGoneFromUnder(page: {
         },
       };
 }
+
+/**
+ * Takes the host's page home as the session it hosts ends, whatever page it shows (D389 §1): the
+ * tab's voice is its one connection to the session on every page, a film's Play page or none, so
+ * its end, as that connection is told, is heard here.
+ */
+export function useHostLeavesAsTheSessionEnds(
+  sessionId: number,
+  endReason: TogetherEndReason | undefined,
+): void {
+  const over = useHostsSessionOver();
+  useEffect(() => {
+    if (endReason !== undefined) {
+      over(sessionId, endReason);
+    }
+  }, [endReason, over, sessionId]);
+}

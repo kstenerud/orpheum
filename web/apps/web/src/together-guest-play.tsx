@@ -5,8 +5,9 @@ import { useCallback, useState, type ReactNode } from "react";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { useMembership } from "./together-membership.ts";
 import { GroupFilmPage } from "./together-viewer.tsx";
-import { useHeldGuestSession } from "./together-voice.tsx";
-import { AsksWhatPlays, groupPlaysOf, type GroupPlays } from "./together-what-plays.tsx";
+import { useHeldGuestSession } from "./together-voice-hold.ts";
+import { groupPlaysOf, type GroupPlays } from "./together-group-plays.ts";
+import { AsksWhatPlays } from "./together-what-plays.tsx";
 import { useStartMounted } from "./start-marks.ts";
 
 /**

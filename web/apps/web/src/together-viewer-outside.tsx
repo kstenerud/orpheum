@@ -1,21 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { TogetherEndReason } from "@orpheum/sdk";
-import { useEffect, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { secretFromHash } from "./accounts.ts";
-import { browserStorage } from "./browser-storage.ts";
 import { problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
 import { NoLink } from "./together-join.tsx";
 import type { SessionsAsked } from "./together-session-end.ts";
-import { forgetMembership, readMembership } from "./together-storage.ts";
 import { ViewerPage } from "./together-viewer-tap.tsx";
 import { StatusNote } from "./status-note.tsx";
 
-// A Watch Together viewer's page when it is in no session: no link and no session to be in, a link
-// pasted into the tab, and the session over.
+// A Watch Together viewer's page when it is in no session: no link and no session to be in, and
+// the session over.
 
 /**
  * No link in the address and no session here: signed in, the server is asked for their session
@@ -40,28 +36,6 @@ export function NoSessionHere(props: {
         {t("together.askAgain")}
       </button>
     </>
-  );
-}
-
-/**
- * A link pasted into a tab already here changes only what follows #, and the page does not load
- * again: the new link is joined in place of whatever this browser was in, unless it is the same.
- */
-export function usePastedLinks(setSecret: (secret: string) => void, again: () => void): void {
-  const { navigation } = useServices();
-  useEffect(
-    () =>
-      navigation.subscribe(() => {
-        const pasted = secretFromHash(navigation.fragment());
-        if (pasted !== undefined) {
-          if (readMembership(browserStorage(), "viewer")?.link !== pasted) {
-            forgetMembership(browserStorage(), "viewer");
-          }
-          setSecret(pasted);
-          again();
-        }
-      }),
-    [navigation, setSecret, again],
   );
 }
 

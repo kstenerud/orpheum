@@ -4,7 +4,7 @@ import "./cast.css";
 import "./cast-words.ts";
 
 import type { TogetherSnapshot } from "@orpheum/sdk";
-import { useCallback, useEffect, useRef, useState, type JSX, type RefObject } from "react";
+import { useCallback, useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AirPlayGrants } from "./airplay-types.ts";
@@ -14,7 +14,7 @@ import { ChromecastEntry } from "./chromecast-entry.tsx";
 import type { CastChannel } from "./cast-sdk.ts";
 import {
   useTogetherCastGrantAsking,
-  endQuietly,
+  useEndsTheGuestCastLetGo,
   GuestCastFailure,
   openGuestReceiverBy,
   useGuestCastAskingBy,
@@ -81,14 +81,7 @@ export function useGuestsCast(membership: Membership, isOffered: boolean): Guest
     cause instanceof GuestCastFailure ? t("cast.chromecastFailed") : problemText(t, cause),
   );
   // Each Cast session let go of, by Stop casting or the page's going, is ended.
-  useEffect(
-    () => () => {
-      if (channel !== undefined) {
-        endQuietly(channel);
-      }
-    },
-    [channel],
-  );
+  useEndsTheGuestCastLetGo(channel);
   const start = (showsLog: boolean): void => {
     if (ways === undefined) {
       return;

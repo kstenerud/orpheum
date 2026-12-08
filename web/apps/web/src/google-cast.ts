@@ -473,12 +473,27 @@ function readyHeard(channel: CastChannel): {
 }
 
 /** Ends channel's Cast session, one the SDK may have ended already. */
-export function endQuietly(channel: CastChannel): void {
+function endQuietly(channel: CastChannel): void {
   try {
     channel.end();
   } catch {
     // The session is gone already: nothing is left to end.
   }
+}
+
+/**
+ * Ends each guest's Cast session let go of (D518): the one channel held is ended when another
+ * replaces it, when it is set to none, and when the page that held it goes.
+ */
+export function useEndsTheGuestCastLetGo(channel: CastChannel | undefined): void {
+  useEffect(
+    () => () => {
+      if (channel !== undefined) {
+        endQuietly(channel);
+      }
+    },
+    [channel],
+  );
 }
 
 /**

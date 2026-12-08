@@ -7,7 +7,12 @@ import {
   type PlaybackState,
   PlayerSeen,
 } from "@orpheum/player";
-import type { LadderOffer, SoundChoice } from "@orpheum/sdk";
+import {
+  tellsNoFilmHere,
+  type LadderOffer,
+  type SoundChoice,
+  type TogetherConnection,
+} from "@orpheum/sdk";
 import { useCallback, useEffect, useState } from "react";
 
 import { noteDecisionTimes } from "./decision-times.ts";
@@ -238,4 +243,32 @@ function shownAfter(
   }
   const start = seen.lastStart() ?? { asked: {}, isAheadOfPlayingGroup: false };
   return { state: "loaded", value: { decision, start, moved: undefined } };
+}
+
+/**
+ * Has the guest's playback session read the page's player through player: its link's speed, and
+ * whether it failed, a failed player's page reporting no stall (D533 §3).
+ */
+export function useToldThePlayersLink(
+  player: PlayerSeen,
+  readLinkKbps: () => number | undefined,
+  failure: string | undefined,
+): void {
+  useEffect(() => {
+    player.sees({ readLinkKbps, failure });
+  }, [player, readLinkKbps, failure]);
+}
+
+/**
+ * Tells the session, through connection, that this page plays no film while it casts the group's
+ * film, isCasting, so it never leads in its receiver's place (D374 §1); and plays again after.
+ */
+export function useToldNoFilmHereWhileCasting(
+  connection: TogetherConnection | undefined,
+  isCasting: boolean,
+): void {
+  useEffect(
+    () => (isCasting && connection !== undefined ? tellsNoFilmHere(connection) : undefined),
+    [isCasting, connection],
+  );
 }

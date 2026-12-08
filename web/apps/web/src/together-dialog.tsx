@@ -2,7 +2,8 @@
 
 import "./watch-together.css";
 
-import { useEffect, type JSX, type ReactNode } from "react";
+import type { TogetherEndReason } from "@orpheum/sdk";
+import { useCallback, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { resumes } from "./router.ts";
@@ -10,6 +11,7 @@ import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { problemText } from "./problem.ts";
 import { useServices, useToken } from "./services.tsx";
+import { useOverWhenEndedOrGone } from "./together-group-plays.ts";
 import { LeaveButton } from "./together-leave.tsx";
 import { useMembership } from "./together-membership.ts";
 import { useMoveHere, useHostedElsewhereHere, type HostedElsewhere } from "./together-mine.ts";
@@ -96,14 +98,15 @@ function GuestsSession(props: {
     role: "panel",
   });
   const { over } = useSessionEnd(true, undefined);
-  const endReason = snapshot?.status === "ended" ? (snapshot.endReason ?? "gone") : undefined;
   const { onEnded } = props;
-  useEffect(() => {
-    if (endReason !== undefined) {
+  const ends = useCallback(
+    (reason: TogetherEndReason) => {
       onEnded();
-      over.end(endReason);
-    }
-  }, [endReason, onEnded, over]);
+      over.end(reason);
+    },
+    [onEnded, over],
+  );
+  useOverWhenEndedOrGone(snapshot, ends);
   if (snapshot?.status !== "connected") {
     return <StatusNote told={{ kind: "loading", text: t("common.loading") }} />;
   }

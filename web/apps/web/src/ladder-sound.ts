@@ -72,6 +72,20 @@ export function ownTrackPlaying(video: HTMLMediaElement | null): number | undefi
 }
 
 /**
+ * Whether this browser's video lists a file's own audio tracks, as Safari's does, so another switches
+ * in place (own-tracks.ts). A page drawn with no document, as a test draws it to markup, is taken not
+ * to.
+ */
+export function useHasOwnAudioTracks(): boolean {
+  const [hasOwn] = useState(
+    () =>
+      typeof document !== "undefined" &&
+      ownAudioTracksOf(document.createElement("video")) !== undefined,
+  );
+  return hasOwn;
+}
+
+/**
  * Another audio track chosen in a file played as it is (DirectUnder): switched in place where the
  * element lists its file's tracks, as Safari's does, levelled by its own and said to the server as the
  * sound playing, whose stall's offer then starts it; else askAgain, the film moving onto its ladder

@@ -10,7 +10,7 @@ import { LiveProvider } from "./live.tsx";
 import { mount, servedBy } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
-import { useVoice } from "./together-voice.tsx";
+import { useVoice } from "./use-voice.ts";
 import { useTogether } from "./use-together.ts";
 
 /**
