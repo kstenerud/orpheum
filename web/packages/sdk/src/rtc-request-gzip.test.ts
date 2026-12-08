@@ -8,6 +8,7 @@ import {
   type ChannelLike,
   type ChannelListener,
 } from "./rtc-request.ts";
+import type { DataChannelState } from "./rtc-types.ts";
 
 // Over WebRTC every JSON answer of the core came whole, a library's list three to ten times its
 // gzipped size, on the links that can least carry it (the slow-link war game, 2026-11-14; D483).
@@ -28,7 +29,7 @@ const channelsOpened: AnsweringChannel[] = [];
 
 /** An open data channel the test plays the core on: it keeps what the client sends and answers by hand. */
 class AnsweringChannel implements ChannelLike {
-  readyState: RTCDataChannelState = "open";
+  readyState: DataChannelState = "open";
   readonly sent: (string | ArrayBuffer)[] = [];
   isClosed = false;
   private listener: ChannelListener | undefined;

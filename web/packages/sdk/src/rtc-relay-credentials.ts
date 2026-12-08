@@ -11,6 +11,7 @@
  */
 
 import { noteStep } from "./steps.ts";
+import type { IceServer, RtcConfig } from "./rtc-types.ts";
 
 /**
  * How long a relay credential lasts where its username states no expiry: a client's, made in each
@@ -26,7 +27,7 @@ export const relayCredentialLifeMs: number = 15 * 60_000;
 export const relayCredentialMarginMs = 60_000;
 
 /** Fetches the ICE servers again, through the discovery that named them. */
-export type IceServersAgain = () => Promise<RTCIceServer[]>;
+export type IceServersAgain = () => Promise<IceServer[]>;
 
 /**
  * When, in Unix milliseconds, the earliest of servers' relay credentials expires: a TURN REST
@@ -34,7 +35,7 @@ export type IceServersAgain = () => Promise<RTCIceServer[]>;
  * core's own relay's `<expiry>:found`); where none states one, relayCredentialLifeMs after
  * fetchedAtMs.
  */
-export function relayExpiryOf(servers: readonly RTCIceServer[], fetchedAtMs: number): number {
+export function relayExpiryOf(servers: readonly IceServer[], fetchedAtMs: number): number {
   const stated = servers.flatMap((server) => {
     const match = /^(\d+):/u.exec(server.username ?? "");
     return match?.[1] === undefined ? [] : [Number(match[1]) * 1000];
@@ -50,12 +51,12 @@ export function relayExpiryOf(servers: readonly RTCIceServer[], fetchedAtMs: num
  * absent, which a test's fake timers move).
  */
 export class RelayCredentials {
-  #config: RTCConfiguration;
+  #config: RtcConfig;
   #expiresAtMs: number;
-  #fetching: Promise<RTCConfiguration> | undefined;
+  #fetching: Promise<RtcConfig> | undefined;
 
   constructor(
-    config: RTCConfiguration,
+    config: RtcConfig,
     readonly again: IceServersAgain | undefined,
     readonly nowMs: () => number = () => Date.now(),
   ) {
@@ -64,12 +65,12 @@ export class RelayCredentials {
   }
 
   /** The configuration as last fetched. */
-  get config(): RTCConfiguration {
+  get config(): RtcConfig {
     return this.#config;
   }
 
   /** The configuration with credentials good for an attempt now: fetched again first where stale. */
-  async fresh(): Promise<RTCConfiguration> {
+  async fresh(): Promise<RtcConfig> {
     if (this.again === undefined || this.nowMs() < this.#expiresAtMs - relayCredentialMarginMs) {
       return this.#config;
     }
@@ -79,7 +80,7 @@ export class RelayCredentials {
     return await this.#fetching;
   }
 
-  async #fetch(again: IceServersAgain): Promise<RTCConfiguration> {
+  async #fetch(again: IceServersAgain): Promise<RtcConfig> {
     try {
       const iceServers = await again();
       this.#config = { ...this.#config, iceServers };

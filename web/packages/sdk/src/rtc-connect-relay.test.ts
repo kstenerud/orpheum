@@ -12,6 +12,17 @@ import {
 } from "./rtc-relay-credentials.ts";
 import { RtcTransport } from "./rtc-transport.ts";
 import { forgetSteps, stepsSoFar } from "./steps.ts";
+import type {
+  DataChannelState,
+  IceCandidateErrorEvent,
+  IceCandidateEvent,
+  IceConnectionState,
+  IceServer,
+  PeerConnectionState,
+  RtcConfig,
+  RtcStats,
+  SessionDescription,
+} from "./rtc-types.ts";
 
 /** An offer's SDP holding one server-reflexive candidate, at a documentation address. */
 const reflexiveSdp = [
@@ -27,29 +38,56 @@ const reflexiveSdp = [
  */
 const racingPeers: RacingPeer[] = [];
 
+/** A data channel that tells its listeners what the test says happened on it. */
+class TellingChannel {
+  readyState: DataChannelState = "connecting";
+  readonly id = null;
+  readonly bufferedAmount = 0;
+  binaryType = "arraybuffer";
+  readonly #listeners = new Map<string, ((event: { readonly data: unknown }) => void)[]>();
+  send(): void {
+    // What the client sends is not looked at here.
+  }
+  close(): void {
+    // Its peer's isClosed says what the test looks at.
+  }
+  addEventListener(type: string, listener: (event: { readonly data: unknown }) => void): void {
+    this.#listeners.set(type, [...(this.#listeners.get(type) ?? []), listener]);
+  }
+  tell(type: string, data?: unknown): void {
+    (this.#listeners.get(type) ?? []).forEach((listener) => {
+      listener({ data });
+    });
+  }
+}
+
 class RacingPeer {
+  readonly signalingState = "stable";
   readonly iceGatheringState = "complete";
-  connectionState: RTCPeerConnectionState = "new";
-  iceConnectionState: RTCIceConnectionState = "new";
-  readonly localDescription = { type: "offer", sdp: reflexiveSdp };
-  readonly channel = Object.assign(new EventTarget(), { readyState: "connecting" });
+  connectionState: PeerConnectionState = "new";
+  iceConnectionState: IceConnectionState = "new";
+  readonly localDescription = { type: "offer" as const, sdp: reflexiveSdp };
+  readonly channel = new TellingChannel();
   isClosed = false;
-  readonly #onState: (() => void)[] = [];
-  constructor(readonly config: RTCConfiguration) {
+  readonly #onState: ((event: IceCandidateEvent & IceCandidateErrorEvent) => void)[] = [];
+  constructor(readonly config: RtcConfig) {
     racingPeers.push(this);
   }
-  createDataChannel(): EventTarget & { readyState: string } {
+  createDataChannel(): TellingChannel {
     return this.channel;
   }
   addTransceiver(): void {
     // The video m-line is offered; nothing comes of it here.
   }
-  addEventListener(type: string, listener: () => void): void {
+  addEventListener(
+    type: string,
+    listener: (event: IceCandidateEvent & IceCandidateErrorEvent) => void,
+  ): void {
     if (type === "connectionstatechange") {
       this.#onState.push(listener);
     }
   }
-  createOffer(): Promise<{ type: string; sdp: string }> {
+  createOffer(): Promise<SessionDescription> {
     return Promise.resolve(this.localDescription);
   }
   setLocalDescription(): Promise<void> {
@@ -58,8 +96,8 @@ class RacingPeer {
   setRemoteDescription(): Promise<void> {
     return Promise.resolve();
   }
-  getStats(): Promise<RTCStatsReport> {
-    return Promise.resolve(new Map() as unknown as RTCStatsReport);
+  getStats(): Promise<RtcStats> {
+    return Promise.resolve(new Map() as unknown as RtcStats);
   }
   close(): void {
     this.isClosed = true;
@@ -67,25 +105,23 @@ class RacingPeer {
   connects(): void {
     this.#moves("connected");
     this.channel.readyState = "open";
-    this.channel.dispatchEvent(new Event("open"));
-    this.channel.dispatchEvent(
-      new MessageEvent("message", { data: JSON.stringify({ isHeld: true }) }),
-    );
+    this.channel.tell("open");
+    this.channel.tell("message", JSON.stringify({ isHeld: true }));
   }
-  fails(ice: RTCIceConnectionState = "failed"): void {
+  fails(ice: IceConnectionState = "failed"): void {
     this.iceConnectionState = ice;
     this.#moves("failed");
   }
-  #moves(connection: RTCPeerConnectionState): void {
+  #moves(connection: PeerConnectionState): void {
     this.connectionState = connection;
     this.#onState.forEach((listener) => {
-      listener();
+      listener({ candidate: null, url: "", errorCode: 0 });
     });
   }
 }
 
 /** A STUN server and two TURN ones, with credentials; and the same with its TURN servers taken out. */
-const stunAndTurn: RTCConfiguration = {
+const stunAndTurn: RtcConfig = {
   iceServers: [
     {
       urls: ["stun:stun.example.com:3478", "turn:relay.example.com:3478"],
@@ -95,11 +131,11 @@ const stunAndTurn: RTCConfiguration = {
     { urls: "turns:relay.example.com:5349", username: "user", credential: "secret" },
   ],
 };
-const stunOnly: RTCConfiguration = {
+const stunOnly: RtcConfig = {
   iceServers: [{ urls: ["stun:stun.example.com:3478"], username: "user", credential: "secret" }],
 };
 /** stunAndTurn with its UDP relay alone: the TLS one taken out (D561 §2). */
-const stunAndUdpTurn: RTCConfiguration = {
+const stunAndUdpTurn: RtcConfig = {
   iceServers: [
     {
       urls: ["stun:stun.example.com:3478", "turn:relay.example.com:3478"],
@@ -109,7 +145,7 @@ const stunAndUdpTurn: RTCConfiguration = {
   ],
 };
 /** A STUN server and a relay named by its TLS URL alone, with no UDP one. */
-const stunAndTlsTurn: RTCConfiguration = {
+const stunAndTlsTurn: RtcConfig = {
   iceServers: [
     { urls: "stun:stun.example.com:3478" },
     { urls: "turns:relay.example.com:443?transport=tcp", username: "user", credential: "secret" },
@@ -130,14 +166,14 @@ describe("a connection asks the relays only once it has not connected without th
    * connecting settles as connectRtc does, with the transport or the failure.
    */
   async function startConnecting(
-    config: RTCConfiguration,
+    config: RtcConfig,
     signaller: Signaller = () => Promise.resolve({ type: "answer", sdp: "v=0" }),
   ): Promise<{ connecting: Promise<unknown> }> {
     vi.useFakeTimers();
-    vi.stubGlobal("RTCPeerConnection", RacingPeer);
-    const connecting = connectRtc(signaller, config, { count: 1 }).catch(
-      (problem: unknown) => problem,
-    );
+    const connecting = connectRtc(signaller, config, {
+      count: 1,
+      newPeer: (config) => new RacingPeer(config),
+    }).catch((problem: unknown) => problem);
     await vi.advanceTimersByTimeAsync(0);
     return { connecting };
   }
@@ -252,7 +288,7 @@ describe("a connection asks the relays only once it has not connected without th
     expect(racingPeers).toHaveLength(1);
   });
   it("asks a relay's UDP URLs alone first, keeping its STUN ones (D561 §2)", () => {
-    const hosted: RTCConfiguration = {
+    const hosted: RtcConfig = {
       iceServers: [
         { urls: "stun:stun.example.com:3478" },
         {
@@ -387,7 +423,7 @@ describe("an attempt asking a relay fetches its credentials again once they are 
   }
 
   /** A relay's TURN REST credential, its username stating its expiry in Unix seconds. */
-  function relayUntil(expiresAtMs: number, credential: string): RTCConfiguration {
+  function relayUntil(expiresAtMs: number, credential: string): RtcConfig {
     return {
       iceServers: [
         {
@@ -401,14 +437,14 @@ describe("an attempt asking a relay fetches its credentials again once they are 
 
   /** A fetch of the ICE servers again that the test answers, and how often it was asked. */
   function heldFetch(): {
-    again: () => Promise<RTCIceServer[]>;
-    answer: (servers: RTCIceServer[]) => void;
+    again: () => Promise<IceServer[]>;
+    answer: (servers: IceServer[]) => void;
     fail: () => void;
     asked: () => number;
   } {
     let asked = 0;
     let settle:
-      { resolve: (servers: RTCIceServer[]) => void; reject: (problem: Error) => void } | undefined;
+      { resolve: (servers: IceServer[]) => void; reject: (problem: Error) => void } | undefined;
     return {
       again: () => {
         asked += 1;
@@ -423,14 +459,15 @@ describe("an attempt asking a relay fetches its credentials again once they are 
   }
 
   async function startConnecting(
-    config: RTCConfiguration,
-    again: () => Promise<RTCIceServer[]>,
+    config: RtcConfig,
+    again: () => Promise<IceServer[]>,
   ): Promise<{ connecting: Promise<unknown> }> {
-    vi.stubGlobal("RTCPeerConnection", RacingPeer);
     const signaller: Signaller = () => Promise.resolve({ type: "answer", sdp: "v=0" });
-    const connecting = connectRtc(signaller, config, { count: 1, iceServersAgain: again }).catch(
-      (problem: unknown) => problem,
-    );
+    const connecting = connectRtc(signaller, config, {
+      count: 1,
+      newPeer: (config) => new RacingPeer(config),
+      iceServersAgain: again,
+    }).catch((problem: unknown) => problem);
     await vi.advanceTimersByTimeAsync(0);
     return { connecting };
   }
@@ -491,7 +528,7 @@ describe("an attempt asking a relay fetches its credentials again once they are 
     vi.useFakeTimers({ now: 1_000_000_000_000 });
     let asked = 0;
     const renewed = relayUntil(1_000_000_000_000 + 2 * relayCredentialLifeMs, "renewed");
-    const again = (): Promise<RTCIceServer[]> => {
+    const again = (): Promise<IceServer[]> => {
       asked += 1;
       return Promise.resolve(renewed.iceServers ?? []);
     };

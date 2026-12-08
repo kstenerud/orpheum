@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { DataChannelState, RtcDataChannel } from "./rtc-types.ts";
+
 /**
  * One request over WebRTC, on a data channel of its own (D273 §8, plans/webrtc-transport.md): a text
  * head (method, path, headers), the body in binary messages of at most `maxMessageBytes`, an empty
@@ -36,7 +38,7 @@ export interface ChannelListener {
 
 /** What the transport needs of a data channel: the browser's, through channelOf, or a test's. */
 export interface ChannelLike {
-  readonly readyState: RTCDataChannelState;
+  readonly readyState: DataChannelState;
   send(data: string | ArrayBuffer): void;
   close(): void;
   listen(listener: ChannelListener): void;
@@ -69,7 +71,7 @@ interface ResponseHead {
 const bodylessStatuses = new Set([101, 204, 205, 304]);
 
 /** A browser's data channel as the transport uses it; its binaryType must be "arraybuffer". */
-export function channelOf(channel: RTCDataChannel): ChannelLike {
+export function channelOf(channel: RtcDataChannel): ChannelLike {
   return {
     get readyState() {
       return channel.readyState;
@@ -98,7 +100,7 @@ export function channelOf(channel: RTCDataChannel): ChannelLike {
     },
     listen: (listener) => {
       channel.addEventListener("open", listener.open);
-      channel.addEventListener("message", (event: MessageEvent<unknown>) => {
+      channel.addEventListener("message", (event) => {
         const { data } = event;
         if (typeof data === "string" || data instanceof ArrayBuffer) {
           listener.message(data);

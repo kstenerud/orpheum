@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
-/** The part of a browser storage the client uses, so a test can stand in; each call may throw. */
-export interface StringStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
+import type { StringStorage } from "@orpheum/sdk";
+
+/** The part of a browser storage the client uses, so a test can stand in: the SDK's (steps.ts). */
+export type { StringStorage };
 
 /**
  * One of the browser's storages (localStorage, sessionStorage), or undefined where the browser

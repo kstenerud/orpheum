@@ -9,6 +9,12 @@ import { candidatePairsOf } from "./rtc-pairs.ts";
 import { channelOf } from "./rtc-request.ts";
 import type { PeerLike } from "./rtc-transport.ts";
 import { noteStep } from "./steps.ts";
+import type {
+  IceConnectionState,
+  PeerConnectionState,
+  RtcPeer,
+  SignalingState,
+} from "./rtc-types.ts";
 
 /**
  * How long a connection may stay disconnected before it counts as gone and is replaced: a phone's
@@ -36,9 +42,9 @@ export const coreHoldsSilentMs = 30_000;
 
 /** What watchGone needs of a peer connection: its states, and their events. */
 export interface StatesPeer {
-  readonly connectionState: RTCPeerConnectionState;
-  readonly iceConnectionState: RTCIceConnectionState;
-  readonly signalingState: RTCSignalingState;
+  readonly connectionState: PeerConnectionState;
+  readonly iceConnectionState: IceConnectionState;
+  readonly signalingState: SignalingState;
   addEventListener(
     type: "connectionstatechange" | "iceconnectionstatechange" | "signalingstatechange",
     listener: () => void,
@@ -213,7 +219,7 @@ function lookAfter(unrunMs: number, judge: () => void, gone: (why: string) => vo
  * whether it can carry a request now (canCarry) and each time its states were judged, and it says
  * once when it is gone, and why (watchGone), judged at once when told its network changed.
  */
-export function peerOf(peer: RTCPeerConnection): PeerLike {
+export function peerOf(peer: RtcPeer): PeerLike {
   let stopWatching = (): void => undefined;
   const judgedListeners: (() => void)[] = [];
   const changedListeners: (() => void)[] = [];

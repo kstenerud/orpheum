@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { IceCandidateErrorEvent, RtcConfig } from "./rtc-types.ts";
+
 /**
  * What a WebRTC offer's candidates are, told by kind and family and never by address, the errors
  * its gathering met, and which of its ICE servers relay (rtc-connect.ts makes the offers).
@@ -19,17 +21,14 @@ function isUdpRelayUrl(url: string): boolean {
 }
 
 /** Every ICE server URL a configuration names. */
-function urlsOf(rtcConfig: RTCConfiguration): string[] {
+function urlsOf(rtcConfig: RtcConfig): string[] {
   return (rtcConfig.iceServers ?? []).flatMap((server) =>
     Array.isArray(server.urls) ? server.urls : [server.urls],
   );
 }
 
 /** rtcConfig with only the URLs keep keeps, and a server left with none dropped. */
-function withUrlsKept(
-  rtcConfig: RTCConfiguration,
-  keep: (url: string) => boolean,
-): RTCConfiguration {
+function withUrlsKept(rtcConfig: RtcConfig, keep: (url: string) => boolean): RtcConfig {
   const iceServers = (rtcConfig.iceServers ?? []).flatMap((server) => {
     const urls = (Array.isArray(server.urls) ? server.urls : [server.urls]).filter(keep);
     return urls.length === 0 ? [] : [{ ...server, urls }];
@@ -38,17 +37,17 @@ function withUrlsKept(
 }
 
 /** Whether a configuration names a TURN server, through which a relayed candidate will come. */
-export function hasRelayServer(rtcConfig: RTCConfiguration): boolean {
+export function hasRelayServer(rtcConfig: RtcConfig): boolean {
   return urlsOf(rtcConfig).some(isRelayUrl);
 }
 
 /** Whether a configuration names a TURN server over UDP (isUdpRelayUrl). */
-export function hasUdpRelayServer(rtcConfig: RTCConfiguration): boolean {
+export function hasUdpRelayServer(rtcConfig: RtcConfig): boolean {
   return urlsOf(rtcConfig).some(isUdpRelayUrl);
 }
 
 /** Whether a configuration names a TURN server by a URL that is not UDP: a turns: one, or transport=tcp. */
-export function hasRelayBesidesUdp(rtcConfig: RTCConfiguration): boolean {
+export function hasRelayBesidesUdp(rtcConfig: RtcConfig): boolean {
   return urlsOf(rtcConfig).some((url) => isRelayUrl(url) && !isUdpRelayUrl(url));
 }
 
@@ -56,7 +55,7 @@ export function hasRelayBesidesUdp(rtcConfig: RTCConfiguration): boolean {
  * rtcConfig with every TURN server's URL taken out, and a server left with none dropped: what a
  * connection asks first, its STUN servers alone (D559 §1).
  */
-export function withoutRelayServers(rtcConfig: RTCConfiguration): RTCConfiguration {
+export function withoutRelayServers(rtcConfig: RtcConfig): RtcConfig {
   return withUrlsKept(rtcConfig, (url) => !isRelayUrl(url));
 }
 
@@ -66,7 +65,7 @@ export function withoutRelayServers(rtcConfig: RTCConfiguration): RTCConfigurati
  * relay's TLS address (D561 §2). A browser allocates at each relay URL for each of its addresses, and
  * the TLS allocations of the hosted relay carried nothing while they filled its limit.
  */
-export function withUdpRelaysAlone(rtcConfig: RTCConfiguration): RTCConfiguration {
+export function withUdpRelaysAlone(rtcConfig: RtcConfig): RtcConfig {
   return withUrlsKept(rtcConfig, (url) => !isRelayUrl(url) || isUdpRelayUrl(url));
 }
 
@@ -137,7 +136,7 @@ export function errorsText(errors: readonly string[]): string {
 export interface ErringPeer {
   addEventListener(
     type: "icecandidateerror",
-    listener: (event: RTCPeerConnectionIceErrorEvent) => void,
+    listener: (event: IceCandidateErrorEvent) => void,
   ): void;
 }
 

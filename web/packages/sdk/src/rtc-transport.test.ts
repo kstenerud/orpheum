@@ -47,7 +47,7 @@ const channelsOpened: FakeChannel[] = [];
 
 /** A data channel the test plays the core on: it keeps what the client sends and answers by hand. */
 class FakeChannel implements ChannelLike {
-  readyState: RTCDataChannelState = "connecting";
+  readyState: ChannelLike["readyState"] = "connecting";
   readonly sent: (string | ArrayBuffer)[] = [];
   isClosed = false;
   isHeadAnswered = false;

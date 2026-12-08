@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { canFollowAGroup, type GlobalOf } from "./follow-support.ts";
+import { canFollowAGroup } from "./follow-support.ts";
+import type { GlobalOf } from "./runtime-global.ts";
 
 /** A page whose globals are those given, by name, and nothing else. */
 function pageWith(...globals: (readonly [string, unknown])[]): GlobalOf {

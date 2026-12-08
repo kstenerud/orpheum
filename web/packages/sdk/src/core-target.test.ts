@@ -10,6 +10,12 @@ import {
 } from "./core-target.ts";
 import { guestGrantOfferKey, sessionOfferKey, type DiscoveryClient } from "./discovery.ts";
 import type { RtcConnectOptions, Signaller } from "./rtc-connect.ts";
+import type { IceServer, NewPeer, RtcConfig } from "./rtc-types.ts";
+
+/** A peer maker for a connection the test's own connect makes: never asked. */
+const noPeer: NewPeer = () => {
+  throw new Error("the test's connect makes no peer connection");
+};
 
 const core = { coreId: "k7xq2", fingerprint: "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw" };
 
@@ -76,12 +82,16 @@ describe("a connection through the discovery (D482)", () => {
       return Promise.reject(new Error("no connection in this test"));
     };
     await expect(
-      connectThrough(discoveryOf("k7xq2", []), target, { isNeededHidden, connect }),
+      connectThrough(discoveryOf("k7xq2", []), target, {
+        newPeer: noPeer,
+        isNeededHidden,
+        connect,
+      }),
     ).rejects.toThrow("no connection in this test");
     expect(handed).toEqual([
       [
         { iceServers: target.iceServers },
-        { isNeededHidden, iceServersAgain: expect.any(Function) as unknown },
+        { newPeer: noPeer, isNeededHidden, iceServersAgain: expect.any(Function) as unknown },
       ],
     ]);
   });
@@ -95,7 +105,7 @@ describe("a connection through the discovery fetches its relay credentials again
     target: Target,
     coreId: string,
     sent: unknown[],
-  ): Promise<() => Promise<RTCIceServer[]>> {
+  ): Promise<() => Promise<IceServer[]>> {
     const discovery: DiscoveryClient = {
       clientApi: "https://discovery.example/client/v1",
       fetch: (url, init) => {
@@ -104,16 +114,18 @@ describe("a connection through the discovery fetches its relay credentials again
         return Promise.resolve(new Response(JSON.stringify({ coreId, iceServers: [relayed] })));
       },
     };
-    let again: (() => Promise<RTCIceServer[]>) | undefined;
+    let again: (() => Promise<IceServer[]>) | undefined;
     const connect = (
       _signaller: Signaller,
-      _config?: RTCConfiguration,
+      _config?: RtcConfig,
       options?: RtcConnectOptions,
     ): Promise<never> => {
       again = options?.iceServersAgain;
       return Promise.reject(new Error("no connection in this test"));
     };
-    await expect(connectThrough(discovery, target, { connect })).rejects.toThrow("no connection");
+    await expect(connectThrough(discovery, target, { newPeer: noPeer, connect })).rejects.toThrow(
+      "no connection",
+    );
     if (again === undefined) {
       throw new Error("connectThrough handed no way to fetch the ICE servers again");
     }

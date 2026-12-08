@@ -14,6 +14,7 @@ import type { Description, Signaller } from "./rtc-connect.ts";
 import { offerThroughDiscovery } from "./relayed-offer.ts";
 import { isOrBehind, reaching, RefusedForGood } from "./rtc-reopen.ts";
 import { waitMs } from "./wait-ms.ts";
+import type { IceServer } from "./rtc-types.ts";
 
 /** A core's link's fragment: `<coreId>.<secret>.<fingerprint>`, after `#`. */
 export interface LinkFragment {
@@ -594,7 +595,7 @@ export interface Families {
 /** Where the core is, as a discovery's locate or paths answers. */
 export interface Located {
   readonly coreId: string;
-  readonly iceServers: RTCIceServer[];
+  readonly iceServers: IceServer[];
   /** The core's published names, LAN, IPv6 then IPv4, as HTTPS URLs: tried before WebRTC (§3.3). */
   readonly directUrls: readonly string[];
   /** Those of directUrls that are the core's LAN names, reached only in its house (§3.2). */
@@ -624,7 +625,7 @@ function ipv6ProbeOf(named: unknown): string | undefined {
 }
 
 /** An ICE server as the discovery names it, or none when it is not one. */
-function iceServerOf(named: unknown): RTCIceServer[] {
+function iceServerOf(named: unknown): IceServer[] {
   if (typeof named !== "object" || named === null) {
     return [];
   }

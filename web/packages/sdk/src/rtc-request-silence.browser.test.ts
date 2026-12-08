@@ -4,13 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { silentAtMostMs, type ChannelLike, type ChannelListener } from "./rtc-request.ts";
 import { RtcTransport, type PeerLike } from "./rtc-transport.ts";
+import type { DataChannelState } from "./rtc-types.ts";
 
 /**
  * A data channel the test plays the core on, which opens at once: one isAnsweredWhole answers each request
  * whole, as the core does; otherwise it sends only the response's head, then nothing.
  */
 class CoreChannel implements ChannelLike {
-  readyState: RTCDataChannelState = "connecting";
+  readyState: DataChannelState = "connecting";
   isClosed = false;
   private listener: ChannelListener | undefined;
 

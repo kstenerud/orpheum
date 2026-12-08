@@ -9,10 +9,11 @@ import {
   stepsKey,
   stepsMost,
   stepsSoFar,
+  type StringStorage,
 } from "./steps.ts";
 
 /** A tab's session storage, as the browser's keeps it. */
-function tabStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> {
+function tabStorage(): StringStorage {
   const items = new Map<string, string>();
   return {
     getItem: (key) => items.get(key) ?? null,
@@ -25,8 +26,11 @@ function tabStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> {
   };
 }
 
+let storage = tabStorage();
+
 beforeEach(() => {
-  vi.stubGlobal("sessionStorage", tabStorage());
+  storage = tabStorage();
+  vi.stubGlobal("sessionStorage", storage);
   // A file before this one in the worker may note a step from a timer it left, after the file's
   // setup forgot them and before a test here begins: under load the first test counted five for
   // its two (2026-11-29).
@@ -55,7 +59,7 @@ describe("the steps a page took to reach its core", () => {
 
   it("outlive a reload of the tab, marked where the page loaded again", async () => {
     noteStep("the service worker did not take the page over");
-    expect(sessionStorage.getItem(stepsKey)).toContain("did not take the page over");
+    expect(storage.getItem(stepsKey)).toContain("did not take the page over");
     vi.resetModules();
     const reloaded = await import("./steps.ts");
     reloaded.noteStep("found the server");

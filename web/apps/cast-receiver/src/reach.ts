@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { browserPage, newBrowserPeer } from "@orpheum/sdk-web";
 import {
   browserTogetherSocket,
   connectThrough,
@@ -132,7 +133,10 @@ export async function reachThrough(
     );
   }
   try {
-    const transport = await connectThrough(client, target);
+    const transport = await connectThrough(client, target, {
+      newPeer: newBrowserPeer,
+      page: browserPage(),
+    });
     note("connected over WebRTC");
     return {
       fetch: transport.fetch,

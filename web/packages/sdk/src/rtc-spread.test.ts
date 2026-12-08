@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { maxMessageBytes, type ChannelLike, type ChannelListener } from "./rtc-request.ts";
 import { fetchSpread, firstPartBytes, isSpreadable } from "./rtc-spread.ts";
 import { RtcTransport, type PeerLike } from "./rtc-transport.ts";
+import type { DataChannelState } from "./rtc-types.ts";
 
 const chunkUrl = "https://app.example/api/v1/bytes/media/chunks/tok/q4000k1080p/00007.m4s";
 
@@ -234,7 +235,7 @@ describe("a chunk fetched in parts (D613)", () => {
 
 /** A data channel on which the test plays a core serving chunk, answering each head as the route would. */
 class ServingChannel implements ChannelLike {
-  readyState: RTCDataChannelState = "open";
+  readyState: DataChannelState = "open";
   private listener: ChannelListener | undefined;
 
   constructor(private readonly chunk: Uint8Array<ArrayBuffer>) {}

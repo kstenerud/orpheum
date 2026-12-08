@@ -29,6 +29,16 @@ import {
 } from "./rtc-transport.ts";
 import { whenShownOrBack, type ShownPage } from "./shown-page.ts";
 import { noteStep } from "./steps.ts";
+import type {
+  IceCandidateEvent,
+  IceConnectionState,
+  IceGatheringState,
+  NewPeer,
+  PeerConnectionState,
+  RtcConfig,
+  RtcPeer,
+  RtcStats,
+} from "./rtc-types.ts";
 
 /** How long a connection may take to gather its candidates and connect. */
 export const connectTimeoutMs = 10_000;
@@ -260,17 +270,22 @@ export function onWayBack(
  */
 export async function connectRtc(
   signaller: Signaller,
-  rtcConfig: RTCConfiguration = {},
-  options: RtcConnectOptions = {},
+  rtcConfig: RtcConfig,
+  options: RtcConnectOptions,
 ): Promise<RtcTransport> {
   const credentials = new RelayCredentials(rtcConfig, options.iceServersAgain, options.nowMs);
-  const open = (signal: AbortSignal): Promise<PeerLike> =>
-    connectOne(signaller, credentials, signal);
-  const page = typeof document === "undefined" ? undefined : document;
+  const how: Connecting = { signaller, newPeer: options.newPeer };
+  const open = (signal: AbortSignal): Promise<PeerLike> => connectOne(how, credentials, signal);
   return new RtcTransport(
     [await open(new AbortController().signal)],
-    growthOn(page, open, options),
+    growthOn(options.page, open, options),
   );
+}
+
+/** What each connection is made with: the signaller its offer goes through, and its peer's maker. */
+interface Connecting {
+  readonly signaller: Signaller;
+  readonly newPeer: NewPeer;
 }
 
 /**
@@ -278,6 +293,10 @@ export async function connectRtc(
  * paced while its page is hidden unless isNeededHidden says it needs its connection then (D482).
  */
 export interface RtcConnectOptions {
+  /** Makes each peer connection: @orpheum/sdk-web's newBrowserPeer in a browser. */
+  readonly newPeer: NewPeer;
+  /** The page whose showing and going online the transport tries again on; absent, nothing paces. */
+  readonly page?: ShownPage | undefined;
   readonly count?: number | undefined;
   readonly isNeededHidden?: (() => boolean) | undefined;
   /**
@@ -298,7 +317,10 @@ export interface RtcConnectOptions {
 export function growthOn(
   page: ShownPage | undefined,
   open: (signal: AbortSignal) => Promise<PeerLike>,
-  { count = clientConnections, isNeededHidden }: RtcConnectOptions,
+  {
+    count = clientConnections,
+    isNeededHidden,
+  }: Pick<RtcConnectOptions, "count" | "isNeededHidden">,
 ): Growth {
   return {
     open,
@@ -330,7 +352,7 @@ export function offerWith<Channel>(peer: OfferingPeer<Channel>): Channel {
 
 /** A peer connection with its offer made and its candidates gathered, and what it holds to connect. */
 interface Offered {
-  readonly peer: RTCPeerConnection;
+  readonly peer: RtcPeer;
   readonly verdict: Promise<void>;
   readonly iceAt: () => number | undefined;
   readonly channelAt: () => number | undefined;
@@ -339,8 +361,12 @@ interface Offered {
 }
 
 /** A new peer connection on rtcConfig, its offer made, gathered for at most waitMostMs. */
-async function offerGathered(rtcConfig: RTCConfiguration, waitMostMs: number): Promise<Offered> {
-  const peer = new RTCPeerConnection(rtcConfig);
+async function offerGathered(
+  newPeer: NewPeer,
+  rtcConfig: RtcConfig,
+  waitMostMs: number,
+): Promise<Offered> {
+  const peer = newPeer(rtcConfig);
   try {
     let channelAt: number | undefined;
     const verdict = verdictOf(channelOf(offerWith(peer)), () => {
@@ -371,16 +397,16 @@ async function offerGathered(rtcConfig: RTCConfiguration, waitMostMs: number): P
  * one.
  */
 async function connectOne(
-  signaller: Signaller,
+  how: Connecting,
   credentials: RelayCredentials,
   signal: AbortSignal,
 ): Promise<PeerLike> {
   const rtcConfig = credentials.config;
   if (!hasRelayServer(rtcConfig)) {
-    return await connectAttempt(signaller, rtcConfig, { signal });
+    return await connectAttempt(how, rtcConfig, { signal });
   }
   return await climbLadder(rtcConfig, {
-    attempt: (config, hooks) => connectAttempt(signaller, config, hooks),
+    attempt: (config, hooks) => connectAttempt(how, config, hooks),
     isTurnedAway: (failure) => isTurnedAway(failure),
     signal,
     fresh: () => credentials.fresh(),
@@ -396,18 +422,18 @@ async function connectOne(
  * 2026-11-26).
  */
 async function connectAttempt(
-  signaller: Signaller,
-  rtcConfig: RTCConfiguration,
+  { signaller, newPeer }: Connecting,
+  rtcConfig: RtcConfig,
   { signal, onAnswered }: AttemptHooks,
 ): Promise<PeerLike> {
-  let peer: RTCPeerConnection | undefined;
+  let peer: RtcPeer | undefined;
   const giveUp = (): void => {
     peer?.close();
   };
   signal.addEventListener("abort", giveUp, { once: true });
   try {
     const startedAt = performance.now();
-    let offered = await offerGathered(rtcConfig, connectTimeoutMs);
+    let offered = await offerGathered(newPeer, rtcConfig, connectTimeoutMs);
     peer = offered.peer;
     const leftMs = connectTimeoutMs - (performance.now() - startedAt);
     if (!isPastThisDevice(offered.sdp) && !signal.aborted && leftMs > 0) {
@@ -415,7 +441,7 @@ async function connectAttempt(
       noteStep(`WebRTC: gathered nothing past this device${errors}; gathering again`);
       peer.close();
       peer = undefined;
-      offered = await offerGathered(rtcConfig, leftMs);
+      offered = await offerGathered(newPeer, rtcConfig, leftMs);
       peer = offered.peer;
     }
     const { verdict, sdp } = offered;
@@ -480,7 +506,7 @@ function noteFailure(error: unknown, signal: AbortSignal): void {
 
 /** What whenIceThrough needs of a peer connection: the browser's, or a test's. */
 export interface IcePeer {
-  readonly iceConnectionState: RTCIceConnectionState;
+  readonly iceConnectionState: IceConnectionState;
   addEventListener(type: "iceconnectionstatechange", listener: () => void): void;
 }
 
@@ -516,12 +542,9 @@ async function withinConnectTimeout(settling: Promise<void>): Promise<void> {
 
 /** What gathered needs of a peer connection: the browser's, or a test's. */
 export interface GatheringPeer {
-  readonly iceGatheringState: RTCIceGatheringState;
+  readonly iceGatheringState: IceGatheringState;
   addEventListener(type: "icegatheringstatechange", listener: () => void): void;
-  addEventListener(
-    type: "icecandidate",
-    listener: (event: RTCPeerConnectionIceEvent) => void,
-  ): void;
+  addEventListener(type: "icecandidate", listener: (event: IceCandidateEvent) => void): void;
 }
 
 /**
@@ -617,10 +640,10 @@ export function isSecureUnfinished(problem: unknown, depth = 0): boolean {
 
 /** What connected needs of a peer connection: the browser's, or a test's. */
 export interface ConnectingPeer {
-  readonly connectionState: RTCPeerConnectionState;
-  readonly iceConnectionState: RTCIceConnectionState;
+  readonly connectionState: PeerConnectionState;
+  readonly iceConnectionState: IceConnectionState;
   addEventListener(type: "connectionstatechange", listener: () => void): void;
-  getStats(): Promise<RTCStatsReport>;
+  getStats(): Promise<RtcStats>;
 }
 
 /**

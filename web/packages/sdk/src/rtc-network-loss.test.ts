@@ -28,6 +28,7 @@ import {
   settledAfterMs,
   type PeerLike,
 } from "./rtc-transport.ts";
+import type { IceConnectionState, PeerConnectionState, SignalingState } from "./rtc-types.ts";
 
 // The owner's Mac, Wi-Fi off for a minute and on again, Watch Together over WebRTC through staging's
 // discovery: Chrome connected again, and Firefox never made another connection, its Play page
@@ -57,9 +58,9 @@ class LostPeer implements PeerLike {
 
 /** A browser's peer connection whose states the test moves, telling no event unless asked. */
 class SilentStates implements StatesPeer {
-  connectionState: RTCPeerConnectionState = "connected";
-  iceConnectionState: RTCIceConnectionState = "connected";
-  signalingState: RTCSignalingState = "stable";
+  connectionState: PeerConnectionState = "connected";
+  iceConnectionState: IceConnectionState = "connected";
+  signalingState: SignalingState = "stable";
   private readonly listeners: (() => void)[] = [];
 
   addEventListener(_type: string, listener: () => void): void {

@@ -30,6 +30,7 @@ import {
   type TogetherEndReason,
   type VoiceSignal,
 } from "./together.ts";
+import type { IceServer } from "./rtc-types.ts";
 
 /**
  * Whether this person talks: not, opening the microphone, talking, or stopped by a failure (the
@@ -103,7 +104,7 @@ export interface TogetherVoiceOptions<Microphone extends VoiceMicrophone> extend
   "credential" | "client" | "sessionToken" | "openSocket" | "monotonicMs" | "page" | "leftPage"
 > {
   /** The relay's ICE servers for this membership (GET /together/{id}/ice). */
-  readonly fetchIceServers: () => Promise<readonly RTCIceServer[]>;
+  readonly fetchIceServers: () => Promise<readonly IceServer[]>;
   readonly devices: VoiceDevices<Microphone>;
 }
 
@@ -154,10 +155,10 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   #unsubscribes: (() => void)[] = [];
   /** This device's id on the voice connection now: a new one on each welcome. */
   #ownDeviceId: number | undefined;
-  #iceServers: Promise<readonly RTCIceServer[]> = Promise.resolve([]);
+  #iceServers: Promise<readonly IceServer[]> = Promise.resolve([]);
   /** When the ICE servers were last asked for, on the monotonic clock. */
   #iceServersAskedAtMs = 0;
-  #lastIceServers: readonly RTCIceServer[] = [];
+  #lastIceServers: readonly IceServer[] = [];
   #measuring: ReturnType<typeof setInterval> | undefined;
   /** How many times in a row each partner device's call has failed (D281 §6). */
   readonly #failures = new Map<number, number>();
@@ -409,7 +410,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     this.#iceServers = this.#fetchIceServers();
   }
 
-  async #fetchIceServers(): Promise<readonly RTCIceServer[]> {
+  async #fetchIceServers(): Promise<readonly IceServer[]> {
     try {
       this.#lastIceServers = await this.#options.fetchIceServers();
     } catch {

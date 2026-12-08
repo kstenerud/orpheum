@@ -31,10 +31,21 @@ import {
 import { connectingStepsOf, slowConnection, slowConnectMs } from "./rtc-connect-timing.ts";
 import type { ChannelLike, ChannelListener } from "./rtc-request.ts";
 import { forgetSteps, stepsSoFar } from "./steps.ts";
+import { noPeerEvent, UnconnectedPeer, type PeerEvent } from "./test-peer.ts";
+import type {
+  DataChannelState,
+  IceCandidateErrorEvent,
+  IceCandidateEvent,
+  IceConnectionState,
+  IceGatheringState,
+  PeerConnectionState,
+  SessionDescription,
+  RtcStats,
+} from "./rtc-types.ts";
 
 /** A negotiation channel the test plays the core on: it opens, says and closes as the test says. */
 class FakeChannel implements ChannelLike {
-  readyState: RTCDataChannelState = "connecting";
+  readyState: DataChannelState = "connecting";
   private listener: ChannelListener | undefined;
 
   send(): void {
@@ -113,16 +124,13 @@ describe("the core's verdict on a connection (rtcapi.Verdict)", () => {
 
 /** A peer gathering candidates as the test says: each found, and gathering complete. */
 class FakeGatheringPeer implements GatheringPeer {
-  iceGatheringState: RTCIceGatheringState = "gathering";
+  iceGatheringState: IceGatheringState = "gathering";
   readonly #onState: (() => void)[] = [];
-  readonly #onCandidate: ((event: RTCPeerConnectionIceEvent) => void)[] = [];
+  readonly #onCandidate: ((event: IceCandidateEvent) => void)[] = [];
 
   addEventListener(type: "icegatheringstatechange", listener: () => void): void;
-  addEventListener(
-    type: "icecandidate",
-    listener: (event: RTCPeerConnectionIceEvent) => void,
-  ): void;
-  addEventListener(type: string, listener: (event: RTCPeerConnectionIceEvent) => void): void {
+  addEventListener(type: "icecandidate", listener: (event: IceCandidateEvent) => void): void;
+  addEventListener(type: string, listener: (event: IceCandidateEvent) => void): void {
     if (type === "icecandidate") {
       this.#onCandidate.push(listener);
     } else {
@@ -133,7 +141,7 @@ class FakeGatheringPeer implements GatheringPeer {
   }
 
   find(type: RTCIceCandidateType): void {
-    const event = { candidate: { type } } as unknown as RTCPeerConnectionIceEvent;
+    const event = { candidate: { type } } as unknown as IceCandidateEvent;
     this.#onCandidate.forEach((listener) => {
       listener(event);
     });
@@ -317,12 +325,12 @@ describe("whenIceThrough (D484 §1)", () => {
     try {
       const listeners: (() => void)[] = [];
       const peer = {
-        iceConnectionState: "checking" as RTCIceConnectionState,
+        iceConnectionState: "checking" as IceConnectionState,
         addEventListener: (_type: "iceconnectionstatechange", listener: () => void): void => {
           listeners.push(listener);
         },
       };
-      const tell = (state: RTCIceConnectionState): void => {
+      const tell = (state: IceConnectionState): void => {
         peer.iceConnectionState = state;
         listeners.forEach((listener) => {
           listener();
@@ -417,20 +425,17 @@ describe("offerWith", () => {
  * A browser's peer connection that offers, gathers at once and takes no answer: the core's answer
  * it refuses, as a browser refuses one it cannot use.
  */
-class RefusingPeer {
+class RefusingPeer extends UnconnectedPeer {
   readonly iceGatheringState = "complete";
-  readonly localDescription = { type: "offer", sdp: sdpWith(reflexiveV4) };
+  readonly localDescription = { type: "offer" as const, sdp: sdpWith(reflexiveV4) };
   isClosed = false;
-  createDataChannel(): EventTarget & { readyState: string } {
-    return Object.assign(new EventTarget(), { readyState: "connecting" });
-  }
   addTransceiver(): void {
     // The video m-line is offered; nothing comes of it here.
   }
   addEventListener(): void {
     // Gathering is complete already.
   }
-  createOffer(): Promise<{ type: string; sdp: string }> {
+  createOffer(): Promise<SessionDescription> {
     return Promise.resolve(this.localDescription);
   }
   setLocalDescription(): Promise<void> {
@@ -451,9 +456,12 @@ describe("the steps of a WebRTC connection", () => {
   });
 
   it("are told up to the one that failed, and why, for what happened", async () => {
-    vi.stubGlobal("RTCPeerConnection", RefusingPeer);
     await expect(
-      connectRtc(() => Promise.resolve({ type: "answer", sdp: "v=0" }), {}, { count: 1 }),
+      connectRtc(
+        () => Promise.resolve({ type: "answer", sdp: "v=0" }),
+        {},
+        { count: 1, newPeer: () => new RefusingPeer() },
+      ),
     ).rejects.toThrow("the answer does not fit the offer");
     expect(stepsSoFar().map((step) => step.replace(/^\d+ ms /, ""))).toEqual([
       "WebRTC: offer sent with 1 srflx IPv4",
@@ -497,7 +505,7 @@ describe("what an offer gathered (the owner's phone on a bus's Wi-Fi, 2026-11-26
   });
 
   it("tells each gathering error once, as its server's scheme and code, never its address", () => {
-    const listeners: ((event: RTCPeerConnectionIceErrorEvent) => void)[] = [];
+    const listeners: ((event: IceCandidateErrorEvent) => void)[] = [];
     const errors = gatheringErrorsOf({
       addEventListener: (_, listener) => {
         listeners.push(listener);
@@ -506,7 +514,7 @@ describe("what an offer gathered (the owner's phone on a bus's Wi-Fi, 2026-11-26
     const fail = (url: string, errorCode: number): void => {
       const event = { url, errorCode, address: "192.0.2.10", errorText: "x" };
       listeners.forEach((listener) => {
-        listener(event as unknown as RTCPeerConnectionIceErrorEvent);
+        listener(event);
       });
     };
     fail("turn:relay.example.com:3478?transport=udp", 486);
@@ -530,32 +538,30 @@ interface PeerOffer {
 const peerOffers: PeerOffer[] = [];
 const madePeers: GatheringOncePeer[] = [];
 
-class GatheringOncePeer {
-  iceGatheringState: RTCIceGatheringState = "gathering";
-  readonly localDescription: { type: string; sdp: string };
+class GatheringOncePeer extends UnconnectedPeer {
+  iceGatheringState: IceGatheringState = "gathering";
+  readonly localDescription: { type: "offer"; sdp: string };
   isClosed = false;
   readonly #offer: PeerOffer;
-  readonly #listeners = new Map<string, ((event: unknown) => void)[]>();
+  readonly #listeners = new Map<string, ((event: PeerEvent) => void)[]>();
   constructor() {
+    super();
     this.#offer = peerOffers.shift() ?? { sdp: "v=0" };
     this.localDescription = { type: "offer", sdp: this.#offer.sdp };
     madePeers.push(this);
   }
-  createDataChannel(): EventTarget & { readyState: string } {
-    return Object.assign(new EventTarget(), { readyState: "connecting" });
-  }
   addTransceiver(): void {
     // The video m-line is offered; nothing comes of it here.
   }
-  addEventListener(type: string, listener: (event: unknown) => void): void {
+  addEventListener(type: string, listener: (event: PeerEvent) => void): void {
     this.#listeners.set(type, [...(this.#listeners.get(type) ?? []), listener]);
   }
-  createOffer(): Promise<{ type: string; sdp: string }> {
+  createOffer(): Promise<SessionDescription> {
     return Promise.resolve(this.localDescription);
   }
   setLocalDescription(): Promise<void> {
     for (const error of this.#offer.errors ?? []) {
-      this.#tell("icecandidateerror", error);
+      this.#tell("icecandidateerror", { ...noPeerEvent, ...error });
     }
     const { gatherMs = 0 } = this.#offer;
     if (gatherMs === 0) {
@@ -563,7 +569,7 @@ class GatheringOncePeer {
     } else if (gatherMs !== Infinity) {
       setTimeout(() => {
         this.iceGatheringState = "complete";
-        this.#tell("icegatheringstatechange", undefined);
+        this.#tell("icegatheringstatechange", noPeerEvent);
       }, gatherMs);
     }
     return Promise.resolve();
@@ -574,7 +580,7 @@ class GatheringOncePeer {
   close(): void {
     this.isClosed = true;
   }
-  #tell(type: string, event: unknown): void {
+  #tell(type: string, event: PeerEvent): void {
     (this.#listeners.get(type) ?? []).forEach((listener) => {
       listener(event);
     });
@@ -597,7 +603,6 @@ describe("an offer that gathered nothing past this device (the owner's phone, 20
   async function connectRecording(
     onSent: () => void = () => undefined,
   ): Promise<{ sent: string[]; steps: string[] }> {
-    vi.stubGlobal("RTCPeerConnection", GatheringOncePeer);
     const sent: string[] = [];
     await expect(
       connectRtc(
@@ -607,7 +612,7 @@ describe("an offer that gathered nothing past this device (the owner's phone, 20
           return Promise.resolve({ type: "answer", sdp: "v=0" });
         },
         {},
-        { count: 1 },
+        { count: 1, newPeer: () => new GatheringOncePeer() },
       ),
     ).rejects.toThrow("the answer does not fit the offer");
     return { sent, steps: stepsSoFar().map((step) => step.replace(/^\d+ ms /, "")) };
@@ -681,20 +686,20 @@ describe("an offer that gathered nothing past this device (the owner's phone, 20
  * transport selected, from the browser's host candidate to the core's, or none.
  */
 class StalledPeer implements ConnectingPeer {
-  connectionState: RTCPeerConnectionState = "connecting";
-  iceConnectionState: RTCIceConnectionState = "checking";
+  connectionState: PeerConnectionState = "connecting";
+  iceConnectionState: IceConnectionState = "checking";
   hasPair = false;
   readonly #listeners: (() => void)[] = [];
   addEventListener(_type: "connectionstatechange", listener: () => void): void {
     this.#listeners.push(listener);
   }
-  moves(connection: RTCPeerConnectionState): void {
+  moves(connection: PeerConnectionState): void {
     this.connectionState = connection;
     this.#listeners.forEach((listener) => {
       listener();
     });
   }
-  getStats(): Promise<RTCStatsReport> {
+  getStats(): Promise<RtcStats> {
     const entries = this.hasPair
       ? [
           { id: "t", type: "transport", selectedCandidatePairId: "p" },
@@ -716,7 +721,7 @@ class StalledPeer implements ConnectingPeer {
         ]
       : [];
     const report = new Map(entries.map((entry) => [entry.id, entry]));
-    return Promise.resolve(report as unknown as RTCStatsReport);
+    return Promise.resolve(report as unknown as RtcStats);
   }
 }
 

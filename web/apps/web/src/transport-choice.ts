@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { browserPage, newBrowserPeer } from "@orpheum/sdk-web";
 import {
   tellMediaCarriers,
   connectRtc,
@@ -40,7 +41,8 @@ export interface WebrtcWays {
 }
 
 const sdkWebrtcWays: WebrtcWays = {
-  connect: (signaller, isNeededHidden) => connectRtc(signaller, {}, { isNeededHidden }),
+  connect: (signaller, isNeededHidden) =>
+    connectRtc(signaller, {}, { newPeer: newBrowserPeer, page: browserPage(), isNeededHidden }),
   tellMediaCarriers,
   carryMediaOver,
 };

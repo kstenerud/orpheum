@@ -85,3 +85,4 @@ export type {
   LongTasks,
 } from "./main-thread-freezes.ts";
 export { browserPlayableFormats } from "./browser-playable-formats.ts";
+export { browserPage, newBrowserPeer } from "./browser-peer.ts";

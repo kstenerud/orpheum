@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-/** A page's global by its name, as globalThis holds it, or undefined. */
-export type GlobalOf = (name: string) => unknown;
-
-/** This page's globals. */
-const pageGlobal: GlobalOf = (name) => Reflect.get(globalThis, name);
+import { runtimeGlobal, type GlobalOf } from "./runtime-global.ts";
 
 /** The containers and codecs hls.js asks a page's MediaSource about, any one of which is enough. */
 const askedTypes = [
@@ -25,7 +21,7 @@ const askedTypes = [
  * the home page's script (the audit of 2026-10-25, W1). The player's
  * follow-support.browser.test.ts holds the two equal in each browser the tests run.
  */
-export function canFollowAGroup(globalOf: GlobalOf = pageGlobal): boolean {
+export function canFollowAGroup(globalOf: GlobalOf = runtimeGlobal): boolean {
   const mediaSource = ["ManagedMediaSource", "MediaSource", "WebKitMediaSource"]
     .map(globalOf)
     .find((each) => each !== undefined && each !== null);

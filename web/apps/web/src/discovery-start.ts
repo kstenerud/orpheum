@@ -7,6 +7,7 @@
  * answers the core signed. On the core's own origin none of it runs.
  */
 
+import { browserPage, newBrowserPeer } from "@orpheum/sdk-web";
 import { browserLocalNetwork, type LocalNetwork, type LocalNetworkState } from "./local-network.ts";
 import { pathChoiceOf, type PathChoice } from "./path-choice.ts";
 import {
@@ -375,13 +376,19 @@ function webrtcThrough(
   let webrtc: Promise<Reached> | undefined;
   return {
     connect: () => {
-      webrtc ??= through.connect(client, target, { isNeededHidden: through.isNeededHidden }).then(
-        (transport): Reached => ({ kind: "webrtc", transport }),
-        (problem: unknown) => {
-          webrtc = undefined;
-          throw problem;
-        },
-      );
+      webrtc ??= through
+        .connect(client, target, {
+          newPeer: newBrowserPeer,
+          page: browserPage(),
+          isNeededHidden: through.isNeededHidden,
+        })
+        .then(
+          (transport): Reached => ({ kind: "webrtc", transport }),
+          (problem: unknown) => {
+            webrtc = undefined;
+            throw problem;
+          },
+        );
       return webrtc;
     },
     drop: () => {

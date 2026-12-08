@@ -3,6 +3,7 @@
 import type { MicrophoneMeasured } from "./together-voice-level.ts";
 import type { VoiceCallStats } from "./together-voice-stats.ts";
 import type { RosterMember } from "./together.ts";
+import type { IceServer } from "./rtc-types.ts";
 
 /**
  * Why the microphone did not open: the person or the browser refused it, there is none, another
@@ -91,7 +92,7 @@ export interface VoiceCall {
 
 /** What a call is made with. */
 export interface VoiceCallSetup<Microphone extends VoiceMicrophone> {
-  readonly iceServers: readonly RTCIceServer[];
+  readonly iceServers: readonly IceServer[];
   /** The microphone it sends from the start, while its person talks; undefined while they do not. */
   readonly microphone: Microphone | undefined;
   readonly events: VoiceCallEvents;

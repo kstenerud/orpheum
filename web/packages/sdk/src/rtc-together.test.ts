@@ -4,10 +4,11 @@ import { describe, expect, it } from "vitest";
 
 import { rtcTogetherSocket } from "./rtc-together.ts";
 import type { ChannelLike, ChannelListener } from "./rtc-request.ts";
+import type { DataChannelState } from "./rtc-types.ts";
 
 /** A channel the test plays the core on. */
 class FakeChannel implements ChannelLike {
-  readyState: RTCDataChannelState = "connecting";
+  readyState: DataChannelState = "connecting";
   readonly sent: (string | ArrayBuffer)[] = [];
   isClosed = false;
   listener: ChannelListener | undefined;

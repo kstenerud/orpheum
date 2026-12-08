@@ -23,6 +23,8 @@ import type { DirectOutcome } from "./direct-path.ts";
 import type { KeyFollowing } from "./discovery.ts";
 import { connectRtc, type Signaller } from "./rtc-connect.ts";
 import type { RtcTransport } from "./rtc-transport.ts";
+import type { IceServer, NewPeer } from "./rtc-types.ts";
+import type { ShownPage } from "./shown-page.ts";
 
 /**
  * The core this device last reached at this discovery: its id, its identity key's fingerprint, and
@@ -40,7 +42,7 @@ export interface Target {
   readonly fingerprint: string;
   readonly held: Held;
   readonly key: Uint8Array<ArrayBuffer>;
-  readonly iceServers: RTCIceServer[];
+  readonly iceServers: IceServer[];
   /** The core's published names, tried before WebRTC (W2c). */
   readonly directUrls: readonly string[];
   /** Those of directUrls that are the core's LAN names. */
@@ -187,12 +189,12 @@ export function signallerOf(client: DiscoveryClient, target: Target): Signaller 
 export function connectThrough(
   client: DiscoveryClient,
   target: Target,
-  { isNeededHidden, connect = connectRtc }: ThroughOptions = {},
+  { newPeer, page, isNeededHidden, connect = connectRtc }: ThroughOptions,
 ): Promise<RtcTransport> {
   return connect(
     signallerOf(client, target),
     { iceServers: target.iceServers },
-    { isNeededHidden, iceServersAgain: () => iceServersOf(client, target) },
+    { newPeer, page, isNeededHidden, iceServersAgain: () => iceServersOf(client, target) },
   );
 }
 
@@ -202,7 +204,7 @@ export function connectThrough(
  * relay fetches once those held are stale (D564 §3); the discovery answering for another core is
  * refused.
  */
-async function iceServersOf(client: DiscoveryClient, target: Target): Promise<RTCIceServer[]> {
+async function iceServersOf(client: DiscoveryClient, target: Target): Promise<IceServer[]> {
   const held = (await target.latest?.())?.held ?? target.held;
   const located = await pathsOf(client, held);
   if (located.coreId !== target.coreId) {
@@ -216,6 +218,10 @@ async function iceServersOf(client: DiscoveryClient, target: Target): Promise<RT
  * it needs its connection (D482), made by connect, connectRtc where absent, a test's fake otherwise.
  */
 export interface ThroughOptions {
+  /** Makes each peer connection (connectRtc): @orpheum/sdk-web's newBrowserPeer in a browser. */
+  readonly newPeer: NewPeer;
+  /** The page whose showing the connection's tries follow (connectRtc); absent, nothing paces. */
+  readonly page?: ShownPage | undefined;
   readonly isNeededHidden?: (() => boolean) | undefined;
   readonly connect?: typeof connectRtc | undefined;
 }

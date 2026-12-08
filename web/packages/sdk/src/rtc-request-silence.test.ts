@@ -8,10 +8,11 @@ import {
   type ChannelLike,
   type ChannelListener,
 } from "./rtc-request.ts";
+import type { DataChannelState } from "./rtc-types.ts";
 
 /** A data channel that is open, keeps what is sent, and says when it has all left the browser. */
 class SendingChannel implements ChannelLike {
-  readyState: RTCDataChannelState = "open";
+  readyState: DataChannelState = "open";
   isClosed = false;
   private listener: ChannelListener | undefined;
   private readonly sentWaiters: (() => void)[] = [];

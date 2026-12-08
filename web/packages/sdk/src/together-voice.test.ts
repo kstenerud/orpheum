@@ -27,6 +27,7 @@ import {
   type VoiceCallSetup,
   type VoiceMicrophone,
 } from "./together-voice-call.ts";
+import type { IceServer } from "./rtc-types.ts";
 
 /** Processing with gain control and noise suppression, no echo cancelling. */
 const levelled: MicrophoneProcessing = { shouldCancelEcho: false, shouldLevel: true };
@@ -182,7 +183,7 @@ interface Rig {
   readonly processedAsked: MicrophoneProcessing[];
 }
 
-const relay: RTCIceServer = { urls: ["turn:orpheum.test:443"], username: "u", credential: "p" };
+const relay: IceServer = { urls: ["turn:orpheum.test:443"], username: "u", credential: "p" };
 
 let open: TogetherVoice[] = [];
 /** The rig's monotonic clock, which a test moves on. */

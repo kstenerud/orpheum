@@ -36,7 +36,7 @@ export type { SubtitleTrackWords } from "./subtitle-track.ts";
 export type { ListPage, PageQuery } from "./pages.ts";
 export { playableFormatsFrom } from "./playable-formats.ts";
 export { canFollowAGroup } from "./follow-support.ts";
-export type { GlobalOf } from "./follow-support.ts";
+export type { GlobalOf } from "./runtime-global.ts";
 export { megabitsPerSecond, timeLoad } from "./throughput.ts";
 export type { LoadTiming } from "./throughput.ts";
 export { browserFetch, textWhenReady, whenReady } from "./ready.ts";
@@ -173,6 +173,7 @@ export type {
 export { rtcTogetherSocket } from "./rtc-together.ts";
 export { mediaCarrierOf, readMediaCarrierFrom, tellMediaCarriers } from "./media-carrier.ts";
 export { forgetSteps, noteStep, stepsSoFar } from "./steps.ts";
+export type { StringStorage } from "./steps.ts";
 export {
   ownMediaLoadsSender,
   sendOwnMediaLoadsBy,
@@ -435,7 +436,30 @@ export const sdkPackageName = "@orpheum/sdk";
 export { carrierText, carriesMediaOver, mediaPathNow } from "./media-carrier.ts";
 export { signMediaLoad } from "./media-credentials.ts";
 export { voiceCodecOrder, withOpusSettings } from "./together-voice-codec.ts";
-export { appliedProcessingOf, levelMicrophone, levelOf, loudestSinceTaken, meterMicrophone, mixToMono } from "./together-voice-level.ts";
+export {
+  appliedProcessingOf,
+  levelMicrophone,
+  levelOf,
+  loudestSinceTaken,
+  meterMicrophone,
+  mixToMono,
+} from "./together-voice-level.ts";
 export type { LevelledMicrophone, MicrophoneMeasured } from "./together-voice-level.ts";
 export { voiceCallStatsOf } from "./together-voice-stats.ts";
 export type { VoiceCallStats, VoicePlayback } from "./together-voice-stats.ts";
+export type {
+  DataChannelState,
+  IceCandidateErrorEvent,
+  IceCandidateEvent,
+  IceConnectionState,
+  IceGatheringState,
+  IceServer,
+  NewPeer,
+  PeerConnectionState,
+  RtcConfig,
+  RtcDataChannel,
+  RtcPeer,
+  RtcStats,
+  SessionDescription,
+  SignalingState,
+} from "./rtc-types.ts";

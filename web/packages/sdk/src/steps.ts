@@ -9,6 +9,15 @@
  * so the steps before a reload are told after it.
  */
 
+import { runtimeGlobal } from "./runtime-global.ts";
+
+/** The part of a storage of strings the SDK uses (a browser's sessionStorage); each call may throw. */
+export interface StringStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
 /** The most steps kept, the newest: a page reaching its core takes a dozen, a reload twice that. */
 export const stepsMost = 40;
 
@@ -20,10 +29,23 @@ export const pageLoadedAgain = "the page loaded again";
 
 let kept: string[] | undefined;
 
-/** The tab's session storage, or undefined where the browser refuses it. */
-function tabStorage(): Storage | undefined {
+/** Whether found is a storage of strings. */
+function isStringStorage(found: unknown): found is StringStorage {
+  return (
+    typeof found === "object" &&
+    found !== null &&
+    typeof Reflect.get(found, "getItem") === "function"
+  );
+}
+
+/**
+ * The tab's session storage, or undefined where the browser refuses it or the runtime has none (a
+ * client that is no browser keeps its steps for as long as it runs).
+ */
+function tabStorage(): StringStorage | undefined {
   try {
-    return globalThis.sessionStorage;
+    const storage = runtimeGlobal("sessionStorage");
+    return isStringStorage(storage) ? storage : undefined;
   } catch {
     return undefined;
   }

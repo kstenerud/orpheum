@@ -15,6 +15,7 @@ import {
 } from "./rtc-candidates.ts";
 import type { PeerLike } from "./rtc-transport.ts";
 import { noteStep } from "./steps.ts";
+import type { RtcConfig } from "./rtc-types.ts";
 
 /**
  * How long a rung of a connection's ladder may go unconnected before the next is tried beside it
@@ -39,14 +40,14 @@ export interface AttemptHooks {
  * the core turning the connection away (which no relay mends), and the connection's abort.
  */
 export interface Climbing {
-  readonly attempt: (rtcConfig: RTCConfiguration, hooks: AttemptHooks) => Promise<PeerLike>;
+  readonly attempt: (rtcConfig: RtcConfig, hooks: AttemptHooks) => Promise<PeerLike>;
   readonly isTurnedAway: (failure: unknown) => boolean;
   readonly signal: AbortSignal;
   /**
    * The configuration with relay credentials good now, fetched again where stale (RelayCredentials,
    * D564 §3), asked before each rung that asks a relay; absent, the climb's own is used throughout.
    */
-  readonly fresh?: (() => Promise<RTCConfiguration>) | undefined;
+  readonly fresh?: (() => Promise<RtcConfig>) | undefined;
 }
 
 /**
@@ -55,9 +56,9 @@ export interface Climbing {
  * by it starts its later ones at: 0 asks no relay, 1 the relay over UDP alone, 2 its every address.
  */
 interface Rung {
-  readonly config: RTCConfiguration;
+  readonly config: RtcConfig;
   /** The rung's configuration out of another, its credentials fetched again (D564 §3). */
-  readonly configOf: (rtcConfig: RTCConfiguration) => RTCConfiguration;
+  readonly configOf: (rtcConfig: RtcConfig) => RtcConfig;
   readonly relay?: string;
   readonly need: number;
 }
@@ -69,12 +70,12 @@ interface Rung {
  * relay, which it names by a UDP and a TLS URL, and four connections passed its limit of 16 a
  * credential, the TLS allocations carrying nothing (production, 2026-11-26).
  */
-function ladderOf(rtcConfig: RTCConfiguration): readonly Rung[] {
+function ladderOf(rtcConfig: RtcConfig): readonly Rung[] {
   return rungsOf(rtcConfig).map((rung) => ({ ...rung, config: rung.configOf(rtcConfig) }));
 }
 
 /** ladderOf's rungs, each with how its configuration is made out of the whole one. */
-function rungsOf(rtcConfig: RTCConfiguration): readonly Omit<Rung, "config">[] {
+function rungsOf(rtcConfig: RtcConfig): readonly Omit<Rung, "config">[] {
   return [
     { configOf: withoutRelayServers, need: 0 },
     ...(hasUdpRelayServer(rtcConfig)
@@ -87,7 +88,7 @@ function rungsOf(rtcConfig: RTCConfiguration): readonly Omit<Rung, "config">[] {
 }
 
 /** The whole configuration, every relay in it: the last rung's. */
-function everyServer(rtcConfig: RTCConfiguration): RTCConfiguration {
+function everyServer(rtcConfig: RtcConfig): RtcConfig {
   return rtcConfig;
 }
 
@@ -118,10 +119,7 @@ export function forgetRelayNeeded(): void {
  * neither. The first attempt the core holds is the connection, and every other is given up; where
  * all fail, the last rung tried tells the failure, as it tried the most ways.
  */
-export async function climbLadder(
-  rtcConfig: RTCConfiguration,
-  climbing: Climbing,
-): Promise<PeerLike> {
+export async function climbLadder(rtcConfig: RtcConfig, climbing: Climbing): Promise<PeerLike> {
   const ladder = ladderOf(rtcConfig);
   const needed = ladder.findIndex((rung) => rung.need >= rungNeededHere);
   const first = needed === -1 ? ladder.length - 1 : needed;

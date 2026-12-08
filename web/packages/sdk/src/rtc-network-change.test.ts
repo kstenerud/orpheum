@@ -7,6 +7,7 @@ import { canCarry, disconnectedGraceMs, peerLookEveryMs, watchGone } from "./rtc
 import type { ChannelLike } from "./rtc-request.ts";
 import { forgetSteps } from "./steps.ts";
 import { RtcTransport, settledAfterMs, type PeerLike } from "./rtc-transport.ts";
+import type { IceConnectionState, PeerConnectionState, SignalingState } from "./rtc-types.ts";
 
 // Plan item 10, option D (the owner, 2026-11-27: "Do it"): the owner's phone, its network changed,
 // held every connection disconnected for disconnectedGraceMs before it made a new one (production,
@@ -17,9 +18,9 @@ import { RtcTransport, settledAfterMs, type PeerLike } from "./rtc-transport.ts"
  * counting the network changes it was told.
  */
 class ChangedLink implements PeerLike {
-  connectionState: RTCPeerConnectionState = "connected";
-  iceConnectionState: RTCIceConnectionState = "connected";
-  signalingState: RTCSignalingState = "stable";
+  connectionState: PeerConnectionState = "connected";
+  iceConnectionState: IceConnectionState = "connected";
+  signalingState: SignalingState = "stable";
   isClosed = false;
   changes = 0;
   private readonly changedListeners: (() => void)[] = [];
