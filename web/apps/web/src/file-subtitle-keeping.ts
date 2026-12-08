@@ -10,7 +10,15 @@ import type { Api } from "@orpheum/sdk";
 
 import { throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.tsx";
-import type { StyledTrack, TrackKey } from "./subtitles.tsx";
+
+/** Names a track across both kinds: a stream of the file's ("s12"), or one fetched for it ("f3"). */
+export type TrackKey = string;
+
+/** A track chosen and the style it is drawn in (D616). */
+export interface StyledTrack {
+  readonly key: TrackKey;
+  readonly style: SubtitleStyle;
+}
 
 /** Keeps a file's subtitle offset for the person, so the next playback starts with it. */
 export async function keepOffset(

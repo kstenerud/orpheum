@@ -9,7 +9,9 @@ import type { Api, components } from "@orpheum/sdk";
 
 import { throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.tsx";
-import type { SoundRange } from "./sound.tsx";
+
+/** The range a device plays sound at (D336 §2, §5): the film's own, or narrowed for a quiet room. */
+export type SoundRange = components["schemas"]["MyPreferencesBody"]["soundRange"];
 
 /**
  * A choice of the person's own, which holds in every file they play: its name in PUT /me/preferences,

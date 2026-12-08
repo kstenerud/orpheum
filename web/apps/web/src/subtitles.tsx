@@ -30,6 +30,7 @@ import { problemText } from "./problem.ts";
 import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
 import { useServices } from "./services.tsx";
 import { StatusNote } from "./status-note.tsx";
+import type { StyledTrack, TrackKey } from "./file-subtitle-keeping.ts";
 
 /** One text subtitle track a playback offers (D217 §6). */
 export type SubtitleTrack = components["schemas"]["SubtitleTrackBody"];
@@ -37,17 +38,8 @@ export type SubtitleTrack = components["schemas"]["SubtitleTrackBody"];
 /** How far one press of the offset buttons moves the subtitles, in milliseconds. */
 const offsetStepMs = 100;
 
-/** Names a track across both kinds: a stream of the file's ("s12"), or one fetched for it ("f3"). */
-export type TrackKey = string;
-
 /** A person's choices for one file, as the server sends them. */
 export type FilePreferences = components["schemas"]["PlaybackPreferencesBody"];
-
-/** A track chosen and the style it is drawn in (D616). */
-export interface StyledTrack {
-  readonly key: TrackKey;
-  readonly style: SubtitleStyle;
-}
 
 /** What a playing video's subtitles are chosen from, and what they are drawn over. */
 interface SubtitleChoiceWays {
@@ -465,3 +457,5 @@ function useSubtitleLayer(
   }, [assUrl, vttUrl, language, label, style, videoRef, offsetRef, onFailed, fetchMedia]);
   return { layerRef, onCoveredBelow };
 }
+
+export type { TrackKey } from "./file-subtitle-keeping.ts";

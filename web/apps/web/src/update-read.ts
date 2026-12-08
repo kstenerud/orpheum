@@ -7,7 +7,7 @@
  * reading of the release record at once (POST /system/update/check).
  */
 
-import { reportFailure } from "@orpheum/sdk";
+import { reportFailure, type components } from "@orpheum/sdk";
 import { useRef } from "react";
 
 import { idempotent } from "./idempotent.ts";
@@ -15,9 +15,11 @@ import { shownAndEveryPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import { useShellPart } from "./shell-read.ts";
-import type { Update } from "./update.tsx";
 import { useRequest } from "./use-request.ts";
 import { useResource, type Resource } from "./use-resource.ts";
+
+/** What the server knows of an update, for its admins (GET /system/update; security-updates.md). */
+export type Update = components["schemas"]["UpdateBody"];
 
 /** How often a shown page reads the update state again (D462 §10.9): ten minutes. */
 export const updateReadEveryMs: number = 10 * 60 * 1000;

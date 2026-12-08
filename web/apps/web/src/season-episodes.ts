@@ -6,13 +6,16 @@
  * the series in leaves out (GET /items/{id}/not-in-order, episode-orderings.md §7 Q4).
  */
 
+import type { components } from "@orpheum/sdk";
 import { useCallback } from "react";
 
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
-import type { Episode } from "./series.tsx";
 import { useServices } from "./services.tsx";
 import { usePages, type Page, type Pages } from "./use-pages.ts";
+
+/** An episode as a series' page lists it. */
+export type Episode = components["schemas"]["EpisodeBody"];
 
 /** How many of a season's episodes one read asks for: a season or two of most series. */
 const episodesPerPage = 100; // the server's shownSeasonPageSize, the page its answer carries

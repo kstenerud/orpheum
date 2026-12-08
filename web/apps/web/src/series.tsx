@@ -40,12 +40,11 @@ import { groupName, placeCode } from "./episode-place.ts";
 import { OrderingFetching, useOrderingActions, type OrderingActions } from "./series-orderings.tsx";
 import { useWarmsUpOnPress } from "./warm-on-press.ts";
 import { MarkWatched, WatchedRowMark } from "./watched-mark.tsx";
+import type { Episode } from "./season-episodes.ts";
 
 /** A series with its seasons, as the server sends it; each season's episodes are read apart. */
 export type SeriesDetail = components["schemas"]["SeriesBody"];
 type Season = components["schemas"]["SeasonBody"];
-/** An episode as a series' page lists it. */
-export type Episode = components["schemas"]["EpisodeBody"];
 type NextUp = components["schemas"]["NextUpBody"];
 /** The season a series' page shows and its first page of episodes, as its own read carried them. */
 type ShownSeason = components["schemas"]["ShownSeasonBody"];
@@ -636,3 +635,5 @@ export function Series(props: {
     </>
   );
 }
+
+export type { Episode } from "./season-episodes.ts";

@@ -2,7 +2,6 @@
 
 import "./play-words.ts";
 
-import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -12,6 +11,7 @@ import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 import { Switch } from "./switch.tsx";
+import type { SoundRange } from "./own-sound-keeping.ts";
 
 /** The dialogue boost's switch, held by whoever holds the choice. */
 export function BoostBox(props: { readonly state: OwnChoiceState }): JSX.Element {
@@ -98,9 +98,6 @@ export function OwnChoiceBox(props: {
   );
 }
 
-/** The range a device plays sound at (D336 §2, §5): the film's own, or narrowed for a quiet room. */
-export type SoundRange = components["schemas"]["MyPreferencesBody"]["soundRange"];
-
 /** The ranges, in the order the Sound menu offers them, widest first. */
 export const soundRanges: readonly SoundRange[] = ["full", "light", "night"];
 
@@ -145,3 +142,5 @@ export function useSoundRangeChoice(
   };
   return { current, choose, problem };
 }
+
+export type { SoundRange } from "./own-sound-keeping.ts";

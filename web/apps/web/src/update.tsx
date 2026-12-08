@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components } from "@orpheum/sdk";
 import { createContext, use, useMemo, type JSX, type ReactNode } from "react";
 
 import type { StringStorage } from "./browser-storage.ts";
 import { useKeptUpdateRead, useOwnUpdateRead, type UpdateRead } from "./update-read.ts";
 import type { Resource } from "./use-resource.ts";
-
-/** What the server knows of an update, for its admins (GET /system/update; security-updates.md). */
-export type Update = components["schemas"]["UpdateBody"];
+import type { Update } from "./update-read.ts";
 
 /**
  * The storage key holding until when, and for which fix, this browser's admin snoozed the security
@@ -85,3 +82,5 @@ const noReadAgain = (): void => undefined;
 export function isUpdateKnown(update: Update | undefined): boolean {
   return update?.latest !== undefined || update?.security !== undefined;
 }
+
+export type { Update } from "./update-read.ts";
