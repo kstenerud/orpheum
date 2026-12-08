@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
-import { allPages, type Api, type components, pageLimitMax, readLinkFragment } from "@orpheum/sdk";
+import {
+  allPages,
+  type Api,
+  type components,
+  pageLimitMax,
+  type PlayerSoundRange,
+  readLinkFragment,
+} from "@orpheum/sdk";
 
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { thisDevice, type NewDevice } from "./device.ts";
@@ -351,6 +358,23 @@ export async function setMyDeviceSoundOffset(
     await api.PUT("/me/devices/{id}", {
       params: { path: { id: deviceId } },
       body: { soundOffsetMs },
+    }),
+  );
+}
+
+/**
+ * Keeps the range one of one's devices plays sound at, as its own (D336 §5, D598 §3): a receiving
+ * device's, kept for it by the cast's sender (cast-remote-keep.ts).
+ */
+export async function setMyDeviceSoundRange(
+  api: Api,
+  deviceId: number,
+  soundRange: PlayerSoundRange,
+): Promise<void> {
+  throwIfRefused(
+    await api.PUT("/me/devices/{id}", {
+      params: { path: { id: deviceId } },
+      body: { soundRange },
     }),
   );
 }

@@ -12,11 +12,12 @@ import type {
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { setMyDeviceSoundRange } from "./accounts.ts";
 import { keepAudioChoice } from "./file-preferences.ts";
 import { keepOffset, keepSubtitleChoice } from "./file-subtitle-keeping.ts";
 import { useIsGuest } from "./guest-page.ts";
 import { keepOwnChoice } from "./own-sound-keeping.ts";
-import { problemText, throwIfRefused } from "./problem.ts";
+import { problemText } from "./problem.ts";
 import { useServices } from "./services.tsx";
 
 /** What the remote's menus send the receiver: its sound's choices and its picture's (D434). */
@@ -70,7 +71,7 @@ export function useKeptByTheSender(
       chooseSound: (choice) => {
         if (choice.kind === "soundRange") {
           keep(
-            keepRangeFor(api, receiverDeviceId, choice.range).then(() => {
+            setMyDeviceSoundRange(api, receiverDeviceId, choice.range).then(() => {
               connection.chooseSound(choice);
             }),
           );
@@ -91,26 +92,17 @@ export function useKeptByTheSender(
 }
 
 /**
- * Keeping the range a receiving device, by its id, plays sound at, as its own (keepRangeFor): the
- * tray's cast to a guest receiver as Watch Together's stage keeps it (together-on-the-remote.tsx).
+ * Keeping the range a receiving device, by its id, plays sound at, as its own (accounts.ts's
+ * setMyDeviceSoundRange): the tray's cast to a guest receiver as Watch Together's stage keeps it
+ * (together-on-the-remote.tsx).
  */
 export function useRangeKeeping(): (deviceId: number, range: PlayerSoundRange) => Promise<void> {
   const { api } = useServices();
   return useCallback(
     async (deviceId, range) => {
-      await keepRangeFor(api, deviceId, range);
+      await setMyDeviceSoundRange(api, deviceId, range);
     },
     [api],
-  );
-}
-
-/** Keeps the range the receiving device plays sound at, as its own (D598 §3). */
-async function keepRangeFor(api: Api, deviceId: number, range: PlayerSoundRange): Promise<void> {
-  throwIfRefused(
-    await api.PUT("/me/devices/{id}", {
-      params: { path: { id: deviceId } },
-      body: { soundRange: range },
-    }),
   );
 }
 
