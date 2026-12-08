@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components, RosterMember } from "@orpheum/sdk";
+import type { RosterMember } from "@orpheum/sdk";
 import { useId, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -15,9 +15,7 @@ import { Share } from "./share.tsx";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { PersonVoiceVolume, useHostVoice } from "./together-voice.tsx";
-
-/** A session as its host sees it: its links and members, with the host's notes. */
-export type SessionDetails = components["schemas"]["TogetherDetailsOutputBody"];
+import type { SessionDetails } from "./hosted-details.ts";
 
 /** A member as the session's details list them. */
 type SessionMember = NonNullable<SessionDetails["members"]>[number];

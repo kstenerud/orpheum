@@ -10,15 +10,15 @@ import { createRef, useMemo, useRef, useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import type { AudioTrack } from "./audio-tracks.tsx";
 import { startInput } from "./input-commands.ts";
 import type { PlayerSound } from "./playback-target.ts";
 import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
-import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
 import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
-import type { SubtitleTrack } from "./subtitles.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import type { SubtitleTrack } from "./subtitle-choice.ts";
+import type { AudioTrack } from "./audio-track.ts";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 /** A film's sound at half, which the test never sets. */
 const sound: PlayerSound = {

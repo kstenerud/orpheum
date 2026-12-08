@@ -7,17 +7,15 @@ import { sendFailuresTo } from "@orpheum/sdk";
 import type { JSX } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import {
-  LaterScreen,
-  lazyScreen,
-  loadScreenCode,
-  ScreenCodeNotLoaded,
-  ScreenNotLoadedPage,
-  screenNotLoadedText,
-  workerAnswerOf,
-} from "./screen-load.tsx";
+import { LaterScreen, lazyScreen, ScreenNotLoadedPage } from "./screen-load.tsx";
 import { noteStartEntered, takeStartMarks } from "./start-marks.ts";
 import { buttonWithText, mount, settleUntil, type Mounted } from "./test-dom.tsx";
+import {
+  loadScreenCode,
+  ScreenCodeNotLoaded,
+  screenNotLoadedText,
+  workerAnswerOf,
+} from "./screen-code-load.ts";
 
 let mounted: Mounted | undefined;
 

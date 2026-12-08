@@ -8,13 +8,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { forgetFileSoundOffsetFailure } from "./file-sound-offset.tsx";
 import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
-import { PlayerTracksContext, PlayerTracksProvider, type PlayerTracks } from "./player-tracks.tsx";
-import type { SoundRange } from "./sound.tsx";
+import { PlayerTracksProvider } from "./player-tracks.tsx";
 import { forgetSoundOffsetSetInThisTab, soundOffsetKeptAfterMs } from "./sound-delay.tsx";
 import { buttonNamed, fire, mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
+import type { SoundRange } from "./own-sound-keeping.ts";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
+import { IsAdminContext } from "./is-admin.ts";
 
 let mounted: Mounted | undefined;
 

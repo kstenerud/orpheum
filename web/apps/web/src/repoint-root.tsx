@@ -7,12 +7,10 @@ import { useTranslation } from "react-i18next";
 
 import { arrivalMark, dangerousMark } from "./focus-navigation.ts";
 import { ChooseOpener } from "./file-browser-choose.tsx";
-import type { Place } from "./file-browser.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { isSamePlace, useRepointCheck, type RepointReport } from "./repoint-preview.ts";
 import { StatusNote } from "./status-note.tsx";
-
-export type { Place } from "./file-browser.tsx";
+import type { Place } from "./node-folders.ts";
 
 /**
  * The words for each reason the dry run gives that a repoint is refused (repoint-library.md, "The

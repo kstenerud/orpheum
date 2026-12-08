@@ -17,7 +17,8 @@ import { page, userEvent } from "vitest/browser";
 
 import { startInput, type Input } from "./input-commands.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { IsAdminContext, WarningSign } from "./warning-sign.tsx";
+import { WarningSign } from "./warning-sign.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 const fix = "Give the media node the folder, then scan it again.";
 

@@ -7,8 +7,8 @@ import type { TFunction } from "i18next";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { inThisDevicesWords } from "./cast-start.tsx";
 import { ActionPill, Pill } from "./pill.tsx";
+import { inThisDevicesWords } from "./cast-start-press.ts";
 
 /**
  * The one prompt over a film that starts muted (D538 §1; the player spec's "Turning the sound on"),

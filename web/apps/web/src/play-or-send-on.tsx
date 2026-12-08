@@ -11,10 +11,11 @@ import { useCastRequests } from "./cast-requests.ts";
 import type { PlaysHereFrom } from "./castee-session.tsx";
 import { useHasWaited } from "./cast-to.tsx";
 import { useLatest } from "./latest.ts";
-import { useLive } from "./live.tsx";
 import { CasteePlay } from "./play-castee.tsx";
 import { startAtOrResume, startPositionMsOf, type PlayStart } from "./router.ts";
 import { useWatching } from "./watching.ts";
+import { useLive } from "./page-live.ts";
+import type { PlayedHereFrom } from "./play-opened.ts";
 
 /**
  * How long a Play page waits to hear from the server whether this device casts before it plays here,
@@ -22,19 +23,6 @@ import { useWatching } from "./watching.ts";
  * server that has not said by then plays the film here rather than hold it up. A justified constant.
  */
 export const sendingKnownWithinMs = 3000;
-
-/**
- * Where the Play page's film plays here from (PlayStart); paused there where isPaused, as a cast's
- * receiver had it as its sender took the film over (D385 §2).
- */
-export interface PlayedHereFrom {
-  readonly start: PlayStart;
-  readonly isPaused?: boolean;
-  /** Whether it comes back from a cast its person was watching until now (PlaysHereFrom, D633). */
-  readonly isTakenBack?: true;
-  /** Which time the page plays it here, so playing it again here starts its playback afresh. */
-  readonly round: number;
-}
 
 /**
  * Where a Play page's film plays, the page keeping its place throughout (D364 §3, D384 §2): on a

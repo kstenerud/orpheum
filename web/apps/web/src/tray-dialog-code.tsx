@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { CastDialog as CastDialogComponent } from "./cast-dialog.tsx";
-import { preloadableScreen, resetOnEachTestMount, type ScreenOf } from "./screen-load.tsx";
+import { preloadableScreen, type ScreenOf } from "./screen-load.tsx";
 import { isTogetherDialogLoaded, preloadTogetherDialog } from "./together-dialog-code.tsx";
+import { resetOnEachTestMount } from "./screen-code-load.ts";
 
 const loadCastDialog = async (): Promise<{ default: typeof CastDialogComponent }> => ({
   default: (await import("./cast-dialog.tsx")).CastDialog,

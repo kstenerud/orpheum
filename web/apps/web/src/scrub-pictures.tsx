@@ -14,8 +14,6 @@
 import type { ScrubPictures } from "@orpheum/sdk";
 import { createContext, type Context, type CSSProperties, type JSX } from "react";
 
-export type { ScrubPictures } from "@orpheum/sdk";
-
 /**
  * The scrub-bar pictures of the film the timelines under it play: the Play page's and the cast
  * remote's (TargetTimeline); none on a cast's receiver, which shows the film alone (D337 §3).
@@ -94,4 +92,3 @@ export function ScrubPicture(props: {
 }
 
 /** A film's scrub-bar pictures, for the files that took them from here (scrub-pictures-read.ts). */
-export { useScrubPictures } from "./scrub-pictures-read.ts";

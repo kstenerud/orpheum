@@ -202,5 +202,3 @@ export function Identify(): JSX.Element {
     </section>
   );
 }
-
-export type { WaitingItem } from "./identify-requests.ts";

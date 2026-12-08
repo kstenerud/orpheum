@@ -16,7 +16,6 @@ import {
 import { useCallback, useEffect, useState } from "react";
 
 import { noteDecisionTimes } from "./decision-times.ts";
-import type { MovedDown } from "./film-player.tsx";
 import { useLatest } from "./latest.ts";
 import { pageReportContexts } from "./play-state-video-events.ts";
 import type { Resource } from "./resource.ts";
@@ -25,6 +24,7 @@ import { playsAsViewer } from "./together-playback.ts";
 import type { GuestSound, GuestSoundKeeper } from "./together-sound.ts";
 import type { ViewersStart } from "./together-start.ts";
 import type { PlaybackDecision } from "./watching.ts";
+import type { MovedDown } from "./film-parts.ts";
 
 /**
  * The Watch Together guest's page's playback of the group's film, in a playback session

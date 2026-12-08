@@ -27,7 +27,7 @@ import {
   type FileOffsetOf,
 } from "./sound-delay.tsx";
 import { heldToLongest } from "./sound-offset-applied.ts";
-import { IsAdminContext } from "./warning-sign.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 /** What failed last for a file's own timing: keeping the person's (fileNotKept), or making it everyone's. */
 interface FileOffsetFailure {

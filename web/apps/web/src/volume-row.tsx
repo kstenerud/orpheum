@@ -18,9 +18,9 @@ import {
   partnerGainOf,
   peopleOf,
   PersonVoiceRange,
-  type VoiceInUse,
   type VoicePerson,
 } from "./together-voice.tsx";
+import type { VoiceInUse } from "./use-voice.ts";
 
 /**
  * How many colours a person's slider may carry (volume-row.css, tokens.css's --color-person-1 to

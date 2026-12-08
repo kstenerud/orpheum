@@ -11,7 +11,7 @@ import { myDevicesKey } from "./accounts.ts";
 import { OpenedAsContext } from "./around-file.ts";
 import { castTakenWithinMs, endCast, type CastFilm } from "./cast.ts";
 import { CastTargets } from "./cast-to.tsx";
-import { PlayOrSendOn, sendingKnownWithinMs, type PlayedHereFrom } from "./play-or-send-on.tsx";
+import { PlayOrSendOn, sendingKnownWithinMs } from "./play-or-send-on.tsx";
 import { LiveProvider } from "./live.tsx";
 import {
   buttonWithText,
@@ -27,6 +27,7 @@ import {
 import { withServices } from "./test-services.tsx";
 import { forgetEveryAnswer, rememberAnswer } from "./use-resource.ts";
 import { fakeTogetherServer, liveAndSession, type FakeTogetherServer } from "./test-together.ts";
+import type { PlayedHereFrom } from "./play-opened.ts";
 
 /** The hello a signed-in page opens its live channel with (D416 §11). */
 const liveHello = { type: "hello", channel: "live", sessionToken: "token" };

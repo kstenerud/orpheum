@@ -9,7 +9,7 @@ import { leaderOf, type CastSending, type TogetherSnapshot } from "@orpheum/sdk"
 import { useEffect, useState } from "react";
 
 import { tellCastSessionLinked, useCastSessionLost } from "./cast-session-lost.ts";
-import { useLive } from "./live.tsx";
+import { useLive } from "./page-live.ts";
 
 /**
  * Whether the receiver is heard (D550 §2): its device among the person's connected devices (the live

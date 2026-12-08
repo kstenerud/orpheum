@@ -6,13 +6,14 @@ import type { TFunction } from "i18next";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Banners, type BannerNotice } from "./banner.tsx";
+import { Banners } from "./banner.tsx";
 import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { ListBox, ListOption, ListSubmenu } from "./list-box.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { PopoverButton } from "./popover.tsx";
 import { StatusNote } from "./status-note.tsx";
+import type { BannerNotice } from "./banner-notice.ts";
 
 /**
  * The gallery's dialogs, menus, banners and status notes (D538): a Dialog that opens another in its

@@ -29,7 +29,6 @@ import type { PlayerSound } from "./playback-target.ts";
 import { muteClass } from "./player-controls.tsx";
 import { MutedIcon, SoundIcon } from "./player-icons.tsx";
 import type { OverlayControl } from "./player-overlay-state.ts";
-import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
 import {
   playbackNow,
   ProblemReportDialog,
@@ -40,14 +39,11 @@ import type { FileSoundOffset } from "./sound-delay.tsx";
 import { SoundMenu, type SoundMenuTiming } from "./sound-menu.tsx";
 import { ChoicesSubmenu, KeptOpen, MoreMenuOf, SubtitlesMenuOf } from "./over-video-menu.tsx";
 import { FindSubtitlesDialog, FindSubtitlesOption } from "./find-subtitles-dialog.tsx";
-import {
-  OffsetControl,
-  useSubtitleChoices,
-  useSubtitleStyleChoices,
-  type SubtitleChoice,
-} from "./subtitles.tsx";
+import { OffsetControl, useSubtitleChoices, useSubtitleStyleChoices } from "./subtitles.tsx";
 import { SessionTalk, useSessionVoice } from "./together-voice.tsx";
 import { useVolumeRow, VolumeRow } from "./volume-row.tsx";
+import type { SubtitleChoice } from "./subtitle-choice.ts";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 /**
  * What the page playing gives the overlay's menus beside the film's tracks (PlayerTracksContext):

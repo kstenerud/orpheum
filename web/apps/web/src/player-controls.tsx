@@ -4,7 +4,7 @@ import "./player-controls.css";
 import "./play-words.ts";
 
 import { heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
-import { startGateWaitChangedEvent } from "@orpheum/sdk";
+import { startGateWaitChangedEvent, isPausedAsAsked } from "@orpheum/sdk";
 import {
   createContext,
   use,
@@ -18,11 +18,9 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { FullScreenButton } from "./full-screen-button.tsx";
-import { isPausedAsAsked } from "./film-waits.tsx";
 import { isChromecastConnecting, useChromecastConnecting } from "./google-cast-connecting.ts";
 import { useIsVolumeSettable } from "./film-volume-slider.tsx";
 import { IconButton } from "./icon-button.tsx";
-import { useSideTapsOf } from "./phone-side-taps.tsx";
 import { answerPlayerCommand, type CommandRights } from "./player-commands.ts";
 import {
   MutedIcon,
@@ -39,6 +37,7 @@ import { askedByOf, seekAheadOf, seekAimedEvent, seekStepMs } from "./seek-ahead
 import { TargetTimeline } from "./target-timeline.tsx";
 import { useVideoStanding, type StandingTaken, type VideoStanding } from "./video-standing.ts";
 import { VolumeRange } from "./volume-range.tsx";
+import { useSideTapsOf } from "./side-taps.ts";
 
 /**
  * The controls a bar offers: play or pause; a step back and forward (seekStepMs); the previous and

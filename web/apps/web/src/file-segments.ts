@@ -7,9 +7,9 @@
  */
 
 import { dataOrThrow } from "./problem.ts";
-import type { MediaSegment } from "./segments.tsx";
 import { useServices } from "./services.ts";
 import { useResource } from "./use-resource.ts";
+import type { MediaSegment } from "./segments-skip.ts";
 
 /** No segments: while the file's are read, and where they cannot be. */
 const noSegments: readonly MediaSegment[] = [];

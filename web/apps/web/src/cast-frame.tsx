@@ -4,7 +4,8 @@ import "./cast-frame.css";
 
 import { useEffect, useMemo, useState, type CSSProperties, type JSX, type ReactNode } from "react";
 
-import { scrubCellAt, type ScrubCell, type ScrubPictures } from "./scrub-pictures.tsx";
+import { scrubCellAt, type ScrubCell } from "./scrub-pictures.tsx";
+import type { ScrubPictures } from "@orpheum/sdk";
 
 /** What a cast's remote shows where the video would be. */
 export interface CastFrameProps {

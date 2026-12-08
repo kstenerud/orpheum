@@ -7,10 +7,11 @@ import type { CastToReceive } from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { CastStartPress, pressOf, type CastAnswer } from "./cast-start.tsx";
+import { CastStartPress } from "./cast-start.tsx";
 import { click, mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
+import { pressOf, type CastAnswer } from "./cast-start-press.ts";
 
 /** A cast handed to this device: Metropolis, from the Pixel. */
 const cast: CastToReceive = {

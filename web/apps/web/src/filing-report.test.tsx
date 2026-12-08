@@ -9,7 +9,7 @@ import { afterEach, expect, it } from "vitest";
 import { FilingReportButton, SystemFilingReports } from "./filing-report.tsx";
 import { buttonWithText, click, mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 let mounted: Mounted | undefined;
 

@@ -21,4 +21,3 @@ export function OverlayShield(props: { readonly isShown: boolean }): JSX.Element
 }
 
 /** The shield's hold and class, for the files that took them from here (overlay-shield-hold.ts). */
-export { overlayHeldForMs, overlayShieldClass } from "./overlay-shield-hold.ts";

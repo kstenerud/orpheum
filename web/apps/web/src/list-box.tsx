@@ -19,7 +19,7 @@ import { useTranslation } from "react-i18next";
 
 import { ButtonByRole } from "./button-by-role.tsx";
 import { caretOf, firstFocusTargetIn, isFocusTarget } from "./focus-engine.ts";
-import { useCommands } from "./input-layer.tsx";
+import { useCommands } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import { Link } from "./link.tsx";
 import { keepsOpenAttribute, tellPopoverContentChanged } from "./popover.tsx";

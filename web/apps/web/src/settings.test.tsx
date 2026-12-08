@@ -7,17 +7,7 @@ import type { TFunction } from "i18next";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  isFound,
-  isStepped,
-  parseSettingText,
-  SectionSettingsView,
-  settingDescription,
-  settingLabel,
-  settingText,
-  startText,
-  type Setting,
-} from "./server-settings.tsx";
+import { SectionSettingsView } from "./server-settings.tsx";
 import { KeysView } from "./settings-keys.tsx";
 import { advancedShownKey, foundBySearch, Settings } from "./settings.tsx";
 import {
@@ -36,6 +26,16 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import {
+  isFound,
+  isStepped,
+  parseSettingText,
+  settingDescription,
+  settingLabel,
+  settingText,
+  startText,
+  type Setting,
+} from "./setting-values.ts";
 
 const ignore = (): void => undefined;
 

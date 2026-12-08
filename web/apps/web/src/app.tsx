@@ -9,7 +9,6 @@ import { AppShell } from "./app-shell.tsx";
 import { tabStorage } from "./browser-storage.ts";
 import { Browse } from "./browse.tsx";
 import { Home } from "./home.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
 import { IsGuestContext } from "./guest-page.ts";
 import { InputLayer } from "./input-layer.tsx";
 import { LiveProvider } from "./live.tsx";
@@ -80,6 +79,7 @@ import {
 import { useSignOut } from "./sign-out.ts";
 import { forgetTheSession } from "./session-forgetting.ts";
 import type { Resource } from "./use-resource.ts";
+import { IsAdminContext } from "./is-admin.ts";
 
 /**
  * The client: sign-in until there is a session, then the shell and the route's screen, every one

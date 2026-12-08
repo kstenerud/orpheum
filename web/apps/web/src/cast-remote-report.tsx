@@ -1,20 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { expectedGroupPositionMs, type PlaybackReport, type TogetherSnapshot } from "@orpheum/sdk";
+import { expectedGroupPositionMs, type PlaybackReport } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ListOption } from "./list-box.tsx";
 import { ProblemReportDialog, qualityOf, type ReportedPlayback } from "./problem-report.tsx";
 import { monotonicMs } from "./use-together.ts";
-
-/** What the remote's report takes besides the receiver's playback: the film and the session. */
-export interface RemoteReport {
-  /** The film the cast plays. */
-  readonly fileId: number;
-  /** The session the remote follows the receiver in, its group saying where the film stands. */
-  readonly snapshot: TogetherSnapshot | undefined;
-}
+import type { RemoteReport } from "./playback-target.ts";
 
 /**
  * The receiver's state for a report from the remote's ⁝ (D524 §2), the player's own report taken

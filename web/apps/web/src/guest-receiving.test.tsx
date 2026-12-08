@@ -16,10 +16,10 @@ import { tabStorage } from "./browser-storage.ts";
 import { castReceivingKey } from "./cast-receiving-mark.ts";
 import { commandEventName } from "./input-commands.ts";
 import { mount, pressToStartTheCast, settleUntil, type Mounted } from "./test-dom.tsx";
-import type { SubtitleTrack } from "./subtitles.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { testServices, withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
+import type { SubtitleTrack } from "./subtitle-choice.ts";
 
 // A guest receiver's page, signed in for one cast alone (D469 §4), against a server that refuses it
 // every route the core refuses a guest (D465 §2): the page asks for none of them.

@@ -16,10 +16,10 @@ import {
   type LetterJump,
   type SayLetters,
 } from "./alphabet-rail.tsx";
-import { listsKept, PosterGrid, type Entry } from "./browse.tsx";
+import { listsKept, PosterGrid } from "./browse.tsx";
 import { EndOfList } from "./end-of-list.tsx";
 import { Loaded } from "./loaded.tsx";
-import { useListDrawsToFocusNoted } from "./input-layer.tsx";
+import { useListDrawsToFocusNoted } from "./input-told.ts";
 import { useItemsInView } from "./items-in-view.ts";
 import { LibraryFolders } from "./library-folders.tsx";
 import type { Upward } from "./upward.ts";
@@ -51,7 +51,7 @@ import { useListCriteria, type ShownCriteria } from "./list-criteria.ts";
 import { ListCriteriaButton, ListingTools } from "./listing-tools.tsx";
 import { useServices } from "./services.ts";
 import { isByName, isSameChoice, orderOf, orderQuery, type SortChoice } from "./sort-choices.ts";
-import { useItemsPages, type ItemsQuery } from "./items-pages.ts";
+import { useItemsPages, type ItemsQuery, type Entry } from "./items-pages.ts";
 import type { Pages } from "./use-pages.ts";
 
 /** A subfolder of an other library's folder, as the server sends it. */

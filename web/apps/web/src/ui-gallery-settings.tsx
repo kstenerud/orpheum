@@ -6,10 +6,12 @@ import "./settings-words.ts";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { SectionSettingsView, type Setting } from "./server-settings.tsx";
+import { SectionSettingsView } from "./server-settings.tsx";
 import { SettingInfo } from "./setting-info.tsx";
-import { KeysView, type Secret } from "./settings-keys.tsx";
+import { KeysView } from "./settings-keys.tsx";
 import { SettingsIndexView } from "./settings.tsx";
+import type { Setting } from "./setting-values.ts";
+import type { Secret } from "./server-secrets.ts";
 
 /** A setting of the gallery's General section, important and at its starting value unless changed. */
 function gallerySetting(changed: Partial<Setting> & Pick<Setting, "key" | "kind">): Setting {

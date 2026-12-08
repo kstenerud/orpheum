@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { lettersOf, placeOfLetter } from "./alphabet-rail.tsx";
 
-import { Browse, type BrowseKind, type Entry } from "./browse.tsx";
+import { Browse, type BrowseKind } from "./browse.tsx";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
 import {
   buttonNamed,
@@ -25,6 +25,7 @@ import {
 import { useRoute } from "./services.ts";
 import { withServices } from "./test-services.tsx";
 import { chooseSort, closeCriteria, narrowByName, openCriteria } from "./test-list-criteria.tsx";
+import type { Entry } from "./items-pages.ts";
 
 /** Films or Series as app.tsx shows it: its sort and search read from the address it replaces. */
 function RoutedBrowse(props: { readonly kind: BrowseKind }): JSX.Element {

@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { BannerNotice } from "./banner.tsx";
 import { browserStorage } from "./browser-storage.ts";
+import type { BannerNotice } from "./banner-notice.ts";
 
 /** The storage key that says this browser's person dismissed the note (client-keys.ts). */
 export const plainHttpNoteDismissedKey = "orpheum.plainHttp.noteDismissed";

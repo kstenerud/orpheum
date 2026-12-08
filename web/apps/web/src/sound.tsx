@@ -12,19 +12,12 @@ import { StatusNote } from "./status-note.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 import { Switch } from "./switch.tsx";
 import type { SoundRange } from "./own-sound-keeping.ts";
+import type { OwnChoiceState, SoundRangeState } from "./own-sound-keeping.ts";
 
 /** The dialogue boost's switch, held by whoever holds the choice. */
 export function BoostBox(props: { readonly state: OwnChoiceState }): JSX.Element {
   const { t } = useTranslation();
   return <OwnChoiceBox label={t("play.boost")} state={props.state} />;
-}
-
-/** One of the person's own choices as it stands: on or off, the way to switch it, and what failed. */
-export interface OwnChoiceState {
-  readonly isOn: boolean;
-  readonly switchTo: (isOn: boolean) => void;
-  /** Why keeping the last switch failed, in the viewer's words; undefined while nothing has. */
-  readonly problem: string | undefined;
 }
 
 /** What one of the person's own choices starts as, and what follows its switching. */
@@ -98,17 +91,6 @@ export function OwnChoiceBox(props: {
   );
 }
 
-/** The ranges, in the order the Sound menu offers them, widest first. */
-export const soundRanges: readonly SoundRange[] = ["full", "light", "night"];
-
-/** The device's range as it stands, the way to choose another, and what failed. */
-export interface SoundRangeState {
-  readonly current: SoundRange;
-  readonly choose: (soundRange: SoundRange) => void;
-  /** Why keeping the last choice failed, in the viewer's words; undefined while nothing has. */
-  readonly problem: string | undefined;
-}
-
 /**
  * The device's sound range, starting as the playback was made: another chosen is kept for this
  * device, not the person's others (the server keeps it at the device's scope, D103), or by keep
@@ -142,5 +124,3 @@ export function useSoundRangeChoice(
   };
   return { current, choose, problem };
 }
-
-export type { SoundRange } from "./own-sound-keeping.ts";

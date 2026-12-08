@@ -3,13 +3,14 @@
 import "./together-viewer.css";
 import "./cast-words.ts";
 
-import type {
-  CannotKeepUp,
-  Standing,
-  TellsCannotKeepUp,
-  TogetherConnection,
-  TogetherEndReason,
-  TogetherSnapshot,
+import {
+  type CannotKeepUp,
+  type Standing,
+  type TellsCannotKeepUp,
+  type TogetherConnection,
+  type TogetherEndReason,
+  type TogetherSnapshot,
+  creditsStartOf,
 } from "@orpheum/sdk";
 import {
   createContext,
@@ -32,7 +33,7 @@ import { useStageFillingFromTheVideo } from "./film-fullscreen.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { EndsUnderTheHeading } from "./ends-place.tsx";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
-import { FilmPlayer, type FilmComposition, type FilmParts } from "./film-player.tsx";
+import { FilmPlayer, type FilmComposition } from "./film-player.tsx";
 import { EmptyStage } from "./film-stage.tsx";
 import type { PlaybackDecision } from "./watching.ts";
 import { ownTrackPlaying } from "./ladder-sound.ts";
@@ -64,7 +65,6 @@ import { viewersStartOf, viewersStartPlace } from "./together-start.ts";
 import { startNeededMemory } from "./start-needed.ts";
 import { useFollowing, type Following } from "./together-viewer-following.ts";
 import { useGuestSound, type GuestSoundOf } from "./together-sound.ts";
-import { creditsStartOf } from "./segments.tsx";
 import { AsksWhatPlays } from "./together-what-plays.tsx";
 import {
   groupPlaysOf,
@@ -107,6 +107,7 @@ import {
   type Membership,
 } from "./together-storage.ts";
 import { monotonicMs, useTogether, useToldCannotKeepUp, useToldStanding } from "./use-together.ts";
+import type { FilmParts } from "./film-parts.ts";
 
 /**
  * A Watch Together viewer's page (D246 §3, §5, §6), for someone who need not be signed in: they

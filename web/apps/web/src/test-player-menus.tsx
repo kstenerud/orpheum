@@ -5,22 +5,18 @@ import "./i18n.ts";
 import { tellOfferedRungs } from "@orpheum/player";
 import { act, createRef, type JSX, type RefObject } from "react";
 
-import type { AudioTrack } from "./audio-tracks.tsx";
-
 import { commandEventName } from "./input-commands.ts";
 
 import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
 import type { OverlayControl } from "./player-overlay-state.ts";
-import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
-import {
-  SubtitleControls,
-  useSubtitleChoice,
-  type SubtitleTrack,
-  type TrackKey,
-} from "./subtitles.tsx";
+import { SubtitleControls } from "./subtitles.tsx";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
 
 import { testServices, withServices } from "./test-services.tsx";
+import { useSubtitleChoice, type SubtitleTrack } from "./subtitle-choice.ts";
+import type { TrackKey } from "./file-subtitle-keeping.ts";
+import type { AudioTrack } from "./audio-track.ts";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 /**
  * A playing video's subtitles: the choice they start with, its track drawn over the video, and its

@@ -9,12 +9,7 @@ import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DiscoveryGate, type GateParts } from "./discovery-gate.tsx";
-import {
-  GateMessage,
-  pathLostRetryAfterMs,
-  pathLostRetryFirstMs,
-  pathLostRetryMostMs,
-} from "./discovery-gate-message.tsx";
+import { GateMessage } from "./discovery-gate-message.tsx";
 import type { Start } from "./discovery-start.ts";
 import { failedToRun, isLoaderPathLost } from "./loader-at-client-origin.tsx";
 import { HandOffRefused, redeemOnce } from "./loader-hand-off.ts";
@@ -23,6 +18,11 @@ import { checkedClient, ClientRefused } from "./loader-run-client.ts";
 import { createSession } from "./session.ts";
 import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { clientPage, coreServing } from "./test-signed-core.ts";
+import {
+  pathLostRetryAfterMs,
+  pathLostRetryFirstMs,
+  pathLostRetryMostMs,
+} from "./discovery-retry.ts";
 
 /*
  * The loader's page waits out a lost path while it is open (§28): the owner's train, 2026-11-13,

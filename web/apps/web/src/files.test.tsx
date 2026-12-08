@@ -6,9 +6,10 @@ import "./i18n.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { groupByReason, Files, ReasonGroups, type SeenFile } from "./files.tsx";
+import { groupByReason, Files, ReasonGroups } from "./files.tsx";
 import { buttonWithText, click, mount, servedBy, type Heard } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import type { SeenFile } from "./library-files-pages.ts";
 
 const file = (
   id: number,

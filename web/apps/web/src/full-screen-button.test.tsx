@@ -7,8 +7,9 @@ import { act, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { fillTheScreen, setFillsWindow } from "./film-fullscreen.ts";
-import { FullScreenButton, useIsFullScreen } from "./full-screen-button.tsx";
+import { FullScreenButton } from "./full-screen-button.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
+import { useIsFullScreen } from "./full-screen.ts";
 
 /** What the overlay reads: whether the film shows full screen, as text. */
 function ShownFullScreen(): JSX.Element {

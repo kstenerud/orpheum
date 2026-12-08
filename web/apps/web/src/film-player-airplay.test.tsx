@@ -6,10 +6,11 @@ import "./i18n.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { airPlayHere } from "./airplay-here.ts";
-import { FilmPlayer, type FilmComposition, type MovedDown } from "./film-player.tsx";
+import { FilmPlayer, type FilmComposition } from "./film-player.tsx";
 import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
+import type { MovedDown } from "./film-parts.ts";
 
 const onLadder = {
   url: "/api/v1/bytes/media/chunks/t/master.m3u8",

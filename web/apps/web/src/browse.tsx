@@ -49,7 +49,7 @@ import {
 import { useListCriteria, type ShownCriteria } from "./list-criteria.ts";
 import { ListCriteriaButton, ListingTools } from "./listing-tools.tsx";
 import { Loaded } from "./loaded.tsx";
-import { useListDrawsToFocusNoted } from "./input-layer.tsx";
+import { useListDrawsToFocusNoted } from "./input-told.ts";
 import { useItemsInView } from "./items-in-view.ts";
 import { useTilesInView } from "./tile-interest.ts";
 import type { Remembered } from "./remembered.ts";
@@ -584,5 +584,3 @@ function emptyListText(
   }
   return t(isGivenNoLibrary ? "browse.noLibrary" : "browse.empty");
 }
-
-export type { Entry } from "./items-pages.ts";

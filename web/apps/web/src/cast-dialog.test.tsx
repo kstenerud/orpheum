@@ -10,7 +10,7 @@ import { resumes } from "./router.ts";
 import { sessionAirPlayGrants } from "./airplay.ts";
 import { offerAirPlayHere } from "./airplay-here.ts";
 import { CastDialog } from "./cast-dialog.tsx";
-import { LiveProvider, useLive } from "./live.tsx";
+import { LiveProvider } from "./live.tsx";
 import { CastingLeft } from "./old-addresses.tsx";
 import {
   buttonWithText,
@@ -25,6 +25,7 @@ import {
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
+import { useLive } from "./page-live.ts";
 
 /** The cast this device sends, as the live connection says it, its receiver having said Use. */
 const sending = {

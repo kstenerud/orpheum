@@ -5,7 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { RepointDialog, type Place } from "./repoint-root.tsx";
+import { RepointDialog } from "./repoint-root.tsx";
 import {
   buttonWithText,
   click,
@@ -16,6 +16,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
+import type { Place } from "./node-folders.ts";
 
 let mounted: Mounted | undefined;
 

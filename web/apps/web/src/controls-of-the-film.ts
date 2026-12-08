@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
 import { fillTheScreen, toggleFullScreen } from "./film-fullscreen.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
-import { useCommands } from "./input-layer.tsx";
+import { useCommands } from "./input-told.ts";
 import { answerPlayerCommand } from "./player-commands.ts";
 import { isAMousesClick, TouchClock, touchClockEvents } from "./player-taps.ts";
 import { keepThePressForTheStart } from "./start-refused.ts";

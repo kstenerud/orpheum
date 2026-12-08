@@ -33,10 +33,10 @@ import {
 import { tellCastSessionLinked, tellCastSessionLost } from "./cast-session-lost.ts";
 import { chromecastSendingNow } from "./google-cast-connecting.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
-import { useLive } from "./live.tsx";
 import { dataOrThrow } from "./problem.ts";
 import { useServices, type AskGuestCastGrant, type Services } from "./services.ts";
 import { membershipHeaders } from "./together-storage.ts";
+import { useLive } from "./page-live.ts";
 
 /** The namespace the sender and the receiver speak on of a cast under a grant. */
 export const guestCastNamespace = "urn:x-cast:org.orpheum.cast";

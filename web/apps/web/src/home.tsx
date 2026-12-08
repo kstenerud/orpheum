@@ -5,9 +5,9 @@ import "./home.css";
 import { use, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { EntryPoster, type BrowseKind, type Entry } from "./browse.tsx";
-import { ContinueWatching, type HomeRows } from "./continue-watching.tsx";
-import { useHomeRead } from "./home-read.ts";
+import { EntryPoster, type BrowseKind } from "./browse.tsx";
+import { ContinueWatching } from "./continue-watching.tsx";
+import { useHomeRead, type HomeRows } from "./home-read.ts";
 import { useRememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";
 import { PosterClock } from "./icons.tsx";
 import { useLibrariesReached } from "./libraries-reached.ts";
@@ -17,8 +17,9 @@ import { PosterRow } from "./poster-row.tsx";
 import type { Route } from "./router.ts";
 import { StatusNote } from "./status-note.tsx";
 import type { Resource } from "./use-resource.ts";
-import { IsAdminContext } from "./warning-sign.tsx";
 import { useWarmsPlay } from "./warm-play.ts";
+import type { Entry } from "./items-pages.ts";
+import { IsAdminContext } from "./is-admin.ts";
 
 /**
  * Home (the owner, 2026-10-25: "an actual home page", which "should list half-finished stuff and also

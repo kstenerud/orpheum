@@ -8,11 +8,12 @@ import { uprightQuery } from "./input-mode.ts";
 import type { CasteePlay } from "./play-castee.tsx";
 import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { LiveProvider } from "./live.tsx";
-import { overlayUpClass, PlayUpwardContext } from "./play-up.tsx";
+import { PlayUpwardContext } from "./play-up.tsx";
 import { click, mount, servedBy, type Answers, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
 import type { Upward } from "./upward.ts";
+import { overlayUpClass } from "./overlay-up.ts";
 
 /**
  * matchMedia on a device held upright, a phone's: out of full screen the Play page's controls are the

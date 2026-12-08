@@ -14,10 +14,11 @@ import { act, useEffect, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
-import { PosterGrid, type Entry } from "./browse.tsx";
+import { PosterGrid } from "./browse.tsx";
 import { geometricFocus, nextInContainers } from "./focus-engine.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import type { Entry } from "./items-pages.ts";
 
 function filmsFrom(first: number, count: number): Entry[] {
   return Array.from({ length: count }, (_, offset) => ({

@@ -18,23 +18,17 @@ import { Loaded } from "./loaded.tsx";
 import { Page } from "./page.tsx";
 import type { Resource } from "./resource.ts";
 import type { Route } from "./router.ts";
-import {
-  isFound,
-  networkSettingKeys,
-  SectionSettingsView,
-  settingDescription,
-  settingLabel,
-  type Setting,
-} from "./server-settings.tsx";
+import { networkSettingKeys, SectionSettingsView } from "./server-settings.tsx";
 import { useServerSettings, useSettingChanges } from "./server-config.ts";
-import { useKeyChanges, useSecrets } from "./server-secrets.ts";
-import { KeysView, secretDescription, type Secret } from "./settings-keys.tsx";
+import { useKeyChanges, useSecrets, type Secret } from "./server-secrets.ts";
+import { KeysView, secretDescription } from "./settings-keys.tsx";
 import { sectionOrder, type SettingsPage, type SettingsSection } from "./settings-pages.ts";
 import { UnreadLine, UnreadSettingsFold } from "./settings-unread.tsx";
 import { useUnreadSettings } from "./unread-settings.ts";
 import { StatusNote } from "./status-note.tsx";
 import { Switch } from "./switch.tsx";
 import type { Upward } from "./upward.ts";
+import { isFound, settingDescription, settingLabel, type Setting } from "./setting-values.ts";
 
 /** Where this browser keeps whether "Show advanced settings" is on, for every section's page. */
 export const advancedShownKey = "orpheum.settings.advancedShown";

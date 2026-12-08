@@ -15,7 +15,7 @@ import { BackgroundChangesContext, type Poller } from "./polling.ts";
 import { click, mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { testServices, withServices } from "./test-services.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 /** A film or series as a list sends it. */
 function entry(id: number, name: string): Record<string, unknown> {

@@ -16,13 +16,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { Banners, type BannerNotice } from "./banner.tsx";
+import { Banners } from "./banner.tsx";
 import { DropDown } from "./drop-down.tsx";
 import { PathRefusedNote } from "./loader-path-refused.tsx";
 import { ListOption, ListSubmenu, PickerScreen } from "./list-box.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import type { BannerNotice } from "./banner-notice.ts";
 
 const widths = [360, 1280, 1920] as const;
 const ways = ["mouse", "touch", "keyboard", "remote"] as const;

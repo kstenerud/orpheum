@@ -12,7 +12,7 @@ import { buttonNamed, click, mount, servedBy, type Heard } from "./test-dom.tsx"
 import { withServices } from "./test-services.tsx";
 import { TitleView, titleUp, titleUpward, type TitleDetail } from "./title.tsx";
 import { UpTrail } from "./up-trail.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 const aired = { name: "aired", kind: "aired", episodeCount: 4 };
 const dvd = {

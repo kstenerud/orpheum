@@ -11,11 +11,12 @@ import { FileSoundOffsetEntries } from "./file-sound-offset.tsx";
 import { LevelLoudnessEntry } from "./levelling.tsx";
 import { ListEntry, ListNote } from "./list-box.tsx";
 import { ChoicesSubmenu, KeptOpen, SoundMenuOf } from "./over-video-menu.tsx";
-import type { PlayerTracks } from "./player-tracks.tsx";
 import type { SuggestedSoundOffset } from "./problem-report.tsx";
 import { StatusNote } from "./status-note.tsx";
-import { BoostBox, soundRanges, type SoundRangeState } from "./sound.tsx";
+import { BoostBox } from "./sound.tsx";
 import { SoundOffsetControl, type FileOffsetOf } from "./sound-delay.tsx";
+import { soundRanges, type SoundRangeState } from "./own-sound-keeping.ts";
+import type { PlayerTracks } from "./player-tracks-context.ts";
 
 /** What the Sound menu's timing starts from, where the page plays a film of its own (D537). */
 export interface SoundMenuTiming {

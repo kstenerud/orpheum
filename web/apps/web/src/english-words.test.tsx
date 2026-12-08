@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { placeCode } from "./episode-place.ts";
 import { i18n } from "./i18n.ts";
-import { useTrackLabel, type SubtitleTrack } from "./subtitles.tsx";
+import { useTrackLabel, type SubtitleTrack } from "./subtitle-choice.ts";
 
 /**
  * web/packages/sdk/testdata/english-words.json: how a place and a track are said in English, which

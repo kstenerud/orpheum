@@ -8,7 +8,6 @@
 
 import { allPages, type Api } from "@orpheum/sdk";
 
-import type { Place } from "./file-browser.tsx";
 import { dataOrThrow } from "./problem.ts";
 import type { Resource } from "./resource.ts";
 import { useServices } from "./services.ts";
@@ -63,4 +62,29 @@ export function useChooserFolders(place: Place): [Resource<FolderListing>, () =>
   return useResource(`choose-folder/${place.nodeName}:${place.path}`, () =>
     listFolders(api, place),
   );
+}
+
+/** A place a library folder can be: a node, and a path on it. */
+export interface Place {
+  readonly nodeName: string;
+  readonly path: string;
+}
+
+/** The folder above path, as far as start, where browsing began: none above start. */
+export function folderAbove(path: string, start: string): string | undefined {
+  if (path === start) {
+    return undefined;
+  }
+  const cut = path.lastIndexOf("/");
+  return cut <= 0 ? "/" : path.slice(0, cut);
+}
+
+/** The folder name inside path. */
+export function folderInside(path: string, name: string): string {
+  return path === "/" ? `/${name}` : `${path}/${name}`;
+}
+
+/** A path's last name: the folder it names, or the path itself at a disk's top. */
+export function folderName(path: string): string {
+  return path.split("/").findLast((part) => part !== "") ?? path;
 }

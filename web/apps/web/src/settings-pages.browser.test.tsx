@@ -18,7 +18,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { startInput, type Input } from "./input-commands.ts";
-import type { Setting } from "./server-settings.tsx";
 import { useRoute } from "./services.ts";
 import { Settings } from "./settings.tsx";
 import {
@@ -32,6 +31,7 @@ import {
 } from "./test-dom.tsx";
 import { isRingShown, partWidths, tapOn } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
+import type { Setting } from "./setting-values.ts";
 
 let input: Input | undefined;
 let mounted: Mounted | undefined;

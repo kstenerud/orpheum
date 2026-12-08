@@ -7,13 +7,13 @@ import { tellNextChunkLoadMs } from "@orpheum/sdk";
 import { act, createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { spinnerAfterMs } from "./film-waits.tsx";
 import { commandEventName } from "./input-commands.ts";
 import { Play } from "./play.tsx";
 import { resumes } from "./router.ts";
 import { directDecision } from "./test-fixtures.ts";
 import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { spinnerAfterMs } from "./film-waiting.ts";
 
 /**
  * A film getting ready to play shows it (the owner, 2026-11-15, Chrome on an Android phone: "when I

@@ -13,7 +13,7 @@ import { Link } from "./link.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { useLibraryShownChoice } from "./library-shown-choice.ts";
 import { problemText } from "./problem.ts";
-import { IsAdminContext } from "./warning-sign.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 /** A library, as the server sends it. */
 type LibraryBody = components["schemas"]["LibraryBody"];

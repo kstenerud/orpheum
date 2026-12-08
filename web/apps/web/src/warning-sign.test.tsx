@@ -6,12 +6,14 @@ import "./i18n.ts";
 import type { components } from "@orpheum/sdk";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { PosterGrid, type Entry } from "./browse.tsx";
+import { PosterGrid } from "./browse.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { RootWarning } from "./root-warning.tsx";
 import { click, mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { IsAdminContext, WarningSign } from "./warning-sign.tsx";
+import { WarningSign } from "./warning-sign.tsx";
+import type { Entry } from "./items-pages.ts";
+import { IsAdminContext } from "./is-admin.ts";
 
 let mounted: Mounted | undefined;
 

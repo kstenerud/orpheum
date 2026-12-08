@@ -11,7 +11,6 @@ import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { CornerNotes, useCornerNotes } from "./corner-notes.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { TogetherIcon } from "./icons.tsx";
-import { useLive } from "./live.tsx";
 import { GrownFromOpener } from "./popover.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { signMark } from "./sign-mark.tsx";
@@ -28,6 +27,7 @@ import {
   useHasPanel,
   usePanelsBox,
 } from "./together-panel-move.ts";
+import { useLive } from "./page-live.ts";
 
 /**
  * A session's panel: drawn where it stands, and moved into the dialog the sign over the film opens

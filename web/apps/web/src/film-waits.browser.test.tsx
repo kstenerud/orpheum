@@ -14,8 +14,9 @@ import type { LinkWait } from "@orpheum/player";
 import { act, useRef, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { FilmWaitsSpinner, spinnerAfterMs } from "./film-waits.tsx";
+import { FilmWaitsSpinner } from "./film-waits.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
+import { spinnerAfterMs } from "./film-waiting.ts";
 
 /** A video and its sign, as the player's page lays them out, its wait's chunks coming as wait says. */
 function WaitingFilm(props: {

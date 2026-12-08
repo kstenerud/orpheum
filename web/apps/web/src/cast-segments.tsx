@@ -13,14 +13,8 @@ import { useMemo, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { OfferCard } from "./offer-card.tsx";
-import {
-  isInside,
-  isSkipOffered,
-  skipWords,
-  useSkipShowing,
-  type MediaSegment,
-  type SkippedSegment,
-} from "./segments.tsx";
+import { isSkipOffered, skipWords, type SkippedSegment } from "./segments.tsx";
+import { isInside, useSkipShowing, type MediaSegment } from "./segments-skip.ts";
 
 /**
  * The remote's skip (D546): while the cast's position, atMs, is inside an intro, a recap, a preview

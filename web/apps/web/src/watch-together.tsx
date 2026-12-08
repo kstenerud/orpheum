@@ -20,7 +20,6 @@ import {
   MakeLinkDialog,
   SessionPeople,
   type Issued,
-  type SessionDetails,
 } from "./together-people.tsx";
 import { useHostRequests } from "./together-hosting.ts";
 import { noteEndingHere, useHostsSessionOver } from "./together-session-end.ts";
@@ -34,6 +33,7 @@ import {
   useClosedOnJoining,
   useHostedDetailsRead,
   useHostedSessionOver,
+  type SessionDetails,
 } from "./hosted-details.ts";
 import { TogetherDebug } from "./together-debug.tsx";
 import { TogetherPlays } from "./together-plays.tsx";

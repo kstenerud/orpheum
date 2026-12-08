@@ -36,4 +36,3 @@ export function FullScreenButton(props: {
 }
 
 /** Whether the film shows full screen, for the views that drew it from here (full-screen.ts). */
-export { useIsFullScreen } from "./full-screen.ts";

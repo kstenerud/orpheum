@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { preloadableScreen, resetOnEachTestMount, type ScreenOf } from "./screen-load.tsx";
+import { preloadableScreen, type ScreenOf } from "./screen-load.tsx";
 import type { TogetherDialog as TogetherDialogComponent } from "./together-dialog.tsx";
+import { resetOnEachTestMount } from "./screen-code-load.ts";
 
 const loadTogetherDialog = async (): Promise<{ default: typeof TogetherDialogComponent }> => ({
   default: (await import("./together-dialog.tsx")).TogetherDialog,

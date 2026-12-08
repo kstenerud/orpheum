@@ -29,10 +29,10 @@ import {
   type LoaderFound,
 } from "./loader-interface.ts";
 import { buildOfPage } from "./page-build.ts";
-import { reloadPage } from "./screen-load.tsx";
 import type { Session } from "./session.ts";
 import { StatusNote } from "./status-note.tsx";
 import { CopyWhatHappened, failedText } from "./what-happened.tsx";
+import { reloadPage } from "./screen-code-load.ts";
 
 /** Which releases the page runs: its build, the client's script and, under a loader, the loader's. */
 export interface ClientVersions {

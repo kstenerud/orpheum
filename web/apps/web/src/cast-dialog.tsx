@@ -12,12 +12,12 @@ import { arrivalMark } from "./focus-navigation.ts";
 import type { CastFilm } from "./cast.ts";
 import { resumes, startAtOrResume } from "./router.ts";
 import { useLatest } from "./latest.ts";
-import { useLive } from "./live.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { isPausedHere, isTheGroupsFilmShown, positionPlayedHere } from "./playing-here.ts";
 import { useRoute, useServices } from "./services.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useCastEnding } from "./cast-ending.ts";
+import { useLive } from "./page-live.ts";
 
 /**
  * Cast's dialog, which the tray's Cast opens over whatever page is shown and which never moves it

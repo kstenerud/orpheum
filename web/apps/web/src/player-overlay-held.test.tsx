@@ -6,10 +6,10 @@ import "./i18n.ts";
 import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { overlayHeldForMs, overlayShieldClass } from "./overlay-shield.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { overlayHeldForMs, overlayShieldClass } from "./overlay-shield-hold.ts";
 
 // The scrub bar's stray seeks on a phone (the owner, 2026-11-15, option a): a second tap meant for
 // the picture landed on the bar the first had just shown. Widened to every control of the overlay

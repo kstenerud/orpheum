@@ -9,7 +9,7 @@ import { resumes } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { castReceivingKey } from "./cast-receiving-mark.ts";
 import { PlayOrSendOn } from "./play-or-send-on.tsx";
-import { LiveProvider, useLive } from "./live.tsx";
+import { LiveProvider } from "./live.tsx";
 import { createNavigation, type Navigation } from "./navigation.ts";
 import {
   mount,
@@ -21,6 +21,7 @@ import {
 } from "./test-dom.tsx";
 import { fakePlace, withServices, type FakePlace } from "./test-services.tsx";
 import { liveAndSession, type FakeTogetherServer } from "./test-together.ts";
+import { useLive } from "./page-live.ts";
 
 /** Whether the page receives a cast, as a child of the provider. */
 function Receiving(): string {

@@ -4,7 +4,7 @@ import { use, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { StillReadingIcon } from "./icons.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 /** The same cue on a title's page, with what it means, as its reader needs it. */
 export function StillReadingNote(): JSX.Element {

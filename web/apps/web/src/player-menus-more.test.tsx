@@ -13,7 +13,6 @@ import { DebugToolsContext } from "./debug-tools.tsx";
 import { ListBox } from "./list-box.tsx";
 import type { Navigation } from "./navigation.ts";
 import { PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
-import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
 import { FakeConnection, heldStorage } from "./test-data-cap.ts";
 import { testServices, withServices } from "./test-services.tsx";
@@ -31,6 +30,7 @@ import {
   currentPlaces,
   offered,
 } from "./test-player-menus.tsx";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 let mounted: Mounted | undefined;
 

@@ -17,8 +17,8 @@ import { useEffect, useMemo } from "react";
 
 import { browserStorage } from "./browser-storage.ts";
 import type { Resource } from "./resource.ts";
-import type { HomeRows } from "./continue-watching.tsx";
 import { useMe } from "./signed-in-me.ts";
+import type { HomeRows } from "./home-read.ts";
 
 /** The key this device keeps the kinds under (client-keys.ts). */
 export const homeRowsShownKey = "orpheum.home.rowsShown";

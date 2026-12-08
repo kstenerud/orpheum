@@ -5,8 +5,8 @@
  * suggests, and the rows the offer shows. Pure, so the guess is tested without a page.
  */
 
-import { folderInside } from "./file-browser.tsx";
 import type { Route, WelcomeStep } from "./router.ts";
+import { folderInside } from "./node-folders.ts";
 
 /** The kind of a library an offered folder becomes. */
 export type OfferKind = "film" | "series" | "other";

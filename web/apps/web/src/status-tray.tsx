@@ -18,7 +18,6 @@ import {
   useEndsTheConnectingOnceTaken,
   useRejoinsTheCastSessionOfItsCast,
 } from "./google-cast.ts";
-import { useLive } from "./live.tsx";
 import { useNeedsAttention } from "./needs-attention-read.ts";
 import { isAnythingNeeded } from "./attention-pages.ts";
 import { resumes } from "./router.ts";
@@ -38,6 +37,7 @@ import { GrownFromOpener } from "./popover.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { signMark } from "./sign-mark.tsx";
 import { usePrefetchedHostedDetails } from "./hosted-details.ts";
+import { useLive } from "./page-live.ts";
 
 /**
  * The status tray at the banner's end (D280), on every screen. Watch Together's and Cast's icons are

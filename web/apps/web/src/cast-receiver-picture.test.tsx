@@ -13,10 +13,11 @@ import {
   useOriginalOfferedToARemote,
   useSubtitleFetchedByARemote,
 } from "./picture-panel.ts";
-import { SubtitleControls, type SubtitleChoice, type SubtitleTrack } from "./subtitles.tsx";
+import { SubtitleControls } from "./subtitles.tsx";
 import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
+import type { SubtitleChoice, SubtitleTrack } from "./subtitle-choice.ts";
 
 /** A cast handed to this device: file 4 from 61 s, cast from the Pixel. */
 const cast = {

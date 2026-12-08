@@ -9,8 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell.tsx";
 import { click, mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import type { Update } from "./update.tsx";
-import { updateReadEveryMs } from "./update-read.ts";
+import { updateReadEveryMs, type Update } from "./update-read.ts";
 
 let mounted: Mounted | undefined;
 

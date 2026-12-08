@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { BannerNotice } from "./banner.tsx";
 import { browserStorage } from "./browser-storage.ts";
 import { useServices } from "./services.ts";
 import { isFireTv } from "./input-mode.ts";
 import { useIsLocalNetworkAsking } from "./local-network.ts";
+import type { BannerNotice } from "./banner-notice.ts";
 
 /** The storage key that says this browser's person dismissed the note (client-keys.ts). */
 export const localNetworkNoteDismissedKey = "orpheum.localNetwork.noteDismissed";

@@ -17,12 +17,8 @@ import { useTranslation } from "react-i18next";
 import { clockText } from "./date-time-text.ts"; // the one way a film's clock is written
 import { useLatest } from "./latest.ts";
 import { fractionAlong, useTouchAnywhere } from "./range-touch.ts";
-import {
-  ScrubPicture,
-  scrubCellAt,
-  shownPictureWidthPx,
-  type ScrubPictures,
-} from "./scrub-pictures.tsx";
+import { ScrubPicture, scrubCellAt, shownPictureWidthPx } from "./scrub-pictures.tsx";
+import type { ScrubPictures } from "@orpheum/sdk";
 
 /** How finely a drag along a timeline moves the film: a second. */
 const dragStepMs = 1000;

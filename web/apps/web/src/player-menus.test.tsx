@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { PlayerSound } from "./playback-target.ts";
 import { PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
-import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
 import {
   bodyField,
   buttonWithText,
@@ -34,6 +33,7 @@ import {
   choosing,
   offered,
 } from "./test-player-menus.tsx";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 let mounted: Mounted | undefined;
 

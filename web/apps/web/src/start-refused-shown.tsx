@@ -23,4 +23,3 @@ export function StartRefusedShown(props: { readonly isShown: boolean }): JSX.Ele
 }
 
 /** Whether the browser refused the film's start, for the overlay that drew it from here. */
-export { useStartRefused } from "./start-refused.ts";

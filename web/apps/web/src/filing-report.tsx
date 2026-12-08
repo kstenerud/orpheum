@@ -14,8 +14,8 @@ import {
 } from "./filing-reports.ts";
 import { i18n } from "./i18n.ts";
 import { problemText } from "./problem.ts";
-import { IsAdminContext } from "./warning-sign.tsx";
 import { StatusNote } from "./status-note.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 /**
  * An admin's "Report this", in "Identified incorrectly" on a film's, episode's or series' page

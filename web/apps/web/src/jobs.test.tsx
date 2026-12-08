@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { camelKey } from "./catalogue-key.ts";
 import { i18n } from "./i18n.ts";
-import { Jobs, targetId, type Job } from "./jobs.tsx";
+import { Jobs, targetId } from "./jobs.tsx";
 import { parseRoute, routeHref } from "./router.ts";
 import {
   buttonWithText,
@@ -20,6 +20,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import type { Job } from "./jobs-read.ts";
 
 /**
  * Every kind of job the API names. The type makes it complete: a kind the server adds, or a

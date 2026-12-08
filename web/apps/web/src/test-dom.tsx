@@ -5,9 +5,9 @@ import { act, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 
 import type { Services } from "./services.ts";
-import { resetLazyScreensOnMount } from "./screen-load.tsx";
 import { testServices } from "./test-services.tsx";
 import { closeTrayDialog } from "./tray-dialog.ts";
+import { resetLazyScreensOnMount } from "./screen-code-load.ts";
 
 /**
  * Requests a stand-in server made by `servedBy` had no answer for, or that reached outside the

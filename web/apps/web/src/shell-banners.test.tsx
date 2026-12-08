@@ -9,8 +9,9 @@ import { localNetworkNoteDismissedKey } from "./local-network-note.tsx";
 import { plainHttpNoteDismissedKey } from "./plain-http-note.tsx";
 import { ShellBanners } from "./shell-banners.tsx";
 import { buttonNamed, click, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
-import { securityUpdateSnoozeKey, type Update } from "./update.tsx";
+import { securityUpdateSnoozeKey } from "./update.tsx";
 import { withServices } from "./test-services.tsx";
+import type { Update } from "./update-read.ts";
 
 /** A server whose version lacks a security fix. */
 const pending: Update = {

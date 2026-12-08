@@ -12,7 +12,6 @@ import {
   reportDeadEnd,
   type DeadEndCause,
   type DiscoveryClient,
-  type Held,
   type LinkFragment,
   type Proving,
   provingOf,
@@ -35,7 +34,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { CopyWhatHappened, whatHappened } from "./what-happened.tsx";
-import { GateMessage, type Phase, type Waiting } from "./discovery-gate-message.tsx";
+import { GateMessage, type Phase } from "./discovery-gate-message.tsx";
 import {
   deadEndReasonOf,
   deadEndReasonWith,
@@ -63,6 +62,8 @@ import {
 import { i18n } from "./i18n.ts";
 import { StatusNote } from "./status-note.tsx";
 import { SubmitButton } from "./submit-button.tsx";
+import type { Waiting } from "./discovery-retry.ts";
+import type { SignInWith } from "./loader-hand-off.ts";
 
 /** What the gate needs: the discovery, the remembered core's session, and who takes over. */
 export interface GateParts {
@@ -147,16 +148,6 @@ export interface GateParts {
    * (OrpheumLoader.setNeededHidden). Absent, they are paced while hidden.
    */
   readonly reachWays?: Pick<ReachWays, "isNeededHidden" | "connect"> | undefined;
-}
-
-/**
- * The name and password a realm sign-in's person typed, for the core's own sign-in after it, and
- * what the realm sign-in found the core by at the discovery, which a hand-off passes on (D308 §4).
- */
-export interface SignInWith {
-  readonly name: string;
-  readonly password: string;
-  readonly held: Held;
 }
 
 /** What the realm sign-in says above its button, by the phase it shows in. */

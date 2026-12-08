@@ -6,6 +6,7 @@ import {
   type PlaybackReport,
   type TogetherConnection,
   type TogetherEndReason,
+  isPausedAsAsked,
 } from "@orpheum/sdk";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,13 +21,10 @@ import { useOverWhenEnded } from "./together-group-plays.ts";
 import { useGoesToAFilmPutOnForTheGroup, useLeadingPlayer } from "./together-leading.ts";
 import { useHostsSessionOver } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
-import { isPausedAsAsked } from "./film-waits.tsx";
 import { ComingAndGoing, onTheFilmsStage, TogetherPanel } from "./together-over-the-film.tsx";
 import { OnlyOnThePanelsPage } from "./together-panel-place.tsx";
 import { HostVoiceControls } from "./together-voice.tsx";
 import { useTogether, useToldCannotKeepUp } from "./use-together.ts";
-
-export { useLeadingPlayer } from "./together-leading.ts";
 
 /** What the host's player is given: the film, its video, and where it starts. */
 interface HostPlayer {

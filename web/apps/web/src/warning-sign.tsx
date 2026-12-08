@@ -2,17 +2,12 @@
 
 import "./warning-sign.css";
 
-import { createContext, use, type Context, type JSX, type ReactNode } from "react";
+import { use, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { NoteButton } from "./help-button.tsx";
 import { WarningIcon } from "./icons.tsx";
-/**
- * Whether the person signed in runs the server, so a warning sign says what is wrong and how to fix
- * it, or only that something is and to tell whoever does (D278 §3). Anyone not known to be one is
- * not.
- */
-export const IsAdminContext: Context<boolean> = createContext(false);
+import { IsAdminContext } from "./is-admin.ts";
 
 /**
  * The sign beside something with a problem that affects it (D278 §1): the warning triangle, which

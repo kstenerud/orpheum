@@ -6,9 +6,10 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { handOffFragment } from "./discovery-start.ts";
-import { activateLink, DeviceCodeSignIn, type DeviceCodeParts } from "./loader-device-code.tsx";
+import { DeviceCodeSignIn } from "./loader-device-code.tsx";
 import { qrDataUrl } from "./qr-code.tsx";
 import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
+import { activateLink, type DeviceCodeParts } from "./device-code-run.ts";
 
 let mounted: Mounted | undefined;
 

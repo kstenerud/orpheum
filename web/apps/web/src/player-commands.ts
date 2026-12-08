@@ -13,18 +13,17 @@
 
 import { keepMediaActionsOf, watchMediaSession, type MediaSessionAction } from "@orpheum/player";
 import { heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
-import { personsMovesOf, startGateOf } from "@orpheum/sdk";
+import { personsMovesOf, startGateOf, isMeantToPlay, isPausedAsAsked } from "@orpheum/sdk";
 import { useCallback, useEffect, useMemo, type RefObject } from "react";
 
 import { leaveFullScreenAsked, toggleFullScreen } from "./film-fullscreen.ts";
 import { arrowsAreCommandsAttribute, caretOf } from "./focus-engine.ts";
-import { isMeantToPlay, isPausedAsAsked } from "./film-waits.tsx";
 import { isChromecastConnecting } from "./google-cast-connecting.ts";
 import { useLatest } from "./latest.ts";
 import { filmLengthMs } from "./video-standing.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { stepSound, volumeAfter } from "./volume-step.ts";
-import { useCommands, useMediaPlayPause, useMediaSeeks } from "./input-layer.tsx";
+import { useCommands, useMediaPlayPause, useMediaSeeks } from "./input-told.ts";
 import type { Command } from "./input-buttons.ts";
 import type { CommandHold, CommandSource, MediaTracks } from "./input-commands.ts";
 import { askedByOf, seekAheadOf, seekStepMs } from "./seek-ahead.ts";

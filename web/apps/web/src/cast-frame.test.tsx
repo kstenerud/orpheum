@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CastFrame } from "./cast-frame.tsx";
-import type { ScrubPictures } from "./scrub-pictures.tsx";
+import type { ScrubPictures } from "@orpheum/sdk";
 
 /** Each sheet the component loads apart, which a test loads when it says. */
 const loading: FakeImage[] = [];

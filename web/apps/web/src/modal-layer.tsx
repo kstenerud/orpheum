@@ -10,7 +10,7 @@ import {
   focusWithTheBrowsersRing,
   scrollIntoViewGently,
 } from "./focus-navigation.ts";
-import { useCommands } from "./input-layer.tsx";
+import { useCommands } from "./input-told.ts";
 import { ServicesContext } from "./services.ts";
 
 /** Whether a press at event's point falls outside dialog's own box, on its backdrop. */

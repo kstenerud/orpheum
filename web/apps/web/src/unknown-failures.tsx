@@ -13,9 +13,7 @@ import { i18n } from "./i18n.ts";
 import { WarningIcon } from "./icons.tsx";
 import { Loaded } from "./loaded.tsx";
 import type { Resource } from "./use-resource.ts";
-
-/** Every failure of unknown cause, by kind, in full, as GET /unknown-failures answers (D511 §6). */
-export type UnknownFailuresReport = components["schemas"]["UnknownFailuresBody"];
+import type { UnknownFailuresReport } from "./unknown-failures-read.ts";
 
 type Kind = components["schemas"]["UnknownFailureKindBody"];
 type Failure = components["schemas"]["UnknownFailureBody"];

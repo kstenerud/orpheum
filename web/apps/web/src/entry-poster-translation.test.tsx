@@ -11,8 +11,9 @@ import * as reactI18next from "react-i18next";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { EntryPoster, type Entry } from "./browse.tsx";
+import { EntryPoster } from "./browse.tsx";
 import { withServices } from "./test-services.tsx";
+import type { Entry } from "./items-pages.ts";
 
 vi.mock("react-i18next", async (original) => {
   const actual = await original<typeof reactI18next>();

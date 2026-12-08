@@ -8,9 +8,9 @@ import { useTranslation } from "react-i18next";
 
 import type { CastEnd } from "./cast.ts";
 import { useCastEnding } from "./cast-ending.ts";
-import { useLive } from "./live.tsx";
 import { ActionPill } from "./pill.tsx";
 import { StatusNote } from "./status-note.tsx";
+import { useLive } from "./page-live.ts";
 
 /**
  * A cast's end as an action Pill (D538 §1), dangerous, disabled while its end is asked for, why it

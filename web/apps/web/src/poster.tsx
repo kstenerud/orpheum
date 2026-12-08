@@ -7,7 +7,8 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Clapperboard, PosterClock } from "./icons.tsx";
-import { againUrl, sourceSetOf, useArtShown } from "./art-shown.ts";
+import { useArtShown } from "./art-shown.ts";
+import { posterTileSizes, tileSizes } from "./art-shown.ts";
 
 /**
  * Whether an item of kind with this poster shows its 16:9 picture alone in the poster's place, with
@@ -175,43 +176,3 @@ export function WideArt(props: {
     />
   );
 }
-
-/**
- * The widths a poster tile is drawn at: --size-poster-min at each of tokens.css's breakpoints, the
- * wider of it and browse.css's. A row's poster is that wide, a grid's a little wider at most (its
- * columns share out what is left of the row). A justified constant, as phoneWidthQuery is: a
- * stylesheet's lengths, which an img's sizes cannot read.
- */
-export const posterTileSizes = "(min-width: 1200px) 10.5rem, (min-width: 600px) 8.5rem, 6.75rem";
-
-/**
- * Asks for a tile's art before its card is drawn, at a low priority, as the card will ask for it: a
- * poster by the same srcset and sizes, so the browser picks the very size the card's img will and
- * finds it kept; a still at landscape-s. The image is never put on the page. Dropping it (src "")
- * stops a load still under way.
- */
-export function tileArtAhead(
-  sourceSha256: string,
-  kind: "poster" | "still",
-  done: () => void,
-): HTMLImageElement {
-  const image = new Image();
-  image.fetchPriority = "low";
-  image.decoding = "async";
-  image.onload = done;
-  image.onerror = done;
-  if (kind === "poster") {
-    image.sizes = posterTileSizes;
-    image.srcset = sourceSetOf(sourceSha256, tileSizes, 0);
-    image.src = againUrl(sourceSha256, "portrait-m", 0);
-  } else {
-    image.src = againUrl(sourceSha256, "landscape-s", 0);
-  }
-  return image;
-}
-
-/** A poster tile's sizes to choose from, by their widths in pixels (D212; nodeproto/artwork.go). */
-const tileSizes: readonly (readonly [ArtSize, number])[] = [
-  ["portrait-s", 240],
-  ["portrait-m", 480],
-];

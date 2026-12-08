@@ -10,9 +10,10 @@ import { missingText, TextField, useFormFields } from "./field.tsx";
 import { HelpButton } from "./help-button.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { submitWith } from "./form-row.tsx";
-import { SettingControl, type Setting } from "./server-settings.tsx";
+import { SettingControl } from "./server-settings.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 import { Switch } from "./switch.tsx";
+import type { Setting } from "./setting-values.ts";
 
 /**
  * The gallery's form parts (D538; ui-gallery.tsx): each control a form or a setting is made of, as

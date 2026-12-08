@@ -8,17 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UpNext } from "./around-file.ts";
 import { seekAskedEvent } from "./seek-ahead.ts";
-import {
-  creditsStartOf,
-  SegmentsContext,
-  SkipOffer,
-  skipShownAloneMs,
-  SkipsCommercials,
-  type MediaSegment,
-} from "./segments.tsx";
+import { SegmentsContext, SkipOffer, SkipsCommercials } from "./segments.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { PlayersOffers, UpNextContext, type UpNextOffered } from "./up-next.tsx";
+import { creditsStartOf } from "@orpheum/sdk";
+import { skipShownAloneMs, type MediaSegment } from "./segments-skip.ts";
 
 /** A video whose place a test sets (stand) and a seek moves, told by its events. */
 function fakeVideo(): HTMLVideoElement & {

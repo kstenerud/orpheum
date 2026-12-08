@@ -131,5 +131,3 @@ function FilePages(props: {
     />
   );
 }
-
-export type { SeenFile, FilingChoice } from "./library-files-pages.ts";

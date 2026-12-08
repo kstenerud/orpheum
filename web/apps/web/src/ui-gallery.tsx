@@ -54,7 +54,6 @@ import { PlayUpwardContext } from "./play-up.tsx";
 import type { PlayerSource } from "./playback-target.ts";
 import { PlayerControls } from "./player-controls.tsx";
 import { OverlayRows } from "./player-overlay.tsx";
-import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
 import { PopoverButton } from "./popover.tsx";
 import {
   AudioIcon,
@@ -84,8 +83,10 @@ import { Stepper } from "./stepper.tsx";
 import { Timeline } from "./timeline.tsx";
 import { GalleryLayoutParts } from "./ui-gallery-layout.tsx";
 import { FormParts } from "./ui-gallery-forms.tsx";
-import { SessionVoiceContext, type VoiceInUse } from "./together-voice.tsx";
+import { SessionVoiceContext } from "./together-voice.tsx";
 import type { Upward } from "./upward.ts";
+import type { VoiceInUse } from "./use-voice.ts";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 /** The poster tones the cues are shown over: a pale poster, a mid one, a dark one and a busy one. */
 const tones = ["light", "medium", "dark", "busy"] as const;

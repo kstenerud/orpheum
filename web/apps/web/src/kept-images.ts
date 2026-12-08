@@ -41,7 +41,7 @@ export function isContentAddressedImage(pathname: string): boolean {
   return contentAddressedImage.test(pathname);
 }
 
-/** The query a page asks for an image again by, once it failed to show (poster.tsx's againUrl). */
+/** The query a page asks for an image again by, once it failed to show (art-shown.ts's againUrl). */
 export const askedAgainQuery = "again";
 
 /** How many images this worker counts kept since it last read their list; unread when undefined. */

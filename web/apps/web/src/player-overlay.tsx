@@ -18,11 +18,10 @@ import {
 import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { ConvenienceArea, EndsAt, leftMsOf, type OfferPiece } from "./convenience-area.tsx";
 import { useIsVolumeSettable } from "./film-volume-slider.tsx";
-import type { FilmParts } from "./film-player.tsx";
 import { holdsArrowsAttribute, levelRowAttribute } from "./focus-engine.ts";
 import { isThisHandheld } from "./handheld.ts";
 import { useHeldDown } from "./held-down.ts";
-import { useCommands } from "./input-layer.tsx";
+import { useCommands } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import { GuestsMenusContext } from "./guest-page.ts";
 import { OverlayUp, PlayUpwardContext } from "./play-up.tsx";
@@ -48,13 +47,10 @@ import {
 } from "./player-overlay-state.ts";
 import { useAnswersPictureTaps, useOpensAtThePointer } from "./player-taps.ts";
 import { OverlayShield } from "./overlay-shield.tsx";
-import { OverThePicture, useVolumeShown, type PictureSigns } from "./over-the-picture.tsx";
+import { OverThePicture, type PictureSigns } from "./over-the-picture.tsx";
 import { useCaptionsAboveTheRows, useOverlayMeasured } from "./overlay-measure.ts";
-import { SideTapsContext, type SideTaps } from "./phone-side-taps.tsx";
-import { useStartRefused } from "./start-refused-shown.tsx";
 import { useStageNow } from "./overlay-stage.ts";
 import { StopCastingHere } from "./stop-casting-here.tsx";
-import { useIsFullScreen } from "./full-screen-button.tsx";
 import { TargetMenus } from "./target-menus.tsx";
 import { TargetTimeline } from "./target-timeline.tsx";
 import { noteSteppedElsewhere } from "./timeline.tsx";
@@ -62,6 +58,11 @@ import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 import { peopleOf, useSessionVoice } from "./together-voice.tsx";
 import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
 import { focusAPlace, focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { useIsFullScreen } from "./full-screen.ts";
+import { useVolumeShown } from "./volume-shown.ts";
+import { SideTapsContext, type SideTaps } from "./side-taps.ts";
+import { useStartRefused } from "./start-refused.ts";
+import type { FilmParts } from "./film-parts.ts";
 
 /**
  * The player's full-screen overlay (D407 §1–§7; plans/player-overlay.md): over the film inside its

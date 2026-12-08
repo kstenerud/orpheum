@@ -14,7 +14,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { isNearItsEnd, isPlayableNext, type Ending } from "@orpheum/sdk";
+import { isNearItsEnd, isPlayableNext, type Ending, creditsStartOf } from "@orpheum/sdk";
 
 import { fromTheStart } from "./router.ts";
 import { CasteeUpNext } from "./castee-up-next.tsx";
@@ -22,10 +22,9 @@ import type { PlaybackTarget } from "./playback-target.ts";
 import { useAroundFile, type Previous, type UpNext } from "./around-file.ts";
 import { useCastMoves, type Receiving } from "./cast-receiver-moves.ts";
 import { useWarmsUpNext } from "./film-warm-up.ts";
-import { useFocusAsItShows, useTellsOffered, type OfferPlace } from "./convenience-area.tsx";
-import type { FilmParts, FilmPiece } from "./film-player.tsx";
+import type { FilmPiece } from "./film-player.tsx";
 import type { MediaTracks } from "./input-commands.ts";
-import { useCommands } from "./input-layer.tsx";
+import { useCommands } from "./input-told.ts";
 import { useAtTheEndWithNothingNext } from "./film-end.ts";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
 import { usePlayerSeen } from "./player-seen.ts";
@@ -33,23 +32,18 @@ import { PlayUpwardContext } from "./play-up.tsx";
 import { isChromecastConnecting } from "./google-cast-connecting.ts";
 import { useVideoTarget, type SequenceMoves } from "./player-controls.tsx";
 import { StillWatching } from "./still-watching.tsx";
-import {
-  creditsStartOf,
-  segmentsOf,
-  SegmentsContext,
-  SkipOffer,
-  SkipsCommercials,
-  type MediaSegment,
-} from "./segments.tsx";
+import { segmentsOf, SegmentsContext, SkipOffer, SkipsCommercials } from "./segments.tsx";
 import { useServices } from "./services.ts";
-import { UpNextCard, upNextCountdownMs } from "./up-next-card.tsx";
+import { UpNextCard } from "./up-next-card.tsx";
 import { useOfferChoice } from "./up-next-choice.ts";
 import { useAutoplay, useChoiceOfPresses, useHasPlayed, useTellsShown } from "./up-next-offer.ts";
 import { parentOf } from "./upward.ts";
 import { useVideoStanding, type StandingTaken, type VideoStanding } from "./video-standing.ts";
+import { useFocusAsItShows, useTellsOffered, type OfferPlace } from "./offer-place.ts";
+import type { MediaSegment } from "./segments-skip.ts";
+import type { FilmParts } from "./film-parts.ts";
 
 // The card and its count are up-next-card.tsx's, which a castee's Up next draws too (castee-up-next.tsx).
-export { UpNextCard, upNextCountdownMs };
 
 /**
  * What the Play page gives its Up next offer and its previous and next: what plays next and what

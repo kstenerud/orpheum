@@ -8,10 +8,10 @@ import {
   type TogetherSnapshot,
 } from "@orpheum/sdk";
 
-import { useReceiverFilmSound } from "./cast-remote-choices.tsx";
 import type { CasteeChoices, PlaybackTarget } from "./playback-target.ts";
-import { useRemoteSource } from "./session-remote.tsx";
 import type { useTogether } from "./use-together.ts";
+import { useReceiverFilmSound } from "./receiver-film-sound.ts";
+import { useRemoteSource } from "./remote-source.ts";
 
 /** The castee as a playback target, its choices the castee's own. */
 export type CasteeTarget = PlaybackTarget & { readonly choices: CasteeChoices };

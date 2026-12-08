@@ -25,7 +25,6 @@ import {
   type MoreChoice,
   type MoreSubmenu,
 } from "./more-actions.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
 import { StatusNotes } from "./status-cues.tsx";
 import { isPictureAlone, Poster, WideArt } from "./poster.tsx";
 import { GenreLinks, TitleHead } from "./title-head.tsx";
@@ -59,10 +58,10 @@ import {
   WatchedRowMark,
   type WatchedMarking,
 } from "./watched-mark.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 // Where they were before a screen that shows no title used them: a title's page loads with the player
 // (later-screens.tsx), and they do not (the audit of 2026-10-25, W1).
-export { firstPlayableFile, Loaded };
 
 /** A title's detail, as the server sends it. */
 export type TitleDetail = components["schemas"]["ItemBody"];

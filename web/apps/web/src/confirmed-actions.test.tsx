@@ -6,7 +6,7 @@ import "./i18n.ts";
 import type { components } from "@orpheum/sdk";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { JobList, type Job } from "./jobs.tsx";
+import { JobList } from "./jobs.tsx";
 import { LibraryPage } from "./library-manage.tsx";
 import { SectionSettingsView } from "./server-settings.tsx";
 import { Users } from "./users.tsx";
@@ -22,6 +22,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import type { Job } from "./jobs-read.ts";
 
 /*
  * What cannot be undone is red and asked again (D278 §4, the owner, 2026-10-12: "red button +

@@ -11,19 +11,11 @@ import { useFilePreferenceWrites } from "./file-preferences.ts";
 import { problemText } from "./problem.ts";
 import type { ActionChoice } from "./route-chooser.tsx";
 import { useSoundPart } from "./sound-panel.ts";
+import type { AudioTrack } from "./audio-track.ts";
+import type { AudioChoice } from "./audio-track.ts";
 
 /** The server's decision on how a file plays, as play.tsx names it. */
 type PlaybackDecision = components["schemas"]["StartPlaybackOutputBody"];
-
-/** One of a file's own audio tracks, which a person chooses among (D230 §5). */
-export type AudioTrack = components["schemas"]["AudioTrackBody"];
-
-/** The audio track a playback starts with, or undefined for a file with no sound. */
-export function startingAudioTrack(decision: PlaybackDecision): AudioTrack | undefined {
-  return (decision.audioTracks ?? []).find(
-    (track) => track.streamId === decision.startingAudioStreamId,
-  );
-}
 
 /**
  * Has a cast's remote show the file's tracks and the one chosen, and choose among them, a choice
@@ -77,15 +69,6 @@ export function audioTrackLabel(
     parts.push(words.described);
   }
   return parts.join(" · ");
-}
-
-/** A file's audio tracks, the one chosen, the way to choose another, and what failed. */
-export interface AudioChoice {
-  readonly tracks: readonly AudioTrack[];
-  readonly chosenStreamId: number | undefined;
-  readonly choose: (track: AudioTrack) => void;
-  /** Why keeping the last choice failed, in the viewer's words; undefined while nothing has. */
-  readonly problem: string | undefined;
 }
 
 /** What the choice of a file's audio track is of, and what plays a track chosen. */

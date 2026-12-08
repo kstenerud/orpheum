@@ -28,8 +28,6 @@ import type { Resource } from "./resource.ts";
 import { StatusNote } from "./status-note.tsx";
 import { HoursStepper } from "./hours-stepper.tsx";
 
-export type { LibraryNode } from "./nodes-read.ts";
-
 /**
  * The hours between checks a new library starts with: the server's newLibraryDefaultScanEveryHours,
  * so the form holds no default of its own (D200).

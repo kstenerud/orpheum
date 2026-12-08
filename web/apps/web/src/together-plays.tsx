@@ -8,12 +8,11 @@ import { useTranslation } from "react-i18next";
 
 import { resumes } from "./router.ts";
 import { useCastRequests } from "./cast-requests.ts";
-import { useReadAgainWhenNamedElse } from "./hosted-details.ts";
+import { useReadAgainWhenNamedElse, type SessionDetails } from "./hosted-details.ts";
 import { Link } from "./link.tsx";
-import { useLive } from "./live.tsx";
 import { useRoute } from "./services.ts";
-import type { SessionDetails } from "./together-people.tsx";
 import type { useTogether } from "./use-together.ts";
+import { useLive } from "./page-live.ts";
 
 /**
  * What plays for the group, in Watch Together's dialog (D364 §15, D384 §2): the group's film, the way

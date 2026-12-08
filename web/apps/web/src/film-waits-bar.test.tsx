@@ -7,15 +7,11 @@ import type { LinkWait, LinkWaitWatch } from "@orpheum/player";
 import { act, useRef, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  FilmWaitsSpinner,
-  linkWaitBarAfterMs,
-  linkWaitShare,
-  spinnerAfterMs,
-} from "./film-waits.tsx";
+import { FilmWaitsSpinner, linkWaitBarAfterMs, linkWaitShare } from "./film-waits.tsx";
 import { Stage } from "./film-player.tsx";
 import type { LadderOffer } from "./moving-down.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
+import { spinnerAfterMs } from "./film-waiting.ts";
 
 /**
  * The bar under the spinner shows how much of a wait's chunks has come over the link, once one has

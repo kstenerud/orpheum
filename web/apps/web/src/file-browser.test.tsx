@@ -8,13 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { AddRoot } from "./add-root.tsx";
 import { CreateLibraryForm, foldersOffered } from "./create-library.tsx";
 import { Choose, ChooseOpener } from "./file-browser-choose.tsx";
-import {
-  FileBrowser,
-  folderAbove,
-  folderInside,
-  inNaturalOrder,
-  type Place,
-} from "./file-browser.tsx";
+import { FileBrowser, inNaturalOrder } from "./file-browser.tsx";
 import { sidePanelRestMs } from "./file-browser-focus.ts";
 import { blankLibrary, type NewLibrary } from "./library-draft.ts";
 import { RepointDialog } from "./repoint-root.tsx";
@@ -31,6 +25,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { folderAbove, folderInside, type Place } from "./node-folders.ts";
 
 let mounted: Mounted | undefined;
 

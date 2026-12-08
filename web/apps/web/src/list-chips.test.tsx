@@ -6,7 +6,7 @@ import "./i18n.ts";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Browse, type Entry } from "./browse.tsx";
+import { Browse } from "./browse.tsx";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
 import { useRoute } from "./services.ts";
 import {
@@ -25,6 +25,7 @@ import {
   criteriaPopUp,
   pressUnwatched,
 } from "./test-list-criteria.tsx";
+import type { Entry } from "./items-pages.ts";
 
 /** Films as app.tsx shows it: its sort, search and chips read from the address it replaces. */
 function RoutedFilms(): JSX.Element {

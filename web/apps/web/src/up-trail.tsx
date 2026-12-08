@@ -6,7 +6,7 @@ import type { JSX, MouseEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { beforeArrivalMark } from "./focus-navigation.ts";
-import { useBackTarget } from "./input-layer.tsx";
+import { useBackTarget } from "./input-told.ts";
 import { routeHref } from "./router.ts";
 import { useServices } from "./services.ts";
 import { isOnTelevision } from "./input-mode.ts";

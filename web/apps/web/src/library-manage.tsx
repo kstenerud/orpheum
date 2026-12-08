@@ -23,7 +23,7 @@ import {
   type LibraryRequests,
 } from "./library-requests.ts";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
-import { RepointDialog, type Place } from "./repoint-root.tsx";
+import { RepointDialog } from "./repoint-root.tsx";
 import { RescanQuestion } from "./rescan-action.tsx";
 import { RootWarning } from "./root-warning.tsx";
 import { useLibrariesReachedRead, useReadLibrariesAgain } from "./libraries-reached.ts";
@@ -33,6 +33,7 @@ import { adminLibrariesCrumb } from "./upward.ts";
 import { useRequest } from "./use-request.ts";
 import { StatusNote, useSaveState, type SaveTold } from "./status-note.tsx";
 import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
+import type { Place } from "./node-folders.ts";
 
 type Root = components["schemas"]["RootBody"];
 

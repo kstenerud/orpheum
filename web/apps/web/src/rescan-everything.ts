@@ -8,9 +8,9 @@
 
 import { idempotent } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";
-import { discardQuery } from "./rescan-action.tsx";
 import { useServices } from "./services.ts";
 import { useRequest } from "./use-request.ts";
+import { discardQuery } from "./item-rescan.ts";
 
 /** The start of a rescan of everything, and how the last start went. */
 export interface RescanEverything {

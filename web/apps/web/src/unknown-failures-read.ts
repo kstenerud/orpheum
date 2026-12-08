@@ -5,13 +5,13 @@
  * attention pages read it: for an admin alone, nothing asked for anyone else (D511 §7).
  */
 
+import type { components } from "@orpheum/sdk";
 import { use } from "react";
 
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
-import type { UnknownFailuresReport } from "./unknown-failures.tsx";
 import { useResource, type Resource } from "./use-resource.ts";
-import { IsAdminContext } from "./warning-sign.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 /**
  * Every failure of unknown cause, for an admin; nothing is asked for anyone else (D511 §7), who
@@ -26,3 +26,6 @@ export function useUnknownFailures(): Resource<UnknownFailuresReport | undefined
   );
   return report;
 }
+
+/** Every failure of unknown cause, by kind, in full, as GET /unknown-failures answers (D511 §6). */
+export type UnknownFailuresReport = components["schemas"]["UnknownFailuresBody"];

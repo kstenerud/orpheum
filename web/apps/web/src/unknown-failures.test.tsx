@@ -17,8 +17,8 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import type { UnknownFailuresReport } from "./unknown-failures.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
+import type { UnknownFailuresReport } from "./unknown-failures-read.ts";
+import { IsAdminContext } from "./is-admin.ts";
 
 let mounted: Mounted | undefined;
 

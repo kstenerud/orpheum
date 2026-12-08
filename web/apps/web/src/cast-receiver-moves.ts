@@ -10,10 +10,9 @@
 import type { Api, CastToReceive } from "@orpheum/sdk";
 import { useCallback, useEffect, useMemo } from "react";
 
-import type { CastAnswer } from "./cast-start.tsx";
-
 import { acceptCast, moveCastBack, moveCastOn, playNothingInCast, type Cast } from "./cast.ts";
 import { useServices } from "./services.ts";
+import type { CastAnswer } from "./cast-start-press.ts";
 
 /** The cast a receiver plays, as its moves need it: its id, and what is told when receiving ends. */
 export interface CastReceived {

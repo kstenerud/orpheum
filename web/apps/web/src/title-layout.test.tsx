@@ -10,7 +10,7 @@ import { createNavigation } from "./navigation.ts";
 import { click, mount, servedBy, settleUntil } from "./test-dom.tsx";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { Title, TitleView, type TitleDetail } from "./title.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 /** A film of one file, with a tagline and an overview, as its page reads it. */
 const metropolis: TitleDetail = {

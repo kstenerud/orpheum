@@ -16,10 +16,10 @@ import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
-import { overlayHeldForMs, overlayShieldClass } from "./overlay-shield.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { overlayHeldForMs, overlayShieldClass } from "./overlay-shield-hold.ts";
 
 describe("the full-screen overlay just shown", () => {
   let mounted: Mounted | undefined;

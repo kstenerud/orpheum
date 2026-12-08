@@ -7,8 +7,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { useSeekAhead } from "./seek-ahead.ts";
 import { enter, fire, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { clockText } from "./date-time-text.ts";
-import type { ScrubPictures } from "./scrub-pictures.tsx";
 import { Timeline } from "./timeline.tsx";
+import type { ScrubPictures } from "@orpheum/sdk";
 
 /**
  * A 10-minute film's pictures every 10 s, 60 of them, 4 × 5 to a sheet of 160 × 90 px pictures:

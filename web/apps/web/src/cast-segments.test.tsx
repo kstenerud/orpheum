@@ -8,9 +8,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { RemoteSkipOffer } from "./cast-segments.tsx";
 import { useFileSegments } from "./file-segments.ts";
-import type { MediaSegment } from "./segments.tsx";
 import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import type { MediaSegment } from "./segments-skip.ts";
 
 /** An episode's segments: a recap, an intro, a commercial, a preview and credits. */
 const segments: readonly MediaSegment[] = [

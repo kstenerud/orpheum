@@ -9,12 +9,13 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { PlaybackTarget, PlayerSound, TargetChoices } from "./playback-target.ts";
 import { PlayerMenusContext } from "./player-menus.tsx";
-import { PlayerTracksContext } from "./player-tracks.tsx";
 import { TargetMenus } from "./target-menus.tsx";
 import { buttonNamed, click, enter, mount, type Mounted } from "./test-dom.tsx";
 import { tracksNoting, ways } from "./test-player-menus.tsx";
 import { withServices } from "./test-services.tsx";
-import { SessionVoiceContext, type VoiceInUse } from "./together-voice.tsx";
+import { SessionVoiceContext } from "./together-voice.tsx";
+import type { VoiceInUse } from "./use-voice.ts";
+import { PlayerTracksContext } from "./player-tracks-context.ts";
 
 let mounted: Mounted | undefined;
 

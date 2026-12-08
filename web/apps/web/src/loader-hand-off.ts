@@ -5,10 +5,9 @@
  * the core for, and the session the client origin takes by that code, at most once a page.
  */
 
-import { createApi, directFetch, noteStep, type FetchRequest } from "@orpheum/sdk";
+import { createApi, directFetch, noteStep, type FetchRequest, type Held } from "@orpheum/sdk";
 
 import { thisDevice } from "./device.ts";
-import type { SignInWith } from "./discovery-gate.tsx";
 import type { Reached } from "./discovery-start.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import type { Session } from "./session.ts";
@@ -88,4 +87,14 @@ export function redeemOnce(code: string): (send: FetchRequest, session: Session)
       isTaken = true;
     }
   };
+}
+
+/**
+ * The name and password a realm sign-in's person typed, for the core's own sign-in after it, and
+ * what the realm sign-in found the core by at the discovery, which a hand-off passes on (D308 §4).
+ */
+export interface SignInWith {
+  readonly name: string;
+  readonly password: string;
+  readonly held: Held;
 }

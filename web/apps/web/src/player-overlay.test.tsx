@@ -7,17 +7,19 @@ import { act, createRef, useEffect, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { clockText } from "./date-time-text.ts";
-import type { OfferPiece, OfferPlace } from "./convenience-area.tsx";
+import type { OfferPiece } from "./convenience-area.tsx";
 import { PlayUpwardContext } from "./play-up.tsx";
 import type { CommandRights } from "./player-commands.ts";
 import { CommandRightsContext, type SequenceMoves } from "./player-controls.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
-import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
-import { ScrubPicturesContext, type ScrubPictures } from "./scrub-pictures.tsx";
+import { ScrubPicturesContext } from "./scrub-pictures.tsx";
 import { seekAskedEvent, seekRestMs, soughtByOf, stopSeekAheadOf } from "./seek-ahead.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { playingVideo, press } from "./test-overlay.ts";
 import { withServices } from "./test-services.tsx";
+import type { OfferPlace } from "./offer-place.ts";
+import type { ScrubPictures } from "@orpheum/sdk";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 /** The full-screen button, found by its name as a viewer finds it (it takes no class of its own). */
 const FULL_SCREEN = 'button:is([aria-label="Full screen"], [aria-label="Leave full screen"])';

@@ -11,12 +11,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { choosing, opened, openedSubmenu, places } from "./test-player-menus.tsx";
-import type { SubtitleTrack } from "./subtitles.tsx";
 import { directDecision, unmeasuredSound } from "./test-fixtures.ts";
 import { heldUpright } from "./test-castee.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 import { TogetherViewer } from "./together-viewer.tsx";
+import type { SubtitleTrack } from "./subtitle-choice.ts";
 
 // A Watch Together guest's sound and subtitles are their own (D471): chosen on their page, they play
 // and show there alone, against a server that refuses the guest every route its membership does not

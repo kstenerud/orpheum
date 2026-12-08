@@ -14,7 +14,6 @@ import { WarningSign } from "./warning-sign.tsx";
 import { useSkippedPillGoes, useSkippedStretches } from "./skipped-stretches.ts";
 
 // What the Play page's controls read of it, from skipped-stretches.ts.
-export { skippedShownMs, useSkippedStretches } from "./skipped-stretches.ts";
 
 /**
  * The film's stretches its player stepped over, the core unable to make them (toolkit.md item 12),

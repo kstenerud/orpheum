@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { BannerNotice } from "./banner.tsx";
 import { browserStorage } from "./browser-storage.ts";
 import { Link } from "./link.tsx";
 import { isSnoozed, snooze, useUpdate } from "./update.tsx";
+import type { BannerNotice } from "./banner-notice.ts";
 
 /**
  * The banner above every page while the server's version has a security fix pending, for its admins

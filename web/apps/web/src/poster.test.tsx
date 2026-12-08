@@ -8,9 +8,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BackgroundChangesContext, type Ask, type Poller } from "./polling.ts";
 import { PosterCard } from "./poster-card.tsx";
-import { Poster, posterTileSizes, Still, WideArt } from "./poster.tsx";
+import { Poster, Still, WideArt } from "./poster.tsx";
 import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { posterTileSizes } from "./art-shown.ts";
 
 describe("a film or series with no poster but a still (the owner, 2026-10-27; D362 §2)", () => {
   let mounted: Mounted | undefined;

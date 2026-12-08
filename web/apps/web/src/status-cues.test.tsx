@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { i18n } from "./i18n.ts";
 import { statusCues, StatusNotes, StatusTray } from "./status-cues.tsx";
 import { withServices } from "./test-services.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 describe("the status cues", () => {
   it("are one list, the warning of one that cannot play always first (the owner, 2026-10-15)", () => {

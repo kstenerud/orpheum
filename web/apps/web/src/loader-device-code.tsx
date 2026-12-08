@@ -124,4 +124,3 @@ function Confirm(props: { readonly shown: Extract<Shown, { kind: "confirm" }> })
 }
 
 /** The code page's parts and link, for the files that took them from here (device-code-run.ts). */
-export { activateLink, type DeviceCodeParts } from "./device-code-run.ts";

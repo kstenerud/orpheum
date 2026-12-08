@@ -11,7 +11,8 @@ import { forgetAutoplays } from "./still-watching-run.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { hideTheDocument } from "./test-hidden.ts";
 import { testServices, withServices } from "./test-services.tsx";
-import { upNextCountdownMs, UpNextOffer } from "./up-next.tsx";
+import { UpNextOffer } from "./up-next.tsx";
+import { upNextCountdownMs } from "./up-next-offer.ts";
 
 /** The next episode, the third of season 1, which plays file 4. */
 const third: UpNext = {

@@ -36,12 +36,12 @@ import {
 import { PlayUpwardContext } from "./play-up.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { doubleTapWaitMs } from "./player-overlay-state.ts";
-import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { isRingShown } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
 import { UiGallery } from "./ui-gallery.tsx";
 import type { Upward } from "./upward.ts";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 /** Runs check over what tree draws, then unmounts it. */
 async function drawn(

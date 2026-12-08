@@ -9,10 +9,10 @@ import type { Api, components } from "@orpheum/sdk";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { Place } from "./file-browser.tsx";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow, problemText } from "./problem.ts";
 import { useServices } from "./services.ts";
+import type { Place } from "./node-folders.ts";
 
 /** A repoint's dry run, as the server answers it: what would move, and why it would be refused. */
 export type RepointReport = components["schemas"]["RepointPreviewOutputBody"];

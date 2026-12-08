@@ -27,11 +27,11 @@ import "./together-viewer.tsx";
 import "./ui-gallery.tsx";
 import "./watch-together.tsx";
 import { routeOfHref } from "./router.ts";
-import { resetLazyScreensOnMount } from "./screen-load.tsx";
 import { ServicesContext, type Services } from "./services.ts";
 import type { ShellBody } from "./shell-read.ts";
 import { testServices } from "./test-services.tsx";
 import { closeTrayDialog } from "./tray-dialog.ts";
+import { resetLazyScreensOnMount } from "./screen-code-load.ts";
 
 /** What the stand-in server answers, by "METHOD /path", the path as the API names it. */
 export type WalkAnswers = Readonly<Record<string, unknown>>;

@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EndOfList } from "./end-of-list.tsx";
 import { arrivalMark, arrivalOnceDrawn } from "./focus-navigation.ts";
 import { commandEventName } from "./input-commands.ts";
-import { useBackTarget, useCommands } from "./input-layer.tsx";
+import { useBackTarget, useCommands } from "./input-told.ts";
 import { Link } from "./link.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { Route } from "./router.ts";

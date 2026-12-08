@@ -6,9 +6,6 @@ import { useTranslation } from "react-i18next";
 
 import type { UpNext } from "./around-file.ts";
 import logo from "./assets/orpheum-logo.svg";
-import type { OfferPlace } from "./convenience-area.tsx";
-import type { FilmParts } from "./film-player.tsx";
-import { useIsFullScreen } from "./full-screen-button.tsx";
 import { CommandRightsContext, useVideoTarget, type SequenceMoves } from "./player-controls.tsx";
 import { usePlayerCommands } from "./player-commands.ts";
 import { productName } from "./product-name.ts";
@@ -17,6 +14,9 @@ import { LeaveButton } from "./together-leave.tsx";
 import { useTogetherAroundRead } from "./together-playback.ts";
 import type { Membership } from "./together-storage.ts";
 import { TargetUpNext, useMovesCommands } from "./up-next.tsx";
+import type { OfferPlace } from "./offer-place.ts";
+import { useIsFullScreen } from "./full-screen.ts";
+import type { FilmParts } from "./film-parts.ts";
 
 /** What a guest's Cast and Leave are given. */
 interface EntriesProps {

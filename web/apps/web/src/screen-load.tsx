@@ -221,13 +221,3 @@ export function ScreenNotLoadedPage(props: {
 }
 
 /** The screens' code loading, for the files that took it from here (screen-code-load.ts). */
-export {
-  loadScreenCode,
-  reloadPage,
-  resetLazyScreensOnMount,
-  resetOnEachTestMount,
-  ScreenCodeNotLoaded,
-  screenNotLoadedText,
-  workerAnswerOf,
-  type PageWorker,
-} from "./screen-code-load.ts";

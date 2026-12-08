@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { SeasonView, SeriesView, type SeriesDetail } from "./series.tsx";
 import { withServices } from "./test-services.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 const episode = (
   id: number,

@@ -13,7 +13,7 @@ import {
   type FileBrowserShown,
   type FileRow,
 } from "./file-browser.tsx";
-import { useCommands } from "./input-layer.tsx";
+import { useCommands } from "./input-told.ts";
 import { useLibraryFolder, type LibraryFolder } from "./library-folder-read.ts";
 import type { MoreAction } from "./more-actions.tsx";
 import { Still } from "./poster.tsx";

@@ -10,7 +10,7 @@ import type { TFunction } from "i18next";
 import type { AttentionItem } from "./attention-pages.ts";
 import { dateTimeText } from "./date-time-text.ts";
 import type { Route } from "./router.ts";
-import { settingLabel } from "./server-settings.tsx";
+import { settingLabel } from "./setting-values.ts";
 
 /** One item's line: its words, and the exact place it is fixed at. */
 export interface AttentionLine {

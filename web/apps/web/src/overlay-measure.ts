@@ -3,7 +3,7 @@
 import { use, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
-import { PlayerTracksContext } from "./player-tracks.tsx";
+import { PlayerTracksContext } from "./player-tracks-context.ts";
 
 /**
  * The shorter side under which an overlay's stage is laid out as a phone's, in CSS px, where the

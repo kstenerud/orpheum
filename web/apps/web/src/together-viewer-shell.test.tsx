@@ -24,8 +24,9 @@ import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
 import { TogetherNews } from "./together-news.tsx";
-import { SessionPeople, type SessionDetails } from "./together-people.tsx";
+import { SessionPeople } from "./together-people.tsx";
 import { currentTrayDialog } from "./tray-dialog.ts";
+import type { SessionDetails } from "./hosted-details.ts";
 
 const welcome = {
   type: "welcome",

@@ -8,7 +8,6 @@ import { act, createRef, Profiler, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fromTheStart } from "./router.ts";
-import type { OfferPlace } from "./convenience-area.tsx";
 import type { Command } from "./input-buttons.ts";
 import { commandEventName } from "./input-commands.ts";
 import {
@@ -21,7 +20,6 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
-import { overlayUpClass } from "./play-up.tsx";
 import { PlayerControls, useVideoTarget } from "./player-controls.tsx";
 import { OpenedAsContext, useAroundFile, type Previous, type UpNext } from "./around-file.ts";
 import type { Services } from "./services.ts";
@@ -29,7 +27,6 @@ import { SegmentsContext } from "./segments.tsx";
 import { forgetAutoplays, stillWatchingAfterAutoplays } from "./still-watching-run.ts";
 import { testServices, withServices } from "./test-services.tsx";
 import {
-  upNextCountdownMs,
   UpNextContext,
   UpNextOffer,
   UpNextOver,
@@ -40,6 +37,9 @@ import {
 import { rememberAnswer } from "./use-resource.ts";
 import { titleKey } from "./item-detail.ts";
 import { watchingOf } from "./watching.ts";
+import type { OfferPlace } from "./offer-place.ts";
+import { upNextCountdownMs } from "./up-next-offer.ts";
+import { overlayUpClass } from "./overlay-up.ts";
 
 /** S1E3, "Bag", which plays file 4. */
 const bag: UpNext = {

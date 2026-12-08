@@ -16,7 +16,7 @@ import { noteEpisodeReached } from "./episode-reached.ts";
 import { titleKey } from "./item-detail.ts";
 import { heldAnswer } from "./use-resource.ts";
 import { EndsUnderTheHeading } from "./ends-place.tsx";
-import { useBackTarget } from "./input-layer.tsx";
+import { useBackTarget } from "./input-told.ts";
 import { BackIcon } from "./player-icons.tsx";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
 import { useServices } from "./services.ts";
@@ -35,6 +35,7 @@ import {
   type Upward,
 } from "./upward.ts";
 import type { PlaybackDecision } from "./watching.ts";
+import { overlayUpClass } from "./overlay-up.ts";
 
 /** What a playback plays, as its decision says it. */
 type Plays = PlaybackDecision["plays"];
@@ -255,12 +256,6 @@ function UpByTheRemote(props: { readonly up: Route }): null {
   useBackTarget(props.up);
   return null;
 }
-
-/**
- * The class of the player's own Back (OverlayUp), by which an offer over the film hears its press
- * and is put away by it before it leaves (up-next.tsx).
- */
-export const overlayUpClass = "player-overlay__up";
 
 /**
  * The full-screen overlay's way out and what plays (D367 §6, §8; D407 §1): Up, "‹ S1E1 Pilot", the

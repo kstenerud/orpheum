@@ -6,7 +6,7 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ChooseOpener } from "./file-browser-choose.tsx";
-import type { Place } from "./file-browser.tsx";
+import type { Place } from "./node-folders.ts";
 
 /**
  * Adding a folder to a library (D359 §3): one of the connected nodes' configured roots, or a folder

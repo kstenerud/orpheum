@@ -228,5 +228,3 @@ export function ContinueWatching(props: {
     </BusyGroup>
   );
 }
-
-export type { HomeRows } from "./home-read.ts";

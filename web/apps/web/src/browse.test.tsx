@@ -6,11 +6,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ApiProblem } from "./problem.ts";
-import { BrowseView, watchedPercentOf, type Entry } from "./browse.tsx";
+import { BrowseView, watchedPercentOf } from "./browse.tsx";
 import { itemRoute } from "./router.ts";
 import type { Page } from "./use-pages.ts";
 import type { Resource } from "./use-resource.ts";
 import { withServices } from "./test-services.tsx";
+import type { Entry } from "./items-pages.ts";
 
 const ignore = (): void => undefined;
 

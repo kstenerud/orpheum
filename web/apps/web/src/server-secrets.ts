@@ -6,13 +6,13 @@
  * "Saved" kept beside it.
  */
 
+import type { components } from "@orpheum/sdk";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { dataOrThrow, fieldProblemText, throwIfRefused } from "./problem.ts";
 import { withMember } from "./server-config.ts";
 import { useServices } from "./services.ts";
-import type { Secret } from "./settings-keys.tsx";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /** The keys and passwords, in the server's order, as the tab last read them. */
@@ -65,3 +65,6 @@ export function useKeyChanges(reload: () => void): {
   );
   return { problems, saved, save, remove };
 }
+
+/** A key or password, as the server shows it: never its value (D194). */
+export type Secret = components["schemas"]["SecretBody"];

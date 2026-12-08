@@ -303,7 +303,7 @@ export function useAnswersPictureTaps(
 ): {
   readonly onPictureTap: (tap: PictureTap) => void;
   readonly feedback: SeekFeedback | undefined;
-  /** A double-tap seek by a side's taps made off the picture (phone-side-taps.tsx): the run's count. */
+  /** A double-tap seek by a side's taps made off the picture (side-taps.ts): the run's count. */
   readonly seekBySide: (direction: -1 | 1, tapsInRun: number) => void;
 } {
   const [feedback, noteSeek] = useSeekFeedback();

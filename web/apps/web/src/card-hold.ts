@@ -3,7 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 
 import { onCommand, onCommandRelease, type CommandDetail } from "./input-commands.ts";
-import { useCommands } from "./input-layer.tsx";
+import { useCommands } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 
 /**

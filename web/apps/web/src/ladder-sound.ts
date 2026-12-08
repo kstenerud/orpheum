@@ -9,10 +9,10 @@ import {
 import { sendInterest } from "@orpheum/sdk";
 import { useState, type RefObject } from "react";
 
-import { startingAudioTrack, type AudioTrack } from "./audio-tracks.tsx";
 import { soundLevelOf, type SoundLevel } from "./level-gain.ts";
 import { useServices } from "./services.ts";
 import type { PlaybackDecision } from "./watching.ts";
+import { startingAudioTrack, type AudioTrack } from "./audio-track.ts";
 
 // A film's sounds as the Play page plays and switches them, beyond which of its ladder's sounds plays,
 // the player's (its ladder-sound.ts): what levels each, the boost's centre, and another audio track

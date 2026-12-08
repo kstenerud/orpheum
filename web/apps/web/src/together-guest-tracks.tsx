@@ -4,14 +4,15 @@ import { ladderAudioRenditionIndex, playTrackChosen, soundChoiceCause } from "@o
 import { useMemo, type JSX, type ReactNode } from "react";
 
 import { useAudioChoice } from "./audio-tracks.tsx";
-import type { FilmParts } from "./film-player.tsx";
 import { hasACentre, useHasOwnAudioTracks, useOwnTrackChoice } from "./ladder-sound.ts";
-import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
-import { useOwnChoice, useSoundRangeChoice, type OwnChoiceState } from "./sound.tsx";
+import { useOwnChoice, useSoundRangeChoice } from "./sound.tsx";
 import { useThisDeviceSoundTiming } from "./sound-delay.tsx";
-import { useSubtitleChoice, useSubtitlesWorkedByARemote } from "./subtitles.tsx";
 import type { GuestSoundOf } from "./together-sound.ts";
 import type { PlaybackDecision } from "./watching.ts";
+import { useSubtitleChoice, useSubtitlesWorkedByARemote } from "./subtitle-choice.ts";
+import type { FilmParts } from "./film-parts.ts";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
+import type { OwnChoiceState } from "./own-sound-keeping.ts";
 
 /**
  * The guest's own sound and subtitles (D471), held around the guest's stage for the Play page's

@@ -3,15 +3,14 @@
 import type { OfferChoice } from "@orpheum/sdk";
 import { useEffect, useState, type RefObject } from "react";
 
-import { useCommands } from "./input-layer.tsx";
+import { useCommands } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
-import { overlayUpClass } from "./play-up.tsx";
 import {
   noteAutoplayed,
   useAnyPressForgetsAutoplays,
   useIsAskingStillWatching,
 } from "./still-watching-run.ts";
-import { upNextCountdownMs } from "./up-next-card.tsx";
+import { overlayUpClass } from "./overlay-up.ts";
 
 // What Up next's offer over the film (up-next.tsx) hears and keeps: whether its film has played, the
 // presses that answer it, its telling it shows, and autoplay's count.
@@ -177,3 +176,11 @@ function useCountdown(isCounting: boolean, isSeen: boolean, onPlay: () => void):
   }, [isRunning, onPlayRef, secondsLeftRef]);
   return secondsLeft;
 }
+
+/**
+ * How long autoplay counts down before it plays the next episode, in ms: long enough to read the
+ * offer and press, as every service's countdown is. A justified constant. It starts at the start
+ * of the film's credits, where a segment says where they are, else at its end, so a fixed lead never
+ * cuts the programme's last seconds (D139, D339; plans/up-next.md §3, §9).
+ */
+export const upNextCountdownMs = 10_000;

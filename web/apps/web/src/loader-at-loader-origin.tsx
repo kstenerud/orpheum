@@ -33,11 +33,12 @@ import type { StringStorage } from "./browser-storage.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { handOffCode } from "./loader-hand-off.ts";
 import { CredentialsForm } from "./credentials-form.tsx";
-import { DeviceCodeSignIn, type DeviceCodeParts } from "./loader-device-code.tsx";
+import { DeviceCodeSignIn } from "./loader-device-code.tsx";
 import { activateHere, ActivateWhere, scannedAt } from "./loader-activate.tsx";
 import { parseRoute, type Scanned } from "./router.ts";
 import { PrivacyPage } from "./privacy.tsx";
 import "./loader-households.css";
+import type { DeviceCodeParts } from "./device-code-run.ts";
 
 /** What the page at the loader's origin starts from. */
 export interface AtLoaderOrigin {

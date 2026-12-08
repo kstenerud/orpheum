@@ -21,12 +21,12 @@ import { useStartsCasts, type Asking } from "./cast-starts.ts";
 import { ChromecastEntry } from "./chromecast-entry.tsx";
 import { endCastSessionOf, useGuestCast } from "./google-cast.ts";
 import { useLatest } from "./latest.ts";
-import { useLive } from "./live.tsx";
 import { useToken } from "./services.ts";
 import type { Resource } from "./use-resource.ts";
 import { useTogether } from "./use-together.ts";
 import { StatusNote } from "./status-note.tsx";
 import { Loaded } from "./loaded.tsx";
+import { useLive } from "./page-live.ts";
 
 /** The film a cast moves, and what is told as AirPlay or its controls are pressed in the menu, to close it. */
 interface CastTargetsProps {

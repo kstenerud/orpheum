@@ -184,5 +184,3 @@ export function CandidateChooser(props: {
     </section>
   );
 }
-
-export type { Candidate } from "./identify-requests.ts";

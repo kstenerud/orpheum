@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { CarriesPictureChoices, CarriesSoundChoices, PlaybackReport } from "@orpheum/sdk";
+import type {
+  CarriesPictureChoices,
+  CarriesSoundChoices,
+  PlaybackReport,
+  TogetherSnapshot,
+} from "@orpheum/sdk";
 import type { RefObject } from "react";
-
-import type { RemoteReport } from "./cast-remote-report.tsx";
 
 /**
  * What a bar of player controls plays and commands (D369 §1): the bar's part of the playback target
@@ -93,4 +96,12 @@ export interface CasteeChoices {
   readonly connection: (CarriesSoundChoices & CarriesPictureChoices) | undefined;
   /** The film and session ⁝'s Report a problem takes the castee's playback from (D524 §2). */
   readonly report: RemoteReport | undefined;
+}
+
+/** What the remote's report takes besides the receiver's playback: the film and the session. */
+export interface RemoteReport {
+  /** The film the cast plays. */
+  readonly fileId: number;
+  /** The session the remote follows the receiver in, its group saying where the film stands. */
+  readonly snapshot: TogetherSnapshot | undefined;
 }

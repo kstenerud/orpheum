@@ -7,12 +7,12 @@ import type { LinkWaitWatch } from "@orpheum/player";
 import { act, useRef, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { spinnerAfterMs } from "./film-waits.tsx";
 import { Stage } from "./film-player.tsx";
 import type { LadderOffer } from "./moving-down.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { tooSlowAtLowestAfterMs } from "./too-slow-at-lowest.ts";
+import { spinnerAfterMs } from "./film-waiting.ts";
 
 /**
  * A film on its ladder that waits for data 10 s on at its lowest quality is told, once in its

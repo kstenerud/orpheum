@@ -7,7 +7,7 @@ import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { dataOrThrow } from "./problem.ts";
 import { putMyPreferences } from "./my-preferences.ts";
 import { useServices, useToken } from "./services.ts";
-import { soundRanges, type SoundRange } from "./sound.tsx";
+import { type SoundRange, soundRanges } from "./own-sound-keeping.ts";
 
 /**
  * A Watch Together guest's sound (D598 §2): the range it is made at and the dialogue boost, theirs

@@ -17,7 +17,6 @@ import { tabStorage } from "./browser-storage.ts";
 import { ReceiverSubtitles } from "./cast-remote-choices.tsx";
 import { useRangeKeeping } from "./cast-remote-keep.ts";
 import { ownCasteePictureIn, ownCasteeSoundRangeIn } from "./castee-target.ts";
-import { useLive } from "./live.tsx";
 import { SoundMenuOf } from "./over-video-menu.tsx";
 import { problemText } from "./problem.ts";
 import { SessionRemote } from "./session-remote.tsx";
@@ -28,6 +27,7 @@ import { TogetherNews } from "./together-news.tsx";
 import { TogetherButton, TogetherPanel } from "./together-over-the-film.tsx";
 import { SessionTalk, useSessionVoice, VoiceControls } from "./together-voice.tsx";
 import { RemoteVolumeRow } from "./volume-row.tsx";
+import { useLive } from "./page-live.ts";
 
 /** Leaves the dialog's opening and closing to the dialog: nothing over the remote waits on it. */
 function noOverlay(): void {

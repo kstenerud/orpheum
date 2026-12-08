@@ -9,7 +9,7 @@ import "./cast.css";
 import "./play-words.ts";
 import "./cast-words.ts";
 
-import type { components, CastSending } from "@orpheum/sdk";
+import { type components, type CastSending, creditsStartOf } from "@orpheum/sdk";
 import { use, type JSX } from "react";
 
 import type { UpNext } from "./around-file.ts";
@@ -21,7 +21,6 @@ import { useCastRequests } from "./cast-requests.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { WideArt } from "./poster.tsx";
 import { ScrubPicturesContext } from "./scrub-pictures.tsx";
-import { creditsStartOf } from "./segments.tsx";
 import { TargetUpNext } from "./up-next.tsx";
 
 /** A title's pictures, as its detail names them. */

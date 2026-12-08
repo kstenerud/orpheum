@@ -3,8 +3,8 @@
 import { createContext, use, useEffect, useEffectEvent, type Context } from "react";
 
 import { deviceDataCaps, isWithinCap, type DataCaps } from "./data-cap.ts";
-import type { FilmParts } from "./film-player.tsx";
 import type { PlaybackDecision } from "./watching.ts";
+import type { FilmParts } from "./film-parts.ts";
 
 /**
  * How long the link must carry a film's own file, without a break, before a film started on its

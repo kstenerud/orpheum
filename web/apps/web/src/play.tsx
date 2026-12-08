@@ -21,14 +21,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { OpeningTop, PlayTop } from "./play-up.tsx";
-import {
-  FilmPlayer,
-  type FilmComposition,
-  type FilmParts,
-  deliveryOf,
-  heightOf,
-  type MovedDown,
-} from "./film-player.tsx";
+import { FilmPlayer, type FilmComposition, deliveryOf, heightOf } from "./film-player.tsx";
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ReopeningNote } from "./reopening-note.tsx";
@@ -40,7 +33,7 @@ import { followFilmVolume } from "./film-volume.ts";
 import { keepThePressForTheStart } from "./start-refused.ts";
 import { useVideoPressedForPlay } from "./video-pressed-for-play.ts";
 import { isBrowserFullscreen, isOnTelevision, thisBrowserWindow } from "./input-mode.ts";
-import { useFullScreenLeftAsBack } from "./input-layer.tsx";
+import { useFullScreenLeftAsBack } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import { BarePlayer } from "./bare-player.tsx";
 import { useWhenTheCapFallsUnder } from "./quality-choices.ts";
@@ -51,7 +44,6 @@ import { FrameTimingNote } from "./frame-timing-note.tsx";
 import { soundOffsetsOf } from "./file-sound-offset.tsx";
 import { LadderTracks, OwnFileTracks } from "./player-tracks.tsx";
 import { LinkDebugTools } from "./link-debug-tools.tsx";
-import { useIsFullScreen } from "./full-screen-button.tsx";
 import { PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
 import { usePlaybackHere } from "./playback-here.ts";
 import {
@@ -61,15 +53,14 @@ import {
   useSubtitleFetchedByARemote,
 } from "./picture-panel.ts";
 import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
-import { Loaded } from "./title.tsx";
 import { PlaysAlong, useReceiving } from "./cast-receiver.tsx";
 import type { Receiving } from "./cast-receiver-moves.ts";
-import { PlayOrSendOn, type PlayedHereFrom } from "./play-or-send-on.tsx";
+import { PlayOrSendOn } from "./play-or-send-on.tsx";
 import type { PlayStart } from "./router.ts";
 import { WhoseFilm } from "./together-guest-play.tsx";
 import { useIsOpenedOverAFilm, WindowHeldForTheFilm } from "./play-window-held.tsx";
 import { useNotesPlayingHere } from "./playing-here.ts";
-import { ScrubPicturesContext, useScrubPictures } from "./scrub-pictures.tsx";
+import { ScrubPicturesContext } from "./scrub-pictures.tsx";
 import type { Opened } from "./play-start-timing.ts";
 import {
   firstAskOf,
@@ -77,6 +68,7 @@ import {
   usePlaySession,
   type DecideAgain,
   type DecideAgainCause,
+  type PlayedHereFrom,
 } from "./play-opened.ts";
 import {
   ControlsUnderTheFilm,
@@ -88,6 +80,10 @@ import {
   useUpNextOffered,
 } from "./up-next.tsx";
 import { playsOwnFile, type PlaybackDecision } from "./watching.ts";
+import { useIsFullScreen } from "./full-screen.ts";
+import { useScrubPictures } from "./scrub-pictures-read.ts";
+import { Loaded } from "./loaded.tsx";
+import type { FilmParts, MovedDown } from "./film-parts.ts";
 
 /** What PlayView is given: the file, its decision, its session, and its ways to ask again. */
 interface PlayViewProps {

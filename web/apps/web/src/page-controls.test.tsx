@@ -7,7 +7,7 @@ import { playerSkippedEvent } from "@orpheum/player";
 import { act, createRef, useEffect, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { OfferPiece, OfferPlace } from "./convenience-area.tsx";
+import type { OfferPiece } from "./convenience-area.tsx";
 import { setFillsWindow } from "./film-fullscreen.ts";
 import { arrowsAreCommandsAttribute } from "./focus-engine.ts";
 import {
@@ -26,10 +26,11 @@ import {
   playerControlsAttribute,
 } from "./player-commands.ts";
 import { seekRestMs, seekStepMs } from "./seek-ahead.ts";
-import { skippedShownMs } from "./skipped-parts.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import type { Upward } from "./upward.ts";
+import type { OfferPlace } from "./offer-place.ts";
+import { skippedShownMs } from "./skipped-stretches.ts";
 
 /** A Fire TV's Silk, which the player takes for a television's remote. */
 const silk =

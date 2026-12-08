@@ -6,9 +6,9 @@ import type { LinkWaitWatch } from "@orpheum/player";
 import { useEffect, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useIsWaitingShown } from "./film-waits.tsx";
 import { useLatest } from "./latest.ts";
 import { showNotice } from "./notice.ts";
+import { useIsWaitingShown } from "./film-waiting.ts";
 
 /**
  * How long a film on its ladder waits for data at its lowest quality, in ms, before its person is

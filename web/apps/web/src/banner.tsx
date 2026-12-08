@@ -109,4 +109,3 @@ function PutAway(props: {
 }
 
 /** A notice a page's banners may show, for the files that took it from here (banner-notice.ts). */
-export type { BannerNotice } from "./banner-notice.ts";

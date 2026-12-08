@@ -4,7 +4,7 @@ import { useEffect, useRef, type RefObject } from "react";
 
 // The grid's columns are read as its layout reads them, one function for both (grid-columns.ts).
 import { columnsOf } from "./grid-columns.ts";
-import { tileArtAhead } from "./poster.tsx";
+import { tileArtAhead } from "./art-shown.ts";
 
 /**
  * How many posters either side of the one at hand are filled in ahead (the owner, 2026-11-11: "the

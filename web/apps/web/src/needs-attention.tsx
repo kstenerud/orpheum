@@ -22,8 +22,8 @@ import { Section } from "./section.tsx";
 import { Loaded } from "./loaded.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { Resource } from "./use-resource.ts";
-import { reportedKinds, UnknownFailures, type UnknownFailuresReport } from "./unknown-failures.tsx";
-import { useUnknownFailures } from "./unknown-failures-read.ts";
+import { reportedKinds, UnknownFailures } from "./unknown-failures.tsx";
+import { useUnknownFailures, type UnknownFailuresReport } from "./unknown-failures-read.ts";
 
 /**
  * The series likely read wrongly (D306 §6) and the films without sound (the owner, 2026-11-02),

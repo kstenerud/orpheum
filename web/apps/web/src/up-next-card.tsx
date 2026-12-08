@@ -10,14 +10,7 @@ import type { UpNext } from "./around-file.ts";
 import { placeCode } from "./episode-place.ts";
 import { OfferCard } from "./offer-card.tsx";
 import { Still } from "./poster.tsx";
-
-/**
- * How long autoplay counts down before it plays the next episode, in ms: long enough to read the
- * offer and press, as every service's countdown is. A justified constant. It starts at the start
- * of the film's credits, where a segment says where they are, else at its end, so a fixed lead never
- * cuts the programme's last seconds (D139, D339; plans/up-next.md §3, §9).
- */
-export const upNextCountdownMs = 10_000;
+import { upNextCountdownMs } from "./up-next-offer.ts";
 
 /**
  * The Up next card (OfferCard, D538 §1): the next episode's still, "Up next: ‹place› · ‹name›", then

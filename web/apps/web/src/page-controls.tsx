@@ -17,16 +17,17 @@ import {
 } from "./controls-of-the-film.ts";
 import { ConvenienceArea, EndsAt, leftMsOf, type OfferPiece } from "./convenience-area.tsx";
 import { useEndsPlace } from "./ends-place.tsx";
-import type { FilmParts } from "./film-player.tsx";
 import { OverlayUp } from "./play-up.tsx";
 import { usePlayersControls } from "./player-commands.ts";
 import { TargetMenus } from "./target-menus.tsx";
 import { useVideoTarget, type SequenceMoves } from "./player-controls.tsx";
 import { PlayerOverlay, useControlsShown } from "./player-overlay.tsx";
-import { SkippedPopUp, SkippedSign, useSkippedStretches } from "./skipped-parts.tsx";
+import { SkippedPopUp, SkippedSign } from "./skipped-parts.tsx";
 import { PadMenus, PadTimeline, RemotePad } from "./remote-pad.tsx";
 import { isOnTelevision } from "./input-mode.ts";
 import { useHasControlsOverThePicture } from "./upright.ts";
+import { useSkippedStretches } from "./skipped-stretches.ts";
+import type { FilmParts } from "./film-parts.ts";
 
 /** What the player's controls draw beside the film's own parts: the offer, previous and next. */
 interface ControlsGiven {

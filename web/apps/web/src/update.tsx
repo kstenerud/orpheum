@@ -82,5 +82,3 @@ const noReadAgain = (): void => undefined;
 export function isUpdateKnown(update: Update | undefined): boolean {
   return update?.latest !== undefined || update?.security !== undefined;
 }
-
-export type { Update } from "./update-read.ts";

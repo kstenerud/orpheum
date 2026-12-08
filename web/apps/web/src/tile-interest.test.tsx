@@ -6,11 +6,12 @@ import "./i18n.ts";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PosterGrid, type Entry } from "./browse.tsx";
+import { PosterGrid } from "./browse.tsx";
 import { hiddenPageKeepsInterestMs } from "./page-interest.ts";
 import { hideTheDocument } from "./test-hidden.ts";
 import { bodyField, mount, servedBy, settleUntil, type Heard } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import type { Entry } from "./items-pages.ts";
 
 /** An IntersectionObserver a test drives: it keeps what it watches, and the test says what shows. */
 class HandObserver {

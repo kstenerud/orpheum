@@ -38,14 +38,9 @@ import type { SignIn as SignInComponent } from "./sign-in.tsx";
 import type { SoundTiming as SoundTimingComponent } from "./sound-timing.tsx";
 import type { ThisDevice as ThisDeviceComponent } from "./this-device.tsx";
 
-import {
-  lazyScreen,
-  preloadableScreen,
-  resetOnEachTestMount,
-  type LazyScreenOf,
-  type ScreenOf,
-} from "./screen-load.tsx";
+import { lazyScreen, preloadableScreen, type LazyScreenOf, type ScreenOf } from "./screen-load.tsx";
 import { useLoadsWhenIdle, usePreloadsWhile, type AheadStep } from "./later-screens-ahead.ts";
+import { resetOnEachTestMount } from "./screen-code-load.ts";
 
 /** Each screen's own loader, named so resetLazyScreensForTests can give it a fresh lazy() too. */
 const loadTitle = async (): Promise<{ default: typeof TitleComponent }> => ({

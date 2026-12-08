@@ -11,7 +11,7 @@ import { problemText } from "./problem.ts";
 import { useFilesOrderingChoice, useViewingOrderingChoice } from "./series-ordering-choice.ts";
 import { useServices } from "./services.ts";
 import { StatusNote, type SaveTold } from "./status-note.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 /**
  * A series' orderings on its page (episode-orderings.md §4): the choice of the one a person watches it

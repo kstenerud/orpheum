@@ -176,15 +176,4 @@ export function OffsetControl(props: {
   );
 }
 
-export type { TrackKey } from "./file-subtitle-keeping.ts";
-
 /** A playing video's subtitle choice, for the files that took it from here (subtitle-choice.ts). */
-export {
-  reportSubtitleFailure,
-  useSubtitleChoice,
-  useSubtitlesWorkedByARemote,
-  useTrackLabel,
-  type FilePreferences,
-  type SubtitleChoice,
-  type SubtitleTrack,
-} from "./subtitle-choice.ts";

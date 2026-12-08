@@ -12,7 +12,6 @@ import { moveOnOrReady } from "./cast-receiver-moves.ts";
 import { cornerNoteShownMs } from "./corner-note-shown.ts";
 import { playedMutedEvent, type CastToReceive } from "@orpheum/sdk";
 
-import { leaveFullScreen, type CastAnswer } from "./cast-start.tsx";
 import { fillsWindowClass, followFillsWindow } from "./film-fullscreen.ts";
 import { onCommand } from "./input-commands.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
@@ -20,6 +19,7 @@ import { mount, refusal, servedBy, type Heard, type Mounted } from "./test-dom.t
 import { hideTheDocument, playingVideo } from "./test-hidden.ts";
 import { testServices, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
+import { leaveFullScreen, type CastAnswer } from "./cast-start-press.ts";
 
 /** Presses key on what has focus and lets it go, as a remote's press reaches the page. */
 function press(key: string, keyCode = 0): KeyboardEvent {

@@ -320,5 +320,3 @@ export function JobList(props: {
     </ul>
   );
 }
-
-export type { Job } from "./jobs-read.ts";

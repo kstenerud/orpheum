@@ -19,7 +19,7 @@ import { tabStorage } from "./browser-storage.ts";
 import { CastReady } from "./cast-ready.tsx";
 import { forgetReceiving, wasReceiving } from "./cast-receiving-mark.ts";
 import { ControlledMode } from "./cast-receiver.tsx";
-import { useTellsOffered, type OfferPiece } from "./convenience-area.tsx";
+import type { OfferPiece } from "./convenience-area.tsx";
 import { CornerNotes, type CornerNote } from "./corner-notes.tsx";
 import { commandEventName, startInput } from "./input-commands.ts";
 import { LiveProvider } from "./live.tsx";
@@ -32,8 +32,9 @@ import { mount, pressToStartTheCast, servedBy, type Mounted } from "./test-dom.t
 import { focusedName, isRingShown, tapOn } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
-import { UpNextCard } from "./up-next.tsx";
 import type { Upward } from "./upward.ts";
+import { useTellsOffered } from "./offer-place.ts";
+import { UpNextCard } from "./up-next-card.tsx";
 
 /** An episode's place, for the overlay's way up. */
 const episodeUpward: Upward = {

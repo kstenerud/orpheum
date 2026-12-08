@@ -3,11 +3,11 @@
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { BannerNotice } from "./banner.tsx";
 import { DebugTool } from "./debug-tools.tsx";
 import { dropChoicesS, linkCapChoicesKbps, useCapKbps, useDropLeftS } from "./link-debug.ts";
 import { useServices } from "./services.ts";
 import { ValueChooser } from "./route-chooser.tsx";
+import type { BannerNotice } from "./banner-notice.ts";
 
 /** A cap as the page says it: megabits a second, as few digits as it needs ("0.5", "1"). */
 function capRateText(kbps: number): string {

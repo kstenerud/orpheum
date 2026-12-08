@@ -10,7 +10,8 @@ import { useFileWaits, waitText, type FileWait } from "./file-waits.ts";
 import { useIsGuest } from "./guest-page.ts";
 import { addedGainDb, pageCanSetVolume, type Levelling, type SoundLevel } from "./level-gain.ts";
 import { signedTenthsText } from "./number-text.ts";
-import { OwnChoiceBox, type OwnChoiceState } from "./sound.tsx";
+import { OwnChoiceBox } from "./sound.tsx";
+import type { OwnChoiceState } from "./own-sound-keeping.ts";
 
 /** What the note under the switch says, as a catalogue key and the decibels it names. */
 export function levelNote(

@@ -6,8 +6,8 @@ import { useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { OfferCard } from "./offer-card.tsx";
-import { useFocusAsItShows } from "./convenience-area.tsx";
 import { forgetAutoplays } from "./still-watching-run.ts";
+import { useFocusAsItShows } from "./offer-place.ts";
 
 /**
  * The "Still watching?" card, in Up next's place: Continue plays the next episode, focused so OK

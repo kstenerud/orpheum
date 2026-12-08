@@ -19,12 +19,13 @@ import {
   unanswered,
   type Heard,
 } from "./test-dom.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
-import { Loaded, Title, TitleView, titleUpward, type TitleDetail } from "./title.tsx";
+import { Title, TitleView, titleUpward, type TitleDetail } from "./title.tsx";
 import { UpTrail } from "./up-trail.tsx";
 import { createPathMoves } from "./services.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { createNavigation } from "./navigation.ts";
+import { Loaded } from "./loaded.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 const metropolis: TitleDetail = {
   id: 10,

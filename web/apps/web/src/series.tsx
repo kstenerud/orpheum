@@ -18,7 +18,6 @@ import { useSeriesRead } from "./series-read.ts";
 import { identifiedCorrectlyAction, identifiedIncorrectlyAction } from "./match-correction.tsx";
 import { rescanAction } from "./rescan-action.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
 import { StatusNotes, StatusTray } from "./status-cues.tsx";
 import { TitlePeople } from "./credits.tsx";
 import { PosterCard, PosterDetail } from "./poster-card.tsx";
@@ -27,7 +26,6 @@ import { Poster, Still } from "./poster.tsx";
 import { Link } from "./link.tsx";
 import { usePageInterest } from "./page-interest.ts";
 import { useServices } from "./services.ts";
-import { Loaded } from "./title.tsx";
 import { GenreLinks, TitleHead } from "./title-head.tsx";
 import { rememberedInTheSession, useRemembered } from "./remembered.ts";
 import type { Resource } from "./use-resource.ts";
@@ -40,6 +38,8 @@ import { OrderingFetching, useOrderingActions, type OrderingActions } from "./se
 import { useWarmsUpOnPress } from "./warm-on-press.ts";
 import { MarkWatched, WatchedRowMark } from "./watched-mark.tsx";
 import type { Episode } from "./season-episodes.ts";
+import { Loaded } from "./loaded.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 /** A series with its seasons, as the server sends it; each season's episodes are read apart. */
 export type SeriesDetail = components["schemas"]["SeriesBody"];
@@ -585,5 +585,3 @@ export function Series(props: {
     </>
   );
 }
-
-export type { Episode } from "./season-episodes.ts";

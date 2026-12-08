@@ -6,11 +6,12 @@ import "./i18n.ts";
 import { act, createRef, use, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PlayerTracksContext, PlayerTracksProvider } from "./player-tracks.tsx";
+import { PlayerTracksProvider } from "./player-tracks.tsx";
 import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
 import { mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
+import { PlayerTracksContext } from "./player-tracks-context.ts";
 
 /** A sound not measured, which levelling leaves as it is. */
 const unlevelled = { levelling: { isMeasured: false, gainDb: 0 }, carriedGainDb: 0 };

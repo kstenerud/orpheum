@@ -18,12 +18,11 @@ import { use, useCallback, useEffect, useState, type RefObject } from "react";
 
 import { OpenedAsContext } from "./around-file.ts";
 import type { Receiving } from "./cast-receiver-moves.ts";
-import type { PlayedHereFrom } from "./play-or-send-on.tsx";
 import type { TellMediaBack } from "./playback-failure.ts";
 import { askPlayback, openedOf, type Opened, type PageAsk } from "./play-start-timing.ts";
 import { pageReportContexts } from "./play-state-video-events.ts";
 import type { ReopenAt } from "./reopen.ts";
-import { startPositionMsOf } from "./router.ts";
+import { startPositionMsOf, type PlayStart } from "./router.ts";
 import { useLatest } from "./latest.ts";
 import { useServices, type PathMoves } from "./services.ts";
 import { isPressKeepersPause } from "./start-refused.ts";
@@ -308,4 +307,17 @@ export function usePlaySession(fileId: number, first: FirstAsk | undefined): Pla
     [session],
   );
   return { ...seen, decideAgain, reopenWhenBack };
+}
+
+/**
+ * Where the Play page's film plays here from (PlayStart); paused there where isPaused, as a cast's
+ * receiver had it as its sender took the film over (D385 §2).
+ */
+export interface PlayedHereFrom {
+  readonly start: PlayStart;
+  readonly isPaused?: boolean;
+  /** Whether it comes back from a cast its person was watching until now (PlaysHereFrom, D633). */
+  readonly isTakenBack?: true;
+  /** Which time the page plays it here, so playing it again here starts its playback afresh. */
+  readonly round: number;
 }

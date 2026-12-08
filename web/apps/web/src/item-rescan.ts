@@ -32,3 +32,8 @@ export function useItemRescan(): StartItemRescan {
     );
   };
 }
+
+/** A rescan request's query: discard, when the question's box was ticked (D535 §6). */
+export function discardQuery(isDiscarding: boolean): ItemRescanQuery {
+  return isDiscarding ? { discard: true } : {};
+}

@@ -11,16 +11,16 @@ import { useTranslation } from "react-i18next";
 import { ControlledMode, useEndsAsTheCastDoes } from "./cast-receiver.tsx";
 import { askPageFullScreen, leaveFullScreenAsked } from "./film-fullscreen.ts";
 import { arrivalMark } from "./focus-navigation.ts";
-import { useIsFullScreen } from "./full-screen-button.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { Link } from "./link.tsx";
-import { useLive } from "./live.tsx";
 import { FullScreenIcon, LeaveFullScreenIcon } from "./player-icons.tsx";
 import { useToken } from "./services.ts";
 import { StopCastingHere } from "./stop-casting-here.tsx";
 import { FollowsTheGroupHere } from "./together-viewer.tsx";
 import { useTogether } from "./use-together.ts";
 import { useWarmsPlay } from "./warm-play.ts";
+import { useLive } from "./page-live.ts";
+import { useIsFullScreen } from "./full-screen.ts";
 
 /**
  * A cast's receiver between videos (D364 §5): full screen, "Ready, controlled from ‹Device›", so the

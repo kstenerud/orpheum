@@ -14,31 +14,6 @@ import { ListOption } from "./list-box.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { StatusNote, type StatusNoteTold } from "./status-note.tsx";
 
-/** A place a library folder can be: a node, and a path on it. */
-export interface Place {
-  readonly nodeName: string;
-  readonly path: string;
-}
-
-/** The folder above path, as far as start, where browsing began: none above start. */
-export function folderAbove(path: string, start: string): string | undefined {
-  if (path === start) {
-    return undefined;
-  }
-  const cut = path.lastIndexOf("/");
-  return cut <= 0 ? "/" : path.slice(0, cut);
-}
-
-/** The folder name inside path. */
-export function folderInside(path: string, name: string): string {
-  return path === "/" ? `/${name}` : `${path}/${name}`;
-}
-
-/** A path's last name: the folder it names, or the path itself at a disk's top. */
-export function folderName(path: string): string {
-  return path.split("/").findLast((part) => part !== "") ?? path;
-}
-
 /** Names in natural order, ignoring case: "Season 2" before "Season 10" (D539 §1). */
 const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 

@@ -16,11 +16,11 @@ import { page, userEvent } from "vitest/browser";
 import { dataCapsKey, deviceDataCaps } from "./data-cap.ts";
 import { startInput } from "./input-commands.ts";
 import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
-import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
 import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, tapOn } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 /** The screens the menus are driven on: a phone upright and on its side, a computer's, a television's. */
 const screens = [

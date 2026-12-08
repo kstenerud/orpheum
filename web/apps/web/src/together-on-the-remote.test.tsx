@@ -19,7 +19,8 @@ import {
 import { withServices } from "./test-services.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { TogetherOnTheRemote } from "./together-on-the-remote.tsx";
-import { SessionVoiceContext, type VoiceInUse } from "./together-voice.tsx";
+import { SessionVoiceContext } from "./together-voice.tsx";
+import type { VoiceInUse } from "./use-voice.ts";
 
 let mounted: Mounted | undefined;
 

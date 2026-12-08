@@ -11,9 +11,9 @@ import { useTranslation } from "react-i18next";
 
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow, fieldProblemText } from "./problem.ts";
-import type { Setting, SettingValue } from "./server-settings.tsx";
 import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
+import type { Setting, SettingValue } from "./setting-values.ts";
 
 /** A set with value added, or taken out. */
 export function withMember(

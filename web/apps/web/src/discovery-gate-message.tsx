@@ -149,10 +149,3 @@ const deadEndWords = {
 } as const;
 
 /** The gate's waits to try again, for the files that took them from here (discovery-retry.ts). */
-export {
-  offlineRetryAfterMs,
-  pathLostRetryAfterMs,
-  pathLostRetryFirstMs,
-  pathLostRetryMostMs,
-  type Waiting,
-} from "./discovery-retry.ts";

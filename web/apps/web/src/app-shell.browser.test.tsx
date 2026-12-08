@@ -17,10 +17,11 @@ import { page, userEvent } from "vitest/browser";
 
 import { AppShell } from "./app-shell.tsx";
 import { ShellReadContext } from "./shell-read.ts";
-import { PosterGrid, type Entry } from "./browse.tsx";
+import { PosterGrid } from "./browse.tsx";
 import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { UiGallery } from "./ui-gallery.tsx";
+import type { Entry } from "./items-pages.ts";
 
 /** Where element is drawn; it fails the test when there is none. */
 function boxOf(element: Element | null | undefined): DOMRect {

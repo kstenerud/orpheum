@@ -3,7 +3,6 @@
 import "./settings.css";
 import "./settings-words.ts";
 
-import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { memo, useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,13 +11,11 @@ import { camelKey } from "./catalogue-key.ts";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { PasswordField } from "./password-field.tsx";
-import { settingLabel } from "./server-settings.tsx";
 import { useCommitsAsFocusLeaves, useSecretField } from "./secret-field.ts";
 import { SettingInfo } from "./setting-info.tsx";
 import { shownSaveTold, StatusNote } from "./status-note.tsx";
-
-/** A key or password, as the server shows it: never its value (D194). */
-export type Secret = components["schemas"]["SecretBody"];
+import { settingLabel } from "./setting-values.ts";
+import type { Secret } from "./server-secrets.ts";
 
 /** What a secret is for, in the person's words: the catalogue's, or the server's for one it lacks. */
 export function secretDescription(t: TFunction, secret: Secret): string {

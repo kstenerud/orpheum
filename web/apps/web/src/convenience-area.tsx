@@ -6,8 +6,8 @@ import type { ComponentType, JSX, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { timeText } from "./date-time-text.ts";
-import type { FilmParts } from "./film-player.tsx";
 import type { OfferPlace } from "./offer-place.ts";
+import type { FilmParts } from "./film-parts.ts";
 
 /**
  * An offer the player draws: Skip intro and its kind (segments.tsx), Up next or Still watching
@@ -80,5 +80,3 @@ export function leftMsOf(source: {
 }
 
 /** What the overlay tells an offer, and the offers' hooks, for the views that took them from here. */
-export type { OfferPlace } from "./offer-place.ts";
-export { useFocusAsItShows, useTellsOffered } from "./offer-place.ts";

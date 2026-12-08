@@ -10,7 +10,7 @@ import { resumes } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { useReceiving } from "./cast-receiver.tsx";
 import { castReceivingKey } from "./cast-receiving-mark.ts";
-import { LiveProvider, useLive } from "./live.tsx";
+import { LiveProvider } from "./live.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import {
@@ -28,6 +28,7 @@ import {
 import { createNavigation } from "./navigation.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
+import { useLive } from "./page-live.ts";
 
 // The receiving side of the page's live connection, apart from setting a cast up (cast-to.test.tsx).
 

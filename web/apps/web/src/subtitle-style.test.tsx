@@ -6,10 +6,10 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { IsGuestContext } from "./guest-page.ts";
-import type { FilePreferences, SubtitleTrack } from "./subtitles.tsx";
 import { click, failOnUnexpectedRequests, mount, servedBy, type Heard } from "./test-dom.tsx";
 import { SubtitlesChosen } from "./test-player-menus.tsx";
 import { withServices } from "./test-services.tsx";
+import type { FilePreferences, SubtitleTrack } from "./subtitle-choice.ts";
 
 /** How many JASSUB renderers the page has made, and how many it has destroyed. */
 const jassub = vi.hoisted(() => ({ made: 0, destroyed: 0 }));

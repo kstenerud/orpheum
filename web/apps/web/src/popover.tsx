@@ -21,7 +21,7 @@ import { grownPlace, listPlace, overOpenerPlace, type ScreenBox } from "./drop-d
 import { caretOf, focusTargetsIn, rowAttribute } from "./focus-engine.ts";
 import { directionOfKey, keyCodeOf } from "./input-buttons.ts";
 import { commandEventName } from "./input-commands.ts";
-import { useCommands } from "./input-layer.tsx";
+import { useCommands } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import { useModalLayer, type ModalLayerTold } from "./modal-layer.tsx";
 import { isPhoneWidth } from "./phone-width.ts";

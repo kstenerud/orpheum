@@ -7,9 +7,10 @@ import { useTranslation } from "react-i18next";
 
 import { identifyProblemText } from "./candidate-chooser.tsx";
 import { ConfirmDialog } from "./confirm-button.tsx";
-import { useItemRescan, type ItemRescanQuery } from "./item-rescan.ts";
+import { useItemRescan } from "./item-rescan.ts";
 import type { MoreAction } from "./more-actions.tsx";
 import { showNotice } from "./notice.ts";
+import { discardQuery } from "./item-rescan.ts";
 
 /**
  * An admin's "Rescan" in a video page's "…" menu, a film's, a series', an episode's or an other
@@ -55,11 +56,6 @@ export function RescanQuestion(props: {
       onClose={props.onClose}
     />
   );
-}
-
-/** A rescan request's query: discard, when the question's box was ticked (D535 §6). */
-export function discardQuery(isDiscarding: boolean): ItemRescanQuery {
-  return isDiscarding ? { discard: true } : {};
 }
 
 /**

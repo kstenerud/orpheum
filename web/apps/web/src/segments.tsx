@@ -5,7 +5,6 @@ import "./play-words.ts";
 import { createContext, useMemo, useRef, type Context, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useTellsOffered, type OfferPlace } from "./convenience-area.tsx";
 import { askedByOf, seekAheadOf } from "./seek-ahead.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { OfferCard } from "./offer-card.tsx";
@@ -18,9 +17,9 @@ import {
   useSkipShowing,
   type MediaSegment,
 } from "./segments-skip.ts";
+import { useTellsOffered, type OfferPlace } from "./offer-place.ts";
 
 // A segment and its skip's showing, which a cast's skip (cast-segments.tsx) reads too.
-export { isInside, skipShownAloneMs, useSkipShowing, type MediaSegment } from "./segments-skip.ts";
 
 /** No segments: a file with none known, and a page that plays none. */
 const noSegments: readonly MediaSegment[] = [];
@@ -56,7 +55,6 @@ export function isSkipOffered(segment: MediaSegment): segment is SkippedSegment 
 }
 
 /** Where the file's credits start: the SDK's, which a Chromecast's Up next reads too (D546). */
-export { creditsStartOf } from "@orpheum/sdk";
 
 /** The skip's taking of the video's reading among skipped: the segment it is inside, by its place. */
 function skipTakingOf(skipped: readonly SkippedSegment[]): StandingTaken<number | undefined> {

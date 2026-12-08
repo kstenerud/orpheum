@@ -19,7 +19,7 @@ import { ActionPill, Pill } from "./pill.tsx";
 import type { PlayerSource } from "./playback-target.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { Section } from "./section.tsx";
-import { UpNextCard } from "./up-next.tsx";
+import { UpNextCard } from "./up-next-card.tsx";
 
 /** Writes down a press, by the key of the words of what was pressed. */
 type Press = (key: string) => () => void;

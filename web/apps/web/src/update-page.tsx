@@ -12,17 +12,16 @@ import { Loaded } from "./loaded.tsx";
 import { problemText } from "./problem.ts";
 import { Section } from "./section.tsx";
 import { useServerSettings, useSettingChanges } from "./server-config.ts";
-import type { Setting } from "./server-settings.tsx";
 import { Switch } from "./switch.tsx";
 import {
   composeUpdateCommand,
   composeUpdateCommandWindows,
   useReadUpdateAgain,
   useUpdate,
-  type Update,
 } from "./update.tsx";
-import { useUpdateCheck } from "./update-read.ts";
+import { useUpdateCheck, type Update } from "./update-read.ts";
 import { shownSaveTold, StatusNote } from "./status-note.tsx";
+import type { Setting } from "./setting-values.ts";
 
 /**
  * The folder the script's step names to show `--dir` written out, for a server that does not know its

@@ -12,8 +12,8 @@ import { useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CastFrame } from "./cast-frame.tsx";
-import type { ScrubPictures } from "./scrub-pictures.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
+import type { ScrubPictures } from "@orpheum/sdk";
 
 /** A sheet of 2 × 1 pictures of 4 × 2 pixels, drawn here so that no test reads the network. */
 function sheetUrl(): string {

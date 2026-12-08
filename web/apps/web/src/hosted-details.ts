@@ -4,14 +4,13 @@
 // the details at hand on every screen, and loads no player for it (the audit of 2026-10-25, W1); the
 // tray's two signs as D364 §12 has them are seen on devices, VQ90.
 
-import type { Api } from "@orpheum/sdk";
+import type { Api, components } from "@orpheum/sdk";
 import { useEffect } from "react";
 
 import { tabStorage } from "./browser-storage.ts";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
-import type { SessionDetails } from "./together-people.tsx";
 import {
   heldAnswer,
   rememberAnswer,
@@ -115,3 +114,6 @@ export function useClosedOnJoining(isJoined: boolean, close: (dialog: undefined)
     }
   }, [isJoined, close]);
 }
+
+/** A session as its host sees it: its links and members, with the host's notes. */
+export type SessionDetails = components["schemas"]["TogetherDetailsOutputBody"];

@@ -10,64 +10,20 @@
  */
 
 import { ladderAudioRenditionIndex, playTrackChosen, soundChoiceCause } from "@orpheum/player";
-import {
-  createContext,
-  useMemo,
-  useState,
-  type Context,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useMemo, useState, type JSX, type ReactNode, type RefObject } from "react";
 
-import { useAudioChoice, type AudioChoice, type AudioTrack } from "./audio-tracks.tsx";
-import type { FilmParts } from "./film-player.tsx";
+import { useAudioChoice } from "./audio-tracks.tsx";
 import { hasACentre, ladderSoundLevel, useOwnTrackChoice } from "./ladder-sound.ts";
-import type { FileWait } from "./file-waits.ts";
 import { useLevelGain, useRaiseLeftToTheLadder, type SoundLevel } from "./level-gain.ts";
 import { useMeasuredLevel } from "./levelling.tsx";
-import {
-  useOwnChoice,
-  useSoundRangeChoice,
-  type OwnChoiceState,
-  type OwnChoiceWays,
-  type SoundRangeState,
-} from "./sound.tsx";
+import { useOwnChoice, useSoundRangeChoice, type OwnChoiceWays } from "./sound.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 import { useIsGuest } from "./guest-page.ts";
-import { useSubtitleChoice, type SubtitleChoice } from "./subtitles.tsx";
 import { playsOwnFile, type PlaybackDecision } from "./watching.ts";
-
-/** The film's tracks and sound as they stand, and the ways to change them. */
-export interface PlayerTracks {
-  readonly subtitles: SubtitleChoice;
-  readonly audio: AudioChoice;
-  /** Levelling, undefined where it is no one's own choice to keep: a Watch Together guest's (D471). */
-  readonly levelling?: OwnChoiceState | undefined;
-  /** The sound playing now, which levelling levels, taken up once it is measured as it plays. */
-  readonly level: SoundLevel;
-  /** How long measuring the sound playing will take, while it is not measured. */
-  readonly measuring: FileWait | undefined;
-  /** The dialogue boost, undefined where the sound playing has no boost to offer. */
-  readonly boost: OwnChoiceState | undefined;
-  /**
-   * The range this device plays sound at (D336 §2, §5), undefined where the page offers none: the
-   * Play page's own film offers it, its sound made at the range its device keeps, and a Watch
-   * Together guest's film, at the range their GuestSoundKeeper keeps (D598 §2).
-   */
-  readonly soundRange?: SoundRangeState | undefined;
-  /**
-   * Where the page plays no film of its own, a Watch Together guest's, the device's sound offset its
-   * timing starts from, which the Sound menu's This device sets; undefined where the page's ways give
-   * the timing (PlayerMenusWays), or none.
-   */
-  readonly deviceTimingMs?: number | undefined;
-}
-
-/** The film's tracks, for what the page draws over or under it; undefined outside a film. */
-export const PlayerTracksContext: Context<PlayerTracks | undefined> = createContext<
-  PlayerTracks | undefined
->(undefined);
+import { useSubtitleChoice } from "./subtitle-choice.ts";
+import type { AudioTrack } from "./audio-track.ts";
+import type { FilmParts } from "./film-parts.ts";
+import { PlayerTracksContext } from "./player-tracks-context.ts";
 
 /** What a film's tracks are chosen for, and how its way of playing plays a choice. */
 export interface FilmTracks {

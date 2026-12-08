@@ -37,8 +37,6 @@ import { useReloadsForProtocolVersion, useTogether } from "./use-together.ts";
 import { VolumeRange } from "./volume-range.tsx";
 import { StatusNote } from "./status-note.tsx";
 
-export type { VoiceInUse } from "./use-voice.ts";
-
 /**
  * The host's voice in the session this tab hosts, one for the whole tab, so the status tray's
  * pop-up and the player share it (D281 §5); undefined while the tab hosts none.
