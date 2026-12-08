@@ -5334,3 +5334,17 @@ item, and the owner is given only the steps that table says the lead cannot do (
   5. Cast again and turn the television off. Report the cause of the phone's next
      `playbackStarted`: it must still be `castOver`.
   (`web/apps/web/src/start-window.test.ts`, `web/apps/web/src/play-castee-ends.test.tsx`)
+- [ ] **VQ480** — A Watch Together guest's Chromecast shows the subtitles chosen on the guest's
+  phone (playback-assembled-once.md §4 B4, built in "feat(cast-receiver): a Watch Together guest's
+  Chromecast shows the subtitles chosen on the guest's cast's controls"). The menu and the
+  receiver's panel are tested; only a television shows the text. On staging, as a guest by link,
+  join a session on the Pixel and cast to the Chromecast while the group plays a film with
+  subtitles:
+  1. On the phone's cast controls, open Subtitles. Report whether the film's tracks are listed
+     with Off.
+  2. Choose one. Report whether it shows on the television within a few seconds and the phone
+     marks it as chosen.
+  3. Choose another language, then Off. Report whether the television follows each time.
+  4. With subtitles on, let the host move the group to the next film. Report whether the
+     television starts it with none shown.
+  (`web/apps/cast-receiver/src/guest-part.test.ts`, `web/apps/web/src/together-viewer-cast.test.tsx`)
