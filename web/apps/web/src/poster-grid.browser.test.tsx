@@ -14,7 +14,7 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { railLetters } from "./alphabet-rail.tsx";
+import { railLetters } from "./rail-letters.ts";
 import { rovingAttribute } from "./focus-engine.ts";
 
 import {

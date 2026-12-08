@@ -6,18 +6,17 @@ import { memo, use, useCallback, useMemo, useRef, type JSX, type RefObject } fro
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
+import { AlphabetRail } from "./alphabet-rail.tsx";
+import { useLetterJump, useRailStand } from "./letter-jump.ts";
 import {
-  AlphabetRail,
   RailStandContext,
   useHeldLetters,
-  useRailLetters,
-  useRailStand,
-  useLetterJump,
   useLetterJumpState,
+  useRailLetters,
   useResetJumpOnChange,
   type LetterJump,
   type SayLetters,
-} from "./alphabet-rail.tsx";
+} from "./rail-letters.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { PosterClock } from "./icons.tsx";
 import { growsAttribute } from "./focus-engine.ts";

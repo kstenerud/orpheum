@@ -4,18 +4,17 @@ import type { TFunction } from "i18next";
 import { useCallback, useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
+import { AlphabetRail } from "./alphabet-rail.tsx";
+import { useLetterJump, useRailStand } from "./letter-jump.ts";
 import {
-  AlphabetRail,
   RailStandContext,
   useHeldLetters,
-  useLetterJump,
   useLetterJumpState,
   useRailLetters,
-  useRailStand,
   useResetJumpOnChange,
   type LetterJump,
   type SayLetters,
-} from "./alphabet-rail.tsx";
+} from "./rail-letters.ts";
 import { listsKept, PosterGrid } from "./browse.tsx";
 import { EndOfList } from "./end-of-list.tsx";
 import { Loaded } from "./loaded.tsx";

@@ -12,7 +12,7 @@ import { act } from "react";
 import type { expect as vitestExpect } from "vitest";
 import { createRoot } from "react-dom/client";
 
-import { railLetters } from "./alphabet-rail.tsx";
+import { railLetters } from "./rail-letters.ts";
 import { App } from "./app.tsx";
 import { focusTargetsIn } from "./focus-engine.ts";
 import { focusRegion, focusWithTheBrowsersRing } from "./focus-navigation.ts";

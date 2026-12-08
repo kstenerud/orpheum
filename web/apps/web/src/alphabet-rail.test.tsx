@@ -6,7 +6,7 @@ import "./i18n.ts";
 import { act, useEffect, useLayoutEffect, useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { lettersOf, placeOfLetter } from "./alphabet-rail.tsx";
+import { lettersOf, placeOfLetter } from "./rail-letters.ts";
 
 import { Browse, type BrowseKind } from "./browse.tsx";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";

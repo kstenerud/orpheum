@@ -986,7 +986,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (D475 §2): Films, Series and a library's page read their list whole in one request, and a letter
   finds its first title among the held entries by each one's `letter` (`placeOfLetter`), # the
   first of all, where none comes after it the last; the list is drawn through it and its poster
-  takes focus at the view's top. The rail (`src/alphabet-rail.tsx`, `useHeldLetters`) shows only
+  takes focus at the view's top. The rail (`src/alphabet-rail.tsx`, `useHeldLetters` in `src/rail-letters.ts`) shows only
   the letters the held entries are under (`lettersOf`), so its letters follow the list's own
   background poll (D237); Films and Series show it only sorted by name. A list Z to A lists its
   letters Z to A, and a letter starts it at the letter's first title in that order (D366 §4).

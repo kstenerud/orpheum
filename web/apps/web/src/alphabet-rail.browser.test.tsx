@@ -12,7 +12,8 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { AlphabetRail, showAtTop } from "./alphabet-rail.tsx";
+import { AlphabetRail } from "./alphabet-rail.tsx";
+import { showAtTop } from "./letter-jump.ts";
 import { coversTopAttribute } from "./focus-engine.ts";
 import { clearOfTheBannerPx } from "./focus-navigation.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
