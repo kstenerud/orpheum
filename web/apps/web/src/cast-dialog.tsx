@@ -4,19 +4,19 @@ import "./cast.css";
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk";
-import { useEffect, useState, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CastTargets } from "./cast-to.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import type { CastFilm } from "./cast.ts";
 import { resumes, startAtOrResume } from "./router.ts";
-import { useLatest } from "./latest.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { isPausedHere, isTheGroupsFilmShown, positionPlayedHere } from "./playing-here.ts";
 import { useRoute, useServices } from "./services.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useCastEnding } from "./cast-ending.ts";
+import { useClosesOnceTaken } from "./cast-dialog-closing.ts";
 import { useLive } from "./page-live.ts";
 
 /**
@@ -61,21 +61,6 @@ export function CastDialog(props: { readonly onClose: () => void }): JSX.Element
       )}
     </ModalDialog>
   );
-}
-
-/**
- * Closes the dialog once a cast started from it is taken by its receiver (D468 §1): the page
- * under it is the cast's remote then, which the dialog would cover. A cast on as it opened leaves it
- * open, to be stopped or gone back to.
- */
-function useClosesOnceTaken(takenCastId: number | undefined, onClose: () => void): void {
-  const [openedWith] = useState(takenCastId);
-  const closeRef = useLatest(onClose);
-  useEffect(() => {
-    if (takenCastId !== undefined && takenCastId !== openedWith) {
-      closeRef.current();
-    }
-  }, [takenCastId, openedWith, closeRef]);
 }
 
 /**
