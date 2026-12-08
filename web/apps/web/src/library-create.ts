@@ -96,7 +96,7 @@ export function useFolderOffers(
 }
 
 /** What one press made and what the server refused: the paths made, and why each other was not. */
-export interface Made {
+interface Made {
   readonly made: ReadonlySet<string>;
   readonly problems: ReadonlyMap<string, string>;
 }

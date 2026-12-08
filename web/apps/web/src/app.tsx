@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { setReadyAheadPercent, type Api, type components } from "@orpheum/sdk";
+import { setReadyAheadPercent, type components } from "@orpheum/sdk";
 import { useCallback, useEffect, useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -65,9 +65,7 @@ import {
   clientWaits,
   type Poller,
 } from "./polling.ts";
-import { ApiProblem, dataOrThrow, throwIfRefused } from "./problem.ts";
 import type { Route } from "./router.ts";
-import type { Session } from "./session.ts";
 import { InterestSaidEveryContext } from "./page-interest.ts";
 import { useDataCapsSettledWithTheCore } from "./data-cap-core.ts";
 import { usePathMoveCount, useRoute, useServices, useToken } from "./services.tsx";
@@ -79,9 +77,11 @@ import { ShellReadContext, useShellPart, type ShellRead } from "./shell-read.ts"
 import { WithKeptPage } from "./kept-page.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { StatusNote } from "./status-note.tsx";
-import { MeContext } from "./signed-in-me.ts";
+import { MeContext, useShellMeRead } from "./signed-in-me.ts";
+import { useClientSettingsRead } from "./client-settings-read.ts";
+import { useSignOut } from "./sign-out.ts";
 import { forgetTheSession } from "./session-forgetting.ts";
-import { useResource, type Resource } from "./use-resource.ts";
+import type { Resource } from "./use-resource.ts";
 
 /**
  * The client: sign-in until there is a session, then the shell and the route's screen, every one
@@ -191,7 +191,7 @@ interface SignedInRead {
  * essential read (D476), and keeps what it said last while it is read again.
  */
 function useSignedInRead(): SignedInRead {
-  const { api, session } = useServices();
+  const { session } = useServices();
   // Read again on each path the page moves to: an admin administers only from home (D297 §6), and a
   // page that started on the core's public name and moved to its LAN name showed no admin until
   // reloaded (the owner's Chrome, 2026-10-15).
@@ -201,16 +201,10 @@ function useSignedInRead(): SignedInRead {
   const [firstMeKey] = useState(meKey);
   const [handedUser] = useState(() => session.handedUser());
   const isFirstRead = meKey === firstMeKey;
-  const [meNow, readMeAgain] = useResource(
-    meKey,
-    async () =>
-      dataOrThrow(
-        isFirstRead
-          ? await api.GET("/me", { params: { query: { shell: true } } })
-          : await api.GET("/me"),
-      ),
-    { given: isFirstRead && handedUser !== undefined ? { value: handedUser } : undefined },
-  );
+  const [meNow, readMeAgain] = useShellMeRead(meKey, {
+    isShellRead: isFirstRead,
+    given: isFirstRead && handedUser !== undefined ? { value: handedUser } : undefined,
+  });
   const [shellRead, setShellRead] = useState<ShellRead>(
     handedUser === undefined ? { state: "waiting" } : { state: "read", shell: handedUser.shell },
   );
@@ -278,9 +272,7 @@ function PersonSignedIn(props: {
 }): JSX.Element {
   const { api, session, realm, switchHousehold } = useServices();
   const { me, readMeAgain, route } = props;
-  const signOut = (): void => {
-    signOutHere(api, session);
-  };
+  const signOut = useSignOut();
   // Until the read of who is signed in answers, an admin is who the session last knew as one.
   const wasAdmin = useMemo(() => session.isKnownAdmin(), [session]);
   const isAdmin = me.state === "loaded" ? me.value.isAdmin : wasAdmin;
@@ -361,12 +353,7 @@ function useReadyAheadOfTheServer(
 
 /** The server settings every client reads, once read. */
 function useClientSettings(): components["schemas"]["ClientSettingsBody"] | undefined {
-  const { api } = useServices();
-  const [clientSettings] = useResource(
-    "client-settings",
-    async () => dataOrThrow(await api.GET("/client-settings")),
-    { given: useShellPart((shell) => shell.clientSettings) },
-  );
+  const clientSettings = useClientSettingsRead(useShellPart((shell) => shell.clientSettings));
   return clientSettings.state === "loaded" ? clientSettings.value : undefined;
 }
 
@@ -600,29 +587,6 @@ function librariesScreen(route: Route): JSX.Element | undefined {
   return route.screen === "files" ? (
     <Files key={route.libraryId} libraryId={route.libraryId} />
   ) : undefined;
-}
-
-/**
- * Signs this device out: at once here, whatever the server says. When the server could not be
- * told (it refused, or could not be reached), the sign-in page says so, since the session may
- * still work there until it expires; one the server had already ended needs no word.
- */
-export function signOutHere(api: Api, session: Session): void {
-  api
-    .DELETE("/session")
-    .then(throwIfRefused)
-    .then(
-      () => {
-        session.signOut();
-      },
-      (cause: unknown) => {
-        if (cause instanceof ApiProblem && cause.code === "authRequired") {
-          session.signOut();
-          return;
-        }
-        session.signOutBecause("signOutUnheard");
-      },
-    );
 }
 
 /** Whether me is a guest receiver's, signed in for one cast (D465 §1, D469). */

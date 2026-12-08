@@ -59,7 +59,7 @@ export function useWaitingLists(): [Resource<WaitingLists>, () => void] {
 }
 
 /** What waits for an outside host a look again found down (D231 §12), as the server says it. */
-export type LookAgainWaiting = components["schemas"]["RefreshOutputBody"]["waitingFor"];
+type LookAgainWaiting = components["schemas"]["RefreshOutputBody"]["waitingFor"];
 
 /** An item's look again, and how it is going. */
 export interface ItemLookAgain {
@@ -90,7 +90,7 @@ export function useItemLookAgain(
 }
 
 /** What a search of the provider found for an item: the provider, and its candidates. */
-export type CandidatesAnswer = components["schemas"]["CandidatesOutputBody"];
+type CandidatesAnswer = components["schemas"]["CandidatesOutputBody"];
 
 /** A request's answer, as the SDK gives it: a refusal carries the server's error. */
 type RefusableAnswer = Parameters<typeof throwIfRefused>[0];

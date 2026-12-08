@@ -2,15 +2,17 @@
 
 /**
  * Who is signed in, as the shell read it, for every screen within it (D478): a screen that needs to
- * know reads the shell's, not GET /me again (the client-server audit of 2026-11-13, finding 8).
+ * know reads the shell's, not GET /me again (the client-server audit of 2026-11-13, finding 8). The
+ * shell's own read (app.tsx), and the check of the session while the page is shown (client-main.tsx),
+ * ask here too.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { Api, components } from "@orpheum/sdk";
 import { createContext, use, type Context } from "react";
 
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.tsx";
-import { useResource, type Resource } from "./use-resource.ts";
+import { useResource, type Resource, type ResourceOptions } from "./use-resource.ts";
 
 /** The signed-in person, as GET /me answers. */
 export type Me = components["schemas"]["UserBody"];
@@ -43,4 +45,31 @@ export function useMe(isAsked = true): SignedInMe {
     isOwnRead ? async () => dataOrThrow(await api.GET("/me")) : readsNothing,
   );
   return shared ?? { me, readMeAgain };
+}
+
+/**
+ * The shell's read of who is signed in, under key: with what the shell reads as it starts where
+ * isShellRead (GET /me?shell, D476), given standing for that read where it is a value.
+ */
+export function useShellMeRead(
+  key: string,
+  asked: { readonly isShellRead: boolean; readonly given: ResourceOptions<Me>["given"] },
+): [Resource<Me>, () => void] {
+  const { api } = useServices();
+  const { isShellRead } = asked;
+  return useResource(
+    key,
+    async () =>
+      dataOrThrow(
+        isShellRead
+          ? await api.GET("/me", { params: { query: { shell: true } } })
+          : await api.GET("/me"),
+      ),
+    { given: asked.given },
+  );
+}
+
+/** Asks the server who is signed in, its answer unread: a refused session is the api's to notice. */
+export async function askWhoIsSignedIn(api: Api): Promise<unknown> {
+  return await api.GET("/me");
 }

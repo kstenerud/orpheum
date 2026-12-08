@@ -21,7 +21,9 @@ import { StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import { ownScriptOf, pageUpdateWatch } from "./app-update.ts";
-import { App, signOutHere } from "./app.tsx";
+import { App } from "./app.tsx";
+import { signOutHere } from "./sign-out.ts";
+import { askWhoIsSignedIn } from "./signed-in-me.ts";
 import {
   ClientBoundary,
   loaderStartRefusal,
@@ -141,7 +143,7 @@ function mountApp(parts: PageParts, sessionGiven: Session, given: Reaches): Api 
   // while the live connection is open, it says so itself, and the minute's check rests.
   const liveOpen = createLiveOpenMark();
   checkSessionWhileShown(
-    async () => await api.GET("/me"),
+    async () => await askWhoIsSignedIn(api),
     { token: session.token, isLiveOpen: liveOpen.isOpen },
     document,
   );
