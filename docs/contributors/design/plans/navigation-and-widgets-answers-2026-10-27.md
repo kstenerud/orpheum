@@ -7014,3 +7014,28 @@ the same cast, about 3 s) all held.
 - **The Play page's content policy, report-only, notes the Cast sender's script** at each load
   (`pageNoted`, debug). **Open:** name the script's source in the policy, or the note is noise.
 - **B5 on a signed-in receiver: not walked.** It needs a playback lost with the sign-in kept.
+
+### Next batch: the scanner while a series is copied in (the owner, on production, 2026-12-08)
+
+The owner, after v0.8.35: "We'll need to fix the scanner after this release. It auto-scanned the
+first 4 eps, then got up to ep 8 I think but had them marked 'not on disk', and then didn't scan
+anymore when I copied the rest in. This might have been due to permissions as they were copied in."
+
+Production's log (v0.8.34, root 5, the scans of 2026-12-07 20:38Z to 2026-12-08 07:24Z), not yet
+diagnosed:
+
+- Scan 84 (20:38Z) found 3 new files and ended `complete` with `errorCount=1`; scan 85 (20:43Z)
+  found 4 more and removed 1; scan 86 (20:46Z) found nothing.
+- Scan 87 (20:51Z) listed 14 files fewer than scan 85 (11630 against 11644), examined nothing and
+  removed 14, with two `placeMovedToCopy` (files 3133 and 3134): the files just found were taken as
+  gone, which is probably the "not on disk".
+- No scan ran from 20:51Z to 05:54Z, nine hours, though files arrived; scans 88 (6 new), 89 (19 new,
+  1 changed) and 90 (17 new) then found them. Whether those three were asked for by hand, and why
+  none started by itself in between, is the question; the node's log named no permission error in
+  those hours.
+
+To look at: what scan 84's one error was; why scan 87 listed fewer files (files still being
+written, a folder renamed or its permissions changed mid-copy, so the listing could not enter it);
+whether a folder the listing cannot read is told apart from one that is gone (a removal there must
+not mark its files "not on disk"); and what starts a scan when files arrive, and why it did not.
+The earlier offer of a size-and-time-stable check before a scan first reads a file belongs here.
