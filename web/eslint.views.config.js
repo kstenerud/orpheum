@@ -71,6 +71,13 @@ export default tseslint.config({
         selector: "CallExpression[callee.property.name=/^(GET|POST|PUT|PATCH|DELETE)$/]",
         message: "server: a view calls no server; a behaviour hook reads and writes for it.",
       },
+      {
+        // Taking the client to hand it to a helper is the same reach, one call away.
+        selector:
+          "VariableDeclarator[init.callee.name='useServices'] > ObjectPattern > Property[key.name='api'], MemberExpression[object.callee.name='useServices'][property.name='api']",
+        message:
+          "server: a view takes no server client from the services; a behaviour hook does, and the view calls it.",
+      },
     ],
     "no-restricted-imports": [
       "error",
