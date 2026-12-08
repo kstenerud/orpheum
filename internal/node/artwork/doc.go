@@ -30,10 +30,9 @@
 //     that is not black is ErrNoFrame, not a failure (D362 §1, §5).
 //     TestStill_FFmpegReadsOnlyTheFilmFromItsPlaceAndSkipsTheBlack, TestStill_NothingWrittenIsAVideoWithNoFrame,
 //     TestStill_AVideosStillSkipsItsBlackLeadInAndBecomesOurOwnWebP (integration tier).
-//   - A frame still's FFmpeg arguments, for a fixed set of commands, are recorded beside
-//     nodeproto.FrameStillRecipe, so a change to them fails until it is raised (D536 §2), and each
-//     still's at the version wanted of its file, so a change to one the newest raise does not
-//     concern fails (D649 §7). TestFrameStillRecipe_IsRaisedWithAnyChangeToItsArguments,
+//   - A frame still's FFmpeg arguments, for each still of a fixed set, are recorded at the version
+//     of nodeproto.FrameStillRecipe wanted of its file, so a change to one fails until a raise
+//     concerning it records it (D536 §2, D649 §7).
 //     TestFrameStillRecipe_HoldsEachRaiseToTheFilesItConcerns.
 //   - A still of a picture coded as interlaced fields is deinterlaced before anything else
 //     (execx.Deinterlace), its arguments otherwise a progressive picture's, which are as before

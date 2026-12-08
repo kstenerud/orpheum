@@ -190,12 +190,10 @@
 //     TestMake_RefusesARunNotOfARunsShape.
 //   - What is not a raw file of the muxer's is refused, never read past its end. Enforced by
 //     TestFragments_RefuseWhatIsNotARawFile.
-//   - The FFmpeg arguments of each stream's kind, for a fixed set of commands and a quality's on every
-//     encoder, are recorded beside its recipe's version (nodeproto's recipes), so a change to them
-//     fails until that recipe is raised (D536 §2); each run's are recorded at the version wanted of
-//     the file or track it stands for, so a change to one the newest raise does not concern fails
-//     (D649 §7). Enforced by TestChunkRecipes_AreRaisedWithAnyChangeToTheirArguments and
-//     TestChunkRecipes_HoldEachRaiseToTheFilesItConcerns.
+//   - The FFmpeg arguments of each run of a fixed set, a quality's on every encoder, are recorded at
+//     the version of its kind's recipe (nodeproto's recipes) wanted of the file or track it stands
+//     for, so a change to one fails until a raise concerning it records it (D536 §2, D649 §7).
+//     Enforced by TestChunkRecipes_HoldEachRaiseToTheFilesItConcerns.
 //   - A quality is scaled to its height with its source's shown shape: where the source's pixels are
 //     not square, the scale sets its own pixels' shape so it is shown at the source's, so a chunk is
 //     shown at the size the playback states (nodeproto.ProbeVideo.DisplayWidthAt, D579). Enforced, with the

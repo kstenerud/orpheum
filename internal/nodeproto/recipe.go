@@ -6,12 +6,13 @@ package nodeproto
 // made, raised with any change to what the node makes of the same file, so what an older recipe made
 // is never served as this one's (D536). Each is named in the key of what it made (the core's
 // chunks.StoreKey, artwork's frame still's ref, the loudness table's recipe), so a raise makes it
-// again, once, where it is next wanted. A change to the FFmpeg arguments the node builds for a fixed
-// set of commands fails until the thing's recipe is raised and its arguments recorded: the node's
-// TestChunkRecipes_AreRaisedWithAnyChangeToTheirArguments (internal/node/chunks),
-// TestFrameStillRecipe_IsRaisedWithAnyChangeToItsArguments (internal/node/artwork),
-// TestTrickplayRecipe_IsRaisedWithAnyChangeToItsArguments (internal/node/trickplay) and
-// TestLoudnessRecipe_IsRaisedWithAnyChangeToItsArguments (internal/node/readthrough). A change to
+// again, once, where it is next wanted. A change to the FFmpeg arguments the node builds for one of
+// a fixed set of commands fails until a raise of the thing's recipe concerning the file it stands
+// for records them (D649 §7): the node's TestChunkRecipes_HoldEachRaiseToTheFilesItConcerns
+// (internal/node/chunks), TestFrameStillRecipe_HoldsEachRaiseToTheFilesItConcerns
+// (internal/node/artwork), TestTrickplayRecipe_HoldsEachRaiseToTheFilesItConcerns
+// (internal/node/trickplay) and TestLoudnessRecipe_HoldsEachRaiseToTheTracksItConcerns
+// (internal/node/readthrough). A change to
 // what the node does with FFmpeg's output is the review's. The wire's shape counts every recipe, so
 // a core and its nodes always make at one recipe.
 //

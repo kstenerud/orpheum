@@ -51,11 +51,10 @@
 //     that takes longer. Enforced by TestRead_IsWatchedForAPositionThatStandsStillAndSaysWhenItStalled
 //     and TestRead_ALongFilmIsAllowedAsLongAsDecodingItsSoundTakesOnlyWhenItsSoundIsMeasured.
 //
-//   - The loudness measurement's FFmpeg arguments, for a fixed set of tracks, are recorded beside
-//     nodeproto.LoudnessRecipe, so a change to them fails until it is raised (D536 §2), and each run
-//     of them at the version wanted of its tracks, so a change to one the newest raise does not
-//     concern fails (D649 §7). Enforced by TestLoudnessRecipe_IsRaisedWithAnyChangeToItsArguments
-//     and TestLoudnessRecipe_HoldsEachRaiseToTheTracksItConcerns.
+//   - The loudness measurement's FFmpeg arguments, for each run of a fixed set, are recorded at the
+//     version of nodeproto.LoudnessRecipe wanted of its tracks, so a change to one fails until a
+//     raise concerning them records it (D536 §2, D649 §7). Enforced by
+//     TestLoudnessRecipe_HoldsEachRaiseToTheTracksItConcerns.
 //
 // # Read before changing
 //
