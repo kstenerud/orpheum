@@ -11,7 +11,7 @@ import {
   isPathNoteMessage,
   isPathQueryMessage,
   type PortLike,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk-web";
 import type { vi as Vi } from "vitest";
 
 /** The client origin the worker serves, as a loader's core's would be (D308). */

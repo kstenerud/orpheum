@@ -8,7 +8,7 @@
  * own cut after the browser's buffer ran full, and noted at each change, for the play report.
  */
 
-import { isFireTv } from "@orpheum/sdk";
+import { isFireTv } from "@orpheum/sdk-web";
 import Hls, {
   PlaylistLevelType,
   type ErrorData,

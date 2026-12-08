@@ -16,20 +16,19 @@
  * kept-images.ts).
  */
 
+import { discoveryWaitMs, waitMs } from "@orpheum/sdk";
 import {
   askPathOf,
-  discoveryWaitMs,
   isClaimMessage,
   isPathMessage,
   isWorkerProbe,
   loadAfterAsking,
   mediaPathPrefix,
   networkFetch,
-  responseFromPort,
-  waitMs,
-  workerProbeResponse,
   type PathNoteMessage,
-} from "@orpheum/sdk";
+  responseFromPort,
+  workerProbeResponse,
+} from "@orpheum/sdk-web";
 
 import {
   clientAssetsPrefix,

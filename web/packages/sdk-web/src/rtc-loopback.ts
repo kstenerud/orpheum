@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { failureText } from "./problem.ts";
-import { waitMs } from "./wait-ms.ts";
+import { failureText, waitMs } from "@orpheum/sdk";
 
 /**
  * A WebRTC call of the page with itself, for the lab pages (plans/tv-device-tests.md): two peer

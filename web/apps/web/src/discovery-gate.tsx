@@ -6,7 +6,6 @@ import {
   isKeyRefused,
   isTurnedAway,
   KeyRefused,
-  NoServiceWorker,
   NotFound,
   noteStep,
   proofRefusal,
@@ -22,6 +21,7 @@ import {
   type KeptCore,
   type Target,
 } from "@orpheum/sdk";
+import { NoServiceWorker } from "@orpheum/sdk-web";
 import {
   useCallback,
   useEffect,

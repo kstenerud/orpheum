@@ -11,7 +11,6 @@ import {
   type playChunked,
 } from "@orpheum/player";
 import {
-  browserPlayableFormats,
   castPlaysNothing,
   castReportEveryMs,
   createLiveConnection,
@@ -41,6 +40,7 @@ import {
   type TellsPlaybackAlone,
   type TogetherConnection,
 } from "@orpheum/sdk";
+import { browserPlayableFormats } from "@orpheum/sdk-web";
 
 import { systemVolumeOf } from "./caf.ts";
 import { reportPlayerFailed } from "./failure-reports.ts";

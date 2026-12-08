@@ -5,13 +5,13 @@ import "./i18n.ts";
 
 import {
   startingTuning,
-  type BrowserVoiceDevices,
   type MicrophoneProcessing,
   type SyncTuning,
   type VoiceCall,
   type VoiceCallSetup,
   type VoiceMicrophone,
 } from "@orpheum/sdk";
+import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { act, useEffect, useLayoutEffect, useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

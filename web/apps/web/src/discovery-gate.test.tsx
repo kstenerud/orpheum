@@ -6,7 +6,6 @@ import "./i18n.ts";
 import {
   fromBase64,
   locateHash,
-  NoServiceWorker,
   realmAsk,
   realmKey,
   realmPerson,
@@ -18,6 +17,7 @@ import {
   type KeptCore,
   type Target,
 } from "@orpheum/sdk";
+import { NoServiceWorker } from "@orpheum/sdk-web";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DiscoveryGate, withLatest, type GateParts } from "./discovery-gate.tsx";

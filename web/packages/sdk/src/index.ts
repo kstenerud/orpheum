@@ -34,35 +34,11 @@ export {
 } from "./subtitle-track.ts";
 export type { SubtitleTrackWords } from "./subtitle-track.ts";
 export type { ListPage, PageQuery } from "./pages.ts";
-export { browserPlayableFormats, playableFormatsFrom } from "./playable-formats.ts";
+export { playableFormatsFrom } from "./playable-formats.ts";
 export { canFollowAGroup } from "./follow-support.ts";
 export type { GlobalOf } from "./follow-support.ts";
-export {
-  audioContextClass,
-  browserDeviceFacts,
-  codecAnswersFrom,
-  countAudioOutputs,
-  deviceReportFrom,
-  fireTvHintOf,
-  fireTvPattern,
-  isFireTv,
-  labCodecs,
-  labFeatureNames,
-  measureAudioLatency,
-  nativeHlsTypes,
-} from "./device-report.ts";
-export type {
-  AudioLatency,
-  CodecAnswer,
-  CodecProbe,
-  DeviceFacts,
-  DeviceReport,
-  LabFeature,
-} from "./device-report.ts";
 export { megabitsPerSecond, timeLoad } from "./throughput.ts";
 export type { LoadTiming } from "./throughput.ts";
-export { openLoopback, receivedLevelOf, testLoopback, toneTrack } from "./rtc-loopback.ts";
-export type { Loopback, LoopbackResult } from "./rtc-loopback.ts";
 export { browserFetch, textWhenReady, whenReady } from "./ready.ts";
 export { chunkMade } from "./chunk-made.ts";
 export type { ChunkMade, ChunkMadeAsking } from "./chunk-made.ts";
@@ -196,45 +172,7 @@ export type {
 } from "./discovery.ts";
 export { rtcTogetherSocket } from "./rtc-together.ts";
 export { mediaCarrierOf, readMediaCarrierFrom, tellMediaCarriers } from "./media-carrier.ts";
-export {
-  answerLoad,
-  askPathOf,
-  carryMediaOver,
-  isAnsweredUnredirected,
-  isClaimMessage,
-  isFetchMessage,
-  isPathMessage,
-  isPathNoteMessage,
-  isPathQueryMessage,
-  loadAfterAsking,
-  mediaPathPrefix,
-  networkFetch,
-  relayedAheadBytes,
-  reportPathNotes,
-  responseFromPort,
-  sayMediaGoesOverHttp,
-} from "./rtc-media.ts";
-export type { MediaPath } from "./worker-control.ts";
-export {
-  controlWaitMs,
-  isPageWorkerBypassed,
-  isWorkerBypassed,
-  isWorkerProbe,
-  NoServiceWorker,
-  PageNotControlled,
-  workerProbeAnswer,
-  workerProbePath,
-  workerProbeResponse,
-} from "./worker-control.ts";
 export { forgetSteps, noteStep, stepsSoFar } from "./steps.ts";
-export type {
-  ClaimMessage,
-  FetchMessage,
-  PathMessage,
-  PathNoteMessage,
-  PathQueryMessage,
-  PortLike,
-} from "./rtc-media.ts";
 export {
   ownMediaLoadsSender,
   sendOwnMediaLoadsBy,
@@ -360,8 +298,6 @@ export type {
   VoiceMicrophone,
   VoicePartner,
 } from "./together-voice-call.ts";
-export { browserVoiceDevices } from "./together-voice-browser.ts";
-export type { BrowserVoiceDevices } from "./together-voice-browser.ts";
 export { isVoiceLive } from "./voice-live.ts";
 export { isFollowingAGroup } from "./following-a-group.ts";
 export { driftCorrection, expectedPositionMs } from "./together-drift.ts";
@@ -496,21 +432,10 @@ export type { MediaProbe, PlayableFormats } from "./playable-formats.ts";
 
 /** The npm name of this package, exported so the workspace wiring has something to resolve. */
 export const sdkPackageName = "@orpheum/sdk";
-export {
-  causeOfFrame,
-  howFrozen,
-  isPageHidden,
-  longTasksOf,
-  mainThreadSampleMs,
-  mainThreadStallAtLeastMs,
-  watchFreezes,
-} from "./main-thread-freezes.ts";
-export type {
-  FrameScript,
-  Freeze,
-  FreezeWatch,
-  LongTaskEntry,
-  LongTaskObserverClass,
-  LongTaskScope,
-  LongTasks,
-} from "./main-thread-freezes.ts";
+export { carrierText, carriesMediaOver, mediaPathNow } from "./media-carrier.ts";
+export { signMediaLoad } from "./media-credentials.ts";
+export { voiceCodecOrder, withOpusSettings } from "./together-voice-codec.ts";
+export { appliedProcessingOf, levelMicrophone, levelOf, loudestSinceTaken, meterMicrophone, mixToMono } from "./together-voice-level.ts";
+export type { LevelledMicrophone, MicrophoneMeasured } from "./together-voice-level.ts";
+export { voiceCallStatsOf } from "./together-voice-stats.ts";
+export type { VoiceCallStats, VoicePlayback } from "./together-voice-stats.ts";

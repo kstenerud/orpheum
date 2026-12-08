@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { carriesMediaOver, mediaPathNow } from "./media-carrier.ts";
-import { sendOwnMediaLoadsBy, signMediaLoad, type MediaCredentials } from "./media-credentials.ts";
-import { noteStep } from "./steps.ts";
+import {
+  carriesMediaOver,
+  type MediaCredentials,
+  mediaPathNow,
+  noteStep,
+  sendOwnMediaLoadsBy,
+  signMediaLoad,
+} from "@orpheum/sdk";
 import {
   controlledWithin,
   controlWaitMs,

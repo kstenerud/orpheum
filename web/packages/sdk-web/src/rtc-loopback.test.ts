@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { failureText } from "./problem.ts";
+import { failureText } from "@orpheum/sdk";
 import { receivedLevelOf, testLoopback } from "./rtc-loopback.ts";
 
 describe("a loopback's received level", () => {

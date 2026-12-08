@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { isPageWorkerBypassed, reportFailure } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk";
+import { isPageWorkerBypassed } from "@orpheum/sdk-web";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 

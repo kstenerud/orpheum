@@ -9,7 +9,7 @@
  * as it always did.
  */
 
-import { isFireTv } from "@orpheum/sdk";
+import { isFireTv } from "@orpheum/sdk-web";
 
 /** Where the permission stands. */
 export type LocalNetworkState = "granted" | "denied" | "prompt" | "unknown";

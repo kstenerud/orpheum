@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { fireTvPattern, isFireTv } from "@orpheum/sdk";
+import { fireTvPattern, isFireTv } from "@orpheum/sdk-web";
 import { useSyncExternalStore } from "react";
 
 /*

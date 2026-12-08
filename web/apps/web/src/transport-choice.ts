@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
-  carryMediaOver,
   tellMediaCarriers,
   connectRtc,
   dataOrThrow,
@@ -13,6 +12,7 @@ import {
   type Signaller,
   type SwitchableFetch,
 } from "@orpheum/sdk";
+import { carryMediaOver } from "@orpheum/sdk-web";
 
 import { buildOfPage } from "./page-build.ts";
 import type { Session } from "./session.ts";

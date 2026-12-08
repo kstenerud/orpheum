@@ -10,7 +10,6 @@ import {
   coreKeyFollowing,
   createApi,
   noteStep,
-  PageNotControlled,
   readLinkFragment,
   refusedClientVersions,
   reportFailure,
@@ -18,6 +17,7 @@ import {
   type KeptCore,
   type KeyFollowing,
 } from "@orpheum/sdk";
+import { PageNotControlled } from "@orpheum/sdk-web";
 import { useRef, type JSX } from "react";
 
 import { DiscoveryGate, type GateParts } from "./discovery-gate.tsx";

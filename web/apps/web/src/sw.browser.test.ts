@@ -11,11 +11,11 @@
 
 import {
   answerLoad,
+  type FetchMessage,
   isFetchMessage,
   isPathQueryMessage,
   relayedAheadBytes,
-  type FetchMessage,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk-web";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { pullPageAnswer } from "./test-pull-relay.ts";

@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  readyForSoundAtTap,
-  type BrowserVoiceDevices,
-  type RosterMember,
-  type TogetherConnection,
-} from "@orpheum/sdk";
+import { readyForSoundAtTap, type RosterMember, type TogetherConnection } from "@orpheum/sdk";
+import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { use, useCallback, useEffect, useMemo, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 

@@ -12,7 +12,8 @@
  * as the tab's answers are (D478).
  */
 
-import { artPathPrefix, isAnsweredUnredirected } from "@orpheum/sdk";
+import { artPathPrefix } from "@orpheum/sdk";
+import { isAnsweredUnredirected } from "@orpheum/sdk-web";
 
 /** The cache the core's images are kept in, by their address's path. */
 export const keptImagesCache = "orpheum-images";

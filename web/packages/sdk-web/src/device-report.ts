@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { waitMs } from "./wait-ms.ts";
+import { waitMs } from "@orpheum/sdk";
 
 /**
  * A device's capability report, for the lab pages of the web app and the cast receiver

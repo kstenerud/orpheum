@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { mainThreadSampleMs, reportFailure, reportsSentMost, sendFailuresTo } from "@orpheum/sdk";
+import { reportFailure, reportsSentMost, sendFailuresTo } from "@orpheum/sdk";
+import { mainThreadSampleMs } from "@orpheum/sdk-web";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {

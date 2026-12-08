@@ -15,7 +15,8 @@
  * the picture. A browser without requestVideoFrameCallback is watched for none.
  */
 
-import { firstCharacters, isPageHidden, longTasksOf } from "@orpheum/sdk";
+import { firstCharacters } from "@orpheum/sdk";
+import { isPageHidden, longTasksOf } from "@orpheum/sdk-web";
 import Hls from "hls.js";
 
 import { BusyPage } from "./abr-busy.ts";

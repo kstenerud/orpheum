@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { forgetSteps, PageNotControlled, stepsSoFar } from "@orpheum/sdk";
+import { forgetSteps, stepsSoFar } from "@orpheum/sdk";
+import { PageNotControlled } from "@orpheum/sdk-web";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { installGuideOnGitHub } from "./agent-help.ts";

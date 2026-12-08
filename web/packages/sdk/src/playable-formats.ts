@@ -89,15 +89,3 @@ export function playableFormatsFrom(probe: MediaProbe): PlayableFormats {
       .map(([name]) => name),
   };
 }
-
-/** The formats the browser this runs in can play. */
-export function browserPlayableFormats(): PlayableFormats {
-  const element = document.createElement("video");
-  // Safari on iOS has ManagedMediaSource instead; canPlayType answers for it there.
-  const hasMediaSource = "MediaSource" in globalThis;
-  return playableFormatsFrom({
-    canPlayType: (type) => element.canPlayType(type),
-    isTypeSupported: (type) => hasMediaSource && MediaSource.isTypeSupported(type),
-    userAgent: navigator.userAgent,
-  });
-}

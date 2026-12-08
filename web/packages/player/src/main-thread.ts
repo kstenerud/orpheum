@@ -18,10 +18,10 @@
  * series' season row, staging, 2026-10-30, explained by nothing).
  */
 
-import { howFrozen, isPageHidden, watchFreezes, type Freeze, type LongTasks } from "@orpheum/sdk";
+import { howFrozen, isPageHidden, watchFreezes, type Freeze, type LongTasks } from "@orpheum/sdk-web";
 import Hls, { type BufferFlushingData, type ErrorData } from "hls.js";
 
-export { longTasksOf, type LongTasks } from "@orpheum/sdk";
+export { longTasksOf, type LongTasks } from "@orpheum/sdk-web";
 
 /** The most stalls of its page a playback notes: the first few say what happens; more fill its report. */
 export const mainThreadStallNotesAtMost = 5;

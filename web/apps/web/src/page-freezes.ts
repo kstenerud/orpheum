@@ -8,15 +8,15 @@
  * staging, 2026-10-30; digging means missing logs).
  */
 
+import { reportFailure } from "@orpheum/sdk";
 import {
+  type Freeze,
   howFrozen,
   isPageHidden,
-  longTasksOf,
-  reportFailure,
-  watchFreezes,
-  type Freeze,
   type LongTasks,
-} from "@orpheum/sdk";
+  longTasksOf,
+  watchFreezes,
+} from "@orpheum/sdk-web";
 
 /**
  * The least time between two reports of the page's freezes, in milliseconds: a weak device frozen

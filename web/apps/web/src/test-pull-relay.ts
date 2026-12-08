@@ -10,7 +10,7 @@
  * there. Not part of the app (sw.ts and the SDK never import it).
  */
 
-import type { FetchMessage, PortLike } from "@orpheum/sdk";
+import type { FetchMessage, PortLike } from "@orpheum/sdk-web";
 
 /** The released page's side: answers load on port, one piece of its body for each "pull". */
 export async function pullPageAnswer(

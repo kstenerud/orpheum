@@ -7,7 +7,7 @@
  * tests alone, as a module; never built into the app.
  */
 
-import { mediaPathPrefix, networkFetch } from "@orpheum/sdk";
+import { mediaPathPrefix, networkFetch } from "@orpheum/sdk-web";
 
 import { pullWorkerResponse } from "./test-pull-relay.ts";
 

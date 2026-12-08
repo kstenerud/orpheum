@@ -11,7 +11,6 @@
 import {
   apiPrefix,
   browserTogetherSocket,
-  carryMediaOver,
   mediaCarrierOf,
   tellMediaCarriers,
   directFetch,
@@ -22,10 +21,10 @@ import {
   type CarrierSeen,
   type FetchRequest,
   type MediaCredentials,
-  type MediaPath,
   type OpenTogetherSocket,
   type RtcTransport,
 } from "@orpheum/sdk";
+import { carryMediaOver, type MediaPath } from "@orpheum/sdk-web";
 
 import type { Reached, Reaching } from "./discovery-start.ts";
 import { buildOfPage } from "./page-build.ts";

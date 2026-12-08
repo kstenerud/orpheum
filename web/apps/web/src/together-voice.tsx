@@ -5,13 +5,13 @@ import "./together-voice.css";
 import {
   createTogetherVoice,
   partnerGainMost,
-  type BrowserVoiceDevices,
   type Api,
   type TogetherEndReason,
   type TogetherSnapshot,
   type TogetherVoice,
   type VoiceSnapshot,
 } from "@orpheum/sdk";
+import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import type { TFunction } from "i18next";
 import {
   createContext,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { Api, BrowserVoiceDevices, OpenTogetherSocket, PlayableFormats } from "@orpheum/sdk";
+import type { Api, OpenTogetherSocket, PlayableFormats } from "@orpheum/sdk";
+import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { createContext, use, useSyncExternalStore, type Context } from "react";
 
 import type { LinkDebug } from "./link-debug.ts";

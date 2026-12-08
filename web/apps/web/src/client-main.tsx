@@ -6,19 +6,17 @@ import "./i18n.ts";
 
 import {
   browserFetch,
-  browserPlayableFormats,
   browserTogetherSocket,
-  browserVoiceDevices,
   canFollowAGroup,
   createApi,
   keepPageAudio,
   reportFailure,
-  reportPathNotes,
   reportUncaught,
-  sayMediaGoesOverHttp,
   SwitchableFetch,
   type Api,
 } from "@orpheum/sdk";
+import { browserPlayableFormats } from "@orpheum/sdk-web";
+import { browserVoiceDevices, reportPathNotes, sayMediaGoesOverHttp } from "@orpheum/sdk-web";
 import { StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 

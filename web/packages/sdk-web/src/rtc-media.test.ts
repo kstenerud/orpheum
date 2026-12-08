@@ -13,7 +13,7 @@ import {
   type FetchMessage,
   type PortLike,
 } from "./rtc-media.ts";
-import { carrierText, mediaCarrierOf } from "./media-carrier.ts";
+import { carrierText, mediaCarrierOf } from "@orpheum/sdk";
 
 /** A data channel's message: the size of a body's piece over the WebRTC path. */
 const piece = 64 * 1024;
@@ -649,7 +649,7 @@ describe("the page's side of its path, to its service worker", () => {
 
   it("has the page's own media loads go by its path, signed, past the worker (D627)", async () => {
     const media = await import("./rtc-media.ts");
-    const { ownMediaLoadsSender } = await import("./media-credentials.ts");
+    const { ownMediaLoadsSender } = await import("@orpheum/sdk");
     const { container, worker } = fakeWorkers();
     container.controller = worker("before");
     vi.stubGlobal("navigator", { serviceWorker: container });
@@ -696,7 +696,7 @@ describe("the page's side of its path, to its service worker", () => {
     await vi.advanceTimersByTimeAsync(control.controlWaitMs);
     await failed;
     expect(told.get("active")).toEqual([{ kind: "orpheum-claim" }]);
-    const { stepsSoFar } = await import("./steps.ts");
+    const { stepsSoFar } = await import("@orpheum/sdk");
     expect(stepsSoFar().at(-1)).toMatch(/service worker: it did not take the page over in time$/);
   });
 
@@ -709,7 +709,7 @@ describe("the page's side of its path, to its service worker", () => {
     await expect(media.carryMediaOver(send, noCredentials, webrtc)).rejects.toBeInstanceOf(
       control.NoServiceWorker,
     );
-    const { stepsSoFar } = await import("./steps.ts");
+    const { stepsSoFar } = await import("@orpheum/sdk");
     expect(stepsSoFar().at(-1)).toMatch(/service worker: the browser has none$/);
     const { container } = fakeWorkers();
     container.register = () => Promise.reject(new DOMException("refused", "SecurityError"));
@@ -737,7 +737,7 @@ describe("the page's side of its path, to its service worker", () => {
     await carried;
     expect(told.get("active")).toContainEqual({ kind: "orpheum-path", path: "webrtc" });
     // Each step it took is told in what happened, should a later one fail.
-    const { stepsSoFar } = await import("./steps.ts");
+    const { stepsSoFar } = await import("@orpheum/sdk");
     expect(stepsSoFar().map((step) => step.replace(/^\d+ ms /, ""))).toEqual([
       "service worker: registering (the page is not controlled)",
       "service worker: ready",
@@ -781,7 +781,7 @@ describe("what carries a load, for a stuck chunk's log (the owner, 2026-10-29)",
 
   it("answers from its own state where the loader's lookup comes back to this copy, as when the loader and the client are one build (the owner's Chrome offline, staging, 2026-10-29; VQ133)", async () => {
     vi.resetModules();
-    const media = await import("./media-carrier.ts");
+    const media = await import("@orpheum/sdk");
     const chunk = "https://client.example/api/v1/bytes/media/chunks/t/00001.m4s";
     // One build's loader hands the client the copy they share: its lookup is mediaCarrierOf itself,
     // which asked itself until the stack ran out at each chunk that failed to load.

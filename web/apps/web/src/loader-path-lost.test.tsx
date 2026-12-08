@@ -3,13 +3,8 @@
 
 import "./i18n.ts";
 
-import {
-  compatPath,
-  discoveryAnswerMs,
-  PageNotControlled,
-  type FetchRequest,
-  type KeptCore,
-} from "@orpheum/sdk";
+import { compatPath, discoveryAnswerMs, type FetchRequest, type KeptCore } from "@orpheum/sdk";
+import { PageNotControlled } from "@orpheum/sdk-web";
 import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
