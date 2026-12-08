@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
+import { useEffect, useState, type RefObject } from "react";
+
+import { useIsVolumeSettable } from "./film-volume.ts";
+import type { PlayerSound } from "./playback-target.ts";
+
+// The sound of the video the player's controls play (player-controls.tsx useVideoTarget): read at the
+// video's volumechange, set on the video itself.
+
+/** The video's sound, read at its volumechange, set on the video itself. */
+export function useVideoSound(videoRef: RefObject<HTMLVideoElement | null>): PlayerSound {
+  const canSetVolume = useIsVolumeSettable();
+  const [heard, setHeard] = useState({ volume: 1, isMuted: false });
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video === null) {
+      return undefined;
+    }
+    const read = (): void => {
+      // The volume the person set, not the element's, which a lowering by levelling is in (D436).
+      setHeard({ volume: heardVolumeOf(video), isMuted: video.muted });
+    };
+    // Read at each change: a video starts at full volume, unmuted (film-player.tsx).
+    video.addEventListener("volumechange", read);
+    return () => {
+      video.removeEventListener("volumechange", read);
+    };
+  }, [videoRef]);
+  return {
+    ...heard,
+    canSetVolume,
+    setVolume: (volume) => {
+      const video = videoRef.current;
+      if (video !== null) {
+        setHeardVolume(video, volume);
+      }
+    },
+    setMuted: (isMuted) => {
+      const video = videoRef.current;
+      if (video !== null) {
+        video.muted = isMuted;
+      }
+    },
+  };
+}

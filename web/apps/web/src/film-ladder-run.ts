@@ -134,7 +134,7 @@ export function useBufferMeter(
  * Has the tab's chunk loads shaped by its debug link, its cap and its drop (D380), where the page
  * has one: handed to the player here, with the player, so the home page loads no player for it.
  */
-export function useShapedByTheTabsLink(): void {
+function useShapedByTheTabsLink(): void {
   const { linkDebug } = useServices();
   useEffect(() => {
     shapeChunkLoads(linkDebug);

@@ -3,23 +3,12 @@
 import "./player-controls.css";
 import "./play-words.ts";
 
-import { heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
 import { startGateWaitChangedEvent, isPausedAsAsked } from "@orpheum/sdk";
-import {
-  createContext,
-  use,
-  useEffect,
-  useState,
-  type Context,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { createContext, use, type Context, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FullScreenButton } from "./full-screen-button.tsx";
 import { isChromecastConnecting, useChromecastConnecting } from "./google-cast-connecting.ts";
-import { useIsVolumeSettable } from "./film-volume.ts";
 import { IconButton } from "./icon-button.tsx";
 import { answerPlayerCommand, type CommandRights } from "./player-commands.ts";
 import {
@@ -38,6 +27,7 @@ import { TargetTimeline } from "./target-timeline.tsx";
 import { useVideoStanding, type StandingTaken, type VideoStanding } from "./video-standing.ts";
 import { VolumeRange } from "./volume-range.tsx";
 import { useSideTapsOf } from "./side-taps.ts";
+import { useVideoSound } from "./video-sound.ts";
 
 /**
  * The controls a bar offers: play or pause; a step back and forward (seekStepMs); the previous and
@@ -487,41 +477,4 @@ function useStanding(videoRef: RefObject<HTMLVideoElement | null>, isHidden: boo
     isHidden ? standingEvents : shownStandingEvents,
     isHidden ? hiddenTaking : shownTaking,
   );
-}
-
-/** The video's sound, read at its volumechange, set on the video itself. */
-function useVideoSound(videoRef: RefObject<HTMLVideoElement | null>): PlayerSound {
-  const canSetVolume = useIsVolumeSettable();
-  const [heard, setHeard] = useState({ volume: 1, isMuted: false });
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video === null) {
-      return undefined;
-    }
-    const read = (): void => {
-      // The volume the person set, not the element's, which a lowering by levelling is in (D436).
-      setHeard({ volume: heardVolumeOf(video), isMuted: video.muted });
-    };
-    // Read at each change: a video starts at full volume, unmuted (film-player.tsx).
-    video.addEventListener("volumechange", read);
-    return () => {
-      video.removeEventListener("volumechange", read);
-    };
-  }, [videoRef]);
-  return {
-    ...heard,
-    canSetVolume,
-    setVolume: (volume) => {
-      const video = videoRef.current;
-      if (video !== null) {
-        setHeardVolume(video, volume);
-      }
-    },
-    setMuted: (isMuted) => {
-      const video = videoRef.current;
-      if (video !== null) {
-        video.muted = isMuted;
-      }
-    },
-  };
 }
