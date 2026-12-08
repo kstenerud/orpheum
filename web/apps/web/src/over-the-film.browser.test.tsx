@@ -380,7 +380,7 @@ describe("the sound-on Pill (D538 §1, player-spec's Turning the sound on)", () 
       if (isPhoneLaidOut()) {
         return;
       }
-      const input = startInput({ goBack: () => false, isNavigating: () => true });
+      const input = startInput({ goBack: () => false });
       try {
         overlay().querySelector<HTMLElement>(".player-overlay__up")?.focus();
         await reachedBy(["{ArrowRight}", "{ArrowUp}"], () => document.activeElement === soundOn());
@@ -563,7 +563,7 @@ describe("the offers in the film's top-right corner (D538 §1, player-spec's Off
           expect(isRingShown()).toBe(true);
           await userEvent.keyboard("{Enter}");
         }
-        const input = startInput({ goBack: () => false, isNavigating: () => true });
+        const input = startInput({ goBack: () => false });
         try {
           for (const name of named) {
             await shown();

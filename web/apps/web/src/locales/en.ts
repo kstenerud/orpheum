@@ -650,7 +650,6 @@ const enOwn = {
   },
   common: {
     loading: "Loading…",
-    back: "Back",
     show: "Show",
     noPoster: "No poster",
     saved: "Saved",

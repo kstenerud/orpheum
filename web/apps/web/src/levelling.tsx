@@ -11,9 +11,9 @@ import { useTranslation } from "react-i18next";
 
 import { useFileWaits, waitText, type FileWait } from "./file-waits.ts";
 import { useIsGuest } from "./guest-page.ts";
-import { signedTenthsText, tenthsText } from "./number-text.ts";
+import { signedTenthsText } from "./number-text.ts";
 import { soundLatencyMemory } from "./sound-latency.ts";
-import { OwnChoiceBox, useOwnChoice, type OwnChoiceState } from "./sound.tsx";
+import { OwnChoiceBox, type OwnChoiceState } from "./sound.tsx";
 
 /** What brings a sound to the level, as the server measured it (D226). */
 type Levelling = components["schemas"]["LevellingBody"];
@@ -87,29 +87,6 @@ function gainNote(db: number): { key: string; db: number } {
  */
 function pageCanSetVolume(): boolean {
   return typeof document === "undefined" || canSetVolume(document.createElement("video"));
-}
-
-/**
- * Levelling, under the video: the person's switch, the gain applied after the volume where the
- * page may set the volume, and a note saying what was done (D226 §4–§6).
- */
-export function LevelSwitch(props: {
-  /** The file playing, whose read-through measures its loudness. */
-  readonly fileId: number;
-  readonly level: SoundLevel;
-  /** The audio track playing, by its place among the file's; undefined where none is known. */
-  readonly audioTrackIndex?: number;
-  /** Whether levelling starts on; the switch keeps its own state after that. */
-  readonly isInitiallyOn: boolean;
-  readonly videoRef: RefObject<HTMLVideoElement | null>;
-}): JSX.Element {
-  const state = useOwnChoice("isLevellingOn", {
-    isInitiallyOn: props.isInitiallyOn,
-    onSwitched: () => undefined,
-  });
-  const heard = useMeasuredLevel(props.fileId, props.level, props.audioTrackIndex);
-  useLevelGain(heard.level, state.isOn, { videoRef: props.videoRef });
-  return <LevellingControl level={heard.level} measuring={heard.measuring} state={state} />;
 }
 
 /**
@@ -209,30 +186,6 @@ export function useRaiseLeftToTheLadder(
     raisesAsked.add(fileId);
     askAgain();
   }, [isWanted, fileId, askAgain]);
-}
-
-/** Levelling's switch, held by whoever holds the choice, and the note saying what was done (D226 §5). */
-function LevellingControl(props: {
-  readonly level: SoundLevel;
-  /** How long measuring the sound will take, while it is not measured (useMeasuredLevel). */
-  readonly measuring: FileWait | undefined;
-  readonly state: OwnChoiceState;
-}): JSX.Element {
-  const { t, i18n } = useTranslation();
-  // The note says what the player does: it applies no gain where the volume cannot be set.
-  const [canApplyGain] = useState(pageCanSetVolume);
-  const note = measuringNote(
-    levelNote(props.level, props.state.isOn, canApplyGain),
-    props.measuring,
-  );
-  const dbText = tenthsText(note.db, i18n.language);
-  const wait = note.seconds === undefined ? "" : waitText(t, note.seconds);
-  return (
-    <>
-      <OwnChoiceBox label={t("play.level.switch")} state={props.state} />
-      <p className="levelling__note">{t(`play.level.${note.key}`, { db: dbText, wait })}</p>
-    </>
-  );
 }
 
 /**

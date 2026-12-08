@@ -180,7 +180,7 @@ function savedValues(heard: readonly Heard[]): unknown[] {
 }
 
 beforeEach(async () => {
-  input = startInput({ goBack: () => false, isNavigating: () => true });
+  input = startInput({ goBack: () => false });
   await page.viewport(1280, 800);
 });
 

@@ -37,7 +37,7 @@ let input: Input | undefined;
 let mounted: Mounted | undefined;
 
 beforeEach(() => {
-  input = startInput({ goBack: () => false, isNavigating: () => true });
+  input = startInput({ goBack: () => false });
 });
 
 afterEach(() => {

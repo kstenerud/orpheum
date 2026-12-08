@@ -59,15 +59,6 @@ export interface Pages<T> {
   readonly showRange: (first: number, last: number) => void;
 }
 
-/** The pages so far with the next one added. */
-export function appendPage<T>(loadedSoFar: Page<T>, page: Page<T>): Page<T> {
-  return {
-    items: [...loadedSoFar.items, ...page.items],
-    nextCursor: page.nextCursor,
-    total: loadedSoFar.total,
-  };
-}
-
 /**
  * The first pages of a list again, from the start, until they hold at least shownCount items or the
  * list ends: what a person scrolled through, as the server has it now. Each is kept with the cursor

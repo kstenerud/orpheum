@@ -66,7 +66,7 @@ beforeEach(async () => {
     frames.push(frame);
     return frames.length;
   });
-  input = startInput({ goBack: () => false, isNavigating: () => true });
+  input = startInput({ goBack: () => false });
 });
 
 afterEach(() => {

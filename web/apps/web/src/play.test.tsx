@@ -10,11 +10,12 @@ import { ladderSoundLevel } from "./ladder-sound.ts";
 import type { PlaybackDecision } from "@orpheum/sdk";
 import { Play, positionToMoveFrom } from "./play.tsx";
 import { resumes } from "./router.ts";
-import { playUp, playUpward } from "./play-up.tsx";
+import { playUpward } from "./play-up.tsx";
 import { failOnUnexpectedRequests, mount, servedBy, type Heard } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { requestPlayback } from "./watching.ts";
 import { testServices, withServices } from "./test-services.tsx";
+import { parentOf } from "./upward.ts";
 
 // A test here that mounts nothing owns the check unmount() would otherwise do for it (finding 2,
 // test-architecture-2026-10-26.md; test-dom.tsx's servedBy doc).
@@ -245,6 +246,10 @@ describe("where a player moving to a lower quality goes on from", () => {
 });
 
 describe("the page above a Play page, where its Back goes with no page of this app behind it", () => {
+  /** The page above, as the Play page's remote's Up reads it (UpByTheRemote): home with none. */
+  const playUp = (plays: Parameters<typeof playUpward>[0]): unknown =>
+    parentOf(playUpward(plays, "", { t: i18n.t, behind: [] }))?.to ?? { screen: "home" };
+
   it("is what plays' own page, a film's, an extra's, an episode's or an other video's", () => {
     expect(playUp({ itemId: 10, kind: "film", libraryId: 1 })).toEqual({
       screen: "title",

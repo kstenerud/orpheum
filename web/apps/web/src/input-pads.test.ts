@@ -7,9 +7,7 @@ import {
   buttonRepeatStep,
   dpadDirectionOf,
   okButtonOf,
-  padButtonNameOf,
   padLayoutOf,
-  padMappingOf,
   padVendorOf,
   stickAtRest,
   stickDirectionOf,
@@ -116,23 +114,6 @@ describe("a controller's layout", () => {
     expect(okButtonOf("playstation", undefined)).toBe("bottom");
     expect(okButtonOf("unknown", undefined)).toBe("bottom");
     expect(okButtonOf("unknown", "right")).toBe("right");
-  });
-
-  it("names a standard pad's buttons by their place", () => {
-    expect(padButtonNameOf(0)).toBe("faceBottom");
-    expect(padButtonNameOf(1)).toBe("faceRight");
-    expect(padButtonNameOf(3)).toBe("faceTop");
-    expect(padButtonNameOf(8)).toBe("select");
-    expect(padButtonNameOf(9)).toBe("start");
-    expect(padButtonNameOf(15)).toBe("dpadRight");
-    expect(padButtonNameOf(16)).toBe("home");
-    expect(padButtonNameOf(17)).toBeUndefined();
-  });
-
-  it("keeps a mapping as standard, none or other", () => {
-    expect(padMappingOf("standard")).toBe("standard");
-    expect(padMappingOf("")).toBe("none");
-    expect(padMappingOf("xr-standard")).toBe("other");
   });
 });
 

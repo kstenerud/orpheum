@@ -3,10 +3,10 @@
 
 import "./i18n.ts";
 
-import { act, createRef, type JSX } from "react";
+import { act, createRef, use, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PlayerTracksProvider, usePlayerTracks } from "./player-tracks.tsx";
+import { PlayerTracksContext, PlayerTracksProvider } from "./player-tracks.tsx";
 import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
 import { mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
@@ -21,9 +21,9 @@ const tracks = [
   { streamId: 2, audioTrackIndex: 1, language: "fr", kind: "plain" as const },
 ];
 
-/** What a piece over the film reads of the tracks: the audio track chosen, as text. */
+/** What a piece over the film reads of the tracks, as the menus do: the audio track chosen, as text. */
 function ChosenAudio(): JSX.Element {
-  return <output>{String(usePlayerTracks().audio.chosenStreamId)}</output>;
+  return <output>{String(use(PlayerTracksContext)?.audio.chosenStreamId)}</output>;
 }
 
 describe("the film's track choices, held around the stage (player-tracks.tsx)", () => {

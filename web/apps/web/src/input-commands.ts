@@ -179,11 +179,6 @@ function createKeyHolds(): KeyHolds {
 export interface InputWays {
   /** Goes back in the app's history as the page's own Back does; whether it went anywhere. */
   readonly goBack: () => boolean;
-  /**
-   * Whether the app's navigation moves focus on arrows: off while the device lab measures the
-   * browser's own.
-   */
-  readonly isNavigating: () => boolean;
 }
 
 /** The input layer running, as the app's shell uses it. */
@@ -200,7 +195,7 @@ export interface Input {
 function actByDefault(detail: CommandDetail, ways: InputWays, memory: ContainerMemory): boolean {
   const { command, source } = detail;
   if (isDirection(command)) {
-    return ways.isNavigating() && moveFocus(command, { memory }, source === "pad");
+    return moveFocus(command, { memory }, source === "pad");
   }
   if (command === "select") {
     return pressFocused(source === "pad");

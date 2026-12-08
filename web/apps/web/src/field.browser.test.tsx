@@ -74,7 +74,7 @@ let sent = 0;
 
 beforeEach(async () => {
   sent = 0;
-  input = startInput({ goBack: () => false, isNavigating: () => true });
+  input = startInput({ goBack: () => false });
   await page.viewport(960, 600);
   mounted = await mount(
     <SignInColumn

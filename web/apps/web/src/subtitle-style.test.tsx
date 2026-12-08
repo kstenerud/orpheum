@@ -6,8 +6,9 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { IsGuestContext } from "./guest-page.ts";
-import { Subtitles, type FilePreferences, type SubtitleTrack } from "./subtitles.tsx";
+import type { FilePreferences, SubtitleTrack } from "./subtitles.tsx";
 import { click, failOnUnexpectedRequests, mount, servedBy, type Heard } from "./test-dom.tsx";
+import { SubtitlesChosen } from "./test-player-menus.tsx";
 import { withServices } from "./test-services.tsx";
 
 /** How many JASSUB renderers the page has made, and how many it has destroyed. */
@@ -110,7 +111,7 @@ describe("the subtitle style (D616)", () => {
     const heard: Heard[] = [];
     const mounted = await mount(
       withServices(
-        <Subtitles
+        <SubtitlesChosen
           fileId={2}
           tracks={[english]}
           preferences={preferencesWith({ streamId: 5, style: "simple" })}
@@ -141,7 +142,7 @@ describe("the subtitle style (D616)", () => {
     const heard: Heard[] = [];
     const mounted = await mount(
       withServices(
-        <Subtitles
+        <SubtitlesChosen
           fileId={2}
           tracks={[english]}
           preferences={preferencesWith({ streamId: 5, style: "full" })}
@@ -164,7 +165,7 @@ describe("the subtitle style (D616)", () => {
     const heard: Heard[] = [];
     const mounted = await mount(
       withServices(
-        <Subtitles
+        <SubtitlesChosen
           fileId={2}
           tracks={[english]}
           preferences={preferencesWith({ streamId: 5, style: "simple" })}
@@ -194,7 +195,7 @@ describe("the subtitle style (D616)", () => {
     const mounted = await mount(
       withServices(
         <IsGuestContext value>
-          <Subtitles
+          <SubtitlesChosen
             fileId={2}
             tracks={[english]}
             preferences={preferencesWith({ streamId: 5 })}

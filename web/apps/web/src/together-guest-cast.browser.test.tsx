@@ -105,7 +105,7 @@ let input: Input | undefined;
 let mounted: Mounted | undefined;
 
 beforeEach(async () => {
-  input = startInput({ goBack: () => false, isNavigating: () => true });
+  input = startInput({ goBack: () => false });
   casts.started = 0;
   casts.shouldFail = false;
   happened.length = 0;

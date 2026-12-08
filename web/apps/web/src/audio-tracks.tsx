@@ -3,14 +3,13 @@
 import "./play-words.ts";
 
 import { languageName, type Api, type components, type SoundTrack } from "@orpheum/sdk";
-import { useMemo, useState, type JSX } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useIsGuest } from "./guest-page.ts";
 import { problemText, throwIfRefused } from "./problem.ts";
-import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
+import type { ActionChoice } from "./route-chooser.tsx";
 import { useServices } from "./services.tsx";
-import { StatusNote } from "./status-note.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 
 /** The server's decision on how a file plays, as play.tsx names it. */
@@ -139,17 +138,8 @@ export function useAudioChoice(props: AudioChoiceWays): AudioChoice {
 }
 
 /**
- * The menu of a file's audio tracks, shown when it has more than one, starting with the track the
- * playback starts with. A choice is kept for the person, and then onChosen() plays it.
- */
-export function AudioMenu(props: AudioChoiceWays): JSX.Element | null {
-  return <AudioChoiceMenu choice={useAudioChoice(props)} />;
-}
-
-/**
  * The choices of a file's audio tracks, the one playing current: the chosen, else the first, which
- * the playback plays with no choice marked. Under the film (AudioChoiceMenu) and over it, 🎧
- * (player-menus.tsx), alike.
+ * the playback plays with no choice marked: the Sound menu's (player-menus.tsx).
  */
 export function useAudioChoices(choice: AudioChoice): readonly ActionChoice[] {
   const { t, i18n } = useTranslation();
@@ -168,28 +158,4 @@ export function useAudioChoices(choice: AudioChoice): readonly ActionChoice[] {
       choose(track);
     },
   }));
-}
-
-/**
- * The menu of a file's audio tracks under the film, held by whoever holds the choice, shown when it
- * has two or more: the app's chooser (route-chooser.tsx), which a remote works, where a native select
- * was, which a television's browser does not (the 2026-10-27 widget audit; plans/toolkit.md step 6).
- */
-function AudioChoiceMenu(props: { readonly choice: AudioChoice }): JSX.Element | null {
-  const { t } = useTranslation();
-  const { tracks, problem } = props.choice;
-  const options = useAudioChoices(props.choice);
-  if (tracks.length < 2) {
-    return null;
-  }
-  return (
-    <>
-      <ActionChooser
-        fieldLabel={t("play.audio.label")}
-        current={currentLabelOf(options)}
-        options={options}
-      />
-      {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
-    </>
-  );
 }

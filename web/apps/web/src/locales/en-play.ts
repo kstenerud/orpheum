@@ -105,11 +105,6 @@ export const enPlay = {
     level: {
       switch: "Level loudness",
       added: "{{db}} dB",
-      raised: "Raised {{db}} dB, to the level of other films.",
-      lowered: "Lowered {{db}} dB, to the level of other films.",
-      atLevel: "Already at the level of other films.",
-      asMixed: "Playing as it was mixed.",
-      notMeasured: "Its loudness is not measured yet, so it plays as it is.",
       measuring: "Its loudness is being measured, {{wait}}; until then it plays as it is.",
       waitingToMeasure:
         "Its loudness is waiting to be measured, {{wait}}; until then it plays as it is.",

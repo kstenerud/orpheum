@@ -123,7 +123,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
   // with no row; a stepper's row takes Left and Right along it (D538 §9). The timing is the
   // Subtitles menu's now (the owner, 2026-11-23).
   it("reaches the Subtitles menu's timing's Later by a remote's Right, and steps it by OK, at 360, 1280 and 1920 wide", async () => {
-    const input = startInput({ goBack: () => false, isNavigating: () => true });
+    const input = startInput({ goBack: () => false });
     try {
       for (const width of [360, 1280, 1920]) {
         await page.viewport(width, 800);
@@ -189,7 +189,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
 
   it("reaches the Sound menu's device timing by a remote: Left and Right from its field to − and +, OK steps, Up and Down leave its row (the owner, 2026-11-22)", async () => {
     await page.viewport(960, 480);
-    const input = startInput({ goBack: () => false, isNavigating: () => true });
+    const input = startInput({ goBack: () => false });
     try {
       // The file's own row sits below, so Down has a row to go to (D537 §4).
       await openSound({ ...ways, fileSoundOffset: { everyonesMs: 0, soundOffsetMs: 0 } });

@@ -41,21 +41,19 @@ function press(key: string, keyCode = 0): KeyboardEvent {
   return event;
 }
 
-/** What a test changes and reads of the input layer's ways: the Backs it went, and navigation. */
+/** What a test reads of the input layer's ways: the Backs it went. */
 interface Ways {
   readonly backs: number[];
-  isNavigating: boolean;
 }
 
-/** The input layer running, with the Backs it went counted and its navigation switchable. */
+/** The input layer running, with the Backs it went counted. */
 function started(): { readonly input: Input; readonly ways: Ways } {
-  const ways: Ways = { backs: [], isNavigating: true };
+  const ways: Ways = { backs: [] };
   const input = startInput({
     goBack: () => {
       ways.backs.push(ways.backs.length + 1);
       return true;
     },
-    isNavigating: () => ways.isNavigating,
   });
   return { input, ways };
 }
@@ -118,16 +116,6 @@ describe("the input layer", () => {
     pageOfButtons();
     running?.input.stop();
     press("ArrowDown");
-    expect(document.activeElement).toBe(document.body);
-  });
-
-  it("leaves the arrows to the browser while the app's navigation is off", () => {
-    pageOfButtons();
-    if (running !== undefined) {
-      running.ways.isNavigating = false;
-    }
-    const event = press("ArrowDown");
-    expect(event.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(document.body);
   });
 

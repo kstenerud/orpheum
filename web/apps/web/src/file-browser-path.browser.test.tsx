@@ -94,7 +94,7 @@ function menuEntries(): string[] {
 }
 
 beforeEach(async () => {
-  input = startInput({ goBack: () => false, isNavigating: () => true });
+  input = startInput({ goBack: () => false });
   opened = [];
   await page.viewport(1280, 800);
 });

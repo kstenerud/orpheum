@@ -23,7 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type RefOb
 import { useTranslation } from "react-i18next";
 
 import { Stepper } from "./stepper.tsx";
-import { signedTenthsText, tenthsText } from "./number-text.ts";
+import { tenthsText } from "./number-text.ts";
 import { useSubtitlesShownToARemote } from "./picture-panel.ts";
 import { useIsGuest } from "./guest-page.ts";
 import { problemText, throwIfRefused } from "./problem.ts";
@@ -39,11 +39,6 @@ const offsetStepMs = 100;
 
 /** Names a track across both kinds: a stream of the file's ("s12"), or one fetched for it ("f3"). */
 export type TrackKey = string;
-
-/** An offset as the viewer reads it: signed seconds, to the tenth, in their language. */
-export function formatOffsetSeconds(offsetMs: number, viewerLanguage: string): string {
-  return signedTenthsText(offsetMs / 1000, viewerLanguage);
-}
 
 /** Keeps a file's subtitle offset for the person, so the next playback starts with it. */
 export async function keepOffset(
@@ -131,14 +126,6 @@ export interface SubtitleChoice {
    * shown over a video.
    */
   readonly onCoveredBelow?: ((share: number) => void) | undefined;
-}
-
-/**
- * The subtitle menu and offset for a playing video: the chosen track is shown over it (D611).
- * It starts with the person's choices for this file, and keeps each change to them.
- */
-export function Subtitles(props: SubtitleChoiceWays): JSX.Element | null {
-  return <SubtitleControls choice={useSubtitleChoice(props)} />;
 }
 
 /**

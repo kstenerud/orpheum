@@ -99,7 +99,7 @@ let mounted: Mounted | undefined;
 
 beforeEach(async () => {
   await page.viewport(960, 480);
-  input = startInput({ goBack: () => false, isNavigating: () => true });
+  input = startInput({ goBack: () => false });
   mounted = await mount(<Column />);
 });
 

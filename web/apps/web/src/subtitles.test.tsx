@@ -11,12 +11,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   keepOffset,
   keepSubtitleChoice,
-  formatOffsetSeconds,
   reportSubtitleFailure,
-  Subtitles,
   type SubtitleTrack,
 } from "./subtitles.tsx";
 import { click, failOnUnexpectedRequests, mount, servedBy, type Heard } from "./test-dom.tsx";
+import { SubtitlesChosen } from "./test-player-menus.tsx";
 import { withServices } from "./test-services.tsx";
 
 // Most of this file never mounts, so it owns the check unmount() would otherwise do for it (finding 2,
@@ -64,20 +63,13 @@ describe("subtitles", () => {
     ).toBe("English · Film.2002.1080p · downloaded, unverified");
   });
 
-  it("shows an offset as signed seconds", () => {
-    expect(formatOffsetSeconds(0, "en")).toBe("0.0");
-    expect(formatOffsetSeconds(300, "en")).toBe("+0.3");
-    expect(formatOffsetSeconds(-1500, "en")).toBe("-1.5");
-    expect(formatOffsetSeconds(1500, "de")).toBe("+1,5");
-  });
-
   // The chooser, not a native select, which a television's browser cannot work (the 2026-10-27
   // widget audit; plans/toolkit.md step 6).
   it("offers Off and each track, and starts at the offset the person kept", async () => {
     const heard: Heard[] = [];
     const mounted = await mount(
       withServices(
-        <Subtitles
+        <SubtitlesChosen
           fileId={2}
           tracks={[track({}), track({ streamId: 7, language: "fr" })]}
           preferences={{
@@ -117,7 +109,7 @@ describe("subtitles", () => {
   it("shows nothing for a file without subtitles", () => {
     const markup = renderToStaticMarkup(
       withServices(
-        <Subtitles
+        <SubtitlesChosen
           fileId={2}
           tracks={[]}
           preferences={{

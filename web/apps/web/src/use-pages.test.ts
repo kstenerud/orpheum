@@ -8,7 +8,6 @@ import type { Ask, AskOutcome, Poller } from "./polling.ts";
 import { Remembered } from "./remembered.ts";
 import { mount } from "./test-dom.tsx";
 import {
-  appendPage,
   itemsToCome,
   loadAgain,
   merged,
@@ -400,15 +399,6 @@ describe("a poll of a list scrolled far (D306 §7)", () => {
     expect(shown.map((title) => title.name)).toEqual(["Arkon", "Valdora"]);
     expect(shown[0]).toBe(arkon);
     mounted.unmount();
-  });
-});
-
-describe("appendPage", () => {
-  it("adds a page after what came before, and takes its cursor", () => {
-    expect(appendPage({ items: [1, 2], nextCursor: "a" }, { items: [3], nextCursor: "" })).toEqual({
-      items: [1, 2, 3],
-      nextCursor: "",
-    });
   });
 });
 

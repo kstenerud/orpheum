@@ -1150,7 +1150,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   before the page (`data-focus-container`: the banner, a row or grid, the player, within an open dialog alone), presses
   what has focus (a list's choices opened by a key, stepped through by a controller's OK, which
   cannot work a browser's own list), or goes back as the page's own Back does
-  (`src/back-button.tsx`). OK on a form's checkbox or radio ticks it and never submits the form,
+  (`useBackTarget`, `src/play-up.tsx`). OK on a form's checkbox or radio ticks it and never submits the form,
   whatever the browser sends after (`src/form-ok.ts`, on the loader's pages too, which run no input
   layer; a browser takes Enter on a checkbox for the form's submission, idiosyncrasies.md), each OK in
   a form noted for the core's log at its debug level (`noteForTheLog`; the owner's Fire TV,

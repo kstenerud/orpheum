@@ -263,7 +263,7 @@ describe("⁝'s Quality and the Sound menu, driven by each device (D538)", () =>
 
     it(`walks ⁝'s Quality by a remote's arrows and OK, its Down leaving the row at ${at}`, async () => {
       await drawnOn(screen);
-      const input = startInput({ goBack: () => false, isNavigating: () => true });
+      const input = startInput({ goBack: () => false });
       try {
         opener("Settings").focus();
         await userEvent.keyboard("{Enter}");
@@ -300,7 +300,7 @@ describe("⁝'s Quality and the Sound menu, driven by each device (D538)", () =>
 
     it(`walks the Sound menu by a remote's arrows and OK, each row one stop, at ${at}`, async () => {
       const noted = await drawnOn(screen);
-      const input = startInput({ goBack: () => false, isNavigating: () => true });
+      const input = startInput({ goBack: () => false });
       try {
         opener("Sound").focus();
         await userEvent.keyboard("{Enter}");

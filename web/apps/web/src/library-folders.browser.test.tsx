@@ -125,7 +125,6 @@ beforeEach(async () => {
       backsLeft += 1;
       return true;
     },
-    isNavigating: () => true,
   });
   await page.viewport(1280, 800);
 });

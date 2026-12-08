@@ -271,7 +271,7 @@ describe("the player's overlay on a television whose browser says a finger point
 
   it("keeps an arrow that finds nothing its way, which Silk would else move by its own search", async () => {
     await drawnOn({ width: 960, height: 540 });
-    const input = startInput({ goBack: () => false, isNavigating: () => true });
+    const input = startInput({ goBack: () => false });
     const left: boolean[] = [];
     const heard = (event: KeyboardEvent): void => {
       // Read once every listener has run.
@@ -354,7 +354,7 @@ describe("a remote's arrows over a phone's overlay, its steps and play in the pi
   it("go where the controls are drawn: Up from the scrub bar to the middle, Down to the menus under it", async () => {
     heldByAFinger();
     await drawnOn(phones[1]);
-    const input = startInput({ goBack: () => false, isNavigating: () => true });
+    const input = startInput({ goBack: () => false });
     try {
       await shown();
       await expect.poll(() => overlay().getAttribute("data-layout")).toBe("phone");
@@ -440,7 +440,7 @@ describe("the player's overlay on a computer's screen and a television's (D538 Â
 
     it(`reaches every button of its row and the scrub bar by a remote's arrows, and OK presses one, at ${at}`, async () => {
       const film = await drawnOn(screen);
-      const input = startInput({ goBack: () => false, isNavigating: () => true });
+      const input = startInput({ goBack: () => false });
       try {
         await shown();
         button("Play").focus();

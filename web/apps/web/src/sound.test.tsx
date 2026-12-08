@@ -4,6 +4,7 @@
 import "./i18n.ts";
 
 import { startGateOf } from "@orpheum/sdk";
+import type { JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";
 import { heldUpright } from "./test-castee.tsx";
@@ -11,7 +12,7 @@ import { choosing, opened, openedSubmenu } from "./test-player-menus.tsx";
 
 import type { PlaybackDecision } from "./watching.ts";
 import { Play } from "./play.tsx";
-import { BoostSwitch } from "./sound.tsx";
+import { BoostBox, useOwnChoice, type OwnChoiceWays } from "./sound.tsx";
 import {
   bodyField,
   click,
@@ -266,6 +267,11 @@ describe("the dialogue boost over the original (D336 §3)", () => {
   });
 });
 
+/** The dialogue boost's switch as the Sound menu draws it, held as the film's tracks hold it. */
+function Boost(props: OwnChoiceWays): JSX.Element {
+  return <BoostBox state={useOwnChoice("isDialogueBoostOn", props)} />;
+}
+
 describe("the dialogue boost's switch", () => {
   it("starts as the person left it, and switching it changes the mix and is kept for every file", async () => {
     const heard: Heard[] = [];
@@ -273,7 +279,7 @@ describe("the dialogue boost's switch", () => {
     const switched: boolean[] = [];
     mounted = await mount(
       withServices(
-        <BoostSwitch
+        <Boost
           isInitiallyOn
           onSwitched={(isOn) => {
             switched.push(isOn);

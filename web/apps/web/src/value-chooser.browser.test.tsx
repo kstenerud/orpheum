@@ -63,7 +63,7 @@ let input: Input | undefined;
 let mounted: Mounted | undefined;
 
 beforeEach(async () => {
-  input = startInput({ goBack: () => false, isNavigating: () => true });
+  input = startInput({ goBack: () => false });
   delete chosen.quality;
   delete chosen.role;
   await page.viewport(1280, 800);

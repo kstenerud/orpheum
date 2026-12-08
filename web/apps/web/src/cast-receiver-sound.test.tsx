@@ -6,12 +6,12 @@ import "./i18n.ts";
 import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { AudioMenu } from "./audio-tracks.tsx";
+import { useAudioChoice } from "./audio-tracks.tsx";
 import { CastReceiver } from "./cast-receiver.tsx";
 import { FilmTiming } from "./file-sound-offset.tsx";
 import { soundOffsetKeptAfterMs } from "./sound-delay.tsx";
 import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
-import { BoostSwitch } from "./sound.tsx";
+import { useOwnChoice, type OwnChoiceWays } from "./sound.tsx";
 import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
@@ -40,6 +40,18 @@ const welcome = {
   group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
   roster: [],
 };
+
+/** The dialogue boost as the film's tracks hold it, its switch not drawn, as on a receiver. */
+function Boost(props: OwnChoiceWays): null {
+  useOwnChoice("isDialogueBoostOn", props);
+  return null;
+}
+
+/** The choice of the file's audio track as the film's tracks hold it, its menu not drawn. */
+function AudioChoice(props: Parameters<typeof useAudioChoice>[0]): null {
+  useAudioChoice(props);
+  return null;
+}
 
 describe("the receiver's sound, worked by its remote (sound-panel.ts)", () => {
   let mounted: Mounted | undefined;
@@ -77,8 +89,8 @@ describe("the receiver's sound, worked by its remote (sound-panel.ts)", () => {
             startPositionMs={0}
             delivery="converted"
           />
-          <BoostSwitch isInitiallyOn={false} onSwitched={boosted} />
-          <AudioMenu
+          <Boost isInitiallyOn={false} onSwitched={boosted} />
+          <AudioChoice
             fileId={4}
             decision={directDecision({ audioTracks: tracks, startingAudioStreamId: 1 })}
             onChosen={chosenTrack}
@@ -199,7 +211,7 @@ describe("the receiver's sound, worked by its remote (sound-panel.ts)", () => {
             startPositionMs={0}
             delivery="converted"
           />
-          <BoostSwitch isInitiallyOn={false} onSwitched={boosted} />
+          <Boost isInitiallyOn={false} onSwitched={boosted} />
         </SoundPanelContext>,
         {
           ...services,

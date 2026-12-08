@@ -6,16 +6,22 @@ import "./i18n.ts";
 import { act, useLayoutEffect, useState, useSyncExternalStore, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BackButton } from "./back-button.tsx";
 import { EndOfList } from "./end-of-list.tsx";
 import { arrivalMark, arrivalOnceDrawn } from "./focus-navigation.ts";
 import { commandEventName } from "./input-commands.ts";
-import { useCommands } from "./input-layer.tsx";
+import { useBackTarget, useCommands } from "./input-layer.tsx";
 import { Link } from "./link.tsx";
 import { StatusNote } from "./status-note.tsx";
+import type { Route } from "./router.ts";
 import { useRoute } from "./services.tsx";
 import { mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
+
+/** Tells the input layer where the page's Back goes up to, as a page with an Up does (play-up.tsx). */
+function BackUpTo(props: { readonly up: Route }): null {
+  useBackTarget(props.up);
+  return null;
+}
 
 /** Two screens: a list of two films, and a film's page with its own Back up to the list. */
 function TwoScreens(): JSX.Element {
@@ -23,7 +29,7 @@ function TwoScreens(): JSX.Element {
   if (route.screen === "title") {
     return (
       <main>
-        <BackButton up={{ screen: "films" }} />
+        <BackUpTo up={{ screen: "films" }} />
         <p>{`film ${String(route.itemId)}`}</p>
       </main>
     );
@@ -73,7 +79,7 @@ function AttentionScreens(): JSX.Element {
   if (route.screen === "title") {
     return (
       <main>
-        <BackButton up={{ screen: "films" }} />
+        <BackUpTo up={{ screen: "films" }} />
       </main>
     );
   }

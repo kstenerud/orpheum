@@ -3,18 +3,20 @@
 
 import "./i18n.ts";
 
-import { createRef } from "react";
+import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
   addedGainDb,
-  LevelSwitch,
+  LevelLoudnessEntry,
   levelNote,
   measuredLevel,
   measuringNote,
   soundLevelOf,
+  useMeasuredLevel,
   type SoundLevel,
 } from "./levelling.tsx";
+import { useOwnChoice } from "./sound.tsx";
 import {
   click,
   isSwitchOn,
@@ -32,6 +34,21 @@ afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
 });
+
+/** Levelling as the Sound menu draws it, held and measured as the film's tracks hold it. */
+function Levelling(props: {
+  readonly fileId: number;
+  readonly level: SoundLevel;
+  readonly audioTrackIndex?: number;
+  readonly isInitiallyOn: boolean;
+}): JSX.Element {
+  const state = useOwnChoice("isLevellingOn", {
+    isInitiallyOn: props.isInitiallyOn,
+    onSwitched: () => undefined,
+  });
+  const heard = useMeasuredLevel(props.fileId, props.level, props.audioTrackIndex);
+  return <LevelLoudnessEntry level={heard.level} measuring={heard.measuring} state={state} />;
+}
 
 const arkon: SoundLevel = { levelling: { isMeasured: true, gainDb: 12.7 }, carriedGainDb: 0 };
 
@@ -91,10 +108,7 @@ describe("levelling a film's loudness (D226)", () => {
       "GET /files/1/waits": [200, { readThrough: { isRunning: false, secondsLeft: 720 } }],
     });
     mounted = await mount(
-      withServices(
-        <LevelSwitch fileId={1} level={unmeasured} isInitiallyOn videoRef={createRef()} />,
-        services,
-      ),
+      withServices(<Levelling fileId={1} level={unmeasured} isInitiallyOn />, services),
     );
     const said =
       "Its loudness is waiting to be measured, about 12 minutes; until then it plays as it is.";
@@ -127,17 +141,11 @@ describe("levelling a film's loudness (D226)", () => {
     });
     mounted = await mount(
       withServices(
-        <LevelSwitch
-          fileId={1}
-          level={unmeasured}
-          audioTrackIndex={0}
-          isInitiallyOn
-          videoRef={createRef()}
-        />,
+        <Levelling fileId={1} level={unmeasured} audioTrackIndex={0} isInitiallyOn />,
         services,
       ),
     );
-    const said = "Lowered 4.2 dB, to the level of other films.";
+    const said = "Level loudness (-4.2 dB)";
     await settleUntil(() => mounted?.container.textContent.includes(said) === true);
     expect(mounted.container.textContent).toContain(said);
   });
@@ -146,17 +154,13 @@ describe("levelling a film's loudness (D226)", () => {
     const heard: Heard[] = [];
     const services = servedBy({ "PUT /me/preferences": [204, undefined] }, heard);
     mounted = await mount(
-      withServices(
-        <LevelSwitch fileId={1} level={arkon} isInitiallyOn videoRef={createRef()} />,
-        services,
-      ),
+      withServices(<Levelling fileId={1} level={arkon} isInitiallyOn />, services),
     );
     const box = mounted.container.querySelector('[role="switch"]');
     expect(isSwitchOn(box)).toBe(true);
-    expect(mounted.container.textContent).toContain("Raised 12.7 dB, to the level of other films.");
+    expect(mounted.container.textContent).toContain("Level loudness (+12.7 dB)");
     await click(box);
     expect(isSwitchOn(box)).toBe(false);
-    expect(mounted.container.textContent).toContain("Playing as it was mixed.");
     expect(heard).toEqual([
       { methodAndPath: "PUT /me/preferences", body: { isLevellingOn: false } },
     ]);

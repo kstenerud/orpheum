@@ -300,7 +300,7 @@ describe.each(widths)("the layout parts at %ipx (D538 §1)", (width) => {
     await page.viewport(width, 800);
     const presses: string[] = [];
     mounted = await mount(<Everything presses={presses} />);
-    input = startInput({ goBack: () => false, isNavigating: () => true });
+    input = startInput({ goBack: () => false });
     // Each arrow and where it goes: down the column a phone's page is; on a wider one, down the
     // actions at the end of each heading's line, then along the action row, the way back before the
     // main action; and onto an offer card, which has no ✕ (the owner, 2026-11-23).

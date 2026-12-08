@@ -75,7 +75,7 @@ function pressOutside(): void {
 }
 
 beforeEach(async () => {
-  input = startInput({ goBack: () => false, isNavigating: () => true });
+  input = startInput({ goBack: () => false });
   await page.viewport(1280, 800);
 });
 

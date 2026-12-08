@@ -303,10 +303,7 @@ function RunningInputLayer(props: { readonly children: ReactNode }): JSX.Element
   const backUpRef = useRef<Route | undefined>(undefined);
   const inputRef = useRef<Input | undefined>(undefined);
   useEffect(() => {
-    const started = startInput({
-      goBack: () => navigation.back(backUpRef.current),
-      isNavigating: () => true,
-    });
+    const started = startInput({ goBack: () => navigation.back(backUpRef.current) });
     const announcer = startAnnouncer();
     const stopKeeping = keepFocusOnEntries(navigation, started, announcer.say);
     // The browser's own Back at the base laid under a page opened directly goes where its Back does.
@@ -334,7 +331,7 @@ function RunningInputLayer(props: { readonly children: ReactNode }): JSX.Element
 }
 
 /**
- * Tells the input layer where the page's Back goes up to (the BackButton's up), so a remote's Back
+ * Tells the input layer where the page's Back goes up to (the page's Up), so a remote's Back
  * goes where the page's own does while the page shows.
  */
 export function useBackTarget(up: Route): void {

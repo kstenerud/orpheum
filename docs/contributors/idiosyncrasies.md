@@ -1051,10 +1051,11 @@ User-Agent (D263; the User-Agent is logged only).
 - **Cause:** the controls' full-screen button asks for the video element itself, and an element full
   screen shows only itself and its descendants: nothing the page draws over the video is inside it.
   Chromium hides the button with `controlsList="nofullscreen"`; Firefox has no `controlsList`.
-- **What we do:** the guest's page listens for `fullscreenchange`, and where the video itself is the
-  full-screen element it leaves that full screen and asks for the stage's, filling the window where
-  the browser refuses (`keepFullScreenOnTheStage`, `web/apps/web/src/film-fullscreen.ts`); our own
-  Full screen asks for the stage from the start. VQ285.
+- **What we do:** no video shows the browser's own controls: a guest plays on the Play page's
+  controls too (`hasControls` is false in `play.tsx` and `together-viewer.tsx`), so the button is
+  never offered, and our own Full screen asks for the stage. Until then, the guest's page left the
+  video's full screen for the stage's on `fullscreenchange`; that workaround went with the browser's
+  controls (the owner, 2026-12-08). VQ285.
 - **Evidence:** [MDN, `HTMLMediaElement.controlsList`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/controlsList):
   not supported in Firefox; the [Fullscreen API standard](https://fullscreen.spec.whatwg.org/)
   renders the fullscreen element and its descendants alone in the top layer.

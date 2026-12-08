@@ -2,8 +2,7 @@
 
 /**
  * A game controller as the app reads it (controller-input-2026-10-25.md §6.1 item 5): which layout
- * its id says it has, which face button confirms on that layout, each standard button's place on the
- * pad, and its stick's directions with their repeat while held. Proven by the device lab's button
+ * its id says it has, which face button confirms on that layout, and its stick's directions with their repeat while held. Proven by the device lab's button
  * test (plans/tv-device-tests.md H8), which reads pads by it too.
  *
  * Under the W3C standard mapping buttons are positional: 0 bottom, 1 right, 2 left, 3 top, 4 and 5
@@ -17,52 +16,6 @@ import type { Direction, OkButton } from "./input-buttons.ts";
 
 /** A layout inferred from a pad's id. */
 export type PadLayout = "xbox" | "playstation" | "nintendo" | "unknown";
-
-/** A standard pad's button by its place on the pad. */
-export type PadButtonName =
-  | "faceBottom"
-  | "faceRight"
-  | "faceLeft"
-  | "faceTop"
-  | "shoulderLeft"
-  | "shoulderRight"
-  | "triggerLeft"
-  | "triggerRight"
-  | "select"
-  | "start"
-  | "stickLeft"
-  | "stickRight"
-  | "dpadUp"
-  | "dpadDown"
-  | "dpadLeft"
-  | "dpadRight"
-  | "home";
-
-/** The standard mapping's buttons, by index (the Gamepad spec's "standard" mapping). */
-const standardButtons: readonly PadButtonName[] = [
-  "faceBottom",
-  "faceRight",
-  "faceLeft",
-  "faceTop",
-  "shoulderLeft",
-  "shoulderRight",
-  "triggerLeft",
-  "triggerRight",
-  "select",
-  "start",
-  "stickLeft",
-  "stickRight",
-  "dpadUp",
-  "dpadDown",
-  "dpadLeft",
-  "dpadRight",
-  "home",
-];
-
-/** A standard pad's button's place, or undefined past the standard mapping's 17. */
-export function padButtonNameOf(button: number): PadButtonName | undefined {
-  return standardButtons[button];
-}
 
 /**
  * The layouts by USB vendor: Nintendo's (057e), Sony's (054c) and Microsoft's (045e). 8BitDo's own
@@ -126,17 +79,6 @@ export function okButtonOf(layout: PadLayout, chosen: OkButton | undefined): OkB
     return chosen;
   }
   return layout === "nintendo" ? "right" : "bottom";
-}
-
-/** A pad's mapping as the log keeps it: the standard one, none, or another. */
-export type PadMapping = "standard" | "none" | "other";
-
-/** The mapping the browser gives a pad, as the log keeps it. */
-export function padMappingOf(mapping: string): PadMapping {
-  if (mapping === "standard") {
-    return "standard";
-  }
-  return mapping === "" ? "none" : "other";
 }
 
 /**

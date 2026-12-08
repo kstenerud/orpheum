@@ -24,15 +24,6 @@ export async function keepOwnChoice(api: Api, choice: OwnChoice, isOn: boolean):
   throwIfRefused(await api.PUT("/me/preferences", { body: { [choice]: isOn } }));
 }
 
-/**
- * The dialogue boost's switch, starting as the person left it: switching it changes the mix at
- * once, where the mix is there to change, and is kept for every file; onKept follows once it is
- * kept, for a film playing as it is to be asked for again with the boost (D336 §3).
- */
-export function BoostSwitch(props: OwnChoiceWays): JSX.Element {
-  return <BoostBox state={useOwnChoice("isDialogueBoostOn", props)} />;
-}
-
 /** The dialogue boost's switch, held by whoever holds the choice. */
 export function BoostBox(props: { readonly state: OwnChoiceState }): JSX.Element {
   const { t } = useTranslation();

@@ -83,7 +83,7 @@ describe("holds, told alike by every device's driver", () => {
       toFake: ["performance", "setTimeout", "clearTimeout", "setInterval", "clearInterval"],
     });
     Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => pads });
-    input = startInput({ goBack: () => false, isNavigating: () => false });
+    input = startInput({ goBack: () => false });
     holds = heardHolds();
   });
   afterEach(() => {

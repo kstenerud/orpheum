@@ -12,7 +12,6 @@
 import { ladderAudioRenditionIndex, playTrackChosen, soundChoiceCause } from "@orpheum/player";
 import {
   createContext,
-  use,
   useMemo,
   useState,
   type Context,
@@ -73,15 +72,6 @@ export interface PlayerTracks {
 export const PlayerTracksContext: Context<PlayerTracks | undefined> = createContext<
   PlayerTracks | undefined
 >(undefined);
-
-/** The film's tracks, for a piece drawn over or under it. */
-export function usePlayerTracks(): PlayerTracks {
-  const tracks = use(PlayerTracksContext);
-  if (tracks === undefined) {
-    throw new Error("a piece of the player outside its PlayerTracksContext");
-  }
-  return tracks;
-}
 
 /** What a film's tracks are chosen for, and how its way of playing plays a choice. */
 export interface FilmTracks {

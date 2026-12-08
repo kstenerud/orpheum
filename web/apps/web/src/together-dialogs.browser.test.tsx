@@ -33,7 +33,7 @@ beforeEach(async () => {
     "orpheum.together.host",
     JSON.stringify({ sessionId: 3, credential: "host-credential" }),
   );
-  input = startInput({ goBack: () => false, isNavigating: () => true });
+  input = startInput({ goBack: () => false });
   await page.viewport(1280, 800);
   const services = servedBy(
     {

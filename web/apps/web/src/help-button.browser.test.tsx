@@ -26,7 +26,7 @@ let input: Input | undefined;
 let mounted: Mounted | undefined;
 
 beforeEach(async () => {
-  input = startInput({ goBack: () => false, isNavigating: () => true });
+  input = startInput({ goBack: () => false });
   await page.viewport(960, 600);
   mounted = await mount(
     <main>

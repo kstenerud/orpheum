@@ -3,7 +3,7 @@
 import "./i18n.ts";
 
 import { tellOfferedRungs } from "@orpheum/player";
-import { act, createRef, type RefObject } from "react";
+import { act, createRef, type JSX, type RefObject } from "react";
 
 import type { AudioTrack } from "./audio-tracks.tsx";
 
@@ -12,10 +12,25 @@ import { commandEventName } from "./input-commands.ts";
 import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
 import type { OverlayControl } from "./player-overlay-state.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
-import type { SubtitleTrack, TrackKey } from "./subtitles.tsx";
+import {
+  SubtitleControls,
+  useSubtitleChoice,
+  type SubtitleTrack,
+  type TrackKey,
+} from "./subtitles.tsx";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
 
 import { testServices, withServices } from "./test-services.tsx";
+
+/**
+ * A playing video's subtitles: the choice they start with, its track drawn over the video, and its
+ * menus and offset (SubtitleControls).
+ */
+export function SubtitlesChosen(
+  props: Parameters<typeof useSubtitleChoice>[0],
+): JSX.Element | null {
+  return <SubtitleControls choice={useSubtitleChoice(props)} />;
+}
 
 function subtitleTrack(overrides: Partial<SubtitleTrack>): SubtitleTrack {
   return {

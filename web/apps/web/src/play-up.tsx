@@ -16,7 +16,6 @@ import { noteEpisodeReached } from "./episode-reached.ts";
 import { titleKey } from "./item-detail.ts";
 import { heldAnswer } from "./use-resource.ts";
 import { EndsUnderTheHeading } from "./ends-place.tsx";
-import { i18n } from "./i18n.ts";
 import { useBackTarget } from "./input-layer.tsx";
 import { BackIcon } from "./player-icons.tsx";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
@@ -122,11 +121,6 @@ export function usePlayUpward(plays: Plays, titleName: string | undefined): Upwa
 /** The routes of addresses of this app's, each a whole address, apart by spaces. */
 function routesOf(hrefs: string): Route[] {
   return hrefs === "" ? [] : hrefs.split(" ").map(routeOfHref);
-}
-
-/** The page above a Play page, where nothing of the app is behind it. */
-export function playUp(plays: Plays, context: LibraryContext = { t: i18n.t, behind: [] }): Route {
-  return parentOf(playUpward(plays, undefined, context))?.to ?? { screen: "home" };
 }
 
 /**
