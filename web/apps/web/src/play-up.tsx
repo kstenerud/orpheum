@@ -1,25 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { components } from "@orpheum/sdk";
-import {
-  createContext,
-  use,
-  useEffect,
-  useMemo,
-  type Context,
-  type JSX,
-  type ReactNode,
-} from "react";
+import { createContext, use, useMemo, type Context, type JSX, type ReactNode } from "react";
 
 import { useOpenedAs } from "./around-file.ts";
-import { noteEpisodeReached } from "./episode-reached.ts";
 import { titleKey } from "./item-detail.ts";
 import { heldAnswer } from "./use-resource.ts";
 import { EndsUnderTheHeading } from "./ends-place.tsx";
 import { useBackTarget } from "./input-told.ts";
 import { BackIcon } from "./player-icons.tsx";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
-import { useServices } from "./services.ts";
 import { beforeArrivalMark } from "./focus-navigation.ts";
 import { isOnTelevision, useIsUpright } from "./input-mode.ts";
 import { UpLink, UpTrail, useLibraryContext } from "./up-trail.tsx";
@@ -28,7 +18,6 @@ import {
   episodeHere,
   libraryCrumb,
   parentOf,
-  seasonOfEpisode,
   titleCrumb,
   type Crumb,
   type LibraryContext,
@@ -36,6 +25,7 @@ import {
 } from "./upward.ts";
 import type { PlaybackDecision } from "./watching.ts";
 import { overlayUpClass } from "./overlay-up.ts";
+import { useEpisodePlayed, useTitleNotedInPlace } from "./play-noted.ts";
 
 /** What a playback plays, as its decision says it. */
 type Plays = PlaybackDecision["plays"];
@@ -221,34 +211,6 @@ export function OpeningTop(props: {
       {props.children}
     </PlayTop>
   );
-}
-
-/**
- * Notes on the Play page's history entry its title's page, titleId's, as the page to show in its
- * place when the browser's Back or Forward returns to it (D383 §1), and, after a reload, the page a
- * cast's receiver with no controller goes to (§2); nothing where the playback names no title.
- */
-function useTitleNotedInPlace(titleId: number | undefined): void {
-  const { navigation } = useServices();
-  useEffect(() => {
-    // Only on the Play page's own entry: never on a page the person has gone on to.
-    if (titleId !== undefined && navigation.route().screen === "play") {
-      navigation.noteInPlace({ screen: "title", itemId: titleId });
-    }
-  }, [navigation, titleId]);
-}
-
-/** Notes the episode a playback plays as reached, for its series' page (D367 §9). */
-function useEpisodePlayed(plays: Plays): void {
-  const place = plays?.episode;
-  const episodeId = plays?.itemId;
-  const seriesId = place?.seriesId;
-  const season = place === undefined ? undefined : seasonOfEpisode(place);
-  useEffect(() => {
-    if (seriesId !== undefined && episodeId !== undefined) {
-      noteEpisodeReached(seriesId, { season, episodeId });
-    }
-  }, [seriesId, season, episodeId]);
 }
 
 /** Tells a remote's Back where up is, with no control to show: a television's player. */

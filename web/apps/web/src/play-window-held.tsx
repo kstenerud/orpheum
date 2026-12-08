@@ -1,23 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useLayoutEffect, useRef, useState, type JSX } from "react";
+import { useRef, useState, type JSX } from "react";
 
-import {
-  followFillsWindow,
-  isAStageFillingTheWindow,
-  keepFillingTheWindow,
-} from "./film-fullscreen.ts";
-import { useLatest } from "./latest.ts";
-
-/**
- * Whether a film filled the window as the Play page opened: the page before it was a Play page too,
- * which Next, Previous and Up next draw again for the other file. Read as the page is first drawn,
- * while the page it replaces is still on screen, and kept.
- */
-export function useIsOpenedOverAFilm(): boolean {
-  const [isOver] = useState(() => isAStageFillingTheWindow(document));
-  return isOver;
-}
+import { useStandsInUntilAStageFillsTheWindow } from "./window-held.ts";
 
 /**
  * Keeps the window covered, black, as one Play page moves on to another's file, until the new page's
@@ -48,22 +33,6 @@ export function WindowHeldForTheFilm(props: { readonly isFailed: boolean }): JSX
  */
 function StandInStage(props: { readonly onTaken: () => void }): JSX.Element {
   const standInRef = useRef<HTMLDivElement>(null);
-  const onTakenRef = useLatest(props.onTaken);
-  useLayoutEffect(() => {
-    const standIn = standInRef.current;
-    if (standIn === null) {
-      return undefined;
-    }
-    const letGo = keepFillingTheWindow(standIn);
-    const stopFollowing = followFillsWindow(() => {
-      if (isAStageFillingTheWindow(document, standIn)) {
-        onTakenRef.current();
-      }
-    });
-    return () => {
-      stopFollowing();
-      letGo();
-    };
-  }, [onTakenRef]);
+  useStandsInUntilAStageFillsTheWindow(standInRef, props.onTaken);
   return <div ref={standInRef} className="film-player__stage" aria-hidden="true" />;
 }

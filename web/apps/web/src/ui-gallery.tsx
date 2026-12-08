@@ -46,7 +46,8 @@ import {
   WarningIcon,
   WatchedIcon,
 } from "./icons.tsx";
-import { FilmWaitsLook, linkWaitBarAfterMs, linkWaitShare } from "./film-waits.tsx";
+import { FilmWaitsLook } from "./film-waits.tsx";
+import { linkWaitBarAfterMs, linkWaitShare } from "./link-wait-bar.ts";
 import { Cluster, Stack } from "./layout.tsx";
 import { ListBox, ListNote, ListOption } from "./list-box.tsx";
 import { OverlayParts } from "./ui-gallery-overlays.tsx";

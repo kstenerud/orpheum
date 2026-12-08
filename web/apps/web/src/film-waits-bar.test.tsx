@@ -7,7 +7,8 @@ import type { LinkWait, LinkWaitWatch } from "@orpheum/player";
 import { act, useRef, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { FilmWaitsSpinner, linkWaitBarAfterMs, linkWaitShare } from "./film-waits.tsx";
+import { FilmWaitsSpinner } from "./film-waits.tsx";
+import { linkWaitBarAfterMs, linkWaitShare } from "./link-wait-bar.ts";
 import { Stage } from "./film-player.tsx";
 import type { LadderOffer } from "./moving-down.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
