@@ -167,7 +167,7 @@ func (runner *Runner[T]) ResolveBy(ctx context.Context, id int64, decide func(jo
 		return false, err
 	}
 	queue := runner.queue
-	taken := queue.clock.Now()
+	look := queue.Look() // before decide looks at anything
 	row, found, err := queue.storage.TakeAssigned(ctx, id)
 	if err != nil {
 		return false, fmt.Errorf("take assigned job %d: %w", id, err)
@@ -182,7 +182,7 @@ func (runner *Runner[T]) ResolveBy(ctx context.Context, id int64, decide func(jo
 		return false, errors.Join(err, queue.giveBack(ctx, id, err))
 	}
 	job := jobOf(row)
-	return true, runner.finish(ctx, job, claimedRow[T]{row: row, at: taken}, decide(job), policy)
+	return true, runner.finish(ctx, job, claimedRow[T]{row: row, look: look}, decide(job), policy)
 }
 
 // failOverdueAssigned fails one assigned job of the runner's kind whose time ran out, as its own
@@ -194,7 +194,7 @@ func (runner *Runner[T]) failOverdueAssigned(ctx context.Context, policy policyR
 	if storage := queue.storageDestination; storage != "" && queue.isParked(storage) {
 		return false, nil
 	}
-	now := queue.clock.Now()
+	now, look := queue.clock.Now(), queue.Look()
 	row, found, err := queue.storage.TakeOverdueAssigned(ctx, runner.kind, now)
 	if err != nil && queue.isStorageFailure(err) {
 		queue.Park(ctx, Parking{Destination: queue.storageDestination, Reason: storageReason(err)})
@@ -209,7 +209,7 @@ func (runner *Runner[T]) failOverdueAssigned(ctx context.Context, policy policyR
 	queue.hold(row.ID)
 	defer queue.release(row.ID)
 	overdue := fmt.Errorf("%w by %s", ErrOverdue, row.AssignedUntil.UTC().Format(time.RFC3339))
-	taken := claimedRow[T]{row: row, at: now}
+	taken := claimedRow[T]{row: row, look: look}
 	if finishErr := runner.finish(ctx, jobOf(row), taken, overdue, policy); finishErr != nil {
 		return true, finishErr
 	}
@@ -234,7 +234,7 @@ func (queue *Queue[T]) tellOverdue(ctx context.Context, id int64) {
 type claimedRow[T comparable] struct {
 	row      Row[T]
 	probesOf []Destination
-	at       time.Time
+	look     Look
 }
 
 // claim takes the next due job of the runner's kind that no parked destination holds, and makes
@@ -246,7 +246,7 @@ func (runner *Runner[T]) claim(ctx context.Context) (claimedRow[T], bool, error)
 	queue.claimMutex.Lock()
 	defer queue.claimMutex.Unlock()
 	now := queue.clock.Now()
-	claimed := claimedRow[T]{at: now}
+	claimed := claimedRow[T]{look: queue.Look()}
 	storage := queue.storageDestination
 	if storage != "" && queue.isParked(storage) {
 		if !queue.beginProbe(storage, now) {
@@ -358,7 +358,7 @@ func (runner *Runner[T]) park(
 	}
 	isWaiting, err := runner.wait(ctx, job, waiting, answer)
 	if isWaiting {
-		runner.queue.park(ctx, parking, claimed.at)
+		runner.queue.ParkAfter(ctx, parking, claimed.look)
 	}
 	return err
 }

@@ -66,10 +66,16 @@
 //   - A person's request for a job whose destination is parked probes it at once; a destination
 //     only a signal brings back is never probed, and resumes when unparked.
 //     TestEnqueue_APersonsRequestLooksAtAParkedDestinationAtOnce,
-//     TestRunDue_ADestinationThatAwaitsASignalIsNeverProbedAndResumesWhenUnparked. A signal that
-//     comes before the parking it answers, from a handler that looked before it, is kept for it:
-//     the parking is not kept, and the work is tried again (D540).
-//     TestPark_RoomMadeBetweenTheLookAndTheParkIsNotLost (internal/core/nodes).
+//     TestRunDue_ADestinationThatAwaitsASignalIsNeverProbedAndResumesWhenUnparked. A signal is
+//     never taken: each one raises its destination's generation, a parking is judged by the Look
+//     its caller took before it looked (a job's at its claim or Resolve, Park's as it is called),
+//     and one whose destination was signalled since is not kept, and its work is tried again,
+//     however many parkings the same signal answers. A signal before the look answers nothing the
+//     look found (D540; races A and C of core-node-handoff-2026-12-08).
+//     TestPark_RoomMadeBetweenTheLookAndTheParkIsNotLost (internal/core/nodes),
+//     TestRunDue_OneSignalAnswersEveryParkingThatLookedBeforeIt,
+//     TestParkAfter_NoOrderOfTwoLooksOneSignalAndTwoParkingsLeavesAParkingWaiting,
+//     TestParkAfter_ASignalBeforeTheLookAnswersNothingTheLookFound.
 //   - The program's own storage is a destination: a claim, a record or an answer it refuses for
 //     want of room parks it, no runner claims until one claim finds room, and an outcome it could
 //     not write is written then, so no job is left running (S77). Every outcome it refused is

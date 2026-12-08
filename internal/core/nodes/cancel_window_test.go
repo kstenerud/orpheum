@@ -31,7 +31,7 @@ func (rooms queueRooms) Unpark(ctx context.Context, destination jobs.Destination
 }
 
 // Work parked for room (AwaitsSignal) whose room is made between Assign's look and the runner's
-// queue.Park is brought back: the unpark, landing on a destination not parked yet, is a signal the
+// queue.ParkAfter is brought back: the unpark, landing on a destination not parked yet, is a signal the
 // parking after it answers (D540).
 func TestPark_RoomMadeBetweenTheLookAndTheParkIsNotLost(t *testing.T) {
 	t.Parallel()
@@ -54,13 +54,15 @@ func TestPark_RoomMadeBetweenTheLookAndTheParkIsNotLost(t *testing.T) {
 		jobs.Job{ID: 1, Kind: jobs.KindMakeChunks, Priority: jobs.PriorityPlayNow}, encode)
 	jobqueue.HandOver(t.Context(), played)
 	sent := testutil.Receive(t, bench.sender.sent, "the played encode")
-	// A background encode's handler is answered: wait on the encode slot (parkBesidePlaying).
+	// A background encode's handler is answered: wait on the encode slot (parkBesidePlaying). Its
+	// runner took the look its parking is judged by as it claimed the job, before the handler ran.
+	look := queue.Look()
 	answer := bench.exchanges.Assign(t.Context(), 1, jobs.Job{ID: 2, Kind: jobs.KindMakeChunks}, encode)
 	parking, isParked := jobqueue.ParkingOf(answer)
 	if !isParked || !parking.AwaitsSignal {
 		t.Fatalf("the background encode was answered %v, want it parked for room", answer)
 	}
-	// Before the runner records the parking (runner.finish -> runner.park -> queue.Park), the played
+	// Before the runner records the parking (runner.finish -> runner.park -> queue.ParkAfter), the played
 	// encode ends, which brings back its slot.
 	deliver(t, bench.exchanges, 1, nodeproto.Result{
 		JobID: 1, AttemptToken: sent.AttemptToken,
@@ -70,7 +72,7 @@ func TestPark_RoomMadeBetweenTheLookAndTheParkIsNotLost(t *testing.T) {
 		t.Fatalf("the played encode's result was resolved with %v; want it done", err)
 	}
 	// The runner now records the parking its handler answered.
-	queue.Park(t.Context(), parking)
+	queue.ParkAfter(t.Context(), parking, look)
 	if state, isStillParked := queue.DestinationState(parking.Destination); isStillParked {
 		t.Errorf("the node holds no encode, yet %s stays parked (%+v), awaiting a signal already given: "+
 			"nothing held on the node will end to bring it back", parking.Destination, state)

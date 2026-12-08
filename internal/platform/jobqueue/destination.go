@@ -104,10 +104,33 @@ type destinations struct {
 	// 2026-11-28). Guarded by mutex; a job leaves it when it succeeds, and the set ends with the
 	// program.
 	failedAlone map[failedAloneOn]bool
-	// signalledAt is when each destination was last unparked: a signal given before the
-	// parking it answers, as room made between a handler's look and its parking, which brings that
-	// parking back at once (D540). Guarded by mutex; a parking it answers takes it.
-	signalledAt map[Destination]time.Time
+	// signals counts every signal (Unpark) the queue has given, and lastSignalOf is, for each
+	// destination signalled, the count its last signal made: that destination's generation, which
+	// only grows. A signal is never taken: it answers every parking that looked before it (Look).
+	// Guarded by mutex.
+	signals      uint64
+	lastSignalOf map[Destination]uint64
+}
+
+// Look is what a handler had seen of the destinations' signals when it looked at what it needs:
+// the queue's count of signals then (Queue.Look). A parking that awaits a signal is answered at
+// once, not parked, when its destination has been signalled since its look, however many other
+// parkings the same signal answers: the destination came back after the look that found it down,
+// and nothing may signal it again (D540; races A and C of core-node-handoff-2026-12-08). The zero
+// Look is one taken before any signal: every signal its destination ever had answers it, so a
+// caller that took none may try its work once more needlessly, and never waits for a signal that
+// has already come.
+type Look struct {
+	signals uint64
+}
+
+// Look is the destinations' signals as they are now, for a caller outside a job to take before it
+// looks at a destination it may then park (ParkAfter). A job's is taken for it as it is claimed, or
+// its outcome taken, before its handler looks at anything.
+func (queue *Queue[T]) Look() Look {
+	queue.destinations.mutex.Lock()
+	defer queue.destinations.mutex.Unlock()
+	return Look{signals: queue.destinations.signals}
 }
 
 // failedAloneOn is a job and the destination on which it was shown to fail alone.
@@ -136,27 +159,27 @@ func IsInJob(ctx context.Context) bool {
 	return inJob
 }
 
-// Park marks a destination down, or, if it is down, notes the failure. A failed probe backs the
-// next one off a step and says why it is down now; any other failure of a parked destination (a
-// job that ran before it was parked, or one that names none) changes nothing of how it comes
-// back, unless it names a later time to look. It wakes nothing: parked work waits. A parking that
-// awaits a signal, given while the destination was not parked, is the signal's to answer: the
-// destination is not parked, and its work is tried again at once (D540).
+// Park marks a destination down, or, if it is down, notes the failure, for a caller that found it
+// so by a look just now: ParkAfter, with a Look taken at the call. A failed probe backs the next
+// one off a step and says why it is down now; any other failure of a parked destination (a job that
+// ran before it was parked, or one that names none) changes nothing of how it comes back, unless it
+// names a later time to look. It wakes nothing: parked work waits.
 func (queue *Queue[T]) Park(ctx context.Context, parking Parking) {
-	queue.park(ctx, parking, time.Time{})
+	queue.ParkAfter(ctx, parking, queue.Look())
 }
 
-// park is Park of a parking its job's handler looked for after lookedAt: a signal given before
-// then answers nothing it found, and is passed over. Zero is a look of unknown time, which every
-// signal not yet taken answers.
-func (queue *Queue[T]) park(ctx context.Context, parking Parking, lookedAt time.Time) {
+// ParkAfter is Park of a parking its caller found by a look taken at look: one that awaits a
+// signal, whose destination is not parked and has been signalled since look, is that signal's to
+// answer: the destination is not parked, and its work is tried again at once (D540). A signal given
+// before look answers nothing the look found.
+func (queue *Queue[T]) ParkAfter(ctx context.Context, parking Parking, look Look) {
 	if parking.Destination == "" {
 		return
 	}
 	now := queue.clock.Now()
 	queue.destinations.mutex.Lock()
 	parked, isParked := queue.destinations.parkedBy[parking.Destination]
-	if !isParked && queue.takeSignalFor(parking, lookedAt) {
+	if !isParked && queue.isSignalledSince(parking, look) {
 		queue.destinations.mutex.Unlock()
 		queue.logger.DebugContext(ctx, "a destination's signal came before its parking; its work goes on",
 			slogx.EventKey, "destinationSignalBeforeParking",
@@ -221,31 +244,28 @@ func (queue *Queue[T]) probeDelay(ctx context.Context, step int64) time.Duration
 	return backoff.Doubled(first, longest, step)
 }
 
-// takeSignalFor takes the signal a parking that awaits one answers: one given to its destination
-// at or after lookedAt. Its caller holds the destinations' mutex.
-func (queue *Queue[T]) takeSignalFor(parking Parking, lookedAt time.Time) bool {
-	if !parking.AwaitsSignal {
-		return false
-	}
-	signalledAt, isSignalled := queue.destinations.signalledAt[parking.Destination]
-	delete(queue.destinations.signalledAt, parking.Destination)
-	return isSignalled && !signalledAt.Before(lookedAt)
+// isSignalledSince is whether a parking that awaits a signal is answered by one given to its
+// destination after look. It takes nothing: every other parking that looked before the same signal
+// is answered by it too. Its caller holds the destinations' mutex.
+func (queue *Queue[T]) isSignalledSince(parking Parking, look Look) bool {
+	return parking.AwaitsSignal && queue.destinations.lastSignalOf[parking.Destination] > look.signals
 }
 
 // Unpark marks a destination up and wakes every runner, so its work resumes, highest priority
 // first. One that was down asks for every sweep too, so work lost while it was down is derived again
 // (D231 §3); one that only had no room lost nothing, since its jobs waited in the queue, and asks for
-// none: a node frees a slot every few seconds. The signal is kept whether the destination was
-// parked or not: it answers a parking that awaits one and comes after it, from a handler that
-// looked before the signal (D540).
+// none: a node frees a slot every few seconds. The signal is the destination's next generation,
+// whether it was parked or not: it answers every parking that awaits one and comes after it, from
+// a handler that looked before the signal (Look, D540).
 func (queue *Queue[T]) Unpark(ctx context.Context, destination Destination) {
 	queue.destinations.mutex.Lock()
 	parked, wasParked := queue.destinations.parkedBy[destination]
 	delete(queue.destinations.parkedBy, destination)
 	if destination != "" {
-		// Kept for a parked destination too: a handler that looked before this signal may park after
-		// it, and with no signal kept would wait for one that has already come.
-		queue.destinations.signalledAt[destination] = queue.clock.Now()
+		// For a parked destination too: a handler that looked before this signal may park after it,
+		// and without it would wait for one that has already come.
+		queue.destinations.signals++
+		queue.destinations.lastSignalOf[destination] = queue.destinations.signals
 	}
 	queue.destinations.mutex.Unlock()
 	if wasParked {
@@ -267,7 +287,7 @@ func (queue *Queue[T]) Forget(destination Destination) {
 	queue.destinations.mutex.Lock()
 	defer queue.destinations.mutex.Unlock()
 	delete(queue.destinations.parkedBy, destination)
-	delete(queue.destinations.signalledAt, destination)
+	delete(queue.destinations.lastSignalOf, destination)
 }
 
 // ProbeNow looks at a parked destination at once, for a person waiting on its work (D231 §6): its

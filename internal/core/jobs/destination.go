@@ -218,8 +218,21 @@ func ParkOnMissingRoot(nodeID int64, path string, since time.Time, err error) er
 	}, fmt.Errorf("%s on node %d is missing: %w", path, nodeID, err))
 }
 
-// Park marks a destination down, for a caller outside a job that found it so.
+// Look is what a caller had seen of the destinations' signals when it looked (jobqueue.Look).
+type Look = jobqueue.Look
+
+// Park marks a destination down, for a caller outside a job that found it so just now.
 func (queue *Queue) Park(ctx context.Context, parking Parking) { queue.queue.Park(ctx, parking) }
+
+// Look is the destinations' signals now, taken by a caller outside a job before it looks at a
+// destination it may park (ParkAfter).
+func (queue *Queue) Look() Look { return queue.queue.Look() }
+
+// ParkAfter marks a destination down, for a caller outside a job that found it so by a look taken
+// at look: a signal to it since answers the parking (jobqueue.Queue.ParkAfter).
+func (queue *Queue) ParkAfter(ctx context.Context, parking Parking, look Look) {
+	queue.queue.ParkAfter(ctx, parking, look)
+}
 
 // Unpark marks a destination up, and its work resumes, highest priority first.
 func (queue *Queue) Unpark(ctx context.Context, destination Destination) {

@@ -186,7 +186,7 @@ func New[T comparable](storage Storage[T], clockSource clock.Clock, config Confi
 		isPassingFailure: orNever(config.IsPassingFailure),
 		destinations: destinations{
 			parkedBy: map[Destination]*parkedDestination{}, failedAlone: map[failedAloneOn]bool{},
-			signalledAt: map[Destination]time.Time{},
+			lastSignalOf: map[Destination]uint64{},
 		},
 		sweeps:               sweeps{wake: make(chan struct{}, 1)},
 		cancelByRunningJobID: map[int64]context.CancelCauseFunc{}, wakeupsByKind: map[Kind][]chan struct{}{},

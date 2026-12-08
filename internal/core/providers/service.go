@@ -22,7 +22,10 @@ import (
 // the person's calls' view of it (D231 §5, §6).
 type Health interface {
 	DestinationState(destination jobs.Destination) (jobs.DestinationState, bool)
-	Park(ctx context.Context, parking jobs.Parking)
+	// Look is taken before a call, and ParkAfter parks the host as the call found it: a signal
+	// given while the call ran, its credentials changed, answers the parking (jobs.Queue.ParkAfter).
+	Look() jobs.Look
+	ParkAfter(ctx context.Context, parking jobs.Parking, look jobs.Look)
 	Unpark(ctx context.Context, destination jobs.Destination)
 }
 
@@ -325,14 +328,15 @@ func (service *Service) Call(ctx context.Context, cost Cost, call func(ctx conte
 			Provider: service.config.Name, Answer: answer, wait: max(answer.At.Sub(service.clock.Now()), 0),
 		})
 	}
+	look := service.health.Look()
 	err := call(ctx)
-	service.record(ctx, err)
+	service.record(ctx, err, look)
 	return service.inJob(ctx, err)
 }
 
 // record notes what a call's outcome says of the host: its rate limit, its quota, its
-// credentials, and, outside a job, its health.
-func (service *Service) record(ctx context.Context, err error) {
+// credentials, and, outside a job, its health, as the call that began after look found it.
+func (service *Service) record(ctx context.Context, err error, look jobs.Look) {
 	if ctx.Err() != nil {
 		return // the caller went away: the call says nothing of the host
 	}
@@ -358,7 +362,7 @@ func (service *Service) record(ctx context.Context, err error) {
 	}
 	if isDown {
 		_, parking.IsProbeFailure = service.health.DestinationState(service.config.Destination)
-		service.health.Park(ctx, parking)
+		service.health.ParkAfter(ctx, parking, look)
 		return
 	}
 	service.health.Unpark(ctx, service.config.Destination)
