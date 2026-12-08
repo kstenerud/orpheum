@@ -46,10 +46,10 @@ async function castOnceItConnects(api: Api, deviceId: number): Promise<boolean> 
 }
 
 /** A device's code entered: the name to list it by, for whom, or a scanned device's key's hash. */
-export type ActivationEntry = Parameters<typeof activateDevice>[1];
+type ActivationEntry = Parameters<typeof activateDevice>[1];
 
 /** The device cast to instead of activated, as the server signed it in for one cast. */
-export type CastToDevice = Awaited<ReturnType<typeof castToActivation>>;
+type CastToDevice = Awaited<ReturnType<typeof castToActivation>>;
 
 /** The requests an activation makes, each under the click's key and failing with the refusal. */
 export interface ActivationRequests {

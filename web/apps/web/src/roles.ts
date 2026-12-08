@@ -24,7 +24,7 @@ export interface RolesListed {
 }
 
 /** Every role, and the capabilities a role may have. */
-export async function listRoles(
+async function listRoles(
   api: Api,
 ): Promise<{ readonly roles: Role[]; readonly capabilities: string[] }> {
   return rolesListedOf(dataOrThrow(await api.GET("/roles")));
@@ -39,21 +39,17 @@ export function rolesListedOf(listed: components["schemas"]["RolesOutputBody"]):
 }
 
 /** Makes a role. */
-export async function createRole(
-  api: Api,
-  change: RoleChange,
-  idempotencyKey: string,
-): Promise<number> {
+async function createRole(api: Api, change: RoleChange, idempotencyKey: string): Promise<number> {
   return dataOrThrow(await api.POST("/roles", { body: change, ...idempotent(idempotencyKey) })).id;
 }
 
 /** Changes a role: a library left out is gone for its members at their next request. */
-export async function updateRole(api: Api, roleId: number, change: RoleChange): Promise<void> {
+async function updateRole(api: Api, roleId: number, change: RoleChange): Promise<void> {
   throwIfRefused(await api.PUT("/roles/{id}", { params: { path: { id: roleId } }, body: change }));
 }
 
 /** Deletes a role the admin made that no one holds. */
-export async function deleteRole(api: Api, roleId: number): Promise<void> {
+async function deleteRole(api: Api, roleId: number): Promise<void> {
   throwIfRefused(await api.DELETE("/roles/{id}", { params: { path: { id: roleId } } }));
 }
 

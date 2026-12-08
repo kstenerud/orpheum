@@ -39,10 +39,10 @@ export function useLinkKind(secret: string): Resource<LinkKind> {
 }
 
 /** A server's first admin, as setting it up makes them. */
-export type FirstAdmin = Parameters<typeof completeSetup>[1];
+type FirstAdmin = Parameters<typeof completeSetup>[1];
 
 /** What a person registering by a link enters: a name only for an invitation. */
-export interface Registration {
+interface Registration {
   readonly secret: string;
   readonly name?: string;
   readonly password: string;
