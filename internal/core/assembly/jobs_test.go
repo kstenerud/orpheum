@@ -13,6 +13,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library"
+	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
@@ -71,6 +72,25 @@ func TestSweeps_FilesAnOlderProbeReadAreSweptForAfterEveryPass(t *testing.T) {
 	if !isSwept || !slices.Contains(sweepsAfterAPass(), sweepOlderProbes) {
 		t.Errorf("swept: %v, after a pass: %v; want %q among both", isSwept, sweepsAfterAPass(),
 			sweepOlderProbes)
+	}
+}
+
+// The safety net for work parked on a connected node is swept for wherever there is a node channel
+// (core-node-handoff-2026-12-08, Option C step 3), and not where a test left the channel out.
+func TestSweeps_WorkParkedOnAConnectedNodeIsSweptForWhereThereIsANodeChannel(t *testing.T) {
+	t.Parallel()
+	namesOf := func(services *Services) []string {
+		var names []string
+		for _, sweep := range services.sweeps(slog.New(slog.DiscardHandler)) {
+			names = append(names, sweep.Name)
+		}
+		return names
+	}
+	if names := namesOf(&Services{NodeChannel: &nodes.Service{}}); !slices.Contains(names, sweepParkedWhileConnected) {
+		t.Errorf("with a node channel the sweeps are %v; want %q among them", names, sweepParkedWhileConnected)
+	}
+	if names := namesOf(&Services{}); slices.Contains(names, sweepParkedWhileConnected) {
+		t.Errorf("with no node channel the sweeps hold %q; want it left out", sweepParkedWhileConnected)
 	}
 }
 

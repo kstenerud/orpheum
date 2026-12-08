@@ -437,7 +437,10 @@ func (service *Service) CredentialsChanged(ctx context.Context) {
 	service.mutex.Lock()
 	service.credentials = CredentialsUnknown
 	service.mutex.Unlock()
-	if state, isParked := service.health.DestinationState(service.config.Destination); isParked && state.AwaitsSignal {
+	// The signal is given to a host that is not parked too: a call still out with the old key looked
+	// before it, and its refusal then parks nothing (jobs.Queue.ParkAfter). A host parked as down is
+	// its probe's to bring back.
+	if state, isParked := service.health.DestinationState(service.config.Destination); !isParked || state.AwaitsSignal {
 		service.health.Unpark(ctx, service.config.Destination)
 	}
 }

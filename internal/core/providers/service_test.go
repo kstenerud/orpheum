@@ -350,3 +350,23 @@ func TestAsk_KeepsToTheLimitsTheSettingsSayAtEachRequest(t *testing.T) {
 		t.Errorf("100 ms after the rate became 10 a second: %+v, want now, a turn at the new rate", answer)
 	}
 }
+
+// A key changed while a call with the old one was still out answers the parking that call's
+// refusal brings: the host is not left parked for a key that is already new (the job queue's
+// ParkAfter; core-node-handoff-2026-12-08).
+func TestCall_AKeyChangedWhileACallRanAnswersTheParkingItsRefusalBrings(t *testing.T) {
+	t.Parallel()
+	fixed := newFixture(t, providers.Limits{RatePerSecond: 100})
+	ctx := t.Context()
+	err := fixed.service.Call(ctx, providers.CostRequest, func(context.Context) error {
+		fixed.service.CredentialsChanged(ctx)
+		return errKeyRefused
+	})
+	if !errors.Is(err, errKeyRefused) {
+		t.Fatalf("a refused key: %v", err)
+	}
+	if state, isParked := fixed.health.DestinationState(host); isParked {
+		t.Errorf("the host is parked (%+v) for a key that changed while the call ran; want it left to the new key",
+			state)
+	}
+}
