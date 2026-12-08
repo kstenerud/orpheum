@@ -22,11 +22,5 @@
     },
     "packages/*": {}
   },
-  "ignoreDependencies": [
-    "@orpheum/sdk",
-    "@orpheum/sdk-web",
-    "@tanstack/react-query",
-    "valibot",
-    "oxc-transform-react"
-  ]
+  "ignoreDependencies": ["@tanstack/react-query", "valibot", "oxc-transform-react"]
 }

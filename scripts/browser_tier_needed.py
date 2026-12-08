@@ -55,6 +55,7 @@ ACCEPTANCE_AREAS = (
     "web/packages/sdk/src/voice*",
     "web/packages/sdk/src/path-keeper*",
     "web/packages/sdk/src/direct-path*",
+    "web/packages/sdk-web/*",
     "web/apps/web/src/together*",
     "web/apps/web/src/watch-together*",
     "web/apps/web/src/use-together*",
