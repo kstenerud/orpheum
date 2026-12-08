@@ -24,19 +24,14 @@ import {
   SectionSettingsView,
   settingDescription,
   settingLabel,
-  useServerSettings,
-  useSettingChanges,
   type Setting,
 } from "./server-settings.tsx";
-import {
-  KeysView,
-  secretDescription,
-  useKeyChanges,
-  useSecrets,
-  type Secret,
-} from "./settings-keys.tsx";
+import { useServerSettings, useSettingChanges } from "./server-config.ts";
+import { useKeyChanges, useSecrets } from "./server-secrets.ts";
+import { KeysView, secretDescription, type Secret } from "./settings-keys.tsx";
 import { sectionOrder, type SettingsPage, type SettingsSection } from "./settings-pages.ts";
-import { UnreadLine, UnreadSettingsFold, useUnreadSettings } from "./settings-unread.tsx";
+import { UnreadLine, UnreadSettingsFold } from "./settings-unread.tsx";
+import { useUnreadSettings } from "./unread-settings.ts";
 import { StatusNote } from "./status-note.tsx";
 import { Switch } from "./switch.tsx";
 import type { Upward } from "./upward.ts";

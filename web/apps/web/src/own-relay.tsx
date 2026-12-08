@@ -2,7 +2,6 @@
 
 import "./system-words.ts";
 
-import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,22 +11,15 @@ import { FingerprintSentence } from "./fingerprint-sentence.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import { missingText, TextField, useFormFields, type FormFields } from "./field.tsx";
 import { i18n } from "./i18n.ts";
-import { idempotent } from "./idempotent.ts";
 import {
-  ApiProblem,
-  dataOrThrow,
-  failedFields,
-  fieldProblemText,
-  throwIfRefused,
-  type FormWords,
-} from "./problem.ts";
-import { useServices } from "./services.tsx";
+  useOwnRelay,
+  useOwnRelayPairing,
+  useOwnRelayUnpairing,
+  type OwnRelay,
+} from "./own-relay-pairing.ts";
+import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { SubmitButton } from "./submit-button.tsx";
-import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
-
-type OwnRelay = components["schemas"]["OwnRelayBody"];
 
 /**
  * Your own relay, on the Network page (the household relay plan's §5): a relay the household runs
@@ -38,22 +30,7 @@ type OwnRelay = components["schemas"]["OwnRelayBody"];
  * server that keeps no own relay.
  */
 export function OwnRelaySection(): JSX.Element | null {
-  const { api } = useServices();
-  const [relay, reload] = useResource(
-    "own-relay",
-    async (signal) => {
-      try {
-        return dataOrThrow(await api.GET("/system/own-relay", { signal: signal ?? null }));
-      } catch (cause) {
-        // A server that keeps no own relay says so with not found: show it no section.
-        if (cause instanceof ApiProblem && cause.code === "notFound") {
-          return undefined;
-        }
-        throw cause;
-      }
-    },
-    { isKeptOnReload: true },
-  );
+  const { relay, readAgain: reload } = useOwnRelay();
   if (relay.state !== "loaded" || relay.value === undefined) {
     return null;
   }
@@ -66,9 +43,8 @@ function OwnRelayView(props: {
   readonly onChanged: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const { relay } = props;
-  const unpairing = useRequest((cause) => fieldProblemText(t, cause, pairingWords(t)));
+  const unpairing = useOwnRelayUnpairing((cause) => fieldProblemText(t, cause, pairingWords(t)));
   return (
     <section aria-labelledby="own-relay">
       <h2 id="own-relay">{t("system.ownRelay.heading")}</h2>
@@ -83,10 +59,7 @@ function OwnRelayView(props: {
           consequence={t("system.ownRelay.unpairConsequence")}
           confirmLabel={t("system.ownRelay.unpairConfirm")}
           onConfirm={() => {
-            unpairing.runRequest(async (idempotencyKey) => {
-              throwIfRefused(await api.DELETE("/system/own-relay", idempotent(idempotencyKey)));
-              props.onChanged();
-            });
+            unpairing.unpair(props.onChanged);
           }}
         />
       ) : null}
@@ -151,11 +124,10 @@ function PairForm(props: {
   readonly onChanged: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const [address, setAddress] = useState("");
   const [code, setCode] = useState("");
   const [isPaired, setIsPaired] = useState(false);
-  const { isBusy, problem, failure, runRequest } = useRequest((cause) => refusalText(t, cause));
+  const { isBusy, problem, failure, pair } = useOwnRelayPairing((cause) => refusalText(t, cause));
   const fields = useFormFields(failure, failedFields(failure, pairingWords(t)));
   return (
     <form
@@ -171,13 +143,7 @@ function PairForm(props: {
         ) {
           return;
         }
-        runRequest(async (idempotencyKey) => {
-          dataOrThrow(
-            await api.POST("/system/own-relay", {
-              body: { address: address.trim(), code: code.trim() },
-              ...idempotent(idempotencyKey),
-            }),
-          );
+        pair({ address: address.trim(), code: code.trim() }, () => {
           setCode("");
           setIsPaired(true);
           props.onChanged();

@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { reportFailure, type components } from "@orpheum/sdk";
-import { createContext, use, useMemo, useRef, type JSX, type ReactNode } from "react";
+import type { components } from "@orpheum/sdk";
+import { createContext, use, useMemo, type JSX, type ReactNode } from "react";
 
 import type { StringStorage } from "./browser-storage.ts";
-import { shownAndEveryPoller } from "./polling.ts";
-import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useShellPart } from "./shell-read.ts";
-import { useResource, type Resource } from "./use-resource.ts";
+import { useKeptUpdateRead, useOwnUpdateRead, type UpdateRead } from "./update-read.ts";
+import type { Resource } from "./use-resource.ts";
 
 /** What the server knows of an update, for its admins (GET /system/update; security-updates.md). */
 export type Update = components["schemas"]["UpdateBody"];
@@ -45,16 +42,8 @@ export function snooze(storage: StringStorage, fixedIn: string, nowMs: number): 
   storage.setItem(securityUpdateSnoozeKey, `${String(nowMs + snoozeLastsMs)} ${fixedIn}`);
 }
 
-/** How often a shown page reads the update state again (D462 §10.9): ten minutes. */
-export const updateReadEveryMs: number = 10 * 60 * 1000;
-
 /** The update state the shell reads for an admin and keeps current, and how to read it again now. */
-interface SharedUpdate {
-  readonly update: Resource<Update | undefined>;
-  readonly readAgain: () => void;
-}
-
-const SharedUpdateContext = createContext<SharedUpdate | undefined>(undefined);
+const SharedUpdateContext = createContext<UpdateRead | undefined>(undefined);
 
 /**
  * Reads the update state once for everything within, for an admin: again each time the page is
@@ -67,51 +56,18 @@ export function UpdateProvider(props: {
   readonly isAdmin: boolean;
   readonly children: ReactNode;
 }): JSX.Element {
-  const { api } = useServices();
-  const lastReadRef = useRef<Update>(undefined);
-  const { isAdmin } = props;
-  const fromShell = useShellPart((shell) => shell.update);
-  const shellUpdate =
-    fromShell === undefined || fromShell === "waiting" ? undefined : fromShell.value;
-  const [update, readAgain] = useResource(
-    isAdmin ? "system-update" : "system-update-not-admin",
-    async (signal) => {
-      if (!isAdmin) {
-        return undefined;
-      }
-      try {
-        lastReadRef.current = dataOrThrow(
-          await api.GET("/system/update", { signal: signal ?? null }),
-        );
-      } catch (cause) {
-        lastReadRef.current ??= shellUpdate;
-        if (lastReadRef.current === undefined) {
-          throw cause;
-        }
-        reportFailure(cause);
-      }
-      return lastReadRef.current;
-    },
-    isAdmin ? { poller: updatePoller, given: fromShell } : {},
-  );
+  const { update, readAgain } = useKeptUpdateRead(props.isAdmin);
   const shared = useMemo(() => ({ update, readAgain }), [update, readAgain]);
   return <SharedUpdateContext value={shared}>{props.children}</SharedUpdateContext>;
 }
-
-/** The update state's poller: when the page is shown again, and every ten minutes (D462 §10.9). */
-const updatePoller = shownAndEveryPoller(updateReadEveryMs);
 
 /**
  * What the server knows of an update, for an admin: the shell's (UpdateProvider) within it, else
  * read once; nothing is asked for anyone else, whom the server would refuse.
  */
 export function useUpdate(isAdmin: boolean): Resource<Update | undefined> {
-  const { api } = useServices();
   const shared = use(SharedUpdateContext);
-  const isOwnRead = isAdmin && shared === undefined;
-  const [update] = useResource(isOwnRead ? "system-update" : "system-update-not-read", async () =>
-    isOwnRead ? dataOrThrow(await api.GET("/system/update")) : undefined,
-  );
+  const update = useOwnUpdateRead(isAdmin && shared === undefined);
   if (!isAdmin) {
     return update;
   }

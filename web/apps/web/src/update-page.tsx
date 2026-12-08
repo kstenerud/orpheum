@@ -8,12 +8,11 @@ import { useTranslation } from "react-i18next";
 
 import { CopyButton } from "./copy-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
-import { idempotent } from "./idempotent.ts";
 import { Loaded } from "./loaded.tsx";
-import { dataOrThrow, problemText } from "./problem.ts";
+import { problemText } from "./problem.ts";
 import { Section } from "./section.tsx";
-import { useServerSettings, useSettingChanges, type Setting } from "./server-settings.tsx";
-import { useServices } from "./services.tsx";
+import { useServerSettings, useSettingChanges } from "./server-config.ts";
+import type { Setting } from "./server-settings.tsx";
 import { Switch } from "./switch.tsx";
 import {
   composeUpdateCommand,
@@ -22,7 +21,7 @@ import {
   useUpdate,
   type Update,
 } from "./update.tsx";
-import { useRequest } from "./use-request.ts";
+import { useUpdateCheck } from "./update-read.ts";
 import { shownSaveTold, StatusNote } from "./status-note.tsx";
 
 /**
@@ -82,10 +81,9 @@ function CheckNow(props: {
   readonly onChecked: (answer: Update) => void;
 }): JSX.Element | null {
   const { t, i18n } = useTranslation();
-  const { api } = useServices();
   const readAgain = useReadUpdateAgain();
   const [isChecked, setIsChecked] = useState(false);
-  const { isBusy, problem, runRequest } = useRequest((cause) => {
+  const { isBusy, problem, check } = useUpdateCheck((cause) => {
     if (cause instanceof ApiProblem && cause.withCode("rateLimited") !== undefined) {
       return t("update.checkedJustNow");
     }
@@ -106,10 +104,8 @@ function CheckNow(props: {
           disabled={isBusy}
           onClick={() => {
             setIsChecked(false);
-            runRequest(async (idempotencyKey) => {
-              onChecked(
-                dataOrThrow(await api.POST("/system/update/check", idempotent(idempotencyKey))),
-              );
+            check((answer) => {
+              onChecked(answer);
               setIsChecked(true);
               readAgain();
             });

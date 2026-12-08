@@ -12,12 +12,9 @@ import { camelKey } from "./catalogue-key.ts";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { PasswordField } from "./password-field.tsx";
-import { dataOrThrow, fieldProblemText, throwIfRefused } from "./problem.ts";
-import { settingLabel, withMember } from "./server-settings.tsx";
-import { useServices } from "./services.tsx";
+import { settingLabel } from "./server-settings.tsx";
 import { SettingInfo } from "./setting-info.tsx";
 import { shownSaveTold, StatusNote } from "./status-note.tsx";
-import { useResource, type Resource } from "./use-resource.ts";
 
 /** A key or password, as the server shows it: never its value (D194). */
 export type Secret = components["schemas"]["SecretBody"];
@@ -37,15 +34,6 @@ function secretState(t: TFunction, secret: Secret): string {
   return secret.lastChars === undefined
     ? t("settings.secretSetNoLastChars")
     : t("settings.secretSet", { lastChars: secret.lastChars });
-}
-
-/** The keys and passwords, in the server's order, as the tab last read them. */
-export function useSecrets(): readonly [Resource<readonly Secret[]>, () => void] {
-  const { api } = useServices();
-  return useResource("secrets", async () => {
-    const secretsBody = dataOrThrow(await api.GET("/secrets"));
-    return secretsBody.secrets ?? [];
-  });
 }
 
 /**
@@ -239,46 +227,4 @@ export function KeysView(props: {
       ))}
     </>
   );
-}
-
-/** What saves and removes each key, with each one's refusal or "Saved", then reads them again. */
-export function useKeyChanges(reload: () => void): {
-  readonly problems: ReadonlyMap<string, string>;
-  readonly saved: ReadonlySet<string>;
-  readonly save: (name: string, value: string) => void;
-  readonly remove: (name: string) => void;
-} {
-  const { t } = useTranslation();
-  const { api } = useServices();
-  const [problems, setProblems] = useState<ReadonlyMap<string, string>>(() => new Map());
-  const [saved, setSaved] = useState<ReadonlySet<string>>(() => new Set());
-  const settle = useCallback(
-    async (name: string, send: () => Promise<Parameters<typeof throwIfRefused>[0]>) => {
-      let problem = "";
-      try {
-        throwIfRefused(await send());
-      } catch (cause: unknown) {
-        problem = fieldProblemText(t, cause, { fields: { "body.value": name } });
-      }
-      setProblems((previous) => new Map(previous).set(name, problem));
-      setSaved((previous) => withMember(previous, name, problem === ""));
-      reload();
-    },
-    [t, reload],
-  );
-  const save = useCallback(
-    (name: string, value: string): void => {
-      void settle(name, () =>
-        api.PUT("/secrets/{name}", { params: { path: { name } }, body: { value } }),
-      );
-    },
-    [api, settle],
-  );
-  const remove = useCallback(
-    (name: string): void => {
-      void settle(name, () => api.DELETE("/secrets/{name}", { params: { path: { name } } }));
-    },
-    [api, settle],
-  );
-  return { problems, saved, save, remove };
 }
