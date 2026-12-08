@@ -52,7 +52,7 @@ export function useSoundOnAtAnyPress(props: {
  * muted, and takes it for turnOn: a key that is a press (isNoSoundPress), or a click or a tap, with
  * the click a TV browser makes of the same OK.
  */
-export function useFirstPressTurnsSoundOn(
+function useFirstPressTurnsSoundOn(
   isMutedRef: RefObject<boolean>,
   turnOn: (by: Press) => void,
 ): void {
