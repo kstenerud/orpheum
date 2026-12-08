@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { Api } from "@orpheum/sdk";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { idempotent } from "./idempotent.ts";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
+import { useServices } from "./services.tsx";
 import { useMembership } from "./together-membership.ts";
 import { forgetMembership, keepMembership, readMembership } from "./together-storage.ts";
 
@@ -233,4 +234,32 @@ function keepUnlessKept(each: {
       locator: each.locator,
     });
   }
+}
+
+/**
+ * Has back the person's sessions as the signed-in client opens (haveBackMySessions): a session this
+ * person is in follows them to this device (D267 §2); one not had back is offered again by the
+ * screens that start or join one.
+ */
+export function useHasBackMySessions(): void {
+  const { api } = useServices();
+  useEffect(() => {
+    void haveBackMySessions(api).catch(() => undefined);
+  }, [api]);
+}
+
+/**
+ * Has back the person's Watch Together sessions again each time the server says their part changed,
+ * here or on another device of theirs (changes, LiveSnapshot.togetherChanges): what Watch Together
+ * offers follows it without a reload. A page open before a session started elsewhere offered "Start
+ * a session", and one kept offering "Move it here" after the session ended (the owner's staging walk,
+ * 2026-11-25).
+ */
+export function useHasBackMySessionsAsTheyChange(changes: number): void {
+  const { api } = useServices();
+  useEffect(() => {
+    if (changes > 0) {
+      void haveBackMySessions(api).catch(() => undefined); // the next change's, or the next load's
+    }
+  }, [changes, api]);
 }

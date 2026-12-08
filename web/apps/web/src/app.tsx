@@ -69,7 +69,7 @@ import type { Route } from "./router.ts";
 import { InterestSaidEveryContext } from "./page-interest.ts";
 import { useDataCapsSettledWithTheCore } from "./data-cap-core.ts";
 import { usePathMoveCount, useRoute, useServices, useToken } from "./services.tsx";
-import { haveBackMySessions } from "./together-mine.ts";
+import { useHasBackMySessions } from "./together-mine.ts";
 import { useMembership } from "./together-membership.ts";
 import { SessionVoiceProvider } from "./together-voice.tsx";
 import { Remembered, useRemembered } from "./remembered.ts";
@@ -270,7 +270,7 @@ function PersonSignedIn(props: {
   readonly readMeAgain: () => void;
   readonly route: Route;
 }): JSX.Element {
-  const { api, session, realm, switchHousehold } = useServices();
+  const { session, realm, switchHousehold } = useServices();
   const { me, readMeAgain, route } = props;
   const signOut = useSignOut();
   // Until the read of who is signed in answers, an admin is who the session last knew as one.
@@ -286,11 +286,9 @@ function PersonSignedIn(props: {
   useReadyAheadOfTheServer(clientSettings);
   // The session this tab hosts, whose voice every screen shares (D281 §5).
   const hostMembership = useMembership(tabStorage, "host");
-  useEffect(() => {
-    // A session this person is in follows them to this device (D267 §2); one not had back is
-    // offered again by the screens that start or join one.
-    void haveBackMySessions(api).catch(() => undefined);
-  }, [api]);
+  // A session this person is in follows them to this device (D267 §2); one not had back is
+  // offered again by the screens that start or join one.
+  useHasBackMySessions();
   return (
     <IsAdminContext value={isAdmin}>
       <DebugToolsContext value={debugTools}>

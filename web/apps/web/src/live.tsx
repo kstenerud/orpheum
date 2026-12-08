@@ -2,7 +2,6 @@
 
 import {
   createLiveConnection,
-  type Api,
   type CastSending,
   type CastToReceive,
   type LiveConnection,
@@ -27,7 +26,7 @@ import { builtScriptOf } from "./app-update.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { forgetReceiving, markReceiving, wasReceiving } from "./cast-receiving-mark.ts";
 import { CastStartPress, leaveFullScreen, type CastAnswer } from "./cast-start.tsx";
-import { acceptCast } from "./cast.ts";
+import { useCastAccepting } from "./cast-receiver-moves.ts";
 import type { Navigation } from "./navigation.ts";
 import { showNotice } from "./notice.ts";
 import { problemText } from "./problem.ts";
@@ -35,7 +34,7 @@ import { resumes, type Route } from "./router.ts";
 import { useServices, useToken } from "./services.tsx";
 import { useChecksTheSessionWhenRefused } from "./session-check.ts";
 import { hasPageBeenPressed } from "./start-refused.ts";
-import { haveBackMySessions } from "./together-mine.ts";
+import { useHasBackMySessionsAsTheyChange } from "./together-mine.ts";
 import { monotonicMs } from "./use-together.ts";
 
 /** What every signed-in screen knows of the page's live connection (D337 §2). */
@@ -114,10 +113,10 @@ const noDevices: readonly number[] = [];
  * open and can cast to it (D337 §2); a cast handed to it is received, the film's Play page opened.
  */
 export function LiveProvider(props: { readonly children: ReactNode }): JSX.Element {
-  const { navigation, api } = useServices();
+  const { navigation } = useServices();
   const { connection, snapshot } = usePageLiveConnection();
   useChecksTheSessionWhenRefused(snapshot?.isRefused === true);
-  useHasBackMySessionsAsTheyChange(snapshot?.togetherChanges ?? 0, api);
+  useHasBackMySessionsAsTheyChange(snapshot?.togetherChanges ?? 0);
   useMarksTheLiveOpen(snapshot?.isConnected === true);
   const received = useReceiving(connection, navigation);
   const isInDoubt = useLeavesACastNoOneControls(snapshot?.isReceiveKnown === true, received);
@@ -247,21 +246,6 @@ function useLeavesACastNoOneControls(isReceiveKnown: boolean, received: Received
     }
   }, [doubt, navigation]);
   return doubt === "inDoubt";
-}
-
-/**
- * Has back the person's Watch Together sessions again each time the server says their part changed,
- * here or on another device of theirs (changes, LiveSnapshot.togetherChanges): what Watch Together
- * offers follows it without a reload. A page open before a session started elsewhere offered "Start
- * a session", and one kept offering "Move it here" after the session ended (the owner's staging walk,
- * 2026-11-25).
- */
-function useHasBackMySessionsAsTheyChange(changes: number, api: Api): void {
-  useEffect(() => {
-    if (changes > 0) {
-      void haveBackMySessions(api).catch(() => undefined); // the next change's, or the next load's
-    }
-  }, [changes, api]);
 }
 
 /**
@@ -443,7 +427,7 @@ function useTake(receive: (handed: CastToReceive) => void): {
   readonly take: (handed: CastToReceive) => void;
 } {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const acceptCast = useCastAccepting();
   const [taking, setTaking] = useState<Taking | undefined>(undefined);
   const takingRef = useRef<CastToReceive | undefined>(undefined);
   const settle = useCallback(() => {
@@ -454,7 +438,7 @@ function useTake(receive: (handed: CastToReceive) => void): {
     (handed: CastToReceive) => {
       takingRef.current = handed;
       setTaking({ cast: handed, isHeld: false });
-      acceptCast(api, handed.castId).then(
+      acceptCast(handed.castId).then(
         () => {
           if (takingRef.current !== handed) {
             return; // handed again since, or over
@@ -479,7 +463,7 @@ function useTake(receive: (handed: CastToReceive) => void): {
         },
       );
     },
-    [api, receive, settle, t],
+    [acceptCast, receive, settle, t],
   );
   return { taking, takingRef, settle, take };
 }
