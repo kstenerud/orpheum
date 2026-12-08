@@ -5,39 +5,38 @@ import "./play-castee.css";
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk";
-import {
-  useEffect,
-  useRef,
-  type ContextType,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useRef, type ContextType, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { useReceiverHeard } from "./cast-remote-heard.ts";
 import { RemoteOffers, RemotePicture } from "./cast-remote-offer.tsx";
-import { endAskedOf, takeEndAnswerOf, type Cast } from "./cast.ts";
+import type { Cast } from "./cast.ts";
 import {
   isServerLostIn,
   RemoteButtons,
-  useCastSession,
-  useAddressFollowsTheCast,
   useEpisodesMovedTo,
   filmOn,
   useHeldCast,
   useHostedPanel,
-  useLeavesAtTheCastsEnd,
   usePlaysHere,
   useRemoteMoves,
   useRemoteTitle,
-  useWhereItStood,
-  type CastEnd,
   type CastOn,
-  type PlaysHereFrom,
 } from "./castee-session.tsx";
-import { CasteeCentre, useCasteeStart } from "./castee-start.tsx";
+import {
+  useCastSession,
+  useSwapsBackAtTheEnd,
+  useWhereItStood,
+  type PlaysHereFrom,
+} from "./castee-cast-end.ts";
+import {
+  useAddressFollowsTheCast,
+  useAroundTold,
+  useLeavesAtTheCastsEnd,
+} from "./castee-moves-followed.ts";
+import { CasteeCentre } from "./castee-start.tsx";
+import { useCasteeStart } from "./castee-starting.ts";
 import {
   holdsNoFilmIn,
   useCasteeTarget,
@@ -49,14 +48,13 @@ import { EndsAt, leftMsOf } from "./convenience-area.tsx";
 import { useLeavesFullScreen } from "./film-fullscreen.ts";
 import { useShowsARemote } from "./hidden-need.ts";
 import { isOnTelevision } from "./input-mode.ts";
-import { useLatest } from "./latest.ts";
 import { VolumeShown } from "./over-the-picture.tsx";
 import { OverlayUp, PlayUpwardContext } from "./play-up.tsx";
+import { useLeavesForThePageAbove } from "./up-next.tsx";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { useStageCommands, usePlayersControls } from "./player-commands.ts";
 import { useStageNow } from "./overlay-stage.ts";
 import { useControlsShown } from "./player-overlay.tsx";
-import { isPausedHere, positionPlayedHere } from "./playing-here.ts";
 import {
   PadMenus,
   PadTimeline,
@@ -64,11 +62,10 @@ import {
   remoteSoundMovesOf,
   type RemoteSoundMoves,
 } from "./remote-pad.tsx";
-import type { ReopenAt } from "./reopen.ts";
 import { TargetMenus } from "./target-menus.tsx";
 import { useMembership } from "./together-membership.ts";
 import { TogetherBehindTheRemote } from "./together-on-the-remote.tsx";
-import { useAroundFile, type AroundFile, type UpNext } from "./around-file.ts";
+import type { AroundFile, UpNext } from "./around-file.ts";
 import type { Resource } from "./use-resource.ts";
 import { useShowsACasteesVolume, useVolumeShown } from "./volume-shown.ts";
 import { useScrubPictures } from "./scrub-pictures-read.ts";
@@ -134,7 +131,10 @@ function CasteePlayOf(props: {
     fileId: sent.fileId,
     isFilmless: holdsNoFilmIn(worked),
   });
-  useLeavesAtTheCastsEnd(sent.fileId, pageFileId, episodes.of);
+  useLeavesAtTheCastsEnd(
+    { fileId: sent.fileId, pageFileId, episodeOf: episodes.of },
+    useLeavesForThePageAbove(),
+  );
   useAddressFollowsTheCast(sent.fileId, pageFileId, episodes.of);
   if (over !== undefined) {
     return null;
@@ -166,97 +166,8 @@ function useIsInASession(): boolean {
   return isHosting || isViewing;
 }
 
-/**
- * Swaps the target back to the video here, once, as the cast castId ends, however it ends (D555 §5):
- * at the castee's last place, the server's answer to this tab's own Stop first, then where the castee
- * last stood (stoodRef), then where the cast's session stood as it ended, and none known, the film's
- * own start (D549 §3); playing on in a Watch Together session. The person alone, it comes back as the
- * castee had it where this tab's Stop ended the cast (D564 §1: the pad's, the panel's or Chrome's own
- * Stop for a Chromecast), playing where it played and paused where it was paused, and paused at every
- * other end. A cast ended before its castee put the film on in its session (holdsNoFilmIn), as
- * Cancel ends a start (D569 §5), stood nowhere there, and the server's answer, the empty session's
- * 0:00 paused, is no place of the film: it comes back where it stood here as it was cast, playing or
- * paused as the person had it (stoodHereOf; the lead's walk, staging, 2026-11-27: Cancel left it
- * black at 0:00). Only this tab's Stop of a film on the castee is a take-back (isTakenBack): any
- * other end may come when no one was watching. A start the browser refuses is the player's, as at any film's start
- * (start-refused.ts).
- */
-function useSwapsBackAtTheEnd(
-  castId: number,
-  over: CastEnd | undefined,
-  ways: {
-    readonly stoodRef: RefObject<ReopenAt | undefined>;
-    readonly isInASession: boolean;
-    readonly playHere: PlaysHereFrom;
-    /** The cast's film, where it stood here as it was cast. */
-    readonly fileId: number;
-    /** Whether the session the castee is commanded in holds no film yet (holdsNoFilmIn). */
-    readonly isFilmless: boolean;
-  },
-): void {
-  const { stoodRef } = ways;
-  const waysRef = useLatest(ways);
-  const hasSwappedRef = useRef(false);
-  useEffect(() => {
-    void takeEndAnswerOf(castId); // an answer to a Stop asked before this page was shown is not its own
-  }, [castId]);
-  useEffect(() => {
-    if (over === undefined || hasSwappedRef.current) {
-      return;
-    }
-    hasSwappedRef.current = true;
-    const isStoppedHere = endAskedOf(castId) === "stopped";
-    const answered = takeEndAnswerOf(castId) ?? Promise.resolve(undefined);
-    void answered.then((ended) => {
-      const { isFilmless, fileId } = waysRef.current;
-      const from = isFilmless ? stoodHereOf(fileId) : (ended ?? stoodRef.current ?? over.stood);
-      const isPausedAlone = isStoppedHere ? (from?.isPaused ?? true) : true;
-      // This tab's Stop of a film the castee played takes it back: its person was watching it there
-      // until now, and plays on as a restart in the middle of play (the owner, 2026-12-07, D633).
-      const isPaused = !waysRef.current.isInASession && isPausedAlone;
-      const isTakenBack = isStoppedHere && !isFilmless;
-      waysRef.current.playHere(...playedHereAt(from, { isPaused, isTakenBack }));
-    });
-  }, [castId, over, stoodRef, waysRef]);
-}
-
-/**
- * The film played here from at, paused there where isPaused, said to be taken back only where it is
- * (isTakenBack), as PlaysHereFrom takes it.
- */
-function playedHereAt(
-  at: ReopenAt | undefined,
-  how: { readonly isPaused: boolean; readonly isTakenBack: boolean },
-): Parameters<PlaysHereFrom> {
-  const atMs = at?.positionMs;
-  return how.isTakenBack ? [atMs, how.isPaused, true] : [atMs, how.isPaused];
-}
-
-/** Where this tab played fileId as it was cast, and whether paused there; undefined where unknown. */
-function stoodHereOf(fileId: number): ReopenAt | undefined {
-  const positionMs = positionPlayedHere(fileId);
-  return positionMs === undefined ? undefined : { positionMs, isPaused: isPausedHere(fileId) };
-}
-
 /** The castee's stage holds no video: its presses, keys and commands go to the castee, its target. */
 const noVideo: RefObject<HTMLVideoElement | null> = { current: null };
-
-/**
- * What plays after the cast's film and before it, read once for ⏮, ⏭ and Up next (D477 §2), told to
- * onAround as it is read.
- */
-function useAroundTold(
-  fileId: number,
-  onAround: (around: AroundFile) => void,
-): AroundFile | undefined {
-  const around = useAroundFile(fileId, true);
-  useEffect(() => {
-    if (around !== undefined) {
-      onAround(around);
-    }
-  }, [around, onAround]);
-  return around;
-}
 
 /**
  * Works the Play page's keys and commands on the castee as on the video (D555 §8), the stage the

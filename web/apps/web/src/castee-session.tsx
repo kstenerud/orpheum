@@ -7,60 +7,30 @@
  * (play-castee.tsx) reads it.
  */
 
-import {
-  expectedGroupPositionMs,
-  leaderOf,
-  pingEveryMs,
-  type components,
-  type CastSending,
-  type TogetherSnapshot,
-} from "@orpheum/sdk";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import type { components, CastSending, TogetherSnapshot } from "@orpheum/sdk";
+import { useMemo, useState, type JSX, type ReactNode } from "react";
 
-import { resumes, startAtOrResume } from "./router.ts";
+import { startAtOrResume } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { useRemotePrevious } from "./cast-remote-choices.tsx";
 import type { Cast } from "./cast.ts";
 import { useCastRequests } from "./cast-requests.ts";
+import type { PlaysHereFrom } from "./castee-cast-end.ts";
 import type { WorkedSession } from "./castee-target.ts";
-import { useLatest } from "./latest.ts";
 import { playsOf, usePlayUpward } from "./play-up.tsx";
 import type { SequenceMoves } from "./player-controls.tsx";
-import type { ReopenAt } from "./reopen.ts";
 import { useServices, useToken } from "./services.ts";
-import { useMyCastsRead, useMyCastsReadAgain } from "./my-casts-read.ts";
+import { useMyCastsReadAgain } from "./my-casts-read.ts";
 import { useTitleReadIfAny } from "./title-read.ts";
 import { useMembership } from "./together-membership.ts";
 import type { AroundFile } from "./around-file.ts";
-import { useLeavesForThePageAbove } from "./up-next.tsx";
-import { titleCrumb } from "./upward.ts";
 import type { Resource } from "./use-resource.ts";
-import { monotonicMs, useTogether } from "./use-together.ts";
+import { useTogether } from "./use-together.ts";
 import { useLive } from "./page-live.ts";
-import { usePositionNow } from "./session-position.ts";
 
 /** A title's pictures, as its detail names them. */
 type ArtBody = components["schemas"]["ArtBody"];
 type TitleBody = components["schemas"]["ItemBody"];
-
-/**
- * Plays the page's film here again, from atMs, or where the person left it where undefined, paused
- * there where isPaused; isTakenBack where it comes back from a cast its person was watching until
- * now, a restart in the middle of play (D633).
- */
-export type PlaysHereFrom = (
-  atMs: number | undefined,
-  isPaused?: boolean,
-  isTakenBack?: boolean,
-) => void;
 
 /**
  * The cast castId as the live connection says it, and after it ends, as it was last said, so its
@@ -159,73 +129,6 @@ export function usePlaysHere(
 }
 
 /**
- * Leaves the remote's Play page for the page above it, as a local play leaves at its film's end with
- * nothing next (LeavesAtTheEnd; the owner, 2026-11-17), once the cast that played a film, fileId,
- * plays nothing: its receiver, a browser's or a Chromecast's, has it play nothing at its film's end
- * with nothing after it, waiting ready (D364 §5). The cast goes on, connected, for the next video
- * played from that page; one that played nothing from the start leaves nothing. Where the cast had
- * moved on from the page's film, pageFileId, to another episode, the page leaves for that episode's
- * page, as a local play moved on by Up next does, where episodeOf knows it.
- */
-export function useLeavesAtTheCastsEnd(
-  fileId: number,
-  pageFileId: number,
-  episodeOf: (fileId: number) => number | undefined,
-): void {
-  const { navigation } = useServices();
-  const leaveRef = useLatest(useLeavesForThePageAbove());
-  const episodeOfRef = useLatest(episodeOf);
-  const playedRef = useRef(fileId);
-  useEffect(() => {
-    const played = playedRef.current;
-    playedRef.current = fileId;
-    if (played === 0 || fileId !== 0) {
-      return;
-    }
-    const episodeId = played === pageFileId ? undefined : episodeOfRef.current(played);
-    if (episodeId === undefined) {
-      leaveRef.current?.();
-      return;
-    }
-    const page = titleCrumb(episodeId, "");
-    navigation.up(page.to, page.isIt);
-  }, [fileId, pageFileId, leaveRef, episodeOfRef, navigation]);
-}
-
-/**
- * Has the remote's Play page's address follow its cast from the page's film, pageFileId, to the one
- * it moves on to, fileId, by Next, Previous or Up next, in its page's place, as a local play's does
- * (useSequenceMoves), as the episode episodeOf knows it for where it does. A page left at the film
- * the cast had moved on from sent that film on again when loaded again: a phone's page loaded again
- * after its Next put the episode before back on the television (the lead's walk, staging,
- * 2026-11-26). Only a move from the page's own film is followed: a page opened over a cast of
- * another film sends its own on, and the cast's word of the old one is no move.
- */
-export function useAddressFollowsTheCast(
-  fileId: number,
-  pageFileId: number,
-  episodeOf: (fileId: number) => number | undefined,
-): void {
-  const { navigation } = useServices();
-  const episodeOfRef = useLatest(episodeOf);
-  const playedRef = useRef(fileId);
-  useEffect(() => {
-    const played = playedRef.current;
-    playedRef.current = fileId;
-    if (played !== pageFileId || fileId === pageFileId || fileId === 0) {
-      return;
-    }
-    const itemId = episodeOfRef.current(fileId);
-    navigation.replace({
-      screen: "play",
-      fileId,
-      ...(itemId === undefined ? {} : { itemId }),
-      start: resumes,
-    });
-  }, [fileId, pageFileId, episodeOfRef, navigation]);
-}
-
-/**
  * The episodes the remote has read the cast's moves to and back to, by their files: what plays after
  * and before each film the cast plays names its episode (useAroundFile), noted as it is read.
  */
@@ -247,139 +150,6 @@ export function useEpisodesMovedTo(): {
     }),
     [episodes],
   );
-}
-
-/**
- * How far before the roster lost a receiver its last word came, plus how far it likely got past it
- * (D552 §2). The server takes a device for gone once it has sent nothing for three of its pings
- * (silenceLimit, internal/core/api/together_socket.go, held to the client's pingEveryMs by
- * TestTogether_TheSilenceLimitIsThreeOfTheClientsPings), so the receiver's last word came three gaps
- * before the roster lost it; a television switched off played on from that word for at most the one
- * gap before the ping it never sent. Two gaps back from the loss, then: a little behind what the
- * person last saw, never ahead of it (the owner, 2026-11-25: "It's fine to be off by an amount; we
- * just want to remain close to where it's likely to be"). A receiver whose page closed in order,
- * heard at once, is placed two gaps behind by the same rule, and scanned ahead from.
- */
-const lostBeforeGoneMs = 2 * pingEveryMs;
-
-/**
- * Where the receiver last stood while a device led the session the remote works, the cast's or,
- * while this tab hosts Watch Together, that session (D364 §11): its film's position, moved on by the
- * clock, and whether it was paused, kept at each render while a device leads. Control taken back,
- * the cast ends as it stands. The receiver gone, it led no more once the server found its connection
- * lost, and where it stood then is where it likely got to (D552 §2): its position lostBeforeGoneMs
- * before the roster lost it, never short of where its last group report placed it, and never where
- * the clock has moved a cast's session on to since, which is not held for want of a player (D385
- * §3: "The caster doesn't need to get its position exactly right").
- */
-export function useWhereItStood(
-  snapshot: TogetherSnapshot | undefined,
-): RefObject<ReopenAt | undefined> {
-  const positionMs = usePositionNow(snapshot);
-  const stoodRef = useRef<ReopenAt | undefined>(undefined);
-  const wasLedRef = useRef(false);
-  const isLed =
-    snapshot !== undefined && snapshot.status !== "ended" && leaderOf(snapshot) !== undefined;
-  const isPaused = snapshot?.group?.state === "paused";
-  useEffect(() => {
-    if (isLed && positionMs !== undefined) {
-      stoodRef.current = { positionMs, isPaused };
-    } else if (wasLedRef.current && snapshot !== undefined && snapshot.status !== "ended") {
-      // The leader lost while the session goes on: the receiver gone, where it likely got to.
-      const lostAtMs = Math.max(monotonicMs() - lostBeforeGoneMs, snapshot.groupReceivedAtMs);
-      const likelyMs = expectedGroupPositionMs(snapshot, lostAtMs);
-      if (likelyMs !== undefined) {
-        stoodRef.current = { positionMs: likelyMs, isPaused };
-      }
-    }
-    wasLedRef.current = isLed;
-  }, [isLed, positionMs, isPaused, snapshot]);
-  return stoodRef;
-}
-
-/**
- * How a cast ended, as its remote says it: why, and where its video stood, and whether paused, where
- * its session said (stood).
- */
-export interface CastEnd {
-  readonly reason: string;
-  readonly stood: ReopenAt | undefined;
-}
-
-/**
- * The cast castId's session, joined as this device's remote by a credential read from the server for
- * it: what it says, and how it ended once it has (ended, as by Stop casting in Cast's dialog, or no
- * longer the server's); and this device's casts as read for it, which name its title (useCastTitle).
- * The cast moved into its person's part in a Watch Together session, its own session let go
- * ("castMoved", D555 §2, §7), is no end: its casts are read again, what they showed kept meanwhile,
- * and the remote joins the session it moved to by the credential read for it (the walk on staging,
- * 2026-11-25: it said "Casting ended" while the receiver played on).
- */
-export function useCastSession(castId: number): {
-  readonly connection: ReturnType<typeof useTogether>["connection"];
-  readonly snapshot: ReturnType<typeof useTogether>["snapshot"];
-  readonly over: CastEnd | undefined;
-  readonly casts: Resource<readonly Cast[]>;
-} {
-  const token = useToken();
-  // The cast started here handed its answer; only a page loaded anew asks (D478).
-  const [casts, readCastsAgain] = useMyCastsRead(castId);
-  const own =
-    casts.state === "loaded"
-      ? casts.value.find((each) => each.castId === castId && each.isSender)
-      : undefined;
-  const { connection, snapshot } = useTogether({
-    credential: own?.membershipCredential,
-    sessionToken: token,
-    role: "panel",
-  });
-  const told = snapshot?.status === "ended" ? snapshot.endReason : undefined;
-  const isMoved = told === "castMoved";
-  useEffect(() => {
-    if (isMoved) {
-      readCastsAgain();
-    }
-  }, [isMoved, readCastsAgain]);
-  const endReason = isMoved ? undefined : told;
-  const isGone = casts.state === "loaded" && own === undefined;
-  return {
-    connection,
-    snapshot,
-    casts,
-    over: endOf({ endReason, isGone, stood: () => standsNow(snapshot) }),
-  };
-}
-
-/**
- * How a cast ended, from its session's end or its absence, and where it stood (stood, as its session
- * says it now, read only once it has ended); undefined while it lasts.
- */
-function endOf(cast: {
-  readonly endReason: string | undefined;
-  readonly isGone: boolean;
-  readonly stood: () => ReopenAt | undefined;
-}): CastEnd | undefined {
-  const { endReason, isGone, stood } = cast;
-  if (endReason === undefined && !isGone) {
-    return undefined;
-  }
-  return { reason: endReason ?? "gone", stood: stood() };
-}
-
-/**
- * Where the session's film stands now, moved on by the clock as usePositionNow moves it, read as the
- * cast ends: the page's own ticker is useWhereItStood's, so the session ticks the page once a second,
- * not twice (the web audit, 2026-12-02).
- */
-function standsNow(snapshot: TogetherSnapshot | undefined): ReopenAt | undefined {
-  if (snapshot?.group === undefined || snapshot.group.state === "idle") {
-    return undefined;
-  }
-  const atMs = Math.max(monotonicMs(), snapshot.groupReceivedAtMs);
-  const positionMs = expectedGroupPositionMs(snapshot, atMs);
-  return positionMs === undefined
-    ? undefined
-    : { positionMs, isPaused: snapshot.group.state === "paused" };
 }
 
 /** Whether the remote's own connection to the server is lost: any of its sessions reconnecting (D553 §4). */

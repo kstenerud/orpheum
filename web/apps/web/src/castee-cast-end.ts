@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * A cast's end as its remote's Play page has it (play-castee.tsx, D555 §5): the cast's session
+ * joined and how it ended, where its receiver last stood, and the film swapped back here at its end.
+ */
+
+import {
+  expectedGroupPositionMs,
+  leaderOf,
+  pingEveryMs,
+  type TogetherSnapshot,
+} from "@orpheum/sdk";
+import { useEffect, useRef, type RefObject } from "react";
+
+import { endAskedOf, takeEndAnswerOf, type Cast } from "./cast.ts";
+import { useLatest } from "./latest.ts";
+import { useMyCastsRead } from "./my-casts-read.ts";
+import { isPausedHere, positionPlayedHere } from "./playing-here.ts";
+import type { ReopenAt } from "./reopen.ts";
+import { useToken } from "./services.ts";
+import { usePositionNow } from "./session-position.ts";
+import type { Resource } from "./use-resource.ts";
+import { monotonicMs, useTogether } from "./use-together.ts";
+
+/**
+ * Plays the page's film here again, from atMs, or where the person left it where undefined, paused
+ * there where isPaused; isTakenBack where it comes back from a cast its person was watching until
+ * now, a restart in the middle of play (D633).
+ */
+export type PlaysHereFrom = (
+  atMs: number | undefined,
+  isPaused?: boolean,
+  isTakenBack?: boolean,
+) => void;
+
+/**
+ * How far before the roster lost a receiver its last word came, plus how far it likely got past it
+ * (D552 §2). The server takes a device for gone once it has sent nothing for three of its pings
+ * (silenceLimit, internal/core/api/together_socket.go, held to the client's pingEveryMs by
+ * TestTogether_TheSilenceLimitIsThreeOfTheClientsPings), so the receiver's last word came three gaps
+ * before the roster lost it; a television switched off played on from that word for at most the one
+ * gap before the ping it never sent. Two gaps back from the loss, then: a little behind what the
+ * person last saw, never ahead of it (the owner, 2026-11-25: "It's fine to be off by an amount; we
+ * just want to remain close to where it's likely to be"). A receiver whose page closed in order,
+ * heard at once, is placed two gaps behind by the same rule, and scanned ahead from.
+ */
+const lostBeforeGoneMs = 2 * pingEveryMs;
+
+/**
+ * Where the receiver last stood while a device led the session the remote works, the cast's or,
+ * while this tab hosts Watch Together, that session (D364 §11): its film's position, moved on by the
+ * clock, and whether it was paused, kept at each render while a device leads. Control taken back,
+ * the cast ends as it stands. The receiver gone, it led no more once the server found its connection
+ * lost, and where it stood then is where it likely got to (D552 §2): its position lostBeforeGoneMs
+ * before the roster lost it, never short of where its last group report placed it, and never where
+ * the clock has moved a cast's session on to since, which is not held for want of a player (D385
+ * §3: "The caster doesn't need to get its position exactly right").
+ */
+export function useWhereItStood(
+  snapshot: TogetherSnapshot | undefined,
+): RefObject<ReopenAt | undefined> {
+  const positionMs = usePositionNow(snapshot);
+  const stoodRef = useRef<ReopenAt | undefined>(undefined);
+  const wasLedRef = useRef(false);
+  const isLed =
+    snapshot !== undefined && snapshot.status !== "ended" && leaderOf(snapshot) !== undefined;
+  const isPaused = snapshot?.group?.state === "paused";
+  useEffect(() => {
+    if (isLed && positionMs !== undefined) {
+      stoodRef.current = { positionMs, isPaused };
+    } else if (wasLedRef.current && snapshot !== undefined && snapshot.status !== "ended") {
+      // The leader lost while the session goes on: the receiver gone, where it likely got to.
+      const lostAtMs = Math.max(monotonicMs() - lostBeforeGoneMs, snapshot.groupReceivedAtMs);
+      const likelyMs = expectedGroupPositionMs(snapshot, lostAtMs);
+      if (likelyMs !== undefined) {
+        stoodRef.current = { positionMs: likelyMs, isPaused };
+      }
+    }
+    wasLedRef.current = isLed;
+  }, [isLed, positionMs, isPaused, snapshot]);
+  return stoodRef;
+}
+
+/**
+ * How a cast ended, as its remote says it: why, and where its video stood, and whether paused, where
+ * its session said (stood).
+ */
+export interface CastEnd {
+  readonly reason: string;
+  readonly stood: ReopenAt | undefined;
+}
+
+/**
+ * The cast castId's session, joined as this device's remote by a credential read from the server for
+ * it: what it says, and how it ended once it has (ended, as by Stop casting in Cast's dialog, or no
+ * longer the server's); and this device's casts as read for it, which name its title (useCastTitle).
+ * The cast moved into its person's part in a Watch Together session, its own session let go
+ * ("castMoved", D555 §2, §7), is no end: its casts are read again, what they showed kept meanwhile,
+ * and the remote joins the session it moved to by the credential read for it (the walk on staging,
+ * 2026-11-25: it said "Casting ended" while the receiver played on).
+ */
+export function useCastSession(castId: number): {
+  readonly connection: ReturnType<typeof useTogether>["connection"];
+  readonly snapshot: ReturnType<typeof useTogether>["snapshot"];
+  readonly over: CastEnd | undefined;
+  readonly casts: Resource<readonly Cast[]>;
+} {
+  const token = useToken();
+  // The cast started here handed its answer; only a page loaded anew asks (D478).
+  const [casts, readCastsAgain] = useMyCastsRead(castId);
+  const own =
+    casts.state === "loaded"
+      ? casts.value.find((each) => each.castId === castId && each.isSender)
+      : undefined;
+  const { connection, snapshot } = useTogether({
+    credential: own?.membershipCredential,
+    sessionToken: token,
+    role: "panel",
+  });
+  const told = snapshot?.status === "ended" ? snapshot.endReason : undefined;
+  const isMoved = told === "castMoved";
+  useEffect(() => {
+    if (isMoved) {
+      readCastsAgain();
+    }
+  }, [isMoved, readCastsAgain]);
+  const endReason = isMoved ? undefined : told;
+  const isGone = casts.state === "loaded" && own === undefined;
+  return {
+    connection,
+    snapshot,
+    casts,
+    over: endOf({ endReason, isGone, stood: () => standsNow(snapshot) }),
+  };
+}
+
+/**
+ * How a cast ended, from its session's end or its absence, and where it stood (stood, as its session
+ * says it now, read only once it has ended); undefined while it lasts.
+ */
+function endOf(cast: {
+  readonly endReason: string | undefined;
+  readonly isGone: boolean;
+  readonly stood: () => ReopenAt | undefined;
+}): CastEnd | undefined {
+  const { endReason, isGone, stood } = cast;
+  if (endReason === undefined && !isGone) {
+    return undefined;
+  }
+  return { reason: endReason ?? "gone", stood: stood() };
+}
+
+/**
+ * Where the session's film stands now, moved on by the clock as usePositionNow moves it, read as the
+ * cast ends: the page's own ticker is useWhereItStood's, so the session ticks the page once a second,
+ * not twice (the web audit, 2026-12-02).
+ */
+function standsNow(snapshot: TogetherSnapshot | undefined): ReopenAt | undefined {
+  if (snapshot?.group === undefined || snapshot.group.state === "idle") {
+    return undefined;
+  }
+  const atMs = Math.max(monotonicMs(), snapshot.groupReceivedAtMs);
+  const positionMs = expectedGroupPositionMs(snapshot, atMs);
+  return positionMs === undefined
+    ? undefined
+    : { positionMs, isPaused: snapshot.group.state === "paused" };
+}
+
+/**
+ * Swaps the target back to the video here, once, as the cast castId ends, however it ends (D555 §5):
+ * at the castee's last place, the server's answer to this tab's own Stop first, then where the castee
+ * last stood (stoodRef), then where the cast's session stood as it ended, and none known, the film's
+ * own start (D549 §3); playing on in a Watch Together session. The person alone, it comes back as the
+ * castee had it where this tab's Stop ended the cast (D564 §1: the pad's, the panel's or Chrome's own
+ * Stop for a Chromecast), playing where it played and paused where it was paused, and paused at every
+ * other end. A cast ended before its castee put the film on in its session (holdsNoFilmIn), as
+ * Cancel ends a start (D569 §5), stood nowhere there, and the server's answer, the empty session's
+ * 0:00 paused, is no place of the film: it comes back where it stood here as it was cast, playing or
+ * paused as the person had it (stoodHereOf; the lead's walk, staging, 2026-11-27: Cancel left it
+ * black at 0:00). Only this tab's Stop of a film on the castee is a take-back (isTakenBack): any
+ * other end may come when no one was watching. A start the browser refuses is the player's, as at any film's start
+ * (start-refused.ts).
+ */
+export function useSwapsBackAtTheEnd(
+  castId: number,
+  over: CastEnd | undefined,
+  ways: {
+    readonly stoodRef: RefObject<ReopenAt | undefined>;
+    readonly isInASession: boolean;
+    readonly playHere: PlaysHereFrom;
+    /** The cast's film, where it stood here as it was cast. */
+    readonly fileId: number;
+    /** Whether the session the castee is commanded in holds no film yet (holdsNoFilmIn). */
+    readonly isFilmless: boolean;
+  },
+): void {
+  const { stoodRef } = ways;
+  const waysRef = useLatest(ways);
+  const hasSwappedRef = useRef(false);
+  useEffect(() => {
+    void takeEndAnswerOf(castId); // an answer to a Stop asked before this page was shown is not its own
+  }, [castId]);
+  useEffect(() => {
+    if (over === undefined || hasSwappedRef.current) {
+      return;
+    }
+    hasSwappedRef.current = true;
+    const isStoppedHere = endAskedOf(castId) === "stopped";
+    const answered = takeEndAnswerOf(castId) ?? Promise.resolve(undefined);
+    void answered.then((ended) => {
+      const { isFilmless, fileId } = waysRef.current;
+      const from = isFilmless ? stoodHereOf(fileId) : (ended ?? stoodRef.current ?? over.stood);
+      const isPausedAlone = isStoppedHere ? (from?.isPaused ?? true) : true;
+      // This tab's Stop of a film the castee played takes it back: its person was watching it there
+      // until now, and plays on as a restart in the middle of play (the owner, 2026-12-07, D633).
+      const isPaused = !waysRef.current.isInASession && isPausedAlone;
+      const isTakenBack = isStoppedHere && !isFilmless;
+      waysRef.current.playHere(...playedHereAt(from, { isPaused, isTakenBack }));
+    });
+  }, [castId, over, stoodRef, waysRef]);
+}
+
+/**
+ * The film played here from at, paused there where isPaused, said to be taken back only where it is
+ * (isTakenBack), as PlaysHereFrom takes it.
+ */
+function playedHereAt(
+  at: ReopenAt | undefined,
+  how: { readonly isPaused: boolean; readonly isTakenBack: boolean },
+): Parameters<PlaysHereFrom> {
+  const atMs = at?.positionMs;
+  return how.isTakenBack ? [atMs, how.isPaused, true] : [atMs, how.isPaused];
+}
+
+/** Where this tab played fileId as it was cast, and whether paused there; undefined where unknown. */
+function stoodHereOf(fileId: number): ReopenAt | undefined {
+  const positionMs = positionPlayedHere(fileId);
+  return positionMs === undefined ? undefined : { positionMs, isPaused: isPausedHere(fileId) };
+}

@@ -6,7 +6,7 @@ import type { CastSending } from "@orpheum/sdk";
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { PlaysHereFrom } from "./castee-session.tsx";
+import type { PlaysHereFrom } from "./castee-cast-end.ts";
 import { useHasWaited } from "./has-waited.ts";
 import { useSendsOn, type PlaysWhere } from "./film-sent-on.ts";
 import { CasteePlay } from "./play-castee.tsx";
