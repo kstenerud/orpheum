@@ -124,7 +124,20 @@ func newestAtOrBelowWanted(
 // raises: its read gave it nothing.
 func IsOwed(rows []sqlcgen.ListLoudnessOfPayloadRow, wanted Wanted) bool {
 	kept := newestAtOrBelowWanted(rows, wanted, func(sqlcgen.ListLoudnessOfPayloadRow) bool { return true })
-	return len(kept) == 0 || slices.ContainsFunc(kept, func(row sqlcgen.ListLoudnessOfPayloadRow) bool {
+	return len(kept) == 0 || isAnyBelowWanted(kept, wanted)
+}
+
+// IsOwedByARaise is whether a file's bytes are owed a measurement because a raise wants one again
+// (D649 §6): a track's newest kept at or below the version wanted of it is of an older recipe. Bytes
+// never measured are owed (IsOwed), but not by a raise.
+func IsOwedByARaise(rows []sqlcgen.ListLoudnessOfPayloadRow, wanted Wanted) bool {
+	return isAnyBelowWanted(newestAtOrBelowWanted(rows, wanted,
+		func(sqlcgen.ListLoudnessOfPayloadRow) bool { return true }), wanted)
+}
+
+// isAnyBelowWanted is whether any of rows is of an older recipe than the one wanted of its track.
+func isAnyBelowWanted(rows []sqlcgen.ListLoudnessOfPayloadRow, wanted Wanted) bool {
+	return slices.ContainsFunc(rows, func(row sqlcgen.ListLoudnessOfPayloadRow) bool {
 		return row.Recipe < int64(wanted.Of(row.StreamIndex))
 	})
 }

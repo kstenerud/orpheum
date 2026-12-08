@@ -142,38 +142,71 @@ type sweptFile struct {
 // filesToReadThrough is FilesToReadThrough, each file with its path.
 func (service *Service) filesToReadThrough(ctx context.Context) ([]sweptFile, error) {
 	queries := service.database.Read()
-	lastFileID, err := queries.GetMaxFileID(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("read the last file id: %w", err)
-	}
 	unavailability := library.NewUnavailability(queries)
 	var files []sweptFile
+	err := service.eachListed(ctx, queries, func(row sqlcgen.ListFilesToReadThroughRow) error {
+		if isOwed, owedErr := service.isListedOwed(ctx, queries, row); owedErr != nil || !isOwed {
+			return owedErr
+		}
+		_, isUnavailable, underErr := unavailability.Under(ctx, row.NodeID, row.ReportedPathRaw)
+		if underErr != nil {
+			return underErr
+		}
+		if !isUnavailable {
+			files = append(files, sweptFile{id: row.ID, path: row.ReportedPathRaw, hasTimeline: row.HasTimeline != 0})
+		}
+		return nil
+	})
+	return files, err
+}
+
+// eachListed calls each with every file ListFilesToReadThrough lists, a range of ids at a time,
+// until one fails.
+func (service *Service) eachListed(
+	ctx context.Context, queries *sqlcgen.Queries, each func(sqlcgen.ListFilesToReadThroughRow) error,
+) error {
+	lastFileID, err := queries.GetMaxFileID(ctx)
+	if err != nil {
+		return fmt.Errorf("read the last file id: %w", err)
+	}
 	for after := int64(0); after < lastFileID; after += fileIDsPerSweepRead {
 		rows, listErr := queries.ListFilesToReadThrough(ctx, sqlcgen.ListFilesToReadThroughParams{
 			AfterID: after, ThroughID: after + fileIDsPerSweepRead,
 			LoudnessRecipe: int64(service.raises.Newest(raises.LoudnessRecipe)),
 		})
 		if listErr != nil {
-			return nil, fmt.Errorf("list files to read through: %w", listErr)
+			return fmt.Errorf("list files to read through: %w", listErr)
 		}
 		for _, row := range rows {
-			if isOwed, owedErr := service.isListedOwed(ctx, queries, row); owedErr != nil || !isOwed {
-				if owedErr != nil {
-					return nil, owedErr
-				}
-				continue
-			}
-			_, isUnavailable, underErr := unavailability.Under(ctx, row.NodeID, row.ReportedPathRaw)
-			if underErr != nil {
-				return nil, underErr
-			}
-			if !isUnavailable {
-				swept := sweptFile{id: row.ID, path: row.ReportedPathRaw, hasTimeline: row.HasTimeline != 0}
-				files = append(files, swept)
+			if err := each(row); err != nil {
+				return err
 			}
 		}
 	}
-	return files, nil
+	return nil
+}
+
+// CountFilesOwingALoudness counts the files with a track whose loudness a raise wants measured again:
+// measured at an older recipe than the one wanted of it (loudness.IsOwedByARaise), what a start logs as
+// owed (raises.OwedWork, D649 §6). A file never measured is not counted; a raise does not owe it.
+func (service *Service) CountFilesOwingALoudness(ctx context.Context) (int, error) {
+	queries := service.database.Read()
+	count := 0
+	err := service.eachListed(ctx, queries, func(row sqlcgen.ListFilesToReadThroughRow) error {
+		probe, err := library.DecodeProbe(row.ProbeJSON)
+		if err != nil {
+			return nil //nolint:nilerr // a probe that cannot be read wants no raise's version
+		}
+		kept, err := queries.ListLoudnessOfPayload(ctx, row.PayloadHash)
+		if err != nil {
+			return fmt.Errorf("read the loudness of file %d: %w", row.ID, err)
+		}
+		if loudness.IsOwedByARaise(kept, loudness.WantedOf(service.raises, probe)) {
+			count++
+		}
+		return nil
+	})
+	return count, err
 }
 
 // isListedOwed is whether a file ListFilesToReadThrough lists is owed its read: for its timeline, or

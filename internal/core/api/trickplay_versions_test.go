@@ -288,14 +288,10 @@ func TestTrickplay_AStartLogsHowManyFilesARaiseLeavesOwingTheirPictures(t *testi
 	harness.keepPicturesMade(t, film2PayloadHash, shippedTrickplayVersion, "RIFF film 2")
 	logs := &testutil.Log{}
 	harness.startAgain(t, harness.cache, recipeRaisedForMatroska(t), slog.New(slog.NewJSONHandler(logs, nil)))
-	// Each kind of work owed says so on a line of its own; the pictures' is the one looked for.
-	var owed []string
-	for _, line := range testutil.LinesWith(logs.String(), "raisesOwed") {
-		if strings.Contains(line, `"work":"trickplay"`) {
-			owed = append(owed, line)
-		}
-	}
-	if len(owed) != 1 || !strings.Contains(owed[0], `"files":1`) {
+	owed := slices.DeleteFunc(testutil.LinesWith(logs.String(), "raisesOwed"), func(line string) bool {
+		return !strings.Contains(line, `"work":"trickplay"`)
+	})
+	if len(owed) != 1 || !strings.Contains(owed[0], `"work":"trickplay"`) || !strings.Contains(owed[0], `"files":1`) {
 		t.Errorf("a start after a raise for film 2 logged %q; want the scrub pictures owed by 1 file", owed)
 	}
 }

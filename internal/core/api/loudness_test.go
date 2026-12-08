@@ -3,14 +3,18 @@
 package api_test
 
 import (
+	"log/slog"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 func TestLoudness_AFileIsMeasuredOnceAndPlaysAtTheLevel(t *testing.T) {
@@ -189,5 +193,38 @@ func TestLoudness_TheGainFollowsTheLevelAndTheRaiseTheSettingsSay(t *testing.T) 
 		if got := harness.play(t, user, chrome(1)).Levelling; got.GainDB != check.want {
 			t.Errorf("%s at -16 LUFS, raised at most 10 dB: %+v, want a gain of %v", check.what, got, check.want)
 		}
+	}
+}
+
+// A start logs how many files a raise of the loudness recipe leaves owing a measurement: those with a
+// track measured at an older recipe than the one wanted of it, here film 2's TrueHD track alone; film
+// 1's AAC track, which the raise does not concern, is not (D649 §6).
+func TestLoudness_AStartLogsHowManyFilesARaiseLeavesOwingAMeasurement(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	harness.shelveFilmsToReadThrough(t)
+	err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
+		return queries.UpsertLoudness(t.Context(), sqlcgen.UpsertLoudnessParams{
+			PayloadHash: film2PayloadHash, StreamIndex: 1, MeasuredMix: "stereo", Recipe: nodeproto.LoudnessRecipe,
+			IntegratedLUFS: new(-20.0), MeasuredAt: 1,
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raised, err := raises.Set{}.Raised(raises.LoudnessRecipe, raises.Raise{
+		Version: raises.Set{}.Newest(raises.LoudnessRecipe) + 1, Why: "a test's better measure of TrueHD",
+		Concerns: []raises.Concern{{Facts: map[string][]string{"sound.codec": {"truehd"}}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	logs := &testutil.Log{}
+	harness.startAgain(t, harness.cache, raised, slog.New(slog.NewJSONHandler(logs, nil)))
+	owed := slices.DeleteFunc(testutil.LinesWith(logs.String(), "raisesOwed"), func(line string) bool {
+		return !strings.Contains(line, `"work":"loudnessRecipe"`)
+	})
+	if len(owed) != 1 || !strings.Contains(owed[0], `"files":1`) {
+		t.Errorf("a start after a raise for TrueHD logged %q; want the loudness owed by 1 file", owed)
 	}
 }

@@ -49,7 +49,10 @@
 //   - At a start, each kind of derived work files owe at its version is logged once, with what it is,
 //     the version wanted, why it was raised and for how many files; a kind no file owes logs nothing,
 //     and a count that fails is warned of and the start goes on (D649 §6).
-//     TestBuild_LogsWhatTheRaisesWillRedoAndForHowManyFiles.
+//     TestBuild_LogsWhatTheRaisesWillRedoAndForHowManyFiles,
+//     TestOwedWork_EachKindWhoseFilesAreChosenByTheRaisesIsCounted, and each kind's own:
+//     TestTrickplay_AStartLogsHowManyFilesARaiseLeavesOwingTheirPictures and
+//     TestLoudness_AStartLogsHowManyFilesARaiseLeavesOwingAMeasurement (internal/core/api).
 //
 // # Read before changing
 //

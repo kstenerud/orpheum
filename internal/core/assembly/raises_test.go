@@ -72,7 +72,9 @@ func TestOwedWork_EachKindWhoseFilesAreChosenByTheRaisesIsCounted(t *testing.T) 
 	for _, work := range owedWork(&Services{}) {
 		kinds = append(kinds, work.Kind)
 	}
-	want := []raises.Kind{raises.Trickplay, raises.Probe, raises.RepeatsMeasurement, raises.FrameStillRecipe}
+	want := []raises.Kind{
+		raises.Trickplay, raises.Probe, raises.RepeatsMeasurement, raises.FrameStillRecipe, raises.LoudnessRecipe,
+	}
 	if !slices.Equal(kinds, want) {
 		t.Errorf("owedWork counts %v; want %v", kinds, want)
 	}
