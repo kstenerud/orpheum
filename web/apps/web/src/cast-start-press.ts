@@ -2,13 +2,20 @@
 
 /**
  * The press that starts a cast on a receiver never pressed since it loaded (D468 §2): how it was
- * made, the page full screen asked in it and left again, and a line asking for it in this device's
- * words (cast-start.tsx draws the press).
+ * made, the page full screen asked in it and left again, a line asking for it in this device's
+ * words, the focus held on it, and the cast's end while it waits (cast-start.tsx draws the press).
  */
 
-import type { Press } from "@orpheum/sdk";
+import type { CastToReceive, Press } from "@orpheum/sdk";
+import { useEffect, type RefObject } from "react";
+
+import { useCastStateTold } from "./cast-state-told.ts";
 import { askPageFullScreen, leaveFullScreenAsked } from "./film-fullscreen.ts";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import { inputModeNow } from "./input-mode.ts";
+import { useLatest } from "./latest.ts";
+import { useToken } from "./services.ts";
+import { useTogether } from "./use-together.ts";
 
 /** What a browser answered a request to put the page full screen. */
 type FullScreenAnswer = "entered" | "refused";
@@ -77,4 +84,50 @@ export function inThisDevicesWords(words: PressWords): string {
     return words.television;
   }
   return mode === "touch" ? words.touch : words.pointer;
+}
+
+/** The cast's answer from the press that started it (D468 §2), the page asked full screen in it. */
+export function castAnswerTo(castId: number, press: MouseEvent): CastAnswer {
+  return { castId, by: pressOf(press), fullScreen: enterFullScreen(document) };
+}
+
+/**
+ * Focuses the press, and focuses it again wherever the focus goes after: the arrows reach nothing
+ * behind it, so OK always answers it. Taken back once the focus has moved, as a focus() in the blur
+ * itself is not kept everywhere.
+ */
+export function useHoldsTheFocus(buttonRef: RefObject<HTMLButtonElement | null>): void {
+  useEffect(() => {
+    const button = buttonRef.current;
+    focusWithTheBrowsersRing(button);
+    const takeBack = (event: FocusEvent): void => {
+      if (button !== null && event.target !== button) {
+        focusWithTheBrowsersRing(button);
+      }
+    };
+    document.addEventListener("focusin", takeBack);
+    return () => {
+      document.removeEventListener("focusin", takeBack);
+    };
+  }, [buttonRef]);
+}
+
+/**
+ * Tells onGone once the cast ends, as its sender stops it while its receiver waits for its press; and
+ * tells the cast's session it waits for its OK, which its remote shows (D555 §4).
+ */
+export function useEndsWithTheCast(cast: CastToReceive, onGone: () => void): void {
+  const token = useToken();
+  const { connection, snapshot } = useTogether({
+    credential: cast.membershipCredential,
+    sessionToken: token,
+  });
+  useCastStateTold(connection, "waitingForOK");
+  const isEnded = snapshot?.status === "ended";
+  const goneRef = useLatest(onGone);
+  useEffect(() => {
+    if (isEnded) {
+      goneRef.current();
+    }
+  }, [goneRef, isEnded]);
 }

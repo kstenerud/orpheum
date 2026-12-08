@@ -4,18 +4,15 @@ import "./cast.css";
 
 import type { CastToReceive } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
-import { useEffect, useRef, type JSX } from "react";
+import { useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useLatest } from "./latest.ts";
-import { useToken } from "./services.ts";
-import { useTogether } from "./use-together.ts";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import {
   type CastAnswer,
-  pressOf,
-  enterFullScreen,
+  castAnswerTo,
   inThisDevicesWords,
+  useEndsWithTheCast,
+  useHoldsTheFocus,
 } from "./cast-start-press.ts";
 
 /** "Press OK to start", in this device's words for a press. */
@@ -44,58 +41,17 @@ export function CastStartPress(props: {
   const { cast, onPressed } = props;
   const buttonRef = useRef<HTMLButtonElement>(null);
   useEndsWithTheCast(cast, props.onGone);
-  useEffect(() => {
-    // Focused, and focused again wherever the focus goes after: the arrows reach nothing behind
-    // it, so OK always answers it. Taken back once the focus has moved, as a focus() in the blur
-    // itself is not kept everywhere.
-    const button = buttonRef.current;
-    focusWithTheBrowsersRing(button);
-    const takeBack = (event: FocusEvent): void => {
-      if (button !== null && event.target !== button) {
-        focusWithTheBrowsersRing(button);
-      }
-    };
-    document.addEventListener("focusin", takeBack);
-    return () => {
-      document.removeEventListener("focusin", takeBack);
-    };
-  }, []);
+  useHoldsTheFocus(buttonRef);
   return (
     <button
       ref={buttonRef}
       type="button"
       className="cast-start"
       onClick={(event) => {
-        onPressed({
-          castId: cast.castId,
-          by: pressOf(event.nativeEvent),
-          fullScreen: enterFullScreen(document),
-        });
+        onPressed(castAnswerTo(cast.castId, event.nativeEvent));
       }}
     >
       {startText(t)}
     </button>
   );
-}
-
-/**
- * Tells onGone once the cast ends, as its sender stops it while its receiver waits for its press; and
- * tells the cast's session it waits for its OK, which its remote shows (D555 §4).
- */
-function useEndsWithTheCast(cast: CastToReceive, onGone: () => void): void {
-  const token = useToken();
-  const { connection, snapshot } = useTogether({
-    credential: cast.membershipCredential,
-    sessionToken: token,
-  });
-  useEffect(() => {
-    connection?.setCastState("waitingForOK");
-  }, [connection]);
-  const isEnded = snapshot?.status === "ended";
-  const goneRef = useLatest(onGone);
-  useEffect(() => {
-    if (isEnded) {
-      goneRef.current();
-    }
-  }, [goneRef, isEnded]);
 }

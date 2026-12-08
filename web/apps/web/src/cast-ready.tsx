@@ -8,8 +8,9 @@ import type { CastToReceive } from "@orpheum/sdk";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ControlledMode, useEndsAsTheCastDoes } from "./cast-receiver.tsx";
-import { askPageFullScreen, leaveFullScreenAsked } from "./film-fullscreen.ts";
+import { ControlledMode } from "./cast-receiver.tsx";
+import { toggleReadyFullScreen } from "./cast-receiver-screen.ts";
+import { useEndsAsTheCastDoes } from "./cast-receiver-session.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { IconButton } from "./icon-button.tsx";
 import { Link } from "./link.tsx";
@@ -95,11 +96,7 @@ function ReadyFullScreen(): JSX.Element {
         label={isFullScreen ? t("playerControls.leaveFullScreen") : t("playerControls.fullScreen")}
         icon={isFullScreen ? <LeaveFullScreenIcon /> : <FullScreenIcon />}
         onClick={() => {
-          if (isFullScreen) {
-            leaveFullScreenAsked(document);
-          } else {
-            void askPageFullScreen(document);
-          }
+          toggleReadyFullScreen(isFullScreen);
         }}
       />
     </div>

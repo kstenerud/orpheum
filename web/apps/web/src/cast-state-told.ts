@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * How a cast's receiver stands, told its cast's session for its remote to show (D555 §4): waiting
+ * for its OK (cast-start.tsx), and running once taken and put on (cast-receiver.tsx).
+ */
+
+import type { CastState, TellsCastState } from "@orpheum/sdk";
+import { useEffect } from "react";
+
+/** Tells the cast's session how its receiver stands, which its remote shows (D555 §4). */
+export function useCastStateTold(connection: TellsCastState | undefined, state: CastState): void {
+  useEffect(() => {
+    connection?.setCastState(state);
+  }, [connection, state]);
+}

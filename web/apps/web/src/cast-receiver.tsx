@@ -5,8 +5,6 @@ import "./cast-words.ts";
 
 import {
   castReportEveryMs,
-  pageActivation,
-  playedMutedEvent,
   soundOnAtTap,
   type CannotKeepUp,
   type CarriesSoundChoices,
@@ -14,27 +12,14 @@ import {
   type PlaybackReport,
   type Press,
   type TogetherConnection,
-  type TogetherEndReason,
   type TogetherSnapshot,
 } from "@orpheum/sdk";
-import {
-  use,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type JSX,
-  type RefObject,
-} from "react";
+import { use, useCallback, useMemo, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CornerNotes, useCornerNotes } from "./corner-notes.tsx";
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { useReadyAtTheEnd, type Receiving } from "./cast-receiver-moves.ts";
-import { fillsWindowClass, leaveFullScreenAsked, setFillsWindow } from "./film-fullscreen.ts";
-import { commandOf, keyCodeOf } from "./input-buttons.ts";
-import { onCommand } from "./input-commands.ts";
 import {
   useFilmChannelWorkedByTheRemote,
   useSoundWorkedByTheRemote,
@@ -43,17 +28,21 @@ import {
 import { useLatest } from "./latest.ts";
 import { useNotesPlaybackHere } from "./playing-here.ts";
 import { useServices, useToken } from "./services.ts";
-import type { Navigation } from "./navigation.ts";
-import { showNotice } from "./notice.ts";
-import { answerPlayerCommand } from "./player-commands.ts";
-import { isAMousesClick, TouchClock, touchClockEvents } from "./player-taps.ts";
 import { HostPlaysTogether } from "./together-host.tsx";
 import { onTheFilmsStage } from "./together-over-the-film.tsx";
 import { SoundPanelContext } from "./sound-panel.ts";
 import { usePictureWorkedByTheRemote } from "./cast-receiver-picture.ts";
 import { useTogether } from "./use-together.ts";
-import { pressOf, type CastAnswer } from "./cast-start-press.ts";
 import { useLive } from "./page-live.ts";
+import { useMutedByTheBrowser } from "./played-muted.ts";
+import {
+  useBackStaysHere,
+  useClicksPauseOrPlay,
+  useFirstPressTurnsSoundOn,
+} from "./cast-receiver-presses.ts";
+import { useFillsTheWindow } from "./cast-receiver-screen.ts";
+import { useEndsAsTheCastDoes, useToldHowItStarted } from "./cast-receiver-session.ts";
+import { useCastStateTold } from "./cast-state-told.ts";
 import { useLeadingPlayer } from "./together-leading.ts";
 
 /** The cast this device receives of fileId, while it does, and how it ends here (D337). */
@@ -157,9 +146,7 @@ export function CastReceiver(props: {
     panel: soundPanel,
   });
   useFillsTheWindow(video);
-  useEffect(() => {
-    castConnection?.setCastState("running"); // taken and put on: its remote shows it (D555 §4)
-  }, [castConnection]);
+  useCastStateTold(castConnection, "running"); // taken and put on: its remote shows it (D555 §4)
   useToldHowItStarted({ connection, isWelcomed, video, answer: props.receiving.answer });
   useEndsAsTheCastDoes(snapshot?.status === "ended" ? snapshot.endReason : undefined, onLeave);
   useReadyAtTheEnd({ receiving: props.receiving, video, hasNext: props.hasNext === true });
@@ -210,94 +197,6 @@ function useReceiversSessions(cast: CastToReceive): {
 }
 
 /**
- * Ends receiving as the cast ends, however it ends, sending the receiver home (onLeave, D384 §1):
- * control taken back here (D385 §1), Stop casting on the sender, its session's end or its controller
- * gone (as its receiver was gone too long). No other cast takes it over (D386 §1). A cast the server
- * no longer knows ("gone", as after a restart) is said in a pop-up there (D386 §2).
- */
-export function useEndsAsTheCastDoes(
-  endReason: TogetherEndReason | undefined,
-  onLeave: () => void,
-): void {
-  const { t } = useTranslation();
-  useEffect(() => {
-    if (endReason === undefined || endReason === "castMoved") {
-      return; // moved into its person's part elsewhere, no end: the cast is handed again there
-    }
-    onLeave();
-    if (endReason === "gone") {
-      showNotice(t("cast.over.lost")); // after onLeave's way home, the screen it stays on
-    }
-  }, [endReason, onLeave, t]);
-}
-
-/** Has the video's stage fill the window while it receives, by layout, as no press asked (§4). */
-function useFillsTheWindow(video: HTMLVideoElement | null): void {
-  useEffect(() => {
-    const stage = video?.closest(".film-player__stage");
-    if (!(stage instanceof HTMLElement) || stage.classList.contains(fillsWindowClass)) {
-      return undefined;
-    }
-    setFillsWindow(stage, true);
-    return () => {
-      setFillsWindow(stage, false);
-    };
-  }, [video]);
-}
-
-/**
- * Tells the server's log how the cast started here (D358 §2): what the browser answered the full
- * screen the press that started it asked for, and by what press, once the session is connected; and whether the
- * film started with its sound on, as it first plays (a refusal is told by playOrPlayMuted).
- */
-function useToldHowItStarted(started: {
-  readonly connection: Pick<TogetherConnection, "note"> | undefined;
-  readonly isWelcomed: boolean;
-  readonly video: HTMLVideoElement | null;
-  readonly answer: CastAnswer | undefined;
-}): void {
-  const { connection, isWelcomed, video, answer } = started;
-  const hasToldFullScreenRef = useRef(false);
-  useEffect(() => {
-    if (
-      connection === undefined ||
-      !isWelcomed ||
-      answer?.fullScreen === undefined ||
-      hasToldFullScreenRef.current
-    ) {
-      return;
-    }
-    hasToldFullScreenRef.current = true;
-    const { by } = answer;
-    answer.fullScreen
-      .then((why) => {
-        connection.note({ kind: "fullScreen", why, by });
-      })
-      .catch(() => undefined);
-  }, [connection, isWelcomed, answer]);
-  useEffect(() => {
-    if (video === null || connection === undefined) {
-      return undefined;
-    }
-    const playing = (): void => {
-      video.removeEventListener("playing", playing);
-      if (!video.muted) {
-        const page = pageActivation();
-        connection.note({
-          kind: "playedWithSound",
-          positionMs: video.currentTime * 1000,
-          ...(page === undefined ? {} : { page }),
-        });
-      }
-    };
-    video.addEventListener("playing", playing);
-    return () => {
-      video.removeEventListener("playing", playing);
-    };
-  }, [video, connection]);
-}
-
-/**
  * The sound turned on at the receiver's first press while the browser plays its film muted (D358
  * §5, D468 §4): it refused the film's sound, though the page was pressed (a policy, or a browser that
  * wants its press on the video itself). A line over the film says so ("Press OK to turn the sound on" on a
@@ -331,99 +230,6 @@ function SoundAtAnyPress(props: {
   }
   return onTheFilmsStage(video, <SoundOnPill />);
 }
-
-/** Whether the browser plays video muted, having refused its sound (playedMutedEvent). */
-function useMutedByTheBrowser(video: HTMLVideoElement | null): {
-  readonly isMuted: boolean;
-  /** isMuted as a press's listener reads it, between renders. */
-  readonly isMutedRef: RefObject<boolean>;
-  readonly setIsMuted: (isMuted: boolean) => void;
-} {
-  const [isShownMuted, setIsShownMuted] = useState(false);
-  const isMutedRef = useRef(false);
-  const setIsMuted = useCallback((isNow: boolean) => {
-    isMutedRef.current = isNow;
-    setIsShownMuted(isNow);
-  }, []);
-  useEffect(() => {
-    if (video === null) {
-      return undefined;
-    }
-    const onPlayedMuted = (): void => {
-      setIsMuted(true);
-    };
-    video.addEventListener(playedMutedEvent, onPlayedMuted);
-    return () => {
-      video.removeEventListener(playedMutedEvent, onPlayedMuted);
-    };
-  }, [video, setIsMuted]);
-  return { isMuted: isShownMuted, isMutedRef, setIsMuted };
-}
-
-/**
- * Hears, before anything else on the page, the first press while isMutedRef says the film plays
- * muted, and takes it for turnOn: a key that is a press (isNoSoundPress), or a click or a tap, with
- * the click a TV browser makes of the same OK.
- */
-function useFirstPressTurnsSoundOn(
-  isMutedRef: RefObject<boolean>,
-  turnOn: (by: Press) => void,
-): void {
-  useEffect(() => {
-    let keyTurnedItOnAt = Number.NEGATIVE_INFINITY;
-    const take = (event: Event): void => {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    };
-    const onKey = (event: KeyboardEvent): void => {
-      if (!isMutedRef.current || isNoSoundPress(event)) {
-        return;
-      }
-      take(event);
-      keyTurnedItOnAt = performance.now();
-      turnOn("key");
-    };
-    const onClick = (event: MouseEvent): void => {
-      if (performance.now() - keyTurnedItOnAt <= samePressWithinMs) {
-        take(event); // the click a TV browser makes of the OK that turned the sound on
-        return;
-      }
-      if (isMutedRef.current) {
-        take(event);
-        turnOn(pressOf(event));
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    window.addEventListener("click", onClick, true);
-    return () => {
-      window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("click", onClick, true);
-    };
-  }, [isMutedRef, turnOn]);
-}
-
-/**
- * Whether a key press is one that turns no sound on: Escape and a modifier, which no browser counts
- * as a press that lets a page play sound (the HTML standard's activation-triggering input events), a
- * shortcut, and Back, which leaves full screen as it always does (ControlledMode).
- */
-function isNoSoundPress(event: KeyboardEvent): boolean {
-  if (event.ctrlKey || event.altKey || event.metaKey || modifierKeys.has(event.key)) {
-    return true;
-  }
-  // Escape is Back too.
-  return commandOf({ kind: "key", key: event.key, keyCode: keyCodeOf(event) }) === "back";
-}
-
-/** The keys that only modify another. */
-const modifierKeys = new Set(["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "Fn"]);
-
-/**
- * How soon after an OK a click is the same press, in milliseconds: a TV browser may follow OK's key
- * with the click it makes on what has focus, which is not a second press. A justified constant, well
- * under any two presses a hand makes.
- */
-const samePressWithinMs = 100;
 
 /**
  * The receiver's controlled mode: a "Controlled from" line, which goes after cornerNoteShownMs, says
@@ -462,90 +268,4 @@ function ControlledFrom(props: {
   return notes.length === 0
     ? null
     : onTheFilmsStage(props.video, <CornerNotes notes={notes} onGone={forget} />);
-}
-
-/**
- * Keeps Back on the receiver's page: Back as a command, heard before anything else on the page,
- * leaves full screen where the page is in it and otherwise does nothing, where the Play page's would
- * leave the page; and a Fire TV's Back, a step of the history and never a key (idiosyncrasies.md),
- * steps off an entry held over the page (holdBack), held again each time, never off the page.
- */
-function useBackStaysHere(navigation: Navigation): void {
-  useEffect(() => {
-    const stopCommands = onCommand(
-      window,
-      (detail, event) => {
-        if (detail.command !== "back") {
-          return;
-        }
-        event.preventDefault();
-        if (document.fullscreenElement instanceof Element) {
-          leaveFullScreenAsked(document);
-        }
-      },
-      { isCapture: true },
-    );
-    let release = (): void => undefined;
-    const hold = (): void => {
-      release = navigation.holdBack(hold);
-    };
-    hold();
-    return () => {
-      stopCommands();
-      release();
-    };
-  }, [navigation]);
-}
-
-/**
- * Pauses or plays the video a mouse's click lands on (pauseOrPlayAtAClick); a click a key made
- * (detail 0), a finger's or a pen's (touches), or one following OK as the same press, is not a
- * mouse's click.
- */
-function useClicksPauseOrPlay(): void {
-  useEffect(() => {
-    let lastSelectAt = Number.NEGATIVE_INFINITY;
-    const stopCommands = onCommand(
-      window,
-      (detail) => {
-        if (detail.command === "select") {
-          lastSelectAt = performance.now();
-        }
-      },
-      { isCapture: true },
-    );
-    const touches = new TouchClock();
-    const onClick = (event: MouseEvent): void => {
-      if (performance.now() - lastSelectAt <= samePressWithinMs) {
-        return;
-      }
-      pauseOrPlayAtAClick(event, touches);
-    };
-    for (const name of touchClockEvents) {
-      window.addEventListener(name, touches.heard, { capture: true, passive: true });
-    }
-    window.addEventListener("click", onClick, true);
-    return () => {
-      stopCommands();
-      for (const name of touchClockEvents) {
-        window.removeEventListener(name, touches.heard, { capture: true });
-      }
-      window.removeEventListener("click", onClick, true);
-    };
-  }, []);
-}
-
-/**
- * Pauses or plays the video a mouse's click lands on, as a click on an ordinary page's video does,
- * whose browser controls answer it; the receiver's video has a television's controls instead (D338
- * §5), and a video with no browser controls does nothing at a click (the owner, Chrome, 2026-10-27).
- * A tap opens the controls alone, as an ordinary page's on a phone does: only a click known to be a
- * mouse's (isAMousesClick), as the player has it, since a tap's click may carry a mouse's pointerType
- * or none (idiosyncrasies.md).
- */
-function pauseOrPlayAtAClick(event: MouseEvent, touches: TouchClock): void {
-  const { target } = event;
-  if (target instanceof HTMLVideoElement && isAMousesClick(event, touches)) {
-    answerPlayerCommand(target, "playPause");
-  }
 }
