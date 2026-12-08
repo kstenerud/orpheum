@@ -352,6 +352,21 @@ the name imported from it: in `web/eslint.config.js`, no module of an app but a 
 directly; `idempotent.test.ts` lists the web app's own POSTs, where one would show. That the four
 pages share one session is [D644](../../decisions/working-notes.md) (§5 Q8).
 
+**The batch walked on staging's devices (2026-12-08, phases 3c, 4 and 5).** `make check-pr` passed
+over the batch. On the Pixel's Chrome the Play page started, resumed, sought far, changed quality,
+sound, boost and subtitles, and played on through a restart of the node with no failure page. A
+cast to the Fire TV started with cause `castOver` near the phone's place, followed the remote's
+pause, play and seeks within a second, and on Stop casting the phone played on from the TV's place
+(VQ479 steps 2 and 3). A cast to the Chromecast started mid-film at the phone's place, switched
+sound and boost, and sent each subtitle choice; a last episode's end left it playing nothing and
+still connected. A guest by link on the Pixel followed a headless host's pause, play and seek
+within two seconds, cast to the Chromecast, and chose subtitles there (VQ480 steps 1 to 4 by the
+phone's menu and the core's log). Not seen: what the Chromecast draws, which no camera here shows,
+so VQ480 and the subtitles on a regular cast stay the owner's to look at; AirPlay, not walked. With
+autoplay on, a Chromecast's episode ended and waited for the phone's Up next, as D471's table has
+it (a Chromecast shows the offer and takes nothing), where up-next.md §8 has a receiver count down
+and move on, which the web receiver does: asked of the owner.
+
 ## 4. Behaviour changes that fall out, for the owner
 
 None is built without the owner's word. Each would be its own commit after the phase that makes
