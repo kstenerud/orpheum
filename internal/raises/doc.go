@@ -56,4 +56,5 @@
 //   - raises.go: the kinds, how raises.json is read and checked, and how a raise concerns a file.
 //   - facts.go: a probe's facts and their names; the main picture.
 //   - owed.go: how an owner of a kind says, at a start, how many files owe its work.
+//   - set.go: the raises as a value a service is given, the shipped ones or a test's raised past them.
 package raises
