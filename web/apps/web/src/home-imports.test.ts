@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
-import { pagesHolding, type LinkedChunk } from "./chunk-modules.ts";
+import { pageWeights, pagesHolding, type WeighedChunk } from "./chunk-modules.ts";
 
 /** Every source file of the app, as text, tests left out, by its path. */
 // Untyped at the call: vitest keeps no cached transform of a file holding "import.meta.glob(", whose
@@ -248,7 +249,7 @@ function isHls(moduleId: string): boolean {
 /** The client as built for production (vite.config.ts), written nowhere. */
 interface BuiltClient {
   /** Its files by name. */
-  readonly files: Record<string, LinkedChunk | { readonly type: "asset" }>;
+  readonly files: Record<string, WeighedChunk | { readonly type: "asset" }>;
   /** The app's own modules an entry or an `import()` loads: its pages and lazily loaded screens. */
   readonly pages: readonly string[];
 }
@@ -258,34 +259,49 @@ async function buildClient(): Promise<BuiltClient> {
   const { build } = await import("vite");
   const app = fileURLToPath(new URL("..", import.meta.url));
   const pages = new Set<string>();
-  const result = await build({
-    root: app,
-    configFile: `${app}/vite.config.ts`,
-    logLevel: "silent",
-    build: { write: false },
-    plugins: [
-      {
-        name: "orpheum-pages",
-        buildEnd() {
-          for (const id of this.getModuleIds()) {
-            const info = this.getModuleInfo(id);
-            for (const page of [
-              ...(info?.isEntry === true ? [id] : []),
-              ...(info?.dynamicallyImportedIds ?? []),
-            ]) {
-              pages.add(page);
+  // As `make build` builds it: under vitest NODE_ENV is "test", which Vite would build React's
+  // development half for, a quarter heavier than what a person fetches.
+  const result = await asProduction(() =>
+    build({
+      root: app,
+      configFile: `${app}/vite.config.ts`,
+      logLevel: "silent",
+      build: { write: false },
+      plugins: [
+        {
+          name: "orpheum-pages",
+          buildEnd() {
+            for (const id of this.getModuleIds()) {
+              const info = this.getModuleInfo(id);
+              for (const page of [
+                ...(info?.isEntry === true ? [id] : []),
+                ...(info?.dynamicallyImportedIds ?? []),
+              ]) {
+                pages.add(page);
+              }
             }
-          }
+          },
         },
-      },
-    ],
-  });
+      ],
+    }),
+  );
   const outputs = Array.isArray(result) ? result : [result];
   const files = outputs.flatMap((each) => ("output" in each ? each.output : []));
   return {
     files: Object.fromEntries(files.map((file) => [file.fileName, file])),
     pages: [...pages].filter((page) => page.startsWith(`${app}src/`)),
   };
+}
+
+/** Runs build with NODE_ENV as a production build has it, and puts it back. */
+async function asProduction<Built>(build: () => Promise<Built>): Promise<Built> {
+  const before = process.env["NODE_ENV"];
+  process.env["NODE_ENV"] = "production";
+  try {
+    return await build();
+  } finally {
+    process.env["NODE_ENV"] = before;
+  }
 }
 
 let built: Promise<BuiltClient> | undefined;
@@ -318,6 +334,57 @@ describe("what each page loads before it runs, as built", () => {
       // developer's alone (app-shell.tsx).
       "apps/web/src/ui-gallery.tsx",
     ]);
+  });
+});
+
+/** What each page of the client makes a browser fetch before it runs, gzipped, in kB, from web/. */
+async function builtPageKilobytes(): Promise<Record<string, number>> {
+  built ??= buildClient();
+  const { files, pages } = await built;
+  const web = fileURLToPath(new URL("../../..", import.meta.url));
+  const weights = pageWeights(files, pages, (code) => gzipSync(code).length);
+  return Object.fromEntries(
+    Object.entries(weights).map(([page, bytes]) => [
+      page.slice(web.length),
+      Math.ceil(bytes / 1000),
+    ]),
+  );
+}
+
+// The web audit of 2026-12-08, F1 and F2: nothing measured what a page costs to open, so a film's
+// page came to carry the player and Home 48 scripts, unseen. Each page has a ceiling on what the
+// browser fetches before it runs, gzipped: a little over what it weighs today, so a change that adds
+// to a page's first load says so here and is either meant (raise the ceiling in the same commit,
+// with its reason) or moved behind an `import()`. Lower a ceiling when work brings a page under it.
+const ceilingsInKilobytes = {
+  /** The loader: all a person waits on before the core is found. */
+  "apps/web/src/loader-main.tsx": 135,
+  /** The client's entry, which Home draws from. */
+  "apps/web/src/client-main.tsx": 265,
+  /** Every other page that plays nothing. */
+  other: 315,
+  /** A page that plays: it carries hls.js and the player. */
+  playing: 615,
+} as const;
+
+/** The ceiling of a page, by its path from web/. */
+function ceilingOf(page: string, playing: readonly string[]): number {
+  if (page === "apps/web/src/loader-main.tsx" || page === "apps/web/src/client-main.tsx") {
+    return ceilingsInKilobytes[page];
+  }
+  return playing.includes(page) ? ceilingsInKilobytes.playing : ceilingsInKilobytes.other;
+}
+
+describe("what each page weighs before it runs, as built", () => {
+  it("is under its ceiling, gzipped", async () => {
+    const playing = await builtPagesHoldingHls();
+    const over = Object.entries(await builtPageKilobytes())
+      .filter(([page, kilobytes]) => kilobytes > ceilingOf(page, playing))
+      .map(
+        ([page, kilobytes]) =>
+          `${page}: ${String(kilobytes)} kB, over ${String(ceilingOf(page, playing))} kB`,
+      );
+    expect(over).toEqual([]);
   });
 });
 

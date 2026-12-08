@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { chunkModules, pagesHolding, type LinkedChunk } from "./chunk-modules.ts";
+import { chunkModules, pageWeights, pagesHolding, type LinkedChunk } from "./chunk-modules.ts";
 
 describe("chunkModules", () => {
   it("lists each chunk's own files from the repository's root, without a query, and no asset", () => {
@@ -66,5 +66,24 @@ describe("pagesHolding", () => {
       (moduleId) => moduleId.includes("/node_modules/hls.js/"),
     );
     expect(pages).toEqual(["/repo/web/src/play.tsx", "/repo/web/src/viewer.tsx"]);
+  });
+});
+
+describe("pageWeights", () => {
+  it("sums each page's chunk and all it imports statically, a chunk two paths reach counted once", () => {
+    const weights = pageWeights(
+      {
+        "main.js": { ...chunk(["/repo/web/src/main.tsx"], ["shared.js", "react.js"]), code: "12" },
+        "title.js": { ...chunk(["/repo/web/src/title.tsx"], ["shared.js"]), code: "123" },
+        "shared.js": { ...chunk(["/repo/web/src/shared.ts"], ["react.js"]), code: "1234" },
+        "react.js": { ...chunk([], []), code: "12345" },
+        // What only an `import()` reaches weighs nothing on the page that asks for it.
+        "play.js": { ...chunk(["/repo/web/src/play.tsx"], []), code: "123456" },
+        "logo.svg": { type: "asset" },
+      },
+      ["/repo/web/src/title.tsx", "/repo/web/src/main.tsx", "/repo/web/src/gone.tsx"],
+      (code) => code.length,
+    );
+    expect(weights).toEqual({ "/repo/web/src/main.tsx": 11, "/repo/web/src/title.tsx": 12 });
   });
 });

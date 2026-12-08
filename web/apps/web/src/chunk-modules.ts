@@ -75,12 +75,53 @@ export function pagesHolding(
     .toSorted();
 }
 
+/** A chunk whose script is read too, for what a page weighs (pageWeights). */
+export interface WeighedChunk extends LinkedChunk {
+  /** Its script as built. */
+  readonly code: string;
+}
+
+/**
+ * What each of pages makes a browser fetch and parse before it runs: the sum of weigh over the
+ * chunk holding the page's module and every chunk that one statically imports, at any depth. A page
+ * no chunk holds is left out. This is the measure a person on a slow television waits on, and the
+ * one home-imports.test.ts holds each page's budget to.
+ */
+export function pageWeights(
+  bundle: Readonly<Record<string, WeighedChunk | { readonly type: "asset" }>>,
+  pages: readonly string[],
+  weigh: (code: string) => number,
+): Record<string, number> {
+  const chunks = new Map<string, WeighedChunk>();
+  for (const [fileName, file] of Object.entries(bundle)) {
+    if (file.type === "chunk") {
+      chunks.set(fileName, file);
+    }
+  }
+  const weightOf = new Map<WeighedChunk, number>();
+  const weights: Record<string, number> = {};
+  for (const page of pages.toSorted()) {
+    const holding = [...chunks.values()].find((chunk) => chunk.moduleIds.includes(page));
+    if (holding === undefined) {
+      continue;
+    }
+    let total = 0;
+    for (const chunk of loadedWith(holding, chunks)) {
+      const weight = weightOf.get(chunk) ?? weigh(chunk.code);
+      weightOf.set(chunk, weight);
+      total += weight;
+    }
+    weights[page] = total;
+  }
+  return weights;
+}
+
 /** The chunk and every chunk it imports statically, at any depth. */
-function loadedWith(
-  chunk: LinkedChunk,
-  chunks: ReadonlyMap<string, LinkedChunk>,
-): ReadonlySet<LinkedChunk> {
-  const loaded = new Set<LinkedChunk>();
+function loadedWith<Chunk extends LinkedChunk>(
+  chunk: Chunk,
+  chunks: ReadonlyMap<string, Chunk>,
+): ReadonlySet<Chunk> {
+  const loaded = new Set<Chunk>();
   const toRead = [chunk];
   for (let next = toRead.pop(); next !== undefined; next = toRead.pop()) {
     if (loaded.has(next)) {
