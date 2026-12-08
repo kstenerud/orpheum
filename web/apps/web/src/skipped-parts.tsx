@@ -2,16 +2,19 @@
 
 import "./play-words.ts";
 
-import { playerSkippedEvent, skippedStretchOf, type SkippedStretch } from "@orpheum/player";
-import { useEffect, useState, type JSX, type RefObject } from "react";
+import type { SkippedStretch } from "@orpheum/player";
+import { useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { clockText } from "./date-time-text.ts";
-import { useLatest } from "./latest.ts";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { CentreNote } from "./centre-note.tsx";
 import { Pill } from "./pill.tsx";
 import { WarningSign } from "./warning-sign.tsx";
+import { useSkippedPillGoes, useSkippedStretches } from "./skipped-stretches.ts";
+
+// What the Play page's controls read of it, from skipped-stretches.ts.
+export { skippedShownMs, useSkippedStretches } from "./skipped-stretches.ts";
 
 /**
  * The film's stretches its player stepped over, the core unable to make them (toolkit.md item 12),
@@ -25,33 +28,6 @@ import { WarningSign } from "./warning-sign.tsx";
 
 /** A stretch longer than this, in ms, is told over the film too, not only by the sign. */
 const toldInAPopUpPastMs = 15_000;
-
-/**
- * The stretches the player of videoRef stepped over in this viewing, in the order met: a stretch
- * that grows (chunks in a row not made) is one, at its latest length.
- */
-export function useSkippedStretches(
-  videoRef: RefObject<HTMLVideoElement | null>,
-): readonly SkippedStretch[] {
-  const [stretches, setStretches] = useState<readonly SkippedStretch[]>([]);
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video === null) {
-      return undefined;
-    }
-    const heard = (event: Event): void => {
-      const stretch = skippedStretchOf(event);
-      if (stretch !== undefined) {
-        setStretches((was) => [...was.filter(({ fromMs }) => fromMs !== stretch.fromMs), stretch]);
-      }
-    };
-    video.addEventListener(playerSkippedEvent, heard);
-    return () => {
-      video.removeEventListener(playerSkippedEvent, heard);
-    };
-  }, [videoRef]);
-  return stretches;
-}
 
 /** "42:13 to 42:40", a stretch as the timeline tells its times, in locale's digits. */
 function stretchText(stretch: SkippedStretch, locale: string): string {
@@ -89,13 +65,6 @@ export function SkippedSign(props: {
 function popUpOf(stretch: SkippedStretch): string {
   return `${String(stretch.fromMs)}${stretch.isWhereItStops === true ? " cannot go on" : ""}`;
 }
-
-/**
- * How long a long stretch's Pill shows over the film (SkippedPopUp), in ms: as long as the other
- * notes over the film that need no answer (cornerNoteShownMs), long enough to
- * read its line once. A justified constant.
- */
-export const skippedShownMs = 5000;
 
 /**
  * What tells a stretch longer than toldInAPopUpPastMs as it is stepped over, or one the film
@@ -148,15 +117,7 @@ export function SkippedPopUp(props: {
 
 /** A long stretch's line in a Pill in the film's middle, gone after skippedShownMs (onGone). */
 function SkippedPill(props: { readonly told: string; readonly onGone: () => void }): JSX.Element {
-  const onGoneRef = useLatest(props.onGone);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onGoneRef.current();
-    }, skippedShownMs);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [onGoneRef]);
+  useSkippedPillGoes(props.onGone);
   return (
     <CentreNote className="skipped-parts__pill">
       <Pill voice="said">{props.told}</Pill>

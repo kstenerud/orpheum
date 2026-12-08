@@ -9,10 +9,10 @@ import {
   aheadSteps,
   isFilmAndSeriesLoaded,
   isPlayLoaded,
-  loadsWhenIdle,
   playAheadOfAListAfterMs,
   resetLazyScreensForTests,
 } from "./later-screens.tsx";
+import { loadsWhenIdle } from "./later-screens-ahead.ts";
 import { mount } from "./test-dom.tsx";
 
 /** Every screen's exported name, read fresh each time so a snapshot is the reference at that call. */

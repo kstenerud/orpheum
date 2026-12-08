@@ -38,8 +38,6 @@ import type { SignIn as SignInComponent } from "./sign-in.tsx";
 import type { SoundTiming as SoundTimingComponent } from "./sound-timing.tsx";
 import type { ThisDevice as ThisDeviceComponent } from "./this-device.tsx";
 
-import { useEffect } from "react";
-
 import {
   lazyScreen,
   preloadableScreen,
@@ -47,7 +45,7 @@ import {
   type LazyScreenOf,
   type ScreenOf,
 } from "./screen-load.tsx";
-import { whenIdle } from "./when-idle.ts";
+import { useLoadsWhenIdle, usePreloadsWhile, type AheadStep } from "./later-screens-ahead.ts";
 
 /** Each screen's own loader, named so resetLazyScreensForTests can give it a fresh lazy() too. */
 const loadTitle = async (): Promise<{ default: typeof TitleComponent }> => ({
@@ -265,9 +263,6 @@ export let SoundTiming: LazyScreenOf<typeof SoundTimingComponent> = lazyScreen(
  */
 const loadAheadAfterMs = 1000;
 
-/** How long the browser's idle is waited for once loadAheadAfterMs has passed, at most, in ms. */
-const loadAheadIdleWithinMs = 2000;
-
 /**
  * How long a list of films and series shows before the Play page's code is asked for too, in ms: past
  * its posters, which a Fire TV fetches over the same link (warm-play.ts's wait, for the same reason).
@@ -276,12 +271,6 @@ export const playAheadOfAListAfterMs = 5000;
 
 /** The screens whose code loads ahead on a page, by what the page leads to. */
 export type LoadedAhead = "play" | "film-and-series";
-
-/** Code loaded ahead: its screens, and how long the page shows before they are asked for, in ms. */
-export interface AheadStep {
-  readonly screens: readonly { isLoaded(): boolean; preload(): Promise<unknown> }[];
-  readonly afterMs: number;
-}
 
 /** What loads ahead on a page, in steps: a list's Play code after its pages' code and its posters. */
 export function aheadSteps(ahead: LoadedAhead | undefined): readonly AheadStep[] {
@@ -310,34 +299,7 @@ export function aheadSteps(ahead: LoadedAhead | undefined): readonly AheadStep[]
  * page left before then loads nothing; undefined loads nothing ahead.
  */
 export function useLoadsAhead(ahead: LoadedAhead | undefined): void {
-  useEffect(() => {
-    const stops = aheadSteps(ahead).map(loadsWhenIdle);
-    return () => {
-      for (const stop of stops) {
-        stop();
-      }
-    };
-  }, [ahead]);
-}
-
-/** Asks for a step's code not loaded yet once its time has passed and the browser is idle; returns the stop. */
-export function loadsWhenIdle({ screens, afterMs }: AheadStep): () => void {
-  const toLoad = screens.filter((screen) => !screen.isLoaded());
-  if (toLoad.length === 0) {
-    return () => undefined;
-  }
-  let stopIdle: (() => void) | undefined = undefined;
-  const timer = setTimeout(() => {
-    stopIdle = whenIdle(() => {
-      for (const screen of toLoad) {
-        void screen.preload();
-      }
-    }, loadAheadIdleWithinMs);
-  }, afterMs);
-  return () => {
-    clearTimeout(timer);
-    stopIdle?.();
-  };
+  useLoadsWhenIdle(ahead, aheadSteps);
 }
 
 /** Whether a film's and a series' pages' code has loaded, ahead or as they were shown. */
@@ -355,11 +317,12 @@ export function isPlayLoaded(): boolean {
  * a guest's Watch Together page) draws Sign in at once when the person goes there.
  */
 export function usePreloadsSignIn(isSignedOut: boolean): void {
-  useEffect(() => {
-    if (isSignedOut) {
-      void signIn.preload();
-    }
-  }, [isSignedOut]);
+  usePreloadsWhile(isSignedOut, preloadSignIn);
+}
+
+/** Asks for Sign in's code, the one loaded now (resetLazyScreensForTests). */
+function preloadSignIn(): void {
+  void signIn.preload();
 }
 
 /** Whether Sign in's code has loaded, ahead or as it was shown. */
