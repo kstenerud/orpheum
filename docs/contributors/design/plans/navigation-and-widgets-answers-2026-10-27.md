@@ -7145,7 +7145,10 @@ at once. Production's log, read only:
 freeze, but a flush of what is played follows every chunk, and the ones listed were 8.8 s and
 13.8 s earlier: no evidence that they caused it. A frame that long with no script and no rendering
 is work outside the page: the browser's own, or the stick's (1 GB, Silk 138 on Android 9). Three
-such freezes in three days of production's log, all on this device, all on 2026-12-08.
+such freezes in production's log, which begins at 11:14 UTC that day with the container's start,
+so how often it happened before is not known; a fourth freeze line while playing, at 13:51, was a
+script's (1.1 s in a message handler, with forced layout), a different matter. Staging's log,
+which begins at its last update, has none while playing.
 
 **To do:** try it on the test stick against staging with the same kind of file; record what the
 stick itself was doing (`adb shell dumpsys meminfo`, `top`) when the page's freeze line next comes;
