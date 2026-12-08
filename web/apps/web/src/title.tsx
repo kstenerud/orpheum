@@ -3,8 +3,7 @@
 import "./play-words.ts";
 
 import { BusyGroup } from "./busy-group.tsx";
-import { useRequest } from "./use-request.ts";
-import { idempotent } from "./idempotent.ts";
+import { useFileRetiring } from "./file-retire.ts";
 import "./title.css";
 
 import { languageName, type components } from "@orpheum/sdk";
@@ -18,7 +17,6 @@ import { TitlePeople } from "./credits.tsx";
 import { channelsText } from "./tracks-note.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
-import { throwIfRefused } from "./problem.ts";
 import { identifiedCorrectlyAction, identifiedIncorrectlyAction } from "./match-correction.tsx";
 import { rescanAction } from "./rescan-action.tsx";
 import {
@@ -636,20 +634,9 @@ export function Title(props: { readonly id: number }): JSX.Element {
   const fileId = shown === undefined ? undefined : firstPlayableFile(shown);
   useWarmsUp(fileId, props.id);
   // A refusal shows the title as the server has it, as success does.
-  const retiring = useRequest(() => "");
+  const retiring = useFileRetiring(() => "");
   const retireFile = (fileId: number): void => {
-    retiring.runRequest(async (idempotencyKey) => {
-      try {
-        throwIfRefused(
-          await api.POST("/files/{id}/retire", {
-            params: { path: { id: fileId } },
-            ...idempotent(idempotencyKey),
-          }),
-        );
-      } finally {
-        reload();
-      }
-    });
+    retiring.retire(fileId, reload);
   };
   return (
     <>

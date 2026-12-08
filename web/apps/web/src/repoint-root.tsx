@@ -5,21 +5,15 @@ import "./libraries-words.ts";
 import { useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { Api, components } from "@orpheum/sdk";
-
 import { arrivalMark, dangerousMark } from "./focus-navigation.ts";
 import { ChooseOpener } from "./file-browser-choose.tsx";
 import type { Place } from "./file-browser.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
-import { dataOrThrow, problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { problemText } from "./problem.ts";
+import { useRepointPreview, type RepointReport } from "./repoint-preview.ts";
 import { StatusNote } from "./status-note.tsx";
 
 export type { Place } from "./file-browser.tsx";
-
-/** A repoint's dry run, as the server answers it: what would move, and why it would be refused. */
-type RepointReport = components["schemas"]["RepointPreviewOutputBody"];
 
 /**
  * The words for each reason the dry run gives that a repoint is refused (repoint-library.md, "The
@@ -37,24 +31,6 @@ const refusalKeys: ReadonlyMap<string, string> = new Map([
 /** Whether two places are one: the same node and path. */
 function isSamePlace(a: Place, b: Place): boolean {
   return a.nodeName === b.nodeName && a.path === b.path;
-}
-
-/**
- * Asks the server what saying from moved to to would do, changing nothing (D429 §2); a press of
- * Check, keyed as every click's request is (D244 §4).
- */
-async function previewRepoint(api: Api, from: Place, to: Place): Promise<RepointReport> {
-  return dataOrThrow(
-    await api.POST("/repoints/preview", {
-      ...idempotent(newIdempotencyKey()),
-      body: {
-        nodeName: from.nodeName,
-        path: from.path,
-        newNodeName: to.nodeName,
-        newPath: to.path,
-      },
-    }),
-  );
 }
 
 /**
@@ -161,7 +137,7 @@ function useRepointCheck(
   readonly forget: () => void;
 } {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const previewRepoint = useRepointPreview();
   const [checked, setChecked] = useState<Checked | undefined>(undefined);
   const latestCheckRef = useRef(0);
   const report =
@@ -179,7 +155,7 @@ function useRepointCheck(
         setChecked(answer);
       }
     };
-    previewRepoint(api, from, chosen).then(
+    previewRepoint(from, chosen).then(
       (answer) => {
         keep({ to: chosen, report: answer });
       },

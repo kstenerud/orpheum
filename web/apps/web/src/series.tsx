@@ -3,7 +3,7 @@
 import "./series.css";
 
 import type { components } from "@orpheum/sdk";
-import { use, useCallback, useEffect, useRef, useState, type JSX, type MouseEvent } from "react";
+import { use, useEffect, useRef, useState, type JSX, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
@@ -14,7 +14,7 @@ import { resumes, routeHref } from "./router.ts";
 import { UpTrail, useLibraryContext } from "./up-trail.tsx";
 import { libraryCrumb } from "./upward.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
-import { dataOrThrow, unavailableText } from "./problem.ts";
+import { unavailableText } from "./problem.ts";
 import { readSeries, seriesKey } from "./item-detail.ts";
 import { identifiedCorrectlyAction, identifiedIncorrectlyAction } from "./match-correction.tsx";
 import { rescanAction } from "./rescan-action.tsx";
@@ -32,7 +32,8 @@ import { Loaded } from "./title.tsx";
 import { GenreLinks, TitleHead } from "./title-head.tsx";
 import { rememberedInTheSession, useRemembered } from "./remembered.ts";
 import { useResource, type Resource } from "./use-resource.ts";
-import { usePages, type Page } from "./use-pages.ts";
+import type { Page } from "./use-pages.ts";
+import { useEpisodesNotInOrder, useSeasonEpisodes } from "./season-episodes.ts";
 import { EndOfList } from "./end-of-list.tsx";
 import { useItemsInView } from "./items-in-view.ts";
 import { groupName, placeCode } from "./episode-place.ts";
@@ -43,13 +44,11 @@ import { MarkWatched, WatchedRowMark } from "./watched-mark.tsx";
 /** A series with its seasons, as the server sends it; each season's episodes are read apart. */
 export type SeriesDetail = components["schemas"]["SeriesBody"];
 type Season = components["schemas"]["SeasonBody"];
-type Episode = components["schemas"]["EpisodeBody"];
+/** An episode as a series' page lists it. */
+export type Episode = components["schemas"]["EpisodeBody"];
 type NextUp = components["schemas"]["NextUpBody"];
 /** The season a series' page shows and its first page of episodes, as its own read carried them. */
 type ShownSeason = components["schemas"]["ShownSeasonBody"];
-
-/** How many of a season's episodes one read asks for: a season or two of most series. */
-const episodesPerPage = 100; // the server's shownSeasonPageSize, the page its answer carries
 
 /** The name of a season, a group of the ordering the series is shown in: "Season 2", "Disc 2". */
 function seasonName(t: TFunction, series: SeriesDetail, season: Season): string {
@@ -434,9 +433,6 @@ function SeasonRow(props: { readonly series: SeriesDetail; readonly shown: Seaso
   );
 }
 
-/** An episode's id, by which a season shows an episode read twice once. */
-const episodeId = (episode: Episode): number => episode.id;
-
 /**
  * One season's episodes, read a page at a time (D306 §9), its first page drawn from the series'
  * read where that carried it (D477 §1).
@@ -446,24 +442,7 @@ function SeasonEpisodes(props: {
   readonly season: number;
   readonly given?: Page<Episode> | undefined;
 }): JSX.Element {
-  const { api } = useServices();
-  const { seriesId, season } = props;
-  const loadPage = useCallback(
-    async (cursor: string): Promise<Page<Episode>> => {
-      const query = { limit: episodesPerPage, ...(cursor === "" ? {} : { cursor }) };
-      const seasonPage = dataOrThrow(
-        await api.GET("/items/{id}/groups/{group}", {
-          params: { path: { id: seriesId, group: season }, query },
-        }),
-      );
-      return { items: seasonPage.episodes ?? [], nextCursor: seasonPage.nextCursor ?? "" };
-    },
-    [api, seriesId, season],
-  );
-  const pages = usePages(loadPage, useBackgroundChangesPoller(), {
-    idOf: episodeId,
-    given: props.given,
-  });
+  const pages = useSeasonEpisodes(props.seriesId, props.season, props.given);
   const watchItemAt = useItemsInView(pages.showRange);
   return (
     <SeasonView
@@ -481,21 +460,7 @@ function SeasonEpisodes(props: {
  * §7 Q4).
  */
 function NotInOrderEpisodes(props: { readonly seriesId: number }): JSX.Element {
-  const { api } = useServices();
-  const { seriesId } = props;
-  const loadPage = useCallback(
-    async (cursor: string): Promise<Page<Episode>> => {
-      const query = { limit: episodesPerPage, ...(cursor === "" ? {} : { cursor }) };
-      const notInPage = dataOrThrow(
-        await api.GET("/items/{id}/not-in-order", {
-          params: { path: { id: seriesId }, query },
-        }),
-      );
-      return { items: notInPage.episodes ?? [], nextCursor: notInPage.nextCursor ?? "" };
-    },
-    [api, seriesId],
-  );
-  const pages = usePages(loadPage, useBackgroundChangesPoller(), { idOf: episodeId });
+  const pages = useEpisodesNotInOrder(props.seriesId);
   const watchItemAt = useItemsInView(pages.showRange);
   return (
     <SeasonView
