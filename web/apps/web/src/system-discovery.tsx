@@ -14,11 +14,9 @@ import { ConfirmButton } from "./confirm-button.tsx";
 import { FingerprintSentence } from "./fingerprint-sentence.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
-import { idempotent } from "./idempotent.ts";
+import { useDiscoveryRequests, useDiscoveryStanding, type DiscoveryStanding } from "./discovery.ts";
 import { Loaded } from "./loaded.tsx";
-import { useBackgroundChangesPoller } from "./polling.ts";
-import { dataOrThrow, isRefusedAt, problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { isRefusedAt, problemText } from "./problem.ts";
 import { ConnectSection, useLink } from "./system-discovery-connect.tsx";
 import {
   ConfirmIdentity,
@@ -29,14 +27,13 @@ import {
   type Connecting,
 } from "./system-discovery-connecting.tsx";
 import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ChangeKey } from "./system-rekey.tsx";
 import { missingText, TextField, useFormFields } from "./field.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 
-type Standing = components["schemas"]["DiscoveryStatusBody"];
+type Standing = DiscoveryStanding;
 type PortMapping = components["schemas"]["PortMappingBody"];
 type WebRTCPath = components["schemas"]["WebRTCPathBody"];
 type HouseNetwork = components["schemas"]["HouseNetworkBody"];
@@ -53,24 +50,20 @@ type HouseNetwork = components["schemas"]["HouseNetworkBody"];
  */
 export function SystemDiscovery(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [standing, reload] = useResource(
-    "discovery",
-    async () => dataOrThrow(await api.GET("/system/discovery")),
-    { poller: useBackgroundChangesPoller() },
-  );
+  const { askAgain: sendAskAgain, leave: sendLeave } = useDiscoveryRequests();
+  const [standing, reload] = useDiscoveryStanding(true);
   const linking = useLink(reload);
   const connecting = useEnrolling(reload);
   const claiming = useClaim(reload);
   const askAgain = (): void => {
     connecting.runRequest(async (idempotencyKey) => {
-      throwIfRefused(await api.POST("/system/discovery/ask-again", idempotent(idempotencyKey)));
+      await sendAskAgain(idempotencyKey);
       reload();
     });
   };
   const leave = (): void => {
     connecting.runRequest(async (idempotencyKey) => {
-      throwIfRefused(await api.DELETE("/system/discovery", idempotent(idempotencyKey)));
+      await sendLeave(idempotencyKey);
       reload();
     });
   };
@@ -105,15 +98,10 @@ export function SystemDiscovery(): JSX.Element {
 
 /** Connecting the core to a discovery by the admin's password alone, enrolling it unlinked (D391 §3). */
 function useEnrolling(reload: () => void): Connecting {
-  const { api } = useServices();
+  const { enrol } = useDiscoveryRequests();
   return useConnecting(async (asked, identity, idempotencyKey) => {
     const { issuer, password } = asked;
-    dataOrThrow(
-      await api.POST("/system/discovery", {
-        body: identity === undefined ? { issuer, password } : { issuer, password, identity },
-        ...idempotent(idempotencyKey),
-      }),
-    );
+    await enrol({ issuer, password, identity }, idempotencyKey);
     reload();
   }, connectProblem);
 }
@@ -449,7 +437,7 @@ function Removed(props: { readonly standing: Standing }): JSX.Element | null {
  */
 function useClaim(reload: () => void): Claiming {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { claim: sendClaim } = useDiscoveryRequests();
   const claiming = useRequest((cause) =>
     isRefusedAt(cause, "body.password")
       ? t("system.discovery.wrongPassword")
@@ -460,12 +448,7 @@ function useClaim(reload: () => void): Claiming {
   );
   const claim = (key: string, password: string): void => {
     claiming.runRequest(async (idempotencyKey) => {
-      dataOrThrow(
-        await api.POST("/system/discovery/claim", {
-          body: { key, password },
-          ...idempotent(idempotencyKey),
-        }),
-      );
+      await sendClaim(key, password, idempotencyKey);
       reload();
     });
   };

@@ -5,7 +5,7 @@ import "./libraries-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { dataOrThrow } from "./problem.ts";
+import { useDiscoveryStanding } from "./discovery.ts";
 import { CreateLibrary } from "./create-library.tsx";
 import { Link } from "./link.tsx";
 import { LibraryOffer } from "./library-offer.tsx";
@@ -14,7 +14,6 @@ import type { WelcomeStep } from "./router.ts";
 import { useServices } from "./services.tsx";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import { typedName } from "./system-discovery-connecting.tsx";
-import { useResource } from "./use-resource.ts";
 
 /**
  * The first-time pages the first admin meets after being made (D527 §3), in order: libraries, then
@@ -103,10 +102,7 @@ function DiscoveryStep(): JSX.Element {
  */
 function AccountNote(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [standing] = useResource("discovery", async () =>
-    dataOrThrow(await api.GET("/system/discovery")),
-  );
+  const [standing] = useDiscoveryStanding(false);
   const suggested =
     standing.state === "loaded" ? typedName(standing.value.suggestedIssuer ?? "") : "";
   return (

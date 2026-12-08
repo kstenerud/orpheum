@@ -9,9 +9,8 @@ import type { TFunction } from "i18next";
 import { useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { idempotent } from "./idempotent.ts";
-import { dataOrThrow, isRefusedAt } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useDiscoveryRequests } from "./discovery.ts";
+import { isRefusedAt } from "./problem.ts";
 import { useRequest } from "./use-request.ts";
 
 /**
@@ -59,7 +58,7 @@ export function useConnecting(
   describe: (t: TFunction, cause: unknown, asked: Asked) => string,
 ): Connecting {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { identify } = useDiscoveryRequests();
   // What the admin last asked to connect to, which says why it was refused.
   const askedRef = useRef<Asked>({ issuer: "", password: "", suggested: "" });
   const { isBusy, problem, runRequest } = useRequest((cause) =>
@@ -79,12 +78,7 @@ export function useConnecting(
       return;
     }
     runRequest(async (idempotencyKey) => {
-      const shown = dataOrThrow(
-        await api.POST("/system/discovery/identify", {
-          body: { issuer: asked.issuer },
-          ...idempotent(idempotencyKey),
-        }),
-      );
+      const shown = await identify(asked.issuer, idempotencyKey);
       setToConfirm({ asked, identity: shown.identity, name: shown.name });
     });
   };

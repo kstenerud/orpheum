@@ -11,8 +11,8 @@ import type { TFunction } from "i18next";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { idempotent } from "./idempotent.ts";
-import { dataOrThrow, isRefusedAt, problemText } from "./problem.ts";
+import { useDiscoveryRequests } from "./discovery.ts";
+import { isRefusedAt, problemText } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import {
   ConfirmIdentity,
@@ -41,20 +41,13 @@ export interface Linking extends Connecting {
  * standing again, which an enrolment before it may have changed.
  */
 export function useLink(reload: () => void): Linking {
-  const { api, navigation } = useServices();
+  const { navigation } = useServices();
+  const { link } = useDiscoveryRequests();
   const [isPasswordAsked, setIsPasswordAsked] = useState(false);
   const connecting = useConnecting(
     async (asked, identity, idempotencyKey) => {
-      const body = {
-        ...(asked.issuer === "" ? {} : { issuer: asked.issuer }),
-        ...(identity === undefined ? {} : { identity }),
-        ...(asked.password === "" ? {} : { password: asked.password }),
-      };
       try {
-        const { linkUrl } = dataOrThrow(
-          await api.POST("/system/discovery/link", { body, ...idempotent(idempotencyKey) }),
-        );
-        navigation.leave(linkUrl);
+        navigation.leave(await link({ ...asked, identity }, idempotencyKey));
       } catch (cause) {
         reload();
         throw cause;

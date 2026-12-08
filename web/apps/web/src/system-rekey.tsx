@@ -8,9 +8,8 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmButton } from "./confirm-button.tsx";
-import { idempotent } from "./idempotent.ts";
-import { problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useDiscoveryRequests } from "./discovery.ts";
+import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useRequest } from "./use-request.ts";
 
@@ -22,11 +21,11 @@ import { useRequest } from "./use-request.ts";
  */
 export function ChangeKey(props: { readonly onChanged: () => void }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { rekey } = useDiscoveryRequests();
   const changing = useRequest((cause) => rekeyProblemText(t, cause));
   const change = (): void => {
     changing.runRequest(async (idempotencyKey) => {
-      throwIfRefused(await api.POST("/system/discovery/rekey", idempotent(idempotencyKey)));
+      await rekey(idempotencyKey);
       props.onChanged();
     });
   };
