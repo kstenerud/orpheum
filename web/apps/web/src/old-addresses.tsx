@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect } from "react";
-
-import { resumes } from "./router.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { useLive } from "./live.tsx";
-import { useServices, useToken } from "./services.tsx";
+import { useCastingAddressLeft, useTogetherAddressLeft } from "./old-address-leaving.ts";
+import { useToken } from "./services.tsx";
 import { useMembership } from "./together-membership.ts";
-import { openTrayDialog } from "./tray-dialog.ts";
 import { useTogether } from "./use-together.ts";
 
 /**
@@ -16,16 +13,8 @@ import { useTogether } from "./use-together.ts";
  * video's area is its remote, in its place, else home. Never a film started here by it (D383 §1).
  */
 export function CastingLeft(): null {
-  const { navigation } = useServices();
   const { sending, isSendingKnown } = useLive();
-  const fileId = sending?.isAccepted === true ? sending.fileId : 0;
-  useEffect(() => {
-    if (isSendingKnown) {
-      navigation.replace(
-        fileId === 0 ? { screen: "home" } : { screen: "play", fileId, start: resumes },
-      );
-    }
-  }, [isSendingKnown, fileId, navigation]);
+  useCastingAddressLeft(isSendingKnown, sending?.isAccepted === true ? sending.fileId : 0);
   return null;
 }
 
@@ -37,7 +26,6 @@ export function CastingLeft(): null {
  * group's film, or a page waiting for it (ToTheGroupsFilm), never the dialog.
  */
 export function TogetherLeft(): null {
-  const { navigation } = useServices();
   const hosting = useMembership(tabStorage, "host");
   const viewing = useMembership(browserStorage, "viewer");
   const membership = hosting ?? viewing;
@@ -46,16 +34,10 @@ export function TogetherLeft(): null {
     sessionToken: useToken(),
     role: "panel",
   });
-  const fileId = snapshot?.status === "connected" ? (snapshot.group?.fileId ?? 0) : undefined;
-  const isEnded = snapshot?.status === "ended";
-  const hasNone = membership === undefined;
-  useEffect(() => {
-    if (fileId !== undefined && fileId !== 0) {
-      navigation.replace({ screen: "play", fileId, start: resumes });
-    } else if (hasNone || fileId === 0 || isEnded) {
-      navigation.replace({ screen: "home" });
-      openTrayDialog("together");
-    }
-  }, [fileId, isEnded, hasNone, navigation]);
+  useTogetherAddressLeft({
+    fileId: snapshot?.status === "connected" ? (snapshot.group?.fileId ?? 0) : undefined,
+    isEnded: snapshot?.status === "ended",
+    hasNone: membership === undefined,
+  });
   return null;
 }

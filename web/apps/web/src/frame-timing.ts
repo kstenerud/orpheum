@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { useEffect, useState } from "react";
+
 /**
  * How late a video's picture reaches the screen, as the browser says of each frame it shows
  * (requestVideoFrameCallback): from the frame's handing to the compositor to when it is expected on
@@ -98,4 +100,25 @@ export function timeFrames(
     isStopped = true;
     video.removeEventListener("playing", sample);
   };
+}
+
+/**
+ * The latest timing of the frames of `of`'s video (timeFrames): undefined until the first, "unknown"
+ * when its browser cannot say. Sampling starts again whenever `of` is a new object, as FrameTimingNote
+ * hands its props, which are new at each drawing its parent makes; null times nothing.
+ */
+export function useFrameTiming(of: {
+  readonly video: HTMLVideoElement | null;
+}): FrameTiming | undefined | "unknown" {
+  const [timing, setTiming] = useState<FrameTiming | undefined | "unknown">(undefined);
+  useEffect(() => {
+    const { video } = of;
+    if (video === null) {
+      return undefined;
+    }
+    return timeFrames(video, (timed) => {
+      setTiming(timed ?? "unknown");
+    });
+  }, [of]);
+  return timing;
 }

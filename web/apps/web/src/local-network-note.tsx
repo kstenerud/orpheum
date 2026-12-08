@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { BannerNotice } from "./banner.tsx";
 import { browserStorage } from "./browser-storage.ts";
 import { useServices } from "./services.tsx";
 import { isFireTv } from "./input-mode.ts";
+import { useIsLocalNetworkAsking } from "./local-network.ts";
 
 /** The storage key that says this browser's person dismissed the note (client-keys.ts). */
 export const localNetworkNoteDismissedKey = "orpheum.localNetwork.noteDismissed";
@@ -25,11 +26,10 @@ export const localNetworkNoteDismissedKey = "orpheum.localNetwork.noteDismissed"
 export function useLocalNetworkNotice(): BannerNotice | undefined {
   const { t } = useTranslation();
   const { onLocalNetworkAsking } = useServices();
-  const [isAsking, setIsAsking] = useState(false);
+  const isAsking = useIsLocalNetworkAsking(onLocalNetworkAsking);
   const [isDismissed, setIsDismissed] = useState(
     () => browserStorage().getItem(localNetworkNoteDismissedKey) === "1",
   );
-  useEffect(() => onLocalNetworkAsking?.(setIsAsking), [onLocalNetworkAsking]);
   if (!isAsking || isDismissed || isFireTv(globalThis.navigator.userAgent)) {
     return undefined;
   }

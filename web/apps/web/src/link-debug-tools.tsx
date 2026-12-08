@@ -1,26 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect, useState, useSyncExternalStore, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { BannerNotice } from "./banner.tsx";
 import { DebugTool } from "./debug-tools.tsx";
-import { dropChoicesS, linkCapChoicesKbps, type LinkDebug } from "./link-debug.ts";
+import { dropChoicesS, linkCapChoicesKbps, useCapKbps, useDropLeftS } from "./link-debug.ts";
 import { useServices } from "./services.tsx";
 import { ValueChooser } from "./route-chooser.tsx";
 
 /** A cap as the page says it: megabits a second, as few digits as it needs ("0.5", "1"). */
 function capRateText(kbps: number): string {
   return String(kbps / 1000);
-}
-
-const noChange = (): (() => void) => () => undefined;
-const noCap = (): undefined => undefined;
-
-/** The tab's cap now, followed as it changes; undefined for none, or where nothing shapes the link. */
-function useCapKbps(linkDebug: LinkDebug | undefined): number | undefined {
-  const read = linkDebug?.capKbps ?? noCap;
-  return useSyncExternalStore(linkDebug?.subscribe ?? noChange, read, read);
 }
 
 /**
@@ -75,31 +66,6 @@ function LinkDebugControls(): JSX.Element | null {
       {leftS > 0 ? <output>{t("debugTools.dropped", { seconds: leftS })}</output> : null}
     </div>
   );
-}
-
-/** How many whole seconds of the tab's drop are left, rounded up; 0 while there is none. */
-function dropLeftS(linkDebug: LinkDebug | undefined): number {
-  return linkDebug === undefined ? 0 : Math.ceil(linkDebug.droppedForMs() / 1000);
-}
-
-/** How many seconds of the tab's drop are left, counted down each second; 0 while there is none. */
-function useDropLeftS(linkDebug: LinkDebug | undefined): number {
-  const [leftS, setLeftS] = useState(() => dropLeftS(linkDebug));
-  useEffect(() => {
-    if (linkDebug === undefined) {
-      return undefined;
-    }
-    const read = (): void => {
-      setLeftS(dropLeftS(linkDebug));
-    };
-    const unsubscribe = linkDebug.subscribe(read);
-    const ticking = setInterval(read, 1000);
-    return () => {
-      unsubscribe();
-      clearInterval(ticking);
-    };
-  }, [linkDebug]);
-  return leftS;
 }
 
 /**

@@ -2,10 +2,10 @@
 
 import "./play-words.ts";
 
-import { useEffect, useState, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { timeFrames, type FrameTiming } from "./frame-timing.ts";
+import { useFrameTiming } from "./frame-timing.ts";
 
 /**
  * A line under the video saying how late its picture reaches the screen and how far behind its
@@ -15,16 +15,7 @@ import { timeFrames, type FrameTiming } from "./frame-timing.ts";
  */
 export function FrameTimingNote(props: { readonly video: HTMLVideoElement | null }): JSX.Element {
   const { t } = useTranslation();
-  const [timing, setTiming] = useState<FrameTiming | undefined | "unknown">(undefined);
-  useEffect(() => {
-    const { video } = props;
-    if (video === null) {
-      return undefined;
-    }
-    return timeFrames(video, (timed) => {
-      setTiming(timed ?? "unknown");
-    });
-  }, [props]);
+  const timing = useFrameTiming(props);
   if (timing === undefined) {
     return <p className="play__reason">{t("play.frameTiming.waiting")}</p>;
   }

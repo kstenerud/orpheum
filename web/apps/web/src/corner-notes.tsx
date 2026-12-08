@@ -2,12 +2,10 @@
 
 import "./corner-notes.css";
 
-import { useCallback, useEffect, useState, type JSX } from "react";
+import { useCallback, useState, type JSX } from "react";
 
+import { useCornerNoteGoes } from "./corner-note-shown.ts";
 import { Pill } from "./pill.tsx";
-
-/** How long each note at the film's bottom-left shows, in ms: by its own timer, not an animation. */
-export const cornerNoteShownMs = 5000;
 
 /** The most notes shown there at once; the oldest goes as one more comes. */
 const mostCornerNotes = 3;
@@ -75,13 +73,6 @@ function CornerNotePill(props: {
   readonly onGone: (id: number) => void;
 }): JSX.Element {
   const { note, onGone } = props;
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onGone(note.id);
-    }, cornerNoteShownMs);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [note.id, onGone]);
+  useCornerNoteGoes(note.id, onGone);
   return <Pill>{note.text}</Pill>;
 }

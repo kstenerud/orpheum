@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";
 import { CastReceiver, ControlledMode } from "./cast-receiver.tsx";
 import { moveOnOrReady } from "./cast-receiver-moves.ts";
-import { cornerNoteShownMs } from "./corner-notes.tsx";
+import { cornerNoteShownMs } from "./corner-note-shown.ts";
 import { playedMutedEvent, type CastToReceive } from "@orpheum/sdk";
 
 import { leaveFullScreen, type CastAnswer } from "./cast-start.tsx";

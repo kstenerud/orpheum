@@ -10,6 +10,7 @@
  */
 
 import { isFireTv } from "@orpheum/sdk-web";
+import { useEffect, useState } from "react";
 
 /** Where the permission stands. */
 export type LocalNetworkState = "granted" | "denied" | "prompt" | "unknown";
@@ -158,4 +159,16 @@ function permissionOf(permissions: PermissionsByName | undefined): LocalNetwork 
         listener(state === "prompt");
       }, true),
   };
+}
+
+/**
+ * Whether the browser is asking the person for the local-network permission now, as onAsking tells
+ * it (a page's services' onLocalNetworkAsking); false until told, and always without onAsking.
+ */
+export function useIsLocalNetworkAsking(
+  onAsking: ((listener: (isAsking: boolean) => void) => () => void) | undefined,
+): boolean {
+  const [isAsking, setIsAsking] = useState(false);
+  useEffect(() => onAsking?.(setIsAsking), [onAsking]);
+  return isAsking;
 }

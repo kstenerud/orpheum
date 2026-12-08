@@ -25,7 +25,7 @@ import type { Services } from "./services.tsx";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
 import { hideTheDocument, playingVideo } from "./test-hidden.ts";
-import { cornerNoteShownMs } from "./corner-notes.tsx";
+import { cornerNoteShownMs } from "./corner-note-shown.ts";
 import { TogetherViewer } from "./together-viewer.tsx";
 
 const joined = {

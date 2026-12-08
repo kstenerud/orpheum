@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { Navigation } from "./navigation.ts";
 
@@ -63,4 +63,23 @@ function subscribe(listener: () => void): () => void {
 /** The notice shown now, re-rendering as one is shown or taken away. */
 export function useNotice(): Notice | undefined {
   return useSyncExternalStore(subscribe, currentNotice, currentNotice);
+}
+
+/**
+ * The notice shown now while the screen is still the one it was first shown on, screen naming it;
+ * undefined once the screen changes, when the notice is taken away (dismissNotice).
+ */
+export function useNoticeOnItsScreen(screen: string): Notice | undefined {
+  const notice = useNotice();
+  const [seen, setSeen] = useState<{ notice: Notice; screen: string } | undefined>(undefined);
+  if (notice !== undefined && seen?.notice !== notice) {
+    setSeen({ notice, screen });
+  }
+  const isLeftBehind = notice !== undefined && seen?.notice === notice && seen.screen !== screen;
+  useEffect(() => {
+    if (isLeftBehind) {
+      dismissNotice(notice);
+    }
+  }, [isLeftBehind, notice]);
+  return isLeftBehind ? undefined : notice;
 }

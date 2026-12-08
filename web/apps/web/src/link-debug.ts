@@ -13,6 +13,7 @@
  */
 
 import type { OpenTogetherSocket } from "@orpheum/sdk";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 /** Where the tab keeps its cap, kbit/s, in its session storage. */
 export const linkCapKey = "orpheum.debug.linkCapKbps";
@@ -176,3 +177,37 @@ export class LinkDebug {
 
 /** The close code of a connection lost without a closing handshake (RFC 6455 §7.4.1). */
 const abnormalClosure = 1006;
+
+const noChange = (): (() => void) => () => undefined;
+const noCap = (): undefined => undefined;
+
+/** The tab's cap now, followed as it changes; undefined for none, or where nothing shapes the link. */
+export function useCapKbps(linkDebug: LinkDebug | undefined): number | undefined {
+  const read = linkDebug?.capKbps ?? noCap;
+  return useSyncExternalStore(linkDebug?.subscribe ?? noChange, read, read);
+}
+
+/** How many whole seconds of the tab's drop are left, rounded up; 0 while there is none. */
+function dropLeftS(linkDebug: LinkDebug | undefined): number {
+  return linkDebug === undefined ? 0 : Math.ceil(linkDebug.droppedForMs() / 1000);
+}
+
+/** How many seconds of the tab's drop are left, counted down each second; 0 while there is none. */
+export function useDropLeftS(linkDebug: LinkDebug | undefined): number {
+  const [leftS, setLeftS] = useState(() => dropLeftS(linkDebug));
+  useEffect(() => {
+    if (linkDebug === undefined) {
+      return undefined;
+    }
+    const read = (): void => {
+      setLeftS(dropLeftS(linkDebug));
+    };
+    const unsubscribe = linkDebug.subscribe(read);
+    const ticking = setInterval(read, 1000);
+    return () => {
+      unsubscribe();
+      clearInterval(ticking);
+    };
+  }, [linkDebug]);
+  return leftS;
+}

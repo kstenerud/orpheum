@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect, useState, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ModalDialog } from "./modal-dialog.tsx";
-import { dismissNotice, useNotice, type Notice } from "./notice.ts";
+import { dismissNotice, useNoticeOnItsScreen } from "./notice.ts";
 import { useRoute } from "./services.tsx";
 
 /**
@@ -15,19 +15,8 @@ import { useRoute } from "./services.tsx";
  */
 export function NoticeNote(): JSX.Element | null {
   const { t } = useTranslation();
-  const notice = useNotice();
-  const screen = JSON.stringify(useRoute());
-  const [seen, setSeen] = useState<{ notice: Notice; screen: string } | undefined>(undefined);
-  if (notice !== undefined && seen?.notice !== notice) {
-    setSeen({ notice, screen });
-  }
-  const isLeftBehind = notice !== undefined && seen?.notice === notice && seen.screen !== screen;
-  useEffect(() => {
-    if (isLeftBehind) {
-      dismissNotice(notice);
-    }
-  }, [isLeftBehind, notice]);
-  if (notice === undefined || isLeftBehind) {
+  const notice = useNoticeOnItsScreen(JSON.stringify(useRoute()));
+  if (notice === undefined) {
     return null;
   }
   const close = (): void => {

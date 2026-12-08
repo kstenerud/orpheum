@@ -4,7 +4,7 @@ import "./status-tray.css";
 
 import type { CastSending, CastToReceive } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
-import { useEffect, useRef, useState, type JSX, type Ref } from "react";
+import { useRef, useState, type JSX, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useIsOnAirPlay } from "./airplay-here.ts";
@@ -21,13 +21,19 @@ import {
 import { useLive } from "./live.tsx";
 import { useNeedsAttention } from "./needs-attention-read.ts";
 import { isAnythingNeeded } from "./attention-pages.ts";
-import { resumes, routeHref } from "./router.ts";
+import { resumes } from "./router.ts";
 import { useServices } from "./services.tsx";
 import { useShellPart } from "./shell-read.ts";
-import { closeTrayDialog, openTrayDialog, useTrayDialog } from "./tray-dialog.ts";
+import {
+  closeTrayDialog,
+  openTrayDialog,
+  useClosesTheDialogAsThePageMoves,
+  useLoadsTrayDialogsAhead,
+  useTrayDialog,
+} from "./tray-dialog.ts";
 import { useMembership } from "./together-membership.ts";
 import { TogetherDialog } from "./together-dialog-code.tsx";
-import { CastDialog, useLoadsTrayDialogsAhead } from "./tray-dialog-code.tsx";
+import { CastDialog, preloadTrayDialogs } from "./tray-dialog-code.tsx";
 import { GrownFromOpener } from "./popover.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { signMark } from "./sign-mark.tsx";
@@ -54,7 +60,7 @@ export function StatusTray(props: {
   useEndsTheConnectingOnceTaken(); // a Google Cast device's connect, its cast's page taking over
   useRejoinsTheCastSessionOfItsCast(); // Chrome's own Stop ends it again, the page loaded again or resumed
   useClosesTheDialogAsThePageMoves();
-  useLoadsTrayDialogsAhead();
+  useLoadsTrayDialogsAhead(preloadTrayDialogs);
   return (
     <section className="status-tray icon-tray" aria-label={t("status.tray")}>
       {props.isAdmin ? <NeedsAttentionSign /> : null}
@@ -64,25 +70,6 @@ export function StatusTray(props: {
       <CastSign sending={sending} receiving={receiving} />
     </section>
   );
-}
-
-/**
- * Closes the tray's dialog as the page moves to another address, as by its own way back to a film:
- * the dialog belongs to the page it opened over. A step of the history that leaves the address as it
- * was, as a dialog opened from it closing, leaves it open.
- */
-function useClosesTheDialogAsThePageMoves(): void {
-  const { navigation } = useServices();
-  useEffect(() => {
-    let shown = routeHref(navigation.route());
-    return navigation.subscribe(() => {
-      const now = routeHref(navigation.route());
-      if (now !== shown) {
-        shown = now;
-        closeTrayDialog();
-      }
-    });
-  }, [navigation]);
 }
 
 /**
