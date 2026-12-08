@@ -25,7 +25,7 @@ import {
  * share of its age, so one a few minutes old gives way to a pong whose round trip is a little
  * longer (D268 §1; BBC's figure for DVB-CSS, which assumes 50 ppm of frequency error).
  */
-export const assumedClockSkewPpm = 50;
+const assumedClockSkewPpm = 50;
 
 /**
  * Whether the device is connected: connecting the first time, welcomed, connecting again after a
@@ -194,11 +194,7 @@ function placingOf(snapshot: TogetherSnapshot): { receivedAtMs: number; transitM
 }
 
 /** The snapshot after a group message: a new timeline, or the one it follows told again. */
-export function afterGroup(
-  current: TogetherSnapshot,
-  group: GroupView,
-  nowMs: number,
-): TogetherSnapshot {
+function afterGroup(current: TogetherSnapshot, group: GroupView, nowMs: number): TogetherSnapshot {
   if (isSameTimeline(current.group, group)) {
     // News of a group that plays on as it was, "continuing without" someone, moves no one: the
     // timeline stays the one first heard, so each message's own delay on the way does not nudge
@@ -223,7 +219,7 @@ export function afterGroup(
  * what each may be off now, half its round trip, and for the placing also its age times
  * assumedClockSkewPpm, so a placing ages and gives way (D264, D268 §1).
  */
-export function isBetterPlacing(current: TogetherSnapshot, rttMs: number, nowMs: number): boolean {
+function isBetterPlacing(current: TogetherSnapshot, rttMs: number, nowMs: number): boolean {
   const placedRttMs = current.groupPlacedByRttMs;
   if (placedRttMs === undefined) {
     return true;
@@ -239,7 +235,7 @@ export function isBetterPlacing(current: TogetherSnapshot, rttMs: number, nowMs:
  * assumedClockSkewPpm. A group whose leader's reports placed it anew is so (D587 §2); within that,
  * the two placings agree, and the better one stands.
  */
-export function isMovedPlacing(
+function isMovedPlacing(
   current: TogetherSnapshot,
   group: GroupView,
   { rttMs, nowMs }: { readonly rttMs: number; readonly nowMs: number },
@@ -260,7 +256,7 @@ export function isMovedPlacing(
  * The snapshot after a pong: its round trip measured, and the group placed anew by it when it places
  * it better (D264, D268 §1) or says the server moved it (D587 §4).
  */
-export function afterPong(
+function afterPong(
   current: TogetherSnapshot,
   message: Extract<TogetherServerMessage, { readonly type: "pong" }>,
   nowMs: number,

@@ -26,7 +26,7 @@ const word = /^[a-z0-9-]+$/u;
 const typedAlgorithms: ReadonlyMap<string, number> = new Map();
 
 /** A key read: its algorithm's word, its encoding, and the algorithm's own key bytes within it. */
-export interface ParsedKey {
+interface ParsedKey {
   readonly algorithm: string;
   readonly encoding: Uint8Array<ArrayBuffer>;
   readonly public: Uint8Array<ArrayBuffer>;

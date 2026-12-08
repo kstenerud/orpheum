@@ -20,7 +20,7 @@ export const directPathWaitMs = 3000;
  * may answer a little after a public one, which reaches the core the long way, through the VPS, where
  * the core cannot tell its person is at home (the owner, 2026-10-15).
  */
-export const betterPathGraceMs = 1000;
+const betterPathGraceMs = 1000;
 
 /**
  * The origin of the best of urls, in the discovery's order (the LAN's, IPv6's, IPv4's), whose core

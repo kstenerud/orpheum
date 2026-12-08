@@ -80,7 +80,7 @@ export function loadedAheadMsOf(media: Pick<GatedMedia, "buffered" | "currentTim
  * onto its first loaded picture, as it did with the autoplay before this gate; half a second covers a
  * first picture held back by reordered frames. A follower steps onto it itself (playableAt).
  */
-export const startsBeforeFirstLoadedS = 0.5;
+const startsBeforeFirstLoadedS = 0.5;
 
 /**
  * The parts of media hasRefilled reads, as from its first loaded picture where it stands just before

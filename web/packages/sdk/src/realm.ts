@@ -23,7 +23,7 @@ import { discoveryPrefix } from "./discovery-message.ts";
 const encoder = new TextEncoder();
 
 /** PBKDF2-SHA256 rounds a realm key costs: proof.RealmRounds. */
-export const realmRounds = 600_000;
+const realmRounds = 600_000;
 
 /** A realm or a name as a realm key takes it, trimmed and in lower case: proof.RealmName. */
 export function realmName(name: string): string {

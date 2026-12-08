@@ -38,18 +38,10 @@ export { browserPauseWindowMs, scrubPauseWindowMs } from "./together-lead.ts";
 export {
   aimAheadAtMostMs,
   loadedCatchUpLeadMs,
-  loadSampleMarginMs,
-  loadSpanAtLeastMs,
-  loadWindowMs,
   playerLoadsAheadMs,
   waitAheadAtMostMs,
 } from "./together-load-speed.ts";
-export {
-  checkDriftEveryMs,
-  recentEventsKept,
-  returnsBeforeSeeksOnly,
-  type FollowOptions,
-} from "./together-follow-options.ts";
+export { checkDriftEveryMs, type FollowOptions } from "./together-follow-options.ts";
 
 /**
  * One player following its group, as followGroup describes it. Where it is in correcting its drift

@@ -24,14 +24,14 @@ export interface MediaProbe {
  * the player gives the film's own picture up as unplayable (D266) and the core logs it with the
  * browser's version, and this is raised to it; where it plays, the fix has shipped.
  */
-export const lastFirefoxStartingHevcOnlyAtIdr = 161;
+const lastFirefoxStartingHevcOnlyAtIdr = 161;
 
 /**
  * Whether a browser of userAgent starts an HEVC picture only at an IDR: Firefox on a Mac up to
  * lastFirefoxStartingHevcOnlyAtIdr, whose demuxer counts no CRA a keyframe, so its MSE has no
  * random access point past an x265 film's first picture. No feature tells it, so the browser is named.
  */
-export function startsHevcOnlyAtIdr(userAgent: string): boolean {
+function startsHevcOnlyAtIdr(userAgent: string): boolean {
   const version = /\bFirefox\/(\d+)/u.exec(userAgent)?.[1];
   return (
     /\bMacintosh\b/u.test(userAgent) &&

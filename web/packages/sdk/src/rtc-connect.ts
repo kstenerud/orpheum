@@ -71,7 +71,7 @@ export class TurnedAway extends Error {
 }
 
 /** The core's reason for turning a connection away for its network's share: rtcapi.RefusedNetworkFull. */
-export const networkFull = "networkFull";
+const networkFull = "networkFull";
 
 /** Whether problem, or any cause behind it, is the core turning a connection away for reason. */
 export function isTurnedAway(problem: unknown, reason: string = networkFull): boolean {
@@ -201,10 +201,7 @@ function isChangingNetwork(value: unknown): value is ChangingNetwork {
  * Tells listener once for each burst of network's change events: at the first, and not again until
  * none came for networkChangeBurstMs. Nothing is heard where there is no network. Returns the end.
  */
-export function onNetworkChange(
-  network: ChangingNetwork | undefined,
-  listener: () => void,
-): () => void {
+function onNetworkChange(network: ChangingNetwork | undefined, listener: () => void): () => void {
   if (network === undefined) {
     return () => undefined;
   }

@@ -19,7 +19,7 @@ export interface MediaPath {
 }
 
 /** Where the service worker is served, beside the app, so its scope is the whole app. */
-export const serviceWorkerUrl = "/sw.js";
+const serviceWorkerUrl = "/sw.js";
 
 /**
  * The worker's address for the build the page is from: the build named, so a worker a discovery
@@ -135,7 +135,7 @@ export function workerProbeResponse(): Response {
  * the worker answers at once, from memory, so this bounds only a load sent to a network that
  * answers nothing. A justified constant.
  */
-export const workerProbeWaitMs = 5000;
+const workerProbeWaitMs = 5000;
 
 /**
  * Whether the worker controlling the page is bypassed: the probe, loaded by load, answered by

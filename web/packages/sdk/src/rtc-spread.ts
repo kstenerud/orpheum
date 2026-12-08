@@ -35,7 +35,7 @@ export const firstPartBytes: number = 512 * 1024;
  * its turn does not hold back its connection: a chunk is a few megabytes, and one longer than this is
  * fetched in two parts read only in turn, so no film is held in memory.
  */
-export const spreadMostBytes: number = 64 * 1024 * 1024;
+const spreadMostBytes: number = 64 * 1024 * 1024;
 
 /** A chunk of a film's picture or sound, as the core's getChunkFile route names it: not its init or playlist. */
 const chunkPath = new RegExp(`^${apiPrefix}/bytes/media/chunks/[^/]+/[^/]+/\\d+\\.m4s$`);

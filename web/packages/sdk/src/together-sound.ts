@@ -254,7 +254,7 @@ export function soundOnAtTap(
  * The player's sound as the server's log reads it: whether the element is muted, its volume, whether
  * it is paused, and the browser's audio session where it has one (Safari's navigator.audioSession).
  */
-export function soundStateOf(media: Pick<HTMLMediaElement, "muted" | "volume" | "paused">): string {
+function soundStateOf(media: Pick<HTMLMediaElement, "muted" | "volume" | "paused">): string {
   const session: unknown =
     typeof navigator === "undefined" ? undefined : Reflect.get(navigator, "audioSession");
   const sessionType: unknown =

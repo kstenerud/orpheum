@@ -66,7 +66,7 @@ export function isClaimMessage(message: unknown): message is ClaimMessage {
 }
 
 /** How long a worker waits for a page's answer to its PathQueryMessage before taking it for HTTP. */
-export const pathQueryWaitMs = 1000;
+const pathQueryWaitMs = 1000;
 
 /** The service worker's request to its page for one load. */
 export interface FetchMessage {
@@ -82,7 +82,7 @@ export interface FetchMessage {
  * followed (a direct path's fetch follows the core's 307 to an image's nearest size, D212 §5); a page
  * of a release before says neither, and sends a piece for each "pull".
  */
-export type ReplyMessage =
+type ReplyMessage =
   | {
       readonly kind: "head";
       readonly status: number;
@@ -100,8 +100,7 @@ export type ReplyMessage =
  * page that did not say so; or stop. A page sends while it has room, so it is at most a piece past
  * it, and one piece for each "pull".
  */
-export type BodyRequestMessage =
-  { readonly kind: "credit"; readonly bytes: number } | "pull" | "cancel";
+type BodyRequestMessage = { readonly kind: "credit"; readonly bytes: number } | "pull" | "cancel";
 
 /**
  * How far a load's body may run ahead of the service worker's reader, a justified constant: the
@@ -698,7 +697,7 @@ function isHeaderPair(value: unknown): value is [string, string] {
 }
 
 /** Whether a status's response carries a body, which a Response refuses one for when it does not. */
-export function hasBody(status: number): boolean {
+function hasBody(status: number): boolean {
   return !bodylessStatuses.has(status);
 }
 

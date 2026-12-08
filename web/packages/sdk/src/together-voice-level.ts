@@ -20,7 +20,7 @@ export const voiceSpeechFloor = 0.002;
  * the film from the speakers, and the gain holds; counting all above voiceSpeechFloor as speech lifted
  * the room to the voice's loudness in every pause (the research on the room's noise, 2026-12-04, §3 A).
  */
-export const voiceSpeechAboveNoise: number = 10 ** (12 / 20);
+const voiceSpeechAboveNoise: number = 10 ** (12 / 20);
 
 /**
  * The loudest the gain lifts the room's noise floor, as a root-mean-square from 0 to 1: −50 dBFS,
@@ -37,7 +37,7 @@ export const voiceGainMost = 30;
  * zeros. It neither moves the gain nor counts as the room, or a floor of nothing would let the room
  * count as speech as the microphone comes back.
  */
-export const voiceNoSound = 1e-5;
+const voiceNoSound = 1e-5;
 
 /** How often the microphone's level is looked at, in ms. */
 export const voiceLevelLookEveryMs = 100;
@@ -55,7 +55,7 @@ export const voiceGainRise: number = 10 ** ((6 / 20) * (voiceLevelLookEveryMs / 
  * enough that speech dips to the room between its words within it, short enough that a fan turned on
  * becomes the floor within seconds (the research on the room's noise, 2026-12-04, §5 step 2).
  */
-export const voiceNoiseFloorLooks = 30;
+const voiceNoiseFloorLooks = 30;
 
 /** The levelling's state: its gain, and the levels it last looked at, from which the room's floor. */
 export interface VoiceLevelling {
@@ -69,7 +69,7 @@ export interface VoiceLevelling {
 export const voiceLevellingAtStart: VoiceLevelling = { gain: 1, levels: [] };
 
 /** The room's noise floor: the lowest level the levelling last looked at; undefined before any. */
-export function noiseFloorOf(levelling: VoiceLevelling): number | undefined {
+function noiseFloorOf(levelling: VoiceLevelling): number | undefined {
   return levelling.levels.length === 0 ? undefined : Math.min(...levelling.levels);
 }
 
@@ -101,10 +101,10 @@ export function nextVoiceLevelling(levelling: VoiceLevelling, level: number): Vo
  * How many looks the levelling's highest gain is kept over: 10 s at voiceLevelLookEveryMs, one voice
  * call's report to the next, so a gain that rose in a pause between two reports is seen.
  */
-export const voiceGainHighestLooks = 100;
+const voiceGainHighestLooks = 100;
 
 /** values, then value, kept to the last count of them, oldest first. */
-export function keepLast(values: readonly number[], value: number, count: number): number[] {
+function keepLast(values: readonly number[], value: number, count: number): number[] {
   return [...values, value].slice(-count);
 }
 

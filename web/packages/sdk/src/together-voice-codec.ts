@@ -6,7 +6,7 @@
  * Signal's calls do; and an average of 40 kbit/s, room for FEC beside the voice. A browser sends as
  * its partner's description asks, so each side asks it of the other in its own.
  */
-export const opusVoiceParameters: Readonly<Record<string, string>> = {
+const opusVoiceParameters: Readonly<Record<string, string>> = {
   useinbandfec: "1",
   usedtx: "1",
   maxaveragebitrate: "40000",

@@ -82,23 +82,23 @@ export const waitAheadAtMostMs = 60_000;
  * by loadSampleMarginMs, since a full buffer loads nothing and would read as a link that stopped
  * (D247 §4, amended 2026-10-06).
  */
-export const loadWindowMs = 10_000;
-export const loadSpanAtLeastMs = 3000;
-export const loadSampleMarginMs = 5000;
+const loadWindowMs = 10_000;
+const loadSpanAtLeastMs = 3000;
+const loadSampleMarginMs = 5000;
 
 /**
  * How many of the chunks of picture its player loaded last measure the speed a player loads at,
  * where its player tells them: one alone says little, a slow one among a few is what the link
  * does, and they are recent enough to be the link it has now.
  */
-export const chunksMeasuredAtMost = 3;
+const chunksMeasuredAtMost = 3;
 
 /**
  * A chunk loaded faster than this, in ms, came from the browser's cache, not over the link, and
  * measures nothing: the bitrate controller's own guess where the browser says nothing of it (D247
  * §9; the player's cacheHitUnderMs).
  */
-export const fromCacheUnderMs = 10;
+const fromCacheUnderMs = 10;
 
 /** How far ahead of the group a catch-up seek aims, and what that rests on. */
 export interface CatchUpLead {

@@ -50,7 +50,7 @@ export function followedTuning(tuning: SyncTuning, isOnReceiver: boolean): SyncT
 }
 
 /** How many of its player's last events a leading player's command note carries. */
-export const recentEventsKept = 8;
+const recentEventsKept = 8;
 
 /** A player's last recentEventsKept events, as "<event>[(own)]@<monotonic ms>", for a command's note. */
 export class RecentEvents {

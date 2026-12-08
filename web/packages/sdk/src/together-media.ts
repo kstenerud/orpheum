@@ -104,7 +104,7 @@ const onLoadedToleranceS = 0.001;
  * loaded there: it never had enough ahead to be ready, and its group waited on it for good (the
  * owner's cast to Firefox on a Mac, staging, 2026-10-28).
  */
-export const playedAcrossHoleS = 0.1;
+const playedAcrossHoleS = 0.1;
 
 /**
  * The end, in seconds, of what the player loaded where it is, read on across holes no wider than
@@ -148,7 +148,7 @@ export function loadedEndMs(
 }
 
 /** Whether the player's position is on something it loaded, to within a millisecond. */
-export function isOnLoaded(media: FollowedMedia): boolean {
+function isOnLoaded(media: FollowedMedia): boolean {
   return loadedEndS(media) !== undefined;
 }
 
@@ -161,7 +161,7 @@ export function isOnLoaded(media: FollowedMedia): boolean {
  * the film's end, as a group's clock runs on a moment after it, its end: the browser keeps a seek
  * past it there, and each was followed by another (the browser tier, 2026-10-18).
  */
-export function playableAt(media: FollowedMedia, expectedMs: number, tuning: SyncTuning): number {
+function playableAt(media: FollowedMedia, expectedMs: number, tuning: SyncTuning): number {
   if (Number.isFinite(media.duration) && expectedMs > media.duration * 1000) {
     return media.duration * 1000;
   }

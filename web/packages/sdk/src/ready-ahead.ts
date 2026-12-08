@@ -76,7 +76,7 @@ export const heavyChunkLoadKbps = 20_000;
  * remembering none: the most film it loads ahead alone, which the wait for refillAheadMs never
  * passes.
  */
-export interface NoNextChunkLoad {
+interface NoNextChunkLoad {
   readonly loadMs?: undefined;
   readonly loadsAheadAtMostMs: number;
 }

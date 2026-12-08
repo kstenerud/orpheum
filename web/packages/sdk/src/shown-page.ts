@@ -113,7 +113,7 @@ export interface LeftPage {
 }
 
 /** The page and its window, as a connection is given them: what tells it is left and shown again. */
-export type PagesOfLeaving = Pick<PageOfConnection, "page" | "leftPage">;
+type PagesOfLeaving = Pick<PageOfConnection, "page" | "leftPage">;
 
 /**
  * Calls left each time the page is left (pagehide), if there is a window, and returned once each time it is
@@ -125,7 +125,7 @@ export type PagesOfLeaving = Pick<PageOfConnection, "page" | "leftPage">;
  * good. A page unloaded for real, or kept in the cache, runs nothing more, so nothing connects. Returns
  * the stopping.
  */
-export function whenLeftOrReturned(
+function whenLeftOrReturned(
   pages: PagesOfLeaving,
   left: () => void,
   returned: () => void,

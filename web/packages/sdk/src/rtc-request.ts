@@ -118,7 +118,7 @@ export function channelOf(channel: RTCDataChannel): ChannelLike {
  * It asks for a gzipped answer, as the browser does over HTTP, where the page can inflate one
  * (isGzipAsked, D483).
  */
-export async function requestMessages(
+async function requestMessages(
   request: Request,
   userAgent: string = globalThis.navigator.userAgent,
 ): Promise<(string | ArrayBuffer)[]> {

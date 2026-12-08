@@ -153,7 +153,7 @@ export type LabFeature = (typeof labFeatureNames)[number];
  * and for video (a television's video plane may while its page does not), and its widest colour
  * gamut; each undefined where the browser answers neither value, as one without the query does.
  */
-export interface DisplayFacts {
+interface DisplayFacts {
   readonly dynamicRange: "high" | "standard" | undefined;
   readonly videoDynamicRange: "high" | "standard" | undefined;
   readonly colorGamut: "rec2020" | "p3" | "srgb" | undefined;
