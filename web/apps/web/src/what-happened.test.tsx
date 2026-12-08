@@ -6,7 +6,8 @@ import "./i18n.ts";
 import { afterEach, expect, it } from "vitest";
 
 import { buttonWithText, click, mount, type Mounted } from "./test-dom.tsx";
-import { CopyWhatHappened, whatHappened } from "./what-happened.tsx";
+import { CopyWhatHappened } from "./what-happened.tsx";
+import { whatHappened } from "./what-happened-text.ts";
 
 let mounted: Mounted | undefined;
 

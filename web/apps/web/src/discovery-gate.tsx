@@ -33,7 +33,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CopyWhatHappened, whatHappened } from "./what-happened.tsx";
+import { CopyWhatHappened } from "./what-happened.tsx";
 import { GateMessage, type Phase } from "./discovery-gate-message.tsx";
 import {
   deadEndReasonOf,
@@ -64,6 +64,7 @@ import { StatusNote } from "./status-note.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 import type { Waiting } from "./discovery-retry.ts";
 import type { SignInWith } from "./loader-hand-off.ts";
+import { whatHappened } from "./what-happened-text.ts";
 
 /** What the gate needs: the discovery, the remembered core's session, and who takes over. */
 export interface GateParts {

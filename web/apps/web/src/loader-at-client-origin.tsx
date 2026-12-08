@@ -30,7 +30,7 @@ import {
 import { storageThatNeverThrows, type StringStorage } from "./browser-storage.ts";
 import { keepPath, type KeptPath } from "./kept-path.ts";
 import type { ClientFilesMessage } from "./client-files.ts";
-import { StartRefusedPage, startRefusedText, type StartRefusal } from "./client-failed.tsx";
+import { StartRefusedPage } from "./client-failed.tsx";
 import { ClientFailedPage, clientFailedText } from "./loader-client-failed.tsx";
 import { PathRefusedNote } from "./loader-path-refused.tsx";
 import { isFilmPlayingOn } from "./page-freezes.ts";
@@ -49,6 +49,7 @@ import { HandOffRefused, redeemOnce } from "./loader-hand-off.ts";
 import { tellCoreLog } from "./loader-core-log.ts";
 import { forgetMembership, membershipText, readMembership } from "./together-storage.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { startRefusedText, type StartRefusal } from "./client-not-started.ts";
 
 /** What the page at a client origin starts from. */
 export interface AtClientOrigin {

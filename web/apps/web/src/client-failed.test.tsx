@@ -7,18 +7,17 @@ import { ApiProblem, sendFailuresTo } from "@orpheum/sdk";
 import { useSyncExternalStore, type JSX } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { ClientBoundary, StartRefusedPage } from "./client-failed.tsx";
+import { loaderMajor, loaderMinor, loaderProperty } from "./loader-interface.ts";
+import { createSession, type Session } from "./session.ts";
+import { buttonWithText, click, mount, type Mounted } from "./test-dom.tsx";
 import {
-  ClientBoundary,
   clientNotStartedText,
   isoWithOffset,
   sayClientNotStarted,
   startOrSay,
-  StartRefusedPage,
   startRefusedText,
-} from "./client-failed.tsx";
-import { loaderMajor, loaderMinor, loaderProperty } from "./loader-interface.ts";
-import { createSession, type Session } from "./session.ts";
-import { buttonWithText, click, mount, type Mounted } from "./test-dom.tsx";
+} from "./client-not-started.ts";
 
 let mounted: Mounted | undefined;
 

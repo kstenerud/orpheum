@@ -24,15 +24,7 @@ import { ownScriptOf, pageUpdateWatch } from "./app-update.ts";
 import { App } from "./app.tsx";
 import { signOutHere } from "./sign-out.ts";
 import { askWhoIsSignedIn } from "./signed-in-me.ts";
-import {
-  ClientBoundary,
-  loaderStartRefusal,
-  sayClientNotStarted,
-  startOrSay,
-  StartRefusedPage,
-  startRefusedText,
-  type StartRefusal,
-} from "./client-failed.tsx";
+import { ClientBoundary, StartRefusedPage } from "./client-failed.tsx";
 import {
   ownOriginPathBack,
   reachesUnderLoader,
@@ -70,6 +62,13 @@ import {
 import { playbackPlayingHere } from "./playing-here.ts";
 import { mediaCredentialsOf } from "./together-playback.ts";
 import { wantsWebrtc } from "./transport-wanted.ts";
+import {
+  loaderStartRefusal,
+  sayClientNotStarted,
+  startOrSay,
+  startRefusedText,
+  type StartRefusal,
+} from "./client-not-started.ts";
 
 const rootElement = document.getElementById("root");
 if (rootElement === null) {

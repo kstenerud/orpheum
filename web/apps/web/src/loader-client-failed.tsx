@@ -13,8 +13,9 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { copyToClipboard } from "./clipboard.ts";
-import { CopyWhatHappened, stepsText } from "./what-happened.tsx";
+import { CopyWhatHappened } from "./what-happened.tsx";
 import { StatusNote } from "./status-note.tsx";
+import { stepsText } from "./what-happened-text.ts";
 
 /**
  * What happened, for its person to copy and send (K16): the server, the file that did not load,

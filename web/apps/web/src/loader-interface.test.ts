@@ -2,7 +2,6 @@
 
 import { describe, expect, it } from "vitest";
 
-import { loaderStartRefusal } from "./client-failed.tsx";
 import {
   loaderFoundOn,
   loaderMajor,
@@ -12,6 +11,7 @@ import {
   type LoaderSession,
 } from "./loader-interface.ts";
 import { createSession } from "./session.ts";
+import { loaderStartRefusal } from "./client-not-started.ts";
 
 describe("sessionUnderLoader", () => {
   it("answers what a loader older than minor 8 lacks: no admin known, and nothing thrown", () => {
