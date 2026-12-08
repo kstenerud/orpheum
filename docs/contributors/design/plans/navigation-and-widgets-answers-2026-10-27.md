@@ -7068,3 +7068,7 @@ mode (ATA check power mode) needs raw device access the node's container does no
 USB bridges and SAS drives answer it wrongly: not proposed. To settle: mapping a library folder to
 the disks under it, where on a pool (ZFS, mergerfs) every disk a scan would touch must be awake;
 and that a listing not in the kernel's cache reads the disk, so the check comes first.
+
+The owner, the same day: "We could make opportunistic search a setting so that people can turn it
+off if it becomes problematic." So it is a setting, to design with the rest: on or off, and
+whether for the server or for each library folder.
