@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { newAudioContext, soundOffset } from "@orpheum/player";
+import { canMoveSoundEarlier, newAudioContext, soundOffset } from "@orpheum/player";
 import { longestSoundOffsetMs } from "@orpheum/player/without-hls";
 import { useEffect, type RefObject } from "react";
 
@@ -11,6 +11,15 @@ import { soundLatencyMemory } from "./sound-latency.ts";
 /** A sound offset held to the furthest the player moves the sound either way. */
 export function heldToLongest(ms: number): number {
   return Math.min(Math.max(ms, -longestSoundOffsetMs), longestSoundOffsetMs);
+}
+
+/** Whether a sound wanted ms from its picture is earlier than the film can play it: its own file's. */
+export function isEarlierRefusedFor(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  ms: number,
+): boolean {
+  const video = videoRef.current;
+  return ms < 0 && video !== null && !canMoveSoundEarlier(video);
 }
 
 /**

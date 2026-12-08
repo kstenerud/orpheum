@@ -5,12 +5,12 @@ import "./play-words.ts";
 import { createContext, useMemo, useRef, type Context, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { askedByOf, seekAheadOf } from "./seek-ahead.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { OfferCard } from "./offer-card.tsx";
 import { useVideoStanding, type StandingTaken } from "./video-standing.ts";
 import {
   isInside,
+  skipPast,
   skipEvents,
   useFocusAsItIsDrawn,
   useSkippedCommercials,
@@ -116,10 +116,7 @@ export function SkipOffer(
   }
   const skip = (): void => {
     press();
-    const video = videoRef.current;
-    if (video !== null) {
-      seekAheadOf(video).aim(segment.endMs, 0, askedByOf("skip", segment.type));
-    }
+    skipPast(videoRef, segment);
   };
   return (
     <OfferCard

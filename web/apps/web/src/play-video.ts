@@ -18,7 +18,9 @@ import { isBrowserFullscreen, isOnTelevision, thisBrowserWindow } from "./input-
 import { useFullScreenLeftAsBack } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import { OriginalTriesContext } from "./original-waits.ts";
+import type { DecideAgain, DecideAgainCause } from "./play-opened.ts";
 import { useNotesPlayingHere } from "./playing-here.ts";
+import { pausedAndLengthOf } from "./reopen.ts";
 import { keepThePressForTheStart } from "./start-refused.ts";
 import type { PlaybackDecision } from "./watching.ts";
 
@@ -141,6 +143,29 @@ export function positionToMoveFrom(
   return video !== null && video.readyState >= haveMetadata
     ? video.currentTime * 1000
     : startPositionMs;
+}
+
+/**
+ * A handler that asks how the file plays again, saying why, from where the video stands: the
+ * server's answer starts where the person last left the file, by the resume thresholds, so a film
+ * whose audio track was changed three minutes in started again from its beginning (a film on
+ * staging, 2026-10-26).
+ */
+export function decideAgainFor(
+  props: {
+    readonly onDecideAgain: DecideAgain;
+    readonly videoRef: RefObject<HTMLVideoElement | null>;
+    readonly decision: Pick<PlaybackDecision, "resumePositionMs">;
+  },
+  cause: DecideAgainCause,
+): () => void {
+  return () => {
+    const video = props.videoRef.current;
+    props.onDecideAgain(cause, {
+      positionMs: positionToMoveFrom(video, props.decision.resumePositionMs),
+      ...pausedAndLengthOf(video),
+    });
+  };
 }
 
 /**

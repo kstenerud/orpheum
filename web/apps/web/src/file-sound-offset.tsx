@@ -14,7 +14,6 @@ import { KeptOpen } from "./over-video-menu.tsx";
 import { ListOption } from "./list-box.tsx";
 import type { SuggestedSoundOffset } from "./problem-report.tsx";
 import {
-  isEarlierRefusedFor,
   setFileSoundOffsetInThisTab,
   soundOffsetKeptAfterMs,
   SoundOffsetInput,
@@ -26,6 +25,7 @@ import {
   type FileOffsetNow,
   type FileOffsetOf,
 } from "./sound-delay.tsx";
+import { isEarlierRefusedFor } from "./sound-offset-applied.ts";
 import { heldToLongest } from "./sound-offset-applied.ts";
 import { IsAdminContext } from "./is-admin.ts";
 

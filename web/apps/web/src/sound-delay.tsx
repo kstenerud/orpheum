@@ -4,7 +4,6 @@ import "./devices-words.ts";
 import "./play-words.ts";
 
 import type { TFunction } from "i18next";
-import { canMoveSoundEarlier } from "@orpheum/player";
 import { longestSoundOffsetMs } from "@orpheum/player/without-hls";
 import { reportFailure, type components } from "@orpheum/sdk";
 import { useState, useSyncExternalStore, type JSX, type ReactNode, type RefObject } from "react";
@@ -17,7 +16,11 @@ import {
 import { latestWrite, useSendsWhatWaitsAsItCloses } from "./latest-write.ts";
 import { Stack } from "./layout.tsx";
 import { problemText } from "./problem.ts";
-import { heldToLongest, useSoundOffsetApplied } from "./sound-offset-applied.ts";
+import {
+  heldToLongest,
+  isEarlierRefusedFor,
+  useSoundOffsetApplied,
+} from "./sound-offset-applied.ts";
 import { Stepper } from "./stepper.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 import { useServices } from "./services.ts";
@@ -189,15 +192,6 @@ export function SoundOffsetControl(props: {
       )}
     </TimingRow>
   );
-}
-
-/** Whether a sound wanted ms from its picture is earlier than the film can play it: its own file's. */
-export function isEarlierRefusedFor(
-  videoRef: RefObject<HTMLVideoElement | null>,
-  ms: number,
-): boolean {
-  const video = videoRef.current;
-  return ms < 0 && video !== null && !canMoveSoundEarlier(video);
 }
 
 /** What a playback's start says of the sound's timing (D537 §4): the device's and the file's own. */

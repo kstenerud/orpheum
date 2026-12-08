@@ -107,6 +107,17 @@ export function useSkipShowing(at: number | undefined): {
   };
 }
 
+/** Seeks the video in videoRef to the end of segment, its skip pressed. */
+export function skipPast(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  segment: MediaSegment,
+): void {
+  const video = videoRef.current;
+  if (video !== null) {
+    seekAheadOf(video).aim(segment.endMs, 0, askedByOf("skip", segment.type));
+  }
+}
+
 /**
  * Skips each commercial among segments as video comes to it, once in the playback (D82;
  * plans/media-segments.md: a commercial skips itself): seeking back into one plays it.

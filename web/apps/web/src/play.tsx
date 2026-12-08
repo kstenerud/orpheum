@@ -23,11 +23,10 @@ import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ReopeningNote } from "./reopening-note.tsx";
 import type { TellMediaBack } from "./playback-failure.ts";
-import { pausedAndLengthOf } from "./reopen.ts";
 import { usePlayerCommands } from "./player-commands.ts";
 import { useFilmVolumeFollowed } from "./film-volume.ts";
 import {
-  positionToMoveFrom,
+  decideAgainFor,
   useAttachedToItsSession,
   useCannotKeepUpTold,
   useMovedToLowerQuality,
@@ -69,7 +68,6 @@ import {
   shownOf,
   usePlaySession,
   type DecideAgain,
-  type DecideAgainCause,
   type PlayedHereFrom,
 } from "./play-opened.ts";
 import {
@@ -311,29 +309,6 @@ type PlayProps = Parameters<typeof PlayView>[0] & {
   /** Plays the film's own file in the bare player, where it is offered. */
   readonly onBare: (() => void) | undefined;
 };
-
-/**
- * A handler that asks how the file plays again, saying why, from where the video stands: the
- * server's answer starts where the person last left the file, by the resume thresholds, so a film
- * whose audio track was changed three minutes in started again from its beginning (a film on
- * staging, 2026-10-26).
- */
-function decideAgainFor(
-  props: {
-    readonly onDecideAgain: DecideAgain;
-    readonly videoRef: RefObject<HTMLVideoElement | null>;
-    readonly decision: Pick<PlaybackDecision, "resumePositionMs">;
-  },
-  cause: DecideAgainCause,
-): () => void {
-  return () => {
-    const video = props.videoRef.current;
-    props.onDecideAgain(cause, {
-      positionMs: positionToMoveFrom(video, props.decision.resumePositionMs),
-      ...pausedAndLengthOf(video),
-    });
-  };
-}
 
 /**
  * What sits under a playing video: the alert that its place is not kept.
