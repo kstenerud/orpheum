@@ -7161,3 +7161,24 @@ stick's available memory stayed between 147 and 241 MB and its swap never ran ou
 the least), Silk at about 3% of a core. So neither this film's coding nor a plain half hour of play
 brings it; what differed on production (the file, its bit rate of 8.9 Mb/s, how long the page had
 been open, the other stick) is still to be tried.
+
+### Next batch: a report's Apply to everyone leaves the admin's own sound offset (found 2026-12-08)
+
+The Sound menu's Make it everyone's sets the file's offset for every person and then forgets the
+admin's own (`file-preferences.ts`, D537 §3), so the admin hears what everyone does. A problem
+report's Apply to everyone (`everyones-sound-offset.ts`, from `system-problem-reports.tsx`) only
+sets it: an admin with an offset of their own for that file goes on hearing their own, and a later
+change for everyone does not reach them.
+
+**To do:** ask the owner which is meant; if the Sound menu's, both go through one action.
+
+### Next batch: a change redoes more of a library than it concerns (the owner, 2026-12-08)
+
+The owner: people will not like their caches invalidated for a small change, when making them
+again takes days. D646 keeps `cache.db` by parts; the other versions that redo derived work are
+each all or nothing still: the probe's (`nodeproto.ProbeVersion`), the scrub pictures'
+(`trickplay.Version`, `nodeproto.TrickplayRecipe`), the repeats' measurement's, the search rules',
+the chunk records'. Proposed to the owner, awaiting the answer: a raise names the files it
+concerns, by what the probe knows of them; the old result stays in use until the new one replaces
+it, made again in the order of use; the pictures' rows are found again from the sheets on disk,
+not the sheets made again; and the release says what each raise redoes.
