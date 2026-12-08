@@ -86,31 +86,45 @@ func WantedOfPayload(
 }
 
 // Levelling are the measurements of rows that level their sounds: of each track's mix, the newest
-// kept at or below the version wanted of the track. One of a newer recipe than wanted levels nothing.
-// The rows are in order of track, mix and recipe, as ListLoudnessOfPayload gives them.
+// measured, not failed, at or below the version wanted of the track. A failure levels nothing and
+// leaves an older measurement levelling: the older one levels until the new one is made (D649 §8), and
+// a failed one is not made. One of a newer recipe than wanted levels nothing. The rows are in order of
+// track, mix and recipe, as ListLoudnessOfPayload gives them.
 func Levelling(rows []sqlcgen.ListLoudnessOfPayloadRow, wanted Wanted) []sqlcgen.ListLoudnessOfPayloadRow {
-	var levelling []sqlcgen.ListLoudnessOfPayloadRow
-	for _, row := range rows {
-		if row.Recipe > int64(wanted.Of(row.StreamIndex)) {
-			continue
-		}
-		if last := len(levelling) - 1; last >= 0 && levelling[last].StreamIndex == row.StreamIndex &&
-			levelling[last].MeasuredMix == row.MeasuredMix {
-			levelling[last] = row
-			continue
-		}
-		levelling = append(levelling, row)
-	}
-	return levelling
+	return newestAtOrBelowWanted(rows, wanted, func(row sqlcgen.ListLoudnessOfPayloadRow) bool {
+		return row.Failure == nil
+	})
 }
 
-// IsOwed is whether a file's bytes are owed a measurement, rows being every one kept of them: none
-// levels any of its tracks (Levelling), as before any was made or where only a newer recipe's than
-// wanted is kept, or a track's that levels is of an older recipe than the one wanted of it (D649 §2).
-// A track with none while another has one is not owed, as before raises: its read gave it nothing.
+// newestAtOrBelowWanted are, of each track's mix, the newest of the rows taken that is kept at or
+// below the version wanted of the track.
+func newestAtOrBelowWanted(
+	rows []sqlcgen.ListLoudnessOfPayloadRow, wanted Wanted, takes func(sqlcgen.ListLoudnessOfPayloadRow) bool,
+) []sqlcgen.ListLoudnessOfPayloadRow {
+	var newest []sqlcgen.ListLoudnessOfPayloadRow
+	for _, row := range rows {
+		if row.Recipe > int64(wanted.Of(row.StreamIndex)) || !takes(row) {
+			continue
+		}
+		if last := len(newest) - 1; last >= 0 && newest[last].StreamIndex == row.StreamIndex &&
+			newest[last].MeasuredMix == row.MeasuredMix {
+			newest[last] = row
+			continue
+		}
+		newest = append(newest, row)
+	}
+	return newest
+}
+
+// IsOwed is whether a file's bytes are owed a measurement, rows being every one kept of them, failed
+// or not: none is kept at or below the version wanted of its track, as before any was made or where
+// only a newer recipe's than wanted is kept, or a track's newest so kept is of an older recipe than
+// the one wanted of it (D649 §2). A failure at the wanted version is not owed again, though an older
+// measurement levels (Levelling). A track with none while another has one is not owed, as before
+// raises: its read gave it nothing.
 func IsOwed(rows []sqlcgen.ListLoudnessOfPayloadRow, wanted Wanted) bool {
-	levelling := Levelling(rows, wanted)
-	return len(levelling) == 0 || slices.ContainsFunc(levelling, func(row sqlcgen.ListLoudnessOfPayloadRow) bool {
+	kept := newestAtOrBelowWanted(rows, wanted, func(sqlcgen.ListLoudnessOfPayloadRow) bool { return true })
+	return len(kept) == 0 || slices.ContainsFunc(kept, func(row sqlcgen.ListLoudnessOfPayloadRow) bool {
 		return row.Recipe < int64(wanted.Of(row.StreamIndex))
 	})
 }

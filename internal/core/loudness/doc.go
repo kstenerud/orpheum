@@ -13,10 +13,12 @@
 //     (internal/core/api), and end to end by TestPlayback_AFilmIsMeasuredOnItsNodeAndPlaysLevelled
 //     (cmd/orpheum).
 //
-//   - A sound is levelled by the newest measurement kept at or below the version of the recipe
-//     wanted of its track (raises.Wanted of its facts): an older recipe's levels it until the
-//     wanted one is measured (D649 §8), and is outranked then, not deleted; a newer recipe's than
-//     wanted levels nothing (D536 §3). TestLevels_AMeasurementOfAnOlderRecipeLevelsUntilTheNewIsMade,
+//   - A sound is levelled by the newest measurement kept, not failed, at or below the version of the
+//     recipe wanted of its track (raises.Wanted of its facts): an older recipe's levels it until the
+//     wanted one is measured (D649 §8), and is outranked then, not deleted; a failure at the wanted
+//     one leaves it levelling, and is not owed again; a newer recipe's than wanted levels nothing
+//     (D536 §3). TestLevels_AMeasurementOfAnOlderRecipeLevelsUntilTheNewIsMade,
+//     TestLevels_AFailedMeasurementOfTheNewRecipeLeavesTheOlderLevelling,
 //     TestLevels_AMeasurementOfANewerRecipeLevelsNothing.
 //
 //   - It only reads the loudness table; internal/core/readthrough writes it. Enforced by

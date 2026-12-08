@@ -89,3 +89,40 @@ func TestLevels_AMeasurementOfANewerRecipeLevelsNothing(t *testing.T) {
 		t.Errorf("the levels are %+v; want track 1's alone, %+v: track 2 was measured by a newer recipe", levels, want)
 	}
 }
+
+// A measurement at the recipe wanted that failed is not made: the older measurement goes on levelling
+// the track, as it does until the new one is made (D649 §8), and the bytes are not owed a measurement
+// again, as a failure is not (D649 §2). The raise past the shipped newest stands for any.
+func TestLevels_AFailedMeasurementOfTheNewRecipeLeavesTheOlderLevelling(t *testing.T) {
+	t.Parallel()
+	database := storetest.OpenMigrated(t)
+	this, next := strconv.Itoa(nodeproto.LoudnessRecipe), strconv.Itoa(nodeproto.LoudnessRecipe+1)
+	storetest.ExecRaw(t, database.Path(), `INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe,
+		integrated_lufs, range_lu, true_peak_dbtp, measured_at)
+		VALUES (X'04', 1, 'stereo', `+this+`, -30, 5, -10, 1)`)
+	storetest.ExecRaw(t, database.Path(), `INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe,
+		failure, failed_on_version, measured_at)
+		VALUES (X'04', 1, 'stereo', `+next+`, 'the measure failed', 'v1', 2)`)
+	raisedSet, err := raises.Set{}.Raised(raises.LoudnessRecipe, raises.Raise{
+		Version: nodeproto.LoudnessRecipe + 1, Why: "a test's raise of every file",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := NewService(Parts{Database: database, Settings: aimAt{}, Raises: raisedSet})
+	levels, err := service.Levels(t.Context(), []byte{0x04})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := decide.Levels{{StreamIndex: 1, Mix: decide.MixStereo}: {IsMeasured: true, GainDB: 7}}
+	if !maps.Equal(levels, want) {
+		t.Errorf("the levels are %+v; want the older measurement's, %+v", levels, want)
+	}
+	rows, err := database.Read().ListLoudnessOfPayload(t.Context(), []byte{0x04})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if IsOwed(rows, WantedOf(raisedSet, nodeproto.Probe{})) {
+		t.Error("the bytes are owed a measurement again; want a failure at the wanted recipe to stand")
+	}
+}
