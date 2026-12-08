@@ -48,7 +48,7 @@ export function pressOf(event: MouseEvent): Press {
  * not the player's stage, which the Play page has not made yet; the stage fills the page then
  * (cast-receiver.tsx). Undefined where the page is full screen already.
  */
-export function enterFullScreen(page: Document): Promise<FullScreenAnswer> | undefined {
+function enterFullScreen(page: Document): Promise<FullScreenAnswer> | undefined {
   if (page.fullscreenElement instanceof Element) {
     return undefined;
   }
