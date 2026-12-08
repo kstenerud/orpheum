@@ -205,6 +205,32 @@ func TestRunDue_ADestinationThatAwaitsASignalIsNeverProbedAndResumesWhenUnparked
 	}
 }
 
+// A node's hello while another job has its destination parked: a handler that looked before the
+// hello and parks after it must not wait for a hello that has already come.
+func TestRunDue_ASignalToAParkedDestinationAnswersAParkingThatLookedBeforeIt(t *testing.T) {
+	t.Parallel()
+	jobs := newFixtureWith(t, jobqueue.Config{Random: jobqueuetest.Unjittered()})
+	jobs.enqueue(t, jobqueue.Request[target]{Kind: kindFetch, Target: "a", Destination: "node"})
+	awaited := jobqueue.Parking{Destination: "node", Reason: "not connected", AwaitsSignal: true}
+	runs := 0
+	runner := jobs.queue.NewRunner(kindFetch, func(ctx context.Context, _ jobqueue.Job[target]) error {
+		runs++
+		if runs > 1 {
+			return nil
+		}
+		// Another job parks the destination, and the hello unparks it, while this handler runs.
+		jobs.queue.Park(ctx, awaited)
+		jobs.queue.Unpark(ctx, "node")
+		return jobqueue.Park(awaited, errors.New("not connected"))
+	})
+	jobs.runDue(t, runner)
+	jobs.runDue(t, runner)
+	if row := jobs.row(t, "a"); runs != 2 || row.State != jobqueue.StateDone {
+		t.Errorf("ran %d times, the job %s; want it run again and done, the signal having come after its look",
+			runs, row.State)
+	}
+}
+
 // errFull is the tests' storage out of room.
 var errFull = errors.New("database or disk is full")
 

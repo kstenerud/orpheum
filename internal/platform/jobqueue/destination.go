@@ -104,7 +104,7 @@ type destinations struct {
 	// 2026-11-28). Guarded by mutex; a job leaves it when it succeeds, and the set ends with the
 	// program.
 	failedAlone map[failedAloneOn]bool
-	// signalledAt is when each destination not parked was last unparked: a signal given before the
+	// signalledAt is when each destination was last unparked: a signal given before the
 	// parking it answers, as room made between a handler's look and its parking, which brings that
 	// parking back at once (D540). Guarded by mutex; a parking it answers takes it.
 	signalledAt map[Destination]time.Time
@@ -235,13 +235,16 @@ func (queue *Queue[T]) takeSignalFor(parking Parking, lookedAt time.Time) bool {
 // Unpark marks a destination up and wakes every runner, so its work resumes, highest priority
 // first. One that was down asks for every sweep too, so work lost while it was down is derived again
 // (D231 §3); one that only had no room lost nothing, since its jobs waited in the queue, and asks for
-// none: a node frees a slot every few seconds. A destination not parked is left as it is, but for
-// the signal it was given, which answers a parking that awaits one and comes after it (D540).
+// none: a node frees a slot every few seconds. The signal is kept whether the destination was
+// parked or not: it answers a parking that awaits one and comes after it, from a handler that
+// looked before the signal (D540).
 func (queue *Queue[T]) Unpark(ctx context.Context, destination Destination) {
 	queue.destinations.mutex.Lock()
 	parked, wasParked := queue.destinations.parkedBy[destination]
 	delete(queue.destinations.parkedBy, destination)
-	if !wasParked && destination != "" {
+	if destination != "" {
+		// Kept for a parked destination too: a handler that looked before this signal may park after
+		// it, and with no signal kept would wait for one that has already come.
 		queue.destinations.signalledAt[destination] = queue.clock.Now()
 	}
 	queue.destinations.mutex.Unlock()
