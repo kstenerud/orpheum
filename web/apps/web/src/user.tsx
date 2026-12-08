@@ -2,24 +2,10 @@
 
 import "./people-words.ts";
 
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import {
-  cancelRegistrationLinks,
-  getUser,
-  getUserPage,
-  personOf,
-  issueRegistrationInvitation,
-  listUserDevices,
-  removeUser,
-  removeUserDevice,
-  renameUser,
-  revokeOwnLink,
-  setAdminNote,
-  type Device,
-  type UserPageBody,
-} from "./accounts.ts";
+import type { Device, UserPageBody } from "./accounts.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateText, dateTimeText } from "./date-time-text.ts";
@@ -29,21 +15,15 @@ import { IssuedInvitationView, type IssuedInvitation } from "./users.tsx";
 import { personWords, registrationText } from "./person-words.ts";
 import { fieldProblemText } from "./problem.ts";
 import { useMe } from "./signed-in-me.ts";
-import { listRoles, rolesListedOf, setUserRole } from "./roles.ts";
-import {
-  ownGiven,
-  pageReadOf,
-  sectionGiven,
-  useSectionGiven,
-  UserSectionsContext,
-  type UserSections,
-} from "./page-sections.ts";
+import { rolesListedOf, useRolesRead } from "./roles.ts";
+import { useSectionGiven, UserSectionsContext } from "./page-sections.ts";
 import { RoleChooser } from "./people-dialogs.tsx";
+import { usePersonChanges, type PersonChanges } from "./person-changes.ts";
+import { usePersonRead } from "./person-read.ts";
 import { NoLibraryNote } from "./roles-section.tsx";
 import { useServices } from "./services.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
 import { RecentDevices } from "./your-devices.tsx";
 import { StatusNote, useSaveState } from "./status-note.tsx";
 
@@ -56,30 +36,12 @@ import { StatusNote, useSaveState } from "./status-note.tsx";
  */
 export function UserPage(props: { readonly userId: number }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const { me } = useMe();
   const isRemovable = me.state === "loaded" && me.value.id !== props.userId;
-  // The page's first read carries their devices and the roles to choose from, and stands for each
-  // one's first read and the person's (the client-server audit's finding 10); good once, as the
-  // System page's, so a page opened again reads it anew. Who is signed in is the shell's (D478).
-  const [first] = useResource(
-    `user-page/${String(props.userId)}`,
-    () => getUserPage(api, props.userId),
-    { isSingleUse: true },
-  );
-  const read = useMemo(() => pageReadOf<UserSections>(first), [first]);
-  const [person, reloadUser] = useResource(
-    `user/${String(props.userId)}`,
-    () => getUser(api, props.userId),
-    // Read again once a setting is saved, kept on screen meanwhile, so its Saved stays (D538 §4).
-    { given: ownGiven(first, (value) => ({ value: personOf(value) })), isKeptOnReload: true },
-  );
-  const [devices, reloadDevices] = useResource(
-    `person-devices/${String(props.userId)}`,
-    () => listUserDevices(api, props.userId),
-    { given: sectionGiven(read, (sections) => ({ value: sections.devices.devices ?? [] })) },
-  );
-  const { actions, issued, isBusy, problem } = usePersonActions(props.userId, {
+  // The page's first read stands for the person's, their devices' and the roles' (person-read.ts).
+  // Who is signed in is the shell's (D478).
+  const { read, person, reloadUser, devices, reloadDevices } = usePersonRead(props.userId);
+  const { actions, issued, isBusy, problem } = usePersonActions(usePersonChanges(props.userId), {
     reloadUser,
     reloadDevices,
   });
@@ -134,7 +96,7 @@ interface PersonActions {
 
 /** What the admin does to a person, one request at a time, and what it issued and why one failed. */
 function usePersonActions(
-  userId: number,
+  changes: PersonChanges,
   reloads: { readonly reloadUser: () => void; readonly reloadDevices: () => void },
 ): {
   readonly actions: PersonActions;
@@ -143,7 +105,7 @@ function usePersonActions(
   readonly problem: string | undefined;
 } {
   const { t } = useTranslation();
-  const { api, navigation } = useServices();
+  const { navigation } = useServices();
   const [issued, setIssued] = useState<IssuedInvitation | undefined>(undefined);
   const { isBusy, problem, runRequest } = useRequest((cause) =>
     fieldProblemText(t, cause, personWords(t)),
@@ -161,13 +123,13 @@ function usePersonActions(
     reloads.reloadUser();
   };
   const actions = {
-    rename: (name: string) => saved(renameUser(api, userId, name)),
-    setNote: (note: string) => saved(setAdminNote(api, userId, note)),
-    giveRole: (role: string) => saved(setUserRole(api, userId, role)),
+    rename: (name: string) => saved(changes.rename(name)),
+    setNote: (note: string) => saved(changes.setNote(note)),
+    giveRole: (role: string) => saved(changes.giveRole(role)),
     // A reset link replaces the outstanding one (D466 §2); the page, read again, says until when.
     issueLink: (name: string, isReset: boolean): void => {
       runRequest(async (idempotencyKey) => {
-        const invitation = await issueRegistrationInvitation(api, userId, idempotencyKey);
+        const invitation = await changes.issueLink(idempotencyKey);
         setIssued({ name, invitation, isReset });
         reloads.reloadUser();
       });
@@ -175,22 +137,22 @@ function usePersonActions(
     // The link shown, cancelled, no longer works, so it is no longer shown (D466 §4).
     cancelResetLink: (): void => {
       change(async () => {
-        await cancelRegistrationLinks(api, userId);
+        await changes.cancelLinks();
         setIssued(undefined);
       });
     },
     remove: (device: Device): void => {
       runRequest(async () => {
-        await removeUserDevice(api, userId, device.id);
+        await changes.removeDevice(device.id);
         reloads.reloadDevices();
       });
     },
     revokeOwnLink: (): void => {
-      change(() => revokeOwnLink(api, userId));
+      change(changes.revokeOwnLink);
     },
     removeUser: (): void => {
       runRequest(async () => {
-        await removeUser(api, userId);
+        await changes.remove();
         navigation.go({ screen: "users" });
       });
     },
@@ -359,12 +321,12 @@ function RoleChoice(props: {
   readonly current: string;
   readonly onSave: (role: string) => Promise<void>;
 }): JSX.Element {
-  const { api } = useServices();
-  const [roles] = useResource("person-roles", () => listRoles(api), {
-    given: useSectionGiven(UserSectionsContext, (sections) => ({
+  const [roles] = useRolesRead(
+    "person-roles",
+    useSectionGiven(UserSectionsContext, (sections) => ({
       value: rolesListedOf(sections.roles),
     })),
-  });
+  );
   const [role, setRole] = useState(props.current);
   const { told, save } = useSaveState();
   const names =

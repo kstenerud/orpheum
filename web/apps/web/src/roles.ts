@@ -4,9 +4,12 @@ import "./people-words.ts";
 
 import type { Api, components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
+import { useMemo } from "react";
 
 import { idempotent } from "./idempotent.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
+import { useServices } from "./services.tsx";
+import { useResource, type Given, type Resource } from "./use-resource.ts";
 
 /** A role as the admin sees it: a person's whole access (D243 §4). */
 export type Role = components["schemas"]["RoleBody"];
@@ -58,6 +61,40 @@ export async function deleteRole(api: Api, roleId: number): Promise<void> {
 export async function setUserRole(api: Api, userId: number, role: string): Promise<void> {
   throwIfRefused(
     await api.PUT("/users/{id}/role", { params: { path: { id: userId } }, body: { role } }),
+  );
+}
+
+/**
+ * Every role, and the capabilities a role may have (GET /roles), read under key, given the answer a
+ * page's first read carried where it did; and how to read them again.
+ */
+export function useRolesRead(
+  key: string,
+  given: Given<RolesListed> | undefined,
+): [Resource<RolesListed>, () => void] {
+  const { api } = useServices();
+  return useResource<RolesListed>(key, () => listRoles(api), { given });
+}
+
+/** The admin's changes to roles; each fails with why the server refused it. */
+export interface RoleChanges {
+  /** Makes a role, under the click's key, answering its id. */
+  readonly create: (change: RoleChange, idempotencyKey: string) => Promise<number>;
+  readonly update: (roleId: number, change: RoleChange) => Promise<void>;
+  /** Deletes a role the admin made that no one holds. */
+  readonly remove: (roleId: number) => Promise<void>;
+}
+
+/** The admin's changes to roles, on the app's server. */
+export function useRoleChanges(): RoleChanges {
+  const { api } = useServices();
+  return useMemo(
+    () => ({
+      create: (change, idempotencyKey) => createRole(api, change, idempotencyKey),
+      update: (roleId, change) => updateRole(api, roleId, change),
+      remove: (roleId) => deleteRole(api, roleId),
+    }),
+    [api],
   );
 }
 

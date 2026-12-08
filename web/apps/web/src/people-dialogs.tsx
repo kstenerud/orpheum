@@ -6,7 +6,7 @@ import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { createAccount, invite, type Invitation, type NewAccount } from "./accounts.ts";
+import type { Invitation, NewAccount } from "./accounts.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { FormRow } from "./form-row.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
@@ -15,7 +15,7 @@ import { TextField, useFormFields, type FormFields } from "./field.tsx";
 import { failedFields, fieldProblemText } from "./problem.ts";
 import { roleLabel, type Role } from "./roles.ts";
 import { NoLibraryNote } from "./roles-section.tsx";
-import { useServices } from "./services.tsx";
+import { usePeopleChanges } from "./people-changes.ts";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
@@ -86,7 +86,7 @@ export function InviteDialog(props: {
   ) => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { invite } = usePeopleChanges();
   const { isBusy, problem, failure, runRequest } = useRequest((cause) =>
     fieldProblemText(t, cause, personWords(t)),
   );
@@ -99,7 +99,7 @@ export function InviteDialog(props: {
         <FormRow
           onSubmit={() => {
             runRequest(async (idempotencyKey) => {
-              const made = await invite(api, { role, adminNote }, idempotencyKey);
+              const made = await invite({ role, adminNote }, idempotencyKey);
               props.onInvited(made.invitation, made.link);
             });
           }}
@@ -194,7 +194,7 @@ export function CreateAccountDialog(props: {
   readonly onCreated: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { createAccount } = usePeopleChanges();
   const { isBusy, problem, failure, runRequest } = useRequest((cause) =>
     fieldProblemText(t, cause, personWords(t)),
   );
@@ -216,7 +216,7 @@ export function CreateAccountDialog(props: {
         <FormRow
           onSubmit={() => {
             runRequest(async (idempotencyKey) => {
-              await createAccount(api, account, idempotencyKey);
+              await createAccount(account, idempotencyKey);
               props.onCreated();
             });
           }}

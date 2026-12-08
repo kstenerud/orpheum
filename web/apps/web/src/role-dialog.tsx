@@ -14,17 +14,14 @@ import { ModalDialog } from "./modal-dialog.tsx";
 import { fieldProblemText } from "./problem.ts";
 import {
   capabilityKey,
-  createRole,
-  deleteRole,
   isWithoutLibrary,
   type RolesListed,
   roleLabel,
-  updateRole,
+  useRoleChanges,
   type Role,
   type RoleChange,
 } from "./roles.ts";
 import { Checklist, DeleteRole, NameField, holdersText, roleWords } from "./roles-section.tsx";
-import { useServices } from "./services.tsx";
 import { useRequest, type RequestState } from "./use-request.ts";
 import type { Resource } from "./use-resource.ts";
 import { WarningSign } from "./warning-sign.tsx";
@@ -94,7 +91,7 @@ function RoleLoaded(props: {
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const changes = useRoleChanges();
   const { roleId } = props;
   const role = props.listed.roles.find((each) => each.id === roleId);
   if (roleId !== undefined && role === undefined) {
@@ -107,19 +104,19 @@ function RoleLoaded(props: {
       libraries={props.libraries}
       onMake={(change) => {
         props.runRequest(async (idempotencyKey) => {
-          await createRole(api, change, idempotencyKey);
+          await changes.create(change, idempotencyKey);
           props.onClose();
         });
       }}
       onSave={(change) => {
         props.runRequest(async () => {
-          await updateRole(api, roleId ?? 0, change);
+          await changes.update(roleId ?? 0, change);
           props.onSaved();
         });
       }}
       onDelete={() => {
         props.runRequest(async () => {
-          await deleteRole(api, roleId ?? 0);
+          await changes.remove(roleId ?? 0);
           props.onClose();
         });
       }}

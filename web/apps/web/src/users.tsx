@@ -8,14 +8,7 @@ import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import {
-  listAccounts,
-  listAccountsPage,
-  listInvitations,
-  registrationUrl,
-  type Account,
-  type Invitation,
-} from "./accounts.ts";
+import { registrationUrl, type Account, type Invitation } from "./accounts.ts";
 import { GridList } from "./grid-list.tsx";
 import { InvitationDialog, InvitationsSection } from "./invitations-section.tsx";
 import { Link } from "./link.tsx";
@@ -23,19 +16,13 @@ import { Loaded } from "./loaded.tsx";
 import { CreateAccountDialog, InviteDialog, type RoleChoices } from "./people-dialogs.tsx";
 import { accountStatusText } from "./person-words.ts";
 import { QrCode } from "./qr-code.tsx";
-import { listRoles, roleLabel, rolesListedOf, type RolesListed } from "./roles.ts";
-import {
-  ownGiven,
-  pageReadOf,
-  sectionGiven,
-  wholeListOf,
-  type UsersSections,
-} from "./page-sections.ts";
+import { usePeopleReads } from "./people-read.ts";
+import { roleLabel, type RolesListed } from "./roles.ts";
 import { RoleDialog } from "./role-dialog.tsx";
 import { RolesSection } from "./roles-section.tsx";
 import { useServices } from "./services.tsx";
 import { Share } from "./share.tsx";
-import { useResource, type Resource } from "./use-resource.ts";
+import type { Resource } from "./use-resource.ts";
 
 /** What the admin last issued, to pass on: a person's link or a device's code. */
 export interface IssuedInvitation {
@@ -83,33 +70,6 @@ function Makers(props: { readonly onOpen: (open: DialogState) => void }): JSX.El
       ))}
     </div>
   );
-}
-
-/**
- * The Users page's three lists. The accounts' first page carries the roles too, and stands for both
- * lists' first reads (the client-server audit's finding 10); good once, so a page opened again reads
- * it anew. The invitations carry their links, which a gzipped answer never does (D342): they read
- * their own.
- */
-function usePeopleReads(): {
-  readonly accounts: Resource<Account[]>;
-  readonly reloadAccounts: () => void;
-  readonly invitations: Resource<Invitation[]>;
-  readonly reloadInvitations: () => void;
-  readonly roles: Resource<RolesListed>;
-  readonly reloadRoles: () => void;
-} {
-  const { api } = useServices();
-  const [first] = useResource("people-page", () => listAccountsPage(api), { isSingleUse: true });
-  const read = pageReadOf<UsersSections>(first);
-  const [accounts, reloadAccounts] = useResource("accounts", () => listAccounts(api), {
-    given: ownGiven(first, (value) => wholeListOf(value.users, value.nextCursor)),
-  });
-  const [invitations, reloadInvitations] = useResource("invitations", () => listInvitations(api));
-  const [roles, reloadRoles] = useResource("people-roles", () => listRoles(api), {
-    given: sectionGiven(read, (sections) => ({ value: rolesListedOf(sections.roles) })),
-  });
-  return { accounts, reloadAccounts, invitations, reloadInvitations, roles, reloadRoles };
 }
 
 /**

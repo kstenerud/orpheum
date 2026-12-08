@@ -6,13 +6,14 @@ import type { components } from "@orpheum/sdk";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { registrationUrl, withdrawInvitation, type Invitation } from "./accounts.ts";
+import { registrationUrl, type Invitation } from "./accounts.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import { GridList } from "./grid-list.tsx";
 import { i18n } from "./i18n.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
+import { usePeopleChanges } from "./people-changes.ts";
 import { personWords } from "./person-words.ts";
 import { fieldProblemText } from "./problem.ts";
 import { QrCode } from "./qr-code.tsx";
@@ -79,7 +80,7 @@ export function InvitationDialog(props: {
   readonly onWithdrawn: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { withdrawInvitation } = usePeopleChanges();
   const { invitation } = props;
   const { isBusy, problem, runRequest } = useRequest((cause) =>
     fieldProblemText(t, cause, personWords(t)),
@@ -103,7 +104,7 @@ export function InvitationDialog(props: {
         isBusy={isBusy}
         onWithdraw={() => {
           runRequest(async () => {
-            await withdrawInvitation(api, invitation.id);
+            await withdrawInvitation(invitation.id);
             props.onWithdrawn();
           });
         }}
