@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: MPL-2.0
+
+// What a view may not do (docs/contributors/design/research/components-as-views-2026-12-08.md and
+// its expert-opinion note, §7): a component draws from props, its own state and named behaviour
+// hooks, and its actions trigger behaviours; it holds no effect, timer or listener, touches no page,
+// writes no ref and calls no server. Those belong to a behaviour (a `*.ts` hook or model).
+//
+// Not part of `npm run lint`: scripts/check_views.py runs this configuration alone, reads each
+// finding's kind from the word before its message's colon, and holds the files that break the rule
+// today to scripts/views.allow, which only shrinks. No type information is read, so it is quick.
+
+import tseslint from "typescript-eslint";
+
+/** A global a view may not name, with the kind of reach it is. */
+function reach(kind, names) {
+  return names.map((name) => ({
+    name,
+    message: `${kind}: a view does not reach for ${name}; a behaviour hook does, and the view calls it.`,
+  }));
+}
+
+const effectHooks = "/^use(Layout|Insertion)?Effect$/";
+
+export default tseslint.config({
+  files: ["apps/**/*.tsx"],
+  ignores: ["**/*.test.tsx", "**/test-*.tsx"],
+  languageOptions: {
+    parser: tseslint.parser,
+    parserOptions: { ecmaFeatures: { jsx: true } },
+  },
+  linterOptions: { reportUnusedDisableDirectives: "off" },
+  rules: {
+    "no-restricted-globals": [
+      "error",
+      ...reach("page", [
+        "document",
+        "window",
+        "navigator",
+        "location",
+        "history",
+        "matchMedia",
+        "MutationObserver",
+        "ResizeObserver",
+        "IntersectionObserver",
+      ]),
+      ...reach("storage", ["localStorage", "sessionStorage", "indexedDB", "caches"]),
+      ...reach("timer", [
+        "setTimeout",
+        "setInterval",
+        "requestAnimationFrame",
+        "requestIdleCallback",
+      ]),
+    ],
+    "no-restricted-syntax": [
+      "error",
+      {
+        selector: `CallExpression[callee.name=${effectHooks}], CallExpression[callee.property.name=${effectHooks}]`,
+        message:
+          "effect: a view holds no effect; the outside system it follows gets a named hook in a behaviour file.",
+      },
+      {
+        selector: "CallExpression[callee.property.name='addEventListener']",
+        message: "listener: a view adds no listener; a behaviour hook does.",
+      },
+      {
+        selector:
+          "AssignmentExpression[left.type='MemberExpression'][left.property.name='current']",
+        message: "ref: a view writes no ref; it may make one and pass it to an element or a hook.",
+      },
+      {
+        selector: "CallExpression[callee.property.name=/^(GET|POST|PUT|PATCH|DELETE)$/]",
+        message: "server: a view calls no server; a behaviour hook reads and writes for it.",
+      },
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        paths: [
+          {
+            name: "@tanstack/react-query",
+            message: "server: a view imports no query library; its behaviour hook does.",
+          },
+        ],
+      },
+    ],
+  },
+});

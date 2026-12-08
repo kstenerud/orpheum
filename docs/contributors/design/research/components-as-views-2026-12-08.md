@@ -3,7 +3,10 @@
 
 # Components as views
 
-Status: proposal, for the owner's choice. Nothing here is decided.
+Status: the owner agreed in principle (2026-12-08) and asked for expert opinion, which is in
+[components-as-views-expert-opinion-2026-12-08.md](components-as-views-expert-opinion-2026-12-08.md):
+its §7 revises the rules of §3 below. Step 1 of §5 is built: `make check` runs
+`scripts/check_views.py`, and `scripts/views.allow` lists the 165 files that reach today.
 
 The owner, 2026-12-08: "UI components should be views whose actions can trigger behaviors, but
 shouldn't be manipulating or reaching for things themselves."

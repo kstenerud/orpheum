@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["e2e/*.spec.ts"],
+      "entry": ["e2e/*.spec.ts", "eslint.views.config.js"],
       "playwright": {
         "config": ["e2e/playwright.config.ts", "e2e/acceptance.config.ts"]
       },
