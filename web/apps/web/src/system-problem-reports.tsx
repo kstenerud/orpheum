@@ -14,6 +14,7 @@ import { dateTimeText } from "./date-time-text.ts";
 import { useEveryonesSoundOffset } from "./everyones-sound-offset.ts";
 import { i18n } from "./i18n.ts";
 import { Loaded } from "./loaded.tsx";
+import { saveAsMarkdownFile } from "./markdown-file-save.ts";
 import { problemText } from "./problem.ts";
 import {
   useProblemReportsRead,
@@ -253,7 +254,7 @@ function DownloadedReport(props: {
       <button
         type="button"
         onClick={() => {
-          saveAsFile(whole, fileName);
+          saveAsMarkdownFile(whole, fileName);
         }}
       >
         {t("system.problemReports.save", { name: fileName })}
@@ -274,19 +275,4 @@ function DownloadedReport(props: {
       />
     </div>
   );
-}
-
-/**
- * Has the browser save text as a Markdown file named name: an address made for it, a link to it
- * pressed, and the address let go once the browser has taken it.
- */
-function saveAsFile(text: string, name: string): void {
-  const href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
-  const link = document.createElement("a");
-  link.href = href;
-  link.download = name;
-  link.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(href);
-  }, 0);
 }

@@ -3,13 +3,14 @@
 import "./your-devices.css";
 import "./devices-words.ts";
 
-import { useEffect, useRef, useState, type JSX } from "react";
+import { useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Device } from "./accounts.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
+import { useClosesOnce, useFocusesTheNameAtOpen, useRenameRefocused } from "./device-renaming.ts";
 import { useMyDeviceChanges } from "./my-devices.ts";
 import { fieldProblemText } from "./problem.ts";
 import { useServices } from "./services.tsx";
@@ -17,7 +18,6 @@ import { Loaded } from "./loaded.tsx";
 import { useRequest } from "./use-request.ts";
 import type { Resource } from "./use-resource.ts";
 import { StatusNote } from "./status-note.tsx";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**
  * How many of a person's devices their account shows before "All devices (N)": the five most
@@ -205,19 +205,13 @@ export function DeviceName(props: {
   const [isOpen, setIsOpen] = useState(false);
   const renameRef = useRef<HTMLButtonElement>(null);
   // Whether focus goes back to Rename as the field closes: after Enter, not after leaving it.
-  const isRefocusingRef = useRef(false);
-  useEffect(() => {
-    if (!isOpen && isRefocusingRef.current) {
-      isRefocusingRef.current = false;
-      focusWithTheBrowsersRing(renameRef.current);
-    }
-  }, [isOpen]);
+  const refocusesAsItCloses = useRenameRefocused(isOpen, renameRef);
   if (isOpen) {
     return (
       <NameField
         name={props.device.name}
         onClose={(name, isByEnter) => {
-          isRefocusingRef.current = isByEnter;
+          refocusesAsItCloses(isByEnter);
           if (name !== "" && name !== props.device.name) {
             props.onRename(props.device, name);
           }
@@ -253,21 +247,16 @@ function NameField(props: {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(props.name);
   const fieldRef = useRef<HTMLInputElement>(null);
-  const isClosedRef = useRef(false);
-  useEffect(() => {
-    focusWithTheBrowsersRing(fieldRef.current);
-  }, []);
+  useFocusesTheNameAtOpen(fieldRef);
+  const closeOnce = useClosesOnce(props.onClose);
   const close = (isByEnter: boolean): void => {
-    if (!isClosedRef.current) {
-      isClosedRef.current = true;
-      props.onClose(draft, isByEnter);
-    }
+    closeOnce(draft, isByEnter);
   };
   return (
     <form
       className="your-devices__name"
       onSubmit={(event) => {
-        // Not submitWith: its action, made in render, may not touch isClosedRef (react-hooks/refs).
+        // Not submitWith: its action, made in render, may not touch useClosesOnce's ref (react-hooks/refs).
         event.preventDefault();
         close(true);
       }}

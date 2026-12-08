@@ -15,13 +15,13 @@ import { useDiscoveryRequests } from "./discovery.ts";
 import { isRefusedAt, problemText } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import {
-  ConfirmIdentity,
   issuerProblem,
   typedName,
   useConnecting,
   type Asked,
   type Connecting,
-} from "./system-discovery-connecting.tsx";
+} from "./discovery-connecting.ts";
+import { ConfirmIdentity } from "./system-discovery-connecting.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { missingText, TextField, useFormFields } from "./field.tsx";
 import { PasswordField } from "./password-field.tsx";

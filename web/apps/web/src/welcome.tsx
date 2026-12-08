@@ -13,7 +13,7 @@ import { stepAfter } from "./library-offer-kinds.ts";
 import type { WelcomeStep } from "./router.ts";
 import { useServices } from "./services.tsx";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
-import { typedName } from "./system-discovery-connecting.tsx";
+import { typedName } from "./discovery-connecting.ts";
 
 /**
  * The first-time pages the first admin meets after being made (D527 §3), in order: libraries, then

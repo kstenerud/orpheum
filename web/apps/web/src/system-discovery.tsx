@@ -19,13 +19,13 @@ import { Loaded } from "./loaded.tsx";
 import { isRefusedAt, problemText } from "./problem.ts";
 import { ConnectSection, useLink } from "./system-discovery-connect.tsx";
 import {
-  ConfirmIdentity,
   issuerProblem,
   typedName,
   useConnecting,
   type Asked,
   type Connecting,
-} from "./system-discovery-connecting.tsx";
+} from "./discovery-connecting.ts";
+import { ConfirmIdentity } from "./system-discovery-connecting.tsx";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ChangeKey } from "./system-rekey.tsx";

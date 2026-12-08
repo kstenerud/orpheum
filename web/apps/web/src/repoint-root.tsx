@@ -2,15 +2,14 @@
 
 import "./libraries-words.ts";
 
-import { useRef, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { arrivalMark, dangerousMark } from "./focus-navigation.ts";
 import { ChooseOpener } from "./file-browser-choose.tsx";
 import type { Place } from "./file-browser.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
-import { problemText } from "./problem.ts";
-import { useRepointPreview, type RepointReport } from "./repoint-preview.ts";
+import { isSamePlace, useRepointCheck, type RepointReport } from "./repoint-preview.ts";
 import { StatusNote } from "./status-note.tsx";
 
 export type { Place } from "./file-browser.tsx";
@@ -27,11 +26,6 @@ const refusalKeys: ReadonlyMap<string, string> = new Map([
   ["libraryWouldNest", "libraries.repointRefusedLibraryWouldNest"],
   ["scanInProgress", "libraries.repointRefusedScanInProgress"],
 ]);
-
-/** Whether two places are one: the same node and path. */
-function isSamePlace(a: Place, b: Place): boolean {
-  return a.nodeName === b.nodeName && a.path === b.path;
-}
 
 /**
  * Saying a folder moved (D429 §2), its "This folder moved…" under its "…" (ui-audit-2026-11-04.md §3,
@@ -66,13 +60,6 @@ export function RepointDialog(props: {
       />
     </ModalDialog>
   );
-}
-
-/** A dry run of a move to one place: its report, or why it could not be checked. */
-interface Checked {
-  readonly to: Place;
-  readonly report?: RepointReport;
-  readonly failure?: string;
 }
 
 /**
@@ -121,57 +108,6 @@ function RepointForm(props: {
       {report?.report === undefined ? null : <RepointReportView report={report.report} />}
     </>
   );
-}
-
-/**
- * The dry run of moving from to chosen: check asks the server, its answer or failure kept for that
- * place alone, so choosing another shows none until it is checked; forget drops it. Only the latest
- * check's answer is kept: one to an earlier check, come back late, is dropped.
- */
-function useRepointCheck(
-  from: Place,
-  chosen: Place | undefined,
-): {
-  readonly report: Checked | undefined;
-  readonly check: () => void;
-  readonly forget: () => void;
-} {
-  const { t } = useTranslation();
-  const previewRepoint = useRepointPreview();
-  const [checked, setChecked] = useState<Checked | undefined>(undefined);
-  const latestCheckRef = useRef(0);
-  const report =
-    checked !== undefined && chosen !== undefined && isSamePlace(checked.to, chosen)
-      ? checked
-      : undefined;
-  const check = (): void => {
-    if (chosen === undefined) {
-      return;
-    }
-    latestCheckRef.current += 1;
-    const asked = latestCheckRef.current;
-    const keep = (answer: Checked): void => {
-      if (asked === latestCheckRef.current) {
-        setChecked(answer);
-      }
-    };
-    previewRepoint(from, chosen).then(
-      (answer) => {
-        keep({ to: chosen, report: answer });
-      },
-      (cause: unknown) => {
-        keep({ to: chosen, failure: problemText(t, cause) });
-      },
-    );
-  };
-  return {
-    report,
-    check,
-    forget: () => {
-      latestCheckRef.current += 1;
-      setChecked(undefined);
-    },
-  };
 }
 
 /**

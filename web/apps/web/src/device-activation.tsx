@@ -2,12 +2,12 @@
 
 import "./device-activation.css";
 
-import { useEffect, useRef, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
 import type { Activation } from "./accounts.ts";
-import { useActivationRequests } from "./activation-requests.ts";
+import { useActivationRequests, useEntersTheScannedCode } from "./activation-requests.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { FormRow } from "./form-row.tsx";
 import { Field, missingText, TextField, useFormFields, type FormFields } from "./field.tsx";
@@ -71,7 +71,9 @@ export function ActivateDevice(props: ActivateDeviceProps): JSX.Element {
       setStep({ kind: "checking", code, activation });
     });
   };
-  useScannedEntry(props.scanned, runRequest, setStep);
+  useEntersTheScannedCode(props.scanned, runRequest, (code, activation) => {
+    setStep({ kind: "checking", code, activation });
+  });
   const castTo = useCastTo(setStep, props.onCastStarted);
   const answer = (isMatch: boolean): void => {
     if (step.kind !== "checking") {
@@ -297,32 +299,6 @@ function NotChecking(props: {
       <EnterCode isBusy={props.isBusy} onEnter={props.onEnter} marks={props.marks} />
     </>
   );
-}
-
-/**
- * Enters a scanned device's code once, as the page opens, with its key's hash (D321), going on to the
- * question it asks.
- */
-function useScannedEntry(
-  scanned: Scanned | undefined,
-  runRequest: (request: (idempotencyKey: string) => Promise<void>) => void,
-  setStep: (step: Step) => void,
-): void {
-  const requests = useActivationRequests();
-  const isEnteredRef = useRef(false);
-  useEffect(() => {
-    if (scanned === undefined || isEnteredRef.current) {
-      return;
-    }
-    isEnteredRef.current = true;
-    runRequest(async (idempotencyKey) => {
-      const activation = await requests.activate(
-        { code: scanned.code, deviceName: "", keyHash: scanned.keyHash },
-        idempotencyKey,
-      );
-      setStep({ kind: "checking", code: scanned.code, activation });
-    });
-  }, [requests, runRequest, scanned, setStep]);
 }
 
 /** What a code entered asks: one question for a scanned one, with no check code, else the check. */

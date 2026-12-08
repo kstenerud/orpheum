@@ -6,13 +6,14 @@
  * its page is not yet connected to take the cast.
  */
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { waitMs, type Api } from "@orpheum/sdk";
 
 import { activateDevice, answerActivation, castToActivation, type Activation } from "./accounts.ts";
 import { startCast } from "./cast.ts";
 import { ApiProblem } from "./problem.ts";
+import type { Scanned } from "./router.ts";
 import { useServices } from "./services.tsx";
 
 /**
@@ -78,4 +79,30 @@ export function useActivationRequests(): ActivationRequests {
     }),
     [api],
   );
+}
+
+/**
+ * Enters a scanned device's code once, as the page opens, with its key's hash (D321), going on, with
+ * onEntered, to the question it asks (device-activation.tsx).
+ */
+export function useEntersTheScannedCode(
+  scanned: Scanned | undefined,
+  runRequest: (request: (idempotencyKey: string) => Promise<void>) => void,
+  onEntered: (code: string, activation: Activation) => void,
+): void {
+  const requests = useActivationRequests();
+  const isEnteredRef = useRef(false);
+  useEffect(() => {
+    if (scanned === undefined || isEnteredRef.current) {
+      return;
+    }
+    isEnteredRef.current = true;
+    runRequest(async (idempotencyKey) => {
+      const activation = await requests.activate(
+        { code: scanned.code, deviceName: "", keyHash: scanned.keyHash },
+        idempotencyKey,
+      );
+      onEntered(scanned.code, activation);
+    });
+  }, [requests, runRequest, scanned, onEntered]);
 }

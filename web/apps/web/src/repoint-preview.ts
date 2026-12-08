@@ -6,10 +6,12 @@
  */
 
 import type { Api, components } from "@orpheum/sdk";
+import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { Place } from "./file-browser.tsx";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
-import { dataOrThrow } from "./problem.ts";
+import { dataOrThrow, problemText } from "./problem.ts";
 import { useServices } from "./services.tsx";
 
 /** A repoint's dry run, as the server answers it: what would move, and why it would be refused. */
@@ -37,4 +39,67 @@ async function previewRepoint(api: Api, from: Place, to: Place): Promise<Repoint
 export function useRepointPreview(): (from: Place, to: Place) => Promise<RepointReport> {
   const { api } = useServices();
   return (from, to) => previewRepoint(api, from, to);
+}
+
+/** Whether two places are one: the same node and path. */
+export function isSamePlace(a: Place, b: Place): boolean {
+  return a.nodeName === b.nodeName && a.path === b.path;
+}
+
+/** A dry run of a move to one place: its report, or why it could not be checked. */
+export interface Checked {
+  readonly to: Place;
+  readonly report?: RepointReport;
+  readonly failure?: string;
+}
+
+/**
+ * The dry run of moving from to chosen: check asks the server, its answer or failure kept for that
+ * place alone, so choosing another shows none until it is checked; forget drops it. Only the latest
+ * check's answer is kept: one to an earlier check, come back late, is dropped.
+ */
+export function useRepointCheck(
+  from: Place,
+  chosen: Place | undefined,
+): {
+  readonly report: Checked | undefined;
+  readonly check: () => void;
+  readonly forget: () => void;
+} {
+  const { t } = useTranslation();
+  const previewRepoint = useRepointPreview();
+  const [checked, setChecked] = useState<Checked | undefined>(undefined);
+  const latestCheckRef = useRef(0);
+  const report =
+    checked !== undefined && chosen !== undefined && isSamePlace(checked.to, chosen)
+      ? checked
+      : undefined;
+  const check = (): void => {
+    if (chosen === undefined) {
+      return;
+    }
+    latestCheckRef.current += 1;
+    const asked = latestCheckRef.current;
+    const keep = (answer: Checked): void => {
+      if (asked === latestCheckRef.current) {
+        setChecked(answer);
+      }
+    };
+    previewRepoint(from, chosen).then(
+      (answer) => {
+        keep({ to: chosen, report: answer });
+      },
+      (cause: unknown) => {
+        keep({ to: chosen, failure: problemText(t, cause) });
+      },
+    );
+  };
+  return {
+    report,
+    check,
+    forget: () => {
+      latestCheckRef.current += 1;
+      setChecked(undefined);
+    },
+  };
 }

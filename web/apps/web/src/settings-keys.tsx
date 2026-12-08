@@ -5,7 +5,7 @@ import "./settings-words.ts";
 
 import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
-import { memo, useCallback, useEffect, useRef, useState, type JSX } from "react";
+import { memo, useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { camelKey } from "./catalogue-key.ts";
@@ -13,6 +13,7 @@ import { ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { PasswordField } from "./password-field.tsx";
 import { settingLabel } from "./server-settings.tsx";
+import { useCommitsAsFocusLeaves, useSecretField } from "./secret-field.ts";
 import { SettingInfo } from "./setting-info.tsx";
 import { shownSaveTold, StatusNote } from "./status-note.tsx";
 
@@ -34,36 +35,6 @@ function secretState(t: TFunction, secret: Secret): string {
   return secret.lastChars === undefined
     ? t("settings.secretSetNoLastChars")
     : t("settings.secretSet", { lastChars: secret.lastChars });
-}
-
-/**
- * A secret's field and what saves it: what is typed is sent on Enter or as focus leaves the field and
- * its Show password button, and the field is emptied, never showing it again. Nothing is sent as the
- * page closes or the person moves to another (D538 §9).
- */
-function useSecretField(
-  name: string,
-  onSave: (name: string, value: string) => void,
-): {
-  readonly text: string;
-  readonly setText: (text: string) => void;
-  readonly commit: () => void;
-} {
-  const [fieldText, setFieldText] = useState("");
-  const typedRef = useRef("");
-  const setText = useCallback((next: string): void => {
-    typedRef.current = next;
-    setFieldText(next);
-  }, []);
-  const commit = useCallback((): void => {
-    if (typedRef.current === "") {
-      return;
-    }
-    onSave(name, typedRef.current);
-    typedRef.current = "";
-    setFieldText("");
-  }, [name, onSave]);
-  return { text: fieldText, setText, commit };
 }
 
 /**
@@ -111,22 +82,7 @@ function KeyField(props: {
 }): JSX.Element {
   const formRef = useRef<HTMLFormElement>(null);
   const { onCommit } = props;
-  useEffect(() => {
-    const form = formRef.current;
-    if (form === null) {
-      return undefined;
-    }
-    const left = (event: FocusEvent): void => {
-      const toward = event.relatedTarget;
-      if (!(toward instanceof Node && form.contains(toward))) {
-        onCommit();
-      }
-    };
-    form.addEventListener("focusout", left);
-    return () => {
-      form.removeEventListener("focusout", left);
-    };
-  }, [onCommit]);
+  useCommitsAsFocusLeaves(formRef, onCommit);
   return (
     <form
       ref={formRef}
