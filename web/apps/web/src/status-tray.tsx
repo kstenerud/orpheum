@@ -19,7 +19,7 @@ import {
   useRejoinsTheCastSessionOfItsCast,
 } from "./google-cast.ts";
 import { useLive } from "./live.tsx";
-import { readNeedsAttention, needsAttentionKey } from "./needs-attention-read.ts";
+import { useNeedsAttention } from "./needs-attention-read.ts";
 import { isAnythingNeeded } from "./attention-pages.ts";
 import { resumes, routeHref } from "./router.ts";
 import { useServices } from "./services.tsx";
@@ -31,7 +31,6 @@ import { CastDialog, useLoadsTrayDialogsAhead } from "./tray-dialog-code.tsx";
 import { GrownFromOpener } from "./popover.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { signMark } from "./sign-mark.tsx";
-import { useResource } from "./use-resource.ts";
 import { usePrefetchedHostedDetails } from "./hosted-details.ts";
 
 /**
@@ -322,8 +321,7 @@ function CastDialogLoaded(props: { readonly onClose: () => void }): JSX.Element 
  * of their own (D517 §2).
  */
 function NeedsAttentionSign(): JSX.Element | null {
-  const { api } = useServices();
-  const [counts] = useResource(needsAttentionKey, async () => await readNeedsAttention(api), {
+  const [counts] = useNeedsAttention({
     given: useShellPart((shell) => shell.needsAttention),
   });
   if (counts.state !== "loaded") {

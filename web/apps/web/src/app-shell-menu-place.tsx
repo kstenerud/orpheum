@@ -11,12 +11,10 @@ import {
 } from "./attention-pages.ts";
 import { WarningIcon } from "./icons.tsx";
 import { ListOption } from "./list-box.tsx";
-import { needsAttentionKey, readNeedsAttention } from "./needs-attention-read.ts";
+import { useNeedsAttention } from "./needs-attention-read.ts";
 import type { Route } from "./router.ts";
-import { useServices } from "./services.tsx";
 import { useShellPart } from "./shell-read.ts";
 import { isUpdateKnown, useUpdate } from "./update.tsx";
-import { useResource } from "./use-resource.ts";
 
 /** One of the menu's places (app-shell.tsx), as its list draws it. */
 interface MenuPlaceTold {
@@ -76,8 +74,7 @@ function MarkedMenuPlace(
   props: Omit<MenuPlaceTold, "isAdmins"> & { readonly page: AttentionPageKey },
 ): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [counts] = useResource(needsAttentionKey, async () => await readNeedsAttention(api), {
+  const [counts] = useNeedsAttention({
     given: useShellPart((shell) => shell.needsAttention),
   });
   const isNeeded = counts.state === "loaded" && itemCountOf(counts.value.pages, props.page) > 0;

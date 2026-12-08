@@ -16,17 +16,12 @@ import {
 import { arrivalMark } from "./focus-navigation.ts";
 import { WarningIcon } from "./icons.tsx";
 import { Link } from "./link.tsx";
-import {
-  needsAttentionKey,
-  readNeedsAttention,
-  type NeedsAttentionCounts,
-} from "./needs-attention-read.ts";
+import { useNeedsAttention, type NeedsAttentionCounts } from "./needs-attention-read.ts";
 import { Page } from "./page.tsx";
 import { Section } from "./section.tsx";
-import { useServices } from "./services.tsx";
 import { Loaded } from "./loaded.tsx";
 import { StatusNote } from "./status-note.tsx";
-import { useResource, type Resource } from "./use-resource.ts";
+import type { Resource } from "./use-resource.ts";
 import { reportedKinds, UnknownFailures, type UnknownFailuresReport } from "./unknown-failures.tsx";
 import { useUnknownFailures } from "./unknown-failures-read.ts";
 
@@ -129,9 +124,8 @@ function pagesNeeding(
  */
 export function NeedsAttention(): JSX.Element {
   const { t, i18n } = useTranslation();
-  const { api } = useServices();
   // The tray's answer shows at once, read again behind it (D478).
-  const [counts] = useResource(needsAttentionKey, async () => await readNeedsAttention(api));
+  const [counts] = useNeedsAttention();
   const unknownFailures = useUnknownFailures();
   return (
     <Page heading={t("needsAttention.heading")} job={t("attention.job")}>

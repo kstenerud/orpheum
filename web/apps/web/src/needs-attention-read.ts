@@ -18,10 +18,10 @@ import { useResource, type ResourceOptions } from "./use-resource.ts";
 export type NeedsAttentionCounts = components["schemas"]["NeedsAttentionBody"];
 
 /** The key both readers read it by (useResource). */
-export const needsAttentionKey = "needs-attention";
+const needsAttentionKey = "needs-attention";
 
 /** Reads what needs the admin. */
-export async function readNeedsAttention(api: Api): Promise<NeedsAttentionCounts> {
+async function readNeedsAttention(api: Api): Promise<NeedsAttentionCounts> {
   return dataOrThrow(await api.GET("/needs-attention"));
 }
 

@@ -9,9 +9,7 @@ import { attentionLine } from "./attention-lines.ts";
 import { itemsOf, type AttentionItem, type AttentionPageKey } from "./attention-pages.ts";
 import { WarningIcon } from "./icons.tsx";
 import { Link } from "./link.tsx";
-import { needsAttentionKey, readNeedsAttention } from "./needs-attention-read.ts";
-import { useServices } from "./services.tsx";
-import { useResource } from "./use-resource.ts";
+import { useNeedsAttention } from "./needs-attention-read.ts";
 
 /**
  * What needs an admin on one page, one line to an item (D538 §12): a problem with the warning icon,
@@ -49,8 +47,7 @@ export function AttentionList(props: {
  */
 export function usePageAttention(page: AttentionPageKey): readonly AttentionItem[] {
   const { t, i18n } = useTranslation();
-  const { api } = useServices();
-  const [counts] = useResource(needsAttentionKey, async () => await readNeedsAttention(api));
+  const [counts] = useNeedsAttention();
   if (counts.state !== "loaded") {
     return [];
   }
