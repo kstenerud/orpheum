@@ -34,7 +34,7 @@ import { MicrophoneIcon } from "./icons.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { volumeAfter } from "./volume-step.ts";
 import { useServices, useToken } from "./services.tsx";
-import { iceServersFor } from "./together-ice.ts";
+import { useIceServersFetch } from "./together-ice.ts";
 import { useHostsSessionOver } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 import { monotonicMs, useReloadsForProtocolVersion, useTogether } from "./use-together.ts";
@@ -68,9 +68,10 @@ export function useVoice(
 ): VoiceInUse {
   const isReady = page.isReady ?? true;
   const pageDevices = page.devices;
-  const { api, openTogetherSocket, voiceDevices } = useServices();
+  const { openTogetherSocket, voiceDevices } = useServices();
   const devices = useMemo(() => pageDevices ?? voiceDevices(), [pageDevices, voiceDevices]);
   const { sessionId, credential } = membership;
+  const fetchIceServers = useIceServersFetch(sessionId, credential);
   const voice = useMemo(
     () =>
       createTogetherVoice({
@@ -79,13 +80,13 @@ export function useVoice(
         sessionToken,
         openSocket: openTogetherSocket,
         monotonicMs,
-        fetchIceServers: () => iceServersFor(api, { sessionId, credential }),
+        fetchIceServers,
         devices,
         page: document,
         // Left, its socket closes at once; back from the back/forward cache, it connects again.
         leftPage: window,
       }),
-    [api, sessionId, credential, sessionToken, openTogetherSocket, devices],
+    [fetchIceServers, credential, sessionToken, openTogetherSocket, devices],
   );
   useEffect(
     () => () => {

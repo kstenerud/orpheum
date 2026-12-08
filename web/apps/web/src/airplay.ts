@@ -31,6 +31,7 @@ import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { useLatest } from "./latest.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices, type PathMoves } from "./services.tsx";
+import { useResource, type Resource } from "./use-resource.ts";
 
 /**
  * The origin the grant's address is resolved on, the one the receiver must reach the core at
@@ -129,7 +130,7 @@ let revoking: Promise<unknown> = Promise.resolve();
  * Asks for here's grant, by whoever here AirPlays by, once AirPlay's last revocation is answered,
  * with the audio track here plays as it is asked (D521 §2).
  */
-export async function askAirPlayGrant(
+async function askAirPlayGrant(
   here: AirPlayHere,
   doing: AirPlayDoing,
   origin: string,
@@ -137,6 +138,23 @@ export async function askAirPlayGrant(
   await revoking;
   const asked = { mediaToken: here.mediaToken, audioTrackIndex: here.audioTrackIndex?.() };
   return await here.grants.make(doing, asked, origin);
+}
+
+/**
+ * here's grant as Cast menu's AirPlay asks for it as it shows (airplay-entry.tsx), by origin: a grant
+ * per opening (D473), as one kept from an earlier opening may be revoked by its AirPlay's end.
+ */
+export function useAirPlayGrantOnOpening(
+  here: AirPlayHere,
+  origin: string,
+): Resource<AirPlayGrant> {
+  const { api } = useServices();
+  const [grant] = useResource(
+    `airplay-grant/${here.mediaToken}`,
+    async () => await askAirPlayGrant(here, { api, log: noLog }, origin),
+    { isSingleUse: true },
+  );
+  return grant;
 }
 
 /** Where the film stood as AirPlay ended, in s, and whether it was paused there. */

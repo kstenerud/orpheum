@@ -9,7 +9,7 @@ import type {
   PlayerSoundRange,
   SoundChoice,
 } from "@orpheum/sdk";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { keepAudioChoice } from "./file-preferences.ts";
@@ -90,12 +90,22 @@ export function useKeptByTheSender(
   return { connection: kept, problem };
 }
 
+/**
+ * Keeping the range a receiving device, by its id, plays sound at, as its own (keepRangeFor): the
+ * tray's cast to a guest receiver as Watch Together's stage keeps it (together-on-the-remote.tsx).
+ */
+export function useRangeKeeping(): (deviceId: number, range: PlayerSoundRange) => Promise<void> {
+  const { api } = useServices();
+  return useCallback(
+    async (deviceId, range) => {
+      await keepRangeFor(api, deviceId, range);
+    },
+    [api],
+  );
+}
+
 /** Keeps the range the receiving device plays sound at, as its own (D598 §3). */
-export async function keepRangeFor(
-  api: Api,
-  deviceId: number,
-  range: PlayerSoundRange,
-): Promise<void> {
+async function keepRangeFor(api: Api, deviceId: number, range: PlayerSoundRange): Promise<void> {
   throwIfRefused(
     await api.PUT("/me/devices/{id}", {
       params: { path: { id: deviceId } },

@@ -7,10 +7,10 @@ import { useEffect, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { resumes } from "./router.ts";
-import { endCast } from "./cast.ts";
+import { useCastRequests } from "./cast-requests.ts";
 import { Link } from "./link.tsx";
 import { useLive } from "./live.tsx";
-import { useRoute, useServices } from "./services.tsx";
+import { useRoute } from "./services.tsx";
 import type { SessionDetails } from "./together-people.tsx";
 import type { useTogether } from "./use-together.ts";
 
@@ -103,7 +103,7 @@ function FilmPlaying(props: {
 /** Stop casting, while this device casts too: the cast's controls are this page's (D364 §11). */
 function StopCasting(): JSX.Element | null {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { end } = useCastRequests();
   const { sending } = useLive();
   if (sending === undefined) {
     return null;
@@ -114,7 +114,7 @@ function StopCasting(): JSX.Element | null {
       <button
         type="button"
         onClick={() => {
-          endCast(api, sending.castId, "stopped").catch(() => undefined); // the tray says it ended
+          end(sending.castId, "stopped").catch(() => undefined); // the tray says it ended
         }}
       >
         {t("cast.stop")}

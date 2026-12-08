@@ -28,8 +28,8 @@ import { keepMembership, type Membership } from "./together-storage.ts";
 import { HostVoiceControls } from "./together-voice.tsx";
 import { useRequest } from "./use-request.ts";
 import { useTogether } from "./use-together.ts";
-import { handAnswer, useResource } from "./use-resource.ts";
-import { detailsOf, hostedDetailsKey } from "./hosted-details.ts";
+import { handAnswer } from "./use-resource.ts";
+import { hostedDetailsKey, useHostedDetailsRead } from "./hosted-details.ts";
 import { TogetherDebug } from "./together-debug.tsx";
 import { TogetherPlays } from "./together-plays.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -152,14 +152,11 @@ function HostedSession(props: {
   readonly onOver: () => void;
   readonly onEnded: () => void;
 }): JSX.Element | null {
-  const { api } = useServices();
   const { sessionId } = props.membership;
   // The tab's last answer shows at once; the one POST /together handed stands for the first read.
-  const [details, reload] = useResource(
-    hostedDetailsKey(sessionId),
-    async () => await detailsOf(api, sessionId),
-    { poller: useBackgroundChangesPoller() },
-  );
+  const [details, reload] = useHostedDetailsRead(sessionId, {
+    poller: useBackgroundChangesPoller(),
+  });
   const isOver = details.state === "failed" && isSessionOver(details.cause);
   const { onOver } = props;
   useEffect(() => {

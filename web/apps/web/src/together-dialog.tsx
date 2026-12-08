@@ -12,12 +12,7 @@ import { problemText } from "./problem.ts";
 import { useServices, useToken } from "./services.tsx";
 import { LeaveButton } from "./together-leave.tsx";
 import { useMembership } from "./together-membership.ts";
-import {
-  moveGuestPartHere,
-  moveHostingHere,
-  useHostedElsewhereHere,
-  type HostedElsewhere,
-} from "./together-mine.ts";
+import { useMoveHere, useHostedElsewhereHere, type HostedElsewhere } from "./together-mine.ts";
 import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
@@ -155,9 +150,9 @@ function GuestsSession(props: {
  */
 function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const moveHere = useMoveHere(props.elsewhere);
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
-  const { sessionId, deviceName, isGuest = false } = props.elsewhere;
+  const { deviceName, isGuest = false } = props.elsewhere;
   return (
     <>
       <p>
@@ -173,7 +168,7 @@ function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Elemen
         disabled={isBusy}
         onClick={() => {
           runRequest(async (idempotencyKey) => {
-            await (isGuest ? moveGuestPartHere : moveHostingHere)(api, sessionId, idempotencyKey);
+            await moveHere(idempotencyKey);
           });
         }}
       >

@@ -9,7 +9,7 @@
  */
 
 import { waitMs, type Api, type PlayerSoundRange } from "@orpheum/sdk";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { endCastRetrying, startCast, type Cast, type CastFilm } from "./cast.ts";
@@ -103,6 +103,21 @@ export function askTogetherCastGrantOf(api: Api, credential: string): AskGuestCa
         body: { receiverName },
       }),
     ).grant;
+}
+
+/**
+ * A Watch Together guest's ask for a cast grant, by their membership's credential
+ * (askTogetherCastGrantOf), where isOffered; undefined where not. The same ask while those stay.
+ */
+export function useTogetherCastGrantAsking(
+  credential: string,
+  isOffered: boolean,
+): AskGuestCastGrant | undefined {
+  const { api } = useServices();
+  return useMemo(
+    () => (isOffered ? askTogetherCastGrantOf(api, credential) : undefined),
+    [api, credential, isOffered],
+  );
 }
 
 /** What a page casts to a Google Cast device with: the loader's application, the grant, the reach. */

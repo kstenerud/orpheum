@@ -12,7 +12,13 @@ import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import { useMembership } from "./together-membership.ts";
 import type { SessionDetails } from "./together-people.tsx";
-import { heldAnswer, rememberAnswer } from "./use-resource.ts";
+import {
+  heldAnswer,
+  rememberAnswer,
+  useResource,
+  type Resource,
+  type ResourceOptions,
+} from "./use-resource.ts";
 
 /**
  * The key the details of the session sessionId are read by (useResource): the tab holds their last
@@ -25,8 +31,24 @@ export function hostedDetailsKey(sessionId: number): string {
 }
 
 /** Asks for a session's details. */
-export async function detailsOf(api: Api, sessionId: number): Promise<SessionDetails> {
+async function detailsOf(api: Api, sessionId: number): Promise<SessionDetails> {
   return dataOrThrow(await api.GET("/together/{id}", { params: { path: { id: sessionId } } }));
+}
+
+/**
+ * The details of the session sessionId this tab hosts, read under hostedDetailsKey with options, and
+ * how to read them again (watch-together.tsx).
+ */
+export function useHostedDetailsRead(
+  sessionId: number,
+  options?: ResourceOptions<SessionDetails>,
+): [Resource<SessionDetails>, () => void] {
+  const { api } = useServices();
+  return useResource(
+    hostedDetailsKey(sessionId),
+    async () => await detailsOf(api, sessionId),
+    options,
+  );
 }
 
 /** Has the details of the session this tab hosts at hand before its page opens (hostedDetailsKey). */

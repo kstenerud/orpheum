@@ -12,13 +12,11 @@ import { useIsFullScreen } from "./full-screen-button.tsx";
 import { CommandRightsContext, useVideoTarget, type SequenceMoves } from "./player-controls.tsx";
 import { usePlayerCommands } from "./player-commands.ts";
 import { productName } from "./product-name.ts";
-import { useServices } from "./services.tsx";
 import { GuestsCastEntry, type GuestsCast } from "./together-guest-cast.tsx";
 import { LeaveButton } from "./together-leave.tsx";
-import { requestTogetherAround } from "./together-playback.ts";
+import { useTogetherAroundRead } from "./together-playback.ts";
 import type { Membership } from "./together-storage.ts";
 import { TargetUpNext, useMovesCommands } from "./up-next.tsx";
-import { useResource } from "./use-resource.ts";
 
 /** What a guest's Cast and Leave are given. */
 interface EntriesProps {
@@ -111,11 +109,8 @@ export function GuestsCommands(props: GuestsCommandsProps): JSX.Element {
 
 /** The guest's moves, read once from GET /together/up-next for its film (GuestsCommands). */
 function ReadsGuestsMoves(props: GuestsCommandsProps): JSX.Element {
-  const { api } = useServices();
   const { connection, headers, creditsStartMs } = props;
-  const [read] = useResource(`together-up-next/${String(props.fileId)}`, () =>
-    requestTogetherAround(api, headers),
-  );
+  const read = useTogetherAroundRead(props.fileId, headers);
   const around = read.state === "loaded" ? read.value : undefined;
   const hasPrevious = around?.previous !== undefined;
   const upNext = around?.upNext;

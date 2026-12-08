@@ -5,11 +5,10 @@ import "./cast-words.ts";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { askAirPlayGrant, grantOriginOf, noLog } from "./airplay.ts";
+import { grantOriginOf, noLog, useAirPlayGrantOnOpening } from "./airplay.ts";
 import { useAirPlayHere, useIsOnAirPlay, type AirPlayHere } from "./airplay-here.ts";
 import { FindDevicesIcon } from "./icons.tsx";
 import { useServices } from "./services.tsx";
-import { useResource } from "./use-resource.ts";
 
 /**
  * Cast's menu's AirPlay (D473), after a separator, as Chromecast is: offered only where this tab plays
@@ -63,14 +62,8 @@ function AirPlayStart(props: {
   readonly onPressed?: (() => void) | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const { here, origin } = props;
-  // A grant per opening (D473): one kept from an earlier opening may be revoked by its AirPlay's end.
-  const [grant] = useResource(
-    `airplay-grant/${here.mediaToken}`,
-    async () => await askAirPlayGrant(here, { api, log: noLog }, origin),
-    { isSingleUse: true },
-  );
+  const grant = useAirPlayGrantOnOpening(here, origin);
   return (
     <>
       <hr className="cast-to__separator" />

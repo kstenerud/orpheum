@@ -15,12 +15,11 @@ import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
 import { ReceiverSubtitles } from "./cast-remote-choices.tsx";
-import { keepRangeFor } from "./cast-remote-keep.ts";
+import { useRangeKeeping } from "./cast-remote-keep.ts";
 import { ownCasteePictureIn, ownCasteeSoundRangeIn } from "./castee-target.ts";
 import { useLive } from "./live.tsx";
 import { SoundMenuOf } from "./over-video-menu.tsx";
 import { problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
 import { SessionRemote } from "./session-remote.tsx";
 import { SoundRangeEntries } from "./sound-menu.tsx";
 import { useMembership } from "./together-membership.ts";
@@ -82,7 +81,7 @@ export function useCastingTheGroupsFilm(
     | { readonly castingTo: string; readonly keepRange: KeepsRange; readonly onStop?: () => void }
     | undefined;
 } {
-  const { api } = useServices();
+  const keepFor = useRangeKeeping();
   const { sending } = useLive();
   const guests = guestCast?.castingTo === undefined ? undefined : guestCast;
   const isCasting = useIsCastingTheGroupsFilm(snapshot, guests !== undefined);
@@ -97,7 +96,7 @@ export function useCastingTheGroupsFilm(
     };
     return { isCasting, stage: { castingTo, keepRange, onStop: guests.stop } };
   }
-  return { isCasting, stage: { castingTo, keepRange: trayKeepsRange(api, sending) } };
+  return { isCasting, stage: { castingTo, keepRange: trayKeepsRange(keepFor, sending) } };
 }
 
 /**
@@ -105,14 +104,14 @@ export function useCastingTheGroupsFilm(
  * cast's remote keeps it (D602 §1); a device signed in as the person keeps its own.
  */
 function trayKeepsRange(
-  api: ReturnType<typeof useServices>["api"],
+  keepFor: ReturnType<typeof useRangeKeeping>,
   sending: ReturnType<typeof useLive>["sending"],
 ): KeepsRange {
   if (sending?.isGuestReceiver !== true) {
     return keptByTheDevice;
   }
   const receiverDeviceId = sending.receiverDeviceId;
-  return (range) => keepRangeFor(api, receiverDeviceId, range);
+  return (range) => keepFor(receiverDeviceId, range);
 }
 
 /**

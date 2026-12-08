@@ -4,7 +4,9 @@ import type { Api, MediaCredentials } from "@orpheum/sdk";
 
 import type { AroundFile } from "./around-file.ts";
 import { dataOrThrow } from "./problem.ts";
+import { useServices } from "./services.tsx";
 import type { Session } from "./session.ts";
+import { useResource, type Resource } from "./use-resource.ts";
 
 /**
  * A Watch Together viewer's page's ways to the core beside its film's playback, which its playback
@@ -16,12 +18,27 @@ import type { Session } from "./session.ts";
  * What plays after the session's film and before it, in its host's ordering, for a viewer whose link
  * lets them put either on (GET /together/up-next, D471 §3): each undefined where nothing does.
  */
-export async function requestTogetherAround(
+async function requestTogetherAround(
   api: Api,
   headers: Readonly<Record<string, string>>,
 ): Promise<AroundFile> {
   const answer = dataOrThrow(await api.GET("/together/up-next", { headers }));
   return { upNext: answer.upNext ?? undefined, previous: answer.previous ?? undefined };
+}
+
+/**
+ * What plays around the session's film fileId for a guest who may put it on (requestTogetherAround),
+ * read once for the film, the membership's headers carried (together-guest-controls.tsx).
+ */
+export function useTogetherAroundRead(
+  fileId: number,
+  headers: Readonly<Record<string, string>>,
+): Resource<AroundFile> {
+  const { api } = useServices();
+  const [read] = useResource(`together-up-next/${String(fileId)}`, () =>
+    requestTogetherAround(api, headers),
+  );
+  return read;
 }
 
 /** The membership whose playback this page asked for last, which its media loads are signed with. */

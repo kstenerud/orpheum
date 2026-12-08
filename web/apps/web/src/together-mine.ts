@@ -75,6 +75,20 @@ export function useHostedElsewhereHere(): HostedElsewhere | undefined {
 }
 
 /**
+ * Moving elsewhere here, as Watch Together's dialog offers it (together-dialog.tsx): the session the
+ * person hosts on another device (moveHostingHere), or, isGuest, their part as a guest there
+ * (moveGuestPartHere), asked under a press's idempotencyKey; says whether it moved.
+ */
+export function useMoveHere(
+  elsewhere: HostedElsewhere,
+): (idempotencyKey: string) => Promise<boolean> {
+  const { api } = useServices();
+  const { sessionId, isGuest = false } = elsewhere;
+  return async (idempotencyKey) =>
+    await (isGuest ? moveGuestPartHere : moveHostingHere)(api, sessionId, idempotencyKey);
+}
+
+/**
  * Moves the session the person hosts on another device to this tab, which hosts it from then on, the
  * other device told it moved (D442 §2), and says whether it did. One the server no longer has, or
  * that is no longer theirs, is forgotten, so a new one may start.

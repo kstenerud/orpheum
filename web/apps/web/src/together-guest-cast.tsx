@@ -4,7 +4,7 @@ import "./cast.css";
 import "./cast-words.ts";
 
 import type { TogetherSnapshot } from "@orpheum/sdk";
-import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AirPlayGrants } from "./airplay-types.ts";
@@ -13,7 +13,7 @@ import { AirPlayEntry } from "./airplay-entry.tsx";
 import { ChromecastEntry, useGuestCastAskingBy } from "./chromecast-entry.tsx";
 import type { CastChannel } from "./cast-sdk.ts";
 import {
-  askTogetherCastGrantOf,
+  useTogetherCastGrantAsking,
   endQuietly,
   GuestCastFailure,
   openGuestReceiverBy,
@@ -70,12 +70,8 @@ export interface GuestsCast {
  */
 export function useGuestsCast(membership: Membership, isOffered: boolean): GuestsCast {
   const { t } = useTranslation();
-  const { api } = useServices();
   const { credential, locator } = membership;
-  const askGrant = useMemo(
-    () => (isOffered ? askTogetherCastGrantOf(api, credential) : undefined),
-    [api, credential, isOffered],
-  );
+  const askGrant = useTogetherCastGrantAsking(credential, isOffered);
   const ways = useGuestCastAskingBy(askGrant);
   const airPlayGrants = useMembershipAirPlayGrants(credential, isOffered);
   const [channel, setChannel] = useState<CastChannel | undefined>(undefined);
