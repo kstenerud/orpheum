@@ -6,7 +6,6 @@ import type { TFunction } from "i18next";
 import { useEffect, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { completeSetup, signInThisDevice } from "./accounts.ts";
 import { CredentialsForm } from "./credentials-form.tsx";
 import {
   missingText,
@@ -19,6 +18,7 @@ import { PasswordField } from "./password-field.tsx";
 import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import { setupCodeFromFragment } from "./set-up-link.ts";
 import { useServices } from "./services.tsx";
+import { useSigningIn } from "./signing-in.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -39,7 +39,8 @@ export function SetUp(props: {
   readonly isCodeInLogAlone?: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api, session, navigation } = useServices();
+  const { navigation } = useServices();
+  const { setUp, signIn } = useSigningIn();
   const linkedCode = useLinkedCode();
   const [setupCode, setSetupCode] = useState(linkedCode ?? "");
   const [name, setName] = useState("");
@@ -60,12 +61,11 @@ export function SetUp(props: {
       return;
     }
     runRequest(async (idempotencyKey) => {
-      await completeSetup(
-        api,
+      await setUp(
         { setupCode, name, password, ...(isAskingAddress ? { addressAtHome } : {}) },
         idempotencyKey,
       );
-      await signInThisDevice({ api, session }, { name, password }, idempotencyKey);
+      await signIn({ name, password }, idempotencyKey);
       // The first admin's first pages: libraries, then posters, then discovery (D527 §3).
       navigation.replace({ screen: "welcome" });
     });

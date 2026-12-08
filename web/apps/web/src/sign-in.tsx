@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 
 import { ApiProblem } from "@orpheum/sdk";
 
-import { setupNeeded, signInThisDevice } from "./accounts.ts";
 import { CodeSignIn } from "./code-sign-in.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";
 import { missingText, TextField, useFormFields } from "./field.tsx";
@@ -14,9 +13,9 @@ import { PasswordField } from "./password-field.tsx";
 import { failedFields, fieldProblemText, signedOutText, type FormWords } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import { SetUp } from "./set-up.tsx";
+import { useSetupNeeded, useSigningIn } from "./signing-in.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
 import { StatusNote } from "./status-note.tsx";
 
 /** Why the last session ended, when the server ended it; nothing otherwise. */
@@ -127,8 +126,7 @@ async function needsSetUp(signingIn: Promise<void>): Promise<boolean> {
  * opens on setting up rather than on a sign-in that cannot work (A31).
  */
 export function SignIn(): JSX.Element {
-  const { api } = useServices();
-  const [setup] = useResource("setup", () => setupNeeded(api));
+  const setup = useSetupNeeded();
   const isRequired = setup.state === "loaded" && setup.value.isRequired;
   // The address at home to offer: none when it is known, which then needs no asking (D452 §4).
   const offered =
@@ -151,7 +149,8 @@ function SignInScreen(props: {
   readonly isCodeInLogAlone: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api, session } = useServices();
+  const { session } = useServices();
+  const { signIn } = useSigningIn();
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const {
@@ -180,9 +179,7 @@ function SignInScreen(props: {
   }
   const submit = (): void => {
     runRequest(async (idempotencyKey) => {
-      if (
-        await needsSetUp(signInThisDevice({ api, session }, { name, password }, idempotencyKey))
-      ) {
+      if (await needsSetUp(signIn({ name, password }, idempotencyKey))) {
         setIsSettingUp(true);
       }
     });

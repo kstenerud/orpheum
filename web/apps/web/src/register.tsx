@@ -4,18 +4,17 @@ import type { TFunction } from "i18next";
 import { useEffect, useState, type JSX } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
-import { linkKind, register, secretFromHash, type LinkKind } from "./accounts.ts";
+import { secretFromHash, type LinkKind } from "./accounts.ts";
 import { CredentialsForm, CredentialsNotice } from "./credentials-form.tsx";
 import { missingText, TextField, useFormFields, type FieldState } from "./field.tsx";
 import { Link } from "./link.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import type { ProblemCode } from "@orpheum/sdk";
-import { thisDevice } from "./device.ts";
 import { useServices, useToken } from "./services.tsx";
+import { useLinkKind, useSigningIn } from "./signing-in.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { useRequest } from "./use-request.ts";
-import { useResource, type Resource } from "./use-resource.ts";
 import { StatusNote } from "./status-note.tsx";
 
 /**
@@ -169,13 +168,6 @@ function RegisterForm(props: {
   );
 }
 
-/** What the link is for, as the server says, read as its page opens. */
-function useLinkKind(secret: string): Resource<LinkKind> {
-  const { api } = useServices();
-  const [kind] = useResource("link-kind", async () => await linkKind(api, secret));
-  return kind;
-}
-
 /**
  * The page's heading by what the link is for: an invitation makes an account, a reset link a new
  * password for a person who has one (D466), and a first registration's link their first.
@@ -238,7 +230,8 @@ function useRegistration(secret: string): {
   readonly isBusy: boolean;
 } {
   const { t } = useTranslation();
-  const { api, session, navigation } = useServices();
+  const { navigation } = useServices();
+  const signingIn = useSigningIn();
   const [failure, setFailure] = useState<{ readonly fields: readonly string[] } | undefined>(
     undefined,
   );
@@ -256,16 +249,13 @@ function useRegistration(secret: string): {
     setFailure(undefined);
     registering.runRequest(async (idempotencyKey) => {
       try {
-        const device = thisDevice(session);
-        const { token, deviceSecret, locator, user } = await register(
-          api,
-          name === undefined ? { secret, password, device } : { secret, name, password, device },
+        await signingIn.register(
+          name === undefined ? { secret, password } : { secret, name, password },
           idempotencyKey,
         );
         // The secret rode in the fragment so no request carried it (D218 §1, the one exception
         // to D154's rule). It is spent now, and Films takes its page's place, so it stays in
         // neither the address nor the history, and Back leaves the app.
-        session.signIn(token, { deviceId: user.device?.id, deviceSecret, locator, user });
         navigation.replace({ screen: "home" });
       } catch (cause: unknown) {
         setRefusalText(fieldProblemText(t, cause, registerWords(t)));
