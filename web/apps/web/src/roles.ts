@@ -61,15 +61,15 @@ export async function setUserRole(api: Api, userId: number, role: string): Promi
 }
 
 /**
- * Every role, and the capabilities a role may have (GET /roles), read under key, given the answer a
- * page's first read carried where it did; and how to read them again.
+ * Every role, and the capabilities a role may have (GET /roles), given the answer a page's first read
+ * carried where it did; and how to read them again. One key for every page that shows them (the
+ * People page, a person's role), so each shows what any of them read last (D478).
  */
 export function useRolesRead(
-  key: string,
   given: Given<RolesListed> | undefined,
 ): [Resource<RolesListed>, () => void] {
   const { api } = useServices();
-  return useResource<RolesListed>(key, () => listRoles(api), { given });
+  return useResource<RolesListed>("roles", () => listRoles(api), { given });
 }
 
 /** The admin's changes to roles; each fails with why the server refused it. */

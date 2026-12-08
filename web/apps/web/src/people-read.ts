@@ -48,7 +48,6 @@ export function usePeopleReads(): PeopleReads {
   });
   const [invitations, reloadInvitations] = useResource("invitations", () => listInvitations(api));
   const [roles, reloadRoles] = useRolesRead(
-    "people-roles",
     sectionGiven(read, (sections) => ({ value: rolesListedOf(sections.roles) })),
   );
   return { accounts, reloadAccounts, invitations, reloadInvitations, roles, reloadRoles };

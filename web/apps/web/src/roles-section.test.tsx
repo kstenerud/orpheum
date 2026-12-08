@@ -19,6 +19,8 @@ import {
   servedBy,
   settleAnswers,
   submit,
+  unanswered,
+  type Answer,
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
@@ -355,6 +357,47 @@ it("invites someone into a role with a note of who it is for, and opens the invi
   expect(dialog?.querySelector(".share__link")?.textContent).toMatch(/\/register#s$/u);
   expect(dialog?.querySelector("img")).not.toBeNull();
   expect(buttonWithText(mounted.container, "Withdraw")).toBeDefined();
+});
+
+it("a person's page shown beside the People page offers the roles the People page read, though its own read of them is unanswered", async () => {
+  const heard: Heard[] = [];
+  const everyone = (query: URLSearchParams): Answer =>
+    query.get("sections") === "true"
+      ? [200, { users: [], sections: { roles } }]
+      : [200, { users: [] }];
+  mounted = await mount(
+    withServices(
+      <>
+        <Users />
+        <UserPage userId={5} />
+      </>,
+      servedBy(
+        {
+          ...answers,
+          "GET /users": everyone,
+          "GET /me": [200, { id: 1, name: "owner", role: "admin", isAdmin: true }],
+          "GET /users/5": [
+            200,
+            { user: { id: 5, name: "cousin", role: "user", hasPassword: true } },
+          ],
+          "GET /users/5/devices": [200, { devices: [] }],
+          "GET /roles": [unanswered],
+          "PUT /users/5/role": [204, null],
+        },
+        heard,
+      ),
+    ),
+  );
+  await settleAnswers();
+  await chooseIn(
+    mounted.container.querySelector("section.person") ?? document.body,
+    "Role",
+    "friends",
+  );
+  await settleAnswers();
+  expect(heard.find((each) => each.methodAndPath === "PUT /users/5/role")?.body).toEqual({
+    role: "friends",
+  });
 });
 
 it("gives a person another role from their page", async () => {

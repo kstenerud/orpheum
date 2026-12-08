@@ -322,7 +322,6 @@ function RoleChoice(props: {
   readonly onSave: (role: string) => Promise<void>;
 }): JSX.Element {
   const [roles] = useRolesRead(
-    "person-roles",
     useSectionGiven(UserSectionsContext, (sections) => ({
       value: rolesListedOf(sections.roles),
     })),
