@@ -5,15 +5,13 @@ import "./devices-words.ts";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { listMyDevices, myDevicesKey, renameMyDevice } from "./accounts.ts";
 import { chooseOk, okChoices, useOkChoice } from "./controller-choice.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { Link } from "./link.tsx";
+import { useMyDeviceChanges, useMyDevices } from "./my-devices.ts";
 import { problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
 import { DeviceName } from "./your-devices.tsx";
 import { StatusNote } from "./status-note.tsx";
 
@@ -72,8 +70,8 @@ function SoundTimingLink(): JSX.Element {
  */
 export function ThisDevice(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [devices] = useResource(myDevicesKey, () => listMyDevices(api));
+  const [devices] = useMyDevices();
+  const changes = useMyDeviceChanges();
   const { problem, runRequest } = useRequest((cause) => problemText(t, cause));
   // The name last kept, shown in the one read's place: reading the list again would draw it anew,
   // taking focus from Rename. Said Saved, as the page has no Save (ui-audit-2026-11-04.md Q5).
@@ -98,7 +96,7 @@ export function ThisDevice(): JSX.Element {
                   onRename={(_, name) => {
                     setSavedName(undefined);
                     runRequest(async () => {
-                      await renameMyDevice(api, device.id, name);
+                      await changes.rename(device.id, name);
                       setSavedName(name);
                     });
                   }}

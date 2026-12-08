@@ -6,10 +6,11 @@ import "./devices-words.ts";
 import { useEffect, useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { removeMyDevice, renameMyDevice, signOutElsewhere, type Device } from "./accounts.ts";
+import type { Device } from "./accounts.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
+import { useMyDeviceChanges } from "./my-devices.ts";
 import { fieldProblemText } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import { Loaded } from "./loaded.tsx";
@@ -38,7 +39,8 @@ export function YourDevices(props: {
   readonly canManage: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api, session } = useServices();
+  const { session } = useServices();
+  const changes = useMyDeviceChanges();
   const { isBusy, problem, runRequest } = useRequest((cause) =>
     fieldProblemText(t, cause, { fields: { "body.name": t("account.deviceName") } }),
   );
@@ -62,14 +64,14 @@ export function YourDevices(props: {
             <RecentDevices
               devices={list}
               onRename={(device, name) => {
-                applyChange(() => renameMyDevice(api, device.id, name));
+                applyChange(() => changes.rename(device.id, name));
               }}
               onRemove={
                 props.canManage
                   ? (device) => {
                       // Removing this device signs it out here too.
                       applyChange(
-                        () => removeMyDevice(api, device.id),
+                        () => changes.remove(device.id),
                         device.isThisDevice ? session.signOut : undefined,
                       );
                     }
@@ -81,7 +83,7 @@ export function YourDevices(props: {
         {props.canManage ? (
           <SignOutElsewhere
             onConfirm={() => {
-              applyChange((idempotencyKey) => signOutElsewhere(api, idempotencyKey));
+              applyChange(changes.signOutElsewhere);
             }}
           />
         ) : null}

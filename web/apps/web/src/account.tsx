@@ -3,14 +3,7 @@
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import {
-  changePassword,
-  getOwnLink,
-  listMyDevices,
-  myDevicesKey,
-  registrationUrl,
-  setAdminAway,
-} from "./accounts.ts";
+import { registrationUrl } from "./accounts.ts";
 
 import { AutoplaySetting } from "./autoplay-setting.tsx";
 import { DebugToolsSetting } from "./debug-tools.tsx";
@@ -19,12 +12,14 @@ import { FormRow } from "./form-row.tsx";
 import { HomeAddress } from "./home-address.tsx";
 import { useFormFields } from "./field.tsx";
 import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
+import { useMyDevices } from "./my-devices.ts";
+import { useOwnAccountChanges, useOwnLink } from "./own-account.ts";
 import { useMe } from "./signed-in-me.ts";
 import { PasswordField } from "./password-field.tsx";
 import { QrCode } from "./qr-code.tsx";
 import { TraktCard } from "./trakt-card.tsx";
 import { useServices } from "./services.tsx";
-import { useResource, type Resource } from "./use-resource.ts";
+import type { Resource } from "./use-resource.ts";
 import { YourDevices } from "./your-devices.tsx";
 
 /**
@@ -46,8 +41,7 @@ function TraktCardIfAllowed(): JSX.Element | null {
 
 export function Account(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [devices, reload] = useResource(myDevicesKey, () => listMyDevices(api));
+  const [devices, reload] = useMyDevices();
   const { me, readMeAgain: reloadMe } = useMe();
   const canManage = me.state === "loaded" && me.value.canManageAccount;
   return (
@@ -123,7 +117,7 @@ function AdminAway(props: {
   readonly onChanged: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { setAdminAway } = useOwnAccountChanges();
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const isAlways = props.adminAway === "always";
   return (
@@ -136,7 +130,7 @@ function AdminAway(props: {
           checked={isAlways}
           onChange={(event) => {
             setProblem(undefined);
-            setAdminAway(api, event.target.checked ? "always" : "never").then(
+            setAdminAway(event.target.checked ? "always" : "never").then(
               props.onChanged,
               (cause: unknown) => {
                 setProblem(
@@ -179,8 +173,8 @@ function YourServerAtHome(props: {
  */
 function YourLink(): JSX.Element | null {
   const { t } = useTranslation();
-  const { api, navigation } = useServices();
-  const [own] = useResource("own-link", () => getOwnLink(api));
+  const { navigation } = useServices();
+  const own = useOwnLink();
   if (own.state !== "loaded" || own.value?.secret === undefined) {
     return null;
   }
@@ -201,7 +195,7 @@ function YourLink(): JSX.Element | null {
 /** Changes this person's password; nobody is signed out (D218 §6). */
 function ChangePassword(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { changePassword } = useOwnAccountChanges();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [outcome, setOutcome] = useState<string | undefined>(undefined);
@@ -217,7 +211,7 @@ function ChangePassword(): JSX.Element {
   const fields = useFormFields(failure, failedFields(failure, words));
   const submit = (): void => {
     setFailure(undefined);
-    changePassword(api, currentPassword, newPassword).then(
+    changePassword(currentPassword, newPassword).then(
       () => {
         setCurrentPassword("");
         setNewPassword("");
