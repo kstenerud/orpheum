@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { setReadyAheadPercent, type components } from "@orpheum/sdk";
-import { useCallback, useEffect, useMemo, useState, type JSX } from "react";
+import type { components } from "@orpheum/sdk";
+import { useCallback, useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
@@ -58,13 +58,7 @@ import {
 } from "./later-screens.tsx";
 import { DebugToolsContext, type DebugToolsChoice } from "./debug-tools.tsx";
 import { chipsOf } from "./list-filters.ts";
-import {
-  BackgroundChangesContext,
-  backgroundChangeWaits,
-  changingWaitsPoller,
-  clientWaits,
-  type Poller,
-} from "./polling.ts";
+import { BackgroundChangesContext } from "./polling.ts";
 import type { Route } from "./router.ts";
 import { InterestSaidEveryContext } from "./page-interest.ts";
 import { useDataCapsSettledWithTheCore } from "./data-cap-core.ts";
@@ -78,7 +72,11 @@ import { WithKeptPage } from "./kept-page.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { MeContext, useShellMeRead } from "./signed-in-me.ts";
-import { useClientSettingsRead } from "./client-settings-read.ts";
+import {
+  useClientSettingsRead,
+  useReadyAheadOfTheServer,
+  useServersPoller,
+} from "./client-settings-read.ts";
 import { useSignOut } from "./sign-out.ts";
 import { forgetTheSession } from "./session-forgetting.ts";
 import type { Resource } from "./use-resource.ts";
@@ -334,47 +332,10 @@ function useDebugToolsOf(
   return useMemo(() => ({ isShown, onChanged: readMeAgain }), [isShown, readMeAgain]);
 }
 
-/**
- * Has every player of the page wait, before it plays, by the server's margin on its next chunk's
- * load, once read (readyAheadOfNextChunkPercent; the SDK's ready-ahead.ts).
- */
-function useReadyAheadOfTheServer(
-  read: components["schemas"]["ClientSettingsBody"] | undefined,
-): void {
-  const percent = read?.readyAheadOfNextChunkPercent;
-  useEffect(() => {
-    if (percent !== undefined) {
-      setReadyAheadPercent(percent);
-    }
-  }, [percent]);
-}
-
 /** The server settings every client reads, once read. */
 function useClientSettings(): components["schemas"]["ClientSettingsBody"] | undefined {
   const clientSettings = useClientSettingsRead(useShellPart((shell) => shell.clientSettings));
   return clientSettings.state === "loaded" ? clientSettings.value : undefined;
-}
-
-/**
- * The poller of screens showing what the server changes in the background, on the waits the
- * server's client settings say (D237); D237's starting waits until they are read. A longest wait
- * shorter than the first is the first. One poller for the page's life, which takes the waits read
- * from its next wait on: a new one started every polled screen again, so each read twice at the
- * start (the audit of 2026-10-25, W3).
- */
-function useServersPoller(read: components["schemas"]["ClientSettingsBody"] | undefined): Poller {
-  const firstSeconds = read?.screenRefreshFirstWaitSeconds;
-  const longestSeconds = read?.screenRefreshLongestWaitSeconds;
-  const failedSeconds = read?.screenRefreshFailedWaitSeconds;
-  const [changing] = useState(() => changingWaitsPoller(backgroundChangeWaits));
-  useEffect(() => {
-    changing.setWaits(
-      firstSeconds === undefined || longestSeconds === undefined || failedSeconds === undefined
-        ? backgroundChangeWaits
-        : clientWaits({ firstSeconds, longestSeconds, failedSeconds }),
-    );
-  }, [changing, firstSeconds, longestSeconds, failedSeconds]);
-  return changing.poller;
 }
 
 /** The screens whose code loads ahead while route shows: those it leads to. */
