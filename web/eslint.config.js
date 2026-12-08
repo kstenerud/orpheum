@@ -298,6 +298,30 @@ export default tseslint.config(
     },
   },
 
+  // An app posts no play report: its playback session does, in @orpheum/player
+  // (playback-assembled-once.md phase 6, §5 Q4). A test may send one, to hear the core's answer.
+  {
+    files: ["apps/**/*.{ts,tsx}"],
+    ignores: testFiles,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            ...alternativeLibraries,
+            {
+              name: "@orpheum/sdk",
+              importNames: ["sendReport"],
+              message:
+                "A page's playback session reports (openPlaybackSession, @orpheum/player); an app posts no play report of its own.",
+            },
+          ],
+          patterns: bannedImportPatterns,
+        },
+      ],
+    },
+  },
+
   // React: apps only. Packages stay framework-free by dependency-cruiser; these rules only apply
   // where JSX can appear.
   { ...eslintReact.configs["strict-type-checked"], files: ["apps/**/*.tsx"] },

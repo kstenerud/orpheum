@@ -36037,3 +36037,26 @@ D176 (Now playing and its actions) and D243 §9 (the stop's route to a player).
    server's log, only the lines of the reporter's own plays and the lines naming no person. The
    reports' list, a person's devices, the jobs, the failed files, resource use and the unknown
    failures stay as they are: they name no person beside a film, or hold what the person sent.
+
+## D644 — A Play page, a Watch Together guest's page and both of a receiver's parts play in one playback session
+
+**Date:** 2026-12-08. **Status:** the owner's decision (2026-12-07, "Go with your
+recommendations", playback-assembled-once.md §5 Q8 and §7); built. **Amends** nothing: D555 §3
+stands, and this says what its four askers now share.
+
+1. **One session.** A playback is opened, asked, reported, asked again and let go by the player's
+   `PlaybackSession` (`web/packages/player/src/playback-session.ts`) on the Play page, the web
+   guest's page, a receiver's regular cast and its guest part alike. A page gives the session its
+   `PlaybackRules` and draws; it asks and reports nothing itself.
+2. **What differs is a rule, named for what it decides,** and each page states its own: the
+   table is in [the plan](../design/plans/playback-assembled-once.md)'s phase 3c note. A
+   difference kept from before the move is kept as a rule, not as a second way; making two pages
+   alike is a change of behaviour, and the owner's.
+3. **What two sides must say alike is held by one set of vectors** both sides' tests read (D642):
+   the English for a place and a track, and which sound plays for a decision and a choice.
+4. **An app posts no play report.** The lint refuses an app's import of the SDK's `sendReport`
+   outside a test (`web/eslint.config.js`).
+
+Proven by: `playback-session.test.ts`, `load-failed-asks.test.ts` and `persons-pause.test.ts`
+(web/packages/player/src); the receiver's and the web's `english-words` and `sound-choice` tests.
+

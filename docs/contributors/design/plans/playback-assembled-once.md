@@ -343,6 +343,15 @@ for the film again on it, a receiver and a guest playing on.
   where the session lives; a dependency-cruiser rule that no app module posts a play report
   (a gate: the owner's, §5 Q4).
 
+**Phase 6 as built (2026-12-08).** The earlier phases removed their emptied modules as they went
+(`play-state.ts` and `interest.ts` in 3c, the receiver's `placeWords` and `trackWords` in 5, the
+web's `ladder-sound.ts` choice in 4), and their READMEs say where the session lives, so phase 6 is
+the rule and the record. The rule is a lint, not dependency-cruiser's, which sees a module and not
+the name imported from it: in `web/eslint.config.js`, no module of an app but a test may import
+`sendReport` from `@orpheum/sdk`. It does not see an app posting the report's route by the client
+directly; `idempotent.test.ts` lists the web app's own POSTs, where one would show. That the four
+pages share one session is [D644](../../decisions/working-notes.md) (§5 Q8).
+
 ## 4. Behaviour changes that fall out, for the owner
 
 None is built without the owner's word. Each would be its own commit after the phase that makes
