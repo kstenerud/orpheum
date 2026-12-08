@@ -22,10 +22,8 @@ import { Loaded } from "./loaded.tsx";
 import { useListDrawsToFocusNoted } from "./input-layer.tsx";
 import { useItemsInView } from "./items-in-view.ts";
 import type { Navigation } from "./navigation.ts";
-import { useBackgroundChangesPoller } from "./polling.ts";
 import { LibraryFolders } from "./library-folders.tsx";
 import type { Upward } from "./upward.ts";
-import { dataOrThrow } from "./problem.ts";
 import {
   itemRoute,
   routeHref,
@@ -56,7 +54,8 @@ import {
 } from "./listing-tools.tsx";
 import { useServices } from "./services.tsx";
 import { isByName, isSameChoice, orderOf, orderQuery, type SortChoice } from "./sort-choices.ts";
-import { usePages, type Page, type Pages } from "./use-pages.ts";
+import { useItemsPages, type ItemsQuery } from "./items-pages.ts";
+import type { Pages } from "./use-pages.ts";
 import type { Resource } from "./use-resource.ts";
 
 /** A subfolder of an other library's folder, as the server sends it. */
@@ -461,9 +460,6 @@ function LibraryBrowseBody(props: {
   );
 }
 
-/** An entry's id, by which a list shows an entry read twice once. */
-const entryId = (entry: Entry): number => entry.id;
-
 /**
  * A library's list as GET /items is asked for it: its criteria, its search one of them, and no
  * limit, the whole list in one answer (D475).
@@ -512,12 +508,11 @@ function useTitlesPages(list: {
   readonly listKey: string;
   readonly onGenres: ((genres: readonly Genre[]) => void) | undefined;
 }): Pages<Entry> {
-  const { api } = useServices();
   const { kind, library, search, filters, onGenres } = list;
   const { sort, order } = list.choice;
   const { genre, decade, isUnwatchedOnly } = filters;
-  const loadPage = useCallback(
-    async (cursor: string): Promise<Page<Entry>> => {
+  const queryOf = useCallback(
+    (cursor: string): ItemsQuery => {
       const query = titlesQuery(
         {
           kind,
@@ -531,21 +526,16 @@ function useTitlesPages(list: {
       );
       // The first page names the chips' genres, which read none of their own (D480 §1).
       const isNamingGenres = onGenres !== undefined && cursor === "";
-      const titlesPage = dataOrThrow(
-        await api.GET("/items", {
-          params: { query: isNamingGenres ? { ...query, genres: true } : query },
-        }),
-      );
-      if (isNamingGenres && titlesPage.genres !== undefined && titlesPage.genres !== null) {
-        onGenres(titlesPage.genres);
-      }
-      return { items: titlesPage.items ?? [], nextCursor: titlesPage.nextCursor ?? "" };
+      return isNamingGenres ? { ...query, genres: true } : query;
     },
-    [api, kind, library, sort, order, search, genre, decade, isUnwatchedOnly, onGenres],
+    [kind, library, sort, order, search, genre, decade, isUnwatchedOnly, onGenres],
   );
-  return usePages(loadPage, useBackgroundChangesPoller(), {
-    idOf: entryId,
-    remembered: { in: listsKept, key: list.listKey },
+  return useItemsPages({
+    queryOf,
+    kept: listsKept,
+    listKey: list.listKey,
+    onGenres,
+    isCounted: false,
   });
 }
 

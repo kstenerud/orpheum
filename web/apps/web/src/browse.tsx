@@ -35,8 +35,7 @@ import { useLatest } from "./latest.ts";
 import { focusableSelector, growsAttribute } from "./focus-engine.ts";
 import { arrivalMark, focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import { dateText } from "./date-time-text.ts";
-import { useBackgroundChangesPoller } from "./polling.ts";
-import { dataOrThrow, unavailableText } from "./problem.ts";
+import { unavailableText } from "./problem.ts";
 import { StatusTray } from "./status-cues.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { PosterCard, PosterDetail } from "./poster-card.tsx";
@@ -65,7 +64,8 @@ import { useItemsInView } from "./items-in-view.ts";
 import { useTilesInView } from "./tile-interest.ts";
 import type { Remembered } from "./remembered.ts";
 import { rememberedInTheSession } from "./remembered.ts";
-import { itemsToCome, usePages, type Page, type ReadPage } from "./use-pages.ts";
+import { useItemsPages, type ItemsQuery } from "./items-pages.ts";
+import { itemsToCome, type Page, type ReadPage } from "./use-pages.ts";
 import type { Resource } from "./use-resource.ts";
 import { useMe } from "./signed-in-me.ts";
 import { useRovingTabStop } from "./roving-tab-stop.ts";
@@ -573,29 +573,19 @@ function BrowsePages(props: {
   /** Told the genres its first page names, for the chips (D480 §1). */
   readonly onGenres: (genres: readonly Genre[]) => void;
 }): JSX.Element {
-  const { api } = useServices();
   const { kind, search, filters, listKey, onGenres } = props;
   const { sort, order } = props.choice;
   const { genre, decade, isUnwatchedOnly } = filters;
-  const loadPage = useCallback(
-    async (cursor: string): Promise<Page<Entry>> => {
-      const query = listQuery(
+  const queryOf = useCallback(
+    (cursor: string): ItemsQuery =>
+      listQuery(
         kind,
         { choice: { sort, order }, search, filters: { genre, decade, isUnwatchedOnly } },
         cursor,
-      );
-      const got = dataOrThrow(await api.GET("/items", { params: { query } }));
-      if (got.genres !== undefined && got.genres !== null) {
-        onGenres(got.genres);
-      }
-      return { items: got.items ?? [], nextCursor: got.nextCursor ?? "", total: got.total };
-    },
-    [api, kind, sort, order, search, genre, decade, isUnwatchedOnly, onGenres],
+      ),
+    [kind, sort, order, search, genre, decade, isUnwatchedOnly],
   );
-  const pages = usePages(loadPage, useBackgroundChangesPoller(), {
-    idOf: entryId,
-    remembered: { in: listsKept, key: listKey },
-  });
+  const pages = useItemsPages({ queryOf, kept: listsKept, listKey, onGenres, isCounted: true });
   const watchItemAt = useItemsInView(pages.showRange);
   useListDrawsToFocusNoted(
     pages,
