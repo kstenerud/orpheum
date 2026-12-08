@@ -20,6 +20,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/readonly"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/internal/raises"
 )
 
 // Each file a store holds but its manifest, its init and each chunk, has a record beside it, its size
@@ -34,8 +35,11 @@ import (
 // SHA-256 would take milliseconds of every chunk served.
 
 // chunkRecordsVersion is the version of the records a store's files carry, named in its manifest
-// (nodeproto.StoreManifest.ChunkRecords).
-const chunkRecordsVersion = 1
+// (nodeproto.StoreManifest.ChunkRecords): the newest raise of raises.ChunkRecords (D649), so a raise
+// is made in raises.json.
+func chunkRecordsVersion() int {
+	return raises.Newest(raises.ChunkRecords)
+}
 
 // recordSuffix ends the name of a file's record: 00012.m4s.sum.
 const recordSuffix = ".sum"
@@ -84,7 +88,7 @@ func (shelf *Shelf) storeLock(storeDir string) *sync.Mutex {
 // isRecordedStore is whether the store's manifest says its files carry records.
 func (shelf *Shelf) isRecordedStore(storeDir string) bool {
 	manifest, found := shelf.readStoreManifest(storeDir)
-	return found && manifest.ChunkRecords == chunkRecordsVersion
+	return found && manifest.ChunkRecords == chunkRecordsVersion()
 }
 
 // fileCheck is what a check of one of a store's files found: whether it is made, and, if it was

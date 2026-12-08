@@ -56,7 +56,7 @@ func NewMatcher(
 ) *Matcher {
 	return &Matcher{
 		database: database, cache: cache, pass: pass, providers: pass.providers, clock: clockSource, logger: logger,
-		searchRules: searchRulesVersion,
+		searchRules: searchRulesVersion(),
 	}
 }
 

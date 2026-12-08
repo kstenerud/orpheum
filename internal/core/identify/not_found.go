@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
@@ -15,8 +16,11 @@ import (
 // searchRulesVersion is the version of the rules a film or series is searched by. A change to how
 // names are parsed or searched raises it, and each title found to match nothing under an older one
 // is searched again, a few at a time (D513 §5). 1 is D513 §1–§4's rules, the first recorded: every
-// "not found" from before, recorded under none, is searched again under them.
-const searchRulesVersion = 1
+// "not found" from before, recorded under none, is searched again under them. It is the newest raise
+// of raises.SearchRules (D649), so a raise is made in raises.json.
+func searchRulesVersion() int64 {
+	return int64(raises.Newest(raises.SearchRules))
+}
 
 // notFoundSearchedAgainPerSweep is how many titles found to match nothing under older rules one
 // sweep returns to their first match: enough that a library's few hundred are searched again within

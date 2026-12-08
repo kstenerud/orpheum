@@ -1,0 +1,96 @@
+{
+  "kinds": {
+    "probe": {
+      "what": "what is read of each file: its container, its picture and sound tracks",
+      "of": "file",
+      "raises": [
+        {"version": 1, "why": "the first counted: a sound's first packet's stretch is read (D534 §1)"},
+        {"version": 2, "why": "where each picture's and sound's data ends is measured, and a film's length taken from those ends (D578)"},
+        {"version": 3, "why": "each picture's pixel shape, its sample aspect ratio, is read (D579)"},
+        {"version": 4, "why": "each picture's field order, whether it is coded as interlaced fields, is read (D645)"}
+      ]
+    },
+    "trickplay": {
+      "what": "the scrub bar's pictures: how often, how large and how they are kept",
+      "of": "file",
+      "raises": [
+        {"version": 1, "why": "the first: a picture every 10 seconds, 320 pixels wide, in sheets of 10 by 10 (trickplay.md section 1)"}
+      ]
+    },
+    "trickplayRecipe": {
+      "what": "how the node draws the scrub bar's pictures",
+      "of": "file",
+      "raises": [
+        {"version": 1, "why": "the first counted (D536)"}
+      ]
+    },
+    "pictureRecipe": {
+      "what": "how the node copies a film's picture into the pieces a player plays",
+      "of": "file",
+      "raises": [
+        {"version": 1, "why": "the first counted (D536)"},
+        {"version": 2, "why": "a picture that ends before its film keeps its last frame to the film's end (D578)"}
+      ]
+    },
+    "qualityRecipe": {
+      "what": "how the node re-encodes a film's picture into the pieces a player plays",
+      "of": "file",
+      "raises": [
+        {"version": 1, "why": "the first counted (D536)"},
+        {"version": 2, "why": "an encode's times start at its first picture, so its keyframes fall where the pieces are cut on a film whose picture starts after its sound"},
+        {"version": 3, "why": "a node with a VAAPI card decodes and scales the picture on it where the card can"},
+        {"version": 4, "why": "a picture that ends before its film keeps its last frame to the film's end, as the copied picture's does (D578)"}
+      ]
+    },
+    "soundRecipe": {
+      "what": "how the node re-encodes a sound track as stereo into the pieces a player plays",
+      "of": "sound",
+      "raises": [
+        {"version": 1, "why": "the first counted: a track's mix encoded as stereo AAC, its gaps filled (D533 §1, D536)"},
+        {"version": 2, "why": "a sound that ends before its film is padded with silence to the film's end, so every piece is made (D577)"}
+      ]
+    },
+    "soundCopiedRecipe": {
+      "what": "how the node copies a sound track as it is into the pieces a player plays",
+      "of": "sound",
+      "raises": [
+        {"version": 1, "why": "the first counted (D368 §1, D536)"}
+      ]
+    },
+    "loudnessRecipe": {
+      "what": "how the node measures a sound track's loudness, by which it is levelled",
+      "of": "sound",
+      "raises": [
+        {"version": 1, "why": "the first counted (D226 §1, D536)"}
+      ]
+    },
+    "frameStillRecipe": {
+      "what": "how the node takes a still from a film for its picture where it has none",
+      "of": "file",
+      "raises": [
+        {"version": 1, "why": "the first counted (D362 §1, D536)"}
+      ]
+    },
+    "repeatsMeasurement": {
+      "what": "how an episode's sound is measured to find its intro and credits",
+      "of": "sound",
+      "raises": [
+        {"version": 1, "why": "the first (D101, D115)"}
+      ]
+    },
+    "searchRules": {
+      "what": "how a film or series found to match nothing is searched for",
+      "of": "none",
+      "raises": [
+        {"version": 1, "why": "the first recorded: names parsed and searched as D513 §1 to §4 say"}
+      ]
+    },
+    "chunkRecords": {
+      "what": "the records a node keeps beside each piece it made, to find a damaged one",
+      "of": "none",
+      "raises": [
+        {"version": 1, "why": "the first: each piece's size and CRC-32C (D392 §4)"}
+      ]
+    }
+  }
+}

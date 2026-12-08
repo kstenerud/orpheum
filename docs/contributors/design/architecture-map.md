@@ -61,7 +61,7 @@ is the evidence. The first column names each package by its path; the check read
 | `internal/core/certificate` | OPS (the HTTPS certificate of the server's name) | ⚑ R1: asks the CA by ACME, through the outbound client (D243 §6) |
 | `internal/core/providers/cloudflare` | R1 (the DNS provider: a DNS-01 challenge's TXT record) | — |
 | `internal/core/instancedir` | PERSIST | — (its `ListenUnix`, which the node role called, moved to `internal/platform/unixsocket` on 2026-09-30: F8) |
-| `internal/core/decide` | R7 | — (pure: imports nodeproto and the standard library alone; depguard `decide-sees-capabilities`; since 2026-10-03 also the levelling arithmetic, levels.go, F2) |
+| `internal/core/decide` | R7 | — (pure: imports nodeproto, raises (whose MainPicture is its MainVideo, D649) and the standard library alone; depguard `decide-sees-capabilities`; since 2026-10-03 also the levelling arithmetic, levels.go, F2) |
 | `internal/core/identify` | R7 (matching, choosing) | ⚑ R2: builds Title/Version/Extra identity from paths (pass.go, titles.go, episodes.go, extras.go) and decides `file.filing` (match.go:407, titles.go:166), which it records through library since 2026-09-30. ⚑ R1: orchestrates provider fetches (refresh.go). ⚑ R3: sort keys (sortkeys.go). Finds an item's images and reports them; since 2026-09-30 it writes no `artwork` row and imports no artwork (F5) |
 | `internal/core/providers` | R1 (each outside host as a provider service: health, rate, quota, credentials) | — (since 2026-09-30, the jobs rebuild's Phase 2; a host's health is its destination in the job queue) |
 | `internal/core/providers/tmdb` | R1 | — (also the TMDB image `artwork.Fetcher`, same responsibility; moved from `identify/tmdb` on 2026-09-30, the jobs rebuild's Phase 2) |
@@ -130,6 +130,7 @@ is the evidence. The first column names each package by its path; the check read
 | `internal/node/watch` | R2 (change detection, D27) | — (notices what changed under each root for the core to scan, D272 §9) |
 | `internal/node/folderid` | OPS (the log) | — (the core's ids of the node's folders, from the hello's reply and each poll's answer, so the agent's, watcher's and byte server's lines name a folder by id, its path at DEBUG alone; proposals-2026-12-02 E1) |
 | `internal/nodeproto` | R8 | — |
+| `internal/raises` | R8 support (each kind of derived work's raises, as data in raises.json: its versions, why, and which files each concerns by the kept probe's facts; the one flattening of a probe into facts and the one choice of its main picture, D649) | — (imports nodeproto and pkg/strictjson alone, so the core and the node both import it) |
 | `internal/relay` | R1 (the hosted TURN relay, `orpheum relay`, or in household mode a household's own, paired by a printed code (D604): closed to a household's own core and clients, at its rate, its records, D558) | — (shares the listeners and the bucket with the core's voice relay through internal/platform, never importing internal/core) |
 | `internal/relay/relaypair` | R1 support (the household relay's pairing wire: the code, the household's name, the proofs over the TLS exporter, the bounded messages, D604) | — (imported by the relay and by internal/core/ownrelay alike) |
 | `discovery/discoveryproto` | R1 (the wire between a core and its discovery, D273) | — (public: the closed service imports it, D275 §1) |

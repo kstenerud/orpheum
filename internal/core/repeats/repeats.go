@@ -20,6 +20,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
@@ -31,9 +32,12 @@ import (
 // video's bytes are measured once at repeatsMeasurementVersion, kept in repeat_measurement; a sweep
 // queues one find_repeats job for each season, on each node, with a video not measured yet.
 
-// repeatsMeasurementVersion is the measurement's version, kept with each video measured: raising it
-// measures every video again, as a better comparison would want.
-const repeatsMeasurementVersion = 1
+// repeatsMeasurementVersion is the measurement's version, kept with each video measured: its newest
+// raise in raises.json (D649), and raising it measures every video again, as a better comparison
+// would want.
+func repeatsMeasurementVersion() int64 {
+	return int64(raises.Newest(raises.RepeatsMeasurement))
+}
 
 // repeatsOpening and repeatsClosing are how much of each video's start and end is fingerprinted: an
 // intro rarely ends past the tenth minute, and credits rarely start more than six from the end (the
@@ -152,7 +156,7 @@ func compareBool(one, other bool) int {
 // listSeasonVideos lists the season videos, of every season for group 0.
 func (detector *Detector) listSeasonVideos(ctx context.Context, groupID int64) ([]sqlcgen.ListSeasonVideosRow, error) {
 	rows, err := detector.parts.Database.Read().ListSeasonVideos(ctx, sqlcgen.ListSeasonVideosParams{
-		Version: repeatsMeasurementVersion, GroupID: &groupID,
+		Version: repeatsMeasurementVersion(), GroupID: &groupID,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list the seasons' videos: %w", err)
@@ -475,7 +479,7 @@ func upsertMeasurement(
 		return errNoPayload
 	}
 	err := queries.UpsertRepeatMeasurement(ctx, sqlcgen.UpsertRepeatMeasurementParams{
-		PayloadHash: payloadHash, Version: repeatsMeasurementVersion, Outcome: outcome, Failure: failure,
+		PayloadHash: payloadHash, Version: repeatsMeasurementVersion(), Outcome: outcome, Failure: failure,
 		MeasuredAt: now,
 	})
 	if err != nil {

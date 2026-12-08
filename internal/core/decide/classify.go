@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/raises"
 )
 
 // The table that sorts what a file holds into menu names. A stream it cannot place is prepared,
@@ -123,14 +124,10 @@ func ContainerOf(format nodeproto.ProbeFormat) (Container, bool) {
 	return "", false
 }
 
-// MainVideo is the file's picture: its first video stream that is not cover art.
+// MainVideo is the file's picture: its first video stream that is not cover art. The choice is the
+// raises' (raises.MainPicture), so a raise's concern of "the picture" sees the stream played.
 func MainVideo(probe nodeproto.Probe) (nodeproto.ProbeStream, bool) {
-	for _, stream := range probe.Streams {
-		if stream.Kind == "video" && !slices.Contains(stream.Disposition, "attached_pic") {
-			return stream, true
-		}
-	}
-	return nodeproto.ProbeStream{}, false
+	return raises.MainPicture(probe)
 }
 
 // MainAudio is the track a player starts with: the one marked default, else the first.

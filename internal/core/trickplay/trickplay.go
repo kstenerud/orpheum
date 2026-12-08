@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -32,14 +33,12 @@ const (
 	WebPQuality  = 60
 )
 
-// Version is the trickplay version the constants above are: raise it when one changes, and the sweep
-// makes every video's pictures again, asking nothing of a migration (trickplay.md section 1).
-const Version = 1
-
-// StoredVersion is the version a video's pictures are kept at: Version and the node's way of making
-// them (nodeproto.TrickplayRecipe), so a change to either makes them again.
+// StoredVersion is the version a video's pictures are kept at: the trickplay version the constants
+// above are, raises.Trickplay's newest raise, and the node's way of making them
+// (nodeproto.TrickplayRecipe), so a raise of either makes them again, asking nothing of a migration
+// (trickplay.md section 1, D649). A change to a constant above is a raise in raises.json.
 func StoredVersion() int64 {
-	return int64(Version)*1000 + int64(nodeproto.TrickplayRecipe)
+	return int64(raises.Newest(raises.Trickplay))*1000 + int64(nodeproto.TrickplayRecipe)
 }
 
 // maxSheetIndex bounds a sheet's index: a sheet is 16 min 40 s of film, so ten thousand of them are

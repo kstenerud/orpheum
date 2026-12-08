@@ -35,7 +35,7 @@ func (shelf *Shelf) OpenStore(ctx context.Context, manifest nodeproto.StoreManif
 	lock.Lock()
 	defer lock.Unlock()
 	kept, found := shelf.readStoreManifest(storeDir)
-	if found && kept.ChunkRecords != chunkRecordsVersion {
+	if found && kept.ChunkRecords != chunkRecordsVersion() {
 		if err := shelf.dropUnrecordedStore(ctx, storeDir); err != nil {
 			return "", err
 		}
@@ -46,7 +46,7 @@ func (shelf *Shelf) OpenStore(ctx context.Context, manifest nodeproto.StoreManif
 	}
 	shelf.knowStore(storeDir)
 	if !found {
-		manifest.ChunkRecords = chunkRecordsVersion
+		manifest.ChunkRecords = chunkRecordsVersion()
 		encoded, err := json.Marshal(manifest)
 		if err != nil {
 			return "", fmt.Errorf("encode %s's manifest: %w", storeDir, err)

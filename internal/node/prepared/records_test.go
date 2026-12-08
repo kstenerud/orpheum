@@ -233,7 +233,7 @@ func TestOpenChecked_DropsAStoreMadeBeforeItsFilesWereRecordedAtItsFirstUse(t *t
 	// A run opening one drops it first, and makes it anew with its records.
 	writeUnrecordedStore(t, shelf, old)
 	putChunks(t, shelf, old)
-	if kept, found := shelf.readStoreManifest(old); !found || kept.ChunkRecords != chunkRecordsVersion {
+	if kept, found := shelf.readStoreManifest(old); !found || kept.ChunkRecords != chunkRecordsVersion() {
 		t.Errorf("the store opened again has the manifest %+v, %v; want one naming its records", kept, found)
 	}
 	if got, isMade := openedBytes(t, shelf, old, "00000.m4s"); !isMade || string(got) != "the bytes of 00000.m4s" {
