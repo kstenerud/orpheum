@@ -1,33 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Chromecast in Cast's menu (D465 §3): the entry that opens Chrome's own picker, the Google Cast
- * sender it needs, and the start of a cast to the device picked there, said on the film's page as
- * being connected (D570), its failure there too once the menu has closed at the pick.
+ * Chromecast in Cast's menu (D465 §3): the entry that opens Chrome's own picker, and the Google
+ * Cast sender it needs; the start of a cast to the device picked there is cast-starts.ts's.
  */
 
 import "./cast-words.ts";
 
-import type { Api } from "@orpheum/sdk";
 import { useEffect, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { endCastRetrying, type Cast, type CastFilm } from "./cast.ts";
 import { loadCastSender } from "./cast-sdk.ts";
 import { useShowsDebugTools } from "./debug-tools.tsx";
 import {
-  castToAGoogleCastDevice,
-  endCastSessionOf,
   guestCastOf,
   isCastLogTicked,
   keepCastLogTicked,
   type GuestCastWays,
 } from "./google-cast.ts";
-import { startChromecastConnecting, type ConnectingTold } from "./google-cast-connecting.ts";
 import { FindDevicesIcon } from "./icons.tsx";
-import { showNotice } from "./notice.ts";
 import { useServices, type AskGuestCastGrant } from "./services.tsx";
-import type { RequestState } from "./use-request.ts";
 
 /**
  * What this page casts to a Google Cast device with, where the Cast menu offers Chromecast
@@ -122,73 +114,4 @@ export function ChromecastEntry(props: {
       ) : null}
     </>
   );
-}
-
-/** What startsCastsToChromecast starts its casts with, and tells as they go. */
-interface ChromecastStarts {
-  readonly api: Api;
-  readonly locator: () => string | undefined;
-  readonly film: () => CastFilm | undefined;
-  readonly runRequest: RequestState["runRequest"];
-  readonly told: {
-    readonly onStarting: () => void;
-    /** Told the device's name at the pick in Chrome's picker. */
-    readonly onPicked: (name: string) => void;
-    readonly onAsking: (asking: { readonly cast: Cast; readonly name: string }) => void;
-    /** Told at the pick too, where Cast's menu closes then: a failure is then a notice. */
-    readonly onChromecastPicked?: (() => void) | undefined;
-  };
-  /** A cast's failure in words, as Cast's menu says it. */
-  readonly failedText: (cause: unknown) => string;
-}
-
-/**
- * Casts to the Google Cast device the person picks in Chrome's picker (castToAGoogleCastDevice). A
- * device picked is said connecting (startChromecastConnecting, D570) until its cast is taken; its
- * Cancel gives the cast up wherever it stands (D570 §3): the session ended, no cast made, or the one
- * made ended as Stop casting ends it. A failure after the pick, Cast's menu closed by then, is said
- * on the page in the menu's words (showNotice).
- */
-export function startsCastsToChromecast(
-  starts: ChromecastStarts,
-): (ways: GuestCastWays, showsLog: boolean) => void {
-  const { api, told } = starts;
-  return (ways, showsLog) => {
-    told.onStarting();
-    const abandon = new AbortController();
-    let connecting: ConnectingTold | undefined;
-    let madeCastId: number | undefined;
-    const giveUp = (): void => {
-      if (madeCastId !== undefined) {
-        endCastSessionOf(madeCastId); // unlinked first, so its end is no Stop from Chrome
-        // Failing twice, the core ends it itself once its receiver is gone.
-        endCastRetrying(api, madeCastId, "stopped").catch(() => undefined);
-      }
-      abandon.abort();
-    };
-    const onPicked = (name: string): void => {
-      told.onPicked(name);
-      connecting = startChromecastConnecting(name, giveUp);
-      told.onChromecastPicked?.();
-    };
-    starts.runRequest(async () => {
-      const how = { locator: starts.locator(), film: starts.film, showsLog, onPicked };
-      try {
-        const made = await castToAGoogleCastDevice(api, ways, { ...how, abandon: abandon.signal });
-        if (made === undefined) {
-          connecting?.end();
-          return;
-        }
-        madeCastId = made.cast.castId;
-        connecting?.made(made.cast.castId);
-        told.onAsking(made);
-      } catch (cause) {
-        connecting?.end();
-        if (connecting !== undefined && told.onChromecastPicked !== undefined) {
-          showNotice(starts.failedText(cause));
-        }
-        throw cause;
-      }
-    });
-  };
 }

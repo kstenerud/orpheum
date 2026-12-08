@@ -17,12 +17,11 @@ import { CastFrame } from "./cast-frame.tsx";
 import { isCasteeNearItsEnd } from "./castee-up-next.tsx";
 import { RemoteSkipOffer } from "./cast-segments.tsx";
 import { useFileSegments } from "./file-segments.ts";
-import { moveCastOn } from "./cast.ts";
+import { useCastRequests } from "./cast-requests.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { WideArt } from "./poster.tsx";
 import { ScrubPicturesContext } from "./scrub-pictures.tsx";
 import { creditsStartOf } from "./segments.tsx";
-import { useServices } from "./services.tsx";
 import { TargetUpNext } from "./up-next.tsx";
 
 /** A title's pictures, as its detail names them. */
@@ -41,7 +40,7 @@ export function RemoteOffers(props: {
   readonly upNext: UpNext | undefined;
 }): JSX.Element | null {
   const { sent, source, upNext } = props;
-  const { api } = useServices();
+  const { moveOn } = useCastRequests();
   const segments = useFileSegments(sent.fileId);
   const creditsStartMs = creditsStartOf(segments);
   const isNextPlayable = upNext !== undefined && upNext.episode.unavailable === undefined;
@@ -52,7 +51,7 @@ export function RemoteOffers(props: {
         upNext={upNext}
         creditsStartMs={creditsStartMs}
         onPlay={() => {
-          moveCastOn(api, sent.castId).catch(() => undefined); // the cast goes on as it was
+          moveOn(sent.castId).catch(() => undefined); // the cast goes on as it was
         }}
       />
     );

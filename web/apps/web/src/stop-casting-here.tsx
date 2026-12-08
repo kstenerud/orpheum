@@ -6,44 +6,11 @@ import "./cast-words.ts";
 import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { endCastRetrying, type CastEnd } from "./cast.ts";
+import type { CastEnd } from "./cast.ts";
+import { useCastEnding } from "./cast-ending.ts";
 import { useLive } from "./live.tsx";
 import { ActionPill } from "./pill.tsx";
-import { problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
-
-/** A cast's end as a press asks for it (useCastEnding). */
-export interface CastEnding {
-  /** Whether its end is asked for now. */
-  readonly isBusy: boolean;
-  /** Why the last ask failed, twice tried; undefined where none has. */
-  readonly problem: string | undefined;
-  /** Asks the cast's end, tried once more where the first try fails, then onEnded. */
-  readonly end: () => void;
-}
-
-/**
- * The one way a press ends a cast, castId, as reason (D446 §1): the sender's Stop casting, on the
- * remote and in Cast's dialog, and the receiver's Stop casting here. Asked once more where its first
- * try fails (endCastRetrying); failing twice, it says why, to try again (principles §28).
- */
-export function useCastEnding(castId: number, reason: CastEnd, onEnded?: () => void): CastEnding {
-  const { t } = useTranslation();
-  const { api } = useServices();
-  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
-  return {
-    isBusy,
-    problem,
-    end: () => {
-      runRequest(async () => {
-        await endCastRetrying(api, castId, reason);
-        onEnded?.();
-      });
-    },
-  };
-}
 
 /**
  * A cast's end as an action Pill (D538 §1), dangerous, disabled while its end is asked for, why it

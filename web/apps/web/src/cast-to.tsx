@@ -14,14 +14,15 @@ import { useIsOnAirPlay } from "./airplay-here.ts";
 import { AirPlayEntry } from "./airplay-entry.tsx";
 import { BusyGroup } from "./busy-group.tsx";
 import { castKindOf, CastKindMark } from "./cast-kind.tsx";
-import { castTakenWithinMs, endCastRetrying, startCast, type Cast, type CastFilm } from "./cast.ts";
-import { ChromecastEntry, startsCastsToChromecast, useGuestCast } from "./chromecast-entry.tsx";
-import { endCastSessionOf, GuestCastFailure, type GuestCastWays } from "./google-cast.ts";
+import { castTakenWithinMs, type CastFilm } from "./cast.ts";
+import { useCastEnding } from "./cast-ending.ts";
+import { useCastRequests } from "./cast-requests.ts";
+import { useStartsCasts, type Asking } from "./cast-starts.ts";
+import { ChromecastEntry, useGuestCast } from "./chromecast-entry.tsx";
+import { endCastSessionOf } from "./google-cast.ts";
 import { useLatest } from "./latest.ts";
 import { useLive } from "./live.tsx";
-import { problemText } from "./problem.ts";
-import { useServices, useToken } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
+import { useToken } from "./services.tsx";
 import type { Resource } from "./use-resource.ts";
 import { useTogether } from "./use-together.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -162,56 +163,6 @@ function OnAirPlayAlone(props: CastTargetsProps): JSX.Element {
 }
 
 /**
- * Starting a cast from Cast's menu: to one of the person's devices (castTo), or to the Google Cast
- * device the person picks in Chrome's picker (castToChromecast, D465 §3, chromecast-entry.tsx's
- * startsCastsToChromecast), its failure said in a line; onStarting is told as one starts, and
- * onAsking once its receiver is asked.
- */
-function useStartsCasts(
-  film: () => CastFilm | undefined,
-  told: {
-    readonly onAsking: (asking: Asking) => void;
-    readonly onStarting: () => void;
-    readonly onChromecastPicked?: (() => void) | undefined;
-  },
-): {
-  readonly isBusy: boolean;
-  readonly problem: string | undefined;
-  readonly castTo: (device: Device) => void;
-  readonly castToChromecast: (ways: GuestCastWays, showsLog: boolean) => void;
-} {
-  const { t } = useTranslation();
-  const services = useServices();
-  const { api } = services;
-  const chosenNameRef = useRef("");
-  const failedText = (cause: unknown): string =>
-    cause instanceof GuestCastFailure
-      ? t("cast.chromecastFailed")
-      : problemText(t, cause, {
-          conflict: t("cast.notInFront", { name: chosenNameRef.current }),
-          receivingACast: t("cast.receivingAnother", { name: chosenNameRef.current }),
-          castingHere: t("cast.castingHere", { name: chosenNameRef.current }),
-        });
-  const { isBusy, problem, runRequest } = useRequest(failedText);
-  const castTo = (device: Device): void => {
-    chosenNameRef.current = device.name;
-    told.onStarting();
-    runRequest(async () => {
-      const cast = await startCast(api, device.id, film());
-      told.onAsking({ cast, name: device.name });
-    });
-  };
-  const castToChromecast = (ways: GuestCastWays, showsLog: boolean): void => {
-    const onPicked = (name: string): void => {
-      chosenNameRef.current = name;
-    };
-    const starts = { api, locator: () => services.session.locator(), film, runRequest, failedText };
-    startsCastsToChromecast({ ...starts, told: { ...told, onPicked } })(ways, showsLog);
-  };
-  return { isBusy, problem, castTo, castToChromecast };
-}
-
-/**
  * The cast this device is asking a receiver about: the one this page started (asking), or else one the
  * live connection says it sends unanswered and this page has not settled (settledCastId); onSettled
  * says which ended, and how it is said.
@@ -248,12 +199,6 @@ function AskingNow(props: {
   );
 }
 
-/** A cast started, its receiver about to take it (D468 §1), and the name it is cast to. */
-interface Asking {
-  readonly cast: Cast;
-  readonly name: string;
-}
-
 /**
  * The sender waiting for its receiver to take the cast, which it does at once, asking nothing (D468
  * §1, §3): its taking is said by the live connection (sending, accepted), after which the casting
@@ -271,7 +216,7 @@ function AwaitingAnswer(props: {
   readonly onNotTaken: (said: string) => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { endRetrying } = useCastRequests();
   const token = useToken();
   const { cast, name } = props.asking;
   const { snapshot } = useTogether({
@@ -299,13 +244,13 @@ function AwaitingAnswer(props: {
     const timer = setTimeout(() => {
       if (settle(unansweredRef.current)) {
         // Failing twice, the core ends it itself once it is unanswered past live.UnansweredAfter.
-        endCastRetrying(api, cast.castId, "unanswered").catch(() => undefined);
+        endRetrying(cast.castId, "unanswered").catch(() => undefined);
       }
     }, castTakenWithinMs);
     return () => {
       clearTimeout(timer);
     };
-  }, [api, cast.castId, settle, unansweredRef]);
+  }, [endRetrying, cast.castId, settle, unansweredRef]);
   return (
     <AskingWithCancel
       castId={cast.castId}
@@ -344,15 +289,14 @@ function AskingWithCancel(props: {
   readonly onCancelled: (said: string) => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const { castId, name, onCancelled } = props;
-  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
-  const cancel = (): void => {
-    runRequest(async () => {
-      await endCastRetrying(api, castId, "stopped");
-      onCancelled(t("cast.answered.stopped", { name }));
-    });
-  };
+  const {
+    isBusy,
+    problem,
+    end: cancel,
+  } = useCastEnding(castId, "stopped", () => {
+    onCancelled(t("cast.answered.stopped", { name }));
+  });
   return (
     <div className="cast-to">
       <output>{t("cast.asking", { name })}</output>{" "}

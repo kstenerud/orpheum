@@ -17,7 +17,7 @@ import { ModalDialog } from "./modal-dialog.tsx";
 import { isPausedHere, isTheGroupsFilmShown, positionPlayedHere } from "./playing-here.ts";
 import { useRoute, useServices } from "./services.tsx";
 import { StatusNote } from "./status-note.tsx";
-import { useCastEnding } from "./stop-casting-here.tsx";
+import { useCastEnding } from "./cast-ending.ts";
 
 /**
  * Cast's dialog, which the tray's Cast opens over whatever page is shown and which never moves it

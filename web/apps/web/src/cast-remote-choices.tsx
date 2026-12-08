@@ -18,7 +18,7 @@ import { useTranslation } from "react-i18next";
 
 import { audioTrackLabel } from "./audio-tracks.tsx";
 import { useReportFromTheRemote, type RemoteReport } from "./cast-remote-report.tsx";
-import { playInCast } from "./cast.ts";
+import { useCastRequests } from "./cast-requests.ts";
 import { fromTheStart } from "./router.ts";
 import { HowItPlays } from "./how-it-plays.tsx";
 import { ListEntry } from "./list-box.tsx";
@@ -34,7 +34,6 @@ import {
 } from "./over-video-menu.tsx";
 import type { ActionChoice } from "./route-chooser.tsx";
 import { SoundRangeEntries, SoundTimingHeading } from "./sound-menu.tsx";
-import { useServices } from "./services.tsx";
 import { deviceTimingText, SoundOffsetInput } from "./sound-delay.tsx";
 import { useAsPressed } from "./as-pressed.ts";
 import { Switch } from "./switch.tsx";
@@ -427,14 +426,14 @@ export function useRemotePrevious(
   sent: CastSending,
   previous: Previous | undefined,
 ): SequenceMoves {
-  const { api } = useServices();
+  const { playIn } = useCastRequests();
   if (previous === undefined || previous.unavailable !== undefined) {
     return {};
   }
   const { fileId, itemId } = previous;
   return {
     previous: () => {
-      playInCast(api, sent.castId, { fileId, itemId, start: fromTheStart }).catch(() => undefined); // the cast goes on as it was
+      playIn(sent.castId, { fileId, itemId, start: fromTheStart }).catch(() => undefined); // the cast goes on as it was
     },
   };
 }

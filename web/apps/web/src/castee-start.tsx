@@ -14,7 +14,7 @@ import { casteeStandingIn, holdsNoFilmIn, isCasteeWaitingForOKIn } from "./caste
 import { ActionPill } from "./pill.tsx";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { StatusNote } from "./status-note.tsx";
-import { useCastEnding } from "./stop-casting-here.tsx";
+import { useCastEnding } from "./cast-ending.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**

@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * A cast's end as a person's press asks for it (D446 §1): the request, tried once more where the
+ * first try fails (endCastRetrying), its busy state while asked and why it failed twice, in words.
+ * The views that end a cast by a press hold no server client of their own (D647).
+ */
+
+import { useTranslation } from "react-i18next";
+
+import { endCastRetrying, type CastEnd } from "./cast.ts";
+import { problemText } from "./problem.ts";
+import { useServices } from "./services.tsx";
+import { useRequest } from "./use-request.ts";
+
+/** A cast's end as a press asks for it (useCastEnding). */
+export interface CastEnding {
+  /** Whether its end is asked for now. */
+  readonly isBusy: boolean;
+  /** Why the last ask failed, twice tried; undefined where none has. */
+  readonly problem: string | undefined;
+  /** Asks the cast's end, tried once more where the first try fails, then onEnded. */
+  readonly end: () => void;
+}
+
+/**
+ * The one way a press ends a cast, castId, as reason (D446 §1): the sender's Stop casting, on the
+ * remote and in Cast's dialog, its Cancel casting request while a receiver is asked, the castee's
+ * Cancel through its start, and the receiver's Stop casting here. Asked once more where its first
+ * try fails (endCastRetrying); failing twice, it says why, to try again (principles §28).
+ */
+export function useCastEnding(castId: number, reason: CastEnd, onEnded?: () => void): CastEnding {
+  const { t } = useTranslation();
+  const { api } = useServices();
+  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  return {
+    isBusy,
+    problem,
+    end: () => {
+      runRequest(async () => {
+        await endCastRetrying(api, castId, reason);
+        onEnded?.();
+      });
+    },
+  };
+}
