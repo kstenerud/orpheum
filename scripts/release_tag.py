@@ -22,6 +22,10 @@ happen gets a check, not a memory (principles §17; the owner, 2026-11-29), so t
   (`Connect: tree <hash>`). orpheum-ops's `make release` reads that line first and refuses until
   orpheum-connect's origin holds a commit of that tree, naming the step: v0.8.23's packaging was
   refused again, for commits made beside the tag and never pushed (the owner, 2026-12-02).
+  Before those, a line says which parts of cache.db the release discards (`Cache: discards
+  pictures`, or `Cache: kept`), read from the part headers of the cache's schema at this commit and
+  at the release before it (D646): v0.8.35 remade every scrub-bar picture on production and no note
+  said it would.
 """
 
 from __future__ import annotations
@@ -42,6 +46,12 @@ CONNECT_DIR_VARIABLE = "ORPHEUM_CONNECT_DIR"
 CONNECT_PIN = "ORPHEUM_PIN"
 PINNED = "discovery"
 CONNECT_LINE = "Connect: tree "
+CACHE_SCHEMA = "internal/store/cache/schema.sql"
+CACHE_LINE = "Cache: "
+CACHE_PART = re.compile(r"^-- cache part ([a-z][a-z_]*) version (\d+)(?:, discarded with it: (.+))?$", re.M)
+# The last schema versioned whole, which a build with parts adopts as every part at version 1 (D646).
+CACHE_WHOLE = re.compile(r"^-- cache schema version (\d+)$", re.M)
+CACHE_WHOLE_ADOPTED = "62"
 
 
 class Refused(Exception):
@@ -127,6 +137,46 @@ def require_connect_pins(tree: str) -> str:
     return head.stdout.strip()
 
 
+def _cache_parts(commit: str) -> tuple[dict[str, str], dict[str, list[str]]] | None:
+    """The cache's parts at a commit, each one's version and the parts discarded with it; None for
+    a schema with no parts (or no schema)."""
+    shown = _git("show", f"{commit}:{CACHE_SCHEMA}")
+    headers = CACHE_PART.findall(shown.stdout) if shown.returncode == 0 else []
+    if not headers:
+        return None
+    return ({name: version for name, version, _ in headers},
+            {name: taken.split(", ") if taken else [] for name, _, taken in headers})
+
+
+def cache_line(before: str | None) -> str:
+    """What the release at HEAD does to a cache.db of the release at `before`: the parts it
+    discards, as the core's open works them out. Nothing for a tree with no cache parts, or with no
+    release before it."""
+    now = _cache_parts("HEAD")
+    if now is None or before is None:
+        return ""
+    versions, taken_with = now
+    earlier = _cache_parts(before)
+    if earlier is None:
+        whole = CACHE_WHOLE.search(_git("show", f"{before}:{CACHE_SCHEMA}").stdout)
+        if whole is None or whole.group(1) != CACHE_WHOLE_ADOPTED:
+            return f"{CACHE_LINE}discards all of it\n"
+        earlier_versions = dict.fromkeys(versions, "1")
+    else:
+        earlier_versions = earlier[0]
+    discarded = [name for name, version in earlier_versions.items() if versions.get(name) != version]
+    for name in discarded:  # grows as it is walked: a part taken may take others
+        discarded += [other for other in taken_with.get(name, [])
+                      if other in earlier_versions and other not in discarded]
+    return f"{CACHE_LINE}{'discards ' + ', '.join(sorted(discarded)) if discarded else 'kept'}\n"
+
+
+def release_before() -> str | None:
+    """The latest release's tag reachable from HEAD, or None."""
+    described = _git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD")
+    return described.stdout.strip() if described.returncode == 0 else None
+
+
 def tag(version: str, message: str) -> str:
     """Makes the release's annotated tag on HEAD, or refuses, saying which step is missing."""
     if not VERSION.match(version):
@@ -144,7 +194,8 @@ def tag(version: str, message: str) -> str:
                       "`make check-pr`")
     releases = passed_releases(_out("rev-parse", "HEAD^{tree}"))
     connect_tree = require_connect_pins(_out("rev-parse", f"HEAD:{PINNED}"))
-    whole = (f"{message.strip()}\n\nCross-release: passed against {' '.join(releases)}\n"
+    whole = (f"{message.strip()}\n\n{cache_line(release_before())}"
+             f"Cross-release: passed against {' '.join(releases)}\n"
              f"{CONNECT_LINE}{connect_tree}\n")
     done = _git("tag", "-a", version, "-F", "-", "--cleanup=verbatim", text_in=whole)
     if done.returncode != 0:

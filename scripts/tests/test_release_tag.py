@@ -57,6 +57,37 @@ class ReleaseTag(unittest.TestCase):
         self.assertEqual(message, "The batch.\n\nCross-release: passed against v1.2.2 v1.2.1\n"
                                   f"Connect: tree {beside}")
 
+    def release_with_cache(self, version: str, schema: str) -> str:
+        """Commits the cache's schema, tags the commit as a release and returns the tag's message."""
+        self.head = self.repo.commit(version, {release_tag.CACHE_SCHEMA: schema})
+        self.pin_connect()
+        self.close_the_batch()
+        self.pass_cross_release()
+        with self.repo.cwd():
+            release_tag.tag(version, "The batch.\n")
+        return self.repo.git("tag", "--list", "--format=%(contents)", version)
+
+    def test_a_release_says_which_parts_of_the_cache_it_discards(self):
+        parts = ("-- cache part work version 1\n-- cache part chunks version 1, discarded with it: work\n"
+                 "-- cache part pictures version 1\n")
+        first = self.release_with_cache("v1.2.3", parts)
+        self.assertNotIn("Cache:", first, "no release before it to compare with")
+        kept = self.release_with_cache("v1.2.4", parts + "-- a comment\n")
+        self.assertIn("\n\nCache: kept\nCross-release:", kept)
+        pictures = self.release_with_cache("v1.2.5", parts.replace("pictures version 1", "pictures version 2"))
+        self.assertIn("\nCache: discards pictures\n", pictures)
+        chunks = self.release_with_cache(
+            "v1.2.6", parts.replace("pictures version 1", "pictures version 2").replace(
+                "chunks version 1", "chunks version 2"))
+        self.assertIn("\nCache: discards chunks, work\n", chunks, "work goes with chunks")
+
+    def test_a_release_after_the_last_schema_kept_whole_adopts_it_and_any_other_discards_all(self):
+        parts = "-- cache part work version 1\n-- cache part pictures version 2\n"
+        self.release_with_cache("v1.2.3", "-- cache schema version 62\n")
+        self.assertIn("\nCache: discards pictures\n", self.release_with_cache("v1.2.4", parts))
+        self.release_with_cache("v1.2.5", "-- cache schema version 61\n")
+        self.assertIn("\nCache: discards all of it\n", self.release_with_cache("v1.2.6", parts))
+
     def test_a_commit_check_pr_did_not_pass_is_refused(self):
         self.pass_cross_release()
         self.assertIn("make check-pr", self.refusal())
