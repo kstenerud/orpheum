@@ -3,12 +3,16 @@
 import type { Api, components } from "@orpheum/sdk";
 
 import type { SignInResult } from "./accounts.ts";
-import type { StringStorage } from "./browser-storage.ts";
+import { tabStorage, type StringStorage } from "./browser-storage.ts";
+import { backingOffPoller, type Poller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
+import { useServices, type Services } from "./services.tsx";
+import { useResource, type Resource } from "./use-resource.ts";
 
 /*
  * A device not signed in, activated by the code it shows (D288): what it asks the server on its own,
- * no click sending it, and how its tab keeps its code across a reload.
+ * no click sending it, how its tab keeps its code across a reload, and what it shows of its pairing
+ * as it looks at it again and again (usePairingShown, for code-sign-in.tsx).
  */
 
 /** A code this device shows to be activated, and the secret by which it alone asks after it (D288). */
@@ -91,6 +95,74 @@ export function readPairing(storage: StringStorage, nowMs: number): DevicePairin
 }
 
 /** Forgets this tab's pairing: it ended, or signed the device in. */
-export function forgetPairing(storage: StringStorage): void {
+function forgetPairing(storage: StringStorage): void {
   storage.removeItem(pairingKey);
+}
+
+/**
+ * How often a device showing its code asks how its pairing stands: every 2 s, with no backing off,
+ * since the person is entering it on another device now and waits for this one (D288).
+ */
+const pairingPolling = backingOffPoller({ firstMs: 2000, longestMs: 2000, failedMs: 3000 });
+
+/** What the device shows: its code and how its pairing stands, or that it is signing in. */
+export type PairingShown =
+  | {
+      readonly kind: "pairing";
+      readonly pairing: DevicePairing;
+      readonly state: PairingState;
+      /** Whether this code replaced one that ended: refused, expired or lost to a restart. */
+      readonly isRenewed: boolean;
+    }
+  | { readonly kind: "signingIn" };
+
+/**
+ * Looks at this device's pairing: asks for a code when it has none; signs in once the person
+ * confirmed it, and asks for a new code once it ended (D288).
+ */
+async function lookAtPairing(
+  services: Pick<Services, "api" | "session" | "navigation">,
+): Promise<PairingShown> {
+  const { api, session, navigation } = services;
+  const storage = tabStorage();
+  const ask = async (isRenewed: boolean): Promise<PairingShown> => {
+    const pairing = await requestPairing(api, {
+      secret: undefined,
+      previousDeviceId: session.deviceId(),
+      previousDeviceProof: session.deviceProof(),
+    });
+    keepPairing(storage, pairing);
+    return { kind: "pairing", pairing, state: { state: "waiting" }, isRenewed };
+  };
+  const kept = readPairing(storage, Date.now());
+  if (kept === undefined) {
+    return await ask(false);
+  }
+  const state = await pairingStateOf(api, kept.secret);
+  if (state.state === "activated") {
+    const { token, deviceSecret, locator, user } = await takePairedSession(api, kept.secret);
+    forgetPairing(storage);
+    // A television signed in by code starts at home, not wherever the address last was.
+    navigation.go({ screen: "home" });
+    session.signIn(token, { deviceId: user.device?.id, deviceSecret, locator, user });
+    return { kind: "signingIn" };
+  }
+  if (state.state === "ended") {
+    forgetPairing(storage);
+    return await ask(true);
+  }
+  return { kind: "pairing", pairing: kept, state, isRenewed: false };
+}
+
+/**
+ * This device's pairing as it shows it, looked at every 2 s, or as poller says (a test's, by hand):
+ * its code, the check code, or that it signs in.
+ */
+export function usePairingShown(poller: Poller | undefined): Resource<PairingShown> {
+  const services = useServices();
+  const [shown] = useResource("pairing", () => lookAtPairing(services), {
+    poller: poller ?? pairingPolling,
+    isSingleUse: true, // a pairing is this page's alone (D478)
+  });
+  return shown;
 }
