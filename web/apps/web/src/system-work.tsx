@@ -9,9 +9,8 @@ import { useTranslation } from "react-i18next";
 import { camelKey } from "./catalogue-key.ts";
 import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
-import { problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
+import { problemText } from "./problem.ts";
+import { useReaderLimitSetting } from "./reader-limit.ts";
 import { StatusNote } from "./status-note.tsx";
 import { Stepper } from "./stepper.tsx";
 
@@ -115,26 +114,16 @@ function DeviceReaders(props: {
   readonly device: NodeDevice;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const { device } = props;
   const [shown, setShown] = useState({
     limit: device.readerLimit,
     isSet: device.isReaderLimitSet,
   });
-  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  const { isBusy, problem, setReaderLimit } = useReaderLimitSetting((cause) =>
+    problemText(t, cause),
+  );
   const setLimit = (readerLimit: number | undefined): void => {
-    runRequest(async () => {
-      const name = { name: props.nodeName };
-      throwIfRefused(
-        readerLimit === undefined
-          ? await api.DELETE("/nodes/{name}/reader-limit", {
-              params: { path: name, query: { deviceKey: device.key } },
-            })
-          : await api.PUT("/nodes/{name}/reader-limit", {
-              params: { path: name },
-              body: { deviceKey: device.key, readerLimit },
-            }),
-      );
+    setReaderLimit({ nodeName: props.nodeName, deviceKey: device.key }, readerLimit, () => {
       setShown({ limit: readerLimit ?? shown.limit, isSet: readerLimit !== undefined });
     });
   };

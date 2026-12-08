@@ -14,18 +14,21 @@ import { dateTimeText } from "./date-time-text.ts";
 import { setEveryonesSoundOffset } from "./everyones-sound-offset.ts";
 import { i18n } from "./i18n.ts";
 import { Loaded } from "./loaded.tsx";
-import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";
-import { dataOrThrow, problemText, throwIfRefused } from "./problem.ts";
+import { problemText } from "./problem.ts";
+import {
+  useProblemReportsRead,
+  useReportDeleting,
+  useReportDownloading,
+  type ReportForm,
+} from "./problem-reports.ts";
 import { useServices } from "./services.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
 
 type Summary = components["schemas"]["ProblemReportSummaryBody"];
 type SuggestedOffset = components["schemas"]["ProblemReportSoundOffsetBody"];
 
-/** A form a report downloads in: shareable hides every name, full holds them (D524 §4). */
-type Form = "shareable" | "full";
+type Form = ReportForm;
 
 /** A report downloaded: the form chosen, the whole of it and its summary for an issue's body. */
 interface Downloaded {
@@ -42,16 +45,7 @@ interface Downloaded {
  */
 export function SystemProblemReports(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [reports, reload] = useResource(
-    "problem-reports",
-    async () => dataOrThrow(await api.GET("/problem-reports")),
-    {
-      given: useSectionGiven(SystemSectionsContext, (sections) => ({
-        value: sections.problemReports,
-      })),
-    },
-  );
+  const [reports, reload] = useProblemReportsRead();
   return (
     <section aria-labelledby="system-problem-reports">
       <h2 id="system-problem-reports">{t("system.problemReports.heading")}</h2>
@@ -87,9 +81,8 @@ function ReportEntry(props: {
   readonly onDeleted: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const { report } = props;
-  const deleting = useRequest((cause) => problemText(t, cause));
+  const deleting = useReportDeleting((cause) => problemText(t, cause));
   const made = t("system.problemReports.made", {
     who: report.userName ?? t("system.problemReports.someoneGone"),
     at: dateTimeText(report.madeAt, i18n.language),
@@ -114,14 +107,7 @@ function ReportEntry(props: {
           confirmLabel={t("system.problemReports.deleteConfirm")}
           isDisabled={deleting.isBusy}
           onConfirm={() => {
-            deleting.runRequest(async () => {
-              throwIfRefused(
-                await api.DELETE("/problem-reports/{id}", {
-                  params: { path: { id: report.id } },
-                }),
-              );
-              props.onDeleted();
-            });
+            deleting.deleteReport(report.id, props.onDeleted);
           }}
         />
       </details>
@@ -191,24 +177,16 @@ function suggestedOffsetText(t: TFunction, suggested: SuggestedOffset): string {
  */
 function ReportDownload(props: { readonly reportId: number }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const [shouldIncludeOther, setShouldIncludeOther] = useState(false);
   const [downloaded, setDownloaded] = useState<Downloaded | undefined>(undefined);
-  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  const {
+    isBusy,
+    problem,
+    download: downloadReport,
+  } = useReportDownloading((cause) => problemText(t, cause));
   const download = (form: Form): void => {
-    runRequest(async () => {
-      const got = dataOrThrow(
-        await api.GET("/problem-reports/{id}", {
-          params: {
-            path: { id: props.reportId },
-            query: {
-              form,
-              ...(form === "full" && shouldIncludeOther ? { includeOther: true } : {}),
-            },
-          },
-        }),
-      );
-      setDownloaded({ form, whole: got.whole, summary: got.summary });
+    downloadReport(props.reportId, { form, shouldIncludeOther }, (text) => {
+      setDownloaded({ form, ...text });
     });
   };
   return (

@@ -2,23 +2,22 @@
 
 import "./system-words.ts";
 
-import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmButton } from "./confirm-button.tsx";
-import { idempotent } from "./idempotent.ts";
-import { ApiProblem, dataOrThrow, isRefusedAt, problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
-import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";
+import {
+  useNetworkSaving,
+  useNetworkSettingsRead,
+  useServerRestart,
+  type Network,
+  type NetworkState,
+} from "./network-settings.ts";
+import { isRefusedAt, problemText } from "./problem.ts";
 import { StatusNote, type SaveTold } from "./status-note.tsx";
 import { TextField } from "./field.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 
-type NetworkState = components["schemas"]["NetworkStateBody"];
-type Network = components["schemas"]["NetworkBody"];
 type Setting = keyof Network;
 
 /**
@@ -29,28 +28,7 @@ type Setting = keyof Network;
  * anyone out (D462 §10.11). Nothing at all on a server that keeps no network settings.
  */
 export function SystemNetwork(): JSX.Element | null {
-  const { api } = useServices();
-  const [state, reload] = useResource(
-    "system-network",
-    async (signal) => {
-      try {
-        return dataOrThrow(await api.GET("/system/network", { signal: signal ?? null }));
-      } catch (cause) {
-        // A server that keeps no network settings says so with a conflict: show it no section.
-        if (cause instanceof ApiProblem && cause.code === "conflict") {
-          return undefined;
-        }
-        throw cause;
-      }
-    },
-    // Absent from the page's first read where the server keeps no network settings, as the endpoint
-    // refuses then: no section.
-    // Read again once saved, kept on screen meanwhile, so its Saved stays (D538 §4).
-    {
-      given: useSectionGiven(SystemSectionsContext, (sections) => ({ value: sections.network })),
-      isKeptOnReload: true,
-    },
-  );
+  const [state, reload] = useNetworkSettingsRead();
   if (state.state !== "loaded" || state.value === undefined) {
     return null;
   }
@@ -103,9 +81,8 @@ function toldOf(problem: string | undefined, saved: string | undefined): SaveTol
 /** What takes the settings kept: this page's restart, or the install script's next run. */
 function Takes(props: { readonly appliedBy: NetworkState["appliedBy"] }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const [isRestarting, setIsRestarting] = useState(false);
-  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  const { isBusy, problem, restart } = useServerRestart((cause) => problemText(t, cause));
   if (props.appliedBy === "script") {
     return <p>{t("system.network.pendingScript")}</p>;
   }
@@ -120,8 +97,7 @@ function Takes(props: { readonly appliedBy: NetworkState["appliedBy"] }): JSX.El
         consequence={t("system.network.restartConsequence")}
         confirmLabel={t("system.network.restartConfirm")}
         onConfirm={() => {
-          runRequest(async (idempotencyKey) => {
-            throwIfRefused(await api.POST("/system/restart", idempotent(idempotencyKey)));
+          restart(() => {
             setIsRestarting(true);
           });
         }}
@@ -138,14 +114,13 @@ function NetworkForm(props: {
   readonly onChanged: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const [entered, setEntered] = useState({
     httpsPort: String(props.kept.httpsPort),
     webrtcPort: String(props.kept.webrtcPort),
     router: props.kept.router,
   });
   const [isSaved, setIsSaved] = useState(false);
-  const { isBusy, problem, runRequest } = useRequest((cause) => {
+  const { isBusy, problem, save } = useNetworkSaving((cause) => {
     const setting = refusedSetting(cause);
     return setting === undefined ? problemText(t, cause) : t(refusalKey[setting]);
   });
@@ -168,19 +143,17 @@ function NetworkForm(props: {
       onSubmit={(event) => {
         event.preventDefault();
         setIsSaved(false);
-        runRequest(async () => {
-          throwIfRefused(
-            await api.PUT("/system/network", {
-              body: {
-                httpsPort: Number(entered.httpsPort.trim()),
-                webrtcPort: Number(entered.webrtcPort.trim()),
-                router: entered.router.trim(),
-              },
-            }),
-          );
-          setIsSaved(true);
-          props.onChanged();
-        });
+        save(
+          {
+            httpsPort: Number(entered.httpsPort.trim()),
+            webrtcPort: Number(entered.webrtcPort.trim()),
+            router: entered.router.trim(),
+          },
+          () => {
+            setIsSaved(true);
+            props.onChanged();
+          },
+        );
       }}
     >
       {field("httpsPort")}

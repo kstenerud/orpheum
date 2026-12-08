@@ -5,12 +5,9 @@ import "./system-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { idempotent } from "./idempotent.ts";
 import { byteSizeText } from "./number-text.ts";
-import { dataOrThrow, problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
+import { useSystemVideos } from "./own-videos.ts";
+import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 
 /**
@@ -19,17 +16,7 @@ import { StatusNote } from "./status-note.tsx";
  */
 export function SystemVideos(): JSX.Element {
   const { t, i18n } = useTranslation();
-  const { api } = useServices();
-  const [listed, reload] = useResource("system-videos", async () =>
-    dataOrThrow(await api.GET("/system/videos")),
-  );
-  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
-  const rebuild = (): void => {
-    runRequest(async (idempotencyKey) => {
-      throwIfRefused(await api.POST("/system/videos/rebuild", idempotent(idempotencyKey)));
-      reload();
-    });
-  };
+  const { listed, isBusy, problem, rebuild } = useSystemVideos((cause) => problemText(t, cause));
   const view = listed.state === "loaded" ? listed.value : undefined;
   return (
     <section aria-labelledby="system-videos">

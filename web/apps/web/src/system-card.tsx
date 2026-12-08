@@ -7,9 +7,8 @@ import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { throwIfRefused } from "./problem.ts";
+import { useNodeCardNaming } from "./node-card.ts";
 import { ValueChooser } from "./route-chooser.tsx";
-import { useServices } from "./services.tsx";
 import { StatusNote, useSaveState } from "./status-note.tsx";
 
 type Hardware = components["schemas"]["HardwareBody"];
@@ -32,7 +31,7 @@ export function NodeCardChoice(props: {
   readonly hardware: Hardware;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const nameCard = useNodeCardNaming();
   const { hardware } = props;
   const [named, setNamed] = useState(hardware.namedCard ?? "");
   const { told, save } = useSaveState();
@@ -43,14 +42,7 @@ export function NodeCardChoice(props: {
   const choose = (card: string): void => {
     const was = named;
     setNamed(card);
-    void save(async () => {
-      throwIfRefused(
-        await api.PUT("/nodes/{name}/card", {
-          params: { path: { name: props.nodeName } },
-          body: { card },
-        }),
-      );
-    }).then((isSaved) => {
+    void save(() => nameCard(props.nodeName, card)).then((isSaved) => {
       if (!isSaved) {
         setNamed(was);
       }

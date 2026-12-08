@@ -14,13 +14,8 @@ import { dateTimeText, timeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
 import { Loaded } from "./loaded.tsx";
 import { byteSizeText, tenthsText } from "./number-text.ts";
-import { useBackgroundChangesPoller } from "./polling.ts";
-import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useResource } from "./use-resource.ts";
-import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";
+import { useResourceUseRead, type ResourceUse } from "./resource-use.ts";
 
-type ResourceUse = components["schemas"]["ResourceUseOutputBody"];
 type Summary = components["schemas"]["ResourceUseSummaryBody"];
 type Hour = components["schemas"]["ResourceUseHourBody"];
 
@@ -31,17 +26,7 @@ type Hour = components["schemas"]["ResourceUseHourBody"];
  */
 export function SystemResourceUse(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [use] = useResource(
-    "resource-use",
-    async () => dataOrThrow(await api.GET("/system/resource-use")),
-    {
-      poller: useBackgroundChangesPoller(),
-      given: useSectionGiven(SystemSectionsContext, (sections) => ({
-        value: sections.resourceUse,
-      })),
-    },
-  );
+  const use = useResourceUseRead();
   return (
     <section aria-labelledby="system-resource-use">
       <h2 id="system-resource-use">{t("system.resourceUse.heading")}</h2>

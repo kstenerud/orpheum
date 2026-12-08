@@ -11,9 +11,8 @@ import { ConfirmButton } from "./confirm-button.tsx";
 import { BusyGroup } from "./busy-group.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import { WarningIcon } from "./icons.tsx";
-import { idempotent } from "./idempotent.ts";
-import { problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { problemText } from "./problem.ts";
+import { useRootAnswerSending } from "./root-answers.ts";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 
@@ -52,19 +51,22 @@ function WaitingRemovals(props: {
   readonly onChanged: () => void;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const sendAnswer = useRootAnswerSending();
   const removing = useRequest((cause) => problemText(t, cause));
   if (props.waiting.length === 0) {
     return null;
   }
   const remove = (root: Waiting): void => {
     removing.runRequest(async (idempotencyKey) => {
-      throwIfRefused(
-        await api.POST("/libraries/{id}/roots/removals", {
-          params: { path: { id: root.libraryId } },
-          body: { nodeName: root.nodeName, path: root.rootPath },
-          ...idempotent(idempotencyKey),
-        }),
+      await sendAnswer(
+        {
+          libraryId: root.libraryId,
+          request: {
+            endpoint: "/libraries/{id}/roots/removals",
+            body: { nodeName: root.nodeName, path: root.rootPath },
+          },
+        },
+        idempotencyKey,
       );
       props.onChanged();
     });

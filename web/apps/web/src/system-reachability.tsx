@@ -10,13 +10,11 @@ import { useTranslation } from "react-i18next";
 
 import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
-import { idempotent } from "./idempotent.ts";
-import { dataOrThrow, problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
+import { problemText } from "./problem.ts";
+import { useReachabilityCheck, type ReachabilityReport } from "./reachability.ts";
 import { StatusNote } from "./status-note.tsx";
 
-type Report = components["schemas"]["ReachabilityOutputBody"];
+type Report = ReachabilityReport;
 type Result = components["schemas"]["ReachabilityResult"];
 
 /**
@@ -26,13 +24,14 @@ type Result = components["schemas"]["ReachabilityResult"];
  */
 export function SystemReachability(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const [report, setReport] = useState<Report | undefined>(undefined);
-  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  const {
+    isBusy,
+    problem,
+    check: checkNow,
+  } = useReachabilityCheck((cause) => problemText(t, cause));
   const check = (): void => {
-    runRequest(async (idempotencyKey) => {
-      setReport(dataOrThrow(await api.POST("/system/reachability", idempotent(idempotencyKey))));
-    });
+    checkNow(setReport);
   };
   return (
     <section aria-labelledby="system-reachability">

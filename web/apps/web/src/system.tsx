@@ -4,15 +4,13 @@ import "./system-words.ts";
 
 import type { TFunction } from "i18next";
 import type { components } from "@orpheum/sdk";
-import { useMemo, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
 import { DebugTool } from "./debug-tools.tsx";
 import { WarningIcon } from "./icons.tsx";
 import { SystemVideos } from "./system-videos.tsx";
-import { useRequest } from "./use-request.ts";
-import { idempotent } from "./idempotent.ts";
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
@@ -35,18 +33,11 @@ import { NodeDevices, NodeWorkView, QueueHealth } from "./system-work.tsx";
 import { DownDestinations, OutsideServices } from "./system-outside.tsx";
 import { byteSizeText } from "./number-text.ts";
 import { Link } from "./link.tsx";
-import { useBackgroundChangesPoller } from "./polling.ts";
-import { dataOrThrow, problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { problemText } from "./problem.ts";
+import { useNodeRetiring, useSystemPageRead } from "./system-report.ts";
 import { WhatWaits } from "./system-waiting.tsx";
 import { Loaded } from "./loaded.tsx";
-import { useResource } from "./use-resource.ts";
-import {
-  pageReadOf,
-  ownGiven,
-  SystemSectionsContext,
-  type SystemSections,
-} from "./page-sections.ts";
+import { SystemSectionsContext } from "./page-sections.ts";
 import { StatusNote } from "./status-note.tsx";
 
 /** Everything the server knows about itself and each machine, as the System page shows it (D225). */
@@ -65,36 +56,10 @@ type Offline = components["schemas"]["OfflineBody"];
 /** The System page, loaded from the server, and retiring a machine from it. */
 export function System(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  // The page's first read carries what its other sections read, and stands for each one's first
-  // read and the report's (the client-server audit's finding 10). It is good once: each section keeps
-  // its own answer for the tab and fresh at its own endpoint, so a page opened again reads it anew,
-  // its sections showing their own answers meanwhile, rather than given what the tab held of it.
-  const [first] = useResource(
-    "system-page",
-    async () => dataOrThrow(await api.GET("/system", { params: { query: { sections: true } } })),
-    { isSingleUse: true },
-  );
-  const read = useMemo(() => pageReadOf<SystemSections>(first), [first]);
-  const [report, reload] = useResource(
-    "system",
-    async () => dataOrThrow(await api.GET("/system")),
-    {
-      poller: useBackgroundChangesPoller(),
-      given: ownGiven(first, (value) => ({ value: reportOf(value) })),
-    },
-  );
-  const retiring = useRequest((cause) => problemText(t, cause));
+  const { sections: read, report, reload } = useSystemPageRead();
+  const retiring = useNodeRetiring((cause) => problemText(t, cause));
   const retireNode = (nodeName: string): void => {
-    retiring.runRequest(async (idempotencyKey) => {
-      throwIfRefused(
-        await api.POST("/nodes/{name}/retire", {
-          params: { path: { name: nodeName } },
-          ...idempotent(idempotencyKey),
-        }),
-      );
-      reload();
-    });
+    retiring.retireNode(nodeName, reload);
   };
   return (
     <SystemSectionsContext value={read}>
@@ -139,13 +104,6 @@ function SystemRemoteAccess(): JSX.Element {
       </p>
     </section>
   );
-}
-
-/** The report as GET /system answers it, without what the page's first read carried besides. */
-function reportOf(read: SystemReport): SystemReport {
-  const report = { ...read };
-  delete report.sections;
-  return report;
 }
 
 /**

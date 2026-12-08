@@ -9,9 +9,8 @@ import { useTranslation } from "react-i18next";
 
 import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
-import { problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
+import { useAddressAtHomeSetting } from "./address-at-home.ts";
+import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { missingText, TextField, useFormFields } from "./field.tsx";
 import { SubmitButton } from "./submit-button.tsx";
@@ -84,19 +83,19 @@ function setText(t: TFunction, name: string | undefined, at: string): string {
 /** The admin's form setting the address, saying in plain words why the server refused one. */
 function AddressForm(props: { readonly onChanged?: (() => void) | undefined }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const [address, setAddress] = useState("");
-  const { isBusy, problem, runRequest } = useRequest((cause) =>
+  const {
+    isBusy,
+    problem,
+    setAddress: keepAddress,
+  } = useAddressAtHomeSetting((cause) =>
     problemText(t, cause, {
       conflict: t("system.addressAtHome.refusedNotKept"),
       invalidRequest: t("system.addressAtHome.refusedNotPrivate"),
     }),
   );
   const save = (): void => {
-    runRequest(async () => {
-      throwIfRefused(
-        await api.PUT("/system/address-at-home", { body: { address: address.trim() } }),
-      );
+    keepAddress(address, () => {
       setAddress("");
       props.onChanged?.();
     });

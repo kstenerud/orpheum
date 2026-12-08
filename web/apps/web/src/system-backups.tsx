@@ -4,26 +4,18 @@ import "./system-words.ts";
 
 import "./system.css";
 
-import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { idempotent } from "./idempotent.ts";
+import { useBackupMaking, useBackupsRead, type Backups } from "./backups.ts";
 import { dateTimeText } from "./date-time-text.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { i18n } from "./i18n.ts";
 import { byteSizeText } from "./number-text.ts";
-import { useBackgroundChangesPoller } from "./polling.ts";
-import { dataOrThrow, problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { problemText } from "./problem.ts";
 import { Loaded } from "./loaded.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
-import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
-import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";
 import { StatusNote } from "./status-note.tsx";
-
-type Backups = components["schemas"]["BackupsOutputBody"];
 
 /**
  * Backing the server up from the System page (D242 §5): the backups there are, newest first, and
@@ -32,15 +24,7 @@ type Backups = components["schemas"]["BackupsOutputBody"];
  */
 export function SystemBackups(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [backups, reload] = useResource(
-    "backups",
-    async () => dataOrThrow(await api.GET("/backups")),
-    {
-      poller: useBackgroundChangesPoller(),
-      given: useSectionGiven(SystemSectionsContext, (sections) => ({ value: sections.backups })),
-    },
-  );
+  const [backups, reload] = useBackupsRead();
   const [isAsked, setIsAsked] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   return (
@@ -85,19 +69,14 @@ function AskForBackup(props: {
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  const {
+    isBusy,
+    problem,
+    makeBackup: askForBackup,
+  } = useBackupMaking((cause) => problemText(t, cause));
   const [shouldIncludeKey, setShouldIncludeKey] = useState(false);
   const makeBackup = (): void => {
-    runRequest(async (idempotencyKey) => {
-      dataOrThrow(
-        await api.POST("/backups", {
-          body: { includesKey: shouldIncludeKey },
-          ...idempotent(idempotencyKey),
-        }),
-      );
-      props.onAsked();
-    });
+    askForBackup(shouldIncludeKey, props.onAsked);
   };
   return (
     <ModalDialog
