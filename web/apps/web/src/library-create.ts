@@ -3,8 +3,8 @@
 /**
  * Making libraries (POST /libraries), as the create-library form (create-library.tsx) and the offer
  * of a library for each folder of a media folder (library-offer.tsx) do it, the libraries read
- * again after: with the server's settings the form starts from (GET /config) and the folders the
- * offer is made of (GET /nodes/{name}/folders, node-folders.ts).
+ * again after: with the hours the form starts from, out of the server's settings (server-config.ts),
+ * and the folders the offer is made of (GET /nodes/{name}/folders, node-folders.ts).
  */
 
 import type { components } from "@orpheum/sdk";
@@ -18,21 +18,30 @@ import { listFolders } from "./node-folders.ts";
 import { dataOrThrow } from "./problem.ts";
 import type { Resource } from "./resource.ts";
 import { useServices } from "./services.tsx";
+import { useServerSettings } from "./server-config.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 import { useResource } from "./use-resource.ts";
 
 /** A server setting, as /config lists it. */
 export type Setting = components["schemas"]["SettingBody"];
 
-/** The hours between checks a new library starts with, as hoursOf reads them from the settings. */
+/**
+ * The hours between checks a new library starts with, as hoursOf reads them from the server's
+ * settings: the one read of them Settings makes (useServerSettings), its kept answer shared. A
+ * settings list hoursOf finds no hours in fails, as a read that failed.
+ */
 export function useNewLibraryHours(
   hoursOf: (settings: readonly Setting[]) => number,
 ): Resource<number> {
-  const { api } = useServices();
-  const [hoursRead] = useResource("create-library-hours", async () =>
-    hoursOf(dataOrThrow(await api.GET("/config")).settings ?? []),
-  );
-  return hoursRead;
+  const settings = useServerSettings();
+  if (settings.state !== "loaded") {
+    return settings;
+  }
+  try {
+    return { state: "loaded", value: hoursOf(settings.value) };
+  } catch (cause: unknown) {
+    return { state: "failed", cause };
+  }
 }
 
 /** The form's create, and how it is going. */

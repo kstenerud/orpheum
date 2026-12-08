@@ -15,6 +15,7 @@ import {
 } from "./libraries-reached.ts";
 import { LibraryPage } from "./library-manage.tsx";
 import { Libraries } from "./libraries.tsx";
+import { useServerSettings } from "./server-config.ts";
 import {
   buttonNamed,
   buttonWithText,
@@ -90,6 +91,16 @@ function BesideTheMenu(props: { readonly children: JSX.Element }): JSX.Element {
   );
 }
 
+/** How many settings the server's settings hold, as the Settings page reads them. */
+function SettingCount(): JSX.Element {
+  const settings = useServerSettings();
+  return (
+    <output className="setting-count">
+      {settings.state === "loaded" ? String(settings.value.length) : ""}
+    </output>
+  );
+}
+
 const nodesOfOne = [
   200,
   { nodes: [{ name: "nas", isConnected: true, rootPaths: ["/tank"] }] },
@@ -161,6 +172,33 @@ describe("the admin's Libraries pages (D361)", () => {
     await settleAnswers();
     expect(mounted.container.querySelector("form")).not.toBeNull();
     expect(heard.filter((each) => each.methodAndPath === "GET /nodes")).toHaveLength(1);
+  });
+
+  it("the create-library form and the server's settings, shown together, read the settings once between them", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "GET /nodes": nodesOfOne,
+        // The offer of a library for each folder (D527 §3) finds none to offer.
+        "GET /nodes/nas/folders": [200, { path: "/tank", state: "readable", folders: [] }],
+        "GET /config": scanSetting,
+      },
+      heard,
+    );
+    services.navigation.go({ screen: "new-library" });
+    mounted = await mount(
+      withServices(
+        <>
+          <SettingCount />
+          <CreateLibraryPage />
+        </>,
+        services,
+      ),
+    );
+    await settleAnswers();
+    expect(mounted.container.querySelector("form")).not.toBeNull();
+    expect(mounted.container.querySelector(".setting-count")?.textContent).toBe("1");
+    expect(heard.filter((each) => each.methodAndPath === "GET /config")).toHaveLength(1);
   });
 
   it("a library deleted leaves the banner's Libraries menu at once, not after a reload", async () => {
