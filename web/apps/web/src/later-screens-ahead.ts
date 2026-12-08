@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { whenIdle } from "./when-idle.ts";
+import { afterThenWhenIdle } from "./when-idle.ts";
 
 // The code of later screens (later-screens.tsx) asked for ahead of their showing: once a page has
 // shown a while and the browser is idle, or while a condition holds.
@@ -22,18 +22,11 @@ export function loadsWhenIdle({ screens, afterMs }: AheadStep): () => void {
   if (toLoad.length === 0) {
     return () => undefined;
   }
-  let stopIdle: (() => void) | undefined = undefined;
-  const timer = setTimeout(() => {
-    stopIdle = whenIdle(() => {
-      for (const screen of toLoad) {
-        void screen.preload();
-      }
-    }, loadAheadIdleWithinMs);
-  }, afterMs);
-  return () => {
-    clearTimeout(timer);
-    stopIdle?.();
-  };
+  return afterThenWhenIdle(afterMs, loadAheadIdleWithinMs, () => {
+    for (const screen of toLoad) {
+      void screen.preload();
+    }
+  });
 }
 
 /**

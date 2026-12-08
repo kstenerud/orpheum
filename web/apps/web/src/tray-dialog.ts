@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { routeHref } from "./router.ts";
 import { useServices } from "./services.ts";
-import { whenIdle } from "./when-idle.ts";
+import { afterThenWhenIdle } from "./when-idle.ts";
 
 /**
  * Which of the status tray's dialogs is open over the page, if any (D384 §2): Cast's, to choose a
@@ -85,16 +85,11 @@ const trayDialogsIdleWithinMs = 2000;
  * trayDialogsAheadAfterMs and the browser is idle; a page left before then loads nothing.
  */
 export function useLoadsTrayDialogsAhead(preloadTrayDialogs: () => Promise<void>): void {
-  useEffect(() => {
-    let stopIdle: (() => void) | undefined = undefined;
-    const timer = setTimeout(() => {
-      stopIdle = whenIdle(() => {
+  useEffect(
+    () =>
+      afterThenWhenIdle(trayDialogsAheadAfterMs, trayDialogsIdleWithinMs, () => {
         void preloadTrayDialogs();
-      }, trayDialogsIdleWithinMs);
-    }, trayDialogsAheadAfterMs);
-    return () => {
-      clearTimeout(timer);
-      stopIdle?.();
-    };
-  }, [preloadTrayDialogs]);
+      }),
+    [preloadTrayDialogs],
+  );
 }

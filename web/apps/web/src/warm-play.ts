@@ -15,7 +15,7 @@
 import { useEffect, useRef } from "react";
 
 import { pageWorkerOf } from "./screen-code-load.ts";
-import { whenIdle } from "./when-idle.ts";
+import { afterThenWhenIdle } from "./when-idle.ts";
 
 /**
  * The Play screen's code: the module its screen imports (later-screens.tsx), which then answers at
@@ -66,16 +66,9 @@ export function useWarmsPlay(ways: WarmWays = {}): void {
     if (warming !== undefined || !isUnderLoader()) {
       return undefined;
     }
-    let stopIdle: (() => void) | undefined = undefined;
-    const timer = setTimeout(() => {
-      stopIdle = whenIdle(() => {
-        void warmPlayOnce(load);
-      }, warmPlayIdleWithinMs);
-    }, warmPlayAfterMs);
-    return () => {
-      clearTimeout(timer);
-      stopIdle?.();
-    };
+    return afterThenWhenIdle(warmPlayAfterMs, warmPlayIdleWithinMs, () => {
+      void warmPlayOnce(load);
+    });
   }, []);
 }
 
