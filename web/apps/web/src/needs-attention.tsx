@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { use, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { attentionLine } from "./attention-lines.ts";
@@ -27,27 +27,8 @@ import { useServices } from "./services.tsx";
 import { Loaded } from "./loaded.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useResource, type Resource } from "./use-resource.ts";
-import {
-  readUnknownFailures,
-  reportedKinds,
-  UnknownFailures,
-  type UnknownFailuresReport,
-} from "./unknown-failures.tsx";
-import { IsAdminContext } from "./warning-sign.tsx";
-
-/**
- * Every failure of unknown cause, for an admin; nothing is asked for anyone else (D511 §7), who
- * reads undefined.
- */
-function useUnknownFailures(): Resource<UnknownFailuresReport | undefined> {
-  const { api } = useServices();
-  const isAdmin = use(IsAdminContext);
-  const [report] = useResource(
-    isAdmin ? "unknown-failures" : "unknown-failures-not-admin",
-    async () => (isAdmin ? await readUnknownFailures(api) : undefined),
-  );
-  return report;
-}
+import { reportedKinds, UnknownFailures, type UnknownFailuresReport } from "./unknown-failures.tsx";
+import { useUnknownFailures } from "./unknown-failures-read.ts";
 
 /**
  * The series likely read wrongly (D306 §6) and the films without sound (the owner, 2026-11-02),

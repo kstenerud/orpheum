@@ -8,10 +8,7 @@ import { useTranslation } from "react-i18next";
 import { resumes } from "./router.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
-import { useBackgroundChangesPoller } from "./polling.ts";
-import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useResource } from "./use-resource.ts";
+import { useSoundTimingClip } from "./sound-timing-clip.ts";
 
 /**
  * The sound timing test (the owner, 2026-11-06), a page of This device's since the device lab went
@@ -24,17 +21,7 @@ import { useResource } from "./use-resource.ts";
  */
 export function SoundTiming(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [clip] = useResource(
-    "sound-timing-clip",
-    async () =>
-      dataOrThrow(
-        await api.GET("/system-videos/{purpose}/{codec}", {
-          params: { path: { purpose: "soundTiming", codec: "h264-aac" } },
-        }),
-      ),
-    { poller: useBackgroundChangesPoller(), isSingleUse: true }, // its clip plays on this page alone
-  );
+  const clip = useSoundTimingClip();
   return (
     <section className="this-device" aria-labelledby="sound-timing-heading">
       <p>

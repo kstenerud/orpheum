@@ -2,7 +2,7 @@
 
 import "./unknown-failures.css";
 
-import type { Api, components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -12,7 +12,6 @@ import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
 import { WarningIcon } from "./icons.tsx";
 import { Loaded } from "./loaded.tsx";
-import { dataOrThrow } from "./problem.ts";
 import type { Resource } from "./use-resource.ts";
 
 /** Every failure of unknown cause, by kind, in full, as GET /unknown-failures answers (D511 §6). */
@@ -20,11 +19,6 @@ export type UnknownFailuresReport = components["schemas"]["UnknownFailuresBody"]
 
 type Kind = components["schemas"]["UnknownFailureKindBody"];
 type Failure = components["schemas"]["UnknownFailureBody"];
-
-/** Reads every failure of unknown cause. */
-export async function readUnknownFailures(api: Api): Promise<UnknownFailuresReport> {
-  return dataOrThrow(await api.GET("/unknown-failures"));
-}
 
 /** The kinds the report lists; none while it is not read. */
 export function reportedKinds(
