@@ -33,7 +33,12 @@ import { isStartThePages, playsOwnFile, type PlaybackDecision } from "./watching
 import { StatusNote } from "./status-note.tsx";
 import { startingAudioTrack } from "./audio-track.ts";
 import type { FilmParts, MovedDown } from "./film-parts.ts";
-import { useBufferMeter, useLadderPlayback, usePlaybackReads } from "./film-ladder-run.ts";
+import {
+  ladderLinkKbpsOf,
+  useBufferMeter,
+  useLadderPlayback,
+  usePlaybackReads,
+} from "./film-ladder-run.ts";
 import {
   useHealedOnEmptied,
   useKeptVideoPlaced,
@@ -366,7 +371,7 @@ function ChunkedFilm(props: {
       <Stage
         {...props.composition}
         videoRef={videoRef}
-        readLinkKbps={() => playbackRef.current?.estimateKbps()}
+        readLinkKbps={ladderLinkKbpsOf(playbackRef)}
         failure={failure}
         ladder={{
           offer,

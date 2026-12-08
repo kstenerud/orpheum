@@ -10,16 +10,9 @@ import { Pill } from "./pill.tsx";
 import { PauseIcon } from "./player-icons.tsx";
 import type { PlayerSound, PlayerSource } from "./playback-target.ts";
 import type { OverlayState } from "./player-overlay-state.ts";
-import type { SeekFeedback } from "./player-taps.ts";
 import { StartRefusedShown } from "./start-refused-shown.tsx";
-
-/** The signs over the picture besides the pause sign (OverThePicture), as the overlay has them. */
-export interface PictureSigns {
-  readonly isVolumeShown: boolean;
-  readonly seekFeedback: SeekFeedback | undefined;
-  /** Whether the browser refused the film's start and it has not played since (useStartRefused). */
-  readonly isStartRefused: boolean;
-}
+import type { PictureSigns } from "./overlay-answers.ts";
+import type { SeekFeedback } from "./player-taps.ts";
 
 /**
  * What shows over the picture, outside the overlay's rows (standards/ui.md, over the film, rule 15):

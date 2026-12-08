@@ -5,16 +5,14 @@ import "./cast-words.ts";
 
 import {
   castReportEveryMs,
-  soundOnAtTap,
   type CannotKeepUp,
   type CarriesSoundChoices,
   type CastToReceive,
   type PlaybackReport,
-  type Press,
   type TogetherConnection,
   type TogetherSnapshot,
 } from "@orpheum/sdk";
-import { use, useCallback, useMemo, type JSX } from "react";
+import { use, useMemo, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CornerNotes, useCornerNotes } from "./corner-notes.tsx";
@@ -25,7 +23,6 @@ import {
   useSoundWorkedByTheRemote,
   useToldTheCastHowItPlays,
 } from "./cast-receiver-sound.ts";
-import { useLatest } from "./latest.ts";
 import { useNotesPlaybackHere } from "./playing-here.ts";
 import { useServices, useToken } from "./services.ts";
 import { HostPlaysTogether } from "./together-host.tsx";
@@ -34,11 +31,10 @@ import { SoundPanelContext } from "./sound-panel.ts";
 import { usePictureWorkedByTheRemote } from "./cast-receiver-picture.ts";
 import { useTogether } from "./use-together.ts";
 import { useLive } from "./page-live.ts";
-import { useMutedByTheBrowser } from "./played-muted.ts";
 import {
   useBackStaysHere,
   useClicksPauseOrPlay,
-  useFirstPressTurnsSoundOn,
+  useSoundOnAtAnyPress,
 } from "./cast-receiver-presses.ts";
 import { useFillsTheWindow } from "./cast-receiver-screen.ts";
 import { useEndsAsTheCastDoes, useToldHowItStarted } from "./cast-receiver-session.ts";
@@ -210,22 +206,8 @@ function SoundAtAnyPress(props: {
   readonly connection: Pick<TogetherConnection, "note"> | undefined;
 }): JSX.Element | null {
   const { video } = props;
-  const muted = useMutedByTheBrowser(video);
-  const latestRef = useLatest(props);
-  const { setIsMuted } = muted;
-  const turnOn = useCallback(
-    (by: Press): void => {
-      const { video: shown, connection } = latestRef.current;
-      if (shown === null || connection === undefined) {
-        return;
-      }
-      setIsMuted(false);
-      soundOnAtTap(shown, connection, by);
-    },
-    [latestRef, setIsMuted],
-  );
-  useFirstPressTurnsSoundOn(muted.isMutedRef, turnOn);
-  if (!muted.isMuted || video === null) {
+  const isMuted = useSoundOnAtAnyPress(props);
+  if (!isMuted || video === null) {
     return null;
   }
   return onTheFilmsStage(video, <SoundOnPill />);

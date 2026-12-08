@@ -6,16 +6,46 @@
  * page (ControlledMode), and a mouse's click on the video, which pauses or plays it (D338 §5).
  */
 
-import type { Press } from "@orpheum/sdk";
-import { useEffect, type RefObject } from "react";
+import { soundOnAtTap, type Press, type TogetherConnection } from "@orpheum/sdk";
+import { useCallback, useEffect, type RefObject } from "react";
 
 import { pressOf } from "./cast-start-press.ts";
 import { leaveFullScreenAsked } from "./film-fullscreen.ts";
 import { commandOf, keyCodeOf } from "./input-buttons.ts";
 import { onCommand } from "./input-commands.ts";
+import { useLatest } from "./latest.ts";
 import type { Navigation } from "./navigation.ts";
+import { useMutedByTheBrowser } from "./played-muted.ts";
 import { answerPlayerCommand } from "./player-commands.ts";
 import { isAMousesClick, TouchClock, touchClockEvents } from "./player-taps.ts";
+
+/**
+ * Turns on, at the receiver's first press, the sound the browser refused while it plays video muted
+ * (SoundAtAnyPress, cast-receiver.tsx), telling connection: whether the film plays muted by the
+ * browser still.
+ */
+export function useSoundOnAtAnyPress(props: {
+  readonly video: HTMLVideoElement | null;
+  readonly connection: Pick<TogetherConnection, "note"> | undefined;
+}): boolean {
+  const { video } = props;
+  const muted = useMutedByTheBrowser(video);
+  const latestRef = useLatest(props);
+  const { setIsMuted } = muted;
+  const turnOn = useCallback(
+    (by: Press): void => {
+      const { video: shown, connection } = latestRef.current;
+      if (shown === null || connection === undefined) {
+        return;
+      }
+      setIsMuted(false);
+      soundOnAtTap(shown, connection, by);
+    },
+    [latestRef, setIsMuted],
+  );
+  useFirstPressTurnsSoundOn(muted.isMutedRef, turnOn);
+  return muted.isMuted;
+}
 
 /**
  * Hears, before anything else on the page, the first press while isMutedRef says the film plays

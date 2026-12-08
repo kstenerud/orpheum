@@ -107,6 +107,16 @@ export function usePlaybackReads(
 }
 
 /**
+ * Reads the link's speed as the film's playback on its ladder in playbackRef measures it (D247 §1):
+ * undefined before its player is made, or until it can say.
+ */
+export function ladderLinkKbpsOf(
+  playbackRef: RefObject<ChunkedPlayback | undefined>,
+): () => number | undefined {
+  return () => playbackRef.current?.estimateKbps();
+}
+
+/**
  * Measures the link of a video playing a file of fileBitRateKbps as it is, from how fast its buffer
  * grows (D247 §1); none for a file whose bit rate is not known.
  */

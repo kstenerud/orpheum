@@ -18,28 +18,22 @@ import { ConvenienceArea, EndsAt, leftMsOf, type OfferPiece } from "./convenienc
 import { useIsVolumeSettable } from "./film-volume.ts";
 import { holdsArrowsAttribute, levelRowAttribute } from "./focus-engine.ts";
 import { isThisHandheld } from "./handheld.ts";
-import { useHeldDown } from "./held-down.ts";
-import { useLatest } from "./latest.ts";
 import { GuestsMenusContext } from "./guest-page.ts";
 import { OverlayUp, PlayUpwardContext } from "./play-up.tsx";
-import { usePlayersControls } from "./player-commands.ts";
 import type { PlaybackTarget, PlayerSource } from "./playback-target.ts";
 import { PlayerControls, type PlayerControl, type SequenceMoves } from "./player-controls.tsx";
-import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
+import { CommandRightsContext } from "./video-target.ts";
 import {
-  afterPictureTap,
   controlsShown,
   shownWith,
   type OverlayControl,
   type OverlayState,
 } from "./player-overlay-state.ts";
-import { useAnswersPictureTaps, useOpensAtThePointer } from "./player-taps.ts";
 import { OverlayShield } from "./overlay-shield.tsx";
-import { OverThePicture, type PictureSigns } from "./over-the-picture.tsx";
+import { OverThePicture } from "./over-the-picture.tsx";
+import { useOverlay } from "./overlay-answers.ts";
 import { useCaptionsAboveTheRows, useOverlayMeasured } from "./overlay-measure.ts";
-import { useOverlayHiding } from "./overlay-hiding.ts";
-import { useOverlayPresses, type OverlayRefs } from "./overlay-presses.ts";
-import { useStageNow } from "./overlay-stage.ts";
+import type { OverlayRefs } from "./overlay-presses.ts";
 import { StopCastingHere } from "./stop-casting-here.tsx";
 import { TargetMenus } from "./target-menus.tsx";
 import { TargetTimeline } from "./target-timeline.tsx";
@@ -47,9 +41,7 @@ import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 import { peopleOf, useSessionVoice } from "./together-voice.tsx";
 import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
 import { useIsFullScreen } from "./full-screen.ts";
-import { useVolumeShown } from "./volume-shown.ts";
-import { SideTapsContext, type SideTaps } from "./side-taps.ts";
-import { useStartRefused } from "./start-refused.ts";
+import { SideTapsContext } from "./side-taps.ts";
 import type { FilmParts } from "./film-parts.ts";
 
 /**
@@ -173,73 +165,6 @@ function OverlayOver(props: {
  */
 function isRowsShown(shown: OverlayState["shown"]): boolean {
   return shown === "full" || shown === "scrub" || shown === "paused";
-}
-
-/**
- * What the overlay shows and how it answers: its state, what a mouse, a press and time do to it,
- * and the film it reads; it is the player's own controls for that film (usePlayersControls).
- */
-function useOverlay(
-  refs: OverlayRefs,
-  told: {
-    readonly hasOffer: boolean;
-    readonly isMenuOpen: boolean;
-    readonly target: PlaybackTarget | undefined;
-  },
-): {
-  readonly state: OverlayState;
-  readonly source: PlaybackTarget;
-  readonly isTv: boolean;
-  readonly signs: PictureSigns;
-  readonly sideTaps: SideTaps;
-} {
-  const { hasOffer, isMenuOpen, target } = told;
-  const isTv = isOnTelevision();
-  const [state, setState] = useState<OverlayState>(() => openedWith(isTv));
-  const isCovered = state.shown === "hidden" || state.shown === "convenience";
-  const videoTarget = useVideoTarget(refs.videoRef, isCovered);
-  const source = target ?? videoTarget;
-  // A Watch Together guest's presses do what its drawn controls do, and no more (D557 §6).
-  const stageNow = useStageNow(refs, target, use(CommandRightsContext));
-  const notePress = useOverlayHiding({
-    state,
-    setState,
-    isPaused: source.isPaused,
-    isMenuOpen,
-    isScrubHeld: useHeldDown(refs.scrubRef),
-    ...refs,
-  });
-  const stateRef = useLatest(state);
-  const isMenuOpenRef = useLatest(isMenuOpen);
-  const { onPictureTap, feedback, seekBySide } = useAnswersPictureTaps(refs.videoRef, () => {
-    setState(afterPictureTap(stateRef.current));
-    notePress();
-  });
-  useOpensAtThePointer(
-    () => {
-      setState({ shown: "full", shownBy: "pointer" });
-      notePress();
-    },
-    { isHeld: () => isMenuOpenRef.current, onPictureTap },
-  );
-  const volume = useVolumeShown();
-  const presses = { state, setState, isTv, hasOffer, isMenuOpen, onVolumeShown: volume.show };
-  useOverlayPresses({ ...presses, notePress, stageNow, ...refs });
-  usePlayersControls(refs.overlayRef, refs.pictureRef);
-  const isStartRefused = useStartRefused(refs, () => {
-    setState({ shown: "full", shownBy: isTv ? "remote" : "pointer" });
-  });
-  const signs = { isVolumeShown: volume.isShown, seekFeedback: feedback, isStartRefused };
-  return { state, source, isTv, signs, sideTaps: { seekBySide } };
-}
-
-/**
- * The overlay as the player opens: hidden on every device, the picture alone with nothing ringed
- * (ui-audit-2026-11-04.md §3, the player: "no ring, controls hidden"); the first press shows it
- * (player-overlay-state.ts), a remote's on a television.
- */
-function openedWith(isTv: boolean): OverlayState {
-  return { shown: "hidden", shownBy: isTv ? "remote" : "pointer" };
 }
 
 /**
