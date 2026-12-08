@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 
-import { throwIfRefused } from "./problem.ts";
+import { putMyPreferences } from "./my-preferences.ts";
 import { useServices } from "./services.tsx";
 import { useMe } from "./signed-in-me.ts";
 
@@ -30,10 +30,7 @@ export function useAutoplayChoice(): AutoplayChoice {
     isAutoplayOn: me.state === "loaded" ? me.value.preferences?.isAutoplayOn : undefined,
     choose: (isAutoplayOn) => {
       setRefusal(undefined);
-      api
-        .PUT("/me/preferences", { body: { isAutoplayOn } })
-        .then(throwIfRefused)
-        .then(readMeAgain, setRefusal);
+      putMyPreferences(api, { isAutoplayOn }).then(readMeAgain, setRefusal);
     },
     refusal,
   };

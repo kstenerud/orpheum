@@ -7,7 +7,7 @@
 
 import type { Api, components } from "@orpheum/sdk";
 
-import { throwIfRefused } from "./problem.ts";
+import { putMyPreferences } from "./my-preferences.ts";
 import { useServices } from "./services.tsx";
 
 /** The range a device plays sound at (D336 §2, §5): the film's own, or narrowed for a quiet room. */
@@ -21,7 +21,7 @@ export type OwnChoice = keyof components["schemas"]["SetMyPreferencesInputBody"]
 
 /** Keeps one of the person's own choices: the dialogue boost (D83, D222), levelling (D226). */
 export async function keepOwnChoice(api: Api, choice: OwnChoice, isOn: boolean): Promise<void> {
-  throwIfRefused(await api.PUT("/me/preferences", { body: { [choice]: isOn } }));
+  await putMyPreferences(api, { [choice]: isOn });
 }
 
 /** Keeps one of the person's own choices through this page's API (keepOwnChoice). */
@@ -33,7 +33,5 @@ export function useOwnChoiceKeeping(): (choice: OwnChoice, isOn: boolean) => Pro
 /** Keeps the range this device plays sound at, for every film it plays (D336 §5, D103). */
 export function useSoundRangeKeeping(): (soundRange: SoundRange) => Promise<void> {
   const { api } = useServices();
-  return async (soundRange) => {
-    throwIfRefused(await api.PUT("/me/preferences", { body: { soundRange } }));
-  };
+  return (soundRange) => putMyPreferences(api, { soundRange });
 }

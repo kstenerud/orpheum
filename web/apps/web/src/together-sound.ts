@@ -4,7 +4,8 @@ import type { Api, SoundChoice } from "@orpheum/sdk";
 import { useMemo } from "react";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
-import { dataOrThrow, throwIfRefused } from "./problem.ts";
+import { dataOrThrow } from "./problem.ts";
+import { putMyPreferences } from "./my-preferences.ts";
 import { useServices, useToken } from "./services.tsx";
 import { soundRanges, type SoundRange } from "./sound.tsx";
 
@@ -142,7 +143,7 @@ export function preferencesKeptSound(
         await inBrowser.keep(change);
         return;
       }
-      throwIfRefused(await api.PUT("/me/preferences", { body: change }));
+      await putMyPreferences(api, change);
     },
   };
 }

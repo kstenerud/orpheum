@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 
-import { throwIfRefused } from "./problem.ts";
+import { putMyPreferences } from "./my-preferences.ts";
 import { useServices } from "./services.tsx";
 
 /** Changing the choice, and why the last change was refused. */
@@ -24,10 +24,7 @@ export function useDebugToolsChange(onChanged: () => void): DebugToolsChange {
   return {
     choose: (showsDebugTools) => {
       setRefusal(undefined);
-      api
-        .PUT("/me/preferences", { body: { showsDebugTools } })
-        .then(throwIfRefused)
-        .then(onChanged, setRefusal);
+      putMyPreferences(api, { showsDebugTools }).then(onChanged, setRefusal);
     },
     refusal,
   };

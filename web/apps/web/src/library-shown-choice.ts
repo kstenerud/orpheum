@@ -9,7 +9,7 @@
 import type { components } from "@orpheum/sdk";
 import { useState } from "react";
 
-import { throwIfRefused } from "./problem.ts";
+import { putMyPreferences } from "./my-preferences.ts";
 import { useServices } from "./services.tsx";
 import { useMe } from "./signed-in-me.ts";
 
@@ -54,10 +54,7 @@ export function useLibraryShownChoice(libraryId: number): LibraryShownChoice {
       next.add(libraryId);
     }
     setRefusal(undefined);
-    api
-      .PUT("/me/preferences", { body: { [field]: [...next] } })
-      .then(throwIfRefused)
-      .then(readMeAgain, setRefusal);
+    putMyPreferences(api, { [field]: [...next] }).then(readMeAgain, setRefusal);
   };
   return {
     isShownIn:
