@@ -10,7 +10,8 @@ import type { Device } from "./accounts.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
-import { useClosesOnce, useFocusesTheNameAtOpen, useRenameRefocused } from "./device-renaming.ts";
+import { useClosesOnce, useRenameRefocused } from "./device-renaming.ts";
+import { useFocusedAsDrawn } from "./focused-as-drawn.ts";
 import { useMyDeviceChanges } from "./my-devices.ts";
 import { fieldProblemText } from "./problem.ts";
 import { useServices } from "./services.ts";
@@ -247,7 +248,7 @@ function NameField(props: {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(props.name);
   const fieldRef = useRef<HTMLInputElement>(null);
-  useFocusesTheNameAtOpen(fieldRef);
+  useFocusedAsDrawn(fieldRef);
   const closeOnce = useClosesOnce(props.onClose);
   const close = (isByEnter: boolean): void => {
     closeOnce(draft, isByEnter);

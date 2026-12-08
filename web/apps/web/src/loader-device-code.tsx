@@ -17,12 +17,8 @@ import "./code-sign-in.css";
 import { CredentialsForm } from "./credentials-form.tsx";
 import { QrCode } from "./qr-code.tsx";
 import { StatusNote } from "./status-note.tsx";
-import {
-  useDeviceCodeShown,
-  useFocusedAsDrawn,
-  type DeviceCodeParts,
-  type Shown,
-} from "./device-code-run.ts";
+import { useDeviceCodeShown, type DeviceCodeParts, type Shown } from "./device-code-run.ts";
+import { useFocusedAsDrawn } from "./focused-as-drawn.ts";
 
 /**
  * The page a television signs in on by a code: the code, then the check code to compare, and back

@@ -16,11 +16,10 @@ import {
   type DiscoveryClient,
   waitMs,
 } from "@orpheum/sdk";
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useState } from "react";
 
 import { thisDevice } from "./device.ts";
 import { handOffFragment } from "./discovery-start.ts";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 // A device's sign-in by a code (loader-device-code.tsx DeviceCodeSignIn, D293 §2): the code asked
 // for, its state asked after, and the outcome opened and gone on with.
@@ -238,11 +237,4 @@ export function useDeviceCodeShown(parts: DeviceCodeParts): Shown {
     };
   }, [parts]);
   return shown;
-}
-
-/** Gives the element focus, with the browser's ring, as it is first drawn: the question's No. */
-export function useFocusedAsDrawn(ref: RefObject<HTMLElement | null>): void {
-  useEffect(() => {
-    focusWithTheBrowsersRing(ref.current);
-  }, [ref]);
 }

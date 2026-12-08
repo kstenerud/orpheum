@@ -29,13 +29,6 @@ export function useRenameRefocused(
   };
 }
 
-/** Focuses the name's field, in fieldRef, as it opens. */
-export function useFocusesTheNameAtOpen(fieldRef: RefObject<HTMLInputElement | null>): void {
-  useEffect(() => {
-    focusWithTheBrowsersRing(fieldRef.current);
-  }, [fieldRef]);
-}
-
 /**
  * onClose, told once with what was typed and whether Enter closed it, though Enter's closing may blur
  * the field after.
