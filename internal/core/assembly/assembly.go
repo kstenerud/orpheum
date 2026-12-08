@@ -279,9 +279,7 @@ func Build(ctx context.Context, parts Parts) (*Services, error) {
 	if lister, isLister := nodeBytes.(library.FolderLister); isLister {
 		dependencies.Libraries.ListFoldersThrough(lister)
 	}
-	// Every kind's retry is registered: the failures an earlier start gave up for an unknown cause
-	// are tried once more, before any runner or sweep starts (D511 §4).
-	services.UnknownFailures.RetryEarlierStarts(ctx)
+	services.beforeAnyRunner(ctx, parts.Logger)
 	// Every listener is subscribed: none may be added once the server runs (D621 §3).
 	services.events.Seal()
 	return services, nil

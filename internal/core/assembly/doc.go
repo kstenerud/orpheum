@@ -46,6 +46,10 @@
 //     found not to reach it, never for a read of their rights that failed, which plays it on alone
 //     with a warning (D555 §7). TestCastMoved_ACastWhoseCastersRightsCannotBeReadPlaysOnAlone and
 //     TestCastMoved_ACastWhoseFilmIsNotItsCastersEndsWithTheSession.
+//   - At a start, each kind of derived work files owe at its version is logged once, with what it is,
+//     the version wanted, why it was raised and for how many files; a kind no file owes logs nothing,
+//     and a count that fails is warned of and the start goes on (D649 §6).
+//     TestBuild_LogsWhatTheRaisesWillRedoAndForHowManyFiles.
 //
 // # Read before changing
 //
@@ -67,4 +71,6 @@
 //   - playback.go: the playback service and what it asks of the nodes: read-throughs, subtitles,
 //     chunks.
 //   - jobs.go: the jobs table, each kind's runner (KindRunners) and each sweep (AddSweeps).
+//   - raises.go: the owners that count the files owing their kind's work at a start (owedWork), one
+//     line each, and the start's log of them.
 package assembly
