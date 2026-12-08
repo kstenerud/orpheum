@@ -21,48 +21,28 @@ apps/web/src/client-failed.tsx | listener page
 apps/web/src/client-main.tsx | page server timer
 apps/web/src/continue-watching.tsx | effect ref
 apps/web/src/convenience-area.tsx | effect page
-apps/web/src/corner-notes.tsx | effect timer
-apps/web/src/data-cap-choices.tsx | effect listener
-apps/web/src/device-activation.tsx | effect ref
 apps/web/src/discovery-gate-message.tsx | effect listener page timer
 apps/web/src/discovery-gate.tsx | effect ref
 apps/web/src/end-of-list.tsx | effect page
-apps/web/src/failed-files.tsx | effect
-apps/web/src/field.tsx | page
-apps/web/src/file-browser-choose.tsx | effect
-apps/web/src/file-browser.tsx | effect page ref timer
-apps/web/src/file-sound-offset.tsx | effect
 apps/web/src/film-player.tsx | effect listener page ref
 apps/web/src/film-stage.tsx | effect
 apps/web/src/film-volume-slider.tsx | page
 apps/web/src/film-waits.tsx | effect listener ref timer
 apps/web/src/folded-text.tsx | effect page ref
-apps/web/src/for-testers.tsx | effect page
-apps/web/src/frame-timing-note.tsx | effect
 apps/web/src/full-screen-button.tsx | listener page
-apps/web/src/how-it-plays.tsx | effect listener
 apps/web/src/input-layer.tsx | effect listener page ref timer
-apps/web/src/jobs.tsx | effect
-apps/web/src/kept-page.tsx | effect page ref timer
-apps/web/src/levelling.tsx | effect page
 apps/web/src/library-browse.tsx | effect
-apps/web/src/link-debug-tools.tsx | effect timer
 apps/web/src/list-box.tsx | effect listener page ref
-apps/web/src/listing-tools.tsx | effect ref timer
 apps/web/src/live.tsx | effect listener page ref
 apps/web/src/loader-at-client-origin.tsx | page ref
 apps/web/src/loader-device-code.tsx | effect
 apps/web/src/loader-main.tsx | page
-apps/web/src/local-network-note.tsx | effect
 apps/web/src/main.tsx | page
 apps/web/src/modal-dialog.tsx | effect
 apps/web/src/modal-layer.tsx | effect listener page
-apps/web/src/notice-note.tsx | effect
-apps/web/src/old-addresses.tsx | effect
 apps/web/src/over-the-picture.tsx | effect ref timer
 apps/web/src/overlay-shield.tsx | effect listener page timer
 apps/web/src/page-controls.tsx | effect listener page ref
-apps/web/src/password-field.tsx | effect listener
 apps/web/src/phone-side-taps.tsx | effect listener ref timer
 apps/web/src/play-castee.tsx | effect ref
 apps/web/src/play-or-send-on.tsx | effect ref
@@ -76,30 +56,16 @@ apps/web/src/popover.tsx | effect listener page ref timer
 apps/web/src/poster-card.tsx | effect listener ref
 apps/web/src/poster-row.tsx | effect page
 apps/web/src/poster.tsx | effect listener ref
-apps/web/src/problem-report.tsx | page
-apps/web/src/register.tsx | effect
 apps/web/src/reload-when-outdated.tsx | effect page
 apps/web/src/remote-pad.tsx | effect listener page ref timer
 apps/web/src/reopening-note.tsx | page
-apps/web/src/repoint-root.tsx | ref
 apps/web/src/screen-load.tsx | page
 apps/web/src/scrub-pictures.tsx | effect listener
 apps/web/src/series.tsx | effect page
-apps/web/src/server-settings.tsx | effect page ref
-apps/web/src/set-up.tsx | effect
-apps/web/src/settings-keys.tsx | effect listener ref
-apps/web/src/settings-unread.tsx | page
-apps/web/src/sound-delay.tsx | effect
 apps/web/src/start-refused-shown.tsx | effect listener
-apps/web/src/status-tray.tsx | effect
 apps/web/src/subtitles.tsx | effect ref
-apps/web/src/system-contents.tsx | page
-apps/web/src/system-discovery-connecting.tsx | ref
-apps/web/src/system-problem-reports.tsx | page timer
 apps/web/src/timeline.tsx | effect listener ref timer
 apps/web/src/title-head.tsx | effect
 apps/web/src/title.tsx | effect
-apps/web/src/tray-dialog-code.tsx | effect timer
 apps/web/src/volume-row.tsx | effect listener
 apps/web/src/worker-bypassed-note.tsx | effect listener page
-apps/web/src/your-devices.tsx | effect ref
