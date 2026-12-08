@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { canSetVolume, heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { browserStorage } from "./browser-storage.ts";
 
@@ -91,4 +91,9 @@ export function useIsVolumeSettable(): boolean {
     () => typeof document === "undefined" || canSetVolume(document.createElement("video")),
   );
   return isSettable;
+}
+
+/** Makes the video play at the film's volume while it shows (followFilmVolume); none while null. */
+export function useFilmVolumeFollowed(video: HTMLVideoElement | null): void {
+  useEffect(() => (video === null ? undefined : followFilmVolume(video)), [video]);
 }
