@@ -36286,3 +36286,17 @@ shows nothing for a film not yet reached.
    owner, 2026-12-08: "yes it may"), as §3 has it for the pictures. **Amends** D536 §3, by which a
    measurement of another recipe levelled nothing, so a raise left the whole library's sound
    unlevelled until the remeasure reached each file.
+9. **The readings the owner settled** (2026-12-08: "go with your recommendations"):
+   - *Part-way through* in §4 is by anyone: a file one person finished and another is midway
+     through is made among the first, since the queue is one for the household and the person
+     still watching is the one who would miss the result.
+   - *A raise of the scrub pictures' size or spacing* leaves a file with no pictures until its new
+     ones are made; only a raise of how they are drawn serves the old (§3), because the player
+     cuts the sheets by one layout for every file. Sending each file's layout with its pictures
+     lifts this, and is built in the release that first changes the layout, not before: until
+     then it would be code nothing uses.
+   - *The index of §5 is restored* only when the cache keeps no picture row at all, the case it
+     is for (the part discarded whole). A partial loss, which only corruption or a fault could
+     cause, is made again; finding one would mean comparing every index file with the cache at
+     each start.
+   - *The whole-set recipe hashes* that §7's per-fixture hashes overlap are dropped ("drop them").

@@ -7182,3 +7182,13 @@ the chunk records'. Proposed to the owner, awaiting the answer: a raise names th
 concerns, by what the probe knows of them; the old result stays in use until the new one replaces
 it, made again in the order of use; the pictures' rows are found again from the sheets on disk,
 not the sheets made again; and the release says what each raise redoes.
+
+**Built 2026-12-08 as D649.** Left for later, each recorded there (§9) or here:
+
+- A raise of the scrub pictures' size or spacing still leaves a file without pictures until made
+  again. The release that first changes the layout sends each file's layout with its pictures, so
+  the old serve meanwhile (D649 §9).
+- The start's count of files owing a repeats measurement counts videos never measured too, not
+  only those a raise owes, as the stills' count did before it was mended.
+- `internal/node/probe/dataend.go` tells a cover from a picture by its own check; `raises` has
+  the same check unexported. One of them should own it (rule 11).
