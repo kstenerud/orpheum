@@ -77,7 +77,7 @@ func (service *Service) takeTrickplaySheet(writer http.ResponseWriter, request *
 	if !ok {
 		return
 	}
-	service.noteHeard(nodeID)
+	service.noteHeard(request.Context(), nodeID)
 	if service.trickplaySheets == nil {
 		http.Error(writer, "this core takes no trickplay sheets", http.StatusServiceUnavailable)
 		return

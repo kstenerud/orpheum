@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
@@ -222,31 +223,32 @@ func (services *Services) newRunner(runnerSpec jobRunner) *jobs.Runner {
 // video through whose bytes lack their loudness or their picture's timeline (D226 §2, D247 §10); and
 // each file an older probe read, read again (D535 §2).
 const (
-	sweepFirstMatches     = "first matches"
-	sweepMissing          = "what should have been fetched"
-	sweepReconsidered     = "ambiguous matches reconsidered"
-	sweepNotFoundAgain    = "titles not found searched again"
-	sweepRefreshRequests  = "refreshes people asked for"
-	sweepRescans          = "rescans"
-	sweepRechecks         = "rechecks of missing images"
-	sweepRollingRefresh   = "rolling refresh"
-	sweepPasses           = "identification passes"
-	sweepOwedPasses       = "identification passes owed"
-	sweepReadThroughs     = "read-throughs"
-	sweepTrickplays       = "the scrub bar's pictures"
-	sweepOldTrickplays    = "scrub bar pictures of removed files"
-	sweepCopies           = "copies found at a second place"
-	sweepRepeats          = "seasons' intros and credits"
-	sweepScheduledBackup  = "the scheduled backup"
-	sweepCertificate      = "the certificate's renewal"
-	sweepScheduledScans   = "the scheduled scans"
-	sweepUnavailableRoots = "the unavailable roots scanned again"
-	sweepInvariants       = "the database's invariants"
-	sweepEndedCredentials = "ended credentials past their keeping" //nolint:gosec // G101: a sweep's name
-	sweepRemovedFiles     = "removed files past their keeping"
-	sweepRetiredPlays     = "plays retired past their keeping"
-	sweepLostArtwork      = "images the art directory lost"
-	sweepOlderProbes      = "files an older probe read"
+	sweepFirstMatches         = "first matches"
+	sweepMissing              = "what should have been fetched"
+	sweepReconsidered         = "ambiguous matches reconsidered"
+	sweepNotFoundAgain        = "titles not found searched again"
+	sweepRefreshRequests      = "refreshes people asked for"
+	sweepRescans              = "rescans"
+	sweepRechecks             = "rechecks of missing images"
+	sweepRollingRefresh       = "rolling refresh"
+	sweepPasses               = "identification passes"
+	sweepOwedPasses           = "identification passes owed"
+	sweepReadThroughs         = "read-throughs"
+	sweepTrickplays           = "the scrub bar's pictures"
+	sweepOldTrickplays        = "scrub bar pictures of removed files"
+	sweepCopies               = "copies found at a second place"
+	sweepRepeats              = "seasons' intros and credits"
+	sweepScheduledBackup      = "the scheduled backup"
+	sweepCertificate          = "the certificate's renewal"
+	sweepScheduledScans       = "the scheduled scans"
+	sweepUnavailableRoots     = "the unavailable roots scanned again"
+	sweepInvariants           = "the database's invariants"
+	sweepEndedCredentials     = "ended credentials past their keeping" //nolint:gosec // G101: a sweep's name
+	sweepRemovedFiles         = "removed files past their keeping"
+	sweepRetiredPlays         = "plays retired past their keeping"
+	sweepLostArtwork          = "images the art directory lost"
+	sweepOlderProbes          = "files an older probe read"
+	sweepParkedWhileConnected = "work parked on a connected node"
 )
 
 // scheduledScansCheckEvery is how often the scan schedule's sweep asks whether a root is due its
@@ -460,7 +462,24 @@ func (services *Services) sweeps(logger *slog.Logger) []jobs.Sweep {
 		// A season's videos not measured yet are compared after the pass that files them, and hourly
 		// (D101).
 		{Name: sweepRepeats, Derive: services.repeats.QueueRepeats, Every: derivedWorkEvery},
-	}, append(services.trickplaySweeps(every), services.endedSweeps(every)...)...)
+	}, slices.Concat(services.trickplaySweeps(every), services.endedSweeps(every), services.nodeSweeps())...)
+}
+
+// nodeSweeps are, each sweepCheckEvery, the safety net for work parked on a node that is connected,
+// which no signal answered (core-node-handoff-2026-12-08, Option C step 3); none when a test faked
+// the node channel.
+func (services *Services) nodeSweeps() []jobs.Sweep {
+	if services.NodeChannel == nil {
+		return nil
+	}
+	return []jobs.Sweep{{
+		Name: sweepParkedWhileConnected,
+		Derive: func(ctx context.Context) (int, error) {
+			services.NodeChannel.UnparkParkedWhileConnected(ctx, services.Queue.ParkedDestinations())
+			return 0, nil // it brings work back, and queues none
+		},
+		Every: func(context.Context) time.Duration { return 0 }, // at every check
+	}}
 }
 
 // endedSweeps delete what ended past its keeping: credentials, and plays retired as unwatched or

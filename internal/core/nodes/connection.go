@@ -6,6 +6,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
@@ -79,7 +80,7 @@ func (service *Service) NodeConnection(ctx context.Context, nodeID int64) (Conne
 		return Locked, locked.lastHeard
 	case !found:
 		return AwaitingHello, time.Time{}
-	case service.isConnectedLocked(node, silentAfter):
+	case service.isConnectedLocked(ctx, node, silentAfter):
 		return Connected, node.lastHeard
 	}
 	return Silent, node.lastHeard
@@ -101,7 +102,7 @@ func (service *Service) ConnectedNodeID(ctx context.Context) (int64, bool) {
 	var latest time.Time
 	latestNodeID := int64(0)
 	for id, node := range service.nodesHeardSinceStart {
-		if service.isConnectedLocked(node, silentAfter) && (latestNodeID == 0 || node.lastHeard.After(latest)) {
+		if service.isConnectedLocked(ctx, node, silentAfter) && (latestNodeID == 0 || node.lastHeard.After(latest)) {
 			latestNodeID, latest = id, node.lastHeard
 		}
 	}
@@ -113,29 +114,61 @@ func (service *Service) ConnectedNodeID(ctx context.Context) (int64, bool) {
 // line as it answers again (answersAgainLocked). It is judged whenever the core asks, the resource
 // use's minute among them (SelfUses), so a silence is said within a minute of nodeSilentAfterSeconds.
 // The caller holds the mutex.
-func (service *Service) isConnectedLocked(node *connectedNode, silentAfter time.Duration) bool {
+func (service *Service) isConnectedLocked(ctx context.Context, node *connectedNode, silentAfter time.Duration) bool {
 	now := service.clock.Now()
 	isConnected := node.openPollCount > 0 || now.Sub(node.lastHeard) < silentAfter
 	switch {
 	case isConnected:
-		service.answersAgainLocked(node)
+		service.answersAgainLocked(ctx, node)
 	case node.silentSince.IsZero():
 		node.silentSince = node.lastHeard
-		service.logger.Warn("a node went silent", slogx.EventKey, "nodeWentSilent", "nodeId", node.id,
-			"nodeName", node.name, "silentForMs", now.Sub(node.lastHeard).Milliseconds())
+		service.logger.WarnContext(ctx, "a node went silent", slogx.EventKey, "nodeWentSilent",
+			"nodeId", node.id, "nodeName", node.name, "silentForMs", now.Sub(node.lastHeard).Milliseconds())
 	}
 	return isConnected
 }
 
 // answersAgainLocked says, once, that a node judged silent is heard again, and how long it was not
-// heard. The caller holds the mutex.
-func (service *Service) answersAgainLocked(node *connectedNode) {
+// heard, and brings back the work parked on it, and on any node, as a hello does: work a handler
+// parked as it found the node silent awaits a signal, and a node heard again with no hello gave
+// none (race B of core-node-handoff-2026-12-08). The caller holds the mutex: Unpark takes only the
+// queue's own locks and calls nothing back.
+func (service *Service) answersAgainLocked(ctx context.Context, node *connectedNode) {
 	if node.silentSince.IsZero() {
 		return
 	}
-	service.logger.Info("a node answers again", slogx.EventKey, "nodeAnswersAgain", "nodeId", node.id,
-		"nodeName", node.name, "silentForMs", node.lastHeard.Sub(node.silentSince).Milliseconds())
+	service.logger.InfoContext(ctx, "a node answers again", slogx.EventKey, "nodeAnswersAgain",
+		"nodeId", node.id, "nodeName", node.name,
+		"silentForMs", node.lastHeard.Sub(node.silentSince).Milliseconds())
 	node.silentSince = time.Time{}
+	service.destinations.Unpark(ctx, jobs.NodeDestination(node.id))
+	service.destinations.Unpark(ctx, jobs.DestinationAnyNode)
+}
+
+// UnparkParkedWhileConnected brings back the work parked on a node that is connected, of the parked
+// destinations given, and says how many: a safety net, run by a sweep, for a parking no signal
+// answered (core-node-handoff-2026-12-08, Option C step 3). A node's hello and its being heard
+// again answer every parking on it, so each one found is a fault, said at warn, once: the unpark
+// leaves nothing for the next sweep to find. Its parkedForMs is from the parking's Since, which for a
+// node is when it was last heard before the parking.
+func (service *Service) UnparkParkedWhileConnected(ctx context.Context, parked []jobs.DestinationState) int {
+	now := service.clock.Now()
+	unparked := 0
+	for _, state := range parked {
+		parts := jobs.PartsOf(state.Destination)
+		if !parts.IsNode || state.Destination != jobs.NodeDestination(parts.NodeID) {
+			continue
+		}
+		if connection, _ := service.NodeConnection(ctx, parts.NodeID); connection != Connected {
+			continue
+		}
+		service.logger.WarnContext(ctx, "work was parked on a node that is connected; it resumes",
+			slogx.EventKey, "parkedWhileConnected", "nodeId", parts.NodeID, "destination", state.Destination,
+			"reason", state.Reason, "parkedForMs", now.Sub(state.Since).Milliseconds())
+		service.destinations.Unpark(ctx, state.Destination)
+		unparked++
+	}
+	return unparked
 }
 
 // tuning is how the core's settings say its nodes behave now (nodeproto.Tuning).
@@ -188,23 +221,23 @@ func (service *Service) LastHeard(name string) (time.Time, bool) {
 }
 
 // noteHeard notes that a node spoke.
-func (service *Service) noteHeard(nodeID int64) {
+func (service *Service) noteHeard(ctx context.Context, nodeID int64) {
 	service.mutex.Lock()
 	defer service.mutex.Unlock()
 	if node, found := service.nodesHeardSinceStart[nodeID]; found {
 		node.lastHeard = service.clock.Now()
-		service.answersAgainLocked(node)
+		service.answersAgainLocked(ctx, node)
 	}
 }
 
 // notePoll notes a long-poll for a node's commands opening (+1) or ending (-1): a node that holds
 // one open is connected.
-func (service *Service) notePoll(nodeID int64, change int) {
+func (service *Service) notePoll(ctx context.Context, nodeID int64, change int) {
 	service.mutex.Lock()
 	defer service.mutex.Unlock()
 	if node, found := service.nodesHeardSinceStart[nodeID]; found {
 		node.openPollCount += change
 		node.lastHeard = service.clock.Now()
-		service.answersAgainLocked(node)
+		service.answersAgainLocked(ctx, node)
 	}
 }

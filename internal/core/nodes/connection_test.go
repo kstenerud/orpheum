@@ -22,6 +22,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
+	"github.com/kstenerud/orpheum/internal/platform/jobqueue/jobqueuetest"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
@@ -102,6 +103,91 @@ func TestNodeConnection_TheLogSaysOnceThatANodeWentSilentAndOnceThatItAnswersAga
 		t.Errorf("a node heard again was said %d times; want once, with %s and silentForMs=35000:\n%s",
 			len(answers), want, log)
 	}
+}
+
+// Work parked on a node judged silent awaits a signal. A node heard again with no hello (its status,
+// a poll) gives none, so it brings the work back itself, as a hello does; before, the work waited
+// for a hello that would not come while the node stayed connected (race B of
+// core-node-handoff-2026-12-08).
+func TestNodeConnection_ANodeHeardAgainWithNoHelloBringsBackTheWorkParkedOnItWhileSilent(t *testing.T) {
+	t.Parallel()
+	harness := newFixture(t, time.Millisecond)
+	queue := jobqueue.New[string](&jobqueuetest.Memory[string]{}, harness.clock,
+		jobqueue.Config{Logger: slog.New(slog.DiscardHandler)})
+	harness.service.destinations = queue
+	ctx := t.Context()
+	node := harness.hello(t, nodeproto.Hello{Name: "local"}).NodeID
+	harness.clock.Advance(silentAfter + time.Second)
+	look := queue.Look()
+	parking, isParked := jobqueue.ParkingOf(harness.service.ParkUnlessConnected(ctx, node))
+	if !isParked {
+		t.Fatalf("a handler found the silent node %d connected; want its work parked on it", node)
+	}
+	queue.ParkAfter(ctx, parking, look)
+	queue.ParkAfter(ctx, jobs.Parking{Destination: jobs.DestinationAnyNode, Reason: "no node", AwaitsSignal: true},
+		queue.Look())
+	harness.clock.Advance(4 * time.Second)
+	harness.postStatus(t, node, nodeproto.Status{})
+	for _, destination := range []jobs.Destination{jobs.NodeDestination(node), jobs.DestinationAnyNode} {
+		if state, isParked := queue.DestinationState(destination); isParked {
+			t.Errorf("node %d is heard again and %q is still parked (%+v); want its work brought back",
+				node, destination, state)
+		}
+	}
+}
+
+// The sweep's safety net: work left parked on a node that is connected, which no signal answered,
+// is brought back by the next sweep and said once, at warn; work parked on a silent node is not
+// (core-node-handoff-2026-12-08, Option C step 3).
+func TestUnparkParkedWhileConnected_TheNextSweepBringsBackWorkParkedOnAConnectedNodeAndSaysSoOnce(t *testing.T) {
+	t.Parallel()
+	harness := newFixture(t, time.Millisecond)
+	log := &testutil.Log{}
+	harness.service.logger = slog.New(slog.NewTextHandler(log, nil))
+	queue := jobqueue.New[string](&jobqueuetest.Memory[string]{}, harness.clock,
+		jobqueue.Config{Logger: slog.New(slog.DiscardHandler)})
+	harness.service.destinations = queue
+	ctx := t.Context()
+	silent := harness.hello(t, nodeproto.Hello{Name: "silent"}).NodeID
+	harness.clock.Advance(silentAfter + time.Second)
+	connected := harness.hello(t, nodeproto.Hello{Name: "connected"}).NodeID
+	for _, node := range []int64{silent, connected} {
+		queue.Park(ctx, jobs.Parking{
+			Destination: jobs.NodeDestination(node), Reason: "not connected", AwaitsSignal: true,
+			Since: harness.clock.Now(),
+		})
+	}
+	harness.clock.Advance(5 * time.Second)
+	sweep := func() int { return harness.service.UnparkParkedWhileConnected(ctx, queue.ParkedDestinations()) }
+	if unparked := sweep(); unparked != 1 {
+		t.Errorf("the sweep brought back %d destinations; want 1, the connected node's", unparked)
+	}
+	if state, isParked := queue.DestinationState(jobs.NodeDestination(connected)); isParked {
+		t.Errorf("work parked on connected node %d is still parked after a sweep: %+v", connected, state)
+	}
+	if _, isParked := queue.DestinationState(jobs.NodeDestination(silent)); !isParked {
+		t.Errorf("work parked on silent node %d was brought back; want it parked until the node is heard", silent)
+	}
+	sweep()
+	said := testutil.LinesWith(log.String(), "parkedWhileConnected")
+	want := []string{
+		"level=WARN", "nodeId=" + strconv.FormatInt(connected, 10),
+		"destination=" + string(jobs.NodeDestination(connected)), "parkedForMs=5000",
+	}
+	if len(said) != 1 || !containsAll(said[0], want) {
+		t.Errorf("work parked on a connected node was said %d times over two sweeps; want once, with %q:\n%s",
+			len(said), want, log)
+	}
+}
+
+// containsAll is whether line holds every one of parts.
+func containsAll(line string, parts []string) bool {
+	for _, part := range parts {
+		if !strings.Contains(line, part) {
+			return false
+		}
+	}
+	return true
 }
 
 // The minute's record of self use judges every node, one that has sent no status too, so its

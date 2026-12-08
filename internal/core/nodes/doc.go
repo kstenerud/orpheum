@@ -330,11 +330,18 @@
 //     the job's own failure when it did not. TestSend_ACommandToANodeNotConnectedParksItsJobAndSendsNothing,
 //     TestUnanswered_ParksOnANodeThatWentAwayAndIsTheJobsOwnFailureOtherwise.
 //
-//   - A node's hello brings back the work parked on it and on any node; its status showing room
-//     brings back the runs parked on its prepared directory (D231 §5, §6).
+//   - A node's hello brings back the work parked on it and on any node, and so does its being heard
+//     again with no hello after it was judged silent (race B of core-node-handoff-2026-12-08); its
+//     status showing room brings back the runs parked on its prepared directory (D231 §5, §6).
 //     TestHello_BringsBackTheWorkParkedOnTheNodeAndOnAnyNode,
+//     TestNodeConnection_ANodeHeardAgainWithNoHelloBringsBackTheWorkParkedOnItWhileSilent,
 //     TestStatus_ShowingRoomBringsBackTheRunsParkedOnThePreparedDirectory. Room is the disk
 //     within its fullness limit and keeping its floor of free space.
+//
+//   - Work parked on a node that is connected, which no signal answered, is brought back by the
+//     next sweep and said once, at warn (event parkedWhileConnected), as a fault: the sweep is a
+//     safety net, run at every sweep check (core-node-handoff-2026-12-08, Option C step 3).
+//     TestUnparkParkedWhileConnected_TheNextSweepBringsBackWorkParkedOnAConnectedNodeAndSaysSoOnce.
 //
 //   - A node an admin retired is removed and forgotten: it is told to say hello first, and its
 //     name, saying hello again, enrols a new node (D231 §7); a long-poll it holds open is told so

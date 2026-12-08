@@ -30,7 +30,7 @@ func (service *Service) SelfUses(ctx context.Context) []NodeSelfUse {
 	var uses []NodeSelfUse
 	for id, node := range service.nodesHeardSinceStart {
 		// Judged first, so the minute's record judges every node, and a silence is said (isConnectedLocked).
-		if !service.isConnectedLocked(node, silentAfter) || node.status == nil || node.status.SelfUse == nil {
+		if !service.isConnectedLocked(ctx, node, silentAfter) || node.status == nil || node.status.SelfUse == nil {
 			continue
 		}
 		uses = append(uses, NodeSelfUse{

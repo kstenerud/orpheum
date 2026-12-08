@@ -175,7 +175,7 @@ func (service *Service) ConnectedNodeRoots(ctx context.Context, name string) (in
 	service.mutex.Lock()
 	defer service.mutex.Unlock()
 	for id, node := range service.nodesHeardSinceStart {
-		if node.name == name && service.isConnectedLocked(node, silentAfter) {
+		if node.name == name && service.isConnectedLocked(ctx, node, silentAfter) {
 			return id, slices.Clone(node.hello.RootPaths), true
 		}
 	}
@@ -197,7 +197,7 @@ func (service *Service) ConnectedSystemFolders(ctx context.Context) []SystemFold
 	defer service.mutex.Unlock()
 	var folders []SystemFolder
 	for id, node := range service.nodesHeardSinceStart {
-		if node.hello.SystemFolder != "" && service.isConnectedLocked(node, silentAfter) {
+		if node.hello.SystemFolder != "" && service.isConnectedLocked(ctx, node, silentAfter) {
 			folders = append(folders, SystemFolder{NodeID: id, NodeName: node.name, Path: node.hello.SystemFolder})
 		}
 	}

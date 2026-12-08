@@ -28,8 +28,8 @@ func (service *Service) serveCommands(writer http.ResponseWriter, request *http.
 			http.StatusBadRequest)
 		return
 	}
-	service.notePoll(nodeID, 1)
-	defer service.notePoll(nodeID, -1)
+	service.notePoll(request.Context(), nodeID, 1)
+	defer service.notePoll(request.Context(), nodeID, -1)
 	hold := service.clock.NewTimer(service.pollHold)
 	defer hold.Stop()
 	answer := func(ctx context.Context, pending []nodeproto.Command) {
@@ -116,7 +116,7 @@ func (service *Service) takeStatus(writer http.ResponseWriter, request *http.Req
 		return
 	}
 	ctx := request.Context()
-	service.noteHeard(nodeID)
+	service.noteHeard(request.Context(), nodeID)
 	service.keepStatus(ctx, nodeID, &status)
 	writeJSON(writer, struct{}{}) // the node reads a JSON answer
 }
@@ -197,7 +197,7 @@ func (service *Service) takeChanged(writer http.ResponseWriter, request *http.Re
 	if !ok {
 		return
 	}
-	service.noteHeard(nodeID)
+	service.noteHeard(request.Context(), nodeID)
 	var changed nodeproto.Changed
 	if err := strictjson.Decode(http.MaxBytesReader(writer, request.Body, maxChangedBytes), &changed); err != nil {
 		http.Error(writer, "a notice of a change is JSON: "+err.Error(), http.StatusBadRequest)
@@ -224,7 +224,7 @@ func readPost[Body any](
 	if !ok {
 		return 0, body, false
 	}
-	service.noteHeard(nodeID)
+	service.noteHeard(request.Context(), nodeID)
 	if service.resultSink == nil {
 		http.Error(writer, "this core takes no results", http.StatusServiceUnavailable)
 		return 0, body, false

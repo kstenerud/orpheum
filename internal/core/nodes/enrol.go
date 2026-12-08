@@ -121,7 +121,7 @@ func (service *Service) unparkOnHello(
 // accept connects a node whose hello was taken, no longer locked, and interrupts the work given to
 // another start of it.
 func (service *Service) accept(ctx context.Context, nodeID int64, hello nodeproto.Hello) {
-	service.connect(nodeID, hello)
+	service.connect(ctx, nodeID, hello)
 	service.mutex.Lock()
 	delete(service.lockedByNodeID, nodeID)
 	service.mutex.Unlock()
@@ -264,7 +264,7 @@ func (service *Service) speaksThisProtocol(nodeID int64, protocol int) bool {
 
 // connect registers a node's channel, keeping its queue across a reconnection, with the roots
 // and the start its hello named.
-func (service *Service) connect(nodeID int64, hello nodeproto.Hello) {
+func (service *Service) connect(ctx context.Context, nodeID int64, hello nodeproto.Hello) {
 	service.mutex.Lock()
 	defer service.mutex.Unlock()
 	existing, found := service.nodesHeardSinceStart[nodeID]
@@ -273,7 +273,7 @@ func (service *Service) connect(nodeID int64, hello nodeproto.Hello) {
 		service.nodesHeardSinceStart[nodeID] = existing
 	}
 	existing.lastHeard = service.clock.Now()
-	service.answersAgainLocked(existing)
+	service.answersAgainLocked(ctx, existing)
 	existing.hello = hello
 }
 
