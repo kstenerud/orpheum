@@ -147,7 +147,8 @@ describe("focus memory", () => {
         await Promise.resolve();
       }
       await observed();
-      expect(looks).toBe(2);
+      await observed();
+      expect(looks).toBe(3); // as the watch began, in the frame after the changes, and once more
     } finally {
       stop();
     }
@@ -178,6 +179,68 @@ describe("focus memory", () => {
       bar.inert = false;
       await observed();
       expect(focused).toEqual([home]);
+    } finally {
+      stop();
+    }
+  });
+
+  // React holds a page whose part still loads under `display: none !important`, its cards already in
+  // the tree, and shows it by removing the style alone: a loaded machine opened Films with focus on
+  // nothing (the release's CI run, 2026-12-08).
+  it("looks again when an element's own style changes, with no element added", async () => {
+    const page = document.createElement("section");
+    page.style.setProperty("display", "none", "important");
+    const card = document.createElement("a");
+    card.href = "/titles/1";
+    page.append(card);
+    document.body.append(page);
+    const focused: HTMLElement[] = [];
+    const stop = watchWhileDrawn(document.body, (give) => {
+      if (page.style.display === "none") {
+        return false;
+      }
+      give(card, (element) => {
+        focused.push(element);
+      });
+      return true;
+    });
+    try {
+      await observed();
+      expect(focused).toEqual([]);
+      page.style.removeProperty("display");
+      await observed();
+      expect(focused).toEqual([card]);
+    } finally {
+      stop();
+    }
+  });
+
+  // A card in an item drawn only near the view (content-visibility: auto) has no box in the frame
+  // it is added in, and nothing changes the tree after: a loaded machine opened Films with focus on
+  // nothing (the release's CI run, 2026-12-08).
+  it("looks once more in the frame after the one a change is seen in", async () => {
+    const card = document.createElement("a");
+    card.href = "/titles/1";
+    const focused: HTMLElement[] = [];
+    let looksSinceAdded = 0;
+    const stop = watchWhileDrawn(document.body, (give) => {
+      if (!card.isConnected) {
+        return false;
+      }
+      looksSinceAdded += 1;
+      if (looksSinceAdded < 2) {
+        return false; // the frame the card was added in: no box yet
+      }
+      give(card, (element) => {
+        focused.push(element);
+      });
+      return true;
+    });
+    try {
+      document.body.append(card);
+      await observed();
+      await observed();
+      expect(focused).toEqual([card]);
     } finally {
       stop();
     }

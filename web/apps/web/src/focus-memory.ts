@@ -218,8 +218,8 @@ export function isFocusMovedOn(event: Event, heldBefore: Element | null): boolea
 }
 
 /**
- * Gives focus by give to what look finds as root draws: look is called now and in the frame after
- * changes to root's tree or to what in it is inert, once however many came, given give, until it answers that it is done,
+ * Gives focus by give to what look finds as root draws: look is called now and in the two frames after
+ * changes to root's tree, to what in it is inert or to an element's own style, once however many came, given give, until it answers that it is done,
  * restoreWaitsMs pass, or focus goes anywhere not by give, the person having moved on. The one watch both a page returned to
  * (restoreWhenDrawn) and a page opened (focus-navigation.ts arriveWhenDrawn) use. Returns the
  * stopping.
@@ -245,13 +245,25 @@ export function watchWhileDrawn(
   // A page drawing changes its tree many times a frame, as its tiles come, and look reads every
   // control's box: it looks once a frame, before the frame is drawn, not at each change.
   let frame: number | undefined;
-  const observer = new MutationObserver(() => {
-    frame ??= requestAnimationFrame(() => {
+  // And once more in the frame after that: an item the browser draws only near the view
+  // (content-visibility: auto) has no box in the frame it is added in (idiosyncrasies.md).
+  let looksOwed = 0;
+  const lookNextFrame = (): void => {
+    frame = requestAnimationFrame(() => {
       frame = undefined;
+      looksOwed -= 1;
       if (look(give)) {
         stop();
+      } else if (looksOwed > 0) {
+        lookNextFrame();
       }
     });
+  };
+  const observer = new MutationObserver(() => {
+    looksOwed = 2;
+    if (frame === undefined) {
+      lookNextFrame();
+    }
   });
   const timer = setTimeout(() => {
     stop();
@@ -271,7 +283,9 @@ export function watchWhileDrawn(
     document.removeEventListener("focusin", movedOn);
   }
   // inert too: the top bar's places are drawn inert until the shell's first read (app-shell.tsx).
-  observer.observe(root, { childList: true, subtree: true, attributeFilter: ["inert"] });
+  // style too: React keeps a page hidden by its own inline style while a part of it still loads,
+  // and shows it by taking the style away, adding nothing (idiosyncrasies.md).
+  observer.observe(root, { childList: true, subtree: true, attributeFilter: ["inert", "style"] });
   document.addEventListener("focusin", movedOn);
   return stop;
 }

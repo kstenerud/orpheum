@@ -2174,6 +2174,41 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   pressed): unguarded, both browsers submitted the form and left the box unticked; guarded, the box
   ticked and nothing submitted (`realm-sign-in.browser.test.tsx`). VQ199 on the Fire TV.
 
+### An element in an item drawn only near the view has no box in the frame it is added in
+
+- **Technology:** `content-visibility: auto`, in Chromium (vitest's browser mode, every processor
+  busy); measured 2026-12-08.
+- **Symptom:** Films opened with focus on nothing: the page's arrival was never focused, though its
+  cards were drawn. `input-walk.browser.test.tsx` failed so in the CI run of v0.8.35's commit, in
+  one test or another, and in most runs here under load; never on an idle machine.
+- **Cause:** the grid's items are `content-visibility: auto` (`browse.css`). In the animation
+  frame after a card is added, before the browser has drawn that frame and decided which items are
+  near the view, the card's link answers `getClientRects()` with no box, so it is no focus target.
+  Asked again later in the same callback, after other layout reads, it has one. The arrival's watch
+  looked once, in the frame after the tree changed, and nothing changed the tree again. An idle
+  machine passes because some later change makes the watch look again.
+- **What we do:** the watch looks in the two frames after a change, not one (`focus-memory.ts`
+  `watchWhileDrawn`; `focus-memory.test.ts`).
+- **Evidence:** a probe inside `isDrawn` (`focus-engine.ts`), adding no layout read of its own: "no
+  box, 0" for the first card at the last look of every failing run, while the same lookup asked
+  again a statement later gave the card. A probe that read the card's box before the lookup made
+  the failure go away.
+
+### React shows a page it held hidden by removing a style, adding no element
+
+- **Technology:** React 19's Suspense, in any browser; measured 2026-12-08 in Chromium (vitest's
+  browser mode, every processor busy).
+- **Symptom:** as the entry above, and found while diagnosing it: at the watch's last look in some
+  failing runs the page's `section` carried `style="display: none !important"`, its cards already
+  in the tree.
+- **Cause:** while a part of a page already shown still loads, React keeps the page's elements in
+  the tree under that inline style, and shows them by removing it: no element is added. The
+  arrival's watch looked again only at added elements and at `inert`.
+- **What we do:** the watch looks again at a change to any element's own `style` too
+  (`focus-memory.ts` `watchWhileDrawn`; `focus-memory.test.ts`). This alone did not stop the
+  failures; the entry above did.
+- **Evidence:** a probe in the watch's look, printing the first card's ancestors.
+
 ### A page opening in Firefox takes the focus from the test frame opened before it
 
 - **Technology:** Firefox (Playwright 1.63's build 1543, headless), vitest 5's browser mode, which runs
