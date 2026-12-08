@@ -7057,3 +7057,14 @@ Found since, on production's node (started 2026-12-07 09:02Z), still not a diagn
   `unwatchFolder` for the root: one folder copied in before its permissions are right, and the
   library stops hearing changes. The watcher does ask for attribute changes (`IN_ATTRIB`), so a
   later `chmod` is heard by the parent's watch, but nothing then adds the folder that was refused.
+
+**Scans when the disks spin anyway (the owner, 2026-12-08, "yes" to filing it here).** The owner:
+"I'm wondering if we can do opportunistic quick scans when the disks are spinning anyway." The node
+knows a disk's kind (spinning, SSD, network), not whether it sleeps. Proposed, to design with the
+copying-in work: a folder is scanned when its disks have just been busy, known without waking
+them from the kernel's per-disk read and write counters and from the node's own reads (a film
+served, a job run); silence is never taken as leave to wake a disk. Asking the drive its power
+mode (ATA check power mode) needs raw device access the node's container does not have, and some
+USB bridges and SAS drives answer it wrongly: not proposed. To settle: mapping a library folder to
+the disks under it, where on a pool (ZFS, mergerfs) every disk a scan would touch must be awake;
+and that a listing not in the kernel's cache reads the disk, so the check comes first.
