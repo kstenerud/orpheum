@@ -2,19 +2,16 @@
 
 import { resumes } from "./router.ts";
 import { BusyGroup } from "./busy-group.tsx";
-import { useRequest } from "./use-request.ts";
-import { idempotent } from "./idempotent.ts";
 import "./continue-watching.css";
 
-import type { Api, components, OrderingPlace } from "@orpheum/sdk";
+import type { components, OrderingPlace } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { StatusTray } from "./status-cues.tsx";
-import { dataOrThrow, throwIfRefused } from "./problem.ts";
+import { useItemHiding } from "./home-read.ts";
 import { PosterCard, PosterDetail } from "./poster-card.tsx";
 import { PosterRow } from "./poster-row.tsx";
-import { useServices } from "./services.tsx";
 import type { Resource } from "./use-resource.ts";
 import { useWarmsUpOnPress } from "./warm-on-press.ts";
 import { placeCode } from "./episode-place.ts";
@@ -38,26 +35,6 @@ const headingIds: Readonly<Record<PlayRowKind, string>> = {
 
 /** Home's rows, as the server sends them, every one in one answer (D476, principles §30). */
 export type HomeRows = components["schemas"]["HomeOutputBody"];
-
-/** Reads Home's rows: Continue Watching, Next Up, the newest films and the newest series. */
-export async function loadHome(api: Api, signal?: AbortSignal): Promise<HomeRows> {
-  return dataOrThrow(await api.GET("/home", { signal: signal ?? null }));
-}
-
-/** Hides a work from Continue Watching or Next Up when isHidden, or brings it back (D188). */
-export async function setItemHidden(
-  api: Api,
-  item: { readonly itemId: number; readonly isHidden: boolean },
-  idempotencyKey: string,
-): Promise<void> {
-  const { itemId, isHidden } = item;
-  const options = { params: { path: { id: itemId } } };
-  throwIfRefused(
-    isHidden
-      ? await api.PUT("/items/{id}/hidden", { ...options, ...idempotent(idempotencyKey) })
-      : await api.DELETE("/items/{id}/hidden", options),
-  );
-}
 
 /** How much of the file is watched, as a whole percent, or undefined when its length is unknown. */
 export function watchedPercent(
@@ -269,22 +246,15 @@ export function ContinueWatching(props: {
   readonly home: Resource<HomeRows>;
   readonly reload: () => void;
 }): JSX.Element | null {
-  const { api } = useServices();
   const { kind, home, reload } = props;
   const [hiddenRow, setHiddenRow] = useState<ContinueWatchingRow | undefined>(undefined);
-  // A refusal shows the rows as the server has them, as success does.
-  const hiding = useRequest(() => "");
+  const hiding = useItemHiding(reload);
   if (home.state !== "loaded") {
     return null; // the lists below say when the server cannot be reached
   }
   const setRowHidden = (row: ContinueWatchingRow, isHidden: boolean): void => {
-    hiding.runRequest(async (idempotencyKey) => {
-      try {
-        await setItemHidden(api, { itemId: row.id, isHidden }, idempotencyKey);
-        setHiddenRow(isHidden ? row : undefined);
-      } finally {
-        reload(); // a refusal shows the row as the server has it
-      }
+    hiding.setHidden({ itemId: row.id, isHidden }, () => {
+      setHiddenRow(isHidden ? row : undefined);
     });
   };
   return (

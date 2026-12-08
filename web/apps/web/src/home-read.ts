@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * Home's rows, as the server sends them in one answer (GET /home, D476, principles §30), and the
+ * hide of a work from Continue Watching or Next Up and its undo (D188), as those rows' cards do it
+ * (continue-watching.tsx), Home read again after either.
+ */
+
+import type { Api } from "@orpheum/sdk";
+
+import type { HomeRows } from "./continue-watching.tsx";
+import { idempotent } from "./idempotent.ts";
+import { dataOrThrow, throwIfRefused } from "./problem.ts";
+import { useServices } from "./services.tsx";
+import { useRequest } from "./use-request.ts";
+
+/** Reads Home's rows: Continue Watching, Next Up, the newest films and the newest series. */
+export async function loadHome(api: Api, signal?: AbortSignal): Promise<HomeRows> {
+  return dataOrThrow(await api.GET("/home", { signal: signal ?? null }));
+}
+
+/** Hides a work from Continue Watching or Next Up when isHidden, or brings it back (D188). */
+export async function setItemHidden(
+  api: Api,
+  item: { readonly itemId: number; readonly isHidden: boolean },
+  idempotencyKey: string,
+): Promise<void> {
+  const { itemId, isHidden } = item;
+  const options = { params: { path: { id: itemId } } };
+  throwIfRefused(
+    isHidden
+      ? await api.PUT("/items/{id}/hidden", { ...options, ...idempotent(idempotencyKey) })
+      : await api.DELETE("/items/{id}/hidden", options),
+  );
+}
+
+/** The hide of a work from a play row and its undo, and whether one runs. */
+export interface ItemHiding {
+  readonly isBusy: boolean;
+  /**
+   * Hides the work itemId when isHidden, or brings it back; onDone follows one the server kept.
+   * Home is read again after either, kept or refused: a refusal shows the rows as the server has
+   * them, as success does.
+   */
+  readonly setHidden: (
+    item: { readonly itemId: number; readonly isHidden: boolean },
+    onDone: () => void,
+  ) => void;
+}
+
+/** A play row's hide and undo; reload reads Home again after each. */
+export function useItemHiding(reload: () => void): ItemHiding {
+  const { api } = useServices();
+  // A refusal shows the rows as the server has them, as success does.
+  const hiding = useRequest(() => "");
+  const setHidden: ItemHiding["setHidden"] = (item, onDone) => {
+    hiding.runRequest(async (idempotencyKey) => {
+      try {
+        await setItemHidden(api, item, idempotencyKey);
+        onDone();
+      } finally {
+        reload(); // a refusal shows the row as the server has it
+      }
+    });
+  };
+  return { isBusy: hiding.isBusy, setHidden };
+}

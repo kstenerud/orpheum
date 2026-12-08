@@ -6,7 +6,8 @@ import { use, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EntryPoster, type BrowseKind, type Entry } from "./browse.tsx";
-import { ContinueWatching, loadHome, type HomeRows } from "./continue-watching.tsx";
+import { ContinueWatching, type HomeRows } from "./continue-watching.tsx";
+import { loadHome } from "./home-read.ts";
 import { useRememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";
 import { PosterClock } from "./icons.tsx";
 import { useLibrariesReached } from "./libraries-reached.ts";

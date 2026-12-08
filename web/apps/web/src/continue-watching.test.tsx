@@ -8,11 +8,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   ContinueWatchingView,
   rowName,
-  setItemHidden,
   watchedPercent,
   type EpisodeNaming,
   type ContinueWatchingRow,
 } from "./continue-watching.tsx";
+import { setItemHidden } from "./home-read.ts";
 import { failOnUnexpectedRequests, servedBy, type Heard } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
