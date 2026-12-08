@@ -1267,7 +1267,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/modal-dialog.browser.test.tsx`. *The announcer* (R4): the input
   layer appends one polite `<output>` to `document.body` and puts the new page's heading in it once
   the page draws it, so a screen reader says where it now is while focus stays on the arrival
-  (`src/input-layer.tsx`); "stays off the heading, which is announced, on a page opened and on one
+  (`src/input-layer-run.ts`); "stays off the heading, which is announced, on a page opened and on one
   Back returns to" in `src/arrival.browser.test.tsx`. *Back's restore* (R5): Back returns focus to
   what had it on the page left, noted on its history entry and found once the page draws it, before
   the page's arrival (`src/focus-memory.ts`); where the page returned to, having drawn what it

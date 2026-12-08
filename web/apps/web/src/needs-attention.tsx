@@ -73,7 +73,7 @@ function ProblemTitles(props: { readonly value: NeedsAttentionCounts }): JSX.Ele
 /**
  * One page's section: its name with the warning icon, the way to it, then its lines, which are the
  * page's arrival: focus goes to the first section's first line as the page opens, and as Back
- * returns to it once the line that had focus is gone (input-layer.tsx startOnEntry).
+ * returns to it once the line that had focus is gone (input-layer-run.ts startOnEntry).
  */
 function PageSection(props: {
   readonly page: AttentionPageKey;

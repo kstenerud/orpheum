@@ -108,7 +108,7 @@ export const stillLoadingMark: { readonly [stillLoadingAttribute]: "" } = {
  * The arrival of the page drawn in the document's main content once it has drawn what it will: no
  * loading note, busy part or growing list left in it (stillLoadingAttribute); undefined before, or
  * where the page marks none. Where Back gives focus when the page no longer draws what had it
- * (input-layer.tsx startOnEntry).
+ * (input-layer-run.ts startOnEntry).
  */
 export function arrivalOnceDrawn(): HTMLElement | undefined {
   const main = document.querySelector("main");
