@@ -7103,3 +7103,20 @@ v0.8.35 deinterlaces at the source's frame rate (D645). The owner, having seen f
 on staging: "After, we can test at 50 and if it's a good enough improvement offer it as a config
 value." So: build one frame per field (`bwdif`'s `send_field`) for the owner to compare on staging,
 its encoding time and bytes measured beside it; a setting only if the owner finds it worth it.
+
+### Next batch: a release that changes the cache's schema makes every scrub bar's pictures again (found 2026-12-08)
+
+Production's deploy of v0.8.35 threw `cache.db` out, as any change to its schema does (it is
+versioned by discard, store's `doc.go`): this release's was the node work's `job_holder`. With it
+went the record of which files have their scrub bar's pictures, so the sweep queued 6,172 of them
+again at the first start, each a read of its whole file, and the record of the chunk stores. The
+release's notes said "no migration" and nothing of this. To propose to the owner: what is dear to
+make again (the scrub bar's pictures' record, perhaps the chunk stores') is kept where a schema
+change does not discard it, or the cache's tables are discarded each on its own; and a release's
+notes say when the cache is thrown out and what that costs.
+
+A file an older probe read is read again only once no scan runs, and a start queues every library's
+scheduled scan first: on production the interlaced series' files (D645) still had probe version 3
+minutes after the deploy and played copied as before. To propose: the files of what a person plays
+are read again first (as a play raises its film's other work, D582), so the fix reaches what is
+watched without waiting for the whole library.
