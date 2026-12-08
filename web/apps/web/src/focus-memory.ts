@@ -220,7 +220,7 @@ export function isFocusMovedOn(event: Event, heldBefore: Element | null): boolea
 /**
  * Gives focus by give to what look finds as root draws: look is called now and in the two frames after
  * changes to root's tree, to what in it is inert or to an element's own style, once however many came, given give, until it answers that it is done,
- * restoreWaitsMs pass, or focus goes anywhere not by give, the person having moved on. The one watch both a page returned to
+ * restoreWaitsMs pass, focus goes anywhere not by give, or a key is pressed (no repeat of one held), the person having moved on. The one watch both a page returned to
  * (restoreWhenDrawn) and a page opened (focus-navigation.ts arriveWhenDrawn) use. Returns the
  * stopping.
  */
@@ -268,11 +268,12 @@ export function watchWhileDrawn(
   const timer = setTimeout(() => {
     stop();
   }, restoreWaitsMs);
-  const movedOn = (event: Event): void => {
-    if (!isGiving && isFocusMovedOn(event, held)) {
+  const stopListening = whenPersonMovesOn(
+    (event) => !isGiving && isFocusMovedOn(event, held),
+    () => {
       stop();
-    }
-  };
+    },
+  );
   function stop(): void {
     observer.disconnect();
     if (frame !== undefined) {
@@ -280,12 +281,37 @@ export function watchWhileDrawn(
       frame = undefined;
     }
     clearTimeout(timer);
-    document.removeEventListener("focusin", movedOn);
+    stopListening();
   }
   // inert too: the top bar's places are drawn inert until the shell's first read (app-shell.tsx).
   // style too: React keeps a page hidden by its own inline style while a part of it still loads,
   // and shows it by taking the style away, adding nothing (idiosyncrasies.md).
   observer.observe(root, { childList: true, subtree: true, attributeFilter: ["inert", "style"] });
-  document.addEventListener("focusin", movedOn);
   return stop;
+}
+
+/**
+ * Calls moved once the person has moved on: focus goes where isMove says it was not given, or a key
+ * is pressed, where it moves focus or not (no repeat of one held, as the press that opened the
+ * page). The first arrow from the unringed Home mark, which nothing lies left of, changed the page's
+ * arrival to its first poster, and the next look took focus there from under the press (the gate's
+ * Firefox run, 2026-12-08). Returns the stopping.
+ */
+function whenPersonMovesOn(isMove: (event: Event) => boolean, moved: () => void): () => void {
+  const focusMoved = (event: Event): void => {
+    if (isMove(event)) {
+      moved();
+    }
+  };
+  const pressed = (event: KeyboardEvent): void => {
+    if (!event.repeat) {
+      moved();
+    }
+  };
+  document.addEventListener("focusin", focusMoved);
+  document.addEventListener("keydown", pressed, true);
+  return () => {
+    document.removeEventListener("focusin", focusMoved);
+    document.removeEventListener("keydown", pressed, true);
+  };
 }

@@ -457,7 +457,7 @@ describe("focus a script gives before any key or controller has pressed", () => 
     // Nothing lies left of the mark, the top bar's first place.
     await userEvent.keyboard("{ArrowLeft}");
     await expect.poll(() => drawsRing(document.activeElement), { message: focused() }).toBe(true);
-    expect(isOnHomeMark()).toBe(true);
+    expect(isOnHomeMark(), focused()).toBe(true);
   });
 
   it("opens Home by Enter on the unringed Home mark", async () => {

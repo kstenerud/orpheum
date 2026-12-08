@@ -215,6 +215,40 @@ describe("focus memory", () => {
     }
   });
 
+  // The first arrow from the Home mark the app opens on, which nothing lies left of, moved focus
+  // nowhere, and the page's next look took it to a poster (the gate's Firefox run, 2026-12-08).
+  it("stops looking once a key is pressed, where the press moves focus or not", async () => {
+    let looks = 0;
+    watchWhileDrawn(document.body, () => {
+      looks += 1;
+      return false;
+    });
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    document.body.append(document.createElement("a"));
+    await observed();
+    await observed();
+    expect(looks).toBe(1); // as the watch began, and never after the press
+  });
+
+  it("keeps looking through a held key's repeats, the press that opened the page still down", async () => {
+    let looks = 0;
+    const stop = watchWhileDrawn(document.body, () => {
+      looks += 1;
+      return false;
+    });
+    try {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", repeat: true, bubbles: true }),
+      );
+      document.body.append(document.createElement("a"));
+      await observed();
+      await observed();
+      expect(looks).toBe(3);
+    } finally {
+      stop();
+    }
+  });
+
   // A card in an item drawn only near the view (content-visibility: auto) has no box in the frame
   // it is added in, and nothing changes the tree after: a loaded machine opened Films with focus on
   // nothing (the release's CI run, 2026-12-08).
