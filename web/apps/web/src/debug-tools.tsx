@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { createContext, use, useState, type Context, type JSX, type ReactNode } from "react";
+import { createContext, use, type Context, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useDebugToolsChange } from "./debug-tools-choice.ts";
+import { problemText } from "./problem.ts";
 
 /**
  * The signed-in person's Show debug tools, as the page last read it (GET /me's showsDebugTools), and
@@ -48,9 +48,8 @@ export function DebugTool(props: { readonly children: ReactNode }): ReactNode {
  */
 export function DebugToolsSetting(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const { isShown, onChanged } = use(DebugToolsContext);
-  const [problem, setProblem] = useState<string | undefined>(undefined);
+  const { choose, refusal } = useDebugToolsChange(onChanged);
   return (
     <section aria-labelledby="debug-tools-heading">
       <h2 id="debug-tools-heading">{t("debugTools.heading")}</h2>
@@ -60,19 +59,12 @@ export function DebugToolsSetting(): JSX.Element {
           type="checkbox"
           checked={isShown}
           onChange={(event) => {
-            setProblem(undefined);
-            const showsDebugTools = event.target.checked;
-            api
-              .PUT("/me/preferences", { body: { showsDebugTools } })
-              .then(throwIfRefused)
-              .then(onChanged, (cause: unknown) => {
-                setProblem(problemText(t, cause));
-              });
+            choose(event.target.checked);
           }}
         />{" "}
         {t("debugTools.show")}
       </label>
-      {problem === undefined ? null : <output>{problem}</output>}
+      {refusal === undefined ? null : <output>{problemText(t, refusal)}</output>}
     </section>
   );
 }

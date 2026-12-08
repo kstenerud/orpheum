@@ -11,19 +11,12 @@ import { IconButton } from "./icon-button.tsx";
 import { GearIcon } from "./icons.tsx";
 import { Link } from "./link.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
-import { problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useMe } from "./signed-in-me.ts";
+import { useLibraryShownChoice } from "./library-shown-choice.ts";
+import { problemText } from "./problem.ts";
 import { IsAdminContext } from "./warning-sign.tsx";
 
 /** A library, as the server sends it. */
 type LibraryBody = components["schemas"]["LibraryBody"];
-
-/** A person's own choices, as the server sends them. */
-type MyPreferencesBody = components["schemas"]["MyPreferencesBody"];
-
-/** The fields of a person's own choices that leave a library out of a place. */
-type LeaveOutField = "leftOutLibraryIds" | "leftOutOfHomeLibraryIds";
 
 /**
  * A library's Configure, on its own list of the Libraries page, for everyone (the owner, 2026-10-27):
@@ -87,31 +80,12 @@ function ManageThisLibrary(props: { readonly libraryId: number }): JSX.Element |
  */
 function LibraryChoices(props: { readonly library: LibraryBody }): JSX.Element | null {
   const { t } = useTranslation();
-  const { api } = useServices();
   const { library } = props;
-  const { me, readMeAgain } = useMe();
-  const [problem, setProblem] = useState<string | undefined>(undefined);
-  const preferences = me.state === "loaded" ? me.value.preferences : undefined;
-  if (preferences === undefined) {
+  const { isShownIn, setShown, refusal } = useLibraryShownChoice(library.id);
+  if (isShownIn === undefined) {
     return null;
   }
-  const setShown = (field: LeaveOutField, isShown: boolean): void => {
-    const next = new Set(leftOutOf(preferences, field));
-    if (isShown) {
-      next.delete(library.id);
-    } else {
-      next.add(library.id);
-    }
-    setProblem(undefined);
-    api
-      .PUT("/me/preferences", { body: { [field]: [...next] } })
-      .then(throwIfRefused)
-      .then(readMeAgain, (cause: unknown) => {
-        setProblem(problemText(t, cause));
-      });
-  };
-  const isShownIn = (field: LeaveOutField): boolean =>
-    !leftOutOf(preferences, field).includes(library.id);
+  const problem = refusal === undefined ? undefined : problemText(t, refusal);
   const gathered = gatheredWords(t, library.kind);
   return (
     <>
@@ -162,15 +136,6 @@ function gatheredWords(
     case "other":
       return undefined;
   }
-}
-
-/** The libraries a person's choices leave out of the place field names. */
-function leftOutOf(preferences: MyPreferencesBody, field: LeaveOutField): readonly number[] {
-  return (
-    (field === "leftOutLibraryIds"
-      ? preferences.leftOutLibraryIds
-      : preferences.leftOutOfHomeLibraryIds) ?? []
-  );
 }
 
 /** One of the dialog's choices: a checkbox, checked while on, and what it does. */
