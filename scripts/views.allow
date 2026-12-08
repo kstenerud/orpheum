@@ -3,43 +3,36 @@
 # move the reach into a behaviour hook, then run `python3 scripts/check_views.py --write`.
 apps/web/src/alphabet-rail.tsx | effect listener page ref
 apps/web/src/app-shell.tsx | effect page
-apps/web/src/app.tsx | effect server
-apps/web/src/audio-tracks.tsx | server
+apps/web/src/app.tsx | effect
 apps/web/src/banner.tsx | page
 apps/web/src/bare-player.tsx | ref
-apps/web/src/browse.tsx | effect listener ref server
-apps/web/src/candidate-chooser.tsx | effect server
+apps/web/src/browse.tsx | effect listener ref
+apps/web/src/candidate-chooser.tsx | effect
 apps/web/src/cast-dialog.tsx | effect
 apps/web/src/cast-frame.tsx | effect
 apps/web/src/cast-ready.tsx | page
 apps/web/src/cast-receiver.tsx | effect listener page ref
 apps/web/src/cast-remote-choices.tsx | effect ref
-apps/web/src/cast-segments.tsx | server
 apps/web/src/cast-start.tsx | effect listener page
 apps/web/src/cast-to.tsx | effect ref timer
 apps/web/src/castee-session.tsx | effect ref
 apps/web/src/castee-start.tsx | effect timer
 apps/web/src/chromecast-entry.tsx | effect
 apps/web/src/client-failed.tsx | listener page
-apps/web/src/client-main.tsx | page server timer
-apps/web/src/continue-watching.tsx | effect ref server
+apps/web/src/client-main.tsx | page timer
+apps/web/src/continue-watching.tsx | effect ref
 apps/web/src/convenience-area.tsx | effect page
 apps/web/src/corner-notes.tsx | effect timer
-apps/web/src/create-library.tsx | server
-apps/web/src/credits.tsx | server
 apps/web/src/data-cap-choices.tsx | effect listener
-apps/web/src/debug-tools.tsx | server
 apps/web/src/device-activation.tsx | effect ref
 apps/web/src/discovery-gate-message.tsx | effect listener page timer
 apps/web/src/discovery-gate.tsx | effect ref
 apps/web/src/end-of-list.tsx | effect page
-apps/web/src/failed-files.tsx | effect server
+apps/web/src/failed-files.tsx | effect
 apps/web/src/field.tsx | page
 apps/web/src/file-browser-choose.tsx | effect
-apps/web/src/file-browser.tsx | effect page ref server timer
-apps/web/src/file-sound-offset.tsx | effect server
-apps/web/src/files.tsx | server
-apps/web/src/filing-report.tsx | server
+apps/web/src/file-browser.tsx | effect page ref timer
+apps/web/src/file-sound-offset.tsx | effect
 apps/web/src/film-player.tsx | effect listener page ref
 apps/web/src/film-stage.tsx | effect
 apps/web/src/film-volume-slider.tsx | page
@@ -49,18 +42,12 @@ apps/web/src/for-testers.tsx | effect page
 apps/web/src/frame-timing-note.tsx | effect
 apps/web/src/full-screen-button.tsx | listener page
 apps/web/src/how-it-plays.tsx | effect listener
-apps/web/src/identify.tsx | server
 apps/web/src/input-layer.tsx | effect listener page ref timer
-apps/web/src/jobs.tsx | effect server
+apps/web/src/jobs.tsx | effect
 apps/web/src/kept-page.tsx | effect page ref timer
 apps/web/src/later-screens.tsx | effect timer
 apps/web/src/levelling.tsx | effect page
-apps/web/src/libraries.tsx | server
-apps/web/src/library-browse.tsx | effect server
-apps/web/src/library-configure.tsx | server
-apps/web/src/library-folders.tsx | server
-apps/web/src/library-manage.tsx | server
-apps/web/src/library-offer.tsx | server
+apps/web/src/library-browse.tsx | effect
 apps/web/src/link-debug-tools.tsx | effect timer
 apps/web/src/list-box.tsx | effect listener page ref
 apps/web/src/listing-tools.tsx | effect ref timer
