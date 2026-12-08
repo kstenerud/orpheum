@@ -3,17 +3,14 @@
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useOpenedAs } from "./around-file.ts";
-import { useCastRequests } from "./cast-requests.ts";
 import type { PlaysHereFrom } from "./castee-session.tsx";
-import { useHasWaited } from "./cast-to.tsx";
-import { useLatest } from "./latest.ts";
+import { useHasWaited } from "./has-waited.ts";
+import { useSendsOn, type PlaysWhere } from "./film-sent-on.ts";
 import { CasteePlay } from "./play-castee.tsx";
-import { startAtOrResume, startPositionMsOf, type PlayStart } from "./router.ts";
-import { useWatching } from "./watching.ts";
+import { startAtOrResume, type PlayStart } from "./router.ts";
 import { useLive } from "./page-live.ts";
 import type { PlayedHereFrom } from "./play-opened.ts";
 
@@ -67,13 +64,6 @@ export function PlayOrSendOn(props: {
       return null;
   }
 }
-
-/** Where a Play page's film plays: here; sent on to cast castId's receiver; its remote; unknown. */
-type PlaysWhere =
-  | { readonly kind: "here"; readonly from: PlayedHereFrom; readonly leftCastId?: number }
-  | { readonly kind: "sending"; readonly castId: number }
-  | { readonly kind: "remote"; readonly castId: number }
-  | { readonly kind: "unknown" };
 
 /**
  * Where a Play page's film plays (PlayOrSendOn), first decided once the server says what the device
@@ -181,46 +171,4 @@ function useTimesOut(isWaiting: boolean): boolean {
     setIsTimedOut(true);
   }
   return isTimedOut;
-}
-
-/**
- * Sends the film on to the cast's receiver, from its start, once where says it is sent, telling onSent, the
- * page then its remote; a send that fails plays it here (onFailed). The film's warm-up, preload and
- * playback here are let go of while the page is a remote (watching.ts's sentAway).
- */
-function useSendsOn(
-  where: PlaysWhere,
-  film: { readonly fileId: number; readonly start: PlayStart },
-  ways: {
-    readonly onSent: (castId: number) => void;
-    readonly onFailed: (atMs: number | undefined) => void;
-  },
-): void {
-  const { playIn } = useCastRequests();
-  const watching = useWatching();
-  const { fileId, start } = film;
-  const itemId = useOpenedAs(); // the title it plays as (B0 question 20)
-  const castId = where.kind === "sending" ? where.castId : undefined;
-  const sentRef = useRef<number | undefined>(undefined);
-  const waysRef = useLatest(ways);
-  useEffect(() => {
-    if (castId === undefined || sentRef.current === castId) {
-      return;
-    }
-    sentRef.current = castId;
-    playIn(castId, { fileId, itemId, start }).then(
-      () => {
-        waysRef.current.onSent(castId);
-      },
-      () => {
-        waysRef.current.onFailed(startPositionMsOf(start));
-      },
-    );
-  }, [playIn, castId, fileId, itemId, start, waysRef]);
-  const isRemote = where.kind === "remote";
-  useEffect(() => {
-    if (isRemote) {
-      watching.sentAway(fileId);
-    }
-  }, [watching, isRemote, fileId]);
 }

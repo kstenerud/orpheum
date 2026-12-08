@@ -3,9 +3,8 @@
 import "./cast.css";
 import "./cast-words.ts";
 
-import type { CastSending, TogetherEndReason } from "@orpheum/sdk";
-import type { TFunction } from "i18next";
-import { useCallback, useEffect, useRef, useState, type JSX } from "react";
+import type { CastSending } from "@orpheum/sdk";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Device } from "./accounts.ts";
@@ -14,19 +13,17 @@ import { useIsOnAirPlay } from "./airplay-here.ts";
 import { AirPlayEntry } from "./airplay-entry.tsx";
 import { BusyGroup } from "./busy-group.tsx";
 import { castKindOf, CastKindMark } from "./cast-kind.tsx";
-import { castTakenWithinMs, type CastFilm } from "./cast.ts";
+import type { CastFilm } from "./cast.ts";
+import { useSettlesTheAsking } from "./cast-asking.ts";
 import { useCastEnding } from "./cast-ending.ts";
-import { useCastRequests } from "./cast-requests.ts";
 import { useStartsCasts, type Asking } from "./cast-starts.ts";
 import { ChromecastEntry } from "./chromecast-entry.tsx";
 import { endCastSessionOf, useGuestCast } from "./google-cast.ts";
-import { useLatest } from "./latest.ts";
-import { useToken } from "./services.ts";
 import type { Resource } from "./use-resource.ts";
-import { useTogether } from "./use-together.ts";
 import { StatusNote } from "./status-note.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useLive } from "./page-live.ts";
+import { useHasWaited } from "./has-waited.ts";
 
 /** The film a cast moves, and what is told as AirPlay or its controls are pressed in the menu, to close it. */
 interface CastTargetsProps {
@@ -215,42 +212,8 @@ function AwaitingAnswer(props: {
   readonly sending: CastSending | undefined;
   readonly onNotTaken: (said: string) => void;
 }): JSX.Element {
-  const { t } = useTranslation();
-  const { endRetrying } = useCastRequests();
-  const token = useToken();
   const { cast, name } = props.asking;
-  const { snapshot } = useTogether({
-    credential: cast.membershipCredential,
-    sessionToken: token,
-    role: "panel",
-  });
-  const isSent = props.sending?.castId === cast.castId;
-  const isTaken = isSent && props.sending.isAccepted;
-  const endReason = snapshot?.status === "ended" ? snapshot.endReason : undefined;
-  const settle = useSettlesOnce(props.onNotTaken);
-  const isLost = useIsLost(isSent);
-  useEffect(() => {
-    if (isTaken) {
-      settle(undefined); // the casting page shows the session from now on
-    } else if (endReason !== undefined) {
-      settle(notTakenText(t, endReason, name));
-    } else if (isLost) {
-      settle(t("cast.over.lost"));
-    }
-  }, [isTaken, endReason, isLost, name, t, settle]);
-  const unansweredText = t("cast.answered.unanswered", { name });
-  const unansweredRef = useLatest(unansweredText);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (settle(unansweredRef.current)) {
-        // Failing twice, the core ends it itself once it is unanswered past live.UnansweredAfter.
-        endRetrying(cast.castId, "unanswered").catch(() => undefined);
-      }
-    }, castTakenWithinMs);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [endRetrying, cast.castId, settle, unansweredRef]);
+  const settle = useSettlesTheAsking(props.asking, props.sending, props.onNotTaken);
   return (
     <AskingWithCancel
       castId={cast.castId}
@@ -306,47 +269,6 @@ function AskingWithCancel(props: {
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
     </div>
   );
-}
-
-/**
- * Settles a cast's asking once: what it is given then says why it was not taken (onNotTaken), or
- * undefined for taken, which says nothing; true the first time, false after.
- */
-function useSettlesOnce(onNotTaken: (said: string) => void): (said: string | undefined) => boolean {
-  const toldRef = useLatest(onNotTaken);
-  const isSettledRef = useRef(false);
-  return useCallback(
-    (said: string | undefined) => {
-      if (isSettledRef.current) {
-        return false;
-      }
-      isSettledRef.current = true;
-      if (said !== undefined) {
-        toldRef.current(said);
-      }
-      return true;
-    },
-    [toldRef],
-  );
-}
-
-/** Whether a cast the live connection said this device sends (isSent) no longer is. */
-function useIsLost(isSent: boolean): boolean {
-  const [wasSent, setWasSent] = useState(false);
-  if (isSent && !wasSent) {
-    setWasSent(true);
-  }
-  return wasSent && !isSent;
-}
-
-/** What a sender says of a cast that ended before its receiver took it. */
-function notTakenText(t: TFunction, reason: TogetherEndReason, name: string): string {
-  if (reason === "declined") {
-    return t("cast.answered.declined", { name });
-  }
-  return reason === "unanswered"
-    ? t("cast.answered.unanswered", { name })
-    : t("cast.answered.ended", { name });
 }
 
 /** Which of the person's devices have an Orpheum tab in front, and which receive a cast now. */
@@ -424,24 +346,4 @@ function TargetList(props: {
       ))}
     </ul>
   );
-}
-
-/** Whether isWaiting has held for waitMs, until it no longer does. */
-export function useHasWaited(isWaiting: boolean, waitMs: number): boolean {
-  const [hasWaited, setHasWaited] = useState(false);
-  if (!isWaiting && hasWaited) {
-    setHasWaited(false);
-  }
-  useEffect(() => {
-    if (!isWaiting) {
-      return undefined;
-    }
-    const timer = setTimeout(() => {
-      setHasWaited(true);
-    }, waitMs);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [isWaiting, waitMs]);
-  return isWaiting && hasWaited;
 }
