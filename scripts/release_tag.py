@@ -52,6 +52,10 @@ CACHE_PART = re.compile(r"^-- cache part ([a-z][a-z_]*) version (\d+)(?:, discar
 # The last schema versioned whole, which a build with parts adopts as every part at version 1 (D646).
 CACHE_WHOLE = re.compile(r"^-- cache schema version (\d+)$", re.M)
 CACHE_WHOLE_ADOPTED = "62"
+# D649 §6: the raises of each kind of derived work, which the server embeds, and the line a release
+# says each new one on.
+RAISES = "internal/raises/raises.json"
+REDOES_LINE = "Redoes: "
 
 
 class Refused(Exception):
@@ -171,6 +175,45 @@ def cache_line(before: str | None) -> str:
     return f"{CACHE_LINE}{'discards ' + ', '.join(sorted(discarded)) if discarded else 'kept'}\n"
 
 
+def _raises(commit: str) -> dict[str, dict] | None:
+    """Each kind of derived work's raises at a commit, by kind; None where the commit has none."""
+    shown = _git("show", f"{commit}:{RAISES}")
+    if shown.returncode != 0:
+        return None
+    return json.loads(shown.stdout)["kinds"]
+
+
+def _concerned(raise_: dict) -> str:
+    """Which files a raise makes the work of again, in words."""
+    concerns = raise_.get("concerns") or []
+    if not concerns:
+        return "every file"
+    return "; or ".join(
+        "files whose " + " and whose ".join(f"{name} is {' or '.join(values)}"
+                                            for name, values in sorted(concern["facts"].items()))
+        for concern in concerns)
+
+
+def redoes_lines(before: str | None) -> str:
+    """What the release at HEAD makes again of a library the release at `before` served: a line
+    for each raise newer than that release's newest of its kind, saying what, for which files and
+    why; one line saying nothing where there is none. Nothing for a tree with no raises, or with no
+    release before it that had them: a kind's work a release first counts is not made again."""
+    now = _raises("HEAD")
+    earlier = _raises(before) if before is not None else None
+    if now is None or earlier is None:
+        return ""
+    lines = []
+    for kind, work in now.items():
+        if kind not in earlier:
+            continue
+        had = max(raise_["version"] for raise_ in earlier[kind]["raises"])
+        lines += [f"{REDOES_LINE}{work['what']} (to version {raise_['version']}), for "
+                  f"{_concerned(raise_)}: {raise_['why']}\n"
+                  for raise_ in work["raises"] if raise_["version"] > had]
+    return "".join(lines) or f"{REDOES_LINE}nothing\n"
+
+
 def release_before() -> str | None:
     """The latest release's tag reachable from HEAD, or None."""
     described = _git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD")
@@ -194,7 +237,8 @@ def tag(version: str, message: str) -> str:
                       "`make check-pr`")
     releases = passed_releases(_out("rev-parse", "HEAD^{tree}"))
     connect_tree = require_connect_pins(_out("rev-parse", f"HEAD:{PINNED}"))
-    whole = (f"{message.strip()}\n\n{cache_line(release_before())}"
+    before = release_before()
+    whole = (f"{message.strip()}\n\n{cache_line(before)}{redoes_lines(before)}"
              f"Cross-release: passed against {' '.join(releases)}\n"
              f"{CONNECT_LINE}{connect_tree}\n")
     done = _git("tag", "-a", version, "-F", "-", "--cleanup=verbatim", text_in=whole)

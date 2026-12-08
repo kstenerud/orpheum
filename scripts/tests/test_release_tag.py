@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: Tests for release_tag.py: a release's tag is refused until check-pr closed the batch at
 # ABOUTME: the commit and the cross-release test passed on its tree, and says what it passed against.
+import json
 import os
 import sys
 import unittest
@@ -80,6 +81,39 @@ class ReleaseTag(unittest.TestCase):
             "v1.2.6", parts.replace("pictures version 1", "pictures version 2").replace(
                 "chunks version 1", "chunks version 2"))
         self.assertIn("\nCache: discards chunks, work\n", chunks, "work goes with chunks")
+
+    def release_with_raises(self, version: str, kinds: dict) -> str:
+        """Commits the raises, tags the commit as a release and returns the tag's message."""
+        self.head = self.repo.commit(version, {release_tag.RAISES: json.dumps({"kinds": kinds})})
+        self.pin_connect()
+        self.close_the_batch()
+        self.pass_cross_release()
+        with self.repo.cwd():
+            release_tag.tag(version, "The batch.\n")
+        return self.repo.git("tag", "--list", "--format=%(contents)", version)
+
+    def test_a_release_says_what_each_raise_redoes_and_for_which_files(self):
+        first = {"version": 1, "why": "the first"}
+        pictures = {"what": "the scrub bar's pictures", "of": "file", "raises": [first]}
+        self.assertNotIn("Redoes:", self.release_with_raises("v1.2.3", {"trickplay": pictures}),
+                         "no release before it to compare with")
+        stills = {"what": "a film's still", "of": "file", "raises": [first, {"version": 2, "why": "new"}]}
+        counted = self.release_with_raises("v1.2.4", {"trickplay": pictures, "frameStill": stills})
+        self.assertIn("\n\nRedoes: nothing\nCross-release:", counted,
+                      "work a release first counts is not made again")
+        interlaced = {"version": 2, "why": "interlaced pictures are drawn whole", "concerns": [
+            {"facts": {"picture.video.fieldOrder": ["tt", "bb"], "format.formatNames": ["mpegts"]}},
+            {"facts": {"picture.codec": ["vc1"]}}]}
+        every = {"version": 3, "why": "the pictures are sharper"}
+        raised = self.release_with_raises("v1.2.5", {
+            "trickplay": {**pictures, "raises": [first, interlaced, every]}, "frameStill": stills})
+        self.assertIn(
+            "\nRedoes: the scrub bar's pictures (to version 2), for files whose format.formatNames is "
+            "mpegts and whose picture.video.fieldOrder is tt or bb; or files whose picture.codec is "
+            "vc1: interlaced pictures are drawn whole\n"
+            "Redoes: the scrub bar's pictures (to version 3), for every file: the pictures are "
+            "sharper\nCross-release:", raised)
+        self.assertNotIn("a film's still", raised, "a kind no raise was added to is not named")
 
     def test_a_release_after_the_last_schema_kept_whole_adopts_it_and_any_other_discards_all(self):
         parts = "-- cache part work version 1\n-- cache part pictures version 2\n"
