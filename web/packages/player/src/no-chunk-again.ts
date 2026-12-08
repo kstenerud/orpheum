@@ -50,7 +50,7 @@ function heldElsewhere(
  * (isHeldElsewhere, heldElsewhere), when the one after it on chosen's playlist, and so on; null where
  * every chunk after is held.
  */
-export function chunkNotHeld(
+function chunkNotHeld(
   chosen: ListedChunk | null,
   playlist: readonly ListedChunk[],
   isHeldElsewhere: (sn: number, level: number) => boolean,

@@ -27,7 +27,7 @@ export { longTasksOf, type LongTasks } from "@orpheum/sdk";
 export const mainThreadStallNotesAtMost = 5;
 
 /** How many of the player's last events a stall's note names: what it froze on is the last or two. */
-export const playerEventsRecalled = 4;
+const playerEventsRecalled = 4;
 
 /** What watching the page reads of the film: whether it plays, where, and its events. */
 export type WatchedFilm = Pick<

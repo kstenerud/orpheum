@@ -59,7 +59,7 @@ export const loadsAheadAtLeastS: number = holdsQualityAheadS;
  * (keptBehindS) and a chunk being appended (forward-buffer-2026-10-29.md P2). A justified constant,
  * the owner's (2026-10-29).
  */
-export const aheadShareOfBufferLimit: number = 1 / 3;
+const aheadShareOfBufferLimit: number = 1 / 3;
 
 /**
  * How much of what was played a chunked playback keeps in the browser's buffer behind where it plays,
@@ -155,7 +155,7 @@ export const soundLimitBytes: Readonly<Record<BufferLimitKind, number>> = {
  * 1024 MB (its SysUtils.LOW_MEMORY_DEVICE_THRESHOLD_MB), so 30 MiB for its picture
  * (forward-buffer-2026-10-29.md §3.3). A justified constant.
  */
-export const lowMemoryAtMostGb = 1;
+const lowMemoryAtMostGb = 1;
 
 /** The kind of device whose memory for a page's picture and sound a playback assumes. */
 export type BufferLimitKind = "ordinary" | "lowMemory" | "cast" | "firefox" | "webkit";
@@ -230,7 +230,7 @@ export interface AheadLevel {
  * either's bytes were held to, loading deeper after an outage and its picture's or sound's bytes
  * (D487), the next chunk's room, a group's runway, hls.js's cut, the page.
  */
-export type AheadBound =
+type AheadBound =
   | "below top"
   | "top"
   | "bytes"

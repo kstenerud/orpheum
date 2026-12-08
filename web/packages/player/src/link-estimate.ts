@@ -25,6 +25,8 @@ export const samplesAgreeWithinError = 0.2;
  * How many samples must be kept before the single most extreme prediction error is set aside
  * (predictionError): all linkSamplesKept, so what is left rests on three errors at least, and two
  * slow samples of five still count (D352 §4).
+ *
+ * @alias linkSamplesKept, the same count by design: a second name, not a second value.
  */
 export const trimsErrorFromSamples: 5 = linkSamplesKept;
 
@@ -33,7 +35,7 @@ export const trimsErrorFromSamples: 5 = linkSamplesKept;
  * far (Huber's estimator). A textbook starting value, 1.5–2 in the literature, not measured on our
  * links: to be tuned against the calibration log (bandwidth-sampling-2026-10-29.md §2.4, §6.1).
  */
-export const clipAtSpreads = 2;
+const clipAtSpreads = 2;
 
 /**
  * The least spread of the samples' natural logs the estimate assumes, about ±35% for one standard
@@ -53,7 +55,7 @@ export const assumedLogSpread = 0.38;
  * The fewest samples kept whose own spread is measured: two say almost nothing of how a link varies
  * (Student's t at two samples is 3.08 against 1.28; bandwidth-sampling §2.2).
  */
-export const spreadFromSamples = 3;
+const spreadFromSamples = 3;
 
 /**
  * The scale from a median absolute deviation to a standard deviation where samples are normal: a
@@ -69,8 +71,8 @@ const madToSpread = 1.4826;
  * minutes since. Textbook starting values, a CUSUM's "two in a row beyond 2σ", not measured on our
  * links.
  */
-export const dropsPriorBeyondSpreads = 2;
-export const dropsPriorWithinSpreads = 4;
+const dropsPriorBeyondSpreads = 2;
+const dropsPriorWithinSpreads = 4;
 
 /**
  * How many standard deviations below the centre a choice reads the link, by how much is loaded
@@ -81,7 +83,7 @@ export const dropsPriorWithinSpreads = 4;
  * (D265 §4) stays the headroom over its rate. Textbook starting values, not measured on our links:
  * the calibration log (P6) is to tune them.
  */
-export const boundDeviationsByAheadS: readonly (readonly [aheadS: number, deviations: number])[] = [
+const boundDeviationsByAheadS: readonly (readonly [aheadS: number, deviations: number])[] = [
   [0, 1.28],
   [10, 0.84],
   [20, 0],
@@ -524,7 +526,7 @@ function priorText(estimate: LinkEstimate): string {
  * A sample in a few words: its quality, bytes, time to arrive and wait for its first byte: "4
  * 812345B 1203ms fb340ms".
  */
-export function sampleText(sample: LinkSample): string {
+function sampleText(sample: LinkSample): string {
   return (
     `${String(sample.level)} ${String(sample.bytes)}B ${String(Math.round(sample.arrivedMs))}ms` +
     ` fb${String(Math.round(sample.firstByteMs))}ms`
@@ -536,7 +538,7 @@ export function sampleText(sample: LinkSample): string {
  * the time it expected, its 90% next-chunk bound's, the bound's a choice read then, and "below" when
  * it took longer than the 90% bound: "4 812345B 1203ms fb340ms exp900 lo1100 read950 below".
  */
-export function sampleCalibrationText(sample: LinkSample): string {
+function sampleCalibrationText(sample: LinkSample): string {
   if (sample.expectedMs === undefined || sample.boundMs === undefined) {
     return sampleText(sample);
   }

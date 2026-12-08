@@ -40,7 +40,7 @@ interface HeldLevels {
 }
 
 /** The chunk after frag on its quality in hls's playlists, none after the last or where none is held. */
-export function nextChunkOn(hls: HeldLevels, frag: Fragment): Fragment | undefined {
+function nextChunkOn(hls: HeldLevels, frag: Fragment): Fragment | undefined {
   const { sn } = frag;
   if (typeof sn !== "number") {
     return undefined;

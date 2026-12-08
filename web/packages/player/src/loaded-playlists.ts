@@ -25,7 +25,7 @@ import type { LoaderClass } from "./link-shaping.ts";
 import { absoluteOf } from "./start-asks.ts";
 
 /** A playlist as the path it names answers it. */
-export interface LoadedPlaylist {
+interface LoadedPlaylist {
   readonly url: string;
   readonly text: string;
 }

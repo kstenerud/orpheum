@@ -64,7 +64,7 @@ export function isNotMade(data: Pick<ErrorData, "details" | "response" | "frag">
  * Whether a sound's playlist address is a track's own sound copied rather than made, as the core's
  * master playlist names it ("sound0-own/stream.m3u8").
  */
-export function isOwnSoundAddress(address: string): boolean {
+function isOwnSoundAddress(address: string): boolean {
   return /(?:^|\/)sound\d+-own\/stream\.m3u8(?:[?#]|$)/u.test(address);
 }
 

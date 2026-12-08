@@ -19,14 +19,14 @@ import { pictureStreamOf } from "./step-foresight.ts";
  * browser's own room. 23 MB chunks beside small ones played in Silk's 31.5 MB on a 1 GB Fire TV
  * (VQ294's run, 2026-11-11). A justified constant, the owner's (D464 §3).
  */
-export const roomShareOfBufferLimit = 0.9;
+const roomShareOfBufferLimit = 0.9;
 
 /**
  * A made quality's encoder buffer, in seconds of its average rate: the node encodes at -maxrate 1.5×
  * and -bufsize 2× the quality's rate (internal/node/encode/encoder.go), so a chunk of it holds at
  * most its peak rate over its length and this much more (D464 §3). A justified constant.
  */
-export const madeBufferS = 2;
+const madeBufferS = 2;
 
 /**
  * hls.js's own look-up tolerance (maxFragLookUpTolerance): a chunk ending no further than it past
@@ -385,7 +385,7 @@ export function pairLevel(hls: RoomHls, room: PictureRoom, chosen: number): Pair
  * (file 15497, production, 2026-11-17), about one chunk of film at 2x, so two give it one to spare.
  * A justified constant.
  */
-export const foreseenChunksAtLeast = 2;
+const foreseenChunksAtLeast = 2;
 
 /** A step-down foreseen: the quality a chunk after the next will step down to, and that chunk. */
 export interface ForeseenStep {

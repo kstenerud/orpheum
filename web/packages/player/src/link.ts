@@ -8,8 +8,8 @@ const networkLoading = 2;
  * estimate is the lower of them, so it falls fast and rises slowly. hls.js's own (`abrEwmaFastVoD`,
  * `abrEwmaSlowVoD`; slow-links.md §2).
  */
-export const fastHalfLifeS = 3;
-export const slowHalfLifeS = 9;
+const fastHalfLifeS = 3;
+const slowHalfLifeS = 9;
 
 /** How many seconds of loading the meter must see before it says anything: Media3's 2 s. */
 export const trustAfterLoadingS = 2;

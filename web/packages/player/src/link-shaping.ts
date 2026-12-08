@@ -54,7 +54,7 @@ export function shapeChunkLoads(given: LinkShaping | undefined): void {
 }
 
 /** How long bytes take at capKbps, in ms. */
-export function msAtCap(bytes: number, capKbps: number): number {
+function msAtCap(bytes: number, capKbps: number): number {
   return (bytes * 8) / capKbps;
 }
 

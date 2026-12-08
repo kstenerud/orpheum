@@ -76,7 +76,7 @@ export type ChunksAtFreeze = Pick<
 >;
 
 /** The page's script heap, as Chromium says it (performance.memory); undefined elsewhere. */
-export interface ScriptHeap {
+interface ScriptHeap {
   readonly usedJSHeapSize: number;
   readonly jsHeapSizeLimit: number;
 }
@@ -137,7 +137,7 @@ function whole(value: number): number {
 }
 
 /** What ranges hold ahead of and behind positionS, in ms; both 0 where they hold nothing there. */
-export function heldAroundMs(
+function heldAroundMs(
   ranges: Ranges,
   positionS: number,
 ): { readonly aheadMs: number; readonly behindMs: number } {

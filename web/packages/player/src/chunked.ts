@@ -154,7 +154,7 @@ export const ceilingHeader = "Orpheum-Ceiling-Kbps";
 const httpOk = 200;
 
 /** The ceiling a header says, in kbit/s, or undefined where it says none or nonsense. */
-export function ceilingOf(header: string | null): number | undefined {
+function ceilingOf(header: string | null): number | undefined {
   const kbps = Number(header ?? "");
   return header !== null && Number.isInteger(kbps) && kbps > 0 ? kbps : undefined;
 }
@@ -575,7 +575,7 @@ interface RememberedOffer {
 }
 
 /** The prior an offer's remembered link gives the controller's estimate; undefined for none. */
-export function rememberedLinkOf(offer: RememberedOffer): RememberedLink | undefined {
+function rememberedLinkOf(offer: RememberedOffer): RememberedLink | undefined {
   const { rememberedLinkKbps: kbps, rememberedLinkSamples: countsAsSamples } = offer;
   return kbps === undefined || countsAsSamples === undefined
     ? undefined

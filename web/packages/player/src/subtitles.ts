@@ -44,11 +44,7 @@ export type SubtitleStyle = "automatic" | "simple" | "full";
  * wherever the browser has text tracks; in Automatic there too when its styling does not matter
  * (D611, D612). Where the browser has none, JASSUB draws every track, as before.
  */
-export function isPageCaption(
-  style: SubtitleStyle,
-  assText: string,
-  isCaptionable: boolean,
-): boolean {
+function isPageCaption(style: SubtitleStyle, assText: string, isCaptionable: boolean): boolean {
   if (!isCaptionable || style === "full") {
     return false;
   }

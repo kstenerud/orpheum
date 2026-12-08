@@ -26,13 +26,13 @@ import type {
 const HlsEvents = Hls.Events;
 
 /** The longest a sound may be moved earlier, in milliseconds. */
-export const longestSoundShiftMs = 2000;
+const longestSoundShiftMs = 2000;
 
 /**
  * A chunked playback's way to move its sound earlier, by ms from 0: how far it is moved now, and a
  * move, which says whether it threw the sound loaded away to load it again at the new move.
  */
-export interface AudioShift {
+interface AudioShift {
   readonly earlierMs: () => number;
   readonly setEarlierMs: (ms: number) => boolean;
 }

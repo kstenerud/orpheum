@@ -25,8 +25,8 @@ export interface ChoiceLevel {
 export const linkShareWhenAhead = 0.95;
 
 /** How far ahead, in seconds, the share starts rising from linkShareForQuality, and reaches linkShareWhenAhead. */
-export const shareRisesFromS = 10;
-export const shareRisesToS = 25;
+const shareRisesFromS = 10;
+const shareRisesToS = 25;
 
 /**
  * How recently, in ms, bytes of a chunk given up must have arrived for it to have been arriving, its
@@ -89,13 +89,13 @@ export const reportsLinkFromSamples = 2;
 export const paceAboveQuality = 1.25;
 
 /** The share of the link the film may take while voice is live (D262 §2). */
-export const voiceLinkShare = 0.5;
+const voiceLinkShare = 0.5;
 
 /**
  * A load quicker than this came from the browser's cache, not over the link (D265 §7): the guess
  * where the browser does not say (LoadedChunk.isFromCache).
  */
-export const cacheHitUnderMs = 10;
+const cacheHitUnderMs = 10;
 
 /**
  * The fewest bytes a chunk measures the link with, counted after its first piece (D382 §2): a
@@ -109,7 +109,7 @@ export const measuresFromBytesAtLeast: number = 128 * 1024;
  * The share of its pace a paced chunk arrives at or below to count: slower than that, the link
  * held it back, not the pace (D265 §7).
  */
-export const pacedCountsAtMostShare = 0.9;
+const pacedCountsAtMostShare = 0.9;
 
 /** The highest quality within startAtBps by its BANDWIDTH, or the lowest (D247 §6, D260 §3). */
 export function startingLevel(levels: readonly ChoiceLevel[], startAtBps: number): number {
@@ -676,7 +676,7 @@ export function keptOwnPicture(
 }
 
 /** The height of the quality a group's encoded devices start on after a jump (D286 §3). */
-export const commonStartHeight = 720;
+const commonStartHeight = 720;
 
 /** How long after a jump a group's encoded device keeps the common quality before it settles. */
 export const commonStartForMs = 30_000;

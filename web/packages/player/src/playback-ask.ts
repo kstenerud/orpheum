@@ -88,7 +88,7 @@ export function headersOf(ask: PlaybackAsk): Readonly<Record<string, string>> | 
 }
 
 /** Lets go of a warm-up not played on: its playback, once decided. */
-export function letGoOfWarmUp(api: Api, warm: WarmUp<PlaybackDecision>): void {
+function letGoOfWarmUp(api: Api, warm: WarmUp<PlaybackDecision>): void {
   warm.decision.then(
     (decision) => {
       leavePlayback(api, decision.mediaToken, "replaced");

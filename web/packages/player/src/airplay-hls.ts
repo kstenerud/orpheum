@@ -30,7 +30,7 @@ export type HandingOverHls = Pick<Hls, "on" | "off" | "stopLoad">;
  * Whether WebKit has moved video to the AirPlay alternative from hls.js's source, so the
  * detach that follows is hls.js letting go, not the playback's end or a recovery's.
  */
-export function playsAirPlayAlternative(video: HTMLVideoElement): boolean {
+function playsAirPlayAlternative(video: HTMLVideoElement): boolean {
   const alternative = airPlayAlternativeOf(video);
   return (
     alternative !== undefined && video.currentSrc !== "" && video.currentSrc === alternative.src

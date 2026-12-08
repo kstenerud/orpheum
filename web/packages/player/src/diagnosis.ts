@@ -150,7 +150,7 @@ interface StepData {
  * that threw away what played, when it was the trim of film half an hour behind (the owner's
  * Chrome, staging, 2026-11-01).
  */
-export function stepText(event: string, data: StepData): string {
+function stepText(event: string, data: StepData): string {
   const { frag } = data;
   const flushing: string = Hls.Events.BUFFER_FLUSHING;
   if (event === flushing) {

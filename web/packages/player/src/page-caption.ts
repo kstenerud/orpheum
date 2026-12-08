@@ -120,7 +120,7 @@ function isVttCue(cue: object): cue is Pick<VTTCue, "getCueAsHTML"> {
  * The most lines Simple draws at their places at one moment (D616 §3): four placed lines were
  * measured to cost a Fire TV stick no frames; a fifth at the same moment is left out.
  */
-export const mostPlacedLines = 4;
+const mostPlacedLines = 4;
 
 /** A line of the page's caption drawn at its own place (D616 §3), not at the foot. */
 interface PlacedCaptionLine {

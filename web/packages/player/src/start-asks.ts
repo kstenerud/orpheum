@@ -30,7 +30,7 @@ export interface AskedPlaylists {
 }
 
 /** What a chunk asked ahead tells the load that took it. */
-export interface AskTaker {
+interface AskTaker {
   /** More of it has come: its bytes so far are the ask's loaded. */
   readonly onProgress: () => void;
   /** It ended: its bytes, or "failed", are the ask's ended. */
@@ -55,7 +55,7 @@ export interface AskedAhead {
 }
 
 /** How long a chunk asked ahead is kept for an ask of it: past it, it is given up, and its bytes let go. */
-export const askedAheadKeptMs = 15_000;
+const askedAheadKeptMs = 15_000;
 
 const httpOk = 200;
 

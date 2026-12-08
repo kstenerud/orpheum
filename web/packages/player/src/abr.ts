@@ -31,12 +31,7 @@ export const lookAtChunkEveryMs = 500;
 /** How often it looks at whether it may step up a quality (D247 §9). */
 export const lookForStepUpEveryMs = 10_000;
 
-export {
-  paceAboveQuality,
-  reportsLinkFromSamples,
-  startingPlayedMs,
-  startingSamples,
-} from "./abr-choice.ts";
+export { startingPlayedMs, startingSamples } from "./abr-choice.ts";
 
 export { holdsQualityAheadS } from "./step-up.ts";
 
