@@ -17,14 +17,12 @@ import {
   type FileRow,
   type Place,
 } from "./file-browser.tsx";
-import { listFolders, type FolderListing } from "./node-folders.ts";
+import { useChooserFolders, type FolderListing } from "./node-folders.ts";
 import { submitWith } from "./form-row.tsx";
 import { isOnTelevision } from "./input-mode.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
-import { useServices } from "./services.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { Resource } from "./resource.ts";
-import { useResource } from "./use-resource.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** Where Choose is: inside one of the places, at a folder in it; undefined at the places. */
@@ -235,11 +233,8 @@ function ChoosePlaces(
 /** Choose inside a place: the folders in the folder it is at, as the machine lists them. */
 function ChooseFolder(props: ChooseMoves & { readonly at: ChooseAt }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const { at } = props;
-  const [listing, reload] = useResource(`choose-folder/${at.start.nodeName}:${at.path}`, () =>
-    listFolders(api, { nodeName: at.start.nodeName, path: at.path }),
-  );
+  const [listing, reload] = useChooserFolders({ nodeName: at.start.nodeName, path: at.path });
   const above = folderAbove(at.path, at.start.path);
   const { onGo } = props;
   // Opened at a folder that has gone, it goes up until one is there (D539 §2).
