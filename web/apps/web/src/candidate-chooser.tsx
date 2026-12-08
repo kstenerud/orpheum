@@ -2,13 +2,13 @@
 
 import type { TFunction } from "i18next";
 import { ApiProblem } from "@orpheum/sdk";
-import { useEffect, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
 import { missingText, TextField, useFormFields } from "./field.tsx";
 import { submitWith } from "./form-row.tsx";
-import { useChooserRequests } from "./identify-requests.ts";
+import { useChooserSearchedOnOpen } from "./identify-requests.ts";
 import { providerProblemText } from "./problem.ts";
 import { RequestWait } from "./request-wait.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -155,14 +155,10 @@ export function CandidateChooser(props: {
   readonly onChosen: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { found, requestState, search, paste, pick } = useChooserRequests(props.itemId, {
+  const { found, requestState, search, paste, pick } = useChooserSearchedOnOpen(props.itemId, {
     onChosen: props.onChosen,
     describe: (cause) => chooserProblemText(t, cause),
   });
-  useEffect(() => {
-    // What the item's own search found, asked for once, when the chooser opens.
-    search("", 0);
-  }, [search]);
   return (
     <section aria-label={t("identify.candidates")}>
       {found === undefined ? null : (

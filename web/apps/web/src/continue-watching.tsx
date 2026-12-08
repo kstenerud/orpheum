@@ -5,7 +5,7 @@ import { BusyGroup } from "./busy-group.tsx";
 import "./continue-watching.css";
 
 import type { components, OrderingPlace } from "@orpheum/sdk";
-import { useEffect, useRef, useState, type JSX, type RefObject } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { StatusTray } from "./status-cues.tsx";
@@ -15,7 +15,7 @@ import { PosterRow } from "./poster-row.tsx";
 import type { Resource } from "./use-resource.ts";
 import { useWarmsUpOnPress } from "./warm-on-press.ts";
 import { placeCode } from "./episode-place.ts";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { useFocusAfterHide } from "./focus-after-hide.ts";
 import type { HomeRows } from "./home-read.ts";
 
 /** One row of Continue Watching or Next Up, as the server sends it. */
@@ -78,51 +78,6 @@ export function rowName(
     episodeName: row.name,
     place,
   });
-}
-
-/** A hide waiting for the rows without its row, and the row whose card focus then goes to. */
-interface FocusAfterHide {
-  readonly hiddenId: number;
-  readonly nextId: number | undefined;
-}
-
-/**
- * Where focus goes once a hidden row is gone (D419 §3): the card after it, or before it when it was
- * the last, or Undo when no card is left; nothing moves when the hide was refused and the row stays.
- */
-function useFocusAfterHide(
-  rows: readonly ContinueWatchingRow[],
-  onHide: (row: ContinueWatchingRow) => void,
-): {
-  readonly sectionRef: RefObject<HTMLElement | null>;
-  readonly undoRef: RefObject<HTMLButtonElement | null>;
-  readonly hide: (row: ContinueWatchingRow) => void;
-} {
-  const sectionRef = useRef<HTMLElement>(null);
-  const undoRef = useRef<HTMLButtonElement>(null);
-  const pendingRef = useRef<FocusAfterHide | undefined>(undefined);
-  useEffect(() => {
-    const pending = pendingRef.current;
-    if (pending === undefined) {
-      return;
-    }
-    pendingRef.current = undefined;
-    if (rows.some((row) => row.id === pending.hiddenId)) {
-      return;
-    }
-    const nextIndex = rows.findIndex((row) => row.id === pending.nextId);
-    const card =
-      nextIndex < 0
-        ? undefined
-        : sectionRef.current?.querySelectorAll<HTMLElement>(".poster-card__link")[nextIndex];
-    focusWithTheBrowsersRing(card ?? undoRef.current);
-  }, [rows]);
-  const hide = (row: ContinueWatchingRow): void => {
-    const index = rows.indexOf(row);
-    pendingRef.current = { hiddenId: row.id, nextId: (rows[index + 1] ?? rows[index - 1])?.id };
-    onHide(row);
-  };
-  return { sectionRef, undoRef, hide };
 }
 
 /**

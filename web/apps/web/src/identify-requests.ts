@@ -9,7 +9,7 @@
  */
 
 import type { components } from "@orpheum/sdk";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { idempotent } from "./idempotent.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
@@ -165,4 +165,23 @@ export function useChooserRequests(
     );
   };
   return { found, requestState, search, paste, pick };
+}
+
+/**
+ * The chooser's requests (useChooserRequests) as the chooser opens: what the item's own search
+ * found is asked for once, when it does.
+ */
+export function useChooserSearchedOnOpen(
+  itemId: number,
+  asked: {
+    readonly onChosen: () => void;
+    readonly describe: (cause: unknown) => string;
+  },
+): ChooserRequests {
+  const requests = useChooserRequests(itemId, asked);
+  const { search } = requests;
+  useEffect(() => {
+    search("", 0);
+  }, [search]);
+  return requests;
 }

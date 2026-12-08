@@ -3,13 +3,13 @@
 import "./title-head.css";
 
 import type { components } from "@orpheum/sdk";
-import { Fragment, useLayoutEffect, useRef, type JSX, type ReactNode, type RefObject } from "react";
+import { Fragment, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { dimToReadable } from "./backdrop-dimming.ts";
-import { focusableSelector } from "./focus-engine.ts";
 import { FoldedText } from "./folded-text.tsx";
-import { arrivalMark, arrivalValue, focusStartAttribute } from "./focus-navigation.ts";
+import { arrivalMark } from "./focus-navigation.ts";
+import { useNotesArrival } from "./notes-arrival.ts";
 import { Link } from "./link.tsx";
 import { WideArt } from "./poster.tsx";
 
@@ -145,37 +145,6 @@ export function GenreLinks(props: {
       ))}
     </span>
   );
-}
-
-/**
- * Makes the notes the head's arrival where the title has nothing to play, its "…" offers nothing and
- * the notes say something (D420), a stop for focus then and only then; marked on the drawn head, as
- * what the "…" offers and what the notes say are decided by the components inside them.
- */
-function useNotesArrival(hasMainAction: boolean): {
-  readonly overflowRef: RefObject<HTMLSpanElement | null>;
-  readonly notesRef: RefObject<HTMLDivElement | null>;
-} {
-  const overflowRef = useRef<HTMLSpanElement>(null);
-  const notesRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const notes = notesRef.current;
-    if (notes === null) {
-      return;
-    }
-    const isArrival =
-      !hasMainAction &&
-      overflowRef.current?.querySelector(focusableSelector) === null &&
-      notes.textContent.trim() !== "";
-    if (isArrival) {
-      notes.setAttribute(focusStartAttribute, arrivalValue);
-      notes.tabIndex = 0;
-    } else {
-      notes.removeAttribute(focusStartAttribute);
-      notes.removeAttribute("tabindex");
-    }
-  });
-  return { overflowRef, notesRef };
 }
 
 /**

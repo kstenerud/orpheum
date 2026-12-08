@@ -2,20 +2,12 @@
 
 import "./play-words.ts";
 
-import { useEffect, type ComponentType, type JSX, type RefObject } from "react";
+import type { ComponentType, JSX, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { timeText } from "./date-time-text.ts";
 import type { FilmParts } from "./film-player.tsx";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
-
-/** What the overlay tells the offer it draws in its convenience area (D407 §3, §5). */
-export interface OfferPlace {
-  /** Whether all of the overlay shows, where its first Back hides it and leaves the offer be. */
-  readonly isOverlayFull?: boolean | undefined;
-  /** Told whether the offer shows, so the overlay shows it alone while hidden. */
-  readonly onOffered?: ((isOffered: boolean) => void) | undefined;
-}
+import type { OfferPlace } from "./offer-place.ts";
 
 /**
  * An offer the player draws: Skip intro and its kind (segments.tsx), Up next or Still watching
@@ -79,42 +71,6 @@ function endsAt(leftMs: number, locale: string): string {
   return timeText(Date.now() + leftMs, locale);
 }
 
-/** Tells onOffered, where given, whether an offer shows, and that it does not once it goes. */
-export function useTellsOffered(
-  isShown: boolean,
-  onOffered: ((isOffered: boolean) => void) | undefined,
-): void {
-  useEffect(() => {
-    if (!isShown || onOffered === undefined) {
-      return undefined;
-    }
-    onOffered(true);
-    return () => {
-      onOffered(false);
-    };
-  }, [isShown, onOffered]);
-}
-
-/**
- * Focuses an offer's button in buttonRef as it shows where nothing but the video or the page has
- * focus, so a remote's OK presses it, and wherever focus is where isTaken (Up next as the film ends);
- * never from another control, so a press already on its way goes where it was aimed.
- */
-export function useFocusAsItShows(
-  isShown: boolean,
-  isTaken: boolean,
-  buttonRef: RefObject<HTMLButtonElement | null>,
-): void {
-  useEffect(() => {
-    const focused = document.activeElement;
-    const isFree =
-      focused === null || focused === document.body || focused instanceof HTMLVideoElement;
-    if (isShown && (isTaken || isFree)) {
-      focusWithTheBrowsersRing(buttonRef.current);
-    }
-  }, [isShown, isTaken, buttonRef]);
-}
-
 /** How long a film has left from where it stands; undefined while its length is not known. */
 export function leftMsOf(source: {
   readonly atMs: number;
@@ -122,3 +78,7 @@ export function leftMsOf(source: {
 }): number | undefined {
   return source.durationMs === 0 ? undefined : source.durationMs - source.atMs;
 }
+
+/** What the overlay tells an offer, and the offers' hooks, for the views that took them from here. */
+export type { OfferPlace } from "./offer-place.ts";
+export { useFocusAsItShows, useTellsOffered } from "./offer-place.ts";

@@ -5,11 +5,10 @@ import "./banner.css";
 import { useRef, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { focusTargetsIn } from "./focus-engine.ts";
+import { useFocusPastBanner } from "./banner-put-away.ts";
 import { IconButton } from "./icon-button.tsx";
 import { AboutIcon, WarningIcon } from "./icons.tsx";
 import { CloseIcon } from "./player-icons.tsx";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** A banner's tone (D538): information, in the status blue, or a warning, the triangle's yellow. */
 type BannerTone = "information" | "warning";
@@ -76,6 +75,7 @@ export function Banners(props: { readonly notices: readonly BannerNotice[] }): J
 export function Banner(props: { readonly notice: BannerNotice }): JSX.Element {
   const { notice } = props;
   const ref = useRef<HTMLDivElement>(null);
+  const focusPastBanner = useFocusPastBanner(ref);
   return (
     <div
       ref={ref}
@@ -91,12 +91,7 @@ export function Banner(props: { readonly notice: BannerNotice }): JSX.Element {
           <span className="banner__actions">{notice.actions}</span>
         )}
       </span>
-      <PutAway
-        putAway={notice.putAway}
-        onPutAway={() => {
-          focusPastBanner(ref.current);
-        }}
-      />
+      <PutAway putAway={notice.putAway} onPutAway={focusPastBanner} />
     </div>
   );
 }
@@ -135,17 +130,4 @@ function PutAway(props: {
       }}
     />
   );
-}
-
-/** Moves focus to the first thing after banner in the page, as it is put away. */
-function focusPastBanner(banner: HTMLElement | null): void {
-  if (banner === null) {
-    return;
-  }
-  const after = focusTargetsIn(document).find(
-    (target) =>
-      !banner.contains(target) &&
-      (banner.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
-  );
-  focusWithTheBrowsersRing(after);
 }

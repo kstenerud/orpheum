@@ -3,7 +3,7 @@
 import { noOfferChoice, offerState, type Ending, type OfferChoice } from "@orpheum/sdk";
 import { useState } from "react";
 
-import { useTellsOffered, type OfferPlace } from "./convenience-area.tsx";
+import { useTellsOffered, type OfferPlace } from "./offer-place.ts";
 
 /**
  * What the person did to Up next's offer, and so whether it shows and counts (offerState, D555 §3),

@@ -7,7 +7,7 @@ import { useFileRetiring } from "./file-retire.ts";
 import "./title.css";
 
 import { languageName, type components } from "@orpheum/sdk";
-import { use, useEffect, type JSX } from "react";
+import { use, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
@@ -31,14 +31,13 @@ import { isPictureAlone, Poster, WideArt } from "./poster.tsx";
 import { GenreLinks, TitleHead } from "./title-head.tsx";
 import { Link } from "./link.tsx";
 import { fromTheStart, resumes, type Route } from "./router.ts";
-import { noteEpisodeReached } from "./episode-reached.ts";
+import { useEpisodeReached } from "./episode-page-reached.ts";
 import { i18n } from "./i18n.ts";
 import { UpTrail, useLibraryContext } from "./up-trail.tsx";
 import {
   episodePageUpward,
   libraryCrumb,
   parentOf,
-  seasonOfEpisode,
   titleCrumb,
   type LibraryContext,
   type Upward,
@@ -571,19 +570,6 @@ export function titleUp(
   context: LibraryContext = { t: i18n.t, behind: [] },
 ): Route {
   return parentOf(titleUpward(title, context))?.to ?? { screen: "films" };
-}
-
-/** Notes an episode's page shown, which its series' page shows when returned to (D367 §9). */
-function useEpisodeReached(title: TitleDetail | undefined): void {
-  const place = title?.episode;
-  const id = title?.id;
-  const seriesId = place?.seriesId;
-  const season = place === undefined ? undefined : seasonOfEpisode(place);
-  useEffect(() => {
-    if (seriesId !== undefined && id !== undefined) {
-      noteEpisodeReached(seriesId, { season, episodeId: id });
-    }
-  }, [seriesId, season, id]);
 }
 
 /** The titles' pages this tab has shown. */
