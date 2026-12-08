@@ -26,7 +26,7 @@ those loses data.**
 | **Authored files, read before the database opens** | startup config, a node's roots ([D107](../../decisions/working-notes.md)) | versioned; old versions read forever; **never rewritten by us without being asked** |
 | **Our files, read later** | trash manifests ([D145](../../decisions/working-notes.md)), backups, sidecars | versioned; every past version readable forever |
 | **Formats read by another version** | node ↔ core exchange, offline span uploads, the API ([D85](../../decisions/working-notes.md)) | versioned per message; tolerant readers; a stated skew window |
-| **Disposable** | `cache/`, consumed scan reports, logs | **versioned by discard**: a format change deletes and regenerates |
+| **Disposable** | `cache/`, consumed scan reports, logs | **versioned by discard**: a format change deletes and regenerates; `cache.db` by its parts, a part's change discarding that part and those declared discarded with it, the rest kept (D646) |
 
 **Re-deriving has two costs, and the step says which.** Re-interpreting stored input — the verbatim
 filename and raw probe output the index keeps ([D59](../../decisions/working-notes.md)) — needs no

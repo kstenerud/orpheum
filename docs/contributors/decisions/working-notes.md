@@ -36109,3 +36109,53 @@ Proven by: `TestParse_APicturesFieldOrderIsRead`, `TestProbe_ReadsAPicturesField
 `TestStillArguments_AnInterlacedPictureIsDeinterlacedFirst` (node/artwork);
 `TestTrickplay_AnInterlacedPictureIsSaidToBe` (core/api); `TestHandle_AFrameStillOfAnInterlacedPictureSaysSo`
 (core/artwork).
+
+## D646 — cache.db is kept by parts, and a release discards only the parts it changed
+
+**Date:** 2026-12-08. **Status:** the owner's decision (2026-12-08: "I'd like a way to be able to
+specify which parts of the cache should be invalidated on an update. It can be coarse."; the shape,
+named parts with a version each, chosen the same day); built. **Amends** the cache's versioning by
+discard (migrations.md, Disposable; schema.md, cache.db): a version change no longer deletes the
+whole file.
+
+**Why.** v0.8.35 changed one table of the job queue, and the one schema version threw out the whole
+file with it: production remade every scrub-bar picture, 6,172 of them, for a change that touched
+none, and no release note said it would.
+
+1. **`internal/store/cache/schema.sql` is divided into named parts**, each begun by its header,
+   `-- cache part <name> version <n>`; every statement belongs to the part whose header is above it.
+   The parts: `work` (the job queue, its holders, scans, rescans and rematches), `chunks`
+   (`chunk_store`), `pictures` (`trickplay`, `trickplay_sheet`) and `small` (`match_candidate`,
+   `art_served`, `resource_use`, `node_run_speed`). Coarse on purpose: a part is what one kind of
+   change remakes, not a table.
+2. **The file records each part's version and the objects built for it** (`cache_part`, the open's
+   own table, in no part). At open, in one transaction, a part whose version differs from the
+   schema's, or that the schema no longer has, is dropped and built again empty; the others keep
+   their rows. To change a part's tables is to raise its version.
+3. **A part may take another with it**: `-- cache part chunks version 1, discarded with it: work`.
+   A job names a chunk store by a plain column, so a new `chunks` takes `work`. No SQL foreign key
+   crosses parts, and a `<table>_id` column naming another part's table must be covered by that
+   part's declaration.
+4. **The last file versioned whole is adopted, not discarded.** A file at `user_version` 62
+   (v0.8.35, v0.8.36) becomes every part at version 1, its objects recorded from a fixed list of
+   what 62 built; any other older file is deleted and built again as before. A file kept by parts
+   is `user_version` 63, so a build from before parts (a rollback) deletes it.
+5. **A release says what it discards.** The core logs the parts an open discarded
+   (`cachePartsDiscarded`), and `make release-tag` writes a line into the tag's message from the
+   headers at the commit and at the release before it: `Cache: kept`, or `Cache: discards
+   pictures`.
+
+**What a discard costs**, by part: `pictures`, every scrub-bar picture is made again (the sweep
+removes a sheet no row names); `chunks` (and `work` with it), the queue is emptied and each store's
+row is made anew for the same directory on the node; `work`, queued and failed jobs and scans in
+progress are forgotten and found again by the sweeps; `small`, the order art is evicted in, the
+match candidates, the System page's hours and the nodes' measured speeds.
+
+**Enforced by:** `TestOpenCache_RebuildsEmptyAPartWhoseVersionChangedAndKeepsTheOthersRows`,
+`TestOpenCache_DiscardsWithAPartThePartsItsHeaderSaysGoWithIt`,
+`TestOpenCache_DropsAPartTheSchemaNoLongerHas`,
+`TestOpenCache_AdoptsAFileOfTheLastVersionKeptWholeWithItsRows`,
+`TestOpenCache_ReportsAFileOfAnotherOldVersionAsOutdated`,
+`TestCacheParts_EveryTableIsInAPartAndNothingNamesAnotherPartsRowsUndeclared`,
+`TestParseCacheParts_RefusesAStatementInNoPartAndAHeaderMistyped` (store);
+`TestOpenCache_LogsThePartsItDiscarded` (cmd/orpheum); `scripts/tests/test_release_tag.py`.

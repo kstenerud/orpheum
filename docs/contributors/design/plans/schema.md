@@ -1413,9 +1413,20 @@ reference scale, and removes a failure mode.
 
 ## `cache.db` — never backed up
 
-> **Built in M2**, versioned by discard (migrations.md): `internal/store/cache/schema.sql` is the
-> one schema, its version on a comment line, and a file whose `user_version` differs is deleted
-> and built again. sqlc reads it into its own package, `cachegen`, so a `persistent.db` query
+> **Kept by parts (D646)**: `internal/store/cache/schema.sql` is divided into named parts, each
+> begun by its header, `-- cache part <name> version <n>`, and the file records in `cache_part` the
+> version each part was built at and the objects built for it. At open, a part whose version
+> changed, or that the schema no longer has, is dropped and built again empty, with every part its
+> header names `discarded with it` (`chunks`' takes `work`, whose jobs name a store by
+> `chunk_store_id`); the other parts keep their rows. The parts: `work` (the queue, its holders,
+> scans and rescans), `chunks` (`chunk_store`), `pictures` (`trickplay`, `trickplay_sheet`) and
+> `small` (`match_candidate`, `art_served`, `resource_use`, `node_run_speed`). A file of version 62,
+> the last versioned whole, is adopted as every part at version 1; any other older file is deleted
+> and built again, and a build from before parts deletes a file kept by parts (`user_version` 63).
+>
+> **Built in M2**, versioned by discard until version 62 (migrations.md): `internal/store/cache/schema.sql`
+> was the one schema, its version on a comment line, and a file whose `user_version` differed was
+> deleted and built again. sqlc reads it into its own package, `cachegen`, so a `persistent.db` query
 > cannot name a cache table. `prepared_rendition` came with prepare in M3 (version 8); version 9
 > renamed columns to say what they hold (`runnable_at`, `last_served_epoch_day`, `size_bytes`);
 > version 10 added `subtitle_text` and the `extract_subtitle` job with subtitle extraction in M3;

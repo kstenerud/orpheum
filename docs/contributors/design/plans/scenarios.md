@@ -630,8 +630,8 @@ The people are **the owner**, at home, admin, and **the partner**, remote, a use
 
 ### S78 — cache.db is deleted under a running library
 
-- **Story:** a build with a new cache schema version discards cache.db at start (versioned by
-  discard). The library has jobs queued, jobs in back-off, jobs running, jobs failed for good,
+- **Story:** a build discards cache.db at start: a file from before its parts (D646), or, part by
+  part, the `work` part, by a new version of it or of a part it is discarded with. The library has jobs queued, jobs in back-off, jobs running, jobs failed for good,
   a person's refresh waiting, and a D213 §1 recheck due tomorrow.
 - **Expected (the owner's principle):** nothing is lost but timing. Every piece of work that the
   library implies is derived again, and every request a person made is still honoured.
