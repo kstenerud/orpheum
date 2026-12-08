@@ -283,7 +283,7 @@ func Build(ctx context.Context, parts Parts) (*Services, error) {
 	if lister, isLister := nodeBytes.(library.FolderLister); isLister {
 		dependencies.Libraries.ListFoldersThrough(lister)
 	}
-	services.beforeAnyRunner(ctx, parts.Logger)
+	services.beforeAnyRunner(ctx, parts.Logger, parts.Raises)
 	// Every listener is subscribed: none may be added once the server runs (D621 §3).
 	services.events.Seal()
 	return services, nil

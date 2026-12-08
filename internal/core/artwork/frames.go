@@ -186,7 +186,9 @@ func (service *Service) frameStillCandidates(ctx context.Context, libraryID int6
 	var candidates []frameStillCandidate
 	for _, version := range service.frameStillVersions() {
 		rows, err := service.parts.Database.Read().ListFrameStillCandidates(ctx,
-			sqlcgen.ListFrameStillCandidatesParams{LibraryID: &libraryID, RecipeKey: library.RecipeKey(version)})
+			sqlcgen.ListFrameStillCandidatesParams{
+				LibraryID: &libraryID, RecipeKey: library.RecipeKey(version), Recipe: int64(version),
+			})
 		if err != nil {
 			return nil, fmt.Errorf("list library %d's videos with no picture: %w", libraryID, err)
 		}
@@ -223,9 +225,10 @@ func (service *Service) frameStillWanted(probeJSON string) int {
 	return service.parts.Raises.Wanted(raises.FrameStillRecipe, facts)
 }
 
-// CountFilesOwingAStill counts the videos, in every live library, whose frame still was taken
-// before but is owed at the version of the recipe wanted of their file (D649 §6): those a raise has
-// a still taken again of, or whose bytes changed since. Videos never given a still are not counted.
+// CountFilesOwingAStill counts the videos, in every live library, whose frame still a raise owes
+// (D649 §6): those with a still of their file's present bytes taken by an older recipe than the one
+// wanted of it. Videos never given a still, and those whose bytes changed since theirs, are not
+// counted: no raise owes them.
 func (service *Service) CountFilesOwingAStill(ctx context.Context) (int, error) {
 	libraries, err := service.parts.Database.Read().ListLiveLibraryIDs(ctx)
 	if err != nil {
@@ -238,7 +241,7 @@ func (service *Service) CountFilesOwingAStill(ctx context.Context) (int, error) 
 			return 0, err
 		}
 		for _, candidate := range candidates {
-			if candidate.HasEarlierStill == 1 {
+			if candidate.HasOlderRecipesStill == 1 {
 				owed++
 			}
 		}

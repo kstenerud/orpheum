@@ -412,8 +412,9 @@ func (service *Service) FilesToMake(ctx context.Context) ([]int64, error) {
 
 // owedFile is a file whose pictures are owed, and the newest version they ended at, 0 for none.
 type owedFile struct {
-	id    int64
-	ended int64
+	id     int64
+	ended  int64
+	wanted int64
 }
 
 // owed are the files FilesToMake finds, by id, each with the newest version its pictures ended at.
@@ -440,23 +441,28 @@ func (service *Service) owed(ctx context.Context) ([]owedFile, error) {
 			return nil, amongErr
 		}
 		for _, file := range among {
-			files = append(files, owedFile{id: file.id, ended: endedAt[string(file.payloadHash)]})
+			files = append(files, owedFile{id: file.id, ended: endedAt[string(file.payloadHash)], wanted: file.version})
 		}
 	}
 	return files, nil
 }
 
-// CountOwedByRaise is how many files' pictures are owed because a raise wants them again: those whose
-// pictures ended at an older version (D649 §6). A file whose pictures were never made is not counted;
-// a raise does not owe them.
-func (service *Service) CountOwedByRaise(ctx context.Context) (int, error) {
+// CountOwedByRaise is how many files' pictures are owed because a raise of kind wants them again,
+// raises.Trickplay or raises.TrickplayRecipe: those whose pictures ended at an older version of that
+// kind's part of the stored version than the one wanted (D649 §6). A file a raise of each owes is
+// counted for each; one whose pictures were never made is counted for neither, as no raise owes them.
+func (service *Service) CountOwedByRaise(ctx context.Context, kind raises.Kind) (int, error) {
+	part := func(version int64) int64 { return version / versionsPerTrickplay }
+	if kind == raises.TrickplayRecipe {
+		part = func(version int64) int64 { return version % versionsPerTrickplay }
+	}
 	owed, err := service.owed(ctx)
 	if err != nil {
 		return 0, err
 	}
 	count := 0
 	for _, file := range owed {
-		if file.ended > 0 {
+		if file.ended > 0 && part(file.ended) < part(file.wanted) {
 			count++
 		}
 	}
@@ -494,6 +500,7 @@ func (service *Service) inOrderOfUse(ctx context.Context, ids []int64) ([]int64,
 type toMake struct {
 	id          int64
 	payloadHash []byte
+	version     int64
 }
 
 // toMakeAmong are the files FilesToMake finds among the ids past after and up to through, by id,
@@ -532,7 +539,7 @@ func (service *Service) toMakeAmong(ctx context.Context, after, through int64, i
 			return nil, underErr
 		}
 		if !isUnavailable {
-			files = append(files, toMake{id: row.ID, payloadHash: row.PayloadHash})
+			files = append(files, toMake{id: row.ID, payloadHash: row.PayloadHash, version: version})
 		}
 	}
 	return files, nil

@@ -27,7 +27,7 @@ func TestBuild_LogsWhatTheRaisesWillRedoAndForHowManyFiles(t *testing.T) {
 	counting := func(count int, err error) func(context.Context) (int, error) {
 		return func(context.Context) (int, error) { return count, err }
 	}
-	logOwedWork(t.Context(), slog.New(slog.NewJSONHandler(&logged, nil)), []raises.OwedWork{
+	logOwedWork(t.Context(), slog.New(slog.NewJSONHandler(&logged, nil)), raises.Set{}, []raises.OwedWork{
 		{Kind: raises.Probe, CountFiles: counting(12, nil)},
 		{Kind: raises.Trickplay, CountFiles: counting(0, nil)},
 		{Kind: raises.QualityRecipe, CountFiles: counting(0, errors.New("the database is shut"))},
@@ -73,9 +73,37 @@ func TestOwedWork_EachKindWhoseFilesAreChosenByTheRaisesIsCounted(t *testing.T) 
 		kinds = append(kinds, work.Kind)
 	}
 	want := []raises.Kind{
-		raises.Trickplay, raises.Probe, raises.RepeatsMeasurement, raises.FrameStillRecipe, raises.LoudnessRecipe,
+		raises.Trickplay, raises.TrickplayRecipe, raises.Probe, raises.RepeatsMeasurement, raises.FrameStillRecipe,
+		raises.LoudnessRecipe,
 	}
 	if !slices.Equal(kinds, want) {
 		t.Errorf("owedWork counts %v; want %v", kinds, want)
+	}
+}
+
+// TestLogOwedWork_NamesTheVersionAndWhyOfTheRaisesInForce: the owed line names the version and why
+// of the raise in force, the assembly's raises, not the shipped one's (D649 §6).
+func TestLogOwedWork_NamesTheVersionAndWhyOfTheRaisesInForce(t *testing.T) {
+	t.Parallel()
+	raised, err := raises.Set{}.Raised(raises.Probe, raises.Raise{
+		Version: raises.Newest(raises.Probe) + 1, Why: "a test's probe of every file",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var logged bytes.Buffer
+	logOwedWork(t.Context(), slog.New(slog.NewJSONHandler(&logged, nil)), raised, []raises.OwedWork{
+		{Kind: raises.Probe, CountFiles: func(context.Context) (int, error) { return 3, nil }},
+	})
+	owed := testutil.LinesWith(logged.String(), "raisesOwed")
+	if len(owed) != 1 {
+		t.Fatalf("logged %s; want the probe's owed work alone", logged.String())
+	}
+	for _, want := range []string{
+		`"version":` + strconv.Itoa(raises.Newest(raises.Probe)+1), `"why":"a test's probe of every file"`,
+	} {
+		if !strings.Contains(owed[0], want) {
+			t.Errorf("logged %s; want %s in it", owed[0], want)
+		}
 	}
 }

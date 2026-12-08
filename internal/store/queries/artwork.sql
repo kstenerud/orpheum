@@ -209,8 +209,9 @@ SELECT CAST(EXISTS (
 -- the recipe_key asked (library.RecipeKey, D536): one an older recipe took holds nothing, and the
 -- still taken again retires it, serving until then. The caller asks at each version of the recipe
 -- and keeps the files that version is wanted of, read from the probe (probe_json, D649 section 2);
--- has_earlier_still is whether a still was taken of the video before, by an earlier recipe or of
--- other bytes. The images its sources name are the caller's to weigh.
+-- has_older_recipes_still is whether a still of the file's present bytes was taken by a recipe older
+-- than recipe, the version recipe_key names: one a raise has taken again (D649 section 6), not one of
+-- bytes since changed. The images its sources name are the caller's to weigh.
 SELECT work.id AS work_id, work.kind AS work_kind,
   CAST(COALESCE((
     SELECT member.sequence_id FROM series_member member
@@ -231,8 +232,14 @@ SELECT work.id AS work_id, work.kind AS work_kind,
     SELECT 1 FROM artwork taken
     WHERE taken.item_id = work.id AND taken.source = 'frame' AND taken.removed_at IS NULL
       AND taken.source_sha256 IS NOT NULL
+      AND (taken.source_ref = printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at)
+        OR taken.source_ref LIKE printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at) || ';recipe=%')
+      AND CASE WHEN taken.source_ref = printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at) THEN 1
+        ELSE CAST(substr(taken.source_ref,
+          length(printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at)) + 9) AS INTEGER)
+        END < CAST(sqlc.arg(recipe) AS INTEGER)
     LIMIT 1
-  ), 0) AS INTEGER) AS has_earlier_still
+  ), 0) AS INTEGER) AS has_older_recipes_still
 FROM item
 JOIN library ON library.id = item.filing_library_id
 CROSS JOIN work ON work.id = item.id

@@ -122,3 +122,31 @@ func TestTake_ARaiseTakesAgainOnlyTheStillsOfTheFilesItConcerns(t *testing.T) {
 		t.Errorf("planned %v once the HEVC video's still was taken again; want nothing", planned)
 	}
 }
+
+// D649 §6: a start counts only the stills a raise owes, those of a file's present bytes taken by an
+// older recipe; a video whose bytes changed since its still is owed one for that, not for the raise,
+// and is not counted, though the pass takes both.
+func TestCountFilesOwingAStill_CountsOnlyTheStillsARaiseOwes(t *testing.T) {
+	t.Parallel()
+	world, _ := newHandleWorld(t)
+	raised, raisedFile := world.video(t, otherVideo)
+	changed, changedFile := world.video(t, otherVideo)
+	for _, each := range []struct {
+		item int64
+		ref  string
+	}{
+		{raised, fmt.Sprintf("file:%d:5000:7", raisedFile)},
+		{changed, fmt.Sprintf("file:%d:4000:6", changedFile)},
+	} {
+		world.store(t, each.item, sqlcgen.InsertArtworkParams{
+			Kind: library.ArtStill, Source: SourceFrame, SourceRef: &each.ref, SourceSha256: []byte{9},
+		})
+	}
+	world.bench.service.parts.Raises = raisedStills(t)
+	if owed, err := world.bench.service.CountFilesOwingAStill(t.Context()); err != nil || owed != 1 {
+		t.Errorf("CountFilesOwingAStill = %d, %v; want the video whose still the raise owes alone", owed, err)
+	}
+	if planned := world.pass(t, Found{}); len(planned) != 2 {
+		t.Errorf("planned %v; want both videos' stills taken again", planned)
+	}
+}

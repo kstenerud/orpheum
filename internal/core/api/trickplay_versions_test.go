@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -279,7 +280,8 @@ func (harness testHarness) startAgain(
 }
 
 // A start logs how many files' pictures a raise leaves owed: those made at a version older than the
-// one wanted of them (D649 §6).
+// one wanted of them, on the line of the kind raised, with the version and why of the raise in force;
+// a raise of the recipe leaves no file owing the trickplay version (D649 §6).
 func TestTrickplay_AStartLogsHowManyFilesARaiseLeavesOwingTheirPictures(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -287,12 +289,22 @@ func TestTrickplay_AStartLogsHowManyFilesARaiseLeavesOwingTheirPictures(t *testi
 	harness.keepPicturesMade(t, film1PayloadHash, shippedTrickplayVersion, "RIFF film 1")
 	harness.keepPicturesMade(t, film2PayloadHash, shippedTrickplayVersion, "RIFF film 2")
 	logs := &testutil.Log{}
-	harness.startAgain(t, harness.cache, recipeRaisedForMatroska(t), slog.New(slog.NewJSONHandler(logs, nil)))
+	raised := recipeRaisedForMatroska(t)
+	harness.startAgain(t, harness.cache, raised, slog.New(slog.NewJSONHandler(logs, nil)))
 	owed := slices.DeleteFunc(testutil.LinesWith(logs.String(), "raisesOwed"), func(line string) bool {
-		return !strings.Contains(line, `"work":"trickplay"`)
+		return !strings.Contains(line, `"work":"trickplay`)
 	})
-	if len(owed) != 1 || !strings.Contains(owed[0], `"work":"trickplay"`) || !strings.Contains(owed[0], `"files":1`) {
-		t.Errorf("a start after a raise for film 2 logged %q; want the scrub pictures owed by 1 file", owed)
+	if len(owed) != 1 || !strings.Contains(owed[0], `"work":"trickplayRecipe"`) ||
+		!strings.Contains(owed[0], `"files":1`) {
+		t.Fatalf("a start after a raise for film 2 logged %q; want the scrub pictures' recipe owed by 1 file", owed)
+	}
+	for _, want := range []string{
+		`"version":` + strconv.Itoa(raised.Newest(raises.TrickplayRecipe)),
+		`"why":"a test's better recipe for Matroska"`,
+	} {
+		if !strings.Contains(owed[0], want) {
+			t.Errorf("logged %s; want %s in it, the raise in force", owed[0], want)
+		}
 	}
 }
 
