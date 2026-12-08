@@ -36282,5 +36282,7 @@ shows nothing for a film not yet reached.
    hash for each kind of file at the version wanted for it, so a change to what FFmpeg is asked for
    a file that the raise does not name fails.
 
-**Not decided here:** whether a loudness measurement of an older recipe levels a file until the new
-one is made (D536 §3 says it levels nothing; the owner is asked).
+8. **A loudness measurement of an older recipe levels its file until the new one is made** (the
+   owner, 2026-12-08: "yes it may"), as §3 has it for the pictures. **Amends** D536 §3, by which a
+   measurement of another recipe levelled nothing, so a raise left the whole library's sound
+   unlevelled until the remeasure reached each file.
