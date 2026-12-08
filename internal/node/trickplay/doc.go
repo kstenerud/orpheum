@@ -22,8 +22,10 @@
 //   - A sheet refused, output that is not a WebP and output that ends partway through one end the
 //     run with that error, never leaving FFmpeg blocked on its pipe.
 //     TestMake_ASheetRefusedOrOutputThatIsNotWholeSheetsEndsTheRun.
-//   - Its arguments, of either kind of run, change only with nodeproto.TrickplayRecipe (D536).
-//     TestTrickplayRecipe_IsRaisedWithAnyChangeToItsArguments.
+//   - Its arguments, of either kind of run, change only with nodeproto.TrickplayRecipe (D536), and
+//     each run's only with a raise concerning its file (D649 §7).
+//     TestTrickplayRecipe_IsRaisedWithAnyChangeToItsArguments,
+//     TestTrickplayRecipe_HoldsEachRaiseToTheFilesItConcerns.
 //   - A run over a picture coded as interlaced fields deinterlaces each picture first
 //     (execx.Deinterlace), its arguments otherwise a progressive picture's, which are as before
 //     (D645). TestMakeArguments_AnInterlacedPictureIsDeinterlacedFirst.
