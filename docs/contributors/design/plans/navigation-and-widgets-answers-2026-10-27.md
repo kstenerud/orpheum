@@ -7192,3 +7192,12 @@ not the sheets made again; and the release says what each raise redoes.
   only those a raise owes, as the stills' count did before it was mended.
 - `internal/node/probe/dataend.go` tells a cover from a picture by its own check; `raises` has
   the same check unexported. One of them should own it (rule 11).
+
+### Next batch: the frame-timing note starts its sampling again at each redraw (found 2026-12-08)
+
+Found while the views' effects moved to behaviour hooks (D647), and kept as it was, the move
+changing nothing a person sees. `useFrameTiming` (`web/apps/web/src/frame-timing.ts`) lists the
+note's whole props object among its effect's dependencies, and a parent hands a new object at each
+redraw, so the sampling stops and starts again whenever the parent redraws: the figures the note
+shows cover less time than they say. The fix names the values the sampling reads; its test redraws
+the parent mid-sample and expects one unbroken run.
