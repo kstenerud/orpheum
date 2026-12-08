@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * A title's detail (GET /items/{id}, readTitle), read under its key (titleKey) so every view of it
+ * shares one read: Browse by folder's side panel's still (library-folders.tsx).
+ */
+
+import type { components } from "@orpheum/sdk";
+
+import { readTitle, titleKey } from "./item-detail.ts";
+import type { Resource } from "./resource.ts";
+import { useServices } from "./services.tsx";
+import { useResource, type ResourceOptions } from "./use-resource.ts";
+
+/** A title's detail, as GET /items/{id} answers it for a title. */
+export type TitleDetail = components["schemas"]["ItemBody"];
+
+/** The title itemId's detail, read with options, and how to read it again. */
+export function useTitleRead(
+  itemId: number,
+  options?: ResourceOptions<TitleDetail>,
+): [Resource<TitleDetail>, () => void] {
+  const { api } = useServices();
+  return useResource(
+    titleKey(itemId),
+    async (signal) => await readTitle(api, itemId, signal),
+    options,
+  );
+}

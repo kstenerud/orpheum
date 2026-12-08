@@ -2,7 +2,7 @@
 
 import "./libraries-words.ts";
 
-import type { Api, components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,17 +10,17 @@ import { AddRoot } from "./add-root.tsx";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
-import { idempotent } from "./idempotent.ts";
 import { FilingCounts, LibrarySummary, RescanProgress, type Library } from "./libraries.tsx";
 import { HoursStepper } from "./hours-stepper.tsx";
 import { boundedHours } from "./library-draft.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useNodesRead, type LibraryNode } from "./nodes-read.ts";
-import { dataOrThrow, isRefusedAt, problemText, throwIfRefused } from "./problem.ts";
+import { isRefusedAt, problemText } from "./problem.ts";
+import { useLibraryRequests, type LibraryRequests } from "./library-requests.ts";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { RepointDialog, type Place } from "./repoint-root.tsx";
-import { discardQuery, RescanQuestion } from "./rescan-action.tsx";
+import { RescanQuestion } from "./rescan-action.tsx";
 import { RootWarning } from "./root-warning.tsx";
 import { useLibrariesReachedRead, useReadLibrariesAgain } from "./libraries-reached.ts";
 import { useServices } from "./services.tsx";
@@ -522,18 +522,17 @@ function useLibraryNote(): {
 
 /** The library's Scan now and its Rescan (D535 §5), each saying what it asked for in the note. */
 function useScanActions(
-  libraryId: number,
   noted: Pick<ReturnType<typeof useLibraryNote>, "act" | "setNote"> & {
     readonly reload: () => void;
+    readonly requests: LibraryRequests;
   },
 ): Pick<LibraryActions, "scan" | "rescan"> {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const { act, setNote, reload } = noted;
+  const { act, setNote, reload, requests } = noted;
   return {
     scan: () => {
       act(async (idempotencyKey) => {
-        const scanAnswer = await scanLibrary(api, libraryId, idempotencyKey);
+        const scanAnswer = await requests.scan(idempotencyKey);
         const notGiven =
           scanAnswer.notGivenRootCount > 0
             ? ` ${t("libraries.scanNotGiven", { count: scanAnswer.notGivenRootCount })}`
@@ -543,13 +542,8 @@ function useScanActions(
     },
     rescan: (isDiscarding) => {
       act(async (idempotencyKey) => {
-        const answer = dataOrThrow(
-          await api.POST("/libraries/{id}/rescan", {
-            params: { path: { id: libraryId }, query: discardQuery(isDiscarding) },
-            ...idempotent(idempotencyKey),
-          }),
-        );
-        setNote(answer.isStarted ? t("libraries.rescanStarted") : t("libraries.rescanRunning"));
+        const isStarted = await requests.rescan(isDiscarding, idempotencyKey);
+        setNote(isStarted ? t("libraries.rescanStarted") : t("libraries.rescanRunning"));
         reload();
       });
     },
@@ -558,28 +552,23 @@ function useScanActions(
 
 /** The library's folders: the answers about one, moving one and adding one. */
 function useFolderActions(
-  libraryId: number,
   noted: Pick<ReturnType<typeof useLibraryNote>, "act" | "setNote"> & {
     readonly reload: () => void;
+    readonly requests: LibraryRequests;
   },
 ): Pick<LibraryActions, "answerAboutRoot" | "repoint" | "addRoot"> {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const { act, setNote, reload } = noted;
+  const { act, setNote, reload, requests } = noted;
   return {
     answerAboutRoot: (root, answer) => {
       act(async (idempotencyKey) => {
-        await sendRootAnswer(
-          api,
-          { libraryId, request: rootAnswerRequest(root, answer) },
-          idempotencyKey,
-        );
+        await requests.answerAboutRoot(rootAnswerRequest(root, answer), idempotencyKey);
         reload();
       });
     },
     repoint: (root, to) => {
       act(async (idempotencyKey) => {
-        const movedFileCount = await repointRoot(api, { root, to }, idempotencyKey);
+        const movedFileCount = await requests.repoint({ root, to }, idempotencyKey);
         setNote(t("libraries.repointed", { count: movedFileCount }));
         reload();
       });
@@ -587,7 +576,7 @@ function useFolderActions(
     addRoot: (to, roots) => {
       act(async (idempotencyKey) => {
         try {
-          await addLibraryRoot(api, { libraryId, to }, idempotencyKey);
+          await requests.addRoot(to, idempotencyKey);
         } catch (cause: unknown) {
           // The server refuses a folder at or inside one the library reads; the note names that one
           // (the first beta install, 2026-11-19, #17), any other refusal problemText's words.
@@ -614,103 +603,28 @@ function useFolderActions(
  * no longer listed (D361 §2).
  */
 function useLibraryActions(libraryId: number, reload: () => void): LibraryActions {
-  const { api, navigation } = useServices();
+  const { navigation } = useServices();
   const { note, setNote, act, isActing } = useLibraryNote();
   const readLibrariesAgain = useReadLibrariesAgain();
+  const requests = useLibraryRequests(libraryId);
   return {
     note,
     isActing,
-    ...useScanActions(libraryId, { act, setNote, reload }),
-    ...useFolderActions(libraryId, { act, setNote, reload }),
+    ...useScanActions({ act, setNote, reload, requests }),
+    ...useFolderActions({ act, setNote, reload, requests }),
     setChangeDetection: async (choice) => {
-      throwIfRefused(
-        await api.PUT("/libraries/{id}/change-detection", {
-          params: { path: { id: libraryId } },
-          body: choice,
-        }),
-      );
+      await requests.setChangeDetection(choice);
       reload();
     },
     deleteLibrary: () => {
       act(async () => {
-        throwIfRefused(
-          await api.DELETE("/libraries/{id}", { params: { path: { id: libraryId } } }),
-        );
+        await requests.deleteLibrary();
         // The banner's Libraries menu would list it still.
         readLibrariesAgain();
         navigation.go({ screen: "libraries" });
       });
     },
   };
-}
-
-/**
- * Asks for a scan of a library's roots, and says how many it asked for, and how many folders it did
- * not, their media node not given them (the owner, 2026-12-07).
- */
-async function scanLibrary(
-  api: Api,
-  libraryId: number,
-  idempotencyKey: string,
-): Promise<{ readonly askedRootCount: number; readonly notGivenRootCount: number }> {
-  const scanAnswer = dataOrThrow(
-    await api.POST("/libraries/{id}/scan", {
-      params: { path: { id: libraryId } },
-      ...idempotent(idempotencyKey),
-    }),
-  );
-  return scanAnswer;
-}
-
-/** Sends the admin's answer about one of a library's roots. */
-async function sendRootAnswer(
-  api: Api,
-  answer: { readonly libraryId: number; readonly request: ReturnType<typeof rootAnswerRequest> },
-  idempotencyKey: string,
-): Promise<void> {
-  throwIfRefused(
-    await api.POST(answer.request.endpoint, {
-      params: { path: { id: answer.libraryId } },
-      body: answer.request.body,
-      ...idempotent(idempotencyKey),
-    }),
-  );
-}
-
-/** Says a library's folder moved to another place, and how many files went with it (D429 §2). */
-async function repointRoot(
-  api: Api,
-  move: { readonly root: Root; readonly to: Place },
-  idempotencyKey: string,
-): Promise<number> {
-  const { root, to } = move;
-  const moved = dataOrThrow(
-    await api.POST("/repoints", {
-      body: {
-        nodeName: root.nodeName,
-        path: root.rootPath,
-        newNodeName: to.nodeName,
-        newPath: to.path,
-      },
-      ...idempotent(idempotencyKey),
-    }),
-  );
-  return moved.livePlaceCount;
-}
-
-/** Adds a folder to a library, which the server scans (D359 §3). */
-async function addLibraryRoot(
-  api: Api,
-  adding: { readonly libraryId: number; readonly to: Place },
-  idempotencyKey: string,
-): Promise<void> {
-  throwIfRefused(
-    await api.POST("/libraries/{id}/roots", {
-      params: { path: { id: adding.libraryId } },
-      body: { nodeName: adding.to.nodeName, path: adding.to.path },
-      ...idempotent(idempotencyKey),
-    }),
-  );
 }
 
 /** The library's folder on place's node that place is at or inside; none when it is in none. */

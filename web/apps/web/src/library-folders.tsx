@@ -6,7 +6,6 @@ import type { TFunction } from "i18next";
 
 import type { components } from "@orpheum/sdk";
 
-import { useBackgroundChangesPoller } from "./polling.ts";
 import {
   FileBrowser,
   inNaturalOrder,
@@ -15,25 +14,17 @@ import {
   type FileRow,
 } from "./file-browser.tsx";
 import { useCommands } from "./input-layer.tsx";
-import { readTitle, titleKey } from "./item-detail.ts";
+import { useLibraryFolder, type LibraryFolder } from "./library-folder-read.ts";
 import type { MoreAction } from "./more-actions.tsx";
 import { Still } from "./poster.tsx";
-import { dataOrThrow } from "./problem.ts";
 import { fromTheStart, itemRoute, resumes, type PlayStart, type Route } from "./router.ts";
 import { useServices } from "./services.tsx";
-import { orderQuery, type SortChoice } from "./sort-choices.ts";
+import type { SortChoice } from "./sort-choices.ts";
+import { useTitleRead } from "./title-read.ts";
 import type { Upward } from "./upward.ts";
 import type { Resource } from "./resource.ts";
-import { useResource } from "./use-resource.ts";
 
 type FolderVideo = components["schemas"]["FolderVideoBody"];
-type Subfolder = components["schemas"]["SubfolderBody"];
-
-/** A library's folder as Browse shows it: the folders in it, and its own videos, each with its file. */
-interface LibraryFolder {
-  readonly subfolders: readonly Subfolder[];
-  readonly videos: readonly FolderVideo[];
-}
 
 /** How far into a video its resume point is, as a whole percent; none where it has none. */
 function percentWatched(video: FolderVideo): number | undefined {
@@ -183,7 +174,7 @@ export function LibraryFolders(props: {
   const { navigation } = useServices();
   const { upward } = props;
   const ref = useRef<HTMLDivElement>(null);
-  const [result, reload] = useFolder(props.libraryId, props.folder, props.choice);
+  const [result, reload] = useLibraryFolder(props.libraryId, props.folder, props.choice);
   const parent = upward.crumbs.at(-1);
   const up =
     parent === undefined
@@ -212,32 +203,6 @@ export function LibraryFolders(props: {
         side={(row) => <SidePanel row={row} videos={videos} />}
       />
     </div>
-  );
-}
-
-/** A library's folder, sorted as chosen, the whole of it in one answer (D475). */
-function useFolder(
-  libraryId: number,
-  folder: string | undefined,
-  choice: SortChoice,
-): [Resource<LibraryFolder>, () => void] {
-  const { api } = useServices();
-  // An other library's folder has no release date to sort by; its sorts never offer one.
-  const sort = choice.sort === "released" ? "recorded" : choice.sort;
-  return useResource(
-    `browse-folder/${String(libraryId)}/${folder ?? ""}/${sort}/${choice.order}`,
-    async (): Promise<LibraryFolder> => {
-      const page = dataOrThrow(
-        await api.GET("/libraries/{id}/folders", {
-          params: {
-            path: { id: libraryId },
-            query: { sort, ...orderQuery(choice), ...(folder === undefined ? {} : { folder }) },
-          },
-        }),
-      );
-      return { subfolders: page.subfolders ?? [], videos: page.videos ?? [] };
-    },
-    { poller: useBackgroundChangesPoller() },
   );
 }
 
@@ -305,11 +270,7 @@ function SidePanel(props: {
  * kept while it loads, so the name and details under it stay where they are drawn.
  */
 function SideStill(props: { readonly itemId: number }): JSX.Element | null {
-  const { api } = useServices();
-  const [item] = useResource(
-    titleKey(props.itemId),
-    async (signal) => await readTitle(api, props.itemId, signal),
-  );
+  const [item] = useTitleRead(props.itemId);
   if (item.state === "loading") {
     return <span className="file-browser__side-still" aria-hidden="true" />;
   }
