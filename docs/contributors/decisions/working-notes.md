@@ -36237,3 +36237,50 @@ ways to do one job, a dependency and more weight, for no behaviour gained.
    `react-query`, naming `useResource`.
 3. **To be looked at again** only if a need arises that these three cannot meet without growing a
    second cache.
+
+## D649 — A version raise redoes only the files it concerns, and the old result serves until then
+
+**Date:** 2026-12-08. **Status:** the owner's decision (2026-12-08: "I expect that my users won't
+like having their caches invalidated every time we need to change a small thing that affects it, as
+the rescan takes days. Is there some way that we can reduce the collateral damage when we change
+things?"; the four parts below proposed and approved the same day: "go ahead with the cache
+changes"). **Extends** D646, which did this for cache.db's tables, to the versions that make derived
+work again: the probe's (D535), the scrub pictures' and their recipe's, the chunk recipes', the
+loudness and frame-still recipes', the repeats measurement's and the search rules'.
+
+**Why.** Each of these versions was one number for the whole library: a raise that mended how one
+kind of file is read or drawn made the work of every file again. Production's last whole discard
+remade the scrub pictures of 3,071 videos in 7.4 hours, about 415 an hour, for a change that
+touched none of them; a larger library on a weaker machine takes days, during which the scrub bar
+shows nothing for a film not yet reached.
+
+1. **A raise names the files it concerns.** Each kind of derived work keeps a list of its raises:
+   a version, why, and what it concerns, as values of the facts the kept probe holds of a file (the
+   container, a stream's codec, its pixel format, field order, transfer and the like). A raise
+   naming nothing concerns every file. The version a file's work is wanted at is the newest raise
+   that concerns it; work kept at that version or later is current. The raises are data, one file
+   in the repository that the server embeds and the release script reads, so a concern can be
+   printed, logged and checked; it is not a Go function. A kind whose subject is not a file (the
+   search rules, the node's chunk records and speed trials) lists its raises without concerns.
+2. **A probe raise can be scoped only by what the older probe already knew.** A raise that reads a
+   new fact names the files that can have it by the facts they had (interlaced pictures: the codecs
+   and containers that carry them), and says so in its why. A full rescan still reads every file.
+3. **The old result serves until the new one replaces it**, where it is still true of the file:
+   the scrub pictures of an older version are shown until the wanted ones are made, and are removed
+   then (they were never removed before: every past raise left its sheets on disk). Chunks are the
+   exception: a raise renames the store of a file it concerns, and that file's next play makes the
+   new one, as a raise there mends what a person would see.
+4. **Work owed is made in order of use**: a file someone is part-way through first, then by the
+   latest play, then by the newest found, then the rest.
+5. **The scrub pictures' index is kept beside the sheets**, one small file per video and version,
+   and a start that finds cache.db's `pictures` part discarded (or the whole file gone) makes the
+   rows again from it for the sheets still on disk, before any sweep removes a sheet no row names.
+6. **A release says what it redoes.** The release tag's message carries, beside D646's `Cache:`
+   line, a `Redoes:` line for each raise since the release before: what, for which files, why; or
+   `Redoes: nothing`. The core logs at start, per kind, what is owed and for how many files.
+7. **A recipe's test holds a concern to its word**: the node's recipe tests record the arguments'
+   hash for each kind of file at the version wanted for it, so a change to what FFmpeg is asked for
+   a file that the raise does not name fails.
+
+**Not decided here:** whether a loudness measurement of an older recipe levels a file until the new
+one is made (D536 §3 says it levels nothing; the owner is asked).
