@@ -123,7 +123,10 @@ func fetchRefusal(err error) error {
 }
 
 // tooEarly is 425 Too Early, with the Retry-After a player waits for.
-func tooEarly() error {
+func tooEarly() error { return tooEarlyAnswer() }
+
+// tooEarlyAnswer is tooEarly's answer, to which a header can be added (movedDown).
+func tooEarlyAnswer() *Error {
 	failure := newError(http.StatusTooEarly, CodePreparing, "being prepared; ask again in a moment")
 	failure.headers = http.Header{"Retry-After": {"1"}}
 	return failure

@@ -441,6 +441,10 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   step-up. The rungs a cap is chosen from are the master playlist's (`offeredRungsOf`,
   `playerOfferedRungsEvent`). `src/abr-ceiling.ts`, `src/offered-rungs.ts`; `abr-data-cap.test.ts`;
   only a device shows the data a film uses: VQ334–VQ336.
+- **The server's ceiling (`Orpheum-Ceiling-Kbps`, D286 §5) is read from each chunk's answer, and
+  from a 425 that names one** (D662 §2): the core answers a chunk whose run is slower than playback
+  at once with the quality below; a 425 naming none lifts nothing. `src/chunked.ts`;
+  `chunked.test.ts`.
 - **A chunked playback notes each stall of its page's main thread of `mainThreadStallAtLeastMs`
   (1 s) or more**, with its linkNotes, naming the player's last events before it (a seek, a quality
   or sound begun, a buffer flushed or run full), at most `mainThreadStallNotesAtMost` a playback:

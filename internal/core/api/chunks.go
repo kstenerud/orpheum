@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -248,16 +249,18 @@ func (server *Server) chunkFileOf(
 		}
 	}
 	return server.relayChunkFile(ctx, dependencies, file, chunkRelay{
-		byteRange: asked.byteRange, holdAtLeast: holdAtLeast, isFirstOfPlayback: isFirstOfPlayback,
+		token: token, byteRange: asked.byteRange, holdAtLeast: holdAtLeast, isFirstOfPlayback: isFirstOfPlayback,
 		isHead: asked.isHead,
 	})
 }
 
-// chunkRelay is how a store's file is relayed: the part of it asked for, none for all of it; how long
+// chunkRelay is how a store's file is relayed: the media token of the playback asking, whose ceiling
+// a move down answers with; the part of it asked for, none for all of it; how long
 // it is held at least while it is not made yet; and whether it is the first of its kind its playback
 // asked for (playback.Service.Fetched), whose wait is logged whatever it was; and whether only its
 // head is relayed, a player's wait for it being made (headChunkFile).
 type chunkRelay struct {
+	token                     string
 	byteRange                 string
 	holdAtLeast               time.Duration
 	isFirstOfPlayback, isHead bool
@@ -286,7 +289,9 @@ var errNotMadeYet = errors.New("the node has not made it yet")
 // for (chunks.Service.Want), and the node asked again as soon as it says it made it (chunks.MadeWatch,
 // the owner, 2026-12-06), or after chunkAskEvery when no word of it comes, a notice being best effort, until it has it,
 // for up to chunkHoldMs or holdAtLeast, whichever is longer, after which the player is told to ask
-// again (425). It is asked for again on each look: a run asked for while another of its store waits
+// again (425). A chunk whose run is measured slower than playback is not held for: its quality's
+// players are moved down a quality, and the player told at once to ask again, with its ceiling
+// (movedDown, D662 §2). It is asked for again on each look: a run asked for while another of its store waits
 // queued, after a seek, is folded into that one, which makes other chunks, and only a later ask
 // queues it once that one has started. A file
 // the node served is known made. Neither ever changes once made, so it is cached for a day. A file
@@ -347,10 +352,8 @@ func (server *Server) relayChunkFile(
 			wait = relaying.waitFrom(askedAt, true)
 			wait.run, wait.isCovered = dependencies.Chunks.CoveringRun(file)
 		}
-		if !dependencies.Clock.Now().Before(giveUpAt) {
-			server.logChunkWait(ctx, dependencies, file, wait, chunkWaitAskAgain)
-			server.logNeverCovered(ctx, dependencies, file, wait)
-			return nil, tooEarly()
+		if ended := server.holdEnded(ctx, dependencies, file, wait, relaying.token, giveUpAt); ended != nil {
+			return nil, ended
 		}
 		err = watch.Sleep(ctx, chunkAskEvery)
 		watch.Stop()
@@ -363,6 +366,31 @@ func (server *Server) relayChunkFile(
 			return nil, clientGone()
 		}
 	}
+}
+
+// holdEnded is how a held wait for file ends at this look, logged, or nil while it is held on: told
+// at once to ask again with its playback's ceiling, token's, where its run is measured slower than
+// playback and its quality's players were moved down (movedDown, D662 §2); told to ask again once
+// giveUpAt has come (425); or failed.
+func (server *Server) holdEnded(
+	ctx context.Context, dependencies *Dependencies, file chunks.StoreFile, wait *chunkWait, token string,
+	giveUpAt time.Time,
+) error {
+	isMoved, err := dependencies.Chunks.MoveOffTooSlow(ctx, file)
+	if err != nil {
+		server.logChunkWait(ctx, dependencies, file, wait, chunkWaitFailed)
+		return server.chunksError(ctx, "move a slow run's players down", err)
+	}
+	if isMoved {
+		server.logChunkWait(ctx, dependencies, file, wait, chunkWaitMovedDown)
+		return movedDown(dependencies.Playback.CeilingOf(token))
+	}
+	if !dependencies.Clock.Now().Before(giveUpAt) {
+		server.logChunkWait(ctx, dependencies, file, wait, chunkWaitAskAgain)
+		server.logNeverCovered(ctx, dependencies, file, wait)
+		return tooEarly()
+	}
+	return nil
 }
 
 // relayed ends a wait for a store's file its node answered: served, and known made, or failed.
@@ -410,13 +438,28 @@ type chunkWait struct {
 }
 
 // How a wait for a file not made yet ended: relayed once made; the player told to ask again after
-// chunkHoldMs (425); the player gone before either; or failed.
+// chunkHoldMs (425); told so at once, moved down a quality, its run slower than playback (D662 §2);
+// the player gone before any; or failed.
 const (
 	chunkWaitServed     = "served"
 	chunkWaitAskAgain   = "askAgain"
+	chunkWaitMovedDown  = "movedDown"
 	chunkWaitPlayerGone = "playerGone"
 	chunkWaitFailed     = "failed"
 )
+
+// movedDown is the answer to a player whose chunk's run is slower than playback, its quality's
+// players moved down a quality: 425 at once, ask again, with its playback's ceiling, ceilingKbps
+// (CeilingHeader, D286 §5), which its player obeys from a 425 as from a chunk, so its next ask is of
+// the quality below (D662 §2). The header is the one countedMedia sets, set again here: the move came
+// after the request began.
+func movedDown(ceilingKbps int64) error {
+	failure := tooEarlyAnswer()
+	if ceilingKbps > 0 {
+		failure.headers.Set(CeilingHeader, strconv.FormatInt(ceilingKbps, 10))
+	}
+	return failure
+}
 
 // chunkWaitOutcomeOf is how a wait ended whose node answered with err: served; its player told to ask
 // again, its node not answering through the hold while its film could be read; or failed.

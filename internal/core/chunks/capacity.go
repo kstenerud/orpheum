@@ -282,6 +282,60 @@ func (service *Service) isMovedOff(victim runningRun) bool {
 		service.movePlayers(fileID, streamName)
 }
 
+// MoveOffTooSlow moves the players of file's quality onto the quality below it (MovePlayersBy, D309
+// §6) when the run that is to make file is measured slower than chunkRunSlowestSpeedPercent of
+// playback, judged as keepRunsFast judges a run, so a player waiting for it is answered at once and
+// asks the quality below, not held for the chunk (D662 §2). It says whether they were moved; never
+// for a sound, the film's own picture, a run not measured yet or one keeping up, nor where one of its
+// players is at the lowest. A player was held 30 s for a chunk of a run at 0.87 times playback and its
+// picture stood 16 s (production, 2026-12-09).
+func (service *Service) MoveOffTooSlow(ctx context.Context, file StoreFile) (bool, error) {
+	if service.movePlayers == nil || !isQualityStore(file.storeDir) {
+		return false, nil
+	}
+	timing := service.refreshChunkTiming(ctx)
+	slowestPercent, err := service.settings.Int(ctx, settings.ChunkRunSlowestSpeedPercent)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", settings.ChunkRunSlowestSpeedPercent, err)
+	}
+	span, speed, isMeasured := service.runs.coveringSpeed(file, service.clock.Now(), timing.speedWindow)
+	if !isMeasured || speed*100 >= float64(slowestPercent) {
+		return false, nil
+	}
+	streamName, _ := streamOfStore(file.storeDir, file.fileID)
+	if !service.movePlayers(file.fileID, streamName) {
+		return false, nil
+	}
+	service.logger.WarnContext(ctx, "moved a quality's players down at a player's ask: the run making its "+
+		"chunk is slower than playback",
+		slogx.EventKey, "chunkAskMovedDown", "fileId", file.fileID, "playbackId", file.playbackID,
+		"stream", streamName, "wantedChunk", file.runFrom, "runFirstChunk", span.First, "runLastChunk", span.Last,
+		"runMadeThrough", span.MadeThrough, "runSpeed", fmt.Sprintf("%.2f", speed), "slowestPercent", slowestPercent)
+	return true, nil
+}
+
+// coveringSpeed is the run that is to make file, as CoveringRun finds it, its speed at now over
+// window and whether it is measured, sampled over half of it (speedAt); false with no run.
+func (tracker *runTracker) coveringSpeed(file StoreFile, now time.Time, window time.Duration) (RunSpan, float64, bool) {
+	tracker.mutex.Lock()
+	defer tracker.mutex.Unlock()
+	var found *run
+	for _, each := range tracker.storeLocked(file.storeDir).runByFirst {
+		isCovering := file.runFrom >= each.first && file.runFrom <= each.last
+		if file.isInit {
+			isCovering = found == nil || each.first < found.first
+		}
+		if isCovering {
+			found = each
+		}
+	}
+	if found == nil {
+		return RunSpan{}, 0, false
+	}
+	speed, isMeasured := found.speedAt(now, window)
+	return RunSpan{First: found.first, Last: found.last, MadeThrough: found.madeThrough}, speed, isMeasured
+}
+
 // isQualityStore is whether a store's directory is of a quality, a picture encoded for players
 // (its stream "q…"), rather than the film's own picture copied or a sound.
 func isQualityStore(dir string) bool {

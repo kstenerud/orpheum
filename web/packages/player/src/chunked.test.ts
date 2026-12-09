@@ -388,9 +388,31 @@ describe("the server's ceiling on what the player loads (D286 §5)", () => {
     };
     answer(200, "1296");
     answer(200, null);
-    answer(425, "700"); // not made yet: says nothing of the ceiling
+    answer(425, null); // not made yet, naming no ceiling: lifts none
     answer(200, "lots");
     expect(told).toEqual([1296, undefined, undefined]);
+  });
+
+  it("is lowered by a 425 that names one: the core moved the player down at once (D662 §2)", () => {
+    const told: (number | undefined)[] = [];
+    const config = chunkedHlsConfig({
+      startPositionS: 0,
+      onCeiling: (kbps) => {
+        told.push(kbps);
+      },
+    });
+    let onLoad = (): void => undefined;
+    const xhr = {
+      status: 425,
+      setRequestHeader: () => undefined,
+      addEventListener: (_type: string, listener: () => void) => {
+        onLoad = listener;
+      },
+      getResponseHeader: (name: string) => (name === ceilingHeader ? "3096" : null),
+    } as unknown as XMLHttpRequest;
+    void config.xhrSetup?.(xhr, "/c/q5553k1080p/00019.m4s", {} as unknown as LoaderContext);
+    onLoad();
+    expect(told).toEqual([3096]);
   });
 });
 

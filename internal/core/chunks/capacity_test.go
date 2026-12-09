@@ -558,3 +558,68 @@ func TestKeepRunsFast_ARunCancelledForNoPlayerLeavesItsNodeToSettle(t *testing.T
 			stage.queue.cancelledJobs)
 	}
 }
+
+// A chunk asked of a run measured slower than playback moves the run's players down a quality at
+// once, rather than leave its player held for it (D662 §2): production, 2026-12-09, a cast's 1080p
+// step-up run made 0.87 times playback and its chunk 19 was waited for 30 s. A run measured fast
+// enough, one not yet measured, a sound's and one whose players cannot move are left be.
+func TestMoveOffTooSlow_MovesTheQualitysPlayersDownWhenItsRunIsMeasuredTooSlow(t *testing.T) {
+	t.Parallel()
+	service, _ := chunksFixture(t, newFakeQueue(), fakeNode{})
+	fakeClock, isFake := service.clock.(*clocktest.Fake)
+	if !isFake {
+		t.Fatal("the fixture's clock is not a fake")
+	}
+	gridID := mustGrid(t, service).ID()
+	cast, stepUp, unmeasured := quality(2000, 540), quality(5553, 1080), quality(700, 432)
+	sound := Stream{Kind: nodeproto.StreamSound, SoundKbps: 96}
+	runs := []struct {
+		stream  Stream
+		jobID   int64
+		speed   float64
+		samples int
+	}{{cast, 21, 1.68, 4}, {stepUp, 22, 0.87, 4}, {unmeasured, 23, 0.5, 1}, {sound, 24, 0.5, 4}}
+	start := fakeClock.Now()
+	for _, each := range runs {
+		dir := testStoreDir(t, service, each.stream, gridID)
+		service.runs.begin(dir, 0, 29, each.jobID, 1, start)
+		service.runs.knowGrid(dir, mustGrid(t, service))
+	}
+	for step := range 4 {
+		now := fakeClock.Now()
+		for _, each := range runs {
+			if step < each.samples {
+				dir := testStoreDir(t, service, each.stream, gridID)
+				service.runs.sample(dir, 0, now, int64(each.speed*float64(now.Sub(start).Milliseconds())))
+			}
+		}
+		if step < 3 {
+			fakeClock.Advance(5 * time.Second)
+		}
+	}
+	var moved []string
+	canMove := true
+	service.MovePlayersBy(func(fileID int64, streamName string) bool {
+		moved = append(moved, fmt.Sprintf("%d %s", fileID, streamName))
+		return canMove
+	})
+	for _, each := range []Stream{cast, unmeasured, sound, stepUp} {
+		isMoved, err := service.MoveOffTooSlow(t.Context(), chunkOf(t, service, each, gridID, 19))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if isMoved != (each == stepUp) {
+			t.Errorf("chunk 19 of %s asked: moved = %t; want only the run at 0.87 times playback's moved",
+				each.Name(), isMoved)
+		}
+	}
+	if !slices.Equal(moved, []string{"1 " + stepUp.Name()}) {
+		t.Errorf("players moved %v; want those of %s alone", moved, stepUp.Name())
+	}
+	canMove = false
+	isMoved, err := service.MoveOffTooSlow(t.Context(), chunkOf(t, service, stepUp, gridID, 19))
+	if err != nil || isMoved {
+		t.Errorf("a slow run whose players cannot move (the lowest quality): moved = %t, %v; want not, the "+
+			"player held for its chunk as before", isMoved, err)
+	}
+}

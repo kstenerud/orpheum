@@ -7317,6 +7317,12 @@ To decide: whether a step up waits until the higher quality's run is measured fa
 answered at once with the quality below; and whether `keepRunsFast` cuts the run measured too slow
 before the newest.
 
+Built (D662, the owner's "yes to all 3, provided they are demonstrated to help"): §3 `keepRunsFast`
+cuts the newest run measured too slow before the newest; §2 a chunk asked of a run measured too slow
+moves its quality's players down and is answered 425 at once with the ceiling of the quality below,
+which the player obeys (`chunkAskMovedDown`, `chunkWaited outcome=movedDown`). §1 is not built: it
+needs a run kept with no player on it, options put to the owner.
+
 ## Next batch: a second person's cast to a Chromecast already casting never starts (found 2026-12-09)
 
 The owner's report, 2026-12-09: "I tried to cast to the chromecast that your device was already

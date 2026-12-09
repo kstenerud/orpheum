@@ -332,6 +332,12 @@
 //     will step down to a picture plans that picture's run from there as its ask would (Foresee,
 //     D532 §1): TestForesee_PlansThePicturesRunFromWhereThePlayerWillStepDown.
 //
+//   - A chunk asked of a quality's run measured below chunkRunSlowestSpeedPercent of playback moves
+//     that quality's players down a quality at once (MoveOffTooSlow, D662 §2), by the one move
+//     (MovePlayersBy, D309 §6), and logs chunkAskMovedDown; a run not yet measured, a sound's and one
+//     whose players cannot move are left be:
+//     TestMoveOffTooSlow_MovesTheQualitysPlayersDownWhenItsRunIsMeasuredTooSlow.
+//
 //   - Every run on a node stays faster than playback (D250 §6): when one of two or more measures
 //     below chunkRunSlowestSpeedPercent of it over chunkRunSpeedWindowSeconds, one is cancelled: the oldest no
 //     player wants, its store refusing no one, so a player that comes to its chunks later starts a

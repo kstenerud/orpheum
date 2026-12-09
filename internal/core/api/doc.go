@@ -502,6 +502,11 @@
 //     made it (chunks.MadeWatch), and every chunkAskEvery only when no word comes, a notice being best
 //     effort (the owner, 2026-12-06). TestChunks_AHeldChunkIsAskedAgainAsSoonAsItsNodeSaysItMadeIt.
 //
+//   - A chunk whose run is measured slower than playback is not held for: its quality's players are
+//     moved down a quality (chunks.Service.MoveOffTooSlow) and the player answered 425 at once with
+//     its ceiling, the quality below (movedDown, D662 §2).
+//     TestChunks_AWaitForAChunkOfARunMeasuredTooSlowIsAnsweredAtOnceWithTheQualityBelow.
+//
 // # Read before changing
 //
 //   - D85: the API has a compatibility contract covering three protocols.

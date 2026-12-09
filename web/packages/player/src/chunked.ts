@@ -17,7 +17,7 @@ import {
 import { fromCacheBy } from "./cache-hit.ts";
 import { FirstPieces } from "./first-piece.ts";
 import { recoverFromDecodingErrors } from "./decode-recovery.ts";
-import type { PlaybackFailed } from "./failure.ts";
+import { tooEarlyStatus, type PlaybackFailed } from "./failure.ts";
 import { ChunkErrorController, chunkLoadPolicy } from "./chunk-load-policy.ts";
 import { orpheumAbr, type OrpheumAbr } from "./abr-controller.ts";
 import type { ChoiceWhy, ChoosingOptions } from "./abr-options.ts";
@@ -270,8 +270,11 @@ function requestSetupOf(options: {
       return headers;
     },
     answered: (status, header) => {
-      if (status === httpOk) {
-        options.onCeiling?.(ceilingOf(header(ceilingHeader)));
+      const ceiling = ceilingOf(header(ceilingHeader));
+      // A 425 lowers it where it names one, never lifts it: the core moves a player down a quality at
+      // once, its chunk's run slower than playback, and says the ceiling with the 425 (D662 §2).
+      if (status === httpOk || (status === tooEarlyStatus && ceiling !== undefined)) {
+        options.onCeiling?.(ceiling);
       }
     },
     follow: (request, url) => {
