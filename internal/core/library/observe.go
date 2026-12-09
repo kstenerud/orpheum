@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"path"
 	"regexp"
 	"slices"
 
@@ -99,11 +100,11 @@ func (batch *ingestBatch) placeRead(ctx context.Context, scan *scanState, seenFi
 	if err != nil {
 		return fmt.Errorf("look for %s's payload elsewhere: %w", seenFile.path, err)
 	}
-	// Only a file this scan covers can be judged absent by it. One in another root, or outside
-	// the folder a scan of a folder lists, was simply not looked at, so a match there is a
-	// duplicate, never a move (D272 §9).
+	// Only a file this scan covers, where it could read, can be judged absent by it. One in another
+	// root, outside the folder a scan of a folder lists, or in a place the listing could not read,
+	// was simply not looked at, so a match there is a duplicate, never a move (D272 §9, D40).
 	unseenIndex := slices.IndexFunc(elsewhere, func(row sqlcgen.ListLiveFilesByPayloadHashRow) bool {
-		return row.LastSeenAt < scan.startedAt && scan.covers(row.ReportedPathRaw)
+		return row.LastSeenAt < scan.startedAt && scan.mayJudgeAbsent(row.ReportedPathRaw)
 	})
 	if unseenIndex >= 0 && len(elsewhere) == 1 {
 		move := pendingMove{seenFile: seenFile, fromFileID: elsewhere[unseenIndex].ID, unreadID: unreadID}
@@ -347,16 +348,10 @@ func (batch *ingestBatch) recordFiling(
 	return nil
 }
 
-// recordError records what the node could not read, and marks the region no removal may touch:
-// an entry is unknown, not absent; a subtree hides everything below it; a root or a stopped
-// scan hides everything (D40).
+// recordError records what the node could not read, and marks the region no removal may touch
+// (markUnread).
 func (batch *ingestBatch) recordError(ctx context.Context, scan *scanState, failure *nodeproto.ScanError) error {
-	switch failure.Scope {
-	case nodeproto.ScopeRoot, nodeproto.ScopeRun:
-		scan.isEverythingUnread = true
-	case nodeproto.ScopeEntry, nodeproto.ScopeSubtree:
-		scan.unreadPaths = append(scan.unreadPaths, string(resolveReportedPath(scan.root, failure.Path).reportedBytes))
-	}
+	scan.markUnread(failure)
 	if failure.Path.Text == "." {
 		return nil // the root itself is not a file
 	}
@@ -365,4 +360,22 @@ func (batch *ingestBatch) recordError(ctx context.Context, scan *scanState, fail
 		return err
 	}
 	return batch.recordFiling(ctx, scan, failure.Path, FilingErrored, string(failure.Code), detail)
+}
+
+// markUnread marks the region a failure leaves unread, where no removal or move may take a file for
+// gone: an entry is unknown, not absent; a subtree hides everything below it; a root or a stopped
+// scan hides everything (D40). Entries of one directory whose errors the node collapsed into one
+// record name only the first of them, so a record counting more than one hides its whole directory:
+// the others are as unknown as the one named.
+func (scan *scanState) markUnread(failure *nodeproto.ScanError) {
+	switch failure.Scope {
+	case nodeproto.ScopeRoot, nodeproto.ScopeRun:
+		scan.isEverythingUnread = true
+	case nodeproto.ScopeEntry, nodeproto.ScopeSubtree:
+		region := resolveReportedPath(scan.root, failure.Path).reportedBytes
+		if failure.Scope == nodeproto.ScopeEntry && failure.OccurrenceCount > 1 {
+			region = []byte(path.Dir(string(region)))
+		}
+		scan.unreadPaths = append(scan.unreadPaths, string(region))
+	}
 }

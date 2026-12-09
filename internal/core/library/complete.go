@@ -56,6 +56,7 @@ func (batch *ingestBatch) completeScan(ctx context.Context, scan *scanState, com
 	if err != nil {
 		return err
 	}
+	batch.logUnreadKept(ctx, scan, judged.keptUnreadCount)
 	if judged.withheldReason != "" {
 		batch.ingester.logger.WarnContext(ctx, "a scan's removals wait for the admin",
 			slogx.EventKey, "scanRemovalsWithheld", "nodeId", batch.nodeID,
@@ -101,6 +102,9 @@ type judgedRemovals struct {
 	liveFileCount  int
 	seenFileCount  int
 	withheldReason string
+	// keptUnreadCount are the live files the scan did not see where it could not read: kept as they
+	// were, never taken for gone (D40).
+	keptUnreadCount int
 }
 
 // judgeRemovals is what a scan would remove, and whether it must wait. A scan of a folder that would
@@ -119,7 +123,7 @@ func (batch *ingestBatch) judgeRemovals(ctx context.Context, scan *scanState) (j
 		return judged, err
 	}
 	judged.unseenFileIDs, judged.liveFileCount = counted.unseenIDs, counted.liveCount
-	judged.seenFileCount = counted.seenCount
+	judged.seenFileCount, judged.keptUnreadCount = counted.seenCount, counted.keptUnreadCount
 	judged.withheldReason, err = batch.withholdReason(ctx, scan, len(judged.unseenFileIDs), judged.liveFileCount)
 	if err == nil && judged.withheldReason != "" && scan.isScoped() {
 		err = fmt.Errorf("%w: its removals would wait for the admin: %s", errScopeNeedsTheRoot, judged.withheldReason)
@@ -278,19 +282,39 @@ func (batch *ingestBatch) unseenUnder(ctx context.Context, scan *scanState) (roo
 			counted.seenCount++
 			continue
 		}
-		if scan.covers(file.ReportedPathRaw) && !scan.isUnread(file.ReportedPathRaw) {
+		switch {
+		case scan.mayJudgeAbsent(file.ReportedPathRaw):
 			counted.unseenIDs = append(counted.unseenIDs, file.ID)
+		case scan.covers(file.ReportedPathRaw):
+			counted.keptUnreadCount++
 		}
 	}
 	return counted, nil
 }
 
 // rootFiles is a root's live files as a scan found them: those it covers and did not see, outside
-// what it could not read; how many there are; and how many of them it saw.
+// what it could not read; how many there are; how many of them it saw; and how many it did not see
+// where it could not read.
 type rootFiles struct {
-	unseenIDs []int64
-	liveCount int
-	seenCount int
+	unseenIDs       []int64
+	liveCount       int
+	seenCount       int
+	keptUnreadCount int
+}
+
+// logUnreadKept says, by root, how many places a scan could not read and how many files it kept
+// there as they were; the places themselves, library paths, only at DEBUG.
+func (batch *ingestBatch) logUnreadKept(ctx context.Context, scan *scanState, keptCount int) {
+	if len(scan.unreadPaths) == 0 {
+		return
+	}
+	rootID := batch.rootID(ctx, scan.root)
+	batch.ingester.logger.WarnContext(ctx, "a scan kept as they were the files where it could not read",
+		slogx.EventKey, "scanKeptWhatItCouldNotRead", "nodeId", batch.nodeID, "rootId", rootID,
+		"unreadPlaceCount", len(scan.unreadPaths), "keptFileCount", keptCount)
+	batch.ingester.logger.DebugContext(ctx, "the places a scan could not read",
+		slogx.EventKey, "scanKeptWhatItCouldNotRead", "nodeId", batch.nodeID, "rootId", rootID,
+		"paths", scan.unreadPaths)
 }
 
 // changedFactsReason says how a root's device or mount differs from its last complete scan's, if it
@@ -426,6 +450,13 @@ func (batch *ingestBatch) concludeMoves(ctx context.Context, scan *scanState) er
 	}
 	scan.pendingMoves = nil
 	return nil
+}
+
+// mayJudgeAbsent is whether the scan, not having seen a file at reportedPath, may take it for gone: the
+// scan covers it and could read where it lies. A place it could not read is never evidence that what
+// was there is gone, for a removal or a move (D40).
+func (scan *scanState) mayJudgeAbsent(reportedPath []byte) bool {
+	return scan.covers(reportedPath) && !scan.isUnread(reportedPath)
 }
 
 // isUnread reports whether a file, by the bytes its node reported, lies in a region the scan

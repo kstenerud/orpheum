@@ -7096,6 +7096,32 @@ The owner, the same day: "We could make opportunistic search a setting so that p
 off if it becomes problematic." So it is a setting, to design with the rest: on or off, and
 whether for the server or for each library folder.
 
+**Diagnosed and built 2026-12-10 (the listing's side, without production's log).** What the core did
+with what a listing could not read:
+
+- A folder the node could not enter (a subtree error) and a library folder it could not open (a root
+  error) were already kept: nothing under them was removed (D40).
+- A folder copied in with read but not search permission lists its names, and every entry's stat
+  fails; the node collapses those failures into one entry error naming the first file with a count
+  (D40's collapse). The core kept only that first path, refiled it errored with its filings dropped
+  ("not on disk"), and removed every sibling. Fixed: an entry error counting more than one keeps its
+  whole folder, and a file the core knows that a listing could not stat keeps its row and filings.
+- A file in a place the listing could not read could still be taken as moved out of it, by its inode
+  (D304 §5) or by its payload (D179), and its place removed, a `placeMovedToCopy` among them. Fixed:
+  no file moves out of a place the scan could not read.
+- The scan's end logs `scanKeptWhatItCouldNotRead` at WARN by root id with the count kept; the places
+  at DEBUG only. No change to the wire.
+
+Not built, proposed: a folder moved during the listing from a place not yet read into one already
+read is missed without an error, and its files removed (a directory's change time taken before and
+after its read would hold removals there); a scan that could not read somewhere still ends
+`complete` (a "partial" outcome would tell it apart); a file still being written that reads well is
+stored at its partial size and read again only by the next scan that sees its size or time changed,
+and root 5 has none unwatched (the size-and-time-stable check before a first read is the mend).
+Whether scan 87 was this fault or a real removal (the old folder deleted after its copy, which fits
+the two `placeMovedToCopy`) needs production's `nodeScanFinished` for scan 87: `errorCount` 0 says
+the listing saw those folders without the files.
+
 ### Next batch: an interlaced picture its file does not say is one (the owner, 2026-12-08)
 
 D645 trusts the one field order FFprobe reports for the stream. The owner, when told other servers

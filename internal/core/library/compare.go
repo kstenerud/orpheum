@@ -162,13 +162,27 @@ func (listing *listingComparison) take(ctx context.Context, record nodeproto.Sca
 	case nodeproto.RecordScanComplete:
 		listing.taken.Complete = *record.ScanComplete
 		return nil
-	case nodeproto.RecordObserved, nodeproto.RecordSidecar, nodeproto.RecordSkip, nodeproto.RecordError,
+	case nodeproto.RecordError:
+		if scan := batch.scanInProgress(); scan != nil && listing.isStoredFileAt(scan, record.Error.Path) {
+			// The listing could not look at a file it knows: no evidence it changed, so it stays as it
+			// was, filed as it was, and only its region is unread (D40).
+			scan.markUnread(record.Error)
+			return nil
+		}
+	case nodeproto.RecordObserved, nodeproto.RecordSidecar, nodeproto.RecordSkip,
 		nodeproto.RecordMount, nodeproto.RecordChunksChecked:
 	}
 	if err := listing.markSeen(ctx); err != nil {
 		return err
 	}
 	return batch.ingestRecord(ctx, record)
+}
+
+// isStoredFileAt is whether a file the scan read before, neither skipped nor errored, is stored at
+// reported.
+func (listing *listingComparison) isStoredFileAt(scan *scanState, reported nodeproto.Path) bool {
+	stored, isStored := listing.stored[string(resolveReportedPath(scan.root, reported).reportedBytes)]
+	return isStored && stored.Filing != FilingSkipped && stored.Filing != FilingErrored
 }
 
 // readStored reads the places under the scan's root on the node, whichever libraries cover them.
@@ -306,7 +320,8 @@ func (listing *listingComparison) movableVideos() map[diskPlace]sqlcgen.ListFile
 // same device and inode with the same size and modified time, that the listing did not name where
 // it is stored and that the scan covers, moved there, and its row and history follow it without
 // its being read again (D304 §5, D240 §3); any other is stored unread and read. A folder's scan
-// never takes a file outside the folder for one moved into it (D272 §9).
+// never takes a file outside the folder for one moved into it (D272 §9), nor any scan a file where
+// its listing could not read (D40).
 func (listing *listingComparison) concludeInodeMoves(ctx context.Context) error {
 	if len(listing.newVideos) == 0 {
 		return nil
@@ -320,7 +335,7 @@ func (listing *listingComparison) concludeInodeMoves(ctx context.Context) error 
 		if found {
 			stored, found = movable[diskPlace{*device, *inode}]
 		}
-		if !found || !isAsListed(stored, video.listed) || !video.scan.covers(stored.ReportedPathRaw) {
+		if !found || !isAsListed(stored, video.listed) || !video.scan.mayJudgeAbsent(stored.ReportedPathRaw) {
 			if err := listing.storeUnread(ctx, video); err != nil {
 				return err
 			}

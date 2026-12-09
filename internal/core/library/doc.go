@@ -203,6 +203,17 @@
 //     the root as scanned in the same transaction (D39, D40, schema.md root_scan).
 //     TestIngest_OnlyACompletedScanRemovesAndNeverWhereItCouldNotRead.
 //
+//   - A listing that could not look somewhere is no evidence that what was there is gone or
+//     changed: a file it knew there keeps its row, its filings and its place, none moves out of
+//     there by inode or payload, and an entry error a node collapsed over a folder's entries
+//     (one record, the first path named) keeps the whole folder. Only a listing that read a folder
+//     and did not find a file removes it. The scan's end says so with a WARN by root id
+//     (scanKeptWhatItCouldNotRead, the count kept), the places at DEBUG only (D40).
+//     TestTakeListing_EntriesANodeCouldNotStatKeepTheirStateThoughOneRecordNamesOnlyTheFirst,
+//     TestTakeListing_AFiledVideoItsListingCouldNotStatKeepsItsFilings,
+//     TestTakeListing_NoVideoMovesOutOfWhereItsListingCouldNotRead,
+//     TestIngest_NoFileMovesByItsPayloadOutOfWhereTheScanCouldNotRead.
+//
 //   - Paths are stored in NFC beside their bytes (D49). TestIngest_APathIsStoredInNFCBesideItsBytes.
 //
 //   - What a node reports is cleaned where it enters the core: paths (the text; the bytes kept
