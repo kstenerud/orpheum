@@ -526,11 +526,12 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   offset does not change. A drawing (`\p` above 0) or a Dialogue with an effect of its own is left
   out; one with `\move(` stands still at its first point (D653); one that changes as it shows
   (`\t(`) is drawn as its tags before any transform say, unless the transform takes its alpha to
-  or from `&HFF&`, when it blinks on or off at the transform's halfway point, (t1+t2)/2, and is
-  left out if never seen (D653); one that is karaoke (`\k`, `\K`, `\kf`,
-  `\ko`) is drawn whole and still, at the foot or at its place (the owner, 2026-12-05); one that fades
-  (`\fad(`, `\fade(`) is drawn still only between its fades' halfway points, and left out when they
-  meet or cross (`SimpleLine`'s `shown`, D653): a timer waits for the video's time to reach the next
+  or from `&HFF&`, when it blinks on at the start (t1) of a transform that reveals it and off at the
+  end (t2) of one that hides it, and is left out if never seen (D653; the owner, 2026-12-09); one that is karaoke
+  (`\k`, `\K`, `\kf`, `\ko`) is drawn whole and still, at the foot or at its place (the owner,
+  2026-12-05); one that fades is drawn still from its fade-in's start until its fade-out's end, with
+  nothing between: a `\fad(` line its whole time, a `\fade(` line from t1 to t4, left out when that
+  is empty (`SimpleLine`'s `shown`, D653; the owner, 2026-12-09): a timer waits for the video's time to reach the next
   blink while such a line is active and the video plays, and a seek, pause, play or change of rate
   works it out anew from `currentTime`, never each frame; one with
   `\pos` is an element of its own, `<class>--placed`, its `\an` point (2 unless named) at its share

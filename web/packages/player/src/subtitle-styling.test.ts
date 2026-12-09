@@ -165,12 +165,10 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
       said("{\\kf20}Ka"),
       said("{\\ko20}Ko"),
     );
-    // The fading two only for part of their time (D653), still and at the foot.
-    expect([...simpleLinesOf(track).keys()]).toEqual([
-      simpleLineKey(150, "Fading"),
-      simpleLineKey(150, "Fading more"),
-    ]);
-    expect(simpleOf(track, "Fading")).toMatchObject({ kind: "drawn", at: undefined });
+    // The `\fade` one only for part of its time (D653, D654), still and at the foot; the `\fad` one
+    // its whole time.
+    expect([...simpleLinesOf(track).keys()]).toEqual([simpleLineKey(150, "Fading more")]);
+    expect(simpleOf(track, "Fading")).toBeUndefined();
     expect(simpleOf(track, "Fading more")).toMatchObject({ kind: "drawn", at: undefined });
   });
 
@@ -179,11 +177,11 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
       said("{\\pos(192,144)\\fad(200,200)}Fading sign"),
       said("{\\pos(96,72)\\t(0,500,\\fs30)}Growing sign"),
     );
-    // Shown only between its fades' halfway points (D653).
+    // Shown from its fade-in's start until its fade-out's end, its whole time (D654).
     expect(simpleOf(track, "Fading sign")).toEqual({
       kind: "drawn",
       at: { x: 0.5, y: 0.5, alignment: 2 },
-      shown: { from: 0.1, until: 1.4 },
+      shown: undefined,
     });
     expect(simpleOf(track, "Growing sign")).toEqual({
       kind: "drawn",
@@ -235,48 +233,51 @@ describe("the part of a fading line Simple shows (D653)", () => {
   const simpleOf = (track: string, words: string): unknown =>
     simpleLinesOf(track).get(simpleLineKey(150, words));
 
-  it("shows a line that fades by \\fad from halfway through its fade-in to halfway through its fade-out", () => {
-    expect(simpleOf(convertedWith(said("{\\fad(200,600)}Softly")), "Softly")).toEqual({
-      kind: "drawn",
-      at: undefined,
-      shown: { from: 0.1, until: 1.2 },
-    });
-  });
-
-  it("shows a line that fades by \\fade between the middles of its fades, timed from its start", () => {
-    expect(
-      simpleOf(convertedWith(said("{\\fade(255,0,255,100,300,1000,1400)}Slowly")), "Slowly"),
-    ).toEqual({ kind: "drawn", at: undefined, shown: { from: 0.2, until: 1.2 } });
-  });
-
-  it("trims nothing for a fade of 0, at either end", () => {
+  it("shows a line that fades by \\fad its whole time, its fade-in starting at its start and its fade-out ending at its end", () => {
     const track = convertedWith(
+      said("{\\fad(200,600)}Softly"),
       said("{\\fad(0,400)}Out only"),
       said("{\\fad(400,0)}In only"),
       said("{\\fad(0,0)}Neither"),
-    );
-    expect(simpleOf(track, "Out only")).toEqual({
-      kind: "drawn",
-      at: undefined,
-      shown: { from: 0, until: 1.3 },
-    });
-    expect(simpleOf(track, "In only")).toEqual({
-      kind: "drawn",
-      at: undefined,
-      shown: { from: 0.2, until: 1.5 },
-    });
-    expect(simpleOf(track, "Neither")).toBeUndefined();
-  });
-
-  it("leaves out a line whose fades' halfway points meet or cross", () => {
-    const track = convertedWith(
       said("{\\fad(1500,1500)}Meeting"),
       said("{\\fad(2000,2000)}Crossing"),
-      said("{\\fade(255,0,255,0,1200,200,400)}Crossing more"),
     );
-    expect(simpleOf(track, "Meeting")).toEqual({ kind: "leftOut" });
+    for (const words of ["Softly", "Out only", "In only", "Neither", "Meeting", "Crossing"]) {
+      expect(simpleOf(track, words)).toBeUndefined();
+    }
+  });
+
+  it("shows a line that fades by \\fade from its fade-in's start to its fade-out's end, timed from its start", () => {
+    expect(
+      simpleOf(convertedWith(said("{\\fade(255,0,255,100,300,1000,1400)}Slowly")), "Slowly"),
+    ).toEqual({ kind: "drawn", at: undefined, shown: { from: 0.1, until: 1.4 } });
+  });
+
+  it("trims nothing for a \\fade from the line's start to its end or past it", () => {
+    const track = convertedWith(
+      said("{\\fade(255,0,255,0,200,1300,1500)}Whole"),
+      said("{\\fade(255,0,255,0,0,0,2000)}Past"),
+    );
+    expect(simpleOf(track, "Whole")).toBeUndefined();
+    expect(simpleOf(track, "Past")).toBeUndefined();
+  });
+
+  it("leaves out a line whose \\fade ends before it starts, or starts after the line's end", () => {
+    const track = convertedWith(
+      said("{\\fade(255,0,255,800,900,500,600)}Crossing"),
+      said("{\\fade(255,0,255,1500,1600,1700,1800)}Too late"),
+    );
     expect(simpleOf(track, "Crossing")).toEqual({ kind: "leftOut" });
-    expect(simpleOf(track, "Crossing more")).toEqual({ kind: "leftOut" });
+    expect(simpleOf(track, "Too late")).toEqual({ kind: "leftOut" });
+  });
+
+  it("takes a line's first fade: a \\fad before a \\fade leaves its whole time", () => {
+    expect(
+      simpleOf(
+        convertedWith(said("{\\fad(200,200)\\fade(255,0,255,500,600,700,800)}First")),
+        "First",
+      ),
+    ).toBeUndefined();
   });
 });
 
@@ -285,7 +286,7 @@ describe("a line Simple reveals or hides by its alpha, and every other change it
   const simpleOf = (track: string, words: string): unknown =>
     simpleLinesOf(track).get(simpleLineKey(150, words));
 
-  it("blinks on a line that starts unseen at the halfway point of the transform that shows it", () => {
+  it("blinks on a line that starts unseen at the start of the transform that shows it", () => {
     const track = convertedWith(
       said("{\\alpha&HFF&\\t(200,600,\\alpha&H00&)}Appearing"),
       said("{\\1a&HFF&\\t(100,300,1.5,\\1a&H00&)}Appearing too"),
@@ -293,25 +294,28 @@ describe("a line Simple reveals or hides by its alpha, and every other change it
     expect(simpleOf(track, "Appearing")).toEqual({
       kind: "drawn",
       at: undefined,
-      shown: { from: 0.4, until: 1.5 },
+      shown: { from: 0.2, until: 1.5 },
     });
     expect(simpleOf(track, "Appearing too")).toEqual({
       kind: "drawn",
       at: undefined,
-      shown: { from: 0.2, until: 1.5 },
+      shown: { from: 0.1, until: 1.5 },
     });
   });
 
-  it("blinks off a line at the halfway point of the transform that hides it", () => {
+  it("blinks off a line at the end of the transform that hides it", () => {
     expect(
       simpleOf(convertedWith(said("{\\t(1000,1400,\\alpha&HFF&)}Vanishing")), "Vanishing"),
-    ).toEqual({ kind: "drawn", at: undefined, shown: { from: 0, until: 1.2 } });
+    ).toEqual({ kind: "drawn", at: undefined, shown: { from: 0, until: 1.4 } });
   });
 
-  it("takes a transform with no times to run the whole line, so its blink is at its middle", () => {
-    expect(
-      simpleOf(convertedWith(said("{\\alpha&HFF&\\t(\\alpha&H00&)}Slowly there")), "Slowly there"),
-    ).toEqual({ kind: "drawn", at: undefined, shown: { from: 0.75, until: 1.5 } });
+  it("takes a transform with no times to run the whole line, so it reveals at the line's start and hides at its end", () => {
+    const track = convertedWith(
+      said("{\\alpha&HFF&\\t(\\alpha&H00&)}Slowly there"),
+      said("{\\t(\\alpha&HFF&)}Slowly gone"),
+    );
+    expect(simpleOf(track, "Slowly there")).toBeUndefined();
+    expect(simpleOf(track, "Slowly gone")).toBeUndefined();
   });
 
   it("shows a line revealed and hidden again only between the two blinks, within its fades", () => {
@@ -319,12 +323,12 @@ describe("a line Simple reveals or hides by its alpha, and every other change it
       simpleOf(
         convertedWith(
           said(
-            "{\\fad(0,600)\\alpha&HFF&\\t(0,200,\\alpha&H00&)\\t(1300,1500,\\alpha&HFF&)}Briefly",
+            "{\\fade(255,0,255,100,200,1300,1400)\\alpha&HFF&\\t(300,400,\\alpha&H00&)\\t(1000,1200,\\alpha&HFF&)}Briefly",
           ),
         ),
         "Briefly",
       ),
-    ).toEqual({ kind: "drawn", at: undefined, shown: { from: 0.1, until: 1.2 } });
+    ).toEqual({ kind: "drawn", at: undefined, shown: { from: 0.3, until: 1.2 } });
   });
 
   it("leaves out a line that starts unseen and is never shown", () => {

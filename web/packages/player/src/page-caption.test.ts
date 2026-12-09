@@ -376,12 +376,12 @@ const fadingAtFoot = simplyDrawn({
   softly: { kind: "drawn", at: undefined, shown: { from: 0.1, until: 1.2 } },
 });
 
-describe("Simple shows a fading line only between its fades' halfway points (D653)", () => {
+describe("Simple shows a fading line only inside its window (D653, D654)", () => {
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it("hides a fading cue before its fade-in's halfway point, shows it between, hides it after its fade-out's", () => {
+  it("hides a fading cue before its window, shows it inside, hides it after", () => {
     vi.useFakeTimers();
     const video = playingVideoOnPage();
     const track = trackOf();
@@ -402,7 +402,7 @@ describe("Simple shows a fading line only between its fades' halfway points (D65
     expect(caption.textContent).toBe("");
   });
 
-  it("shows and hides a fading cue at its halfway points in the video's time at another rate", () => {
+  it("shows and hides a fading cue at its window's ends in the video's time at another rate", () => {
     vi.useFakeTimers();
     const video = playingVideoOnPage();
     video.playbackRate = 2;
@@ -426,7 +426,7 @@ describe("Simple shows a fading line only between its fades' halfway points (D65
     video.at(10.5);
     track.set([timedCueOf("softly", 10, 11.5)]);
     expect(caption.hidden).toBe(false);
-    // Paused, then sought past its fade-out's halfway point within the cue: no cuechange.
+    // Paused, then sought past its window's end within the cue: no cuechange.
     video.setPaused(true);
     video.dispatchEvent(new Event("pause"));
     video.at(11.3);
@@ -439,7 +439,7 @@ describe("Simple shows a fading line only between its fades' halfway points (D65
     // No time passes while paused, however long the page waits.
     vi.advanceTimersByTime(5000);
     expect(caption.hidden).toBe(false);
-    // Sought to before its fade-in's halfway point and played on.
+    // Sought to before its window's start and played on.
     video.at(10.02);
     video.dispatchEvent(new Event("seeked"));
     video.setPaused(false);
