@@ -7,7 +7,7 @@
  */
 
 import { reportFailure, type KeptCore } from "@orpheum/sdk";
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 
 import { DiscoveryGate } from "./discovery-gate.tsx";
 import type { KeptPath } from "./kept-path.ts";
@@ -81,9 +81,17 @@ function showClientFailed(at: AtClientOrigin, coreId: string, address: string): 
   at.showFailure(<ClientFailedPage text={text} isControlled={isControlled} />);
 }
 
-/** The page a client origin opens on until the core's client runs. */
+/**
+ * The page a client origin opens on until the core's client runs. How it starts (startAtClient) is
+ * read from the address and storage as the page opens, and held as state: a drawing reads nothing
+ * that changes behind it (D650 §3), and the read clears the address's fragment.
+ */
 export function AtClientOriginPage({ at }: { readonly at: AtClientOrigin }): JSX.Element {
-  const start = startAtClient(at);
+  const [opened, setOpened] = useState(() => ({ at, start: startAtClient(at) }));
+  if (opened.at !== at) {
+    setOpened(() => ({ at, start: startAtClient(at) }));
+  }
+  const { start } = opened;
   const parts = useClientOriginParts(at, start, {
     clientFailed: (coreId, address) => {
       showClientFailed(at, coreId, address);
