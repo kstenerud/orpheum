@@ -305,17 +305,20 @@ function addLine(lines: CueLines, line: HTMLElement, cue: SimpleCue | undefined)
 /**
  * Where a placed line's point stands in a video's box, the picture being shown (D616 §3), and how far
  * the line is moved from it, as shares of its own width and height, so its alignment's point is
- * there: `\an`'s numbering, a numeric keypad's.
+ * there: `\an`'s numbering, a numeric keypad's. The move is a `transform`, not the `translate`
+ * property, which the Chromecast's Chrome 90 has not: there a placed line kept its class's move and
+ * stood a line's height above its point, its top line off the screen (the lead's Chromecast,
+ * 2026-12-09).
  */
 export function placedLineIn(
   shown: Rectangle,
   at: PlacedLine,
-): { readonly left: number; readonly top: number; readonly translate: string } {
+): { readonly left: number; readonly top: number; readonly transform: string } {
   const moved = movedFromPoint(at.alignment);
   return {
     left: shown.left + at.x * shown.width,
     top: shown.top + at.y * shown.height,
-    translate: `${String(moved.across * 100)}% ${String(moved.down * 100)}%`,
+    transform: `translate(${String(moved.across * 100)}%, ${String(moved.down * 100)}%)`,
   };
 }
 
@@ -376,7 +379,9 @@ function placeLines(
   const stacked = new Map<string, number>();
   for (const line of placed) {
     const point = placedLineIn(shown, line.at);
-    line.element.style.translate = point.translate;
+    // The class's own move, either property's, gives way to the line's.
+    line.element.style.translate = "none";
+    line.element.style.transform = point.transform;
     line.element.style.width = "max-content";
     line.element.style.maxWidth = `${String(shown.width)}px`;
     line.element.style.fontSize = `${String(shown.fontSize)}px`;

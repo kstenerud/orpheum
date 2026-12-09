@@ -235,7 +235,8 @@ describe("Simple draws placed lines at their places (D616 §3)", () => {
     expect(placed.map((line) => line.textContent)).toEqual(["A sign"]);
     expect(placed[0]?.getAttribute("aria-hidden")).toBe("true");
     // Its top left corner at its point, \an7.
-    expect(placed[0]?.style.translate).toBe("0% 0%");
+    expect(placed[0]?.style.transform).toBe("translate(0%, 0%)");
+    expect(placed[0]?.style.translate).toBe("none");
     track.set([]);
     expect(placedBeside(video)).toHaveLength(0);
   });
@@ -349,19 +350,19 @@ describe("where a placed line stands (D616 §3)", () => {
     expect(placedLineIn(shown, { x: 0.5, y: 0.2, alignment: 2 })).toEqual({
       left: 500,
       top: 140,
-      translate: "-50% -100%",
+      transform: "translate(-50%, -100%)",
     });
   });
 
   it("stands the line by the point its alignment names, a numeric keypad's", () => {
     const by = (alignment: number): string =>
-      placedLineIn(shown, { x: 0, y: 0, alignment }).translate;
+      placedLineIn(shown, { x: 0, y: 0, alignment }).transform;
     expect([1, 3, 5, 7, 9].map(by)).toEqual([
-      "0% -100%",
-      "-100% -100%",
-      "-50% -50%",
-      "0% 0%",
-      "-100% 0%",
+      "translate(0%, -100%)",
+      "translate(-100%, -100%)",
+      "translate(-50%, -50%)",
+      "translate(0%, 0%)",
+      "translate(-100%, 0%)",
     ]);
   });
 });
