@@ -15,12 +15,12 @@
 //     only-in-execx, the forbidigo rules tagged [exec] and [execve], and
 //     TestArch_OnlyExecxImportsOsExec.
 //
-//   - The node encodes with Quick Sync, else NVENC, else VAAPI, else x264: the first that encodes a
+//   - The node encodes with NVENC, else VAAPI, else Quick Sync, else x264 (D663 §1): the first that encodes a
 //     test picture here, confined as a run of chunks is, with the GPU granted (cut-a §6, D332), each
 //     trial kept with FFmpeg's words when it failed, for the System page (D225 §3). Enforced by
 //     TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264,
 //     TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords and
-//     TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterQuickSyncAndNVENC.
+//     TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterNVENC.
 //
 //   - VAAPI is tried on each of the node's render nodes in turn, and encodes on the first whose trial
 //     passes, one card at a time (D599 §1); a card an admin named is the only hardware the node

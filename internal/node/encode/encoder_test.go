@@ -62,8 +62,15 @@ func TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264(t *te
 		t.Errorf("with no GPU: %+v; want x264 (cut-a §6)", none)
 	}
 	both := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_qsv": true, "h264_nvenc": true}}
-	if chosen := encode.ChooseEncoder(t.Context(), both, nil, "").Chosen.Encoder; chosen != encode.EncoderQuickSync {
-		t.Errorf("with Quick Sync and NVENC: %s, want Quick Sync first (cut-a §6)", chosen)
+	if chosen := encode.ChooseEncoder(t.Context(), both, nil, "").Chosen.Encoder; chosen != encode.EncoderNVENC {
+		t.Errorf("with Quick Sync and NVENC: %s, want NVENC first (D663 §1)", chosen)
+	}
+	// An Intel chip new enough for Quick Sync: VAAPI, which alone decodes and scales on the chip.
+	intel := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_qsv": true, "h264_vaapi": true}}
+	choice = encode.ChooseEncoder(t.Context(), intel, nil, "")
+	wantUsable = []encode.Encoder{encode.EncoderVAAPI, encode.EncoderQuickSync, encode.EncoderX264}
+	if choice.Chosen.Encoder != encode.EncoderVAAPI || !slices.Equal(choice.Usable(), wantUsable) {
+		t.Errorf("with Quick Sync and VAAPI: %+v; want VAAPI chosen, Quick Sync usable after it (D663 §1)", choice)
 	}
 }
 
@@ -72,9 +79,9 @@ func TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords(t *testing.T) {
 	nvidia := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_nvenc": true}}
 	choice := encode.ChooseEncoder(t.Context(), nvidia, nil, "")
 	if len(choice.Trials) != 3 {
-		t.Fatalf("trials %+v; want Quick Sync's, NVENC's and VAAPI's (D225 §3, D332)", choice.Trials)
+		t.Fatalf("trials %+v; want NVENC's, VAAPI's and Quick Sync's (D225 §3, D663 §1)", choice.Trials)
 	}
-	quickSync, nvenc, vaapi := choice.Trials[0], choice.Trials[1], choice.Trials[2]
+	nvenc, vaapi, quickSync := choice.Trials[0], choice.Trials[1], choice.Trials[2]
 	if quickSync.Encoder != encode.EncoderQuickSync || !strings.Contains(quickSync.Failure, "no such device") {
 		t.Errorf("Quick Sync's trial is %+v; want its failure in the words the run gave", quickSync)
 	}
@@ -86,9 +93,9 @@ func TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords(t *testing.T) {
 	}
 }
 
-// A node with only an AMD card encodes on it through VAAPI, which comes after Quick Sync and NVENC,
-// and before x264 (D332).
-func TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterQuickSyncAndNVENC(t *testing.T) {
+// A node with only an AMD card encodes on it through VAAPI, which comes after NVENC and before
+// Quick Sync and x264 (D332, D663 §1).
+func TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterNVENC(t *testing.T) {
 	t.Parallel()
 	amd := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_vaapi": true}}
 	choice := encode.ChooseEncoder(t.Context(), amd, nil, "")
@@ -197,8 +204,8 @@ func after(arguments []string, flag string) string {
 	return ""
 }
 
-// A node with several cards tries VAAPI on each in turn, after Quick Sync and NVENC, and encodes on
-// the first whose trial works (D599 §1); each card's trial is on the page.
+// A node with several cards tries VAAPI on each in turn, after NVENC and before Quick Sync, and
+// encodes on the first whose trial works (D599 §1, D663 §1); each card's trial is on the page.
 func TestChooseEncoder_TriesVAAPIOnEachCardAndTakesTheFirstThatWorks(t *testing.T) {
 	t.Parallel()
 	cards := []string{"/dev/dri/renderD128", "/dev/dri/renderD129", "/dev/dri/renderD130"}
@@ -215,13 +222,13 @@ func TestChooseEncoder_TriesVAAPIOnEachCardAndTakesTheFirstThatWorks(t *testing.
 		tried = append(tried, string(trial.Encoder)+"@"+trial.Card)
 	}
 	wantTried := []string{
-		"h264_qsv@", "h264_nvenc@", "h264_vaapi@/dev/dri/renderD128",
-		"h264_vaapi@/dev/dri/renderD129", "h264_vaapi@/dev/dri/renderD130",
+		"h264_nvenc@", "h264_vaapi@/dev/dri/renderD128",
+		"h264_vaapi@/dev/dri/renderD129", "h264_vaapi@/dev/dri/renderD130", "h264_qsv@",
 	}
 	if !slices.Equal(tried, wantTried) {
-		t.Errorf("tried %q; want Quick Sync, NVENC, then VAAPI on each card in turn", tried)
+		t.Errorf("tried %q; want NVENC, VAAPI on each card in turn, then Quick Sync", tried)
 	}
-	if failure := choice.Trials[2].Failure; !strings.Contains(failure, "/dev/dri/renderD128") {
+	if failure := choice.Trials[1].Failure; !strings.Contains(failure, "/dev/dri/renderD128") {
 		t.Errorf("the first card's failure is %q; want it to name the card", failure)
 	}
 	if usable := choice.Usable(); !slices.Equal(usable, []encode.Encoder{encode.EncoderVAAPI, encode.EncoderX264}) {
@@ -256,8 +263,9 @@ func TestChooseEncoder_ANamedCardIsUsedOrTheNodeEncodesInSoftware(t *testing.T) 
 	}
 	gone := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: everything}, cards,
 		"/dev/dri/renderD131")
-	last := gone.Trials[len(gone.Trials)-1]
-	if gone.Chosen.Encoder != encode.EncoderX264 || last.Card != "/dev/dri/renderD131" || last.Failure == "" {
+	isNamed := func(trial encode.Trial) bool { return trial.Card == "/dev/dri/renderD131" }
+	namedAt := slices.IndexFunc(gone.Trials, isNamed)
+	if gone.Chosen.Encoder != encode.EncoderX264 || namedAt < 0 || gone.Trials[namedAt].Failure == "" {
 		t.Errorf("with a named card the node did not find: %+v; want it tried, failed, and software", gone)
 	}
 }

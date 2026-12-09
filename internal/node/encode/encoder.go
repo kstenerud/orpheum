@@ -15,7 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
-// Encoder is the H.264 encoder an encode uses: Quick Sync, else NVENC, else VAAPI, else x264 (cut-a §6,
+// Encoder is the H.264 encoder an encode uses: NVENC, else VAAPI, else Quick Sync, else x264 (D663 §1,
 // D332).
 type Encoder string
 
@@ -41,21 +41,25 @@ func Software() Encoding {
 	return Encoding{Encoder: EncoderX264}
 }
 
-// candidates are the encodings a node tries, in order (D332 §1, D599 §1): Quick Sync, NVENC, then
-// VAAPI on each card, and on the named one though the node did not find it, which its trial then
-// fails, or on FFmpeg's own first card where it found none; x264 needs no trial.
+// candidates are the encodings a node tries, in order (D663 §1, D599 §1): NVENC, then VAAPI on each
+// card, and on the named one though the node did not find it, which its trial then fails, or on
+// FFmpeg's own first card where it found none, then Quick Sync; x264 needs no trial. VAAPI comes
+// before Quick Sync because only a VAAPI encode decodes and scales on the card (DecodesOnGPU), and
+// FFmpeg's Quick Sync on Linux runs on a VAAPI device (libavutil/hwcontext_qsv.c), so a machine
+// whose Quick Sync works has a VAAPI that does: production's i3-N305 chose Quick Sync and decoded
+// every picture on its processors, at 0.7 of real time under three encodes (2026-12-09).
 func candidates(cards []string, named string) []Encoding {
-	tried := []Encoding{{Encoder: EncoderQuickSync}, {Encoder: EncoderNVENC}}
+	tried := []Encoding{{Encoder: EncoderNVENC}}
 	if named != "" && !slices.Contains(cards, named) {
 		cards = append(slices.Clone(cards), named)
 	}
 	if len(cards) == 0 {
-		return append(tried, Encoding{Encoder: EncoderVAAPI})
+		tried = append(tried, Encoding{Encoder: EncoderVAAPI})
 	}
 	for _, card := range cards {
 		tried = append(tried, Encoding{Encoder: EncoderVAAPI, Card: card})
 	}
-	return tried
+	return append(tried, Encoding{Encoder: EncoderQuickSync})
 }
 
 // vaapiDevice opens FFmpeg's own VAAPI device for the run, on card, or FFmpeg's first render node

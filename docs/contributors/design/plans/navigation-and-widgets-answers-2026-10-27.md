@@ -7374,3 +7374,18 @@ ended and Chrome's Cast menu held no session (the owner). Still open: the first 
 sender's `ready` unheard on the Mac, which did not recur; and the stale Chrome session after a
 give-up, not seen again, its proposed cure (waiting on the leave, and leaving a held session before
 the next request) not built.
+
+## Next batch: every node's picture on its GPU end to end (D663, found 2026-12-09)
+
+Production decoded and scaled every picture on its processors because its node chose Quick Sync,
+and only a VAAPI encode decodes on the card. D663 records the sources read and the measure on
+production's chip.
+
+- **Built:** §1, VAAPI tried before Quick Sync; §5, the i965 driver in the image (no machine before
+  Broadwell at hand to try it on).
+- **At the next release:** production's node should log `chosenEncoder=h264_vaapi` and its runs
+  `decodedOn=gpu`; deploy/hwtest's run on the production NAS then expects `h264_vaapi`. Read the
+  runs' speeds under two viewers.
+- **To build:** §2, retire the Quick Sync path once production has run on VAAPI; §3, NVENC's
+  decode and scale on its card, tried on the GPU test machine; §4, the choice by a measured trial of
+  the whole pipeline.

@@ -36679,3 +36679,43 @@ node's slowest allowed speed raised to count its 1080p run too slow: §3 moved t
 down, not the newer 720p run's, and the cast played on with no stall. §2's answer to an awaited
 chunk was not met there, since that node makes chunks far ahead of playback; a node decoding on its
 processors under load, as production's did, is where it shows.
+
+## D663 — A node's picture is decoded, scaled and encoded on its GPU wherever it has one: VAAPI before Quick Sync, amending D332 §1
+
+The owner, 2026-12-09, asking why production decoded on its processors though its chip is the newer
+one: *"What would be the comprehensive best solution that would likely work in my customer's hardware
+setups?"*, then *"OK, this sounds good. Double check your assumptions by checking source material and
+also competitors source code where available"*, then *"yes, go ahead with your plan, including the
+driver and short test"*.
+
+Production's node (an i3-N305) chose Quick Sync, the first candidate (D332 §1), and only a VAAPI
+encode decodes and scales on the card (the owner, 2026-11-27), so every picture there was decoded
+and scaled on four processors: three encodes at once made 1080p at 0.7 of real time and froze a cast
+(D662). Staging's older chip, where Quick Sync does not open, chose VAAPI and made 1080p at ten
+times real time.
+
+What the sources say. FFmpeg's Quick Sync on Linux has one child device, VAAPI
+(`libavutil/hwcontext_qsv.c`), and Jellyfin derives its Quick Sync device from a VAAPI one opened on
+the iHD driver (`EncodingHelper.cs`, `GetQsvDeviceArgs`): a machine whose Quick Sync works has a
+VAAPI that does, and not the other way (deploy/hwtest/README.md: Gen 8 and Gen 9.5 fail Quick Sync
+and pass VAAPI). Jellyfin's NVIDIA runs decode with `-hwaccel cuda`, the picture kept on the card,
+and the shipped FFmpeg has `cuda` and `scale_cuda`. Jellyfin chooses nothing by itself: its
+hardware setting starts at none. Its FFmpeg carries the older i965 driver beside iHD, for Intel
+chips before Broadwell; the image had iHD alone.
+
+Measured on production's chip, idle, one run of generated 1080p picture at a time (2026-12-09),
+times real time, to 1080p, 720p and 432p. H.264: decoded on the processors and encoded by Quick Sync
+(as it ran) 9.8, 5.9, 5.8; all on the chip by VAAPI 11.5, 9.3, 13.0; all on the chip by Quick Sync
+10.9, 9.6, 13.9. HEVC Main 10, as ratios since its test file was cut short: VAAPI 2.3, 2.0 and 2.3
+times the speed it ran at, Quick Sync 2.4, 2.2 and 2.9. Not measured: several runs at once, where
+the processors' share is what ran out.
+
+1. **VAAPI is tried before Quick Sync.** A node tries NVENC, then VAAPI on each card, then Quick
+   Sync, then encodes with x264. Built.
+2. **The Quick Sync path is retired** once production has run on VAAPI: one Intel path, not two.
+3. **An NVENC encode decodes and scales on its card** (`-hwaccel cuda`, `scale_cuda`), with the
+   processors' decode as its fall-back, as VAAPI's has.
+4. **The node chooses by a measured trial of the whole pipeline**, decode, scale and encode, not by
+   a fixed order.
+5. **The image carries the i965 driver**, for Intel chips before Broadwell. Built; no such machine
+   is at hand to try it on.
