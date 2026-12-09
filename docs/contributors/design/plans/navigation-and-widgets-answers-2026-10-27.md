@@ -7404,7 +7404,24 @@ production's chip.
   one session, so three viewers can reach eight. Built: the refusal is no decode failure and marks
   nothing; a run refused before its first chunk, into a fresh store, is made again at once by x264 on
   the processors, and the node logs `encodeSessionRefused`. Left: the start's trials and the measured
-  choice still count a refused NVENC as not working.
+  choice still count a refused NVENC as not working, and a run refused into a store that already
+  holds the card's chunks fails, not made again. Tried on the GPU test machine with eight sessions
+  held by another program: all seven films played, twelve runs refused and each made again by x264.
+- **Found 2026-12-09, one store's chunks from two encoders (the owner's ruling wanted before the
+  release that moves production to VAAPI):** every run writes its store's `init.mp4` anew, and the
+  core's store key (`encodeRecipe`, D392 §3) names no encoder, so a node whose encoder changes
+  continues the stores the old one made. Measured on the owner's old PC: the two VAAPI cards write
+  the same init byte for byte; VAAPI's chunks decode after x264's init; x264's chunks after VAAPI's
+  init do not (50 of 96 frames, 272 error lines). Quick Sync's against VAAPI's could not be tried: it
+  runs only on production's chip. Proposed: the release changes `encodeRecipe`, so every quality's
+  store is made anew once; or the key names the node's encoder. Not built.
+- **Measured 2026-12-09, nothing to do:** Mesa's shader cache, which a confined run on the AMD card
+  cannot write, costs about 20 ms a start (258 ms against 237 ms for a two-second run).
+- **Leftovers looked at 2026-12-09, not built:** no code builds the `/play/undefined` request (the
+  browser may be resolving an undefined relative address on the play page; read the request's
+  initiator on a device); Watch Together's sound-choice kind `fileSoundOffset` is accepted by the
+  server and sent by no client (the owner's: build the remote's per-file offset, or remove the kind
+  and its test).
 - **The owner's direction for later (2026-12-09; design, not scheduled):** a node keeps an inventory
   of its working cards and its processors as resources, not one chosen encoder; each path's measured
   speed while running is an input to the next request, a path too slow or full refusing it, the run
