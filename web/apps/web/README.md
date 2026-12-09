@@ -60,6 +60,13 @@ The web client: the browser and phone interface, served embedded by the core. MP
   effect may run a while after the page shows, and a Fire TV's Back just after Up showed the player's
   controls was heard by the handler of the controls still hidden (the overlay's browser test,
   2026-11-05). `src/latest.test.tsx`.
+- **A drawing reads only props, state and context** (D650 §3): the React Compiler keeps a read
+  made as a component draws until its inputs change, so what changes behind the page (the
+  pointer's media queries, storage, the window, an image, the address) is state read by an updater
+  or an effect, or a `useSyncExternalStore` store (`useIsTouchPointer`, `useInputMode` and
+  `useIsMousePointer` in `src/input-mode.ts`). `src/player-overlay-pointer.test.tsx`,
+  `src/card-menu-hint.test.tsx`, `src/cast-devices-open.test.tsx`; the audit,
+  `docs/contributors/design/research/compiler-stale-reads-2026-12-09.md`.
 - **Every focusable element has an accessible name** (D188). `jsx-a11y-x` strict plus
   `control-has-associated-label`.
 - **No user-visible text written inline in JSX** (D51). `no-restricted-syntax` on `JSXText`,

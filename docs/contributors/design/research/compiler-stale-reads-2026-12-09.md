@@ -3,9 +3,9 @@
 
 # Reads the React Compiler keeps stale (2026-12-09)
 
-- **Status:** The four findings a person would see are fixed on `main`. The rest are listed below
-  and in the plan
-  ([Next batch](../plans/navigation-and-widgets-answers-2026-10-27.md#next-batch-the-draw-time-reads-the-compiler-audit-left-found-2026-12-09)).
+- **Status:** All fixed on `main`: the four findings a person would see first, then the eight
+  left below
+  ([Built](../plans/navigation-and-widgets-answers-2026-10-27.md#built-the-draw-time-reads-the-compiler-audit-left-2026-12-09)).
 
 ## Why
 
@@ -45,21 +45,21 @@ Each by a commit on `main` with a test that fails without it.
    hook that looks again as the page's elements change (`useFilmsStageAround`).
 4. **The frame-timing note** (found before the audit) restarted its sample at each redraw.
 
-## Left
+## Left, then fixed
 
-None of these is known to show a person anything wrong. Each still breaks D650 §3 and should
-become state or an effect's read, with a test.
+None of these was known to show a person anything wrong, but each broke D650 §3. The batch "the
+draw-time reads the compiler audit left" fixed all eight:
 
-| Where | What is read as it draws | When it could be stale |
+| Where | What was read as it drew | What it is now |
 | --- | --- | --- |
-| `cast-devices-open.ts`, `useDevicesOpen` | the tab's held list of devices | the menu open since before the list was held, then a failed read while reconnecting: no reach found, since a new device changes the ids it is keyed on |
-| `play-up.tsx`, `OpeningTop` | the tab's held title | a player opened with no title held never gains its top from a later read; it is meant to be read once as the page opens |
-| `rail-letters.ts`, `useRailLetters` | the lists kept for the tab | the letter rail a beat late; the list reports its own letters after |
-| `player-overlay.tsx`, `card-menu-hint.ts` | whether the pointer is coarse, the input mode | a device that changes its pointer while the page is open |
-| `card-menu-hint.ts` | storage, for whether the hint is due | the hint stays one change of focus longer |
-| `timeline.tsx`, `TimeUnderPointer` | the window's width | the picture under a resting pointer keeps its size through a resize |
-| `cast-frame-sheets.ts` | an image's loaded width | none seen: its load also sets state |
-| `loader-at-client-origin.tsx` | the address and storage, through `startAtClient` | it now runs once for each value, not at each drawing |
+| `cast-devices-open.ts`, `useDevicesOpen` | the tab's held list of devices | state, taking each list the menu's read loads (`cast-devices-open.test.tsx`) |
+| `play-up.tsx`, `OpeningTop` | the tab's held title | `useTitleOpenedFrom`, state read once for each title the page opens at (`title-opened-from.test.tsx`) |
+| `rail-letters.ts`, `useRailLetters` | the lists kept for the tab | state read once for each list's key |
+| `player-overlay.tsx` | whether the pointer is coarse | `useIsTouchPointer`, kept by `useSyncExternalStore` (`player-overlay-pointer.test.tsx`) |
+| `card-menu-hint.ts` | the input mode, and storage for whether the hint is due | `useInputMode`; the hint's due-ness is state, read as the link takes focus and false at a hold (`card-menu-hint.test.tsx`) |
+| `timeline.tsx`, `TimeUnderPointer` | the window's width | measured with the place, beside the slider's width (`timeline.test.tsx`) |
+| `cast-frame-sheets.ts` | an image's loaded width | state read once for each sheet wanted |
+| `loader-at-client-origin.tsx` | the address and storage, through `startAtClient` | state read once as the page opens |
 
 Reads of a link's rights from the connection's snapshot (`together-viewer-following.ts`,
 `together-guest-controls.tsx`, `together-viewer.tsx`) are kept for the same connection. They are

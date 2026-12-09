@@ -7206,16 +7206,16 @@ moves, the picture's own size changes, or the stick's output changes; whether th
 controls were low too when it happened (the owner to say at the next sighting); and a log line
 where the canvas's box and the picture's differ.
 
-### Next batch: the draw-time reads the compiler audit left (found 2026-12-09)
+### Built: the draw-time reads the compiler audit left (2026-12-09)
 
-The audit of reads the React Compiler keeps stale
-([compiler-stale-reads-2026-12-09.md](../research/compiler-stale-reads-2026-12-09.md)) fixed the
-four a person would see and left eight that break D650 §3 with nothing known to show: the held
-devices in `useDevicesOpen`, the held title in `OpeningTop`, the kept lists in `useRailLetters`,
-the pointer and input mode in `player-overlay.tsx` and `card-menu-hint.ts`, storage in
-`card-menu-hint.ts`, the window's width in `TimeUnderPointer`, an image's width in
-`cast-frame-sheets.ts`, and `startAtClient` in `loader-at-client-origin.tsx`. Each becomes state
-or an effect's read, with a test. The thirteen files the compiler declines stay as they are.
+The eight reads the React Compiler kept that broke D650 §3
+([compiler-stale-reads-2026-12-09.md](../research/compiler-stale-reads-2026-12-09.md)) are state,
+an updater's read as their key changes, or `useSyncExternalStore` (`useIsTouchPointer`,
+`useInputMode` in `input-mode.ts`). Three could show a person something stale and carry red
+tests: Cast's menu showed a failure while the tab held the devices, a tablet whose pointer became a
+finger's kept moving at a phone overlay's first tap, and a hold of OK that left focus on a card
+kept its hint. The others were kept once per key by the compiler, as
+meant, and are refactors. The thirteen files the compiler declines are as they were.
 
 ### Next batch: the Chromecast plays nearly every chunk at the lowest level, and reports freezes that are not (found 2026-12-09)
 
