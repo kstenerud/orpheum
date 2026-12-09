@@ -151,7 +151,11 @@ describe("a card's …", () => {
     ).toBe(false);
     mounted.unmount();
     // A finger's pointer, a phone's: a coarse one.
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(pointer: coarse)" }));
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(pointer: coarse)",
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
     mounted = await aCard(testServices(undefined, "/"), []);
     expect(
       mounted.container
@@ -221,6 +225,17 @@ describe("Hold OK for more", () => {
     newTab();
     mounted = await aCard(testServices(undefined, "/"), []);
     focusLink(mounted.container);
+    expect(isHintShown()).toBe(false);
+  });
+
+  it("goes as OK held opens the card's …, the hint's lesson learnt (D597 §4)", async () => {
+    vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(fireTvSilk);
+    mounted = await aCard(testServices(undefined, "/"), []);
+    focusLink(mounted.container);
+    expect(isHintShown()).toBe(true);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    holdOk(cardHoldOpensAfterMs + 100);
+    expect(isMenuOpen()).toBe(true);
     expect(isHintShown()).toBe(false);
   });
 

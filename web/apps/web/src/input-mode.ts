@@ -39,9 +39,25 @@ function matches(query: string): boolean {
   return typeof globalThis.matchMedia === "function" && globalThis.matchMedia(query).matches;
 }
 
+/** A finger's pointer, a coarse one: a justified constant, a media query. */
+const touchPointerQuery = "(pointer: coarse)";
+
 /** Whether the device's main pointer is a finger, a phone's or a tablet's: a coarse one. */
 export function isTouchPointer(): boolean {
-  return matches("(pointer: coarse)");
+  return matches(touchPointerQuery);
+}
+
+/** Tells changed as the device's main pointer becomes a finger's or stops being one. */
+function watchTouchPointer(changed: () => void): () => void {
+  return watchQuery(touchPointerQuery, changed);
+}
+
+/**
+ * Whether the device's main pointer is a finger's (isTouchPointer), kept as it changes, for a
+ * drawing, which reads nothing that changes behind it (D650 §3); false where the page cannot ask.
+ */
+export function useIsTouchPointer(): boolean {
+  return useSyncExternalStore(watchTouchPointer, isTouchPointer, () => false);
 }
 
 /**
@@ -111,6 +127,14 @@ export function inputModeNow(): InputMode {
     return "remote";
   }
   return isTouchPointer() ? "touch" : "mouse";
+}
+
+/**
+ * How the person presses (inputModeNow), kept as the device's pointer changes, for a drawing, which
+ * reads nothing that changes behind it (D650 §3).
+ */
+export function useInputMode(): InputMode {
+  return useSyncExternalStore(watchTouchPointer, inputModeNow, () => "mouse");
 }
 
 /** Whether this browser runs on a Fire TV: the SDK's, which the player sizes its buffer by too. */

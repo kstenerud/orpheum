@@ -39,7 +39,7 @@ import { TargetMenus } from "./target-menus.tsx";
 import { TargetTimeline } from "./target-timeline.tsx";
 import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 import { peopleOf, useSessionVoice } from "./together-voice.tsx";
-import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
+import { isOnTelevision, useIsTouchPointer } from "./input-mode.ts";
 import { useIsFullScreen } from "./full-screen.ts";
 import { SideTapsContext } from "./side-taps.ts";
 import type { FilmParts } from "./film-parts.ts";
@@ -130,6 +130,7 @@ function OverlayOver(props: {
   const overlay = useOverlay(refs, { hasOffer, isMenuOpen, target: props.target });
   const { state, source, isTv } = overlay;
   const { isPhone, coveredShare } = useOverlayMeasured(overlayRef, state.shown);
+  const isTouch = useIsTouchPointer();
   useCaptionsAboveTheRows(state.shown === "full" ? coveredShare : 0);
   const convenience = {
     hasOffer,
@@ -150,7 +151,7 @@ function OverlayOver(props: {
         {...{ [holdsArrowsAttribute]: "" }}
         data-player-controls=""
       >
-        <SideTapsContext value={isPhone && isTouchPointer() ? overlay.sideTaps : undefined}>
+        <SideTapsContext value={isPhone && isTouch ? overlay.sideTaps : undefined}>
           {props.rows({ source, isTv, refs, convenience, onMenuOpenChange: setIsMenuOpen })}
         </SideTapsContext>
         <OverlayShield isShown={isRowsShown(state.shown)} />
