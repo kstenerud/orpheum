@@ -7,11 +7,14 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/node/encode"
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/node/prepared"
@@ -161,8 +164,8 @@ func TestMake_AStoppedOrStalledRunOnTheGPUIsNotMadeAgain(t *testing.T) {
 }
 
 // Only a quality decodes a picture: a copied picture or a sound says nowhere, and on x264, Quick
-// Sync and NVENC a quality decodes on the CPU, as before; on VAAPI a codec FFmpeg has no VAAPI
-// decoder for decodes on the CPU from the start.
+// Sync and NVENC without a kernel cache a quality decodes on the CPU, as before; on VAAPI a codec
+// FFmpeg has no VAAPI decoder for decodes on the CPU from the start.
 func TestMake_WhereARunsPictureIsDecoded(t *testing.T) {
 	t.Parallel()
 	picture := run(nodeproto.ChunkStream{Kind: nodeproto.StreamPicture})
@@ -172,8 +175,8 @@ func TestMake_WhereARunsPictureIsDecoded(t *testing.T) {
 		t.Errorf("a copied picture's run said it decoded on %q, %v; want nowhere", decodedOn, err)
 	}
 	for _, encoder := range []encode.Encoder{encode.EncoderX264, encode.EncoderQuickSync, encode.EncoderNVENC} {
-		if encoder.DecodesOnGPU("hevc") {
-			t.Errorf("%s decodes on the GPU; want only VAAPI", encoder)
+		if (encode.Encoding{Encoder: encoder}).DecodesOnGPU("hevc") {
+			t.Errorf("%s decodes on the GPU; want only VAAPI and NVENC on its card", encoder)
 		}
 	}
 	realVideo := hevcQuality("a.rm")
@@ -295,5 +298,63 @@ func TestArguments_AQualityOfAnInterlacedPictureIsDeinterlacedFirstOnTheCPU(t *t
 	command.IsPictureInterlaced = true
 	if got := vaapiMakerOver(t, &fakeFFmpeg{}).DecodingOf(command); got != encode.DecodedOnCPU {
 		t.Errorf("an interlaced HEVC quality on VAAPI decodes on the %s; want the CPU", got)
+	}
+}
+
+// accessKeepingFFmpeg is gpuFailingFFmpeg keeping each run's access, and whether its kernel cache,
+// when it had one, held the node's kernel while the run ran.
+type accessKeepingFFmpeg struct {
+	gpuFailingFFmpeg
+
+	accesses    []confine.Access
+	heldKernels []bool
+}
+
+func (ffmpeg *accessKeepingFFmpeg) RunWatched(ctx context.Context, run execx.WatchedRun) (execx.Ran, error) {
+	ffmpeg.accesses = append(ffmpeg.accesses, run.Access)
+	_, err := os.Stat(filepath.Join(run.Access.KernelCache, "kernel"))
+	ffmpeg.heldKernels = append(ffmpeg.heldKernels, run.Access.KernelCache != "" && err == nil)
+	return ffmpeg.gpuFailingFFmpeg.RunWatched(ctx, run)
+}
+
+// On NVENC whose trial on its card passed a quality is decoded on the card first, by CUDA, with its
+// own copy of the node's kernel cache, in its raw directory, which is gone when the run ends; when
+// FFmpeg fails on it, as it does at the first picture of an H.264 High 10 film no NVIDIA card
+// decodes, the run is made again at once decoded on the CPU, with no kernel cache, exactly as
+// before (D663 §3).
+func TestMake_OnNVENCAQualityIsDecodedOnTheCardWithItsOwnKernelCacheOrMadeAgainOnTheCPU(t *testing.T) {
+	t.Parallel()
+	master := t.TempDir()
+	if err := os.WriteFile(filepath.Join(master, "kernel"), []byte("compiled"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	shelf := prepared.New(directory, prepared.Budget{MaxBytes: 1 << 30, DiskUsedLimitPercent: 100},
+		clocktest.NewFake(time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)), slog.New(slog.DiscardHandler))
+	ffmpeg := &accessKeepingFFmpeg{gpuFailingFFmpeg: gpuFailingFFmpeg{fake: &fakeFFmpeg{}}}
+	nvenc := encode.Encoding{Encoder: encode.EncoderNVENC, KernelCache: master}
+	maker := NewMaker(ffmpeg, shelf, directory, nvenc, slog.New(slog.DiscardHandler))
+	command := hevcQuality("a.mkv")
+	command.VideoCodec = "h264"
+	last, decodedOn, err := maker.Make(t.Context(), execx.Film{Path: "/films/a.mkv"}, command, nil)
+	if err != nil || last != -1 || decodedOn != encode.DecodedOnCPU {
+		t.Fatalf("the run ended %d, %q, %v; want it made again decoded on the CPU", last, decodedOn, err)
+	}
+	if len(ffmpeg.runs) != 2 || valueOf(ffmpeg.runs[0], "-hwaccel") != "cuda" {
+		t.Fatalf("FFmpeg ran %q; want once decoding on the card by CUDA, then once on the CPU", ffmpeg.runs)
+	}
+	onCard := ffmpeg.accesses[0].KernelCache
+	if onCard == master || filepath.Dir(onCard) != valueOfRawPath(ffmpeg.runs[0]) || !ffmpeg.heldKernels[0] {
+		t.Errorf("the run on the card had the kernel cache %q, holding the kernel: %v; want a copy of the "+
+			"node's in its raw directory", onCard, ffmpeg.heldKernels[0])
+	}
+	if _, err := os.Stat(onCard); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the run's copy of the kernel cache is still there (%v); want it gone with the run", err)
+	}
+	onCPU := Arguments(execx.Film{Path: "/films/a.mkv"}, valueOfRawPath(ffmpeg.runs[1]), command, nvenc,
+		encode.DecodedOnCPU)
+	if ffmpeg.accesses[1].KernelCache != "" || !slices.Equal(ffmpeg.runs[1], onCPU) {
+		t.Errorf("the run again was %q with %+v; want today's, decoded on the CPU, %q, with no kernel cache",
+			ffmpeg.runs[1], ffmpeg.accesses[1], onCPU)
 	}
 }

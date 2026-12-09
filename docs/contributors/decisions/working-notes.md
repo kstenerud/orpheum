@@ -36714,7 +36714,12 @@ the processors' share is what ran out.
    Sync, then encodes with x264. Built.
 2. **The Quick Sync path is retired** once production has run on VAAPI: one Intel path, not two.
 3. **An NVENC encode decodes and scales on its card** (`-hwaccel cuda`, `scale_cuda`), with the
-   processors' decode as its fall-back, as VAAPI's has.
+   processors' decode as its fall-back, as VAAPI's has. Built: NVENC's trial at the node's start runs
+   the whole pipeline on the card and warms the node's kernel cache; where it fails NVENC encodes as
+   before. Each run decoded on the card gets its own writable copy of that cache, named to it as
+   `CUDA_CACHE_PATH`, the one variable a confined tool's environment carries, as `scale_cuda`
+   otherwise compiles its kernel at every start, 2.5 s (idiosyncrasies.md). An interlaced picture
+   stays on the processors (D645).
 4. **The node chooses by a measured trial of the whole pipeline**, decode, scale and encode, not by
    a fixed order.
 5. **The image carries the i965 driver**, for Intel chips before Broadwell. Built, and tried

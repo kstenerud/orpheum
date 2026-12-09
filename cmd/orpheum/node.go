@@ -239,7 +239,8 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	if err != nil {
 		return err
 	}
-	detected := detectCapabilities(ctx, runner, confinement, seams.foundGPUs(), namedCard, logger)
+	detected := detectCapabilities(ctx, runner, confinement, seams.foundGPUs(),
+		encoderSettings{namedCard: namedCard, kernelCache: config.Instance.kernelCacheDir()}, logger)
 	hello, err := describeNode(ctx, config, runner, detected, isLocked)
 	if err != nil {
 		return err
@@ -559,14 +560,20 @@ type nodeCapabilities struct {
 	readsFilmsThroughNode bool
 }
 
-// detectCapabilities finds what the node has, given its confinement, its GPUs and the card an admin
-// named: its encoder, and whether its FFmpeg reads films through the node, when runner then streams
-// them (streamFilmsIfAble).
+// encoderSettings are what choosing an encoder takes from the node's configuration: the card an
+// admin named and the folder NVENC's trial compiles its card's kernels into (D663 §3).
+type encoderSettings struct {
+	namedCard, kernelCache string
+}
+
+// detectCapabilities finds what the node has, given its confinement, its GPUs and its encoder
+// settings: its encoder, and whether its FFmpeg reads films through the node, when runner then
+// streams them (streamFilmsIfAble).
 func detectCapabilities(
-	ctx context.Context, runner *execx.Runner, confinement []confine.State, gpus []nodeproto.GPU, namedCard string,
-	logger *slog.Logger,
+	ctx context.Context, runner *execx.Runner, confinement []confine.State, gpus []nodeproto.GPU,
+	settings encoderSettings, logger *slog.Logger,
 ) nodeCapabilities {
-	encoderChoice := chooseEncoder(ctx, runner, gpus, namedCard, logger)
+	encoderChoice := chooseEncoder(ctx, runner, gpus, settings.namedCard, settings.kernelCache, logger)
 	return nodeCapabilities{
 		confinement: confinement, encoderChoice: encoderChoice,
 		encodeSpeedPercent: measureEncodeSpeed(ctx, runner, encoderChoice.Chosen, logger), gpus: gpus,

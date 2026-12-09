@@ -249,9 +249,16 @@ func (trials *Trials) try(ctx context.Context, kind Kind, quality quality, row n
 func (trials *Trials) measure(ctx context.Context, clip string, quality quality, decoding encode.Decoding,
 ) (int, error) {
 	encoder := trials.config.Encoding
+	access := confine.Access{Read: []string{clip}, UsesGPU: encoder.UsesGPU()}
+	if decoding == encode.DecodedOnGPU {
+		// The node's own kernel cache, not a run's copy (encode.Encoding.KernelCacheCopy): a trial
+		// reads only a clip the node generated, so it cannot spoil it, and pays no compile a run of
+		// chunks does not (D663 §3).
+		access.KernelCache = encoder.KernelCache
+	}
 	started := trials.config.Clock.Now()
 	_, err := trials.config.Runner.RunWatched(ctx, execx.WatchedRun{
-		Access: confine.Access{Read: []string{clip}, UsesGPU: encoder.UsesGPU()},
+		Access: access,
 		Arguments: chunks.TrialArguments(execx.FileInput(clip), quality.kbps, quality.height, clipKeyframesAt,
 			encoder, decoding),
 		Watch:  execx.Watch{StartGrace: runStartGrace, StallWindow: runStallWindow, Deadline: trialDeadline},

@@ -169,8 +169,8 @@ type grant struct {
 }
 
 // grantsFor are the rules a spec's run gets: the tool, the system's libraries, a few device nodes,
-// and what the spec reads and writes. Only a run that uses the GPU is granted a device's ioctl,
-// and only on the GPU's device nodes.
+// and what the spec reads and writes, its kernel cache among them. Only a run that uses the GPU is
+// granted a device's ioctl, and only on the GPU's device nodes.
 func grantsFor(spec Spec) []grant {
 	grants := []grant{{path: spec.Tool, rights: runTool, isRequired: true}}
 	for _, path := range systemReads() {
@@ -196,6 +196,9 @@ func grantsFor(spec Spec) []grant {
 	}
 	for _, path := range spec.Access.Write {
 		grants = append(grants, grant{path: path, rights: writeTree, isRequired: true})
+	}
+	if spec.Access.KernelCache != "" {
+		grants = append(grants, grant{path: spec.Access.KernelCache, rights: writeTree, isRequired: true})
 	}
 	return grants
 }

@@ -32,9 +32,12 @@ type Key struct {
 	FFmpegSha256  string         `json:"ffmpegSha256"`
 	Encoder       encode.Encoder `json:"encoder"`
 	// Card is the card a VAAPI encoder opens (D599): another card may make a film at another speed.
-	Card          string `json:"card,omitempty"`
-	QualityRecipe int    `json:"qualityRecipe"`
-	TrialRecipe   int    `json:"trialRecipe"`
+	Card string `json:"card,omitempty"`
+	// IsNVENCDecodedOnCard is whether an NVENC encoder decodes and scales on its card, as its trial
+	// there decides at each start (D663 §3): a film decoded there is made at another speed.
+	IsNVENCDecodedOnCard bool `json:"isNvencDecodedOnCard,omitempty"`
+	QualityRecipe        int  `json:"qualityRecipe"`
+	TrialRecipe          int  `json:"trialRecipe"`
 }
 
 // kept is the results file: the trials ended so far under Key, and whether all have.

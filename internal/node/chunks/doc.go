@@ -168,8 +168,9 @@
 //     whose first keyframe is shown after it is decoded is listed that much late throughout, which
 //     the check takes off, read from the run's first raw file (file 2893; idiosyncrasies.md).
 //     Enforced by TestMake_ACopiedPicturesRunBegunOnAKeyframeShownLateIsMadeThoughItsListIsThatLate.
-//   - On VAAPI a quality of a codec FFmpeg decodes through VAAPI is decoded and scaled on the GPU
-//     first (encode.Encoder.DecodesOnGPU; the owner, 2026-11-27), its command line the CPU's but for
+//   - On VAAPI a quality of a codec FFmpeg decodes through VAAPI, and on NVENC whose trial on its
+//     card passed one FFmpeg decodes through NVDEC (D663 §3), is decoded and scaled on the GPU first
+//     (encode.Encoding.DecodesOnGPU; the owner, 2026-11-27), its command line the CPU's but for
 //     the decode's options and the filter, so its chunks start, are timed and are cut where the CPU's
 //     are. When FFmpeg itself fails on it, as at the first picture of one the card cannot decode, the
 //     video decodes on the CPU for the node's life, and a run that made no chunk is made again at once
@@ -180,10 +181,13 @@
 //     TestMake_AQualityTheCardCannotDecodeIsMadeAgainDecodedOnTheCPU,
 //     TestMake_ARunDecodedOnTheGPUThatFailedAfterAChunkIsNotMadeAgain,
 //     TestMake_AStoppedOrStalledRunOnTheGPUIsNotMadeAgain and TestMake_WhereARunsPictureIsDecoded.
-//     That a real card's chunks are the CPU's in size, shape and time is VQ421's.
+//     That a real card's chunks are the CPU's in size, shape and time is VQ421's. A run on NVENC's
+//     card reads and writes its own copy of the node's kernel cache, in its raw directory, gone with
+//     it; a run on the CPU has none. Enforced by
+//     TestMake_OnNVENCAQualityIsDecodedOnTheCardWithItsOwnKernelCacheOrMadeAgainOnTheCPU.
 //   - A quality of a picture coded as interlaced fields (nodeproto.MakeChunks.IsPictureInterlaced)
 //     weaves each frame's fields into one picture before all else (execx.Deinterlace), one picture out
-//     for each in, on every encoder, and is decoded on the CPU even on VAAPI; its command line is a
+//     for each in, on every encoder, and is decoded on the CPU even on VAAPI and NVENC; its command line is a
 //     progressive picture's but for its filter, so its keyframes and cuts fall where they would
 //     (D645; file 3133). Enforced by TestArguments_AQualityOfAnInterlacedPictureIsDeinterlacedFirstOnTheCPU.
 //   - A run not of a run's shape is refused before anything is made. Enforced by

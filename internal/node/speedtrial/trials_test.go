@@ -46,6 +46,8 @@ type fakeFFmpeg struct {
 	mutex  sync.Mutex
 	clips  []string
 	trials [][]string
+	// kernelCaches are the kernel caches the trials were granted, in order.
+	kernelCaches []string
 	// stopped counts the trials that ended with their context.
 	stopped int
 }
@@ -67,6 +69,7 @@ func (fake *fakeFFmpeg) RunWatched(ctx context.Context, run execx.WatchedRun) (e
 	}
 	fake.mutex.Lock()
 	fake.trials = append(fake.trials, arguments)
+	fake.kernelCaches = append(fake.kernelCaches, run.Access.KernelCache)
 	fake.mutex.Unlock()
 	if fake.started != nil {
 		fake.started <- arguments
@@ -313,4 +316,50 @@ func TestListedEncoders_AreTheNamesAfterTheLegend(t *testing.T) {
 	if !names["libx264"] || !names["mpeg4"] || names["="] || names["Video"] || len(names) != 6 {
 		t.Errorf("the names are %v; want the six encoders, not the legend's words", names)
 	}
+}
+
+// On NVENC whose trial on its card passed a kind is tried decoded on the card first, by CUDA, with the
+// node's own kernel cache, and where that fails, on the CPU with none; whether NVENC decodes on its
+// card is in the key, so a node whose card stops or starts doing so runs every trial again (D663 §3).
+func TestRun_OnNVENCOnItsCardATrialDecodesThereWithTheNodesKernelCache(t *testing.T) {
+	t.Parallel()
+	const cache = "/cache/cuda-kernels"
+	fake := newFake()
+	fake.failsOnGPU = true
+	key := testKey()
+	key.Encoder, key.IsNVENCDecodedOnCard = encode.EncoderNVENC, true
+	nvenc := encode.Encoding{Encoder: encode.EncoderNVENC, KernelCache: cache}
+	kept := t.TempDir()
+	trials := newTrials(t, fake, kept, key, nvenc, nil)
+	if err := trials.Run(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	runs := fake.trialRuns()
+	if row := trials.Results()[0]; row.DecodedOn != "cpu" || row.GPUDecodeFailure == "" ||
+		valueAfter(runs[0], "-hwaccel") != "cuda" || slices.Contains(runs[1], "-hwaccel") {
+		t.Errorf("the first trial is %+v, run %q; want the card's by CUDA, then the CPU's", row, runs[:2])
+	}
+	if fake.kernelCaches[0] != cache || fake.kernelCaches[1] != "" {
+		t.Errorf("the trials were granted the kernel caches %q; want the node's on the card, none on the CPU",
+			fake.kernelCaches[:2])
+	}
+	onCPU := key
+	onCPU.IsNVENCDecodedOnCard = false
+	again := newFake()
+	if err := newTrials(t, again, kept, onCPU, encode.Encoding{Encoder: encode.EncoderNVENC}, nil).
+		Run(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(again.trialRuns()) != 2*len(Kinds()) {
+		t.Errorf("NVENC no longer on its card ran %d trials; want every one again", len(again.trialRuns()))
+	}
+}
+
+// valueAfter is the argument after flag, or "" when there is none.
+func valueAfter(arguments []string, flag string) string {
+	at := slices.Index(arguments, flag)
+	if at < 0 || at+1 >= len(arguments) {
+		return ""
+	}
+	return arguments[at+1]
 }

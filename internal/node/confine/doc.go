@@ -43,7 +43,11 @@
 //     FFmpeg's threads, TestEscape_ThePinnedFFmpegEncodesWithThreadsWhenConfined.
 //   - A confined tool starts with an empty environment, whatever the shim's own carries; a spec
 //     carries a tool, its arguments and its access, and nothing it adds besides reaches the tool.
-//     TestEscape_AConfinedToolStartsWithAnEmptyEnvironmentWhateverItsShimOrSpecCarries.
+//     TestEscape_AConfinedToolStartsWithAnEmptyEnvironmentWhateverItsShimOrSpecCarries. Its one
+//     variable is its access's kernel cache, CUDA_CACHE_PATH, a closed list no caller adds to, and
+//     the folder it names is granted for reading and writing (Access.Environment, D663 §3).
+//     TestEscape_AConfinedToolsOnlyVariableIsTheKernelCacheItMayWrite,
+//     TestAccess_AKernelCacheIsNamedToTheToolAndGrantedForWriting.
 //   - A mechanism the machine offers but the shim could not put in force stops the run
 //     (ErrNotConfined), so no run has less than the node reported.
 //   - A mechanism's state tells a kernel that lacks it (too old, built without it, not switched on

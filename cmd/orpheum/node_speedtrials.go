@@ -25,6 +25,17 @@ func (instance Instance) speedTrialsDir() string {
 	return filepath.Join(instance.PersistentDir, "speed-trials")
 }
 
+// speedTrialKey is what the node's speed trials hold for: its FFmpeg, as its hello names it, its
+// chosen encoder and card, whether NVENC decodes on its card (D663 §3), and the quality recipe.
+func speedTrialKey(hello nodeproto.Hello, encoding encode.Encoding) speedtrial.Key {
+	return speedtrial.Key{
+		FFmpegVersion: hello.FFmpegVersion, FFmpegSha256: hello.FFmpegSha256, Encoder: encoding.Encoder,
+		Card:                 encoding.Card,
+		IsNVENCDecodedOnCard: encoding.Encoder == encode.EncoderNVENC && encoding.KernelCache != "",
+		QualityRecipe:        nodeproto.QualityRecipe,
+	}
+}
+
 // speedTrialsOf are the node's start-up speed trials (internal/node/speedtrial) on a node that makes
 // chunks, keyed by its FFmpeg, as its hello names it, its chosen encoder and card and the quality recipe; none
 // on a node whose prepared directory did not open, which makes no chunk to choose a quality of.
@@ -36,12 +47,7 @@ func speedTrialsOf(
 		return nil
 	}
 	return speedtrial.New(speedtrial.Config{
-		Runner: runner, Encoding: encoding,
-		Key: speedtrial.Key{
-			FFmpegVersion: hello.FFmpegVersion, FFmpegSha256: hello.FFmpegSha256, Encoder: encoding.Encoder,
-			Card:          encoding.Card,
-			QualityRecipe: nodeproto.QualityRecipe,
-		},
+		Runner: runner, Encoding: encoding, Key: speedTrialKey(hello, encoding),
 		ClipsDir: config.Instance.speedTrialClipsDir(), KeptDir: config.Instance.speedTrialsDir(),
 		Clock: clock.System{}, Logger: logger,
 	})

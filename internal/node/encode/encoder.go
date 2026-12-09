@@ -4,8 +4,11 @@ package encode
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"time"
@@ -34,6 +37,11 @@ type Encoding struct {
 	Encoder
 
 	Card string
+	// KernelCache is, on NVENC, the node's own folder its trial compiled scale_cuda's kernel into,
+	// on the card, at the node's start (ChooseEncoder): NVENC's encodes are decoded and scaled on the
+	// card, each run with a copy of it (KernelCacheCopy, D663 §3). Empty where that trial failed, or
+	// the node named no folder, and NVENC's encodes decode on the CPU.
+	KernelCache string
 }
 
 // Software is the encoding every node can fall back on: x264 on the CPU, which needs no trial (D332 §1).
@@ -44,7 +52,7 @@ func Software() Encoding {
 // candidates are the encodings a node tries, in order (D663 §1, D599 §1): NVENC, then VAAPI on each
 // card, and on the named one though the node did not find it, which its trial then fails, or on
 // FFmpeg's own first card where it found none, then Quick Sync; x264 needs no trial. VAAPI comes
-// before Quick Sync because only a VAAPI encode decodes and scales on the card (DecodesOnGPU), and
+// before Quick Sync because a VAAPI encode decodes and scales on the card (DecodesOnGPU), and
 // FFmpeg's Quick Sync on Linux runs on a VAAPI device (libavutil/hwcontext_qsv.c), so a machine
 // whose Quick Sync works has a VAAPI that does: production's i3-N305 chose Quick Sync and decoded
 // every picture on its processors, at 0.7 of real time under three encodes (2026-12-09).
@@ -96,6 +104,17 @@ const (
 	DecodedOnGPU Decoding = "gpu"
 )
 
+// nvdecDecodes is whether codec, by the name FFmpeg's probe gives it, is one the pinned FFmpeg (8.1)
+// has an NVDEC decoder for (its libavcodec/hwaccels.h, the _nvdec entries); a card decodes those of
+// them it offers, at the profiles it offers: not H.264 High 10, which no NVIDIA card does.
+func nvdecDecodes(codec string) bool {
+	switch codec {
+	case "av1", "h264", "hevc", "mjpeg", "mpeg1video", "mpeg2video", "mpeg4", "vc1", "vp8", "vp9", "wmv3":
+		return true
+	}
+	return false
+}
+
 // vaapiDecodes is whether codec, by the name FFmpeg's probe gives it, is one the pinned FFmpeg (8.1)
 // has a VAAPI decoder for (its libavcodec/hwaccels.h); a card decodes those of them its driver
 // offers, at the profiles it offers.
@@ -108,25 +127,73 @@ func vaapiDecodes(codec string) bool {
 }
 
 // DecodesOnGPU is whether an encode of a picture in codec is first tried decoded and scaled on the
-// GPU it is encoded on: on VAAPI, of a codec FFmpeg decodes through it. Kept on the card, an HEVC
-// Main 10 picture at 1080p encoded at 5.94 times real time on production's Celeron J3455, not 2.65
-// decoded and scaled on its four cores, and at 432p at 11.4, not 3.09, on a tenth of the CPU (the
-// owner, 2026-11-27: "We should be using the hardware available to us for as much as we can").
-// Quick Sync's, NVENC's and x264's encodes decode on the CPU as before.
-func (encoder Encoder) DecodesOnGPU(codec string) bool {
-	return encoder == EncoderVAAPI && vaapiDecodes(codec)
+// GPU it is encoded on: on VAAPI, of a codec FFmpeg decodes through it; on NVENC whose trial on the
+// card passed (KernelCache), of a codec FFmpeg decodes through NVDEC (D663 §3). Kept on the card, an
+// HEVC Main 10 picture at 1080p encoded at 5.94 times real time on production's Celeron J3455, not
+// 2.65 decoded and scaled on its four cores, and at 432p at 11.4, not 3.09, on a tenth of the CPU
+// (the owner, 2026-11-27: "We should be using the hardware available to us for as much as we can").
+// Quick Sync's and x264's encodes decode on the CPU as before.
+func (encoding Encoding) DecodesOnGPU(codec string) bool {
+	switch encoding.Encoder {
+	case EncoderVAAPI:
+		return vaapiDecodes(codec)
+	case EncoderNVENC:
+		return encoding.isNVENCOnCard() && nvdecDecodes(codec)
+	case EncoderQuickSync, EncoderX264:
+	}
+	return false
+}
+
+// isNVENCOnCard is whether the encoding is NVENC decoding and scaling on its card: its trial there
+// passed, and warmed the kernel cache its runs copy.
+func (encoding Encoding) isNVENCOnCard() bool {
+	return encoding.Encoder == EncoderNVENC && encoding.KernelCache != ""
 }
 
 // DecodeArguments are an encode's input options, before its film: decoded on the GPU, by VAAPI on
-// the run's device (vaapiDevice), each picture left on the card; none on the CPU. Where the card
-// cannot open the decoder for the picture's codec or profile, FFmpeg decodes on the CPU by itself
-// and hands the filter a picture in memory, which scale_vaapi cannot take: the run fails at its first
-// picture, and the maker runs it again decoded on the CPU (internal/node/chunks, idiosyncrasies.md).
-func (encoder Encoder) DecodeArguments(decoding Decoding) []string {
-	if encoder != EncoderVAAPI || decoding != DecodedOnGPU {
+// the run's device (vaapiDevice) or by NVDEC through CUDA, each picture left on the card; none on the
+// CPU. Where the card cannot open the decoder for the picture's codec or profile, FFmpeg fails the
+// run at its first picture: VAAPI's falls back to a decode on the CPU, whose picture in memory
+// scale_vaapi cannot take, and CUDA's says the hardware lacks the capability (H.264 High 10). The
+// maker then runs it again decoded on the CPU (internal/node/chunks, idiosyncrasies.md).
+func (encoding Encoding) DecodeArguments(decoding Decoding) []string {
+	switch {
+	case decoding != DecodedOnGPU:
 		return nil
+	case encoding.Encoder == EncoderVAAPI:
+		return []string{"-hwaccel", "vaapi", "-hwaccel_device", "va", "-hwaccel_output_format", "vaapi"}
+	case encoding.isNVENCOnCard():
+		return []string{"-hwaccel", "cuda", "-hwaccel_output_format", "cuda"}
 	}
-	return []string{"-hwaccel", "vaapi", "-hwaccel_device", "va", "-hwaccel_output_format", "vaapi"}
+	return nil
+}
+
+// kernelCacheName is the folder, inside a run's own, its copy of the kernel cache is made in.
+const kernelCacheName = "kernels"
+
+// KernelCacheCopy copies the encoding's kernel cache into a new folder inside folder, one a run
+// already writes and that is removed when it ends, and returns the copy's path, for one run decoded
+// on its card to read and write as its own (confine.Access.KernelCache): CUDA ignores a cache it
+// cannot write, and compiles scale_cuda's kernel at every start, 2.5 s, and a run reading a hostile
+// film can spoil only its own copy, never the node's (D663 §3). Nothing, and "", for an encoding
+// without one.
+func (encoding Encoding) KernelCacheCopy(folder string) (string, error) {
+	if !encoding.isNVENCOnCard() {
+		return "", nil
+	}
+	copied := filepath.Join(folder, kernelCacheName)
+	if err := os.CopyFS(copied, os.DirFS(encoding.KernelCache)); err != nil {
+		return "", fmt.Errorf("copy the kernel cache for a run: %w", err)
+	}
+	return copied, nil
+}
+
+// cudaScale scales a picture on the NVIDIA card to height lines with its shape and makes it NV12,
+// 8-bit, as vaapiScale does, so a picture decoded on the card comes out the size, sample aspect
+// ratio and keyframes of one decoded on the CPU (measured on an RTX 3090, 2026-12-09, for H.264, HEVC
+// Main 10, MPEG-2, MPEG-4 Part 2, VP9, AV1, odd sizes and 2160p).
+func cudaScale(height int) string {
+	return "scale_cuda=w=-2:h=" + strconv.Itoa(height) + ":format=nv12"
 }
 
 // vaapiScale scales a picture on the card to height lines with its shape and makes it NV12, 8-bit,
@@ -143,7 +210,7 @@ func (encoder Encoder) UsesGPU() bool { return encoder != EncoderX264 }
 // Picture is the picture an encode reads: where it is decoded, and whether it is coded as interlaced
 // fields, which the encode weaves into frames before all else (execx.Deinterlace, D645). An
 // interlaced picture is decoded on the CPU, where its fields are woven (internal/node/chunks'
-// DecodingOf); Quick Sync's, NVENC's and x264's encodes decode every picture there.
+// DecodingOf); Quick Sync's and x264's encodes decode every picture there.
 type Picture struct {
 	Decoding     Decoding
 	IsInterlaced bool
@@ -163,8 +230,9 @@ func (picture Picture) cpuFilters() string {
 // at keyframesAt, a list of seconds from its first picture, and nowhere else, so its chunks cut where
 // the copied picture's do (slow-links.md §10). Its times start at its first picture (startAtZero).
 // On VAAPI a picture decoded on the GPU (DecodeArguments) is scaled there by vaapiScale, and one
-// decoded on the CPU is scaled on the CPU and uploaded, on its card; the other encoders take one
-// decoded on the CPU. A picture coded as interlaced fields, decoded on the CPU, is deinterlaced
+// decoded on the CPU is scaled on the CPU and uploaded, on its card; on NVENC on its card one decoded
+// on the GPU is scaled there by cudaScale and reaches the encoder there, in no pixel format; the
+// other encoders take one decoded on the CPU. A picture coded as interlaced fields, decoded on the CPU, is deinterlaced
 // before all else, one frame out for each in, so its rate and keyframes are the source's (D645).
 func (encoding Encoding) QualityArguments(kbps, height int, keyframesAt string, picture Picture) []string {
 	encoder := encoding.Encoder
@@ -180,25 +248,43 @@ func (encoding Encoding) QualityArguments(kbps, height int, keyframesAt string, 
 		if picture.Decoding == DecodedOnGPU && !picture.IsInterlaced {
 			filter = startAtZero + "," + vaapiScale(height)
 		}
-		return slices.Concat(vaapiDevice(encoding.Card), []string{codecFlag, "h264_vaapi", "-vf", filter}, rates)
+		return slices.Concat(vaapiDevice(encoding.Card), []string{codecFlag, "h264_vaapi", filterFlag, filter}, rates)
 	}
 	codec, preset, pixelFormat, extra := "libx264", "veryfast", "yuv420p", []string{"-sc_threshold", "0"}
+	if encoding.isNVENCOnCard() && picture.Decoding == DecodedOnGPU && !picture.IsInterlaced {
+		return slices.Concat(
+			[]string{codecFlag, "h264_nvenc", "-preset", "p4", filterFlag, startAtZero + "," + cudaScale(height)},
+			rates, nvencIDR(),
+		)
+	}
 	switch encoder {
 	case EncoderQuickSync:
 		// Without it, Quick Sync makes a forced keyframe an I picture but not an IDR, which no chunk can
 		// start on (measured on an i3-N305, 2026-10-23).
 		codec, pixelFormat, extra = "h264_qsv", "nv12", []string{"-forced_idr", "1"}
 	case EncoderNVENC:
-		codec, preset, extra = "h264_nvenc", "p4", []string{"-forced-idr", "1"}
+		codec, preset, extra = "h264_nvenc", "p4", nvencIDR()
 	case EncoderVAAPI, EncoderX264:
 	}
 	return slices.Concat(
-		[]string{codecFlag, codec, "-preset", preset, "-vf", scale, "-pix_fmt", pixelFormat}, rates, extra,
+		[]string{codecFlag, codec, "-preset", preset, filterFlag, scale, "-pix_fmt", pixelFormat}, rates, extra,
 	)
 }
 
+// nvencIDR makes NVENC's forced keyframes IDR pictures, which a chunk can start on.
+func nvencIDR() []string { return []string{"-forced-idr", "1"} }
+
 // codecFlag names a stream's codec on FFmpeg's command line.
 const codecFlag = "-c:v"
+
+// filterFlag names a stream's filter graph on FFmpeg's command line.
+const filterFlag = "-vf"
+
+// generatedInput is FFmpeg's input of a picture it generates from source, a lavfi graph, with only
+// its errors written.
+func generatedInput(source string) []string {
+	return []string{"-v", "error", "-f", "lavfi", "-i", source}
+}
 
 // trialTimeout bounds one encoder's trial: a GPU that hangs is not one to encode with.
 
@@ -210,10 +296,12 @@ const (
 const trialTimeout = 30 * time.Second
 
 // Trial is one hardware encoder's trial on this machine, on a card for VAAPI: it worked, or Failure
-// says why, in FFmpeg's words (D225 §3).
+// says why, in FFmpeg's words (D225 §3). NVENC's is tried decoded and scaled on its card first, and
+// OnCardFailure says why that failed where NVENC then worked with the picture on the CPU (D663 §3).
 type Trial struct {
 	Encoding
-	Failure string
+	Failure       string
+	OnCardFailure string
 }
 
 // Choice is the encoding a node encodes chunks with, the card an admin named that chose it, and the
@@ -247,28 +335,74 @@ type TrialRunner interface {
 // encoding a second of test picture confined as a run of chunks is, and chooses the first that
 // works, or x264 when none does (D332 §1, D599 §1). With a card named, it chooses VAAPI on that card
 // when its trial works and x264 when it does not, never another (D599 §2); every trial still runs,
-// for the System page.
-func ChooseEncoder(ctx context.Context, runner TrialRunner, cards []string, named string) Choice {
+// for the System page. NVENC is tried first scaled on its card, its kernel compiled into
+// kernelCache, a folder of the node's own (tryOnCard); where that fails, or kernelCache is empty, it
+// is tried with the picture on the CPU, and encodes so (D663 §3).
+func ChooseEncoder(ctx context.Context, runner TrialRunner, cards []string, named, kernelCache string) Choice {
 	choice := Choice{Chosen: Software(), Named: named}
 	for _, candidate := range candidates(cards, named) {
 		trial := Trial{Encoding: candidate}
-		if err := tryEncoder(ctx, runner, candidate); err != nil {
+		err := errNotOnCard
+		if candidate.Encoder == EncoderNVENC && kernelCache != "" {
+			onCard := Encoding{Encoder: EncoderNVENC, KernelCache: kernelCache}
+			if err = tryOnCard(ctx, runner, onCard); err == nil {
+				trial.Encoding = onCard
+			} else {
+				trial.OnCardFailure = err.Error()
+			}
+		}
+		if err != nil {
+			err = tryEncoder(ctx, runner, candidate)
+		}
+		if err != nil {
 			trial.Failure = err.Error()
 		} else if choice.Chosen.Encoder == EncoderX264 && (named == "" || candidate.Card == named) {
-			choice.Chosen = candidate
+			choice.Chosen = trial.Encoding
 		}
 		choice.Trials = append(choice.Trials, trial)
 	}
 	return choice
 }
 
+// errNotOnCard is an encoder not tried on its card, which is then tried with the picture on the CPU.
+var errNotOnCard = errors.New("not tried on its card")
+
+// trialSource is the generated test picture an encoder's trial encodes: a second of it.
+const trialSource = "testsrc2=size=640x360:rate=25:duration=1"
+
+// onCardTrialSource is the generated picture NVENC's trial on its card uploads, larger than the
+// trial's quality, so scale_cuda scales it and does not pass it through.
+const onCardTrialSource = "testsrc2=size=1280x720:rate=25:duration=1"
+
+// cudaUpload converts a generated picture to NV12 and uploads it to the NVIDIA card, where a picture
+// NVDEC decoded already is.
+const cudaUpload = "format=nv12,hwupload_cuda"
+
+// tryOnCard encodes a second of generated test picture with NVENC as a quality decoded on the card is
+// encoded, uploaded to the card first, to nothing, with its kernel cache granted: it proves scale_cuda
+// works on this card and leaves its compiled kernel in the cache, which every run decoded on the card
+// copies (KernelCacheCopy, D663 §3). Only this trial, of a generated picture, writes the cache.
+func tryOnCard(ctx context.Context, runner TrialRunner, encoding Encoding) error {
+	ctx, cancel := context.WithTimeout(ctx, trialTimeout)
+	defer cancel()
+	quality := encoding.QualityArguments(trialKbps, trialHeight, "0", Picture{Decoding: DecodedOnGPU})
+	filter := slices.Index(quality, filterFlag) + 1
+	quality[filter] = cudaUpload + "," + quality[filter]
+	arguments := slices.Concat(generatedInput(onCardTrialSource), quality,
+		[]string{"-f", "null", "-"})
+	access := confine.Access{UsesGPU: true, KernelCache: encoding.KernelCache}
+	if err := runner.RunStreaming(ctx, execx.FFmpeg, access, arguments, io.Discard); err != nil {
+		return fmt.Errorf("try %s scaled on its card: %w", encoding.Encoder, err)
+	}
+	return nil
+}
+
 // tryEncoder encodes a second of generated test picture with encoding, to nothing.
 func tryEncoder(ctx context.Context, runner TrialRunner, encoding Encoding) error {
 	ctx, cancel := context.WithTimeout(ctx, trialTimeout)
 	defer cancel()
-	arguments := append([]string{
-		"-v", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=1",
-	}, encoding.QualityArguments(trialKbps, trialHeight, "0", Picture{Decoding: DecodedOnCPU})...)
+	arguments := append(generatedInput(trialSource),
+		encoding.QualityArguments(trialKbps, trialHeight, "0", Picture{Decoding: DecodedOnCPU})...)
 	arguments = append(arguments, "-f", "null", "-")
 	err := runner.RunStreaming(ctx, execx.FFmpeg, confine.Access{UsesGPU: true}, arguments, io.Discard)
 	if err != nil {

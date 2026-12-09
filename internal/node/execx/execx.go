@@ -90,7 +90,8 @@ func (failure *RunError) Error() string {
 
 func (failure *RunError) Unwrap() error { return failure.Err }
 
-// Runner runs the bundled FFmpeg tools from one directory, each with an empty environment, in
+// Runner runs the bundled FFmpeg tools from one directory, each with no environment but its access's
+// kernel cache (confine.Access.Environment), in
 // its own process group, from the root directory, with stdin closed unless a run feeds it. A
 // confined runner starts each run as orpheum's shim, which confines itself to the run's access
 // and then becomes the tool (cut-a §7).
@@ -377,12 +378,15 @@ func (runner *Runner) runToExit(
 		hardened = append(hardened, progressFlags(*streams.watch)...)
 	}
 	path, argv := filepath.Join(runner.directory, string(tool)), slices.Concat(hardened, arguments)
+	// The tool's whole environment is its access's (confine.Access.Environment); a confined run's
+	// shim starts with none and hands the tool that one, carried in its spec.
+	environment := access.Environment()
 	if runner.shim != "" {
 		spec, err := confine.EncodeSpec(confine.Spec{Tool: path, Arguments: argv, Access: access})
 		if err != nil {
 			return nil, err //nolint:wrapcheck // confine says which path it refused
 		}
-		path, argv = runner.shim, []string{confine.ShimArgument, spec}
+		path, argv, environment = runner.shim, []string{confine.ShimArgument, spec}, []string{}
 	}
 	// The watchdog stops a run by ending runCtx with the stall as its cause; ctx ending is a cancel.
 	runCtx, stopRun := context.WithCancelCause(ctx)
@@ -394,6 +398,7 @@ func (runner *Runner) runToExit(
 		streams.stdout = stdout
 	}
 	command, stderr := runner.command(ctx, runCtx, path, argv, streams, ending)
+	command.Env = append(command.Env, environment...)
 	var progress *progressPipe
 	if streams.watch != nil {
 		var err error
@@ -486,8 +491,9 @@ type leftRun struct {
 	waited  <-chan error
 }
 
-// command is the tool's command at path with argv, its streams as streams says, and the buffer
-// that keeps the end of its stderr. Ending runCtx stops it: at once, killing its process group,
+// command is the tool's command at path with argv and an empty environment, nothing of the node's
+// own, its streams as streams says, and the buffer that keeps the end of its stderr. Ending runCtx
+// stops it: at once, killing its process group,
 // when ctx has ended, and gracefully when the watchdog ended it (stopStalled).
 func (runner *Runner) command(
 	ctx, runCtx context.Context, path string, argv []string, streams pipes, ending runEnding,

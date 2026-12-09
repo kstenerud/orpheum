@@ -151,9 +151,9 @@ func mayBeLedIn(kind nodeproto.ChunkStreamKind) bool {
 // picture was decoded ("" for a run that decodes none). A chunk is in the store whole and at its time
 // in the film once told; a run that fails or is stopped keeps the chunks it made.
 //
-// A quality the node's encoder decodes on the GPU (encode.Encoder.DecodesOnGPU) is first made so.
+// A quality the node's encoder decodes on the GPU (encode.Encoding.DecodesOnGPU) is first made so.
 // When FFmpeg fails on it, as it does at the first picture of one the card cannot decode
-// (encode.Encoder.DecodeArguments), the video is decoded on the CPU from then on, and a run that made
+// (encode.Encoding.DecodeArguments), the video is decoded on the CPU from then on, and a run that made
 // no chunk is made again at once, decoded on the CPU exactly as every quality was before. A stall is
 // not retried: it is the film's or the disk's, not the decoder's. Each such failure is logged
 // (gpuDecodeFailed), since the run made again says only that it decoded on the CPU.
@@ -245,6 +245,15 @@ func (maker *Maker) makeRun(
 	taker := &rawTaker{command: command, keeper: maker.keeper, rawPath: rawPath, onChunk: onChunk, lastChunk: -1}
 	storePath := filepath.Join(maker.directory, filepath.FromSlash(command.StoreDir))
 	isOnGPU := command.Stream.Kind == nodeproto.StreamQuality && maker.encoder.UsesGPU()
+	access := confine.Access{Read: source.Readable(), Write: []string{storePath}, UsesGPU: isOnGPU}
+	if decoding == encode.DecodedOnGPU {
+		// A copy of the node's kernel cache in the run's raw directory, which CloseRun removes with
+		// it, so the run starts without compiling scale_cuda's kernel and cannot spoil the node's
+		// (D663 §3).
+		if access.KernelCache, err = maker.encoder.KernelCacheCopy(rawPath); err != nil {
+			return -1, fmt.Errorf("make chunks of %s: %w", command.StoreDir, err)
+		}
+	}
 	span := time.Duration(command.BoundsMs[len(command.BoundsMs)-1]-runStartMs(command)) * time.Millisecond
 	trace := TraceOf(ctx)
 	if trace.Shaped != nil {
@@ -264,7 +273,7 @@ func (maker *Maker) makeRun(
 	looked := lookAtRaw(trace, rawPath, ended)
 	defer func() { close(ended); <-looked }()
 	_, runErr := maker.runner.RunWatched(ctx, execx.WatchedRun{
-		Access:    confine.Access{Read: source.Readable(), Write: []string{storePath}, UsesGPU: isOnGPU},
+		Access:    access,
 		Arguments: Arguments(source, rawPath, command, maker.encoder, decoding),
 		Watch:     watch,
 		Film:      source.Stream,

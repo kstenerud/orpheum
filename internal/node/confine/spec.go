@@ -25,10 +25,28 @@ const ShimArgument = "__confined-exec"
 // files or directories it reads, the directories it writes, and whether it uses the GPU, for a
 // hardware encode (cut-a §6, §7): its device nodes, and the /sys and /proc files that describe
 // them. Anything else under Landlock is refused.
+//
+// KernelCache is a folder the run reads and writes as NVIDIA's compiled-kernel cache, which it is
+// told of as CUDA_CACHE_PATH, the one variable a tool's environment can carry (Environment): without
+// it scale_cuda compiles its kernel at every start, 2.5 s before the first picture (D663 §3,
+// idiosyncrasies.md). Empty for every run but NVENC's decoded on its card.
 type Access struct {
-	Read    []string `json:"read,omitempty"`
-	Write   []string `json:"write,omitempty"`
-	UsesGPU bool     `json:"usesGpu,omitempty"`
+	Read        []string `json:"read,omitempty"`
+	Write       []string `json:"write,omitempty"`
+	UsesGPU     bool     `json:"usesGpu,omitempty"`
+	KernelCache string   `json:"kernelCache,omitempty"`
+}
+
+// cudaCachePath is the variable that names NVIDIA's compiled-kernel cache to a process.
+const cudaCachePath = "CUDA_CACHE_PATH"
+
+// Environment is the whole environment a run's tool starts with: its kernel cache's folder, when it
+// has one, and nothing else, never the node's own (D204). A closed list: no caller names a variable.
+func (access Access) Environment() []string {
+	if access.KernelCache == "" {
+		return []string{}
+	}
+	return []string{cudaCachePath + "=" + access.KernelCache}
 }
 
 // Spec is one confined run: the tool, its arguments, and its access.
@@ -80,7 +98,11 @@ func IsConfined(states []State) bool {
 
 // EncodeSpec is a spec as the shim's argument carries it.
 func EncodeSpec(spec Spec) (string, error) {
-	for _, path := range append(append([]string{spec.Tool}, spec.Access.Read...), spec.Access.Write...) {
+	paths := append(append([]string{spec.Tool}, spec.Access.Read...), spec.Access.Write...)
+	if spec.Access.KernelCache != "" {
+		paths = append(paths, spec.Access.KernelCache)
+	}
+	for _, path := range paths {
 		if !filepath.IsAbs(path) {
 			return "", fmt.Errorf("a confined run names absolute paths, not %q", path)
 		}

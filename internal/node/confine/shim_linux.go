@@ -55,7 +55,7 @@ func confineAndExec(spec Spec) error {
 	}
 	arguments := append([]string{spec.Tool}, spec.Arguments...)
 	//nolint:gosec // G204: the tool the node named, confined above, argv as a slice
-	if err := syscall.Exec(spec.Tool, arguments, []string{}); err != nil {
+	if err := syscall.Exec(spec.Tool, arguments, spec.Access.Environment()); err != nil {
 		return fmt.Errorf("execute %s: %w", spec.Tool, err)
 	}
 	return nil

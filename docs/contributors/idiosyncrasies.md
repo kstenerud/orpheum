@@ -43,6 +43,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A copied H.264 picture played jittery, frames dropped, in Chrome or Firefox with plenty loaded ahead. | [A browser plays an H.264 picture coded as interlaced fields with frames dropped and judder, and never deinterlaces it](#a-browser-plays-an-h264-picture-coded-as-interlaced-fields-with-frames-dropped-and-judder-and-never-deinterlaces-it) |
 | A mouse's wheel over a list's rows scrolled nothing; over the scroll bar beside them it scrolled. | [A scroll container with nothing to scroll holds the wheel](#a-scroll-container-with-nothing-to-scroll-holds-the-wheel) |
 | On an iPhone, in Chrome too, the Cast menu offers no Chromecast. | [No browser on iOS has Google's Cast sender](#no-browser-on-ios-has-googles-cast-sender) |
+| On an NVENC node a run decoded on the card took 3 s to its first picture, not half a second. | [scale_cuda compiles its kernel at every start unless CUDA_CACHE_PATH names a writable folder](#scale_cuda-compiles-its-kernel-at-every-start-unless-cuda_cache_path-names-a-writable-folder) |
 | On a VAAPI node a quality run logged `decodedOn=cpu`, or ran twice, once failing at its first picture with "Impossible to convert between the formats". | [FFmpeg falls back to decoding on the CPU without a word when a VAAPI card cannot decode a picture](#ffmpeg-falls-back-to-decoding-on-the-cpu-without-a-word-when-a-vaapi-card-cannot-decode-a-picture) |
 | Production stopped downloading posters a moment after it started: TMDB's image server "down", never back, though the host reached it. | [TMDB's CDN serves some images with no Content-Type](#tmdbs-cdn-serves-some-images-with-no-content-type) |
 | A phone that cast was locked; the cast ended meanwhile; unlocked, the tray's Cast sign stayed blue until a reload. | [A phone's browser can hand back a page it said was left](#a-phones-browser-can-hand-back-a-page-it-said-was-left) |
@@ -4457,7 +4458,7 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   almost always the bottom rows of 1088) could reckon its `-2` width from a different input size.
   `setpts` works on pictures on the card (`AVFILTER_FLAG_METADATA_ONLY`, all formats).
 - **What we do:** a VAAPI node decodes a quality on the GPU only for a codec FFmpeg has a VAAPI
-  decoder for (`encode.Encoder.DecodesOnGPU`), with no upload in the chain, so a fallback fails the
+  decoder for (`encode.Encoding.DecodesOnGPU`), with no upload in the chain, so a fallback fails the
   run rather than hiding; the maker then marks the file to decode on the CPU and makes the run again
   at once on the CPU, exactly as before (`chunks.Maker.Make`), and each run's log line says
   `decodedOn=gpu|cpu` (the owner, 2026-11-27).
@@ -4466,6 +4467,28 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   and 11.4, on a tenth of the CPU (2026-11-27). On staging's NUC7 an H.264 High 10 film
   failed on the card with exactly those two lines and played, made again on the CPU (`gpuDecodeFailed`,
   2026-11-27): VQ421.
+
+
+### scale_cuda compiles its kernel at every start unless CUDA_CACHE_PATH names a writable folder
+
+- **Cause:** the pinned FFmpeg's `scale_cuda` carries its kernel as PTX, which the NVIDIA driver
+  compiles for the card when the filter starts. The driver keeps what it compiled in its compute
+  cache, by default under the home folder (`~/.nv/ComputeCache`), which a confined run with an empty
+  environment has none of; with no cache it compiles again at every start. A cache it cannot write,
+  a read-only folder or read-only files in a writable one, it ignores altogether, and compiles.
+- **Also:** one warm run covers every pixel format and height; a copy of a warmed folder (two files,
+  about 4 MB) serves as well as the folder it was copied from.
+- **What we do:** the node's NVENC trial at its start runs the whole pipeline on the card
+  (`hwupload_cuda`, `scale_cuda`, `h264_nvenc`) with `CUDA_CACHE_PATH` naming the node's own folder,
+  `cuda-kernels` in its cache, which warms it; each run decoded on the card gets its own writable copy
+  in its raw directory, named to it as `CUDA_CACHE_PATH`, its environment's one variable, and granted
+  by Landlock, removed with the run (`encode.Encoding.KernelCacheCopy`, `confine.Access.KernelCache`,
+  D663 §3). A run can spoil only its own copy. Where the trial on the card fails and NVENC's plain
+  trial passes, NVENC encodes with the picture decoded on the CPU, as before, and the node logs
+  `nvencOnCardFailed`.
+- **Evidence:** measured 2026-12-09 on an RTX 3090, driver 580, the pinned FFmpeg: time to the first
+  picture 0.5 s without `scale_cuda`, 3.0 s with it and no cache, 0.47 s with `CUDA_CACHE_PATH` on a
+  warmed writable folder, 2.98 s with a read-only one or with read-only files in a writable one.
 
 
 ### FFmpeg takes any protocol it doesn't know as local for a network one, and reads forward rather than seek

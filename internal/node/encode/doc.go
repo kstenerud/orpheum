@@ -46,12 +46,26 @@
 //     the picture kept on the card (the owner, 2026-11-27): decoded by VAAPI on the run's device and
 //     scaled by scale_vaapi to the same -2 width, as NV12, with no upload, its rates, keyframes and
 //     everything else the same as decoded on the CPU; decoded on the CPU, every encoder's quality is
-//     as before, and Quick Sync, NVENC and x264 never decode on the GPU. Enforced by
+//     as before, and Quick Sync and x264 never decode on the GPU. Enforced by
 //     TestQualityArguments_OnVAAPIDecodedOnTheGPUScaleOnTheCard.
+//
+//   - NVENC is tried first decoded and scaled on its card, a generated picture uploaded there and
+//     scaled by scale_cuda, with the node's kernel cache granted, which the trial fills; where that
+//     trial passes NVENC decodes on its card a quality of a codec FFmpeg decodes through NVDEC: by
+//     CUDA, scaled by scale_cuda to the same -2 width as NV12, handed to the encoder there with no
+//     pixel format, its rates and keyframes those decoded on the CPU; where it fails, or there is no
+//     cache, NVENC is tried and encodes as before, the failure kept (D663 §3). A run on the card has
+//     its own writable copy of the cache in a folder it writes, never the node's, so scale_cuda's
+//     kernel is not compiled at its start (idiosyncrasies.md). Enforced by
+//     TestChooseEncoder_NVENCIsTriedOnItsCardWithItsKernelCacheFirst,
+//     TestQualityArguments_OnNVENCOnItsCardDecodedOnTheGPUScaleOnTheCard,
+//     TestDecodesOnGPU_NVENCOnItsCardDecodesWhatNVDECDecodes and
+//     TestKernelCacheCopy_IsTheRunsOwnWritableCopy.
 //
 //   - A quality of a picture coded as interlaced fields (Picture.IsInterlaced) begins its filters
 //     with execx.Deinterlace, before its times are started at zero and it is scaled, on every encoder;
-//     on VAAPI it is filtered on the CPU and uploaded, never scaled on the card. A progressive
+//     on VAAPI it is filtered on the CPU and uploaded, never scaled on the card, and on NVENC filtered
+//     on the CPU (TestQualityArguments_OnNVENCOnItsCardDecodedOnTheGPUScaleOnTheCard). A progressive
 //     picture's filters are as before (D645). Enforced by
 //     TestQualityArguments_AnInterlacedPictureIsDeinterlacedFirst.
 //

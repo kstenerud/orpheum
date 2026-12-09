@@ -470,3 +470,29 @@ func TestEscape_AConfinedToolStartsWithAnEmptyEnvironmentWhateverItsShimOrSpecCa
 		}
 	}
 }
+
+// A run decoded on an NVIDIA card is told of its kernel cache, and of nothing else, and may write
+// there, so scale_cuda's compiled kernel is found where it was copied (D663 §3); a run without one
+// starts with no variable at all, as every other run does.
+func TestEscape_AConfinedToolsOnlyVariableIsTheKernelCacheItMayWrite(t *testing.T) {
+	t.Parallel()
+	requireMechanisms(t)
+	cache, elsewhere := t.TempDir(), t.TempDir()
+	planted := filepath.Join(elsewhere, "planted.txt")
+	if got := attemptUnconfined(t, "write", planted); got != "allowed" {
+		t.Fatalf("unconfined, writing %s: %s; want allowed, so the refusal below is ours (D190 §3)", planted, got)
+	}
+	access := confine.Access{KernelCache: cache}
+	if got := attemptConfined(t, access, "environment"); got != "allowed CUDA_CACHE_PATH" {
+		t.Errorf("confined with a kernel cache, the tool started with %q; want CUDA_CACHE_PATH alone", got)
+	}
+	if got := attemptConfined(t, access, "write", filepath.Join(cache, "index")); got != "allowed" {
+		t.Errorf("confined, writing in its kernel cache: %s; want allowed", got)
+	}
+	if got := attemptConfined(t, access, "write", planted); !strings.HasPrefix(got, "refused") {
+		t.Errorf("confined with a kernel cache, writing elsewhere: %s; want refused", got)
+	}
+	if got := attemptConfined(t, confine.Access{}, "environment"); got != "allowed" {
+		t.Errorf("confined without a kernel cache, the tool started with %q; want none", got)
+	}
+}

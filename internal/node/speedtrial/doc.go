@@ -20,6 +20,10 @@
 //     TestRun_AKindWithoutItsEncoderIsNotTried.
 //   - A trial decoding on the card that fails as FFmpeg's own failure is made again on the CPU and
 //     reports the card's failure in FFmpeg's words. TestRun_ACardsDecodeFailureFallsToTheCPUAndIsReported.
+//   - On NVENC whose trial on its card passed a trial decodes there with the node's own kernel cache,
+//     which it cannot spoil as it reads only a clip the node made, and on the CPU with none; whether
+//     NVENC decodes on its card is in the key (D663 §3).
+//     TestRun_OnNVENCOnItsCardATrialDecodesThereWithTheNodesKernelCache.
 //   - A restart under the same key runs nothing and publishes what was kept; a changed key runs every
 //     trial again. TestRun_KeptResultsRunNothingUntilTheKeyChanges.
 //   - No trial goes while a run of chunks does, nor until quietAfterRun after it; a run starting stops

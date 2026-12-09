@@ -119,3 +119,22 @@ func TestGrantsFor_OnlyARunThatUsesTheGPUIsGrantedItsDevices(t *testing.T) {
 		}
 	}
 }
+
+// The kernel cache is the one variable a tool is told, by the name CUDA reads, and a folder its run
+// is granted to write (D663 §3).
+func TestAccess_AKernelCacheIsNamedToTheToolAndGrantedForWriting(t *testing.T) {
+	t.Parallel()
+	if got := (Access{}).Environment(); len(got) != 0 {
+		t.Errorf("a run without a kernel cache starts with %q; want no variable", got)
+	}
+	access := Access{UsesGPU: true, KernelCache: "/cache/prepared/s/raw-1/kernels"}
+	if got := access.Environment(); !slices.Equal(got, []string{"CUDA_CACHE_PATH=/cache/prepared/s/raw-1/kernels"}) {
+		t.Errorf("a run with a kernel cache starts with %q; want CUDA_CACHE_PATH naming it alone", got)
+	}
+	granted := slices.ContainsFunc(grantsFor(Spec{Tool: "/opt/ffmpeg/ffmpeg", Access: access}), func(rule grant) bool {
+		return rule.path == access.KernelCache && rule.rights == writeTree && rule.isRequired
+	})
+	if !granted {
+		t.Error("a run is not granted to write its kernel cache, which CUDA ignores when it cannot write it")
+	}
+}

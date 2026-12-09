@@ -298,3 +298,31 @@ func TestRunWatched_AsksFFmpegForItsProgressAsOftenAsTheWatchSays(t *testing.T) 
 		}
 	}
 }
+
+// A run given a kernel cache hands its tool that one variable, CUDA_CACHE_PATH naming it, and still
+// nothing of the node's own environment, plain or watched (D663 §3, D204). Not parallel: it sets the
+// process's environment.
+func TestRun_ARunsKernelCacheIsTheOneVariableItsToolIsGiven(t *testing.T) {
+	t.Setenv("LD_PRELOAD", filepath.Join(t.TempDir(), "evil.so"))
+	fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{})
+	runner := newRunner(t, fake)
+	cache := t.TempDir()
+	access := confine.Access{UsesGPU: true, KernelCache: cache}
+	if _, err := runner.Run(t.Context(), FFmpeg, access, []string{"-version"}, 1024); err != nil {
+		t.Fatal(err)
+	}
+	_, err := runner.RunWatched(t.Context(), WatchedRun{
+		Access: access, Arguments: []string{"-f", "null", "-"},
+		Watch: Watch{StartGrace: time.Hour, StallWindow: time.Hour, Deadline: time.Hour},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"CUDA_CACHE_PATH=" + cache, "PWD=/"}
+	for _, call := range fake.Calls(t) {
+		got := slices.Sorted(slices.Values(call.Environment))
+		if !slices.Equal(got, want) {
+			t.Errorf("ffmpeg %q ran with %q; want %q alone (the fake's shell adds PWD)", call.Arguments, got, want)
+		}
+	}
+}

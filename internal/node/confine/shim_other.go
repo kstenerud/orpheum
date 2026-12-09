@@ -23,7 +23,7 @@ func MechanismStates() []State {
 // confineAndExec executes the tool unconfined.
 func confineAndExec(spec Spec) error {
 	arguments := append([]string{spec.Tool}, spec.Arguments...)
-	if err := syscall.Exec(spec.Tool, arguments, []string{}); err != nil {
+	if err := syscall.Exec(spec.Tool, arguments, spec.Access.Environment()); err != nil {
 		return fmt.Errorf("execute %s: %w", spec.Tool, err)
 	}
 	return nil

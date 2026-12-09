@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -25,8 +27,10 @@ var (
 // "h264_vaapi@<card>" for VAAPI on a card, recording each trial's access and arguments.
 type fakeTrialRunner struct {
 	worksByEncoder map[string]bool
-	accesses       []confine.Access
-	runs           [][]string
+	// isCUDAScaleFailing is a card whose scale_cuda fails, as a driver without CUDA's would.
+	isCUDAScaleFailing bool
+	accesses           []confine.Access
+	runs               [][]string
 }
 
 func (machine *fakeTrialRunner) RunStreaming(
@@ -38,6 +42,9 @@ func (machine *fakeTrialRunner) RunStreaming(
 	if card, isOnCard := strings.CutPrefix(after(arguments, "-init_hw_device"), "vaapi=va:"); isOnCard {
 		tried += "@" + card
 	}
+	if machine.isCUDAScaleFailing && strings.Contains(after(arguments, "-vf"), "scale_cuda") {
+		return errors.New("cannot load libcuda.so.1")
+	}
 	if machine.worksByEncoder[tried] {
 		return nil
 	}
@@ -47,7 +54,7 @@ func (machine *fakeTrialRunner) RunStreaming(
 func TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264(t *testing.T) {
 	t.Parallel()
 	nvidia := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_nvenc": true}}
-	choice := encode.ChooseEncoder(t.Context(), nvidia, nil, "")
+	choice := encode.ChooseEncoder(t.Context(), nvidia, nil, "", "")
 	wantUsable := []encode.Encoder{encode.EncoderNVENC, encode.EncoderX264}
 	if choice.Chosen.Encoder != encode.EncoderNVENC || !slices.Equal(choice.Usable(), wantUsable) {
 		t.Errorf("with NVENC only: %+v; want NVENC, and x264 usable too", choice)
@@ -57,17 +64,17 @@ func TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264(t *te
 			t.Errorf("a trial ran without the GPU granted: %+v; it would fail confined, as a real encode would", access)
 		}
 	}
-	none := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: map[string]bool{}}, nil, "")
+	none := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: map[string]bool{}}, nil, "", "")
 	if none.Chosen.Encoder != encode.EncoderX264 || !slices.Equal(none.Usable(), []encode.Encoder{encode.EncoderX264}) {
 		t.Errorf("with no GPU: %+v; want x264 (cut-a §6)", none)
 	}
 	both := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_qsv": true, "h264_nvenc": true}}
-	if chosen := encode.ChooseEncoder(t.Context(), both, nil, "").Chosen.Encoder; chosen != encode.EncoderNVENC {
+	if chosen := encode.ChooseEncoder(t.Context(), both, nil, "", "").Chosen.Encoder; chosen != encode.EncoderNVENC {
 		t.Errorf("with Quick Sync and NVENC: %s, want NVENC first (D663 §1)", chosen)
 	}
 	// An Intel chip new enough for Quick Sync: VAAPI, which alone decodes and scales on the chip.
 	intel := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_qsv": true, "h264_vaapi": true}}
-	choice = encode.ChooseEncoder(t.Context(), intel, nil, "")
+	choice = encode.ChooseEncoder(t.Context(), intel, nil, "", "")
 	wantUsable = []encode.Encoder{encode.EncoderVAAPI, encode.EncoderQuickSync, encode.EncoderX264}
 	if choice.Chosen.Encoder != encode.EncoderVAAPI || !slices.Equal(choice.Usable(), wantUsable) {
 		t.Errorf("with Quick Sync and VAAPI: %+v; want VAAPI chosen, Quick Sync usable after it (D663 §1)", choice)
@@ -77,7 +84,7 @@ func TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264(t *te
 func TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords(t *testing.T) {
 	t.Parallel()
 	nvidia := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_nvenc": true}}
-	choice := encode.ChooseEncoder(t.Context(), nvidia, nil, "")
+	choice := encode.ChooseEncoder(t.Context(), nvidia, nil, "", "")
 	if len(choice.Trials) != 3 {
 		t.Fatalf("trials %+v; want NVENC's, VAAPI's and Quick Sync's (D225 §3, D663 §1)", choice.Trials)
 	}
@@ -98,7 +105,7 @@ func TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords(t *testing.T) {
 func TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterNVENC(t *testing.T) {
 	t.Parallel()
 	amd := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_vaapi": true}}
-	choice := encode.ChooseEncoder(t.Context(), amd, nil, "")
+	choice := encode.ChooseEncoder(t.Context(), amd, nil, "", "")
 	want := []encode.Encoder{encode.EncoderVAAPI, encode.EncoderX264}
 	if choice.Chosen.Encoder != encode.EncoderVAAPI || !slices.Equal(choice.Usable(), want) {
 		t.Errorf("with an AMD card: %+v; want VAAPI, and x264 usable too", choice)
@@ -109,7 +116,7 @@ func TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterNVENC(t *testing.T) {
 		}
 	}
 	nvidiaAndAMD := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_nvenc": true, "h264_vaapi": true}}
-	chosen := encode.ChooseEncoder(t.Context(), nvidiaAndAMD, nil, "").Chosen.Encoder
+	chosen := encode.ChooseEncoder(t.Context(), nvidiaAndAMD, nil, "", "").Chosen.Encoder
 	if chosen != encode.EncoderNVENC {
 		t.Errorf("with NVENC and VAAPI: %s, want NVENC first (D332)", chosen)
 	}
@@ -155,7 +162,8 @@ func TestQualityArguments_OnVAAPIDecodedOnTheGPUScaleOnTheCard(t *testing.T) {
 	if !slices.Equal(onGPU[:at], onCPU[:cpuAt]) || !slices.Equal(onGPU[at+2:], onCPU[cpuAt+2:]) {
 		t.Errorf("decoded on the GPU %q, on the CPU %q; want them to differ only in the filter", onGPU, onCPU)
 	}
-	if got := encode.EncoderVAAPI.DecodeArguments(encode.DecodedOnGPU); !slices.Equal(got, []string{
+	vaapiEncoding := encode.Encoding{Encoder: encode.EncoderVAAPI}
+	if got := vaapiEncoding.DecodeArguments(encode.DecodedOnGPU); !slices.Equal(got, []string{
 		"-hwaccel", "vaapi", "-hwaccel_device", "va", "-hwaccel_output_format", "vaapi",
 	}) {
 		t.Errorf("a VAAPI decode's input options are %q; want VAAPI on the run's device, kept on the card", got)
@@ -163,13 +171,14 @@ func TestQualityArguments_OnVAAPIDecodedOnTheGPUScaleOnTheCard(t *testing.T) {
 	for _, encoder := range []encode.Encoder{
 		encode.EncoderX264, encode.EncoderQuickSync, encode.EncoderNVENC, encode.EncoderVAAPI,
 	} {
-		if got := encoder.DecodeArguments(encode.DecodedOnCPU); got != nil {
+		if got := (encode.Encoding{Encoder: encoder}).DecodeArguments(encode.DecodedOnCPU); got != nil {
 			t.Errorf("%s decoding on the CPU has input options %q; want none", encoder, got)
 		}
 	}
 	for _, encoder := range []encode.Encoder{encode.EncoderX264, encode.EncoderQuickSync, encode.EncoderNVENC} {
-		if got := encoder.DecodeArguments(encode.DecodedOnGPU); got != nil {
-			t.Errorf("%s has GPU decode options %q; want none, as only VAAPI decodes on the GPU", encoder, got)
+		if got := (encode.Encoding{Encoder: encoder}).DecodeArguments(encode.DecodedOnGPU); got != nil {
+			t.Errorf("%s has GPU decode options %q; want none, as only VAAPI, and NVENC with a kernel cache, "+
+				"decode on the GPU", encoder, got)
 		}
 		if !slices.Equal(encode.Encoding{Encoder: encoder}.QualityArguments(1500, 480, "0,4", pictureOnGPU),
 			encode.Encoding{Encoder: encoder}.QualityArguments(1500, 480, "0,4", pictureOnCPU)) {
@@ -212,7 +221,7 @@ func TestChooseEncoder_TriesVAAPIOnEachCardAndTakesTheFirstThatWorks(t *testing.
 	machine := &fakeTrialRunner{worksByEncoder: map[string]bool{
 		"h264_vaapi@/dev/dri/renderD129": true, "h264_vaapi@/dev/dri/renderD130": true,
 	}}
-	choice := encode.ChooseEncoder(t.Context(), machine, cards, "")
+	choice := encode.ChooseEncoder(t.Context(), machine, cards, "", "")
 	want := encode.Encoding{Encoder: encode.EncoderVAAPI, Card: "/dev/dri/renderD129"}
 	if choice.Chosen != want {
 		t.Errorf("with the second and third cards working: chose %+v, want the second (D599 §1)", choice.Chosen)
@@ -247,14 +256,14 @@ func TestChooseEncoder_ANamedCardIsUsedOrTheNodeEncodesInSoftware(t *testing.T) 
 		"h264_vaapi@/dev/dri/renderD129": true,
 	}
 	named := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: everything}, cards,
-		"/dev/dri/renderD129")
+		"/dev/dri/renderD129", "")
 	if want := (encode.Encoding{Encoder: encode.EncoderVAAPI, Card: "/dev/dri/renderD129"}); named.Chosen != want ||
 		named.Named != "/dev/dri/renderD129" {
 		t.Errorf("with the second card named and working: %+v; want VAAPI on it", named)
 	}
 	failing := map[string]bool{"h264_qsv": true, "h264_nvenc": true, "h264_vaapi@/dev/dri/renderD128": true}
 	failed := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: failing}, cards,
-		"/dev/dri/renderD129")
+		"/dev/dri/renderD129", "")
 	if failed.Chosen != encode.Software() {
 		t.Errorf("with the named card failing: chose %+v; want software, not another (D599 §2)", failed.Chosen)
 	}
@@ -262,7 +271,7 @@ func TestChooseEncoder_ANamedCardIsUsedOrTheNodeEncodesInSoftware(t *testing.T) 
 		t.Errorf("trials %+v; want every one still run, for the page", failed.Trials)
 	}
 	gone := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: everything}, cards,
-		"/dev/dri/renderD131")
+		"/dev/dri/renderD131", "")
 	isNamed := func(trial encode.Trial) bool { return trial.Card == "/dev/dri/renderD131" }
 	namedAt := slices.IndexFunc(gone.Trials, isNamed)
 	if gone.Chosen.Encoder != encode.EncoderX264 || namedAt < 0 || gone.Trials[namedAt].Failure == "" {
@@ -308,6 +317,146 @@ func TestQualityArguments_AnInterlacedPictureIsDeinterlacedFirst(t *testing.T) {
 		plain := encoding.QualityArguments(1500, 480, "0,4", pictureOnCPU)
 		if strings.Contains(after(plain, "-vf"), "bwdif") {
 			t.Errorf("%s: a progressive picture is deinterlaced: %q", encoder, plain)
+		}
+	}
+}
+
+// nvencOnCard is NVENC decoding and scaling on its card, its kernels in a cache.
+var nvencOnCard = encode.Encoding{Encoder: encode.EncoderNVENC, KernelCache: "/cache/cuda-kernels"}
+
+// A chunk's quality on NVENC whose trial on the card passed, decoded on the GPU, is decoded by NVDEC
+// with each picture left on the card, scaled there by scale_cuda to the same -2 width in 8-bit NV12,
+// and handed to the encoder there, with no pixel format; its rates and keyframes are the same as
+// decoded on the CPU, which is as before (D663 §3).
+func TestQualityArguments_OnNVENCOnItsCardDecodedOnTheGPUScaleOnTheCard(t *testing.T) {
+	t.Parallel()
+	onGPU := nvencOnCard.QualityArguments(1500, 480, "0,1.5,4", pictureOnGPU)
+	onCPU := nvencOnCard.QualityArguments(1500, 480, "0,1.5,4", pictureOnCPU)
+	if got := after(onGPU, "-vf"); got != "setpts=PTS-STARTPTS,scale_cuda=w=-2:h=480:format=nv12" {
+		t.Errorf("NVENC decoded on its card is filtered %q; want its times from its first picture, then "+
+			"scaled on the card to NV12", got)
+	}
+	if slices.Contains(onGPU, "-pix_fmt") || after(onGPU, "-c:v") != "h264_nvenc" ||
+		after(onGPU, "-preset") != "p4" || after(onGPU, "-forced-idr") != "1" {
+		t.Errorf("NVENC decoded on its card: %q; want h264_nvenc p4 with IDR keyframes and no pixel format", onGPU)
+	}
+	for _, flag := range []string{"-b:v", "-maxrate", "-bufsize", "-g", "-force_key_frames", "-profile:v"} {
+		if after(onGPU, flag) != after(onCPU, flag) {
+			t.Errorf("NVENC decoded on its card has %s %q, on the CPU %q; want the same", flag,
+				after(onGPU, flag), after(onCPU, flag))
+		}
+	}
+	plain := encode.Encoding{Encoder: encode.EncoderNVENC}.QualityArguments(1500, 480, "0,1.5,4", pictureOnCPU)
+	if !slices.Equal(onCPU, plain) || after(onCPU, "-pix_fmt") != "yuv420p" {
+		t.Errorf("NVENC decoded on the CPU is %q; want it as before, %q", onCPU, plain)
+	}
+	if got := nvencOnCard.DecodeArguments(encode.DecodedOnGPU); !slices.Equal(got, []string{
+		"-hwaccel", "cuda", "-hwaccel_output_format", "cuda",
+	}) {
+		t.Errorf("NVENC's decode on its card has input options %q; want CUDA's, kept on the card", got)
+	}
+	if got := nvencOnCard.DecodeArguments(encode.DecodedOnCPU); got != nil {
+		t.Errorf("NVENC decoding on the CPU has input options %q; want none", got)
+	}
+	interlaced := encode.Picture{Decoding: encode.DecodedOnGPU, IsInterlaced: true}
+	if got := after(nvencOnCard.QualityArguments(1500, 480, "0,4", interlaced), "-vf"); got !=
+		"bwdif=mode=send_frame:parity=auto:deint=all,setpts=PTS-STARTPTS,scale=-2:480" {
+		t.Errorf("an interlaced picture on NVENC on its card is filtered %q; want it woven and scaled on the "+
+			"CPU (D645)", got)
+	}
+}
+
+// NVENC whose trial on its card passed decodes there what FFmpeg has an NVDEC decoder for, and
+// nothing else; NVENC without a kernel cache decodes everything on the CPU (D663 §3).
+func TestDecodesOnGPU_NVENCOnItsCardDecodesWhatNVDECDecodes(t *testing.T) {
+	t.Parallel()
+	for _, codec := range []string{
+		"av1", "h264", "hevc", "mjpeg", "mpeg1video", "mpeg2video", "mpeg4", "vc1", "vp8", "vp9", "wmv3",
+	} {
+		if !nvencOnCard.DecodesOnGPU(codec) {
+			t.Errorf("NVENC on its card decodes %s on the CPU; want the card", codec)
+		}
+		if (encode.Encoding{Encoder: encode.EncoderNVENC}).DecodesOnGPU(codec) {
+			t.Errorf("NVENC without a kernel cache decodes %s on the card; want the CPU", codec)
+		}
+	}
+	for _, codec := range []string{"rv40", "prores", "theora", ""} {
+		if nvencOnCard.DecodesOnGPU(codec) {
+			t.Errorf("NVENC on its card decodes %q there; FFmpeg has no NVDEC decoder for it", codec)
+		}
+	}
+	for _, encoder := range []encode.Encoder{encode.EncoderX264, encode.EncoderQuickSync} {
+		if (encode.Encoding{Encoder: encoder, KernelCache: "/cache"}).DecodesOnGPU("hevc") {
+			t.Errorf("%s decodes on the GPU; want the CPU", encoder)
+		}
+	}
+}
+
+// NVENC is tried first scaled on its card, uploaded there, with the node's kernel cache granted, and
+// chosen so when that works; where scale_cuda fails it is tried with the picture on the CPU, chosen
+// so, and the failure kept for the log; with no cache it is not tried on its card (D663 §3).
+func TestChooseEncoder_NVENCIsTriedOnItsCardWithItsKernelCacheFirst(t *testing.T) {
+	t.Parallel()
+	const cache = "/cache/cuda-kernels"
+	works := map[string]bool{"h264_nvenc": true}
+	card := &fakeTrialRunner{worksByEncoder: works}
+	choice := encode.ChooseEncoder(t.Context(), card, nil, "", cache)
+	if choice.Chosen != (encode.Encoding{Encoder: encode.EncoderNVENC, KernelCache: cache}) ||
+		choice.Trials[0].OnCardFailure != "" {
+		t.Errorf("with NVENC working on its card: %+v; want it chosen with its kernel cache", choice)
+	}
+	if card.accesses[0].KernelCache != cache || !card.accesses[0].UsesGPU ||
+		!strings.Contains(after(card.runs[0], "-vf"), "hwupload_cuda,setpts=PTS-STARTPTS,scale_cuda=") {
+		t.Errorf("NVENC's first trial ran %q with %+v; want the picture uploaded and scaled on the card, "+
+			"its kernel cache granted", card.runs[0], card.accesses[0])
+	}
+	noCUDA := &fakeTrialRunner{worksByEncoder: works, isCUDAScaleFailing: true}
+	fallen := encode.ChooseEncoder(t.Context(), noCUDA, nil, "", cache)
+	if fallen.Chosen != (encode.Encoding{Encoder: encode.EncoderNVENC}) || fallen.Trials[0].Failure != "" ||
+		!strings.Contains(fallen.Trials[0].OnCardFailure, "libcuda") {
+		t.Errorf("with scale_cuda failing: %+v; want NVENC on the CPU, the card's failure kept", fallen)
+	}
+	if noCUDA.accesses[1].KernelCache != "" || slices.Contains(noCUDA.runs[1], "hwupload_cuda") {
+		t.Errorf("NVENC's second trial ran %q with %+v; want it plain", noCUDA.runs[1], noCUDA.accesses[1])
+	}
+	uncached := &fakeTrialRunner{worksByEncoder: works}
+	plain := encode.ChooseEncoder(t.Context(), uncached, nil, "", "")
+	if plain.Chosen != (encode.Encoding{Encoder: encode.EncoderNVENC}) ||
+		strings.Contains(strings.Join(uncached.runs[0], " "), "cuda") {
+		t.Errorf("with no kernel cache: %+v, first trial %q; want NVENC tried and chosen plain", plain,
+			uncached.runs[0])
+	}
+}
+
+// A run's copy of the kernel cache is a new folder inside the run's own, holding the cache's files,
+// written to without touching the node's; an encoding without a cache copies nothing (D663 §3).
+func TestKernelCacheCopy_IsTheRunsOwnWritableCopy(t *testing.T) {
+	t.Parallel()
+	master := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(master, "ComputeCache", "a"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	kernel := filepath.Join("ComputeCache", "a", "kernel")
+	if err := os.WriteFile(filepath.Join(master, kernel), []byte("compiled"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	run := t.TempDir()
+	copied, err := encode.Encoding{Encoder: encode.EncoderNVENC, KernelCache: master}.KernelCacheCopy(run)
+	if err != nil || filepath.Dir(copied) != run {
+		t.Fatalf("copied to %q, %v; want a folder inside the run's", copied, err)
+	}
+	if got, err := os.ReadFile(filepath.Join(copied, kernel)); err != nil || string(got) != "compiled" {
+		t.Errorf("the copy holds %q, %v; want the cache's kernel", got, err)
+	}
+	if err := os.WriteFile(filepath.Join(copied, kernel), []byte("spoilt"), 0o600); err != nil {
+		t.Errorf("the run cannot write its copy: %v", err)
+	}
+	if got, err := os.ReadFile(filepath.Join(master, kernel)); err != nil || string(got) != "compiled" {
+		t.Errorf("the node's cache holds %q, %v after a run wrote its copy; want it untouched", got, err)
+	}
+	for _, encoding := range []encode.Encoding{{Encoder: encode.EncoderNVENC}, {Encoder: encode.EncoderVAAPI}} {
+		if copied, err := encoding.KernelCacheCopy(run); copied != "" || err != nil {
+			t.Errorf("%+v copied %q, %v; want nothing", encoding, copied, err)
 		}
 	}
 }

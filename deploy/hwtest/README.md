@@ -29,7 +29,7 @@ machine itself can come from it, as nothing else reaches 127.0.0.1.
 
 | Machine | GPU | Encoder | Docker | Situation it covers | Last run |
 | --- | --- | --- | --- | --- | --- |
-| The GPU test machine | RTX 3090 (driver 580) | `h264_nvenc` | 29, rootless, NVIDIA by CDI | NVIDIA; rootless Docker; the toolkit's CDI spec | 8/8, 2026-10-24, through fdproxy; 8/8, 2026-10-23 |
+| The GPU test machine | RTX 3090 (driver 580) | `h264_nvenc` | 29, rootless, NVIDIA by CDI | NVIDIA; rootless Docker; the toolkit's CDI spec | 8/8, 2026-12-09, every quality decoded and scaled on the card (D663 §3); 8/8, 2026-10-24, through fdproxy; 8/8, 2026-10-23 |
 | The GPU test machine | as above | `h264_nvenc` | 29.9.2, rootful, toolkit 1.20 from apt | NVIDIA as most households install it: the install chose CDI, the toolkit's own spec | 8/8, 2026-10-24, through fdproxy; 8/8, 2026-10-23 |
 | The GPU test machine | as above | `h264_nvenc` | as above, the override switched to the `nvidia` driver's reservation (by hand on 10-23; on 10-24 by `write-deployment --nvidia driver`) | Docker's `nvidia` driver (VQ53) | 8/8, 2026-10-24, through fdproxy; 8/8, 2026-10-23 |
 | amd | Radeon RX 6600 XT | `h264_vaapi` | 29, rootful, compose as a user plugin | AMD through Mesa (D332) | 8/8, 2026-10-24, through fdproxy; 8/8, 2026-10-23 |
