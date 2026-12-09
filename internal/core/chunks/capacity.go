@@ -150,7 +150,8 @@ func (tracker *runTracker) unevict(dir string) {
 
 // keepRunsFast keeps the runs nodeID is making faster than playback (D250 §6): when one of two or
 // more measures slower than chunkRunSlowestSpeedPercent of it, one run is cancelled: the oldest no
-// player wants, its store refusing no one; or, when players want every one, the newest, its players
+// player wants, its store refusing no one; or, when players want every one, the newest of those
+// measured too slow (D662 §3), its players
 // moved down a quality (D309 §6), or, when one cannot move, evicted, and its players told why their
 // playback stops. After any the node's runs are left chunkRunSpeedWindowSeconds to settle. The cut
 // and the hold are the exchanges' to make (Preemptions, node-work-design-2026-12-07 §3.4); with none,
@@ -183,7 +184,7 @@ func (service *Service) keepRunsFast(ctx context.Context, nodeID int64) error {
 	if len(running) < 2 || !slices.ContainsFunc(running, isTooSlow) {
 		return nil
 	}
-	victim := evictee(running)
+	victim := evictee(running, isTooSlow)
 	// The cut is asked first: progress is taken for each run at once, and another watch on this node
 	// may have given room since this one read it; the exchanges check and mark at once, and a cut
 	// refused is no cut, its run untouched (node-work-design-2026-12-07 phase 4).
@@ -289,13 +290,20 @@ func isQualityStore(dir string) bool {
 	return isStore && fileID != 0 && strings.HasPrefix(streamName, "q")
 }
 
-// evictee is the run to evict of those running: the oldest no player wants, or, when players want
-// every one, the newest (D250 §6).
-func evictee(running []runningRun) runningRun {
+// evictee is the run to evict of those running: the oldest no player wants; or, when players want
+// every one, the newest of those isTooSlow measures slower than playback; or the newest (D250 §6,
+// D662 §3). The newest alone cut a run at 2.2 times playback and left the one at 0.87 times to stall
+// its player for 16 s (production, 2026-12-09).
+func evictee(running []runningRun, isTooSlow func(runningRun) bool) runningRun {
 	byAge := slices.Clone(running)
 	slices.SortFunc(byAge, func(a, b runningRun) int { return a.startedAt.Compare(b.startedAt) })
 	for _, each := range byAge {
 		if !each.isInUse {
+			return each
+		}
+	}
+	for _, each := range slices.Backward(byAge) {
+		if isTooSlow(each) {
 			return each
 		}
 	}

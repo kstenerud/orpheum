@@ -335,8 +335,9 @@
 //   - Every run on a node stays faster than playback (D250 §6): when one of two or more measures
 //     below chunkRunSlowestSpeedPercent of it over chunkRunSpeedWindowSeconds, one is cancelled: the oldest no
 //     player wants, its store refusing no one, so a player that comes to its chunks later starts a
-//     run of its own; or else the newest, its players moved down a quality (MovePlayersBy, D309 §6)
-//     and its store not evicted, by
+//     run of its own; or else the newest of those measured too slow, or the newest where none is
+//     measured (D662 §3), by TestKeepRunsFast_CutsTheRunMeasuredTooSlowNotTheNewest, its players
+//     moved down a quality (MovePlayersBy, D309 §6) and its store not evicted, by
 //     TestKeepRunsFast_MovesARunsPlayersOntoAQualityAlreadyMadeRatherThanEvictIt; or, when one is at
 //     the lowest, evicted, its store refusing its players with ErrNoRoomToMake until a stall asks for
 //     it again: the chunks it was to make, not those made or another of its runs is making, and it

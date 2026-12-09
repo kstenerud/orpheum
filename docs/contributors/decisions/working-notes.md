@@ -36640,3 +36640,34 @@ it, but stopping the application ends every sender's.
    running until the idle close: the old receiver ignores `done`. An old page with a new receiver
    stops it as before, by `endSession(true)`. Both end once each side is current; the receiver is
    the discovery's (`/cast/`) and loads anew at the next launch.
+
+## D662 — A run measured too slow is the one cut, and a player asking its chunk is moved down at once, amending D250 §6 and D625 §2
+
+The owner, 2026-12-09, on the plan's three questions after a cast froze 16 s (plans/navigation-and-widgets-answers-2026-10-27.md, "a step up to a quality the node makes slower than playback froze a cast for 16 s"):
+*"yes to all 3, provided they are demonstrated to help"*. A cast started on 540p, its run at 1.68
+times playback; its player stepped up to 1080p, whose run, with two others on the node, made 0.7 to
+0.87 times playback; the player's wait for its next 1080p chunk was held 30 s and its picture stood
+16 s; `keepRunsFast` then cut the newest run in use, another viewer's at 2.2 times, not the slow one.
+
+**Status:** decided. §2 and §3 have code: §2 `MoveOffTooSlow` in `internal/core/chunks/capacity.go`,
+asked by the held chunk's wait in `internal/core/api/chunks.go` (`relayChunkFile`); §3 `evictee` in
+the same file. §1 is not built: how is the owner's to choose (below).
+
+1. **A step up waits until the higher quality's run is measured faster than playback; the player
+   stays on the quality it has meanwhile.** Not built: a step up is its player's own (hls.js, under
+   `web/packages/player`'s step-up), and a run is measured only while it is made, which today only
+   a player's ask starts and only a player's interest keeps (D309 §2: a run no player wants stops).
+   Keeping the player on its quality while the higher one's run is measured needs a run kept with no
+   player on it, which no decision says (how long, at what cost to the node's other runs, what a run
+   measured too slow then bars and for how long). Options put to the owner with the build report.
+2. **A chunk asked of a run measured too slow is answered at once with the quality below**, by the
+   one move there is (D309 §6, `MovePlayersBy`): its quality's players are moved down a quality, and
+   the waiting request is answered 425 at once with the playback's new ceiling (D286 §5), which the
+   player obeys from a 425 as from a chunk, its next ask then of the quality below. "Measured too
+   slow" is keepRunsFast's judgement: slower than `chunkRunSlowestSpeedPercent` over half of
+   `chunkRunSpeedWindowSeconds`; a run not measured yet is held for as before. A player already at
+   the lowest is held for as before. Amends D625 §2, whose wait held up to 30 s whatever the run's speed.
+3. **`keepRunsFast` cuts the run measured too slow before the newest.** Of a node's runs, the
+   oldest no player wants is still cut first; where players want every one, the newest of those
+   measured slower than `chunkRunSlowestSpeedPercent`, and the newest only where none is measured
+   so. Amends D250 §6's "or, when every one is in use, the newest".

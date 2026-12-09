@@ -133,6 +133,59 @@ func TestEnsure_AnEvictedStoreGivesWhatIsMadeOrOnItsWayAndStartsNoRun(t *testing
 	}
 }
 
+// With every run in use, the one measured too slow is cut, not the newest (D662 §3). Production's
+// sequence, 2026-12-09: a cast's run of 540p at 1.68 times playback, its step up's run of 1080p at
+// 0.87, and another viewer's newer run of 432p at 2.2; the newest was cut and the 1080p run's player
+// stood for 16 s. The 1080p run's players are moved down a quality and the others untouched.
+func TestKeepRunsFast_CutsTheRunMeasuredTooSlowNotTheNewest(t *testing.T) {
+	t.Parallel()
+	queue := newFakeQueue()
+	service, _ := chunksFixture(t, queue, fakeNode{})
+	fakeClock, isFake := service.clock.(*clocktest.Fake)
+	if !isFake {
+		t.Fatal("the fixture's clock is not a fake")
+	}
+	gridID := mustGrid(t, service).ID()
+	cast, stepUp, other := quality(2000, 540), quality(5553, 1080), quality(700, 432)
+	runs := []struct {
+		stream Stream
+		jobID  int64
+		speed  float64
+		dir    string
+	}{{cast, 21, 1.68, ""}, {stepUp, 22, 0.87, ""}, {other, 23, 2.2, ""}}
+	var interests []Interest
+	for index := range runs {
+		runs[index].dir = testStoreDir(t, service, runs[index].stream, gridID)
+		service.runs.begin(runs[index].dir, 0, 29, runs[index].jobID, 1, fakeClock.Now())
+		service.runs.knowGrid(runs[index].dir, mustGrid(t, service))
+		interests = append(interests, playingAt(runs[index].stream, 0))
+		fakeClock.Advance(time.Second)
+	}
+	wantedBy(service).say(interests...)
+	var moved []string
+	service.MovePlayersBy(func(fileID int64, streamName string) bool {
+		moved = append(moved, fmt.Sprintf("%d %s", fileID, streamName))
+		return true
+	})
+	start := fakeClock.Now()
+	for step := range 4 {
+		now := fakeClock.Now()
+		for _, each := range runs {
+			service.runs.sample(each.dir, 0, now, int64(each.speed*float64(now.Sub(start).Milliseconds())))
+		}
+		if step < 3 {
+			fakeClock.Advance(5 * time.Second)
+		}
+	}
+	if err := service.keepRunsFast(t.Context(), 1); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(queue.cancelledJobs, []int64{22}) || !slices.Equal(moved, []string{"1 " + stepUp.Name()}) {
+		t.Errorf("the jobs cancelled = %v, players moved %v; want the 1080p run at 0.87 times playback, 22, "+
+			"its players moved down, not the newest at 2.2", queue.cancelledJobs, moved)
+	}
+}
+
 // A run in use whose players can all move onto a quality already made for another playback of the
 // film is cancelled, its players moved, and its store not evicted: they are not stopped (D286 §4).
 // One whose players cannot move is evicted as before.
@@ -499,8 +552,9 @@ func TestKeepRunsFast_ARunCancelledForNoPlayerLeavesItsNodeToSettle(t *testing.T
 	}
 	stage.clock.Advance(speedWindow)
 	stage.progress(t, 3, 1.05, func(dir string) bool { return dir == stage.newer })
-	if !slices.Equal(stage.queue.cancelledJobs, []int64{11, 13}) {
-		t.Errorf("a window after the cancel, the jobs cancelled = %v; want the newest run's, 13, next",
+	// The newest, 13, is not measured; the newer, 12, measured too slow, is cut before it (D662 §3).
+	if !slices.Equal(stage.queue.cancelledJobs, []int64{11, 12}) {
+		t.Errorf("a window after the cancel, the jobs cancelled = %v; want the run measured too slow, 12, next",
 			stage.queue.cancelledJobs)
 	}
 }
