@@ -228,7 +228,7 @@ describe.each(screens)("the player by a remote's keys, on $name", ({ width, heig
     expect(unreached.map((control) => control.outerHTML.slice(0, 80))).toEqual([]);
   });
 
-  it("seeks by Left and Right and plays and pauses by OK on the video", async () => {
+  it("seeks by Left and Right, and plays by the OK after the one that shows its controls (D652)", async () => {
     const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
     await page.viewport(width, height);
     walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
@@ -246,13 +246,14 @@ describe.each(screens)("the player by a remote's keys, on $name", ({ width, heig
         positionS = toS;
       },
     });
-    // Each seek is made once the presses rest (seek-ahead.ts).
-    await press("{ArrowRight}");
+    await press("{ArrowRight}"); // each seek is made once the presses rest (seek-ahead.ts)
     await expect.poll(() => video.currentTime).toBeCloseTo(30 + seekStepMs / 1000, 1);
     await press("{ArrowLeft}{ArrowLeft}");
     await expect.poll(() => video.currentTime).toBeCloseTo(30 - seekStepMs / 1000, 1);
     expect(document.activeElement).toBe(video);
     const playsBefore = play.mock.calls.length;
+    await press("{Enter}"); // shows the controls, focus on the scrub bar, whose OK plays
+    expect(play.mock.calls.length).toBe(playsBefore);
     await press("{Enter}");
     expect(play.mock.calls.length).toBe(playsBefore + 1);
   });
