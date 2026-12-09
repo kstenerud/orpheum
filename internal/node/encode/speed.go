@@ -42,6 +42,7 @@ func MeasureSpeed(ctx context.Context, runner SpeedRunner, encoding Encoding) (i
 		mutex  sync.Mutex
 		latest float64
 	)
+	// The trial's picture is generated as the encoder trials' is (generatedInput).
 	arguments := append(generatedInput(speedTrialSource),
 		encoding.QualityArguments(speedTrialKbps, speedTrialHeight, "0", Picture{Decoding: DecodedOnCPU})...)
 	_, err := runner.RunWatched(ctx, execx.WatchedRun{
