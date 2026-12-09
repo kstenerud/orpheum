@@ -7390,8 +7390,21 @@ production's chip.
   its card, then the fastest at its slower kind (`nodeEncodersMeasured`), x264 chosen only when no
   GPU works (the owner, 2026-12-09). The first measure, H.264 alone at the lowest quality, chose the
   Haswell graphics over the AMD RX 6600 XT on the owner's old PC though the Haswell cannot decode
-  HEVC; corrected, not yet tried there again.
+  HEVC; corrected, and tried there again: the AMD card chosen, 8 of 8.
 - **At the next release:** production's node should log `chosenEncoder=h264_vaapi` and its runs
   `decodedOn=gpu`; deploy/hwtest's run on the production NAS then expects `h264_vaapi`. Read the
   runs' speeds under two viewers.
 - **To build:** §2, retire the Quick Sync path once production has run on VAAPI.
+- **Found 2026-12-09, a card's encode sessions run out (to build; proposal owed):** the GPU test
+  machine's RTX 3090 on driver 580.196 opens eight NVENC sessions at once and refuses the ninth
+  (`OpenEncodeSessionEx failed: incompatible client key (21)`), with or without its decode on the card.
+  With eight held by another program the node's run failed, was taken for a card decode failure, made
+  again with the processors' decode, failed again, and the player got no chunk: nothing falls back to
+  x264, and the video is wrongly remembered as one the card cannot decode. Each quality being made is
+  one session, so three viewers can reach eight.
+- **The owner's direction for later (2026-12-09; design, not scheduled):** a node keeps an inventory
+  of its working cards and its processors as resources, not one chosen encoder; each path's measured
+  speed while running is an input to the next request, a path too slow or full refusing it, the run
+  then going to the next device, another card or the processors where they are free enough; "or maybe
+  allow the admin to configure how many simultaneous sessions are allowed, and how much CPU usage is
+  allowed before balking." The session limit above is the first case of it.

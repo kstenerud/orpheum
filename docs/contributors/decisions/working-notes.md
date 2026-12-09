@@ -36747,7 +36747,9 @@ the processors' share is what ran out.
    and VP9 film's decode to the processors. Quick Sync is never measured, and is chosen only where no VAAPI or
    NVENC works (§1, §2). x264 never competes on speed: it is chosen only when no GPU's trial works,
    however fast the processors. A card an admin named (D599 §2) is still the admin's choice, and
-   nothing is measured against it. The measure as it now is has not yet been tried on that PC.
+   nothing is measured against it. Tried there 2026-12-09: the Haswell graphics measured
+   737 % on H.264 on its card and 248 % on HEVC decoded on the processors, the AMD card 672 % and 666 %
+   with both on its card, the node chose the AMD card, and deploy/hwtest passed 8 of 8.
 5. **The image carries the i965 driver**, for Intel chips before Broadwell. Built, and tried
    2026-12-09 on the owner's old PC with its card taken out (an i5-4670, Haswell, HD Graphics 4600):
    libva tries iHD, which refuses the chip, then opens i965, the node chooses `h264_vaapi`, and
