@@ -173,6 +173,11 @@ export function restoreWhenDrawn(
  * arrival: input-layer.tsx), gives focus there instead, never at the first look, which still sees
  * the page left. Watching ends with either given, or as restoreWhenDrawn's does. Returns the
  * stopping.
+ *
+ * The element the first look finds has focus given too, but the watch goes on: it may be the page
+ * left's, which names a link by the same address (a title's Play and Home's tile of the film), and
+ * goes with it. Back from a title's page to Home then left focus on nothing until an arrow was
+ * pressed (the lead's walk of a Fire TV, 2026-12-09). A later look that finds another gives it focus.
  */
 export function restoreOrElseWhenDrawn(
   note: FocusNote,
@@ -184,14 +189,19 @@ export function restoreOrElseWhenDrawn(
 ): () => void {
   const { focus, instead } = given;
   let isFirstLook = true;
+  let givenAtFirstLook: HTMLElement | undefined = undefined;
   return watchWhileDrawn(root, (give) => {
-    const element = elementOfNote(note, root);
-    if (element !== undefined) {
-      give(element, focus);
-      return true;
-    }
     const wasFirstLook = isFirstLook;
     isFirstLook = false;
+    const element = elementOfNote(note, root);
+    if (element !== undefined && element === givenAtFirstLook) {
+      return false;
+    }
+    if (element !== undefined) {
+      give(element, focus);
+      givenAtFirstLook = wasFirstLook ? element : undefined;
+      return !wasFirstLook;
+    }
     const focused = document.activeElement;
     const other = wasFirstLook || !isOnNothing(focused) ? undefined : instead();
     if (other === undefined) {

@@ -99,6 +99,23 @@ describe("focus memory", () => {
     }
   });
 
+  it("gives focus to the page's own element when the first look found the page left's of the same address", async () => {
+    const focused: HTMLElement[] = [];
+    const left = row();
+    const stop = restoreWhenDrawn({ href: "/titles/2", ordinal: 0 }, document.body, (element) => {
+      focused.push(element);
+    });
+    try {
+      expect(focused).toEqual([left.children[1]]);
+      left.remove();
+      const shown = row();
+      await observed();
+      expect(focused).toEqual([left.children[1], shown.children[1]]);
+    } finally {
+      stop();
+    }
+  });
+
   it("gives up waiting once the person moves focus anywhere first", async () => {
     const focused: HTMLElement[] = [];
     restoreWhenDrawn({ href: "/titles/2", ordinal: 0 }, document.body, (element) => {
