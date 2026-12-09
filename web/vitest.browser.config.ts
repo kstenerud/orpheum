@@ -90,7 +90,15 @@ const wheelOver: BrowserCommand<[selector: string, deltaY: number]> = async (
 };
 
 const config: ViteUserConfig = defineConfig({
-  plugins: [react()],
+  // The compiler the build runs (apps/web/vite.config.ts), so a test meets the code that ships.
+  // Not over the tests' own files: it lifts a callback out of a component, and one written inside
+  // a test's function would lose what it closes over there.
+  plugins: [
+    react({
+      compiler: true,
+      exclude: [/\/node_modules\//, /\.test\.tsx?$/, /\/test-[^/]*\.tsx?$/],
+    }),
+  ],
   // Vite's own deny list but for its "**/.git/**": revert-red's worktrees and check-pr's tree live
   // under .git/, where it refused every test file, so each browser-mode probe there failed before a
   // test ran and passed as red (2026-10-26). The repository's own .git keeps its objects and its

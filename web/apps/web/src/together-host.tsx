@@ -6,7 +6,6 @@ import {
   type PlaybackReport,
   type TogetherConnection,
   type TogetherEndReason,
-  isPausedAsAsked,
 } from "@orpheum/sdk";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
@@ -90,7 +89,6 @@ function HostLeading(
   // A session started over a paused film puts it on paused: it stays paused (the owner, 2026-11-23).
   // A film just opened stands paused too, until its start gate plays it: that is meant to play, not
   // paused (isPausedAsAsked), or every session's first film would wait paused (2026-11-25).
-  const isPutOnPaused = video !== null && isPausedAsAsked(video);
   useLeadingPlayer({
     connection,
     isWelcomed,
@@ -98,7 +96,7 @@ function HostLeading(
     video,
     startPositionMs,
     delivery,
-    isPutOnPaused,
+    isPutOnPaused: "asAsked",
   });
   useToldCannotKeepUp(connection, props.cannotKeepUp);
   useGoesToAFilmPutOnForTheGroup(snapshot, fileId);

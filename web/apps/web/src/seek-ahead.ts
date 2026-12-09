@@ -382,11 +382,14 @@ export function stopSeekAheadOf(video: HTMLVideoElement): void {
 
 /**
  * A seek being chosen for a film another device plays, its seek a command (a remote's): drawn again
- * as the place shown changes, stopped as the remote goes; the latest seek is made each time.
+ * as the place shown changes, stopped as the remote goes; the latest seek is made each time. The
+ * place it shows is the seek's own, changed without a new object, so `changes` counts its changes:
+ * what is worked out from the seek names the count, and is worked out again as it moves (a drawing
+ * kept from one render to the next, as the React Compiler keeps them, would else show the old place).
  */
-export function useSeekAhead(seek: (atMs: number) => void): SeekAhead {
+export function useSeekAhead(seek: (atMs: number) => void): ChosenSeek {
   const seekRef = useLatest(seek);
-  const [, setChanges] = useState(0);
+  const [changes, setChanges] = useState(0);
   const [ahead] = useState(
     () =>
       new SeekAhead({
@@ -404,5 +407,11 @@ export function useSeekAhead(seek: (atMs: number) => void): SeekAhead {
     },
     [ahead],
   );
-  return ahead;
+  return { ahead, changes };
+}
+
+/** A remote's seek being chosen (useSeekAhead), and how many times the place it shows has changed. */
+export interface ChosenSeek {
+  readonly ahead: SeekAhead;
+  readonly changes: number;
 }

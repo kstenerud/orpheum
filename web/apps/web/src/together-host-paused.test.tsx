@@ -33,20 +33,23 @@ afterEach(() => {
 
 /**
  * The host's player on film 5, its video paused or playing, or paused only until its start gate
- * plays it (isGettingReady: film-player.tsx's useStartsWithEnoughAhead), welcomed to a session with
- * nothing on.
+ * plays it (isGettingReady: film-player.tsx's useStartsWithEnoughAhead; "onceDrawn" where the gate
+ * takes its play only after the page drew the video), welcomed to a session with nothing on.
  */
 async function startedWith(
   isPaused: boolean,
-  isGettingReady = false,
+  isGettingReady: boolean | "onceDrawn" = false,
 ): Promise<ReturnType<typeof fakeTogetherServer>> {
   const video = document.createElement("video");
   Object.defineProperty(video, "paused", { value: isPaused, configurable: true });
   Object.defineProperty(video, "error", { value: null, configurable: true });
-  if (isGettingReady) {
+  const getReady = (): void => {
     const gate = startGateOf(video);
     gate.play(() => undefined);
     gatesLeftWaiting.push(gate);
+  };
+  if (isGettingReady === true) {
+    getReady();
   }
   const server = fakeTogetherServer();
   const services = { ...servedBy({}, [], "token"), openTogetherSocket: server.openSocket };
@@ -61,6 +64,9 @@ async function startedWith(
       services,
     ),
   );
+  if (isGettingReady === "onceDrawn") {
+    getReady();
+  }
   await server.accept();
   await server.say({
     type: "welcome",
@@ -84,6 +90,15 @@ describe("a Watch Together session started over a paused film (the owner, 2026-1
   // a film just opened stands paused until its start gate plays it, which is not a person's pause.
   it("puts a film still getting ready to play on playing, its pause its start gate's, not a person's", async () => {
     const server = await startedWith(true, true);
+    const commands = server.heard.filter((message) => message["type"] === "command");
+    expect(commands.map((message) => message["command"])).toEqual(["changeItem"]);
+  });
+
+  // The page read the video's pause as it drew the video, before the gate took its play, and kept
+  // what it read: the browser tier's guests never played once the React Compiler kept each drawing's
+  // work (2026-12-09). The pause is read as the film is put on.
+  it("puts a film on playing whose start gate took its play after the page drew it", async () => {
+    const server = await startedWith(true, "onceDrawn");
     const commands = server.heard.filter((message) => message["type"] === "command");
     expect(commands.map((message) => message["command"])).toEqual(["changeItem"]);
   });

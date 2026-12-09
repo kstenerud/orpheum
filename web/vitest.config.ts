@@ -61,7 +61,15 @@ const SHARED = {
 };
 
 const config: ViteUserConfig = defineConfig({
-  plugins: [react()],
+  // The compiler the build runs (apps/web/vite.config.ts), so a test meets the code that ships.
+  // Not over the tests' own files: it lifts a callback out of a component, and one written inside
+  // a test's function would lose what it closes over there.
+  plugins: [
+    react({
+      compiler: true,
+      exclude: [/\/node_modules\//, /\.test\.tsx?$/, /\/test-[^/]*\.tsx?$/],
+    }),
+  ],
   server: FS_DENY,
   test: {
     // The run's own settings, which vitest reads at the root alone and ignores in a project: no

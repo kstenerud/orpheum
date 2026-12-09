@@ -36300,3 +36300,32 @@ shows nothing for a film not yet reached.
      cause, is made again; finding one would mean comparing every index file with the cache at
      each start.
    - *The whole-set recipe hashes* that §7's per-fixture hashes overlap are dropped ("drop them").
+
+## D650 — The React Compiler builds the web client, and a drawing reads nothing that changes behind it
+
+**Date:** 2026-12-09. **Status:** the owner's decision (2026-12-09: "1: yes", to turning it on;
+D647's fifth step), built.
+
+**Why.** A component drawn again worked out everything again, and the client kept what it could by
+hand (`useMemo`, `useCallback`), unevenly. The compiler keeps each drawing's work wherever what it
+was worked out from has not changed. Measured on staging with the processor slowed six times, the
+player's script time fell by a quarter (its controls shown for 20 s: 1840 to 1410 ms; its four
+menus opened and closed: 1020 to 745 ms); Home's load and a library's scroll did not change. A page
+weighs 5 to 12% more gzipped for the code that does the keeping (the client's entry 265 to 286 kB;
+the heaviest page that plays 615 to 665).
+
+1. **`@vitejs/plugin-react`'s `compiler` builds every app file**, through `oxc-transform-react`
+   (allowed 2026-12-08), the compiler's Rust port, which the plugin calls experimental. A function it
+   cannot keep it leaves as written: 33 places in 13 files today, 15 of them in `use-pages.ts`.
+2. **The tests meet the compiled code**: both vitest configurations compile the app's files as the
+   build does. The tests' own files are not compiled, since the compiler lifts a callback out of a
+   component, and one written inside a test's function would lose what it closes over.
+3. **A component or hook, as it draws, reads only its props, its state and what a hook hands it.**
+   What changes with no drawing told (a video's pause, a kept object's fields, the clock) is read
+   in an effect or a handler, or reaches the drawing as state. The compiler keeps what a drawing
+   read, and two such reads broke at once: a remote's seek chosen was not shown (`useSeekAhead`
+   now hands the count of its changes beside the seek), and a Watch Together host put every film on
+   paused, the video's pause read as the page first drew it (`useLeadingPlayer` reads it as the film
+   is put on). No lint finds such a read where it hides in a called function; the unit and browser
+   tiers found these.
+4. **The page-weight ceilings are raised** for it (`home-imports.test.ts`), with these figures.

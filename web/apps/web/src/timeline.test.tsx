@@ -35,7 +35,7 @@ function RestingTimeline(props: {
   readonly restMs: number;
   readonly onSeek: (atMs: number) => void;
 }): React.JSX.Element {
-  const ahead = useSeekAhead(props.onSeek);
+  const { ahead } = useSeekAhead(props.onSeek);
   return (
     <Timeline
       label="Where"

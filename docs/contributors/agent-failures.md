@@ -49,6 +49,21 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A118 — Asked the owner two questions that were the lead's to answer (2026-12-09)
+
+- **What happened:** closing the views work (D647), the lead asked the owner whether an agent's
+  change to `home-imports.test.ts` needed a `Test-Weakened:` trailer, and whether the React
+  Compiler's package might be added. The first was the lead's to judge: the agent was the lead's,
+  the owner had not seen the change, and reading the commit answers it (the anchor that the walk is
+  not empty became each page's own file; no assertion of what a page must not load was dropped).
+  The second was decided already: `deps/npm.allow` carried `oxc-transform-react` with the owner's
+  yes of 2026-12-08, and the lead named a different package without reading the list.
+- **Caught by:** the owner: "I didn't even know the file was changed. That was one of your
+  subagents. Solve it."
+- **Gate:** none; no check can tell whose a question is (A8). The rule: an agent's change is the
+  lead's until the lead has read it and judged it, and only a real weakening goes to the owner,
+  with the lead's finding; before asking for a dependency, read `deps/*.allow`.
+
 ### A117 — Placed code to suit the tests it already had (2026-12-07)
 
 - **What happened:** building phase 2 of playback assembled once, an agent kept the resume seek in

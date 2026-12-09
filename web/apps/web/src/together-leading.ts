@@ -3,6 +3,7 @@
 import {
   everyRight,
   followGroup,
+  isPausedAsAsked,
   putOnCommands,
   type PlaybackReport,
   type PlaybackPicture,
@@ -33,8 +34,14 @@ export interface LeadingPlayer {
   readonly startPositionMs: number;
   /** Where the film is put on from whatever the video says: where a cast's sender stood. */
   readonly putOnAtMs?: number | undefined;
-  /** Whether the first session is told the film waits paused at putOnAtMs: a cast's sender had it so. */
-  readonly isPutOnPaused?: boolean | undefined;
+  /**
+   * Whether the first session is told the film waits paused at putOnAtMs: a cast's sender had it so.
+   * "asAsked" is whether the video is paused because it was asked to be (isPausedAsAsked), read as
+   * the film is put on and not as the page is drawn: a video's pause is not the drawing's to keep,
+   * and one read at the video's arrival, before its start played it, put every session's first film
+   * on paused (the React Compiler, which keeps what a drawing works out, 2026-12-09).
+   */
+  readonly isPutOnPaused?: boolean | "asAsked" | undefined;
   /** How the film is given to the player, which the session is told (D371 §4). */
   readonly delivery?: PlaybackReport["delivery"] | undefined;
   /** How the film sounds now, which the session is told for a cast's remote (sound-panel.ts). */
@@ -93,6 +100,13 @@ export function useLeadingPlayer(leading: LeadingPlayer): void {
   );
 }
 
+/** Whether the first session is told the film waits paused, as LeadingPlayer's isPutOnPaused says. */
+function isPutOnPausedOf(film: Pick<LeadingPlayer, "video" | "isPutOnPaused">): boolean {
+  return film.isPutOnPaused === "asAsked"
+    ? film.video !== null && isPausedAsAsked(film.video)
+    : film.isPutOnPaused === true;
+}
+
 /**
  * Puts the leading player's film on for the session connection: the first session it leads from
  * putOnAtMs, else where the video stands, else where the film starts, paused there where
@@ -115,7 +129,7 @@ function putOn(
   const positionMs = isFirst
     ? (putOnAtMs ?? standsAtMs ?? startPositionMs)
     : (standsAtMs ?? putOnAtMs ?? startPositionMs);
-  const isPaused = isFirst ? film.isPutOnPaused === true : video?.paused === true;
+  const isPaused = isFirst ? isPutOnPausedOf(film) : video?.paused === true;
   for (const each of putOnCommands({ fileId, itemId }, positionMs, isPaused)) {
     connection.command(each);
   }

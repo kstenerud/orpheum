@@ -362,15 +362,20 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // browser fetches before it runs, gzipped: a little over what it weighs today, so a change that adds
 // to a page's first load says so here and is either meant (raise the ceiling in the same commit,
 // with its reason) or moved behind an `import()`. Lower a ceiling when work brings a page under it.
+//
+// Raised 2026-12-09 with the React Compiler (D647 step 5; vite.config.ts): the code it adds to keep
+// each drawing weighs 5 to 12% of a page gzipped (the client's entry 265 to 286 kB, the heaviest page
+// that plays 615 to 665), and bought a quarter less script time in the player on a slowed processor
+// (its controls shown for 20 s: 1840 to 1410 ms; its menus opened: 1020 to 745 ms; staging, 6x slower).
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 265,
+  "apps/web/src/client-main.tsx": 290,
   /** Every other page that plays nothing. */
-  other: 315,
+  other: 355,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 615,
+  playing: 670,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

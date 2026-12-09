@@ -14,7 +14,7 @@ import {
   type TogetherSnapshot,
 } from "@orpheum/sdk";
 import type { PlayerSource } from "./playback-target.ts";
-import { useSeekAhead, type SeekAhead } from "./seek-ahead.ts";
+import { useSeekAhead, type ChosenSeek } from "./seek-ahead.ts";
 import { usePositionNow } from "./session-position.ts";
 
 /**
@@ -43,11 +43,11 @@ export function useRemoteSource(remote: {
   const isHeard = remote.isHeard ?? true;
   const positionMs = usePositionNow(remote.snapshot, isHeard);
   const { connection, durationMs } = remote;
-  const ahead = useSeekAhead((atMs) => {
+  const chosen = useSeekAhead((atMs) => {
     const most = durationMs > 0 ? durationMs : Number.POSITIVE_INFINITY;
     connection?.command({ command: "seek", positionMs: Math.min(Math.max(0, atMs), most) });
   });
-  return remoteSource({ ...remote, positionMs, ahead, isHeard });
+  return remoteSource({ ...remote, positionMs, chosen, isHeard });
 }
 
 /**
@@ -61,10 +61,11 @@ function remoteSource(remote: {
   readonly connection: TogetherConnection | undefined;
   readonly positionMs: number | undefined;
   readonly durationMs: number;
-  readonly ahead: SeekAhead;
+  readonly chosen: ChosenSeek;
   readonly isHeard: boolean;
 }): RemoteSource {
-  const { connection, positionMs, durationMs, ahead } = remote;
+  const { connection, positionMs, durationMs } = remote;
+  const { ahead } = remote.chosen;
   // A group waiting for its leader to play, as through each seek of a playing film, is to play: it
   // shows Pause, and a press pauses it where the seek lands (isGroupToPlay).
   const isPlaying = isGroupToPlay(remote.snapshot?.group?.state);

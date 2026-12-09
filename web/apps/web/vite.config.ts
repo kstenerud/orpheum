@@ -139,7 +139,7 @@ const config: UserConfigFnObject = defineConfig(({ command, mode }) => {
   const target = devServerOrigin(env["ORPHEUM_DEV_SERVER"], command);
   return {
     plugins: [
-      react(),
+      react({ compiler: true }),
       recordChunkModules(mapDirectory, "client"),
       // Built, the client names its build; the dev loop's names none, and runs no git for it.
       agentHelp(command === "build" ? buildOf(env["ORPHEUM_BUILD"], describedCheckout) : undefined),

@@ -655,6 +655,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D647](working-notes.md#d647--a-web-component-is-a-view-behaviours-are-hooks-the-servers-state-is-tanstack-querys) A web component is a view; behaviours are hooks; the server's state is TanStack Query's — *revisited by D648*
 - [D648](working-notes.md#d648--the-servers-state-stays-in-the-apps-own-hooks-tanstack-query-is-not-taken-up) The server's state stays in the app's own hooks; TanStack Query is not taken up
 - [D649](working-notes.md#d649--a-version-raise-redoes-only-the-files-it-concerns-and-the-old-result-serves-until-then) A version raise redoes only the files it concerns, and the old result serves until then
+- [D650](working-notes.md#d650--the-react-compiler-builds-the-web-client-and-a-drawing-reads-nothing-that-changes-behind-it) The React Compiler builds the web client, and a drawing reads nothing that changes behind it
 
 ## Archived
 
