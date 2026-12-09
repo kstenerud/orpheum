@@ -36,7 +36,9 @@ export type CommandSource = "key" | "pad" | "media";
  * whether the browser marks it or not (Silk on a Fire TV sends a held key's repeats unmarked, VQ122),
  * a controller's stick and D-pad as their arrows repeat while held, and its seek buttons (rewind and
  * fast forward) at the same delay and interval; its other buttons start a hold but never repeat, so
- * a held OK acts once. Each hold ends in a release (onCommandRelease).
+ * a held OK acts once; and a key's repeats are offered only of the commands a hold repeats
+ * (repeatedWhileHeld), so a held play/pause or Back acts once too. Each hold ends in a release
+ * (onCommandRelease).
  */
 export type CommandHold = "start" | "continue";
 
@@ -306,6 +308,25 @@ function isRangesVertical(command: Command): boolean {
 type Offer = (detail: CommandDetail) => boolean;
 
 /**
+ * The commands a held key's repeats ask again: an arrow's and a seek's, by which a hold moves; the
+ * volume's steps; and OK's, which a card's hold reads (card-hold.ts). Every other is a press, its
+ * key held asking nothing more, as a controller's OK, Back or Start (input-pad-poll.ts): the remote
+ * of the owner's Fire TV, 2026-12-09, its play/pause held a second, paused and played the film twelve
+ * times, at each of Android's repeats, and left it playing.
+ */
+const repeatedWhileHeld: ReadonlySet<Command> = new Set<Command>([
+  "up",
+  "down",
+  "left",
+  "right",
+  "select",
+  "seekBack",
+  "seekForward",
+  "volumeUp",
+  "volumeDown",
+]);
+
+/**
  * The key driver: offers each key's command as offer says, its hold started or continued
  * (createKeyHolds), and tells its release at its keyup, or when the page loses the keys. Returns the
  * stopping.
@@ -318,6 +339,11 @@ function listenToKeys(offer: Offer): () => void {
       return;
     }
     const hold = keyHolds.down(event, command);
+    if (hold === "continue" && !repeatedWhileHeld.has(command)) {
+      // The press answered it; the browser's own answer to the key's repeat is not wanted either.
+      event.preventDefault();
+      return;
+    }
     if (offer({ command, source: "key", hold }) || isRangesVertical(command)) {
       event.preventDefault();
     }

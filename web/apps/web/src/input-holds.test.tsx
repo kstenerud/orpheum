@@ -64,10 +64,10 @@ function heardHolds(): { readonly heard: string[]; readonly stop: () => void } {
 }
 
 /** Sends a key's event of type at the body, as a remote's reaches the page. */
-function key(type: "keydown" | "keyup", init: KeyboardEventInit): void {
-  document.body.dispatchEvent(
-    new KeyboardEvent(type, { ...init, bubbles: true, cancelable: true }),
-  );
+function key(type: "keydown" | "keyup", init: KeyboardEventInit): KeyboardEvent {
+  const event = new KeyboardEvent(type, { ...init, bubbles: true, cancelable: true });
+  document.body.dispatchEvent(event);
+  return event;
 }
 
 // The owner, 2026-11-04 (navigation-and-widgets-answers-2026-10-27.md, the System and player agents'
@@ -114,6 +114,26 @@ describe("holds, told alike by every device's driver", () => {
       "right released (key)",
       "right start",
     ]);
+  });
+
+  // The owner's Fire TV, 2026-12-09: one press of the remote's play/pause, held a second, paused
+  // and played twelve times, at each of Android's repeats, and the film played on.
+  it("asks nothing at the repeats of a key that is a press, play/pause's and Back's, until it is pressed again", () => {
+    key("keydown", { key: "MediaPlayPause", keyCode: 179 });
+    const repeat = key("keydown", { key: "MediaPlayPause", keyCode: 179 }); // Silk's, unmarked
+    key("keydown", { key: "MediaPlayPause", keyCode: 179, repeat: true });
+    key("keyup", { key: "MediaPlayPause", keyCode: 179 });
+    key("keydown", { key: "MediaPlayPause", keyCode: 179 });
+    key("keydown", { key: "Escape", keyCode: 27 });
+    key("keydown", { key: "Escape", keyCode: 27, repeat: true });
+    expect(holds?.heard).toEqual([
+      "playPause start",
+      "playPause released (key)",
+      "playPause start",
+      "back start",
+    ]);
+    // The browser's own play and pause is kept from the repeat as from the press it follows.
+    expect(repeat.defaultPrevented).toBe(true);
   });
 
   it("starts a key's hold again where its keyup was lost: no press is a repeat for good", () => {

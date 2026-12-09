@@ -77,12 +77,11 @@ function focusCard(mounted: Mounted): HTMLElement {
   return card;
 }
 
-/** A remote's Back, as webOS sends it, at what has focus. */
+/** A remote's Back, as webOS sends it, at what has focus: down, then up, a press and no hold. */
 async function pressBack(): Promise<void> {
-  await fire(
-    document.activeElement,
-    new KeyboardEvent("keydown", { key: "GoBack", keyCode: 461, bubbles: true, cancelable: true }),
-  );
+  const init = { key: "GoBack", keyCode: 461, bubbles: true, cancelable: true };
+  await fire(document.activeElement, new KeyboardEvent("keydown", init));
+  await fire(document.activeElement ?? document.body, new KeyboardEvent("keyup", init));
 }
 
 /** The browser's own Back, as Silk takes a Fire TV remote's. */
