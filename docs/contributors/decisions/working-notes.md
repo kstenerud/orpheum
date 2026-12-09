@@ -36721,10 +36721,13 @@ the processors' share is what ran out.
    otherwise compiles its kernel at every start, 2.5 s (idiosyncrasies.md). An interlaced picture
    stays on the processors (D645).
 4. **The node chooses by a measured trial of the whole pipeline**, decode, scale and encode, not by
-   a fixed order.
+   a fixed order. Built of it, 2026-12-09: a codec whose every kind the speed trials tried on the card
+   failed to decode there is decoded on the processors from each video's first run, and the node logs
+   it once (`cardDecodesNot`); a codec the card decodes at one bit depth and not another still falls
+   back per video. The choice between encoders by measured speed is still to build.
 5. **The image carries the i965 driver**, for Intel chips before Broadwell. Built, and tried
    2026-12-09 on the owner's old PC with its card taken out (an i5-4670, Haswell, HD Graphics 4600):
    libva tries iHD, which refuses the chip, then opens i965, the node chooses `h264_vaapi`, and
    deploy/hwtest passes 8 of 8 with no other encoder run. H.264 and MPEG-2 are decoded and scaled on
    the chip; HEVC is not (the chip has no HEVC), and each such video falls back to its processors'
-   decode as built (D332), found by a failed start per video until §4 measures it once.
+   decode as built (D332), found once by the speed trials (§4), not by a failed start per video.

@@ -185,6 +185,11 @@
 //     card reads and writes its own copy of the node's kernel cache, in its raw directory, gone with
 //     it; a run on the CPU has none. Enforced by
 //     TestMake_OnNVENCAQualityIsDecodedOnTheCardWithItsOwnKernelCacheOrMadeAgainOnTheCPU.
+//   - A quality of a codec the node's speed trials found the card decodes no kind of
+//     (CardCannotDecode, D663 §4) is decoded on the CPU from its first run, with no failed run on the
+//     card before it; until the trials end, and for a codec the card decodes at one bit depth and not
+//     another, a video still tries the card first. Enforced by
+//     TestMake_ACodecTheCardCannotDecodeIsDecodedOnTheCPUFromTheFirstRun.
 //   - A quality of a picture coded as interlaced fields (nodeproto.MakeChunks.IsPictureInterlaced)
 //     weaves each frame's fields into one picture before all else (execx.Deinterlace), one picture out
 //     for each in, on every encoder, and is decoded on the CPU even on VAAPI and NVENC; its command line is a

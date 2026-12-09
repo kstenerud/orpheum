@@ -88,7 +88,7 @@ func TestMake_AFilmOfPixelsNotSquareIsShownAtTheSizeItsAnswerStates(t *testing.T
 		directory := t.TempDir()
 		shelf := prepared.New(directory, prepared.Budget{MaxBytes: 1 << 30, DiskUsedLimitPercent: 100},
 			clocktest.NewFake(time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)), slog.New(slog.DiscardHandler))
-		maker := chunks.NewMaker(runner, shelf, directory, encode.Software(), slog.New(slog.DiscardHandler))
+		maker := chunks.NewMaker(runner, shelf, directory, encode.Software(), nil, slog.New(slog.DiscardHandler))
 		storeDir := "1/chunks-shape/0123456789abcdef"
 		command := nodeproto.MakeChunks{
 			Stream: each.stream, StoreDir: storeDir, VideoStreamIndex: 0, VideoCodec: "h264",

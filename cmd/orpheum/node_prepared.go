@@ -63,8 +63,10 @@ func openPreparedDirectory(
 		return preparedDirectory{}, err
 	}
 	shelf := prepared.New(root.Path(), preparedBudget(config), clock.System{}, logger)
-	chunkMaker := chunks.NewMaker(runner, shelf, root.Path(), encoder, logger)
-	directory := preparedDirectory{root: root, chunkMaker: chunkMaker, shelf: shelf}
+	directory := preparedDirectory{root: root, shelf: shelf}
 	directory.speedTrials = speedTrialsOf(config, runner, hello, encoder, directory, logger)
+	// The maker asks the trials at each run, so what they find once ended holds from the next (D663 §4).
+	directory.chunkMaker = chunks.NewMaker(
+		runner, shelf, root.Path(), encoder, directory.speedTrials.CardCannotDecode, logger)
 	return directory, nil
 }

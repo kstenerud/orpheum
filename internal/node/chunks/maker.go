@@ -81,7 +81,9 @@ type Maker struct {
 	keeper    Keeper
 	directory string
 	encoder   encode.Encoding
-	logger    *slog.Logger
+	// cardCannotDecode is what the node's speed trials found of its card; nil is nothing known.
+	cardCannotDecode CardCannotDecode
+	logger           *slog.Logger
 
 	mutex sync.Mutex
 	// decodedOnCPU are the videos, by root and path, a run decoding on the GPU failed on: every later
@@ -89,14 +91,21 @@ type Maker struct {
 	decodedOnCPU map[string]bool
 }
 
+// CardCannotDecode is whether the node's card was found to decode no picture of videoCodec at all, as
+// its speed trials found once they ended (speedtrial.Trials.CardCannotDecode, D663 §4): false while
+// that is not known, and for a codec the card decodes at one bit depth and not another.
+type CardCannotDecode func(videoCodec string) bool
+
 // NewMaker returns a maker writing under directory, the prepared directory, encoding with encoder,
+// decoding on the CPU from the start every quality of a codec cardCannotDecode names (nil names none),
 // and telling logger each video the card could not decode.
 func NewMaker(
-	runner Runner, keeper Keeper, directory string, encoder encode.Encoding, logger *slog.Logger,
+	runner Runner, keeper Keeper, directory string, encoder encode.Encoding, cardCannotDecode CardCannotDecode,
+	logger *slog.Logger,
 ) *Maker {
 	return &Maker{
-		runner: runner, keeper: keeper, directory: directory, encoder: encoder, logger: logger,
-		decodedOnCPU: map[string]bool{},
+		runner: runner, keeper: keeper, directory: directory, encoder: encoder,
+		cardCannotDecode: cardCannotDecode, logger: logger, decodedOnCPU: map[string]bool{},
 	}
 }
 
@@ -151,7 +160,8 @@ func mayBeLedIn(kind nodeproto.ChunkStreamKind) bool {
 // picture was decoded ("" for a run that decodes none). A chunk is in the store whole and at its time
 // in the film once told; a run that fails or is stopped keeps the chunks it made.
 //
-// A quality the node's encoder decodes on the GPU (encode.Encoding.DecodesOnGPU) is first made so.
+// A quality the node's encoder decodes on the GPU (encode.Encoding.DecodesOnGPU) is first made so,
+// unless its codec is one the speed trials found the card cannot decode (CardCannotDecode).
 // When FFmpeg fails on it, as it does at the first picture of one the card cannot decode
 // (encode.Encoding.DecodeArguments), the video is decoded on the CPU from then on, and a run that made
 // no chunk is made again at once, decoded on the CPU exactly as every quality was before. A stall is
@@ -192,11 +202,13 @@ func videoKey(command nodeproto.MakeChunks) string {
 }
 
 // DecodingOf is where a run's picture is decoded: on the GPU for a quality the encoder decodes there,
-// unless a run decoding the video there failed; otherwise on the CPU. A picture coded as interlaced
-// fields is decoded on the CPU, where its fields are woven into frames (execx.Deinterlace, D645).
+// unless the speed trials found the card decodes none of its codec or a run decoding the video there
+// failed; otherwise on the CPU. A picture coded as interlaced fields is decoded on the CPU, where its
+// fields are woven into frames (execx.Deinterlace, D645).
 func (maker *Maker) DecodingOf(command nodeproto.MakeChunks) encode.Decoding {
 	if command.Stream.Kind != nodeproto.StreamQuality || command.IsPictureInterlaced ||
-		!maker.encoder.DecodesOnGPU(command.VideoCodec) {
+		!maker.encoder.DecodesOnGPU(command.VideoCodec) ||
+		(maker.cardCannotDecode != nil && maker.cardCannotDecode(command.VideoCodec)) {
 		return encode.DecodedOnCPU
 	}
 	maker.mutex.Lock()

@@ -63,7 +63,7 @@ func vaapiMakerLoggingTo(t *testing.T, runner Runner, logger *slog.Logger) *Make
 	directory := t.TempDir()
 	shelf := prepared.New(directory, prepared.Budget{MaxBytes: 1 << 30, DiskUsedLimitPercent: 100},
 		clocktest.NewFake(time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)), slog.New(slog.DiscardHandler))
-	return NewMaker(runner, shelf, directory, encode.Encoding{Encoder: encode.EncoderVAAPI}, logger)
+	return NewMaker(runner, shelf, directory, encode.Encoding{Encoder: encode.EncoderVAAPI}, nil, logger)
 }
 
 // hevcQuality is a run of a quality of an HEVC film.
@@ -333,7 +333,7 @@ func TestMake_OnNVENCAQualityIsDecodedOnTheCardWithItsOwnKernelCacheOrMadeAgainO
 		clocktest.NewFake(time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)), slog.New(slog.DiscardHandler))
 	ffmpeg := &accessKeepingFFmpeg{gpuFailingFFmpeg: gpuFailingFFmpeg{fake: &fakeFFmpeg{}}}
 	nvenc := encode.Encoding{Encoder: encode.EncoderNVENC, KernelCache: master}
-	maker := NewMaker(ffmpeg, shelf, directory, nvenc, slog.New(slog.DiscardHandler))
+	maker := NewMaker(ffmpeg, shelf, directory, nvenc, nil, slog.New(slog.DiscardHandler))
 	command := hevcQuality("a.mkv")
 	command.VideoCodec = "h264"
 	last, decodedOn, err := maker.Make(t.Context(), execx.Film{Path: "/films/a.mkv"}, command, nil)
@@ -356,5 +356,37 @@ func TestMake_OnNVENCAQualityIsDecodedOnTheCardWithItsOwnKernelCacheOrMadeAgainO
 	if ffmpeg.accesses[1].KernelCache != "" || !slices.Equal(ffmpeg.runs[1], onCPU) {
 		t.Errorf("the run again was %q with %+v; want today's, decoded on the CPU, %q, with no kernel cache",
 			ffmpeg.runs[1], ffmpeg.accesses[1], onCPU)
+	}
+}
+
+// A quality of a codec the speed trials found the card cannot decode is decoded on the CPU from its
+// first run, with no failed run on the card before it and no gpuDecodeFailed said, while a codec the
+// card can decode still tries it first (D663 §4).
+func TestMake_ACodecTheCardCannotDecodeIsDecodedOnTheCPUFromTheFirstRun(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	shelf := prepared.New(directory, prepared.Budget{MaxBytes: 1 << 30, DiskUsedLimitPercent: 100},
+		clocktest.NewFake(time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)), slog.New(slog.DiscardHandler))
+	ffmpeg := &gpuFailingFFmpeg{fake: &fakeFFmpeg{}}
+	var log bytes.Buffer
+	cardCannotDecode := func(videoCodec string) bool { return videoCodec == "hevc" }
+	maker := NewMaker(ffmpeg, shelf, directory, encode.Encoding{Encoder: encode.EncoderVAAPI}, cardCannotDecode,
+		slog.New(slog.NewTextHandler(&log, nil)))
+	command := hevcQuality("a.mkv")
+	if got := maker.DecodingOf(command); got != encode.DecodedOnCPU {
+		t.Errorf("an HEVC quality the card cannot decode decodes on the %s; want the CPU", got)
+	}
+	_, decodedOn, err := maker.Make(t.Context(), execx.Film{Path: "/films/a.mkv"}, command, nil)
+	if err != nil || decodedOn != encode.DecodedOnCPU || len(ffmpeg.runs) != 1 ||
+		slices.Contains(ffmpeg.runs[0], "-hwaccel") {
+		t.Errorf("the run decoded on %q, %v, its FFmpeg %q; want once, on the CPU", decodedOn, err, ffmpeg.runs)
+	}
+	if strings.Contains(log.String(), "gpuDecodeFailed") {
+		t.Errorf("the log %q says a run on the card failed; want none tried there", log.String())
+	}
+	h264 := hevcQuality("b.mkv")
+	h264.VideoCodec = "h264"
+	if got := maker.DecodingOf(h264); got != encode.DecodedOnGPU {
+		t.Errorf("an H.264 quality the card was not found unable to decode decodes on the %s; want the GPU", got)
 	}
 }

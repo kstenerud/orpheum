@@ -7382,10 +7382,11 @@ and only a VAAPI encode decodes on the card. D663 records the sources read and t
 production's chip.
 
 - **Built:** §1, VAAPI tried before Quick Sync; §5, the i965 driver in the image (tried on a Haswell
-  chip, 8 of 8).
+  chip, 8 of 8); of §4, a codec the speed trials found the card decodes no kind of (HEVC on that
+  chip) is decoded on the processors from each video's first run, logged once as `cardDecodesNot`.
 - **At the next release:** production's node should log `chosenEncoder=h264_vaapi` and its runs
   `decodedOn=gpu`; deploy/hwtest's run on the production NAS then expects `h264_vaapi`. Read the
   runs' speeds under two viewers.
 - **To build:** §2, retire the Quick Sync path once production has run on VAAPI; §3, NVENC's
-  decode and scale on its card, tried on the GPU test machine; §4, the choice by a measured trial of
-  the whole pipeline.
+  decode and scale on its card, tried on the GPU test machine; §4, the choice between encoders by a
+  measured trial of the whole pipeline.

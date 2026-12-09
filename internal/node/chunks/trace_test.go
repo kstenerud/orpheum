@@ -96,7 +96,7 @@ func TestMake_TellsItsTraceWhatItWasAskedAndWhenItsOutputCame(t *testing.T) {
 	directory := t.TempDir()
 	shelf := prepared.New(directory, prepared.Budget{MaxBytes: 1 << 30, DiskUsedLimitPercent: 100}, clock,
 		slog.New(slog.DiscardHandler))
-	maker := NewMaker(fake, shelf, directory, encode.Software(), slog.New(slog.DiscardHandler))
+	maker := NewMaker(fake, shelf, directory, encode.Software(), nil, slog.New(slog.DiscardHandler))
 	command := run(nodeproto.ChunkStream{Kind: nodeproto.StreamQuality, BitRateKbps: 300, Height: 96})
 	command.BoundsMs = command.BoundsMs[:2]
 	if _, _, err := maker.Make(ctx, execx.Film{Path: "/films/a.mp4"}, command, func(int) {}); err != nil {

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -72,6 +73,8 @@ type Trials struct {
 
 	mutex   sync.Mutex
 	results []nodeproto.SpeedTrial
+	// undecodable are the codecs the card decoded no kind of (cardUndecodable), known with results.
+	undecodable map[string]bool
 }
 
 // New is the trials config says. Key's TrialRecipe is set here.
@@ -126,6 +129,32 @@ func (trials *Trials) Results() []nodeproto.SpeedTrial {
 	return slices.Clone(trials.results)
 }
 
+// CardCannotDecode is whether the trials, once all have ended, found the card decodes no kind of
+// videoCodec they tried there (cardUndecodable, D663 §4); false while they have not ended.
+func (trials *Trials) CardCannotDecode(videoCodec string) bool {
+	trials.mutex.Lock()
+	defer trials.mutex.Unlock()
+	return trials.undecodable[videoCodec]
+}
+
+// cardUndecodable are the codecs the card decoded no kind of: each with a trial tried on the card, and
+// every such trial's decode on the card failed. A codec the card decodes at one bit depth and fails at
+// another is not one, since a run of chunks does not say its bit depth: its videos still try the card
+// (chunks.Maker.Make). A trial not tried, or failed on the CPU too, says nothing of the card.
+func cardUndecodable(results []nodeproto.SpeedTrial) map[string]bool {
+	undecodable := map[string]bool{}
+	for _, row := range results {
+		isTriedOnCard := row.GPUDecodeFailure != "" || row.DecodedOn == string(encode.DecodedOnGPU)
+		if row.NotTried != "" || row.Failure != "" || !isTriedOnCard {
+			continue
+		}
+		isFailed, isSeen := undecodable[row.Codec]
+		undecodable[row.Codec] = (isFailed || !isSeen) && row.GPUDecodeFailure != ""
+	}
+	maps.DeleteFunc(undecodable, func(_ string, isUndecodable bool) bool { return !isUndecodable })
+	return undecodable
+}
+
 // Run runs every trial not already kept under the key, keeping each as it ends, one at a time, each
 // out of a run of chunks' way, and then publishes them all. A restart with the same key runs none.
 func (trials *Trials) Run(ctx context.Context) error {
@@ -152,8 +181,13 @@ func (trials *Trials) Run(ctx context.Context) error {
 			slogx.EventKey, "speedTrialsDone", "trials", len(results.Trials),
 			"took", trials.config.Clock.Now().Sub(started).Round(time.Second).String())
 	}
+	undecodable := cardUndecodable(results.Trials)
+	if len(undecodable) > 0 {
+		trials.config.Logger.InfoContext(ctx, "the card decodes none of these codecs; their videos decode on the CPU",
+			slogx.EventKey, "cardDecodesNot", "codecs", slices.Sorted(maps.Keys(undecodable)))
+	}
 	trials.mutex.Lock()
-	trials.results = results.Trials
+	trials.results, trials.undecodable = results.Trials, undecodable
 	trials.mutex.Unlock()
 	return nil
 }

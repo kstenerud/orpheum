@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -362,4 +363,83 @@ func valueAfter(arguments []string, flag string) string {
 		return ""
 	}
 	return arguments[at+1]
+}
+
+// A codec the card cannot decode is one with a trial tried on the card, every one of which failed
+// there; one bit depth decoded there and another not is a codec the card can decode, as a run of
+// chunks does not say its bit depth; a trial not tried, failed on the CPU too, or never on the card,
+// says nothing (D663 §4).
+func TestCardUndecodable_IsACodecWhoseEveryTrialOnTheCardFailed(t *testing.T) {
+	t.Parallel()
+	failedOnCard := func(codec string, bitDepth int) nodeproto.SpeedTrial {
+		return nodeproto.SpeedTrial{Codec: codec, BitDepth: bitDepth, DecodedOn: "cpu", GPUDecodeFailure: "No support"}
+	}
+	decodedOnCard := func(codec string, bitDepth int) nodeproto.SpeedTrial {
+		return nodeproto.SpeedTrial{Codec: codec, BitDepth: bitDepth, DecodedOn: "gpu"}
+	}
+	notTried := nodeproto.SpeedTrial{Codec: "av1", BitDepth: 10, NotTried: "no encoder"}
+	failedOnBoth := failedOnCard("vp9", 8)
+	failedOnBoth.Failure = "exit status 1"
+	onCPUOnly := nodeproto.SpeedTrial{Codec: "mpeg4", BitDepth: 8, DecodedOn: "cpu"}
+	for name, check := range map[string]struct {
+		results []nodeproto.SpeedTrial
+		want    []string
+	}{
+		"every trial failed on the card": {
+			results: []nodeproto.SpeedTrial{
+				failedOnCard("hevc", 8), failedOnCard("hevc", 10), decodedOnCard("h264", 8),
+			},
+			want: []string{"hevc"},
+		},
+		"one bit depth decoded on the card": {
+			results: []nodeproto.SpeedTrial{
+				failedOnCard("h264", 10), decodedOnCard("h264", 8), failedOnCard("hevc", 10),
+				decodedOnCard("hevc", 8),
+			},
+		},
+		"nothing tried on the card": {results: []nodeproto.SpeedTrial{notTried, failedOnBoth, onCPUOnly}},
+		"a failed trial beside one not tried": {
+			results: []nodeproto.SpeedTrial{failedOnCard("av1", 8), notTried},
+			want:    []string{"av1"},
+		},
+		"not ended": {},
+	} {
+		got := slices.Sorted(maps.Keys(cardUndecodable(check.results)))
+		if !slices.Equal(got, check.want) {
+			t.Errorf("%s: the card cannot decode %q; want %q", name, got, check.want)
+		}
+	}
+}
+
+// What the card cannot decode is known only once the trials have ended, whether run or kept, and
+// is logged then, naming the codecs (D663 §4).
+func TestRun_WhatTheCardCannotDecodeIsKnownOnceTheTrialsEnd(t *testing.T) {
+	t.Parallel()
+	fake := newFake()
+	fake.failsOnGPU = true
+	key := testKey()
+	key.Encoder = encode.EncoderVAAPI
+	kept := t.TempDir()
+	var log bytes.Buffer
+	trials := newTrials(t, fake, kept, key, encode.Encoding{Encoder: encode.EncoderVAAPI}, &log)
+	if trials.CardCannotDecode("hevc") {
+		t.Fatal("the card cannot decode HEVC before a trial ran; want it not known")
+	}
+	if err := trials.Run(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if !trials.CardCannotDecode("hevc") || !trials.CardCannotDecode("h264") {
+		t.Errorf("after every trial on the card failed it can decode HEVC or H.264; want neither")
+	}
+	if !strings.Contains(log.String(), "logEvent=cardDecodesNot") || !strings.Contains(log.String(), "hevc") {
+		t.Errorf("the log %q does not say what the card cannot decode", log.String())
+	}
+	var keptLog bytes.Buffer
+	restarted := newTrials(t, newFake(), kept, key, encode.Encoding{Encoder: encode.EncoderVAAPI}, &keptLog)
+	if err := restarted.Run(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if !restarted.CardCannotDecode("hevc") || !strings.Contains(keptLog.String(), "logEvent=cardDecodesNot") {
+		t.Errorf("a restart on kept trials can decode HEVC, or did not say it cannot (%q)", keptLog.String())
+	}
 }

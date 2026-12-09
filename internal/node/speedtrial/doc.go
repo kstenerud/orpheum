@@ -20,6 +20,12 @@
 //     TestRun_AKindWithoutItsEncoderIsNotTried.
 //   - A trial decoding on the card that fails as FFmpeg's own failure is made again on the CPU and
 //     reports the card's failure in FFmpeg's words. TestRun_ACardsDecodeFailureFallsToTheCPUAndIsReported.
+//   - Once all have ended, run or kept, the trials say which codecs the card cannot decode: each with a
+//     trial tried on the card and every such trial's decode there failed; a codec decoded there at one
+//     bit depth is not one, and a trial not tried or failed on the CPU too says nothing. They log those
+//     codecs once (cardDecodesNot), and a run of chunks of one decodes on the CPU from its first
+//     (D663 §4). TestCardUndecodable_IsACodecWhoseEveryTrialOnTheCardFailed,
+//     TestRun_WhatTheCardCannotDecodeIsKnownOnceTheTrialsEnd.
 //   - On NVENC whose trial on its card passed a trial decodes there with the node's own kernel cache,
 //     which it cannot spoil as it reads only a clip the node made, and on the CPU with none; whether
 //     NVENC decodes on its card is in the key (D663 §3).
