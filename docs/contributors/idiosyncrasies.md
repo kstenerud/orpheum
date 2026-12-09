@@ -1487,7 +1487,8 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   with `\fad(2500,1500)`, dropped 52 frames in half a minute on the test stick and stalled the
   page 752 ms, where the same stretch with subtitles off dropped none (file 18553 on staging,
   HEVC remuxed, 2026-12-09; the owner saw the stutter on production). The Simple style draws no
-  such change: a fading line blinks on and off (the owner, 2026-12-09).
+  such change: a fading line blinks on and off (D653), and the same stretch in Simple dropped no frame at
+  the card (the lead, the test stick, 2026-12-09).
 - **Evidence:** [owner] 2026-12-03, the owner's Fire TV, the player's dropped-frame count over the
   same minute replayed per variant; VQ459.
 
