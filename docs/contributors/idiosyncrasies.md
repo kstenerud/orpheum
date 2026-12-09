@@ -1372,7 +1372,13 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   owner, 2026-11-04) takes a held key's every keydown before its keyup as its repeat, marked or not,
   so pages read a command's hold (`CommandHold`), never `repeat`; a keydown over a second after the
   key's last starts a new hold, so a lost key up cannot make every later press a repeat.
-- **Evidence:** the core's log of VQ122's run, 2026-10-29.
+  A repeat is offered only of a command a hold repeats (an arrow, a seek, a volume step, OK):
+  the remote's play/pause sends its repeats the same way, and each was answered as a press, so a
+  press held past the repeat delay paused the film and played it again (the owner's Fire TV,
+  production, 2026-12-09: one press logged as twelve play-state changes within a second; a long
+  press by adb on the test stick did the same, and toggles once since).
+- **Evidence:** the core's log of VQ122's run, 2026-10-29; production's `playStateChanged` lines
+  and the test stick's key events, 2026-12-09.
 
 ### Silk on Fire TV leaves the local-network permission still to ask, and never asks
 
@@ -1476,6 +1482,12 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   about 1435 on the stick, the browser's own captions 2 and 0 (the lead, the same minute
   replayed). A styled track (an anime's, say) keeps JASSUB and its
   dropped frames; half resolution was not taken, as it blurs the text and helped unevenly.
+  A styled track's fading signs cost far more than its still lines: libass redraws a fading line
+  every frame, over the whole canvas. An episode's mid-episode title card, four typeset lines
+  with `\fad(2500,1500)`, dropped 52 frames in half a minute on the test stick and stalled the
+  page 752 ms, where the same stretch with subtitles off dropped none (file 18553 on staging,
+  HEVC remuxed, 2026-12-09; the owner saw the stutter on production). The Simple style draws no
+  such change: a fading line blinks on and off (the owner, 2026-12-09).
 - **Evidence:** [owner] 2026-12-03, the owner's Fire TV, the player's dropped-frame count over the
   same minute replayed per variant; VQ459.
 
