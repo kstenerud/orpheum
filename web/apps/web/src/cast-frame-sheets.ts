@@ -5,7 +5,7 @@
  * any element drawn, and its width known once it has.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 /** The sheets loaded, by address: each one's whole width in pixels. */
 type SheetWidths = ReadonlyMap<string, number>;
@@ -18,9 +18,13 @@ type SheetWidths = ReadonlyMap<string, number>;
  */
 export function useSheetWidth(wanted: string | undefined): number | undefined {
   const [widths, setWidths] = useState<SheetWidths>(() => new Map());
-  const asked = useMemo(() => (wanted === undefined ? undefined : sheetAskedFor(wanted)), [wanted]);
-  const heldWidth =
-    asked?.complete === true && asked.naturalWidth > 0 ? asked.naturalWidth : undefined;
+  // Asked for, and its width read if the browser holds it, as it is first wanted: state, since an
+  // image's load changes it with no drawing (D650 §3); its load later sets widths.
+  const [opened, setOpened] = useState(() => sheetOpened(wanted));
+  if (opened.wanted !== wanted) {
+    setOpened(() => sheetOpened(wanted));
+  }
+  const { asked, heldWidth } = opened;
   const sheetWidth = wanted === undefined ? undefined : (widths.get(wanted) ?? heldWidth);
   useEffect(() => {
     if (wanted === undefined || asked === undefined || sheetWidth !== undefined) {
@@ -47,6 +51,23 @@ export function useSheetWidth(wanted: string | undefined): number | undefined {
 
 /** Who hears each sheet asked for load: the frame that asked, while it still wants it. */
 const heardBy = new WeakMap<HTMLImageElement, () => void>();
+
+/** A sheet asked for as a frame first wanted it, and its width then if the browser held it. */
+interface SheetOpened {
+  readonly wanted: string | undefined;
+  readonly asked: HTMLImageElement | undefined;
+  readonly heldWidth: number | undefined;
+}
+
+/** Asks for the sheet at wanted, if any, and reads its width if the browser already holds it. */
+function sheetOpened(wanted: string | undefined): SheetOpened {
+  if (wanted === undefined) {
+    return { wanted, asked: undefined, heldWidth: undefined };
+  }
+  const asked = sheetAskedFor(wanted);
+  const heldWidth = asked.complete && asked.naturalWidth > 0 ? asked.naturalWidth : undefined;
+  return { wanted, asked, heldWidth };
+}
 
 /** Asks the browser for the sheet at url, apart from any element drawn. */
 function sheetAskedFor(url: string): HTMLImageElement {
