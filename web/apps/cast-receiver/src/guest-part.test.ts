@@ -381,7 +381,8 @@ describe("a guest's Chromecast shows the subtitles chosen on the guest's remote 
       }),
     );
     await expect.poll(() => guest.video.querySelector("track")).not.toBeNull();
-    expect(guest.read).toEqual([
+    expect(guest.read.toSorted()).toEqual([
+      "http://localhost:3000/api/v1/bytes/media/sub/t/4.ass Bearer the-guests-membership",
       "http://localhost:3000/api/v1/bytes/media/sub/t/4.vtt Bearer the-guests-membership",
     ]);
     // Said back on its state, for the guest's remote to show the tracks and the one showing.

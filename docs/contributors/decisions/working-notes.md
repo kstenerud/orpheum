@@ -34475,8 +34475,8 @@ default, 50 to 100).
 ## D616 — Subtitle style: Automatic, Simple and Full, kept with the subtitle choice
 
 **Date:** 2026-12-04. **Status:** the owner's decision (2026-12-04); built (2026-12-05), its look
-on a device awaiting VQ473. The cast receiver draws only the page's caption from WebVTT, with no ASS
-and no JASSUB, so the style does not reach it: not built there.
+on a device awaiting VQ473. The cast receiver draws only the page's caption, with no JASSUB; since
+D658 §5 it draws it always in Simple, read from the track's ASS.
 
 1. **Three styles** for a text subtitle track: Automatic (as today: the page's own caption unless
    the track's styling matters, D612), Simple (always the page's own caption) and Full (always
@@ -36538,6 +36538,11 @@ default chosen on the This device page (`web/apps/web/src/this-device.tsx`).
    Full renderer never runs on a television unless the person chose Full, or chose Automatic.
 4. **What is drawn is the item's style, else the device's default, else rule 3's.** The player's
    subtitle menu shows the style in effect, and a style chosen there is the item's.
+5. **A cast is always drawn in Simple: its receiver is a television's, and never runs the Full
+   renderer.** It reads the track's ASS for Simple's places, windows, colours and karaoke
+   (`ReceiverPicturePanel` in `web/apps/cast-receiver/src/picture-panel.ts`), the subtitle timing
+   moving them with the cues as on the Play page; where the ASS cannot be read, the cues are drawn
+   plain at the foot, as before.
 
 ## D659 — Simple stands a line where its alignment puts it, amending D653 and D654's placed lines
 

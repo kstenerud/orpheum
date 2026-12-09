@@ -15,7 +15,7 @@ import {
   type SubtitleOption,
 } from "@orpheum/sdk";
 
-import { drawPageCaption, type PageCaption } from "@orpheum/player";
+import { drawPageCaption, simpleLinesOf, type PageCaption } from "@orpheum/player";
 
 import type { PanelWays } from "./sound-panel.ts";
 
@@ -75,10 +75,14 @@ const captionMarginShare = 0.03;
  * The Chromecast's subtitles as its cast's remote works them (D434, D555 §3), as a browser receiver's
  * Subtitles menu is worked (the web app's picture-panel.ts): the tracks the core offers, the person's
  * choice of the file to start with, and their timing, each choice kept for the person by the sender
- * (the web app's cast-remote-keep.ts), as this guest receiver is refused the person's routes. A track shows as the video's own WebVTT track, which the Cast device draws itself:
- * JASSUB's ASS layer, the Play page's, is more than a 3rd-generation Chromecast should draw over a
- * film. The original is never offered: the receiver asks for no container of a file's own
- * (receiverFormats). A subtitle found on the remote shows with the next film the receiver is handed.
+ * (the web app's cast-remote-keep.ts), as this guest receiver is refused the person's routes. A
+ * track shows as the video's own WebVTT track, its cues drawn by the receiver as the page's caption,
+ * always in the Simple style (D658 §5): a cast's receiver is a television's, and JASSUB's ASS layer,
+ * the Full renderer, is more than a 3rd-generation Chromecast should draw over a film, so it never
+ * runs here. Simple's places, windows, colours and karaoke are read from the track's ASS; where that
+ * cannot be read, its cues are drawn plain at the foot. The original is never offered: the receiver
+ * asks for no container of a file's own (receiverFormats). A subtitle found on the remote shows with
+ * the next film the receiver is handed.
  */
 export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
   private readonly listeners = new Set<() => void>();
@@ -90,6 +94,8 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
     | { readonly element: HTMLTrackElement; readonly url: string; readonly caption: PageCaption }
     | undefined;
   private text: string | undefined;
+  /** The Simple style's lines of the track read (D658 §5); undefined where its ASS was not read. */
+  private simple: ReturnType<typeof simpleLinesOf> | undefined;
   /** Counts the tracks asked for, so a text read after another was chosen is dropped. */
   private asked = 0;
   /** Ends the read of a track's text under way, another chosen or the film gone. */
@@ -164,17 +170,27 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
     this.reading = reading;
     // A track still being extracted is waited for (425, D217 §6), as the Play page waits: the next
     // episode of a cast moved on is asked for before its text exists.
-    void textWhenReady(new URL(track.vttUrl, globalThis.location.origin).href, {
-      signal: reading.signal,
-      fetch: (url, init) => {
-        const headers = new Headers(init.headers);
-        headers.set("Authorization", this.reach.authorization);
-        return this.reach.fetch(new Request(url, { ...init, headers }));
-      },
-    })
-      .then((text) => {
+    const read = (url: string): Promise<string> =>
+      textWhenReady(new URL(url, globalThis.location.origin).href, {
+        signal: reading.signal,
+        fetch: (asked, init) => {
+          const headers = new Headers(init.headers);
+          headers.set("Authorization", this.reach.authorization);
+          return this.reach.fetch(new Request(asked, { ...init, headers }));
+        },
+      });
+    // Its ASS gives Simple its lines (D658 §5); unread, the cues are drawn plain, as before.
+    const ass = read(track.assUrl).catch((cause: unknown) => {
+      if (!reading.signal.aborted) {
+        this.ways.note(`could not read the subtitles' styling, drawn plain: ${failureText(cause)}`);
+      }
+      return undefined;
+    });
+    void Promise.all([read(track.vttUrl), ass])
+      .then(([text, assText]) => {
         if (asked === this.asked) {
           this.text = text;
+          this.simple = assText === undefined ? undefined : simpleLinesOf(assText);
           this.draw();
         }
       })
@@ -188,7 +204,9 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
 
   /**
    * Shows the track read, at its timing: the video's own text track, hidden, whose cues the receiver
-   * draws as the page's caption (index.html dresses it).
+   * draws as the page's caption (index.html dresses it), in Simple (D658 §5). The timing moves the
+   * cues; Simple finds each cue's line by its length and words, and times its window and karaoke
+   * from the cue's start, so they move with it, as on the Play page.
    */
   private draw(): void {
     if (this.text === undefined) {
@@ -208,6 +226,7 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
     const caption = drawPageCaption(this.ways.video, element.track, {
       className: "receiver__caption",
       marginShare: captionMarginShare,
+      simple: this.simple,
     });
     this.shown = { element, url, caption };
   }

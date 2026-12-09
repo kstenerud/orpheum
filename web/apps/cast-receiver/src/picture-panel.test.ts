@@ -7,6 +7,23 @@ import { ReceiverPicturePanel, shiftedVtt, type PictureDecision } from "./pictur
 
 const vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.500\nHello\n\n01:02.000 --> 01:03.000\nThere\n";
 
+/** The track's ASS, as FFmpeg writes it: its "Hello" a line whose style stands it at the top. */
+const ass = [
+  "[Script Info]",
+  "PlayResX: 384",
+  "PlayResY: 288",
+  "",
+  "[V4+ Styles]",
+  "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Alignment, MarginL, MarginR, MarginV",
+  "Style: Sung,Arial,16,&Hffffff,&Hffffff,&H0,&H0,8,10,10,10",
+  "",
+  "[Events]",
+  "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+  "Dialogue: 0,0:00:01.00,0:00:02.50,Sung,,0,0,0,,Hello",
+  "Dialogue: 0,0:01:02.00,0:01:03.00,Sung,,0,0,0,,{\\an2}There",
+  "",
+].join("\n");
+
 /** A film with a track of its file's (stream 4) and one fetched (9), the person's choice as given. */
 function twoSubtitles(preferences: object): PictureDecision {
   const flags = { isDefault: false, isForced: false, isHearingImpaired: false };
@@ -26,9 +43,17 @@ function twoSubtitles(preferences: object): PictureDecision {
   } as unknown as PictureDecision;
 }
 
-/** A panel on a video, with what it read, and the text of each track it drew. */
-function panelOn(decision: PictureDecision, tooEarly = 0) {
+/**
+ * A panel on a video, with what it read, the text of each track it drew, and what it noted; each
+ * track's ASS answered with assAnswer, its WebVTT after tooEarly answers of 425.
+ */
+function panelOn(
+  decision: PictureDecision,
+  tooEarly = 0,
+  assAnswer: () => Response = () => new Response(ass),
+) {
   let early = tooEarly;
+  const notes: string[] = [];
   const read: string[] = [];
   const drawn: Promise<string>[] = [];
   vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
@@ -41,10 +66,14 @@ function panelOn(decision: PictureDecision, tooEarly = 0) {
   document.createElement("div").append(video);
   const panel = new ReceiverPicturePanel(
     decision,
-    { video, note: () => undefined },
+    { video, note: (note) => notes.push(note) },
     {
       fetch: (request) => {
-        read.push(`${new URL(request.url).pathname} ${request.headers.get("Authorization") ?? ""}`);
+        const path = new URL(request.url).pathname;
+        read.push(`${path} ${request.headers.get("Authorization") ?? ""}`);
+        if (path.endsWith(".ass")) {
+          return Promise.resolve(assAnswer());
+        }
         if (early > 0) {
           early -= 1;
           return Promise.resolve(
@@ -57,7 +86,7 @@ function panelOn(decision: PictureDecision, tooEarly = 0) {
       language: "en",
     },
   );
-  return { panel, video, read, drawn };
+  return { panel, video, read, drawn, notes };
 }
 
 describe("a Chromecast's subtitles, as its cast's remote works them", () => {
@@ -100,7 +129,7 @@ describe("a Chromecast's subtitles, as its cast's remote works them", () => {
     await vi.waitFor(() => {
       expect(video.querySelector("track")?.kind).toBe("subtitles");
     });
-    expect(read).toEqual(["/s/9.vtt Bearer token"]);
+    expect(read.toSorted()).toEqual(["/s/9.ass Bearer token", "/s/9.vtt Bearer token"]);
     expect(await drawn[0]).toContain("00:00:01.500 --> 00:00:03.000");
   });
 
@@ -112,7 +141,7 @@ describe("a Chromecast's subtitles, as its cast's remote works them", () => {
         2,
       );
       await vi.advanceTimersByTimeAsync(5000);
-      expect(read).toHaveLength(3);
+      expect(read.filter((each) => each.startsWith("/s/9.vtt"))).toHaveLength(3);
       expect(video.querySelector("track")?.kind).toBe("subtitles");
       expect(await drawn[0]).toContain("Hello");
     } finally {
@@ -146,6 +175,77 @@ describe("a Chromecast's subtitles, as its cast's remote works them", () => {
     video.dispatchEvent(new Event("resize"));
     // Its bottom edge 3% of the picture above the picture's bottom: a line lower than the browser's.
     expect(caption?.style.top).toBe("1047.6px");
+  });
+
+  /**
+   * The panel's caption drawn with the browser's track holding cues, video 1920 by 1080, and the
+   * lines placed beside it once drawn; the first cue active, timed as given.
+   */
+  async function placedWith(
+    preferences: object,
+    cues: readonly { text: string; startTime: number; endTime: number }[],
+    assAnswer?: () => Response,
+  ) {
+    const textTrack = Object.assign(new EventTarget(), {
+      mode: "disabled",
+      activeCues: cues.map((cue) => ({
+        ...cue,
+        getCueAsHTML: () => {
+          const parts = document.createDocumentFragment();
+          parts.append(cue.text);
+          return parts;
+        },
+      })),
+    });
+    vi.spyOn(HTMLTrackElement.prototype, "track", "get").mockReturnValue(
+      textTrack as unknown as TextTrack,
+    );
+    const { video, notes } = panelOn(twoSubtitles(preferences), 0, assAnswer);
+    Object.defineProperties(video, {
+      clientWidth: { value: 1920 },
+      clientHeight: { value: 1080 },
+      videoWidth: { value: 1920 },
+      videoHeight: { value: 1080 },
+    });
+    await vi.waitFor(() => {
+      expect(textTrack.mode).toBe("hidden");
+    });
+    const box = video.parentElement;
+    return {
+      placed: [...(box?.querySelectorAll(".receiver__caption--placed") ?? [])].map(
+        (line) => line.textContent,
+      ),
+      atFoot: box?.querySelector(".receiver__caption")?.textContent,
+      notes,
+    };
+  }
+
+  it("draws in Simple, read from the track's ASS: a line its style stands at the top is placed there (D658 §5)", async () => {
+    const drawn = await placedWith({ subtitleChoice: { fetchedSubtitleId: 9 } }, [
+      { text: "Hello", startTime: 1, endTime: 2.5 },
+      { text: "There", startTime: 1, endTime: 2 },
+    ]);
+    expect(drawn.placed).toEqual(["Hello"]);
+    expect(drawn.atFoot).toBe("There");
+  });
+
+  it("finds its Simple lines in cues the timing moved, as the Play page does", async () => {
+    const drawn = await placedWith(
+      { subtitleChoice: { fetchedSubtitleId: 9 }, subtitleOffsetMs: 500 },
+      [{ text: "Hello", startTime: 1.5, endTime: 3 }],
+    );
+    expect(drawn.placed).toEqual(["Hello"]);
+  });
+
+  it("draws the cues plain at the foot, and says so, where the track's ASS cannot be read", async () => {
+    const drawn = await placedWith(
+      { subtitleChoice: { fetchedSubtitleId: 9 } },
+      [{ text: "Hello", startTime: 1, endTime: 2.5 }],
+      () => new Response(null, { status: 500 }),
+    );
+    expect(drawn.placed).toEqual([]);
+    expect(drawn.atFoot).toBe("Hello");
+    expect(drawn.notes.join()).toContain("could not read the subtitles' styling");
   });
 
   it("takes its caption off with the track", async () => {

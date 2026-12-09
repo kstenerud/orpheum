@@ -110,6 +110,7 @@ export { nextCap, stepUpBufferMs, stepUpHeadroom } from "./step-up.ts";
 export type { StepUpState } from "./step-up.ts";
 export { drawSubtitles, jassubTimeOffset } from "./subtitles.ts";
 export { drawPageCaption } from "./page-caption.ts";
+export { simpleLinesOf } from "./subtitle-styling.ts";
 export type { PageCaption } from "./page-caption.ts";
 export type { SubtitleLayer, SubtitleStyle } from "./subtitles.ts";
 export type { CaptionSource } from "./fullscreen-captions.ts";

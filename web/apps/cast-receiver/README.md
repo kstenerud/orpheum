@@ -108,8 +108,11 @@ answered is gone (D555 §12).
   vectors (`@orpheum/player`'s `testdata/sound-choice.json`, `src/sound-choice.test.ts`;
   playback-assembled-once.md phase 4); levelling and the timing are Web Audio's, made only once the sound needs them; subtitles
   are the video's own WebVTT track, hidden, its cues drawn by the receiver as the page's caption
-  (D612 §7), low on the picture; a track's text still being extracted is waited for, as the Play
-  page waits (`src/picture-panel.test.ts`). Its words, a track's name here and an episode's place in
+  (D612 §7), low on the picture, always in the Simple style (D658 §5, `simpleLinesOf` read from the
+  track's ASS: places, alignment, windows, colours and karaoke, moved with the cues by the timing),
+  never by JASSUB; where the ASS cannot be read, the cues are drawn plain at the foot and the
+  receiver notes it; a track's text still being extracted is waited for, as the Play page waits
+  (`src/picture-panel.test.ts`). Its words, a track's name here and an episode's place in
   its Up next, are the SDK's English, which the web app's English catalogue is held to by one set of
   vectors both apps' tests read (`src/english-words.test.ts`; playback-assembled-once.md §5 Q2). It offers no original (it asks for no container of a file's
   own). It says its device's dynamic range,
