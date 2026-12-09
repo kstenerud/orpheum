@@ -130,7 +130,7 @@ export interface PlacedLine {
  * The part of a fading line's time Simple shows it in (D653), in seconds from the line's start: from
  * the halfway point of its fade-in until the halfway point of its fade-out.
  */
-export interface ShownWindow {
+interface ShownWindow {
   readonly from: number;
   readonly until: number;
 }
