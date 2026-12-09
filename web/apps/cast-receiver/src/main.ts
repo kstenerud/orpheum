@@ -36,7 +36,7 @@ function start(): void {
               receiver?.broadcast(castNamespace, answer);
             },
             // A Watch Together guest's part ended (D518 §2), or the sender of its cast is done
-            // with it (D661): the TV goes back to its own screen.
+            // with it (D661): the TV goes back to its own screen. RegularCasts notes which in the log.
             () => {
               receiver?.stop();
             },
