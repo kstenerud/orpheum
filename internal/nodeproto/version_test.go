@@ -264,6 +264,10 @@ var wireShapeByVersion = map[int]string{
 	// is coded as interlaced fields, for the node to deinterlace it (D645), still before 90 was
 	// released: a node of 89 sends no field order and deinterlaces nothing.
 	90: "1be8438b0d2cdfc796d78bcc0c665a9688b163a3559a2933937d198909ff2f16",
+	// 91 raises QualityRecipe to 5, every quality's store made anew once, as a node whose encoder
+	// changes, Quick Sync to VAAPI (D663 §1), would continue its old encoder's stores: a node of 90, still
+	// on Quick Sync, would make the new stores, which a node of 91 on VAAPI would then continue.
+	91: "98e4ba3c4a98231dc021a8e68696ff7cabb35909bd2ec92dd858544d353e0117",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -496,6 +500,15 @@ var routesByVersion = map[int][]string{
 	// 90 changes no route: a progress says how far its attempt is, and a run of trickplay its sheets
 	// (node-work-design-2026-12-07 phase 6).
 	90: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 91 raises QualityRecipe to 5; the routes are 90's.
+	91: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

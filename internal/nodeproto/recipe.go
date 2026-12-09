@@ -26,8 +26,10 @@ const (
 	// "sourceTimeBase" (D392 §3). 2 starts an encode's times at its first picture, so its keyframes
 	// fall where the segment muxer cuts on a film whose picture starts after its sound (file 1282). 3
 	// decodes and scales a VAAPI node's picture on the GPU where the card can (encode.Decoding). 4 holds
-	// its last picture to its run's end, as the copied picture's 2 does (D578).
-	QualityRecipe = 4
+	// its last picture to its run's end, as the copied picture's 2 does (D578). 5 changes no argument:
+	// it makes every quality's store anew, once, as a node choosing VAAPI over Quick Sync (D663 §1)
+	// would otherwise continue the stores its old encoder made, and the key names no encoder.
+	QualityRecipe = 5
 	// SoundRecipe is a sound's, a track's mix encoded as stereo AAC, its gaps filled (D533 §1). 2 pads
 	// it with silence to its run's end, so a sound ending before its film has every chunk (D577; file
 	// 18306).

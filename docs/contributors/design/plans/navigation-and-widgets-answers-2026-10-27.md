@@ -7407,14 +7407,16 @@ production's chip.
   choice still count a refused NVENC as not working, and a run refused into a store that already
   holds the card's chunks fails, not made again. Tried on the GPU test machine with eight sessions
   held by another program: all seven films played, twelve runs refused and each made again by x264.
-- **Found 2026-12-09, one store's chunks from two encoders (the owner's ruling wanted before the
-  release that moves production to VAAPI):** every run writes its store's `init.mp4` anew, and the
-  core's store key (`encodeRecipe`, D392 §3) names no encoder, so a node whose encoder changes
-  continues the stores the old one made. Measured on the owner's old PC: the two VAAPI cards write
-  the same init byte for byte; VAAPI's chunks decode after x264's init; x264's chunks after VAAPI's
-  init do not (50 of 96 frames, 272 error lines). Quick Sync's against VAAPI's could not be tried: it
-  runs only on production's chip. Proposed: the release changes `encodeRecipe`, so every quality's
-  store is made anew once; or the key names the node's encoder. Not built.
+- **Found 2026-12-09, one store's chunks from two encoders (built 2026-12-09, D663 note b):** every
+  run writes its store's `init.mp4` anew, and the core's store key (`encodeRecipe`, D392 §3) names no
+  encoder, so a node whose encoder changes continues the stores the old one made. Measured on the
+  owner's old PC: the two VAAPI cards write the same init byte for byte; VAAPI's chunks decode after
+  x264's init; x264's chunks after VAAPI's init do not (50 of 96 frames, 272 error lines). Quick
+  Sync's against VAAPI's could not be tried: it runs only on production's chip. Built, under the
+  owner's *"go with your recommendation"*: `QualityRecipe` 5 (node protocol 91), changing no
+  argument and concerning every file, so every quality's store is made anew once, where next played.
+  Left: the key still names no encoder, so the stores of the software fall-back (D663 note a) rest
+  on the node's memory of which encoder made them, lost at a restart.
 - **Measured 2026-12-09, nothing to do:** Mesa's shader cache, which a confined run on the AMD card
   cannot write, costs about 20 ms a start (258 ms against 237 ms for a two-second run).
 - **Leftovers looked at 2026-12-09, not built:** no code builds the `/play/undefined` request (the

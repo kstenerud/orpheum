@@ -36771,3 +36771,14 @@ the processors' share is what ran out.
    the start's encoder trials and the measured choice (§4) still count a refused NVENC as not
    working, and the core's store key does not name the encoder, so a node restarted onto another
    encoder would continue a store of the other's chunks (the owner's resources direction in the plan).
+
+   *Note b (2026-12-09), one store's chunks from two encoders.* Every run of chunks writes its
+   store's `init.mp4` anew and the core's store key names no encoder, so a node whose encoder changes
+   continues the stores its old one made; measured on the owner's old PC, x264's chunks after a VAAPI
+   encoder's init do not decode (50 of 96 frames, 272 error lines), VAAPI's after x264's do, and two
+   VAAPI cards write the same init. Quick Sync's chunks against VAAPI's init could not be tried (it
+   runs on production's chip alone), so the stores Quick Sync made, still in the cache of a node §1
+   moves to VAAPI, are made anew rather than trusted (the owner, 2026-12-09: *"go with your
+   recommendation"*). QualityRecipe 5 changes no FFmpeg argument and concerns every file, so every
+   quality's store is made again, once, where it is next played; the key still names no encoder, so
+   note a's software fall-back rests on the node's memory.

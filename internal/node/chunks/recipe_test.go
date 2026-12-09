@@ -24,11 +24,25 @@ var argumentsByFixture = map[nodeproto.ChunkStreamKind]map[string]map[int]string
 		"HEVC re-timed, later chunks": {2: "95210813d9036c8d0d2975062a0f16923401ae50ac84e449414550ba5464e16b"},
 		"HEVC re-timed, led in":       {2: "88b74859ebbdfa271955312b001288c4707210592944172bbfeb3038a7dd13dc"},
 	},
+	// 5 changes no argument and concerns every file: every quality's store is made anew, once, as a node
+	// whose encoder changes would continue its old encoder's stores (D663 §1).
 	nodeproto.StreamQuality: {
-		"H.264, the first chunks":     {4: "4118502e113b93d6620c440ca4f59b80b7415832345076d9bb5565efa0acd972"},
-		"H.264, later chunks":         {4: "9924d6eb377c1cd6c34af8ed2b07f67f3bbae60aa7e06f7a8a802e97d63df2af"},
-		"H.264, led in":               {4: "421e0c6da64dd71501598fe03c385170c76e5b0c8201c1d1b49646c7c224baab"},
-		"HEVC re-timed, later chunks": {4: "9c7fe59dfbcc82e95792bc264c14d2a1eef3549482bd099857a8ae6e2591e585"},
+		"H.264, the first chunks": {
+			4: "4118502e113b93d6620c440ca4f59b80b7415832345076d9bb5565efa0acd972",
+			5: "4118502e113b93d6620c440ca4f59b80b7415832345076d9bb5565efa0acd972",
+		},
+		"H.264, later chunks": {
+			4: "9924d6eb377c1cd6c34af8ed2b07f67f3bbae60aa7e06f7a8a802e97d63df2af",
+			5: "9924d6eb377c1cd6c34af8ed2b07f67f3bbae60aa7e06f7a8a802e97d63df2af",
+		},
+		"H.264, led in": {
+			4: "421e0c6da64dd71501598fe03c385170c76e5b0c8201c1d1b49646c7c224baab",
+			5: "421e0c6da64dd71501598fe03c385170c76e5b0c8201c1d1b49646c7c224baab",
+		},
+		"HEVC re-timed, later chunks": {
+			4: "9c7fe59dfbcc82e95792bc264c14d2a1eef3549482bd099857a8ae6e2591e585",
+			5: "9c7fe59dfbcc82e95792bc264c14d2a1eef3549482bd099857a8ae6e2591e585",
+		},
 	},
 	nodeproto.StreamSound: {
 		"stereo, the first chunks": {

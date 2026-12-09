@@ -39,7 +39,8 @@
         {"version": 1, "why": "the first counted (D536)"},
         {"version": 2, "why": "an encode's times start at its first picture, so its keyframes fall where the pieces are cut on a film whose picture starts after its sound"},
         {"version": 3, "why": "a node with a VAAPI card decodes and scales the picture on it where the card can"},
-        {"version": 4, "why": "a picture that ends before its film keeps its last frame to the film's end, as the copied picture's does (D578)"}
+        {"version": 4, "why": "a picture that ends before its film keeps its last frame to the film's end, as the copied picture's does (D578)"},
+        {"version": 5, "why": "every film's pieces are made anew once, as a node whose encoder changes, Quick Sync to VAAPI (D663 §1), would continue the pieces its old encoder made, which may not play after the new one's start"}
       ]
     },
     "soundRecipe": {
