@@ -7360,3 +7360,11 @@ film back, and 0.3 s later the receiver's page was closed under the phone's cast
 confirmed, from either sender; 1 did not recur with the phone as the second sender and stays
 unexplained (the Mac may have held a Cast session from before, item 5). The fix for 2 is to be a decision of its own:
 a sender done with a session says so and leaves, and the receiver alone stops its application.
+
+Built 2026-12-09 (D661) and walked on staging with two senders, the owner's Mac and then the Pixel
+over it: the receiver noted the displaced sender done with its device and stayed, the second cast
+played on, and Stop casting on the Pixel sent the Chromecast home. The Mac's page showed its cast
+ended and Chrome's Cast menu held no session (the owner). Still open: the first fault, the second
+sender's `ready` unheard on the Mac, which did not recur; and the stale Chrome session after a
+give-up, not seen again, its proposed cure (waiting on the leave, and leaving a held session before
+the next request) not built.
