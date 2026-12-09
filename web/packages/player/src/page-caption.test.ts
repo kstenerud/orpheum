@@ -240,10 +240,10 @@ describe("Simple draws placed lines at their places (D616 §3)", () => {
     expect(placedBeside(video)).toHaveLength(0);
   });
 
-  it("draws four placed lines at once and leaves a fifth out", () => {
+  it("draws eight placed lines at once and leaves a ninth out", () => {
     const video = videoOnPage();
     const track = trackOf();
-    const words = ["One", "Two", "Three", "Four", "Five"];
+    const words = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
     drawPageCaption(
       video,
       track,
@@ -257,6 +257,10 @@ describe("Simple draws placed lines at their places (D616 §3)", () => {
       "Two",
       "Three",
       "Four",
+      "Five",
+      "Six",
+      "Seven",
+      "Eight",
     ]);
     expect(captionBeside(video).hidden).toBe(true);
   });

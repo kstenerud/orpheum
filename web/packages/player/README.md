@@ -519,7 +519,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   scrim. That is the Automatic style; the person may choose another (D616 §1, `SubtitleStyle`,
   `isPageCaption`): Full is always JASSUB, Simple always the page's caption where the browser has
   text tracks (JASSUB where it has none). `subtitles-shown.test.ts`.
-- **Simple draws a line placed by `\pos` or `\move` at its (first) place, at most four at once,
+- **Simple draws a line placed by `\pos` or `\move` at its (first) place, at most eight at once,
   and leaves out a drawing** (`simpleLinesOf` in `src/subtitle-styling.ts`, `CaptionLook`'s
   `simple` in `src/page-caption.ts`, D616 §3): the WebVTT cue keeps no place, so each cue is found
   in the ASS by its length in centiseconds and its words (`simpleLineKey`), which the subtitle
@@ -536,7 +536,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   works it out anew from `currentTime`, never each frame; one with
   `\pos` is an element of its own, `<class>--placed`, its `\an` point (2 unless named) at its share
   of the script's frame (PlayResX by PlayResY, libass's defaults where unnamed) on the picture, the
-  caption's size, where it stays while the controls show; a fifth placed at once is left out; every
+  caption's size, where it stays while the controls show; a ninth placed at once is left out (the owner, 2026-12-09); every
   other line is drawn at the foot as in Automatic. `subtitle-styling.test.ts`,
   `page-caption.test.ts`.
 
