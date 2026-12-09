@@ -36596,7 +36596,9 @@ takes the place of D659's `stackedBy`.
    stays at the last place its own way found on the picture, overlapping: best effort, never off
    the picture.
 4. **The foot caption never moves**: it is the speech, and keeps its place above the controls. Its
-   box is the whole picture's width, its lines being blocks across it, from its bottom edge up by
+   box is the box of its words, as layout draws them (each line's words, joined), so a line the
+   file stands in a bottom corner beside short centred speech stays where the file puts it (D659);
+   only where layout gives no such box is it the whole picture's width, from its bottom edge up by
    its height. When its words or the controls' cover change while placed lines show, they are put
    again on the one path that places both.
 5. **Lines move only up or down**, never across: a line beside another is left where it is.

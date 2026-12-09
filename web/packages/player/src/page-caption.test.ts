@@ -348,6 +348,19 @@ describe("Simple stacks lines at one alignment's place (D659)", () => {
     expect(low).toBeCloseTo(475 - 40);
   });
 
+  it("keeps clear of the foot caption's words only: beside them a line stays, under them it moves (D660)", () => {
+    // Layout's box of the spoken words: 200 px wide, centred, from 435 to 475.
+    vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(400, 435, 200, 40),
+    );
+    const [beside = 0, under = 0] = topsOf(
+      { "Corner sign": placedAt(0.05, 0.92, 1), "Low sign": placedAt(0.5, 0.92, 2) },
+      ["Corner sign", "Low sign", "Spoken"],
+    );
+    expect(beside).toBeCloseTo(460);
+    expect(under).toBeCloseTo(475 - 40);
+  });
+
   it("leaves a bottom-row placed line where it is while no foot caption shows (D660)", () => {
     const [low = 0] = topsOf({ "Low sign": placedAt(0.5, 0.92, 2) }, ["Low sign"]);
     expect(low).toBeCloseTo(460);

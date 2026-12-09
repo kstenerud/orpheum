@@ -549,7 +549,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   `page-caption.test.ts`.
 - **Simple moves a placed line clear of every line drawn before it, best effort** (`clearedOf` in
   `src/page-caption.ts`, D660): its box, moved onto the picture, is moved up or down by the least
-  that clears the foot caption's box (while it shows words) and each placed line before it in the
+  that clears the box of the foot caption's words (while it shows any; its whole width where layout gives no box) and each placed line before it in the
   track's order: upward from the bottom row, downward from the top and middle rows, so lines at one
   alignment's place stack (D659 §4), `\pos` lines too; the other way where its own cannot clear on
   the picture; else it stays at its own way's last place on the picture, overlapping. The foot caption

@@ -582,9 +582,45 @@ function placeFoot(
   if (element.hasAttribute("hidden")) {
     return undefined;
   }
-  // Standing up from its bottom edge, across the picture's width, as its lines are blocks.
+  // Where layout gives its words no box (a DOM without layout), the whole of it: across the
+  // picture's width, standing up from its bottom edge by its height.
   const height = element.offsetHeight;
-  return { left: at.left, top: at.bottom - height, width: at.width, height };
+  return (
+    wordsBoxOf(element, video) ?? {
+      left: at.left,
+      top: at.bottom - height,
+      width: at.width,
+      height,
+    }
+  );
+}
+
+/**
+ * The box of the foot caption's words (D660), in CSS px from video's box's top left corner, as a
+ * placed line's box is: the union of each line's words, a Range over each line's contents, never over
+ * the caption's, whose lines are blocks the caption's width and would be counted whole. Client rects,
+ * so the caption's own move up by its height is in them. Undefined where layout gives none.
+ */
+function wordsBoxOf(element: HTMLElement, video: HTMLVideoElement): Rectangle | undefined {
+  const range = element.ownerDocument.createRange();
+  const boxes = [...element.children]
+    .map((line) => {
+      range.selectNodeContents(line);
+      return range.getBoundingClientRect();
+    })
+    .filter((box) => box.width > 0 && box.height > 0);
+  if (boxes.length === 0) {
+    return undefined;
+  }
+  const from = video.getBoundingClientRect();
+  const left = Math.min(...boxes.map((box) => box.left));
+  const top = Math.min(...boxes.map((box) => box.top));
+  return {
+    left: left - from.left,
+    top: top - from.top,
+    width: Math.max(...boxes.map((box) => box.right)) - left,
+    height: Math.max(...boxes.map((box) => box.bottom)) - top,
+  };
 }
 
 /** The page's own caption over a video (D612), and how to move it above the controls or remove it. */
