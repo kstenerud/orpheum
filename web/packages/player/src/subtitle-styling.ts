@@ -98,11 +98,6 @@ export interface PlacedLine {
    * unless the line names one.
    */
   readonly alignment: number;
-  /**
-   * Whether it stands where its alignment puts it rather than at a `\pos` (D659), so lines at the
-   * same such place stack, as libass keeps them from overlapping; undefined for a `\pos` line.
-   */
-  readonly isStacked?: true;
 }
 
 /**
@@ -370,8 +365,8 @@ function marginsOf(
  * Where a line with no `\pos` stands by its alignment (D659), as a share of frame: undefined for the
  * bottom's middle, the foot, where the page's caption draws it; otherwise the edge or corner of the
  * frame the alignment names, inset by margins (a middle row or column halfway, a centre column
- * halfway between the left and right margins, as libass centres it), its point the alignment's, and
- * stacked with other lines there.
+ * halfway between the left and right margins, as libass centres it), its point the alignment's. Lines
+ * there are kept apart where they are drawn (`clearedOf` in page-caption.ts, D660).
  */
 function alignedPlaceOf(
   alignment: number,
@@ -393,7 +388,6 @@ function alignedPlaceOf(
     x: (xs[column] ?? 0) / frame.width,
     y: (ys[row] ?? 0) / frame.height,
     alignment,
-    isStacked: true,
   };
 }
 

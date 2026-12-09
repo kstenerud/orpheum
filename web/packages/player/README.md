@@ -544,11 +544,16 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   D659): its alignment is its first `\an` or legacy `\a` (SSA's numbering), whichever comes first, as libass takes it, else its style's `Alignment` (an SSA `[V4 Styles]`
   numbering read as `\an`'s), else 2; its place the edge or corner of the frame that names, inset by
   its own margins where not 0, else its style's, the centre column halfway between the left and right
-  margins. Such a line counts among the eight placed and is kept on the picture; lines at one such
-  place stack in the track's order, downward at the top and middle, upward at the bottom
-  (`stackedBy` in `src/page-caption.ts`); a `\pos` line is never moved; a bottom-centre line stays
+  margins. Such a line counts among the eight placed and is kept on the picture; a bottom-centre line stays
   at the foot, and `doesStylingMatter` is unchanged. `subtitle-styling.test.ts`,
   `page-caption.test.ts`.
+- **Simple moves a placed line clear of every line drawn before it, best effort** (`clearedOf` in
+  `src/page-caption.ts`, D660): its box, moved onto the picture, is moved up or down by the least
+  that clears the foot caption's box (while it shows words) and each placed line before it in the
+  track's order: upward from the bottom row, downward from the top and middle rows, so lines at one
+  alignment's place stack (D659 §4), `\pos` lines too; the other way where its own cannot clear on
+  the picture; else it stays at its own way's last place on the picture, overlapping. The foot caption
+  and earlier lines never move. `page-caption-clearing.test.ts`, `page-caption.test.ts`.
 - **Simple draws each line in its file's colours as the line starts, at the foot and placed alike**
   (`stylesOf` and `lineLookOf` in `src/subtitle-colours.ts`, `SimpleLine`'s `look`, D656 §1): its
   style's `PrimaryColour` and `OutlineColour` (an SSA script's `TertiaryColour`), read from

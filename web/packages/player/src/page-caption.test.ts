@@ -308,7 +308,7 @@ describe("Simple stacks lines at one alignment's place (D659)", () => {
   };
   const stackedAt = (x: number, y: number, alignment: number): SimpleLine => ({
     kind: "drawn",
-    at: { x, y, alignment, isStacked: true },
+    at: { x, y, alignment },
     shown: undefined,
   });
 
@@ -333,13 +333,24 @@ describe("Simple stacks lines at one alignment's place (D659)", () => {
     expect(second).toBeCloseTo(450 - 40);
   });
 
-  it("leaves lines placed by \\pos at one point where their author put them, as libass does", () => {
+  it("moves the later of two lines placed by \\pos at one point just clear of the earlier (D660)", () => {
     const [first = 0, second = 0] = topsOf(
       { "Sign one": placedAt(0.5, 0.1, 8), "Sign two": placedAt(0.5, 0.1, 8) },
       ["Sign one", "Sign two"],
     );
     expect(first).toBeCloseTo(50);
-    expect(second).toBeCloseTo(50);
+    expect(second).toBeCloseTo(90);
+  });
+
+  it("moves a bottom-row placed line up clear of the foot caption, which stays (D660)", () => {
+    // The foot caption, 40 px tall, its bottom at 475: a line placed by \an2 at 460 overlaps it.
+    const [low = 0] = topsOf({ "Low sign": placedAt(0.5, 0.92, 2) }, ["Low sign", "Spoken"]);
+    expect(low).toBeCloseTo(475 - 40);
+  });
+
+  it("leaves a bottom-row placed line where it is while no foot caption shows (D660)", () => {
+    const [low = 0] = topsOf({ "Low sign": placedAt(0.5, 0.92, 2) }, ["Low sign"]);
+    expect(low).toBeCloseTo(460);
   });
 });
 

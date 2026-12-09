@@ -367,6 +367,10 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // each drawing weighs 5 to 12% of a page gzipped (the client's entry 265 to 286 kB, the heaviest page
 // that plays 615 to 665), and bought a quarter less script time in the player on a slowed processor
 // (its controls shown for 20 s: 1840 to 1410 ms; its menus opened: 1020 to 745 ms; staging, 6x slower).
+//
+// The page that plays raised again 2026-12-09, 670 to 675 kB: Simple's subtitle drawing, meant, grew
+// it to 671 by the day's work on it (D653 to D660: fades, colours, karaoke, places by alignment, lines
+// kept apart), all of it the player's own drawing of a line, which runs as the film's page opens.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
@@ -375,7 +379,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 355,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 670,
+  playing: 675,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

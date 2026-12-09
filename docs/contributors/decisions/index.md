@@ -664,7 +664,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D656](working-notes.md#d656--simple-takes-a-lines-colours-from-its-file-and-lights-karaoke-syllable-by-syllable-amending-d653-8-and-9) Simple takes a line's colours from its file, and lights karaoke syllable by syllable, amending D653 §8 and §9
 - [D657](working-notes.md#d657--over-the-whole-overlay-jassubs-subtitles-are-drawn-smaller-from-the-stages-top-not-lifted-amending-d407-8) Over the whole overlay, JASSUB's subtitles are drawn smaller from the stage's top, not lifted, amending D407 §8
 - [D658](working-notes.md#d658--a-subtitle-style-is-chosen-for-a-film-or-a-series-with-a-default-for-each-device-amending-d616) A subtitle style is chosen for a film or a series, with a default for each device, amending D616
-- [D659](working-notes.md#d659--simple-stands-a-line-where-its-alignment-puts-it-amending-d653-and-d654s-placed-lines) Simple stands a line where its alignment puts it, amending D653 and D654's placed lines
+- [D659](working-notes.md#d659--simple-stands-a-line-where-its-alignment-puts-it-amending-d653-and-d654s-placed-lines) Simple stands a line where its alignment puts it, amending D653 and D654's placed lines — *revisited by D660*
+- [D660](working-notes.md#d660--simple-moves-a-placed-line-clear-of-one-it-would-overlap-best-effort-amending-d659) Simple moves a placed line clear of one it would overlap, best effort, amending D659
 
 ## Archived
 

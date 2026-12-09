@@ -601,7 +601,6 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       x: 0.5,
       y: 10 / 288,
       alignment: 8,
-      isStacked: true,
     });
   });
 
@@ -615,7 +614,6 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       x: (20 + 384 - 30) / 2 / 384,
       y: 15 / 288,
       alignment: 8,
-      isStacked: true,
     });
   });
 
@@ -626,12 +624,11 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       said("Old top", "Old,,0,0,0,"),
       said("Old aside", "Aside,,0,0,0,"),
     );
-    expect(atOf(track, "Old top")).toEqual({ x: 0.5, y: 12 / 288, alignment: 8, isStacked: true });
+    expect(atOf(track, "Old top")).toEqual({ x: 0.5, y: 12 / 288, alignment: 8 });
     expect(atOf(track, "Old aside")).toEqual({
       x: 16 / 384,
       y: 0.5,
       alignment: 4,
-      isStacked: true,
     });
   });
 
@@ -645,7 +642,6 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       x: (384 - 48) / 384,
       y: 40 / 288,
       alignment: 9,
-      isStacked: true,
     });
   });
 
@@ -661,7 +657,7 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       said("Said below", "Said,,0,0,0,"),
       said("{\\an2}Pulled down", "Sung,,0,0,0,"),
     );
-    const top = { x: 0.5, y: 10 / 288, alignment: 8, isStacked: true };
+    const top = { x: 0.5, y: 10 / 288, alignment: 8 };
     expect(atOf(track, "Sung first")).toEqual(top);
     expect(atOf(track, "Sung second")).toEqual(top);
     expect(atOf(track, "Said below")).toBeUndefined();
@@ -673,13 +669,11 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       x: 0.5,
       y: 10 / 288,
       alignment: 8,
-      isStacked: true,
     });
     expect(atOf(convertedWith(said("{\\a10}Old middle")), "Old middle")).toEqual({
       x: 0.5,
       y: 0.5,
       alignment: 5,
-      isStacked: true,
     });
   });
 
@@ -688,7 +682,6 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       x: 0.5,
       y: 10 / 288,
       alignment: 8,
-      isStacked: true,
     });
   });
 
@@ -697,12 +690,11 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       x: 10 / 384,
       y: 10 / 288,
       alignment: 7,
-      isStacked: true,
     });
     expect(atOf(convertedWith(said("{\\alpha&H00&}Low")), "Low")).toBeUndefined();
   });
 
-  it("leaves a placed line at its \\pos, never stacked, whatever its style's alignment", () => {
+  it("leaves a placed line at its \\pos whatever its style's alignment", () => {
     const track = alignedWith(
       "[V4+ Styles]",
       ["Style: Sung,Arial,20,&H0,&H0,&H0,&H0,8,10,10,10"],

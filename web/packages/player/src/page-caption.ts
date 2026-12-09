@@ -350,33 +350,77 @@ export function movedOntoPicture(
   };
 }
 
-/**
- * How far a line stacked at its alignment's place is moved from it (D659), stacked holding how far
- * the lines before it at each such place reach, in CSS px from it, height its own: downward under
- * them at the top and in the middle, upward over them at the bottom, as libass keeps lines that
- * would overlap apart. A `\pos` line is never moved: libass does not move those either.
- */
-function stackedBy(at: PlacedLine, height: number, stacked: Map<string, number>): number {
-  if (at.isStacked !== true) {
-    return 0;
-  }
-  const place = `${String(at.x)},${String(at.y)},${String(at.alignment)}`;
-  const before = stacked.get(place) ?? 0;
-  const isUpward = at.alignment <= 3;
-  stacked.set(place, before + height);
-  return isUpward ? -before : before;
+/** Whether two boxes overlap; boxes whose edges only touch do not. */
+function isOverlapping(one: Rectangle, other: Rectangle): boolean {
+  return (
+    one.left < other.left + other.width &&
+    other.left < one.left + one.width &&
+    one.top < other.top + other.height &&
+    other.top < one.top + one.height
+  );
 }
 
 /**
- * Puts each placed line at its point on the picture shown in video's box, the caption's size, those
- * at one alignment's place stacked in the track's order (`stackedBy`).
+ * How far box moves, upward or downward, to clear every box in putSoFar while it lies on picture,
+ * each step the least that clears the boxes it then overlaps (D660); and whether it cleared them all,
+ * or stopped at the last place on the picture.
+ */
+function clearingToward(
+  box: Rectangle,
+  putSoFar: readonly Rectangle[],
+  way: { readonly picture: Rectangle; readonly isUpward: boolean },
+): { readonly down: number; readonly isClear: boolean } {
+  const { picture, isUpward } = way;
+  let down = 0;
+  // Each step passes at least one box for good, so one more step than there are boxes is enough.
+  for (let step = 0; step <= putSoFar.length; step += 1) {
+    const at = { ...box, top: box.top + down };
+    const overlapped = putSoFar.filter((other) => isOverlapping(at, other));
+    if (overlapped.length === 0) {
+      return { down, isClear: true };
+    }
+    const top = isUpward
+      ? Math.min(...overlapped.map((other) => other.top)) - box.height
+      : Math.max(...overlapped.map((other) => other.top + other.height));
+    if (top < picture.top || top + box.height > picture.top + picture.height) {
+      return { down, isClear: false };
+    }
+    down = top - box.top;
+  }
+  return { down, isClear: false };
+}
+
+/**
+ * How far, in CSS px downward, a line's box moves to clear the boxes of the lines already put (D660):
+ * the foot caption's, then each placed line's, in the track's order. Along its row's way first,
+ * upward from the bottom row and downward from the top and the middle, as libass stacks lines, by the
+ * least that clears them; the other way when that cannot on picture; else it stays at the last place
+ * its own way found on the picture, overlapping. Best effort, never off the picture.
+ */
+export function clearedOf(
+  line: { readonly box: Rectangle; readonly isUpward: boolean },
+  putSoFar: readonly Rectangle[],
+  picture: Rectangle,
+): number {
+  const own = clearingToward(line.box, putSoFar, { picture, isUpward: line.isUpward });
+  if (own.isClear) {
+    return own.down;
+  }
+  const other = clearingToward(line.box, putSoFar, { picture, isUpward: !line.isUpward });
+  return other.isClear ? other.down : own.down;
+}
+
+/**
+ * Puts each placed line at its point on the picture shown in video's box, the caption's size, moved
+ * onto the picture and then clear of the foot caption's box, foot, and of the placed lines before it
+ * (`clearedOf`, D660).
  */
 function placeLines(
   placed: readonly PlacedCaptionLine[],
   video: HTMLVideoElement,
-  shown: Rectangle & { readonly fontSize: number },
+  shown: Rectangle & { readonly fontSize: number; readonly foot: Rectangle | undefined },
 ): void {
-  const stacked = new Map<string, number>();
+  const putSoFar: Rectangle[] = shown.foot === undefined ? [] : [shown.foot];
   for (const line of placed) {
     const point = placedLineIn(shown, line.at);
     // The class's own move, either property's, gives way to the line's.
@@ -385,19 +429,22 @@ function placeLines(
     line.element.style.width = "max-content";
     line.element.style.maxWidth = `${String(shown.width)}px`;
     line.element.style.fontSize = `${String(shown.fontSize)}px`;
-    // Measured once it has its size: its box by its point, then moved onto the picture.
+    // Measured once it has its size: its box by its point, moved onto the picture, then clear.
     const width = line.element.offsetWidth;
     const height = line.element.offsetHeight;
     const moved = movedFromPoint(line.at.alignment);
-    const top = point.top + stackedBy(line.at, height, stacked);
-    const onto = movedOntoPicture(shown, {
+    const byPoint = {
       left: point.left + moved.across * width,
-      top: top + moved.down * height,
+      top: point.top + moved.down * height,
       width,
       height,
-    });
+    };
+    const onto = movedOntoPicture(shown, byPoint);
+    const box = { ...byPoint, left: byPoint.left + onto.across, top: byPoint.top + onto.down };
+    const down = onto.down + clearedOf({ box, isUpward: line.at.alignment <= 3 }, putSoFar, shown);
+    putSoFar.push({ ...box, top: byPoint.top + down });
     line.element.style.left = `${String(video.offsetLeft + point.left + onto.across)}px`;
-    line.element.style.top = `${String(video.offsetTop + top + onto.down)}px`;
+    line.element.style.top = `${String(video.offsetTop + point.top + down)}px`;
   }
 }
 
@@ -516,6 +563,30 @@ function followSizeOf(video: HTMLVideoElement, place: () => void): () => void {
   };
 }
 
+/**
+ * Puts the foot caption, element, at its place over video, at; returns its box while it shows, which
+ * placed lines keep clear of (D660), undefined while it is hidden.
+ */
+function placeFoot(
+  element: HTMLElement,
+  video: HTMLVideoElement,
+  at: CaptionPlace,
+): Rectangle | undefined {
+  // Against the box the video and the caption both stand in, the stage.
+  Object.assign(element.style, {
+    left: `${String(video.offsetLeft + at.left)}px`,
+    top: `${String(video.offsetTop + at.bottom)}px`,
+    width: `${String(at.width)}px`,
+    fontSize: `${String(at.fontSize)}px`,
+  });
+  if (element.hasAttribute("hidden")) {
+    return undefined;
+  }
+  // Standing up from its bottom edge, across the picture's width, as its lines are blocks.
+  const height = element.offsetHeight;
+  return { left: at.left, top: at.bottom - height, width: at.width, height };
+}
+
 /** The page's own caption over a video (D612), and how to move it above the controls or remove it. */
 export interface PageCaption {
   /**
@@ -564,12 +635,8 @@ export function drawPageCaption(
       coveredShare,
       marginShare: look.marginShare,
     });
-    // Against the box the video and the caption both stand in, the stage.
-    element.style.left = `${String(video.offsetLeft + at.left)}px`;
-    element.style.top = `${String(video.offsetTop + at.bottom)}px`;
-    element.style.width = `${String(at.width)}px`;
-    element.style.fontSize = `${String(at.fontSize)}px`;
-    placeLines(placed, video, { ...pictureIn(box, picture), fontSize: at.fontSize });
+    const foot = placeFoot(element, video, at);
+    placeLines(placed, video, { ...pictureIn(box, picture), fontSize: at.fontSize, foot });
   };
   // At a cuechange, or when the cues shown change; then waits for a fading cue's next change or a
   // karaoke syllable's.

@@ -36555,8 +36555,8 @@ file"*. The phonetic line's style stands it at the picture's top; Simple placed 
 line at the foot, under the translation.
 
 **Status:** decided. It has code: `stylesOf` in `web/packages/player/src/subtitle-colours.ts`,
-`alignedPlaceOf` in `web/packages/player/src/subtitle-styling.ts`, and `stackedBy` in
-`web/packages/player/src/page-caption.ts`.
+`alignedPlaceOf` in `web/packages/player/src/subtitle-styling.ts`, and its stacking (rule 4)
+`clearedOf` in `web/packages/player/src/page-caption.ts` since D660.
 
 1. **A line's alignment is its first `\an` tag (libass counts only the first), else its style's `Alignment`, else 2**, the
    bottom's middle. An SSA script's `[V4 Styles]` numbers it SSA's way (1 to 3 the bottom, 5 to 7
@@ -36573,3 +36573,30 @@ line at the foot, under the translation.
    `\pos` line is never moved: libass does not move those either.
 5. **Whether a track's styling matters (D611) is unchanged**: Automatic still sends a track whose
    lines are all one style to the browser's captions.
+
+## D660 — Simple moves a placed line clear of one it would overlap, best effort, amending D659
+
+The owner, 2026-12-09: *"If lines overlap, we should try to separate them (best effort)."* And,
+widening it the same day: *"put in code to avoid overlap anywhere (best effort)"*. D659 §4 stacked
+only lines at one alignment's place and never moved a `\pos` line, so two signs placed by `\pos`
+over each other, or a sign low on the picture over the speech at the foot, were drawn overlapping.
+
+**Status:** decided. It has code: `clearedOf` in `web/packages/player/src/page-caption.ts`, which
+takes the place of D659's `stackedBy`.
+
+1. **A placed line whose box overlaps a line the caption has already drawn is moved clear of it**,
+   its box being its point, its measured width and height, moved onto the picture (D616 §3). The
+   lines already drawn are the foot caption's box, while it shows words, then each placed line put
+   before it, in the track's order: an earlier line is never moved by a later one.
+2. **It moves along the vertical, by its row's way first**: upward from the bottom row, downward
+   from the top and the middle rows, as libass stacks lines; by the least that clears every box it
+   overlaps, tried again against them all until it overlaps none. This is D659 §4's stacking too,
+   for lines at one place, and now for a `\pos` line as well.
+3. **Where its own way cannot clear on the picture, it tries the other way.** Where neither can, it
+   stays at the last place its own way found on the picture, overlapping: best effort, never off
+   the picture.
+4. **The foot caption never moves**: it is the speech, and keeps its place above the controls. Its
+   box is the whole picture's width, its lines being blocks across it, from its bottom edge up by
+   its height. When its words or the controls' cover change while placed lines show, they are put
+   again on the one path that places both.
+5. **Lines move only up or down**, never across: a line beside another is left where it is.
