@@ -36515,3 +36515,26 @@ put at the picture's top rose out of the stage by that height.
    its lines stay readable and partly under the rows.
 3. **The page's own caption (D612, D616 §3) is unchanged**: its foot line already stands above the
    rows by the same measure, and its placed lines are kept on the picture.
+
+## D658 — A subtitle style is chosen for a film or a series, with a default for each device, amending D616
+
+The owner, 2026-12-09: *"We should make the style per-film and per-series since that's the likely
+granularity of complex subtitles. As for the global default, it makes sense to make that
+per-device. The thing is, nobody is going to notice the setting or change it, except when they get
+annoyed that some anime film isn't displaying it like they remember in some other player, and then
+they'd set it to full mode. If we use the full renderer on an unpowered device, then the viewer
+won't know why it's stuttering, only that it IS stuttering and that's annoying."*
+
+**Status:** decided. It has code: `ChooseSubtitleStyle`, `DeviceSubtitleStyleOf` and
+`SetDeviceSubtitleStyle` in `internal/core/preferences/subtitle_style.go`, the work's style read in
+`ForFile`; `subtitleStyleInEffect` in `web/apps/web/src/subtitle-style-default.ts`; and the device's
+default chosen on the This device page (`web/apps/web/src/this-device.tsx`).
+
+1. **The style chosen in the player's subtitle menu is kept for the film, or for the whole series
+   when the file is an episode**, for the person, at the item's scope where the work's subtitle
+   language is kept; no longer with the subtitle choice in each file (D616 §2).
+2. **A device has a default style**, used where the film or series has none chosen.
+3. **A device with no default chosen draws Simple on a television, Automatic elsewhere**, so the
+   Full renderer never runs on a television unless the person chose Full, or chose Automatic.
+4. **What is drawn is the item's style, else the device's default, else rule 3's.** The player's
+   subtitle menu shows the style in effect, and a style chosen there is the item's.

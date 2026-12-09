@@ -621,7 +621,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D613](working-notes.md#d613--over-webrtc-a-films-large-chunk-is-fetched-in-parts-by-range-one-on-each-connection-up-and-handed-to-the-player-whole-and-in-order) Over WebRTC a film's large chunk is fetched in parts by Range, one on each connection up, and handed to the player whole and in order
 - [D614](working-notes.md#d614--a-client-opens-two-webrtc-connections-at-most-not-four) A client opens two WebRTC connections at most, not four
 - [D615](working-notes.md#d615--a-title-is-watched-at-its-credits-start-where-they-are-known-at-the-admins-percentage-where-not) A title is watched at its credits' start where they are known, at the admin's percentage where not — *revisited by D641*
-- [D616](working-notes.md#d616--subtitle-style-automatic-simple-and-full-kept-with-the-subtitle-choice) Subtitle style: Automatic, Simple and Full, kept with the subtitle choice — *revisited by D653*
+- [D616](working-notes.md#d616--subtitle-style-automatic-simple-and-full-kept-with-the-subtitle-choice) Subtitle style: Automatic, Simple and Full, kept with the subtitle choice — *revisited by D653, D658*
 - [D617](working-notes.md#d617--a-cores-identity-key-of-any-algorithm-but-ed25519-travels-typed-and-a-core-changes-its-key-by-a-statement-its-old-key-and-its-new-key-both-sign) A core's identity key of any algorithm but Ed25519 travels typed, and a core changes its key by a statement its old key and its new key both sign — *revisited by D618*
 - [D618](working-notes.md#d618--an-admin-changes-the-servers-key-from-the-network-page-and-what-the-old-key-made-is-renewed) An admin changes the server's key from the Network page, and what the old key made is renewed
 - [D619](working-notes.md#d619--an-outside-tool-asks-for-a-scan-of-paths-from-the-home-network-with-no-credential) An outside tool asks for a scan of paths, from the home network, with no credential
@@ -663,6 +663,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D655](working-notes.md#d655--a-paused-film-has-one-overlay-the-whole-one-amending-d407-4-and-6-and-d410) A paused film has one overlay, the whole one, amending D407 §4 and §6 and D410
 - [D656](working-notes.md#d656--simple-takes-a-lines-colours-from-its-file-and-lights-karaoke-syllable-by-syllable-amending-d653-8-and-9) Simple takes a line's colours from its file, and lights karaoke syllable by syllable, amending D653 §8 and §9
 - [D657](working-notes.md#d657--over-the-whole-overlay-jassubs-subtitles-are-drawn-smaller-from-the-stages-top-not-lifted-amending-d407-8) Over the whole overlay, JASSUB's subtitles are drawn smaller from the stage's top, not lifted, amending D407 §8
+- [D658](working-notes.md#d658--a-subtitle-style-is-chosen-for-a-film-or-a-series-with-a-default-for-each-device-amending-d616) A subtitle style is chosen for a film or a series, with a default for each device, amending D616
 
 ## Archived
 

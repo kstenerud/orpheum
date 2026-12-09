@@ -1308,8 +1308,10 @@ CREATE TABLE preference (                                  -- class A (D24, D57,
   axis        TEXT NOT NULL,               -- a file's 'subtitle_offset_ms', 'sound_offset_ms'
                                            -- (the person's own, D537), 'subtitle_used',
                                            -- 'audio_used'; an item's 'subtitle_language',
-                                           -- 'audio_language', a series' 'episode_ordering'
-                                           -- (the ordering's name as a JSON string); a person's
+                                           -- 'audio_language', 'subtitle_style' (D658), a
+                                           -- series' 'episode_ordering' (the ordering's name
+                                           -- as a JSON string); a device's 'sound_range',
+                                           -- 'subtitle_style' (its default, D658); a person's
                                            -- own 'dialogue_boost', 'levelling'
   value_json  TEXT NOT NULL,               -- JSON; a switch is true or false, and unset is not false
   set_at      INTEGER NOT NULL,
@@ -1342,6 +1344,12 @@ last used in a started file: `{"streamId"|"fetchedSubtitleId","track":{…}}`, t
 it is, or `{"isOff":true}`; a choice in the file writes it, and the first play report of a file
 with none writes what the playback started with. A file's tracks are matched when it plays: its
 own `…_used` found again, else the work's language, of the same kind, then the same title.
+
+**A subtitle style is kept for a work and as a device's default, never per file**
+([D658](../../decisions/working-notes.md)): `subtitle_style` at `work` scope is the style the person
+chose in the work's player menu, and at `device` scope the device's default; each is `"automatic"`,
+`"simple"` or `"full"` as a JSON string. A playback is drawn in the work's, else the device's, else
+the client's own default, Simple on a television (D658 §3).
 
 ## No caches in `persistent.db` — measured
 
