@@ -10,7 +10,7 @@ import { isOnTelevision } from "./input-mode.ts";
  * renderer, which it never runs unless the person chose it (or Automatic) themselves; Automatic
  * elsewhere.
  */
-export function builtInSubtitleStyle(isTelevision: boolean): SubtitleStyle {
+function builtInSubtitleStyle(isTelevision: boolean): SubtitleStyle {
   return isTelevision ? "simple" : "automatic";
 }
 

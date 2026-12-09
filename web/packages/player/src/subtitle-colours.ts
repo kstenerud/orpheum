@@ -21,7 +21,7 @@ interface StyleColours {
 }
 
 /** A line's margins in its track's frame, from each edge: left, right, and top or bottom. */
-export interface Margins {
+interface Margins {
   readonly left: number;
   readonly right: number;
   readonly vertical: number;

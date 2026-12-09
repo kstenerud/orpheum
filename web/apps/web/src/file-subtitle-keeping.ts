@@ -50,11 +50,7 @@ export async function keepSubtitleChoice(
  * Keeps a subtitle style chosen in a file for the file's film, or for its whole series (D658 §1):
  * every file of it is drawn in it for the person, on every device.
  */
-export async function keepSubtitleStyle(
-  api: Api,
-  fileId: number,
-  style: SubtitleStyle,
-): Promise<void> {
+async function keepSubtitleStyle(api: Api, fileId: number, style: SubtitleStyle): Promise<void> {
   await putFilePreferences(api, fileId, { subtitleStyle: style });
 }
 
