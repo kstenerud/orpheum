@@ -249,8 +249,19 @@ export interface CastChannel {
    * Chrome's own Cast control (isStoppedThere) rather than losing its device (D552 §5).
    */
   readonly onEnded: (listener: (isStoppedThere: boolean) => void) => void;
-  /** Ends the session, stopping the receiver app. */
-  readonly end: () => void;
+  /**
+   * This sender is finished with the session (D661): tells the receiver it is done with the device
+   * deviceId, the one the receiver answered ready as (`{ type: "done", deviceId }`; `{ type: "done" }`
+   * where it answered none), and leaves the session without stopping the receiver application, which
+   * may serve another sender now: the receiver decides whether it stops. The telling is best effort,
+   * the session left whether or not it is heard.
+   */
+  readonly finish: (deviceId: number | undefined) => void;
+  /**
+   * Ends the session stopping the receiver application for every sender: only for a receiver page
+   * older than this one, which does not listen on the namespace, so it is launched again as it is now.
+   */
+  readonly stopOlderReceiver: () => void;
   /** Whether session, the SDK's, is the one this channel speaks on. */
   readonly isOf: (session: unknown) => boolean;
 }
@@ -275,7 +286,17 @@ export function channelOf(session: unknown, namespace: string): CastChannel {
     onEnded: (listener) => {
       onSessionEnded(session, listener);
     },
-    end: () => {
+    finish: (deviceId) => {
+      const done = deviceId === undefined ? { type: "done" } : { type: "done", deviceId };
+      try {
+        answerOf(call(session, "sendMessage", namespace, done)).catch(() => undefined);
+      } catch {
+        // Not sent: the session is left all the same, the receiver's idle close its end (idle.ts).
+      }
+      // Left at once, the message sent first: the SDK sends in order, and leaving waits on no answer.
+      call(session, "endSession", false);
+    },
+    stopOlderReceiver: () => {
       call(session, "endSession", true);
     },
     isOf: (other) => other === session,

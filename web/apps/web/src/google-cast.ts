@@ -5,7 +5,10 @@
  * device on the network, the loader's receiver application is launched on it (D465 §5), and it is
  * handed a grant for one cast (D465 §2) over the Cast channel, the only place the grant goes. Once it
  * says it is ready, the cast is made to it as to any of the person's devices (cast.ts's startCast),
- * and the Cast session and the cast end together, whichever ends first.
+ * and the Cast session and the cast end together, whichever ends first: the session's end ends the
+ * cast, and the cast's end finishes the page with the session, which tells the receiver it is done
+ * with its device and leaves, the receiver alone stopping its application (D661), since another
+ * sender's cast may hold it now.
  */
 
 import { waitMs, type Api, type PlayerSoundRange } from "@orpheum/sdk";
@@ -208,20 +211,20 @@ async function castWhileOpening(
   const { channel, deviceId } = receiver;
   try {
     if (isAbandoned()) {
-      endQuietly(channel);
+      finishQuietly(channel, deviceId);
       return undefined;
     }
     const cast = await startCast(api, deviceId, how.film());
     if (isAbandoned()) {
-      endQuietly(channel);
+      finishQuietly(channel, deviceId);
       // Failing twice, the core ends it itself once its receiver is gone.
       endCastRetrying(api, cast.castId, "stopped").catch(() => undefined);
       return undefined;
     }
-    linkCastSession(api, channel, cast.castId);
+    linkCastSession(api, receiver, cast.castId);
     return { cast, name: channel.receiverName };
   } catch (cause) {
-    endQuietly(channel);
+    finishQuietly(channel, deviceId);
     if (isAbandoned()) {
       return undefined;
     }
@@ -382,8 +385,10 @@ interface GrantHandOver extends Abandonable {
 }
 
 /**
- * Hands channel's device its grant; answers it once it is ready, its session ended where it fails,
- * and as ways' abandon is aborted, at once, or here where it was before the session existed.
+ * Hands channel's device its grant; answers it once it is ready, the page finished with its session
+ * where it fails, and as ways' abandon is aborted, at once, or here where it was before the session
+ * existed. A receiver older than the page, which does not hear the grant, is stopped instead, to be
+ * launched again (openGuestReceiver).
  */
 async function handGrant(channel: CastChannel, ways: GrantHandOver): Promise<GuestReceiver> {
   const ready = readyHeard(channel);
@@ -392,7 +397,7 @@ async function handGrant(channel: CastChannel, ways: GrantHandOver): Promise<Gue
     "abort",
     () => {
       ready.stop(); // waited on no longer, though the SDK says nothing of the session's end
-      endQuietly(channel);
+      finishQuietly(channel, ready.heardDeviceId());
     },
     { once: true },
   );
@@ -408,7 +413,11 @@ async function handGrant(channel: CastChannel, ways: GrantHandOver): Promise<Gue
     return { channel, deviceId: await ready.deviceId };
   } catch (cause) {
     ready.stop();
-    endQuietly(channel);
+    if (isNotListenedOn(cause)) {
+      stopOlderQuietly(channel);
+    } else {
+      finishQuietly(channel, ready.heardDeviceId());
+    }
     throw cause;
   }
 }
@@ -424,13 +433,15 @@ async function endedOf(channel: CastChannel): Promise<void> {
 
 /**
  * What the device says of its grant: the device the core made of it once it is ready, or a
- * GuestCastFailure; stop gives up on it.
+ * GuestCastFailure; stop gives up on it; heardDeviceId, the device it said it is ready as, if it did.
  */
 function readyHeard(channel: CastChannel): {
   readonly deviceId: Promise<number>;
   readonly stop: () => void;
+  readonly heardDeviceId: () => number | undefined;
 } {
   let finish: (outcome: number | Error) => void = () => undefined;
+  let heard: number | undefined;
   const deviceId = new Promise<number>((resolve, reject) => {
     let isOver = false;
     const timer = setTimeout(() => {
@@ -443,6 +454,7 @@ function readyHeard(channel: CastChannel): {
       isOver = true;
       clearTimeout(timer);
       if (typeof outcome === "number") {
+        heard = outcome;
         resolve(outcome);
       } else {
         reject(outcome);
@@ -469,30 +481,46 @@ function readyHeard(channel: CastChannel): {
     stop: () => {
       finish(new GuestCastFailure("given up on"));
     },
+    heardDeviceId: () => heard,
   };
 }
 
-/** Ends channel's Cast session, one the SDK may have ended already. */
-function endQuietly(channel: CastChannel): void {
+/**
+ * The page is finished with channel's Cast session (D661), one the SDK may have ended already: the
+ * receiver told it is done with deviceId, the device it answered ready as, if any (undefined where it
+ * answered none), and the session left without stopping the receiver application, which another
+ * sender's cast may hold now. The receiver decides whether it stops (regular-cast.ts).
+ */
+function finishQuietly(channel: CastChannel, deviceId: number | undefined): void {
   try {
-    channel.end();
+    channel.finish(deviceId);
   } catch {
-    // The session is gone already: nothing is left to end.
+    // The session is gone already: nothing is left to leave.
+  }
+}
+
+/** Stops the older receiver channel's session runs (stopOlderReceiver), one perhaps ended already. */
+function stopOlderQuietly(channel: CastChannel): void {
+  try {
+    channel.stopOlderReceiver();
+  } catch {
+    // The session is gone already: nothing is left to stop.
   }
 }
 
 /**
- * Ends each guest's Cast session let go of (D518): the one channel held is ended when another
- * replaces it, when it is set to none, and when the page that held it goes.
+ * Finishes with each guest's Cast session let go of (D518, D661): the one receiver's held is finished
+ * with when another replaces it, when it is set to none, and when the page that held it goes; the
+ * device, told the guest's part it took is done, goes home.
  */
-export function useEndsTheGuestCastLetGo(channel: CastChannel | undefined): void {
+export function useEndsTheGuestCastLetGo(receiver: GuestReceiver | undefined): void {
   useEffect(
     () => () => {
-      if (channel !== undefined) {
-        endQuietly(channel);
+      if (receiver !== undefined) {
+        finishQuietly(receiver.channel, receiver.deviceId);
       }
     },
-    [channel],
+    [receiver],
   );
 }
 
@@ -501,27 +529,28 @@ export function useEndsTheGuestCastLetGo(channel: CastChannel | undefined): void
  * connection has said this device sends it (isSent): the page keeps it across the Cast menu's
  * closing, which the cast's taking closes.
  */
-let linked:
-  { readonly channel: CastChannel; readonly castId: number; readonly isSent: boolean } | undefined;
+let linked: (GuestReceiver & { readonly castId: number; readonly isSent: boolean }) | undefined;
 
 /** The cast the live connection last said this device sends, which may be said before it is linked. */
 let sentCastId: number | undefined;
 
 /**
- * Links channel's Cast session to the cast castId made to its device: the session ended from
+ * Links receiver's Cast session to the cast castId made to its device: the session ended from
  * Chrome's own Cast control ends the cast, as Stop casting does (endCastRetrying, "stopped"); one
  * ended with no Stop there, its device switched off, out of reach, or the phone's own Wi-Fi gone,
  * ends nothing: it is a hint the remote reaches for its receiver by (tellCastSessionLost) while the
  * cast's session shows no leader, a Chromecast still leading left to play on, and the remote gives
- * up a receiver unheard for its wait (D553 §5, D554 §1, §4, amending D552 §5). The cast's end ends
- * the session (castSentNow). Linked again to castId, a session rejoined (rejoinCastSession), the one
- * linked before is let go of quietly: its passing neither ends the cast nor says it lost.
+ * up a receiver unheard for its wait (D553 §5, D554 §1, §4, amending D552 §5). The cast's end
+ * finishes the page with the session (castSentNow, D661): the receiver told it is done with its
+ * device, and left. Linked again to castId, a session rejoined (rejoinCastSession), the one linked
+ * before is let go of quietly: its passing neither ends the cast nor says it lost.
  */
-export function linkCastSession(api: Api, channel: CastChannel, castId: number): void {
+export function linkCastSession(api: Api, receiver: GuestReceiver, castId: number): void {
   if (linked !== undefined && linked.castId !== castId) {
     endLinked();
   }
-  linked = { channel, castId, isSent: sentCastId === castId };
+  const { channel } = receiver;
+  linked = { ...receiver, castId, isSent: sentCastId === castId };
   tellCastSessionLinked(castId);
   channel.onEnded((isStoppedThere) => {
     if (linked?.channel !== channel) {
@@ -540,7 +569,7 @@ export function linkCastSession(api: Api, channel: CastChannel, castId: number):
 /**
  * Tells the link which cast the live connection says this device sends now, castId, or undefined for
  * none: the linked cast said sent and then no longer is over (Stop casting, its receiver's end, the
- * server's), and its Cast session is ended with it.
+ * server's), and the page is finished with its Cast session (endLinked).
  */
 function castSentNow(castId: number | undefined): void {
   sentCastId = castId;
@@ -556,14 +585,20 @@ function castSentNow(castId: number | undefined): void {
 
 /**
  * Links session, one the page has without Chrome's picker (cast-sdk.ts's onCastSessionJoined), to
- * the cast castId this device sends to a Google Cast device, unless it is linked already or another
- * cast's session is linked (one being made through the picker).
+ * the cast this device sends to a Google Cast device, sent, whose receiver is the device the live
+ * connection names, unless it is linked already or another cast's session is linked (one being made
+ * through the picker).
  */
-function rejoinCastSession(api: Api, session: unknown, castId: number): void {
+function rejoinCastSession(
+  api: Api,
+  session: unknown,
+  sent: { readonly castId: number; readonly deviceId: number },
+): void {
+  const { castId, deviceId } = sent;
   if (linked !== undefined && (linked.castId !== castId || linked.channel.isOf(session))) {
     return;
   }
-  linkCastSession(api, channelOf(session, guestCastNamespace), castId);
+  linkCastSession(api, { channel: channelOf(session, guestCastNamespace), deviceId }, castId);
 }
 
 /**
@@ -579,14 +614,15 @@ export function useRejoinsTheCastSessionOfItsCast(): void {
   const { api, castReceiverAppId: appId } = useServices();
   const sending = useLive().sending;
   const castId = sending?.isGuestReceiver === true ? sending.castId : undefined;
+  const deviceId = sending?.receiverDeviceId;
   useEffect(() => {
-    if (castId === undefined || appId === undefined) {
+    if (castId === undefined || deviceId === undefined || appId === undefined) {
       return undefined;
     }
     return hearJoinedCastSessions(appId, (session) => {
-      rejoinCastSession(api, session, castId);
+      rejoinCastSession(api, session, { castId, deviceId });
     });
-  }, [api, appId, castId]);
+  }, [api, appId, castId, deviceId]);
 }
 
 /**
@@ -613,28 +649,31 @@ function hearJoinedCastSessions(appId: string, heard: (session: unknown) => void
   };
 }
 
-/** Ends the Cast session linked to castId, a cast its device did not take, if it is the one linked. */
+/** Finishes with the Cast session linked to castId, a cast its device did not take, if it is the one linked (D661). */
 export function endCastSessionOf(castId: number): void {
   if (linked?.castId === castId) {
     endLinked();
   }
 }
 
-/** Ends the linked Cast session and forgets it. */
+/**
+ * Finishes with the linked Cast session and forgets it (D661): its receiver told the page is done
+ * with the device it cast to, which stops it unless it serves another sender's cast now.
+ */
 function endLinked(): void {
   if (linked === undefined) {
     return;
   }
-  const { channel } = linked;
+  const { channel, deviceId } = linked;
   linked = undefined;
-  endQuietly(channel);
+  finishQuietly(channel, deviceId);
 }
 
 /**
- * Ends the Cast session of a cast to a Google Cast device once the cast is over, as the live
+ * Finishes with the Cast session of a cast to a Google Cast device once the cast is over (D661), as the live
  * connection says it (castSentNow); mounted where the page always has it, the status tray, since the
  * Cast menu closes once the cast is taken. And while the server's word on the live connection up now
- * (Live's isSendingToldNow) is that this device sends no cast, it ends each Cast session of the
+ * (Live's isSendingToldNow) is that this device sends no cast, it finishes with each Cast session of the
  * receiver application the page holds that is no cast's (endOrphanedCastSession, D634): one Chrome
  * kept after its cast ended while the page was away or its connection down, the phone otherwise
  * casting to a device the server says it is not. Never on the page's word before the server's, nor
@@ -662,13 +701,15 @@ export function useEndsTheCastSessionWithItsCast(): void {
  * Ends session, a Cast session the page holds while the server says this device sends no cast, where
  * it is of the receiver application appId and no cast's (D634): not the one linked to a cast, nor
  * while one is linked or a cast is being opened (opening), whose session exists a moment before the
- * server knows the cast. A session of another application, by the SDK's word, is never touched.
+ * server knows the cast. A session of another application, by the SDK's word, is never touched. The
+ * page finishes with it naming no device, which it does not know (D661): a receiver taking no cast
+ * stops, one taking another sender's cast stays.
  */
 function endOrphanedCastSession(session: unknown, appId: string): void {
   if (linked !== undefined || opening > 0 || receiverAppIdOf(session) !== appId) {
     return;
   }
-  endQuietly(channelOf(session, guestCastNamespace));
+  finishQuietly(channelOf(session, guestCastNamespace), undefined);
 }
 
 /**

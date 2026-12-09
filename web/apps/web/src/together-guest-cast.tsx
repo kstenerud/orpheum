@@ -11,11 +11,11 @@ import type { AirPlayGrants } from "./airplay-types.ts";
 import { useAirPlayHere, useIsOnAirPlay } from "./airplay-here.ts";
 import { AirPlayEntry } from "./airplay-entry.tsx";
 import { ChromecastEntry } from "./chromecast-entry.tsx";
-import type { CastChannel } from "./cast-sdk.ts";
 import {
   useTogetherCastGrantAsking,
   useEndsTheGuestCastLetGo,
   GuestCastFailure,
+  type GuestReceiver,
   openGuestReceiverBy,
   useGuestCastAskingBy,
 } from "./google-cast.ts";
@@ -75,13 +75,13 @@ export function useGuestsCast(membership: Membership, isOffered: boolean): Guest
   const askGrant = useTogetherCastGrantAsking(credential, isOffered);
   const ways = useGuestCastAskingBy(askGrant);
   const airPlayGrants = useMembershipAirPlayGrants(credential, isOffered);
-  const [channel, setChannel] = useState<CastChannel | undefined>(undefined);
+  const [held, setHeld] = useState<GuestReceiver | undefined>(undefined);
   const [isChoosing, setIsChoosing] = useState(false);
   const { isBusy, problem, runRequest } = useRequest((cause) =>
     cause instanceof GuestCastFailure ? t("cast.chromecastFailed") : problemText(t, cause),
   );
-  // Each Cast session let go of, by Stop casting or the page's going, is ended.
-  useEndsTheGuestCastLetGo(channel);
+  // Each Cast session let go of, by Stop casting or the page's going, is finished with (D661).
+  useEndsTheGuestCastLetGo(held);
   const start = (showsLog: boolean): void => {
     if (ways === undefined) {
       return;
@@ -93,25 +93,24 @@ export function useGuestsCast(membership: Membership, isOffered: boolean): Guest
       if (receiver === undefined) {
         return; // the guest picked no device
       }
-      const opened = receiver.channel;
       // Ended from Chrome's own Cast control, or by the device as the guest's part ends.
-      opened.onEnded(() => {
-        setChannel((now) => (now === opened ? undefined : now));
+      receiver.channel.onEnded(() => {
+        setHeld((now) => (now === receiver ? undefined : now));
       });
-      setChannel(opened);
+      setHeld(receiver);
       setIsChoosing(false);
     });
   };
   return {
     isOffered: ways !== undefined,
-    castingTo: channel?.receiverName,
+    castingTo: held?.channel.receiverName,
     isChoosing,
     setIsChoosing,
     isBusy,
     problem,
     start,
     stop: () => {
-      setChannel(undefined);
+      setHeld(undefined);
     },
     airPlayGrants,
   };

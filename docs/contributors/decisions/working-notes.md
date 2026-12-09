@@ -36602,3 +36602,41 @@ takes the place of D659's `stackedBy`.
    its height. When its words or the controls' cover change while placed lines show, they are put
    again on the one path that places both.
 5. **Lines move only up or down**, never across: a line beside another is left where it is.
+
+## D661 — A sender tells the receiver it is done, and the receiver alone stops, amending D634 and D552–D554
+
+The lead, 2026-12-09, from staging: a person cast to a Chromecast, and a second person cast to the
+same one. The receiver dropped the first cast and took the second; about 16 s later the core ended
+the first cast, and the first person's page ended its Cast session with `endSession(true)`, which
+stops the receiver application for every sender. The second person's film went off the TV.
+Where D552–D554 and D634 say the page ends a cast's Cast session, they meant the page's own hold on
+it, but stopping the application ends every sender's.
+
+**Status:** decided. It has code: `CastChannel.finish` in `web/apps/web/src/cast-sdk.ts`,
+`finishQuietly` and its callers in `web/apps/web/src/google-cast.ts`, and `RegularCasts` in
+`web/apps/cast-receiver/src/regular-cast.ts`.
+
+1. **The page never stops the receiver application at a cast's end.** Wherever it was finished
+   with a Cast session (its cast over by the server's word, a cast given up or failed while it was
+   opened, an orphan session of D634, a Watch Together guest's part let go of), it sends
+   `{"type": "done", "deviceId": N}` on `urn:x-cast:org.orpheum.cast`, N the device the receiver
+   answered `ready` as, then leaves the session with `endSession(false)`. Where it knows no device
+   (an orphan, a cast given up before `ready`), it sends `{"type": "done"}`. Sending is best
+   effort; leaving does not wait on it.
+2. **The receiver decides.** At `done` naming the device it serves, or at any `done` while it takes
+   no cast, it stops its cast and the application (CAF's stop), the TV back on its own screen. At
+   `done` naming another device than the one it serves, it notes so and stays. At `done` naming no
+   device while it takes a cast, it stays. The device it serves is the one it answered `ready` as,
+   by `takePersonsDevice` or `takeGuestsPart`; a cast the core ended (its device refused) leaves it
+   serving none. A guest's part still goes home as its session or membership ends (D518 §2).
+3. **Our Stop casting still sends the TV home at once**: the cast ends, the page sends `done` for
+   the receiver's own device, and the receiver stops. Chrome's own Stop casting is Chrome's, as
+   before. A cast the core ends with no `done` heard (the sender's page gone) leaves the receiver
+   up until its idle close (`web/apps/cast-receiver/src/idle.ts`), as before.
+4. **An older receiver, not listening on the namespace, is still stopped and launched again**
+   (`stopOlderReceiver`): it cannot hear `done`, and a session left to it would be rejoined, not
+   relaunched.
+5. **Version skew is accepted.** A new page with a receiver from before this leaves its application
+   running until the idle close: the old receiver ignores `done`. An old page with a new receiver
+   stops it as before, by `endSession(true)`. Both end once each side is current; the receiver is
+   the discovery's (`/cast/`) and loads anew at the next launch.

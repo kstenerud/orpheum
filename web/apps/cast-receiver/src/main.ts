@@ -35,9 +35,9 @@ function start(): void {
             (answer) => {
               receiver?.broadcast(castNamespace, answer);
             },
-            // A Watch Together guest's part ended (D518 §2): the TV goes back to its own screen.
+            // A Watch Together guest's part ended (D518 §2), or the sender of its cast is done
+            // with it (D661): the TV goes back to its own screen.
             () => {
-              log.note("the guest's part ended: going home");
               receiver?.stop();
             },
           );

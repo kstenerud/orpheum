@@ -37,6 +37,8 @@ export interface FakeCastDevice {
   /** The device switched off or lost: the SDK says the session ended alone (D552 §5). */
   readonly vanish: () => void;
   readonly endings: () => number;
+  /** What each end of a session asked, endSession's stopCasting: true stops the receiver application. */
+  readonly endedWith: () => readonly unknown[];
   /** How many sessions the page has asked Chrome for. */
   readonly requests: () => number;
   /** Chrome's picker closed with no device picked from now on: the SDK rejects with "cancel". */
@@ -69,6 +71,7 @@ export function givenCastSdk(
       sdk.drop();
     },
     endings: () => sdk.endings,
+    endedWith: () => sdk.endedWith,
     requests: () => sdk.requests,
     picksNone: () => {
       sdk.isPickedNone = true;
@@ -82,6 +85,7 @@ class FakeSdk {
   readonly listeners: ((namespace: unknown, text: unknown) => void)[] = [];
   readonly stateListeners: ((event: unknown) => void)[] = [];
   endings = 0;
+  readonly endedWith: unknown[] = [];
   requests = 0;
   isPickedNone = false;
   current: unknown = null;
@@ -99,9 +103,13 @@ class FakeSdk {
     this.tell("SESSION_ENDED");
   }
 
-  /** Counts a session's end; isOlderFirst on the first, the older receiver page stops with it. */
-  ends(isOlderFirst: boolean): void {
+  /**
+   * Counts a session's end, keeping whether it asked to stop the receiver (stopCasting); isOlderFirst
+   * on the first, the older receiver page stops with it.
+   */
+  ends(isOlderFirst: boolean, stopCasting: unknown): void {
     this.endings += 1;
+    this.endedWith.push(stopCasting);
     if (isOlderFirst && this.requests === 1) {
       this.drop();
     }
@@ -133,8 +141,8 @@ function fakeSession(sdk: FakeSdk, isOlderFirst: boolean): unknown {
     ) => {
       sdk.listeners.push(listener);
     },
-    endSession: () => {
-      sdk.ends(isOlderFirst);
+    endSession: (stopCasting: unknown) => {
+      sdk.ends(isOlderFirst, stopCasting);
     },
   };
 }

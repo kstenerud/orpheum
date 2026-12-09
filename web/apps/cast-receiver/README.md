@@ -136,6 +136,13 @@ answered is gone (D555 §12).
   the cast as a device of the guest's person (`src/device.ts`), its later offers proven by the guest's session. It keeps nothing
   in storage, and stops once the core refuses the guest, whose device is gone when its cast ends.
   `src/guest.test.ts`; only a device shows the whole: VQ302.
+- **Stops only for the sender it serves** (D661): a sender finished with its Cast session sends
+  `{type: "done", deviceId}`, naming the device the receiver answered `ready` as, and leaves the
+  session without stopping the application. The receiver goes home (CAF's stop) where it serves that
+  device or takes no cast; where it takes another device's cast (a second person cast to it since)
+  it notes so and stays; a `done` naming no device stays while it takes a cast. A cast the core
+  ended with no `done` heard leaves it up until its idle close (`src/idle.ts`).
+  `src/regular-cast.test.ts`.
 - **Takes a Watch Together guest's part by their membership** (D518): a grant a guest by link asked
   for trades for a credential of their membership, not a session. The receiver then joins their
   session as another device of theirs, answers `ready` once welcomed, follows the group and plays its

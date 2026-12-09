@@ -2060,7 +2060,11 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   already work with (a receiver from before it said its volume shows no volume on the pad, D563). Testing a receiver change, close the application first: from the sender's page,
   `cast.framework.CastContext.getInstance().endCurrentSession(true)`, then reload and cast again.
   The receiver is served by the discovery's site (`/cast/`), so staging needs
-  orpheum-connect's `deploy/staging/up.sh`, not the core's deploy alone.
+  orpheum-connect's `deploy/staging/up.sh`, not the core's deploy alone. Since D661 the page itself
+  never calls `endSession(true)`: one sender's stop ended the application for every sender, a
+  second person's cast on the same Chromecast with it. It sends the receiver `done` for the device
+  it cast to and leaves with `endSession(false)`; the receiver stops itself where that device is
+  the one it serves. The `endCurrentSession(true)` above is a tester's step, by hand.
 - **Evidence:** the lead's runs on staging, 2026-11-27: the pad's page held a sound with no
   channel through two stop-and-cast rounds, and the channel at once after `endCurrentSession(true)`
   and a new cast.

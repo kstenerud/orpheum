@@ -78,6 +78,11 @@ export interface GuestSteps {
    * part ended, the guest removed or the session over (D518 §2, as at D389's end).
    */
   readonly goHome: () => void;
+  /**
+   * Told once the cast it took is over by the core's word, its device refused: it takes no cast then,
+   * and a sender's `done` naming no device sends it home (regular-cast.ts, D661).
+   */
+  readonly onOver?: (() => void) | undefined;
 }
 
 /**
@@ -173,6 +178,7 @@ function takePersonsDevice(
         steps.answer({ type: "failed", reason: "the core refused the device's live connection" });
       }
       stop();
+      steps.onOver?.();
     },
     // Ready once the core has welcomed its live connection, not at the trade: the sender's cast
     // to it is refused while it is not yet one of its person's devices connected now.

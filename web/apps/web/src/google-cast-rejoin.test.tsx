@@ -45,29 +45,37 @@ interface FakeRunningSession {
   readonly isLinked: () => boolean;
   /** How many times a page ended it. */
   readonly ends: () => number;
+  /** What each end asked, endSession's stopCasting: true stops the receiver application. */
+  readonly endedWith: readonly unknown[];
+  /** The messages a page sent its receiver. */
+  readonly said: readonly unknown[];
 }
 
 /** A running session on "Living room TV" of the receiver application appId, the loader's by default. */
 function runningSession(appId = "ABCD1234"): FakeRunningSession {
   let isLinked = false;
   let ends = 0;
+  const endedWith: unknown[] = [];
+  const said: unknown[] = [];
   const session = {
     getCastDevice: () => {
       isLinked = true;
       return { friendlyName: "Living room TV" };
     },
-    sendMessage: async () => {
+    sendMessage: async (_namespace: unknown, message: unknown) => {
+      said.push(message);
       await Promise.resolve();
     },
     addMessageListener: () => undefined,
     getApplicationMetadata: () => ({ applicationId: appId, name: "Orpheum" }),
-    endSession: () => {
+    endSession: (stopCasting: unknown) => {
       ends += 1;
+      endedWith.push(stopCasting);
     },
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   };
-  return { session, isLinked: () => isLinked, ends: () => ends };
+  return { session, isLinked: () => isLinked, ends: () => ends, endedWith, said };
 }
 
 /**
@@ -332,6 +340,29 @@ describe("a Cast session the page holds while the server says this device sends 
     const server = await aPage();
     await told(server);
     await settleUntil(() => orphan.ends() === 1);
+  });
+
+  it("tells the orphan's receiver it is done, naming no device it does not know, and leaves the session without stopping the receiver application (D661)", async () => {
+    const orphan = runningSession();
+    givenRunningCastSdk(orphan);
+    const server = await aPage();
+    await told(server);
+    await settleUntil(() => orphan.ends() === 1);
+    expect(orphan.said).toEqual([{ type: "done" }]);
+    expect(orphan.endedWith).toEqual([false]);
+  });
+
+  it("tells a rejoined cast's receiver it is done with the device the live connection named, as the cast is over (D661)", async () => {
+    const session = runningSession();
+    givenRunningCastSdk(session);
+    const server = await aPage();
+    await told(server, sentToTheChromecast);
+    await settleUntil(session.isLinked);
+    await told(server);
+    await settleUntil(() => session.ends() >= 1);
+    // Held still by the fake SDK, it is then an orphan too, finished with again naming no device.
+    expect(session.said[0]).toEqual({ type: "done", deviceId: 12 });
+    expect(session.endedWith.every((stopCasting) => stopCasting === false)).toBe(true);
   });
 
   it("ends none before the server's first word, the page's own being none yet", async () => {

@@ -342,6 +342,60 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     expect(heard.some((each) => each.methodAndPath === "POST /me/casts/9/end")).toBe(false);
   });
 
+  // Staging, 2026-12-09: a second person cast to the Chromecast this phone cast to; the phone's cast
+  // ended as the receiver took theirs, and the phone's endSession(true) stopped the receiver
+  // application under the second person's film.
+  it("tells the receiver it is done with the device it cast to and leaves its Cast session as the cast is over, stopping no receiver application (D661)", async () => {
+    const server = fakeTogetherServer();
+    const services = underTheLoader(
+      {
+        "GET /me/devices": [200, { devices: [thisLaptop] }],
+        "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
+      },
+      [],
+      server,
+    );
+    givenHints(chromeHints);
+    const device = givenCastSdk(vi.stubGlobal);
+    mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <StatusTray isAdmin={false} canHostWatchTogether={false} />
+          <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
+        </LiveProvider>,
+        services,
+      ),
+    );
+    await server.accept();
+    await server.say({ type: "devices", deviceIds: [1] });
+    await settleUntil(
+      () => buttonWithText(mounted?.container ?? document.body, "Chromecast") !== undefined,
+    );
+    await click(buttonWithText(mounted.container, "Chromecast"));
+    await settleUntil(() => device.sent.length === 1);
+    await act(async () => {
+      device.say({ type: "ready", deviceId: 12 });
+      await Promise.resolve();
+    });
+    await settleUntil(() => mounted?.container.textContent.includes("Asking") === true);
+    const sending = {
+      castId: 9,
+      receiverDeviceId: 12,
+      receiverName: "Living room TV",
+      fileId: 4,
+      itemName: "A film",
+      durationMs: 0,
+      isAccepted: true,
+      isGuestReceiver: true,
+    };
+    await server.say({ type: "sending", sending });
+    expect(device.endings()).toBe(0);
+    await server.say({ type: "sending" }); // the core ended it: its receiver took another's cast
+    await settleUntil(() => device.sent.length === 2);
+    expect(device.sent[1]).toEqual([guestCastNamespace, { type: "done", deviceId: 12 }]);
+    expect(device.endedWith()).toEqual([false]);
+  });
+
   it("stops a receiver older than the page, left running on the device, and launches it again for the grant (the owner, 2026-11-12)", async () => {
     const heard: Heard[] = [];
     const server = fakeTogetherServer();
@@ -371,7 +425,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     await click(buttonWithText(mounted.container, "Chromecast"));
     await settleUntil(() => device.sent.length === 1);
     // The older page stopped, a second session launched it as it is now, which heard the grant.
-    expect(device.endings()).toBe(1);
+    expect(device.endedWith()).toEqual([true]);
     expect(device.requests()).toBe(2);
     expect(device.sent[0]?.[0]).toBe(guestCastNamespace);
     await act(async () => {
@@ -384,10 +438,11 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     expect(mounted.container.textContent).not.toContain("could not take the cast");
   });
 
-  it("ends the Cast session once its cast is over, the Cast menu closed (Stop casting on the remote)", async () => {
+  it("finishes with the Cast session once its cast is over, the Cast menu closed (Stop casting on the remote), naming the device it cast to and stopping no receiver (D661)", async () => {
     const server = fakeTogetherServer();
     const services = underTheLoader({}, [], server);
-    let endings = 0;
+    const finished: (number | undefined)[] = [];
+    let stops = 0;
     const channel: CastChannel = {
       receiverName: "Living room TV",
       send: async () => {
@@ -395,8 +450,11 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
       },
       onMessage: () => undefined,
       onEnded: () => undefined,
-      end: () => {
-        endings += 1;
+      finish: (deviceId) => {
+        finished.push(deviceId);
+      },
+      stopOlderReceiver: () => {
+        stops += 1;
       },
       isOf: () => false,
     };
@@ -409,7 +467,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
       ),
     );
     await server.accept();
-    linkCastSession(services.api, channel, 5);
+    linkCastSession(services.api, { channel, deviceId: 12 }, 5);
     const casting = {
       castId: 5,
       receiverDeviceId: 12,
@@ -420,10 +478,11 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
       isAccepted: true,
     };
     await server.say({ type: "sending", sending: casting });
-    expect(endings).toBe(0);
+    expect(finished).toEqual([]);
     await server.say({ type: "sending" });
-    await settleUntil(() => endings === 1);
-    expect(endings).toBe(1);
+    await settleUntil(() => finished.length === 1);
+    expect(finished).toEqual([12]);
+    expect(stops).toBe(0);
   });
 });
 

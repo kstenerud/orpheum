@@ -231,6 +231,40 @@ describe("a Google Cast device casting under a grant (D465 §2)", () => {
     expect(isClosed).toBe(true);
   });
 
+  it("says its cast is over once the core refuses its device after its cast, so a sender's done naming no device sends it home (D661)", async () => {
+    const sockets: Parameters<OpenTogetherSocket>[0][] = [];
+    const answers: GuestAnswer[] = [];
+    let overs = 0;
+    await castAsGuest(
+      { grant: "a guest grant", reach, showsLog: false },
+      {
+        reach: () =>
+          Promise.resolve({
+            fetch: guestCore([]),
+            openSocket: (listeners) => {
+              sockets.push(listeners);
+              return { send: () => undefined, close: () => undefined };
+            },
+            close: () => undefined,
+          }),
+        video,
+        note: () => undefined,
+        answer: (answer) => answers.push(answer),
+        goHome: () => undefined,
+        onOver: () => {
+          overs += 1;
+        },
+      },
+    );
+    sockets[0]?.onOpen();
+    sockets[0]?.onMessage(welcomeText);
+    expect(overs).toBe(0);
+    // Its cast ended, the core removes the guest's device and refuses it.
+    sockets[0]?.onMessage(JSON.stringify({ type: "signedOut" }));
+    expect(answers).toEqual([{ type: "ready", deviceId: 9 }]);
+    expect(overs).toBe(1);
+  });
+
   it("answers why where the trade is refused, and closes its way to the core", async () => {
     const answers: GuestAnswer[] = [];
     let isClosed = false;

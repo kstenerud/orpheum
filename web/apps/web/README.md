@@ -533,12 +533,21 @@ The web client: the browser and phone interface, served embedded by the core. MP
   server says this device sends** (D634): while the server's word on the live connection up now
   (`useLive().isSendingToldNow`: connected, and told what it sends on the socket open now, which
   the server says as each connection opens, a moment after the devices perhaps) is that this device sends none, each Cast session of the loader's receiver
-  application the page holds is ended (`useEndsTheCastSessionWithItsCast`, `src/google-cast.ts`),
+  application the page holds is finished with (D661, `useEndsTheCastSessionWithItsCast`, `src/google-cast.ts`),
   one Chrome kept after its cast ended while the page was hidden or its connection down. Never on
   the page's own not-yet-told state, nor on a word kept from a connection lost, so a page loading
   or reconnecting during a live cast leaves it be; never while a cast is being opened or a session
   is linked to one, whose session exists before the server knows the cast; never one of another
   application. `src/google-cast-rejoin.test.tsx`.
+- **The page never stops the receiver application; it tells the receiver it is done and leaves**
+  (D661): wherever it is finished with a Cast session (its cast over, given up, an orphan, a
+  guest's part let go of), it sends `{type: "done", deviceId}` on the cast namespace, naming the
+  device the receiver answered `ready` as (none where it knows none), then `endSession(false)`
+  (`CastChannel.finish`, `src/cast-sdk.ts`). The receiver stops itself only where it serves that
+  device or takes no cast, so a second person's cast taken on the same Chromecast outlives the
+  first person's end. The one `endSession(true)` left is an older receiver not listening on the
+  namespace, stopped so it launches again (`stopOlderReceiver`). `src/google-cast.test.tsx`,
+  `src/google-cast-rejoin.test.tsx`.
 - **AirPlay is Cast's menu's last entry, where Safari offers it** (D473). It is offered only while
   the person's own player plays a film on its ladder (`useOffersAirPlay`, `src/airplay.ts`), and
   only where the page reaches the core at a name a receiver can reach too (`grantOriginOf`), never

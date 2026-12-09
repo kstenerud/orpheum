@@ -639,7 +639,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D631](working-notes.md#d631--a-viewers-start-asks-ahead-by-what-its-devices-last-starts-needed) A viewer's start asks ahead by what its device's last starts needed
 - [D632](working-notes.md#d632--a-paused-players-ask-for-a-chunk-behind-its-place-moves-its-stream-back-there) A paused player's ask for a chunk behind its place moves its stream back there
 - [D633](working-notes.md#d633--a-persons-start-asks-a-window-by-what-caused-it) A person's start asks a window by what caused it
-- [D634](working-notes.md#d634--a-chrome-cast-session-of-no-cast-the-server-knows-is-ended-once-the-server-says-so) A Chrome Cast session of no cast the server knows is ended once the server says so
+- [D634](working-notes.md#d634--a-chrome-cast-session-of-no-cast-the-server-knows-is-ended-once-the-server-says-so) A Chrome Cast session of no cast the server knows is ended once the server says so — *revisited by D661*
 - [D635](working-notes.md#d635--a-device-registry-what-a-kind-of-device-has-needed-shipped-with-the-release-as-versioned-json) A device registry: what a kind of device has needed, shipped with the release as versioned JSON
 - [D636](working-notes.md#d636--the-architecture-audits-design-items-what-is-mended-and-in-what-order) The architecture audit's design items: what is mended, and in what order
 - [D637](working-notes.md#d637--the-page-a-film-is-played-from-stays-under-its-play-page-hidden) The page a film is played from stays under its Play page, hidden
@@ -666,6 +666,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D658](working-notes.md#d658--a-subtitle-style-is-chosen-for-a-film-or-a-series-with-a-default-for-each-device-amending-d616) A subtitle style is chosen for a film or a series, with a default for each device, amending D616
 - [D659](working-notes.md#d659--simple-stands-a-line-where-its-alignment-puts-it-amending-d653-and-d654s-placed-lines) Simple stands a line where its alignment puts it, amending D653 and D654's placed lines — *revisited by D660*
 - [D660](working-notes.md#d660--simple-moves-a-placed-line-clear-of-one-it-would-overlap-best-effort-amending-d659) Simple moves a placed line clear of one it would overlap, best effort, amending D659
+- [D661](working-notes.md#d661--a-sender-tells-the-receiver-it-is-done-and-the-receiver-alone-stops-amending-d634-and-d552d554) A sender tells the receiver it is done, and the receiver alone stops, amending D634 and D552–D554
 
 ## Archived
 
