@@ -20,6 +20,9 @@
 //     TestRun_AKindWithoutItsEncoderIsNotTried.
 //   - A trial decoding on the card that fails as FFmpeg's own failure is made again on the CPU and
 //     reports the card's failure in FFmpeg's words. TestRun_ACardsDecodeFailureFallsToTheCPUAndIsReported.
+//     A trial the card refused an encode session, its sessions all open, is no decode failure: it
+//     fails, is not made again on the CPU, and says nothing of what the card decodes (D663).
+//     TestRun_ATrialTheCardRefusedAnEncodeSessionIsNoDecodeFailure.
 //   - Once all have ended, run or kept, the trials say which codecs the card cannot decode: each with a
 //     trial tried on the card and every such trial's decode there failed; a codec decoded there at one
 //     bit depth is not one, and a trial not tried or failed on the CPU too says nothing. They log those

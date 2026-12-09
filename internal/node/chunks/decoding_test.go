@@ -390,3 +390,153 @@ func TestMake_ACodecTheCardCannotDecodeIsDecodedOnTheCPUFromTheFirstRun(t *testi
 		t.Errorf("an H.264 quality the card was not found unable to decode decodes on the %s; want the GPU", got)
 	}
 }
+
+// sessionRefusingFFmpeg is FFmpeg on an NVIDIA card whose encode sessions are all open while isFull:
+// a run encoding with NVENC fails as FFmpeg does when the card refuses its session, after making the
+// chunks of madeBeforeRefusal; every other run is fake's. It keeps every run's arguments.
+type sessionRefusingFFmpeg struct {
+	fake              *fakeFFmpeg
+	madeBeforeRefusal *fakeFFmpeg
+	isFull            bool
+	runs              [][]string
+}
+
+func (ffmpeg *sessionRefusingFFmpeg) RunWatched(ctx context.Context, run execx.WatchedRun) (execx.Ran, error) {
+	ffmpeg.runs = append(ffmpeg.runs, run.Arguments)
+	if !ffmpeg.isFull || encoderOf(run.Arguments) != "h264_nvenc" {
+		return ffmpeg.fake.RunWatched(ctx, run)
+	}
+	refusal := &execx.RunError{
+		Tool: execx.FFmpeg, ExitStatus: 234, Err: errors.New("exit status 234"),
+		StderrTail: "[h264_nvenc @ 0x5] OpenEncodeSessionEx failed: incompatible client key (21): (no details)\n" +
+			"[vost#0:0/h264_nvenc @ 0x6] [enc:h264_nvenc @ 0x7] Error while opening encoder - maybe incorrect " +
+			"parameters such as bit_rate, rate, width or height.",
+	}
+	if ffmpeg.madeBeforeRefusal != nil {
+		ffmpeg.madeBeforeRefusal.err = refusal
+		return ffmpeg.madeBeforeRefusal.RunWatched(ctx, run)
+	}
+	return execx.Ran{}, refusal
+}
+
+// encoderOf is the video encoder a run's arguments name.
+func encoderOf(arguments []string) string { return valueOf(arguments, "-c:v") }
+
+// chunkTenFFmpeg is a fake FFmpeg that makes the run's first chunk, 10.
+func chunkTenFFmpeg() *fakeFFmpeg {
+	return &fakeFFmpeg{raw: map[int][]byte{10: rawOf(24000, fragmentOf(0, 240, 0))}, numbers: []int{10}}
+}
+
+// nvencMakerOver is a maker encoding on NVENC, decoding on its card, into a fresh prepared directory,
+// with FFmpeg faked, logging to logger.
+func nvencMakerOver(t *testing.T, runner Runner, logger *slog.Logger) *Maker {
+	t.Helper()
+	directory := t.TempDir()
+	shelf := prepared.New(directory, prepared.Budget{MaxBytes: 1 << 30, DiskUsedLimitPercent: 100},
+		clocktest.NewFake(time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)), slog.New(slog.DiscardHandler))
+	nvenc := encode.Encoding{Encoder: encode.EncoderNVENC, KernelCache: t.TempDir()}
+	return NewMaker(runner, shelf, directory, nvenc, nil, logger)
+}
+
+// h264Quality is a run of a quality of an H.264 film, which NVENC's card decodes, into store.
+func h264Quality(store string) nodeproto.MakeChunks {
+	command := hevcQuality("a.mkv")
+	command.VideoCodec, command.StoreDir = "h264", store
+	return command
+}
+
+// A run the card refused an encode session, its sessions all open, is no decode failure: it is made
+// again at once by x264 decoded on the CPU, its chunks told, and logged once; the video is not
+// remembered as one the card cannot decode, so its next run in another store is decoded and encoded
+// on the card again, while the store x264 made is continued by x264, whose init its chunks follow
+// (D663).
+func TestMake_ARunTheCardRefusedAnEncodeSessionIsMadeAgainByX264AndItsVideoNotMarked(t *testing.T) {
+	t.Parallel()
+	ffmpeg := &sessionRefusingFFmpeg{fake: chunkTenFFmpeg(), isFull: true}
+	var log bytes.Buffer
+	maker := nvencMakerOver(t, ffmpeg, slog.New(slog.NewTextHandler(&log, nil)))
+	film := execx.Film{Path: "/films/a.mkv"}
+	command := h264Quality("7/chunks-q1/0123456789abcdef")
+	var told []int
+	last, decodedOn, err := maker.Make(t.Context(), film, command, func(n int) { told = append(told, n) })
+	if err != nil || last != 10 || decodedOn != encode.DecodedOnCPU || !slices.Equal(told, []int{10}) {
+		t.Fatalf("the run ended %d, %q, %v, telling %v; want chunk 10 made again on the CPU", last, decodedOn, err,
+			told)
+	}
+	if len(ffmpeg.runs) != 2 || valueOf(ffmpeg.runs[0], "-hwaccel") != "cuda" {
+		t.Fatalf("FFmpeg ran %q; want once on the card, then once more", ffmpeg.runs)
+	}
+	byX264 := Arguments(film, valueOfRawPath(ffmpeg.runs[1]), command, encode.Software(), encode.DecodedOnCPU)
+	if !slices.Equal(ffmpeg.runs[1], byX264) {
+		t.Errorf("the run again was %q; want x264's, decoded on the CPU, %q", ffmpeg.runs[1], byX264)
+	}
+	wantLoggedOnce(t, log.String(), "level=WARN", "logEvent=encodeSessionRefused",
+		"storeDir=7/chunks-q1/0123456789abcdef", "encoder=h264_nvenc", "isMadeAgain=true")
+	ffmpeg.isFull = false
+	wantCardTriedAgainAndStoreKeptOnX264(t, maker, ffmpeg, film, command)
+}
+
+// wantLoggedOnce fails t unless log is one line holding every one of wants.
+func wantLoggedOnce(t *testing.T, log string, wants ...string) {
+	t.Helper()
+	lines := strings.Split(strings.TrimSpace(log), "\n")
+	for _, want := range wants {
+		if len(lines) != 1 || !strings.Contains(lines[0], want) {
+			t.Errorf("logged %q; want one line with %q", lines, want)
+		}
+	}
+}
+
+// wantCardTriedAgainAndStoreKeptOnX264 fails t unless, once the card has a session free, another store
+// of the video is decoded and encoded on the card while command's store, which x264 made, stays x264's.
+func wantCardTriedAgainAndStoreKeptOnX264(
+	t *testing.T, maker *Maker, ffmpeg *sessionRefusingFFmpeg, film execx.Film, command nodeproto.MakeChunks,
+) {
+	t.Helper()
+	other := h264Quality("7/chunks-q2/0123456789abcdef")
+	_, decodedOn, err := maker.Make(t.Context(), film, other, nil)
+	if err != nil || decodedOn != encode.DecodedOnGPU || valueOf(ffmpeg.runs[2], "-hwaccel") != "cuda" ||
+		encoderOf(ffmpeg.runs[2]) != "h264_nvenc" {
+		t.Errorf("the video's next run decoded on %q, %v, its FFmpeg %q; want it on the card with NVENC", decodedOn,
+			err, ffmpeg.runs[2])
+	}
+	if got := maker.DecodingOf(command); got != encode.DecodedOnCPU {
+		t.Errorf("the store x264 made is said to decode on the %s; want the CPU", got)
+	}
+	_, decodedOn, err = maker.Make(t.Context(), film, command, nil)
+	if err != nil || decodedOn != encode.DecodedOnCPU || encoderOf(ffmpeg.runs[3]) != "libx264" {
+		t.Errorf("the store x264 made was continued on %q, %v, by %q; want x264, whose init its chunks follow",
+			decodedOn, err, ffmpeg.runs[3])
+	}
+}
+
+// A run the card refused an encode session after it made a chunk keeps it and says the refusal, and
+// so does one whose store holds the card's encoder's chunks already: x264's chunks would not follow
+// their init. Neither is made again, and the store's next run is the card's again.
+func TestMake_ARunTheCardRefusedIsNotMadeAgainWhereItsStoreHoldsTheCardsChunks(t *testing.T) {
+	t.Parallel()
+	ffmpeg := &sessionRefusingFFmpeg{fake: chunkTenFFmpeg(), madeBeforeRefusal: chunkTenFFmpeg(), isFull: true}
+	var log bytes.Buffer
+	maker := nvencMakerOver(t, ffmpeg, slog.New(slog.NewTextHandler(&log, nil)))
+	film := execx.Film{Path: "/films/a.mkv"}
+	command := h264Quality("7/chunks-q1/0123456789abcdef")
+	last, _, err := maker.Make(t.Context(), film, command, nil)
+	if !encode.IsSessionRefused(err) || last != 10 || len(ffmpeg.runs) != 1 {
+		t.Errorf("the run ended %d, %v after %d runs; want chunk 10 kept, the refusal said, not made again",
+			last, err, len(ffmpeg.runs))
+	}
+	ffmpeg.madeBeforeRefusal = nil
+	last, _, err = maker.Make(t.Context(), film, command, nil)
+	if !encode.IsSessionRefused(err) || last != -1 || len(ffmpeg.runs) != 2 {
+		t.Errorf("a run of the store holding the card's chunks ended %d, %v after %d runs; want the refusal "+
+			"said, not made again", last, err, len(ffmpeg.runs))
+	}
+	if strings.Count(log.String(), "isMadeAgain=false") != 2 || strings.Contains(log.String(), "gpuDecodeFailed") {
+		t.Errorf("logged %q; want each refusal not made again, and no decode failure", log.String())
+	}
+	ffmpeg.isFull = false
+	_, decodedOn, err := maker.Make(t.Context(), film, command, nil)
+	if err != nil || decodedOn != encode.DecodedOnGPU || encoderOf(ffmpeg.runs[2]) != "h264_nvenc" {
+		t.Errorf("the store's next run decoded on %q, %v, by %q; want the card's", decodedOn, err, ffmpeg.runs[2])
+	}
+}

@@ -5,6 +5,7 @@ package encode_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -459,6 +460,37 @@ func TestKernelCacheCopy_IsTheRunsOwnWritableCopy(t *testing.T) {
 	for _, encoding := range []encode.Encoding{{Encoder: encode.EncoderNVENC}, {Encoder: encode.EncoderVAAPI}} {
 		if copied, err := encoding.KernelCacheCopy(run); copied != "" || err != nil {
 			t.Errorf("%+v copied %q, %v; want nothing", encoding, copied, err)
+		}
+	}
+}
+
+// A card's refusal of an encode session is known by what FFmpeg's NVENC prints, in either driver's
+// words, and nothing else is: an RTX 3090 on driver 580.196 opens eight sessions and refuses the
+// ninth so (D663).
+func TestIsSessionRefused_IsNVENCsOpenEncodeSessionExFailing(t *testing.T) {
+	t.Parallel()
+	refusal := func(stderr string) error {
+		return &execx.RunError{
+			Tool: execx.FFmpeg, ExitStatus: 234, Err: errors.New("exit status 234"), StderrTail: stderr,
+		}
+	}
+	for _, words := range []string{
+		"[h264_nvenc @ 0x5] OpenEncodeSessionEx failed: incompatible client key (21): (no details)\n" +
+			"[vost#0:0/h264_nvenc @ 0x6] Error while opening encoder - maybe incorrect parameters",
+		"[h264_nvenc @ 0x5] OpenEncodeSessionEx failed: out of memory (10): (no details)",
+	} {
+		if !encode.IsSessionRefused(fmt.Errorf("make chunks of 7/x: %w", refusal(words))) {
+			t.Errorf("%q is not a refused session; want one", words)
+		}
+	}
+	for _, err := range []error{
+		refusal("[hevc @ 0x5] No support for codec hevc profile 2."),
+		refusal("Error while opening encoder - maybe incorrect parameters such as bit_rate"),
+		errors.New("OpenEncodeSessionEx failed"),
+		nil,
+	} {
+		if encode.IsSessionRefused(err) {
+			t.Errorf("%v is a refused session; want only FFmpeg's NVENC saying so", err)
 		}
 	}
 }

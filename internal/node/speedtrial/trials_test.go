@@ -40,6 +40,9 @@ type fakeFFmpeg struct {
 	encoders string
 	// failsOnGPU makes every run decoding on the card fail as FFmpeg does.
 	failsOnGPU bool
+	// refusesSession makes every run encoding with NVENC fail as FFmpeg does when the card refuses it
+	// an encode session, its sessions all open (D663).
+	refusesSession bool
 	// started, when set, is told of each trial as it starts, and the trial then waits for its
 	// context to end.
 	started chan []string
@@ -79,6 +82,12 @@ func (fake *fakeFFmpeg) RunWatched(ctx context.Context, run execx.WatchedRun) (e
 		fake.stopped++
 		fake.mutex.Unlock()
 		return execx.Ran{}, ctx.Err()
+	}
+	if fake.refusesSession && slices.Contains(arguments, "h264_nvenc") {
+		return execx.Ran{}, &execx.RunError{
+			Tool: execx.FFmpeg, ExitStatus: 234,
+			StderrTail: "[h264_nvenc @ 0x5] OpenEncodeSessionEx failed: incompatible client key (21): (no details)",
+		}
 	}
 	if fake.failsOnGPU && slices.Contains(arguments, "-hwaccel") {
 		return execx.Ran{}, &execx.RunError{Tool: execx.FFmpeg, ExitStatus: 218, StderrTail: "No support for codec"}
@@ -441,5 +450,34 @@ func TestRun_WhatTheCardCannotDecodeIsKnownOnceTheTrialsEnd(t *testing.T) {
 	}
 	if !restarted.CardCannotDecode("hevc") || !strings.Contains(keptLog.String(), "logEvent=cardDecodesNot") {
 		t.Errorf("a restart on kept trials can decode HEVC, or did not say it cannot (%q)", keptLog.String())
+	}
+}
+
+// A trial the card refused an encode session, its sessions all open, failed, and says nothing of the
+// card's decoder: it is not made again on the CPU, and its codec is not one the card cannot decode
+// (D663).
+func TestRun_ATrialTheCardRefusedAnEncodeSessionIsNoDecodeFailure(t *testing.T) {
+	t.Parallel()
+	fake := newFake()
+	fake.refusesSession = true
+	key := testKey()
+	key.Encoder, key.IsNVENCDecodedOnCard = encode.EncoderNVENC, true
+	nvenc := encode.Encoding{Encoder: encode.EncoderNVENC, KernelCache: "/cache/cuda-kernels"}
+	trials := newTrials(t, fake, t.TempDir(), key, nvenc, nil)
+	if err := trials.Run(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	for _, run := range fake.trialRuns() {
+		if !slices.Contains(run, "-hwaccel") {
+			t.Errorf("a refused trial was made again on the CPU, %q; want it not", run)
+		}
+	}
+	for _, row := range trials.Results() {
+		if row.NotTried == "" && (!strings.Contains(row.Failure, "OpenEncodeSessionEx") || row.GPUDecodeFailure != "") {
+			t.Errorf("a refused trial is %+v; want it failed, and no decode failure", row)
+		}
+		if trials.CardCannotDecode(row.Codec) {
+			t.Errorf("the card is said not to decode %s, its trials refused a session; want it not", row.Codec)
+		}
 	}
 }

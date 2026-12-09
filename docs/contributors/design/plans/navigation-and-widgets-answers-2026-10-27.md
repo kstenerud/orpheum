@@ -7395,13 +7395,16 @@ production's chip.
   `decodedOn=gpu`; deploy/hwtest's run on the production NAS then expects `h264_vaapi`. Read the
   runs' speeds under two viewers.
 - **To build:** §2, retire the Quick Sync path once production has run on VAAPI.
-- **Found 2026-12-09, a card's encode sessions run out (to build; proposal owed):** the GPU test
+- **Found 2026-12-09, a card's encode sessions run out (built 2026-12-09, D663 note a):** the GPU test
   machine's RTX 3090 on driver 580.196 opens eight NVENC sessions at once and refuses the ninth
   (`OpenEncodeSessionEx failed: incompatible client key (21)`), with or without its decode on the card.
   With eight held by another program the node's run failed, was taken for a card decode failure, made
   again with the processors' decode, failed again, and the player got no chunk: nothing falls back to
   x264, and the video is wrongly remembered as one the card cannot decode. Each quality being made is
-  one session, so three viewers can reach eight.
+  one session, so three viewers can reach eight. Built: the refusal is no decode failure and marks
+  nothing; a run refused before its first chunk, into a fresh store, is made again at once by x264 on
+  the processors, and the node logs `encodeSessionRefused`. Left: the start's trials and the measured
+  choice still count a refused NVENC as not working.
 - **The owner's direction for later (2026-12-09; design, not scheduled):** a node keeps an inventory
   of its working cards and its processors as resources, not one chosen encoder; each path's measured
   speed while running is an input to the next request, a path too slow or full refusing it, the run

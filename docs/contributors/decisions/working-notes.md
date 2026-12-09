@@ -36756,3 +36756,18 @@ the processors' share is what ran out.
    deploy/hwtest passes 8 of 8 with no other encoder run. H.264 and MPEG-2 are decoded and scaled on
    the chip; HEVC is not (the chip has no HEVC), and each such video falls back to its processors'
    decode as built (D332), found once by the speed trials (§4), not by a failed start per video.
+
+   *Note a (2026-12-09), a card's encode sessions running out.* A consumer NVIDIA card opens a few
+   NVENC sessions at once and refuses the next (the GPU test machine's RTX 3090 on driver 580.196:
+   eight). The refusal, FFmpeg's NVENC saying `OpenEncodeSessionEx failed`, is known in one place
+   (`encode.IsSessionRefused`) and is not a decode failure: a run refused so marks nothing of its
+   video, and its next run tries the card again. A run refused before it made a chunk, into a store
+   holding no init yet, is made again at once by x264 decoded on the processors, and that store's
+   later runs are x264's while the node runs, since every chunk of a store follows the store's one
+   init and the encoders' parameter sets differ; a run refused after it made a chunk, or into a store
+   of the card's chunks, keeps what it made and fails. The node logs each (`encodeSessionRefused`,
+   naming the refused encoder and whether it was made again); the report to the core does not carry
+   the encoder. A speed trial refused so fails without a word on the card's decode. Left to design:
+   the start's encoder trials and the measured choice (§4) still count a refused NVENC as not
+   working, and the core's store key does not name the encoder, so a node restarted onto another
+   encoder would continue a store of the other's chunks (the owner's resources direction in the plan).

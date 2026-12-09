@@ -81,6 +81,11 @@
 //     TestDecodesOnGPU_NVENCOnItsCardDecodesWhatNVDECDecodes and
 //     TestKernelCacheCopy_IsTheRunsOwnWritableCopy.
 //
+//   - A card refusing an encode session, its sessions all open, is known in one place
+//     (IsSessionRefused): FFmpeg's NVENC saying OpenEncodeSessionEx failed, whatever the driver's
+//     words after it, and nothing else (D663; idiosyncrasies.md). Enforced by
+//     TestIsSessionRefused_IsNVENCsOpenEncodeSessionExFailing.
+//
 //   - A quality of a picture coded as interlaced fields (Picture.IsInterlaced) begins its filters
 //     with execx.Deinterlace, before its times are started at zero and it is scaled, on every encoder;
 //     on VAAPI it is filtered on the CPU and uploaded, never scaled on the card, and on NVENC filtered

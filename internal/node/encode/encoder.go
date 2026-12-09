@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
@@ -47,6 +48,20 @@ type Encoding struct {
 // Software is the encoding every node can fall back on: x264 on the CPU, which needs no trial (D332 §1).
 func Software() Encoding {
 	return Encoding{Encoder: EncoderX264}
+}
+
+// sessionRefused is what FFmpeg's NVENC prints when the card opens it no encode session
+// (libavcodec/nvenc.c, nvenc_print_error), whatever the driver's reason after it: a consumer card's
+// limit of sessions open at once is reached, said "incompatible client key (21)" by driver 580.196 on
+// an RTX 3090, which opens eight, and "out of memory (10)" by others (idiosyncrasies.md, D663).
+const sessionRefused = "OpenEncodeSessionEx failed"
+
+// IsSessionRefused is whether err is FFmpeg failing because the card refused its encoder a session:
+// the card is busy with other encodes, its own or another program's, not unable to make the picture.
+// A run so refused is not the card failing to decode its film (internal/node/chunks, D663).
+func IsSessionRefused(err error) bool {
+	var failure *execx.RunError
+	return errors.As(err, &failure) && strings.Contains(failure.StderrTail, sessionRefused)
 }
 
 // candidates are the encodings a node tries, in order (D663 §1, D599 §1): NVENC, then VAAPI on each

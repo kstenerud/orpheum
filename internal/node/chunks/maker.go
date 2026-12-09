@@ -89,6 +89,10 @@ type Maker struct {
 	// decodedOnCPU are the videos, by root and path, a run decoding on the GPU failed on: every later
 	// run of them decodes on the CPU, for the node's life. Guarded by mutex.
 	decodedOnCPU map[string]bool
+	// madeBySoftware are the stores, by directory, whose init a run made again by the software encoder
+	// put, the card having refused its encode session: their later runs encode so too, while the store
+	// holds an init, for the node's life (isMadeBySoftware). Guarded by mutex.
+	madeBySoftware map[string]bool
 }
 
 // CardCannotDecode is whether the node's card was found to decode no picture of videoCodec at all, as
@@ -106,6 +110,7 @@ func NewMaker(
 	return &Maker{
 		runner: runner, keeper: keeper, directory: directory, encoder: encoder,
 		cardCannotDecode: cardCannotDecode, logger: logger, decodedOnCPU: map[string]bool{},
+		madeBySoftware: map[string]bool{},
 	}
 }
 
@@ -167,6 +172,13 @@ func mayBeLedIn(kind nodeproto.ChunkStreamKind) bool {
 // no chunk is made again at once, decoded on the CPU exactly as every quality was before. A stall is
 // not retried: it is the film's or the disk's, not the decoder's. Each such failure is logged
 // (gpuDecodeFailed), since the run made again says only that it decoded on the CPU.
+//
+// A run the card refused an encode session, its sessions all open (encode.IsSessionRefused), is not
+// a decode failure, and nothing is remembered of its video (D663). Where it made no chunk and its
+// store holds no init, so no chunk of the node's encoder, it is made again at once by the software
+// encoder (encode.Software), decoded on the CPU, and the store's later runs encode so while it holds
+// an init: every chunk of a store follows its one init, and the two encoders' parameter sets differ.
+// Each refusal is logged (encodeSessionRefused).
 func (maker *Maker) Make(
 	ctx context.Context, source execx.Film, command nodeproto.MakeChunks, onChunk func(n int),
 ) (int, encode.Decoding, error) {
@@ -178,22 +190,68 @@ func (maker *Maker) Make(
 	}
 	finishWriting := maker.keeper.MarkWriting(command.StoreDir)
 	defer finishWriting()
-	decoding := maker.DecodingOf(command)
-	last, err := maker.makeRun(ctx, source, command, onChunk, decoding)
-	if decoding == encode.DecodedOnGPU && IsDecodeFailure(ctx, err) {
+	hasInit := maker.hasInit(command)
+	encoding, decoding := maker.encodingOf(command, hasInit)
+	last, err := maker.makeRun(ctx, source, command, onChunk, encoding, decoding)
+	switch {
+	case ctx.Err() == nil && encode.IsSessionRefused(err):
+		isMadeAgain := last < 0 && !hasInit
+		maker.logger.WarnContext(ctx, "the card refused a run an encode session; its sessions are all open",
+			slogx.EventKey, "encodeSessionRefused", "storeDir", command.StoreDir,
+			"encoder", string(encoding.Encoder), "isMadeAgain", isMadeAgain)
+		if isMadeAgain {
+			encoding, decoding = encode.Software(), encode.DecodedOnCPU
+			maker.noteMadeBySoftware(command)
+			last, err = maker.makeRun(ctx, source, command, onChunk, encoding, decoding)
+		}
+	case decoding == encode.DecodedOnGPU && IsDecodeFailure(ctx, err):
 		maker.decodeOnCPU(command)
 		maker.logger.WarnContext(ctx, "a run decoding on the GPU failed; its video is decoded on the CPU from now",
 			slogx.EventKey, "gpuDecodeFailed", "storeDir", command.StoreDir, "videoCodec", command.VideoCodec,
 			"isMadeAgain", last < 0, "why", err.Error())
 		if last < 0 {
 			decoding = encode.DecodedOnCPU
-			last, err = maker.makeRun(ctx, source, command, onChunk, decoding)
+			last, err = maker.makeRun(ctx, source, command, onChunk, encoding, decoding)
 		}
 	}
 	if command.Stream.Kind != nodeproto.StreamQuality {
 		decoding = ""
 	}
 	return last, decoding, err
+}
+
+// hasInit is whether the run's store holds an init an earlier run put, which its chunks follow.
+func (maker *Maker) hasInit(command nodeproto.MakeChunks) bool {
+	_, err := os.Lstat(filepath.Join(maker.directory, filepath.FromSlash(command.StoreDir), InitName))
+	return err == nil
+}
+
+// encodingOf is the encoding a run of command encodes with, its store holding an init or not, and where
+// it decodes its picture: the software encoder, on the CPU, for a store whose init that encoder put
+// (isMadeBySoftware); otherwise the node's, decoded as DecodingOf says.
+func (maker *Maker) encodingOf(command nodeproto.MakeChunks, hasInit bool) (encode.Encoding, encode.Decoding) {
+	if maker.isMadeBySoftware(command, hasInit) {
+		return encode.Software(), encode.DecodedOnCPU
+	}
+	return maker.encoder, maker.DecodingOf(command)
+}
+
+// isMadeBySoftware is whether command's store holds an init a run made again by the software encoder
+// put (madeBySoftware), so its runs encode so; a store whose init has gone, evicted, starts afresh.
+func (maker *Maker) isMadeBySoftware(command nodeproto.MakeChunks, hasInit bool) bool {
+	if !hasInit {
+		return false
+	}
+	maker.mutex.Lock()
+	defer maker.mutex.Unlock()
+	return maker.madeBySoftware[command.StoreDir]
+}
+
+// noteMadeBySoftware has the later runs of command's store encode by the software encoder.
+func (maker *Maker) noteMadeBySoftware(command nodeproto.MakeChunks) {
+	maker.mutex.Lock()
+	defer maker.mutex.Unlock()
+	maker.madeBySoftware[command.StoreDir] = true
 }
 
 // videoKey names a run's video in decodedOnCPU: its root and its path.
@@ -204,9 +262,11 @@ func videoKey(command nodeproto.MakeChunks) string {
 // DecodingOf is where a run's picture is decoded: on the GPU for a quality the encoder decodes there,
 // unless the speed trials found the card decodes none of its codec or a run decoding the video there
 // failed; otherwise on the CPU. A picture coded as interlaced fields is decoded on the CPU, where its
-// fields are woven into frames (execx.Deinterlace, D645).
+// fields are woven into frames (execx.Deinterlace, D645), and so is a quality whose store the software
+// encoder makes (isMadeBySoftware).
 func (maker *Maker) DecodingOf(command nodeproto.MakeChunks) encode.Decoding {
 	if command.Stream.Kind != nodeproto.StreamQuality || command.IsPictureInterlaced ||
+		maker.isMadeBySoftware(command, maker.hasInit(command)) ||
 		!maker.encoder.DecodesOnGPU(command.VideoCodec) ||
 		(maker.cardCannotDecode != nil && maker.cardCannotDecode(command.VideoCodec)) {
 		return encode.DecodedOnCPU
@@ -227,12 +287,15 @@ func (maker *Maker) decodeOnCPU(command nodeproto.MakeChunks) {
 }
 
 // IsDecodeFailure is whether a run's err is FFmpeg's own failure, exiting of itself while the run was
-// wanted: not a stall, a stop, or a failure of the node's. A run decoding on the GPU that fails so is
-// made again decoded on the CPU, here and in a speed trial (internal/node/speedtrial).
+// wanted: not a stall, a stop, a failure of the node's, or the card refusing the encoder a session,
+// its sessions all open (encode.IsSessionRefused, D663), which says nothing of its decoder. A run
+// decoding on the GPU that fails so is made again decoded on the CPU, here and in a speed trial
+// (internal/node/speedtrial).
 func IsDecodeFailure(ctx context.Context, err error) bool {
 	var failure *execx.RunError
 	var stalled *execx.StalledError
-	return ctx.Err() == nil && errors.As(err, &failure) && failure.ExitStatus > 0 && !errors.As(err, &stalled)
+	return ctx.Err() == nil && errors.As(err, &failure) && failure.ExitStatus > 0 && !errors.As(err, &stalled) &&
+		!encode.IsSessionRefused(err)
 }
 
 // takeEvery is how often a run's FFmpeg reports its progress, at which its finished chunks are taken
@@ -241,11 +304,11 @@ func IsDecodeFailure(ctx context.Context, err error) bool {
 // execx, not in Arguments, which the chunks' recipes are raised with: no chunk is made otherwise.
 const takeEvery = 50 * time.Millisecond
 
-// makeRun runs FFmpeg once for the run, its picture decoded as decoding says, in a raw directory of
-// its own, and makes what it finishes into chunks.
+// makeRun runs FFmpeg once for the run, encoding with encoding, its picture decoded as decoding says,
+// in a raw directory of its own, and makes what it finishes into chunks.
 func (maker *Maker) makeRun(
 	ctx context.Context, source execx.Film, command nodeproto.MakeChunks, onChunk func(n int),
-	decoding encode.Decoding,
+	encoding encode.Encoding, decoding encode.Decoding,
 ) (int, error) {
 	rawPath, err := maker.keeper.OpenStore(ctx, nodeproto.StoreManifest{
 		StoreDir: command.StoreDir, Video: command.Video, Stream: command.Stream,
@@ -256,20 +319,20 @@ func (maker *Maker) makeRun(
 	defer func() { _ = maker.keeper.CloseRun(rawPath) }() //nolint:errcheck // eviction takes what is left
 	taker := &rawTaker{command: command, keeper: maker.keeper, rawPath: rawPath, onChunk: onChunk, lastChunk: -1}
 	storePath := filepath.Join(maker.directory, filepath.FromSlash(command.StoreDir))
-	isOnGPU := command.Stream.Kind == nodeproto.StreamQuality && maker.encoder.UsesGPU()
+	isOnGPU := command.Stream.Kind == nodeproto.StreamQuality && encoding.UsesGPU()
 	access := confine.Access{Read: source.Readable(), Write: []string{storePath}, UsesGPU: isOnGPU}
 	if decoding == encode.DecodedOnGPU {
 		// A copy of the node's kernel cache in the run's raw directory, which CloseRun removes with
 		// it, so the run starts without compiling scale_cuda's kernel and cannot spoil the node's
 		// (D663 §3).
-		if access.KernelCache, err = maker.encoder.KernelCacheCopy(rawPath); err != nil {
+		if access.KernelCache, err = encoding.KernelCacheCopy(rawPath); err != nil {
 			return -1, fmt.Errorf("make chunks of %s: %w", command.StoreDir, err)
 		}
 	}
 	span := time.Duration(command.BoundsMs[len(command.BoundsMs)-1]-runStartMs(command)) * time.Millisecond
 	trace := TraceOf(ctx)
 	if trace.Shaped != nil {
-		trace.Shaped(shapeOf(command, maker.encoder, decoding))
+		trace.Shaped(shapeOf(command, encoding, decoding))
 	}
 	watch := execx.Watch{
 		StartGrace: runStartGrace, StallWindow: runStallWindow, ProgressEvery: takeEvery,
@@ -286,7 +349,7 @@ func (maker *Maker) makeRun(
 	defer func() { close(ended); <-looked }()
 	_, runErr := maker.runner.RunWatched(ctx, execx.WatchedRun{
 		Access:    access,
-		Arguments: Arguments(source, rawPath, command, maker.encoder, decoding),
+		Arguments: Arguments(source, rawPath, command, encoding, decoding),
 		Watch:     watch,
 		Film:      source.Stream,
 	})

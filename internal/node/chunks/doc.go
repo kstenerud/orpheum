@@ -190,6 +190,16 @@
 //     card before it; until the trials end, and for a codec the card decodes at one bit depth and not
 //     another, a video still tries the card first. Enforced by
 //     TestMake_ACodecTheCardCannotDecodeIsDecodedOnTheCPUFromTheFirstRun.
+//   - A run the card refused an encode session, its sessions all open (encode.IsSessionRefused), is
+//     no decode failure and marks nothing of its video, so its next run tries the card again (D663).
+//     Where it made no chunk and its store holds no init, it is made again at once by x264
+//     (encode.Software), decoded on the CPU, and that store's later runs encode so while it holds an
+//     init, which every chunk of a store follows: the chunks carry no parameter sets of their own
+//     (GLOBAL_HEADER), and x264's are not NVENC's. One that made a chunk, or whose store holds the
+//     card's init, keeps what it made and fails. Each refusal is logged once (encodeSessionRefused,
+//     with the refused encoder and whether it was made again). Enforced by
+//     TestMake_ARunTheCardRefusedAnEncodeSessionIsMadeAgainByX264AndItsVideoNotMarked and
+//     TestMake_ARunTheCardRefusedIsNotMadeAgainWhereItsStoreHoldsTheCardsChunks.
 //   - A quality of a picture coded as interlaced fields (nodeproto.MakeChunks.IsPictureInterlaced)
 //     weaves each frame's fields into one picture before all else (execx.Deinterlace), one picture out
 //     for each in, on every encoder, and is decoded on the CPU even on VAAPI and NVENC; its command line is a

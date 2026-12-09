@@ -43,6 +43,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A copied H.264 picture played jittery, frames dropped, in Chrome or Firefox with plenty loaded ahead. | [A browser plays an H.264 picture coded as interlaced fields with frames dropped and judder, and never deinterlaces it](#a-browser-plays-an-h264-picture-coded-as-interlaced-fields-with-frames-dropped-and-judder-and-never-deinterlaces-it) |
 | A mouse's wheel over a list's rows scrolled nothing; over the scroll bar beside them it scrolled. | [A scroll container with nothing to scroll holds the wheel](#a-scroll-container-with-nothing-to-scroll-holds-the-wheel) |
 | On an iPhone, in Chrome too, the Cast menu offers no Chromecast. | [No browser on iOS has Google's Cast sender](#no-browser-on-ios-has-googles-cast-sender) |
+| On an NVENC node a run failed at once with exit status 234, "OpenEncodeSessionEx failed", while other runs played. | [A consumer NVIDIA card opens only a few NVENC sessions at once](#a-consumer-nvidia-card-opens-only-a-few-nvenc-sessions-at-once) |
 | On an NVENC node a run decoded on the card took 3 s to its first picture, not half a second. | [scale_cuda compiles its kernel at every start unless CUDA_CACHE_PATH names a writable folder](#scale_cuda-compiles-its-kernel-at-every-start-unless-cuda_cache_path-names-a-writable-folder) |
 | On a VAAPI node a quality run logged `decodedOn=cpu`, or ran twice, once failing at its first picture with "Impossible to convert between the formats". | [FFmpeg falls back to decoding on the CPU without a word when a VAAPI card cannot decode a picture](#ffmpeg-falls-back-to-decoding-on-the-cpu-without-a-word-when-a-vaapi-card-cannot-decode-a-picture) |
 | Production stopped downloading posters a moment after it started: TMDB's image server "down", never back, though the host reached it. | [TMDB's CDN serves some images with no Content-Type](#tmdbs-cdn-serves-some-images-with-no-content-type) |
@@ -4467,6 +4468,20 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   and 11.4, on a tenth of the CPU (2026-11-27). On staging's NUC7 an H.264 High 10 film
   failed on the card with exactly those two lines and played, made again on the CPU (`gpuDecodeFailed`,
   2026-11-27): VQ421.
+
+
+### A consumer NVIDIA card opens only a few NVENC sessions at once
+
+- **Cause:** the driver caps the NVENC sessions open at once on a consumer card, across every
+  program using it; the next is refused at its open, before any picture. FFmpeg exits 234 and its
+  NVENC says `OpenEncodeSessionEx failed: incompatible client key (21)` (driver 580.196) or, on other
+  drivers, `OpenEncodeSessionEx failed: out of memory (10)`.
+- **What we do:** the node knows the refusal by `OpenEncodeSessionEx failed` alone
+  (`encode.IsSessionRefused`), never takes it for a decode failure, and makes a run refused before
+  its first chunk, into a fresh store, again at once with x264 on the processors; it logs
+  `encodeSessionRefused` (D663 note a).
+- **Evidence:** 2026-12-09, the GPU test machine's RTX 3090 on driver 580.196 opened eight sessions,
+  with or without the decode on the card, and refused the ninth.
 
 
 ### scale_cuda compiles its kernel at every start unless CUDA_CACHE_PATH names a writable folder
