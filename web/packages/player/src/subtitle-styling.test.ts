@@ -635,11 +635,11 @@ describe("where Simple stands a line by its alignment (D659)", () => {
     });
   });
 
-  it("takes a line's own margins where they are not 0 over its style's, and its last \\an over its style's alignment", () => {
+  it("takes a line's own margins where they are not 0 over its style's, and its first \\an over its style's alignment", () => {
     const track = alignedWith(
       "[V4+ Styles]",
       ["Style: Sung,Arial,20,&H0,&H0,&H0,&H0,8,20,30,15"],
-      said("{\\an7}{\\an9}Corner", "Sung,,0,48,40,"),
+      said("{\\an9}{\\an7}Corner", "Sung,,0,48,40,"),
     );
     expect(atOf(track, "Corner")).toEqual({
       x: (384 - 48) / 384,

@@ -36507,6 +36507,8 @@ never allowed to flow outside of that (even if the subtitles instructions try to
 JASSUB's: D407 §8 lifts its whole canvas by the height of the overlay's rows, so a line its author
 put at the picture's top rose out of the stage by that height.
 
+The owner, 2026-12-09, of the smaller drawing: "I'm fine with the shrink."
+
 1. **While the whole overlay shows, JASSUB's canvas is drawn smaller by the share of the stage the
    rows cover, from the stage's top**, in place of the lift: its foot stands above the rows as
    before, and a line at the picture's top stays on it. One transform the compositor applies; the
@@ -36556,7 +36558,7 @@ line at the foot, under the translation.
 `alignedPlaceOf` in `web/packages/player/src/subtitle-styling.ts`, and `stackedBy` in
 `web/packages/player/src/page-caption.ts`.
 
-1. **A line's alignment is its last `\an` tag, else its style's `Alignment`, else 2**, the
+1. **A line's alignment is its first `\an` tag (libass counts only the first), else its style's `Alignment`, else 2**, the
    bottom's middle. An SSA script's `[V4 Styles]` numbers it SSA's way (1 to 3 the bottom, 5 to 7
    the top, 9 to 11 the middle), read as `\an`'s.
 2. **A line with no `\pos` or `\move` whose alignment is not 2 is drawn at its place**: the edge or

@@ -311,7 +311,7 @@ function simpleLineOf(
 
 /**
  * Where a Dialogue stands, its tags read, and how it looks, by its style in track: at its `\pos` or
- * `\move` as a share of the frame, else where its alignment puts it (D659), its last `\an`, else its
+ * `\move` as a share of the frame, else where its alignment puts it (D659), its first `\an`, else its
  * style's, else 2, undefined for at the foot; in its style's colours as its tags change them (D656),
  * undefined for a style whose colours are not read.
  */
@@ -390,10 +390,16 @@ function alignedPlaceOf(
   };
 }
 
+/** The alignment a tag names with `\an`, a line's first counting, as libass takes it. */
+function alignmentOf(tag: string): number | undefined {
+  const named = alignmentTag.exec(tag)?.[1];
+  return named === undefined ? undefined : Number(named);
+}
+
 /**
  * What a Dialogue's tags say Simple does with it (D616 §3, D653), the line durationSeconds long:
  * "leftOut" for a tag that leaves it out; otherwise its first `\pos` or `\move` place, in the script's
- * frame, its last `\an` alignment, undefined where it names none, so its style's holds (D659), and
+ * frame, its first `\an` alignment, undefined where it names none, so its style's holds (D659), and
  * when it is seen: within its first fade's window, and while its alpha's transforms show it (D654).
  * Tags inside a transform are read only for its alpha.
  */
@@ -418,8 +424,7 @@ function tagsReadOf(
       return "leftOut";
     }
     place ??= placeOf(tag);
-    const named = alignmentTag.exec(tag)?.[1];
-    alignment = named === undefined ? alignment : Number(named);
+    alignment ??= alignmentOf(tag);
     faded ??= fadeWindowOf(tag, durationSeconds);
     isTransparent = isTransparentBy(tag) ?? isTransparent;
   }
