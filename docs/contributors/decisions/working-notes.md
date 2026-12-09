@@ -36476,3 +36476,25 @@ whole overlay, held while paused, its subtitles lifted.
    and hides it, as before (D410).
 3. **The whole overlay stays while the film is paused** (D411), and the subtitles stand above it,
    as they did whenever it showed.
+
+## D656 — Simple takes a line's colours from its file, and lights karaoke syllable by syllable, amending D653 §8 and §9
+
+**Asked by the owner, 2026-12-09:** *"Would it be hard to add color support to simple subtitles? It
+would not be animation so it shouldn't tax the processor."* And of karaoke: *"follow whatever the
+karaoke styling is supposed to normally look like (I guess it just changes color and stays?) … just
+do whatever people would expect to see - just not animated."*
+
+**Status:** decided. It has code: `SimpleLine` in `web/packages/player/src/subtitle-styling.ts`,
+drawn by `drawPageCaption` in `web/packages/player/src/page-caption.ts`.
+
+1. **A line is drawn in its file's colours as it starts**: its text's colour and its outline's,
+   from its style and the tags before any transform. The outline comes with the text because the
+   caption's own dark outline would hide a file's dark words. A colour that changes as the line
+   shows is not followed (D653 §8).
+2. **Karaoke lights each syllable at once.** A line of `\k`, `\K`, `\kf` or `\ko` starts in its
+   style's second colour, and each syllable turns to the first colour at the moment the file gives
+   it, whole, and stays so to the line's end: what the file's own karaoke shows, without `\kf`'s
+   sweep. One change a syllable, on a timer worked out from the film's time (D653 §4), nothing each
+   frame.
+3. **A line's words that the caption cannot match to the file's runs keep one colour**, the
+   line's first.
