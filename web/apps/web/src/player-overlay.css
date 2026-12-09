@@ -344,13 +344,19 @@ dialog[open] {
   object-fit: contain;
 }
 
-/* While the overlay's buttons show, the subtitles JASSUB draws move up above them, and back down as
-   they hide (D407 §8): the whole canvas, which lies over the video in the stage, rises by the rows'
-   height. Only JASSUB's layer: the page's own caption of a plain track stands above them by the
-   same measure (overlay-measure.ts, page-caption.ts, D612), placed against the picture, and in the
-   video's own full screen, an iPhone's, the overlay is not drawn (plans/player-overlay.md). The rows' height is measured as
-   they are drawn (overlay-measure.ts, D538 §6); the fallback, a justified length, is the three rows
-   and their padding at the overlay's default size, for the moment before the first measure. */
+/* While the overlay's buttons show, the subtitles JASSUB draws stand above them, and back as they
+   hide (D407 §8, D657): the whole canvas, which lies over the video in the stage, is drawn smaller
+   from the stage's top by the share of the stage the rows cover, so its foot stands above the rows
+   and a line at the picture's top stays on it. It rose whole by the rows' height before, and a line
+   at the top left the stage, over the page above it (the owner, 2026-12-09). Never under half its
+   size: on a phone held upright the rows cover most of the stage, and its lines stay readable,
+   partly under them. Only JASSUB's layer: the page's own caption of a plain track stands above them
+   by the same measure (overlay-measure.ts, page-caption.ts, D612), placed against the picture, and
+   in the video's own full screen, an iPhone's, the overlay is not drawn (plans/player-overlay.md).
+   The share is measured as the rows are drawn (overlay-measure.ts, D538 §6); the fallback, a
+   justified share, is the three rows at the overlay's default size on a desktop's stage, for the
+   moment before the first measure. */
 .film-player__stage:has(.player-overlay[data-shown="full"]) .JASSUB {
-  translate: 0 calc(-1 * var(--player-overlay-lift, 11rem));
+  transform-origin: top center;
+  scale: max(0.5, calc(1 - var(--player-overlay-covered, 0.3)));
 }

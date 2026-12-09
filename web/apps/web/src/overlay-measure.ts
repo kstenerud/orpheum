@@ -66,6 +66,13 @@ export function captionGapOf(isPhone: boolean): number {
 const overlayLiftProperty = "--player-overlay-lift";
 
 /**
+ * The stage's property holding the share of its height the overlay's rows cover from its bottom, a
+ * number: JASSUB's layer is drawn smaller by it, from the stage's top, so its lines stand above the
+ * rows and none leaves the stage (D657).
+ */
+const overlayCoveredProperty = "--player-overlay-covered";
+
+/**
  * The stage's property holding how far the overlay's top row reaches down from the overlay's top, in
  * px, measured as it is drawn: a phone's ⏮ ⟲ ⏯ ⟳ ⏭ stand midway between it and the scrub bar
  * (player-overlay.css), which a phone on its side, its picture short, needs (the owner, 2026-11-23:
@@ -123,9 +130,11 @@ export function useOverlayMeasured(
       }
       const isNarrow = box.width <= overflowedAtPxRef.current;
       const isPhoneNow = isNarrow || isPhoneLayout(box.width, box.height);
-      setCoveredShare(
-        (last) => coveredShareOf(liftPx, box.height, captionGapOf(isPhoneNow)) ?? last,
-      );
+      const covered = coveredShareOf(liftPx, box.height, captionGapOf(isPhoneNow));
+      if (covered !== undefined) {
+        stage.style.setProperty(overlayCoveredProperty, String(covered));
+      }
+      setCoveredShare((last) => covered ?? last);
       setIsPhone(isPhoneNow);
     };
     measure();

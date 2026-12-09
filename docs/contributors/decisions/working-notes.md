@@ -36498,3 +36498,20 @@ drawn by `drawPageCaption` in `web/packages/player/src/page-caption.ts`.
    frame.
 3. **A line's words that the caption cannot match to the file's runs keep one colour**, the
    line's first.
+
+## D657 — Over the whole overlay, JASSUB's subtitles are drawn smaller from the stage's top, not lifted, amending D407 §8
+
+The owner, 2026-12-09, with a picture of a line standing over the page above the film: "the text
+widgets we put the subtitles in should be bounded to a margin around the visible area of the page,
+never allowed to flow outside of that (even if the subtitles instructions try to)." The line was
+JASSUB's: D407 §8 lifts its whole canvas by the height of the overlay's rows, so a line its author
+put at the picture's top rose out of the stage by that height.
+
+1. **While the whole overlay shows, JASSUB's canvas is drawn smaller by the share of the stage the
+   rows cover, from the stage's top**, in place of the lift: its foot stands above the rows as
+   before, and a line at the picture's top stays on it. One transform the compositor applies; the
+   canvas is not drawn again for it.
+2. **Never under half its size.** On a phone held upright the rows cover most of the stage; there
+   its lines stay readable and partly under the rows.
+3. **The page's own caption (D612, D616 §3) is unchanged**: its foot line already stands above the
+   rows by the same measure, and its placed lines are kept on the picture.

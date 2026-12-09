@@ -398,7 +398,7 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
     );
   });
 
-  it("lifts JASSUB's subtitles by the overlay's rows as they are drawn, not by a fixed guess (D538 §6)", async () => {
+  it("draws JASSUB's subtitles smaller by the share the overlay's rows cover, measured as they are drawn, none leaving the stage (D538 §6, D657)", async () => {
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", document.createElement("video"));
     await drawn(
@@ -409,9 +409,10 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
       async (mounted) => {
         const stage = found(mounted.container, ".film-player__stage");
         const overlay = found(mounted.container, ".player-overlay");
+        const subtitles = found(mounted.container, ".JASSUB");
         shownByAMouse();
         // The rows along the film's foot, from the scrub bar down: the overlay spans the stage, its
-        // top row at the film's top (the owner's look 1, 2026-11-23), which lifts nothing.
+        // top row at the film's top (the owner's look 1, 2026-11-23), which covers nothing.
         const rowsPx = (): number =>
           Math.ceil(
             overlay.getBoundingClientRect().bottom -
@@ -420,14 +421,20 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
         await expect
           .poll(() => stage.style.getPropertyValue("--player-overlay-lift"))
           .toBe(`${String(rowsPx())}px`);
-        expect(getComputedStyle(found(mounted.container, ".JASSUB")).translate).toBe(
-          `0px -${String(rowsPx())}px`,
+        const covered = Number(stage.style.getPropertyValue("--player-overlay-covered"));
+        expect(covered).toBeGreaterThan(0);
+        expect(covered).toBeLessThanOrEqual(1);
+        expect(Number(getComputedStyle(subtitles).scale)).toBeCloseTo(Math.max(0.5, 1 - covered));
+        // Smaller from its top, where it stood: it rose whole before, and its top left the stage.
+        expect(getComputedStyle(subtitles).translate).toBe("none");
+        expect(subtitles.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+          stage.getBoundingClientRect().top,
         );
       },
     );
   });
 
-  it("moves JASSUB's subtitles up while the overlay's buttons show, and back as it hides (D407 §8)", async () => {
+  it("draws JASSUB's subtitles smaller while the overlay's buttons show, and whole again as it hides (D407 §8, D657)", async () => {
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", document.createElement("video"));
     await drawn(
@@ -439,7 +446,7 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
         const subtitles = found(mounted.container, ".JASSUB");
         shownByAMouse();
         expect(found(mounted.container, ".player-overlay").getAttribute("data-shown")).toBe("full");
-        expect(getComputedStyle(subtitles).translate).not.toBe("none");
+        expect(getComputedStyle(subtitles).scale).not.toBe("none");
         act(() => {
           document.body.dispatchEvent(
             new CustomEvent(commandEventName, {
@@ -452,7 +459,7 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
         expect(found(mounted.container, ".player-overlay").getAttribute("data-shown")).toBe(
           "hidden",
         );
-        expect(getComputedStyle(subtitles).translate).toBe("none");
+        expect(getComputedStyle(subtitles).scale).toBe("none");
       },
     );
   });
