@@ -15,7 +15,7 @@ import { useFrameTiming } from "./frame-timing.ts";
  */
 export function FrameTimingNote(props: { readonly video: HTMLVideoElement | null }): JSX.Element {
   const { t } = useTranslation();
-  const timing = useFrameTiming(props);
+  const timing = useFrameTiming(props.video);
   if (timing === undefined) {
     return <p className="play__reason">{t("play.frameTiming.waiting")}</p>;
   }
