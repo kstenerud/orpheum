@@ -36329,3 +36329,35 @@ the heaviest page that plays 615 to 665).
    is put on). No lint finds such a read where it hides in a called function; the unit and browser
    tiers found these.
 4. **The page-weight ceilings are raised** for it (`home-imports.test.ts`), with these figures.
+
+## D651 — A device's picture buffer is learnt from evidence of both kinds, and one refusal teaches nothing
+
+**Date:** 2026-12-09. **Status:** the owner's decision (2026-12-09: "sounds good to me. Go ahead",
+on the lead's five points, after "This sounds like reaction rather than a learning system"), being
+built. Amends D464 §2, whose first refusal set the limit, and the week D494's batch gave a learnt
+limit to live.
+
+**Why.** The owner's Chromecast played a cast nearly whole at the lowest level (2026-12-09). Its
+receiver held a limit of 371 065 bytes, learnt on 2026-12-04, beside the 31.5 MB its table
+assumes: one refusal had come while a single small chunk was held, and D464 §2 took "the most held
+so far" for the buffer's size. That figure proves only that the buffer is at least so large; with
+it as the limit the buffer never held more, so no later playback could show it wrong, and the one
+mend was to forget everything after a week and learn again by failing. A browser's limit is fixed
+by its build (D464 §2), so a refusal far below what the device has held is no word on the buffer's
+size.
+
+1. **A refusal is met in the playback it comes in, and writes no limit.** The player tightens for
+   the rest of that playback, as before.
+2. **The device keeps evidence of both kinds**, with its user agent: the most picture bytes it has
+   held at once, which only rises, and each refusal with what the buffer held as it came and the
+   chunk refused.
+3. **The limit is worked out from the evidence, never kept.** One below the table's holds only
+   where refusals of two playbacks or more agree on it and it is above the most held; else the
+   table's.
+4. **A refusal the evidence contradicts is reported, not learnt**: it says the count of what is
+   held is wrong or the device was short of memory, and the play report carries it.
+5. **A limit grown old is tested, not forgotten**: one playback lets the buffer hold a chunk more.
+   Taken, the most held rises past the limit and the limit is gone; refused, it stands, renewed.
+
+A limit too high costs a refusal the player recovers from; one too low costs the lowest level,
+silently, for as long as it stands. The design errs to the first.

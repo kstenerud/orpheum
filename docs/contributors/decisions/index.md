@@ -469,7 +469,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D461](working-notes.md#d461--a-pasted-compose-file-keeps-working-released-files-frozen-and-tested-changes-additive-a-version-on-the-file) A pasted compose file keeps working: released files frozen and tested, changes additive, a version on the file — *revisited by D462, D463*
 - [D462](working-notes.md#d462--a-thin-compose-file-dockers-part-alone-the-settings-in-the-app-the-file-handed-over-filled-in) A thin compose file: Docker's part alone, the settings in the app, the file handed over filled in — *revisited by D463*
 - [D463](working-notes.md#d463--more-install-routes-least-work-first-each-ours-to-keep-each-tested-in-a-vm) More install routes, least work first, each ours to keep, each tested in a VM
-- [D464](working-notes.md#d464--a-heavy-chunk-steps-down-alone-each-chunks-bytes-in-the-playlist-the-devices-buffer-learnt) A heavy chunk steps down alone: each chunk's bytes in the playlist, the device's buffer learnt
+- [D464](working-notes.md#d464--a-heavy-chunk-steps-down-alone-each-chunks-bytes-in-the-playlist-the-devices-buffer-learnt) A heavy chunk steps down alone: each chunk's bytes in the playlist, the device's buffer learnt — *revisited by D651*
 - [D465](working-notes.md#d465--any-google-cast-device-on-the-network-receives-a-cast-under-a-grant-for-that-cast-alone-beside-the-persons-own-devices) Any Google Cast device on the network receives a cast, under a grant for that cast alone, beside the person's own devices
 - [D466](working-notes.md#d466--a-persons-password-is-reset-by-a-link-the-admin-makes-on-their-page-one-at-a-time-live-for-a-set-time-cancellable) A person's password is reset by a link the admin makes on their page: one at a time, live for a set time, cancellable
 - [D467](working-notes.md#d467--a-cast-receiver-at-the-loaders-origin-calls-its-cores-api-on-the-cores-own-names-as-it-does-over-webrtc) A Cast receiver at the loader's origin calls its core's API on the core's own names, as it does over WebRTC
@@ -656,6 +656,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D648](working-notes.md#d648--the-servers-state-stays-in-the-apps-own-hooks-tanstack-query-is-not-taken-up) The server's state stays in the app's own hooks; TanStack Query is not taken up
 - [D649](working-notes.md#d649--a-version-raise-redoes-only-the-files-it-concerns-and-the-old-result-serves-until-then) A version raise redoes only the files it concerns, and the old result serves until then
 - [D650](working-notes.md#d650--the-react-compiler-builds-the-web-client-and-a-drawing-reads-nothing-that-changes-behind-it) The React Compiler builds the web client, and a drawing reads nothing that changes behind it
+- [D651](working-notes.md#d651--a-devices-picture-buffer-is-learnt-from-evidence-of-both-kinds-and-one-refusal-teaches-nothing) A device's picture buffer is learnt from evidence of both kinds, and one refusal teaches nothing
 
 ## Archived
 
