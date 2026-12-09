@@ -5,7 +5,7 @@ import "./play-words.ts";
 import type { ComponentType, JSX, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { timeText } from "./date-time-text.ts";
+import { useEndsAt } from "./ends-at.ts";
 import type { OfferPlace } from "./offer-place.ts";
 import type { FilmParts } from "./film-parts.ts";
 
@@ -53,22 +53,12 @@ export function EndsAt(props: {
   readonly isShown: boolean;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
-  const { leftMs } = props;
+  const time = useEndsAt(props.leftMs, i18n.language);
   return (
     <span className="convenience-area__ends" data-shown={props.isShown ? "" : undefined}>
-      {leftMs === undefined
-        ? ""
-        : t("playerControls.endsAt", { time: endsAt(leftMs, i18n.language) })}
+      {time === undefined ? "" : t("playerControls.endsAt", { time })}
     </span>
   );
-}
-
-/**
- * When the film ends if it plays on from now, as the viewer's clock says it, in their chosen
- * language as every time on a page is (timeText), not the browser's.
- */
-function endsAt(leftMs: number, locale: string): string {
-  return timeText(Date.now() + leftMs, locale);
 }
 
 /** How long a film has left from where it stands; undefined while its length is not known. */
