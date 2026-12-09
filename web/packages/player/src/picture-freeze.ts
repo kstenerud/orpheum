@@ -40,7 +40,7 @@ export const pictureFreezeAtLeastMs = 250;
  * is reported as a freeze where no frame is told of: twice the second at which a Chromecast's count
  * moves. A justified constant.
  */
-export const countedFreezeAtLeastMs = 2000;
+const countedFreezeAtLeastMs = 2000;
 
 /**
  * The most frames a second the count may rise across a gap in the frames told of for the gap to be
