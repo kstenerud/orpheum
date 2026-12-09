@@ -49,6 +49,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A119 — Reported the test iPhone as probably locked, without looking (2026-12-09)
+
+- **What happened:** walking the devices, the lead's script to the iPhone's Safari timed out twice,
+  and the report said the phone was "probably locked" and left it unwalked. The phone has no
+  passcode and never locks (machines.md says so). Safari was not running: the tabs were listed from
+  its last state, no inspector session opened on them, and launching Safari
+  (`developer dvt launch --userspace com.apple.mobilesafari`) made it answer at once. Its page was
+  then at sign-in, with nothing of the app kept in its storage.
+- **Caught by:** the owner: "the iPhone is plugged in and sitting on the orpheum page, as always."
+- **Gate:** none (A8). The rule: a device that does not answer is examined (is the browser running,
+  what is in front) before a cause is reported, and a guess at the cause is not a reason to skip
+  the device. The devices' table in machines.md now says to launch Safari first.
+
 ### A118 — Asked the owner two questions that were the lead's to answer (2026-12-09)
 
 - **What happened:** closing the views work (D647), the lead asked the owner whether an agent's
