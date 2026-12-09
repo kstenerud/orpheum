@@ -10,7 +10,7 @@
  */
 
 /** A refusal kept: the bytes held as it came and the chunk refused, when, and in which playback. */
-export interface Refusal {
+interface Refusal {
   /** The buffer is smaller than this: what it held as the refusal came, and the chunk refused. */
   readonly boundBytes: number;
   readonly atMs: number;
@@ -27,7 +27,7 @@ export interface PictureEvidence {
 }
 
 /** No evidence: the table's limit holds. */
-export const noEvidence: PictureEvidence = { mostHeldBytes: 0, refusals: [] };
+const noEvidence: PictureEvidence = { mostHeldBytes: 0, refusals: [] };
 
 /** Where a device's evidence is kept, for its next playback, and the clock it is timed by. */
 export interface EvidenceMemory {
