@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createLiveConnection, parseLiveMessage } from "./live-connection.ts";
+import { createLiveConnection, readLiveMessage } from "./live-connection.ts";
 import { pingEveryMs, reconnectWaitMs } from "./together-connection.ts";
 import type { TogetherSocketListeners } from "./together.ts";
 
@@ -33,6 +33,16 @@ function fakeSockets(): {
 }
 
 const monotonicMs = (): number => 1000;
+
+/** A cast as live.Receive hands it, with every field it always sends and none it omits. */
+const handedCast = {
+  castId: 1,
+  membershipCredential: "c",
+  fileId: 2,
+  itemName: "",
+  fromDeviceId: 3,
+  fromDeviceName: "",
+};
 
 afterEach(() => {
   vi.useRealTimers();
@@ -71,14 +81,40 @@ describe("a page's live connection (D337 §2)", () => {
     connection.open();
     sockets.opened[0]!.onOpen();
     sockets.opened[0]!.onMessage(JSON.stringify({ type: "aNewerKind", deviceIds: [3] }));
-    sockets.opened[0]!.onMessage("{not json");
     expect(noted.mock.calls.map((call) => call.join(" "))).toEqual([
       'Orpheum: the live connection dropped a message it cannot read: type "aNewerKind"',
-      "Orpheum: the live connection dropped a message it cannot read: malformed",
     ]);
     sockets.opened[0]!.onMessage(JSON.stringify({ type: "devices", deviceIds: [3, 4] }));
     expect(connection.snapshot()).toMatchObject({ isConnected: true, deviceIds: [3, 4] });
     noted.mockRestore();
+  });
+
+  it("refuses whole a message that does not fit its schema, reporting each kind of failure once and no value in it (audit-web-2026-12-08 F5)", () => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sockets = fakeSockets();
+    const connection = createLiveConnection({
+      sessionToken: "session",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "devices", deviceIds: [3, 4] }));
+    sockets.opened[0]!.onMessage("{not json");
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "devices", deviceIds: ["secret-9"] }));
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "devices", deviceIds: ["secret-9"] }));
+    sockets.opened[0]!.onMessage(
+      JSON.stringify({ type: "receive", receive: { ...handedCast, membershipCredential: 5 } }),
+    );
+    expect(connection.snapshot()).toMatchObject({ deviceIds: [3, 4], receive: undefined });
+    const lines = reported.mock.calls.map((call) => String(call[1]));
+    expect(lines).toEqual([
+      "Error: the live connection refused a message: not JSON",
+      'Error: the live connection refused a message: type "devices" at deviceIds.[]: expected number',
+      'Error: the live connection refused a message: type "receive" at receive.membershipCredential: expected string',
+    ]);
+    expect(lines.join(" ")).not.toContain("secret-9");
+    reported.mockRestore();
   });
 
   it("connects again after a drop, with the growing wait, and pings as the session socket does", () => {
@@ -214,20 +250,17 @@ describe("a page's live connection (D337 §2)", () => {
       sockets.opened[0]!.onMessage(
         JSON.stringify({
           type: "receive",
-          receive: {
-            castId: 7,
-            membershipCredential: "cast",
-            fileId: 3,
-            positionMs: 61_000,
-            fromDeviceId: 2,
-            isPaused,
-          },
+          receive: { ...handedCast, castId: 7, fileId: 3, positionMs: 61_000, isPaused },
         }),
       );
-      return connection.snapshot().receive?.isPaused;
+      const isPausedHanded = connection.snapshot().receive?.isPaused;
+      connection.takeReceive();
+      return isPausedHanded;
     };
     expect(handed(true)).toBe(true);
-    expect(handed(false)).toBeUndefined();
+    expect(handed(false)).toBe(false);
+    expect(handed(undefined)).toBeUndefined();
+    // Refused whole (audit-web-2026-12-08 F5): no cast is handed on.
     expect(handed("yes")).toBeUndefined();
   });
 
@@ -265,7 +298,7 @@ describe("a page's live connection (D337 §2)", () => {
     sockets.opened[0]!.onMessage(
       JSON.stringify({
         type: "receive",
-        receive: { castId: 7, membershipCredential: "cast", fileId: 3, fromDeviceId: 2 },
+        receive: { ...handedCast, castId: 7, fileId: 3 },
       }),
     );
     expect(connection.snapshot()).toMatchObject({ isReceiveKnown: true, receive: { castId: 7 } });
@@ -391,87 +424,91 @@ describe("a page's live connection (D337 §2)", () => {
 
   it("reads a receiver's credential for the session its person hosts (D364 §11)", () => {
     expect(
-      parseLiveMessage(
+      readLiveMessage(
         JSON.stringify({
           type: "receive",
-          receive: {
-            castId: 1,
-            membershipCredential: "c",
-            fileId: 0,
-            fromDeviceId: 3,
-            togetherCredential: "hosted",
-          },
+          receive: { ...handedCast, fileId: 0, togetherCredential: "hosted" },
         }),
       ),
     ).toMatchObject({
-      receive: { fileId: 0, togetherCredential: "hosted" },
+      outcome: "read",
+      message: { receive: { fileId: 0, togetherCredential: "hosted" } },
     });
   });
 
   it("reads the title a receiver's film plays as, the one it was opened from (B0 question 20)", () => {
     const handed = (itemId?: number): unknown =>
-      parseLiveMessage(
-        JSON.stringify({
-          type: "receive",
-          receive: { castId: 1, membershipCredential: "c", fileId: 20, fromDeviceId: 3, itemId },
-        }),
+      readLiveMessage(
+        JSON.stringify({ type: "receive", receive: { ...handedCast, fileId: 20, itemId } }),
       );
-    expect(handed(2020)).toMatchObject({ receive: { fileId: 20, itemId: 2020 } });
-    expect(handed()).not.toHaveProperty("receive.itemId");
+    expect(handed(2020)).toMatchObject({ message: { receive: { fileId: 20, itemId: 2020 } } });
+    expect(handed()).not.toHaveProperty("message.receive.itemId");
   });
 
   it("reads the session a receiver's cast is in, none from a core that names none (D555 §7)", () => {
     const handed = (sessionId?: number): unknown =>
-      parseLiveMessage(
-        JSON.stringify({
-          type: "receive",
-          receive: { castId: 1, membershipCredential: "c", fileId: 20, fromDeviceId: 3, sessionId },
-        }),
+      readLiveMessage(
+        JSON.stringify({ type: "receive", receive: { ...handedCast, fileId: 20, sessionId } }),
       );
-    expect(handed(40)).toMatchObject({ receive: { sessionId: 40 } });
-    expect(handed()).not.toHaveProperty("receive.sessionId");
+    expect(handed(40)).toMatchObject({ message: { receive: { sessionId: 40 } } });
+    expect(handed()).not.toHaveProperty("message.receive.sessionId");
   });
 
   it("reads a receiver's credential for the session its person is a guest in, which it follows (D371 §4)", () => {
     expect(
-      parseLiveMessage(
+      readLiveMessage(
         JSON.stringify({
           type: "receive",
           receive: {
-            castId: 1,
-            membershipCredential: "c",
+            ...handedCast,
             fileId: 0,
-            fromDeviceId: 3,
             togetherCredential: "guest",
             isTogetherFollower: true,
           },
         }),
       ),
-    ).toMatchObject({ receive: { togetherCredential: "guest", isTogetherFollower: true } });
+    ).toMatchObject({
+      message: { receive: { togetherCredential: "guest", isTogetherFollower: true } },
+    });
   });
 
   it("reads a cast with no position as one starting where the person left the film", () => {
-    expect(
-      parseLiveMessage(
-        JSON.stringify({
-          type: "receive",
-          receive: { castId: 1, membershipCredential: "c", fileId: 2, fromDeviceId: 3 },
-        }),
-      ),
-    ).toEqual({
-      type: "receive",
-      receive: {
-        castId: 1,
-        membershipCredential: "c",
-        fileId: 2,
-        itemName: "",
-        positionMs: undefined,
-        fromDeviceId: 3,
-        fromDeviceName: "",
-      },
+    expect(readLiveMessage(JSON.stringify({ type: "receive", receive: handedCast }))).toEqual({
+      outcome: "read",
+      message: { type: "receive", receive: handedCast },
     });
-    expect(parseLiveMessage(JSON.stringify({ type: "receive", receive: { castId: 1 } }))).toBe(
-      undefined,
-    );
+  });
+
+  it("refuses whole a cast handed without what live.Receive always sends, guessing nothing (audit-web-2026-12-08 F5)", () => {
+    expect(readLiveMessage(JSON.stringify({ type: "receive", receive: { castId: 1 } }))).toEqual({
+      outcome: "refused",
+      why: 'type "receive" at receive.membershipCredential: missing',
+    });
+    const withoutFile = { ...handedCast, fileId: undefined };
+    expect(readLiveMessage(JSON.stringify({ type: "receive", receive: withoutFile }))).toEqual({
+      outcome: "refused",
+      why: 'type "receive" at receive.fileId: missing',
+    });
+    expect(
+      readLiveMessage(
+        JSON.stringify({ type: "sending", sending: { castId: 1, receiverDeviceId: 2 } }),
+      ),
+    ).toMatchObject({ outcome: "refused" });
+  });
+
+  it("reads a sending message's cast, isGuestReceiver false where live.Sending omits it", () => {
+    const sending = {
+      castId: 1,
+      receiverDeviceId: 2,
+      receiverName: "TV",
+      fileId: 0,
+      itemName: "",
+      durationMs: 0,
+      isAccepted: false,
+    };
+    expect(readLiveMessage(JSON.stringify({ type: "sending", sending }))).toEqual({
+      outcome: "read",
+      message: { type: "sending", sending: { ...sending, isGuestReceiver: false } },
+    });
   });
 });

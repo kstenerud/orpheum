@@ -86,6 +86,7 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
     castId: 5,
     membershipCredential: "cast",
     fileId: 7,
+    itemName: "",
     fromDeviceId: 2,
     fromDeviceName: "Pixel",
   };

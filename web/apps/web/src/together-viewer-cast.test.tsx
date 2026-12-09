@@ -82,6 +82,8 @@ describe("a signed-in guest's Play page of the group's film while their device c
         receiverDeviceId: 2,
         receiverName: "Fire TV",
         fileId: 0,
+        itemName: "",
+        durationMs: 0,
         isAccepted: true,
       },
     });
@@ -128,6 +130,8 @@ describe("a signed-in guest's Play page of the group's film while their device c
         receiverDeviceId: 2,
         receiverName: "Fire TV",
         fileId: 0,
+        itemName: "",
+        durationMs: 0,
         isAccepted: true,
       },
     });
@@ -227,6 +231,8 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
         receiverDeviceId: 2,
         receiverName: "Lounge TV",
         fileId: 0,
+        itemName: "",
+        durationMs: 0,
         isAccepted: true,
         isGuestReceiver: true,
       },

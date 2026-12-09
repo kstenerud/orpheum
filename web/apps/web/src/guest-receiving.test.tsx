@@ -70,6 +70,7 @@ const handed = {
   membershipCredential: "cast",
   fileId: 7,
   positionMs: 0,
+  itemName: "",
   fromDeviceId: 2,
   fromDeviceName: "Pixel",
 };

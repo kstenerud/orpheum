@@ -34,6 +34,7 @@ const handed = {
   castId: 5,
   membershipCredential: "cast",
   fileId: 7,
+  itemName: "",
   fromDeviceId: 2,
   fromDeviceName: "Laptop",
 };

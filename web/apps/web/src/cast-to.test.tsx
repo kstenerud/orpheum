@@ -548,6 +548,7 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
         castId: 5,
         membershipCredential: "cast",
         fileId: 0,
+        itemName: "",
         fromDeviceId: 2,
         fromDeviceName: "Mac",
       },

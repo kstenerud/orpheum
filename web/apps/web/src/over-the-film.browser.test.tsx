@@ -296,6 +296,7 @@ describe("the notes at the film's bottom-left (D538 §1, player-spec's three pla
         castId: 5,
         membershipCredential: "cast",
         fileId: 0,
+        itemName: "",
         fromDeviceId: 2,
         fromDeviceName: "the living room's television upstairs",
       },

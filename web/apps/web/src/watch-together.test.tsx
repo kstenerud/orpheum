@@ -728,7 +728,15 @@ describe("what plays, in the host's Watch Together dialog (D364 §13, §15; D384
     expect(buttonWithText(mounted.container, "Stop casting")).toBeUndefined();
     await sockets.live.say({
       type: "sending",
-      sending: { castId: 9, receiverDeviceId: 2, receiverName: "Fire TV", isAccepted: true },
+      sending: {
+        castId: 9,
+        receiverDeviceId: 2,
+        receiverName: "Fire TV",
+        fileId: 0,
+        itemName: "",
+        durationMs: 0,
+        isAccepted: true,
+      },
     });
     expect(mounted.container.textContent).toContain("Casting to Fire TV.");
     await click(buttonWithText(mounted.container, "Stop casting"));

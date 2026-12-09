@@ -27,6 +27,7 @@ const ready = {
   castId: 5,
   membershipCredential: "cast",
   fileId: 0,
+  itemName: "",
   fromDeviceId: 2,
   fromDeviceName: "Pixel",
 };

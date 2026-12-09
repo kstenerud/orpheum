@@ -7,11 +7,30 @@
  * that changes, and hands a device a cast to receive on it.
  */
 
+import {
+  array,
+  boolean,
+  literal,
+  nonEmpty,
+  number,
+  object,
+  optional,
+  pipe,
+  string,
+  type GenericSchema,
+} from "valibot";
+
 import { noteForTheLog } from "./problem.ts";
+import {
+  readSocketMessage,
+  refusalReporter,
+  type MessageSchemas,
+  type SocketRead,
+} from "./socket-message.ts";
 import { ShownCheck } from "./shown-check.ts";
 import { whenPageChanges, type PageOfConnection } from "./shown-page.ts";
 import { deadAfterUnansweredPings, nextReconnect, pingEveryMs } from "./together-connection.ts";
-import { recordOf, type OpenTogetherSocket, type TogetherSocket } from "./together.ts";
+import type { OpenTogetherSocket, TogetherSocket } from "./together.ts";
 
 /**
  * A cast handed to this device to receive: its session of one, what it plays, and who cast it; handed
@@ -31,9 +50,9 @@ export interface CastToReceive {
    */
   readonly itemId?: number | undefined;
   /** Where the sender stood, in ms; undefined to start where the person left the film. */
-  readonly positionMs: number | undefined;
+  readonly positionMs?: number | undefined;
   /** Whether it opens the film paused at positionMs, as the sender had it (the owner, 2026-11-08). */
-  readonly isPaused?: boolean;
+  readonly isPaused?: boolean | undefined;
   readonly fromDeviceId: number;
   readonly fromDeviceName: string;
   /**
@@ -43,7 +62,7 @@ export interface CastToReceive {
    * (D371 §4).
    */
   readonly togetherCredential?: string | undefined;
-  readonly isTogetherFollower?: boolean;
+  readonly isTogetherFollower?: boolean | undefined;
   /**
    * The core's session the cast is in now: its own, or the Watch Together session its person's part
    * is in (D555 §2, §7). The credential is a new one at each hand, so the cast moved to another
@@ -167,99 +186,42 @@ const startingSnapshot: LiveSnapshot = {
   togetherChanges: 0,
 };
 
-/** A record's number field, or undefined. */
-function numberIn(record: Readonly<Record<string, unknown>>, name: string): number | undefined {
-  const value = record[name];
-  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
-}
+/**
+ * A receive message's cast, as the core's live.Receive sends it: itemId, positionMs, isPaused,
+ * togetherCredential, isTogetherFollower and sessionId are omitted where zero, empty or false
+ * (omitempty), and read as absent; the rest it always sends.
+ */
+const receiveSchema: GenericSchema<unknown, CastToReceive> = object({
+  castId: number(),
+  membershipCredential: pipe(string(), nonEmpty()),
+  fileId: number(),
+  itemName: string(),
+  itemId: optional(number()),
+  positionMs: optional(number()),
+  isPaused: optional(boolean()),
+  fromDeviceId: number(),
+  fromDeviceName: string(),
+  togetherCredential: optional(string()),
+  isTogetherFollower: optional(boolean()),
+  sessionId: optional(number()),
+});
 
-/** The title a receive message's film plays as, where it names one (B0 question 20). */
-function itemIdIn(record: Record<string, unknown>): { readonly itemId?: number } {
-  const itemId = numberIn(record, "itemId");
-  return itemId === undefined || itemId === 0 ? {} : { itemId };
-}
+/**
+ * A sending message's cast, as the core's live.Sending sends it: every field but isGuestReceiver,
+ * which is omitted where false (omitempty).
+ */
+const sendingSchema: GenericSchema<unknown, CastSending> = object({
+  castId: number(),
+  receiverDeviceId: number(),
+  receiverName: string(),
+  fileId: number(),
+  itemName: string(),
+  durationMs: number(),
+  isAccepted: boolean(),
+  isGuestReceiver: optional(boolean(), false),
+});
 
-/** A receive message's cast, or undefined for one malformed. */
-function parseReceive(value: unknown): CastToReceive | undefined {
-  const record = recordOf(value);
-  if (record === undefined) {
-    return undefined;
-  }
-  const castId = numberIn(record, "castId");
-  const fileId = numberIn(record, "fileId");
-  const fromDeviceId = numberIn(record, "fromDeviceId");
-  const credential = record["membershipCredential"];
-  if (
-    castId === undefined ||
-    fileId === undefined ||
-    fromDeviceId === undefined ||
-    typeof credential !== "string" ||
-    credential === ""
-  ) {
-    return undefined;
-  }
-  return {
-    castId,
-    membershipCredential: credential,
-    fileId,
-    itemName: stringIn(record, "itemName"),
-    ...itemIdIn(record),
-    positionMs: numberIn(record, "positionMs"),
-    ...(record["isPaused"] === true ? { isPaused: true } : {}),
-    fromDeviceId,
-    fromDeviceName: stringIn(record, "fromDeviceName"),
-    togetherCredential: nonEmptyStringIn(record, "togetherCredential"),
-    ...(record["isTogetherFollower"] === true ? { isTogetherFollower: true } : {}),
-    ...sessionIdIn(record),
-  };
-}
-
-/** A receive message's session, where it names one (a core before it names none). */
-function sessionIdIn(record: Readonly<Record<string, unknown>>): { readonly sessionId?: number } {
-  const sessionId = numberIn(record, "sessionId");
-  return sessionId === undefined || sessionId === 0 ? {} : { sessionId };
-}
-
-/** A record's string field, or "" where it is none. */
-function stringIn(record: Readonly<Record<string, unknown>>, name: string): string {
-  const value = record[name];
-  return typeof value === "string" ? value : "";
-}
-
-/** A record's non-empty string field, or undefined. */
-function nonEmptyStringIn(
-  record: Readonly<Record<string, unknown>>,
-  name: string,
-): string | undefined {
-  const value = record[name];
-  return typeof value === "string" && value !== "" ? value : undefined;
-}
-
-/** A sending message's cast, or undefined for none or one malformed. */
-function parseSending(value: unknown): CastSending | undefined {
-  const record = recordOf(value);
-  if (record === undefined) {
-    return undefined;
-  }
-  const castId = numberIn(record, "castId");
-  const receiverDeviceId = numberIn(record, "receiverDeviceId");
-  if (castId === undefined || receiverDeviceId === undefined) {
-    return undefined;
-  }
-  const receiverName = record["receiverName"];
-  return {
-    castId,
-    receiverDeviceId,
-    receiverName: typeof receiverName === "string" ? receiverName : "",
-    fileId: numberIn(record, "fileId") ?? 0,
-    itemName: stringIn(record, "itemName"),
-    durationMs: numberIn(record, "durationMs") ?? 0,
-    isAccepted: record["isAccepted"] === true,
-    isGuestReceiver: record["isGuestReceiver"] === true,
-  };
-}
-
-/** One message the server sends on a live connection, or undefined for one this client ignores. */
+/** One message the server sends on a live connection, as its schema reads it (liveSchemas). */
 export type LiveMessage =
   | {
       readonly type: "devices";
@@ -269,71 +231,42 @@ export type LiveMessage =
     }
   | { readonly type: "receive"; readonly receive: CastToReceive }
   /** The cast this device sends now, undefined for none (D364 §6). */
-  | { readonly type: "sending"; readonly sending: CastSending | undefined }
+  | { readonly type: "sending"; readonly sending?: CastSending | undefined }
   /** The answer to a ping, carrying back its tMono. */
   | { readonly type: "pong"; readonly tMono: number }
   | { readonly type: "signedOut" }
   /** The person's Watch Together part changed, here or on another device of theirs: read it again. */
   | { readonly type: "together" };
 
-/** A list of ids as a message carries it; empty for none or one malformed. */
-function idsIn(ids: unknown): number[] {
-  return Array.isArray(ids) ? ids.filter((id): id is number => typeof id === "number") : [];
-}
+/** A list of device ids, which the core's live.Outbound omits where empty (omitempty). */
+const idsSchema = optional(array(number()), () => []);
 
-/** The type a message the server sent names, for the log: "malformed" for one naming none. */
-function messageTypeOf(text: string): string {
-  try {
-    const type = recordOf(JSON.parse(text))?.["type"];
-    return typeof type === "string" ? `type ${JSON.stringify(type.slice(0, 40))}` : "malformed";
-  } catch {
-    return "malformed";
-  }
-}
+/** The schema of each message the live connection reads, by its type (live.Outbound's). */
+const liveSchemas: MessageSchemas<LiveMessage> = new Map<
+  string,
+  GenericSchema<unknown, LiveMessage>
+>([
+  [
+    "devices",
+    object({
+      type: literal("devices"),
+      deviceIds: idsSchema,
+      inFrontDeviceIds: idsSchema,
+      receivingDeviceIds: idsSchema,
+    }),
+  ],
+  ["receive", object({ type: literal("receive"), receive: receiveSchema })],
+  // No cast sent is said by sending's absence (live.Outbound's Sending, omitempty).
+  ["sending", object({ type: literal("sending"), sending: optional(sendingSchema) })],
+  // live.Outbound omits a zero tMono (omitempty).
+  ["pong", object({ type: literal("pong"), tMono: optional(number(), 0) })],
+  ["signedOut", object({ type: literal("signedOut") })],
+  ["together", object({ type: literal("together") })],
+]);
 
-/** Reads one message the server sent; undefined for one malformed or unknown. */
-export function parseLiveMessage(text: string): LiveMessage | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-  const record = recordOf(parsed);
-  if (record === undefined) {
-    return undefined;
-  }
-  switch (record["type"]) {
-    case "devices":
-      return {
-        type: "devices",
-        deviceIds: idsIn(record["deviceIds"]),
-        inFrontDeviceIds: idsIn(record["inFrontDeviceIds"]),
-        receivingDeviceIds: idsIn(record["receivingDeviceIds"]),
-      };
-    case "receive": {
-      const receive = parseReceive(record["receive"]);
-      return receive === undefined ? undefined : { type: "receive", receive };
-    }
-    case "sending":
-      return { type: "sending", sending: parseSending(record["sending"]) };
-    case "pong":
-      return { type: "pong", tMono: numberIn(record, "tMono") ?? 0 };
-    default:
-      return bareMessageOf(record["type"]);
-  }
-}
-
-/** A message the server sends that carries nothing but its type; undefined for any other. */
-function bareMessageOf(type: unknown): LiveMessage | undefined {
-  switch (type) {
-    case "signedOut":
-      return { type: "signedOut" };
-    case "together":
-      return { type: "together" };
-    default:
-      return undefined;
-  }
+/** Reads one message the server sent on a live connection (SocketRead). */
+export function readLiveMessage(text: string): SocketRead<LiveMessage> {
+  return readSocketMessage(liveSchemas, text);
 }
 
 class PageLiveConnection implements LiveConnection {
@@ -356,6 +289,8 @@ class PageLiveConnection implements LiveConnection {
   /** Ends hearing its page; undefined while closed. */
   #stopHearingPage: (() => void) | undefined;
   /** The check of the socket as its page is shown again: the session connection's, one mechanism. */
+  /** Reports each kind of message it refuses, once (refusalReporter). */
+  readonly #reportRefusal = refusalReporter("live connection");
   readonly #shownCheck = new ShownCheck({
     nowMs: () => Math.round(this.#options.monotonicMs()),
     ping: (tMono) => {
@@ -495,13 +430,28 @@ class PageLiveConnection implements LiveConnection {
     this.#send({ type: "ping", tMono: Math.max(1, Math.round(this.#options.monotonicMs())) });
   };
 
-  #hear(text: string): void {
-    this.#unansweredPings = 0;
-    const message = parseLiveMessage(text);
-    if (message === undefined) {
+  /** A message's text as read, or undefined where it was refused (reported) or of an unknown type. */
+  #read(text: string): LiveMessage | undefined {
+    const read = readLiveMessage(text);
+    if (read.outcome === "refused") {
+      this.#reportRefusal(read.why);
+      return undefined;
+    }
+    if (read.outcome === "unknown") {
       // A server newer or older than the page sends what it cannot read: dropped, but said at the
       // debug level, so a report shows why an answer never came (the code audit of 2026-11-21, 3).
-      noteForTheLog(`the live connection dropped a message it cannot read: ${messageTypeOf(text)}`);
+      noteForTheLog(
+        `the live connection dropped a message it cannot read: type ${JSON.stringify(read.type)}`,
+      );
+      return undefined;
+    }
+    return read.message;
+  }
+
+  #hear(text: string): void {
+    this.#unansweredPings = 0;
+    const message = this.#read(text);
+    if (message === undefined) {
       return;
     }
     switch (message.type) {

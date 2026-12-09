@@ -49,6 +49,15 @@ events, streams and `WebSocket`.
   request's ID from its answer's `X-Request-ID` (`ApiProblem.requestId`, D347), over HTTP and WebRTC
   alike, as the core's lines for that request carry it (the logging audit, 2026-12-01).
   `src/problem.test.ts`.
+- **A socket message is read by its kind's Valibot schema, and one that does not fit is refused
+  whole** (audit-web-2026-12-08 F5): `readSocketMessage` (`src/socket-message.ts`) reads the text by
+  the schema its type names, each schema the contract with its Go sender, a default only where that
+  sender omits the field (`omitempty`, named beside it). A message not JSON, naming no type or not
+  fitting is never handed on, nothing in it guessed; `refusalReporter` reports each kind of failure
+  once, by its type and the schema's path, never a value in it (D194). A type the client does not
+  know is the socket's own to treat: the live connection notes it at the debug level.
+  `src/live-connection.test.ts` (`readLiveMessage`, and "refuses whole a message that does not fit
+  its schema").
 - **The only code that talks to the server.** `fetch`, `WebSocket`, `EventSource` and
   `XMLHttpRequest` are banned everywhere else by `no-restricted-globals` and
   `no-restricted-properties`; this package is the one exemption.
