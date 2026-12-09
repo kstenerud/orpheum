@@ -7249,6 +7249,19 @@ the fix: 17 held chunks of no bytes on the Chromecast, 30 of 32 on the Pixel. Af
 Chromecast: the top level for four minutes, 28.8 MB kept as the most held, no refusal. What refused a
 chunk on 2026-12-04 is still not known. Item 2 (the false freeze reports) is open.
 
+**Item 2 measured on the Chromecast (2026-12-09, ten minutes of the walk film, a recorder put in
+the receiver through its debugging port).** `requestVideoFrameCallback` fired twice in all: once
+after each of two seeks, never in plain play. So the freeze measure's gap is the time between two
+seeks, and its one presented frame the callback's own. `getVideoPlaybackQuality().totalVideoFrames`
+counts truly, 24 to 26 a second with none dropped, standing still through a pause and a seek, but it
+moves only about once a second, in a lump; read each second it shows a second of nothing every 37 s
+or so, a beat between its step and the reading, not a freeze. `currentTime` moves in steps of a
+quarter second. So on this device a freeze under about two seconds shows in no signal found; one of
+two seconds or more shows as the clock moving while the count stands. Proposed to the owner: a
+callback's gap is a freeze only where the count did not rise across it, and a device whose callback
+is quiet is measured by the count alone, at two seconds. Also settled the same day: a finger's tap on
+Play starts the film with sound on the test iPhone (the owner); a scripted press does not.
+
 ### Next batch: the test iPhone's Safari had emptied the site's storage (found 2026-12-09)
 
 The iPhone, last driven about 2026-11-30, showed the sign-in page with no local storage and no
