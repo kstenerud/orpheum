@@ -112,6 +112,23 @@ describe("a session the server ended", () => {
   });
 });
 
+describe("a refusal of another credential than the session's", () => {
+  it("leaves the person signed in where they are, as a Watch Together membership's ended with its session", async () => {
+    const services = servedBy(
+      { "GET /me": [401, { error: { code: "authRequired", message: "x" } }] },
+      [],
+      "token",
+    );
+    const went: Route[] = [];
+    services.api.use(watchForSignOut(services.session, recordingNavigation(went)));
+    await services.api.GET("/me", {
+      headers: new Headers([["Authorization", "Bearer a-membership"]]),
+    });
+    expect(services.session.token()).toBe("token");
+    expect(went).toEqual([]);
+  });
+});
+
 describe("a sign-out with a question held over the page (the owner's Fire TV, 2026-11-02)", () => {
   it("ends the session only once the held entry is stepped off, so no step follows to cancel its leaving", () => {
     const later = steppingLater(fakePlace("/"));

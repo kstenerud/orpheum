@@ -11,13 +11,19 @@ type Middleware = Parameters<Api["use"]>[0];
 
 /**
  * Watches every answer for a session the server no longer knows: a 401 to a request that carried
- * one. The session ends with the server's reason, which the sign-in screen tells the person, and
- * the client goes home, so signing in again does not land on the page that failed.
+ * it. The session ends with the server's reason, which the sign-in screen tells the person, and
+ * the client goes home, so signing in again does not land on the page that failed. A request that
+ * carried another credential says nothing of the session: a Watch Together viewer's playback
+ * reports go by their membership, which ends with the session watched, and the last report's 401
+ * signed a guest who had joined signed in out of their account (the lead's walk of a phone,
+ * 2026-12-09).
  */
 export function watchForSignOut(session: Session, navigation: Navigation): Middleware {
   return {
     async onResponse({ request, response }) {
-      const didCarrySession = request.headers.has("Authorization") && session.token() !== undefined;
+      const token = session.token();
+      const didCarrySession =
+        token !== undefined && request.headers.get("Authorization") === `Bearer ${token}`;
       if (response.status !== 401 || !didCarrySession) {
         return undefined;
       }
