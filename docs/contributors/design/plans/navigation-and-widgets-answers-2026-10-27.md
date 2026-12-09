@@ -7204,16 +7204,25 @@ the pointer and input mode in `player-overlay.tsx` and `card-menu-hint.ts`, stor
 `cast-frame-sheets.ts`, and `startAtClient` in `loader-at-client-origin.tsx`. Each becomes state
 or an effect's read, with a test. The thirteen files the compiler declines stay as they are.
 
-### Next batch: a cast's first twenty seconds on the Chromecast say the picture stood still (found 2026-12-09)
+### Next batch: the Chromecast plays nearly every chunk at the lowest level, and reports freezes that are not (found 2026-12-09)
 
-The lead's walk of the test devices cast film 9 (file 214) from the Pixel to the Chromecast on
-staging, from the film's start. The receiver's reports say its picture stood still while its clock
-ran for 3.7 s at the start, then for 17.4 s from 2.9 s in (471 frames decoded in them, none
-dropped), then for 3.3 s from 20.5 s; the level played went from the top (13.6 Mbit/s) to the
-lowest (0.7 Mbit/s) between the first two. After that the cast played in step for two minutes:
-pause, resume and two seeks from the phone's remote each took about a second, with a freeze of
-under 3 s after the seeks. Nobody saw the screen, so whether the picture stood still or the
-receiver's count of shown frames did is not known; the frames decoded at the film's rate say the
-count may be what is wrong. To find out at a television someone watches: cast the same file from
-its start, watch the first half minute, and read `pictureStoodStill` beside it. It belongs with the
-Chromecast batch that waits for the owner at a television (VQ475).
+The lead cast film 9 (file 214) from the Pixel to the Chromecast on staging twice, the second time
+with the owner watching the television.
+
+1. **Nearly every chunk is stepped down to the lowest level.** The receiver's link notes say
+   "video buffer 31.5 MB, 0.4 MB learnt", and of chunks 1 to 84 all but two were stepped down from
+   level 4 (13.6 Mbit/s) to level 0 (0.7 Mbit/s): "1.7 MB beside 0.0 MB held is over the room's
+   0.3 MB". A room of 0.4 MB learnt against a buffer of 31.5 MB holds no chunk of any level but
+   the lowest. The owner saw the compression in the opening's logo and nothing else amiss. To
+   find: where the 0.4 MB was learnt (one refused append?), whether it is kept across casts, and
+   what bounds a learnt room from below.
+2. **The receiver reports freezes the television did not show.** Both casts reported the picture
+   standing still at the same places (4.0 s from the start, 17.4 s from 2.98 s, 3.3 s from
+   20.4 s), frames decoded at the film's rate throughout; the owner saw the film play from its
+   start with no freeze. The Chromecast's frame callback goes quiet while its picture plays, so
+   `pictureStoodStill` from it says nothing as it is. What a freeze must show besides a quiet
+   callback (frames decoded standing too?) is the owner's to decide: the measure is the evidence
+   asked for on the Fire TV, where the freezes were real.
+
+Pause, resume and two seeks from the phone's remote each took about a second, and the owner saw
+them so.
