@@ -8,6 +8,22 @@
  * only be changed after taking control back (the owner, VQ116's run).
  */
 
+import {
+  array,
+  boolean,
+  literal,
+  maxValue,
+  minValue,
+  number,
+  object,
+  optional,
+  picklist,
+  pipe,
+  string,
+  variant,
+  type GenericSchema,
+} from "valibot";
+
 import { firstCharacters } from "./characters.ts";
 
 /**
@@ -66,35 +82,63 @@ export interface PlaybackSound {
  */
 export type PlayerSoundRange = "full" | "light" | "night";
 
-/** A range as a roster or a choice says it, or undefined where it names none a device plays at. */
+const playerSoundRanges: readonly PlayerSoundRange[] = ["full", "light", "night"];
+
+/** A range as a page's own store says it, or undefined where it names none a device plays at. */
 export function playerSoundRangeIn(value: unknown): PlayerSoundRange | undefined {
-  return value === "full" || value === "light" || value === "night" ? value : undefined;
+  return playerSoundRanges.find((range) => range === value);
 }
 
-/** A choice of the device's range (D598 §3), or undefined where it names none. */
-export function soundRangeChoiceIn(value: unknown): SoundChoice | undefined {
-  const range = playerSoundRangeIn(value);
-  return range === undefined ? undefined : { kind: "soundRange", range };
-}
+/**
+ * A channel as a roster or a choice says it, as the server's SoundChannel sends it: level and isMuted
+ * omitted where zero and false (omitempty), read as those. A level past 0 to 1, which the server
+ * refuses to relay, is refused here too.
+ */
+const soundChannelFields = {
+  channel: literal("film"),
+  level: optional(pipe(number(), minValue(0), maxValue(1)), 0),
+  isMuted: optional(boolean(), false),
+};
 
-/** A channel as a roster or a choice says it, or undefined where it names none a player mixes. */
-export function soundChannelIn(
-  fields: Readonly<Record<string, unknown>>,
-): SoundChannel | undefined {
-  const level = fields["level"];
-  // The server omits a zero level and false.
-  const shown = typeof level === "number" ? level : 0;
-  return fields["channel"] === "film" && shown >= 0 && shown <= 1
-    ? { channel: "film", level: shown, isMuted: fields["isMuted"] === true }
-    : undefined;
-}
+/**
+ * A track as a roster says it, as the server's SoundTrack sends it: language, containerTitle and kind
+ * omitted where empty (omitempty), an empty kind being plain, as the server takes it.
+ */
+const soundTrackSchema: GenericSchema<unknown, SoundTrack> = object({
+  streamId: number(),
+  language: optional(string(), ""),
+  containerTitle: optional(string()),
+  kind: optional(picklist(["plain", "commentary", "described"]), "plain"),
+});
 
-/** A choice of the audio track, or undefined where it names no stream. */
-export function audioTrackChoiceIn(streamId: unknown): SoundChoice | undefined {
-  return typeof streamId === "number" && streamId > 0
-    ? { kind: "audioTrack", streamId }
-    : undefined;
-}
+/**
+ * A roster device's sound, as the server's PlaybackSound sends it: isBoostOn a pointer, absent for no
+ * boost to switch, and soundOffsetMs one, absent for no move offered; isLevellingOn, audioStreamId,
+ * audioTracks, channels and soundRange omitted where false, zero or empty (omitempty).
+ */
+export const playbackSoundSchema: GenericSchema<unknown, PlaybackSound> = object({
+  isBoostOn: optional(boolean()),
+  isLevellingOn: optional(boolean(), false),
+  audioStreamId: optional(number()),
+  audioTracks: optional(array(soundTrackSchema), () => []),
+  soundOffsetMs: optional(number()),
+  channels: optional(array(object(soundChannelFields))),
+  soundRange: optional(picklist(playerSoundRanges)),
+});
+
+/**
+ * A sound message's choice, as the server's SoundChoice relays it, a schema for each kind: isOn and
+ * ms omitted where false and zero (omitempty), read as those. A kind or a value the server refuses to
+ * relay is refused here too: a track with no stream, a range no device plays at.
+ */
+export const soundChoiceSchema: GenericSchema<unknown, SoundChoice> = variant("kind", [
+  object({ kind: literal("boost"), isOn: optional(boolean(), false) }),
+  object({ kind: literal("levelling"), isOn: optional(boolean(), false) }),
+  object({ kind: literal("audioTrack"), streamId: pipe(number(), minValue(1)) }),
+  object({ kind: literal("soundOffset"), ms: optional(number(), 0) }),
+  object({ kind: literal("soundRange"), range: picklist(playerSoundRanges) }),
+  object({ kind: literal("channel"), ...soundChannelFields }),
+]);
 
 /** One choice of how a film sounds, made on a remote for its person's player to carry out. */
 export type SoundChoice =

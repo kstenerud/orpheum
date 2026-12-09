@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "./together.ts";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PictureChoice, PlaybackPicture } from "./playback-picture.ts";
@@ -57,6 +58,8 @@ function welcomed(roster: readonly unknown[]): {
     JSON.stringify({
       v: 3,
       type: "welcome",
+      rights: noRight,
+      tuning: startingTuning,
       seq: 4,
       memberId: 7,
       deviceId: 9,
@@ -65,6 +68,29 @@ function welcomed(roster: readonly unknown[]): {
     }),
   );
   return { connection, socket };
+}
+
+/**
+ * What the session socket reported as it refused a welcome with the roster given, the connection
+ * welcomed by none of it (audit-web-2026-12-08 F5).
+ */
+function refusalOf(roster: readonly unknown[]): string {
+  const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { connection } = welcomed(roster);
+  expect(connection.snapshot().roster).toEqual([]);
+  const why = String(reported.mock.calls[0]?.[1]);
+  reported.mockRestore();
+  return why;
+}
+
+/** The roster of one member, Karl, whose one device, 13, says it plays the film as given. */
+function playing(playback: Readonly<Record<string, unknown>>): readonly unknown[] {
+  return [{ id: 7, name: "Karl", devices: [{ id: 13, role: "video", playback }] }];
+}
+
+/** The report of a welcome refused at a path in the playback of a roster's device. */
+function refusedAt(path: string, expected: string): string {
+  return `Error: the session socket refused a message: type "welcome" at roster.[].devices.[].playback.${path}: expected ${expected}`;
 }
 
 describe("a session's leader, as its roster says (D371 §1)", () => {
@@ -86,7 +112,6 @@ describe("a session's leader, as its roster says (D371 §1)", () => {
               linkKbps: 18_000,
             },
           },
-          { id: 13, role: "video", playback: { delivery: "teleported" } },
         ],
       },
     ]);
@@ -96,11 +121,14 @@ describe("a session's leader, as its roster says (D371 §1)", () => {
       playback: { playbackId: 77, delivery: "converted", qualityKbps: 4200, linkKbps: 18_000 },
     });
     expect(isLeaderOf(snapshot)).toBe(false);
-    expect(snapshot.roster[0]?.devices[2]?.playback).toBeUndefined();
+    // A playback by a delivery this client does not know was dropped from its device alone.
+    expect(refusalOf(playing({ delivery: "teleported" }))).toBe(
+      refusedAt("delivery", '("direct" | "converted")'),
+    );
     expect(
       isLeaderOf(
         welcomed([
-          { id: 7, name: "Karl", devices: [{ id: 9, isLeader: true }] },
+          { id: 7, name: "Karl", devices: [{ id: 9, role: "video", isLeader: true }] },
         ]).connection.snapshot(),
       ),
     ).toBe(true);
@@ -113,7 +141,7 @@ describe("a session's leader, as its roster says (D371 §1)", () => {
         id: 7,
         name: "Karl",
         devices: [
-          { id: 9, role: "video", leadsBecause: "" },
+          { id: 9, role: "video" }, // DeviceView's LeadsBecause is omitempty
           { id: 12, role: "video", isLeader: true, leadsBecause: "leaderGone:hidden" },
         ],
       },
@@ -186,9 +214,9 @@ describe("a film's sound between a player and its remote", () => {
             playback: {
               delivery: "direct",
               sound: {
-                audioTracks: [{ streamId: 4, kind: "x" }],
-                // The server omits a zero level; a channel no player mixes is none.
-                channels: [{ channel: "film" }, { channel: "voices", level: 0.5 }],
+                // The server omits an empty language and a zero level.
+                audioTracks: [{ streamId: 4, kind: "plain" }],
+                channels: [{ channel: "film" }],
               },
             },
           },
@@ -203,6 +231,21 @@ describe("a film's sound between a player and its remote", () => {
       audioTracks: [{ streamId: 4, language: "", kind: "plain" }],
       channels: [{ channel: "film", level: 0, isMuted: false }],
     });
+    // A track of a kind this client does not know was read as plain, and a channel no player mixes
+    // was dropped alone.
+    expect(
+      refusalOf(
+        playing({ delivery: "direct", sound: { audioTracks: [{ streamId: 4, kind: "x" }] } }),
+      ),
+    ).toBe(refusedAt("sound.audioTracks.[].kind", '("plain" | "commentary" | "described")'));
+    expect(
+      refusalOf(
+        playing({
+          delivery: "direct",
+          sound: { audioTracks: [], channels: [{ channel: "voices", level: 0.5 }] },
+        }),
+      ),
+    ).toBe(refusedAt("sound.channels.[].channel", '"film"'));
     connection.setPlayer(() => ({
       fileId: 7,
       positionMs: 10_000,
@@ -239,6 +282,7 @@ describe("a film's sound between a player and its remote", () => {
       },
     ]);
     const before = connection.snapshot();
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const hear = (sent: unknown): void => {
       socket
         .listeners()
@@ -263,6 +307,16 @@ describe("a film's sound between a player and its remote", () => {
       { kind: "channel", channel: "film", level: 0, isMuted: true },
     ]);
     expect(connection.snapshot()).toBe(before);
+    // Each choice that does not fit is refused and reported, where it was dropped unsaid.
+    expect(reported.mock.calls.map((call) => String(call[1]))).toEqual(
+      [
+        'sound.kind: expected ("boost" | "levelling" | "audioTrack" | "soundOffset" | "soundRange" | "channel")',
+        "sound.streamId: missing",
+        'sound.channel: expected "film"',
+        "sound.level: expected <=1",
+      ].map((why) => `Error: the session socket refused a message: type "sound" at ${why}`),
+    );
+    reported.mockRestore();
     unsubscribe();
     hear({ kind: "boost", isOn: false });
     expect(heard).toHaveLength(6);
@@ -280,11 +334,7 @@ describe("a film's sound between a player and its remote", () => {
             isLeader: true,
             playback: { delivery: "converted", sound: { ...sound, soundRange: "night" } },
           },
-          {
-            id: 13,
-            role: "video",
-            playback: { delivery: "converted", sound: { ...sound, soundRange: "louder" } },
-          },
+          { id: 13, role: "video", playback: { delivery: "converted", sound } },
         ],
       },
     ]);
@@ -292,10 +342,15 @@ describe("a film's sound between a player and its remote", () => {
       (device) => device.playback?.sound?.soundRange,
     );
     expect(ranges).toEqual(["night", undefined]);
+    // A range this client does not know was read as none.
+    expect(
+      refusalOf(playing({ delivery: "converted", sound: { ...sound, soundRange: "louder" } })),
+    ).toBe(refusedAt("sound.soundRange", '("full" | "light" | "night")'));
     const heard: SoundChoice[] = [];
     connection.subscribeToSoundChoices((choice) => {
       heard.push(choice);
     });
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
     for (const sent of [
       { kind: "soundRange", range: "light" },
       { kind: "soundRange", range: "louder" },
@@ -306,6 +361,13 @@ describe("a film's sound between a player and its remote", () => {
         .onMessage(JSON.stringify({ v: 3, type: "sound", fromDeviceId: 3, sound: sent }));
     }
     expect(heard).toEqual([{ kind: "soundRange", range: "light" }]);
+    // A range not known, or none, is refused and reported, where it was dropped unsaid.
+    expect(reported.mock.calls.map((call) => String(call[1]))).toEqual(
+      ['sound.range: expected ("full" | "light" | "night")', "sound.range: missing"].map(
+        (why) => `Error: the session socket refused a message: type "sound" at ${why}`,
+      ),
+    );
+    reported.mockRestore();
     connection.setPlayback(() => ({
       delivery: "converted",
       sound: { ...sound, soundRange: "full" },
@@ -385,7 +447,7 @@ describe("what a film shows, between a player and its remote", () => {
           {
             id: 13,
             role: "video",
-            playback: { delivery: "direct", picture: { subtitles: [{ key: "", label: "x" }] } },
+            playback: { delivery: "direct", picture: {} }, // PlaybackPicture's omitempty
           },
           { id: 14, role: "video", playback: { delivery: "direct" } },
         ],
@@ -399,6 +461,10 @@ describe("what a film shows, between a player and its remote", () => {
       { subtitleKey: undefined, subtitles: [], canPlayOriginal: false },
       undefined,
     ]);
+    // A subtitle offered by no key was dropped from the offer alone.
+    expect(
+      refusalOf(playing({ delivery: "direct", picture: { subtitles: [{ key: "", label: "x" }] } })),
+    ).toBe(refusedAt("picture.subtitles.[].key", "!0"));
     connection.setPlayback(() => ({
       delivery: "converted",
       picture: { subtitles: picture.subtitles, canPlayOriginal: false },
@@ -423,6 +489,7 @@ describe("what a film shows, between a player and its remote", () => {
       { v: 3, type: "picture", picture: { kind: "original" } },
     ]);
     const before = connection.snapshot();
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const hear = (sent: unknown): void => {
       socket
         .listeners()
@@ -438,6 +505,11 @@ describe("what a film shows, between a player and its remote", () => {
       { kind: "original" },
     ]);
     expect(connection.snapshot()).toBe(before);
+    // A kind this client does not know is refused and reported, where it was dropped unsaid.
+    expect(reported.mock.calls.map((call) => String(call[1]))).toEqual([
+      'Error: the session socket refused a message: type "picture" at picture.kind: expected ("subtitles" | "subtitleOffset" | "original" | "subtitleFetched")',
+    ]);
+    reported.mockRestore();
     unsubscribe();
     hear({ kind: "original" });
     expect(heard).toHaveLength(3);

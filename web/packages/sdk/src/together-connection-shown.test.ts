@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "./together.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { shownAnswerWithinMs } from "./shown-check.ts";
@@ -49,6 +50,8 @@ function fakeSockets(): {
 const welcome = {
   v: 3,
   type: "welcome",
+  rights: noRight,
+  tuning: startingTuning,
   seq: 4,
   sessionId: 1,
   memberId: 7,

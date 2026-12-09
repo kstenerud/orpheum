@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "@orpheum/sdk";
 import "./i18n.ts";
 
 import type { TogetherEndReason } from "@orpheum/sdk";
@@ -28,6 +29,8 @@ const viewer = { membership: { sessionId: 1, credential: "viewer-credential" } }
 
 const welcome = {
   type: "welcome",
+  rights: noRight,
+  tuning: startingTuning,
   seq: 1,
   sessionId: 1,
   memberId: 2,

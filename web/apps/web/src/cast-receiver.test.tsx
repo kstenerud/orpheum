@@ -10,8 +10,7 @@ import { resumes } from "./router.ts";
 import { CastReceiver, ControlledMode } from "./cast-receiver.tsx";
 import { moveOnOrReady } from "./cast-receiver-moves.ts";
 import { cornerNoteShownMs } from "./corner-note-shown.ts";
-import { playedMutedEvent, type CastToReceive } from "@orpheum/sdk";
-
+import { playedMutedEvent, type CastToReceive, startingTuning } from "@orpheum/sdk";
 import { fillsWindowClass, followFillsWindow } from "./film-fullscreen.ts";
 import { onCommand } from "./input-commands.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
@@ -184,12 +183,13 @@ const cast = {
 /** The receiver's welcome to its cast's session of one, nothing on yet. */
 const welcome = {
   type: "welcome",
+  tuning: startingTuning,
   seq: 1,
   sessionId: 9,
   memberId: 2,
   deviceId: 6,
   isHost: true,
-  rights: { canPlayPause: true, canSeek: true },
+  rights: { canPlayPause: true, canSeek: true, canNext: false },
   group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
   roster: [],
 };

@@ -280,7 +280,7 @@ describe("the cast remote says the receiver waits for a press on its own remote 
   // receiver waiting for its press plays nothing, so its session holds no position and the pad is
   // disabled as for a receiver not reached (the lead's walk, 2026-11-27).
   it("says it waits for the press, not that it is reaching, while the session holds no position yet", async () => {
-    const noPlace = { ...welcome, group: { state: "idle", positionMs: 0, rate: 1 } };
+    const noPlace = { ...welcome, group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 } };
     const drawn = await castingRemote({}, [], {
       remote: CasteePlay,
       onPlayHere: vi.fn(),

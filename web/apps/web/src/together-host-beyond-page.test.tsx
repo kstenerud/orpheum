@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "@orpheum/sdk";
 import "./i18n.ts";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,6 +39,9 @@ async function pausedUnmarked(fields: object): Promise<ReturnType<typeof fakeTog
   await server.accept();
   await server.say({
     type: "welcome",
+    deviceId: 999,
+    rights: noRight,
+    tuning: startingTuning,
     seq: 1,
     memberId: 1,
     isHost: true,

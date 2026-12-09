@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { stallAfterMs } from "@orpheum/player";
-import { apiPrefix } from "@orpheum/sdk";
+import { apiPrefix, startingTuning } from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -151,6 +151,7 @@ function answer(status: number, body: unknown): Response {
 
 const welcome = {
   type: "welcome",
+  tuning: startingTuning,
   seq: 1,
   sessionId: 1,
   memberId: 2,

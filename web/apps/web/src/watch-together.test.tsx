@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "@orpheum/sdk";
 import { resumes } from "./router.ts";
 import { i18n } from "./i18n.ts";
 
@@ -635,6 +636,8 @@ describe("what plays, in the host's Watch Together dialog (D364 §13, §15; D384
     await sockets.session.accept();
     await sockets.session.say({
       type: "welcome",
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       memberId: 1,
       deviceId: 7,

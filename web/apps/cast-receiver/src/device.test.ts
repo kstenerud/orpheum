@@ -7,6 +7,8 @@ import {
   putOnCommands,
   type GroupView,
   type OpenTogetherSocket,
+  noRight,
+  startingTuning,
 } from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -312,6 +314,8 @@ describe("a Chromecast's castee says where it is each 5 s, its silence ending th
       JSON.stringify({
         v: 3,
         type: "welcome",
+        rights: noRight,
+        tuning: startingTuning,
         seq: 1,
         sessionId: 1,
         memberId: 2,

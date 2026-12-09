@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "@orpheum/sdk";
 import "./i18n.ts";
 
 import { act } from "react";
@@ -95,6 +96,8 @@ describe("a cast's receiver between videos (D364 §5, §9, §10)", () => {
     );
     await sockets.session.say({
       type: "welcome",
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       memberId: 4,
       deviceId: 9,

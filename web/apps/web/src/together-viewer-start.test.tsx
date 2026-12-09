@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { soloStartWindow } from "@orpheum/sdk";
+import { soloStartWindow, noRight, startingTuning } from "@orpheum/sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { createNavigation } from "./navigation.ts";
@@ -17,6 +17,8 @@ import { TogetherViewer } from "./together-viewer.tsx";
 
 const welcome = {
   type: "welcome",
+  rights: noRight,
+  tuning: startingTuning,
   seq: 1,
   sessionId: 1,
   memberId: 2,

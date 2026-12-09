@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { startingTuning } from "@orpheum/sdk";
 import "./i18n.ts";
 
 import { act } from "react";
@@ -29,12 +30,13 @@ const cast = {
 /** The receiver's welcome to its cast's session of one, nothing on yet. */
 const welcome = {
   type: "welcome",
+  tuning: startingTuning,
   seq: 1,
   sessionId: 9,
   memberId: 2,
   deviceId: 6,
   isHost: true,
-  rights: { canPlayPause: true, canSeek: true },
+  rights: { canPlayPause: true, canSeek: true, canNext: false },
   group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
   roster: [],
 };

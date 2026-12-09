@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "@orpheum/sdk";
 import "./i18n.ts";
 
 import type { CastToReceive } from "@orpheum/sdk";
@@ -139,6 +140,8 @@ describe("a cast taken on a page never pressed, held for the press that starts i
     await server.accept();
     await server.say({
       type: "welcome",
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       sessionId: 5,
       memberId: 2,

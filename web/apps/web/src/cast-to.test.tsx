@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { startingTuning } from "@orpheum/sdk";
 import "./i18n.ts";
 
 import { act, useState, type JSX } from "react";
@@ -35,12 +36,13 @@ const liveHello = { type: "hello", channel: "live", sessionToken: "token" };
 /** A cast's session of one welcoming a device, nothing on yet. */
 const castWelcome = {
   type: "welcome",
+  tuning: startingTuning,
   seq: 1,
   sessionId: 9,
   memberId: 2,
   deviceId: 7,
   isHost: true,
-  rights: { canPlayPause: true, canSeek: true },
+  rights: { canPlayPause: true, canSeek: true, canNext: false },
   group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
   roster: [],
 };
@@ -685,15 +687,10 @@ describe("a film played on a device that casts (D364 §3, §4; D384 §2)", () =>
   async function remoteJoined(session: FakeTogetherServer): Promise<void> {
     await session.accept();
     await session.say({
-      type: "welcome",
+      ...castWelcome,
       seq: 3,
-      sessionId: 9,
-      memberId: 2,
       deviceId: 5,
-      isHost: true,
-      rights: { canPlayPause: true, canSeek: true },
       group: { state: "paused", positionMs: 61_000, rate: 1, fileId: 8 },
-      roster: [],
     });
   }
 

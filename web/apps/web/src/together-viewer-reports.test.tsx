@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "@orpheum/sdk";
 import "./i18n.ts";
 
 import { reportEveryMs, stallAfterMs } from "@orpheum/player";
@@ -27,6 +28,8 @@ import { GroupFilmPage, TogetherViewer } from "./together-viewer.tsx";
 /** The session's welcome to a device of member 2, the group playing nothing yet. */
 const welcome = {
   type: "welcome",
+  rights: noRight,
+  tuning: startingTuning,
   seq: 1,
   sessionId: 1,
   memberId: 2,

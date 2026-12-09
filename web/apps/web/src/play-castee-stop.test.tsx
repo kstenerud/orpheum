@@ -7,11 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";
 import { endCast } from "./cast.ts";
 import { CasteePlay } from "./play-castee.tsx";
-import { castingRemote, catReads, sending, welcome, type RemoteShown } from "./test-castee.tsx";
+import { castingRemote, catReads, sending, type RemoteShown } from "./test-castee.tsx";
 import { settleUntil, type Mounted } from "./test-dom.tsx";
-
-/** A session that holds no position yet: the receiver led nothing, and no place was said. */
-const welcomeWithNoPlace = { ...welcome, group: undefined };
 
 describe("the cast remote's Stop, where the film resumes (D549)", () => {
   let mounted: Mounted | undefined;
@@ -65,7 +62,7 @@ describe("the cast remote's Stop, where the film resumes (D549)", () => {
   it("plays the film here from the server's answer even where no leader was heard and the session holds no place", async () => {
     const { services, sockets, onPlayHere } = await casting(
       { "POST /me/casts/9/end": [200, { positionMs: 42_000, isPlaying: false }] },
-      { welcome: welcomeWithNoPlace },
+      { welcome: "none" },
     );
     await endCast(services.api, 9, "stopped");
     await sockets.session.say({ type: "ended", reason: "stopped" });
@@ -74,7 +71,7 @@ describe("the cast remote's Stop, where the film resumes (D549)", () => {
   });
 
   it("asks the page's film for no position, not 0, as the cast ends with the receiver gone, no leader heard and nothing answered (D552 §1, D555 §5)", async () => {
-    const { sockets, onPlayHere } = await casting({}, { welcome: welcomeWithNoPlace });
+    const { sockets, onPlayHere } = await casting({}, { welcome: "none" });
     await sockets.session.say({ type: "ended", reason: "receiverGone" });
     await settleUntil(() => onPlayHere.mock.calls.length > 0);
     expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(undefined, true);
@@ -83,7 +80,7 @@ describe("the cast remote's Stop, where the film resumes (D549)", () => {
   it("opens another film's Play page with no position, not 0, where none is known, as the cast ends (D555 §5)", async () => {
     const { services, sockets } = await casting(
       { "GET /files/5/up-next": [200, {}], "GET /files/5/trickplay": [404, {}], ...catReads },
-      { welcome: welcomeWithNoPlace },
+      { welcome: "none" },
     );
     await sockets.live.say({
       type: "sending",

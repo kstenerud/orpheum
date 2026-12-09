@@ -5,7 +5,7 @@ import "./i18n.ts";
 
 import { act, useState, type JSX } from "react";
 import { stallAfterMs } from "@orpheum/player";
-import { playedMutedEvent } from "@orpheum/sdk";
+import { playedMutedEvent, noRight, startingTuning } from "@orpheum/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resumes } from "./router.ts";
@@ -60,6 +60,9 @@ describe("the host's player in a session (D246 §5)", () => {
     });
     await server.say({
       type: "welcome",
+      deviceId: 999,
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       memberId: 1,
       isHost: true,
@@ -109,6 +112,9 @@ describe("the host's player in a session (D246 §5)", () => {
     await server.accept();
     await server.say({
       type: "welcome",
+      deviceId: 999,
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       memberId: 1,
       isHost: true,
@@ -144,6 +150,9 @@ describe("the host's player in a session (D246 §5)", () => {
     await server.accept();
     await server.say({
       type: "welcome",
+      deviceId: 999,
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       memberId: 1,
       isHost: true,
@@ -247,6 +256,9 @@ describe("the host's player in a session (D246 §5)", () => {
     await server.accept();
     await server.say({
       type: "welcome",
+      deviceId: 999,
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       memberId: 1,
       isHost: true,
@@ -303,6 +315,9 @@ describe("the host's player in a session (D246 §5)", () => {
     await server.accept();
     await server.say({
       type: "welcome",
+      deviceId: 999,
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       memberId: 1,
       isHost: true,
@@ -413,6 +428,9 @@ describe("the next episode a host moves on to", () => {
     await server.accept();
     await server.say({
       type: "welcome",
+      deviceId: 999,
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       memberId: 1,
       isHost: true,

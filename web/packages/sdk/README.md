@@ -55,9 +55,11 @@ events, streams and `WebSocket`.
   sender omits the field (`omitempty`, named beside it). A message not JSON, naming no type or not
   fitting is never handed on, nothing in it guessed; `refusalReporter` reports each kind of failure
   once, by its type and the schema's path, never a value in it (D194). A type the client does not
-  know is the socket's own to treat: the live connection notes it at the debug level.
-  `src/live-connection.test.ts` (`readLiveMessage`, and "refuses whole a message that does not fit
-  its schema").
+  know is the socket's own to treat: the live connection notes it at the debug level, and the
+  session socket passes it over unsaid. `src/live-connection.test.ts` (`readLiveMessage`, and
+  "refuses whole a message that does not fit its schema"), `src/together-connection.test.ts`
+  (`readTogetherMessage`, and "refuses whole a message that does not fit") and
+  `src/together-connection-leader.test.ts` (`refusalOf`).
 - **The only code that talks to the server.** `fetch`, `WebSocket`, `EventSource` and
   `XMLHttpRequest` are banned everywhere else by `no-restricted-globals` and
   `no-restricted-properties`; this package is the one exemption.

@@ -2,7 +2,7 @@
 
 import "./i18n.ts";
 
-import { parseTogetherMessage, type GroupEvent, type GroupView } from "@orpheum/sdk";
+import { readTogetherMessage, type GroupEvent, type GroupView } from "@orpheum/sdk";
 import { describe, expect, it } from "vitest";
 
 import { i18n } from "./i18n.ts";
@@ -39,7 +39,7 @@ describe("the group's changes as named events (D188)", () => {
   });
 
   it("says a group everyone's screen left while it played is held, and plays on as one is back (D375)", () => {
-    const parsed = parseTogetherMessage(
+    const parsed = readTogetherMessage(
       JSON.stringify({
         type: "group",
         group: {
@@ -52,7 +52,10 @@ describe("the group's changes as named events (D188)", () => {
         },
       }),
     );
-    const held = parsed?.type === "group" ? parsed.group : undefined;
+    const held =
+      parsed.outcome === "read" && parsed.message.type === "group"
+        ? parsed.message.group
+        : undefined;
     expect(held?.isHeldPlaying).toBe(true);
     expect(held && groupEventText(i18n.t, held, roster)).toBe(
       "Everyone's screen left; held at 41:12, and plays on when a screen is back",
@@ -63,7 +66,7 @@ describe("the group's changes as named events (D188)", () => {
   });
 
   it("says whose screen, the session's leader, the group waits for (D371 §1)", () => {
-    const parsed = parseTogetherMessage(
+    const parsed = readTogetherMessage(
       JSON.stringify({
         type: "group",
         group: {
@@ -76,17 +79,33 @@ describe("the group's changes as named events (D188)", () => {
         },
       }),
     );
-    const waiting = parsed?.type === "group" ? parsed.group : undefined;
+    const waiting =
+      parsed.outcome === "read" && parsed.message.type === "group"
+        ? parsed.message.group
+        : undefined;
     expect(waiting && groupEventText(i18n.t, waiting, roster)).toBe(
       "Waiting for Karl's player at 41:12",
     );
   });
 
   it("says nothing of an event it does not know, or of none", () => {
-    const unknown = parseTogetherMessage(
-      JSON.stringify({ type: "group", group: { state: "paused", event: "danced", byMemberId: 1 } }),
+    const unknown = readTogetherMessage(
+      JSON.stringify({
+        type: "group",
+        group: {
+          state: "paused",
+          positionMs: 0,
+          rate: 1,
+          fileId: 7,
+          event: "danced",
+          byMemberId: 1,
+        },
+      }),
     );
-    const unknownGroup = unknown?.type === "group" ? unknown.group : undefined;
+    const unknownGroup =
+      unknown.outcome === "read" && unknown.message.type === "group"
+        ? unknown.message.group
+        : undefined;
     expect(unknownGroup?.event).toBeUndefined();
     expect(
       unknownGroup === undefined ? "none" : groupEventText(i18n.t, unknownGroup, roster),

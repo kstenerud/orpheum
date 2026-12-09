@@ -10,6 +10,7 @@ import {
   type VoiceCall,
   type VoiceCallSetup,
   type VoiceMicrophone,
+  noRight,
 } from "@orpheum/sdk";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { act, useEffect, useLayoutEffect, useState, type JSX } from "react";
@@ -130,6 +131,7 @@ const relay = { urls: ["turn:orpheum.test:443"], username: "u", credential: "p",
 /** The welcome of this person's voice device 8; Karl's voice device 4 is in the session too. */
 const welcome = {
   type: "welcome",
+  rights: noRight,
   tuning: echoCancelledTuning,
   seq: 1,
   sessionId: 1,

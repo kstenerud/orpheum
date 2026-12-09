@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { startingTuning } from "@orpheum/sdk";
 import "./i18n.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -49,12 +50,13 @@ const metropolis = {
 /** The remote's welcome, the receiver's film paused at a minute. */
 const welcome = {
   type: "welcome",
+  tuning: startingTuning,
   seq: 3,
   sessionId: 9,
   memberId: 2,
   deviceId: 5,
   isHost: true,
-  rights: { canPlayPause: true, canSeek: true },
+  rights: { canPlayPause: true, canSeek: true, canNext: false },
   group: { state: "paused", positionMs: 61_000, rate: 1, fileId: 4 },
   roster: [],
 };

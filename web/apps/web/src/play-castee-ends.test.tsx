@@ -397,7 +397,7 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
   // answering with no place yet; the remote said it wasn't answering.
   it("gives up no receiver that is heard but holds no place yet, held for its press, and says nothing of it not answering (D554 §1, D468 §2)", async () => {
     const heard: Heard[] = [];
-    const noPlace = { ...welcome, group: { state: "paused", rate: 1, fileId: 4 } };
+    const noPlace = { ...welcome, group: { state: "paused", positionMs: 0, rate: 1, fileId: 4 } };
     const { sockets } = await casting(
       { "POST /me/casts/9/end": [200, { positionMs: 0, isPlaying: false }] },
       heard,

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { startingTuning } from "@orpheum/sdk";
 import "./i18n.ts";
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -15,6 +16,7 @@ import { TogetherViewer } from "./together-viewer.tsx";
 
 const welcome = {
   type: "welcome",
+  tuning: startingTuning,
   seq: 1,
   sessionId: 1,
   memberId: 7,
@@ -24,7 +26,7 @@ const welcome = {
     { id: 1, name: "Karl", isHost: true, devices: [{ id: 3, role: "video" }] },
     { id: 7, name: "Gran", devices: [{ id: 8, role: "video" }] },
   ],
-  rights: { canPlayPause: true, canSeek: true },
+  rights: { canPlayPause: true, canSeek: true, canNext: false },
 };
 
 beforeEach(() => {

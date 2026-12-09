@@ -2,7 +2,13 @@
 // @vitest-environment happy-dom
 
 import type { ChunkedPlayback } from "@orpheum/player";
-import { createApi, playerLoadedChunkEvent, type OpenTogetherSocket } from "@orpheum/sdk";
+import {
+  createApi,
+  playerLoadedChunkEvent,
+  type OpenTogetherSocket,
+  noRight,
+  startingTuning,
+} from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CastDevice } from "./device.ts";
@@ -159,6 +165,8 @@ async function leadingFilm7(
     JSON.stringify({
       v: 3,
       type: "welcome",
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       sessionId: 1,
       memberId: 2,

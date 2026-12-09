@@ -8,6 +8,21 @@
  * (playback-sound.ts).
  */
 
+import {
+  array,
+  boolean,
+  literal,
+  nonEmpty,
+  number,
+  object,
+  optional,
+  pipe,
+  string,
+  transform,
+  variant,
+  type GenericSchema,
+} from "valibot";
+
 import { charactersIn, firstCharacters } from "./characters.ts";
 
 /**
@@ -52,6 +67,37 @@ export type PictureChoice =
   | { readonly kind: "subtitleOffset"; readonly ms: number }
   | { readonly kind: "original" }
   | { readonly kind: "subtitleFetched" };
+
+/**
+ * A roster device's picture, as the server's PlaybackPicture sends it: subtitleKey, subtitleOffsetMs,
+ * subtitles and canPlayOriginal omitted where empty, zero and false (omitempty), the key and offset
+ * read as none and in step. A track with an empty key, which the server refuses, is refused here too.
+ */
+export const playbackPictureSchema: GenericSchema<unknown, PlaybackPicture> = object({
+  subtitleKey: optional(string()),
+  subtitleOffsetMs: optional(number()),
+  subtitles: optional(
+    array(object({ key: pipe(string(), nonEmpty()), label: string() })),
+    () => [],
+  ),
+  canPlayOriginal: optional(boolean(), false),
+});
+
+/**
+ * A picture message's choice, as the server's PictureChoice relays it, a schema for each kind: the
+ * subtitles' key omitted for subtitles off and the offset's ms for in step (omitempty).
+ */
+export const pictureChoiceSchema: GenericSchema<unknown, PictureChoice> = pipe(
+  variant("kind", [
+    object({ kind: literal("subtitles"), key: optional(pipe(string(), nonEmpty())) }),
+    object({ kind: literal("subtitleOffset"), ms: optional(number(), 0) }),
+    object({ kind: literal("original") }),
+    object({ kind: literal("subtitleFetched") }),
+  ]),
+  transform((choice): PictureChoice =>
+    choice.kind === "subtitles" ? { kind: "subtitles", key: choice.key } : choice,
+  ),
+);
 
 /** Whether a subtitle key is one the server takes, within subtitleKeyMost characters. */
 function isKeyWithin(key: string): boolean {

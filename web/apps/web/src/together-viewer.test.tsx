@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { playedMutedEvent, soloStartWindow } from "@orpheum/sdk";
+import { playedMutedEvent, soloStartWindow, noRight, startingTuning } from "@orpheum/sdk";
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -37,6 +37,8 @@ const joined = {
 
 const welcome = {
   type: "welcome",
+  rights: noRight,
+  tuning: startingTuning,
   seq: 1,
   sessionId: 1,
   memberId: 2,
@@ -312,7 +314,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       // A guest back in the session taps through its first page (TapToContinue).
       await click(buttonWithText(mounted.container, "Tap to continue"));
       await server.accept();
-      await server.say({ ...welcome, rights });
+      await server.say({ ...welcome, rights: { canNext: false, ...rights } });
       await server.say({
         type: "group",
         seq: 2,

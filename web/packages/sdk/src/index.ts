@@ -216,7 +216,7 @@ export {
   browserTogetherSocket,
   everyRight,
   noRight,
-  parseTogetherMessage,
+  readTogetherMessage,
   startingTuning,
   togetherProtocolVersion,
 } from "./together.ts";

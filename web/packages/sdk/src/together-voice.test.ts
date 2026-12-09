@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "./together.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { TogetherSocketListeners } from "./together.ts";
@@ -266,11 +267,13 @@ const roster = [
 function welcome(deviceId: number, members: readonly unknown[] = roster): Record<string, unknown> {
   return {
     type: "welcome",
+    rights: noRight,
+    tuning: startingTuning,
     seq: 1,
     sessionId: 1,
     memberId: 7,
     deviceId,
-    group: { state: "idle" },
+    group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
     roster: members,
   };
 }

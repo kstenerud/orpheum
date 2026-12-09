@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 
 import type { ChunkedPlayback } from "@orpheum/player";
-import { createApi, type OpenTogetherSocket } from "@orpheum/sdk";
+import { createApi, type OpenTogetherSocket, noRight, startingTuning } from "@orpheum/sdk";
 import { describe, expect, it, vi } from "vitest";
 
 import { CastDevice } from "./device.ts";
@@ -96,6 +96,8 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
       JSON.stringify({
         v: 3,
         type: "welcome",
+        rights: noRight,
+        tuning: startingTuning,
         seq: 1,
         sessionId: 1,
         memberId: 2,

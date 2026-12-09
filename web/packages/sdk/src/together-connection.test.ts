@@ -12,7 +12,12 @@ import {
   youngPingEveryMs,
   youngPings,
 } from "./together-connection.ts";
-import { parseTogetherMessage, startingTuning, type TogetherSocketListeners } from "./together.ts";
+import {
+  readTogetherMessage,
+  startingTuning,
+  type TogetherSocketListeners,
+  noRight,
+} from "./together.ts";
 
 /** A stand-in for the server's end of each socket the connection opens. */
 interface FakeSockets {
@@ -52,6 +57,8 @@ function fakeSockets(): FakeSockets {
 const welcome = {
   v: 3,
   type: "welcome",
+  rights: noRight,
+  tuning: startingTuning,
   seq: 4,
   sessionId: 1,
   memberId: 7,
@@ -145,7 +152,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
         v: 3,
         type: "group",
         seq: 4,
-        group: { ...playing, state: "paused", positionMs: 14_000 },
+        group: { ...playing, state: "paused", positionMs: 14_000, rate: 1, fileId: 0 },
       }),
     );
     expect(connection.snapshot()).toMatchObject({
@@ -408,7 +415,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     expect(sockets.sent.filter((each) => each["type"] === "note")).toEqual([]);
   });
 
-  it("follows the group by the welcome's tuning, or by the starting one where it names none (D250 §1)", () => {
+  it("follows the group by the welcome's tuning, the starting one until a welcome, and refuses a welcome whose tuning lacks a field (D250 §1; audit-web-2026-12-08 F5)", () => {
     const sockets = fakeSockets();
     const connection = createTogetherConnection({
       credential: "c",
@@ -431,8 +438,14 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     };
     sockets.opened[0]!.onMessage(JSON.stringify({ ...welcome, tuning }));
     expect(connection.snapshot().tuning).toEqual(tuning);
+    // A tuning without every field was filled from the starting one; the server sends them all.
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
     sockets.opened[0]!.onMessage(JSON.stringify({ ...welcome, tuning: { nudgeMostPercent: 20 } }));
-    expect(connection.snapshot().tuning).toEqual({ ...startingTuning, nudgeMostPercent: 20 });
+    expect(connection.snapshot().tuning).toEqual(tuning);
+    expect(String(reported.mock.calls[0]?.[1])).toBe(
+      'Error: the session socket refused a message: type "welcome" at tuning.leaveDriftUpToMs: missing',
+    );
+    reported.mockRestore();
   });
 
   it("pings at once and every so often, keeping the shortest round trip it measured", () => {
@@ -556,9 +569,14 @@ describe("closing and opening again, as a screen does when it remounts", () => {
 });
 
 describe("reading the server's messages", () => {
-  it("reads a group whose zeros the server left out, and ignores what it does not know", () => {
-    expect(parseTogetherMessage('{"v":3,"type":"group","seq":3,"group":{"state":"idle"}}')).toEqual(
-      {
+  it("reads a group whose zeros the server left out (GroupView's omitempty), and refuses whole one without what it always sends (audit-web-2026-12-08 F5)", () => {
+    expect(
+      readTogetherMessage(
+        '{"v":3,"type":"group","seq":3,"group":{"state":"idle","positionMs":0,"rate":1,"fileId":0}}',
+      ),
+    ).toEqual({
+      outcome: "read",
+      message: {
         type: "group",
         seq: 3,
         group: {
@@ -566,38 +584,128 @@ describe("reading the server's messages", () => {
           positionMs: 0,
           rate: 1,
           fileId: 0,
-          event: undefined,
           seekedFromMs: 0,
-          byMemberId: undefined,
           isHeldPlaying: false,
         },
       },
+    });
+    // A group without its position, rate and file was read as at 0, rate 1, playing nothing.
+    expect(readTogetherMessage('{"v":3,"type":"group","seq":3,"group":{"state":"idle"}}')).toEqual({
+      outcome: "refused",
+      why: 'type "group" at group.positionMs: missing',
+    });
+    expect(
+      readTogetherMessage(
+        '{"type":"group","group":{"state":"Dancing","positionMs":0,"rate":1,"fileId":0}}',
+      ),
+    ).toEqual({
+      outcome: "refused",
+      why: 'type "group" at group.state: expected ("idle" | "waiting" | "paused" | "playing")',
+    });
+    expect(readTogetherMessage("not json")).toEqual({ outcome: "refused", why: "not JSON" });
+    expect(readTogetherMessage('{"type":"rtc","sdp":"x"}')).toEqual({
+      outcome: "refused",
+      why: 'type "rtc" at fromDeviceId: missing',
+    });
+    // A kind this client does not use is passed over, as before: no refusal.
+    expect(readTogetherMessage('{"type":"aNewerKind"}')).toEqual({
+      outcome: "unknown",
+      type: "aNewerKind",
+    });
+  });
+
+  it("reads an event, a device's status and a cast's state this client does not know as none, as a newer server may send", () => {
+    const device = { id: 4, role: "video", status: "dreaming", castState: "orbiting" };
+    const read = readTogetherMessage(
+      JSON.stringify({ type: "roster", roster: [{ id: 1, name: "A", devices: [device] }] }),
     );
-    expect(parseTogetherMessage('{"type":"group","group":{"state":"Dancing"}}')).toBeUndefined();
-    expect(parseTogetherMessage("not json")).toBeUndefined();
-    expect(parseTogetherMessage('{"type":"rtc","sdp":"x"}')).toBeUndefined();
+    expect(read).toEqual({
+      outcome: "read",
+      message: {
+        type: "roster",
+        roster: [
+          {
+            id: 1,
+            name: "A",
+            isHost: false,
+            devices: [
+              {
+                id: 4,
+                role: "video",
+                isBuffering: false,
+                status: undefined,
+                isLeader: false,
+                castState: undefined,
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(
+      readTogetherMessage(
+        '{"type":"group","group":{"state":"paused","positionMs":5,"rate":1,"fileId":2,"event":"danced"}}',
+      ),
+    ).toMatchObject({ outcome: "read", message: { group: { state: "paused", event: undefined } } });
+  });
+
+  it("refuses whole a roster with a member the server would never send, where it once dropped the member alone (audit-web-2026-12-08 F5)", () => {
+    expect(
+      readTogetherMessage(JSON.stringify({ type: "roster", roster: [{ id: 1, devices: [] }] })),
+    ).toEqual({ outcome: "refused", why: 'type "roster" at roster.[].name: missing' });
   });
 
   it("reads the title the group's film plays as, the one its host opened it from (B0 question 20)", () => {
     expect(
-      parseTogetherMessage(
-        '{"type":"group","group":{"state":"playing","fileId":20,"itemId":2020}}',
+      readTogetherMessage(
+        '{"type":"group","group":{"state":"playing","positionMs":0,"rate":1,"fileId":20,"itemId":2020}}',
       ),
-    ).toMatchObject({ group: { fileId: 20, itemId: 2020 } });
+    ).toMatchObject({ outcome: "read", message: { group: { fileId: 20, itemId: 2020 } } });
     expect(
-      parseTogetherMessage('{"type":"group","group":{"state":"playing","fileId":20}}'),
-    ).toMatchObject({ group: { fileId: 20, itemId: undefined } });
+      readTogetherMessage(
+        '{"type":"group","group":{"state":"playing","positionMs":0,"rate":1,"fileId":20}}',
+      ),
+    ).not.toHaveProperty("message.group.itemId"); // GroupView's ItemID is omitempty
   });
 
   it("reads a cast's end by its reason, and the gone movedHere, which no receiver now sends, as gone (D446 §4)", () => {
-    expect(parseTogetherMessage('{"type":"ended","reason":"takenBack"}')).toEqual({
-      type: "ended",
-      reason: "takenBack",
+    expect(readTogetherMessage('{"type":"ended","reason":"takenBack"}')).toEqual({
+      outcome: "read",
+      message: { type: "ended", reason: "takenBack" },
     });
-    expect(parseTogetherMessage('{"type":"ended","reason":"movedHere"}')).toEqual({
-      type: "ended",
-      reason: "gone",
+    expect(readTogetherMessage('{"type":"ended","reason":"movedHere"}')).toEqual({
+      outcome: "read",
+      message: { type: "ended", reason: "gone" },
     });
+  });
+
+  it("refuses whole a message that does not fit, reporting each kind of failure once, naming no value in it, and acting on none (audit-web-2026-12-08 F5)", () => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "c",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    const before = connection.snapshot();
+    const secretRoster = JSON.stringify({
+      type: "roster",
+      roster: [{ id: 1, name: "secret-name", devices: "secret-device" }],
+    });
+    sockets.opened[0]!.onMessage(secretRoster);
+    sockets.opened[0]!.onMessage(secretRoster);
+    sockets.opened[0]!.onMessage('{"type":"group","seq":9,"group":{"state":"playing"}}');
+    expect(connection.snapshot()).toBe(before);
+    const lines = reported.mock.calls.map((call) => String(call[1]));
+    expect(lines).toEqual([
+      'Error: the session socket refused a message: type "roster" at roster.[].devices: expected Array',
+      'Error: the session socket refused a message: type "group" at group.positionMs: missing',
+    ]);
+    expect(lines.join(" ")).not.toContain("secret");
+    reported.mockRestore();
   });
 });
 
@@ -659,16 +767,17 @@ describe("voice signalling on the session socket (D193 §4)", () => {
   });
 
   it("reads an rtc message's sender and signalling, and none that says nothing", () => {
-    expect(parseTogetherMessage('{"v":3,"type":"rtc","fromDeviceId":4,"sdp":"s"}')).toEqual({
-      type: "rtc",
-      fromDeviceId: 4,
-      signal: { sdp: "s" },
+    expect(readTogetherMessage('{"v":3,"type":"rtc","fromDeviceId":4,"sdp":"s"}')).toEqual({
+      outcome: "read",
+      message: { type: "rtc", fromDeviceId: 4, signal: { sdp: "s" } },
     });
-    expect(parseTogetherMessage('{"type":"rtc","fromDeviceId":4,"candidate":"c"}')).toEqual({
-      type: "rtc",
-      fromDeviceId: 4,
-      signal: { candidate: "c" },
+    expect(readTogetherMessage('{"type":"rtc","fromDeviceId":4,"candidate":"c"}')).toEqual({
+      outcome: "read",
+      message: { type: "rtc", fromDeviceId: 4, signal: { candidate: "c" } },
     });
-    expect(parseTogetherMessage('{"type":"rtc","fromDeviceId":4}')).toBeUndefined();
+    expect(readTogetherMessage('{"type":"rtc","fromDeviceId":4}')).toEqual({
+      outcome: "refused",
+      why: 'type "rtc" at the message: expected check',
+    });
   });
 });

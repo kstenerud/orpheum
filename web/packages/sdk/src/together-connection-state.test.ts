@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "./together.ts";
 import { describe, expect, it } from "vitest";
 
 import { createTogetherConnection } from "./together-connection.ts";
@@ -37,6 +38,8 @@ const monotonicMs = (): number => 1000;
 const welcome = {
   v: 3,
   type: "welcome",
+  rights: noRight,
+  tuning: startingTuning,
   seq: 4,
   sessionId: 1,
   memberId: 7,

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "@orpheum/sdk";
 import "./i18n.ts";
 
 import { act } from "react";
@@ -17,6 +18,8 @@ import { TogetherViewer } from "./together-viewer.tsx";
 
 const welcome = {
   type: "welcome",
+  rights: noRight,
+  tuning: startingTuning,
   seq: 1,
   sessionId: 1,
   memberId: 2,
@@ -81,7 +84,7 @@ async function guestsFilm(rights: {
   mounted = await mount(withServices(<TogetherViewer />, services));
   await click(buttonWithText(mounted.container, "Tap to continue"));
   await server.accept();
-  await server.say({ ...welcome, rights });
+  await server.say({ ...welcome, rights: { canNext: false, ...rights } });
   await server.say({
     type: "group",
     seq: 2,

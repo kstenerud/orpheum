@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "@orpheum/sdk";
 import "./i18n.ts";
 
 import { act } from "react";
@@ -61,6 +62,9 @@ describe("a Watch Together film played to its end with nothing next (the owner, 
     await server.accept();
     await server.say({
       type: "welcome",
+      deviceId: 999,
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       memberId: 1,
       isHost: true,
@@ -108,6 +112,8 @@ describe("a Watch Together film played to its end with nothing next (the owner, 
     await server.accept();
     await server.say({
       type: "welcome",
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       sessionId: 1,
       memberId: 2,

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "./together.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -49,6 +50,8 @@ function fakeSockets(): FakeSockets {
 const welcome = {
   v: 3,
   type: "welcome",
+  rights: noRight,
+  tuning: startingTuning,
   seq: 4,
   sessionId: 1,
   memberId: 7,
@@ -120,7 +123,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
         v: 3,
         type: "group",
         seq: 6,
-        group: { ...welcome.group, state: "playing" },
+        group: { ...welcome.group, state: "playing", positionMs: 0, rate: 1, fileId: 0 },
       }),
     );
     expect(connection.command({ command: "changeItem", fileId: 5, positionMs: 61_000.7 })).toBe(

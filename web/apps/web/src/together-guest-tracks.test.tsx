@@ -6,7 +6,7 @@ import "./i18n.ts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { apiPrefix } from "@orpheum/sdk";
+import { apiPrefix, startingTuning } from "@orpheum/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
@@ -137,6 +137,7 @@ function answer(status: number, body: unknown): Response {
 
 const welcome = {
   type: "welcome",
+  tuning: startingTuning,
   seq: 1,
   sessionId: 1,
   memberId: 2,

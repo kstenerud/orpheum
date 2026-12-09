@@ -6,7 +6,7 @@ import "./i18n.ts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { apiPrefix } from "@orpheum/sdk";
+import { apiPrefix, startingTuning } from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -183,12 +183,13 @@ describe("a guest receiver's page (D469 §4)", () => {
     await sockets.session.accept();
     await sockets.session.say({
       type: "welcome",
+      tuning: startingTuning,
       seq: 1,
       sessionId: 5,
       memberId: 2,
       deviceId: 6,
       isHost: true,
-      rights: { canPlayPause: true, canSeek: true },
+      rights: { canPlayPause: true, canSeek: true, canNext: false },
       group: { state: "playing", positionMs: 0, rate: 1, fileId: 7 },
       roster: [],
     });
@@ -246,12 +247,13 @@ describe("a guest receiver's page (D469 §4)", () => {
     await sockets.session.accept();
     await sockets.session.say({
       type: "welcome",
+      tuning: startingTuning,
       seq: 1,
       sessionId: 5,
       memberId: 2,
       deviceId: 6,
       isHost: true,
-      rights: { canPlayPause: true, canSeek: true },
+      rights: { canPlayPause: true, canSeek: true, canNext: false },
       group: { state: "playing", positionMs: 0, rate: 1, fileId: 7 },
       roster: [],
     });

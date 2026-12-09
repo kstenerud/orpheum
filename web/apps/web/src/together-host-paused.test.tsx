@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { startGateOf } from "@orpheum/sdk";
+import { startGateOf, noRight, startingTuning } from "@orpheum/sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { resumes } from "./router.ts";
@@ -70,6 +70,9 @@ async function startedWith(
   await server.accept();
   await server.say({
     type: "welcome",
+    deviceId: 999,
+    rights: noRight,
+    tuning: startingTuning,
     seq: 1,
     memberId: 1,
     isHost: true,
@@ -132,6 +135,9 @@ describe("a film a guest puts on for the group (the owner, 2026-11-26; D471 §2)
     await server.accept();
     await server.say({
       type: "welcome",
+      deviceId: 999,
+      rights: noRight,
+      tuning: startingTuning,
       seq: 1,
       memberId: 1,
       isHost: true,

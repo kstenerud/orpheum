@@ -10,6 +10,8 @@ import {
   type OpenTogetherSocket,
   type PlayerSoundRange,
   type TogetherEndReason,
+  noRight,
+  startingTuning,
 } from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -20,6 +22,8 @@ import { GuestPart } from "./guest-part.ts";
 const welcome = {
   v: 3,
   type: "welcome",
+  rights: noRight,
+  tuning: startingTuning,
   seq: 1,
   sessionId: 1,
   memberId: 2,

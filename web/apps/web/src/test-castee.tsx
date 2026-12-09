@@ -136,9 +136,21 @@ export const welcome = {
   memberId: 2,
   deviceId: 5,
   isHost: true,
-  rights: { canPlayPause: true, canSeek: true },
+  rights: { canPlayPause: true, canSeek: true, canNext: false },
   group: { state: "paused", positionMs: 61_000, rate: 1, fileId: 4 },
   roster: [] as const,
+  // The settings' starting values (startingTuning), spelt out for the declaration to be its own.
+  tuning: {
+    leaveDriftUpToMs: 150,
+    nudgeMostPercent: 10,
+    seekDriftBeyondMs: 3000,
+    seekOnlyLeaveDriftUpToMs: 400,
+    catchUpBufferPercent: 80,
+    settleAfterChangeMs: 300,
+    shouldNudgeKeepPitch: true,
+    shouldCancelMicrophoneEcho: false,
+    shouldBrowserLevelMicrophone: false,
+  },
 };
 
 /** The cast's roster, its receiver's video leading it. */
@@ -187,8 +199,11 @@ export function upNextCard(container: HTMLElement, words: string): HTMLElement |
 /** How a test draws the remote beyond its answers: what was sent, the Cast sign and the way up. */
 export interface RemoteShown {
   readonly sent?: Readonly<Record<string, unknown>>;
-  /** What the session's welcome says in place of `welcome`, as a session that holds no position yet. */
-  readonly welcome?: Readonly<Record<string, unknown>>;
+  /**
+   * What the session's welcome says in place of `welcome`, as a session that holds no position yet;
+   * "none" for a session that welcomes the remote with nothing yet, so it holds no place at all.
+   */
+  readonly welcome?: Readonly<Record<string, unknown>> | "none";
   readonly castSign?: () => ReactNode;
   readonly upward?: Upward;
 }
@@ -238,6 +253,8 @@ export async function castingRemote(
   await sockets.live.accept();
   await sockets.live.say({ type: "sending", sending: shown.sent ?? sending });
   await sockets.session.accept();
-  await sockets.session.say(shown.welcome ?? welcome);
+  if (shown.welcome !== "none") {
+    await sockets.session.say(shown.welcome ?? welcome);
+  }
   return { mounted, services, sockets };
 }

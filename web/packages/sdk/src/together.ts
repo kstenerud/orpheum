@@ -1,18 +1,40 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { apiPrefix } from "./client.ts";
-import type { PictureChoice, PlaybackPicture, SubtitleOption } from "./playback-picture.ts";
 import {
-  audioTrackChoiceIn,
-  playerSoundRangeIn,
-  soundChannelIn,
-  soundRangeChoiceIn,
+  array,
+  boolean,
+  check,
+  literal,
+  number,
+  object,
+  optional,
+  picklist,
+  pipe,
+  string,
+  transform,
+  type GenericSchema,
+} from "valibot";
+
+import { castStates, type CastState } from "./cast-state.ts";
+import { apiPrefix } from "./client.ts";
+import {
+  pictureChoiceSchema,
+  playbackPictureSchema,
+  type PictureChoice,
+  type PlaybackPicture,
+} from "./playback-picture.ts";
+import {
+  playbackSoundSchema,
+  soundChoiceSchema,
   type PlaybackSound,
   type SoundChoice,
-  type SoundTrack,
 } from "./playback-sound.ts";
-import { castStateIn, type CastState } from "./cast-state.ts";
-import { msIn } from "./playback-timing.ts";
+import {
+  readSocketMessage,
+  refusalReporter,
+  type MessageSchemas,
+  type SocketRead,
+} from "./socket-message.ts";
 
 /**
  * The version of the session WebSocket's messages, every message's v (cut-a §5.1). The core refuses
@@ -72,11 +94,11 @@ export interface GroupView {
    */
   readonly itemId?: number | undefined;
   /** What changed, as a code the client words (D188); undefined for none, or one it does not know. */
-  readonly event: GroupEvent | undefined;
+  readonly event?: GroupEvent | undefined;
   /** Where a seek jumped from; positionMs is where it jumped to. 0 for any other event. */
   readonly seekedFromMs: number;
   /** The member whose command or state caused the event; undefined when no one did. */
-  readonly byMemberId: number | undefined;
+  readonly byMemberId?: number | undefined;
   /**
    * Whether a Paused group is held for want of a player, everyone's screen gone while it played, to
    * play on from where it stands as one comes back (D375); false for a person's pause. A held group
@@ -90,7 +112,7 @@ export interface GroupView {
  * (D247 §8); linkKbps is undefined when it was not measured.
  */
 export interface CannotKeepUp {
-  readonly linkKbps: number | undefined;
+  readonly linkKbps?: number | undefined;
   readonly lowestKbps: number;
 }
 
@@ -120,11 +142,6 @@ const deviceStatuses: readonly DeviceStatus[] = [
   "watching",
 ];
 
-/** A roster device's status, or undefined when it names none this client knows. */
-function deviceStatusIn(value: unknown): DeviceStatus | undefined {
-  return deviceStatuses.find((status) => status === value);
-}
-
 /**
  * How a player plays the film, as it tells its session (D371 §4): delivered as it is ("direct") or
  * from its ladder ("converted"), the quality it plays and the link it estimated as it chose it, in
@@ -152,9 +169,9 @@ export interface RosterDevice {
   readonly role: string;
   readonly isBuffering: boolean;
   /** Its word that even its lowest quality is beyond its link; undefined while it keeps up. */
-  readonly cannotKeepUp: CannotKeepUp | undefined;
+  readonly cannotKeepUp?: CannotKeepUp | undefined;
   /** Where it stands with its group (DeviceStatus). */
-  readonly status: DeviceStatus | undefined;
+  readonly status?: DeviceStatus | undefined;
   /**
    * Whether it leads the session: the screen that is the film, whose position is the group's, which
    * nothing steers (D371 §1); absent from a roster that does not say.
@@ -164,11 +181,11 @@ export interface RosterDevice {
    * Why it leads, as the server's leaderChanged line says it ("putOn", "leaderGone:hidden"), for a
    * debug view; absent from every other device.
    */
-  readonly leadsBecause?: string;
+  readonly leadsBecause?: string | undefined;
   /** How it plays the film, as it said (D371 §4); undefined until it says. */
   readonly playback?: PlaybackReport | undefined;
   /** For a cast's castee, what state its cast is in (D555 §4); absent for every other device. */
-  readonly castState?: CastState;
+  readonly castState?: CastState | undefined;
 }
 
 /** One member in the roster: the name they chose, whether they host, and their devices. */
@@ -211,6 +228,22 @@ export type TogetherEndReason =
    * so the page is older or newer than the core, and a reload fetches the client it speaks with.
    */
   | "versionMismatch";
+
+const endReasons: readonly TogetherEndReason[] = [
+  "hostEnded",
+  "idle",
+  "ejected",
+  "movedAway",
+  "left",
+  "uploadFull",
+  "takenBack",
+  "stopped",
+  "receiverGone",
+  "declined",
+  "unanswered",
+  "sessionEnded",
+  "castMoved",
+];
 
 /** How a device follows its group, as the server's settings said when it was welcomed (D250 §1). */
 export interface SyncTuning {
@@ -273,19 +306,7 @@ export const everyRight: PlaybackRights = { canPlayPause: true, canSeek: true, c
 /** No right: what a device has before its welcome says. */
 export const noRight: PlaybackRights = { canPlayPause: false, canSeek: false, canNext: false };
 
-/** A welcome's rights; one that says none gives none. */
-function parseRights(value: unknown): PlaybackRights {
-  const record = recordOf(value);
-  return record === undefined
-    ? noRight
-    : {
-        canPlayPause: record["canPlayPause"] === true,
-        canSeek: record["canSeek"] === true,
-        canNext: record["canNext"] === true,
-      };
-}
-
-/** A message the server sends, parsed (cut-a §5.1); undefined for one this client does not use. */
+/** A message the server sends, as read (cut-a §5.1). */
 export type TogetherServerMessage =
   | {
       readonly type: "welcome";
@@ -307,7 +328,7 @@ export type TogetherServerMessage =
       readonly type: "pong";
       readonly tMono: number;
       /** Where the group is as the server answers (D264); undefined from a server that says not. */
-      readonly group: GroupView | undefined;
+      readonly group?: GroupView | undefined;
     }
   | { readonly type: "ended"; readonly reason: TogetherEndReason }
   | { readonly type: "rtc"; readonly fromDeviceId: number; readonly signal: VoiceSignal }
@@ -320,427 +341,207 @@ export type TogetherServerMessage =
  */
 export type VoiceSignal = { readonly sdp: string } | { readonly candidate: string };
 
-/** A value read from outside, as a record of unknown fields; undefined when it is not an object. */
-export function recordOf(value: unknown): Readonly<Record<string, unknown>> | undefined {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? Object.fromEntries(Object.entries(value))
-    : undefined;
-}
+/** A rights object, as the server's Rights sends every field of it. */
+const rightsSchema: GenericSchema<unknown, PlaybackRights> = object({
+  canPlayPause: boolean(),
+  canSeek: boolean(),
+  canNext: boolean(),
+});
 
-/** A number field, or fallback when it is absent or not a number (the server omits zeros). */
-function numberIn(record: Readonly<Record<string, unknown>>, key: string, fallback = 0): number {
-  const value = record[key];
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
+/** A welcome's tuning, as the server's Tuning sends every field of it. */
+const tuningSchema: GenericSchema<unknown, SyncTuning> = object({
+  leaveDriftUpToMs: number(),
+  nudgeMostPercent: number(),
+  seekDriftBeyondMs: number(),
+  seekOnlyLeaveDriftUpToMs: number(),
+  catchUpBufferPercent: number(),
+  settleAfterChangeMs: number(),
+  shouldNudgeKeepPitch: boolean(),
+  shouldCancelMicrophoneEcho: boolean(),
+  shouldBrowserLevelMicrophone: boolean(),
+});
 
-/** A boolean field, or isAbsentTrue where it is none. */
-function booleanIn(
-  record: Readonly<Record<string, unknown>>,
-  key: string,
-  isAbsentTrue: boolean,
-): boolean {
-  const value = record[key];
-  return typeof value === "boolean" ? value : isAbsentTrue;
-}
-
-/** A string field, or undefined. */
-function stringIn(record: Readonly<Record<string, unknown>>, key: string): string | undefined {
-  const value = record[key];
-  return typeof value === "string" ? value : undefined;
+/**
+ * A value one of known names, read as undefined where it is a string this client does not know: what
+ * a newer server may add to the group's events, a device's statuses and a cast's states, each of which
+ * this client shows nothing for.
+ */
+function knownOrNone<T extends string>(known: readonly T[]): GenericSchema<unknown, T | undefined> {
+  return pipe(
+    string(),
+    transform((value) => known.find((each) => each === value)),
+  );
 }
 
 const groupStates: readonly GroupState[] = ["idle", "waiting", "paused", "playing"];
 
-/** The group in a message, or undefined when it has none a client can follow. */
-function parseGroup(value: unknown): GroupView | undefined {
-  const record = recordOf(value);
-  const state = groupStates.find((each) => each === record?.["state"]);
-  if (record === undefined || state === undefined) {
-    return undefined;
-  }
-  const byMemberId = numberIn(record, "byMemberId");
-  const itemId = numberIn(record, "itemId");
-  return {
-    state,
-    positionMs: numberIn(record, "positionMs"),
-    rate: numberIn(record, "rate", 1),
-    fileId: numberIn(record, "fileId"),
-    itemId: itemId === 0 ? undefined : itemId,
-    event: groupEvents.find((each) => each === record["event"]),
-    seekedFromMs: numberIn(record, "seekedFromMs"),
-    byMemberId: byMemberId === 0 ? undefined : byMemberId,
-    isHeldPlaying: record["isHeldPlaying"] === true,
-  };
-}
+/**
+ * The group, as the server's GroupView sends it: state, positionMs, rate and fileId always; itemId,
+ * event, byMemberId, seekedFromMs and isHeldPlaying omitted where zero, empty or false (omitempty).
+ */
+const groupSchema: GenericSchema<unknown, GroupView> = object({
+  state: picklist(groupStates),
+  positionMs: number(),
+  rate: number(),
+  fileId: number(),
+  itemId: optional(number()),
+  event: optional(knownOrNone(groupEvents)),
+  seekedFromMs: optional(number(), 0),
+  byMemberId: optional(number()),
+  isHeldPlaying: optional(boolean(), false),
+});
 
-/** The roster in a message: every member it names well enough to show. */
-function parseRoster(value: unknown): RosterMember[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  return value.flatMap((each: unknown) => {
-    const record = recordOf(each);
-    const name = record === undefined ? undefined : stringIn(record, "name");
-    if (record === undefined || name === undefined) {
-      return [];
-    }
-    const devices = Array.isArray(record["devices"]) ? record["devices"] : [];
-    return [
-      {
-        id: numberIn(record, "id"),
-        name,
-        isHost: record["isHost"] === true,
-        devices: devices.flatMap((device: unknown) => {
-          const fields = recordOf(device);
-          return fields === undefined
-            ? []
-            : [
-                {
-                  id: numberIn(fields, "id"),
-                  role: stringIn(fields, "role") ?? "",
-                  isBuffering: fields["isBuffering"] === true,
-                  cannotKeepUp: cannotKeepUpIn(fields["cannotKeepUp"]),
-                  status: deviceStatusIn(fields["status"]),
-                  isLeader: fields["isLeader"] === true,
-                  playback: playbackIn(fields["playback"]),
-                  ...leadsBecauseIn(fields),
-                  ...castStateIn(fields),
-                },
-              ];
-        }),
-      },
-    ];
-  });
-}
+/**
+ * A roster device's playback, as the server's Playback sends it: delivery always, one the server
+ * takes (direct or converted); the rest omitted where zero or none (omitempty).
+ */
+const playbackSchema: GenericSchema<unknown, PlaybackReport> = object({
+  playbackId: optional(number()),
+  delivery: picklist(["direct", "converted"]),
+  qualityKbps: optional(number()),
+  linkKbps: optional(number()),
+  sound: optional(playbackSoundSchema),
+  picture: optional(playbackPictureSchema),
+});
 
-/** Why a roster device leads, as a field to spread into it; none when it says nothing. */
-function leadsBecauseIn(fields: Readonly<Record<string, unknown>>): {
-  readonly leadsBecause?: string;
-} {
-  const why = stringIn(fields, "leadsBecause");
-  return why === undefined || why === "" ? {} : { leadsBecause: why };
-}
+/**
+ * A roster device, as the server's DeviceView sends it: id and role always; isBuffering and isLeader
+ * omitted where false, cannotKeepUp, status, leadsBecause, playback and castState where none
+ * (omitempty).
+ */
+const rosterDeviceSchema: GenericSchema<unknown, RosterDevice> = object({
+  id: number(),
+  role: string(),
+  isBuffering: optional(boolean(), false),
+  cannotKeepUp: optional(object({ linkKbps: optional(number()), lowestKbps: number() })),
+  status: optional(knownOrNone(deviceStatuses)),
+  isLeader: optional(boolean(), false),
+  leadsBecause: optional(string()),
+  playback: optional(playbackSchema),
+  castState: optional(knownOrNone(castStates)),
+});
 
-/** A roster device's playback, or undefined when it has none or names no delivery this client knows. */
-function playbackIn(value: unknown): PlaybackReport | undefined {
-  const fields = recordOf(value);
-  const delivery = fields?.["delivery"];
-  if (fields === undefined || (delivery !== "direct" && delivery !== "converted")) {
-    return undefined;
-  }
-  const kbps = (key: string): number | undefined => {
-    const each = fields[key];
-    return typeof each === "number" && each > 0 ? each : undefined;
-  };
-  return {
-    playbackId: kbps("playbackId"),
-    delivery,
-    qualityKbps: kbps("qualityKbps"),
-    linkKbps: kbps("linkKbps"),
-    sound: playbackSoundIn(fields["sound"]),
-    ...pictureIn(fields["picture"]),
-  };
-}
+/** A roster, as the server's MemberView sends each member: isHost omitted where false (omitempty). */
+const rosterSchema: GenericSchema<unknown, readonly RosterMember[]> = array(
+  object({
+    id: number(),
+    name: string(),
+    isHost: optional(boolean(), false),
+    devices: array(rosterDeviceSchema),
+  }),
+);
 
-/** A roster device's picture, as a field to spread into its playback; none where it says none. */
-function pictureIn(value: unknown): { readonly picture?: PlaybackPicture } {
-  const fields = recordOf(value);
-  if (fields === undefined) {
-    return {};
-  }
-  const key = fields["subtitleKey"];
-  const offset = fields["subtitleOffsetMs"];
-  const subtitles = Array.isArray(fields["subtitles"]) ? fields["subtitles"] : [];
-  return {
-    picture: {
-      subtitleKey: typeof key === "string" && key !== "" ? key : undefined,
-      // The server omits a zero.
-      subtitleOffsetMs: typeof offset === "number" ? offset : undefined,
-      subtitles: subtitles.flatMap((each: unknown): SubtitleOption[] => {
-        const option = recordOf(each);
-        const optionKey = option?.["key"];
-        const label = option?.["label"];
-        return typeof optionKey === "string" && optionKey !== "" && typeof label === "string"
-          ? [{ key: optionKey, label }]
-          : [];
-      }),
-      canPlayOriginal: fields["canPlayOriginal"] === true,
-    },
-  };
-}
+/**
+ * An rtc message's signalling, as the server's Outbound relays it: sdp or candidate, the other
+ * omitted (omitempty); one carrying neither is refused.
+ */
+const rtcSchema: GenericSchema<unknown, TogetherServerMessage> = pipe(
+  object({
+    type: literal("rtc"),
+    fromDeviceId: number(),
+    sdp: optional(string(), ""),
+    candidate: optional(string(), ""),
+  }),
+  check((rtc) => rtc.sdp !== "" || rtc.candidate !== "", "an sdp or a candidate"),
+  transform(({ fromDeviceId, sdp, candidate }): TogetherServerMessage => ({
+    type: "rtc",
+    fromDeviceId,
+    signal: sdp === "" ? { candidate } : { sdp },
+  })),
+);
 
-/** A picture message's choice, or undefined where it is none a player carries out. */
-function pictureChoiceIn(value: unknown): PictureChoice | undefined {
-  const fields = recordOf(value);
-  switch (fields?.["kind"]) {
-    case "subtitles": {
-      const key = fields["key"];
-      // The server omits the key of subtitles turned off.
-      return { kind: "subtitles", key: typeof key === "string" && key !== "" ? key : undefined };
-    }
-    case "subtitleOffset":
-      return { kind: "subtitleOffset", ms: msIn(fields["ms"]) };
-    case "original":
-      return { kind: "original" };
-    case "subtitleFetched":
-      return { kind: "subtitleFetched" };
-    default:
-      return undefined;
-  }
-}
-
-const trackKinds: readonly SoundTrack["kind"][] = ["plain", "commentary", "described"];
-
-/** A track as a roster says it, or undefined where it names no stream. */
-function soundTrackIn(value: unknown): SoundTrack | undefined {
-  const fields = recordOf(value);
-  const streamId = fields?.["streamId"];
-  if (fields === undefined || typeof streamId !== "number") {
-    return undefined;
-  }
-  const language = fields["language"];
-  const title = fields["containerTitle"];
-  return {
-    streamId,
-    language: typeof language === "string" ? language : "",
-    ...(typeof title === "string" && title !== "" ? { containerTitle: title } : {}),
-    kind: trackKinds.find((kind) => kind === fields["kind"]) ?? "plain",
-  };
-}
-
-/** A roster device's sound, or undefined where it says none. */
-function playbackSoundIn(value: unknown): PlaybackSound | undefined {
-  const fields = recordOf(value);
-  if (fields === undefined) {
-    return undefined;
-  }
-  const boost = fields["isBoostOn"];
-  const streamId = fields["audioStreamId"];
-  const tracks = Array.isArray(fields["audioTracks"]) ? fields["audioTracks"] : [];
-  const offset = fields["soundOffsetMs"];
-  const channels = (Array.isArray(fields["channels"]) ? fields["channels"] : []).flatMap(
-    (each: unknown) => {
-      const channelFields = recordOf(each);
-      const channel = channelFields === undefined ? undefined : soundChannelIn(channelFields);
-      return channel === undefined ? [] : [channel];
-    },
-  );
-  return {
-    isBoostOn: typeof boost === "boolean" ? boost : undefined,
-    isLevellingOn: fields["isLevellingOn"] === true,
-    audioStreamId: typeof streamId === "number" && streamId > 0 ? streamId : undefined,
-    audioTracks: tracks.flatMap((each: unknown) => {
-      const track = soundTrackIn(each);
-      return track === undefined ? [] : [track];
+/**
+ * Each message the session socket reads, as the server's Outbound sends it: seq, memberId, isHost,
+ * roster, tMono, basedOnSeq, code and reason omitted where zero, false or empty (omitempty), read as
+ * those; a welcome always says its rights, group, roster and tuning. An ended message's reason this
+ * client does not know is "gone", as a membership the server no longer knows.
+ */
+const togetherSchemas: MessageSchemas<TogetherServerMessage> = new Map<
+  string,
+  GenericSchema<unknown, TogetherServerMessage>
+>([
+  [
+    "welcome",
+    object({
+      type: literal("welcome"),
+      seq: optional(number(), 0),
+      memberId: number(),
+      deviceId: number(),
+      isHost: optional(boolean(), false),
+      rights: rightsSchema,
+      group: groupSchema,
+      roster: optional(rosterSchema, () => []),
+      tuning: tuningSchema,
     }),
-    soundOffsetMs: typeof offset === "number" ? offset : undefined,
-    ...(channels.length === 0 ? {} : { channels }),
-    soundRange: playerSoundRangeIn(fields["soundRange"]),
-  };
+  ],
+  ["group", object({ type: literal("group"), seq: optional(number(), 0), group: groupSchema })],
+  ["roster", object({ type: literal("roster"), roster: optional(rosterSchema, () => []) })],
+  [
+    "rejected",
+    object({
+      type: literal("rejected"),
+      basedOnSeq: optional(number(), 0),
+      code: optional(string(), ""),
+    }),
+  ],
+  [
+    "pong",
+    object({ type: literal("pong"), tMono: optional(number(), 0), group: optional(groupSchema) }),
+  ],
+  [
+    "ended",
+    object({
+      type: literal("ended"),
+      reason: pipe(
+        optional(string(), ""),
+        transform((reason) => endReasons.find((each) => each === reason) ?? "gone"),
+      ),
+    }),
+  ],
+  ["rtc", rtcSchema],
+  [
+    "sound",
+    pipe(
+      object({ type: literal("sound"), fromDeviceId: number(), sound: soundChoiceSchema }),
+      transform(({ fromDeviceId, sound }): TogetherServerMessage => ({
+        type: "sound",
+        fromDeviceId,
+        choice: sound,
+      })),
+    ),
+  ],
+  [
+    "picture",
+    pipe(
+      object({ type: literal("picture"), fromDeviceId: number(), picture: pictureChoiceSchema }),
+      transform(({ fromDeviceId, picture }): TogetherServerMessage => ({
+        type: "picture",
+        fromDeviceId,
+        choice: picture,
+      })),
+    ),
+  ],
+]);
+
+/** One message the server sent, as text, read by its kind's schema (SocketRead). */
+export function readTogetherMessage(text: string): SocketRead<TogetherServerMessage> {
+  return readSocketMessage(togetherSchemas, text);
 }
 
-/** A sound message's choice, or undefined where it is none a player carries out. */
-function soundChoiceIn(value: unknown): SoundChoice | undefined {
-  const fields = recordOf(value);
-  if (fields === undefined) {
-    return undefined;
-  }
-  switch (fields["kind"]) {
-    case "boost":
-      return { kind: "boost", isOn: fields["isOn"] === true };
-    case "levelling":
-      return { kind: "levelling", isOn: fields["isOn"] === true };
-    case "audioTrack":
-      return audioTrackChoiceIn(fields["streamId"]);
-    case "soundOffset":
-      return { kind: "soundOffset", ms: msIn(fields["ms"]) };
-    case "soundRange":
-      return soundRangeChoiceIn(fields["range"]);
-    case "channel": {
-      const channel = soundChannelIn(fields);
-      return channel === undefined ? undefined : { kind: "channel", ...channel };
+/**
+ * A session socket's reader: each message read, or undefined for one refused, each kind of refusal
+ * reported once (refusalReporter), or of a kind this client does not use, which it passes over
+ * without a word, as it always has.
+ */
+export function togetherMessageReader(): (text: string) => TogetherServerMessage | undefined {
+  const reportRefusal = refusalReporter("session socket");
+  return (text) => {
+    const read = readTogetherMessage(text);
+    if (read.outcome === "refused") {
+      reportRefusal(read.why);
     }
-    default:
-      return undefined;
-  }
-}
-
-/** A roster device's cannotKeepUp, or undefined when it has none or it is not its shape. */
-function cannotKeepUpIn(value: unknown): CannotKeepUp | undefined {
-  const fields = recordOf(value);
-  if (fields === undefined || typeof fields["lowestKbps"] !== "number") {
-    return undefined;
-  }
-  const link = fields["linkKbps"];
-  return {
-    linkKbps: typeof link === "number" && link > 0 ? link : undefined,
-    lowestKbps: fields["lowestKbps"],
+    return read.outcome === "read" ? read.message : undefined;
   };
-}
-
-const endReasons: readonly TogetherEndReason[] = [
-  "hostEnded",
-  "idle",
-  "ejected",
-  "movedAway",
-  "left",
-  "uploadFull",
-  "takenBack",
-  "stopped",
-  "receiverGone",
-  "declined",
-  "unanswered",
-  "sessionEnded",
-  "castMoved",
-];
-
-/** A welcome's tuning, each value the starting one where it says none. */
-function parseTuning(value: unknown): SyncTuning {
-  const record = recordOf(value) ?? {};
-  return {
-    leaveDriftUpToMs: numberIn(record, "leaveDriftUpToMs", startingTuning.leaveDriftUpToMs),
-    nudgeMostPercent: numberIn(record, "nudgeMostPercent", startingTuning.nudgeMostPercent),
-    seekDriftBeyondMs: numberIn(record, "seekDriftBeyondMs", startingTuning.seekDriftBeyondMs),
-    seekOnlyLeaveDriftUpToMs: numberIn(
-      record,
-      "seekOnlyLeaveDriftUpToMs",
-      startingTuning.seekOnlyLeaveDriftUpToMs,
-    ),
-    catchUpBufferPercent: numberIn(
-      record,
-      "catchUpBufferPercent",
-      startingTuning.catchUpBufferPercent,
-    ),
-    settleAfterChangeMs: numberIn(
-      record,
-      "settleAfterChangeMs",
-      startingTuning.settleAfterChangeMs,
-    ),
-    shouldNudgeKeepPitch: booleanIn(
-      record,
-      "shouldNudgeKeepPitch",
-      startingTuning.shouldNudgeKeepPitch,
-    ),
-    shouldCancelMicrophoneEcho: booleanIn(
-      record,
-      "shouldCancelMicrophoneEcho",
-      startingTuning.shouldCancelMicrophoneEcho,
-    ),
-    shouldBrowserLevelMicrophone: booleanIn(
-      record,
-      "shouldBrowserLevelMicrophone",
-      startingTuning.shouldBrowserLevelMicrophone,
-    ),
-  };
-}
-
-/** The parsed form of one of the messages a client follows the group by. */
-function parseFollowed(
-  record: Readonly<Record<string, unknown>>,
-  group: GroupView | undefined,
-): TogetherServerMessage | undefined {
-  switch (record["type"]) {
-    case "welcome":
-      return group === undefined
-        ? undefined
-        : {
-            type: "welcome",
-            seq: numberIn(record, "seq"),
-            memberId: numberIn(record, "memberId"),
-            deviceId: numberIn(record, "deviceId"),
-            isHost: record["isHost"] === true,
-            rights: parseRights(record["rights"]),
-            group,
-            roster: parseRoster(record["roster"]),
-            tuning: parseTuning(record["tuning"]),
-          };
-    case "group":
-      return group === undefined
-        ? undefined
-        : { type: "group", seq: numberIn(record, "seq"), group };
-    case "roster":
-      return { type: "roster", roster: parseRoster(record["roster"]) };
-    default:
-      return undefined;
-  }
-}
-
-/** The voice signalling an rtc message carries, or undefined when it carries none. */
-function parseVoiceSignal(record: Readonly<Record<string, unknown>>): VoiceSignal | undefined {
-  const sdp = stringIn(record, "sdp");
-  if (sdp !== undefined && sdp !== "") {
-    return { sdp };
-  }
-  const candidate = stringIn(record, "candidate");
-  return candidate !== undefined && candidate !== "" ? { candidate } : undefined;
-}
-
-/** An rtc message: signalling from another device; undefined when it names none or says nothing. */
-function parseRtc(record: Readonly<Record<string, unknown>>): TogetherServerMessage | undefined {
-  const fromDeviceId = numberIn(record, "fromDeviceId");
-  const signal = parseVoiceSignal(record);
-  return fromDeviceId === 0 || signal === undefined
-    ? undefined
-    : { type: "rtc", fromDeviceId, signal };
-}
-
-/** An ended message's reason, "gone" for one this client does not know. */
-function endReasonIn(value: unknown): TogetherEndReason {
-  return endReasons.find((each) => each === value) ?? "gone";
-}
-
-/** A sound message: a choice made on another of the person's devices, for this one's player. */
-function parseSoundChosen(
-  record: Readonly<Record<string, unknown>>,
-): TogetherServerMessage | undefined {
-  const choice = soundChoiceIn(record["sound"]);
-  return choice === undefined
-    ? undefined
-    : { type: "sound", fromDeviceId: numberIn(record, "fromDeviceId"), choice };
-}
-
-/** A picture message: a choice made on another of the person's devices, for this one's player. */
-function parsePictureChosen(
-  record: Readonly<Record<string, unknown>>,
-): TogetherServerMessage | undefined {
-  const choice = pictureChoiceIn(record["picture"]);
-  return choice === undefined
-    ? undefined
-    : { type: "picture", fromDeviceId: numberIn(record, "fromDeviceId"), choice };
-}
-
-/** One message the server sent, as text, parsed; undefined for one not understood or not used. */
-export function parseTogetherMessage(text: string): TogetherServerMessage | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-  const record = recordOf(parsed);
-  if (record === undefined) {
-    return undefined;
-  }
-  switch (record["type"]) {
-    case "rejected":
-      return {
-        type: "rejected",
-        basedOnSeq: numberIn(record, "basedOnSeq"),
-        code: stringIn(record, "code") ?? "",
-      };
-    case "pong":
-      return { type: "pong", tMono: numberIn(record, "tMono"), group: parseGroup(record["group"]) };
-    case "ended":
-      return { type: "ended", reason: endReasonIn(record["reason"]) };
-    case "rtc":
-      return parseRtc(record);
-    case "sound":
-      return parseSoundChosen(record);
-    case "picture":
-      return parsePictureChosen(record);
-    default:
-      return parseFollowed(record, parseGroup(record["group"]));
-  }
 }
 
 /** What a socket's owner hears from it. */

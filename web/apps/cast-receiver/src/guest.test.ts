@@ -4,7 +4,14 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { apiPrefix, reportFailure, type HeldSession, type OpenTogetherSocket } from "@orpheum/sdk";
+import {
+  apiPrefix,
+  reportFailure,
+  type HeldSession,
+  type OpenTogetherSocket,
+  noRight,
+  startingTuning,
+} from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { receiverFormats } from "./device.ts";
@@ -358,6 +365,8 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
   const welcomeOfThePart = {
     v: 3,
     type: "welcome",
+    rights: noRight,
+    tuning: startingTuning,
     seq: 1,
     sessionId: 1,
     memberId: 2,

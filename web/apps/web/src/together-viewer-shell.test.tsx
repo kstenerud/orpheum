@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { noRight, startingTuning } from "@orpheum/sdk";
 import "./i18n.ts";
 
 import type { OpenTogetherSocket, RosterMember, TogetherSnapshot } from "@orpheum/sdk";
@@ -30,6 +31,8 @@ import type { SessionDetails } from "./hosted-details.ts";
 
 const welcome = {
   type: "welcome",
+  rights: noRight,
+  tuning: startingTuning,
   seq: 1,
   sessionId: 1,
   memberId: 2,

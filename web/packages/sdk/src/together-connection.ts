@@ -22,7 +22,7 @@ import {
 } from "./together-connection-snapshot.ts";
 import type { CastState } from "./cast-state.ts";
 import {
-  parseTogetherMessage,
+  togetherMessageReader,
   togetherProtocolVersion,
   type CannotKeepUp,
   type PlaybackReport,
@@ -285,6 +285,7 @@ class SessionConnection
   /** When, on the monotonic clock, and how the last socket was lost, until a welcome again. */
   #lost: Lost | undefined;
   /** The check of the socket as the page is shown again, whose silence drops it as dead. */
+  readonly #read = togetherMessageReader();
   readonly #shownCheck = new ShownCheck({
     nowMs: () => this.#now(),
     ping: (tMono) => {
@@ -647,7 +648,7 @@ class SessionConnection
 
   #hear(text: string): void {
     this.#unansweredPings = 0;
-    const message = parseTogetherMessage(text);
+    const message = this.#read(text);
     if (message === undefined || this.#snapshot.status === "ended") {
       return;
     }
