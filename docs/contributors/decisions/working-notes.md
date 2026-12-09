@@ -36671,3 +36671,11 @@ the same file. §1 is not built: how is the owner's to choose (below).
    oldest no player wants is still cut first; where players want every one, the newest of those
    measured slower than `chunkRunSlowestSpeedPercent`, and the newest only where none is measured
    so. Amends D250 §6's "or, when every one is in use, the newest".
+
+**§1 settled (the owner, 2026-12-09): "Let's go with D."** No step up waits on a measure: §2 is
+relied on to end the wait once the higher quality's run is measured too slow. A trial run with no
+player on it is built only if a freeze remains. Shown on staging's Chromecast the same day, the
+node's slowest allowed speed raised to count its 1080p run too slow: §3 moved that run's players
+down, not the newer 720p run's, and the cast played on with no stall. §2's answer to an awaited
+chunk was not met there, since that node makes chunks far ahead of playback; a node decoding on its
+processors under load, as production's did, is where it shows.
