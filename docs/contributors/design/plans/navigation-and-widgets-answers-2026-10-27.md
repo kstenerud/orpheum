@@ -7192,3 +7192,14 @@ not the sheets made again; and the release says what each raise redoes.
   only those a raise owes, as the stills' count did before it was mended.
 - `internal/node/probe/dataend.go` tells a cover from a picture by its own check; `raises` has
   the same check unexported. One of them should own it (rule 11).
+
+### Next batch: the draw-time reads the compiler audit left (found 2026-12-09)
+
+The audit of reads the React Compiler keeps stale
+([compiler-stale-reads-2026-12-09.md](../research/compiler-stale-reads-2026-12-09.md)) fixed the
+four a person would see and left eight that break D650 §3 with nothing known to show: the held
+devices in `useDevicesOpen`, the held title in `OpeningTop`, the kept lists in `useRailLetters`,
+the pointer and input mode in `player-overlay.tsx` and `card-menu-hint.ts`, storage in
+`card-menu-hint.ts`, the window's width in `TimeUnderPointer`, an image's width in
+`cast-frame-sheets.ts`, and `startAtClient` in `loader-at-client-origin.tsx`. Each becomes state
+or an effect's read, with a test. The thirteen files the compiler declines stay as they are.

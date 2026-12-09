@@ -150,6 +150,7 @@ All of it was gathered **2026-09-17** unless a document says otherwise.
 | [network-page-sideways-scroll-2026-12-07.md](network-page-sideways-scroll-2026-12-07.md) | (2026-12-07) Why the Network page scrolls sideways at 400 px (unbreakable `SHA256:` fingerprints in plain paragraphs, measured headless) and the one-rule fix with its test. Inventory R22. |
 | [refused-roots-2026-12-07.md](refused-roots-2026-12-07.md) | (2026-12-07) A library folder its media node refuses: the Libraries page already says so, a person's scan still asks the node, and the log proposal E1's two leftovers (a path in an error's text, `foldersListRefused` at WARN). Inventory R24 and R31. |
 | [flaky-tests-2026-12-07.md](flaky-tests-2026-12-07.md) | (2026-12-07) R23's four flaky tests: the discovery holder's test and portBinds' test diagnosed and mended in the tests (a log line matched early, a UDP port never checked), rtcapi's share test not reproduced, Firefox's Up next click reproduced under load but not settled, with what would settle each |
+| [compiler-stale-reads-2026-12-09.md](compiler-stale-reads-2026-12-09.md) | (2026-12-09) An audit for values read as a page draws that the React Compiler (D650) keeps stale: four fixed (a paused film's "Ends at", a page loading again, notes off the film's stage, the frame-timing sample), eight lesser ones left and listed. |
 
 ## Method and its limits
 
