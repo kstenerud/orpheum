@@ -7330,3 +7330,11 @@ manually stop casting in the chrome menu, but after that I could cast fine." So:
    held at the next cast is ended first.
 
 Reproducing 1 and 2 needs two senders; the lead has one (the phone).
+
+Reproduced the other way round, 2026-12-09 17:13Z: the owner's Mac was casting, the lead's phone
+cast onto it. The phone's cast was taken and played (its `ready` was heard, the cast started
+0.4 s after the sign-in); 16 s on the hub ended the Mac's cast (`receiverGone`), the Mac took its
+film back, and 0.3 s later the receiver's page was closed under the phone's cast. So 2 is
+confirmed, from either sender; 1 did not recur with the phone as the second sender and stays
+unexplained (the Mac may have held a Cast session from before, item 5). The fix for 2 is to be a decision of its own:
+a sender done with a session says so and leaves, and the receiver alone stops its application.
