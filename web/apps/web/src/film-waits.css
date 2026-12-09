@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /* The spinner over a film meant to play that waits for data (film-waits.tsx), in the middle of the
-   picture; under the overlay's rows. Its
-   sign is the one spinner over a film (spinner.tsx's isOverFilm): a white ring a quarter lit on the
-   film's control ground, 3.5rem; asked for less motion, a pulsing hourglass in its place. */
+   picture; under the overlay's rows. Its sign is the one spinner over a film (spinner.tsx's
+   isOverFilm): a white ring a quarter lit on the film's control ground, 3.5rem; asked for less
+   motion, a pulsing hourglass in its place. */
 .film-waits {
   position: absolute;
   inset: 0;
