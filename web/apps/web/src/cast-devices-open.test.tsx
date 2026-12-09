@@ -1,0 +1,68 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+import { act, type JSX } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { myDevicesKey } from "./accounts.ts";
+import { useDevicesOpen } from "./cast-devices-open.ts";
+import { mount, settleAnswers, type Mounted } from "./test-dom.tsx";
+import { testServices, withServices } from "./test-services.tsx";
+import { rememberAnswer } from "./use-resource.ts";
+
+/** A device of the person's, as GET /me/devices lists it. */
+function device(id: number, name: string, isThisDevice = false): Record<string, unknown> {
+  return {
+    id,
+    name,
+    platform: "web",
+    addedAt: 0,
+    lastUsedAt: Date.UTC(2026, 9, 25, 20, 0),
+    isSignedIn: true,
+    isByCode: false,
+    isThisDevice,
+  };
+}
+
+/** The Fire TV connected, as the live connection's ids say it, the same throughout. */
+const connected: readonly number[] = [2];
+
+/** Cast's menu, as far as its devices, while the connection reconnects: their names, or how their read stands. */
+function Menu(): JSX.Element {
+  const open = useDevicesOpen(connected, true);
+  return (
+    <p>{open.state === "loaded" ? open.value.map((each) => each.name).join(", ") : open.state}</p>
+  );
+}
+
+describe("the devices Cast's menu lists while reconnecting (D480 §3, D564 §4)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("shows the list the tab came to hold while the menu was open as the menu's own read fails", async () => {
+    let answerTheRead: (response: Response) => void = () => undefined;
+    const server = testServices(undefined, "/films", async () => {
+      return await new Promise<Response>((answer) => {
+        answerTheRead = answer;
+      });
+    });
+    mounted = await mount(withServices(<Menu />, server));
+    const shown = mounted.container.querySelector("p");
+    expect(shown?.textContent).toBe("loading");
+    // Another read of the tab's, the account page's, answers while the menu's own is under way.
+    await act(async () => {
+      rememberAnswer(myDevicesKey, [device(1, "Laptop", true), device(2, "Fire TV")]);
+      await settleAnswers();
+    });
+    expect(shown?.textContent).toBe("Fire TV");
+    await act(async () => {
+      const body = { error: { code: "unavailable", message: "a note for developers" } };
+      answerTheRead(Response.json(body, { status: 503 }));
+      await settleAnswers();
+    });
+    expect(shown?.textContent).toBe("Fire TV");
+  });
+});
