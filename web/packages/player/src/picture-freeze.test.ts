@@ -111,7 +111,7 @@ describe("watchPictureFreezes", () => {
     video.present(60_012, 60.012);
     // 1535 ms on, one frame later, the clock 1.52 s on and the frame 1.542 s on.
     video.present(61_547, 61.532, { mediaS: 61.554 });
-    expect(freezes).toEqual([
+    expect(freezes).toEqual<PlayPictureFreeze[]>([
       {
         positionMs: 60_012,
         stoodStillMs: 1535,

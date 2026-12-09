@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EndOfList } from "./end-of-list.tsx";
 import { arrivalMark, arrivalOnceDrawn } from "./focus-navigation.ts";
 import { commandEventName } from "./input-commands.ts";
-import { useBackTarget, useCommands } from "./input-told.ts";
+import { useBackTarget, useCommands, useMediaSeeks } from "./input-told.ts";
 import { Link } from "./link.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { Route } from "./router.ts";
@@ -290,6 +290,15 @@ function BackOnceShown(props: { readonly shown: string }): null {
   return null;
 }
 
+/** Offers the media controls' seeks as a player does, noting how each command heard is held. */
+function MediaSeeksHeard(props: { readonly holds: (string | undefined)[] }): null {
+  useMediaSeeks();
+  useCommands("document", (detail) => {
+    props.holds.push(detail.hold);
+  });
+  return null;
+}
+
 // What Back's fallback waits for: a page that has drawn what it will (focus-navigation.ts).
 describe("a page's arrival once it has drawn what it will", () => {
   let mounted: Mounted | undefined;
@@ -343,5 +352,32 @@ describe("a component's commands", () => {
     });
     expect(mounted.container.textContent).toBe("full");
     expect(heard).toEqual(["back while full"]);
+  });
+
+  // The owner's Fire TV, 2026-12-09: a held rewind's repeats reached the player as presses, the
+  // layer's run having dropped how each was held on its way to the keys' own dispatch.
+  it("passes on how a media control's seek is held, its repeat continuing the hold", async () => {
+    const handlers = new Map<string, () => void>();
+    Object.defineProperty(navigator, "mediaSession", {
+      configurable: true,
+      value: {
+        setActionHandler: (action: string, handler: (() => void) | null) => {
+          if (handler !== null) {
+            handlers.set(action, handler);
+          }
+        },
+      },
+    });
+    const holds: (string | undefined)[] = [];
+    try {
+      mounted = await mount(withServices(<MediaSeeksHeard holds={holds} />, testServices()));
+      act(() => {
+        handlers.get("seekforward")?.();
+        handlers.get("seekforward")?.();
+      });
+    } finally {
+      Reflect.deleteProperty(navigator, "mediaSession");
+    }
+    expect(holds).toEqual(["start", "continue"]);
   });
 });
