@@ -30,6 +30,11 @@
 //     which it cannot spoil as it reads only a clip the node made, and on the CPU with none; whether
 //     NVENC decodes on its card is in the key (D663 §3).
 //     TestRun_OnNVENCOnItsCardATrialDecodesThereWithTheNodesKernelCache.
+//   - The measure a node chooses between two or more working GPU encoders by at its start
+//     (MeasureForChoice, D663 §4) is the H.264 8-bit 1080p kind's trial at the lowest quality, its
+//     clip made once into the trials' own folder, which the trials then find made.
+//     TestMeasureForChoice_MakesTheClipOnceAndMeasuresTheWholePipeline,
+//     TestMeasureForChoice_ACardsDecodeFailureIsMeasuredOnTheCPU.
 //   - A restart under the same key runs nothing and publishes what was kept; a changed key runs every
 //     trial again. TestRun_KeptResultsRunNothingUntilTheKeyChanges.
 //   - No trial goes while a run of chunks does, nor until quietAfterRun after it; a run starting stops

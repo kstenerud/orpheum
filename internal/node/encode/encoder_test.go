@@ -54,7 +54,7 @@ func (machine *fakeTrialRunner) RunStreaming(
 func TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264(t *testing.T) {
 	t.Parallel()
 	nvidia := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_nvenc": true}}
-	choice := encode.ChooseEncoder(t.Context(), nvidia, nil, "", "")
+	choice := encode.ChooseEncoder(t.Context(), nvidia, nil, "", "", unmeasured)
 	wantUsable := []encode.Encoder{encode.EncoderNVENC, encode.EncoderX264}
 	if choice.Chosen.Encoder != encode.EncoderNVENC || !slices.Equal(choice.Usable(), wantUsable) {
 		t.Errorf("with NVENC only: %+v; want NVENC, and x264 usable too", choice)
@@ -64,17 +64,19 @@ func TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264(t *te
 			t.Errorf("a trial ran without the GPU granted: %+v; it would fail confined, as a real encode would", access)
 		}
 	}
-	none := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: map[string]bool{}}, nil, "", "")
+	none := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: map[string]bool{}}, nil, "", "",
+		unmeasured)
 	if none.Chosen.Encoder != encode.EncoderX264 || !slices.Equal(none.Usable(), []encode.Encoder{encode.EncoderX264}) {
 		t.Errorf("with no GPU: %+v; want x264 (cut-a §6)", none)
 	}
 	both := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_qsv": true, "h264_nvenc": true}}
-	if chosen := encode.ChooseEncoder(t.Context(), both, nil, "", "").Chosen.Encoder; chosen != encode.EncoderNVENC {
+	chosen := encode.ChooseEncoder(t.Context(), both, nil, "", "", unmeasured).Chosen.Encoder
+	if chosen != encode.EncoderNVENC {
 		t.Errorf("with Quick Sync and NVENC: %s, want NVENC first (D663 §1)", chosen)
 	}
 	// An Intel chip new enough for Quick Sync: VAAPI, which alone decodes and scales on the chip.
 	intel := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_qsv": true, "h264_vaapi": true}}
-	choice = encode.ChooseEncoder(t.Context(), intel, nil, "", "")
+	choice = encode.ChooseEncoder(t.Context(), intel, nil, "", "", unmeasured)
 	wantUsable = []encode.Encoder{encode.EncoderVAAPI, encode.EncoderQuickSync, encode.EncoderX264}
 	if choice.Chosen.Encoder != encode.EncoderVAAPI || !slices.Equal(choice.Usable(), wantUsable) {
 		t.Errorf("with Quick Sync and VAAPI: %+v; want VAAPI chosen, Quick Sync usable after it (D663 §1)", choice)
@@ -84,7 +86,7 @@ func TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264(t *te
 func TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords(t *testing.T) {
 	t.Parallel()
 	nvidia := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_nvenc": true}}
-	choice := encode.ChooseEncoder(t.Context(), nvidia, nil, "", "")
+	choice := encode.ChooseEncoder(t.Context(), nvidia, nil, "", "", unmeasured)
 	if len(choice.Trials) != 3 {
 		t.Fatalf("trials %+v; want NVENC's, VAAPI's and Quick Sync's (D225 §3, D663 §1)", choice.Trials)
 	}
@@ -105,7 +107,7 @@ func TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords(t *testing.T) {
 func TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterNVENC(t *testing.T) {
 	t.Parallel()
 	amd := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_vaapi": true}}
-	choice := encode.ChooseEncoder(t.Context(), amd, nil, "", "")
+	choice := encode.ChooseEncoder(t.Context(), amd, nil, "", "", unmeasured)
 	want := []encode.Encoder{encode.EncoderVAAPI, encode.EncoderX264}
 	if choice.Chosen.Encoder != encode.EncoderVAAPI || !slices.Equal(choice.Usable(), want) {
 		t.Errorf("with an AMD card: %+v; want VAAPI, and x264 usable too", choice)
@@ -116,7 +118,7 @@ func TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterNVENC(t *testing.T) {
 		}
 	}
 	nvidiaAndAMD := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_nvenc": true, "h264_vaapi": true}}
-	chosen := encode.ChooseEncoder(t.Context(), nvidiaAndAMD, nil, "", "").Chosen.Encoder
+	chosen := encode.ChooseEncoder(t.Context(), nvidiaAndAMD, nil, "", "", unmeasured).Chosen.Encoder
 	if chosen != encode.EncoderNVENC {
 		t.Errorf("with NVENC and VAAPI: %s, want NVENC first (D332)", chosen)
 	}
@@ -221,7 +223,7 @@ func TestChooseEncoder_TriesVAAPIOnEachCardAndTakesTheFirstThatWorks(t *testing.
 	machine := &fakeTrialRunner{worksByEncoder: map[string]bool{
 		"h264_vaapi@/dev/dri/renderD129": true, "h264_vaapi@/dev/dri/renderD130": true,
 	}}
-	choice := encode.ChooseEncoder(t.Context(), machine, cards, "", "")
+	choice := encode.ChooseEncoder(t.Context(), machine, cards, "", "", unmeasured)
 	want := encode.Encoding{Encoder: encode.EncoderVAAPI, Card: "/dev/dri/renderD129"}
 	if choice.Chosen != want {
 		t.Errorf("with the second and third cards working: chose %+v, want the second (D599 §1)", choice.Chosen)
@@ -256,14 +258,14 @@ func TestChooseEncoder_ANamedCardIsUsedOrTheNodeEncodesInSoftware(t *testing.T) 
 		"h264_vaapi@/dev/dri/renderD129": true,
 	}
 	named := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: everything}, cards,
-		"/dev/dri/renderD129", "")
+		"/dev/dri/renderD129", "", unmeasured)
 	if want := (encode.Encoding{Encoder: encode.EncoderVAAPI, Card: "/dev/dri/renderD129"}); named.Chosen != want ||
 		named.Named != "/dev/dri/renderD129" {
 		t.Errorf("with the second card named and working: %+v; want VAAPI on it", named)
 	}
 	failing := map[string]bool{"h264_qsv": true, "h264_nvenc": true, "h264_vaapi@/dev/dri/renderD128": true}
 	failed := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: failing}, cards,
-		"/dev/dri/renderD129", "")
+		"/dev/dri/renderD129", "", unmeasured)
 	if failed.Chosen != encode.Software() {
 		t.Errorf("with the named card failing: chose %+v; want software, not another (D599 §2)", failed.Chosen)
 	}
@@ -271,7 +273,7 @@ func TestChooseEncoder_ANamedCardIsUsedOrTheNodeEncodesInSoftware(t *testing.T) 
 		t.Errorf("trials %+v; want every one still run, for the page", failed.Trials)
 	}
 	gone := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: everything}, cards,
-		"/dev/dri/renderD131", "")
+		"/dev/dri/renderD131", "", unmeasured)
 	isNamed := func(trial encode.Trial) bool { return trial.Card == "/dev/dri/renderD131" }
 	namedAt := slices.IndexFunc(gone.Trials, isNamed)
 	if gone.Chosen.Encoder != encode.EncoderX264 || namedAt < 0 || gone.Trials[namedAt].Failure == "" {
@@ -400,7 +402,7 @@ func TestChooseEncoder_NVENCIsTriedOnItsCardWithItsKernelCacheFirst(t *testing.T
 	const cache = "/cache/cuda-kernels"
 	works := map[string]bool{"h264_nvenc": true}
 	card := &fakeTrialRunner{worksByEncoder: works}
-	choice := encode.ChooseEncoder(t.Context(), card, nil, "", cache)
+	choice := encode.ChooseEncoder(t.Context(), card, nil, "", cache, unmeasured)
 	if choice.Chosen != (encode.Encoding{Encoder: encode.EncoderNVENC, KernelCache: cache}) ||
 		choice.Trials[0].OnCardFailure != "" {
 		t.Errorf("with NVENC working on its card: %+v; want it chosen with its kernel cache", choice)
@@ -411,7 +413,7 @@ func TestChooseEncoder_NVENCIsTriedOnItsCardWithItsKernelCacheFirst(t *testing.T
 			"its kernel cache granted", card.runs[0], card.accesses[0])
 	}
 	noCUDA := &fakeTrialRunner{worksByEncoder: works, isCUDAScaleFailing: true}
-	fallen := encode.ChooseEncoder(t.Context(), noCUDA, nil, "", cache)
+	fallen := encode.ChooseEncoder(t.Context(), noCUDA, nil, "", cache, unmeasured)
 	if fallen.Chosen != (encode.Encoding{Encoder: encode.EncoderNVENC}) || fallen.Trials[0].Failure != "" ||
 		!strings.Contains(fallen.Trials[0].OnCardFailure, "libcuda") {
 		t.Errorf("with scale_cuda failing: %+v; want NVENC on the CPU, the card's failure kept", fallen)
@@ -420,7 +422,7 @@ func TestChooseEncoder_NVENCIsTriedOnItsCardWithItsKernelCacheFirst(t *testing.T
 		t.Errorf("NVENC's second trial ran %q with %+v; want it plain", noCUDA.runs[1], noCUDA.accesses[1])
 	}
 	uncached := &fakeTrialRunner{worksByEncoder: works}
-	plain := encode.ChooseEncoder(t.Context(), uncached, nil, "", "")
+	plain := encode.ChooseEncoder(t.Context(), uncached, nil, "", "", unmeasured)
 	if plain.Chosen != (encode.Encoding{Encoder: encode.EncoderNVENC}) ||
 		strings.Contains(strings.Join(uncached.runs[0], " "), "cuda") {
 		t.Errorf("with no kernel cache: %+v, first trial %q; want NVENC tried and chosen plain", plain,

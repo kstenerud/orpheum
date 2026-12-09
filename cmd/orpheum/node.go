@@ -108,6 +108,10 @@ type nodeSeams struct {
 	statusEvery time.Duration
 	// gpus, when set, stands in for hardware.GPUs, so a test can see a machine with several cards.
 	gpus func() []nodeproto.GPU
+	// encoderClock, when set, stands in for the clock two or more working GPU candidates are measured
+	// by (D663 §4): on a fake FFmpeg every candidate is as fast, and a clock that stands still ties
+	// them, so the order decides, where the system's would choose by the runs' jitter.
+	encoderClock clock.Clock
 }
 
 // checkConfinement is what the machine can confine FFmpeg with (D112): each mechanism missing is
@@ -240,7 +244,7 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 		return err
 	}
 	detected := detectCapabilities(ctx, runner, confinement, seams.foundGPUs(),
-		encoderSettings{namedCard: namedCard, kernelCache: config.Instance.kernelCacheDir()}, logger)
+		seams.encoderSettings(config.Instance, namedCard), logger)
 	hello, err := describeNode(ctx, config, runner, detected, isLocked)
 	if err != nil {
 		return err
@@ -561,9 +565,24 @@ type nodeCapabilities struct {
 }
 
 // encoderSettings are what choosing an encoder takes from the node's configuration: the card an
-// admin named and the folder NVENC's trial compiles its card's kernels into (D663 §3).
+// admin named, the folder NVENC's trial compiles its card's kernels into (D663 §3), and the speed
+// trials' clips folder and the clock two or more working GPU candidates are measured with (D663 §4).
 type encoderSettings struct {
-	namedCard, kernelCache string
+	namedCard, kernelCache, clipsDir string
+	clock                            clock.Clock
+}
+
+// encoderSettings are instance's settings for choosing an encoder, with namedCard the card an admin
+// named: its own kernel cache and speed trials' clips folder, and the system's clock, or the test's.
+func (seams nodeSeams) encoderSettings(instance Instance, namedCard string) encoderSettings {
+	var measureClock clock.Clock = clock.System{}
+	if seams.encoderClock != nil {
+		measureClock = seams.encoderClock
+	}
+	return encoderSettings{
+		namedCard: namedCard, kernelCache: instance.kernelCacheDir(), clipsDir: instance.speedTrialClipsDir(),
+		clock: measureClock,
+	}
 }
 
 // detectCapabilities finds what the node has, given its confinement, its GPUs and its encoder
@@ -573,7 +592,7 @@ func detectCapabilities(
 	ctx context.Context, runner *execx.Runner, confinement []confine.State, gpus []nodeproto.GPU,
 	settings encoderSettings, logger *slog.Logger,
 ) nodeCapabilities {
-	encoderChoice := chooseEncoder(ctx, runner, gpus, settings.namedCard, settings.kernelCache, logger)
+	encoderChoice := chooseEncoder(ctx, runner, gpus, settings, logger)
 	return nodeCapabilities{
 		confinement: confinement, encoderChoice: encoderChoice,
 		encodeSpeedPercent: measureEncodeSpeed(ctx, runner, encoderChoice.Chosen, logger), gpus: gpus,

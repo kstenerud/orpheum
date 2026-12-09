@@ -9,12 +9,52 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/node/encode"
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
+
+// testEncoderSettings choose an encoder Automatically, NVENC's kernels compiled into kernelCache, and
+// any two working GPU candidates measured on a clip in a folder of the test's by a clock that stands
+// still, so they tie and the order decides.
+func testEncoderSettings(t *testing.T, kernelCache string) encoderSettings {
+	t.Helper()
+	return encoderSettings{
+		kernelCache: kernelCache, clipsDir: t.TempDir(),
+		clock: clocktest.NewFake(time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)),
+	}
+}
+
+// A node where two GPU candidates work, here NVENC and VAAPI on FFmpeg's first card, measures each at
+// the whole pipeline on a clip it makes once in the speed trials' folder, and its log says it chose by
+// measuring, with each one's speed (D663 §4).
+func TestChooseEncoder_TwoWorkingGPUsAreMeasuredOnAClipAndLogged(t *testing.T) {
+	t.Parallel()
+	fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{})
+	runner, err := execx.NewRunner(fake.Directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := testEncoderSettings(t, filepath.Join(t.TempDir(), "cuda-kernels"))
+	var log bytes.Buffer
+	choice := chooseEncoder(t.Context(), runner, nil, settings, slog.New(slog.NewTextHandler(&log, nil)))
+	if !choice.IsMeasured || choice.Chosen.Encoder != encode.EncoderNVENC {
+		t.Errorf("chose %+v; want NVENC, measured, first of a tie", choice)
+	}
+	clips, err := os.ReadDir(settings.clipsDir)
+	if err != nil || len(clips) == 0 {
+		t.Errorf("the clips folder holds %v, %v; want the measure's clip", clips, err)
+	}
+	for _, want := range []string{"isMeasured=true", "logEvent=nodeEncodersMeasured", "h264_nvenc: ", "h264_vaapi: "} {
+		if !strings.Contains(log.String(), want) {
+			t.Errorf("the log says %q; want %q in it", log.String(), want)
+		}
+	}
+}
 
 // The node makes the folder NVENC's trial compiles its card's kernels into, in its cache, and on a
 // card where that trial works NVENC is chosen decoding there, with that folder (D663 §3).
@@ -27,7 +67,7 @@ func TestChooseEncoder_NVENCOnItsCardIsChosenWithTheNodesKernelCache(t *testing.
 	}
 	instance := Instance{CacheDir: t.TempDir()}
 	var log bytes.Buffer
-	choice := chooseEncoder(t.Context(), runner, nil, "", instance.kernelCacheDir(),
+	choice := chooseEncoder(t.Context(), runner, nil, testEncoderSettings(t, instance.kernelCacheDir()),
 		slog.New(slog.NewTextHandler(&log, nil)))
 	want := encode.Encoding{Encoder: encode.EncoderNVENC, KernelCache: filepath.Join(instance.CacheDir, "cuda-kernels")}
 	if choice.Chosen != want {
@@ -55,7 +95,7 @@ func TestChooseEncoder_WithoutAKernelCacheNVENCDecodesOnTheCPU(t *testing.T) {
 		t.Fatal(err)
 	}
 	var log bytes.Buffer
-	choice := chooseEncoder(t.Context(), runner, nil, "", filepath.Join(blocker, "cuda-kernels"),
+	choice := chooseEncoder(t.Context(), runner, nil, testEncoderSettings(t, filepath.Join(blocker, "cuda-kernels")),
 		slog.New(slog.NewTextHandler(&log, nil)))
 	if choice.Chosen != (encode.Encoding{Encoder: encode.EncoderNVENC}) ||
 		!strings.Contains(log.String(), "kernelCacheUnmade") {

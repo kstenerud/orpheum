@@ -15,16 +15,29 @@
 //     only-in-execx, the forbidigo rules tagged [exec] and [execve], and
 //     TestArch_OnlyExecxImportsOsExec.
 //
-//   - The node encodes with NVENC, else VAAPI, else Quick Sync, else x264 (D663 §1): the first that encodes a
+//   - The node tries NVENC, then VAAPI, then Quick Sync, else encodes with x264 (D663 §1): each encodes a
 //     test picture here, confined as a run of chunks is, with the GPU granted (cut-a §6, D332), each
 //     trial kept with FFmpeg's words when it failed, for the System page (D225 §3). Enforced by
 //     TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264,
 //     TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords and
 //     TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterNVENC.
 //
+//   - Every candidate is tried; of the GPU candidates that work, NVENC and VAAPI on each card, one is
+//     chosen unmeasured, so a node with one starts no slower, and two or more are each measured at
+//     the whole pipeline within a bound (Measure, speedtrial.MeasureForChoice) and the fastest chosen,
+//     however late in the order, each speed or why it failed kept on its trial for the log; on a tie,
+//     or where every measure failed, the order decides, and one whose measure failed loses to one whose
+//     did not (D663 §4). Quick Sync is never measured, and chosen only when none of them works; x264 is
+//     never measured, and chosen only when no GPU works (the owner, 2026-12-09); nothing is measured
+//     against a named card. Enforced by TestChooseEncoder_TwoWorkingGPUsAreMeasuredAndTheFasterChosen,
+//     TestChooseEncoder_OneWorkingGPUIsChosenUnmeasured, TestChooseEncoder_QuickSyncNeverBeatsAWorkingVAAPI,
+//     TestChooseEncoder_X264IsNeverChosenWhileAGPUWorks, TestChooseEncoder_ANamedCardIsNotMeasuredAgainst
+//     and TestChooseEncoder_ATieOrEveryMeasureFailingKeepsTheOrder; the log line by
+//     TestChooseEncoder_TwoWorkingGPUsAreMeasuredOnAClipAndLogged (cmd/orpheum).
+//
 //   - VAAPI is tried on each of the node's render nodes in turn, and encodes on the first whose trial
-//     passes, one card at a time (D599 §1); a card an admin named is the only hardware the node
-//     encodes on, VAAPI on it when its trial passes and x264 when it fails, never another card, Quick
+//     passes where it alone works of the GPU candidates (D599 §1); a card an admin named is the only
+//     hardware the node encodes on, VAAPI on it when its trial passes and x264 when it fails, never another card, Quick
 //     Sync or NVENC; every trial still runs, for the System page (D599 §2). An encode on VAAPI opens
 //     its card. Enforced by TestChooseEncoder_TriesVAAPIOnEachCardAndTakesTheFirstThatWorks,
 //     TestChooseEncoder_ANamedCardIsUsedOrTheNodeEncodesInSoftware and
@@ -84,7 +97,8 @@
 //
 // # Read before changing
 //
-//   - cut-a §6 and D332: the encoders and their order.
+//   - cut-a §6 and D332: the encoders and their order. D663: VAAPI before Quick Sync (§1), NVENC on
+//     its card (§3), and the measured choice between GPUs that work (§4).
 //   - D225 §3: the System page shows what the encoder trials found.
 //   - D217 §3 and D226 §4: the mixes, and the gain each carries. D336 §2, §5: a sound's range.
 //   - D344: these were the whole-film prepare's, which is retired; chunks use them now.

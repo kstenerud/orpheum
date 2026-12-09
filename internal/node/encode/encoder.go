@@ -18,8 +18,8 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
-// Encoder is the H.264 encoder an encode uses: NVENC, else VAAPI, else Quick Sync, else x264 (D663 §1,
-// D332).
+// Encoder is the H.264 encoder an encode uses: of NVENC and VAAPI, the one that works or the fastest
+// of those that do, else Quick Sync, else x264 (D663 §1, §4, D332).
 type Encoder string
 
 // The encoders, in the order a node tries them. Their names are the hello's capabilities (cut-a
@@ -298,10 +298,16 @@ const trialTimeout = 30 * time.Second
 // Trial is one hardware encoder's trial on this machine, on a card for VAAPI: it worked, or Failure
 // says why, in FFmpeg's words (D225 §3). NVENC's is tried decoded and scaled on its card first, and
 // OnCardFailure says why that failed where NVENC then worked with the picture on the CPU (D663 §3).
+//
+// Where two or more GPU candidates worked, each was measured for the choice (Choice.IsMeasured, D663
+// §4): SpeedPercent is how fast it made the whole pipeline, in percent of real time, or MeasureFailure
+// says why it measured none.
 type Trial struct {
 	Encoding
-	Failure       string
-	OnCardFailure string
+	Failure        string
+	OnCardFailure  string
+	SpeedPercent   int
+	MeasureFailure string
 }
 
 // Choice is the encoding a node encodes chunks with, the card an admin named that chose it, and the
@@ -311,6 +317,9 @@ type Choice struct {
 	// Named is the card an admin named (D599 §2), empty for Automatic.
 	Named  string
 	Trials []Trial
+	// IsMeasured is whether the choice was made by measuring the GPU candidates that worked, two or
+	// more of them (D663 §4), not by their order alone.
+	IsMeasured bool
 }
 
 // Usable is every encoder the node can use: the hardware ones whose trial worked, each once, and x264.
@@ -331,38 +340,121 @@ type TrialRunner interface {
 	) error
 }
 
+// Measure is how fast encoding makes the whole pipeline here, a coded film's picture decoded, scaled
+// and encoded as a run of chunks would, in percent of real time: speedtrial.MeasureForChoice. It is
+// run only to choose between two or more GPU candidates that work (ChooseEncoder, D663 §4).
+type Measure func(ctx context.Context, encoding Encoding) (int, error)
+
+// measureTimeout bounds one candidate's measure, the clip's making with the first: a GPU that has not
+// made a few seconds of film in it is not one to choose by its speed.
+const measureTimeout = 2 * time.Minute
+
 // ChooseEncoder tries each hardware encoder, VAAPI on each of cards, the machine's render nodes,
-// encoding a second of test picture confined as a run of chunks is, and chooses the first that
-// works, or x264 when none does (D332 §1, D599 §1). With a card named, it chooses VAAPI on that card
-// when its trial works and x264 when it does not, never another (D599 §2); every trial still runs,
-// for the System page. NVENC is tried first scaled on its card, its kernel compiled into
+// encoding a second of test picture confined as a run of chunks is, and chooses among those that work,
+// or x264 when none does (D332 §1, D599 §1). With a card named, it chooses VAAPI on that card when its
+// trial works and x264 when it does not, never another, and measures nothing (D599 §2); every trial
+// still runs, for the System page. NVENC is tried first scaled on its card, its kernel compiled into
 // kernelCache, a folder of the node's own (tryOnCard); where that fails, or kernelCache is empty, it
-// is tried with the picture on the CPU, and encodes so (D663 §3).
-func ChooseEncoder(ctx context.Context, runner TrialRunner, cards []string, named, kernelCache string) Choice {
+// is tried with the picture on the CPU, and encodes so (D663 §3). Of the GPU candidates that work,
+// NVENC and VAAPI on each card, one is chosen as it is, unmeasured; two or more are each measured and
+// the fastest chosen (chooseMeasured, D663 §4). Quick Sync is chosen only when none of them works, and
+// x264 only when no GPU does (the owner, 2026-12-09: "if we have a working GPU just use it").
+func ChooseEncoder(
+	ctx context.Context, runner TrialRunner, cards []string, named, kernelCache string, measure Measure,
+) Choice {
 	choice := Choice{Chosen: Software(), Named: named}
 	for _, candidate := range candidates(cards, named) {
-		trial := Trial{Encoding: candidate}
-		err := errNotOnCard
-		if candidate.Encoder == EncoderNVENC && kernelCache != "" {
-			onCard := Encoding{Encoder: EncoderNVENC, KernelCache: kernelCache}
-			if err = tryOnCard(ctx, runner, onCard); err == nil {
-				trial.Encoding = onCard
-			} else {
-				trial.OnCardFailure = err.Error()
-			}
+		choice.Trials = append(choice.Trials, tryCandidate(ctx, runner, candidate, kernelCache))
+	}
+	if named != "" {
+		isNamed := func(trial Trial) bool { return trial.Failure == "" && trial.Card == named }
+		if at := slices.IndexFunc(choice.Trials, isNamed); at >= 0 {
+			choice.Chosen = choice.Trials[at].Encoding
 		}
-		if err != nil {
-			err = tryEncoder(ctx, runner, candidate)
+		return choice
+	}
+	var measured []int
+	for trialIndex, trial := range choice.Trials {
+		if trial.Failure == "" && trial.Encoder != EncoderQuickSync {
+			measured = append(measured, trialIndex)
 		}
-		if err != nil {
-			trial.Failure = err.Error()
-		} else if choice.Chosen.Encoder == EncoderX264 && (named == "" || candidate.Card == named) {
-			choice.Chosen = trial.Encoding
+	}
+	switch {
+	case len(measured) > 1:
+		choice.Chosen, choice.IsMeasured = chooseMeasured(ctx, choice.Trials, measured, measure), true
+	case len(measured) == 1:
+		choice.Chosen = choice.Trials[measured[0]].Encoding
+	default:
+		if at := slices.IndexFunc(choice.Trials, func(trial Trial) bool { return trial.Failure == "" }); at >= 0 {
+			choice.Chosen = choice.Trials[at].Encoding
 		}
-		choice.Trials = append(choice.Trials, trial)
 	}
 	return choice
 }
+
+// tryCandidate is candidate's trial: NVENC's first decoded and scaled on its card, its kernel compiled
+// into kernelCache, where it names one (tryOnCard), and with the picture on the CPU where that failed
+// or it names none, as every other encoder's is (tryEncoder, D663 §3).
+func tryCandidate(ctx context.Context, runner TrialRunner, candidate Encoding, kernelCache string) Trial {
+	trial := Trial{Encoding: candidate}
+	err := errNotOnCard
+	if candidate.Encoder == EncoderNVENC && kernelCache != "" {
+		onCard := Encoding{Encoder: EncoderNVENC, KernelCache: kernelCache}
+		if err = tryOnCard(ctx, runner, onCard); err == nil {
+			trial.Encoding = onCard
+		} else {
+			trial.OnCardFailure = err.Error()
+		}
+	}
+	if err != nil {
+		err = tryEncoder(ctx, runner, candidate)
+	}
+	if err != nil {
+		trial.Failure = err.Error()
+	}
+	return trial
+}
+
+// chooseMeasured measures each of trials at measured, the GPU candidates that worked, NVENC and VAAPI
+// on each card, in order, keeping each speed or failure on its trial, and is the fastest: on a tie the
+// first in the order, and where every measure failed, the first. Quick Sync is never measured: on a
+// chip it works on, VAAPI does too, and alone decodes and scales there (D663 §1, §2). Nor is x264 ever
+// measured against a GPU that works (the owner, 2026-12-09: "Leave the CPU free for other stuff").
+func chooseMeasured(ctx context.Context, trials []Trial, measured []int, measure Measure) Encoding {
+	fastest := measured[0]
+	for _, trialIndex := range measured {
+		speed, err := measureBounded(ctx, measure, trials[trialIndex].Encoding)
+		if err != nil {
+			trials[trialIndex].MeasureFailure = err.Error()
+			continue
+		}
+		trials[trialIndex].SpeedPercent = speed
+		if speed > trials[fastest].SpeedPercent {
+			fastest = trialIndex
+		}
+	}
+	return trials[fastest].Encoding
+}
+
+// measureBounded is measure of encoding within measureTimeout; one that says no speed fails.
+func measureBounded(ctx context.Context, measure Measure, encoding Encoding) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, measureTimeout)
+	defer cancel()
+	speed, err := measure(ctx, encoding)
+	if err == nil && speed <= 0 {
+		err = errMeasuredNoSpeed
+	}
+	if err != nil {
+		if encoding.Card != "" {
+			return 0, fmt.Errorf("measure %s on %s: %w", encoding.Encoder, encoding.Card, err)
+		}
+		return 0, fmt.Errorf("measure %s: %w", encoding.Encoder, err)
+	}
+	return speed, nil
+}
+
+// errMeasuredNoSpeed is a measure that ended without a speed.
+var errMeasuredNoSpeed = errors.New("measured no speed")
 
 // errNotOnCard is an encoder not tried on its card, which is then tried with the picture on the CPU.
 var errNotOnCard = errors.New("not tried on its card")

@@ -36726,7 +36726,19 @@ the processors' share is what ran out.
    it once (`cardDecodesNot`); a codec the card decodes at one bit depth and not another still falls
    back per video. Tried on the old PC's Haswell chip: its trials found AV1, HEVC, MPEG-4 and VP9, and
    the test films played again made no failed start on the chip, where the run before the trials
-   ended made eight. The choice between encoders by measured speed is still to build.
+   ended made eight. The choice between encoders by measured speed is built too, 2026-12-09, under
+   the owner's ruling that day: *"I think if we have a working GPU just use it. Leave the CPU free for
+   other stuff."* A node tries every candidate at its start. Of the GPU candidates that work, NVENC
+   and VAAPI on each card, one is chosen as it is and nothing is measured, so every node with one GPU
+   starts as fast as before; two or more are each measured at the whole pipeline, the speed trials'
+   H.264 8-bit 1080p clip, made once by the node's own FFmpeg into the trials' folder in its cache,
+   decoded and scaled on the card where a run of chunks would be and encoded to the lowest quality,
+   each within two minutes, and the fastest is chosen. On a tie, or where every measure failed, the
+   order decides; one whose measure failed loses to one whose did not. The `nodeEncodersMeasured`
+   line gives each one's speed. Quick Sync is never measured, and is chosen only where no VAAPI or
+   NVENC works (§1, §2). x264 never competes on speed: it is chosen only when no GPU's trial works,
+   however fast the processors. A card an admin named (D599 §2) is still the admin's choice, and
+   nothing is measured against it. Not tried on hardware with two GPUs, which no test machine has.
 5. **The image carries the i965 driver**, for Intel chips before Broadwell. Built, and tried
    2026-12-09 on the owner's old PC with its card taken out (an i5-4670, Haswell, HD Graphics 4600):
    libva tries iHD, which refuses the chip, then opens i965, the node chooses `h264_vaapi`, and

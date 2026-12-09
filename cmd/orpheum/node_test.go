@@ -30,6 +30,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/hash"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/unixsocket"
 	"github.com/kstenerud/orpheum/internal/store"
@@ -317,8 +318,12 @@ func openDatabase(t *testing.T, config Config) *store.Database {
 }
 
 // fakeFFmpegSeams run the node with the fake FFmpeg, a shell script no confined run may start, posting
-// its status every second (nodeSeams.statusEvery).
-var fakeFFmpegSeams = nodeSeams{isUnconfined: true, statusEvery: time.Second}
+// its status every second (nodeSeams.statusEvery), measuring any GPU candidates by a clock that stands
+// still (nodeSeams.encoderClock).
+var fakeFFmpegSeams = nodeSeams{
+	isUnconfined: true, statusEvery: time.Second,
+	encoderClock: clocktest.NewFake(time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)),
+}
 
 // The byte socket serves its roots to the holder of the key it keeps beside itself, as the core
 // dials it, and nothing to a process of the same user without it: a GPU run may open a Unix socket
