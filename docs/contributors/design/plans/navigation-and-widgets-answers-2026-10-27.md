@@ -7232,7 +7232,7 @@ first refusal of a chunk of picture for the buffer's memory, the limit becomes t
 was seen to hold at once, and is kept in the receiver's storage for seven days (D494). A refusal
 that comes while one chunk of the lowest level is held teaches 0.4 MB, and from then on the room
 admits nothing larger, so it never holds more and never learns better until the week is out.
-When this one was learnt is not known: staging's log begins at its last deploy. Production's
+This one was learnt on 2026-12-04 at 17:42 UTC, as 371 065 bytes (read in the receiver's own storage over its debugging port, which is open while the receiver runs: machines.md); the lead removed it on 2026-12-09, so the next refusal can be watched as it comes. Production's
 receiver is another origin with its own storage, and its log since 2026-12-08 holds no cast to a
 Chromecast, so whether it has learnt the same is not known either. What bounds a learnt limit
 from below is a design question for the owner (the lead's proposal: a refusal teaches nothing
