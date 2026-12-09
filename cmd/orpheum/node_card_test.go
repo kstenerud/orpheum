@@ -13,7 +13,7 @@ import (
 )
 
 // A card an admin names for a node's VAAPI encodes reaches the running node, which starts again in
-// its process and chooses by it: on the fake FFmpeg every trial works, so the node chooses QSV with no
+// its process and chooses by it: on the fake FFmpeg every trial works, so the node chooses NVENC with no
 // card named, and VAAPI on the card named once one is, which bars the others (D599 §2).
 func TestRunNode_StartsAgainAndChoosesByTheCardAnAdminNames(t *testing.T) {
 	t.Parallel()
@@ -37,8 +37,8 @@ func TestRunNode_StartsAgainAndChoosesByTheCardAnAdminNames(t *testing.T) {
 	system := func() string {
 		return requestAPI(t, http.MethodGet, server.baseURL+"/system", token, nil).body
 	}
-	pollUntil(t, "the node to say it chose QSV", func() bool {
-		return strings.Contains(system(), `"chosenEncoder":"h264_qsv"`)
+	pollUntil(t, "the node to say it chose NVENC, the first tried (D663 §1)", func() bool {
+		return strings.Contains(system(), `"chosenEncoder":"h264_nvenc"`)
 	})
 	named := requestAPI(t, http.MethodPut, server.baseURL+"/nodes/"+config.Node.Name+"/card", token,
 		map[string]string{"card": "/dev/dri/renderD129"})
