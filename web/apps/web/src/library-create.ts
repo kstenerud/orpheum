@@ -7,8 +7,8 @@
  * and the folders the offer is made of (GET /nodes/{name}/folders, node-folders.ts).
  */
 
-import type { components } from "@orpheum/sdk";
-import { useState } from "react";
+import { reportFailure, type components } from "@orpheum/sdk";
+import { useEffect, useMemo, useState } from "react";
 
 import { blankLibrary, libraryToCreate, type NewLibrary } from "./library-draft.ts";
 import type { OfferRow } from "./library-offer-kinds.ts";
@@ -28,20 +28,32 @@ export type Setting = components["schemas"]["SettingBody"];
 /**
  * The hours between checks a new library starts with, as hoursOf reads them from the server's
  * settings: the one read of them Settings makes (useServerSettings), its kept answer shared. A
- * settings list hoursOf finds no hours in fails, as a read that failed.
+ * settings list hoursOf finds no hours in fails, as a read that failed, and the console is told it
+ * once, as a failed read is (reportFailure); a failed read of the settings themselves was told as
+ * it failed (useResource).
  */
 export function useNewLibraryHours(
   hoursOf: (settings: readonly Setting[]) => number,
 ): Resource<number> {
   const settings = useServerSettings();
-  if (settings.state !== "loaded") {
-    return settings;
-  }
-  try {
-    return { state: "loaded", value: hoursOf(settings.value) };
-  } catch (cause: unknown) {
-    return { state: "failed", cause };
-  }
+  const hours = useMemo((): Resource<number> => {
+    if (settings.state !== "loaded") {
+      return settings;
+    }
+    try {
+      return { state: "loaded", value: hoursOf(settings.value) };
+    } catch (cause: unknown) {
+      return { state: "failed", cause };
+    }
+  }, [settings, hoursOf]);
+  const hoursFailure =
+    settings.state === "loaded" && hours.state === "failed" ? hours.cause : undefined;
+  useEffect(() => {
+    if (hoursFailure !== undefined) {
+      reportFailure(hoursFailure);
+    }
+  }, [hoursFailure]);
+  return hours;
 }
 
 /** The form's create, and how it is going. */
