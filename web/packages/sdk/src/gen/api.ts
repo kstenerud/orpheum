@@ -5071,6 +5071,7 @@ export interface components {
             loadingForMs?: number;
             /** Format: int64 */
             loadingLevel?: number;
+            longestTaskCause?: string;
             /** Format: int64 */
             longestTaskMs?: number;
             /** Format: int64 */

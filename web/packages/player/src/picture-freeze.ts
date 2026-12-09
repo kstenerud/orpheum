@@ -27,7 +27,7 @@ import { firstCharacters } from "@orpheum/sdk";
 import { isPageHidden, longTasksOf } from "@orpheum/sdk-web";
 import Hls from "hls.js";
 
-import { BusyPage } from "./abr-busy.ts";
+import { BusyPage, type LongTask } from "./abr-busy.ts";
 import { deviceFactsOf } from "./forward-buffer.ts";
 import { framesShownOf, type FrameCountingMedia } from "./frames.ts";
 import type { PlayPictureFreeze, PlayStartup } from "./report.ts";
@@ -104,8 +104,17 @@ interface ScriptHeap {
   readonly jsHeapSizeLimit: number;
 }
 
-/** The longest of the page's long tasks overlapping fromMs to toMs, in ms; undefined for none. */
-type LongestTaskWithin = (fromMs: number, toMs: number) => number | undefined;
+/**
+ * The longest of the page's long tasks overlapping fromMs to toMs, its length in ms and what took
+ * its time where the browser says; undefined for none.
+ */
+type LongestTaskWithin = (
+  fromMs: number,
+  toMs: number,
+) => Pick<LongTask, "durationMs" | "cause"> | undefined;
+
+/** How long a long task's cause may be, as the server takes it (PictureFreezeBody.LongestTaskCause). */
+const longestTaskCauseMost = 300;
 
 /** What watching a video's picture needs; each but onFreeze has the page's own for its default. */
 export interface FreezeWatchOptions {
@@ -241,7 +250,7 @@ function readersOf(
     options.longestTaskWithin === undefined ? new BusyPage(longTasksOf(globalThis)) : undefined;
   const readers: Readers = {
     longestTaskWithin:
-      options.longestTaskWithin ?? ((fromMs, toMs) => busy?.longestWithin(fromMs, toMs)),
+      options.longestTaskWithin ?? ((fromMs, toMs) => busy?.longestTaskWithin(fromMs, toMs)),
     chunksAt: options.chunksAt ?? ((positionS, atMs) => chunksAtFreezeOf(video, positionS, atMs)),
     heap: options.heap ?? pageHeap,
     nowMs: options.nowMs ?? (() => performance.now()),
@@ -469,7 +478,7 @@ function freezeOf(video: FreezeWatchedVideo, found: Found, readers: Readers): Pl
   const { before, seen } = found;
   const frames = framesShownOf(video);
   const held = heldAroundMs(video.buffered, seen.positionS);
-  const longestTaskMs = readers.longestTaskWithin(before.atMs, seen.atMs);
+  const longestTask = readers.longestTaskWithin(before.atMs, seen.atMs);
   const heap = readers.heap();
   return {
     positionMs: whole(before.positionS * 1000),
@@ -482,7 +491,10 @@ function freezeOf(video: FreezeWatchedVideo, found: Found, readers: Readers): Pl
     aheadMs: held.aheadMs,
     behindMs: held.behindMs,
     ...readers.chunksAt(seen.positionS, found.nowMs),
-    ...(longestTaskMs === undefined ? {} : { longestTaskMs: whole(longestTaskMs) }),
+    ...(longestTask === undefined ? {} : { longestTaskMs: whole(longestTask.durationMs) }),
+    ...(longestTask?.cause === undefined
+      ? {}
+      : { longestTaskCause: longestTask.cause.slice(0, longestTaskCauseMost) }),
     ...(found.isCounted ? {} : { frameCallbackLateMs: whole(found.nowMs - seen.atMs) }),
     ...(heap === undefined
       ? {}

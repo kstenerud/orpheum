@@ -85,7 +85,10 @@ function watched(): {
     page,
     // The main thread hears of the next frame 12 ms after it is shown.
     nowMs: () => 61_547 + 12,
-    longestTaskWithin: (fromMs, toMs) => (fromMs === 60_012 && toMs === 61_547 ? 88 : undefined),
+    longestTaskWithin: (fromMs, toMs) =>
+      fromMs === 60_012 && toMs === 61_547
+        ? { durationMs: 88, cause: `longest script appended 80 ms${" ".repeat(400)}` }
+        : undefined,
     chunksAt: (positionS) => (positionS > 0 ? { playingLevel: 4, loadingBytes: 16_900_000 } : {}),
     heap: () => ({ usedJSHeapSize: 41_000_000, jsHeapSizeLimit: 1_024_000_000 }),
   });
@@ -121,6 +124,8 @@ describe("watchPictureFreezes", () => {
         playingLevel: 4,
         loadingBytes: 16_900_000,
         longestTaskMs: 88,
+        // What took the task's time, no longer than the server takes.
+        longestTaskCause: `longest script appended 80 ms${" ".repeat(300)}`.slice(0, 300),
         frameCallbackLateMs: 12,
         jsHeapUsedMb: 41,
         jsHeapLimitMb: 1024,

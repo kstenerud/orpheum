@@ -5813,6 +5813,10 @@
             "minimum": 0,
             "type": "integer"
           },
+          "longestTaskCause": {
+            "maxLength": 300,
+            "type": "string"
+          },
           "longestTaskMs": {
             "format": "int64",
             "minimum": 0,

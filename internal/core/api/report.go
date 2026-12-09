@@ -138,6 +138,12 @@ type PictureFreezeBody struct {
 	// StoodStillMs is from the count's last rise to its next, and MediaJumpMs the clock's run.
 	LongestTaskMs       *int64 `json:"longestTaskMs,omitempty"       minimum:"0" required:"false"`
 	FrameCallbackLateMs *int64 `json:"frameCallbackLateMs,omitempty" minimum:"0" required:"false"`
+	// LongestTaskCause is what took that task's time, where the browser tells its long tasks as long
+	// animation frames: its longest script, by what ran it, its function, file and place, and the
+	// frame's rendering. A Fire TV's picture stood 0.7 s with the page busy 0.67 s of it, and nothing
+	// said on what: only a freeze of the whole page of a second or more named its script (the owner,
+	// production, 2026-12-09).
+	LongestTaskCause string `json:"longestTaskCause,omitempty" maxLength:"300" required:"false"`
 	// JsHeapUsedMb and JsHeapLimitMb are the page's script heap and its limit (performance.memory),
 	// where the browser says them.
 	JsHeapUsedMb  *int64 `json:"jsHeapUsedMb,omitempty"  minimum:"0" required:"false"`

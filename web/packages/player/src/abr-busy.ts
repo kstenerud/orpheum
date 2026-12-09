@@ -19,9 +19,11 @@ import type { LongTasks } from "./main-thread.ts";
 export const longTasksKeptForMs = 60_000;
 
 /** A long task: its start and length, in ms on performance.now's clock, as hls.js times its loads. */
-interface LongTask {
+export interface LongTask {
   readonly startMs: number;
   readonly durationMs: number;
+  /** What took its time, where the browser tells it as a long animation frame (causeOfFrame). */
+  readonly cause?: string | undefined;
 }
 
 /** A chunk on its way as its excuse is judged: when its first byte came, and what has come since. */
@@ -45,8 +47,8 @@ export class BusyPage {
   /** Hears longTasks, the browser's; undefined where it reports none, and nothing is ever busy. */
   constructor(longTasks: LongTasks | undefined) {
     this.#stop =
-      longTasks?.((startMs, durationMs) => {
-        this.#heard({ startMs, durationMs });
+      longTasks?.((startMs, durationMs, cause) => {
+        this.#heard({ startMs, durationMs, cause });
       }) ?? (() => undefined);
   }
 
@@ -58,12 +60,20 @@ export class BusyPage {
     ];
   }
 
+  /** The longest long task that overlapped fromMs to toMs; undefined for none. */
+  longestTaskWithin(fromMs: number, toMs: number): LongTask | undefined {
+    return this.#tasks
+      .filter((task) => task.startMs < toMs && task.startMs + task.durationMs > fromMs)
+      .reduce<LongTask | undefined>(
+        (longest, task) =>
+          longest === undefined || task.durationMs > longest.durationMs ? task : longest,
+        undefined,
+      );
+  }
+
   /** The length, in ms, of the longest long task that overlapped fromMs to toMs; undefined for none. */
   longestWithin(fromMs: number, toMs: number): number | undefined {
-    const overlapping = this.#tasks
-      .filter((task) => task.startMs < toMs && task.startMs + task.durationMs > fromMs)
-      .map((task) => task.durationMs);
-    return overlapping.length === 0 ? undefined : Math.max(...overlapping);
+    return this.longestTaskWithin(fromMs, toMs)?.durationMs;
   }
 
   /**

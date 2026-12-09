@@ -499,6 +499,7 @@ func TestReport_APlayersPictureFreezesAreLoggedOnceWithWhatItRead(t *testing.T) 
 		"lastChunkLevel": 4, "lastChunkBytes": 4_200_000, "lastChunkMs": 6000, "lastChunkLoadMs": 2100,
 		"lastChunkKbps": 5600, "lastChunkAgoMs": 2400, "lastAppendMs": 48, "lastAppendAgoMs": 2300,
 		"longestTaskMs": 88, "frameCallbackLateMs": 12, "jsHeapUsedMb": 41, "jsHeapLimitMb": 1024,
+		"longestTaskCause": "longest script event-listener appended (player.js:120) 80 ms",
 	}}
 	body["pictureFreezesOmitted"] = 2
 	for range 2 {
@@ -516,6 +517,7 @@ func TestReport_APlayersPictureFreezesAreLoggedOnceWithWhatItRead(t *testing.T) 
 		`"videoCodec":"hvc1.1.6.L120.90"`, `"loadingBytes":16900000`, `"lastChunkKbps":5600`,
 		`"lastAppendMs":48`, `"longestTaskMs":88`, `"frameCallbackLateMs":12`, `"jsHeapUsedMb":41`,
 		`"pictureFreezesOmitted":2`,
+		`"longestTaskCause":"longest script event-listener appended (player.js:120) 80 ms"`,
 	} {
 		if !strings.Contains(logged, want) {
 			t.Errorf("the log has no %s:\n%s", want, logged)

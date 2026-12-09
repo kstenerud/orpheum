@@ -96,14 +96,20 @@ describe("a busy page measures nothing of the link (D382 §3)", () => {
 
 describe("the page's long tasks (BusyPage)", () => {
   it("says the longest that overlapped a time, and none where the browser reports none", () => {
-    let told: (startMs: number, durationMs: number) => void = () => undefined;
+    let told: (startMs: number, durationMs: number, cause?: string) => void = () => undefined;
     const busy = new BusyPage((task) => {
       told = task;
       return () => undefined;
     });
     told(1000, 60);
-    told(1100, 300);
+    told(1100, 300, "longest script appended 280 ms");
     expect(busy.longestWithin(0, 1050)).toBe(60);
+    // With what took its time, where the browser said (a picture freeze's report names it).
+    expect(busy.longestTaskWithin(0, 2000)).toEqual({
+      startMs: 1100,
+      durationMs: 300,
+      cause: "longest script appended 280 ms",
+    });
     expect(busy.longestWithin(1050, 2000)).toBe(300);
     expect(busy.longestWithin(1400, 2000)).toBeUndefined();
     // One long past is forgotten as the next is heard.
