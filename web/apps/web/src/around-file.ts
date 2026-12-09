@@ -9,7 +9,7 @@
  */
 
 import type { components } from "@orpheum/sdk";
-import { createContext, use, useMemo, type Context } from "react";
+import { createContext, use, useMemo, useState, type Context } from "react";
 
 import { firstPlayableFile } from "./first-playable.ts";
 import { titleKey } from "./item-detail.ts";
@@ -43,6 +43,25 @@ export const OpenedAsContext: Context<number | undefined> = createContext<number
 /** The title the Play page's file was opened from (OpenedAsContext). */
 export function useOpenedAs(): number | undefined {
   return use(OpenedAsContext);
+}
+
+/**
+ * The title the Play page was opened from (useOpenedAs), as the tab held its read (titleKey) as the
+ * page opened at it, undefined where it held none: read once for each title, as the page opens, and
+ * kept as state, since what the tab holds changes with no drawing (D650 §3).
+ */
+export function useTitleOpenedFrom(): TitleDetail | undefined {
+  const openedAs = useOpenedAs();
+  const [read, setRead] = useState(() => ({ openedAs, title: heldTitle(openedAs) }));
+  if (read.openedAs !== openedAs) {
+    setRead(() => ({ openedAs, title: heldTitle(openedAs) }));
+  }
+  return read.openedAs === openedAs ? read.title : undefined;
+}
+
+/** The read of the title openedAs the tab holds, if any. */
+function heldTitle(openedAs: number | undefined): TitleDetail | undefined {
+  return openedAs === undefined ? undefined : heldAnswer<TitleDetail>(titleKey(openedAs));
 }
 
 /**
@@ -84,7 +103,7 @@ export function useAroundFile(fileId: number, isAsked: boolean): AroundFile | un
  * title's page had just been told (the owner, 2026-11-28).
  */
 function aroundOfTitle(fileId: number, openedAs: number | undefined): AroundFile | undefined {
-  const title = openedAs === undefined ? undefined : heldAnswer<TitleDetail>(titleKey(openedAs));
+  const title = heldTitle(openedAs);
   if (title?.episode === undefined || firstPlayableFile(title) !== fileId) {
     return undefined;
   }

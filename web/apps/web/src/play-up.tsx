@@ -3,9 +3,7 @@
 import type { components } from "@orpheum/sdk";
 import { createContext, use, useMemo, type Context, type JSX, type ReactNode } from "react";
 
-import { useOpenedAs } from "./around-file.ts";
-import { titleKey } from "./item-detail.ts";
-import { heldAnswer } from "./use-resource.ts";
+import { useTitleOpenedFrom } from "./around-file.ts";
 import { EndsUnderTheHeading } from "./ends-place.tsx";
 import { useBackTarget } from "./input-told.ts";
 import { BackIcon } from "./player-icons.tsx";
@@ -194,15 +192,14 @@ export function PlayTop(props: {
  * The Play page's top while its playback opens, over children: the title the page was opened from,
  * as the tab holds its read from the title's page (titleKey), names the film and its way up from the
  * first frame, where the page drew a lone "Loading…" until the playback said them (the owner,
- * 2026-11-28). Children alone where the tab holds no such title, or the page plays no film of its
+ * 2026-11-28); read once, as the page opens (useTitleOpenedFrom). Children alone where the tab holds no such title, or the page plays no film of its
  * own (a cast's receiver, isOwn false).
  */
 export function OpeningTop(props: {
   readonly isOwn: boolean;
   readonly children: ReactNode;
 }): ReactNode {
-  const itemId = useOpenedAs();
-  const title = itemId === undefined ? undefined : heldAnswer<TitleBody>(titleKey(itemId));
+  const title = useTitleOpenedFrom();
   const plays = useMemo(() => (title === undefined ? undefined : playsOf(title)), [title]);
   return title === undefined || !props.isOwn ? (
     props.children
