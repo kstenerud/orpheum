@@ -8,7 +8,8 @@ import { useTranslation } from "react-i18next";
 
 import { useFileWaits, waitText, type FileWait } from "./file-waits.ts";
 import { useIsGuest } from "./guest-page.ts";
-import { addedGainDb, pageCanSetVolume, type Levelling, type SoundLevel } from "./level-gain.ts";
+import { useIsVolumeSettable } from "./film-volume.ts";
+import { addedGainDb, type Levelling, type SoundLevel } from "./level-gain.ts";
 import { signedTenthsText } from "./number-text.ts";
 import { OwnChoiceBox } from "./sound.tsx";
 import type { OwnChoiceState } from "./own-sound-keeping.ts";
@@ -87,7 +88,7 @@ export function useMeasuredLevel(
   level: SoundLevel,
   audioTrackIndex: number | undefined,
 ): HeardLevel {
-  const [canApplyGain] = useState(pageCanSetVolume);
+  const canApplyGain = useIsVolumeSettable();
   const [levellings, setLevellings] = useState<readonly Levelling[] | undefined>(undefined);
   const taken = measuredLevel(level, levellings, audioTrackIndex);
   // A guest is refused its file's waits (D469 §4, D471): it plays the level it was given.
@@ -125,7 +126,7 @@ export function LevelLoudnessEntry(props: {
   readonly state: OwnChoiceState;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
-  const [canApplyGain] = useState(pageCanSetVolume);
+  const canApplyGain = useIsVolumeSettable();
   const { level } = props;
   const status =
     canApplyGain && level.levelling.isMeasured

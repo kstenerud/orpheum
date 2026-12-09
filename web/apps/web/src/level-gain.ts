@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { gainAfterVolume, newAudioContext, ownFileGainAfterVolume } from "@orpheum/player";
-import { canSetVolume, isWebAudioLate } from "@orpheum/player/without-hls";
+import { isWebAudioLate } from "@orpheum/player/without-hls";
 import type { components } from "@orpheum/sdk";
 import { useEffect, type RefObject } from "react";
 
@@ -37,14 +37,6 @@ export function soundLevelOf(
 export function addedGainDb(level: SoundLevel, isOn: boolean): number {
   const wantedDb = isOn && level.levelling.isMeasured ? level.levelling.gainDb : 0;
   return wantedDb - level.carriedGainDb;
-}
-
-/**
- * Whether this page may set a media element's volume: the platform's answer, so a fresh element
- * gives it. A page rendered with no document, on a server, has no element to level.
- */
-export function pageCanSetVolume(): boolean {
-  return typeof document === "undefined" || canSetVolume(document.createElement("video"));
 }
 
 /**
