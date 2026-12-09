@@ -217,7 +217,8 @@ function cueLinesOf(
       continue;
     }
     const simpleCue = simpleLineOfCue(cue, simple);
-    if (!isDrawn(simpleCue?.drawn, lines.placed.length)) {
+    const drawn = simpleCue?.drawn;
+    if (!isDrawn(drawn, lines.placed.length)) {
       continue;
     }
     const { isShown, changesAt } = shownAt(simpleCue, video.currentTime);
@@ -226,19 +227,46 @@ function cueLinesOf(
     }
     if (isShown) {
       lines.shownCues.push(cue);
-      addLine(lines, lineOf(video.ownerDocument, cue), simpleCue?.drawn);
+      addLine(lines, lineOf(video.ownerDocument, cue, drawn), drawn);
     }
   }
   return lines;
 }
 
-/** A cue's words as a line of the page's caption, made in page. */
-function lineOf(page: Document, cue: Pick<VTTCue, "getCueAsHTML">): HTMLElement {
+/**
+ * The edge round a caption's letters drawn in colour (D656 §1): the pages' stylesheets' own edge,
+ * four shadows a 16th of a letter out and one soft one, in a line's outline colour, which replaces
+ * their dark one.
+ */
+function edgeIn(colour: string): string {
+  return [
+    `0.06em 0 0 ${colour}`,
+    `-0.06em 0 0 ${colour}`,
+    `0 0.06em 0 ${colour}`,
+    `0 -0.06em 0 ${colour}`,
+    `0 0 0.12em ${colour}`,
+  ].join(", ");
+}
+
+/**
+ * A cue's words as a line of the page's caption, made in page; drawn in its file's colours when
+ * Simple has read them (D656 §1), or the caption's own.
+ */
+function lineOf(
+  page: Document,
+  cue: Pick<VTTCue, "getCueAsHTML">,
+  drawn: SimpleLine | undefined,
+): HTMLElement {
   const line = page.createElement("span");
   // The browser's own parse of the cue's text into nodes, never its text taken as markup: a cue's
   // <i> and <b> stay emphasis, and nothing in a subtitle file can make an element that runs or
   // loads anything (the WebVTT parser makes only its few text spans).
   line.append(cue.getCueAsHTML());
+  const colours = drawn?.kind === "drawn" ? drawn.look?.colours : undefined;
+  if (colours !== undefined) {
+    line.style.color = colours.text;
+    line.style.textShadow = edgeIn(colours.outline);
+  }
   return line;
 }
 
@@ -461,7 +489,8 @@ export interface PageCaption {
  * A cue that fades, at its place or at the foot, is drawn only inside its window (D653): while one is
  * active, a timer waits for the video's time to reach its next showing or hiding, worked out from
  * currentTime and playbackRate, and a seek, a pause, a play or a change of rate works it out anew; no
- * timer runs while none is, or while the video is paused.
+ * timer runs while none is, or while the video is paused. A cue whose colours Simple read is drawn
+ * in them, its outline's in place of the caption's dark edge (D656 §1).
  */
 export function drawPageCaption(
   video: HTMLVideoElement,

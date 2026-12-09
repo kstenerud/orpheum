@@ -2,7 +2,25 @@
 
 import { describe, expect, it } from "vitest";
 
-import { cueWords, doesStylingMatter, simpleLineKey, simpleLinesOf } from "./subtitle-styling.ts";
+import {
+  cueWords,
+  doesStylingMatter,
+  simpleLineKey,
+  simpleLinesOf,
+  type SimpleLine,
+} from "./subtitle-styling.ts";
+
+/**
+ * Where and when Simple draws a line, its look (D656) aside: undefined for at the foot for its whole
+ * time.
+ */
+function whereAndWhen(line: SimpleLine | undefined): unknown {
+  if (line?.kind !== "drawn") {
+    return line;
+  }
+  const { at, shown } = line;
+  return at === undefined && shown === undefined ? undefined : { kind: "drawn", at, shown };
+}
 
 /** An ASS track as FFmpeg 8.1 writes one it converted from SubRip, with these events after its header. */
 function convertedWith(...events: string[]): string {
@@ -108,7 +126,7 @@ describe("whether a subtitle's styling matters (D611)", () => {
 describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
   /** How Simple draws the line said with text, 1.5 s long: undefined at the foot. */
   const simpleOf = (track: string, words: string): unknown =>
-    simpleLinesOf(track).get(simpleLineKey(150, words));
+    whereAndWhen(simpleLinesOf(track).get(simpleLineKey(150, words)));
 
   it("finds a line placed by \\pos at its place, a share of the script's frame", () => {
     expect(simpleOf(convertedWith(said("{\\an7\\pos(96,72)}A sign")), "A sign")).toEqual({
@@ -167,7 +185,10 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
     );
     // The `\fade` one only for part of its time (D653, D654), still and at the foot; the `\fad` one
     // its whole time.
-    expect([...simpleLinesOf(track).keys()]).toEqual([simpleLineKey(150, "Fading more")]);
+    const otherwise = [...simpleLinesOf(track)].filter(
+      ([, line]) => whereAndWhen(line) !== undefined,
+    );
+    expect(otherwise.map(([key]) => key)).toEqual([simpleLineKey(150, "Fading more")]);
     expect(simpleOf(track, "Fading")).toBeUndefined();
     expect(simpleOf(track, "Fading more")).toMatchObject({ kind: "drawn", at: undefined });
   });
@@ -203,15 +224,22 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
       said("{\\c&H00FF00&}Green"),
       said("{\\an8}Up top"),
     );
-    expect(simpleLinesOf(track).size).toBe(0);
+    expect([...simpleLinesOf(track).values()].map(whereAndWhen)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 
   it("finds a line by its length and words as FFmpeg's WebVTT cue of it has them", () => {
     // FFmpeg escapes the cue's ampersand and keeps its emphasis as markup; the Dialogue's break is a
     // line break in the cue.
     expect(
-      simpleLinesOf(convertedWith(said("{\\pos(10,20)}Fish & chips\\Nfor two"))).get(
-        simpleLineKey(150, cueWords("<i>Fish &amp; chips</i>\nfor two")),
+      whereAndWhen(
+        simpleLinesOf(convertedWith(said("{\\pos(10,20)}Fish & chips\\Nfor two"))).get(
+          simpleLineKey(150, cueWords("<i>Fish &amp; chips</i>\nfor two")),
+        ),
       ),
     ).toEqual({ kind: "drawn", at: { x: 10 / 384, y: 20 / 288, alignment: 2 }, shown: undefined });
   });
@@ -231,7 +259,7 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
 describe("the part of a fading line Simple shows (D653)", () => {
   /** How Simple draws the line said with text, 1.5 s long: undefined at the foot for its whole time. */
   const simpleOf = (track: string, words: string): unknown =>
-    simpleLinesOf(track).get(simpleLineKey(150, words));
+    whereAndWhen(simpleLinesOf(track).get(simpleLineKey(150, words)));
 
   it("shows a line that fades by \\fad its whole time, its fade-in starting at its start and its fade-out ending at its end", () => {
     const track = convertedWith(
@@ -284,7 +312,7 @@ describe("the part of a fading line Simple shows (D653)", () => {
 describe("a line Simple reveals or hides by its alpha, and every other change it does not draw (D653)", () => {
   /** How Simple draws the line said with text, 1.5 s long: undefined at the foot for its whole time. */
   const simpleOf = (track: string, words: string): unknown =>
-    simpleLinesOf(track).get(simpleLineKey(150, words));
+    whereAndWhen(simpleLinesOf(track).get(simpleLineKey(150, words)));
 
   it("blinks on a line that starts unseen at the start of the transform that shows it", () => {
     const track = convertedWith(
@@ -347,6 +375,128 @@ describe("a line Simple reveals or hides by its alpha, and every other change it
       kind: "drawn",
       at: { x: 0.5, y: 0.5, alignment: 2 },
       shown: undefined,
+    });
+  });
+});
+
+describe("the colours Simple draws a line in (D656 §1)", () => {
+  /** A track of these styles, by their section's Format, and these events. */
+  const styledWith = (styles: readonly string[], ...events: string[]): string =>
+    [
+      "[Script Info]",
+      "PlayResX: 384",
+      "PlayResY: 288",
+      "",
+      "[V4+ Styles]",
+      ...styles,
+      "",
+      "[Events]",
+      "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+      ...events,
+      "",
+    ].join("\n");
+  const styleFormat =
+    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold";
+  /** The look Simple draws the line of words in, 1.5 s long: undefined for the caption's own. */
+  const lookOf = (track: string, words: string): unknown => {
+    const line = simpleLinesOf(track).get(simpleLineKey(150, words));
+    return line?.kind === "drawn" ? line.look : undefined;
+  };
+
+  it("draws a line in its style's text and outline colours, the style read by its section's Format", () => {
+    const track = styledWith(
+      [styleFormat, "Style: Sign,Arial,20,&H0000FFFF,&H000000FF,&H00800000,&H0,0"],
+      said("Bright", "Sign,,0,0,0,"),
+    );
+    expect(lookOf(track, "Bright")).toEqual({
+      colours: { text: "rgb(255 255 0)", outline: "rgb(0 0 128)" },
+    });
+    const reordered = styledWith(
+      [
+        "Format: Name, OutlineColour, SecondaryColour, PrimaryColour",
+        "Style: Sign,&H0000FF00,&H0,&H00FF0000",
+      ],
+      said("Bright", "Sign,,0,0,0,"),
+    );
+    expect(lookOf(reordered, "Bright")).toEqual({
+      colours: { text: "rgb(0 0 255)", outline: "rgb(0 255 0)" },
+    });
+  });
+
+  it("draws a placed line and one at the foot alike in their colours", () => {
+    const track = convertedWith(said("{\\pos(192,144)}Placed"), said("Spoken"));
+    const white = { colours: { text: "rgb(255 255 255)", outline: "rgb(0 0 0)" } };
+    expect(simpleLinesOf(track).get(simpleLineKey(150, "Placed"))).toEqual({
+      kind: "drawn",
+      at: { x: 0.5, y: 0.5, alignment: 2 },
+      shown: undefined,
+      look: white,
+    });
+    expect(lookOf(track, "Spoken")).toEqual(white);
+  });
+
+  it("takes the colour and alpha tags before its words over its style's", () => {
+    const track = convertedWith(
+      said("{\\c&H00FF00&\\3c&HFF0000&\\3a&H80&}Tagged"),
+      said("{\\1c&H0000FF&}{\\alpha&H40&}Faint"),
+      said("{\\1a&H80&\\3a&HFF&}Half"),
+    );
+    expect(lookOf(track, "Tagged")).toEqual({
+      colours: { text: "rgb(0 255 0)", outline: "rgb(0 0 255 / 0.498)" },
+    });
+    expect(lookOf(track, "Faint")).toEqual({
+      colours: { text: "rgb(255 0 0 / 0.749)", outline: "rgb(0 0 0 / 0.749)" },
+    });
+    expect(lookOf(track, "Half")).toEqual({
+      colours: { text: "rgb(255 255 255 / 0.498)", outline: "rgb(0 0 0 / 0)" },
+    });
+  });
+
+  it("keeps a style's own alpha through a colour tag, and a bare colour tag takes the style's colour", () => {
+    const track = styledWith(
+      [styleFormat, "Style: Glass,Arial,20,&H80FFFFFF,&H0,&H0,&H0,0"],
+      said("{\\c&H0000FF&}Red glass", "Glass,,0,0,0,"),
+      said("{\\c&H0000FF&\\c}Back again", "Glass,,0,0,0,"),
+    );
+    expect(lookOf(track, "Red glass")).toEqual({
+      colours: { text: "rgb(255 0 0 / 0.498)", outline: "rgb(0 0 0)" },
+    });
+    expect(lookOf(track, "Back again")).toEqual({
+      colours: { text: "rgb(255 255 255 / 0.498)", outline: "rgb(0 0 0)" },
+    });
+  });
+
+  it("takes no colour from a transform or from tags after its first words: the line keeps its first", () => {
+    const track = convertedWith(
+      said("{\\t(0,500,\\c&H00FF00&)}Changing"),
+      said("Mid {\\c&H00FF00&}line"),
+    );
+    const white = { colours: { text: "rgb(255 255 255)", outline: "rgb(0 0 0)" } };
+    expect(lookOf(track, "Changing")).toEqual(white);
+    expect(lookOf(track, "Mid line")).toEqual(white);
+  });
+
+  it("leaves a line whose style it cannot read in the caption's own colours", () => {
+    const track = styledWith(
+      [styleFormat, "Style: Broken,Arial,20,nonsense,&H0,&H0,&H0,0"],
+      said("Unknown style", "Missing,,0,0,0,"),
+      said("Unreadable style", "Broken,,0,0,0,"),
+    );
+    expect(simpleLinesOf(track).size).toBe(0);
+  });
+
+  it("reads an SSA script's styles, its outline its TertiaryColour, colours as decimal numbers and a style named with an asterisk", () => {
+    const track = [
+      "[V4 Styles]",
+      "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, TertiaryColour, BackColour",
+      "Style: Old,Arial,20,65535,255,8388608,0",
+      "",
+      "[Events]",
+      "Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+      said("Old words", "*Old,,0,0,0,"),
+    ].join("\n");
+    expect(lookOf(track, "Old words")).toEqual({
+      colours: { text: "rgb(255 255 0)", outline: "rgb(0 0 128)" },
     });
   });
 });

@@ -339,6 +339,70 @@ describe("a placed line kept on the picture (D616 §3)", () => {
   });
 });
 
+describe("Simple draws a line in its file's colours (D656 §1)", () => {
+  const look = { colours: { text: "rgb(255 255 0)", outline: "rgb(0 0 128)" } };
+
+  it("draws a line at the foot and a placed one in their text colours, their outline in place of the dark edge", () => {
+    const video = videoOnPage();
+    const track = trackOf();
+    drawPageCaption(
+      video,
+      track,
+      simplyDrawn({
+        spoken: { kind: "drawn", at: undefined, shown: undefined, look },
+        "A sign": { kind: "drawn", at: { x: 0.5, y: 0.5, alignment: 2 }, shown: undefined, look },
+      }),
+    );
+    track.set([timedCueOf("spoken"), timedCueOf("A sign")]);
+    const lines = [
+      captionBeside(video).firstElementChild,
+      placedBeside(video)[0]?.firstElementChild,
+    ].map((line) => (line instanceof HTMLElement ? line.style : undefined));
+    for (const style of lines) {
+      expect(style?.color).toBe("rgb(255 255 0)");
+      expect(style?.textShadow).toContain("rgb(0 0 128)");
+      expect(style?.textShadow).not.toContain("rgb(0 0 0)");
+    }
+  });
+
+  it("leaves a line Simple read no colours for in the caption's own", () => {
+    const video = videoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, simplyDrawn({ "A sign": placedAt(0.5, 0.5) }));
+    track.set([timedCueOf("Unlisted"), timedCueOf("A sign")]);
+    const lines = [
+      captionBeside(video).firstElementChild,
+      placedBeside(video)[0]?.firstElementChild,
+    ].map((line) => (line instanceof HTMLElement ? line.style : undefined));
+    for (const style of lines) {
+      expect(style?.color).toBe("");
+      expect(style?.textShadow).toBe("");
+    }
+  });
+
+  it("keeps a coloured line's emphasis", () => {
+    const video = videoOnPage();
+    const track = trackOf();
+    drawPageCaption(
+      video,
+      track,
+      simplyDrawn({ "Leaning words": { kind: "drawn", at: undefined, shown: undefined, look } }),
+    );
+    const cue = {
+      ...timedCueOf("<i>Leaning</i> words"),
+      getCueAsHTML: () => {
+        const parts = document.createDocumentFragment();
+        const leaning = document.createElement("i");
+        leaning.append("Leaning");
+        parts.append(leaning, " words");
+        return parts;
+      },
+    };
+    track.set([cue]);
+    expect(captionBeside(video).querySelector("i")?.textContent).toBe("Leaning");
+  });
+});
+
 /** A video whose time and pause the test sets, as playing moves them. */
 type PlayingVideo = HTMLVideoElement & {
   at: (seconds: number) => void;

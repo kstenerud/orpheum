@@ -531,13 +531,22 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   (`\k`, `\K`, `\kf`, `\ko`) is drawn whole and still, at the foot or at its place (the owner,
   2026-12-05); one that fades is drawn still from its fade-in's start until its fade-out's end, with
   nothing between: a `\fad(` line its whole time, a `\fade(` line from t1 to t4, left out when that
-  is empty (`SimpleLine`'s `shown`, D653; the owner, 2026-12-09): a timer waits for the video's time to reach the next
+  is empty (`SimpleLine`'s `shown`, D654): a timer waits for the video's time to reach the next
   blink while such a line is active and the video plays, and a seek, pause, play or change of rate
   works it out anew from `currentTime`, never each frame; one with
   `\pos` is an element of its own, `<class>--placed`, its `\an` point (2 unless named) at its share
   of the script's frame (PlayResX by PlayResY, libass's defaults where unnamed) on the picture, the
-  caption's size, where it stays while the controls show; a ninth placed at once is left out (the owner, 2026-12-09); every
+  caption's size, where it stays while the controls show; a ninth placed at once is left out (D654); every
   other line is drawn at the foot as in Automatic. `subtitle-styling.test.ts`,
+  `page-caption.test.ts`.
+- **Simple draws each line in its file's colours as the line starts, at the foot and placed alike**
+  (`stylesOf` and `lineLookOf` in `src/subtitle-colours.ts`, `SimpleLine`'s `look`, D656 §1): its
+  style's `PrimaryColour` and `OutlineColour` (an SSA script's `TertiaryColour`), read from
+  `[V4+ Styles]` by its Format line, `&HAABBGGRR` or decimal, overridden by the `\c`/`\1c`, `\3c`,
+  `\alpha`, `\1a` and `\3a` tags before its first words, none inside a transform; a colour tag in
+  mid-line is not followed, the line keeps its first. The page's caption sets the line's `color`,
+  and its `text-shadow`, the stylesheets' edge in the outline's colour in place of their dark one; a
+  line whose style is not read keeps the caption's own, and emphasis stays. `subtitle-styling.test.ts`,
   `page-caption.test.ts`.
 
 ## Read before changing

@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import {
+  fieldsOf,
+  formatNamesOf,
+  kindOf,
+  overrideBlock,
+  sectionLines,
+  transformTag,
+} from "./ass-text.ts";
+import { lineLookOf, stylesOf, type LineLook, type Styles } from "./subtitle-colours.ts";
+
 /**
  * The override tags that leave a subtitle plain (D611): italic, bold, underline and strike-out, on,
  * off or back to the style's own, which the browser's captions show as WebVTT's own <i>, <b> and <u>.
  * Every other tag places, moves, colours, sizes or animates its text, which only JASSUB draws.
  */
 const plainTag = /^[ibus][01]?$/;
-
-/** An override block of a Dialogue's text: the tags inside its braces. */
-const overrideBlock = /\{([^}]*)\}/g;
 
 /** Whether an event's text carries an override tag other than plain emphasis. */
 function hasStyledTag(text: string): boolean {
@@ -22,23 +29,6 @@ function hasStyledTag(text: string): boolean {
   return false;
 }
 
-/** The fields of one Dialogue line by the [Events] Format line's names, or undefined when too few. */
-function fieldsOf(line: string, format: readonly string[]): Map<string, string> | undefined {
-  const values: string[] = [];
-  let rest = line.slice(line.indexOf(":") + 1).trimStart();
-  // The last field, the text, keeps its commas.
-  for (let index = 0; index < format.length - 1; index++) {
-    const comma = rest.indexOf(",");
-    if (comma < 0) {
-      return undefined;
-    }
-    values.push(rest.slice(0, comma).trim());
-    rest = rest.slice(comma + 1);
-  }
-  values.push(rest);
-  return new Map(format.map((name, index) => [name, values[index] ?? ""]));
-}
-
 /** Whether a Dialogue's own margins or effect move or animate it. */
 function hasPlacement(fields: ReadonlyMap<string, string>): boolean {
   const margins = ["marginl", "marginr", "marginv"].map((name) => fields.get(name) ?? "0");
@@ -47,10 +37,7 @@ function hasPlacement(fields: ReadonlyMap<string, string>): boolean {
 
 /** The names of an [Events] Format line, in lower case, or undefined when it names no style or text last. */
 function formatOf(line: string): string[] | undefined {
-  const names = line
-    .slice(line.indexOf(":") + 1)
-    .split(",")
-    .map((name) => name.trim().toLowerCase());
+  const names = formatNamesOf(line);
   return names.at(-1) === "text" && names.includes("style") ? names : undefined;
 }
 
@@ -66,7 +53,7 @@ function formatOf(line: string): string[] | undefined {
 export function doesStylingMatter(assText: string): boolean {
   let format: string[] | undefined;
   const styles = new Set<string>();
-  for (const line of eventLines(assText)) {
+  for (const line of sectionLines(assText, "[events]")) {
     const kind = kindOf(line);
     if (kind === "format") {
       format = formatOf(line);
@@ -81,27 +68,6 @@ export function doesStylingMatter(assText: string): boolean {
     }
   }
   return format === undefined;
-}
-
-/** The lines of a track's [Events] section, trimmed. */
-function eventLines(assText: string): string[] {
-  const lines: string[] = [];
-  let isInEvents = false;
-  for (const rawLine of assText.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (line.startsWith("[")) {
-      isInEvents = line.toLowerCase() === "[events]";
-    } else if (isInEvents) {
-      lines.push(line);
-    }
-  }
-  return lines;
-}
-
-/** What a line of the [Events] section is, its name before the colon in lower case: "dialogue", "format". */
-function kindOf(line: string): string {
-  const colon = line.indexOf(":");
-  return colon < 0 ? "" : line.slice(0, colon).trim().toLowerCase();
 }
 
 /**
@@ -138,8 +104,9 @@ interface ShownWindow {
 /**
  * How Simple draws a line (D616 §3): left out, or drawn otherwise than every line is. A drawn line is
  * at its place (`at`) or, undefined, at the foot; and it shows only within its window (`shown`, D653)
- * or, undefined, for its whole time. A line in no SimpleLines is drawn as the page's caption draws
- * every line, at the foot of the picture for its whole time.
+ * or, undefined, for its whole time; in its file's colours (`look`, D656) or, with none, the
+ * caption's own. A line in no SimpleLines is drawn as the page's caption draws every line, at the
+ * foot of the picture for its whole time, in the caption's colours.
  */
 export type SimpleLine =
   | { readonly kind: "leftOut" }
@@ -147,12 +114,14 @@ export type SimpleLine =
       readonly kind: "drawn";
       readonly at: PlacedLine | undefined;
       readonly shown: ShownWindow | undefined;
+      readonly look?: LineLook;
     };
 
 /**
- * The lines of a track Simple draws otherwise than at the foot for their whole time (D616 §3, D653),
- * by `simpleLineKey`: those placed by `\pos` or `\move`, drawn at their place; those that fade or
- * are revealed or hidden part way through, shown in part of their time; and drawings, left out.
+ * The lines of a track Simple draws otherwise than at the foot for their whole time in the caption's
+ * colours (D616 §3, D653, D656), by `simpleLineKey`: those placed by `\pos` or `\move`, drawn at their
+ * place; those that fade or are revealed or hidden part way through, shown in part of their time;
+ * those of a style whose colours are read, drawn in them; and drawings, left out.
  */
 export type SimpleLines = ReadonlyMap<string, SimpleLine>;
 
@@ -171,12 +140,6 @@ const leftOutTag = /^p\s*[1-9]/;
  * Simple stands the line at, never moving it (D653).
  */
 const placeTag = /^(?:pos|move)\s*\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*[,)]/;
-
-/**
- * `\t(…)`, a transform, its body in the group: its times and acceleration, then its tags, whose own
- * parentheses (a `\clip`) it may hold.
- */
-const transformTag = /\\t\s*\(((?:[^()]|\([^()]*\))*)\)/g;
 
 /** A transform's times, t1 and t2 in ms from the line's start, before its tags. */
 const transformTimes = /^\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/;
@@ -310,11 +273,12 @@ function tagsOf(text: string): string[] {
  * whole time: left out when it is a drawing (`leftOutTag`) or has an effect of its own, a banner or a
  * scroll; at its place when placed by `\pos` or `\move`, its first, as libass takes it, an alignment
  * tag such as `\an8` on a line not placed changing nothing; and shown only while its first fade and
- * its alpha's transforms say it is seen (D653, D654), left out when that is never.
+ * its alpha's transforms say it is seen (D653, D654), left out when that is never; and in its
+ * style's colours as its tags change them, when track has read its style (D656).
  */
 function simpleLineOf(
   fields: ReadonlyMap<string, string>,
-  frame: Frame,
+  track: ReadTrack,
   durationSeconds: number,
 ): SimpleLine | undefined {
   const read =
@@ -327,14 +291,26 @@ function simpleLineOf(
     return { kind: "leftOut" };
   }
   const { place, alignment } = read;
-  if (place === undefined && shown === undefined) {
+  const look = lookOf(fields, track.styles);
+  if (place === undefined && shown === undefined && look === undefined) {
     return undefined;
   }
+  const { frame } = track;
   const at =
     place === undefined
       ? undefined
       : { x: place.x / frame.width, y: place.y / frame.height, alignment };
-  return { kind: "drawn", at, shown };
+  return { kind: "drawn", at, shown, ...(look === undefined ? {} : { look }) };
+}
+
+/**
+ * How a Dialogue looks (D656): in its style's colours as its tags change them, or undefined, the
+ * caption's own, for a line whose style is not one styles has read.
+ */
+function lookOf(fields: ReadonlyMap<string, string>, styles: Styles): LineLook | undefined {
+  // A style named with a leading asterisk is the one named without it, as libass takes it.
+  const style = styles.get((fields.get("style") ?? "").replace(/^\*/, ""));
+  return style === undefined ? undefined : lineLookOf(fields.get("text") ?? "", style);
 }
 
 /**
@@ -409,6 +385,12 @@ interface Frame {
   readonly height: number;
 }
 
+/** What a track gives each of its lines: the frame its places are in, and its styles' colours. */
+interface ReadTrack {
+  readonly frame: Frame;
+  readonly styles: Styles;
+}
+
 /**
  * The frame a track's places are in, its [Script Info]'s PlayResX by PlayResY; where it names one
  * and not the other, or neither, the rest as libass works it out.
@@ -437,20 +419,21 @@ function frameOf(assText: string): Frame {
  * each placed by `\pos`, or moved by `\move`, at its (first) place, as a share of the picture; each
  * that fades by `\fade`, or is revealed or hidden by a transform of its alpha, shown only from the
  * start of its fade-in or reveal until the end of its fade-out or hide (D653, D654); and each that
- * is a drawing left out. Every other line is
- * drawn as the page's caption draws a plain track's, as is a line this cannot read.
+ * is a drawing left out; and each of a style whose colours are read, drawn in them as its tags
+ * before its words change them (D656). Every other line is drawn as the page's caption draws a
+ * plain track's, as is a line this cannot read.
  */
 export function simpleLinesOf(assText: string): SimpleLines {
-  const frame = frameOf(assText);
+  const track = { frame: frameOf(assText), styles: stylesOf(assText) };
   const lines = new Map<string, SimpleLine>();
   let format: string[] | undefined;
-  for (const line of eventLines(assText)) {
+  for (const line of sectionLines(assText, "[events]")) {
     const kind = kindOf(line);
     if (kind === "format") {
       format = formatOf(line);
     }
     const fields = kind === "dialogue" && format !== undefined ? fieldsOf(line, format) : undefined;
-    const keyed = fields === undefined ? undefined : keyedSimpleLineOf(fields, frame);
+    const keyed = fields === undefined ? undefined : keyedSimpleLineOf(fields, track);
     // Two lines of the same words and length: the first one's way stands.
     if (keyed !== undefined && !lines.has(keyed.key)) {
       lines.set(keyed.key, keyed.drawn);
@@ -462,14 +445,14 @@ export function simpleLinesOf(assText: string): SimpleLines {
 /** A Dialogue Simple draws otherwise than at the foot, by its key; undefined for at the foot. */
 function keyedSimpleLineOf(
   fields: ReadonlyMap<string, string>,
-  frame: Frame,
+  track: ReadTrack,
 ): { readonly key: string; readonly drawn: SimpleLine } | undefined {
   const duration =
     centisecondsOf(fields.get("end") ?? "") - centisecondsOf(fields.get("start") ?? "");
   if (!Number.isFinite(duration)) {
     return undefined;
   }
-  const drawn = simpleLineOf(fields, frame, duration / 100);
+  const drawn = simpleLineOf(fields, track, duration / 100);
   if (drawn === undefined) {
     return undefined;
   }
