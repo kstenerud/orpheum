@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { CornerNotes, useCornerNotes } from "./corner-notes.tsx";
-import { filmsStageAround } from "./drawn-film-stage.ts";
+import { useFilmsStageAround } from "./drawn-film-stage.ts";
 import { IconButton } from "./icon-button.tsx";
 import { TogetherIcon } from "./icons.tsx";
 import { GrownFromOpener } from "./popover.tsx";
@@ -171,12 +171,15 @@ function TogetherDialogOverTheFilm(props: { readonly onClose: () => void }): JSX
 }
 
 /**
- * node drawn over the film, inside its stage, so it shows while the film fills the window or the
- * screen; where video has no stage yet, where it stands.
+ * Its children drawn over the film, inside its stage, so they show while the film fills the window
+ * or the screen; where video has no stage yet, where they stand, until it has.
  */
-export function onTheFilmsStage(video: HTMLVideoElement | null, node: JSX.Element): JSX.Element {
-  const stage = filmsStageAround(video);
-  return stage === undefined ? node : createPortal(node, stage);
+export function OnTheFilmsStage(props: {
+  readonly video: HTMLVideoElement | null;
+  readonly children: ReactNode;
+}): ReactNode {
+  const stage = useFilmsStageAround(props.video);
+  return stage === null ? props.children : createPortal(props.children, stage);
 }
 
 /**
@@ -224,7 +227,9 @@ export function ComingAndGoing(props: {
       }
     }
   }
-  return notes.length === 0
-    ? null
-    : onTheFilmsStage(props.video, <CornerNotes notes={notes} onGone={forget} />);
+  return notes.length === 0 ? null : (
+    <OnTheFilmsStage video={props.video}>
+      <CornerNotes notes={notes} onGone={forget} />
+    </OnTheFilmsStage>
+  );
 }

@@ -26,7 +26,7 @@ import {
 import { useNotesPlaybackHere } from "./playing-here.ts";
 import { useServices, useToken } from "./services.ts";
 import { HostPlaysTogether } from "./together-host.tsx";
-import { onTheFilmsStage } from "./together-over-the-film.tsx";
+import { OnTheFilmsStage } from "./together-over-the-film.tsx";
 import { SoundPanelContext } from "./sound-panel.ts";
 import { usePictureWorkedByTheRemote } from "./cast-receiver-picture.ts";
 import { useTogether } from "./use-together.ts";
@@ -210,7 +210,11 @@ function SoundAtAnyPress(props: {
   if (!isMuted || video === null) {
     return null;
   }
-  return onTheFilmsStage(video, <SoundOnPill />);
+  return (
+    <OnTheFilmsStage video={video}>
+      <SoundOnPill />
+    </OnTheFilmsStage>
+  );
 }
 
 /**
@@ -247,7 +251,9 @@ function ControlledFrom(props: {
 }): JSX.Element | null {
   const { t } = useTranslation();
   const { notes, forget } = useCornerNotes([t("cast.controlledFrom", { name: props.name })]);
-  return notes.length === 0
-    ? null
-    : onTheFilmsStage(props.video, <CornerNotes notes={notes} onGone={forget} />);
+  return notes.length === 0 ? null : (
+    <OnTheFilmsStage video={props.video}>
+      <CornerNotes notes={notes} onGone={forget} />
+    </OnTheFilmsStage>
+  );
 }

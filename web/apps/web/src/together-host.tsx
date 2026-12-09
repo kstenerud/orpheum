@@ -20,7 +20,7 @@ import { useOverWhenEnded } from "./together-group-plays.ts";
 import { useGoesToAFilmPutOnForTheGroup, useLeadingPlayer } from "./together-leading.ts";
 import { useHostsSessionOver } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
-import { ComingAndGoing, onTheFilmsStage, TogetherPanel } from "./together-over-the-film.tsx";
+import { ComingAndGoing, OnTheFilmsStage, TogetherPanel } from "./together-over-the-film.tsx";
 import { OnlyOnThePanelsPage } from "./together-panel-place.tsx";
 import { HostVoiceControls } from "./together-voice.tsx";
 import { useTogether, useToldCannotKeepUp } from "./use-together.ts";
@@ -103,7 +103,9 @@ function HostLeading(
   useOverWhenEnded(snapshot, onOver, "unsaid");
   return (
     <div className="together-host">
-      {onTheFilmsStage(video, <SoundOn video={video} connection={connection} />)}
+      <OnTheFilmsStage video={video}>
+        <SoundOn video={video} connection={connection} />
+      </OnTheFilmsStage>
       <ComingAndGoing snapshot={snapshot} video={video} />
       <TogetherPanel>
         <OnlyOnThePanelsPage>
