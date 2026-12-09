@@ -6,6 +6,7 @@ package watch
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -323,6 +324,119 @@ func TestKernel_SaysAFoldersWatchStartedAndStoppedByItsID(t *testing.T) {
 		isPathed := strings.Contains(line, movies) || strings.Contains(line, outside)
 		if isPathed && !strings.Contains(line, "level=DEBUG") {
 			t.Errorf("a line above DEBUG names a folder's path: %s", line)
+		}
+	}
+}
+
+// requireUnprivileged fails the test where it runs as root, which reads a folder of mode 000: the
+// refusal it needs never comes (D190 §2).
+func requireUnprivileged(t *testing.T) {
+	t.Helper()
+	if os.Geteuid() == 0 {
+		testutil.Require(t, "unprivileged-user",
+			errors.New("the tests run as root, which can read and watch a mode-000 folder"))
+	}
+}
+
+// mustMkdirLocked makes a folder this user cannot read, as one copied in before its permissions were
+// set, and opens it again as the test ends so its temporary folder can be removed.
+func mustMkdirLocked(t *testing.T, path string) {
+	t.Helper()
+	if err := os.Mkdir(path, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(path, 0o750) }) //nolint:errcheck,gosec // already open, or gone
+}
+
+// A folder copied in before its permissions let the node read it is left unwatched alone, said once at
+// WARN by its library folder's id: the library is still watched, and once the folder is opened (a
+// chmod, heard as its parent's IN_ATTRIB) it is watched and its library folder noticed, for the files
+// that arrived unheard (production, 2026-12-08: one such folder ended the whole root's watch).
+func TestKernel_AFolderMadeThatCannotBeReadIsLeftAloneUntilItCanBe(t *testing.T) {
+	t.Parallel()
+	requireUnprivileged(t)
+	root := t.TempDir()
+	mustMkdir(t, filepath.Join(root, "Shows"))
+	folders := folderid.New()
+	folders.Take([]nodeproto.FolderName{{ID: 5, Path: root}})
+	logged := &testutil.Log{}
+	logger := slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	watcher, kernel := openKernelLogging(t, logger, Options{Folders: folders}, root)
+	watchFolders(t, watcher, kernel, root)
+	locked := filepath.Join(root, "Shows", "Dag")
+	mustMkdirLocked(t, locked)
+	seenUntil(t, watcher, root, "Shows")
+	logged.AwaitEvent(t, "folderLeftUnwatched", "level=WARN", "rootId=5 ")
+	if state := watcher.States()[0]; !state.IsWatching {
+		t.Fatalf("after a folder it cannot read was made the root's watch is %+v; want it still watched", state)
+	}
+	if watchedFolders(kernel)[watchedFolder{root: root, folder: "Shows/Dag"}] {
+		t.Errorf("the folder it cannot read is watched")
+	}
+	mustWrite(t, filepath.Join(root, "Shows", "1.mkv"))
+	seenUntil(t, watcher, root, "Shows") // the rest of the library is still heard
+
+	if err := os.Chmod(locked, 0o750); err != nil { //nolint:gosec // a folder, opened as a person would
+		t.Fatal(err)
+	}
+	seenUntil(t, watcher, root, "Shows") // the chmod notices the folder holding it
+	logged.AwaitEvent(t, "leftFolderWatched", "level=INFO", "rootId=5")
+	mustWrite(t, filepath.Join(locked, "1.mkv"))
+	seenUntil(t, watcher, root, "Shows/Dag") // and it is watched from then
+	if count := len(testutil.LinesWith(logged.String(), "folderLeftUnwatched")); count != 2 {
+		t.Errorf("the folder left unwatched was said in %d lines; want once at WARN and once at DEBUG:\n%s",
+			count, logged)
+	}
+	testutil.RequirePathOnlyAtDebug(t, logged.String(), "folderLeftUnwatched", root, "rootId=5")
+}
+
+// A folder below a library folder that cannot be read as its watch starts is left alone, and the rest
+// watched; the library folder itself unreadable is not watched at all.
+func TestKernel_AFolderInsideThatCannotBeReadAtTheStartIsLeftAloneTheRestWatched(t *testing.T) {
+	t.Parallel()
+	requireUnprivileged(t)
+	root := t.TempDir()
+	mustMkdir(t, filepath.Join(root, "Films", "Metropolis"))
+	mustMkdirLocked(t, filepath.Join(root, "Films", "Locked"))
+	mustMkdir(t, filepath.Join(root, "Shows", "Dag"))
+	watcher, kernel := openWatched(t, Options{}, root)
+	if state := watcher.States()[0]; !state.IsWatching {
+		t.Fatalf("with one folder it cannot read the root's watch is %+v; want the rest watched", state)
+	}
+	watched := watchedFolders(kernel)
+	for _, folder := range []string{wholeRoot, "Films", "Films/Metropolis", "Shows", "Shows/Dag"} {
+		if !watched[watchedFolder{root: root, folder: folder}] {
+			t.Errorf("the folder %q, after the one it cannot read, is not watched; watched are %v", folder, watched)
+		}
+	}
+
+	if err := os.Chmod(root, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(root, 0o750) }) //nolint:errcheck,gosec // opened for its removal
+	kernel.mutex.Lock()
+	err := kernel.addTree(t.Context(), root, wholeRoot)
+	kernel.mutex.Unlock()
+	if err == nil {
+		t.Errorf("a library folder it cannot read was taken as watched; want its refusal returned")
+	}
+}
+
+// What is a folder's own fault leaves the rest of its library folder watched; what is the watcher's,
+// as the watch limit, does not.
+func TestIsFoldersOwn_IsAFoldersRefusalOrAbsenceAlone(t *testing.T) {
+	t.Parallel()
+	for err, want := range map[error]bool{
+		fmt.Errorf("watch x: %w", unix.EACCES):  true,
+		fmt.Errorf("list x: %w", unix.EPERM):    true,
+		fmt.Errorf("watch x: %w", unix.ENOENT):  true,
+		fmt.Errorf("watch x: %w", unix.ENOTDIR): true,
+		fmt.Errorf("watch x: %w", unix.ENOSPC):  false,
+		fmt.Errorf("watch x: %w", unix.ENOMEM):  false,
+		fmt.Errorf("list x: %w", unix.EIO):      false,
+	} {
+		if got := isFoldersOwn(err); got != want {
+			t.Errorf("isFoldersOwn(%v) = %v; want %v", err, got, want)
 		}
 	}
 }

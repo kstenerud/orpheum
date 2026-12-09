@@ -3,9 +3,11 @@
 package watch
 
 import (
+	"context"
 	"log/slog"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -120,6 +122,41 @@ func TestWatcher_SaysEachLibraryFoldersWatchAndOnlyTheFoldersItIsGiven(t *testin
 	watcher.noticeDue(t.Context(), pending)
 	if got := noticed(watcher); len(got) != 0 {
 		t.Errorf("a retired folder's change was noticed: %v", got)
+	}
+}
+
+// A folder's first refusal is said, whatever its cause: Watch's placeholder, not started, has the
+// cause unavailable, and a kernel that gives no watcher refuses with that cause too, which was said
+// for no folder. Each change of cause after is said once.
+func TestWatcher_SaysEachFoldersFirstRefusalAndEachChangeOfItsCauseOnce(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	watcher, _ := newWatcher(t, Options{}, root)
+	logged := &testutil.Log{}
+	watcher.logger = slog.New(slog.NewTextHandler(logged, nil))
+	testutil.Receive(t, watcher.wanted, "the roots the test named")
+	ctx, cancel := context.WithCancel(t.Context())
+	refused := make(chan struct{})
+	go func() {
+		defer close(refused)
+		watcher.refuseEvery(ctx, nodeproto.WatchCauseUnavailable, "this system has no inotify")
+	}()
+	movies := filepath.Join(root, "movies")
+	watcher.Watch([]string{movies})
+	logged.AwaitEvent(t, "folderNotWatched", "level=WARN", "cause=unavailable")
+	cancel()
+	testutil.Receive(t, refused, "the refusing to end")
+
+	unreadable := nodeproto.RootWatch{RootPath: movies, Cause: nodeproto.WatchCauseUnreadable, Reason: "denied"}
+	watcher.setState(t.Context(), unreadable)
+	watcher.setState(t.Context(), unreadable)
+	watcher.setState(t.Context(), nodeproto.RootWatch{RootPath: movies, IsWatching: true})
+	watcher.setState(t.Context(), unreadable)
+	lines := testutil.LinesWith(logged.String(), "folderNotWatched")
+	if len(lines) != 3 || !strings.Contains(lines[1], "cause=unreadable") ||
+		!strings.Contains(lines[2], "cause=unreadable") {
+		t.Errorf("the refusals said are %q; want the first, the change to unreadable once, and unreadable "+
+			"again after the folder was watched", lines)
 	}
 }
 

@@ -7055,11 +7055,31 @@ Found since, on production's node (started 2026-12-07 09:02Z), still not a diagn
   cause. So every scan of root 5 was a periodic one or the owner's, which fits the nine hours with
   none; why it is not watched (the causes are a network file system, the watch limit, unavailable,
   unreadable) is the first thing to read, and a root not watched should say so on the System page.
+  *Built (2026-12-09), the saying half:* the one refusal the node never said was a first one whose
+  cause equalled the placeholder's, `unavailable` (no inotify instance, or no inotify at all), since
+  `setState` compared against Watch's "has not started"; every wanted folder now says its first
+  state from the kernel layer and each change of cause once
+  (`TestWatcher_SaysEachFoldersFirstRefusalAndEachChangeOfItsCauseOnce`). That path does not fit
+  production, where roots 2 to 4 started on the same instance, and every other refusal path
+  (unconfigured, unopenable, a failed walk) already warned: so the node was most likely never given
+  root 5 (`HelloReply.WatchFolders` names only folders of libraries set to watch, and only the
+  outermost, so one inside another watched folder is watched through it and has no line of its
+  own), or its start never finished. Still unknown until production's log is read after a release
+  carrying this. The state reaches the core in the node's status (`RootWatch`), and the Libraries
+  page already shows it for a watched library's root (`RootWatch` in library-manage.tsx); a root
+  its node never named shows nothing there, which is the owner's to rule on.
 - **A new folder that cannot be watched ends the whole root's watch.** In `inotify_linux.go` a
   folder created or moved in is added with `addTree`, and any error but "gone" calls
   `unwatchFolder` for the root: one folder copied in before its permissions are right, and the
   library stops hearing changes. The watcher does ask for attribute changes (`IN_ATTRIB`), so a
   later `chmod` is heard by the parent's watch, but nothing then adds the folder that was refused.
+  *Built (2026-12-09):* a folder below a library folder that fails for a cause of its own (EACCES,
+  EPERM, ENOENT, ENOTDIR) is left unwatched alone, at the start or made since, said once at WARN
+  (`folderLeftUnwatched`), and watched again on any event naming it, as the chmod; that event's
+  notice of the folder holding it scans what arrived meanwhile. The watch limit and the library
+  folder itself gone or unreadable still end its watch. Left: a folder whose files are readable
+  only later (a folder open, its files not) is the scanner's, not the watcher's, and is the
+  earlier bullet's question.
 
 **Scans when the disks spin anyway (the owner, 2026-12-08, "yes" to filing it here).** The owner:
 "I'm wondering if we can do opportunistic quick scans when the disks are spinning anyway." The node

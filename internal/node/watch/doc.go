@@ -17,6 +17,10 @@
 //     TestKernel_WatchesOnlyTheLibraryFoldersItIsGivenNeverTheRestOfTheirRoot,
 //     TestKernel_AFolderGivenIsWatchedAndOneNoLongerGivenIsNot,
 //     TestWatcher_SaysEachLibraryFoldersWatchAndOnlyTheFoldersItIsGiven.
+//   - Every folder named says, once per change, whether it is watched: its start at info, or at warn
+//     that it is not and why (folderNotWatched), its first refusal included whatever its cause, and
+//     again only when the cause changes. The status carries the same state to the core.
+//     TestWatcher_SaysEachFoldersFirstRefusalAndEachChangeOfItsCauseOnce.
 //   - A folder no configured root holds is not watched, whatever the core names, and says why
 //     (D107). TestKernel_AFolderNoConfiguredRootHoldsIsNotWatchedAndSaysWhy.
 //   - A root's changes are noticed once, as the folder holding them all, when the root has gone
@@ -29,10 +33,22 @@
 //   - Lost events (the kernel's queue overflowed) notice every root whole.
 //     TestKernel_AnOverflowNoticesEveryRootWhole.
 //   - A root on a network filesystem is not watched, and says so (D27): changes made on another
-//     machine never reach this one's kernel. A root that cannot be watched whole, as at the kernel's
-//     watch limit, is not watched at all, and says why: partly watched, it would look watched.
+//     machine never reach this one's kernel. A root that cannot be watched for a cause of the
+//     watcher's, as the kernel's watch limit (ENOSPC), or that is itself gone or unreadable, is not
+//     watched at all, and says why: partly watched, it would look watched.
 //     TestKernel_ARootOnANetworkFilesystemIsNotWatchedAndSaysWhy,
-//     TestKernel_ARootThatCannotBeWatchedWholeIsNotWatchedAndSaysWhy.
+//     TestKernel_ARootThatCannotBeWatchedWholeIsNotWatchedAndSaysWhy,
+//     TestKernel_AFolderInsideThatCannotBeReadAtTheStartIsLeftAloneTheRestWatched.
+//   - A folder inside a root that fails for a cause of its own (isFoldersOwn: it refuses this user,
+//     EACCES or EPERM, or is gone or no longer a folder, ENOENT or ENOTDIR), at the start or made or
+//     moved in since, is left unwatched alone, with what is below it, and the rest watched: a scan
+//     cannot read it either, so nothing it holds is missed. One refused is said once at warn by its
+//     root's id, its path at debug, and tried again on any event naming it, as its parent's
+//     IN_ATTRIB on the chmod that opens it; then it is watched, and that event's notice of the folder
+//     holding it scans what arrived unheard. Every other cause is the watcher's and ends the root's
+//     watch. TestKernel_AFolderMadeThatCannotBeReadIsLeftAloneUntilItCanBe,
+//     TestKernel_AFolderInsideThatCannotBeReadAtTheStartIsLeftAloneTheRestWatched,
+//     TestIsFoldersOwn_IsAFoldersRefusalOrAbsenceAlone.
 //   - A notice names a folder in UTF-8, the wire's text: one whose name is not is noticed by the
 //     nearest folder above it. TestCleanFolder_IsRelativeCleanAndUTF8.
 //   - Imports nothing from internal/core. Enforced by the depguard rule node-boundary.

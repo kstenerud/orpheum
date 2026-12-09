@@ -65,8 +65,12 @@ type kernelWatch struct {
 	descriptors map[watchedFolder]int32
 	// given are the library folders it was given, watched or not. Guarded by mutex.
 	given map[string]*givenFolder
-	// isWatching are the library folders watched whole. Guarded by mutex.
+	// isWatching are the library folders watched. Guarded by mutex.
 	isWatching map[string]bool
+	// leftAlone are the folders below a library folder left unwatched, their own refusal (isFoldersOwn),
+	// by library folder and folder: each is tried again on any event naming it, as the chmod that lets
+	// it be read. Guarded by mutex.
+	leftAlone map[watchedFolder]bool
 }
 
 // watchKernel watches each library folder it is given, not on a network filesystem, with inotify, and
@@ -103,7 +107,7 @@ func openKernel() (*kernelWatch, *os.File, error) {
 	file := os.NewFile(uintptr(instance), "inotify")
 	return &kernelWatch{
 		fd: instance, folders: map[int32]watchedFolder{}, descriptors: map[watchedFolder]int32{},
-		given: map[string]*givenFolder{}, isWatching: map[string]bool{},
+		given: map[string]*givenFolder{}, isWatching: map[string]bool{}, leftAlone: map[watchedFolder]bool{},
 	}, file, nil
 }
 
@@ -173,7 +177,7 @@ func (kernel *kernelWatch) startFolder(ctx context.Context, folder string) {
 		}
 		given.media, given.opened = opened, opened
 	}
-	if err := kernel.addTree(folder, wholeRoot); err != nil {
+	if err := kernel.addTree(ctx, folder, wholeRoot); err != nil {
 		kernel.unwatchFolder(ctx, folder, err)
 		return
 	}
@@ -219,8 +223,9 @@ func (kernel *kernelWatch) closeAll(ctx context.Context) {
 	}
 }
 
-// unwatchFolder stops watching a library folder that cannot be watched whole, and says why: partly
-// watched, it would miss changes and look as if it did not. Its mutex is held.
+// unwatchFolder stops watching a library folder that cannot be watched, and says why: partly watched
+// for a cause of the watcher's, as the watch limit, it would miss changes and look as if it did not.
+// Its mutex is held.
 func (kernel *kernelWatch) unwatchFolder(ctx context.Context, folder string, cause error) {
 	kernel.removeTree(folder, wholeRoot)
 	delete(kernel.isWatching, folder)
@@ -233,37 +238,109 @@ func (kernel *kernelWatch) unwatchFolder(ctx context.Context, folder string, cau
 	kernel.watcher.setState(ctx, state)
 }
 
-// addTree watches folder, under the library folder root, and every folder below it.
-func (kernel *kernelWatch) addTree(root, folder string) error {
-	given := kernel.given[root]
-	if given == nil || given.media == nil {
-		return fmt.Errorf("watch %s: the library folder is not open", path.Join(root, folder))
-	}
-	descriptor, err := unix.InotifyAddWatch(kernel.fd, path.Join(root, folder), watchedEvents)
+// addTree watches folder, under the library folder root, and every folder below it. A folder below
+// the library folder that cannot be watched for a cause of its own (isFoldersOwn) is left unwatched,
+// with what is below it, and the rest is watched: one folder copied in before its permissions let this
+// user read it does not silence the library. Its error is one the library folder cannot be watched
+// through. Its mutex is held.
+func (kernel *kernelWatch) addTree(ctx context.Context, root, folder string) error {
+	entries, err := kernel.addFolder(root, folder)
 	if err != nil {
-		return fmt.Errorf("watch %s: %w", path.Join(root, folder), err)
+		if folder == wholeRoot || !isFoldersOwn(err) {
+			return err
+		}
+		if !errors.Is(err, fs.ErrNotExist) { // one gone is heard as gone by the folder it was in
+			kernel.leaveAlone(ctx, root, folder, err)
+		}
+		return nil
 	}
-	watched := watchedFolder{root: root, folder: folder}
-	kernel.folders[int32(descriptor)] = watched     //nolint:gosec // a descriptor is an int32 on the wire
-	kernel.descriptors[watched] = int32(descriptor) //nolint:gosec // as above
-	entries, err := given.media.ReadDir(folder)
-	if err != nil {
-		return fmt.Errorf("list %s: %w", path.Join(root, folder), err)
-	}
+	delete(kernel.leftAlone, watchedFolder{root: root, folder: folder})
 	for _, entry := range entries {
 		if entry.Type()&fs.ModeType != fs.ModeDir {
 			continue // a file, or a link, which is not followed
 		}
-		if err := kernel.addTree(root, path.Join(folder, entry.Name())); err != nil {
+		if err := kernel.addTree(ctx, root, path.Join(folder, entry.Name())); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// removeTree stops watching folder, under the library folder root, and every folder below it, and
-// says how many watches it released.
+// addFolder watches folder, under the library folder root, and lists it.
+func (kernel *kernelWatch) addFolder(root, folder string) ([]fs.DirEntry, error) {
+	given := kernel.given[root]
+	if given == nil || given.media == nil {
+		return nil, fmt.Errorf("watch %s: the library folder is not open", path.Join(root, folder))
+	}
+	descriptor, err := unix.InotifyAddWatch(kernel.fd, path.Join(root, folder), watchedEvents)
+	if err != nil {
+		return nil, fmt.Errorf("watch %s: %w", path.Join(root, folder), err)
+	}
+	watched := watchedFolder{root: root, folder: folder}
+	kernel.folders[int32(descriptor)] = watched     //nolint:gosec // a descriptor is an int32 on the wire
+	kernel.descriptors[watched] = int32(descriptor) //nolint:gosec // as above
+	entries, err := given.media.ReadDir(folder)
+	if err != nil {
+		return nil, fmt.Errorf("list %s: %w", path.Join(root, folder), err)
+	}
+	return entries, nil
+}
+
+// isFoldersOwn reports whether a folder's watch failed for a cause of the folder's own, which leaves
+// the rest of its library folder watchable: it refuses this user (EACCES, EPERM), or it is gone or no
+// longer a folder (ENOENT, ENOTDIR). Every other cause is the watcher's, as the watch limit (ENOSPC),
+// and ends the library folder's watch.
+func isFoldersOwn(err error) bool {
+	return errors.Is(err, fs.ErrPermission) || errors.Is(err, fs.ErrNotExist) || errors.Is(err, unix.ENOTDIR)
+}
+
+// leaveAlone remembers a folder left unwatched, to be tried again on an event naming it, and says so
+// the first time. Its mutex is held.
+func (kernel *kernelWatch) leaveAlone(ctx context.Context, root, folder string, cause error) {
+	left := watchedFolder{root: root, folder: folder}
+	if kernel.leftAlone[left] {
+		return
+	}
+	kernel.leftAlone[left] = true
+	reason := "refused"
+	if errno := unix.Errno(0); errors.As(cause, &errno) {
+		reason = errno.Error()
+	}
+	watcher := kernel.watcher
+	watcher.logger.WarnContext(ctx, "left a folder in a library folder unwatched until it can be read; "+
+		"the rest is watched",
+		slogx.EventKey, "folderLeftUnwatched", "rootId", watcher.rootID(ctx, root), "reason", reason)
+	watcher.logger.DebugContext(ctx, "the folder left unwatched",
+		slogx.EventKey, "folderLeftUnwatched", "rootPath", root, "path", folder, "err", cause)
+}
+
+// watchLeftAlone tries again to watch a folder left unwatched that an event names, as its parent's
+// IN_ATTRIB on a chmod; its changes meanwhile are covered by the event's notice of the folder it is
+// in. A cause of the watcher's ends the library folder's watch, as for a folder made. Its mutex is
+// held.
+func (kernel *kernelWatch) watchLeftAlone(ctx context.Context, root, folder string) {
+	left := watchedFolder{root: root, folder: folder}
+	if !kernel.leftAlone[left] {
+		return
+	}
+	if err := kernel.addTree(ctx, root, folder); err != nil {
+		kernel.unwatchFolder(ctx, root, err)
+		return
+	}
+	if !kernel.leftAlone[left] {
+		kernel.watcher.logger.InfoContext(ctx, "watching a folder left unwatched, now it can be read",
+			slogx.EventKey, "leftFolderWatched", "rootId", kernel.watcher.rootID(ctx, root))
+	}
+}
+
+// removeTree stops watching folder, under the library folder root, and every folder below it, forgets
+// those left unwatched, and says how many watches it released.
 func (kernel *kernelWatch) removeTree(root, folder string) int {
+	for left := range kernel.leftAlone {
+		if left.root == root && isAtOrBelow(left.folder, folder) {
+			delete(kernel.leftAlone, left)
+		}
+	}
 	released := 0
 	for watched, descriptor := range kernel.descriptors {
 		if watched.root != root || !isAtOrBelow(watched.folder, folder) {
@@ -347,12 +424,16 @@ func (kernel *kernelWatch) takeEvent(ctx context.Context, descriptor int32, mask
 		kernel.watcher.saw(ctx, watched.root, wholeRoot)
 		return
 	case mask&unix.IN_ISDIR != 0 && mask&(unix.IN_CREATE|unix.IN_MOVED_TO) != 0:
-		if err := kernel.addTree(watched.root, path.Join(watched.folder, name)); err != nil &&
-			!errors.Is(err, unix.ENOENT) {
+		if err := kernel.addTree(ctx, watched.root, path.Join(watched.folder, name)); err != nil {
 			kernel.unwatchFolder(ctx, watched.root, err)
 		}
 	case mask&unix.IN_ISDIR != 0 && mask&(unix.IN_MOVED_FROM|unix.IN_DELETE) != 0:
 		kernel.removeTree(watched.root, path.Join(watched.folder, name))
+	default:
+		// A folder left unwatched is tried again on any event naming it, from the folder it is in or
+		// from its own watch, where only its listing failed: its files arrived unheard meanwhile, and
+		// this event's notice, of the folder holding it, scans them.
+		kernel.watchLeftAlone(ctx, watched.root, path.Join(watched.folder, name))
 	}
 	kernel.watcher.saw(ctx, watched.root, watched.folder)
 }

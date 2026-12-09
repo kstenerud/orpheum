@@ -66,6 +66,9 @@ type Watcher struct {
 	folders []string
 	// states are each folder's watch, as the kernel layer last set it. Guarded by mutex.
 	states map[string]nodeproto.RootWatch
+	// isSaid are the folders whose watch the kernel layer has set since each was named: until it has,
+	// a folder's state is Watch's placeholder, which was never logged. Guarded by mutex.
+	isSaid map[string]bool
 }
 
 // seenChange is a change the kernel layer saw: under folder, relative to root, a watched library
@@ -85,7 +88,7 @@ func New(roots []*confine.MediaRoot, options Options, clockSource clock.Clock, l
 	return &Watcher{
 		configured: byPath, options: options, clock: clockSource, logger: logger,
 		changes: make(chan nodeproto.Changed, changesBuffer), seen: make(chan seenChange, changesBuffer),
-		wanted: make(chan []string, 1), states: map[string]nodeproto.RootWatch{},
+		wanted: make(chan []string, 1), states: map[string]nodeproto.RootWatch{}, isSaid: map[string]bool{},
 	}
 }
 
@@ -103,7 +106,7 @@ func (watcher *Watcher) Watch(folders []string) {
 	if watcher.folders != nil && slices.Equal(folders, watcher.folders) {
 		return
 	}
-	states := make(map[string]nodeproto.RootWatch, len(folders))
+	states, isSaid := make(map[string]nodeproto.RootWatch, len(folders)), make(map[string]bool, len(folders))
 	for _, folder := range folders {
 		state, isKnown := watcher.states[folder]
 		if !isKnown {
@@ -111,9 +114,9 @@ func (watcher *Watcher) Watch(folders []string) {
 				RootPath: folder, Cause: nodeproto.WatchCauseUnavailable, Reason: "the watcher has not started",
 			}
 		}
-		states[folder] = state
+		states[folder], isSaid[folder] = state, watcher.isSaid[folder]
 	}
-	watcher.folders, watcher.states = folders, states
+	watcher.folders, watcher.states, watcher.isSaid = folders, states, isSaid
 	select {
 	case <-watcher.wanted: // the kernel layer has not taken the last set: this one replaces it
 	default:
@@ -143,15 +146,18 @@ func (watcher *Watcher) watchedFolders() []string {
 }
 
 // setState records a folder's watch, unless it is no longer one to watch, and warns of one not
-// watched.
+// watched: its first state from the kernel layer, and each change of cause after. Watch's placeholder
+// is never compared against, so a first refusal with its cause (unavailable, where the kernel gives no
+// watcher) is said too.
 func (watcher *Watcher) setState(ctx context.Context, state nodeproto.RootWatch) {
 	watcher.mutex.Lock()
 	before, isWanted := watcher.states[state.RootPath]
+	wasSaid := watcher.isSaid[state.RootPath]
 	if isWanted {
-		watcher.states[state.RootPath] = state
+		watcher.states[state.RootPath], watcher.isSaid[state.RootPath] = state, true
 	}
 	watcher.mutex.Unlock()
-	if !isWanted || state.IsWatching || (!before.IsWatching && before.Cause == state.Cause) {
+	if !isWanted || state.IsWatching || (wasSaid && !before.IsWatching && before.Cause == state.Cause) {
 		return
 	}
 	watcher.logger.WarnContext(ctx, "not watching a library folder for changes; its periodic scan finds them",
