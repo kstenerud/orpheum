@@ -7295,7 +7295,29 @@ goes when Safari is started again, and the lead's driving starts Safari each tim
 the tab; the phone is on an ordinary one. Nothing to change in the product or the install guide.
 Recorded in idiosyncrasies.md.
 
-### Next batch: a second person's cast to a Chromecast already casting never starts (found 2026-12-09)
+### Next batch: a step up to a quality the node makes slower than playback froze a cast for 16 s (found 2026-12-09)
+
+The owner's cast to the Chromecast on production (v0.8.37), file 2966, stood still for 16 s at
+88.6 s. Read from production's log:
+
+1. The cast started on the 540p quality (`ladderStartBound=nodeSpeed`), whose run the node made at
+   1.68 times playback. Eleven seconds in, the player stepped up to the 1080p quality and a new run
+   was queued for it from chunk 15.
+2. A second viewer's playback (file 350) was running, and nine seconds later it queued a third run.
+   The node has four processors and decodes on them; its load average reached 14. The 1080p run's
+   first chunk took 9.7 s and it ran at 0.7 to 0.87 times playback.
+3. The player had 540p loaded to 88.7 s and asked for chunk 19 at 1080p only. The request was held
+   30 s (`chunkWaited heldMs=30161 outcome=askAgain`), the picture ran out and stood
+   (`stallsReported`, `stoodMs=16171`), and it started again once chunk 19 at 1080p was made.
+4. `keepRunsFast` did act, seven seconds into the freeze, but cut the newest run in use, the other
+   viewer's 432p run at 2.2 times playback, not the 1080p run that was the slow one.
+
+To decide: whether a step up waits until the higher quality's run is measured faster than playback
+(the player staying on the quality it has meanwhile); whether a chunk a too-slow run is asked for is
+answered at once with the quality below; and whether `keepRunsFast` cuts the run measured too slow
+before the newest.
+
+## Next batch: a second person's cast to a Chromecast already casting never starts (found 2026-12-09)
 
 The owner's report, 2026-12-09: "I tried to cast to the chromecast that your device was already
 casting to. It went to a black screen like it normally does while preparing to cast, but it never
