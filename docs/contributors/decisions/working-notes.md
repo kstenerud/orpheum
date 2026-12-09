@@ -36433,3 +36433,46 @@ time, at the foot or at its place.
 9. **Colour**: the page's caption takes no colour from the track. Its words come from the WebVTT
    cue FFmpeg makes, which keeps emphasis only, and are dressed by the page's stylesheet; so no
    colour changes, and "the initial color" is the caption's own until the owner says otherwise.
+
+## D654 — Simple shows a line from its reveal's start to its hiding's end, amending D653 §1, §2 and §6
+
+**Decided by the owner, 2026-12-09:** *"I'm not sure if showing at the halfway point is the right
+answer. It may look weird if the fade was long, because then it might show after the event. Let's
+instead show at the start of the reveal animation, hide at the end of the hide animation."*
+
+**Status:** decided. It has code: `SimpleLine`'s `shown` in
+`web/packages/player/src/subtitle-styling.ts`, drawn by `drawPageCaption` in
+`web/packages/player/src/page-caption.ts`.
+
+D653's principle stands: one blink on, one blink off, nothing between. Only where the blinks fall
+changes.
+
+1. **A line that fades by `\fad(in,out)` shows its whole time**: its fade-in starts as the line
+   does and its fade-out ends as the line does, so the fade trims nothing.
+2. **A line that fades by `\fade(a1,a2,a3,t1,t2,t3,t4)` shows from t1 until t4.**
+3. **A reveal by alpha blinks on at its transform's start**, t1 of the first `\t(t1,t2,…)` that
+   makes the line seen, and a hiding blinks off at its transform's end, t2; a `\t` with no times
+   runs the whole line, so it reveals from the line's start and hides at its end.
+4. **Signs at once**: the page's caption draws at most eight placed lines at a time, where it drew
+   four (the owner, the same day: *"We'd settled on a max of 5, but I'd be fine with higher if it's
+   not going to be a problem"*). Each is words drawn once, which costs a television nothing as it
+   plays.
+
+## D655 — A paused film has one overlay, the whole one, amending D407 §4 and §6 and D410
+
+**Reported by the owner, 2026-12-09, on a Fire TV:** the remote's pause button *"brings up a
+different version of the overlay than the select button brings up: None of the bottom bar controls
+are present, and the overlay disappears on its own after a few seconds. Also, the subtitles don't
+get moved up above the scrub bar. They stay down below and get darkened by the overlay."* OK on the
+scrub bar did the same to the whole overlay already shown; OK and then the pause button left the
+whole overlay, held while paused, its subtitles lifted.
+
+**Status:** decided by the lead's reading of the report, the owner to confirm. It has code:
+`overlayAnswer` and `hideAfter` in `web/apps/web/src/player-overlay-state.ts`.
+
+1. **The pause sign with the scrub bar alone is gone.** A press that pauses while the whole
+   overlay does not show opens the whole overlay, focus on the scrub bar, as OK opens it.
+2. **OK on the scrub bar that pauses leaves the whole overlay.** OK there on a paused film plays
+   and hides it, as before (D410).
+3. **The whole overlay stays while the film is paused** (D411), and the subtitles stand above it,
+   as they did whenever it showed.
