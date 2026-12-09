@@ -1428,7 +1428,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/play-castee-frame.test.tsx`, `src/target-menus.test.tsx`, `src/target-up-next.test.tsx`.
 - **A failure about what was typed marks the fields it is about** (plans 11-22 batch, item 6):
   `aria-invalid="true"` and described by the line that says why, from one hook, `useFormFields`
-  (`src/field.tsx`), fed the fields a refusal names by `failedFields` (`src/problem.ts`: its
+  (`src/form-fields.ts`), fed the fields a refusal names by `failedFields` (`src/problem.ts`: its
   problems' locations, and the fields a form's `codeFields` give a code such as `authRequired`). A
   field's mark goes when it is edited or the form is sent again; a failure of the network or a
   server busy marks nothing. What is missing is said at its own field, by the same hook's `check`,
