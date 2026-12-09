@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   captionPlaceIn,
@@ -214,7 +214,7 @@ function simplyDrawn(lines: Record<string, SimpleLine>): CaptionLook {
 }
 
 function placedAt(x: number, y: number, alignment = 2): SimpleLine {
-  return { kind: "placed", at: { x, y, alignment } };
+  return { kind: "drawn", at: { x, y, alignment }, shown: undefined };
 }
 
 function placedBeside(video: HTMLVideoElement): HTMLElement[] {
@@ -332,5 +332,157 @@ describe("a placed line kept on the picture (D616 §3)", () => {
     expect(movedOntoPicture(shown, { left: 300, top: 200, width: 900, height: 30 }).across).toBe(
       -200,
     );
+  });
+});
+
+/** A video whose time and pause the test sets, as playing moves them. */
+type PlayingVideo = HTMLVideoElement & {
+  at: (seconds: number) => void;
+  setPaused: (isPaused: boolean) => void;
+};
+
+/** A video on the page whose time, pause and rate the test sets, as playing moves them. */
+function playingVideoOnPage(): PlayingVideo {
+  const video = videoOnPage();
+  let currentTime = 0;
+  let isPaused = false;
+  let playbackRate = 1;
+  Object.defineProperties(video, {
+    currentTime: { get: () => currentTime, set: (time: number) => (currentTime = time) },
+    paused: { get: () => isPaused },
+    playbackRate: { get: () => playbackRate, set: (rate: number) => (playbackRate = rate) },
+  });
+  return Object.assign(video, {
+    at: (seconds: number) => {
+      currentTime = seconds;
+    },
+    setPaused: (is: boolean) => {
+      isPaused = is;
+    },
+  });
+}
+
+/** Plays video for seconds of its own time, the timers moving with it at its rate. */
+function play(video: PlayingVideo, seconds: number): void {
+  const step = 0.01;
+  for (let played = 0; played < seconds - step / 2; played += step) {
+    video.at(Math.round((video.currentTime + step) * 1000) / 1000);
+    vi.advanceTimersByTime((step * 1000) / video.playbackRate);
+  }
+}
+
+/** The test's caption drawn Simple, one line, 1.5 s long, at the foot, shown from 0.1 s to 1.2 s. */
+const fadingAtFoot = simplyDrawn({
+  softly: { kind: "drawn", at: undefined, shown: { from: 0.1, until: 1.2 } },
+});
+
+describe("Simple shows a fading line only between its fades' halfway points (D653)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("hides a fading cue before its fade-in's halfway point, shows it between, hides it after its fade-out's", () => {
+    vi.useFakeTimers();
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, fadingAtFoot);
+    const caption = captionBeside(video);
+    video.at(10);
+    track.set([timedCueOf("softly", 10, 11.5)]);
+    expect(caption.hidden).toBe(true);
+    play(video, 0.05);
+    expect(caption.hidden).toBe(true);
+    play(video, 0.1);
+    expect(caption.hidden).toBe(false);
+    expect(caption.textContent).toBe("softly");
+    play(video, 1);
+    expect(caption.hidden).toBe(false);
+    play(video, 0.1);
+    expect(caption.hidden).toBe(true);
+    expect(caption.textContent).toBe("");
+  });
+
+  it("shows and hides a fading cue at its halfway points in the video's time at another rate", () => {
+    vi.useFakeTimers();
+    const video = playingVideoOnPage();
+    video.playbackRate = 2;
+    const track = trackOf();
+    drawPageCaption(video, track, fadingAtFoot);
+    const caption = captionBeside(video);
+    video.at(10);
+    track.set([timedCueOf("softly", 10, 11.5)]);
+    play(video, 0.15);
+    expect(caption.hidden).toBe(false);
+    play(video, 1.1);
+    expect(caption.hidden).toBe(true);
+  });
+
+  it("shows or hides a fading cue as its time is right after a seek, paused or playing", () => {
+    vi.useFakeTimers();
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, fadingAtFoot);
+    const caption = captionBeside(video);
+    video.at(10.5);
+    track.set([timedCueOf("softly", 10, 11.5)]);
+    expect(caption.hidden).toBe(false);
+    // Paused, then sought past its fade-out's halfway point within the cue: no cuechange.
+    video.setPaused(true);
+    video.dispatchEvent(new Event("pause"));
+    video.at(11.3);
+    video.dispatchEvent(new Event("seeked"));
+    expect(caption.hidden).toBe(true);
+    // Sought back into its window, still paused.
+    video.at(10.6);
+    video.dispatchEvent(new Event("seeked"));
+    expect(caption.hidden).toBe(false);
+    // No time passes while paused, however long the page waits.
+    vi.advanceTimersByTime(5000);
+    expect(caption.hidden).toBe(false);
+    // Sought to before its fade-in's halfway point and played on.
+    video.at(10.02);
+    video.dispatchEvent(new Event("seeked"));
+    video.setPaused(false);
+    video.dispatchEvent(new Event("play"));
+    expect(caption.hidden).toBe(true);
+    play(video, 0.1);
+    expect(caption.hidden).toBe(false);
+  });
+
+  it("shows a placed fading cue at its place only inside its window", () => {
+    vi.useFakeTimers();
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    drawPageCaption(
+      video,
+      track,
+      simplyDrawn({
+        "A sign": {
+          kind: "drawn",
+          at: { x: 0.5, y: 0.5, alignment: 2 },
+          shown: { from: 0.5, until: 1 },
+        },
+      }),
+    );
+    video.at(1);
+    track.set([timedCueOf("A sign", 1, 2.5), timedCueOf("Spoken", 1, 2.5)]);
+    expect(placedBeside(video)).toHaveLength(0);
+    expect(captionBeside(video).textContent).toBe("Spoken");
+    play(video, 0.6);
+    expect(placedBeside(video).map((line) => line.textContent)).toEqual(["A sign"]);
+    play(video, 0.5);
+    expect(placedBeside(video)).toHaveLength(0);
+    expect(captionBeside(video).textContent).toBe("Spoken");
+  });
+
+  it("waits for nothing once taken away", () => {
+    vi.useFakeTimers();
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    const caption = drawPageCaption(video, track, fadingAtFoot);
+    video.at(10);
+    track.set([timedCueOf("softly", 10, 11.5)]);
+    caption.remove();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

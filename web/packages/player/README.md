@@ -524,8 +524,12 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   `simple` in `src/page-caption.ts`, D616 §3): the WebVTT cue keeps no place, so each cue is found
   in the ASS by its length in centiseconds and its words (`simpleLineKey`), which the subtitle
   offset does not change. A Dialogue with `\move(`, a drawing (`\p` above 0) or an effect of its own is left out; one that
-  only fades (`\fad(`, `\fade(`), changes as it shows (`\t(`) or is karaoke (`\k`, `\K`, `\kf`,
-  `\ko`) is drawn still, at the foot or at its place (the owner, 2026-12-05); one with
+  changes as it shows (`\t(`) or is karaoke (`\k`, `\K`, `\kf`,
+  `\ko`) is drawn still, at the foot or at its place (the owner, 2026-12-05); one that fades
+  (`\fad(`, `\fade(`) is drawn still only between its fades' halfway points, and left out when they
+  meet or cross (`SimpleLine`'s `shown`, D653): a timer waits for the video's time to reach the next
+  blink while such a line is active and the video plays, and a seek, pause, play or change of rate
+  works it out anew from `currentTime`, never each frame; one with
   `\pos` is an element of its own, `<class>--placed`, its `\an` point (2 unless named) at its share
   of the script's frame (PlayResX by PlayResY, libass's defaults where unnamed) on the picture, the
   caption's size, where it stays while the controls show; a fifth placed at once is left out; every

@@ -112,15 +112,17 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
 
   it("finds a line placed by \\pos at its place, a share of the script's frame", () => {
     expect(simpleOf(convertedWith(said("{\\an7\\pos(96,72)}A sign")), "A sign")).toEqual({
-      kind: "placed",
+      kind: "drawn",
       at: { x: 0.25, y: 0.25, alignment: 7 },
+      shown: undefined,
     });
   });
 
   it("stands a placed line by its bottom's middle unless it names its alignment", () => {
     expect(simpleOf(convertedWith(said("{\\pos(192,144)}Middle")), "Middle")).toEqual({
-      kind: "placed",
+      kind: "drawn",
       at: { x: 0.5, y: 0.5, alignment: 2 },
+      shown: undefined,
     });
   });
 
@@ -146,7 +148,13 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
       said("{\\kf20}Ka"),
       said("{\\ko20}Ko"),
     );
-    expect(simpleLinesOf(track).size).toBe(0);
+    // The fading two only for part of their time (D653), still and at the foot.
+    expect([...simpleLinesOf(track).keys()]).toEqual([
+      simpleLineKey(150, "Fading"),
+      simpleLineKey(150, "Fading more"),
+    ]);
+    expect(simpleOf(track, "Fading")).toMatchObject({ kind: "drawn", at: undefined });
+    expect(simpleOf(track, "Fading more")).toMatchObject({ kind: "drawn", at: undefined });
   });
 
   it("draws at its place, still, a placed line that fades or changes as it shows", () => {
@@ -154,13 +162,16 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
       said("{\\pos(192,144)\\fad(200,200)}Fading sign"),
       said("{\\pos(96,72)\\t(0,500,\\fs30)}Growing sign"),
     );
+    // Shown only between its fades' halfway points (D653).
     expect(simpleOf(track, "Fading sign")).toEqual({
-      kind: "placed",
+      kind: "drawn",
       at: { x: 0.5, y: 0.5, alignment: 2 },
+      shown: { from: 0.1, until: 1.4 },
     });
     expect(simpleOf(track, "Growing sign")).toEqual({
-      kind: "placed",
+      kind: "drawn",
       at: { x: 0.25, y: 0.25, alignment: 2 },
+      shown: undefined,
     });
   });
 
@@ -187,7 +198,7 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
       simpleLinesOf(convertedWith(said("{\\pos(10,20)}Fish & chips\\Nfor two"))).get(
         simpleLineKey(150, cueWords("<i>Fish &amp; chips</i>\nfor two")),
       ),
-    ).toEqual({ kind: "placed", at: { x: 10 / 384, y: 20 / 288, alignment: 2 } });
+    ).toEqual({ kind: "drawn", at: { x: 10 / 384, y: 20 / 288, alignment: 2 }, shown: undefined });
   });
 
   it("takes the frame libass works out where the script names only its width", () => {
@@ -195,8 +206,59 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
       .replace("PlayResY: 288\r\n", "")
       .replace("PlayResX: 384", "PlayResX: 1280");
     expect(simpleOf(track, "Centre")).toEqual({
-      kind: "placed",
+      kind: "drawn",
       at: { x: 0.5, y: 0.5, alignment: 2 },
+      shown: undefined,
     });
+  });
+});
+
+describe("the part of a fading line Simple shows (D653)", () => {
+  /** How Simple draws the line said with text, 1.5 s long: undefined at the foot for its whole time. */
+  const simpleOf = (track: string, words: string): unknown =>
+    simpleLinesOf(track).get(simpleLineKey(150, words));
+
+  it("shows a line that fades by \\fad from halfway through its fade-in to halfway through its fade-out", () => {
+    expect(simpleOf(convertedWith(said("{\\fad(200,600)}Softly")), "Softly")).toEqual({
+      kind: "drawn",
+      at: undefined,
+      shown: { from: 0.1, until: 1.2 },
+    });
+  });
+
+  it("shows a line that fades by \\fade between the middles of its fades, timed from its start", () => {
+    expect(
+      simpleOf(convertedWith(said("{\\fade(255,0,255,100,300,1000,1400)}Slowly")), "Slowly"),
+    ).toEqual({ kind: "drawn", at: undefined, shown: { from: 0.2, until: 1.2 } });
+  });
+
+  it("trims nothing for a fade of 0, at either end", () => {
+    const track = convertedWith(
+      said("{\\fad(0,400)}Out only"),
+      said("{\\fad(400,0)}In only"),
+      said("{\\fad(0,0)}Neither"),
+    );
+    expect(simpleOf(track, "Out only")).toEqual({
+      kind: "drawn",
+      at: undefined,
+      shown: { from: 0, until: 1.3 },
+    });
+    expect(simpleOf(track, "In only")).toEqual({
+      kind: "drawn",
+      at: undefined,
+      shown: { from: 0.2, until: 1.5 },
+    });
+    expect(simpleOf(track, "Neither")).toBeUndefined();
+  });
+
+  it("leaves out a line whose fades' halfway points meet or cross", () => {
+    const track = convertedWith(
+      said("{\\fad(1500,1500)}Meeting"),
+      said("{\\fad(2000,2000)}Crossing"),
+      said("{\\fade(255,0,255,0,1200,200,400)}Crossing more"),
+    );
+    expect(simpleOf(track, "Meeting")).toEqual({ kind: "leftOut" });
+    expect(simpleOf(track, "Crossing")).toEqual({ kind: "leftOut" });
+    expect(simpleOf(track, "Crossing more")).toEqual({ kind: "leftOut" });
   });
 });

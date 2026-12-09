@@ -36381,3 +36381,36 @@ picture would not read as stuck.
    and the remote's own play/pause button plays it at once.
 3. **OK while the pause sign shows still plays** (D407 §4): the sign is the answer to the press
    that paused, and its OK undoes it.
+
+## D653 — Simple shows a fading line between its fades' halfway points, amending D616 §3
+
+**The principle, the owner, 2026-12-09:** *"The main idea for simple mode is: No inter-frame
+changes or tweening. Things blink on when they must show, and they blink off when done, so that we
+minimize the load on the GPU."* A line in Simple is drawn once, unchanged, between one blink on and
+one blink off; nothing about it changes between frames. A case this decision does not name is
+judged by it.
+
+**Asked by the owner, 2026-12-09:** *"When fading is specified and we're in simple mode, just blink
+off at the halfway point of the fade."*
+
+**Status:** decided. It has code: `fadeHalfwaysOf` and `SimpleLine`'s `shown` in
+`web/packages/player/src/subtitle-styling.ts`, drawn by `drawPageCaption` in
+`web/packages/player/src/page-caption.ts`.
+
+It amends D616 §3 as amended 2026-12-05, where a line that only fades was drawn still for its whole
+time, at the foot or at its place.
+
+1. **In Simple, a line that fades is shown only between its fades' halfway points**, with no
+   fading: it blinks off halfway through its fade-out, as the owner said, and blinks on halfway
+   through its fade-in, the lead's reading of the same rule for the fade-in. `\fad(in,out)` gives
+   the two lengths in ms from the line's start and to its end; `\fade(a1,a2,a3,t1,t2,t3,t4)` fades
+   in from t1 to t2 and out from t3 to t4, in ms from the line's start, and its alphas are not read.
+   The line's first fade counts.
+2. **A fade of 0 trims nothing**, and a line whose halfway points meet or cross is not drawn.
+3. **The same for a line at the foot and a placed one**: `SimpleLine` says where a line is drawn
+   and, apart, when it shows, so the two combine.
+4. **The page's caption follows the video's time**, not the wall clock: while a fading line is
+   active and the video plays, one timer waits for its next blink, worked out from `currentTime` and
+   `playbackRate`, and a seek, a pause, a play or a change of rate works it out anew. Nothing runs
+   each frame, so a Fire TV stick pays nothing for it.
+5. **Automatic and Full do not change**: JASSUB draws the fades itself.

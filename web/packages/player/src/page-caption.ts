@@ -128,17 +128,30 @@ interface PlacedCaptionLine {
   readonly at: PlacedLine;
 }
 
-/** The lines of the page's caption as one cuechange leaves them: at the foot, and at their places. */
+/**
+ * The lines of the page's caption at one moment: at the foot, and at their places; the cues they
+ * are, in the track's order; and the video's time at which a fading cue active now is next shown or
+ * hidden (D653), undefined while none is.
+ */
 interface CueLines {
   readonly atFoot: HTMLElement[];
   readonly placed: PlacedCaptionLine[];
+  readonly shownCues: object[];
+  nextChange: number | undefined;
+}
+
+/** How Simple draws a cue (D616 §3), and when it starts, in the video's time. */
+interface SimpleCue {
+  readonly drawn: SimpleLine | undefined;
+  readonly startTime: number;
 }
 
 /**
- * How simple draws a cue (D616 §3), found by its length and words; undefined, at the foot, for a cue
- * that is not listed or whose text and times the browser does not give.
+ * How simple draws a cue (D616 §3), found by its length and words; drawn undefined, at the foot for
+ * its whole time, for a cue that is not listed; undefined for one whose text and times the browser
+ * does not give, which is drawn so too.
  */
-function simpleLineOfCue(cue: object, simple: SimpleLines | undefined): SimpleLine | undefined {
+function simpleLineOfCue(cue: object, simple: SimpleLines | undefined): SimpleCue | undefined {
   if (simple === undefined || !("text" in cue) || typeof cue.text !== "string") {
     return undefined;
   }
@@ -149,49 +162,92 @@ function simpleLineOfCue(cue: object, simple: SimpleLines | undefined): SimpleLi
   if (typeof startTime !== "number" || typeof endTime !== "number") {
     return undefined;
   }
-  return simple.get(simpleLineKey((endTime - startTime) * 100, cueWords(cue.text)));
+  return {
+    drawn: simple.get(simpleLineKey((endTime - startTime) * 100, cueWords(cue.text))),
+    startTime,
+  };
 }
 
 /** Whether Simple draws a cue drawn so, placedSoFar lines already placed (D616 §3). */
 function isDrawn(drawn: SimpleLine | undefined, placedSoFar: number): boolean {
-  if (drawn?.kind === "leftOut") {
-    return false;
+  if (drawn === undefined) {
+    return true;
   }
-  return drawn?.kind !== "placed" || placedSoFar < mostPlacedLines;
+  return drawn.kind === "drawn" && (drawn.at === undefined || placedSoFar < mostPlacedLines);
 }
 
 /**
- * The lines of the page's caption, made in page: the words of each cue active on track, a line of
- * its own, in the order the track has them; none while no cue is. With simple, Simple's lines
- * (D616 §3): a cue placed by `\pos` is a line at its place, the first mostPlacedLines of them, and a
- * cue that moves or is a drawing, or a placed one past those, is left out.
+ * Whether a cue Simple draws as cue says is shown at the video's time now, inside its window
+ * (D653); and, when it is still to show or to hide, the video's time it does.
+ */
+function shownAt(
+  cue: SimpleCue | undefined,
+  now: number,
+): { readonly isShown: boolean; readonly changesAt: number | undefined } {
+  const shown = cue?.drawn?.kind === "drawn" ? cue.drawn.shown : undefined;
+  if (cue === undefined || shown === undefined) {
+    return { isShown: true, changesAt: undefined };
+  }
+  const from = cue.startTime + shown.from;
+  const until = cue.startTime + shown.until;
+  if (now < from) {
+    return { isShown: false, changesAt: from };
+  }
+  return now < until
+    ? { isShown: true, changesAt: until }
+    : { isShown: false, changesAt: undefined };
+}
+
+/**
+ * The lines of the page's caption at video's time now, made in its page: the words of each cue
+ * active on track, a line of its own, in the order the track has them; none while no cue is. With
+ * simple, Simple's lines (D616 §3): a cue placed by `\pos` is a line at its place, the first
+ * mostPlacedLines of them; a cue that fades is drawn only inside its window (D653); and a cue that
+ * moves or is a drawing, or a placed one past those, is left out.
  */
 function cueLinesOf(
-  page: Document,
+  video: HTMLVideoElement,
   track: ActiveCuesTrack,
   simple: SimpleLines | undefined,
 ): CueLines {
-  const lines: CueLines = { atFoot: [], placed: [] };
+  const lines: CueLines = { atFoot: [], placed: [], shownCues: [], nextChange: undefined };
   for (const cue of track.activeCues ?? []) {
     if (!isVttCue(cue)) {
       continue;
     }
-    const drawn = simpleLineOfCue(cue, simple);
-    if (!isDrawn(drawn, lines.placed.length)) {
+    const simpleCue = simpleLineOfCue(cue, simple);
+    if (!isDrawn(simpleCue?.drawn, lines.placed.length)) {
       continue;
     }
-    const line = page.createElement("span");
-    // The browser's own parse of the cue's text into nodes, never its text taken as markup: a cue's
-    // <i> and <b> stay emphasis, and nothing in a subtitle file can make an element that runs or
-    // loads anything (the WebVTT parser makes only its few text spans).
-    line.append(cue.getCueAsHTML());
-    if (drawn?.kind === "placed") {
-      lines.placed.push({ element: line, at: drawn.at });
-    } else {
-      lines.atFoot.push(line);
+    const { isShown, changesAt } = shownAt(simpleCue, video.currentTime);
+    if (changesAt !== undefined) {
+      lines.nextChange = Math.min(lines.nextChange ?? changesAt, changesAt);
+    }
+    if (isShown) {
+      lines.shownCues.push(cue);
+      addLine(lines, lineOf(video.ownerDocument, cue), simpleCue?.drawn);
     }
   }
   return lines;
+}
+
+/** A cue's words as a line of the page's caption, made in page. */
+function lineOf(page: Document, cue: Pick<VTTCue, "getCueAsHTML">): HTMLElement {
+  const line = page.createElement("span");
+  // The browser's own parse of the cue's text into nodes, never its text taken as markup: a cue's
+  // <i> and <b> stay emphasis, and nothing in a subtitle file can make an element that runs or
+  // loads anything (the WebVTT parser makes only its few text spans).
+  line.append(cue.getCueAsHTML());
+  return line;
+}
+
+/** Adds line to lines, at the foot or, when drawn so, at its place. */
+function addLine(lines: CueLines, line: HTMLElement, drawn: SimpleLine | undefined): void {
+  if (drawn?.kind === "drawn" && drawn.at !== undefined) {
+    lines.placed.push({ element: line, at: drawn.at });
+  } else {
+    lines.atFoot.push(line);
+  }
 }
 
 /**
@@ -292,6 +348,90 @@ function drawLines(
   return placed;
 }
 
+/**
+ * The least wait for a fading cue's next showing or hiding (D653): a video whose time stalls just short
+ * of it, buffering, is looked at again at most this often, in ms, not in a tight loop. About a frame at
+ * 25 frames a second, so a blink is drawn no later than the frame after. A justified constant.
+ */
+const leastWaitMs = 40;
+
+/** Whether two lists hold the same cues in the same order. */
+function isSameCues(one: readonly object[], other: readonly object[]): boolean {
+  return one.length === other.length && one.every((cue, index) => cue === other[index]);
+}
+
+/** A wait for a video's time, and its end. */
+interface TimeWait {
+  /** Calls the wait's onTime when the video's time reaches at, while it plays; none for undefined. */
+  readonly waitFor: (at: number | undefined) => void;
+  readonly stop: () => void;
+}
+
+/**
+ * Waits for video's time (D653): one timer at a time, to the time waitFor names, worked out from
+ * currentTime and playbackRate, so none runs while the video is paused; and onTime at each seek,
+ * pause, play and change of rate, where the time it waits for is worked out anew.
+ */
+function waitForTimeOf(video: HTMLVideoElement, onTime: () => void): TimeWait {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const events = ["seeked", "play", "pause", "ratechange"] as const;
+  // Called with nothing, never with the event.
+  const onEvent = (): void => {
+    onTime();
+  };
+  for (const name of events) {
+    video.addEventListener(name, onEvent);
+  }
+  return {
+    waitFor: (at) => {
+      clearTimeout(timer);
+      timer = undefined;
+      if (at === undefined || video.paused || video.playbackRate <= 0) {
+        return;
+      }
+      const waitMs = ((at - video.currentTime) * 1000) / video.playbackRate;
+      timer = setTimeout(onTime, Math.max(waitMs, leastWaitMs));
+    },
+    stop: () => {
+      clearTimeout(timer);
+      for (const name of events) {
+        video.removeEventListener(name, onEvent);
+      }
+    },
+  };
+}
+
+/** The page's caption's element, of className, hidden, after video in its box. */
+function captionElementBeside(video: HTMLVideoElement, className: string): HTMLElement {
+  const element = video.ownerDocument.createElement("div");
+  element.className = className;
+  element.setAttribute("aria-hidden", "true");
+  element.hidden = true;
+  video.after(element);
+  return element;
+}
+
+/**
+ * Calls place as video's picture or box changes size, or the video moves in the box both stand in;
+ * returns how to stop.
+ */
+function followSizeOf(video: HTMLVideoElement, place: () => void): () => void {
+  // The picture's size arrives with the metadata, and changes with a quality of another shape.
+  video.addEventListener("loadedmetadata", place);
+  video.addEventListener("resize", place);
+  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(place) : undefined;
+  observer?.observe(video);
+  // The box both stand in: a resize that moves the video in it without resizing it moves the caption.
+  if (video.offsetParent !== null) {
+    observer?.observe(video.offsetParent);
+  }
+  return () => {
+    video.removeEventListener("loadedmetadata", place);
+    video.removeEventListener("resize", place);
+    observer?.disconnect();
+  };
+}
+
 /** The page's own caption over a video (D612), and how to move it above the controls or remove it. */
 export interface PageCaption {
   /**
@@ -317,19 +457,20 @@ export interface PageCaption {
  * the same class and `<class>--placed`, its point at its place on the picture, at most
  * mostPlacedLines at once, the caption's size and look; it stays where it is put while the controls
  * show. A cue that moves or is a drawing is left out. Every other cue is a line at the foot, as without.
+ * A cue that fades, at its place or at the foot, is drawn only inside its window (D653): while one is
+ * active, a timer waits for the video's time to reach its next showing or hiding, worked out from
+ * currentTime and playbackRate, and a seek, a pause, a play or a change of rate works it out anew; no
+ * timer runs while none is, or while the video is paused.
  */
 export function drawPageCaption(
   video: HTMLVideoElement,
   track: ActiveCuesTrack,
   look: CaptionLook,
 ): PageCaption {
-  const element = video.ownerDocument.createElement("div");
-  element.className = look.className;
-  element.setAttribute("aria-hidden", "true");
-  element.hidden = true;
-  video.after(element);
+  const element = captionElementBeside(video, look.className);
   let coveredShare = 0;
   let placed: PlacedCaptionLine[] = [];
+  let shownCues: readonly object[] = [];
   const place = (): void => {
     const box = { width: video.clientWidth, height: video.clientHeight };
     const picture = { width: video.videoWidth, height: video.videoHeight };
@@ -344,22 +485,24 @@ export function drawPageCaption(
     element.style.fontSize = `${String(at.fontSize)}px`;
     placeLines(placed, video, { ...pictureIn(box, picture), fontSize: at.fontSize });
   };
-  const onCueChange = (): void => {
-    placed = drawLines(element, cueLinesOf(video.ownerDocument, track, look.simple), placed);
-    if (placed.length > 0) {
-      place();
+  // At a cuechange, or when the cues shown change; then waits for a fading cue's next change.
+  const draw = (isCueChange = false): void => {
+    const lines = cueLinesOf(video, track, look.simple);
+    if (isCueChange || !isSameCues(lines.shownCues, shownCues)) {
+      placed = drawLines(element, lines, placed);
+      shownCues = lines.shownCues;
+      if (placed.length > 0) {
+        place();
+      }
     }
+    time.waitFor(lines.nextChange);
+  };
+  const time = waitForTimeOf(video, draw);
+  const onCueChange = (): void => {
+    draw(true);
   };
   track.addEventListener("cuechange", onCueChange);
-  // The picture's size arrives with the metadata, and changes with a quality of another shape.
-  video.addEventListener("loadedmetadata", place);
-  video.addEventListener("resize", place);
-  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(place) : undefined;
-  observer?.observe(video);
-  // The box both stand in: a resize that moves the video in it without resizing it moves the caption.
-  if (video.offsetParent !== null) {
-    observer?.observe(video.offsetParent);
-  }
+  const stopFollowingSize = followSizeOf(video, place);
   place();
   onCueChange();
   return {
@@ -371,9 +514,8 @@ export function drawPageCaption(
     },
     remove: () => {
       track.removeEventListener("cuechange", onCueChange);
-      video.removeEventListener("loadedmetadata", place);
-      video.removeEventListener("resize", place);
-      observer?.disconnect();
+      time.stop();
+      stopFollowingSize();
       element.remove();
       for (const line of placed) {
         line.element.remove();

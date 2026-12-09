@@ -127,28 +127,78 @@ export interface PlacedLine {
 }
 
 /**
- * How Simple draws a line (D616 §3): at its place, or left out. A line with neither is drawn as the
- * page's caption draws every line, at the foot of the picture.
+ * The part of a fading line's time Simple shows it in (D653), in seconds from the line's start: from
+ * the halfway point of its fade-in until the halfway point of its fade-out.
  */
-export type SimpleLine =
-  { readonly kind: "placed"; readonly at: PlacedLine } | { readonly kind: "leftOut" };
+export interface ShownWindow {
+  readonly from: number;
+  readonly until: number;
+}
 
 /**
- * The lines of a track Simple draws otherwise than at the foot (D616 §3), by `simpleLineKey`: those
- * placed by `\pos`, drawn at their place, and those that move, or are drawings, left out.
+ * How Simple draws a line (D616 §3): left out, or drawn otherwise than every line is. A drawn line is
+ * at its place (`at`) or, undefined, at the foot; and it shows only within its window (`shown`, D653)
+ * or, undefined, for its whole time. A line in no SimpleLines is drawn as the page's caption draws
+ * every line, at the foot of the picture for its whole time.
+ */
+export type SimpleLine =
+  | { readonly kind: "leftOut" }
+  | {
+      readonly kind: "drawn";
+      readonly at: PlacedLine | undefined;
+      readonly shown: ShownWindow | undefined;
+    };
+
+/**
+ * The lines of a track Simple draws otherwise than at the foot for their whole time (D616 §3, D653),
+ * by `simpleLineKey`: those placed by `\pos`, drawn at their place; those that fade, shown between
+ * their fades' halfway points; and those that move, or are drawings, left out.
  */
 export type SimpleLines = ReadonlyMap<string, SimpleLine>;
 
 /**
  * The override tags by which Simple leaves a line out (D616 §3): `\move`, which slides it, and a
- * drawing, `\p` above 0, which is shapes, not words. A line that only fades (`\fad`, `\fade`),
- * changes as it shows (`\t`) or is coloured syllable by syllable (the karaoke tags) is drawn still,
- * its words being what a person reads (the owner, 2026-12-05).
+ * drawing, `\p` above 0, which is shapes, not words. A line that changes as it shows (`\t`) or is
+ * coloured syllable by syllable (the karaoke tags) is drawn still, its words being what a person reads
+ * (the owner, 2026-12-05). A line that fades (`\fad`, `\fade`) is drawn still too, but only between
+ * its fades' halfway points (`fadeHalfwaysOf`, D653).
  */
 const leftOutTag = /^(?:move\s*\(|p\s*[1-9])/;
 
 /** `\pos(x,y)`, a line's place in the track's frame. */
 const posTag = /^pos\s*\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)/;
+
+/** `\fad(in,out)`: how long a line fades in from its start and out to its end, in ms. */
+const fadTag = /^fad\s*\(\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/;
+
+/**
+ * `\fade(a1,a2,a3,t1,t2,t3,t4)`: a line fades in from t1 to t2 and out from t3 to t4, in ms from its
+ * start; its alphas are not read.
+ */
+const fadeTag =
+  /^fade\s*\(\s*(?:-?[\d.]+\s*,\s*){3}([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/;
+
+/**
+ * Where a line's fades are halfway, in seconds from its start, the line durationSeconds long;
+ * undefined for a tag that is not a fade. Simple shows a fading line between these points, with no
+ * fading: it blinks off halfway through its fade-out (the owner, 2026-12-09), and, the lead's reading
+ * of the same rule for the fade-in, blinks on halfway through its fade-in (D653).
+ */
+function fadeHalfwaysOf(tag: string, durationSeconds: number): ShownWindow | undefined {
+  const fad = fadTag.exec(tag);
+  if (fad !== null) {
+    return {
+      from: Number(fad[1]) / 2 / 1000,
+      until: durationSeconds - Number(fad[2]) / 2 / 1000,
+    };
+  }
+  const fade = fadeTag.exec(tag);
+  if (fade !== null) {
+    const [t1 = 0, t2 = 0, t3 = 0, t4 = 0] = fade.slice(1, 5).map(Number);
+    return { from: (t1 + t2) / 2 / 1000, until: (t3 + t4) / 2 / 1000 };
+  }
+  return undefined;
+}
 
 /** `\an<n>`, which point of a line stands at its place. */
 const alignmentTag = /^an\s*([1-9])/;
@@ -200,34 +250,89 @@ function tagsOf(text: string): string[] {
 }
 
 /**
- * How Simple draws one Dialogue (D616 §3), or undefined for at the foot: left out when it moves or is
- * a drawing (`leftOutTag`, or an effect of its own, a banner or a scroll); at its place when placed by
- * `\pos`, its first, as libass takes it; otherwise at the foot, an alignment tag such as `\an8` on a
- * line not placed changing nothing.
+ * How Simple draws one Dialogue (D616 §3), durationSeconds long, or undefined for at the foot for its
+ * whole time: left out when it moves or is a drawing (`leftOutTag`, or an effect of its own, a banner or
+ * a scroll); at its place when placed by `\pos`, its first, as libass takes it, an alignment tag such
+ * as `\an8` on a line not placed changing nothing; and shown only between its first fade's halfway
+ * points (D653), left out when those meet or cross.
  */
-function simpleLineOf(fields: ReadonlyMap<string, string>, frame: Frame): SimpleLine | undefined {
-  if ((fields.get("effect") ?? "") !== "") {
+function simpleLineOf(
+  fields: ReadonlyMap<string, string>,
+  frame: Frame,
+  durationSeconds: number,
+): SimpleLine | undefined {
+  const read =
+    (fields.get("effect") ?? "") === "" ? tagsReadOf(fields, durationSeconds) : "leftOut";
+  if (read === "leftOut") {
     return { kind: "leftOut" };
   }
+  const shown = shownWindowOf(read.halfways, durationSeconds);
+  if (shown === "never") {
+    return { kind: "leftOut" };
+  }
+  const { place, alignment } = read;
+  if (place === undefined && shown === undefined) {
+    return undefined;
+  }
+  const at =
+    place === undefined
+      ? undefined
+      : { x: place.x / frame.width, y: place.y / frame.height, alignment };
+  return { kind: "drawn", at, shown };
+}
+
+/**
+ * What a Dialogue's tags say Simple does with it (D616 §3, D653), the line durationSeconds long:
+ * "leftOut" for a tag that leaves it out; otherwise its first `\pos` place, in the script's frame,
+ * its last `\an` alignment, 2 unless named, and its first fade's halfway points.
+ */
+function tagsReadOf(
+  fields: ReadonlyMap<string, string>,
+  durationSeconds: number,
+):
+  | "leftOut"
+  | {
+      readonly place: { readonly x: number; readonly y: number } | undefined;
+      readonly alignment: number;
+      readonly halfways: ShownWindow | undefined;
+    } {
   let place: { x: number; y: number } | undefined;
   let alignment = 2;
+  let halfways: ShownWindow | undefined;
   for (const tag of tagsOf(fields.get("text") ?? "")) {
     if (leftOutTag.test(tag)) {
-      return { kind: "leftOut" };
+      return "leftOut";
     }
     const pos = posTag.exec(tag);
-    if (pos !== null && place === undefined) {
-      place = { x: Number(pos[1]), y: Number(pos[2]) };
+    if (pos !== null) {
+      place ??= { x: Number(pos[1]), y: Number(pos[2]) };
     }
     const an = alignmentTag.exec(tag);
     if (an !== null) {
       alignment = Number(an[1]);
     }
+    halfways ??= fadeHalfwaysOf(tag, durationSeconds);
   }
-  if (place === undefined) {
+  return { place, alignment, halfways };
+}
+
+/**
+ * The window a line durationSeconds long shows in, its fades' halfway points kept within its time:
+ * undefined for its whole time, as with no fade or fades of 0, and "never" when they meet or cross.
+ */
+function shownWindowOf(
+  halfways: ShownWindow | undefined,
+  durationSeconds: number,
+): ShownWindow | "never" | undefined {
+  if (halfways === undefined) {
     return undefined;
   }
-  return { kind: "placed", at: { x: place.x / frame.width, y: place.y / frame.height, alignment } };
+  const from = Math.max(halfways.from, 0);
+  const until = Math.min(halfways.until, durationSeconds);
+  if (from >= until) {
+    return "never";
+  }
+  return from === 0 && until === durationSeconds ? undefined : { from, until };
 }
 
 /** The frame a track's places are given in, its script's resolution. */
@@ -260,9 +365,10 @@ function frameOf(assText: string): Frame {
 }
 
 /**
- * The lines of an ASS track Simple draws otherwise than at the foot (D616 §3): each placed by `\pos`
- * at its place, as a share of the picture, and each that moves or is a drawing left out. Every other line
- * is drawn as the page's caption draws a plain track's, as is a line this cannot read.
+ * The lines of an ASS track Simple draws otherwise than at the foot for their whole time (D616 §3):
+ * each placed by `\pos` at its place, as a share of the picture; each that fades shown only between
+ * its fades' halfway points (D653); and each that moves or is a drawing left out. Every other line is
+ * drawn as the page's caption draws a plain track's, as is a line this cannot read.
  */
 export function simpleLinesOf(assText: string): SimpleLines {
   const frame = frameOf(assText);
@@ -288,10 +394,13 @@ function keyedSimpleLineOf(
   fields: ReadonlyMap<string, string>,
   frame: Frame,
 ): { readonly key: string; readonly drawn: SimpleLine } | undefined {
-  const drawn = simpleLineOf(fields, frame);
   const duration =
     centisecondsOf(fields.get("end") ?? "") - centisecondsOf(fields.get("start") ?? "");
-  if (drawn === undefined || !Number.isFinite(duration)) {
+  if (!Number.isFinite(duration)) {
+    return undefined;
+  }
+  const drawn = simpleLineOf(fields, frame, duration / 100);
+  if (drawn === undefined) {
     return undefined;
   }
   return { key: simpleLineKey(duration, dialogueWords(fields.get("text") ?? "")), drawn };

@@ -621,7 +621,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D613](working-notes.md#d613--over-webrtc-a-films-large-chunk-is-fetched-in-parts-by-range-one-on-each-connection-up-and-handed-to-the-player-whole-and-in-order) Over WebRTC a film's large chunk is fetched in parts by Range, one on each connection up, and handed to the player whole and in order
 - [D614](working-notes.md#d614--a-client-opens-two-webrtc-connections-at-most-not-four) A client opens two WebRTC connections at most, not four
 - [D615](working-notes.md#d615--a-title-is-watched-at-its-credits-start-where-they-are-known-at-the-admins-percentage-where-not) A title is watched at its credits' start where they are known, at the admin's percentage where not — *revisited by D641*
-- [D616](working-notes.md#d616--subtitle-style-automatic-simple-and-full-kept-with-the-subtitle-choice) Subtitle style: Automatic, Simple and Full, kept with the subtitle choice
+- [D616](working-notes.md#d616--subtitle-style-automatic-simple-and-full-kept-with-the-subtitle-choice) Subtitle style: Automatic, Simple and Full, kept with the subtitle choice — *revisited by D653*
 - [D617](working-notes.md#d617--a-cores-identity-key-of-any-algorithm-but-ed25519-travels-typed-and-a-core-changes-its-key-by-a-statement-its-old-key-and-its-new-key-both-sign) A core's identity key of any algorithm but Ed25519 travels typed, and a core changes its key by a statement its old key and its new key both sign — *revisited by D618*
 - [D618](working-notes.md#d618--an-admin-changes-the-servers-key-from-the-network-page-and-what-the-old-key-made-is-renewed) An admin changes the server's key from the Network page, and what the old key made is renewed
 - [D619](working-notes.md#d619--an-outside-tool-asks-for-a-scan-of-paths-from-the-home-network-with-no-credential) An outside tool asks for a scan of paths, from the home network, with no credential
@@ -658,6 +658,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D650](working-notes.md#d650--the-react-compiler-builds-the-web-client-and-a-drawing-reads-nothing-that-changes-behind-it) The React Compiler builds the web client, and a drawing reads nothing that changes behind it
 - [D651](working-notes.md#d651--a-devices-picture-buffer-is-learnt-from-evidence-of-both-kinds-and-one-refusal-teaches-nothing) A device's picture buffer is learnt from evidence of both kinds, and one refusal teaches nothing
 - [D652](working-notes.md#d652--ok-on-a-paused-film-with-nothing-showing-opens-the-overlay-amending-d574-2) OK on a paused film with nothing showing opens the overlay, amending D574 §2
+- [D653](working-notes.md#d653--simple-shows-a-fading-line-between-its-fades-halfway-points-amending-d616-3) Simple shows a fading line between its fades' halfway points, amending D616 §3
 
 ## Archived
 
