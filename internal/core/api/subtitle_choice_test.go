@@ -111,7 +111,8 @@ func (harness testHarness) choose(t *testing.T, sessionToken string, fileID, str
 // its audio track, with the decision's media token and reasons.
 type started struct {
 	subtitle string
-	// subtitleStyle is how the subtitle track is drawn (D616), empty with none.
+	// subtitleStyle is the style chosen for the file's work, else the device's default (D658 §4),
+	// empty with neither.
 	subtitleStyle string
 	audio         int64
 	mediaToken    string
@@ -144,54 +145,80 @@ func (harness testHarness) startIn(t *testing.T, sessionToken string, fileID int
 		default:
 			result.subtitle = fmt.Sprint(choice.StreamID)
 		}
-		result.subtitleStyle = choice.Style
 	}
+	result.subtitleStyle = decided.Preferences.SubtitleStyle
 	return result
 }
 
-// chooseStyled makes a subtitle choice of a track in a file, drawn in a style (D616).
-func (harness testHarness) chooseStyled(t *testing.T, sessionToken string, fileID, streamID int64, style string) {
+// chooseStyle chooses a subtitle style in a file, which is kept for its film or series (D658 §1).
+func (harness testHarness) chooseStyle(t *testing.T, sessionToken string, fileID int64, style string) {
 	t.Helper()
 	answer := harness.do(t, http.MethodPut, fmt.Sprintf("/files/%d/preferences", fileID), sessionToken,
-		map[string]any{"subtitleChoice": map[string]any{"streamId": streamID, "style": style}})
+		map[string]any{"subtitleStyle": style})
 	if answer.status != http.StatusNoContent {
-		t.Fatalf("choosing track %d %s in file %d: %d %s", streamID, style, fileID, answer.status, answer.body)
+		t.Fatalf("choosing %s in file %d: %d %s", style, fileID, answer.status, answer.body)
 	}
 }
 
-// The style a track is drawn in is kept with the subtitle choice (D616 §2): the file chosen in plays
-// with it again, the series' unwatched episodes start their track of the language with it, and an
-// episode started keeps the style it was started with, as it keeps its track (D230 §2). A choice
-// naming no style is Automatic.
-func TestSubtitleChoice_TheStyleIsKeptWithTheChoiceAndFollowsTheSeries(t *testing.T) {
+// A subtitle style is chosen for a film or a whole series, with a default for each device (D658): a
+// device's default is its own, and draws every work given no style of its own; a style chosen in one
+// episode is the whole series', its episodes started or not, an episode added later and the other
+// device included, while the film keeps the device's default; none chosen is none, so the client's
+// own default holds. A choice of a track keeps no style, and a style is chosen apart from a track.
+func TestSubtitleStyle_IsChosenForTheFilmOrSeriesWithADefaultForEachDevice(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
+	other := harness.signIn(t, "owner", "owner-password")
 	harness.shelve(t)
 	harness.shelveEpisodes(t)
-	styleIn := func(fileID int64) string {
+	librarytest.Probe(t, harness.database, librarytest.ProbeSpec{FileID: 1, ProbeJSON: episodeProbe})
+	storetest.ExecRaw(t, harness.databasePath, "UPDATE place SET reported_path_raw = CAST(path AS BLOB) WHERE id = 1")
+	styleIn := func(session string, fileID int64) string {
 		t.Helper()
-		return harness.startIn(t, user, fileID).subtitleStyle
+		return harness.startIn(t, session, fileID).subtitleStyle
 	}
 	harness.choose(t, user, 2, 50)
-	if got := styleIn(2); got != "automatic" {
-		t.Errorf("a choice naming no style starts with %q, want automatic", got)
+	if got := styleIn(user, 2); got != "" {
+		t.Errorf("with no style chosen anywhere, the pilot says %q, want none", got)
 	}
-	harness.chooseStyled(t, user, 2, 50, "simple")
-	if got, gotUnwatched := styleIn(2), styleIn(5); got != "simple" || gotUnwatched != "simple" {
-		t.Errorf("after Simple in the pilot: the pilot %q and episode 2 %q, want simple in both", got, gotUnwatched)
+	if answer := harness.do(t, http.MethodPut, "/me/preferences", user,
+		map[string]string{"subtitleStyle": "simple"}); answer.status != http.StatusNoContent {
+		t.Fatalf("PUT the device's default: %d %s", answer.status, answer.body)
 	}
-	harness.watch(t, user, 5) // episode 2 is started with Simple
-	harness.chooseStyled(t, user, 2, 50, "full")
-	if got := styleIn(2); got != "full" {
-		t.Errorf("after Full in the pilot, it starts with %q, want full", got)
+	if got, gotFilm, gotOther := styleIn(user, 2), styleIn(user, 1), styleIn(other, 2); got != "simple" ||
+		gotFilm != "simple" || gotOther != "" {
+		t.Errorf("after the device's Simple: the pilot %q, the film %q, the other device %q; "+
+			"want Simple twice, then none",
+			got, gotFilm, gotOther)
 	}
-	if got := styleIn(5); got != "simple" {
-		t.Errorf("episode 2, started with Simple, starts with %q after Full in the pilot, want simple", got)
+	var mine api.MyPreferencesBody
+	answer := harness.do(t, http.MethodGet, "/me/preferences", user, nil)
+	if err := json.Unmarshal([]byte(answer.body), &mine); err != nil || mine.SubtitleStyle != "simple" {
+		t.Errorf("GET /me/preferences = %s, want the device's style simple", answer.body)
 	}
+	harness.watch(t, user, 5) // episode 2 is started before the series' style is chosen
+	harness.chooseStyle(t, user, 6, "full")
+	for _, fileID := range []int64{2, 5, 6} {
+		if got := styleIn(user, fileID); got != "full" {
+			t.Errorf("after Full in episode 3, file %d says %q, want full", fileID, got)
+		}
+	}
+	if got := styleIn(other, 2); got != "full" {
+		t.Errorf("after Full in episode 3, the other device's pilot says %q, want full", got)
+	}
+	if got := styleIn(user, 1); got != "simple" {
+		t.Errorf("after Full in the series, the film says %q, want the device's simple", got)
+	}
+	harness.choose(t, user, 2, 51) // a track chosen keeps the series' style
 	harness.addEpisode(t, 25, 8, "(58, 8, 8, 2, 'subtitle', 'subrip', 'en', 0)")
-	if got := styleIn(8); got != "full" {
-		t.Errorf("an episode added after Full starts with %q, want full", got)
+	if got, gotAdded := styleIn(user, 2), styleIn(user, 8); got != "full" || gotAdded != "full" {
+		t.Errorf("after a track chosen and an episode added: the pilot %q, the new episode %q; want full in both",
+			got, gotAdded)
+	}
+	harness.chooseStyle(t, user, 2, "automatic") // Automatic chosen is a choice, not none
+	if got := styleIn(user, 5); got != "automatic" {
+		t.Errorf("after Automatic in the pilot, episode 2 says %q, want automatic", got)
 	}
 }
 

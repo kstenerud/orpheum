@@ -1080,11 +1080,16 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/app-shell.browser.test.tsx`, `src/drop-down.browser.test.tsx`, `src/drop-down.test.tsx`,
   `src/modal-dialog.browser.test.tsx`, `src/player-menus.browser.test.tsx`,
   `src/popover.browser.test.tsx`; on devices, VQ97, VQ250, VQ251, VQ252.
-- **A chosen subtitle track offers its style, Automatic, Simple or Full, and keeps it with the
-  choice** (`useSubtitleStyleChoices` in `src/subtitles.tsx`, D616 §1–2): under the film beside its
-  track and in 💬 as a submenu after Subtitles, none while subtitles are off; a change redraws the
-  track in it and is kept with the track (no style named is Automatic), except by a Watch Together
-  guest, who keeps no choice and sees it drawn all the same. `src/subtitle-style.test.tsx`.
+- **A chosen subtitle track offers its style, Automatic, Simple or Full, and keeps it for the
+  film or series** (`useSubtitleStyleChoices` in `src/subtitles.tsx`, D616 §1, D658): under the
+  film beside its track and in 💬 as a submenu after Subtitles, none while subtitles are off. It
+  starts as the style in effect, the film's or series', else the device's default, else Simple on a
+  television and Automatic elsewhere (`subtitleStyleInEffect` in `src/subtitle-style-default.ts`),
+  so the Full renderer runs on a television only where the person chose Full or Automatic. A change
+  redraws the track in it and is kept apart from the track (`subtitleStyle`), except by a Watch
+  Together guest, who keeps no choice and sees it drawn all the same. The device's default is chosen
+  on the This device page (`src/this-device.tsx`). `src/subtitle-style.test.tsx`,
+  `src/this-device.test.tsx`.
 - **A list nests another only as a submenu** (`ListSubmenu` in `src/list-box.tsx`, D490): its
   entry names it and its current value, "Quality: 0.6 GB per hour ›"; OK, Right, a tap or a click
   puts its list in the list's place, a back row first, focused on its current choice; the back

@@ -408,7 +408,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Keep a person's choices in one file: its subtitle offset, its subtitle and audio tracks, whose languages its work's unwatched files follow, and their own sound offset for it */
+        /** Keep a person's choices in one file: its subtitle offset, its subtitle and audio tracks, whose languages its work's unwatched files follow, the subtitle style of its film or series, and their own sound offset for it */
         put: operations["setFilePreferences"];
         post?: never;
         delete?: never;
@@ -1533,7 +1533,7 @@ export interface paths {
         };
         /** A person's own choices, which hold in every file they play, as their settings show them */
         get: operations["getMyPreferences"];
-        /** Keep a person's own choices, which hold in every file they play: the boost, levelling, autoplay; and whether their pages show debug tools */
+        /** Keep a person's own choices, which hold in every file they play: the boost, levelling, autoplay; the sound range and subtitle style of the device asking; and whether their pages show debug tools */
         put: operations["setMyPreferences"];
         post?: never;
         delete?: never;
@@ -4707,6 +4707,11 @@ export interface components {
              * @enum {string}
              */
             soundRange: "full" | "light" | "night";
+            /**
+             * @description The device asking's default subtitle style, for a film or series with none chosen; absent until chosen, so the client's own holds
+             * @enum {string}
+             */
+            subtitleStyle?: "automatic" | "simple" | "full";
         };
         MyTogetherBody: {
             /** @description The name of your device your part in the session is on now, the host's or a guest's, where it is on one */
@@ -5140,6 +5145,11 @@ export interface components {
              * @description Shows the subtitles this much later, or earlier when negative
              */
             subtitleOffsetMs: number;
+            /**
+             * @description The style chosen for the file's film or series, else the device's default; absent when neither is chosen, so the client's own holds. how a subtitle track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it
+             * @enum {string}
+             */
+            subtitleStyle?: "automatic" | "simple" | "full";
         };
         PlaybackWantsInputBody: {
             /** @description Paused, it wants only the minute after its position (D309 §4) */
@@ -6042,6 +6052,11 @@ export interface components {
             subtitleChoice?: components["schemas"]["SubtitleChoiceBody"];
             /** Format: int64 */
             subtitleOffsetMs?: number;
+            /**
+             * @description The subtitle style to keep for the file's film, or for its whole series. how a subtitle track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it
+             * @enum {string}
+             */
+            subtitleStyle?: "automatic" | "simple" | "full";
         };
         SetFileSoundOffsetInputBody: {
             /**
@@ -6065,6 +6080,11 @@ export interface components {
              * @enum {string}
              */
             soundRange?: "full" | "light" | "night";
+            /**
+             * @description The device asking's default subtitle style, for every film and series with none chosen
+             * @enum {string}
+             */
+            subtitleStyle?: "automatic" | "simple" | "full";
         };
         SetSeriesFilesOrderingInputBody: {
             filesOrdering: string;
@@ -6472,11 +6492,6 @@ export interface components {
              * @description The chosen track, a stream of the file's; absent when off
              */
             streamId?: number;
-            /**
-             * @description How the chosen track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it
-             * @enum {string}
-             */
-            style?: "automatic" | "simple" | "full";
         };
         SubtitleTrackBody: {
             /** @description The track as ASS, for JASSUB */

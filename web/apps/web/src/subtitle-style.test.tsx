@@ -43,7 +43,12 @@ function withTextTrack(): void {
   });
 }
 
+/** A Fire TV's browser: a television's (input-mode.ts). */
+const fireTv =
+  "Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/112.3.1 like Chrome/112.0.5615.213 Safari/537.36";
+
 afterEach(() => {
+  vi.restoreAllMocks();
   jassub.made = 0;
   jassub.destroyed = 0;
   if (pagesTrack !== undefined) {
@@ -77,7 +82,11 @@ const english: SubtitleTrack = {
   vttUrl: "/api/v1/bytes/media/sub/t/5.vtt",
 };
 
-function preferencesWith(subtitleChoice: FilePreferences["subtitleChoice"]): FilePreferences {
+/** A file's preferences: the track chosen, and the style in effect the server says, if any. */
+function preferencesWith(
+  subtitleChoice: FilePreferences["subtitleChoice"],
+  subtitleStyle?: FilePreferences["subtitleStyle"],
+): FilePreferences {
   return {
     subtitleOffsetMs: 0,
     isDialogueBoostOn: false,
@@ -85,6 +94,7 @@ function preferencesWith(subtitleChoice: FilePreferences["subtitleChoice"]): Fil
     isAutoplayOn: true,
     soundRange: "full",
     ...(subtitleChoice === undefined ? {} : { subtitleChoice }),
+    ...(subtitleStyle === undefined ? {} : { subtitleStyle }),
   };
 }
 
@@ -106,15 +116,15 @@ async function chooseIn(container: HTMLElement, index: number, label: string): P
 
 const served = { "PUT /files/2/preferences": [204, undefined] } as const;
 
-describe("the subtitle style (D616)", () => {
-  it("is offered for a chosen track, starts as kept, and is kept with the track when changed", async () => {
+describe("the subtitle style (D616, D658)", () => {
+  it("starts as the server says, and is kept for the film or series, apart from the track", async () => {
     const heard: Heard[] = [];
     const mounted = await mount(
       withServices(
         <SubtitlesChosen
           fileId={2}
           tracks={[english]}
-          preferences={preferencesWith({ streamId: 5, style: "simple" })}
+          preferences={preferencesWith({ streamId: 5 }, "simple")}
           videoRef={{ current: null }}
         />,
         servedBy(served, heard),
@@ -129,8 +139,13 @@ describe("the subtitle style (D616)", () => {
       await click(styles[2] ?? null);
       expect(choosers(mounted.container)).toEqual(["English", "Full"]);
       await chooseIn(mounted.container, 1, "Automatic");
+      await chooseIn(mounted.container, 0, "Off");
+      await chooseIn(mounted.container, 0, "English");
+      expect(choosers(mounted.container)).toEqual(["English", "Automatic"]);
       expect(heard.map((request) => request.body)).toEqual([
-        { subtitleChoice: { streamId: 5, style: "full" } },
+        { subtitleStyle: "full" },
+        { subtitleStyle: "automatic" },
+        { subtitleChoice: { isOff: true } },
         { subtitleChoice: { streamId: 5 } },
       ]);
     } finally {
@@ -145,7 +160,7 @@ describe("the subtitle style (D616)", () => {
         <SubtitlesChosen
           fileId={2}
           tracks={[english]}
-          preferences={preferencesWith({ streamId: 5, style: "full" })}
+          preferences={preferencesWith({ streamId: 5 }, "full")}
           videoRef={{ current: null }}
         />,
         servedBy(served, heard),
@@ -168,7 +183,7 @@ describe("the subtitle style (D616)", () => {
         <SubtitlesChosen
           fileId={2}
           tracks={[english]}
-          preferences={preferencesWith({ streamId: 5, style: "simple" })}
+          preferences={preferencesWith({ streamId: 5 }, "simple")}
           videoRef={videoOnPage()}
         />,
         servedBy({ ...served, "GET /bytes/media/sub/t/5.ass": [200, styledAss] }, heard),
@@ -185,6 +200,55 @@ describe("the subtitle style (D616)", () => {
         expect(jassub.made).toBe(1);
       });
       expect(isPageCaptionDrawn()).toBe(false);
+    } finally {
+      mounted.unmount();
+    }
+  });
+
+  it("is Simple on a television where none is chosen, so JASSUB never runs there", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(fireTv);
+    withTextTrack();
+    const mounted = await mount(
+      withServices(
+        <SubtitlesChosen
+          fileId={2}
+          tracks={[english]}
+          preferences={preferencesWith({ streamId: 5 })}
+          videoRef={videoOnPage()}
+        />,
+        servedBy({ "GET /bytes/media/sub/t/5.ass": [200, styledAss] }),
+      ),
+    );
+    try {
+      expect(choosers(mounted.container)).toEqual(["English", "Simple"]);
+      await vi.waitFor(() => {
+        expect(isPageCaptionDrawn()).toBe(true);
+      });
+      expect(jassub.made).toBe(0);
+    } finally {
+      mounted.unmount();
+    }
+  });
+
+  it("is Automatic on a television when chosen, the person's own word over the default", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(fireTv);
+    withTextTrack();
+    const mounted = await mount(
+      withServices(
+        <SubtitlesChosen
+          fileId={2}
+          tracks={[english]}
+          preferences={preferencesWith({ streamId: 5 }, "automatic")}
+          videoRef={videoOnPage()}
+        />,
+        servedBy({ "GET /bytes/media/sub/t/5.ass": [200, styledAss] }),
+      ),
+    );
+    try {
+      expect(choosers(mounted.container)).toEqual(["English", "Automatic"]);
+      await vi.waitFor(() => {
+        expect(jassub.made).toBe(1);
+      });
     } finally {
       mounted.unmount();
     }

@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { chooseOk, chosenOkButton, okChoiceKey } from "./controller-choice.ts";
 import {
@@ -17,6 +17,7 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
+import type { Me } from "./signed-in-me.ts";
 import { television } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 import { ThisDevice } from "./this-device.tsx";
@@ -24,17 +25,46 @@ import { ThisDevice } from "./this-device.tsx";
 let mounted: Mounted | undefined;
 
 afterEach(() => {
+  vi.restoreAllMocks();
   mounted?.unmount();
   mounted = undefined;
 });
 
 const laptop = television({ id: 5, name: "Karl's laptop", isThisDevice: true });
 
+/** Who is signed in, the device's own subtitle style as given (D658 §2), none where undefined. */
+function signedIn(subtitleStyle?: "automatic" | "simple" | "full"): Me {
+  return {
+    id: 1,
+    name: "owner",
+    role: "user",
+    isAdmin: false,
+    canManageAccount: true,
+    canHostWatchTogether: false,
+    canLinkTrakt: false,
+    hasNoLibrary: false,
+    showsDebugTools: false,
+    preferences: {
+      isDialogueBoostOn: false,
+      isLevellingOn: true,
+      isAutoplayOn: true,
+      soundRange: "full",
+      leftOutLibraryIds: [],
+      leftOutOfHomeLibraryIds: [],
+      ...(subtitleStyle === undefined ? {} : { subtitleStyle }),
+    },
+  };
+}
+
+/** The page reads who is signed in, for the device's subtitle style. */
+const me = { "GET /me": [200, signedIn()] } as const;
+
 describe("the This device page", () => {
   it("shows this device alone, and changes its name, asking nothing of how it makes sound (D336 §4)", async () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
+        ...me,
         "GET /me/devices": [200, { devices: [television(), laptop] }],
         "PUT /me/devices/5": [204, undefined],
       },
@@ -59,6 +89,7 @@ describe("the This device page", () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
+        ...me,
         "GET /me/devices": [200, { devices: [laptop] }],
         "PUT /me/devices/5": [204, undefined],
       },
@@ -83,6 +114,7 @@ describe("the This device page", () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
+        ...me,
         "GET /me/devices": [200, { devices: [laptop] }],
         "PUT /me/devices/5": [204, undefined],
       },
@@ -104,7 +136,7 @@ describe("the This device page", () => {
   });
 
   it("says so when this browser is not one of the person's devices", async () => {
-    const services = servedBy({ "GET /me/devices": [200, { devices: [television()] }] });
+    const services = servedBy({ ...me, "GET /me/devices": [200, { devices: [television()] }] });
     services.session.signIn("token");
     mounted = await mount(withServices(<ThisDevice />, services));
     expect(mounted.container.textContent).toContain("This browser is not one of your devices");
@@ -112,7 +144,7 @@ describe("the This device page", () => {
 
   it("keeps which face button of a controller is OK in the browser, automatic until chosen", async () => {
     chooseOk("automatic");
-    const services = servedBy({ "GET /me/devices": [200, { devices: [laptop] }] });
+    const services = servedBy({ ...me, "GET /me/devices": [200, { devices: [laptop] }] });
     services.session.signIn("token");
     mounted = await mount(withServices(<ThisDevice />, services));
     const choice = (value: string): HTMLInputElement | null =>
@@ -128,10 +160,51 @@ describe("the This device page", () => {
     expect(chosenOkButton()).toBeUndefined();
   });
 
+  it("keeps this device's own subtitle style, the built-in one shown until chosen (D658 §2, §3)", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "GET /me": [
+          [200, signedIn()],
+          [200, signedIn("full")],
+        ],
+        "GET /me/devices": [200, { devices: [laptop] }],
+        "PUT /me/preferences": [204, undefined],
+      },
+      heard,
+    );
+    services.session.signIn("token", { deviceId: 5 });
+    mounted = await mount(withServices(<ThisDevice />, services));
+    const choice = (value: string): HTMLInputElement | null =>
+      mounted?.container.querySelector<HTMLInputElement>(
+        `input[name="subtitle-style"][value="${value}"]`,
+      ) ?? null;
+    // Not a television: Automatic until chosen.
+    expect(choice("automatic")?.checked).toBe(true);
+    await click(choice("full"));
+    expect(
+      heard.filter((each) => each.methodAndPath === "PUT /me/preferences").map((each) => each.body),
+    ).toEqual([{ subtitleStyle: "full" }]);
+    expect(choice("full")?.checked).toBe(true);
+  });
+
+  it("shows Simple as a television's subtitle style until one is chosen on it (D658 §3)", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/112.3.1 like Chrome/112.0.5615.213 Safari/537.36",
+    );
+    const services = servedBy({ ...me, "GET /me/devices": [200, { devices: [laptop] }] });
+    services.session.signIn("token", { deviceId: 5 });
+    mounted = await mount(withServices(<ThisDevice />, services));
+    expect(
+      mounted.container.querySelector<HTMLInputElement>('input[name="subtitle-style"]:checked')
+        ?.value,
+    ).toBe("simple");
+  });
+
   // The sound timing test sets this device's sound offset, so it is a page of this one's (the owner,
   // 2026-11-06), for everyone now the device lab is gone (D555 §12; the owner, 2026-11-25).
   it("leads to the sound timing test for everyone, and to no device lab", async () => {
-    const services = servedBy({ "GET /me/devices": [200, { devices: [laptop] }] });
+    const services = servedBy({ ...me, "GET /me/devices": [200, { devices: [laptop] }] });
     services.session.signIn("token");
     mounted = await mount(withServices(<ThisDevice />, services));
     expect(

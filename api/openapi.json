@@ -4831,6 +4831,15 @@
               "night"
             ],
             "type": "string"
+          },
+          "subtitleStyle": {
+            "description": "The device asking's default subtitle style, for a film or series with none chosen; absent until chosen, so the client's own holds",
+            "enum": [
+              "automatic",
+              "simple",
+              "full"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -6024,6 +6033,15 @@
             "description": "Shows the subtitles this much later, or earlier when negative",
             "format": "int64",
             "type": "integer"
+          },
+          "subtitleStyle": {
+            "description": "The style chosen for the file's film or series, else the device's default; absent when neither is chosen, so the client's own holds. how a subtitle track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it",
+            "enum": [
+              "automatic",
+              "simple",
+              "full"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -8668,6 +8686,15 @@
             "maximum": 600000,
             "minimum": -600000,
             "type": "integer"
+          },
+          "subtitleStyle": {
+            "description": "The subtitle style to keep for the file's film, or for its whole series. how a subtitle track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it",
+            "enum": [
+              "automatic",
+              "simple",
+              "full"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -8741,6 +8768,15 @@
               "full",
               "light",
               "night"
+            ],
+            "type": "string"
+          },
+          "subtitleStyle": {
+            "description": "The device asking's default subtitle style, for every film and series with none chosen",
+            "enum": [
+              "automatic",
+              "simple",
+              "full"
             ],
             "type": "string"
           }
@@ -9935,15 +9971,6 @@
             "description": "The chosen track, a stream of the file's; absent when off",
             "format": "int64",
             "type": "integer"
-          },
-          "style": {
-            "description": "How the chosen track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it",
-            "enum": [
-              "automatic",
-              "simple",
-              "full"
-            ],
-            "type": "string"
           }
         },
         "type": "object"
@@ -13638,7 +13665,7 @@
             "session": []
           }
         ],
-        "summary": "Keep a person's choices in one file: its subtitle offset, its subtitle and audio tracks, whose languages its work's unwatched files follow, and their own sound offset for it",
+        "summary": "Keep a person's choices in one file: its subtitle offset, its subtitle and audio tracks, whose languages its work's unwatched files follow, the subtitle style of its film or series, and their own sound offset for it",
         "tags": [
           "Playback"
         ],
@@ -17741,7 +17768,7 @@
             "session": []
           }
         ],
-        "summary": "Keep a person's own choices, which hold in every file they play: the boost, levelling, autoplay; and whether their pages show debug tools",
+        "summary": "Keep a person's own choices, which hold in every file they play: the boost, levelling, autoplay; the sound range and subtitle style of the device asking; and whether their pages show debug tools",
         "tags": [
           "Playback"
         ],

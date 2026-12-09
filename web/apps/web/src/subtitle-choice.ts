@@ -25,7 +25,8 @@ import { useIsGuest } from "./guest-page.ts";
 import { useFileSubtitleKeeping } from "./file-subtitle-keeping.ts";
 import { problemText } from "./problem.ts";
 import { useServices } from "./services.ts";
-import type { StyledTrack, TrackKey } from "./file-subtitle-keeping.ts";
+import type { TrackKey } from "./file-subtitle-keeping.ts";
+import { subtitleStyleInEffect } from "./subtitle-style-default.ts";
 
 // A playing video's subtitles (subtitles.tsx draws their controls): the track and style chosen and
 // kept, the offset, and the chosen track drawn over the video.
@@ -49,9 +50,12 @@ export interface SubtitleChoice {
   readonly tracks: readonly SubtitleTrack[];
   readonly chosenTrackKey: TrackKey | undefined;
   readonly choose: (key: TrackKey | undefined) => void;
-  /** How the chosen track is drawn (D616); Automatic unless the person chose otherwise. */
+  /**
+   * How the chosen track is drawn (D616): the style in effect, the film's or series', else the
+   * device's default, else Simple on a television and Automatic elsewhere (D658 §4).
+   */
   readonly style: SubtitleStyle;
-  /** Draws the chosen track in style, and keeps it with the choice (D616 §2). */
+  /** Draws the chosen track in style, and keeps it for the file's film or series (D658 §1). */
   readonly chooseStyle: (style: SubtitleStyle) => void;
   readonly offsetMs: number;
   /** Moves the subtitles by stepMs, later for a positive step. */
@@ -122,8 +126,9 @@ export function useSubtitleChoice(props: SubtitleChoiceWays): SubtitleChoice {
 }
 
 /**
- * The chosen track and its style (D616), each change kept with the subtitle choice, except a guest's;
- * a failure to keep one is told through setFailure, which a new choice clears.
+ * The chosen track and the style in effect (D658 §4), each change kept, except a guest's: the track
+ * for the file, the style for its film or series; a failure to keep one is told through setFailure,
+ * which a new choice clears.
  */
 function useTrackAndStyle(
   props: SubtitleChoiceWays,
@@ -135,15 +140,12 @@ function useTrackAndStyle(
   const [chosenTrackKey, setChosenTrackKey] = useState(() =>
     startingSubtitleKey(props.preferences, props.tracks),
   );
-  const [style, setStyle] = useState<SubtitleStyle>(
-    () => props.preferences.subtitleChoice?.style ?? "automatic",
+  const [style, setStyle] = useState<SubtitleStyle>(() =>
+    subtitleStyleInEffect(props.preferences.subtitleStyle),
   );
-  const keep = (chosen: TrackKey | StyledTrack | undefined): void => {
+  const keep = (kept: Promise<void> | undefined): void => {
     setFailure(undefined);
-    if (isGuest) {
-      return;
-    }
-    keeping.keepChoice(chosen).catch((cause: unknown) => {
+    kept?.catch((cause: unknown) => {
       setFailure(problemText(t, cause));
     });
   };
@@ -151,15 +153,12 @@ function useTrackAndStyle(
     chosenTrackKey,
     choose: (key) => {
       setChosenTrackKey(key);
-      keep(key === undefined ? undefined : { key, style });
+      keep(isGuest ? undefined : keeping.keepChoice(key));
     },
     style,
     chooseStyle: (newStyle) => {
       setStyle(newStyle);
-      // Off keeps no style, and offers none to choose.
-      if (chosenTrackKey !== undefined) {
-        keep({ key: chosenTrackKey, style: newStyle });
-      }
+      keep(isGuest ? undefined : keeping.keepStyle(newStyle));
     },
   };
 }

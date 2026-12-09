@@ -46,11 +46,13 @@
 //     choice (D230 §3, D24). Enforced by TestMatchingTrack_PrefersTheSameKindThenTheSameTitle,
 //     TestWorkTrack_MatchesTheLanguageExactlyFirstThenByItsPrimarySubtag and
 //     TestSubtitleChoice_AnUnwatchedEpisodeTakesTheSameKindThenTheSameTitle (internal/core/api).
-//   - The style a subtitle track is drawn in, Automatic, Simple or Full, is kept with the subtitle
-//     choice and follows the work as it does: the file chosen in, the work's unwatched files that
-//     start with a track of its language, and a started file what it was started with; none named
-//     is Automatic (D616 §2). Enforced by
-//     TestSubtitleChoice_TheStyleIsKeptWithTheChoiceAndFollowsTheSeries (internal/core/api).
+//   - The style a subtitle track is drawn in, Automatic, Simple or Full, is chosen for a film or a
+//     whole series, every file of it, started or not, on every device; a device has a default of its
+//     own; a playback says the work's, else its device's, else none, where the client's own default
+//     holds (Simple on a television). It is never kept per file nor with a track choice, and a value
+//     kept that this build does not know reads as none (D658 §1-§4). Enforced by
+//     TestSubtitleStyle_IsChosenForTheFilmOrSeriesWithADefaultForEachDevice (internal/core/api) and
+//     TestSubtitleStyle_RefusesAnUnknownStyleAndReadsAnUnknownKeptOneAsNone.
 //   - What a started file used is kept by the track and what it is, so a rescan's new stream ids
 //     find it again, and one whose track went follows the work again. Enforced by
 //     TestSubtitleChoice_IsFoundAgainWhenARescanRewritesTheFilesTracks (internal/core/api).
@@ -80,7 +82,7 @@
 // # Read before changing
 //
 //   - D230: the last language chosen in a work follows its unwatched files, worked out at play time.
-//   - D616: the subtitle style, kept with the subtitle choice.
+//   - D616: the subtitle styles; D658: kept for a work and as a device's default, not per file.
 //   - D24: what a choice is: a language and kind, off distinct from unset, a fallback never kept.
 //   - D219 §1: a choice is kept per person and per file (its §2 to §4 are replaced by D230).
 //   - D83, D222, D226 §5: the boost and levelling are a person's.
@@ -94,4 +96,5 @@
 //     keep.go: the writes: a choice, what a started file used, an offset and the switches.
 //     libraries.go: the libraries left out of Films and Series, and out of Home.
 //     sound_offset.go: a file's sound offset, every person's and a person's own (D537).
+//     subtitle_style.go: a work's subtitle style and a device's default (D658).
 package preferences

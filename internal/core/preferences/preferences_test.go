@@ -84,7 +84,7 @@ func TestKeepUsed_LeavesAChoiceMadeInTheFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	prefs, err := service.ForFile(t.Context(), database.Read(), userID, fileID, tracks)
+	prefs, err := service.ForFile(t.Context(), database.Read(), userID, 0, fileID, tracks)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestPreferences_AWithdrawnLibrarySortStoredIsHarmless(t *testing.T) {
 	if leftOut, err := service.LeftOutOfHome(t.Context(), userID); err != nil || len(leftOut) != 0 {
 		t.Errorf("left out of Home: %v, %v; want none and no error", leftOut, err)
 	}
-	if _, err := service.ForFile(t.Context(), database.Read(), userID, 6, Tracks{}); err != nil {
+	if _, err := service.ForFile(t.Context(), database.Read(), userID, 0, 6, Tracks{}); err != nil {
 		t.Errorf("a file's starting choices: %v", err)
 	}
 }

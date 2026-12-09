@@ -183,3 +183,20 @@ func audioChoiceTracks(tracks []AudioTrack) []preferences.Track {
 	}
 	return described
 }
+
+// ChooseSubtitleStyle keeps the subtitle style a person chose in a file they may play for the file's
+// work, its film or its series (D658 §1), in the transaction that finds the file playable.
+func (service *Service) ChooseSubtitleStyle(
+	ctx context.Context, userID, fileID int64, style preferences.SubtitleStyle,
+) error {
+	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		if _, err := library.PlayableFile(ctx, queries, fileID); err != nil {
+			return err
+		}
+		return service.preferences.ChooseSubtitleStyle(ctx, queries, userID, fileID, style)
+	})
+	if err != nil {
+		return fmt.Errorf("keep the subtitle style for file %d's work: %w", fileID, err)
+	}
+	return nil
+}

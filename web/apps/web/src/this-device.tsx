@@ -6,6 +6,7 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { chooseOk, okChoices, useOkChoice } from "./controller-choice.ts";
+import { useDeviceSubtitleStyle } from "./device-subtitle-style.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { Link } from "./link.tsx";
 import { useMyDeviceChanges, useMyDevices } from "./my-devices.ts";
@@ -48,6 +49,48 @@ function ControllerChoice(): JSX.Element {
   );
 }
 
+/** The subtitle styles, in the order the player's menu offers them (D616 §1). */
+const subtitleStyles = ["automatic", "simple", "full"] as const;
+
+/**
+ * This device's default subtitle style (D658 §2): the one every film and series the person chose no
+ * style for is drawn in here, shown as the built-in one (Simple on a television, Automatic elsewhere)
+ * until chosen, and kept on the server as it is chosen.
+ */
+function SubtitleStyleChoice(): JSX.Element | null {
+  const { t } = useTranslation();
+  const { style, choose, refusal } = useDeviceSubtitleStyle();
+  if (style === undefined) {
+    return null;
+  }
+  return (
+    <>
+      <h2>{t("thisDevice.subtitleStyle.heading")}</h2>
+      <p>{t("thisDevice.subtitleStyle.explain")}</p>
+      <fieldset>
+        <legend>{t("thisDevice.subtitleStyle.legend")}</legend>
+        {subtitleStyles.map((each) => (
+          <label key={each}>
+            <input
+              type="radio"
+              name="subtitle-style"
+              value={each}
+              checked={style === each}
+              onChange={() => {
+                choose(each);
+              }}
+            />
+            {t(`thisDevice.subtitleStyle.${each}`)}
+          </label>
+        ))}
+      </fieldset>
+      {refusal === undefined ? null : (
+        <StatusNote told={{ kind: "problem", text: problemText(t, refusal) }} />
+      )}
+    </>
+  );
+}
+
 /**
  * The sound timing test, a page of this one's, as it sets this device's sound offset (the owner,
  * 2026-11-06), for everyone: the device lab that offered it to testers went (D555 §12), and the
@@ -65,7 +108,8 @@ function SoundTimingLink(): JSX.Element {
 /**
  * The settings of the device the person is using, in one place, each kept at once with no Save
  * (ui-audit-2026-11-04.md Q5): its name, kept on Enter or on leaving its field and then said Saved,
- * and which button of a game controller is OK, kept as it is chosen. How it makes sound is asked of
+ * its default subtitle style (D658 §2) and which button of a game controller is OK, each kept as it is
+ * chosen. How it makes sound is asked of
  * no one (D336 §4); its sound offset is set under the video. The person's other devices are on their account page.
  */
 export function ThisDevice(): JSX.Element {
@@ -111,6 +155,7 @@ export function ThisDevice(): JSX.Element {
         }}
       />
       <ControllerChoice />
+      <SubtitleStyleChoice />
       <SoundTimingLink />
       <p>
         <Link to={{ screen: "account" }}>{t("thisDevice.elsewhere")}</Link>

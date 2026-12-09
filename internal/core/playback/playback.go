@@ -290,7 +290,7 @@ func (service *Service) Start(ctx context.Context, holder Holder, request Reques
 	if started.Subtitles, err = service.subtitles.Want(ctx, holder.Reach, file.ID); err != nil {
 		return Started{}, err
 	}
-	used, err := service.startingChoices(ctx, userID, file.ID, probe, request.ViewersSound, &started)
+	used, err := service.startingChoices(ctx, userID, file.ID, probe, request, &started)
 	if err != nil {
 		return Started{}, err
 	}
@@ -564,13 +564,12 @@ func decisionFor(request Request, probe nodeproto.Probe, started Started) decide
 	return decide.Decide(input)
 }
 
-// startingChoices works out what a playback of a file starts with, into started: the person's
-// preferences against the file's tracks (a Watch Together viewer's sound as viewersSound says), its
-// audio tracks, and the audio track that plays. It returns what the playback uses, which the file
-// keeps once the person starts it (D230 §2).
+// startingChoices works out what a playback of a file asked for by request starts with, into
+// started: the person's preferences against the file's tracks, on the device asking (a Watch Together
+// viewer's sound as their request says), its audio tracks, and the audio track that plays. It
+// returns what the playback uses, which the file keeps once the person starts it (D230 §2).
 func (service *Service) startingChoices(
-	ctx context.Context, userID, fileID int64, probe nodeproto.Probe, viewersSound *ViewersSound,
-	started *Started,
+	ctx context.Context, userID, fileID int64, probe nodeproto.Probe, request Request, started *Started,
 ) (usedTracks, error) {
 	queries := service.database.Read()
 	audio, err := audioTracksOf(ctx, queries, fileID)
@@ -579,10 +578,11 @@ func (service *Service) startingChoices(
 	}
 	started.AudioTracks = audio
 	tracks := preferences.Tracks{Subtitles: choiceTracks(started.Subtitles), Audio: audioChoiceTracks(audio)}
-	if started.Preferences, err = service.preferences.ForFile(ctx, queries, userID, fileID, tracks); err != nil {
+	started.Preferences, err = service.preferences.ForFile(ctx, queries, userID, request.DeviceID, fileID, tracks)
+	if err != nil {
 		return usedTracks{}, err
 	}
-	viewersSound.applyTo(started) // a Watch Together viewer's sound is the one they ask for (D598 §2)
+	request.ViewersSound.applyTo(started) // a Watch Together viewer's sound is the one they ask for (D598 §2)
 	var mainAudio *preferences.TrackRef
 	if main, found := decide.MainAudio(probe); found {
 		for index := range audio {

@@ -84,12 +84,18 @@ func (service *Service) SetSoundRange(ctx context.Context, userID, deviceID int6
 	if !soundRange.IsKnown() {
 		return fmt.Errorf("%w: %q", ErrNoSoundRange, soundRange)
 	}
+	return service.setOnDevice(ctx, place{userID: userID, scope: scopeDevice, scopeID: deviceID, axis: axisSoundRange},
+		soundRange)
+}
+
+// setOnDevice keeps value at onDevice, a person's device's place, in a write of its own.
+func (service *Service) setOnDevice(ctx context.Context, onDevice place, value any) error {
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		onDevice := place{userID: userID, scope: scopeDevice, scopeID: deviceID, axis: axisSoundRange}
-		return service.set(ctx, queries, replacing, onDevice, soundRange)
+		return service.set(ctx, queries, replacing, onDevice, value)
 	})
 	if err != nil {
-		return fmt.Errorf("keep the sound range of user %d's device %d: %w", userID, deviceID, err)
+		return fmt.Errorf("keep the %s of user %d's device %d: %w",
+			onDevice.axis, onDevice.userID, onDevice.scopeID, err)
 	}
 	return nil
 }

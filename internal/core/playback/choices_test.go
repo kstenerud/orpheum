@@ -46,7 +46,7 @@ func TestKeepSubtitleOffset_RefusesAFileItsTransactionRemoved(t *testing.T) {
 	if err = service.SetSubtitleOffset(t.Context(), userID, fileID, offsetMs); err != nil {
 		t.Fatal(err)
 	}
-	prefs, err := service.preferences.ForFile(t.Context(), database.Read(), userID, fileID, preferences.Tracks{})
+	prefs, err := service.preferences.ForFile(t.Context(), database.Read(), userID, 0, fileID, preferences.Tracks{})
 	if err != nil || prefs.SubtitleOffsetMs != offsetMs {
 		t.Errorf("the live file's offset = %+v, %v; want %d", prefs, err, offsetMs)
 	}

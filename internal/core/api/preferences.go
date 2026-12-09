@@ -24,6 +24,9 @@ type PlaybackPreferencesBody struct {
 	SubtitleChoice *SubtitleChoiceBody `json:"subtitleChoice,omitempty"`
 	// AudioChoice is the audio track the person chose, absent when the file's main one plays (D230 §5).
 	AudioChoice *AudioChoiceBody `json:"audioChoice,omitempty"`
+	// SubtitleStyle is the style the person chose for the file's film or series, else their device's
+	// default; absent where they chose neither, so the client's own default holds (D658 §4).
+	SubtitleStyle string `doc:"The style chosen for the file's film or series, else the device's default; absent when neither is chosen, so the client's own holds. how a subtitle track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it" enum:"automatic,simple,full" json:"subtitleStyle,omitempty" required:"false"` //nolint:lll // one struct tag
 	// IsDialogueBoostOn is whether the person plays with the dialogue boost, in every file (D83).
 	IsDialogueBoostOn bool `json:"isDialogueBoostOn"`
 	// IsLevellingOn is whether the person plays with loudness levelled, in every file (D226 §5).
@@ -43,6 +46,8 @@ type MyPreferencesBody struct {
 	IsAutoplayOn      bool `doc:"Whether the next episode plays by itself after a countdown" json:"isAutoplayOn"`
 	// SoundRange is the range the device asking plays sound at, kept for that device (D336 §2, §5).
 	SoundRange string `doc:"The range the device asking plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRange"` //nolint:lll // one struct tag
+	// SubtitleStyle is the default style of the device asking (D658 §2), absent until chosen on it.
+	SubtitleStyle string `doc:"The device asking's default subtitle style, for a film or series with none chosen; absent until chosen, so the client's own holds" enum:"automatic,simple,full" json:"subtitleStyle,omitempty" required:"false"` //nolint:lll // one struct tag
 	// LeftOutLibraryIDs are the libraries the person leaves out of Films and Series (D349 §8).
 	LeftOutLibraryIDs []int64 `doc:"The libraries left out of Films and Series, which gather every other library of those kinds" json:"leftOutLibraryIds"` //nolint:lll // one struct tag
 	// LeftOutOfHomeLibraryIDs are the libraries the person leaves out of Home (D366 §5).
@@ -60,29 +65,6 @@ type SubtitleChoiceBody struct {
 	// FetchedSubtitleID is the chosen track when it is a subtitle fetched for the file (D224).
 	FetchedSubtitleID int64 `doc:"The chosen track, a subtitle fetched for the file" json:"fetchedSubtitleId,omitempty"`
 	IsOff             bool  `json:"isOff,omitempty"`
-	// Style is how the chosen track is drawn, kept with the choice (D616): automatic when absent; off
-	// has none.
-	Style string `doc:"How the chosen track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it" enum:"automatic,simple,full" json:"style,omitempty" required:"false"` //nolint:lll // one struct tag
-}
-
-// subtitleStyleOf is a style as the API names it, automatic when it names none.
-func subtitleStyleOf(name string) preferences.SubtitleStyle {
-	switch name {
-	case "simple":
-		return preferences.SubtitleStyleSimple
-	case "full":
-		return preferences.SubtitleStyleFull
-	default:
-		return preferences.SubtitleStyleAutomatic
-	}
-}
-
-// subtitleStyleName is a style's name in the API.
-func subtitleStyleName(style preferences.SubtitleStyle) string {
-	if style == preferences.SubtitleStyleAutomatic {
-		return "automatic"
-	}
-	return string(style)
 }
 
 // AudioChoiceBody is an audio track chosen in one file.
@@ -101,6 +83,8 @@ type SetFilePreferencesInput struct {
 		SubtitleChoice *SubtitleChoiceBody `json:"subtitleChoice,omitempty" required:"false"`
 		// AudioChoice, when given, is kept as a subtitle choice is (D230 §5).
 		AudioChoice *AudioChoiceBody `json:"audioChoice,omitempty" required:"false"`
+		// SubtitleStyle, when given, is kept for the file's film, or its whole series (D658 §1).
+		SubtitleStyle string `doc:"The subtitle style to keep for the file's film, or for its whole series. how a subtitle track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it" enum:"automatic,simple,full" json:"subtitleStyle,omitempty" required:"false"` //nolint:lll // one struct tag
 		// SoundOffsetMs, when given, is the person's own sound offset for the file, which overrides
 		// every person's for them (D537); IsSoundOffsetEveryones forgets it, so every person's holds
 		// for them again. One or the other.
@@ -115,7 +99,8 @@ func (server *Server) registerPreferences() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "setFilePreferences", Method: http.MethodPut, Path: "/files/{id}/preferences",
 		Summary: "Keep a person's choices in one file: its subtitle offset, its subtitle and audio tracks, " +
-			"whose languages its work's unwatched files follow, and their own sound offset for it",
+			"whose languages its work's unwatched files follow, the subtitle style of its film or series, " +
+			"and their own sound offset for it",
 		Tags: []string{tagPlayback}, DefaultStatus: http.StatusNoContent,
 		Extensions: callableBy(capabilitySignedIn),
 	}, server.setFilePreferences)
@@ -143,7 +128,8 @@ func (server *Server) registerPreferences() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "setMyPreferences", Method: http.MethodPut, Path: "/me/preferences",
 		Summary: "Keep a person's own choices, which hold in every file they play: the boost, levelling, " +
-			"autoplay; and whether their pages show debug tools",
+			"autoplay; the sound range and subtitle style of the device asking; and whether their pages " +
+			"show debug tools",
 		Tags: []string{tagPlayback}, DefaultStatus: http.StatusNoContent,
 		Extensions: callableBy(capabilitySignedIn),
 	}, server.setMyPreferences)
@@ -188,10 +174,14 @@ func (server *Server) myPreferencesBody(
 	if err != nil {
 		return MyPreferencesBody{}, server.playbackError(ctx, "read the sound range of a person's device", err)
 	}
+	subtitleStyle, err := dependencies.Preferences.DeviceSubtitleStyle(ctx, userID, deviceID)
+	if err != nil {
+		return MyPreferencesBody{}, server.playbackError(ctx, "read the subtitle style of a person's device", err)
+	}
 	return MyPreferencesBody{
 		IsDialogueBoostOn: switches.IsDialogueBoostOn, IsLevellingOn: switches.IsLevellingOn,
 		IsAutoplayOn: switches.IsAutoplayOn, SoundRange: string(soundRange), LeftOutLibraryIDs: leftOut,
-		LeftOutOfHomeLibraryIDs: leftOutOfHome,
+		LeftOutOfHomeLibraryIDs: leftOutOfHome, SubtitleStyle: string(subtitleStyle),
 	}, nil
 }
 
@@ -199,12 +189,10 @@ func playbackPreferencesBody(prefs preferences.Preferences) PlaybackPreferencesB
 	body := PlaybackPreferencesBody{
 		SubtitleOffsetMs: prefs.SubtitleOffsetMs, IsDialogueBoostOn: prefs.IsDialogueBoostOn,
 		IsLevellingOn: prefs.IsLevellingOn, IsAutoplayOn: prefs.IsAutoplayOn,
+		SubtitleStyle: string(prefs.SubtitleStyle),
 	}
 	if track := prefs.Subtitle; track != nil {
-		body.SubtitleChoice = &SubtitleChoiceBody{
-			StreamID: track.StreamID, FetchedSubtitleID: track.FetchedSubtitleID,
-			Style: subtitleStyleName(prefs.SubtitleStyle),
-		}
+		body.SubtitleChoice = &SubtitleChoiceBody{StreamID: track.StreamID, FetchedSubtitleID: track.FetchedSubtitleID}
 	}
 	if track := prefs.Audio; track != nil {
 		body.AudioChoice = &AudioChoiceBody{StreamID: track.StreamID}
@@ -225,6 +213,9 @@ type SetMyPreferencesInput struct {
 		// SoundRange, when given, is the range the device asking plays sound at, for every film it
 		// plays (D336 §2, §5); a session with no device has none to keep it for.
 		SoundRange string `doc:"The range the device asking plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRange,omitempty" required:"false"` //nolint:lll // one struct tag
+		// SubtitleStyle, when given, is the default style of the device asking, for every film and
+		// series the person chose none for (D658 §2); a session with no device has none to keep it for.
+		SubtitleStyle string `doc:"The device asking's default subtitle style, for every film and series with none chosen" enum:"automatic,simple,full" json:"subtitleStyle,omitempty" required:"false"` //nolint:lll // one struct tag
 		// ShowsDebugTools, when given, is whether the person's pages show the tools marked as debug
 		// tools, which GET /me says (UserBody).
 		ShowsDebugTools *bool `json:"showsDebugTools,omitempty" required:"false"`
@@ -262,7 +253,8 @@ func (server *Server) setMyPreferences(ctx context.Context, input *SetMyPreferen
 			"userId", principal.UserID,
 			"deviceId", principal.DeviceID, "isLevellingOn", *isOn)
 	}
-	if err := server.setSoundRange(ctx, dependencies, principal, input.Body.SoundRange); err != nil {
+	if err := server.setDeviceChoices(ctx, dependencies, principal, input.Body.SoundRange,
+		input.Body.SubtitleStyle); err != nil {
 		return nil, err
 	}
 	if isOn := input.Body.IsAutoplayOn; isOn != nil {
@@ -313,6 +305,37 @@ func (server *Server) setSoundRange(
 	return nil
 }
 
+// setDeviceChoices keeps the choices of principal's device that are given: its sound range and its
+// default subtitle style.
+func (server *Server) setDeviceChoices(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, soundRange, subtitleStyle string,
+) error {
+	if err := server.setSoundRange(ctx, dependencies, principal, soundRange); err != nil {
+		return err
+	}
+	return server.setDeviceSubtitleStyle(ctx, dependencies, principal, subtitleStyle)
+}
+
+// setDeviceSubtitleStyle keeps the default subtitle style of the device of principal (D658 §2), when
+// one is given, refused to a session with no device to keep it for.
+func (server *Server) setDeviceSubtitleStyle(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, style string,
+) error {
+	if style == "" {
+		return nil
+	}
+	err := dependencies.Preferences.SetDeviceSubtitleStyle(ctx, principal.UserID, principal.DeviceID,
+		preferences.SubtitleStyle(style))
+	if errors.Is(err, preferences.ErrNoDevice) {
+		return invalidRequestAt(http.StatusBadRequest, "body.subtitleStyle",
+			"this session has no device to keep it for")
+	}
+	if err != nil {
+		return server.playbackError(ctx, "keep the subtitle style of a person's device", err)
+	}
+	return nil
+}
+
 func (server *Server) setFilePreferences(ctx context.Context, input *SetFilePreferencesInput) (*struct{}, error) {
 	dependencies, principal, err := server.requireSignedInReachingFile(ctx, input.Authorization, input.FileID)
 	if err != nil {
@@ -328,6 +351,10 @@ func (server *Server) setFilePreferences(ctx context.Context, input *SetFilePref
 	}
 	if err == nil && (body.SoundOffsetMs != nil || body.IsSoundOffsetEveryones) {
 		err = dependencies.Playback.SetSoundOffset(ctx, principal.UserID, input.FileID, body.SoundOffsetMs)
+	}
+	if style := body.SubtitleStyle; err == nil && style != "" {
+		err = dependencies.Playback.ChooseSubtitleStyle(ctx, principal.UserID, input.FileID,
+			preferences.SubtitleStyle(style))
 	}
 	if err != nil {
 		return nil, server.playbackError(ctx, "keep a file's preferences", err)
@@ -357,7 +384,6 @@ func (server *Server) chooseFileTracks(
 		err = dependencies.Playback.ChooseSubtitle(ctx, userID, fileID, preferences.Used{
 			TrackRef: preferences.TrackRef{StreamID: choice.StreamID, FetchedSubtitleID: choice.FetchedSubtitleID},
 			IsOff:    choice.IsOff,
-			Style:    subtitleStyleOf(choice.Style),
 		})
 		if errors.Is(err, preferences.ErrNoTrack) {
 			return nil, invalidRequestAt(http.StatusBadRequest, "body.subtitleChoice", "this file has no such track")

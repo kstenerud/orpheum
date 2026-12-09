@@ -23,6 +23,15 @@ export const enDevices = {
       play: "Play the test clip",
       making: "The server is making the test clip. This page shows it once it is ready.",
     },
+    subtitleStyle: {
+      heading: "Subtitle style",
+      explain:
+        "How subtitles are drawn on this device for every film and series you have not chosen a style for in the player. Unless you choose, a TV draws them Simple and other devices Automatic.",
+      legend: "Draw subtitles",
+      automatic: "Automatic: simply, unless their styling matters",
+      simple: "Simple: always as plain text",
+      full: "Full: always as their author styled them",
+    },
     controller: {
       heading: "Game controller",
       explain:

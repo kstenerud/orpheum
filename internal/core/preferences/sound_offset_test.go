@@ -32,7 +32,7 @@ func TestSoundOffset_APersonsOwnOverridesEveryonesForThemUntilForgotten(t *testi
 	// none), and so the one it plays with, their own over every person's.
 	expectOffset := func(userID, wantEveryones int64, wantOwn *int64, why string) {
 		t.Helper()
-		prefs, err := service.ForFile(t.Context(), database.Read(), userID, fileID, Tracks{})
+		prefs, err := service.ForFile(t.Context(), database.Read(), userID, 0, fileID, Tracks{})
 		if err != nil {
 			t.Fatal(err)
 		}
