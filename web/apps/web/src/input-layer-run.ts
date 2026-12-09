@@ -275,7 +275,8 @@ export function useRunsInput(navigation: Navigation): InputTold {
   const told = useMemo<InputTold>(
     () => ({
       backUpRef,
-      dispatch: (command, source) => inputRef.current?.dispatch(command, source) ?? false,
+      dispatch: (command, source, hold) =>
+        inputRef.current?.dispatch(command, source, hold) ?? false,
       lastSource: () => inputRef.current?.lastSource(),
     }),
     [],

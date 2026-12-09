@@ -114,6 +114,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Chrome on an iPhone, turned sideways on the Play page, left a grey band under the film and the notch's sides empty. Safari was right. | [Chrome on iOS draws its page short of the screen, turned sideways](#chrome-on-ios-draws-its-page-short-of-the-screen-turned-sideways) |
 | Chrome on an iPhone opened the Play page black, the film never starting; Safari started it. | [Chrome on iOS refuses a film's start a moment after the press](#chrome-on-ios-refuses-a-films-start-a-moment-after-the-press) |
 | The test iPhone's Safari was signed out, its storage empty, hours after a sign-in. | [A Private tab in Safari on an iPhone loses the site's storage when Safari is started again](#a-private-tab-in-safari-on-an-iphone-loses-the-sites-storage-when-safari-is-started-again) |
+| One press of a Fire TV remote's rewind moved the film back two minutes. | [Silk on Fire TV gives rewind and fast forward as Media Session actions, one a key repeat](#silk-on-fire-tv-gives-rewind-and-fast-forward-as-media-session-actions-one-a-key-repeat) |
 | The play page says the picture is millions of milliseconds behind the sound, in Safari. | [Safari's requestVideoFrameCallback gives a mediaTime that is not the film's](#safaris-requestvideoframecallback-gives-a-mediatime-that-is-not-the-films) |
 | The position reads as not advancing, which looks like false drift and causes spurious nudges. | [Safari's `currentTime` stands still for up to about 250 ms after play, seek or a rate change](#safaris-currenttime-stands-still-for-up-to-about-250-ms-after-play-seek-or-a-rate-change) |
 | Each rate change may make the sound skip. | [Safari's rate nudges stutter or skip, especially with pitch-keeping on](#safaris-rate-nudges-stutter-or-skip-especially-with-pitch-keeping-on) |
@@ -1435,6 +1436,26 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
 - **Evidence:** [owner] 2026-10-25, staging, `/lab/input`, lab results `XOSUILPC` (pointer mode),
   `ECD3SZ56`, `6IRKWCYO`, `UGVNKUGU`, `Q5JAAP2N`, `IDDJ6NL7`, `6NUMRA2E`, `FA7WP5SL`, `HSH4M2QQ` and `BHJ6AJ7I` (spatial mode);
   plans/tv-device-tests.md §5.
+
+### Silk on Fire TV gives rewind and fast forward as Media Session actions, one a key repeat
+
+- **Symptom:** on a Fire TV Stick (AFTSSS, Silk 138.22), one press of the remote's rewind while a
+  film played moved it back two minutes, the timeline's marker running back for a moment after the
+  press: twelve `seekbackward` actions, each a ten-second step (production, 2026-12-09, a seek of
+  exactly 120 s told as `seekBack-media`).
+- **Cause:** while a page plays with Media Session seek handlers set, Silk gives the remote's
+  rewind and fast forward to the page as `seekbackward` and `seekforward` actions and as no key
+  event at all, and gives one action at the key's press and one more at each of Android's repeats
+  of it while held. A Media Session action says neither that it is a repeat nor when its key went
+  up. A press the stick is slow to see end repeats like a held one. (The entry above found these
+  keys reaching the page not at all, in October, with no handler set while they were pressed.)
+- **What we do:** `hearMediaSeeks` (`input-commands.ts`) takes a seek action within
+  `mediaRepeatWithinMs` of the same before it as its key's repeat, so a held one moves by the time
+  held as a held arrow does (`seek-ahead.ts`), and tells the release itself once no action follows.
+- **Evidence:** [owner] 2026-12-09, production, the upstairs Fire TV. [measured] the same day, the
+  lead's stick on staging: `adb shell input keyevent KEYCODE_MEDIA_REWIND` moved the film 10 s and
+  reached a `keydown` listener on the window as nothing; `--longpress`, a press and one repeat,
+  moved it 20 s.
 
 ### Silk on a Fire TV stick drops frames under a full-picture canvas over a playing video
 

@@ -184,7 +184,7 @@ export interface InputWays {
 /** The input layer running, as the app's shell uses it. */
 export interface Input {
   /** Offers command to what has focus, then does what it does everywhere; whether anything did. */
-  readonly dispatch: (command: Command, source: CommandSource) => boolean;
+  readonly dispatch: (command: Command, source: CommandSource, hold?: CommandHold) => boolean;
   /** Where the last command came from, for focus a page restores to be shown as a key's is. */
   readonly lastSource: () => CommandSource | undefined;
   readonly memory: ContainerMemory;
@@ -452,7 +452,8 @@ export function startInput(ways: InputWays): Input {
     }
     return isActed;
   };
-  const dispatch = (command: Command, source: CommandSource): boolean => offer({ command, source });
+  const dispatch = (command: Command, source: CommandSource, hold?: CommandHold): boolean =>
+    offer(hold === undefined ? { command, source } : { command, source, hold });
   const focused = (event: FocusEvent): void => {
     if (event.target instanceof Element) {
       memory.noteFocused(event.target);
@@ -504,12 +505,57 @@ function mediaActionsOf(tracks: MediaTracks): (readonly [MediaSessionAction, Com
 }
 
 /**
+ * How soon after a media control's seek another of the same is its key's repeat, in milliseconds,
+ * and how long after its last the key is taken as let go. A Fire TV's Silk gives its remote's rewind
+ * and fast forward as Media Session actions, one at each of Android's repeats of the held key, 50 ms
+ * apart, and no key event at all (idiosyncrasies.md, "Silk on Fire TV gives rewind and fast forward
+ * as Media Session actions, one a key repeat"); a person's own presses come farther apart. A
+ * justified constant: three repeats' time, for a page busy as they come.
+ */
+export const mediaRepeatWithinMs = 150;
+
+/**
+ * The media controls' driver of holds: a seek within mediaRepeatWithinMs of the same seek before it
+ * is its key's repeat, any other a press that starts a hold, and mediaRepeatWithinMs with no seek
+ * is the release, which a Media Session never tells.
+ */
+function createMediaHolds(): {
+  readonly seek: (command: Command) => CommandHold;
+  readonly stop: () => void;
+} {
+  let held:
+    { readonly command: Command; readonly timer: ReturnType<typeof setTimeout> } | undefined;
+  const release = (): void => {
+    if (held !== undefined) {
+      clearTimeout(held.timer);
+      tellRelease({ command: held.command, source: "media" });
+      held = undefined;
+    }
+  };
+  return {
+    seek: (command) => {
+      const isRepeat = held?.command === command;
+      if (isRepeat) {
+        clearTimeout(held?.timer);
+      } else {
+        release();
+      }
+      held = { command, timer: setTimeout(release, mediaRepeatWithinMs) };
+      return isRepeat ? "continue" : "start";
+    },
+    stop: release,
+  };
+}
+
+/**
  * Offers the browser's media controls' seeking (a keyboard's media keys, a headset's, the desktop's
- * controls) as commands while a film plays, and their previous and next track where tracks asks for
- * them; their play and pause are offered by hearMediaPlayPause. Returns the stopping.
+ * controls, a Fire TV remote's rewind and fast forward) as commands while a film plays, held as a
+ * key's are (createMediaHolds), so a held one seeks by the time held and not ten seconds a repeat;
+ * and their previous and next track where tracks asks for them; their play and pause are offered by
+ * hearMediaPlayPause. Returns the stopping.
  */
 export function hearMediaSeeks(
-  dispatch: (command: Command, source: CommandSource) => boolean,
+  dispatch: (command: Command, source: CommandSource, hold?: CommandHold) => boolean,
   tracks: MediaTracks = {},
 ): () => void {
   if (!("mediaSession" in navigator)) {
@@ -523,13 +569,20 @@ export function hearMediaSeeks(
       // A browser that knows no such action keeps its own answer.
     }
   };
+  const holds = createMediaHolds();
+  const seeks = new Set(seekActions.map(([, command]) => command));
   const actions = mediaActionsOf(tracks);
   for (const [action, command] of actions) {
     handle(action, () => {
-      dispatch(command, "media");
+      if (seeks.has(command)) {
+        dispatch(command, "media", holds.seek(command));
+      } else {
+        dispatch(command, "media");
+      }
     });
   }
   return () => {
+    holds.stop();
     for (const [action] of actions) {
       handle(action, null);
     }

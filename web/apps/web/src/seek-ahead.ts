@@ -15,7 +15,7 @@
 import { seekTo } from "@orpheum/player";
 import { useEffect, useState } from "react";
 
-import { onCommandRelease, type CommandHold } from "./input-commands.ts";
+import { mediaRepeatWithinMs, onCommandRelease, type CommandHold } from "./input-commands.ts";
 import { useLatest } from "./latest.ts";
 
 /**
@@ -300,9 +300,11 @@ export class SeekAhead {
       this.#held = undefined;
       if (this.#aimMs !== undefined && this.#madeAtMs === undefined) {
         clearTimeout(this.#timer);
+        // A media control's release is told mediaRepeatWithinMs after its last seek, already rested.
+        const restedMs = release.source === "media" ? mediaRepeatWithinMs : 0;
         this.#timer = setTimeout(() => {
           this.#make();
-        }, seekRestMs);
+        }, seekRestMs - restedMs);
       }
     });
   }

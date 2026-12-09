@@ -14,7 +14,12 @@ import {
   seekStepMs,
   soughtByOf,
 } from "./seek-ahead.ts";
-import { commandReleaseEventName, type CommandRelease } from "./input-commands.ts";
+import {
+  commandReleaseEventName,
+  mediaRepeatWithinMs,
+  type CommandRelease,
+  type CommandSource,
+} from "./input-commands.ts";
 import { answerPlayerCommand } from "./player-commands.ts";
 
 /** A SeekAhead on a clock the test moves, its seeks and its changes counted. */
@@ -22,7 +27,7 @@ function aheadOnClock(): {
   readonly ahead: SeekAhead;
   readonly seeks: number[];
   /** Tells the hold's release, as the input layer tells a key's or a controller's going up. */
-  readonly release: () => void;
+  readonly release: (source?: CommandSource) => void;
   /** Moves the clock and the timers on by ms. */
   readonly pass: (ms: number) => void;
   readonly changes: () => number;
@@ -42,8 +47,8 @@ function aheadOnClock(): {
   return {
     ahead,
     seeks,
-    release: () => {
-      const detail: CommandRelease = { command: "right", source: "key" };
+    release: (source = "key") => {
+      const detail: CommandRelease = { command: "right", source };
       releases.dispatchEvent(new CustomEvent(commandReleaseEventName, { detail }));
     },
     pass: (ms) => {
@@ -104,6 +109,28 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
     expect(seeks).toEqual([]);
     pass(1);
     expect(seeks).toEqual([80_000]);
+  });
+
+  // The owner's Fire TV, 2026-12-09: its rewind key comes as a media control's seek at each repeat.
+  it("moves a media control's held seek by the time held, and seeks a rest after its last, its release told late", () => {
+    const { ahead, seeks, release, pass } = aheadOnClock();
+    for (let action = 0; action < 12; action += 1) {
+      ahead.step(
+        -1,
+        { atMs: 600_000, mostMs: 6_000_000 },
+        { hold: action === 0 ? "start" : "continue" },
+      );
+      pass(50);
+    }
+    // The press's ten seconds and 550 ms held at 60 s a second (a hundredth of the film's length),
+    // not twelve steps of ten.
+    expect(ahead.shownMs(600_000)).toBe(600_000 - seekStepMs - 33_000);
+    pass(mediaRepeatWithinMs - 50);
+    release("media");
+    pass(seekRestMs - mediaRepeatWithinMs - 1);
+    expect(seeks).toEqual([]);
+    pass(1);
+    expect(seeks).toEqual([557_000]);
   });
 
   it("seeks anyway when a held key's release is never heard", () => {

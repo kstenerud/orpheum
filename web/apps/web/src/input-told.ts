@@ -23,6 +23,7 @@ import {
   hearMediaSeeks,
   onCommand,
   type CommandDetail,
+  type CommandHold,
   type CommandSource,
   type MediaTracks,
 } from "./input-commands.ts";
@@ -36,7 +37,7 @@ export interface InputTold {
   /** Where the page's own Back goes up to where the history has no entry of this app's before. */
   readonly backUpRef: RefObject<Route | undefined>;
   /** Offers a command as though pressed: the Media Session's seeking. */
-  readonly dispatch: (command: Command, source: CommandSource) => boolean;
+  readonly dispatch: (command: Command, source: CommandSource, hold?: CommandHold) => boolean;
   /** Where the last command came from, undefined where none has. */
   readonly lastSource: () => CommandSource | undefined;
 }

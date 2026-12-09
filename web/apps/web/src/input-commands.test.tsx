@@ -1,16 +1,19 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createContainerMemory } from "./focus-memory.ts";
 import { moveFocus } from "./focus-navigation.ts";
 import type { Command } from "./input-buttons.ts";
 import {
   hearMediaSeeks,
+  mediaRepeatWithinMs,
   onCommand,
+  onCommandRelease,
   startInput,
   type CommandDetail,
+  type CommandHold,
   type CommandSource,
   type Input,
 } from "./input-commands.ts";
@@ -348,6 +351,50 @@ describe("the browser's media controls", () => {
     expect([...handlers.keys()]).toEqual(["seekbackward", "seekforward"]);
     stop();
     expect([...handlers.values()]).toEqual([null, null]);
+  });
+
+  // The owner's Fire TV, 2026-12-09: one press of its remote's rewind came as twelve seek actions,
+  // each moving ten seconds, and the film went back two minutes.
+  it("offers a seek's repeats as its hold, a press apart as a press, and tells the release a Media Session never does", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const handlers = fakeMediaSession();
+    const offered: (readonly [Command, CommandHold | undefined])[] = [];
+    const released: Command[] = [];
+    const stopReleases = onCommandRelease(window, (release) => {
+      if (release.source === "media") {
+        released.push(release.command);
+      }
+    });
+    const stop = hearMediaSeeks((command, _source, hold) => {
+      offered.push([command, hold]);
+      return true;
+    });
+    const back = (): void => handlers.get("seekbackward")?.({ action: "seekbackward" });
+    back();
+    vi.advanceTimersByTime(50);
+    back();
+    vi.advanceTimersByTime(mediaRepeatWithinMs - 1);
+    back();
+    expect(offered).toEqual([
+      ["seekBack", "start"],
+      ["seekBack", "continue"],
+      ["seekBack", "continue"],
+    ]);
+    expect(released).toEqual([]);
+    vi.advanceTimersByTime(mediaRepeatWithinMs);
+    expect(released).toEqual(["seekBack"]);
+    // A person's next press, and the other way at once: each a press of its own.
+    back();
+    handlers.get("seekforward")?.({ action: "seekforward" });
+    expect(offered.slice(3)).toEqual([
+      ["seekBack", "start"],
+      ["seekForward", "start"],
+    ]);
+    expect(released).toEqual(["seekBack", "seekBack"]);
+    stop();
+    expect(released).toEqual(["seekBack", "seekBack", "seekForward"]);
+    stopReleases();
+    vi.useRealTimers();
   });
 
   it("offers previous and next track as commands where there is a video to go to", () => {
