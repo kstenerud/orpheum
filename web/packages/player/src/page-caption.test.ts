@@ -340,7 +340,10 @@ describe("a placed line kept on the picture (D616 §3)", () => {
 });
 
 describe("Simple draws a line in its file's colours (D656 §1)", () => {
-  const look = { colours: { text: "rgb(255 255 0)", outline: "rgb(0 0 128)" } };
+  const look = {
+    colours: { text: "rgb(255 255 0)", outline: "rgb(0 0 128)" },
+    karaoke: undefined,
+  };
 
   it("draws a line at the foot and a placed one in their text colours, their outline in place of the dark edge", () => {
     const video = videoOnPage();
@@ -551,6 +554,139 @@ describe("Simple shows a fading line only inside its window (D653, D654)", () =>
     video.at(10);
     track.set([timedCueOf("softly", 10, 11.5)]);
     caption.remove();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+/** A karaoke line of three syllables, "Ve ", "lo " and "ra", lit at 0, 0.5 and 1 s into its cue. */
+const singing = simplyDrawn({
+  "Ve lo ra": {
+    kind: "drawn",
+    at: undefined,
+    shown: undefined,
+    look: {
+      colours: { text: "rgb(255 255 0)", outline: "rgb(0 0 0)" },
+      karaoke: {
+        lit: "rgb(255 255 0)",
+        unlit: "rgb(0 0 255)",
+        syllables: [
+          { start: 0, at: 0 },
+          { start: 3, at: 0.5 },
+          { start: 6, at: 1 },
+        ],
+        length: 8,
+      },
+    },
+  },
+});
+
+/** Each piece of the caption's words beside video, and whether it is drawn lit. */
+function litPiecesBeside(video: HTMLVideoElement): [string, boolean][] {
+  return [...captionBeside(video).querySelectorAll("span span")].map((piece) => [
+    piece.textContent,
+    piece instanceof HTMLElement && piece.style.color === "rgb(255 255 0)",
+  ]);
+}
+
+/** Whether each piece of the caption's words beside video is drawn lit. */
+function isLitBeside(video: HTMLVideoElement): boolean[] {
+  return litPiecesBeside(video).map(([, isLit]) => isLit);
+}
+
+describe("Simple lights a karaoke line syllable by syllable (D656 §2)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("draws each syllable unlit until its time, then lit, whole, to the line's end", () => {
+    vi.useFakeTimers();
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, singing);
+    video.at(10);
+    track.set([timedCueOf("Ve lo ra", 10, 11.5)]);
+    expect(captionBeside(video).textContent).toBe("Ve lo ra");
+    expect(litPiecesBeside(video)).toEqual([
+      ["Ve ", true],
+      ["lo ", false],
+      ["ra", false],
+    ]);
+    play(video, 0.45);
+    expect(isLitBeside(video)).toEqual([true, false, false]);
+    play(video, 0.1);
+    expect(isLitBeside(video)).toEqual([true, true, false]);
+    play(video, 0.5);
+    expect(isLitBeside(video)).toEqual([true, true, true]);
+    // Nothing is still to light: no timer waits.
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("lights the right syllables at once after a seek, and waits for none while paused", () => {
+    vi.useFakeTimers();
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, singing);
+    video.at(10.2);
+    track.set([timedCueOf("Ve lo ra", 10, 11.5)]);
+    video.setPaused(true);
+    video.dispatchEvent(new Event("pause"));
+    expect(vi.getTimerCount()).toBe(0);
+    video.at(11.2);
+    video.dispatchEvent(new Event("seeked"));
+    expect(isLitBeside(video)).toEqual([true, true, true]);
+    video.at(10.7);
+    video.dispatchEvent(new Event("seeked"));
+    expect(isLitBeside(video)).toEqual([true, true, false]);
+    vi.advanceTimersByTime(5000);
+    expect(isLitBeside(video)).toEqual([true, true, false]);
+    video.setPaused(false);
+    video.dispatchEvent(new Event("play"));
+    play(video, 0.35);
+    expect(isLitBeside(video)).toEqual([true, true, true]);
+  });
+
+  it("lights a syllable split by emphasis in each of its pieces, the emphasis kept", () => {
+    vi.useFakeTimers();
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, singing);
+    video.at(10.6);
+    const cue = {
+      ...timedCueOf("Ve l<i>o r</i>a", 10, 11.5),
+      getCueAsHTML: () => {
+        const parts = document.createDocumentFragment();
+        const leaning = document.createElement("i");
+        leaning.append("o r");
+        parts.append("Ve l", leaning, "a");
+        return parts;
+      },
+    };
+    track.set([cue]);
+    expect(litPiecesBeside(video)).toEqual([
+      ["Ve ", true],
+      ["l", true],
+      ["o ", true],
+      ["r", false],
+      ["a", false],
+    ]);
+    expect(captionBeside(video).querySelector("i")?.textContent).toBe("o r");
+  });
+
+  it("draws a karaoke line whose words its syllables do not match whole, in its text's colour", () => {
+    vi.useFakeTimers();
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, singing);
+    video.at(10);
+    const cue = {
+      ...timedCueOf("Ve lo ra", 10, 11.5),
+      getCueAsHTML: cueOf("Ve lo rana").getCueAsHTML,
+    };
+    track.set([cue]);
+    expect(captionBeside(video).textContent).toBe("Ve lo rana");
+    expect(litPiecesBeside(video)).toEqual([]);
+    const line = captionBeside(video).firstElementChild;
+    expect(line instanceof HTMLElement ? line.style.color : undefined).toBe("rgb(255 255 0)");
     expect(vi.getTimerCount()).toBe(0);
   });
 });

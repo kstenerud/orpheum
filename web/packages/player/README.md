@@ -528,8 +528,8 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   (`\t(`) is drawn as its tags before any transform say, unless the transform takes its alpha to
   or from `&HFF&`, when it blinks on at the start (t1) of a transform that reveals it and off at the
   end (t2) of one that hides it, and is left out if never seen (D654); one that is karaoke
-  (`\k`, `\K`, `\kf`, `\ko`) is drawn whole and still, at the foot or at its place (the owner,
-  2026-12-05); one that fades is drawn still from its fade-in's start until its fade-out's end, with
+  (`\k`, `\K`, `\kf`, `\ko`) stays still, at the foot or at its place, and lights by syllable (D656
+  §2, below); one that fades is drawn still from its fade-in's start until its fade-out's end, with
   nothing between: a `\fad(` line its whole time, a `\fade(` line from t1 to t4, left out when that
   is empty (`SimpleLine`'s `shown`, D654): a timer waits for the video's time to reach the next
   blink while such a line is active and the video plays, and a seek, pause, play or change of rate
@@ -548,6 +548,16 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   and its `text-shadow`, the stylesheets' edge in the outline's colour in place of their dark one; a
   line whose style is not read keeps the caption's own, and emphasis stays. `subtitle-styling.test.ts`,
   `page-caption.test.ts`.
+- **Simple lights a karaoke line syllable by syllable, each whole at its start** (`LineLook`'s
+  `karaoke` in `src/subtitle-colours.ts`, `src/karaoke-caption.ts`, D656 §2–3): `\k`, `\K`, `\kf`
+  and `\ko` each start a syllable at the clock and add their centiseconds to it, `\kt` sets it, and
+  words before the first are lit from the start; each syllable is drawn in its secondary colour
+  (`SecondaryColour` or `\2c`) until its time, then in its text's colour to the line's end, no
+  sweep. The cue's words are split into the syllables' runs by their length with breaks and runs of
+  spaces as one space (`normalisedIndexes`); a line whose length differs is drawn whole in its text's
+  colour. The fading lines' timer waits for the next syllable too, and a seek, pause, play or change
+  of rate lights the right ones at once from `currentTime`; none waits while paused.
+  `subtitle-styling.test.ts`, `page-caption.test.ts`.
 
 ## Read before changing
 

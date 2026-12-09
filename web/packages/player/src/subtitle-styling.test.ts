@@ -500,3 +500,75 @@ describe("the colours Simple draws a line in (D656 §1)", () => {
     });
   });
 });
+
+describe("the syllables Simple lights a karaoke line by (D656 §2)", () => {
+  /** The karaoke Simple lights the line of words by, 1.5 s long: undefined for none. */
+  const karaokeOf = (track: string, words: string): unknown => {
+    const line = simpleLinesOf(track).get(simpleLineKey(150, words));
+    return line?.kind === "drawn" ? line.look?.karaoke : undefined;
+  };
+  const white = "rgb(255 255 255)";
+
+  it("starts each syllable at the sum of those before it, in centiseconds, unlit in the secondary colour", () => {
+    const track = convertedWith(said("{\\2c&H0000FF&\\k20}Ka{\\k30}ra {\\k40}mo"));
+    expect(karaokeOf(track, "Kara mo")).toEqual({
+      lit: white,
+      unlit: "rgb(255 0 0)",
+      syllables: [
+        { start: 0, at: 0 },
+        { start: 0, at: 0 },
+        { start: 2, at: 0.2 },
+        { start: 5, at: 0.5 },
+      ],
+      length: 7,
+    });
+  });
+
+  it("times a syllable by \\K, \\kf and \\ko alike, each lit whole at its start", () => {
+    const track = convertedWith(said("{\\kf25}Ve{\\ko25}lo{\\K50}ra"));
+    expect(karaokeOf(track, "Velora")).toMatchObject({
+      syllables: [
+        { start: 0, at: 0 },
+        { start: 0, at: 0 },
+        { start: 2, at: 0.25 },
+        { start: 4, at: 0.5 },
+      ],
+      length: 6,
+    });
+  });
+
+  it("starts the syllable after a \\kt at the time it names", () => {
+    const track = convertedWith(said("{\\k10}Lo{\\kt50\\k20}mi"));
+    expect(karaokeOf(track, "Lomi")).toMatchObject({
+      syllables: [
+        { start: 0, at: 0 },
+        { start: 0, at: 0 },
+        { start: 2, at: 0.5 },
+      ],
+      length: 4,
+    });
+  });
+
+  it("lights words before the first syllable from the start, and counts a break as one space", () => {
+    const track = convertedWith(said("Pre  {\\k30}ta"), said("{\\k10}Up\\N{\\k10}down"));
+    expect(karaokeOf(track, "Pre ta")).toMatchObject({
+      syllables: [
+        { start: 0, at: 0 },
+        { start: 4, at: 0 },
+      ],
+      length: 6,
+    });
+    expect(karaokeOf(track, "Up down")).toMatchObject({
+      syllables: [
+        { start: 0, at: 0 },
+        { start: 0, at: 0 },
+        { start: 3, at: 0.1 },
+      ],
+      length: 7,
+    });
+  });
+
+  it("finds no karaoke in a line without its tags", () => {
+    expect(karaokeOf(convertedWith(said("{\\c&H00FF00&}Plain")), "Plain")).toBeUndefined();
+  });
+});

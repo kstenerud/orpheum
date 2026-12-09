@@ -29,9 +29,33 @@ interface LineColours {
   readonly outline: string;
 }
 
-/** How a line looks in Simple (D656): its colours as it starts. */
+/**
+ * One syllable of a karaoke line (D656 §2): where it starts in the line's words, as a count of the
+ * words' characters with their breaks and runs of spaces as one space (`normalisedIndexes`), and when
+ * it lights, in seconds from the line's start.
+ */
+interface KaraokeSyllable {
+  readonly start: number;
+  readonly at: number;
+}
+
+/**
+ * How a karaoke line lights (D656 §2): each syllable drawn unlit (its style's secondary colour) until
+ * its time, then lit (its primary) to the line's end, whole and at once. length is the count of its
+ * words' characters, as `normalisedIndexes` counts them, by which its cue's words are matched to its
+ * syllables (D656 §3).
+ */
+export interface Karaoke {
+  readonly lit: string;
+  readonly unlit: string;
+  readonly syllables: readonly KaraokeSyllable[];
+  readonly length: number;
+}
+
+/** How a line looks in Simple (D656): its colours as it starts, and, for a karaoke line, its syllables. */
 export interface LineLook {
   readonly colours: LineColours;
+  readonly karaoke: Karaoke | undefined;
 }
 
 /** An ASS colour, `&HAABBGGRR` (alpha optional) or, as some old scripts write it, a decimal number. */
@@ -143,26 +167,126 @@ function alphaedBy(colours: StyleColours, tag: string): StyleColours | undefined
 }
 
 /**
- * How a Dialogue of text looks in Simple (D656 §1), its style style: its colours as it starts, the
- * style's overridden by the colour and alpha tags before its first words, tags inside a transform
- * not read (D653 §8).
+ * `\k`, `\K`, `\kf` or `\ko`, a karaoke syllable's length in centiseconds, timing the words after it;
+ * or `\kt`, the time the next syllable starts, in centiseconds from the line's start.
  */
-export function lineLookOf(text: string, style: StyleColours): LineLook {
-  let colours = style;
-  const pieces = text.replace(transformTag, "").split(/(\{[^}]*\})/);
-  // Even pieces are words, odd ones override blocks.
-  for (const [index, piece] of pieces.entries()) {
-    if (index % 2 === 0) {
-      if (piece.replace(/\\[Nnh]/g, " ") !== "") {
-        break;
-      }
+const karaokeTag = /^(K|k[fot]?)\s*(\d+(?:\.\d+)?)$/;
+
+/** A line's text as it is read, piece by piece: its colours, and its karaoke's runs of words. */
+interface LineReading {
+  colours: StyleColours;
+  /** Whether no words have come yet: only the tags before the first set the line's colours. */
+  isAtStart: boolean;
+  hasKaraoke: boolean;
+  /** Each run of words and when it lights, in centiseconds from the line's start. */
+  readonly runs: { words: string; readonly at: number }[];
+  /** When the next karaoke syllable starts, in centiseconds from the line's start. */
+  clock: number;
+}
+
+/** reading with one more tag of its line read, the line's style style; a syllable's run added to its runs. */
+function readTag(reading: LineReading, tag: string, style: StyleColours): LineReading {
+  const colours = reading.isAtStart
+    ? (colouredBy(reading.colours, tag, style) ??
+      alphaedBy(reading.colours, tag) ??
+      reading.colours)
+    : reading.colours;
+  const karaoke = karaokeTag.exec(tag);
+  if (karaoke === null) {
+    return { ...reading, colours };
+  }
+  const centiseconds = Number(karaoke[2]);
+  if (karaoke[1] === "kt") {
+    return { ...reading, colours, hasKaraoke: true, clock: centiseconds };
+  }
+  reading.runs.push({ words: "", at: reading.clock });
+  return { ...reading, colours, hasKaraoke: true, clock: reading.clock + centiseconds };
+}
+
+/**
+ * Where each character of text stands in its words with their breaks and runs of spaces as one
+ * space and none at either end (as `simpleLineKey` takes words), and how many characters those are.
+ * A space dropped or joined stands where the one kept stands, or, with none kept, where the next
+ * character does. The one count by which a karaoke line's syllables and its cue's words are matched
+ * (D656 §3).
+ */
+export function normalisedIndexes(text: string): {
+  readonly indexes: readonly number[];
+  readonly length: number;
+} {
+  const indexes: number[] = [];
+  let length = 0;
+  let isSpacePending = false;
+  for (let index = 0; index < text.length; index++) {
+    if (/\s/.test(text.charAt(index))) {
+      isSpacePending = length > 0;
+      indexes.push(length);
       continue;
     }
-    for (const tag of piece.slice(1, -1).split("\\").slice(1)) {
-      colours = colouredBy(colours, tag.trim(), style) ?? alphaedBy(colours, tag.trim()) ?? colours;
+    if (isSpacePending) {
+      length += 1;
+      isSpacePending = false;
     }
+    indexes.push(length);
+    length += 1;
   }
-  return { colours: { text: cssOf(colours.primary), outline: cssOf(colours.outline) } };
+  return { indexes, length };
+}
+
+/** A karaoke line's syllables from its runs, lit and unlit their colours. */
+function karaokeOf(
+  runs: readonly { readonly words: string; readonly at: number }[],
+  colours: { readonly lit: string; readonly unlit: string },
+): Karaoke {
+  const { indexes, length } = normalisedIndexes(runs.map((run) => run.words).join(""));
+  let offset = 0;
+  const syllables = runs.map((run) => {
+    const start = indexes[offset] ?? length;
+    offset += run.words.length;
+    return { start, at: run.at / 100 };
+  });
+  return { ...colours, syllables, length };
+}
+
+/**
+ * How a Dialogue of text looks in Simple (D656), its style style: its colours as it starts, the
+ * style's overridden by the colour and alpha tags before its first words, tags inside a transform
+ * not read (D653 §8); and, when it has karaoke tags, its syllables, lit in its text's colour and unlit
+ * in its secondary one. Words before the first karaoke tag are lit from the line's start.
+ */
+export function lineLookOf(text: string, style: StyleColours): LineLook {
+  let reading: LineReading = {
+    colours: style,
+    isAtStart: true,
+    hasKaraoke: false,
+    runs: [{ words: "", at: 0 }],
+    clock: 0,
+  };
+  // Odd pieces are override blocks, even ones words.
+  text
+    .replace(transformTag, "")
+    .split(/(\{[^}]*\})/)
+    .forEach((piece, index) => {
+      if (index % 2 === 1) {
+        for (const tag of piece.slice(1, -1).split("\\").slice(1)) {
+          reading = readTag(reading, tag.trim(), style);
+        }
+        return;
+      }
+      const words = piece.replace(/\\[Nnh]/g, " ");
+      const run = reading.runs.at(-1);
+      if (run !== undefined) {
+        run.words += words;
+      }
+      reading.isAtStart &&= words === "";
+    });
+  const textColour = cssOf(reading.colours.primary);
+  return {
+    colours: { text: textColour, outline: cssOf(reading.colours.outline) },
+    karaoke: reading.hasKaraoke
+      ? karaokeOf(reading.runs, { lit: textColour, unlit: cssOf(reading.colours.secondary) })
+      : undefined,
+  };
 }
 
 /** An ASS colour as CSS's. */
