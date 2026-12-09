@@ -376,7 +376,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   unplayable, never a ceiling of the moment; **no further than a third of the browser's memory for
   its picture** at the quality's average rate (`videoLimitBytes`: Chromium's 150 MiB, 30 MiB on a
   Chromecast, on a Fire TV by its model code, or where `navigator.deviceMemory` says 1 GB or less,
-  about 100 MiB in Firefox, 100 MB in WebKit; or the limit learnt on the device, if lower), **nor than a third of its memory for its sound** at the sound's own rate, read from its
+  about 100 MiB in Firefox, 100 MB in WebKit; or the limit worked out from what the device has shown, if lower), **nor than a third of its memory for its sound** at the sound's own rate, read from its
   chunks as they load (`soundLimitBytes`: Chromium's 12 MiB, 2 MiB on the same weak devices, about
   30 MiB in Firefox, 100 MB in WebKit; a film's own copied 5.1 ran a Fire TV's full twice, staging,
   2026-10-29), but never below 20 s for either, a floor whose bytes the buffer cannot hold being
@@ -403,9 +403,16 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   a 425, is asked at the quality it stepped down to, never higher, while less than its length is
   ahead (D503 §3, `StepDown`). hls.js's echo of the step-down is no quality forced (D266). The picture
   is loaded ahead no further than lets the next chunk, at the quality chosen, fit beside what is
-  held, even below the 20 s floor, read again at each chunk of picture buffered; at the browser's
-  first refusal of a chunk of picture for its memory, the limit becomes the most held at once, if
-  lower, kept in the browser's storage for its user agent alone. Each step-down is noted, and said
+  held, even below the 20 s floor, read again at each chunk of picture buffered. **The limit is
+  worked out from evidence, never kept** (D651): the device keeps, in the browser's storage for its
+  user agent alone, the most picture it has held at once, which only rises, and its eight latest
+  refusals, each what was held as it came and the chunk refused, a bound the buffer is smaller
+  than. A refusal bounds the rest of its playback at once, never below the most held; across
+  playbacks, the limit is the second-tightest bound of refusals of two playbacks or more, a refusal
+  the most held contradicts, or no less than the table's, being noted and not kept; one whose
+  refusals have grown a week old (`refusalsTestedAfterMs`) is tested a step above
+  (`testedShareAboveLimit`), held past and dropped, or refused and renewed (`src/picture-evidence.ts`,
+  `picture-evidence.test.ts`). Each step-down is noted, and said
   as why its quality was chosen. The first chunk past the next that will step down, over as many
   chunks as the buffer holds and at least `foreseenChunksAtLeast`, is told the video by its
   quality's stream and start (`playerForesawStepDownEvent`, the sdk's, which a page reads without

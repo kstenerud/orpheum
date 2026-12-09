@@ -61,8 +61,11 @@ const clientKeys = new Set([
   "orpheum.cast.sending",
   // That the tab receives a cast, for its page loaded again (cast-receiving-mark.ts).
   "orpheum.cast.receiving",
-  // The picture buffer's limit this device learnt by a stall, kept 7 days (the player's
-  // picture-room.ts, D494).
+  // What this device has shown of its picture buffer, its most held and its refusals, from which
+  // the player works out its limit (the player's picture-evidence.ts, D651).
+  "orpheum.pictureBufferEvidence",
+  // The picture buffer's limit a device learnt before D651, never read again: the player removes
+  // it at its next read, a cast receiver too, which clears no keys of its own.
   "orpheum.pictureBufferLimit",
   // The latency of this device's sound through Web Audio, as last measured (sound-latency.ts).
   "orpheum.sound.latencyMs",

@@ -3,8 +3,8 @@
 /**
  * The room a chunked playback's picture buffer has for the next chunk (D464): each chunk sized at
  * each quality by its own bytes, the chunks the buffer holds, and the buffer's limit, the device's
- * table's or, after the browser first refused a chunk for its memory, what it was seen to hold,
- * remembered in the browser's storage for its user agent. From them, the quality the next chunk
+ * table's or one worked out from what the device has shown of its buffer, kept in the browser's
+ * storage for its user agent (D651, picture-evidence.ts). From them, the quality the next chunk
  * fits at beside the chunk before it (pairLevel), the first step-down after it (foreseenStep), and
  * how far ahead to load so it fits beside what is held (roomAheadS).
  */
@@ -12,6 +12,16 @@
 import type { ForeseenStepDown } from "@orpheum/sdk";
 import { ownPictureLevel, type ChoiceLevel } from "./abr-choice.ts";
 import type { ChoiceWhy } from "./abr-options.ts";
+import {
+  isTested,
+  joinedEvidence,
+  megabytes,
+  mostHeldWrittenEveryBytes,
+  refusedLimitOf,
+  testedShareAboveLimit,
+  type EvidenceMemory,
+  type PictureEvidence,
+} from "./picture-evidence.ts";
 import { pictureStreamOf } from "./step-foresight.ts";
 
 /**
@@ -73,134 +83,88 @@ export interface RoomHls {
   readonly mainForwardBufferInfo: (HeldSpan & { readonly len?: number }) | null;
 }
 
-/** Where a picture buffer's limit learnt on a device is kept, for the device's next playback. */
-export interface LimitMemory {
-  readonly read: () => number | undefined;
-  readonly write: (bytes: number) => void;
-}
-
-/** The browser's storage as LimitMemory reads it: getItem and setItem, either of which may throw. */
-export type LimitStorage = Pick<Storage, "getItem" | "setItem">;
-
-/** The storage key a learnt limit is kept under. */
-const limitKey = "orpheum.pictureBufferLimit";
-
-/**
- * How long a learnt limit is kept: it only ever falls, so one learnt from a passing refusal would
- * hold the device's buffer low for good (D494); a week on, the device learns it again (the owner,
- * 2026-11-16: "7 days is fine").
- */
-export const learntLimitKeptMs: number = 7 * 24 * 60 * 60 * 1000;
-
-/** Of a kept limit, its bytes and when it was learnt; undefined where it is not a limit. */
-function keptLimitOf(
-  kept: object,
-): { readonly bytes: number; readonly learntAtMs: number } | undefined {
-  const bytes: unknown = Reflect.get(kept, "bytes");
-  const learntAtMs: unknown = Reflect.get(kept, "learntAtMs");
-  return typeof bytes === "number" && bytes > 0 && typeof learntAtMs === "number"
-    ? { bytes, learntAtMs }
-    : undefined;
+/** A playback's picture buffer limit, and what it rests on where below the table's. */
+export interface PictureLimit {
+  readonly bytes: number;
+  /** What it rests on, for a note, where below the table's: "from 2 refusals". */
+  readonly said: string | undefined;
+  /** Whether it tests a limit grown old (D651 §5). */
+  readonly isTest: boolean;
 }
 
 /**
- * A learnt limit kept in storage with userAgent and when it was learnt, read back only by the same
- * user agent within learntLimitKeptMs: a browser updated, or another on the same origin, learns its
- * own. Storage refused or throwing keeps nothing. A kept value that is no limit's is said, through
- * told, and read as none (D494).
- */
-export function limitMemoryIn(
-  storage: LimitStorage | undefined,
-  device: {
-    readonly userAgent: string;
-    readonly nowMs: () => number;
-    readonly told: (note: string) => void;
-  },
-): LimitMemory {
-  const { userAgent, nowMs, told } = device;
-  return {
-    read: () => {
-      let kept: unknown;
-      try {
-        kept = JSON.parse(storage?.getItem(limitKey) ?? "null");
-      } catch {
-        told("picture buffer limit: the kept one is not JSON, and is none");
-        return undefined;
-      }
-      if (kept === null) {
-        return undefined;
-      }
-      if (typeof kept !== "object") {
-        told("picture buffer limit: the kept one is not a limit, and is none");
-        return undefined;
-      }
-      if (Reflect.get(kept, "userAgent") !== userAgent) {
-        return undefined;
-      }
-      const limit = keptLimitOf(kept);
-      if (limit === undefined) {
-        told("picture buffer limit: the kept one is not a limit, and is none");
-        return undefined;
-      }
-      return nowMs() - limit.learntAtMs < learntLimitKeptMs ? limit.bytes : undefined;
-    },
-    write: (bytes) => {
-      try {
-        storage?.setItem(limitKey, JSON.stringify({ userAgent, bytes, learntAtMs: nowMs() }));
-      } catch {
-        // Nothing kept: the next playback learns again.
-      }
-    },
-  };
-}
-
-/** The browser's local storage, or undefined where it refuses it. */
-export function browserStorage(): LimitStorage | undefined {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Bytes as megabytes, for a note: "28.3 MB". */
-export function megabytes(bytes: number): string {
-  return `${(bytes / 1_000_000).toFixed(1)} MB`;
-}
-
-/**
- * The picture buffer's room: its limit, and the chunks it holds. The limit is the device's table's
- * (assumedBytes), or one learnt and remembered, if lower; at the first refusal of a chunk for the
- * buffer's memory it becomes the most it was seen to hold at once, if lower still.
+ * The picture buffer's room: its limit, and the chunks it holds. The limit is worked out from what
+ * the device has shown of its buffer, never kept (D651): the device's table's (assumedBytes); below
+ * it, where refusals of two playbacks agree and none is contradicted by what the device has held,
+ * the second-tightest of their bounds, or a step above it where they have grown old, as a test;
+ * below that, for the rest of the playback, the tightest bound refused in it, never below the most
+ * held. Each refusal and the most held at once are kept for the device's next playback.
  */
 export class PictureRoom {
   readonly #assumedBytes: number;
-  readonly #memory: LimitMemory;
+  readonly #memory: EvidenceMemory;
   readonly #note: (note: string) => void;
-  #learntBytes: number | undefined;
-  #hasLearnt = false;
-  #mostHeldBytes = 0;
+  /** When the room was made, the playback's id among the device's (Refusal's playbackId). */
+  readonly #startedMs: number;
+  #evidence: PictureEvidence;
+  /** The most held at once as last written. */
+  #writtenMostHeldBytes: number;
+  /** What was held over the span last read. */
+  #heldBytes = 0;
+  /** The tightest bound refused in this playback, contradicted or not. */
+  #refusedBytes: number | undefined;
   readonly #held = new Map<number, HeldChunk>();
 
   constructor(options: {
     readonly assumedBytes: number;
-    readonly memory: LimitMemory;
+    readonly memory: EvidenceMemory;
     readonly note: (note: string) => void;
   }) {
     this.#assumedBytes = options.assumedBytes;
     this.#memory = options.memory;
     this.#note = options.note;
-    this.#learntBytes = options.memory.read();
+    this.#startedMs = options.memory.nowMs();
+    this.#evidence = options.memory.read();
+    this.#writtenMostHeldBytes = this.#evidence.mostHeldBytes;
+    const limit = this.limit();
+    if (limit.isTest) {
+      this.#note(
+        `picture buffer ${String(limit.said)}, its newest refusal a week old or more: tried at ${megabytes(limit.bytes)}`,
+      );
+    }
+  }
+
+  /** The buffer's limit, and what it rests on. */
+  limit(): PictureLimit {
+    const kept = this.#keptLimit();
+    if (this.#refusedBytes === undefined) {
+      return kept;
+    }
+    const bytes = Math.max(this.#refusedBytes, this.#evidence.mostHeldBytes);
+    return bytes < kept.bytes ? { bytes, said: "refused in this playback", isTest: false } : kept;
   }
 
   /** The buffer's limit, in bytes. */
   limitBytes(): number {
-    return Math.min(this.#assumedBytes, this.#learntBytes ?? Number.POSITIVE_INFINITY);
+    return this.limit().bytes;
   }
 
   /** What the chunks held and the next may take together, in bytes. */
   roomBytes(): number {
     return this.limitBytes() * roomShareOfBufferLimit;
+  }
+
+  /** The limit the device's kept refusals set, or the table's (D651 §3, §5). */
+  #keptLimit(): PictureLimit {
+    const refused = refusedLimitOf(this.#evidence, this.#assumedBytes);
+    if (refused === undefined) {
+      return { bytes: this.#assumedBytes, said: undefined, isTest: false };
+    }
+    const said = `from ${String(refused.refusals)} refusals`;
+    const testBytes = Math.min(this.#assumedBytes, refused.bytes * testedShareAboveLimit);
+    return isTested(this.#evidence, testBytes, this.#startedMs)
+      ? { bytes: testBytes, said: `testing ${megabytes(refused.bytes)} ${said}`, isTest: true }
+      : { bytes: refused.bytes, said, isTest: false };
   }
 
   /**
@@ -212,6 +176,14 @@ export class PictureRoom {
     if (span === null) {
       return;
     }
+    const heldBytes = this.#heldIn(span);
+    if (heldBytes > this.#evidence.mostHeldBytes) {
+      this.#heldMost(heldBytes);
+    }
+  }
+
+  /** The bytes held in span, the chunks that ended before it let go. */
+  #heldIn(span: HeldSpan): number {
     let heldBytes = 0;
     for (const [sn, each] of this.#held) {
       if (each.endS <= span.start) {
@@ -220,26 +192,65 @@ export class PictureRoom {
         heldBytes += each.bytes;
       }
     }
-    this.#mostHeldBytes = Math.max(this.#mostHeldBytes, heldBytes);
+    this.#heldBytes = heldBytes;
+    return heldBytes;
   }
 
   /**
-   * The browser refused a chunk of picture for its memory: the first time, the limit is the most it
-   * was seen to hold, if lower than the limit, remembered for the device's next playback.
+   * The device held bytes at once, more than ever before: a refusal kept at or under them is
+   * contradicted, and dropped, said; the most held is written where it contradicts one or has risen
+   * by mostHeldWrittenEveryBytes since last written.
    */
-  refused(): void {
-    if (this.#hasLearnt) {
+  #heldMost(bytes: number): void {
+    const { refusals } = this.#evidence;
+    const contradicted = refusals.filter((each) => each.boundBytes <= bytes).length;
+    this.#evidence = {
+      mostHeldBytes: bytes,
+      refusals: refusals.filter((each) => each.boundBytes > bytes),
+    };
+    if (contradicted > 0) {
+      this.#note(
+        `picture buffer held ${megabytes(bytes)} at once, more than ${String(contradicted)} refusals kept said it could: not its size, and dropped`,
+      );
+    }
+    if (contradicted > 0 || bytes - this.#writtenMostHeldBytes >= mostHeldWrittenEveryBytes) {
+      this.#writtenMostHeldBytes = bytes;
+      this.#memory.write(this.#evidence);
+    }
+  }
+
+  /**
+   * The browser refused a chunk of picture of chunkBytes for its memory, span loaded where it
+   * plays (D651): the buffer is smaller than what it held and the chunk. Tighter than any before in
+   * this playback, the bound holds for the rest of it, never below the most held; and it is kept for
+   * the device's next playbacks unless the most held contradicts it or it is no less than the
+   * table's, which is said instead.
+   */
+  refused(chunkBytes: number, span: HeldSpan | null): void {
+    const heldBytes = span === null ? this.#heldBytes : this.#heldIn(span);
+    const boundBytes = heldBytes + chunkBytes;
+    if (this.#refusedBytes !== undefined && boundBytes >= this.#refusedBytes) {
       return;
     }
-    this.#hasLearnt = true;
-    const limitBytes = this.limitBytes();
-    if (this.#mostHeldBytes <= 0 || this.#mostHeldBytes >= limitBytes) {
+    const beforeBytes = this.limitBytes();
+    this.#refusedBytes = boundBytes;
+    const said = `picture buffer refused with ${megabytes(heldBytes)} held and a chunk of ${megabytes(chunkBytes)}`;
+    const { mostHeldBytes } = this.#evidence;
+    if (boundBytes <= mostHeldBytes) {
+      this.#note(`${said}: the device has held ${megabytes(mostHeldBytes)}, so not its size`);
       return;
     }
-    this.#learntBytes = this.#mostHeldBytes;
-    this.#memory.write(this.#mostHeldBytes);
+    if (boundBytes >= this.#assumedBytes) {
+      this.#note(
+        `${said}: no less than the table's ${megabytes(this.#assumedBytes)}, so not its size`,
+      );
+      return;
+    }
+    const refusal = { boundBytes, atMs: this.#memory.nowMs(), playbackId: this.#startedMs };
+    this.#evidence = joinedEvidence(this.#evidence, { mostHeldBytes, refusals: [refusal] });
+    this.#memory.write(this.#evidence);
     this.#note(
-      `picture buffer refused: limit ${megabytes(limitBytes)} lowered to ${megabytes(this.#mostHeldBytes)}, the most held`,
+      `${said}: kept; limit ${megabytes(beforeBytes)}, ${megabytes(this.limitBytes())} for this playback`,
     );
   }
 
@@ -265,6 +276,8 @@ export class PictureRoom {
 /** A picture room as a forward buffer reads it: its limit, and how far ahead it lets a level load. */
 export interface BufferRoom {
   readonly limitBytes: () => number;
+  /** What the limit rests on, where below the table's (PictureLimit's said). */
+  readonly limitSaid: () => string | undefined;
   /** How far ahead the next chunk, at level, fits beside what is held; undefined for no bound. */
   readonly aheadS: (level: number) => number | undefined;
 }
@@ -281,6 +294,7 @@ export function bufferRoomOf(
 ): BufferRoom {
   return {
     limitBytes: () => room.limitBytes(),
+    limitSaid: () => room.limit().said,
     aheadS: (level) => roomAheadS(hls, room, chosenLevel() ?? level),
   };
 }
@@ -377,6 +391,19 @@ export function pairLevel(hls: RoomHls, room: PictureRoom, chosen: number): Pair
     bytes = chunkBytesAt(hls.levels, level, next);
   }
   return { level, chunk: { sn: next.sn, chosenBytes, bytes, beforeBytes } };
+}
+
+/**
+ * The bytes of the chunk hls.js loads next at the quality pairLevel gives it where its controller
+ * chose chosen, by the room's own count: a refusal's chunk where hls.js names none. 0 where it is
+ * not known.
+ */
+export function nextChunkBytes(
+  hls: RoomHls,
+  room: PictureRoom,
+  chosen: number | undefined,
+): number {
+  return chosen === undefined ? 0 : (pairLevel(hls, room, chosen).chunk?.bytes ?? 0);
 }
 
 /**

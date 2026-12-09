@@ -14,7 +14,8 @@ import {
   type ChunkListing,
   type NextChunkLink,
 } from "./next-chunk.ts";
-import { limitMemoryIn, PictureRoom, type HeldSpan } from "./picture-room.ts";
+import { evidenceMemoryIn } from "./picture-evidence.ts";
+import { PictureRoom, type HeldSpan } from "./picture-room.ts";
 
 /** Loaded ranges, as a video's buffered says them. */
 function ranges(loaded: readonly (readonly [number, number])[]): TimeRanges {
@@ -62,7 +63,7 @@ function ignored(): void {
 function roomHolding(...held: readonly number[]): PictureRoom {
   const room = new PictureRoom({
     assumedBytes: 300_000_000,
-    memory: limitMemoryIn(undefined, { userAgent: "test", nowMs: () => 0, told: ignored }),
+    memory: evidenceMemoryIn(undefined, { userAgent: "test", nowMs: () => 0, told: ignored }),
     note: ignored,
   });
   for (const sn of held) {

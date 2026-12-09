@@ -37,12 +37,12 @@ it("keeps every key the client's source names, so a new one is never cleared at 
   const named = new Set(sourceFolders().flatMap(keysNamedIn));
   expect(named.size).toBeGreaterThan(5);
   // The player's, outside the app's folder, which the scan of the app alone missed (D494).
-  expect(named).toContain("orpheum.pictureBufferLimit");
+  expect(named).toContain("orpheum.pictureBufferEvidence");
   expect([...named].filter((key) => !isClientKey(key))).toEqual([]);
 });
 
-it("keeps the picture buffer's limit a device learnt, which it learns only by a stall (D494)", () => {
-  expect(isClientKey("orpheum.pictureBufferLimit")).toBe(true);
+it("keeps what a device has shown of its picture buffer, which it shows only by playing (D494, D651)", () => {
+  expect(isClientKey("orpheum.pictureBufferEvidence")).toBe(true);
 });
 
 it("keeps every key a session on the core's own origin writes, its prefix joined to each in code", () => {

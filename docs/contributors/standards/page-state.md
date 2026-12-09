@@ -65,7 +65,7 @@ it. A second account signed in in the same tab saw the first's titles, resume pl
 its own reads were under way, as three caches were forgotten by nothing.
 
 **An account's data is never device-lived.** A device's measure may be (its sound's latency, its
-learnt picture limit); a library's shape may not, or it is kept by the account's id
+picture buffer's evidence, D651); a library's shape may not, or it is kept by the account's id
 (`home-rows-shown.ts`).
 
 **Enforced by:** `session-change.test.tsx`, which signs in as one account, reads a film and a

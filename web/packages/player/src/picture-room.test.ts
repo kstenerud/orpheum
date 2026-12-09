@@ -5,12 +5,11 @@ import { describe, expect, it } from "vitest";
 import Hls, { Events, Fragment, PlaylistLevelType } from "hls.js";
 
 import { orpheumAbr } from "./abr-controller.ts";
+import { evidenceMemoryIn, type EvidenceStorage } from "./picture-evidence.ts";
 import {
   bufferRoomOf,
   chunkBytesAt,
   foreseenStep,
-  learntLimitKeptMs,
-  limitMemoryIn,
   nextChunkOf,
   pairLevel,
   PictureRoom,
@@ -18,7 +17,6 @@ import {
   StepDown,
   type GridChunk,
   type HeldSpan,
-  type LimitStorage,
   type RoomHls,
   type RoomLevel,
 } from "./picture-room.ts";
@@ -59,22 +57,16 @@ function hlsAt(span: HeldSpan | null = loadedTo30): RoomHls {
   return { levels: ladder(), minAutoLevel: 0, mainForwardBufferInfo: span };
 }
 
-/** A storage of its own, which may refuse every use. */
-function storageOf(isRefused = false): LimitStorage & { readonly kept: Map<string, string> } {
+/** A storage of its own. */
+function storageOf(): EvidenceStorage {
   const kept = new Map<string, string>();
   return {
-    kept,
-    getItem: (key) => {
-      if (isRefused) {
-        throw new Error("SecurityError");
-      }
-      return kept.get(key) ?? null;
-    },
+    getItem: (key) => kept.get(key) ?? null,
     setItem: (key, value) => {
-      if (isRefused) {
-        throw new Error("QuotaExceededError");
-      }
       kept.set(key, value);
+    },
+    removeItem: (key) => {
+      kept.delete(key);
     },
   };
 }
@@ -83,28 +75,17 @@ const silk = "Mozilla/5.0 (Linux; Android 9; AFTSSS Build/PS7633) Silk/138";
 
 /**
  * A room of 30 MB, 27 MB of it for the chunks, holding chunks 2 to 4 at megabytes each, loaded at the
- * top quality, and its notes.
+ * top quality (the room's limit and its kept evidence: picture-evidence.test.ts).
  */
-function roomHolding(
-  megabytes: readonly [number, number, number],
-  options: {
-    readonly storage?: LimitStorage;
-    readonly userAgent?: string;
-    readonly nowMs?: number;
-  } = {},
-): { readonly room: PictureRoom; readonly notes: string[] } {
-  const notes: string[] = [];
-  const told = (note: string): void => {
-    notes.push(note);
-  };
+function roomHolding(megabytes: readonly [number, number, number]): { readonly room: PictureRoom } {
   const room = new PictureRoom({
     assumedBytes: 30_000_000,
-    memory: limitMemoryIn(options.storage ?? storageOf(), {
-      userAgent: options.userAgent ?? silk,
-      nowMs: () => options.nowMs ?? 0,
-      told,
+    memory: evidenceMemoryIn(storageOf(), {
+      userAgent: silk,
+      nowMs: () => 0,
+      told: () => undefined,
     }),
-    note: told,
+    note: () => undefined,
   });
   megabytes.forEach((each, index) => {
     const sn = index + 2;
@@ -113,7 +94,7 @@ function roomHolding(
       loadedTo30,
     );
   });
-  return { room, notes };
+  return { room };
 }
 
 describe("a chunk's bytes at each quality (D464 §1, §3)", () => {
@@ -226,56 +207,6 @@ describe("how far ahead the picture loads for the next chunk to fit (D464 §4)",
     const span = { start: 24, end: 36 };
     room.buffered({ sn: 5, level: 3, startS: 30, endS: 36, bytes: 2e6 }, span);
     expect(room.heldBefore(6, span).map((chunk) => chunk.sn)).toEqual([5, 4]);
-  });
-});
-
-describe("the buffer's limit learnt on the device (D464 §2)", () => {
-  it("is, at the first refusal, the most held at once, kept for the same user agent's next playback", () => {
-    const storage = storageOf();
-    const { room, notes } = roomHolding([5, 5, 5], { storage });
-    expect(room.limitBytes()).toBe(30_000_000);
-    room.refused();
-    expect(room.limitBytes()).toBe(15_000_000);
-    expect(notes).toEqual([
-      "picture buffer refused: limit 30.0 MB lowered to 15.0 MB, the most held",
-    ]);
-    room.buffered({ sn: 5, level: 3, startS: 30, endS: 36, bytes: 1e6 }, { start: 24, end: 36 });
-    room.refused();
-    expect([room.limitBytes(), notes.length]).toEqual([15_000_000, 1]);
-    expect(roomHolding([1, 1, 1], { storage }).room.limitBytes()).toBe(15_000_000);
-    const updated = roomHolding([1, 1, 1], { storage, userAgent: `${silk}.1` });
-    expect(updated.room.limitBytes()).toBe(30_000_000);
-  });
-
-  it("stays the device's where it held no less than it, and where the browser keeps nothing", () => {
-    const full = roomHolding([10, 10, 10]);
-    full.room.refused();
-    expect([full.room.limitBytes(), full.notes]).toEqual([30_000_000, []]);
-    const refusing = roomHolding([5, 5, 5], { storage: storageOf(true) });
-    refusing.room.refused();
-    expect(refusing.room.limitBytes()).toBe(15_000_000);
-    expect(roomHolding([1, 1, 1], { storage: storageOf(true) }).room.limitBytes()).toBe(30_000_000);
-  });
-
-  // A limit learnt from a passing refusal only ever fell, so it held the device's buffer low for
-  // good; a kept one gone bad was read as none without a word (D494).
-  it("is learnt again a week on, and a kept one that is no limit's is said and read as none", () => {
-    const storage = storageOf();
-    roomHolding([5, 5, 5], { storage, nowMs: 1000 }).room.refused();
-    const dayBefore = roomHolding([1, 1, 1], { storage, nowMs: 1000 + learntLimitKeptMs - 1 });
-    expect(dayBefore.room.limitBytes()).toBe(15_000_000);
-    const weekOn = roomHolding([1, 1, 1], { storage, nowMs: 1000 + learntLimitKeptMs });
-    expect([weekOn.room.limitBytes(), weekOn.notes]).toEqual([30_000_000, []]);
-    for (const bad of [
-      "[not json",
-      "7",
-      JSON.stringify({ userAgent: silk, bytes: "1", learntAtMs: 0 }),
-      JSON.stringify({ userAgent: silk, bytes: 1 }),
-    ]) {
-      storage.kept.set("orpheum.pictureBufferLimit", bad);
-      const odd = roomHolding([1, 1, 1], { storage });
-      expect([odd.room.limitBytes(), odd.notes.length]).toEqual([30_000_000, 1]);
-    }
   });
 });
 
@@ -424,15 +355,22 @@ function bufferedChunk(sn: number, bytes: number): Fragment {
 }
 
 describe("the bitrate controller's step-down inside hls.js (D464 §3)", () => {
-  function playing(): { readonly hls: Hls; readonly abr: ReturnType<typeof orpheumAbr> } {
+  function playing(): {
+    readonly hls: Hls;
+    readonly abr: ReturnType<typeof orpheumAbr>;
+    readonly notes: readonly string[];
+  } {
+    const notes: string[] = [];
     const room = new PictureRoom({
       assumedBytes: 30_000_000,
-      memory: limitMemoryIn(storageOf(), {
+      memory: evidenceMemoryIn(storageOf(), {
         userAgent: silk,
         nowMs: () => 0,
         told: () => undefined,
       }),
-      note: () => undefined,
+      note: (note) => {
+        notes.push(note);
+      },
     });
     const abr = orpheumAbr(
       {
@@ -461,7 +399,7 @@ describe("the bitrate controller's step-down inside hls.js (D464 §3)", () => {
         id: PlaylistLevelType.MAIN,
       });
     }
-    return { hls, abr };
+    return { hls, abr, notes };
   }
 
   it("gives hls.js the chunk's step-down, and takes its echo for no quality forced", () => {
@@ -478,8 +416,8 @@ describe("the bitrate controller's step-down inside hls.js (D464 §3)", () => {
     hls.destroy();
   });
 
-  it("learns the buffer's limit from the picture's refusal alone", () => {
-    const { hls, abr } = playing();
+  it("bounds the buffer by the picture's refusal alone, its chunk's bytes as loaded", () => {
+    const { hls, abr, notes } = playing();
     hls.trigger(Events.ERROR, {
       type: Hls.ErrorTypes.MEDIA_ERROR,
       details: Hls.ErrorDetails.BUFFER_FULL_ERROR,
@@ -494,11 +432,34 @@ describe("the bitrate controller's step-down inside hls.js (D464 §3)", () => {
       details: Hls.ErrorDetails.BUFFER_FULL_ERROR,
       fatal: false,
       sourceBufferName: "video",
+      frag: bufferedChunk(5, 0.2e6),
       error: new Error("full"),
     });
-    // 21 MB held is the limit now, 18.9 MB the room: beside chunk 4's 15 MB, only level 1 fits.
+    // 21 MB held and the 0.2 MB refused is the limit now, 19.1 MB the room: beside chunk 4's 15 MB,
+    // only level 1 fits.
     expect(hls.nextAutoLevel).toBe(1);
-    expect(abr.whyChose(1)?.why).toMatch(/over the room's 18\.9 MB; level 1's /u);
+    expect(abr.whyChose(1)?.why).toMatch(/over the room's 19\.1 MB; level 1's /u);
+    expect(notes).toEqual([
+      "picture buffer refused with 21.0 MB held and a chunk of 0.2 MB: kept; limit 30.0 MB, 21.2 MB for this playback",
+    ]);
+    hls.destroy();
+  });
+
+  it("counts a refused chunk hls.js names not as the room counts the next, at its step-down", () => {
+    const { hls, notes } = playing();
+    hls.nextAutoLevel = 3;
+    expect(hls.nextAutoLevel).toBe(2);
+    hls.trigger(Events.ERROR, {
+      type: Hls.ErrorTypes.MEDIA_ERROR,
+      details: Hls.ErrorDetails.BUFFER_FULL_ERROR,
+      fatal: false,
+      sourceBufferName: "video",
+      error: new Error("full"),
+    });
+    // Chunk 5 stepped down to level 2: 6 s at 4.596 Mb/s and its encoder's 2 s at 3.096, 4.2 MB.
+    expect(notes).toEqual([
+      "picture buffer refused with 21.0 MB held and a chunk of 4.2 MB: kept; limit 30.0 MB, 25.2 MB for this playback",
+    ]);
     hls.destroy();
   });
 });

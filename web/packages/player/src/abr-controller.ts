@@ -23,7 +23,7 @@ import type Hls from "hls.js";
 import { Choosing } from "./abr.ts";
 import { arrivalMs } from "./abr-choice.ts";
 import type { ChoiceWhy, ChoosingOptions } from "./abr-options.ts";
-import { StepDown, type PictureRoom } from "./picture-room.ts";
+import { nextChunkBytes, StepDown, type PictureRoom } from "./picture-room.ts";
 import { cannotMakeStatus, tooEarlyStatus } from "./failure.ts";
 import { rebuilt, rebuildingFrom, resumePositionOf } from "./resume-position.ts";
 
@@ -264,11 +264,22 @@ class OrpheumAbrController extends AbrController {
     };
   }
 
-  /** The browser refused a chunk of picture for its memory: its room learns its limit (D464 §2). */
+  /**
+   * The browser refused a chunk of picture for its memory: its room is told, with the chunk's bytes
+   * as loaded, else as the room counts the next (D651).
+   */
   #refused(data: ErrorData): void {
-    if (data.details === ErrorDetails.BUFFER_FULL_ERROR && data.sourceBufferName === "video") {
-      this.room?.picture.refused();
+    const room = this.room;
+    if (
+      room === undefined ||
+      data.details !== ErrorDetails.BUFFER_FULL_ERROR ||
+      data.sourceBufferName !== "video"
+    ) {
+      return;
     }
+    const chunkBytes =
+      data.frag?.stats.loaded ?? nextChunkBytes(this.hls, room.picture, room.step.chosen());
+    room.picture.refused(chunkBytes, this.hls.mainForwardBufferInfo);
   }
 
   /** The browser refused to append a chunk of picture: its quality is chosen no more (isAppendRefused). */

@@ -304,10 +304,14 @@ describe("loading ahead by the picture's room (D464 §4)", () => {
       device: { userAgent: fireTvSilk, deviceMemoryGb: undefined },
       isTop: (level) => level >= 2,
       note: (note) => notes.push(note),
-      room: { limitBytes: () => 20_000_000, aheadS: () => roomS },
+      room: {
+        limitBytes: () => 20_000_000,
+        limitSaid: () => "from 2 refusals",
+        aheadS: () => roomS,
+      },
     });
     expect(notes).toEqual([
-      `device memory unsaid, video buffer 31.5 MB, 20.0 MB learnt, sound 2.1 MB assumed (lowMemory); ${fireTvSilk}`,
+      `device memory unsaid, video buffer 31.5 MB, 20.0 MB from 2 refusals, sound 2.1 MB assumed (lowMemory); ${fireTvSilk}`,
     ]);
     hls.trigger(Hls.Events.LEVEL_SWITCHING, { level: 2 });
     expect(hls.config).toEqual({ maxBufferLength: 6, maxMaxBufferLength: 6 });

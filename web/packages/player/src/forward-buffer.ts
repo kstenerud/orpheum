@@ -19,13 +19,8 @@ import Hls, {
 
 import { holdsQualityAheadS } from "./abr.ts";
 import { deeperForMs, outageText, type LinkOutages, type Outage } from "./link-outage.ts";
-import {
-  browserStorage,
-  limitMemoryIn,
-  megabytes,
-  PictureRoom,
-  type BufferRoom,
-} from "./picture-room.ts";
+import { browserStorage, evidenceMemoryIn, megabytes } from "./picture-evidence.ts";
+import { PictureRoom, type BufferRoom } from "./picture-room.ts";
 
 /**
  * How far ahead a playback loads below its top quality, in seconds: the step-up's 20 s loaded ahead
@@ -205,12 +200,13 @@ export function bufferLimitKindOf(device: DeviceFacts): BufferLimitKind {
 
 /**
  * A playback's picture room (D464 §2): its buffer's limit the device kind's (videoLimitBytes), or the
- * one learnt on this device and kept in the browser's storage for its user agent, if lower.
+ * one worked out from what this device has shown of its buffer, kept in the browser's storage for
+ * its user agent, if lower (D651).
  */
 export function pictureRoomOf(device: DeviceFacts, note: (note: string) => void): PictureRoom {
   return new PictureRoom({
     assumedBytes: videoLimitBytes[bufferLimitKindOf(device)],
-    memory: limitMemoryIn(browserStorage(), {
+    memory: evidenceMemoryIn(browserStorage(), {
       userAgent: device.userAgent,
       nowMs: Date.now,
       told: note,
@@ -459,10 +455,13 @@ export class ForwardBuffer {
     this.#soundLimitBytes = soundLimitBytes[kind];
     const memory = options.device.deviceMemoryGb;
     const limitBytes = this.#pictureLimitBytes();
-    const learntText = limitBytes < this.#limitBytes ? `, ${megabytes(limitBytes)} learnt` : "";
+    const roomText =
+      limitBytes < this.#limitBytes
+        ? `, ${megabytes(limitBytes)} ${options.room?.limitSaid() ?? "by its room"}`
+        : "";
     this.#note(
       `device memory ${memory === undefined ? "unsaid" : `${String(memory)} GB`},` +
-        ` video buffer ${megabytes(this.#limitBytes)}${learntText},` +
+        ` video buffer ${megabytes(this.#limitBytes)}${roomText},` +
         ` sound ${megabytes(this.#soundLimitBytes)} assumed (${kind}); ${options.device.userAgent}`,
     );
   }
