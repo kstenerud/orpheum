@@ -28,9 +28,6 @@ const (
 	lowestHeight = 360
 )
 
-// codecH264 is H.264 by the name FFmpeg's probe gives it.
-const codecH264 = "h264"
-
 // Kind is one kind of film a node is tried on: its picture's codec, by the name FFmpeg's probe gives
 // it, bit depth and height, and how FFmpeg makes a clip of it.
 type Kind struct {
@@ -59,8 +56,8 @@ func Kinds() []Kind {
 		}
 	}
 	return []Kind{
-		{Codec: codecH264, BitDepth: 8, Height: 1080, Encoder: "libx264", options: x264(yuv420p, "high")},
-		{Codec: codecH264, BitDepth: 10, Height: 1080, Encoder: "libx264", options: x264(yuv420p10, "high10")},
+		{Codec: "h264", BitDepth: 8, Height: 1080, Encoder: "libx264", options: x264(yuv420p, "high")},
+		{Codec: "h264", BitDepth: 10, Height: 1080, Encoder: "libx264", options: x264(yuv420p10, "high10")},
 		{Codec: hevc, BitDepth: 8, Height: 1080, Encoder: x265Name, options: x265(yuv420p, "main", "6000k")},
 		{
 			Codec: hevc, BitDepth: 10, Height: 1080, Encoder: x265Name,
