@@ -7,7 +7,7 @@
  * and the folders the offer is made of (GET /nodes/{name}/folders, node-folders.ts).
  */
 
-import { reportFailure, type components } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk";
 import { useEffect, useMemo, useState } from "react";
 
 import { blankLibrary, libraryToCreate, type NewLibrary } from "./library-draft.ts";
@@ -19,11 +19,9 @@ import { dataOrThrow } from "./problem.ts";
 import type { Resource } from "./resource.ts";
 import { useServices } from "./services.ts";
 import { useServerSettings } from "./server-config.ts";
+import type { Setting } from "./setting-values.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 import { useResource } from "./use-resource.ts";
-
-/** A server setting, as /config lists it. */
-export type Setting = components["schemas"]["SettingBody"];
 
 /**
  * The hours between checks a new library starts with, as hoursOf reads them from the server's

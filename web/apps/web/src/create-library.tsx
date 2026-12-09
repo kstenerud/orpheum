@@ -17,7 +17,8 @@ import {
 import { submitWith } from "./form-row.tsx";
 import { useFormFields, type FieldMark } from "./form-fields.ts";
 import { failedFields, fieldProblemText } from "./problem.ts";
-import { useLibraryCreate, useNewLibraryHours, type Setting } from "./library-create.ts";
+import { useLibraryCreate, useNewLibraryHours } from "./library-create.ts";
+import type { Setting } from "./setting-values.ts";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import { useServices } from "./services.ts";
 import { UpTrail } from "./up-trail.tsx";
