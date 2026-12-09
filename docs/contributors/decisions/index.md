@@ -658,7 +658,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D650](working-notes.md#d650--the-react-compiler-builds-the-web-client-and-a-drawing-reads-nothing-that-changes-behind-it) The React Compiler builds the web client, and a drawing reads nothing that changes behind it
 - [D651](working-notes.md#d651--a-devices-picture-buffer-is-learnt-from-evidence-of-both-kinds-and-one-refusal-teaches-nothing) A device's picture buffer is learnt from evidence of both kinds, and one refusal teaches nothing
 - [D652](working-notes.md#d652--ok-on-a-paused-film-with-nothing-showing-opens-the-overlay-amending-d574-2) OK on a paused film with nothing showing opens the overlay, amending D574 §2
-- [D653](working-notes.md#d653--simple-shows-a-fading-line-between-its-fades-halfway-points-amending-d616-3) Simple shows a fading line between its fades' halfway points, amending D616 §3
+- [D653](working-notes.md#d653--simple-draws-each-line-once-still-between-one-blink-on-and-one-blink-off-amending-d616-3) Simple draws each line once, still, between one blink on and one blink off, amending D616 §3
 
 ## Archived
 

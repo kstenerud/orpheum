@@ -126,16 +126,33 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
     });
   });
 
-  it("leaves out each line that moves, placed or not, and a drawing", () => {
-    const moving = [
-      "{\\move(0,0,100,100)}Moving",
-      "{\\pos(10,10)\\move(0,0,100,100)}Placed and moving",
-      "{\\p1}m 0 0 l 100 0 100 100{\\p0}",
-    ];
-    const track = convertedWith(...moving.map((text) => said(text)));
+  it("leaves out a drawing", () => {
+    const track = convertedWith(said("{\\p1}m 0 0 l 100 0 100 100{\\p0}"));
     const lines = simpleLinesOf(track);
-    expect([...lines.values()]).toHaveLength(moving.length);
-    expect([...lines.values()].every((line) => line.kind === "leftOut")).toBe(true);
+    expect([...lines.values()]).toEqual([{ kind: "leftOut" }]);
+  });
+
+  it("stands a line that moves still at its first point, or at its \\pos when that comes first (D653)", () => {
+    const track = convertedWith(
+      said("{\\move(96,72,300,200)}Moving"),
+      said("{\\move(192,144,0,0,100,900)}Moving later"),
+      said("{\\pos(96,216)\\move(0,0,100,100)}Placed and moving"),
+    );
+    expect(simpleOf(track, "Moving")).toEqual({
+      kind: "drawn",
+      at: { x: 0.25, y: 0.25, alignment: 2 },
+      shown: undefined,
+    });
+    expect(simpleOf(track, "Moving later")).toEqual({
+      kind: "drawn",
+      at: { x: 0.5, y: 0.5, alignment: 2 },
+      shown: undefined,
+    });
+    expect(simpleOf(track, "Placed and moving")).toEqual({
+      kind: "drawn",
+      at: { x: 0.25, y: 0.75, alignment: 2 },
+      shown: undefined,
+    });
   });
 
   it("draws at the foot, still, a line that only fades, changes as it shows or is karaoke", () => {
@@ -260,5 +277,72 @@ describe("the part of a fading line Simple shows (D653)", () => {
     expect(simpleOf(track, "Meeting")).toEqual({ kind: "leftOut" });
     expect(simpleOf(track, "Crossing")).toEqual({ kind: "leftOut" });
     expect(simpleOf(track, "Crossing more")).toEqual({ kind: "leftOut" });
+  });
+});
+
+describe("a line Simple reveals or hides by its alpha, and every other change it does not draw (D653)", () => {
+  /** How Simple draws the line said with text, 1.5 s long: undefined at the foot for its whole time. */
+  const simpleOf = (track: string, words: string): unknown =>
+    simpleLinesOf(track).get(simpleLineKey(150, words));
+
+  it("blinks on a line that starts unseen at the halfway point of the transform that shows it", () => {
+    const track = convertedWith(
+      said("{\\alpha&HFF&\\t(200,600,\\alpha&H00&)}Appearing"),
+      said("{\\1a&HFF&\\t(100,300,1.5,\\1a&H00&)}Appearing too"),
+    );
+    expect(simpleOf(track, "Appearing")).toEqual({
+      kind: "drawn",
+      at: undefined,
+      shown: { from: 0.4, until: 1.5 },
+    });
+    expect(simpleOf(track, "Appearing too")).toEqual({
+      kind: "drawn",
+      at: undefined,
+      shown: { from: 0.2, until: 1.5 },
+    });
+  });
+
+  it("blinks off a line at the halfway point of the transform that hides it", () => {
+    expect(
+      simpleOf(convertedWith(said("{\\t(1000,1400,\\alpha&HFF&)}Vanishing")), "Vanishing"),
+    ).toEqual({ kind: "drawn", at: undefined, shown: { from: 0, until: 1.2 } });
+  });
+
+  it("takes a transform with no times to run the whole line, so its blink is at its middle", () => {
+    expect(
+      simpleOf(convertedWith(said("{\\alpha&HFF&\\t(\\alpha&H00&)}Slowly there")), "Slowly there"),
+    ).toEqual({ kind: "drawn", at: undefined, shown: { from: 0.75, until: 1.5 } });
+  });
+
+  it("shows a line revealed and hidden again only between the two blinks, within its fades", () => {
+    expect(
+      simpleOf(
+        convertedWith(
+          said(
+            "{\\fad(0,600)\\alpha&HFF&\\t(0,200,\\alpha&H00&)\\t(1300,1500,\\alpha&HFF&)}Briefly",
+          ),
+        ),
+        "Briefly",
+      ),
+    ).toEqual({ kind: "drawn", at: undefined, shown: { from: 0.1, until: 1.2 } });
+  });
+
+  it("leaves out a line that starts unseen and is never shown", () => {
+    expect(
+      simpleOf(convertedWith(said("{\\alpha&HFF&\\t(0,500,\\fs30)}Never seen")), "Never seen"),
+    ).toEqual({ kind: "leftOut" });
+  });
+
+  it("draws a line as its tags before any transform say: a size, scale, rotation, colour or blur changing is not drawn", () => {
+    const track = convertedWith(
+      said("{\\t(0,500,\\fs30\\fscx120\\frz10\\c&H0000FF&\\blur2)}Changing"),
+      said("{\\pos(192,144)\\t(0,500,\\clip(0,0,10,10)\\alpha&H80&)}Changing sign"),
+    );
+    expect(simpleOf(track, "Changing")).toBeUndefined();
+    expect(simpleOf(track, "Changing sign")).toEqual({
+      kind: "drawn",
+      at: { x: 0.5, y: 0.5, alignment: 2 },
+      shown: undefined,
+    });
   });
 });

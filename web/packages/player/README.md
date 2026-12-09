@@ -519,13 +519,16 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   scrim. That is the Automatic style; the person may choose another (D616 §1, `SubtitleStyle`,
   `isPageCaption`): Full is always JASSUB, Simple always the page's caption where the browser has
   text tracks (JASSUB where it has none). `subtitles-shown.test.ts`.
-- **Simple draws a line placed by `\pos` at its place, at most four at once, and leaves out a line
-  that moves, or is a drawing** (`simpleLinesOf` in `src/subtitle-styling.ts`, `CaptionLook`'s
+- **Simple draws a line placed by `\pos` or `\move` at its (first) place, at most four at once,
+  and leaves out a drawing** (`simpleLinesOf` in `src/subtitle-styling.ts`, `CaptionLook`'s
   `simple` in `src/page-caption.ts`, D616 §3): the WebVTT cue keeps no place, so each cue is found
   in the ASS by its length in centiseconds and its words (`simpleLineKey`), which the subtitle
-  offset does not change. A Dialogue with `\move(`, a drawing (`\p` above 0) or an effect of its own is left out; one that
-  changes as it shows (`\t(`) or is karaoke (`\k`, `\K`, `\kf`,
-  `\ko`) is drawn still, at the foot or at its place (the owner, 2026-12-05); one that fades
+  offset does not change. A drawing (`\p` above 0) or a Dialogue with an effect of its own is left
+  out; one with `\move(` stands still at its first point (D653); one that changes as it shows
+  (`\t(`) is drawn as its tags before any transform say, unless the transform takes its alpha to
+  or from `&HFF&`, when it blinks on or off at the transform's halfway point, (t1+t2)/2, and is
+  left out if never seen (D653); one that is karaoke (`\k`, `\K`, `\kf`,
+  `\ko`) is drawn whole and still, at the foot or at its place (the owner, 2026-12-05); one that fades
   (`\fad(`, `\fade(`) is drawn still only between its fades' halfway points, and left out when they
   meet or cross (`SimpleLine`'s `shown`, D653): a timer waits for the video's time to reach the next
   blink while such a line is active and the video plays, and a seek, pause, play or change of rate

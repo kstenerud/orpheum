@@ -261,11 +261,11 @@ describe("Simple draws placed lines at their places (D616 §3)", () => {
     expect(captionBeside(video).hidden).toBe(true);
   });
 
-  it("leaves out a cue that moves", () => {
+  it("leaves out a cue Simple leaves out, a drawing", () => {
     const video = videoOnPage();
     const track = trackOf();
-    drawPageCaption(video, track, simplyDrawn({ "Moving sign": { kind: "leftOut" } }));
-    track.set([timedCueOf("Moving sign"), timedCueOf("Spoken")]);
+    drawPageCaption(video, track, simplyDrawn({ "Drawn sign": { kind: "leftOut" } }));
+    track.set([timedCueOf("Drawn sign"), timedCueOf("Spoken")]);
     expect(captionBeside(video).textContent).toBe("Spoken");
     expect(placedBeside(video)).toHaveLength(0);
   });

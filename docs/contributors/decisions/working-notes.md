@@ -36382,7 +36382,7 @@ picture would not read as stuck.
 3. **OK while the pause sign shows still plays** (D407 §4): the sign is the answer to the press
    that paused, and its OK undoes it.
 
-## D653 — Simple shows a fading line between its fades' halfway points, amending D616 §3
+## D653 — Simple draws each line once, still, between one blink on and one blink off, amending D616 §3
 
 **The principle, the owner, 2026-12-09:** *"The main idea for simple mode is: No inter-frame
 changes or tweening. Things blink on when they must show, and they blink off when done, so that we
@@ -36393,7 +36393,11 @@ judged by it.
 **Asked by the owner, 2026-12-09:** *"When fading is specified and we're in simple mode, just blink
 off at the halfway point of the fade."*
 
-**Status:** decided. It has code: `fadeHalfwaysOf` and `SimpleLine`'s `shown` in
+**Widened by the owner, the same day:** *"Any 'reveal' type animation just blinks in/out at the
+halfway point. Any x/y movement is ignored. Any size bumping or animation-like effect once the text
+is out, is ignored. Any color changes are ignored. We keep the initial color only."*
+
+**Status:** decided. It has code: `fadeHalfwaysOf`, `revealedOf`, `placeTag` and `SimpleLine`'s `shown` in
 `web/packages/player/src/subtitle-styling.ts`, drawn by `drawPageCaption` in
 `web/packages/player/src/page-caption.ts`.
 
@@ -36414,3 +36418,18 @@ time, at the foot or at its place.
    `playbackRate`, and a seek, a pause, a play or a change of rate works it out anew. Nothing runs
    each frame, so a Fire TV stick pays nothing for it.
 5. **Automatic and Full do not change**: JASSUB draws the fades itself.
+6. **A reveal by alpha blinks too.** A line whose tags before any transform make it unseen
+   (`\alpha&HFF&`, `\1a&HFF&`) is shown from the halfway point, (t1+t2)/2 from its start, of the
+   first `\t(t1,t2,…)` that makes it seen; a line seen is hidden from the halfway point of the first
+   `\t` that makes it unseen. A `\t` with no times runs the whole line. Only the first stretch seen
+   is shown, within its fades (1); a line never seen is not drawn.
+7. **Movement is not drawn.** A line with `\move(x1,y1,x2,y2…)` is no longer left out (D616 §3
+   as amended 2026-12-05): it stands still at its first point, as `\pos(x1,y1)` would place it, the
+   lead's reading of "ignored". A drawing (`\p` above 0) and a line with an effect of its own (a
+   banner or a scroll) stay left out: they are no words to stand still.
+8. **Every other change as it shows is not drawn**: a `\t` of size, scale, rotation, colour, blur
+   or clip; the line is drawn as its tags before any `\t` say. Karaoke (`\k`, `\K`, `\kf`, `\ko`)
+   shows the line whole for its time, as it did.
+9. **Colour**: the page's caption takes no colour from the track. Its words come from the WebVTT
+   cue FFmpeg makes, which keeps emphasis only, and are dressed by the page's stylesheet; so no
+   colour changes, and "the initial color" is the caption's own until the owner says otherwise.

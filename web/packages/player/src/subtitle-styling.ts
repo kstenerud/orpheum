@@ -151,22 +151,81 @@ export type SimpleLine =
 
 /**
  * The lines of a track Simple draws otherwise than at the foot for their whole time (D616 §3, D653),
- * by `simpleLineKey`: those placed by `\pos`, drawn at their place; those that fade, shown between
- * their fades' halfway points; and those that move, or are drawings, left out.
+ * by `simpleLineKey`: those placed by `\pos` or `\move`, drawn at their place; those that fade or
+ * are revealed or hidden, shown in part of their time; and drawings, left out.
  */
 export type SimpleLines = ReadonlyMap<string, SimpleLine>;
 
 /**
- * The override tags by which Simple leaves a line out (D616 §3): `\move`, which slides it, and a
- * drawing, `\p` above 0, which is shapes, not words. A line that changes as it shows (`\t`) or is
- * coloured syllable by syllable (the karaoke tags) is drawn still, its words being what a person reads
- * (the owner, 2026-12-05). A line that fades (`\fad`, `\fade`) is drawn still too, but only between
- * its fades' halfway points (`fadeHalfwaysOf`, D653).
+ * The override tag by which Simple leaves a line out (D616 §3): a drawing, `\p` above 0, which is
+ * shapes, not words. Every other line is drawn once, unchanged, between one blink on and one blink
+ * off (D653): a line that moves (`\move`) stands at its first point; one that changes as it shows
+ * (`\t`) is drawn as its tags before any transform say, unless the transform reveals or hides it
+ * (`revealedOf`); one coloured syllable by syllable (the karaoke tags) is drawn whole; and one that
+ * fades (`\fad`, `\fade`) shows only between its fades' halfway points (`fadeHalfwaysOf`).
  */
-const leftOutTag = /^(?:move\s*\(|p\s*[1-9])/;
+const leftOutTag = /^p\s*[1-9]/;
 
-/** `\pos(x,y)`, a line's place in the track's frame. */
-const posTag = /^pos\s*\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)/;
+/**
+ * `\pos(x,y)`, a line's place in the track's frame, or `\move(x1,y1,x2,y2…)`, whose first point
+ * Simple stands the line at, never moving it (D653).
+ */
+const placeTag = /^(?:pos|move)\s*\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*[,)]/;
+
+/**
+ * `\t(…)`, a transform, its body in the group: its times and acceleration, then its tags, whose own
+ * parentheses (a `\clip`) it may hold.
+ */
+const transformTag = /\\t\s*\(((?:[^()]|\([^()]*\))*)\)/g;
+
+/** A transform's times, t1 and t2 in ms from the line's start, before its tags. */
+const transformTimes = /^\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/;
+
+/** `\alpha&H<hex>&` or `\1a&H<hex>&`, how transparent a line's text is: FF not seen at all. */
+const alphaTag = /^(?:alpha|1a)\s*&?h?([0-9a-f]{1,2})/i;
+
+/** Whether an alpha tag makes a line's text not seen at all; undefined for a tag that is none. */
+function isTransparentBy(tag: string): boolean | undefined {
+  const alpha = alphaTag.exec(tag);
+  return alpha === null ? undefined : Number.parseInt(alpha[1] ?? "", 16) === 0xff;
+}
+
+/**
+ * The part of a line's time it is seen in by its alpha (D653), in seconds from its start, the line
+ * durationSeconds long and isTransparentAtStart as its tags before any transform say: from its
+ * first transform that reveals it, or its start when it is seen from it, until the next transform
+ * that hides it, or its end; each transform blinking at its halfway point, (t1+t2)/2, a transform
+ * with no times running the whole line. A line never revealed is shown never, from Infinity. Every
+ * other transform is not drawn: its size, scale, rotation, colour, blur or clip stays as it starts.
+ */
+function revealedOf(
+  text: string,
+  isTransparentAtStart: boolean,
+  durationSeconds: number,
+): ShownWindow {
+  let isTransparent = isTransparentAtStart;
+  let from = isTransparent ? Number.POSITIVE_INFINITY : 0;
+  for (const transform of text.matchAll(transformTag)) {
+    const body = transform[1] ?? "";
+    const isToTransparent = body
+      .split("\\")
+      .slice(1)
+      .map((tag) => isTransparentBy(tag.trim()))
+      .findLast((is) => is !== undefined);
+    if (isToTransparent === undefined || isToTransparent === isTransparent) {
+      continue;
+    }
+    const times = transformTimes.exec(body);
+    const halfway =
+      times === null ? durationSeconds / 2 : (Number(times[1]) + Number(times[2])) / 2 / 1000;
+    isTransparent = isToTransparent;
+    if (isTransparent) {
+      return { from, until: halfway };
+    }
+    from = halfway;
+  }
+  return { from, until: durationSeconds };
+}
 
 /** `\fad(in,out)`: how long a line fades in from its start and out to its end, in ms. */
 const fadTag = /^fad\s*\(\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/;
@@ -251,10 +310,10 @@ function tagsOf(text: string): string[] {
 
 /**
  * How Simple draws one Dialogue (D616 §3), durationSeconds long, or undefined for at the foot for its
- * whole time: left out when it moves or is a drawing (`leftOutTag`, or an effect of its own, a banner or
- * a scroll); at its place when placed by `\pos`, its first, as libass takes it, an alignment tag such
- * as `\an8` on a line not placed changing nothing; and shown only between its first fade's halfway
- * points (D653), left out when those meet or cross.
+ * whole time: left out when it is a drawing (`leftOutTag`) or has an effect of its own, a banner or a
+ * scroll; at its place when placed by `\pos` or `\move`, its first, as libass takes it, an alignment
+ * tag such as `\an8` on a line not placed changing nothing; and shown only while its first fade's
+ * halfway points and its alpha's transforms say it is seen (D653), left out when that is never.
  */
 function simpleLineOf(
   fields: ReadonlyMap<string, string>,
@@ -266,7 +325,7 @@ function simpleLineOf(
   if (read === "leftOut") {
     return { kind: "leftOut" };
   }
-  const shown = shownWindowOf(read.halfways, durationSeconds);
+  const shown = shownWindowOf(read.seen, durationSeconds);
   if (shown === "never") {
     return { kind: "leftOut" };
   }
@@ -283,8 +342,10 @@ function simpleLineOf(
 
 /**
  * What a Dialogue's tags say Simple does with it (D616 §3, D653), the line durationSeconds long:
- * "leftOut" for a tag that leaves it out; otherwise its first `\pos` place, in the script's frame,
- * its last `\an` alignment, 2 unless named, and its first fade's halfway points.
+ * "leftOut" for a tag that leaves it out; otherwise its first `\pos` or `\move` place, in the script's
+ * frame, its last `\an` alignment, 2 unless named, and when it is seen: between its first fade's
+ * halfway points, and while its alpha's transforms show it. Tags inside a transform are read only
+ * for its alpha.
  */
 function tagsReadOf(
   fields: ReadonlyMap<string, string>,
@@ -294,41 +355,50 @@ function tagsReadOf(
   | {
       readonly place: { readonly x: number; readonly y: number } | undefined;
       readonly alignment: number;
-      readonly halfways: ShownWindow | undefined;
+      readonly seen: ShownWindow;
     } {
+  const text = fields.get("text") ?? "";
   let place: { x: number; y: number } | undefined;
   let alignment = 2;
   let halfways: ShownWindow | undefined;
-  for (const tag of tagsOf(fields.get("text") ?? "")) {
+  let isTransparent = false;
+  for (const tag of tagsOf(text.replace(transformTag, ""))) {
     if (leftOutTag.test(tag)) {
       return "leftOut";
     }
-    const pos = posTag.exec(tag);
-    if (pos !== null) {
-      place ??= { x: Number(pos[1]), y: Number(pos[2]) };
-    }
-    const an = alignmentTag.exec(tag);
-    if (an !== null) {
-      alignment = Number(an[1]);
-    }
+    place ??= placeOf(tag);
+    alignment = Number(alignmentTag.exec(tag)?.[1] ?? alignment);
     halfways ??= fadeHalfwaysOf(tag, durationSeconds);
+    isTransparent = isTransparentBy(tag) ?? isTransparent;
   }
-  return { place, alignment, halfways };
+  const seen = bothOf(
+    halfways ?? { from: 0, until: durationSeconds },
+    revealedOf(text, isTransparent, durationSeconds),
+  );
+  return { place, alignment, seen };
+}
+
+/** The place a `\pos` or `\move` tag puts a line at, its first point, or undefined for another tag. */
+function placeOf(tag: string): { x: number; y: number } | undefined {
+  const at = placeTag.exec(tag);
+  return at === null ? undefined : { x: Number(at[1]), y: Number(at[2]) };
+}
+
+/** The part of a line's time two windows both show it in, empty when they do not meet. */
+function bothOf(one: ShownWindow, other: ShownWindow): ShownWindow {
+  return { from: Math.max(one.from, other.from), until: Math.min(one.until, other.until) };
 }
 
 /**
- * The window a line durationSeconds long shows in, its fades' halfway points kept within its time:
- * undefined for its whole time, as with no fade or fades of 0, and "never" when they meet or cross.
+ * The window a line durationSeconds long shows in, the part seen kept within its time: undefined for
+ * its whole time, as with no fade, fades of 0 or no reveal, and "never" when its ends meet or cross.
  */
 function shownWindowOf(
-  halfways: ShownWindow | undefined,
+  seen: ShownWindow,
   durationSeconds: number,
 ): ShownWindow | "never" | undefined {
-  if (halfways === undefined) {
-    return undefined;
-  }
-  const from = Math.max(halfways.from, 0);
-  const until = Math.min(halfways.until, durationSeconds);
+  const from = Math.max(seen.from, 0);
+  const until = Math.min(seen.until, durationSeconds);
   if (from >= until) {
     return "never";
   }
@@ -366,8 +436,9 @@ function frameOf(assText: string): Frame {
 
 /**
  * The lines of an ASS track Simple draws otherwise than at the foot for their whole time (D616 §3):
- * each placed by `\pos` at its place, as a share of the picture; each that fades shown only between
- * its fades' halfway points (D653); and each that moves or is a drawing left out. Every other line is
+ * each placed by `\pos`, or moved by `\move`, at its (first) place, as a share of the picture; each
+ * that fades, or is revealed or hidden by a transform of its alpha, shown only between the blinks
+ * at their halfway points (D653); and each that is a drawing left out. Every other line is
  * drawn as the page's caption draws a plain track's, as is a line this cannot read.
  */
 export function simpleLinesOf(assText: string): SimpleLines {
