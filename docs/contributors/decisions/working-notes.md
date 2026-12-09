@@ -36717,5 +36717,9 @@ the processors' share is what ran out.
    processors' decode as its fall-back, as VAAPI's has.
 4. **The node chooses by a measured trial of the whole pipeline**, decode, scale and encode, not by
    a fixed order.
-5. **The image carries the i965 driver**, for Intel chips before Broadwell. Built; no such machine
-   is at hand to try it on.
+5. **The image carries the i965 driver**, for Intel chips before Broadwell. Built, and tried
+   2026-12-09 on the owner's old PC with its card taken out (an i5-4670, Haswell, HD Graphics 4600):
+   libva tries iHD, which refuses the chip, then opens i965, the node chooses `h264_vaapi`, and
+   deploy/hwtest passes 8 of 8 with no other encoder run. H.264 and MPEG-2 are decoded and scaled on
+   the chip; HEVC is not (the chip has no HEVC), and each such video falls back to its processors'
+   decode as built (D332), found by a failed start per video until §4 measures it once.

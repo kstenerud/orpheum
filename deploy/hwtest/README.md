@@ -35,6 +35,7 @@ machine itself can come from it, as nothing else reaches 127.0.0.1.
 | amd | Radeon RX 6600 XT | `h264_vaapi` | 29, rootful, compose as a user plugin | AMD through Mesa (D332) | 8/8, 2026-10-24, through fdproxy; 8/8, 2026-10-23 |
 | The staging host | Iris Plus 640, Gen 9.5 | `h264_vaapi` | as amd | Intel before Gen 12: Quick Sync fails, VAAPI by iHD | 8/8, 2026-10-24, through fdproxy; 8/8, 2026-10-23 |
 | T450 | HD Graphics 5500, Gen 8 | `h264_vaapi` | as amd | the oldest Intel: VAAPI by iHD | 8/8, 2026-10-24, through fdproxy; 8/8, 2026-10-23 |
+| The old PC (amd with its card out) | HD Graphics 4600, Gen 7.5 (Haswell) | `h264_vaapi` | as amd | Intel before Broadwell: iHD refuses the chip, VAAPI by i965 (D663 §5); HEVC decoded on the processors | 8/8, 2026-12-09, staging's image at D663 §1 |
 | The production NAS | i3-N305, Gen 12 | `h264_qsv` | 29.9.0, Proxmox LXC | Intel Quick Sync; a container in a Proxmox container; beside production | 8/8, 2026-10-24, through fdproxy, beside production; 8/8, 2026-10-23, reading through ffstreamer |
 | MacBook Air M4 | none in a container | `libx264` (the node's `x264`) | OrbStack 2.2.1, Docker 29.4.0, arm64 | Apple silicon; the arm64 image, built on the Mac (57 s on 10-24, 87 s on 10-23); software encoding | 7/7 films, 2026-10-24, through fdproxy; 7/7 films, 2026-10-23, reading through ffstreamer; both with the encoder check by hand (below) |
 

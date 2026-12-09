@@ -7381,8 +7381,8 @@ Production decoded and scaled every picture on its processors because its node c
 and only a VAAPI encode decodes on the card. D663 records the sources read and the measure on
 production's chip.
 
-- **Built:** §1, VAAPI tried before Quick Sync; §5, the i965 driver in the image (no machine before
-  Broadwell at hand to try it on).
+- **Built:** §1, VAAPI tried before Quick Sync; §5, the i965 driver in the image (tried on a Haswell
+  chip, 8 of 8).
 - **At the next release:** production's node should log `chosenEncoder=h264_vaapi` and its runs
   `decodedOn=gpu`; deploy/hwtest's run on the production NAS then expects `h264_vaapi`. Read the
   runs' speeds under two viewers.
