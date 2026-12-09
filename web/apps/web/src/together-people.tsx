@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 
 import { ConfirmButton } from "./confirm-button.tsx";
 import { timeText } from "./date-time-text.ts";
-import { missingText, TextField, useFormFields } from "./field.tsx";
+import { TextField } from "./field.tsx";
+import { missingText, useFormFields } from "./form-fields.ts";
 import { submitWith } from "./form-row.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { QrCode } from "./qr-code.tsx";

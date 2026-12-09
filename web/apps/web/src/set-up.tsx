@@ -7,13 +7,8 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CredentialsForm } from "./credentials-form.tsx";
-import {
-  missingText,
-  TextField,
-  useFormFields,
-  type FieldProblem,
-  type FieldState,
-} from "./field.tsx";
+import { TextField } from "./field.tsx";
+import { missingText, useFormFields, type FieldProblem, type FieldState } from "./form-fields.ts";
 import { PasswordField } from "./password-field.tsx";
 import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import { useLinkedCode } from "./set-up-link.ts";

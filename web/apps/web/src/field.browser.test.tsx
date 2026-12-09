@@ -16,7 +16,8 @@ import { useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { missingText, TextField, useFormFields } from "./field.tsx";
+import { TextField } from "./field.tsx";
+import { missingText, useFormFields } from "./form-fields.ts";
 import { submitWith } from "./form-row.tsx";
 import { i18n } from "./i18n.ts";
 import { startInput, type Input } from "./input-commands.ts";

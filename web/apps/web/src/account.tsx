@@ -10,7 +10,7 @@ import { DebugToolsSetting } from "./debug-tools.tsx";
 import { ActivateDevice } from "./device-activation.tsx";
 import { FormRow } from "./form-row.tsx";
 import { HomeAddress } from "./home-address.tsx";
-import { useFormFields } from "./field.tsx";
+import { useFormFields } from "./form-fields.ts";
 import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import { useMyDevices } from "./my-devices.ts";
 import { useOwnAccountChanges, useOwnLink } from "./own-account.ts";

@@ -29,7 +29,8 @@ import { ConfirmIdentity } from "./system-discovery-connecting.tsx";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ChangeKey } from "./system-rekey.tsx";
-import { missingText, TextField, useFormFields } from "./field.tsx";
+import { TextField } from "./field.tsx";
+import { missingText, useFormFields } from "./form-fields.ts";
 import { PasswordField } from "./password-field.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 

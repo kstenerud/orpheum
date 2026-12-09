@@ -12,7 +12,8 @@ import { i18n } from "./i18n.ts";
 import { useAddressAtHomeSetting } from "./address-at-home.ts";
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
-import { missingText, TextField, useFormFields } from "./field.tsx";
+import { TextField } from "./field.tsx";
+import { missingText, useFormFields } from "./form-fields.ts";
 import { SubmitButton } from "./submit-button.tsx";
 
 export type AddressAtHome = components["schemas"]["AddressAtHomeBody"];

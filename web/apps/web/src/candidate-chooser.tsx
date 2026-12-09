@@ -6,7 +6,8 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
-import { missingText, TextField, useFormFields } from "./field.tsx";
+import { TextField } from "./field.tsx";
+import { missingText, useFormFields } from "./form-fields.ts";
 import { submitWith } from "./form-row.tsx";
 import { useChooserSearchedOnOpen } from "./identify-requests.ts";
 import { providerProblemText } from "./problem.ts";

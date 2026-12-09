@@ -8,7 +8,8 @@ import { ApiProblem } from "@orpheum/sdk";
 
 import { CodeSignIn } from "./code-sign-in.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";
-import { missingText, TextField, useFormFields } from "./field.tsx";
+import { TextField } from "./field.tsx";
+import { missingText, useFormFields } from "./form-fields.ts";
 import { PasswordField } from "./password-field.tsx";
 import { failedFields, fieldProblemText, signedOutText, type FormWords } from "./problem.ts";
 import { useServices } from "./services.ts";

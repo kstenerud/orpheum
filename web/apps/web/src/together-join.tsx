@@ -4,7 +4,8 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CredentialsForm, CredentialsNotice } from "./credentials-form.tsx";
-import { missingText, TextField, useFormFields, type FormFields } from "./field.tsx";
+import { TextField } from "./field.tsx";
+import { missingText, useFormFields, type FormFields } from "./form-fields.ts";
 import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import { useServices, useToken } from "./services.ts";
 import { useMe } from "./signed-in-me.ts";

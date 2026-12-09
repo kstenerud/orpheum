@@ -23,7 +23,8 @@ import {
 } from "./discovery-connecting.ts";
 import { ConfirmIdentity } from "./system-discovery-connecting.tsx";
 import { StatusNote } from "./status-note.tsx";
-import { missingText, TextField, useFormFields } from "./field.tsx";
+import { TextField } from "./field.tsx";
+import { missingText, useFormFields } from "./form-fields.ts";
 import { PasswordField } from "./password-field.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 

@@ -9,7 +9,8 @@ import { useTranslation } from "react-i18next";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { FingerprintSentence } from "./fingerprint-sentence.tsx";
 import { dateTimeText } from "./date-time-text.ts";
-import { missingText, TextField, useFormFields, type FormFields } from "./field.tsx";
+import { TextField } from "./field.tsx";
+import { missingText, useFormFields, type FormFields } from "./form-fields.ts";
 import { i18n } from "./i18n.ts";
 import {
   useOwnRelay,

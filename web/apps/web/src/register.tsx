@@ -6,7 +6,8 @@ import { Trans, useTranslation } from "react-i18next";
 
 import { secretFromHash, type LinkKind } from "./accounts.ts";
 import { CredentialsForm, CredentialsNotice } from "./credentials-form.tsx";
-import { missingText, TextField, useFormFields, type FieldState } from "./field.tsx";
+import { TextField } from "./field.tsx";
+import { missingText, useFormFields, type FieldState } from "./form-fields.ts";
 import { Link } from "./link.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";

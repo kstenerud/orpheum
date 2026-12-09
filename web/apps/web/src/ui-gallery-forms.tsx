@@ -6,7 +6,8 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Checkbox, RadioRows } from "./checkbox.tsx";
-import { missingText, TextField, useFormFields } from "./field.tsx";
+import { TextField } from "./field.tsx";
+import { missingText, useFormFields } from "./form-fields.ts";
 import { HelpButton } from "./help-button.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { submitWith } from "./form-row.tsx";
