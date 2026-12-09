@@ -7294,3 +7294,26 @@ no seven-day cap did it. Its Safari was on a Private tab (the owner looked): a P
 goes when Safari is started again, and the lead's driving starts Safari each time. The owner closed
 the tab; the phone is on an ordinary one. Nothing to change in the product or the install guide.
 Recorded in idiosyncrasies.md.
+
+### Next batch: a second person's cast to a Chromecast already casting never starts (found 2026-12-09)
+
+The owner's report, 2026-12-09: "I tried to cast to the chromecast that your device was already
+casting to. It went to a black screen like it normally does while preparing to cast, but it never
+actually started. Eventually the chromecast went back to idle mode." Staging: the lead's phone
+(account 10) cast file 18556 to the Chromecast; the owner's Mac (Chrome, account 1) then cast
+file 18553 to it. What the core's log holds:
+
+1. 17:05:17.9Z the receiver closed the first cast's sockets itself (a close frame without a
+   status: the page stayed, so the second sender joined the running receiver, as `RegularCasts.heard`
+   expects), traded the owner's grant and was connected live as the owner's device by 17:05:18.6Z.
+   The receiver answers `ready` then (`takePersonsDevice`), yet the Mac's page never cast to it and
+   reported "the Google Cast device did not say it was ready in time" 60 s on. **Not explained**:
+   the receiver's own log went with its page. To split: a cast from the Mac with nothing else
+   casting (is it the second sender, or Chrome on a computer?), read on the receiver's log.
+2. 17:05:36.6Z the hub ended the first cast (`receiverGone`), the phone's page took the film back
+   (`cause=castOver`), and 0.35 s later the receiver's page was closed (`StatusGoingAway`), the
+   owner's device with it. To confirm in the code path: the first sender, its cast over, ends its
+   Google Cast session with `endSession(true)` (cast-sdk.ts `end`), which stops the receiver
+   application for every sender. A sender whose receiver went to another should leave the session
+   without stopping the application.
+3. The Mac's page was not told its session had ended either: it waited out the 60 s.
