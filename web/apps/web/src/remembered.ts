@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { resetOnEachTestMount } from "./screen-code-load.ts";
 import type { Resource } from "./resource.ts";
@@ -96,8 +96,17 @@ export function useRemembered<T>(
       remembered.set(key, resource.value);
     }
   }, [key, resource, remembered]);
-  const last = remembered.get(key);
-  return resource.state === "loading" && last !== undefined
-    ? { state: "loaded", value: last }
+  // What the tab remembered as the page opened at key, then each value it loads: kept as state,
+  // since what remembered holds changes with no drawing (D650 §3), and a drawing kept for the same
+  // key kept "nothing yet" from the page's first opening.
+  const [last, setLast] = useState(() => ({ key, value: remembered.get(key) }));
+  if (last.key !== key) {
+    setLast(() => ({ key, value: remembered.get(key) }));
+  } else if (resource.state === "loaded" && last.value !== resource.value) {
+    setLast({ key, value: resource.value });
+  }
+  const shown = last.key === key ? last.value : undefined;
+  return resource.state === "loading" && shown !== undefined
+    ? { state: "loaded", value: shown }
     : resource;
 }
