@@ -113,6 +113,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Turned upright, an iPhone's banner drew the laurel in the wordmark's box, the rest empty under the link's line. | [An iPhone keeps a picture's old box when its source changes as the phone turns](#an-iphone-keeps-a-pictures-old-box-when-its-source-changes-as-the-phone-turns) |
 | Chrome on an iPhone, turned sideways on the Play page, left a grey band under the film and the notch's sides empty. Safari was right. | [Chrome on iOS draws its page short of the screen, turned sideways](#chrome-on-ios-draws-its-page-short-of-the-screen-turned-sideways) |
 | Chrome on an iPhone opened the Play page black, the film never starting; Safari started it. | [Chrome on iOS refuses a film's start a moment after the press](#chrome-on-ios-refuses-a-films-start-a-moment-after-the-press) |
+| The test iPhone's Safari was signed out, its storage empty, hours after a sign-in. | [A Private tab in Safari on an iPhone loses the site's storage when Safari is started again](#a-private-tab-in-safari-on-an-iphone-loses-the-sites-storage-when-safari-is-started-again) |
 | The play page says the picture is millions of milliseconds behind the sound, in Safari. | [Safari's requestVideoFrameCallback gives a mediaTime that is not the film's](#safaris-requestvideoframecallback-gives-a-mediatime-that-is-not-the-films) |
 | The position reads as not advancing, which looks like false drift and causes spurious nudges. | [Safari's `currentTime` stands still for up to about 250 ms after play, seek or a rate change](#safaris-currenttime-stands-still-for-up-to-about-250-ms-after-play-seek-or-a-rate-change) |
 | Each rate change may make the sound skip. | [Safari's rate nudges stutter or skip, especially with pitch-keeping on](#safaris-rate-nudges-stutter-or-skip-especially-with-pitch-keeping-on) |
@@ -293,6 +294,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A cast to a Chromecast over WebRTC failed: "the answer is not the server's own: its key or signature does not match its link". | [A Chromecast's Chrome 90 has no Ed25519 in WebCrypto, so no core's answer verifies](#a-chromecasts-chrome-90-has-no-ed25519-in-webcrypto-so-no-cores-answer-verifies) |
 | The remote's pad showed no volume for a film cast to a Chromecast, and the page reloaded, none again. | [A Chromecast's volume is the Cast device's, set by the sender's Cast session, which a reloaded page no longer holds](#a-chromecasts-volume-is-the-cast-devices-set-by-the-senders-cast-session-which-a-reloaded-page-no-longer-holds) |
 | Casting from a phone's Chrome to a Chromecast, the pad's volume buttons did nothing after the phone was away long enough to reconnect; every other button worked. | [Chrome on Android keeps a Cast session that can no longer send once the phone's network has come back](#chrome-on-android-keeps-a-cast-session-that-can-no-longer-send-once-the-phones-network-has-come-back) |
+| Every cast to a Chromecast reported picture freezes of many seconds, the picture playing on. | [A Chromecast's Chrome 90 tells of no frame in plain play, and counts its frames once a second](#a-chromecasts-chrome-90-tells-of-no-frame-in-plain-play-and-counts-its-frames-once-a-second) |
 | A receiver change deployed to staging did nothing on the Chromecast after stopping the cast and casting again. | [A Chromecast keeps its receiver page running after a cast is stopped, so a new receiver build does not load](#a-chromecast-keeps-its-receiver-page-running-after-a-cast-is-stopped-so-a-new-receiver-build-does-not-load) |
 | The pad's Mute muted a Chromecast and never showed pressed; pressed again, it muted again. | [The Cast Web Sender tells no VOLUME_CHANGED for a mute set through its own session](#the-cast-web-sender-tells-no-volume_changed-for-a-mute-set-through-its-own-session) |
 | Google's Cast console would not publish a receiver application: "You must add details about at least one sender application", the Chrome website URL saved and then gone. | [Google's Cast developer console in Chrome loses a sender's details, and publishing refuses](#googles-cast-developer-console-in-chrome-loses-a-senders-details-and-publishing-refuses) |
@@ -850,6 +852,18 @@ User-Agent (D263; the User-Agent is logged only).
   `<input type='range'>` sliders work better on touch devices"), which does the same: it sets the value
   from the touch's position.
 
+
+### A Private tab in Safari on an iPhone loses the site's storage when Safari is started again
+
+- **Technology:** Safari on the test iPhone, driven over USB (`pymobiledevice3`), 2026-12-09.
+- **Symptom:** the phone showed the sign-in page with no local storage and no cookie, twice: after
+  nine days unused, and again four hours after a sign-in.
+- **Cause:** the tab was a Private one. Its storage lasts only while Safari runs, and the lead's
+  driving launches Safari anew each time. First taken for Safari's seven-day cap on script-written
+  storage, which four hours ruled out.
+- **What we do:** nothing in the product. Driving the test iPhone, see that the tab is an ordinary
+  one before reading anything into an empty storage.
+- **Evidence:** [owner] 2026-12-09, looked at the phone: "The iphone was in a private tab."
 
 ### Safari's requestVideoFrameCallback gives a mediaTime that is not the film's
 
@@ -1979,6 +1993,24 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   Google's reference lists the event and `SystemVolumeData` (`level`, `muted`)
   (developers.google.com/cast/docs/reference/web_receiver/cast.framework.system.SystemVolumeData)
   but no longer lists the three methods on `CastReceiverContext`.
+
+### A Chromecast's Chrome 90 tells of no frame in plain play, and counts its frames once a second
+
+- **Technology:** a third-generation Chromecast's receiver page (Chrome 90, CrKey), playing
+  through Media Source Extensions; 2026-12-09.
+- **Symptom:** every cast reported picture freezes of many seconds (`pictureStoodStill`) while the
+  picture played without a fault.
+- **Cause:** unverified, the behaviour measured. `requestVideoFrameCallback` exists and is called
+  once after a seek, then not again while the film plays: twice in ten minutes across two seeks.
+  `getVideoPlaybackQuality().totalVideoFrames` (and `webkitDecodedFrameCount`, the same) counts
+  truly, 24 to 26 a second with none dropped, standing through a pause and a seek, but moves about
+  every 1.03 s, in a lump. `currentTime` moves in steps of a quarter second.
+- **What we do:** a gap between two frames told of is a freeze only where the count did not rise
+  across it as a playing picture's; where no frame is told of, the count is read at each
+  `timeupdate` and a freeze is the clock run on two seconds while it stood (`picture-freeze.ts`).
+  A freeze under about two seconds shows in nothing on this device.
+- **Evidence:** the lead's recorder in the staging receiver through its debugging port, ten
+  minutes of the walk film, 2026-12-09 (the plan's "Item 2 measured on the Chromecast").
 
 ### A Chromecast keeps its receiver page running after a cast is stopped, so a new receiver build does not load
 

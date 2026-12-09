@@ -133,7 +133,9 @@ type PictureFreezeBody struct {
 	LastAppendAgoMs *int64 `json:"lastAppendAgoMs,omitempty" minimum:"0" required:"false"`
 	// LongestTaskMs is the longest of the page's long tasks that overlapped the freeze, where the
 	// browser reports them; FrameCallbackLateMs, how long after the next frame was shown the page's
-	// main thread was free to hear of it.
+	// main thread was free to hear of it, absent for a freeze found by the browser's count of frames
+	// shown standing while the clock ran, where the browser tells of no frame (a Chromecast): there
+	// StoodStillMs is from the count's last rise to its next, and MediaJumpMs the clock's run.
 	LongestTaskMs       *int64 `json:"longestTaskMs,omitempty"       minimum:"0" required:"false"`
 	FrameCallbackLateMs *int64 `json:"frameCallbackLateMs,omitempty" minimum:"0" required:"false"`
 	// JsHeapUsedMb and JsHeapLimitMb are the page's script heap and its limit (performance.memory),

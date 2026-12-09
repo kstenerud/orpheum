@@ -238,13 +238,161 @@ describe("watchPictureFreezes", () => {
     expect(freezes).toEqual([]);
   });
 
-  it("watches nothing where the browser does not tell of its frames", () => {
+  it("reports no gap across which the browser counted the frames of a playing picture", () => {
+    const { video, freezes } = watched();
+    let total = 1440;
+    video.getVideoPlaybackQuality = () => ({ totalVideoFrames: total, droppedVideoFrames: 9 });
+    video.present(60_000, 60);
+    // A Chromecast's browser tells of the next frame 30 s on, having shown 520 meanwhile.
+    total += 520;
+    video.present(90_000, 90);
+    expect(freezes).toEqual([]);
+  });
+
+  it("reports a gap across which the count rose by the frames either side of it alone", () => {
+    const { video, freezes } = watched();
+    let total = 1440;
+    video.getVideoPlaybackQuality = () => ({ totalVideoFrames: total, droppedVideoFrames: 9 });
+    video.present(60_000, 60);
+    total += 2;
+    video.present(60_300, 60.3);
+    expect(freezes.map((freeze) => freeze.stoodStillMs)).toEqual([300]);
+  });
+
+  it("reports a gap whose frames the browser counted as dropped, not shown", () => {
+    const { video, freezes } = watched();
+    let dropped = 9;
+    video.getVideoPlaybackQuality = () => ({
+      totalVideoFrames: 1431 + dropped,
+      droppedVideoFrames: dropped,
+    });
+    video.present(60_000, 60);
+    dropped += 36;
+    video.present(61_500, 61.5);
+    expect(freezes.map((freeze) => freeze.stoodStillMs)).toEqual([1500]);
+  });
+
+  describe("where the browser shows frames and tells of none (a Chromecast)", () => {
+    /** A watch of a video telling of no frame, its clock and count moved by the test. */
+    function counted(isToldOfFrames = false): {
+      video: FakeVideo;
+      freezes: PlayPictureFreeze[];
+      /** A timeupdate at atMs, the clock at positionS, the count of frames shown at total. */
+      update: (atMs: number, positionS: number, total: number) => void;
+    } {
+      const video = fakeVideo();
+      if (!isToldOfFrames) {
+        video.requestVideoFrameCallback = undefined;
+      }
+      const freezes: PlayPictureFreeze[] = [];
+      let nowMs = 0;
+      let shown = 0;
+      video.getVideoPlaybackQuality = () => ({ totalVideoFrames: shown, droppedVideoFrames: 0 });
+      watchPictureFreezes(video, {
+        onFreeze: (freeze) => freezes.push(freeze),
+        isHidden: () => false,
+        page: new EventTarget(),
+        nowMs: () => nowMs,
+        longestTaskWithin: () => undefined,
+        chunksAt: () => ({}),
+        heap: () => undefined,
+      });
+      return {
+        video,
+        freezes,
+        update: (atMs, positionS, total) => {
+          nowMs = atMs;
+          shown = total;
+          video.currentTime = positionS;
+          video.dispatchEvent(new Event("timeupdate"));
+        },
+      };
+    }
+
+    it("reports the clock run on while the count stood, as the count next rises", () => {
+      const { freezes, update } = counted();
+      update(60_000, 60, 1440);
+      update(61_000, 61, 1465);
+      update(62_000, 62, 1465);
+      update(63_000, 63, 1465);
+      expect(freezes).toEqual([]);
+      update(64_100, 64.05, 1490);
+      expect(freezes).toEqual([
+        {
+          positionMs: 61_000,
+          stoodStillMs: 3100,
+          clockRanMs: 3050,
+          mediaJumpMs: 3050,
+          decodedFrames: 1490,
+          droppedFrames: 0,
+          aheadMs: 8450,
+          behindMs: 14_050,
+        },
+      ]);
+    });
+
+    it("reports nothing of a count that moves once a second, a beat late now and then", () => {
+      const { freezes, update } = counted();
+      for (let second = 0; second < 40; second += 1) {
+        // Read four times a second; the count's lump comes each 1.03 s.
+        for (let quarter = 0; quarter < 4; quarter += 1) {
+          const atMs = 60_000 + second * 1000 + quarter * 250;
+          update(atMs, atMs / 1000, 1440 + Math.floor((atMs - 60_000) / 1030) * 25);
+        }
+      }
+      expect(freezes).toEqual([]);
+    });
+
+    it("reports no stretch under the least, nor one the clock stood through", () => {
+      const { freezes, update } = counted();
+      update(60_000, 60, 1440);
+      update(61_000, 61, 1465);
+      update(62_900, 62.9, 1490);
+      update(66_000, 62.9, 1490);
+      update(66_100, 63, 1492);
+      expect(freezes).toEqual([]);
+    });
+
+    it("reports no stretch across a pause, a seek or a wait", () => {
+      const { video, freezes, update } = counted();
+      update(60_000, 60, 1440);
+      update(61_000, 61, 1465);
+      video.dispatchEvent(new Event("seeking"));
+      update(64_000, 90, 1465);
+      update(65_000, 91, 1490);
+      video.paused = true;
+      update(70_000, 91, 1490);
+      video.paused = false;
+      update(75_000, 96, 1500);
+      expect(freezes).toEqual([]);
+    });
+
+    it("leaves a freeze to the frames told of where they are, reporting it once", () => {
+      const { video, freezes, update } = counted(true);
+      update(60_000, 60, 1440);
+      video.present(60_000, 60);
+      update(61_000, 61, 1465);
+      video.present(61_000, 61);
+      // The picture stands 5 s; the count rises as its next frame comes, told of just after.
+      update(63_500, 63.5, 1465);
+      update(66_000, 66, 1466);
+      video.present(66_000, 66);
+      expect(freezes.map((freeze) => freeze.stoodStillMs)).toEqual([5000]);
+      expect(freezes[0]?.frameCallbackLateMs).toBe(0);
+    });
+  });
+
+  it("watches nothing where the browser neither tells of its frames nor counts them", () => {
     const video = Object.assign(fakeVideo(), { requestVideoFrameCallback: undefined });
+    Reflect.deleteProperty(video, "getVideoPlaybackQuality");
     const freezes: PlayPictureFreeze[] = [];
     const stop = watchPictureFreezes(video, { onFreeze: (freeze) => freezes.push(freeze) });
     stop();
     expect(canWatchPictureFreezes(video)).toBe(false);
     expect(canWatchPictureFreezes(fakeVideo())).toBe(true);
+    expect(
+      canWatchPictureFreezes(Object.assign(fakeVideo(), { requestVideoFrameCallback: undefined })),
+    ).toBe(true);
     expect(freezes).toEqual([]);
   });
 });

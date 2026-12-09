@@ -456,10 +456,18 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   came: the frames' gap and media jump, what the video and, played in chunks, its picture's and
   sound's buffers held around it, the chunk on its way and the last loaded and appended, the playing
   quality's rate and codec, the longest long task across it, how late the main thread heard of the
-  frame, and the script heap. Found only by `requestVideoFrameCallback`, across two frames presented
+  frame, and the script heap. Found by `requestVideoFrameCallback`, across two frames presented
   one after the other, the video not paused, seeking, ended or waiting, at readyState 3 or more, its
-  page shown, its position moved on; a browser without the callback is watched for none, which the
-  start's report says (`isPictureWatched`), with the device's memory and processors. It reads only.
+  page shown, its position moved on, and the browser's count of frames shown
+  (`getVideoPlaybackQuality`, less those dropped) not risen across the gap as a playing picture's
+  (over `shownPerSecondInFreezeAtMost`, 10 a second): a Chromecast's browser tells of a frame after
+  a seek and of none in plain play, and each such gap was reported as a freeze (measured,
+  2026-12-09). Where the count rises and no frame was told of within `countedFreezeAtLeastMs`
+  (2 s), the count alone is watched at each `timeupdate`, and a freeze is the clock run on by that
+  long while the count stood, reported without `frameCallbackLateMs`; that browser moves its count
+  once a second, so no shorter freeze shows there. A browser with neither the callback nor the
+  count is watched for none, which the start's report says (`isPictureWatched`), with the device's
+  memory and processors. It reads only.
   A Fire TV's picture stopped for half a second now and then, the sound playing on, and no report
   said so (the owner, 2026-12-01). `picture-freeze.test.ts`, `report.test.ts`.
 - **A video asked to play that stands still for a second in a hole of at most `widestHoleS` (1 s)

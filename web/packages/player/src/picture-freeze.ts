@@ -12,7 +12,15 @@
  * waiting for data, readyState at least HAVE_FUTURE_DATA, its page shown) and its position moved
  * on, and which the browser counts as one frame presented after the other: a page's main thread
  * busy while the compositor shows frames hears of them late, many at once, and that is no freeze of
- * the picture. A browser without requestVideoFrameCallback is watched for none.
+ * the picture. Nor is a gap across which the browser's own count of frames shown
+ * (getVideoPlaybackQuality) rose as a playing picture's does: a Chromecast's browser tells of a
+ * frame after a seek and of none in plain play, its picture playing on, and each such gap was
+ * reported as a freeze (measured, 2026-12-09).
+ *
+ * Where the count rises and no frame is told of, the count alone is watched, at each timeupdate: a
+ * freeze there is the clock run on by countedFreezeAtLeastMs or more while the count stood. That
+ * browser moves its count about once a second, in a lump, so no shorter freeze shows in it. A
+ * browser with neither requestVideoFrameCallback nor the count is watched for none.
  */
 
 import { firstCharacters } from "@orpheum/sdk";
@@ -26,6 +34,20 @@ import type { PlayPictureFreeze, PlayStartup } from "./report.ts";
 
 /** How long a picture stands still, in ms, before it is reported as a freeze. */
 export const pictureFreezeAtLeastMs = 250;
+
+/**
+ * How far a video's clock runs, in ms, while its browser's count of frames shown stands, before it
+ * is reported as a freeze where no frame is told of: twice the second at which a Chromecast's count
+ * moves. A justified constant.
+ */
+export const countedFreezeAtLeastMs = 2000;
+
+/**
+ * The most frames a second the count may rise across a gap in the frames told of for the gap to be
+ * a freeze: under half of the slowest film's 24, so a picture that stood for most of the gap; above
+ * it the picture played and the browser told of no frame.
+ */
+const shownPerSecondInFreezeAtMost = 10;
 
 /** HTMLMediaElement.HAVE_FUTURE_DATA, the least a video playing on holds. */
 const haveFutureData = 3;
@@ -102,11 +124,18 @@ export interface FreezeWatchOptions {
   readonly heap?: () => ScriptHeap | undefined;
 }
 
-/** Whether video's browser tells when its frames are presented, so its freezes can be watched. */
-export function canWatchPictureFreezes(
-  video: Pick<FreezeWatchedVideo, "requestVideoFrameCallback">,
-): boolean {
-  return typeof video.requestVideoFrameCallback === "function";
+/** What of a video says whether its freezes can be watched. */
+type FreezeWatchable = Pick<FreezeWatchedVideo, "requestVideoFrameCallback"> & FrameCountingMedia;
+
+/**
+ * Whether video's browser tells when its frames are presented or counts those it showed, so its
+ * freezes can be watched.
+ */
+export function canWatchPictureFreezes(video: FreezeWatchable): boolean {
+  return (
+    typeof video.requestVideoFrameCallback === "function" ||
+    typeof video.getVideoPlaybackQuality === "function"
+  );
 }
 
 /**
@@ -116,7 +145,7 @@ export function canWatchPictureFreezes(
  */
 export function startupDeviceOf(
   navigatorLike: { readonly userAgent: string; readonly hardwareConcurrency?: number },
-  video: Pick<FreezeWatchedVideo, "requestVideoFrameCallback">,
+  video: FreezeWatchable,
 ): Pick<PlayStartup, "deviceMemoryGb" | "hardwareConcurrency" | "isPictureWatched"> {
   const { deviceMemoryGb } = deviceFactsOf(navigatorLike);
   const processors = navigatorLike.hardwareConcurrency;
@@ -174,6 +203,26 @@ interface SeenFrame {
   readonly mediaS: number;
   readonly presented: number | undefined;
   readonly positionS: number;
+  /** The frames the browser counts as shown since the video began, where it counts them. */
+  readonly shown: number | undefined;
+}
+
+/** The frames video's browser counts as shown, not dropped, since it began; undefined for no count. */
+function shownOf(video: FrameCountingMedia): number | undefined {
+  const frames = framesShownOf(video);
+  return frames === undefined ? undefined : frames.total - frames.dropped;
+}
+
+/**
+ * Whether the browser's count of frames shown rose from before to seen as a playing picture's
+ * does; false where it counts none, or began its count again.
+ */
+function playedBetween(before: SeenFrame, seen: SeenFrame): boolean {
+  if (before.shown === undefined || seen.shown === undefined || seen.shown < before.shown) {
+    return false;
+  }
+  const gapS = (seen.atMs - before.atMs) / 1000;
+  return seen.shown - before.shown > gapS * shownPerSecondInFreezeAtMost;
 }
 
 /** How many frames the browser presented from before to seen; 1 where it does not count them. */
@@ -202,14 +251,18 @@ function readersOf(
 
 /**
  * The freeze found from before to seen, or undefined for none: a gap of pictureFreezeAtLeastMs or
- * more, one frame presented after the other, the clock moved on.
+ * more, one frame presented after the other, the clock moved on, the count of frames shown not
+ * risen as a playing picture's.
  */
 function foundBetween(before: SeenFrame, seen: SeenFrame, nowMs: number): Found | undefined {
   const gapMs = seen.atMs - before.atMs;
   const clockRanMs = (seen.positionS - before.positionS) * 1000;
   const isFreeze =
-    gapMs >= pictureFreezeAtLeastMs && clockRanMs > 0 && presentedBetween(before, seen) <= 1;
-  return isFreeze ? { before, seen, gapMs, clockRanMs, nowMs } : undefined;
+    gapMs >= pictureFreezeAtLeastMs &&
+    clockRanMs > 0 &&
+    presentedBetween(before, seen) <= 1 &&
+    !playedBetween(before, seen);
+  return isFreeze ? { before, seen, gapMs, clockRanMs, nowMs, isCounted: false } : undefined;
 }
 
 /** Whether video plays on, on a shown page, so a gap in its frames is a freeze. */
@@ -223,29 +276,36 @@ function playsOn(video: FreezeWatchedVideo, isHidden: () => boolean): boolean {
   );
 }
 
+/** A way of watching a video's picture, told of what stops or moves the video, and stopped. */
+interface PictureWatch {
+  readonly interrupt: () => void;
+  readonly stop: () => void;
+}
+
+/** What a way of watching a picture is given: the page's readers, and where its freezes go. */
+interface WatchGiven {
+  readonly isHidden: () => boolean;
+  readonly nowMs: () => number;
+  readonly onFound: (found: Found) => void;
+}
+
 /**
- * Watches video's picture for freezes while it plays, telling onFreeze of each with what was read
- * as its next frame came. Returns the stop; where the browser cannot tell of its frames, it watches
- * nothing.
+ * Watches the frames video's browser tells of (requestVideoFrameCallback), where it tells of them.
+ * isFresh says whether it told of one within countedFreezeAtLeastMs, so the count is not watched
+ * beside it.
  */
-export function watchPictureFreezes(
+function watchFramesTold(
   video: FreezeWatchedVideo,
-  options: FreezeWatchOptions,
-): () => void {
+  given: WatchGiven,
+): PictureWatch & { readonly isFresh: () => boolean } {
   const request = video.requestVideoFrameCallback;
   if (typeof request !== "function") {
-    return () => undefined;
+    return { interrupt: () => undefined, stop: () => undefined, isFresh: () => false };
   }
-  const isHidden = options.isHidden ?? isPageHidden;
-  const page = options.page ?? (typeof document === "undefined" ? undefined : document);
-  const { readers, stop: stopReading } = readersOf(video, options);
   let last: SeenFrame | undefined;
   let isInterrupted = false;
   let isStopped = false;
   let handle = 0;
-  const interrupt = (): void => {
-    isInterrupted = true;
-  };
   const onFrame = (_callbackNowMs: number, frame: PresentedFrame): void => {
     if (isStopped) {
       return;
@@ -255,24 +315,126 @@ export function watchPictureFreezes(
       mediaS: frame.mediaTime,
       presented: frame.presentedFrames,
       positionS: video.currentTime,
+      shown: shownOf(video),
     };
-    const before = !isInterrupted && playsOn(video, isHidden) ? last : undefined;
-    const found = before === undefined ? undefined : foundBetween(before, seen, readers.nowMs());
+    const before = !isInterrupted && playsOn(video, given.isHidden) ? last : undefined;
+    const found = before === undefined ? undefined : foundBetween(before, seen, given.nowMs());
     if (found !== undefined) {
-      options.onFreeze(freezeOf(video, found, readers));
+      given.onFound(found);
     }
     last = seen;
     isInterrupted = false;
     handle = request.call(video, onFrame);
   };
+  handle = request.call(video, onFrame);
+  return {
+    interrupt: () => {
+      isInterrupted = true;
+    },
+    stop: () => {
+      isStopped = true;
+      video.cancelVideoFrameCallback?.call(video, handle);
+    },
+    isFresh: () => last !== undefined && given.nowMs() - last.atMs < countedFreezeAtLeastMs,
+  };
+}
+
+/**
+ * Watches the browser's count of frames shown at each of video's timeupdates, for the browser that
+ * shows frames and tells of none: only a rise of the count with no frame fresh (areFramesFresh)
+ * starts a stretch, so a freeze the frames told of measure is not reported twice. A stretch across
+ * which the clock ran countedFreezeAtLeastMs or more is a freeze, found as the count next rises.
+ */
+function watchFramesCounted(
+  video: FreezeWatchedVideo,
+  given: WatchGiven & { readonly areFramesFresh: () => boolean },
+): PictureWatch {
+  let lastShown: number | undefined;
+  let rose: SeenFrame | undefined;
+  const interrupt = (): void => {
+    lastShown = undefined;
+    rose = undefined;
+  };
+  const onTimeUpdate = (): void => {
+    const shown = playsOn(video, given.isHidden) ? shownOf(video) : undefined;
+    if (shown === undefined || lastShown === undefined || shown < lastShown) {
+      interrupt();
+      lastShown = shown;
+      return;
+    }
+    if (shown === lastShown) {
+      return;
+    }
+    lastShown = shown;
+    if (given.areFramesFresh()) {
+      rose = undefined;
+      return;
+    }
+    const nowMs = given.nowMs();
+    const positionS = video.currentTime;
+    const seen: SeenFrame = {
+      atMs: nowMs,
+      mediaS: positionS,
+      presented: undefined,
+      positionS,
+      shown,
+    };
+    const clockRanMs = rose === undefined ? 0 : (positionS - rose.positionS) * 1000;
+    if (rose !== undefined && clockRanMs >= countedFreezeAtLeastMs) {
+      given.onFound({
+        before: rose,
+        seen,
+        gapMs: nowMs - rose.atMs,
+        clockRanMs,
+        nowMs,
+        isCounted: true,
+      });
+    }
+    rose = seen;
+  };
+  video.addEventListener("timeupdate", onTimeUpdate);
+  return {
+    interrupt,
+    stop: () => {
+      video.removeEventListener("timeupdate", onTimeUpdate);
+    },
+  };
+}
+
+/**
+ * Watches video's picture for freezes while it plays, telling onFreeze of each with what was read
+ * as its next frame came: by the frames its browser tells of, and by its count of frames shown
+ * where it tells of none. Returns the stop; where the browser has neither, it watches nothing.
+ */
+export function watchPictureFreezes(
+  video: FreezeWatchedVideo,
+  options: FreezeWatchOptions,
+): () => void {
+  if (!canWatchPictureFreezes(video)) {
+    return () => undefined;
+  }
+  const page = options.page ?? (typeof document === "undefined" ? undefined : document);
+  const { readers, stop: stopReading } = readersOf(video, options);
+  const given: WatchGiven = {
+    isHidden: options.isHidden ?? isPageHidden,
+    nowMs: readers.nowMs,
+    onFound: (found) => {
+      options.onFreeze(freezeOf(video, found, readers));
+    },
+  };
+  const told = watchFramesTold(video, given);
+  const counted = watchFramesCounted(video, { ...given, areFramesFresh: told.isFresh });
+  const interrupt = (): void => {
+    told.interrupt();
+    counted.interrupt();
+  };
   for (const event of interruptions) {
     video.addEventListener(event, interrupt);
   }
   page?.addEventListener("visibilitychange", interrupt);
-  handle = request.call(video, onFrame);
   return () => {
-    isStopped = true;
-    video.cancelVideoFrameCallback?.call(video, handle);
+    told.stop();
+    counted.stop();
     for (const event of interruptions) {
       video.removeEventListener(event, interrupt);
     }
@@ -289,13 +451,17 @@ interface Readers {
   readonly nowMs: () => number;
 }
 
-/** A freeze found: its frames either side, its gap, how far the clock ran, and the clock now. */
+/**
+ * A freeze found: its frames either side, its gap, how far the clock ran, the clock now, and
+ * whether it was found by the count of frames shown, with no frame told of.
+ */
 interface Found {
   readonly before: SeenFrame;
   readonly seen: SeenFrame;
   readonly gapMs: number;
   readonly clockRanMs: number;
   readonly nowMs: number;
+  readonly isCounted: boolean;
 }
 
 /** A freeze as reported: what was found, and what the player read as the next frame came. */
@@ -317,7 +483,7 @@ function freezeOf(video: FreezeWatchedVideo, found: Found, readers: Readers): Pl
     behindMs: held.behindMs,
     ...readers.chunksAt(seen.positionS, found.nowMs),
     ...(longestTaskMs === undefined ? {} : { longestTaskMs: whole(longestTaskMs) }),
-    frameCallbackLateMs: whole(found.nowMs - seen.atMs),
+    ...(found.isCounted ? {} : { frameCallbackLateMs: whole(found.nowMs - seen.atMs) }),
     ...(heap === undefined
       ? {}
       : {

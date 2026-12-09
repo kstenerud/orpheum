@@ -7262,6 +7262,10 @@ callback's gap is a freeze only where the count did not rise across it, and a de
 is quiet is measured by the count alone, at two seconds. Also settled the same day: a finger's tap on
 Play starts the film with sound on the test iPhone (the owner); a scripted press does not.
 
+**Built (the owner, 2026-12-09: "go").** A gap in the frames told of is a freeze only where the
+count did not rise as a playing picture's, and where no frame is told of the count alone is watched,
+at two seconds (`picture-freeze.ts`; the player's README).
+
 ### Next batch: the test iPhone's Safari had emptied the site's storage (found 2026-12-09)
 
 The iPhone, last driven about 2026-11-30, showed the sign-in page with no local storage and no
@@ -7271,3 +7275,9 @@ Safari's seven-day cap on script-written storage does to a site nobody touched f
 says nothing of it. A person who opens the site weekly and taps it is not hit; one away for
 longer on an iPhone or iPad signs in again. To do: confirm from WebKit's own description, record
 it in idiosyncrasies.md, and say so in the install guide if it holds.
+
+**Wrong, and settled (2026-12-09).** The phone was signed out again four hours after a sign-in, so
+no seven-day cap did it. Its Safari was on a Private tab (the owner looked): a Private tab's storage
+goes when Safari is started again, and the lead's driving starts Safari each time. The owner closed
+the tab; the phone is on an ordinary one. Nothing to change in the product or the install guide.
+Recorded in idiosyncrasies.md.
