@@ -36724,7 +36724,9 @@ the processors' share is what ran out.
    a fixed order. Built of it, 2026-12-09: a codec whose every kind the speed trials tried on the card
    failed to decode there is decoded on the processors from each video's first run, and the node logs
    it once (`cardDecodesNot`); a codec the card decodes at one bit depth and not another still falls
-   back per video. The choice between encoders by measured speed is still to build.
+   back per video. Tried on the old PC's Haswell chip: its trials found AV1, HEVC, MPEG-4 and VP9, and
+   the test films played again made no failed start on the chip, where the run before the trials
+   ended made eight. The choice between encoders by measured speed is still to build.
 5. **The image carries the i965 driver**, for Intel chips before Broadwell. Built, and tried
    2026-12-09 on the owner's old PC with its card taken out (an i5-4670, Haswell, HD Graphics 4600):
    libva tries iHD, which refuses the chip, then opens i965, the node chooses `h264_vaapi`, and
