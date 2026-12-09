@@ -102,9 +102,10 @@ interface SaidLetters {
 /**
  * The letters a list's rail shows, and a way for the list to say them (useHeldLetters): kept by the
  * page that holds both, the list and its rail being siblings. Until the list by listKey has said
- * them, they are worked out as the page draws from the list the tab keeps under that key (kept),
- * so a list drawn from the tab has its letters in its first frame, not one after; none for a list
- * not read yet. The same letters said again keep the ones shown.
+ * them, they are worked out from the list the tab kept under that key (kept) as the page opened at
+ * it, so a list drawn from the tab has its letters in its first frame, not one after; none for a
+ * list not read yet. That list is state, read once for each key, since what the tab keeps changes
+ * with no drawing (D650 §3). The same letters said again keep the ones shown.
  */
 export function useRailLetters(
   listKey: string,
@@ -118,8 +119,12 @@ export function useRailLetters(
         : { listKey: key, letters },
     );
   }, []);
+  const [opened, setOpened] = useState(() => ({ listKey, pages: kept.get(listKey) }));
+  if (opened.listKey !== listKey) {
+    setOpened(() => ({ listKey, pages: kept.get(listKey) }));
+  }
   const saidNow = said?.listKey === listKey ? said : undefined;
-  const keptPages = saidNow === undefined ? kept.get(listKey) : undefined;
+  const keptPages = saidNow === undefined && opened.listKey === listKey ? opened.pages : undefined;
   const letters = useMemo(
     () => saidNow?.letters ?? lettersOf(keptPages?.flatMap((page) => page.items)),
     [saidNow, keptPages],
