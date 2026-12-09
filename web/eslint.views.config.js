@@ -28,7 +28,10 @@ export default tseslint.config({
     parser: tseslint.parser,
     parserOptions: { ecmaFeatures: { jsx: true } },
   },
-  linterOptions: { reportUnusedDisableDirectives: "off" },
+  // No comment in a file is read: the main lint's disable comments name rules this configuration does
+  // not load (ESLint then reports "Definition for rule … was not found"), and a view takes no
+  // exception here but the list's (scripts/views.allow).
+  linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "off" },
   rules: {
     "no-restricted-globals": [
       "error",
