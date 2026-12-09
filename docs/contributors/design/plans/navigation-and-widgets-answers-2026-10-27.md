@@ -7317,3 +7317,16 @@ file 18553 to it. What the core's log holds:
    application for every sender. A sender whose receiver went to another should leave the session
    without stopping the application.
 3. The Mac's page was not told its session had ended either: it waited out the 60 s.
+
+The owner's second try, 2026-12-09, from the same Mac with nothing else casting: "I had to
+manually stop casting in the chrome menu, but after that I could cast fine." So:
+
+4. A cast from Chrome on a computer alone works: fault 1 is the second sender's joining of a
+   receiver that runs for another, not the browser.
+5. After the failed cast, Chrome still held its Cast session (its own menu showed "Stop casting"
+   for the device) though our page had given up, and the page could not cast again until the
+   owner stopped it there. A page that gives up on a cast must leave no session behind; where the
+   end it asks for does not take (the receiver's application gone already), a session found still
+   held at the next cast is ended first.
+
+Reproducing 1 and 2 needs two senders; the lead has one (the phone).
