@@ -49,6 +49,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A120 — Read subtitles cut off at a television's foot as the television's overscan (2026-12-09)
+
+- **What happened:** the owner's photo showed a dialogue line's second row half below the screen's
+  edge. The lead measured the same style's line on the test stick, found it inside the frame, and
+  reported that the photo "fits the TV cropping the picture's edge (overscan)", unproven, with a
+  proposal for a safe margin on televisions. The same line on the same television sat inside the
+  frame after the television slept and playback resumed: the television crops nothing, and some
+  state of the page or the stick had put the subtitles low.
+- **Caught by:** the owner's second photo.
+- **Gate:** none (A8). The rule: a fault not reproduced on the test device is reported as not
+  reproduced, with what differed between the two runs still to find; a cause outside our code is
+  named only with evidence for it, since naming it ends the search.
+
 ### A119 — Reported the test iPhone as probably locked, without looking (2026-12-09)
 
 - **What happened:** walking the devices, the lead's script to the iPhone's Safari timed out twice,

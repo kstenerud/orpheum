@@ -7193,6 +7193,19 @@ not the sheets made again; and the release says what each raise redoes.
 - `internal/node/probe/dataend.go` tells a cover from a picture by its own check; `raises` has
   the same check unexported. One of them should own it (rule 11).
 
+
+### Next batch: styled subtitles drawn low on the owner's Fire TV (found 2026-12-09)
+
+The owner's upstairs Fire TV, production v0.8.37, file 18522 at 13:24–13:30: a bottom dialogue
+line of a styled track was drawn about half a row too low, its second row cut by the screen's
+edge, the picture filling the screen. After the television slept and playback resumed, the same
+line sat inside the frame. Not the television's overscan (A120). Not reproduced on the test stick:
+JASSUB's canvas matched the picture's box before and in full screen. To look at: JASSUB lays its
+canvas out again only when the video's box changes size (its `ResizeObserver`), not when the box
+moves, the picture's own size changes, or the stick's output changes; whether the page's own
+controls were low too when it happened (the owner to say at the next sighting); and a log line
+where the canvas's box and the picture's differ.
+
 ### Next batch: the draw-time reads the compiler audit left (found 2026-12-09)
 
 The audit of reads the React Compiler keeps stale
