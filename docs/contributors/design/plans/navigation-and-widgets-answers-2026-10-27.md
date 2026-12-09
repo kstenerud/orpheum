@@ -7203,3 +7203,17 @@ the pointer and input mode in `player-overlay.tsx` and `card-menu-hint.ts`, stor
 `card-menu-hint.ts`, the window's width in `TimeUnderPointer`, an image's width in
 `cast-frame-sheets.ts`, and `startAtClient` in `loader-at-client-origin.tsx`. Each becomes state
 or an effect's read, with a test. The thirteen files the compiler declines stay as they are.
+
+### Next batch: a cast's first twenty seconds on the Chromecast say the picture stood still (found 2026-12-09)
+
+The lead's walk of the test devices cast film 9 (file 214) from the Pixel to the Chromecast on
+staging, from the film's start. The receiver's reports say its picture stood still while its clock
+ran for 3.7 s at the start, then for 17.4 s from 2.9 s in (471 frames decoded in them, none
+dropped), then for 3.3 s from 20.5 s; the level played went from the top (13.6 Mbit/s) to the
+lowest (0.7 Mbit/s) between the first two. After that the cast played in step for two minutes:
+pause, resume and two seeks from the phone's remote each took about a second, with a freeze of
+under 3 s after the seeks. Nobody saw the screen, so whether the picture stood still or the
+receiver's count of shown frames did is not known; the frames decoded at the film's rate say the
+count may be what is wrong. To find out at a television someone watches: cast the same file from
+its start, watch the first half minute, and read `pictureStoodStill` beside it. It belongs with the
+Chromecast batch that waits for the owner at a television (VQ475).
