@@ -4,40 +4,94 @@ package speedtrial
 
 import (
 	"context"
-	"errors"
 	"slices"
+	"sync"
 
 	"github.com/kstenerud/orpheum/internal/node/encode"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 )
 
+// choiceHeight is the height of the kinds the choice measures by: 1080p, the most usual film's.
+const choiceHeight = 1080
+
 // MeasureForChoice is the measure a node chooses between two or more GPU encoders that work by
 // (encode.ChooseEncoder, D663 §4): how fast each makes the whole pipeline, decode, scale and encode,
-// as the trial of the H.264 8-bit 1080p kind at the lowest quality. Its clip is made once, by the
-// node's own FFmpeg, into clipsDir, the speed trials' own, which then find it made; each encoding's
-// run decodes on its card where a run of chunks would (encode.Encoding.DecodesOnGPU), on the CPU where
-// that fails, with the node's kernel cache on NVENC, exactly as a speed trial does (try).
+// as the trial of a kind at 1080p at its top quality, where a card's work shows, the lowest being
+// mostly the run's start, and where it was decoded. A kind's clip is made once, by the node's own
+// FFmpeg, into clipsDir, the speed trials' own, which then find it made; each encoding's run decodes
+// on its card where a run of chunks would (encode.Encoding.DecodesOnGPU), on the CPU where that fails,
+// with the node's kernel cache on NVENC, exactly as a speed trial does (try). A kind whose clip this
+// FFmpeg has no encoder to make is not tried, as the trials do not try it.
 func MeasureForChoice(runner Runner, clipsDir string, nodeClock clock.Clock) encode.Measure {
-	kind := choiceKind()
-	return func(ctx context.Context, encoding encode.Encoding) (int, error) {
-		trials := &Trials{config: Config{Runner: runner, Encoding: encoding, ClipsDir: clipsDir, Clock: nodeClock}}
-		row, err := trials.try(ctx, kind, quality{kbps: lowestKbps, height: lowestHeight}, nodeproto.SpeedTrial{})
+	listed := &listedOnce{runner: runner}
+	return func(ctx context.Context, encoding encode.Encoding, filmKind encode.FilmKind) encode.KindMeasure {
+		measure := encode.KindMeasure{FilmKind: filmKind}
+		kind, isKnown := choiceKind(filmKind)
+		if !isKnown {
+			measure.Failure = "no speed trial is of this kind"
+			return measure
+		}
+		encoders, err := listed.encoders(ctx)
 		if err != nil {
-			return 0, err
+			measure.Failure = err.Error()
+			return measure
 		}
-		if row.Failure != "" {
-			return 0, errors.New(row.Failure)
+		if !encoders[kind.Encoder] {
+			measure.NotTried = notTriedWithout(kind)
+			return measure
 		}
-		return row.SpeedPercent, nil
+		trials := &Trials{config: Config{Runner: runner, Encoding: encoding, ClipsDir: clipsDir, Clock: nodeClock}}
+		row, err := trials.try(ctx, kind, kind.qualities()[0], nodeproto.SpeedTrial{})
+		switch {
+		case err != nil:
+			measure.Failure = err.Error()
+		case row.Failure != "":
+			measure.Failure = row.Failure
+		default:
+			measure.SpeedPercent, measure.Decoding = row.SpeedPercent, encode.Decoding(row.DecodedOn)
+		}
+		return measure
 	}
 }
 
-// choiceKind is the kind the choice measures by: H.264 at 8 bits and 1080p, the most usual film.
-func choiceKind() Kind {
+// choiceKind is the speed trials' kind of filmKind at 1080p, and whether there is one.
+func choiceKind(filmKind encode.FilmKind) (Kind, bool) {
 	kinds := Kinds()
 	at := slices.IndexFunc(kinds, func(kind Kind) bool {
-		return kind.Codec == codecH264 && kind.BitDepth == 8 && kind.Height == 1080
+		return kind.Codec == filmKind.Codec && kind.BitDepth == filmKind.BitDepth && kind.Height == choiceHeight
 	})
-	return kinds[at]
+	if at < 0 {
+		return Kind{}, false
+	}
+	return kinds[at], true
+}
+
+// notTriedWithout says a kind is not tried where this FFmpeg has no encoder to make its clip with.
+func notTriedWithout(kind Kind) string {
+	return "this FFmpeg has no " + kind.Encoder + " encoder to make the clip with"
+}
+
+// listedOnce is FFmpeg's encoders, listed at the first measure that asks and kept for the rest.
+type listedOnce struct {
+	runner Runner
+
+	mutex  sync.Mutex
+	listed map[string]bool
+}
+
+// encoders are FFmpeg's encoders by name, listed once (Trials.encoders).
+func (once *listedOnce) encoders(ctx context.Context) (map[string]bool, error) {
+	once.mutex.Lock()
+	defer once.mutex.Unlock()
+	if once.listed != nil {
+		return once.listed, nil
+	}
+	trials := &Trials{config: Config{Runner: once.runner}}
+	listed, err := trials.encoders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	once.listed = listed
+	return listed, nil
 }

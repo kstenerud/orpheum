@@ -24,12 +24,18 @@
 //
 //   - Every candidate is tried; of the GPU candidates that work, NVENC and VAAPI on each card, one is
 //     chosen unmeasured, so a node with one starts no slower, and two or more are each measured at
-//     the whole pipeline within a bound (Measure, speedtrial.MeasureForChoice) and the fastest chosen,
-//     however late in the order, each speed or why it failed kept on its trial for the log; on a tie,
-//     or where every measure failed, the order decides, and one whose measure failed loses to one whose
-//     did not (D663 §4). Quick Sync is never measured, and chosen only when none of them works; x264 is
-//     never measured, and chosen only when no GPU works (the owner, 2026-12-09); nothing is measured
-//     against a named card. Enforced by TestChooseEncoder_TwoWorkingGPUsAreMeasuredAndTheFasterChosen,
+//     the whole pipeline on H.264 8-bit and HEVC 10-bit (MeasuredKinds), each kind within a bound
+//     (Measure, speedtrial.MeasureForChoice), each kind's speed and where it was decoded, or why it
+//     failed, kept on its trial for the log. The one chosen, however late in the order, decodes the
+//     most kinds on its card, leaving the processors free, then is the fastest at its slowest kind
+//     (outranks); a kind this FFmpeg cannot make a clip of counts for no candidate, and a failed one
+//     is decoded nowhere at no speed; on a tie the order decides (D663 §4). Quick Sync is never
+//     measured, and chosen only when none of them works; x264 is never measured, and chosen only when
+//     no GPU works (the owner, 2026-12-09); nothing is measured against a named card. Enforced by
+//     TestChooseEncoder_TwoWorkingGPUsAreMeasuredAndTheFasterChosen,
+//     TestChooseEncoder_ACardDecodingBothKindsBeatsAFasterOneDecodingOne,
+//     TestChooseEncoder_AmongEqualCardDecodesTheFasterSlowestKindWins,
+//     TestChooseEncoder_WithoutTheHEVCClipEveryCandidateIsRankedOnH264Alone,
 //     TestChooseEncoder_OneWorkingGPUIsChosenUnmeasured, TestChooseEncoder_QuickSyncNeverBeatsAWorkingVAAPI,
 //     TestChooseEncoder_X264IsNeverChosenWhileAGPUWorks, TestChooseEncoder_ANamedCardIsNotMeasuredAgainst
 //     and TestChooseEncoder_ATieOrEveryMeasureFailingKeepsTheOrder; the log line by

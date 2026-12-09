@@ -18,8 +18,8 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
-// Encoder is the H.264 encoder an encode uses: of NVENC and VAAPI, the one that works or the fastest
-// of those that do, else Quick Sync, else x264 (D663 §1, §4, D332).
+// Encoder is the H.264 encoder an encode uses: of NVENC and VAAPI, the one that works or the one of
+// those that do measured best, else Quick Sync, else x264 (D663 §1, §4, D332).
 type Encoder string
 
 // The encoders, in the order a node tries them. Their names are the hello's capabilities (cut-a
@@ -300,14 +300,12 @@ const trialTimeout = 30 * time.Second
 // OnCardFailure says why that failed where NVENC then worked with the picture on the CPU (D663 §3).
 //
 // Where two or more GPU candidates worked, each was measured for the choice (Choice.IsMeasured, D663
-// §4): SpeedPercent is how fast it made the whole pipeline, in percent of real time, or MeasureFailure
-// says why it measured none.
+// §4): Measures are its measure on each of the kinds the choice measures by (MeasuredKinds).
 type Trial struct {
 	Encoding
-	Failure        string
-	OnCardFailure  string
-	SpeedPercent   int
-	MeasureFailure string
+	Failure       string
+	OnCardFailure string
+	Measures      []KindMeasure
 }
 
 // Choice is the encoding a node encodes chunks with, the card an admin named that chose it, and the
@@ -340,13 +338,47 @@ type TrialRunner interface {
 	) error
 }
 
-// Measure is how fast encoding makes the whole pipeline here, a coded film's picture decoded, scaled
-// and encoded as a run of chunks would, in percent of real time: speedtrial.MeasureForChoice. It is
-// run only to choose between two or more GPU candidates that work (ChooseEncoder, D663 §4).
-type Measure func(ctx context.Context, encoding Encoding) (int, error)
+// FilmKind is a kind of film a GPU candidate is measured on: its picture's codec, by the name
+// FFmpeg's probe gives it, and bit depth, at 1080p.
+type FilmKind struct {
+	Codec    string
+	BitDepth int
+}
 
-// measureTimeout bounds one candidate's measure, the clip's making with the first: a GPU that has not
-// made a few seconds of film in it is not one to choose by its speed.
+// MeasuredKinds are the kinds two or more working GPU candidates are measured on (D663 §4): H.264 at
+// 8 bits, the most usual film, and HEVC at 10 bits, which a card without an HEVC decoder sends to the
+// processors where another card decodes it.
+func MeasuredKinds() []FilmKind {
+	const h264, hevc = "h264", "hevc"
+	return []FilmKind{{Codec: h264, BitDepth: 8}, {Codec: hevc, BitDepth: 10}}
+}
+
+// KindMeasure is one GPU candidate's measure on one kind: how fast it made the whole pipeline, a coded
+// film's picture decoded, scaled and encoded as a run of chunks would at the kind's top quality, in
+// percent of real time, and where the picture was decoded, the card's decode failing over to the CPU's
+// as a run's does; or Failure says why it measured none; or NotTried says why this FFmpeg could not
+// make the kind's clip, and every candidate is then ranked without the kind.
+type KindMeasure struct {
+	FilmKind
+	Decoding     Decoding
+	SpeedPercent int
+	Failure      string
+	NotTried     string
+}
+
+// isDecodedOnCard is whether the kind was measured decoded on the card.
+func (measure KindMeasure) isDecodedOnCard() bool {
+	return measure.Failure == "" && measure.NotTried == "" && measure.Decoding == DecodedOnGPU
+}
+
+// Measure is encoding's measure on kind: speedtrial.MeasureForChoice. It is run only to choose
+// between two or more GPU candidates that work (ChooseEncoder, D663 §4).
+type Measure func(ctx context.Context, encoding Encoding, kind FilmKind) KindMeasure
+
+// measureTimeout bounds one candidate's measure on one kind, the kind's clip's making with the first
+// candidate's: a GPU that has not made a few seconds of film in it is not one to choose by its speed.
+// It bounds each kind, not the candidate, so a slow processor making the HEVC clip takes no time from
+// the H.264 measure.
 const measureTimeout = 2 * time.Minute
 
 // ChooseEncoder tries each hardware encoder, VAAPI on each of cards, the machine's render nodes,
@@ -357,7 +389,8 @@ const measureTimeout = 2 * time.Minute
 // kernelCache, a folder of the node's own (tryOnCard); where that fails, or kernelCache is empty, it
 // is tried with the picture on the CPU, and encodes so (D663 §3). Of the GPU candidates that work,
 // NVENC and VAAPI on each card, one is chosen as it is, unmeasured; two or more are each measured and
-// the fastest chosen (chooseMeasured, D663 §4). Quick Sync is chosen only when none of them works, and
+// the one chosen that decodes the most of the measured kinds on its card, then the fastest at its
+// slowest kind (chooseMeasured, D663 §4). Quick Sync is chosen only when none of them works, and
 // x264 only when no GPU does (the owner, 2026-12-09: "if we have a working GPU just use it").
 func ChooseEncoder(
 	ctx context.Context, runner TrialRunner, cards []string, named, kernelCache string, measure Measure,
@@ -416,41 +449,85 @@ func tryCandidate(ctx context.Context, runner TrialRunner, candidate Encoding, k
 }
 
 // chooseMeasured measures each of trials at measured, the GPU candidates that worked, NVENC and VAAPI
-// on each card, in order, keeping each speed or failure on its trial, and is the fastest: on a tie the
-// first in the order, and where every measure failed, the first. Quick Sync is never measured: on a
+// on each card, in order, on each of MeasuredKinds, keeping the measures on its trial, and is the one
+// that ranks first (outranks): on a tie the first in the order. Quick Sync is never measured: on a
 // chip it works on, VAAPI does too, and alone decodes and scales there (D663 §1, §2). Nor is x264 ever
 // measured against a GPU that works (the owner, 2026-12-09: "Leave the CPU free for other stuff").
 func chooseMeasured(ctx context.Context, trials []Trial, measured []int, measure Measure) Encoding {
-	fastest := measured[0]
+	best := measured[0]
 	for _, trialIndex := range measured {
-		speed, err := measureBounded(ctx, measure, trials[trialIndex].Encoding)
-		if err != nil {
-			trials[trialIndex].MeasureFailure = err.Error()
-			continue
+		for _, kind := range MeasuredKinds() {
+			kindMeasure := measureBounded(ctx, measure, trials[trialIndex].Encoding, kind)
+			trials[trialIndex].Measures = append(trials[trialIndex].Measures, kindMeasure)
 		}
-		trials[trialIndex].SpeedPercent = speed
-		if speed > trials[fastest].SpeedPercent {
-			fastest = trialIndex
+		if outranks(trials[trialIndex].Measures, trials[best].Measures) {
+			best = trialIndex
 		}
 	}
-	return trials[fastest].Encoding
+	return trials[best].Encoding
 }
 
-// measureBounded is measure of encoding within measureTimeout; one that says no speed fails.
-func measureBounded(ctx context.Context, measure Measure, encoding Encoding) (int, error) {
+// outranks is whether a candidate measured as measures ranks before one measured as other (D663 §4):
+// first by how many of the kinds it decoded on its card, leaving the processors free (the owner,
+// 2026-12-09: "Leave the CPU free for other stuff"), then by its slowest kind's speed, as a node is as
+// good as its worst usual film. A kind not tried counts for neither; a failed one decoded nowhere, at
+// no speed.
+func outranks(measures, other []KindMeasure) bool {
+	cardDecodes, otherCardDecodes := cardDecodesOf(measures), cardDecodesOf(other)
+	if cardDecodes != otherCardDecodes {
+		return cardDecodes > otherCardDecodes
+	}
+	return slowestSpeedOf(measures) > slowestSpeedOf(other)
+}
+
+// cardDecodesOf is how many of measures' kinds were decoded on the card.
+func cardDecodesOf(measures []KindMeasure) int {
+	decodes := 0
+	for _, measure := range measures {
+		if measure.isDecodedOnCard() {
+			decodes++
+		}
+	}
+	return decodes
+}
+
+// slowestSpeedOf is the slowest speed of the kinds of measures tried, a failed one's none; of none
+// tried, none.
+func slowestSpeedOf(measures []KindMeasure) int {
+	slowest, isAnyTried := 0, false
+	for _, measure := range measures {
+		if measure.NotTried != "" {
+			continue
+		}
+		if !isAnyTried || measure.SpeedPercent < slowest {
+			slowest, isAnyTried = measure.SpeedPercent, true
+		}
+	}
+	return slowest
+}
+
+// measureBounded is measure of encoding on kind within measureTimeout. One that says no speed fails,
+// and a failed one, which says what failed, was decoded nowhere and has no speed.
+func measureBounded(ctx context.Context, measure Measure, encoding Encoding, kind FilmKind) KindMeasure {
 	ctx, cancel := context.WithTimeout(ctx, measureTimeout)
 	defer cancel()
-	speed, err := measure(ctx, encoding)
-	if err == nil && speed <= 0 {
-		err = errMeasuredNoSpeed
+	kindMeasure := measure(ctx, encoding, kind)
+	kindMeasure.FilmKind = kind
+	if kindMeasure.NotTried != "" {
+		return kindMeasure
 	}
-	if err != nil {
+	if kindMeasure.Failure == "" && kindMeasure.SpeedPercent <= 0 {
+		kindMeasure.Failure = errMeasuredNoSpeed.Error()
+	}
+	if kindMeasure.Failure != "" {
+		what := string(encoding.Encoder)
 		if encoding.Card != "" {
-			return 0, fmt.Errorf("measure %s on %s: %w", encoding.Encoder, encoding.Card, err)
+			what += " on " + encoding.Card
 		}
-		return 0, fmt.Errorf("measure %s: %w", encoding.Encoder, err)
+		kindMeasure.Failure = "measure " + what + ": " + kindMeasure.Failure
+		kindMeasure.Decoding, kindMeasure.SpeedPercent = "", 0
 	}
-	return speed, nil
+	return kindMeasure
 }
 
 // errMeasuredNoSpeed is a measure that ended without a speed.

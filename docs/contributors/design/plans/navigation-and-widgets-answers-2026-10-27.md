@@ -7386,8 +7386,11 @@ production's chip.
   decoded on the card); of §4, a codec the speed trials found the card decodes no kind of (HEVC on that
   chip) is decoded on the processors from each video's first run, logged once as `cardDecodesNot`;
   the rest of §4, where two or more GPU encoders work, the node measures each at the whole pipeline
-  and chooses the fastest (`nodeEncodersMeasured`), x264 chosen only when no GPU works (the owner,
-  2026-12-09). Not tried on a machine with two GPUs.
+  on H.264 8-bit and HEVC 10-bit at the top quality and chooses the one decoding the most of them on
+  its card, then the fastest at its slower kind (`nodeEncodersMeasured`), x264 chosen only when no
+  GPU works (the owner, 2026-12-09). The first measure, H.264 alone at the lowest quality, chose the
+  Haswell graphics over the AMD RX 6600 XT on the owner's old PC though the Haswell cannot decode
+  HEVC; corrected, not yet tried there again.
 - **At the next release:** production's node should log `chosenEncoder=h264_vaapi` and its runs
   `decodedOn=gpu`; deploy/hwtest's run on the production NAS then expects `h264_vaapi`. Read the
   runs' speeds under two viewers.

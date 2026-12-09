@@ -68,27 +68,42 @@ func chooseEncoder(
 }
 
 // logEncodersMeasured says, where the node chose between two or more GPU candidates by measuring
-// them, each one's speed at the whole pipeline or why it measured none, so an admin sees why it chose
-// as it did (D663 §4).
+// them, for each one each kind's speed at the whole pipeline and where it was decoded, or why it
+// measured none, so an admin sees why it chose as it did: the most kinds decoded on the card, then the
+// fastest at its slowest (D663 §4).
 func logEncodersMeasured(ctx context.Context, encoderChoice encode.Choice, logger *slog.Logger) {
 	var measured []string
 	for _, trial := range encoderChoice.Trials {
-		if trial.SpeedPercent == 0 && trial.MeasureFailure == "" {
+		if len(trial.Measures) == 0 {
 			continue
 		}
 		name := string(trial.Encoder)
 		if trial.Card != "" {
 			name += "@" + trial.Card
 		}
-		if trial.MeasureFailure != "" {
-			measured = append(measured, name+": "+trial.MeasureFailure)
-		} else {
-			measured = append(measured, name+": "+strconv.Itoa(trial.SpeedPercent)+"%")
+		kinds := make([]string, 0, len(trial.Measures))
+		for _, measure := range trial.Measures {
+			kinds = append(kinds, kindMeasured(measure))
 		}
+		measured = append(measured, name+": "+strings.Join(kinds, "; "))
 	}
-	logger.InfoContext(ctx, "this node measured its working GPU encoders and chose the fastest",
+	logger.InfoContext(ctx, "this node measured its working GPU encoders and chose the one that keeps the most "+
+		"decoding on its card, then the fastest",
 		slogx.EventKey, "nodeEncodersMeasured", "chosenEncoder", encoderChoice.Chosen.Encoder,
-		"chosenCard", encoderChoice.Chosen.Card, "realTimePercents", measured)
+		"chosenCard", encoderChoice.Chosen.Card, "measured", measured)
+}
+
+// kindMeasured is one kind's measure as the log says it: "hevc 10-bit 183% decoded on gpu", or why it
+// was not tried or failed.
+func kindMeasured(measure encode.KindMeasure) string {
+	kind := measure.Codec + " " + strconv.Itoa(measure.BitDepth) + "-bit "
+	switch {
+	case measure.NotTried != "":
+		return kind + "not tried: " + measure.NotTried
+	case measure.Failure != "":
+		return kind + "failed: " + measure.Failure
+	}
+	return kind + strconv.Itoa(measure.SpeedPercent) + "% decoded on " + string(measure.Decoding)
 }
 
 // renderNodes are the cards VAAPI may open among gpus: each render node, in the order found.

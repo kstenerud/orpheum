@@ -31,10 +31,14 @@
 //     NVENC decodes on its card is in the key (D663 §3).
 //     TestRun_OnNVENCOnItsCardATrialDecodesThereWithTheNodesKernelCache.
 //   - The measure a node chooses between two or more working GPU encoders by at its start
-//     (MeasureForChoice, D663 §4) is the H.264 8-bit 1080p kind's trial at the lowest quality, its
-//     clip made once into the trials' own folder, which the trials then find made.
+//     (MeasureForChoice, D663 §4) is the trial of each kind it asks, H.264 8-bit and HEVC 10-bit at
+//     1080p, at the kind's top quality, where a card's work shows, saying its speed and where it was
+//     decoded, the card's decode failing over to the CPU's as a trial's does; each clip is made once
+//     into the trials' own folder, which the trials then find made, and a kind this FFmpeg has no
+//     encoder to make a clip of is not tried.
 //     TestMeasureForChoice_MakesTheClipOnceAndMeasuresTheWholePipeline,
-//     TestMeasureForChoice_ACardsDecodeFailureIsMeasuredOnTheCPU.
+//     TestMeasureForChoice_ACardsDecodeFailureIsMeasuredOnTheCPU,
+//     TestMeasureForChoice_AKindThisFFmpegCannotMakeIsNotTried.
 //   - A restart under the same key runs nothing and publishes what was kept; a changed key runs every
 //     trial again. TestRun_KeptResultsRunNothingUntilTheKeyChanges.
 //   - No trial goes while a run of chunks does, nor until quietAfterRun after it; a run starting stops

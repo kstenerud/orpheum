@@ -29,12 +29,19 @@ func testEncoderSettings(t *testing.T, kernelCache string) encoderSettings {
 	}
 }
 
+// encodersListed is ffmpeg -encoders' output naming the encoders the choice's clips are made with.
+const encodersListed = ` V..... = Video
+ ------
+ V....D libx264              H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 (codec h264)
+ V....D libx265              H.265 / HEVC (codec hevc)
+`
+
 // A node where two GPU candidates work, here NVENC and VAAPI on FFmpeg's first card, measures each at
-// the whole pipeline on a clip it makes once in the speed trials' folder, and its log says it chose by
-// measuring, with each one's speed (D663 §4).
+// the whole pipeline on the H.264 and HEVC clips it makes once in the speed trials' folder, and its
+// log says it chose by measuring, with each one's speed on each kind and where it decoded it (D663 §4).
 func TestChooseEncoder_TwoWorkingGPUsAreMeasuredOnAClipAndLogged(t *testing.T) {
 	t.Parallel()
-	fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{})
+	fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{FFmpegStdout: encodersListed})
 	runner, err := execx.NewRunner(fake.Directory)
 	if err != nil {
 		t.Fatal(err)
@@ -49,7 +56,10 @@ func TestChooseEncoder_TwoWorkingGPUsAreMeasuredOnAClipAndLogged(t *testing.T) {
 	if err != nil || len(clips) == 0 {
 		t.Errorf("the clips folder holds %v, %v; want the measure's clip", clips, err)
 	}
-	for _, want := range []string{"isMeasured=true", "logEvent=nodeEncodersMeasured", "h264_nvenc: ", "h264_vaapi: "} {
+	for _, want := range []string{
+		"isMeasured=true", "logEvent=nodeEncodersMeasured", "h264_nvenc: h264 8-bit ", "h264_vaapi: h264 8-bit ",
+		"% decoded on gpu; hevc 10-bit ",
+	} {
 		if !strings.Contains(log.String(), want) {
 			t.Errorf("the log says %q; want %q in it", log.String(), want)
 		}

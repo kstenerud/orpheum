@@ -36730,15 +36730,24 @@ the processors' share is what ran out.
    the owner's ruling that day: *"I think if we have a working GPU just use it. Leave the CPU free for
    other stuff."* A node tries every candidate at its start. Of the GPU candidates that work, NVENC
    and VAAPI on each card, one is chosen as it is and nothing is measured, so every node with one GPU
-   starts as fast as before; two or more are each measured at the whole pipeline, the speed trials'
-   H.264 8-bit 1080p clip, made once by the node's own FFmpeg into the trials' folder in its cache,
-   decoded and scaled on the card where a run of chunks would be and encoded to the lowest quality,
-   each within two minutes, and the fastest is chosen. On a tie, or where every measure failed, the
-   order decides; one whose measure failed loses to one whose did not. The `nodeEncodersMeasured`
-   line gives each one's speed. Quick Sync is never measured, and is chosen only where no VAAPI or
+   starts as fast as before; two or more are each measured at the whole pipeline on two of the speed
+   trials' clips, H.264 8-bit and HEVC 10-bit at 1080p, each made once by the node's own FFmpeg into
+   the trials' folder in its cache, decoded and scaled on the card where a run of chunks would be,
+   on the processors where the card's decode fails, and encoded to the top quality of its height,
+   where a card's work shows (the lowest is mostly the run's start), each kind within two minutes.
+   The one chosen decodes the most of the two kinds on its card, leaving the processors free, then
+   is the fastest at its slower kind, as a node is as good as its worst usual film; a failed kind
+   counts as decoded nowhere at no speed, the HEVC kind is left out for every candidate where the
+   node's FFmpeg has no libx265 to make its clip, and on a tie the order decides. The
+   `nodeEncodersMeasured` line gives, for each, each kind's speed and where it was decoded. The first
+   measure, H.264 alone at the lowest quality, was tried 2026-12-09 on the owner's old PC, Haswell
+   graphics beside an AMD RX 6600 XT, and measured both at 15 times real time, so chose the Haswell
+   graphics by the order; by hand they made H.264 at the top quality equally fast, but the Haswell
+   graphics cannot decode HEVC, which the AMD card made as fast, so that measure sent every HEVC, AV1
+   and VP9 film's decode to the processors. Quick Sync is never measured, and is chosen only where no VAAPI or
    NVENC works (§1, §2). x264 never competes on speed: it is chosen only when no GPU's trial works,
    however fast the processors. A card an admin named (D599 §2) is still the admin's choice, and
-   nothing is measured against it. Not tried on hardware with two GPUs, which no test machine has.
+   nothing is measured against it. The measure as it now is has not yet been tried on that PC.
 5. **The image carries the i965 driver**, for Intel chips before Broadwell. Built, and tried
    2026-12-09 on the owner's old PC with its card taken out (an i5-4670, Haswell, HD Graphics 4600):
    libva tries iHD, which refuses the chip, then opens i965, the node chooses `h264_vaapi`, and
