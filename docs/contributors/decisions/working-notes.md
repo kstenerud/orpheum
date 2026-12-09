@@ -36560,7 +36560,8 @@ line at the foot, under the translation.
 
 1. **A line's alignment is its first `\an` tag (libass counts only the first), else its style's `Alignment`, else 2**, the
    bottom's middle. An SSA script's `[V4 Styles]` numbers it SSA's way (1 to 3 the bottom, 5 to 7
-   the top, 9 to 11 the middle), read as `\an`'s.
+   the top, 9 to 11 the middle), read as `\an`'s. The tag may be its legacy `\a` tag, in SSA's
+   numbering; the line's first alignment tag of either kind counts.
 2. **A line with no `\pos` or `\move` whose alignment is not 2 is drawn at its place**: the edge or
    corner of the script's frame its alignment names, inset by its margins, each the line's own where
    it is not 0, else its style's; a centre column halfway between the left and right margins, as

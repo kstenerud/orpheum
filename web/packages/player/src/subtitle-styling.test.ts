@@ -668,6 +668,40 @@ describe("where Simple stands a line by its alignment (D659)", () => {
     expect(atOf(track, "Pulled down")).toBeUndefined();
   });
 
+  it("reads the legacy \\a tag in SSA's numbering: 6 the top's middle, 10 the middle's centre", () => {
+    expect(atOf(convertedWith(said("{\\a6}Old top")), "Old top")).toEqual({
+      x: 0.5,
+      y: 10 / 288,
+      alignment: 8,
+      isStacked: true,
+    });
+    expect(atOf(convertedWith(said("{\\a10}Old middle")), "Old middle")).toEqual({
+      x: 0.5,
+      y: 0.5,
+      alignment: 5,
+      isStacked: true,
+    });
+  });
+
+  it("takes a line's first alignment tag of either kind: \\a6 before \\an1 stands it at the top", () => {
+    expect(atOf(convertedWith(said("{\\a6}{\\an1}First counts")), "First counts")).toEqual({
+      x: 0.5,
+      y: 10 / 288,
+      alignment: 8,
+      isStacked: true,
+    });
+  });
+
+  it("reads \\alpha as no alignment, so a later \\an counts and a line with none stays at the foot", () => {
+    expect(atOf(convertedWith(said("{\\alpha&H00&}{\\an7}Seen")), "Seen")).toEqual({
+      x: 10 / 384,
+      y: 10 / 288,
+      alignment: 7,
+      isStacked: true,
+    });
+    expect(atOf(convertedWith(said("{\\alpha&H00&}Low")), "Low")).toBeUndefined();
+  });
+
   it("leaves a placed line at its \\pos, never stacked, whatever its style's alignment", () => {
     const track = alignedWith(
       "[V4+ Styles]",

@@ -11,6 +11,7 @@ import {
 import {
   lineLookOf,
   marginOf,
+  ssaAlignmentOf,
   stylesOf,
   type LineLook,
   type Styles,
@@ -234,6 +235,12 @@ function fadeWindowOf(tag: string, durationSeconds: number): ShownWindow | undef
 /** `\an<n>`, which point of a line stands at its place. */
 const alignmentTag = /^an\s*([1-9])/;
 
+/**
+ * `\a<n>`, the legacy alignment tag, in SSA's numbering: a number straight after the `a`, so neither
+ * `\an` nor `\alpha` is read as one.
+ */
+const legacyAlignmentTag = /^a\s*(\d+)/;
+
 /** A Dialogue's time, h:mm:ss.cc, in centiseconds; NaN when it is not one. */
 function centisecondsOf(time: string): number {
   const match = /^(\d+):(\d{1,2}):(\d{1,2})[.:](\d{1,3})$/.exec(time.trim());
@@ -390,16 +397,23 @@ function alignedPlaceOf(
   };
 }
 
-/** The alignment a tag names with `\an`, a line's first counting, as libass takes it. */
+/**
+ * The alignment a tag names, by `\an`'s numbering: with `\an`, or with the legacy `\a` in SSA's
+ * (D659); a line's first of either counting, as libass takes it.
+ */
 function alignmentOf(tag: string): number | undefined {
   const named = alignmentTag.exec(tag)?.[1];
-  return named === undefined ? undefined : Number(named);
+  if (named !== undefined) {
+    return Number(named);
+  }
+  const legacy = legacyAlignmentTag.exec(tag)?.[1];
+  return legacy === undefined ? undefined : ssaAlignmentOf(Number(legacy));
 }
 
 /**
  * What a Dialogue's tags say Simple does with it (D616 §3, D653), the line durationSeconds long:
  * "leftOut" for a tag that leaves it out; otherwise its first `\pos` or `\move` place, in the script's
- * frame, its first `\an` alignment, undefined where it names none, so its style's holds (D659), and
+ * frame, its first `\an` or `\a` alignment, undefined where it names none, so its style's holds (D659), and
  * when it is seen: within its first fade's window, and while its alpha's transforms show it (D654).
  * Tags inside a transform are read only for its alpha.
  */

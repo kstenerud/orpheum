@@ -125,14 +125,22 @@ const ssaAlignments: Readonly<Record<number, number>> = {
 };
 
 /**
+ * An alignment in SSA's numbering (a [V4 Styles] Alignment, a legacy `\a` tag) by `\an`'s (D659);
+ * undefined for a number SSA's does not name.
+ */
+export function ssaAlignmentOf(named: number): number | undefined {
+  return ssaAlignments[named];
+}
+
+/**
  * A style's alignment by `\an`'s numbering (D659), from its Alignment field as its section numbers
- * it: [V4+ Styles] already a numeric keypad's, [V4 Styles] SSA's (`ssaAlignments`). 2, the bottom's
+ * it: [V4+ Styles] already a numeric keypad's, [V4 Styles] SSA's (`ssaAlignmentOf`). 2, the bottom's
  * middle, where it names none or one that is not.
  */
 function alignmentOf(value: string | undefined, isSsa: boolean): number {
   const named = Number((value ?? "").trim());
   if (isSsa) {
-    return ssaAlignments[named] ?? 2;
+    return ssaAlignmentOf(named) ?? 2;
   }
   return Number.isInteger(named) && named >= 1 && named <= 9 ? named : 2;
 }
