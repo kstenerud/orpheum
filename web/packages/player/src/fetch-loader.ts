@@ -129,7 +129,7 @@ class FetchLoader implements Loader<LoaderContext> {
     this.context = context;
     this.#config = config;
     this.#callbacks = callbacks;
-    this.stats = new LoadStats();
+    // Its stats stay the ones it was made with: hls.js has made them its chunk's before this call.
     this.stats.loading.start = performance.now();
     this.#attempt(context, config);
   }

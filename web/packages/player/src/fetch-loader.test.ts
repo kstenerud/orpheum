@@ -253,6 +253,21 @@ describe("hls.js's loads made by a given fetch (the cast receiver over WebRTC)",
     expect(loader.getCacheAge?.()).toBe(12);
   });
 
+  // hls.js makes a chunk's stats the loader's before it calls load (its fragment loader's
+  // "frag.stats = loader.stats"): stats made anew in load left every chunk's at no bytes, and the
+  // picture room counting none held (the Chromecast and the Pixel, 2026-12-09).
+  it("counts its bytes in the stats it had before the load, which hls.js has made its chunk's", async () => {
+    const loader = loaderOf(() =>
+      Promise.resolve(new Response(new Uint8Array(1000), { status: 200 })),
+    );
+    const takenBefore = loader.stats;
+    const { callbacks, told } = heard();
+    loader.load(contextOf("https://core.example/c/1.m4s"), configOf(0, 0), callbacks);
+    const { stats } = await told;
+    expect(stats).toBe(takenBefore);
+    expect(takenBefore.loaded).toBe(1000);
+  });
+
   it("ends its stats as hls.js's own loader does, with the bandwidth its bytes came at", async () => {
     const loader = loaderOf(() =>
       Promise.resolve(new Response(new Uint8Array(1000), { status: 200 })),
