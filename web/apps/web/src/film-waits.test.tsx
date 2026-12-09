@@ -254,15 +254,15 @@ describe("a film getting ready to play shows it (the owner, 2026-11-15)", () => 
     expect(document.activeElement).toBe(video);
   });
 
-  it("paused by a remote's play/pause button while it gets ready, shows the pause sign and stays paused", async () => {
+  it("paused by a remote's play/pause button while it gets ready, shows all of the overlay and stays paused", async () => {
     const video = await openedFromTheFilmsPage("ok");
     const film = fakeFilm(video);
     await fire(video, "loadstart");
     await waitMs(spinnerAfterMs + 50);
     expect(isSpinnerShown()).toBe(true);
-    await pressPlayPause(); // the player's own key, the overlay showing its sign (OK opens it all, D574)
-    const sign = mounted?.container.querySelector(".player-overlay-paused");
-    expect(sign?.hasAttribute("hidden")).toBe(false);
+    await pressPlayPause(); // the player's own key, which opens all of the overlay as OK does (D655)
+    const overlay = mounted?.container.querySelector(".player-overlay");
+    expect(overlay?.getAttribute("data-shown")).toBe("full");
     expect(isSpinnerShown()).toBe(false);
     film.load([[0, 12]]);
     await fire(video, "progress");

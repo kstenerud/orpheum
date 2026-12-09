@@ -51,8 +51,8 @@ import type { FilmParts } from "./film-parts.ts";
  * convenience area, where an offer (Up next, Still watching) shows, alone while the rest is hidden;
  * the scrub bar with where the film stands and its length; the buttons, ⏮ ⏪ ▶ ⏩ ⏭ at the start and
  * 🔈 💬 🎧 ⁝ ⤢ at the end. + and − move the volume from anywhere and show it a moment. Hidden, Left and Right seek and show the scrub bar alone, OK
- * plays, or pauses and shows the pause sign, and Up and Down show it all with focus on the scrub
- * bar (player-overlay-state.ts, D410); a mouse's move, a click or a tap shows it all, leaving focus where it is,
+ * and Up and Down show it all with focus on the scrub bar, and so does the remote's play/pause that
+ * pauses, all of it staying while the film is paused (player-overlay-state.ts, D410, D655); a mouse's move, a click or a tap shows it all, leaving focus where it is,
  * as a desktop player's controls show, so a cast's receiver on a computer keeps its controls (D338
  * §5). The browser's own controls are in a shadow no remote reaches (the owner, Fire TV,
  * 2026-10-25). Drawn in full screen alone (page-controls.tsx), which a television's player opens
@@ -139,7 +139,7 @@ function OverlayOver(props: {
   };
   return (
     <>
-      <OverThePicture state={state} source={source} {...overlay.signs} />
+      <OverThePicture source={source} {...overlay.signs} />
       <div
         ref={overlayRef}
         className="player-overlay"
@@ -160,11 +160,11 @@ function OverlayOver(props: {
 }
 
 /**
- * Whether the overlay's rows show, which its shield's hold starts from (OverlayShield): all of it, the scrub
- * bar alone, or under the pause sign; not the offer alone, whose own tap shows the rest.
+ * Whether the overlay's rows show, which its shield's hold starts from (OverlayShield): all of it, or
+ * the scrub bar alone; not the offer alone, whose own tap shows the rest.
  */
 function isRowsShown(shown: OverlayState["shown"]): boolean {
-  return shown === "full" || shown === "scrub" || shown === "paused";
+  return shown === "full" || shown === "scrub";
 }
 
 /**

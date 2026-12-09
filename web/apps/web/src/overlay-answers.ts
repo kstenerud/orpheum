@@ -20,7 +20,7 @@ import { useVolumeShown } from "./volume-shown.ts";
 // What the full-screen overlay (player-overlay.tsx) shows and how it answers a mouse, a press and
 // time: its state, the film it reads, and the signs it draws over the picture (over-the-picture.tsx).
 
-/** The signs over the picture besides the pause sign (OverThePicture), as the overlay has them. */
+/** The signs over the picture (OverThePicture), as the overlay has them. */
 export interface PictureSigns {
   readonly isVolumeShown: boolean;
   readonly seekFeedback: SeekFeedback | undefined;

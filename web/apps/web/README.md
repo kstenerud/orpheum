@@ -916,7 +916,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   that, D407 §5), and so does the player's own Back's first press, for a device with no Back key;
   the next Back leaves the film. Its play is the card's one button, so Up reaches it first. It
   takes focus as the film ends, and a television's overlay leaves OK on it to it. Over the film
-  without the rest of the overlay (alone, or through a seek's scrub bar and the pause sign) it sits
+  without the rest of the overlay (alone, or through a seek's scrub bar) it sits
   in the film's top-right corner, clear of the action, at row 0's end only while all of the overlay
   shows (the owner, 2026-11-09). A film, the last
   episode and one that cannot be read now offer nothing, and at their end the player leaves at once,

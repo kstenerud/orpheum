@@ -48,9 +48,7 @@
 }
 
 .player-overlay[data-shown="scrub"] .player-overlay__top,
-.player-overlay[data-shown="scrub"] .player-overlay__buttons,
-.player-overlay[data-shown="paused"] .player-overlay__top,
-.player-overlay[data-shown="paused"] .player-overlay__buttons {
+.player-overlay[data-shown="scrub"] .player-overlay__buttons {
   visibility: hidden;
 }
 
@@ -135,7 +133,7 @@
   margin-inline-start: auto;
 }
 
-/* An offer stays through a seek's scrub bar and the pause sign (Q3). */
+/* An offer stays through a seek's scrub bar (Q3). */
 .player-overlay[data-offer] .convenience-area {
   visibility: visible;
 }
@@ -255,20 +253,6 @@
   flex-wrap: nowrap;
 }
 
-/* The pause sign, over the film's middle, while OK has paused it with the overlay hidden (D407 §4). */
-.player-overlay-paused {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--color-on-video);
-  pointer-events: none;
-}
-
-.player-overlay-paused[hidden] {
-  display: none;
-}
-
 /* A double-tap seek's "+10" / "−10" (D415 §5), at the middle of the third tapped; it fades out
    after the last tap, and with reduced motion it only goes. It takes no tap and no focus. */
 .player-overlay-seeked {
@@ -299,11 +283,6 @@
   .player-overlay-seeked {
     transition: none;
   }
-}
-
-.player-overlay-paused .player-icons__icon {
-  width: 4rem;
-  height: 4rem;
 }
 
 /* The stage full screen, as a television's player opens, or filling the window where the browser

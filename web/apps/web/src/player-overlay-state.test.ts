@@ -19,7 +19,6 @@ import {
 
 const hidden: OverlayState = { shown: "hidden", shownBy: "remote" };
 const scrub: OverlayState = { shown: "scrub", shownBy: "remote" };
-const paused: OverlayState = { shown: "paused", shownBy: "remote" };
 const full: OverlayState = { shown: "full", shownBy: "remote" };
 
 /** A television's remote, the film playing, focus on the video. */
@@ -63,8 +62,17 @@ describe("the overlay hidden (D407 §4)", () => {
     });
   });
 
-  it("shows the pause sign as the remote's own play/pause button pauses, the press left to the player", () => {
-    expect(overlayAnswer(hidden, "playPause", onTv)).toEqual({ state: paused, isTaken: false });
+  // D655 (the owner's Fire TV, 2026-12-09): it showed a pause sign and the scrub bar alone, which
+  // hid after 3 s, the buttons gone and the subtitles left under it.
+  it("shows all of it as the remote's own play/pause button pauses, focus to the scrub bar, the press left to the player", () => {
+    const opened = { state: full, isTaken: false, focus: "scrub" };
+    expect(overlayAnswer(hidden, "playPause", onTv)).toEqual(opened);
+    expect(overlayAnswer(scrub, "playPause", onTv)).toEqual(opened);
+    expect(overlayAnswer(hidden, "playPause", { ...onTv, hasOffer: true })).toEqual(opened);
+    expect(overlayAnswer(hidden, "playPause", onComputer).state).toEqual({
+      shown: "full",
+      shownBy: "pointer",
+    });
   });
 
   // D652 (the owner's Fire TV, 2026-12-09): it played the film, and stayed hidden.
@@ -164,35 +172,32 @@ describe("an offer alone, focus on it (D407 §4, Q3)", () => {
   });
 });
 
-describe("the pause sign and the scrub bar, after OK paused", () => {
-  const isPaused: PressContext = { ...onTv, isPaused: true };
+// D655: a paused film has one overlay, all of it, as OK or play/pause leaves it on the scrub bar.
+describe("all of the overlay over a paused film, focus on the scrub bar (D655)", () => {
+  const isPaused: PressContext = { ...onTv, isPaused: true, isOnScrub: true };
 
-  it("plays by OK and hides", () => {
-    expect(overlayAnswer(paused, "select", isPaused)).toEqual({
+  it("plays by OK on the scrub bar and hides", () => {
+    expect(overlayAnswer(full, "select", isPaused)).toEqual({
       state: hidden,
       isTaken: true,
       isPlayPause: true,
     });
   });
 
-  it("seeks by Left and Right, the sign staying", () => {
-    expect(overlayAnswer(paused, "left", isPaused)).toEqual({
-      state: paused,
+  it("seeks by Left and Right on the scrub bar, all of it staying", () => {
+    expect(overlayAnswer(full, "left", isPaused)).toEqual({
+      state: full,
       isTaken: true,
       seekByMs: -10_000,
     });
   });
 
-  it("shows all of it by Up or Down", () => {
-    expect(overlayAnswer(paused, "up", isPaused)).toEqual({
-      state: full,
-      isTaken: true,
-      focus: "scrub",
-    });
+  it("leaves Up and Down to focus, all of it staying", () => {
+    expect(overlayAnswer(full, "up", isPaused)).toEqual({ state: full, isTaken: false });
   });
 
   it("hides by Back, the film still paused", () => {
-    expect(overlayAnswer(paused, "back", isPaused)).toEqual({ state: hidden, isTaken: true });
+    expect(overlayAnswer(full, "back", isPaused)).toEqual({ state: hidden, isTaken: true });
   });
 });
 
@@ -244,10 +249,11 @@ describe("all of the overlay (D407 §5)", () => {
     expect(overlayAnswer(full, "down", onComputer)).toEqual({ state: full, isTaken: false });
   });
 
-  it("plays by OK on the scrub bar, hiding, or pauses with the pause sign (D410)", () => {
+  // D655 (the owner's Fire TV, 2026-12-09): pausing here left the pause sign and the scrub bar alone.
+  it("plays by OK on the scrub bar, hiding, or pauses, all of it staying (D410, D655)", () => {
     const onScrub = { ...onComputer, isOnScrub: true };
     expect(overlayAnswer(full, "select", onScrub)).toEqual({
-      state: paused,
+      state: full,
       isTaken: true,
       isPlayPause: true,
     });
@@ -275,9 +281,13 @@ describe("all of the overlay (D407 §5)", () => {
 });
 
 describe("play, pause and the seeking keys, the player's in every state", () => {
-  it("pauses with the pause sign, or plays hidden, while not all of it shows", () => {
-    expect(overlayAnswer(hidden, "playPause", onTv)).toEqual({ state: paused, isTaken: false });
-    expect(overlayAnswer(paused, "playPause", { ...onTv, isPaused: true })).toEqual({
+  it("pauses showing all of it, or plays hidden, while not all of it shows (D655)", () => {
+    expect(overlayAnswer(hidden, "playPause", onTv)).toEqual({
+      state: full,
+      isTaken: false,
+      focus: "scrub",
+    });
+    expect(overlayAnswer(scrub, "playPause", { ...onTv, isPaused: true })).toEqual({
       state: hidden,
       isTaken: false,
     });
@@ -291,7 +301,7 @@ describe("play, pause and the seeking keys, the player's in every state", () => 
 
   // D407 §10: + and − are the player's; the overlay shows the volume they leave, nothing else moving.
   it("leaves + and − to the player in every state, a menu open too, and shows the volume", () => {
-    for (const state of [hidden, scrub, paused, full]) {
+    for (const state of [hidden, scrub, full]) {
       for (const command of ["volumeUp", "volumeDown"] as const) {
         expect(overlayAnswer(state, command, onComputer)).toEqual({
           state,
@@ -341,12 +351,12 @@ describe("when the overlay hides (D407 §6)", () => {
     expect(hideAfter(full, held)).toBeUndefined();
     expect(hideAfter(byPointer, held)).toBeUndefined();
     expect(hideAfter(scrub, held)).toBeUndefined();
-    expect(hideAfter(paused, { ...held, isPaused: true })).toBeUndefined();
+    expect(hideAfter(scrub, { ...held, isPaused: true })).toBeUndefined();
   });
 
-  it("hides the scrub bar after 1.5 s, the pause sign after 3 s, and nothing hidden", () => {
+  it("hides the scrub bar after 1.5 s, the film playing or paused, and nothing hidden", () => {
     expect(hideAfter(scrub, playing)).toBe(1500);
-    expect(hideAfter(paused, { ...playing, isPaused: true })).toBe(3000);
+    expect(hideAfter(scrub, { ...playing, isPaused: true })).toBe(1500);
     expect(hideAfter(hidden, playing)).toBeUndefined();
   });
 });
@@ -442,7 +452,7 @@ describe("a tap on the picture (D415)", () => {
   it("hides the overlay where it is up, paused or playing, and shows it where hidden", () => {
     expect(afterPictureTap(full).shown).toBe("hidden");
     expect(afterPictureTap(scrub).shown).toBe("hidden");
-    expect(afterPictureTap(paused).shown).toBe("hidden");
+    expect(afterPictureTap({ ...full, shownBy: "pointer" }).shown).toBe("hidden");
     expect(afterPictureTap(hidden)).toEqual({ shown: "full", shownBy: "pointer" });
     expect(afterPictureTap({ shown: "convenience", shownBy: "remote" }).shown).toBe("full");
   });

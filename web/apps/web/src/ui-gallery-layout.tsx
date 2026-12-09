@@ -123,7 +123,6 @@ function GalleryPlaces(props: { readonly press: Press }): JSX.Element {
     <div className="ui-gallery__film ui-gallery__places">
       <SoundOnPill onPress={press("gallery.layoutParts.soundOn")} />
       <OverThePicture
-        state={{ shown: "hidden", shownBy: "pointer" }}
         source={placesSource}
         isVolumeShown
         seekFeedback={{ direction: 1, seconds: 10, isShown: true }}

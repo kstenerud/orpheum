@@ -10,10 +10,12 @@ import { seekStepMs } from "./seek-ahead.ts";
 
 /**
  * What of the overlay shows: nothing; the convenience area alone, an offer (Up next, Still watching)
- * in it; the scrub bar alone after a seek; a pause sign and the scrub bar after OK paused; or all
- * three rows.
+ * in it; the scrub bar alone after a seek; or all three rows, the one overlay a paused film has
+ * (D655, amending D407 §4/§6 and D410: a pause sign with the scrub bar alone, hiding after 3 s, was
+ * a second overlay a remote's play/pause button and OK showed, its controls gone and the subtitles
+ * under it; the owner, Fire TV, 2026-12-09).
  */
-export type OverlayShown = "hidden" | "convenience" | "scrub" | "paused" | "full";
+export type OverlayShown = "hidden" | "convenience" | "scrub" | "full";
 
 /**
  * What showed the whole overlay: a remote's press, after which it hides on its time whatever has
@@ -73,7 +75,7 @@ export interface OverlayAnswer {
 }
 
 /**
- * How long the whole overlay and the pause sign stay after the last press, in ms: a TV player's
+ * How long the whole overlay stays after the last press while the film plays, in ms: a TV player's
  * usual few seconds (D407 §6). A justified constant.
  */
 export const fullShownForMs = 3000;
@@ -151,8 +153,6 @@ function answerWithNoMenu(
   switch (shown) {
     case "full":
       return answerWhileFull(state, command, context);
-    case "paused":
-      return answerWhilePaused(state, command, context);
     case "convenience":
       return answerWithAnOffer(state, command, context);
     case "hidden":
@@ -161,7 +161,11 @@ function answerWithNoMenu(
   }
 }
 
-/** Play, pause and the seeking keys: the player's, never taken. */
+/**
+ * Play, pause and the seeking keys: the player's, never taken. Play/pause that pauses, all of the
+ * overlay not shown, opens all of it with focus on the scrub bar, as OK does, so it stays while the
+ * film is paused (D655); one that plays hides what shows.
+ */
 function answerOfPlayersKey(
   state: OverlayState,
   command: Command,
@@ -170,10 +174,12 @@ function answerOfPlayersKey(
   if (state.shown === "full") {
     return { state, isTaken: false };
   }
-  if (command === "playPause") {
-    return { state: { ...state, shown: context.isPaused ? "hidden" : "paused" }, isTaken: false };
+  if (command !== "playPause") {
+    return { state: { ...state, shown: "scrub" }, isTaken: false };
   }
-  return { state: { ...state, shown: "scrub" }, isTaken: false };
+  return context.isPaused
+    ? { state: { ...state, shown: "hidden" }, isTaken: false }
+    : { ...openedFull(context), isTaken: false };
 }
 
 /** The whole overlay, from a press: focus to the scrub bar (D410). */
@@ -185,7 +191,7 @@ function openedFull(context: PressContext): OverlayAnswer {
  * Hidden, or the scrub bar alone (D407 §4, D574): Left and Right seek and show the scrub bar; OK, Up
  * and Down open all of it, pausing and playing nothing, a paused film's too (D652); Back hides the
  * scrub bar, and while nothing shows it is the page's. A remote's own play/pause button pauses and
- * shows the pause sign (playersKeys).
+ * opens all of it (answerOfPlayersKey, D655).
  */
 function answerWhileHidden(
   state: OverlayState,
@@ -229,30 +235,8 @@ function answerWithAnOffer(
 }
 
 /**
- * The pause sign and the scrub bar, after OK paused: OK plays and hides them; Left and Right seek,
- * the sign staying; Up and Down open all of the overlay; Back hides them, the film still paused.
- */
-function answerWhilePaused(
-  state: OverlayState,
-  command: Command,
-  context: PressContext,
-): OverlayAnswer {
-  const seek = seekOfArrow(command);
-  if (seek !== undefined) {
-    return { state, isTaken: true, seekByMs: seek };
-  }
-  if (command === "select") {
-    return { state: { ...state, shown: "hidden" }, isTaken: true, isPlayPause: true };
-  }
-  if (command === "up" || command === "down") {
-    return openedFull(context);
-  }
-  return { state: { ...state, shown: "hidden" }, isTaken: command === "back" };
-}
-
-/**
  * The scrub bar's own presses while all of the overlay shows: Left and Right seek; OK plays, hiding
- * it, or pauses with the pause sign, as OK while it is hidden (D410). Undefined for any other.
+ * it, or pauses, all of it staying (D410, D655). Undefined for any other.
  */
 function answerOnScrub(
   state: OverlayState,
@@ -264,7 +248,7 @@ function answerOnScrub(
     return { state, isTaken: true, seekByMs: seek };
   }
   if (command === "select") {
-    const shown = context.isPaused ? "hidden" : "paused";
+    const shown = context.isPaused ? "hidden" : "full";
     return { state: { ...state, shown }, isTaken: true, isPlayPause: true };
   }
   return undefined;
@@ -329,8 +313,6 @@ function unheldHideAfter(state: OverlayState, context: HidingContext): number | 
   switch (state.shown) {
     case "scrub":
       return scrubShownForMs;
-    case "paused":
-      return fullShownForMs;
     case "full": {
       const isHeld = context.isPaused || context.isMenuOpen;
       return isHeld ? undefined : fullShownForMs;
@@ -483,7 +465,7 @@ export function tapAnswer(
  * paused it stays, as hideAfter has it for a paused film whatever hid it before.
  */
 export function afterPictureTap(state: OverlayState): OverlayState {
-  const isUp = state.shown === "full" || state.shown === "scrub" || state.shown === "paused";
+  const isUp = state.shown === "full" || state.shown === "scrub";
   return isUp ? { ...state, shown: "hidden" } : { shown: "full", shownBy: "pointer" };
 }
 

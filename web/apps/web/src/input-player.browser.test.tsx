@@ -175,7 +175,7 @@ describe.each(wholeWindowScreens)(
       expect(pause).toHaveBeenCalledTimes(0);
       await press("{Enter}");
       expect(pause).toHaveBeenCalledTimes(1);
-      await expect.poll(shown).toBe("paused");
+      expect(shown()).toBe("full"); // all of it stays as OK pauses (D655)
       await press("{Escape}");
       await expect.poll(shown).toBe("hidden");
       await expectsTheWholeWindow(width, height);
@@ -498,7 +498,7 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
     expect(document.activeElement).toBe(video);
   });
 
-  it("opens all of it by OK while hidden, pausing nothing, and pauses by OK again, showing the pause sign and nothing else (D574)", async () => {
+  it("opens all of it by OK while hidden, pausing nothing, and pauses by OK again, all of it staying with focus on the scrub bar (D574, D655)", async () => {
     const video = await onAFireTv();
     Object.defineProperty(video, "paused", { configurable: true, get: () => false });
     const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
@@ -511,8 +511,8 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
       .toBe(document.querySelector(".player-overlay .timeline__range"));
     await press("{Enter}");
     expect(pause).toHaveBeenCalledTimes(1);
-    await expect.poll(shown).toBe("paused");
-    expect(document.activeElement).toBe(video);
+    expect(shown()).toBe("full");
+    expect(document.activeElement).toBe(document.querySelector(".player-overlay .timeline__range"));
   });
 
   // Up opened the overlay on the Fire TV with nothing focused, so OK paused nothing and no arrow
@@ -535,8 +535,8 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
 
   // D418 §2: the overlay opens hidden (D418 §1), and the first press is D410's, not the audit's
   // "shows them with play/pause focused": Up focuses the scrub bar, OK there pauses and plays, the
-  // play button's icon following (pausing shows the pause sign and the scrub bar, D410 §2), and
-  // Left and Right seek.
+  // play button's icon following (pausing leaves all of it shown, D655, amending D410 §2), and Left
+  // and Right seek.
   it("takes the first press after the film opens as D410 has it: Up to the scrub bar, OK there pausing and playing, Right seeking", async () => {
     const video = await onAFireTv();
     let isPaused = false;
@@ -563,7 +563,7 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
     await press("{Enter}");
     expect(isPaused).toBe(true);
     await expect.poll(() => playButton()?.getAttribute("aria-label")).toBe("Play");
-    expect(shown()).toBe("paused"); // the pause sign and the scrub bar (D410 §2)
+    expect(shown()).toBe("full"); // all of it stays (D655)
     await press("{Enter}");
     expect(isPaused).toBe(false);
     await expect.poll(() => playButton()?.getAttribute("aria-label")).toBe("Pause");

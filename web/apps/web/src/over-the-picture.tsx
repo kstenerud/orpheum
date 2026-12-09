@@ -7,30 +7,25 @@ import { useTranslation } from "react-i18next";
 
 import { CentreNote } from "./centre-note.tsx";
 import { Pill } from "./pill.tsx";
-import { PauseIcon } from "./player-icons.tsx";
 import type { PlayerSound, PlayerSource } from "./playback-target.ts";
-import type { OverlayState } from "./player-overlay-state.ts";
 import { StartRefusedShown } from "./start-refused-shown.tsx";
 import type { PictureSigns } from "./overlay-answers.ts";
 import type { SeekFeedback } from "./player-taps.ts";
 
 /**
  * What shows over the picture, outside the overlay's rows (standards/ui.md, over the film, rule 15):
- * the pause sign after OK paused, with the overlay hidden alone, as the Play button says it
- * otherwise; in the centre one Pill at a time, the volume a moment or the line over a film the
- * browser would not start, the newer replacing the older; and a double tap's seek in the third
- * tapped, the one Pill outside the centre.
+ * in the centre one Pill at a time, the volume a moment or the line over a film the browser would
+ * not start, the newer replacing the older; and a double tap's seek in the third tapped, the one
+ * Pill outside the centre. A paused film has no sign of its own: the whole overlay shows, its Play
+ * button saying it (D655).
  */
 export function OverThePicture(
-  props: PictureSigns & { readonly state: OverlayState; readonly source: PlayerSource },
+  props: PictureSigns & { readonly source: PlayerSource },
 ): JSX.Element {
-  const { state, source } = props;
+  const { source } = props;
   const isRefusedShown = props.isStartRefused && source.isPaused && !props.isVolumeShown;
   return (
     <>
-      <span className="player-overlay-paused" hidden={state.shown !== "paused"} aria-hidden="true">
-        <PauseIcon />
-      </span>
       <StartRefusedShown isShown={isRefusedShown} />
       <SeekFeedbackShown feedback={props.seekFeedback} />
       <VolumeShown sound={source.sound} isShown={props.isVolumeShown} />

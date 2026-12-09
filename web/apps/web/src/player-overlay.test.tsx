@@ -305,6 +305,7 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(document.activeElement?.matches(".timeline__range")).toBe(true);
     expect(press("select")).toBe(true);
     expect(video.paused).toBe(true);
+    expect(shown()).toBe("full"); // all of it stays, not a pause sign alone (D655)
   });
 
   it("shows all of it by OK on a paused film while nothing shows, playing nothing (D652)", async () => {
@@ -340,27 +341,26 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(video.currentTime).toBe(100);
   });
 
-  it("hides the pause sign 3 s after the last press, the film still paused", async () => {
+  // D655 (the owner's Fire TV, 2026-12-09): the remote's play/pause showed a pause sign and the scrub
+  // bar alone, which hid 3 s later, the buttons gone and the subtitles left under it.
+  it("shows all of it as the remote's play/pause pauses, focus on the scrub bar, and holds it while the film stays paused (D655)", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     let pageNowMs = 0;
     vi.spyOn(performance, "now").mockImplementation(() => pageNowMs);
     const video = playingVideo();
     await drawn(video);
     press("back");
-    press("playPause"); // the remote's own button, the player's: the overlay shows its sign
+    press("playPause"); // the remote's own button, the player's
     act(() => {
       video.pause();
     });
-    pageNowMs += 2900;
+    expect(shown()).toBe("full");
+    expect(document.activeElement?.matches(".timeline__range")).toBe(true);
+    pageNowMs += 3100;
     act(() => {
       vi.advanceTimersByTime(1000);
     });
-    expect(shown()).toBe("paused");
-    pageNowMs += 200;
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(shown()).toBe("hidden");
+    expect(shown()).toBe("full");
     expect(video.paused).toBe(true);
   });
 
