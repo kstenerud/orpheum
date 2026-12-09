@@ -7239,6 +7239,16 @@ from below is a design question for the owner (the lead's proposal: a refusal te
 unless the room held at least a top-level chunk's worth, since a refusal with almost nothing held
 says something else than the buffer's size was wrong).
 
+**Fixed (2026-12-09), with its cause.** Two commits on main: "fix(player): the picture buffer's
+limit is worked out from kept evidence, never kept itself (D651)" and "fix(player): a chunk loaded by
+a given fetch counts its bytes in the stats hls.js took". The second is why 0.37 MB was ever "the most
+held": the fetch loader (every load over WebRTC, a cast receiver's and a browser's through discovery)
+made new stats in `load`, after hls.js had made the loader's first stats the chunk's, so every chunk
+past a start's first two counted no bytes, since 2026-11-03. Read through the debugging ports before
+the fix: 17 held chunks of no bytes on the Chromecast, 30 of 32 on the Pixel. After it, on the
+Chromecast: the top level for four minutes, 28.8 MB kept as the most held, no refusal. What refused a
+chunk on 2026-12-04 is still not known. Item 2 (the false freeze reports) is open.
+
 ### Next batch: the test iPhone's Safari had emptied the site's storage (found 2026-12-09)
 
 The iPhone, last driven about 2026-11-30, showed the sign-in page with no local storage and no
