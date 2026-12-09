@@ -7226,3 +7226,25 @@ with the owner watching the television.
 
 Pause, resume and two seeks from the phone's remote each took about a second, and the owner saw
 them so.
+
+How the room came to 0.4 MB, as the code reads (`picture-room.ts` `PictureRoom.refused`): at the
+first refusal of a chunk of picture for the buffer's memory, the limit becomes the most the room
+was seen to hold at once, and is kept in the receiver's storage for seven days (D494). A refusal
+that comes while one chunk of the lowest level is held teaches 0.4 MB, and from then on the room
+admits nothing larger, so it never holds more and never learns better until the week is out.
+When this one was learnt is not known: staging's log begins at its last deploy. Production's
+receiver is another origin with its own storage, and its log since 2026-12-08 holds no cast to a
+Chromecast, so whether it has learnt the same is not known either. What bounds a learnt limit
+from below is a design question for the owner (the lead's proposal: a refusal teaches nothing
+unless the room held at least a top-level chunk's worth, since a refusal with almost nothing held
+says something else than the buffer's size was wrong).
+
+### Next batch: the test iPhone's Safari had emptied the site's storage (found 2026-12-09)
+
+The iPhone, last driven about 2026-11-30, showed the sign-in page with no local storage and no
+cookie at all for the site: not the session alone, the remembered household too. That is what
+Safari's seven-day cap on script-written storage does to a site nobody touched for a week of use
+(a script's drive is no touch); a site added to the Home Screen is exempt. Not confirmed: Safari
+says nothing of it. A person who opens the site weekly and taps it is not hit; one away for
+longer on an iPhone or iPad signs in again. To do: confirm from WebKit's own description, record
+it in idiosyncrasies.md, and say so in the install guide if it holds.
