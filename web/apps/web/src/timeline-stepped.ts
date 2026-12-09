@@ -41,15 +41,31 @@ export function useSteppedElsewhere(
 }
 
 /**
+ * The widths a place above a timeline is laid out by, measured as the place is pointed or stepped
+ * to: the slider's, and the window's, which a scrub-bar picture's width follows (scrub-pictures.tsx
+ * shownPictureWidthPx), kept with the place so that drawing reads no window (D650 §3).
+ */
+export interface Widths {
+  readonly widthPx: number;
+  readonly windowWidthPx: number;
+}
+
+/** The widths of slider and of its window now (Widths). */
+export function widthsOf(slider: Element): Widths {
+  return { widthPx: slider.getBoundingClientRect().width, windowWidthPx: globalThis.innerWidth };
+}
+
+/**
  * Whether a finger's drag or an arrow's step moved the marker lately (steppedPictureMs), and the
- * slider's width as it moved: the picture of the marker's place is shown then. Only where
- * isPictured: with no pictures a drag and a step show nothing above the slider, as before.
+ * slider's and the window's widths as it moved: the picture of the marker's place is shown then.
+ * Only where isPictured: with no pictures a drag and a step show nothing above the slider, as
+ * before.
  */
 export function useStepped(
   inputRef: RefObject<HTMLInputElement | null>,
   isPictured: boolean,
-): { readonly widthPx: number | undefined; readonly note: () => void } {
-  const [widthPx, setWidthPx] = useState<number | undefined>(undefined);
+): { readonly widths: Widths | undefined; readonly note: () => void } {
+  const [widths, setWidths] = useState<Widths | undefined>(undefined);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(
     () => () => {
@@ -62,11 +78,11 @@ export function useStepped(
     if (!isPictured || input === null) {
       return;
     }
-    setWidthPx(input.getBoundingClientRect().width);
+    setWidths(widthsOf(input));
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
-      setWidthPx(undefined);
+      setWidths(undefined);
     }, steppedPictureMs);
   };
-  return { widthPx: isPictured ? widthPx : undefined, note };
+  return { widths: isPictured ? widths : undefined, note };
 }

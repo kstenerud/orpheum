@@ -167,7 +167,7 @@ function TimeUnderPointer(props: {
       </span>
     );
   }
-  const widthPx = shownPictureWidthPx(pictures, globalThis.innerWidth);
+  const widthPx = shownPictureWidthPx(pictures, place.windowWidthPx);
   const centrePx = pictureCentrePx(place, widthPx);
   return (
     <span

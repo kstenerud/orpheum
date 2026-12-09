@@ -4,7 +4,7 @@ import type { ScrubPictures } from "@orpheum/sdk";
 import { useState, type PointerEvent, type RefObject } from "react";
 
 import { fractionAlong } from "./range-touch.ts";
-import { useStepped } from "./timeline-stepped.ts";
+import { useStepped, widthsOf, type Widths } from "./timeline-stepped.ts";
 
 // The place a film's timeline (timeline.tsx Timeline) shows its time and picture above: where a
 // mouse points, measured on the slider, or where the marker was stepped.
@@ -30,20 +30,22 @@ export function useShownPlace(
     const rect = event.currentTarget.getBoundingClientRect();
     setPointed(
       event.pointerType === "mouse" && durationMs > 0
-        ? { fraction: fractionAlong(event.clientX, rect), widthPx: rect.width }
+        ? { fraction: fractionAlong(event.clientX, rect), ...widthsOf(event.currentTarget) }
         : undefined,
     );
   };
   const shownPlace: Place | undefined =
     pointed ??
-    (stepped.widthPx === undefined
+    (stepped.widths === undefined
       ? undefined
-      : { fraction: Math.min(shownMs / Math.max(durationMs, 1), 1), widthPx: stepped.widthPx });
+      : { fraction: Math.min(shownMs / Math.max(durationMs, 1), 1), ...stepped.widths });
   return { shownPlace, stepped, notePointer, setPointed };
 }
 
-/** A place along a timeline shown above it: its fraction of the film, and the slider's width. */
-export interface Place {
+/**
+ * A place along a timeline shown above it: its fraction of the film, and the slider's and the
+ * window's widths as it was pointed or stepped to (Widths).
+ */
+export interface Place extends Widths {
   readonly fraction: number;
-  readonly widthPx: number;
 }

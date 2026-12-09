@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { act, useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useSeekAhead } from "./seek-ahead.ts";
 import { enter, fire, mount, settleUntil, type Mounted } from "./test-dom.tsx";
@@ -94,6 +94,7 @@ describe("a film's timeline (D369 §1)", () => {
   afterEach(() => {
     mounted?.unmount();
     mounted = undefined;
+    vi.unstubAllGlobals();
   });
 
   /** The timeline drawn, and its slider. */
@@ -271,6 +272,27 @@ describe("a film's timeline (D369 §1)", () => {
       await fire(range, touchAt("touchstart", 400));
       await fire(range, new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
       expect(shown()).toBeNull();
+    });
+
+    it("sizes the picture by the window as the mouse moves, one narrowed while the film plays", async () => {
+      // Pictures made at twice the width shown, so the window's fifth decides (shownPictureWidthPx).
+      const sharp: ScrubPictures = { ...pictures, pictureWidth: 320, pictureHeight: 180 };
+      vi.stubGlobal("innerWidth", 1200);
+      const range = await drawn(
+        <Timeline
+          label="Where"
+          atMs={0}
+          durationMs={600_000}
+          pictures={sharp}
+          onSeek={() => undefined}
+        />,
+      );
+      range.getBoundingClientRect = () => new DOMRect(100, 0, 400, 44);
+      await fire(range, pointerAt("pointermove", 400, "mouse"));
+      expect(picture()?.style.width).toBe("240px");
+      vi.stubGlobal("innerWidth", 1000);
+      await fire(range, pointerAt("pointermove", 410, "mouse"));
+      expect(picture()?.style.width).toBe("200px");
     });
   });
 });
