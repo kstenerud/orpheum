@@ -347,12 +347,33 @@ export function movedOntoPicture(
   };
 }
 
-/** Puts each placed line at its point on the picture shown in video's box, the caption's size. */
+/**
+ * How far a line stacked at its alignment's place is moved from it (D659), stacked holding how far
+ * the lines before it at each such place reach, in CSS px from it, height its own: downward under
+ * them at the top and in the middle, upward over them at the bottom, as libass keeps lines that
+ * would overlap apart. A `\pos` line is never moved: libass does not move those either.
+ */
+function stackedBy(at: PlacedLine, height: number, stacked: Map<string, number>): number {
+  if (at.isStacked !== true) {
+    return 0;
+  }
+  const place = `${String(at.x)},${String(at.y)},${String(at.alignment)}`;
+  const before = stacked.get(place) ?? 0;
+  const isUpward = at.alignment <= 3;
+  stacked.set(place, before + height);
+  return isUpward ? -before : before;
+}
+
+/**
+ * Puts each placed line at its point on the picture shown in video's box, the caption's size, those
+ * at one alignment's place stacked in the track's order (`stackedBy`).
+ */
 function placeLines(
   placed: readonly PlacedCaptionLine[],
   video: HTMLVideoElement,
   shown: Rectangle & { readonly fontSize: number },
 ): void {
+  const stacked = new Map<string, number>();
   for (const line of placed) {
     const point = placedLineIn(shown, line.at);
     line.element.style.translate = point.translate;
@@ -363,14 +384,15 @@ function placeLines(
     const width = line.element.offsetWidth;
     const height = line.element.offsetHeight;
     const moved = movedFromPoint(line.at.alignment);
+    const top = point.top + stackedBy(line.at, height, stacked);
     const onto = movedOntoPicture(shown, {
       left: point.left + moved.across * width,
-      top: point.top + moved.down * height,
+      top: top + moved.down * height,
       width,
       height,
     });
     line.element.style.left = `${String(video.offsetLeft + point.left + onto.across)}px`;
-    line.element.style.top = `${String(video.offsetTop + point.top + onto.down)}px`;
+    line.element.style.top = `${String(video.offsetTop + top + onto.down)}px`;
   }
 }
 

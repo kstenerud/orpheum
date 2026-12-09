@@ -36538,3 +36538,30 @@ default chosen on the This device page (`web/apps/web/src/this-device.tsx`).
    Full renderer never runs on a television unless the person chose Full, or chose Automatic.
 4. **What is drawn is the item's style, else the device's default, else rule 3's.** The player's
    subtitle menu shows the style in effect, and a style chosen there is the item's.
+
+## D659 — Simple stands a line where its alignment puts it, amending D653 and D654's placed lines
+
+The owner, 2026-12-09, with a picture of a cast: *"the Chromecast display looks weird with the
+phonetic text right under the translated text. This is given a different location in the subtitle
+file"*. The phonetic line's style stands it at the picture's top; Simple placed a line only by
+`\pos` or `\move`, read its alignment only from `\an`, and never from its style, so it drew the
+line at the foot, under the translation.
+
+**Status:** decided. It has code: `stylesOf` in `web/packages/player/src/subtitle-colours.ts`,
+`alignedPlaceOf` in `web/packages/player/src/subtitle-styling.ts`, and `stackedBy` in
+`web/packages/player/src/page-caption.ts`.
+
+1. **A line's alignment is its last `\an` tag, else its style's `Alignment`, else 2**, the
+   bottom's middle. An SSA script's `[V4 Styles]` numbers it SSA's way (1 to 3 the bottom, 5 to 7
+   the top, 9 to 11 the middle), read as `\an`'s.
+2. **A line with no `\pos` or `\move` whose alignment is not 2 is drawn at its place**: the edge or
+   corner of the script's frame its alignment names, inset by its margins, each the line's own where
+   it is not 0, else its style's; a centre column halfway between the left and right margins, as
+   libass centres it. It counts among the eight placed lines (D616 §3) and is kept on the picture as
+   every placed line is.
+3. **A line at the bottom's middle stays at the foot**, drawn as before, whatever its margins.
+4. **Lines at one alignment's place stack in the file's order**: downward from the top and from the
+   middle, upward from the bottom's corners, so they do not overlap, as libass keeps them apart. A
+   `\pos` line is never moved: libass does not move those either.
+5. **Whether a track's styling matters (D611) is unchanged**: Automatic still sends a track whose
+   lines are all one style to the browser's captions.

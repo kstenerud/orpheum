@@ -539,6 +539,16 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   caption's size, where it stays while the controls show; a ninth placed at once is left out (D654); every
   other line is drawn at the foot as in Automatic. `subtitle-styling.test.ts`,
   `page-caption.test.ts`.
+- **Simple stands a line with no `\pos` where its alignment puts it, unless that is the bottom's
+  middle** (`alignedPlaceOf` in `src/subtitle-styling.ts`, `stylesOf` in `src/subtitle-colours.ts`,
+  D659): its alignment is its last `\an`, else its style's `Alignment` (an SSA `[V4 Styles]`
+  numbering read as `\an`'s), else 2; its place the edge or corner of the frame that names, inset by
+  its own margins where not 0, else its style's, the centre column halfway between the left and right
+  margins. Such a line counts among the eight placed and is kept on the picture; lines at one such
+  place stack in the track's order, downward at the top and middle, upward at the bottom
+  (`stackedBy` in `src/page-caption.ts`); a `\pos` line is never moved; a bottom-centre line stays
+  at the foot, and `doesStylingMatter` is unchanged. `subtitle-styling.test.ts`,
+  `page-caption.test.ts`.
 - **Simple draws each line in its file's colours as the line starts, at the foot and placed alike**
   (`stylesOf` and `lineLookOf` in `src/subtitle-colours.ts`, `SimpleLine`'s `look`, D656 §1): its
   style's `PrimaryColour` and `OutlineColour` (an SSA script's `TertiaryColour`), read from

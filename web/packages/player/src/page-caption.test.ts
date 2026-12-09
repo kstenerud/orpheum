@@ -284,6 +284,64 @@ describe("Simple draws placed lines at their places (D616 §3)", () => {
   });
 });
 
+describe("Simple stacks lines at one alignment's place (D659)", () => {
+  /** The tops of the placed lines beside video, in CSS px, each line lineHeight tall. */
+  const topsOf = (lines: Record<string, SimpleLine>, words: readonly string[]): number[] => {
+    const video = videoOnPage();
+    for (const [name, value] of Object.entries({
+      clientWidth: 1000,
+      clientHeight: 500,
+      videoWidth: 1000,
+      videoHeight: 500,
+    })) {
+      Object.defineProperty(video, name, { value });
+    }
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(40);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(200);
+    const track = trackOf();
+    drawPageCaption(video, track, simplyDrawn(lines));
+    track.set(words.map((word) => timedCueOf(word)));
+    const tops = placedBeside(video).map((line) => Number.parseFloat(line.style.top));
+    vi.restoreAllMocks();
+    return tops;
+  };
+  const stackedAt = (x: number, y: number, alignment: number): SimpleLine => ({
+    kind: "drawn",
+    at: { x, y, alignment, isStacked: true },
+    shown: undefined,
+  });
+
+  it("stacks lines at the top downward, in the track's order, the first at the place", () => {
+    const top = stackedAt(0.5, 0.1, 8);
+    const [first = 0, second = 0] = topsOf({ "Sung one": top, "Sung two": top }, [
+      "Sung one",
+      "Sung two",
+    ]);
+    expect(first).toBeCloseTo(50);
+    expect(second).toBeCloseTo(90);
+  });
+
+  it("stacks lines at the bottom's left upward, the later over the earlier", () => {
+    const corner = stackedAt(0.1, 0.9, 1);
+    const [first = 0, second = 0] = topsOf({ "Low one": corner, "Low two": corner }, [
+      "Low one",
+      "Low two",
+    ]);
+    // Its top is its point: translated up by its own height, as \an1 stands it.
+    expect(first).toBeCloseTo(450);
+    expect(second).toBeCloseTo(450 - 40);
+  });
+
+  it("leaves lines placed by \\pos at one point where their author put them, as libass does", () => {
+    const [first = 0, second = 0] = topsOf(
+      { "Sign one": placedAt(0.5, 0.1, 8), "Sign two": placedAt(0.5, 0.1, 8) },
+      ["Sign one", "Sign two"],
+    );
+    expect(first).toBeCloseTo(50);
+    expect(second).toBeCloseTo(50);
+  });
+});
+
 describe("where a placed line stands (D616 §3)", () => {
   const shown = { left: 100, top: 50, width: 800, height: 450 };
 

@@ -20,8 +20,25 @@ interface StyleColours {
   readonly outline: AssColour;
 }
 
-/** A track's styles' colours, by each style's name. */
-export type Styles = ReadonlyMap<string, StyleColours>;
+/** A line's margins in its track's frame, from each edge: left, right, and top or bottom. */
+export interface Margins {
+  readonly left: number;
+  readonly right: number;
+  readonly vertical: number;
+}
+
+/**
+ * What Simple draws a style's lines by: its colours (D656), undefined where they cannot be read; and
+ * its alignment, by `\an`'s numbering, a numeric keypad's, and its margins (D659).
+ */
+export interface TrackStyle {
+  readonly colours: StyleColours | undefined;
+  readonly alignment: number;
+  readonly margins: Margins;
+}
+
+/** A track's styles, by each style's name. */
+export type Styles = ReadonlyMap<string, TrackStyle>;
 
 /** The colours a line is drawn in (D656 §1), each a CSS colour. */
 interface LineColours {
@@ -88,13 +105,46 @@ function styleColoursOf(fields: ReadonlyMap<string, string>): StyleColours | und
   return { primary, secondary, outline };
 }
 
+/** A margin as a style or a Dialogue gives one, in the track's frame; 0 where it gives none. */
+export function marginOf(value: string | undefined): number {
+  const margin = Number((value ?? "").trim());
+  return Number.isFinite(margin) && margin > 0 ? margin : 0;
+}
+
+/** SSA's alignments ([V4 Styles]), 1 to 3 the bottom, 5 to 7 the top, 9 to 11 the middle, as `\an`'s. */
+const ssaAlignments: Readonly<Record<number, number>> = {
+  1: 1,
+  2: 2,
+  3: 3,
+  5: 7,
+  6: 8,
+  7: 9,
+  9: 4,
+  10: 5,
+  11: 6,
+};
+
 /**
- * A track's styles' colours (D656 §1), read from its [V4+ Styles] section (or an SSA script's
- * [V4 Styles]) by its Format line, as the Events are read; a style whose colours cannot be read is
- * not listed, and of two of one name the later stands, as libass takes it.
+ * A style's alignment by `\an`'s numbering (D659), from its Alignment field as its section numbers
+ * it: [V4+ Styles] already a numeric keypad's, [V4 Styles] SSA's (`ssaAlignments`). 2, the bottom's
+ * middle, where it names none or one that is not.
+ */
+function alignmentOf(value: string | undefined, isSsa: boolean): number {
+  const named = Number((value ?? "").trim());
+  if (isSsa) {
+    return ssaAlignments[named] ?? 2;
+  }
+  return Number.isInteger(named) && named >= 1 && named <= 9 ? named : 2;
+}
+
+/**
+ * A track's styles (D656 §1, D659), read from its [V4+ Styles] section (or an SSA script's
+ * [V4 Styles]) by its Format line, as the Events are read: each one's colours, undefined where they
+ * cannot be read, its alignment and its margins; of two of one name the later stands, as libass
+ * takes it.
  */
 export function stylesOf(assText: string): Styles {
-  const styles = new Map<string, StyleColours>();
+  const styles = new Map<string, TrackStyle>();
   for (const section of ["[v4+ styles]", "[v4 styles]"]) {
     let format: string[] | undefined;
     for (const line of sectionLines(assText, section)) {
@@ -103,9 +153,16 @@ export function stylesOf(assText: string): Styles {
         format = formatNamesOf(line);
       }
       const fields = kind === "style" && format !== undefined ? fieldsOf(line, format) : undefined;
-      const colours = fields === undefined ? undefined : styleColoursOf(fields);
-      if (fields !== undefined && colours !== undefined) {
-        styles.set((fields.get("name") ?? "").replace(/^\*/, ""), colours);
+      if (fields !== undefined) {
+        styles.set((fields.get("name") ?? "").replace(/^\*/, ""), {
+          colours: styleColoursOf(fields),
+          alignment: alignmentOf(fields.get("alignment"), section === "[v4 styles]"),
+          margins: {
+            left: marginOf(fields.get("marginl")),
+            right: marginOf(fields.get("marginr")),
+            vertical: marginOf(fields.get("marginv")),
+          },
+        });
       }
     }
   }

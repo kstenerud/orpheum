@@ -8,7 +8,14 @@ import {
   sectionLines,
   transformTag,
 } from "./ass-text.ts";
-import { lineLookOf, stylesOf, type LineLook, type Styles } from "./subtitle-colours.ts";
+import {
+  lineLookOf,
+  marginOf,
+  stylesOf,
+  type LineLook,
+  type Styles,
+  type TrackStyle,
+} from "./subtitle-colours.ts";
 
 /**
  * The override tags that leave a subtitle plain (D611): italic, bold, underline and strike-out, on,
@@ -79,7 +86,7 @@ function isStyledEvent(fields: ReadonlyMap<string, string>, styles: Set<string>)
   return styles.size > 1 || hasPlacement(fields) || hasStyledTag(fields.get("text") ?? "");
 }
 
-/** Where a line placed by `\pos` stands, and which of its points is there. */
+/** Where a placed line stands, by `\pos` or by its alignment (D659), and which of its points is there. */
 export interface PlacedLine {
   /** Its point, as a share of the picture's width from its left and of its height from its top. */
   readonly x: number;
@@ -90,6 +97,11 @@ export interface PlacedLine {
    * unless the line names one.
    */
   readonly alignment: number;
+  /**
+   * Whether it stands where its alignment puts it rather than at a `\pos` (D659), so lines at the
+   * same such place stack, as libass keeps them from overlapping; undefined for a `\pos` line.
+   */
+  readonly isStacked?: true;
 }
 
 /**
@@ -119,8 +131,8 @@ export type SimpleLine =
 
 /**
  * The lines of a track Simple draws otherwise than at the foot for their whole time in the caption's
- * colours (D616 §3, D653, D656), by `simpleLineKey`: those placed by `\pos` or `\move`, drawn at their
- * place; those that fade or are revealed or hidden part way through, shown in part of their time;
+ * colours (D616 §3, D653, D656, D659), by `simpleLineKey`: those placed by `\pos` or `\move`, or by
+ * an alignment other than the bottom's middle, drawn at their place; those that fade or are revealed or hidden part way through, shown in part of their time;
  * those of a style whose colours are read, drawn in them; and drawings, left out.
  */
 export type SimpleLines = ReadonlyMap<string, SimpleLine>;
@@ -271,10 +283,10 @@ function tagsOf(text: string): string[] {
 /**
  * How Simple draws one Dialogue (D616 §3), durationSeconds long, or undefined for at the foot for its
  * whole time: left out when it is a drawing (`leftOutTag`) or has an effect of its own, a banner or a
- * scroll; at its place when placed by `\pos` or `\move`, its first, as libass takes it, an alignment
- * tag such as `\an8` on a line not placed changing nothing; and shown only while its first fade and
- * its alpha's transforms say it is seen (D653, D654), left out when that is never; and in its
- * style's colours as its tags change them, when track has read its style (D656).
+ * scroll; at its place when placed by `\pos` or `\move`, its first, as libass takes it; where its
+ * alignment puts it when that is not the bottom's middle (`alignedPlaceOf`, D659); and shown only
+ * while its first fade and its alpha's transforms say it is seen (D653, D654), left out when that is
+ * never; and in its style's colours as its tags change them, when track has read its style (D656).
  */
 function simpleLineOf(
   fields: ReadonlyMap<string, string>,
@@ -290,35 +302,100 @@ function simpleLineOf(
   if (shown === "never") {
     return { kind: "leftOut" };
   }
-  const { place, alignment } = read;
-  const look = lookOf(fields, track.styles);
-  if (place === undefined && shown === undefined && look === undefined) {
+  const { at, look } = placeAndLookOf(fields, read, track);
+  if (at === undefined && shown === undefined && look === undefined) {
     return undefined;
   }
-  const { frame } = track;
-  const at =
-    place === undefined
-      ? undefined
-      : { x: place.x / frame.width, y: place.y / frame.height, alignment };
   return { kind: "drawn", at, shown, ...(look === undefined ? {} : { look }) };
 }
 
 /**
- * How a Dialogue looks (D656): in its style's colours as its tags change them, or undefined, the
- * caption's own, for a line whose style is not one styles has read.
+ * Where a Dialogue stands, its tags read, and how it looks, by its style in track: at its `\pos` or
+ * `\move` as a share of the frame, else where its alignment puts it (D659), its last `\an`, else its
+ * style's, else 2, undefined for at the foot; in its style's colours as its tags change them (D656),
+ * undefined for a style whose colours are not read.
  */
-function lookOf(fields: ReadonlyMap<string, string>, styles: Styles): LineLook | undefined {
-  // A style named with a leading asterisk is the one named without it, as libass takes it.
-  const style = styles.get((fields.get("style") ?? "").replace(/^\*/, ""));
-  return style === undefined ? undefined : lineLookOf(fields.get("text") ?? "", style);
+function placeAndLookOf(
+  fields: ReadonlyMap<string, string>,
+  read: {
+    readonly place: { readonly x: number; readonly y: number } | undefined;
+    readonly alignment: number | undefined;
+  },
+  track: ReadTrack,
+): { readonly at: PlacedLine | undefined; readonly look: LineLook | undefined } {
+  const style = styleOf(fields, track.styles);
+  const look =
+    style?.colours === undefined ? undefined : lineLookOf(fields.get("text") ?? "", style.colours);
+  const alignment = read.alignment ?? style?.alignment ?? 2;
+  const { frame } = track;
+  const at =
+    read.place === undefined
+      ? alignedPlaceOf(alignment, marginsOf(fields, style), frame)
+      : { x: read.place.x / frame.width, y: read.place.y / frame.height, alignment };
+  return { at, look };
+}
+
+/**
+ * A Dialogue's style, as styles has read it, or undefined for one it has not. A style named with a
+ * leading asterisk is the one named without it, as libass takes it.
+ */
+function styleOf(fields: ReadonlyMap<string, string>, styles: Styles): TrackStyle | undefined {
+  return styles.get((fields.get("style") ?? "").replace(/^\*/, ""));
+}
+
+/** A Dialogue's margins (D659): each its own where it is not 0, else its style's, else 0. */
+function marginsOf(
+  fields: ReadonlyMap<string, string>,
+  style: TrackStyle | undefined,
+): { readonly left: number; readonly right: number; readonly vertical: number } {
+  const ownOr = (name: string, styles: number | undefined): number => {
+    const own = marginOf(fields.get(name));
+    return own === 0 ? (styles ?? 0) : own;
+  };
+  return {
+    left: ownOr("marginl", style?.margins.left),
+    right: ownOr("marginr", style?.margins.right),
+    vertical: ownOr("marginv", style?.margins.vertical),
+  };
+}
+
+/**
+ * Where a line with no `\pos` stands by its alignment (D659), as a share of frame: undefined for the
+ * bottom's middle, the foot, where the page's caption draws it; otherwise the edge or corner of the
+ * frame the alignment names, inset by margins (a middle row or column halfway, a centre column
+ * halfway between the left and right margins, as libass centres it), its point the alignment's, and
+ * stacked with other lines there.
+ */
+function alignedPlaceOf(
+  alignment: number,
+  margins: { readonly left: number; readonly right: number; readonly vertical: number },
+  frame: Frame,
+): PlacedLine | undefined {
+  if (alignment === 2) {
+    return undefined;
+  }
+  const column = (alignment - 1) % 3; // 0 left, 1 centre, 2 right
+  const row = Math.floor((alignment - 1) / 3); // 0 bottom, 1 middle, 2 top
+  const xs = [
+    margins.left,
+    (margins.left + frame.width - margins.right) / 2,
+    frame.width - margins.right,
+  ];
+  const ys = [frame.height - margins.vertical, frame.height / 2, margins.vertical];
+  return {
+    x: (xs[column] ?? 0) / frame.width,
+    y: (ys[row] ?? 0) / frame.height,
+    alignment,
+    isStacked: true,
+  };
 }
 
 /**
  * What a Dialogue's tags say Simple does with it (D616 §3, D653), the line durationSeconds long:
  * "leftOut" for a tag that leaves it out; otherwise its first `\pos` or `\move` place, in the script's
- * frame, its last `\an` alignment, 2 unless named, and when it is seen: within its first fade's
- * window, and while its alpha's transforms show it (D654). Tags inside a transform are read only
- * for its alpha.
+ * frame, its last `\an` alignment, undefined where it names none, so its style's holds (D659), and
+ * when it is seen: within its first fade's window, and while its alpha's transforms show it (D654).
+ * Tags inside a transform are read only for its alpha.
  */
 function tagsReadOf(
   fields: ReadonlyMap<string, string>,
@@ -327,12 +404,12 @@ function tagsReadOf(
   | "leftOut"
   | {
       readonly place: { readonly x: number; readonly y: number } | undefined;
-      readonly alignment: number;
+      readonly alignment: number | undefined;
       readonly seen: ShownWindow;
     } {
   const text = fields.get("text") ?? "";
   let place: { x: number; y: number } | undefined;
-  let alignment = 2;
+  let alignment: number | undefined;
   // The first fade's window, its whole time for a `\fad`, so a later fade changes nothing.
   let faded: ShownWindow | undefined;
   let isTransparent = false;
@@ -341,7 +418,8 @@ function tagsReadOf(
       return "leftOut";
     }
     place ??= placeOf(tag);
-    alignment = Number(alignmentTag.exec(tag)?.[1] ?? alignment);
+    const named = alignmentTag.exec(tag)?.[1];
+    alignment = named === undefined ? alignment : Number(named);
     faded ??= fadeWindowOf(tag, durationSeconds);
     isTransparent = isTransparentBy(tag) ?? isTransparent;
   }
@@ -416,7 +494,8 @@ function frameOf(assText: string): Frame {
 
 /**
  * The lines of an ASS track Simple draws otherwise than at the foot for their whole time (D616 §3):
- * each placed by `\pos`, or moved by `\move`, at its (first) place, as a share of the picture; each
+ * each placed by `\pos`, or moved by `\move`, at its (first) place, as a share of the picture, and
+ * each whose alignment is not the bottom's middle where that puts it (D659); each
  * that fades by `\fade`, or is revealed or hidden by a transform of its alpha, shown only from the
  * start of its fade-in or reveal until the end of its fade-out or hide (D653, D654); and each that
  * is a drawing left out; and each of a style whose colours are read, drawn in them as its tags

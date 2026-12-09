@@ -222,7 +222,7 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
       said("Plain"),
       said("{\\i1}Leaning{\\i0}"),
       said("{\\c&H00FF00&}Green"),
-      said("{\\an8}Up top"),
+      said("{\\an2}Down low"),
     );
     expect([...simpleLinesOf(track).values()].map(whereAndWhen)).toEqual([
       undefined,
@@ -570,5 +570,110 @@ describe("the syllables Simple lights a karaoke line by (D656 §2)", () => {
 
   it("finds no karaoke in a line without its tags", () => {
     expect(karaokeOf(convertedWith(said("{\\c&H00FF00&}Plain")), "Plain")).toBeUndefined();
+  });
+});
+
+describe("where Simple stands a line by its alignment (D659)", () => {
+  /** A track of these styles, by a Format naming their alignment and margins, and these events. */
+  const alignedWith = (section: string, styles: readonly string[], ...events: string[]): string =>
+    [
+      "[Script Info]",
+      "PlayResX: 384",
+      "PlayResY: 288",
+      "",
+      section,
+      "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Alignment, MarginL, MarginR, MarginV",
+      ...styles,
+      "",
+      "[Events]",
+      "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+      ...events,
+      "",
+    ].join("\n");
+  /** Where Simple stands the line of words, 1.5 s long: undefined at the foot. */
+  const atOf = (track: string, words: string): unknown => {
+    const line = simpleLinesOf(track).get(simpleLineKey(150, words));
+    return line?.kind === "drawn" ? line.at : line;
+  };
+
+  it("stands a line tagged \\an8 at the top's middle, inset by its style's margin, stacked with others there", () => {
+    expect(atOf(convertedWith(said("{\\an8}Up top")), "Up top")).toEqual({
+      x: 0.5,
+      y: 10 / 288,
+      alignment: 8,
+      isStacked: true,
+    });
+  });
+
+  it("stands a line of a top style at the top, centred between its style's left and right margins", () => {
+    const track = alignedWith(
+      "[V4+ Styles]",
+      ["Style: Sung,Arial,20,&H0,&H0,&H0,&H0,8,20,30,15"],
+      said("Sung words", "Sung,,0,0,0,"),
+    );
+    expect(atOf(track, "Sung words")).toEqual({
+      x: (20 + 384 - 30) / 2 / 384,
+      y: 15 / 288,
+      alignment: 8,
+      isStacked: true,
+    });
+  });
+
+  it("reads an SSA style's alignment by SSA's numbering: 6 the top's middle, 9 the middle's left", () => {
+    const track = alignedWith(
+      "[V4 Styles]",
+      ["Style: Old,Arial,20,0,0,0,0,6,10,10,12", "Style: Aside,Arial,20,0,0,0,0,9,16,10,12"],
+      said("Old top", "Old,,0,0,0,"),
+      said("Old aside", "Aside,,0,0,0,"),
+    );
+    expect(atOf(track, "Old top")).toEqual({ x: 0.5, y: 12 / 288, alignment: 8, isStacked: true });
+    expect(atOf(track, "Old aside")).toEqual({
+      x: 16 / 384,
+      y: 0.5,
+      alignment: 4,
+      isStacked: true,
+    });
+  });
+
+  it("takes a line's own margins where they are not 0 over its style's, and its last \\an over its style's alignment", () => {
+    const track = alignedWith(
+      "[V4+ Styles]",
+      ["Style: Sung,Arial,20,&H0,&H0,&H0,&H0,8,20,30,15"],
+      said("{\\an7}{\\an9}Corner", "Sung,,0,48,40,"),
+    );
+    expect(atOf(track, "Corner")).toEqual({
+      x: (384 - 48) / 384,
+      y: 40 / 288,
+      alignment: 9,
+      isStacked: true,
+    });
+  });
+
+  it("stands two top lines at one place, each stacked, and a bottom-centre line at the foot as before", () => {
+    const track = alignedWith(
+      "[V4+ Styles]",
+      [
+        "Style: Sung,Arial,20,&H0,&H0,&H0,&H0,8,10,10,10",
+        "Style: Said,Arial,20,&H0,&H0,&H0,&H0,2,10,10,10",
+      ],
+      said("Sung first", "Sung,,0,0,0,"),
+      said("Sung second", "Sung,,0,0,0,"),
+      said("Said below", "Said,,0,0,0,"),
+      said("{\\an2}Pulled down", "Sung,,0,0,0,"),
+    );
+    const top = { x: 0.5, y: 10 / 288, alignment: 8, isStacked: true };
+    expect(atOf(track, "Sung first")).toEqual(top);
+    expect(atOf(track, "Sung second")).toEqual(top);
+    expect(atOf(track, "Said below")).toBeUndefined();
+    expect(atOf(track, "Pulled down")).toBeUndefined();
+  });
+
+  it("leaves a placed line at its \\pos, never stacked, whatever its style's alignment", () => {
+    const track = alignedWith(
+      "[V4+ Styles]",
+      ["Style: Sung,Arial,20,&H0,&H0,&H0,&H0,8,10,10,10"],
+      said("{\\pos(192,144)}Put", "Sung,,0,0,0,"),
+    );
+    expect(atOf(track, "Put")).toEqual({ x: 0.5, y: 0.5, alignment: 8 });
   });
 });
