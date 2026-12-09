@@ -307,7 +307,7 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(video.paused).toBe(true);
   });
 
-  it("plays a paused film by OK while nothing shows, and stays hidden (D574)", async () => {
+  it("shows all of it by OK on a paused film while nothing shows, playing nothing (D652)", async () => {
     const video = playingVideo();
     await drawn(video);
     press("back");
@@ -317,8 +317,8 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     press("back");
     expect(shown()).toBe("hidden");
     expect(press("select")).toBe(true);
-    expect(video.paused).toBe(false);
-    expect(shown()).toBe("hidden");
+    expect(video.paused).toBe(true);
+    expect(shown()).toBe("full");
   });
 
   it("neither pauses at OK nor seeks at Left for a Watch Together guest whose link gives neither, as neither button is drawn (D557 §6)", async () => {

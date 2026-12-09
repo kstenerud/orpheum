@@ -67,11 +67,12 @@ describe("the overlay hidden (D407 §4)", () => {
     expect(overlayAnswer(hidden, "playPause", onTv)).toEqual({ state: paused, isTaken: false });
   });
 
-  it("plays a paused film by OK and stays hidden", () => {
+  // D652 (the owner's Fire TV, 2026-12-09): it played the film, and stayed hidden.
+  it("shows all of it by OK on a paused film too, playing nothing", () => {
     expect(overlayAnswer(hidden, "select", { ...onTv, isPaused: true })).toEqual({
-      state: hidden,
+      state: { shown: "full", shownBy: "remote" },
       isTaken: true,
-      isPlayPause: true,
+      focus: "scrub",
     });
   });
 

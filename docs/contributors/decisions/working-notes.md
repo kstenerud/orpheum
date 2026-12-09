@@ -36361,3 +36361,23 @@ size.
 
 A limit too high costs a refusal the player recovers from; one too low costs the lowest level,
 silently, for as long as it stands. The design errs to the first.
+
+## D652 — OK on a paused film with nothing showing opens the overlay, amending D574 §2
+
+**Asked by the owner, 2026-12-09**, of a Fire TV on production: *"When paused and no overlay is
+showing on the fire tv, pressing select resumes playback instead of opening the overlay."*
+
+**Status:** decided. It has code: `answerWhileHidden` in
+`web/apps/web/src/player-overlay-state.ts`.
+
+It amends D574 §2, where OK on a paused film with nothing showing played it, so that a paused
+picture would not read as stuck.
+
+1. **With nothing showing, or the scrub bar alone, OK opens the whole overlay whether the film
+   plays or is paused**, focus on the scrub bar (D410). It plays nothing. OK does one thing with
+   nothing showing, and a paused picture answers the press with its controls, which is no more
+   stuck than the film starting.
+2. **OK on the scrub bar still plays and pauses** (D410, D574 §3), so a second OK plays the film,
+   and the remote's own play/pause button plays it at once.
+3. **OK while the pause sign shows still plays** (D407 §4): the sign is the answer to the press
+   that paused, and its OK undoes it.

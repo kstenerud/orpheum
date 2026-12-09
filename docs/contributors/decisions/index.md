@@ -579,7 +579,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D571](working-notes.md#d571--a-casts-remote-shows-the-films-scrub-bar-picture-of-the-tvs-place-and-no-key-frame-is-made-on-demand) A cast's remote shows the film's scrub-bar picture of the TV's place, and no key frame is made on demand
 - [D572](working-notes.md#d572--a-played-run-is-measured-over-its-first-half-minute-its-nodes-other-work-held-back-for-it) A played run is measured over its first half minute, its node's other work held back for it — *revisited by D573*
 - [D573](working-notes.md#d573--a-first-play-goes-before-a-fair-reading-no-hold-while-its-films-pictures-are-to-be-made-and-a-hold-ends-with-its-window) A first play goes before a fair reading: no hold while its film's pictures are to be made, and a hold ends with its window
-- [D574](working-notes.md#d574--ok-on-a-playing-film-shows-the-whole-overlay-and-pauses-nothing-amending-d407-4) OK on a playing film shows the whole overlay and pauses nothing, amending D407 §4
+- [D574](working-notes.md#d574--ok-on-a-playing-film-shows-the-whole-overlay-and-pauses-nothing-amending-d407-4) OK on a playing film shows the whole overlay and pauses nothing, amending D407 §4 — *revisited by D652*
 - [D575](working-notes.md#d575--a-pages-back-link-goes-one-level-up-a-single-path-to-a-library-view-and-the-list-it-opens-starts-on-the-item-left-restating-d367-3) A page's back link goes one level up a single path to a library view, and the list it opens starts on the item left, restating D367 §3
 - [D576](working-notes.md#d576--a-video-whose-trickplay-pictures-ffmpeg-cannot-make-from-keyframes-alone-is-made-decoding-every-frame-and-a-sheet-may-take-as-long-as-its-stretch-of-the-film-plays) A video whose trickplay pictures FFmpeg cannot make from keyframes alone is made decoding every frame, and a sheet may take as long as its stretch of the film plays
 - [D577](working-notes.md#d577--a-sound-made-that-ends-before-its-film-is-silence-to-the-films-end-and-a-chunk-already-made-is-served-whatever-was-given-up-on-after-it) A sound made that ends before its film is silence to the film's end, and a chunk already made is served whatever was given up on after it — *revisited by D578*
@@ -657,6 +657,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D649](working-notes.md#d649--a-version-raise-redoes-only-the-files-it-concerns-and-the-old-result-serves-until-then) A version raise redoes only the files it concerns, and the old result serves until then
 - [D650](working-notes.md#d650--the-react-compiler-builds-the-web-client-and-a-drawing-reads-nothing-that-changes-behind-it) The React Compiler builds the web client, and a drawing reads nothing that changes behind it
 - [D651](working-notes.md#d651--a-devices-picture-buffer-is-learnt-from-evidence-of-both-kinds-and-one-refusal-teaches-nothing) A device's picture buffer is learnt from evidence of both kinds, and one refusal teaches nothing
+- [D652](working-notes.md#d652--ok-on-a-paused-film-with-nothing-showing-opens-the-overlay-amending-d574-2) OK on a paused film with nothing showing opens the overlay, amending D574 §2
 
 ## Archived
 
