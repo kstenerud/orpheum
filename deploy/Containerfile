@@ -12,8 +12,13 @@
 #              and gid are the host's, so files written in the bind-mounted repository are the
 #              developer's own. `./dev` builds it (--target dev) and runs it.
 #   build      toolchain plus the repository: `make build`, the binary with the web client in it.
-#   runtime    base plus the binary, WireGuard's tools and a non-root user: the image staging and
-#              release run as three services (D249 §2, internal/deployment/templates/compose.yaml). `./staging` builds it.
+#   fetch-tools  fetch plus the gate tools, apart so a changed pin of theirs leaves fetch as it was.
+#   runtime-base  base plus WireGuard's tools, the GPU drivers and a non-root user: all of the runtime
+#              image that a release does not change. A release publishes it once for each content
+#              key (scripts/runtime_base_key.py) and builds on that published image, so a household
+#              pulling the next release already has these layers (the owner, 2026-12-10).
+#   runtime    runtime-base plus the binary: the image staging and release run as three services
+#              (D249 §2, internal/deployment/templates/compose.yaml). `./staging` builds it.
 #
 # `./dev` builds from the subset of the repository its stages copy (the same relative paths);
 # `./staging` from the repository root, as .dockerignore trims it, with .git, so the binary says
@@ -28,6 +33,9 @@
 # debian:trixie-slim, the multi-arch index digest read from Docker Hub on 2026-10-30 (its openssl,
 # pcre2 and liblzma security updates; research/security-pins-2026-10-30.md). Trixie is what the development NAS ran.
 ARG DEBIAN_IMAGE=debian:trixie-slim@sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1debe0c24a7e0c3ec4
+# What the runtime image is built on: the runtime-base stage below, or the published image of it a
+# release names by digest (.github/workflows/release-image.yml).
+ARG RUNTIME_BASE=runtime-base
 
 # ---------------------------------------------------------------------------------------------
 FROM ${DEBIAN_IMAGE} AS fetch
@@ -42,8 +50,11 @@ COPY scripts/fetch_ffmpeg.py scripts/fetch_mkvtoolnix.py /opt/orpheum/scripts/
 RUN python3 /opt/orpheum/scripts/fetch_ffmpeg.py \
  && python3 /opt/orpheum/scripts/fetch_mkvtoolnix.py \
  && mkdir -p /opt/orpheum/tools/mkvtoolnix
-# The gate tools, linked from /opt/orpheum/tools/bin, which the Makefile puts on PATH. A layer of
-# its own, so a changed pin fetches only them again.
+
+# ---------------------------------------------------------------------------------------------
+# The gate tools, linked from /opt/orpheum/tools/bin, which the Makefile puts on PATH. A stage of
+# its own, so a changed pin fetches only them again and leaves the runtime base's key as it was.
+FROM fetch AS fetch-tools
 COPY scripts/fetch_tools.py /opt/orpheum/scripts/
 RUN python3 /opt/orpheum/scripts/fetch_tools.py
 
@@ -138,9 +149,9 @@ RUN set -eu; \
 # The gate tools, last of the tools, so a changed pin rebuilds nothing above. Their links are on
 # every shell's PATH, as the Makefile puts them on its own, so `golangci-lint` typed in `./dev`
 # is the pinned one.
-COPY --from=fetch /opt/orpheum/tools/golangci-lint /opt/orpheum/tools/golangci-lint
-COPY --from=fetch /opt/orpheum/tools/sqlc /opt/orpheum/tools/sqlc
-COPY --from=fetch /opt/orpheum/tools/bin /opt/orpheum/tools/bin
+COPY --from=fetch-tools /opt/orpheum/tools/golangci-lint /opt/orpheum/tools/golangci-lint
+COPY --from=fetch-tools /opt/orpheum/tools/sqlc /opt/orpheum/tools/sqlc
+COPY --from=fetch-tools /opt/orpheum/tools/bin /opt/orpheum/tools/bin
 ENV PATH=/opt/orpheum/tools/bin:$PATH
 
 # The developer: the host's uid and gid (`./dev` passes them), so the repository's files stay
@@ -173,7 +184,10 @@ RUN --mount=type=cache,target=/root/.npm \
  && make build
 
 # ---------------------------------------------------------------------------------------------
-FROM base AS runtime
+FROM base AS runtime-base
+# The day this stage's packages were last taken anew: a release reuses the published base until
+# the stage's text changes, so Debian's updates to them arrive when this date is moved, not by chance.
+ARG RUNTIME_BASE_PACKAGES_AS_OF=2026-12-10
 # wireguard-tools and iproute2: orpheum-tunnel, the core's end of the tunnel to the VPS (D249 §2).
 # On amd64, Intel's GPU runtime and VA driver, which the portable FFmpeg loads from the system for
 # Quick Sync; without them every QSV encode fails with "Error creating a MFX session: -9" (the production NAS,
@@ -189,6 +203,12 @@ RUN set -eu; packages="iproute2 wireguard-tools"; \
     apt-get update -q \
  && apt-get install -y -q --no-install-recommends $packages \
  && rm -rf /var/lib/apt/lists/*
+# The user the core and the node run as when compose names none; staging names the host's own, so
+# the files it writes in its directory are the owner's (internal/deployment/templates/compose.yaml).
+RUN useradd --uid 10001 --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin orpheum
+
+# ---------------------------------------------------------------------------------------------
+FROM ${RUNTIME_BASE} AS runtime
 COPY --from=build /src/bin/orpheum /usr/local/bin/orpheum
 COPY deploy/staging/tunnel.sh /usr/local/bin/orpheum-tunnel
 # The pinned FFmpeg, or the local build given in its place, at a path that names no version or
@@ -197,8 +217,5 @@ COPY --from=ffmpeg-local / /opt/orpheum/ffmpeg-local/
 RUN if [ -x /opt/orpheum/ffmpeg-local/ffmpeg ]; then ln -s /opt/orpheum/ffmpeg-local /opt/orpheum/ffmpeg; \
     else ln -s "$(find /opt/orpheum/tools/ffmpeg -mindepth 1 -maxdepth 1 -type d)" /opt/orpheum/ffmpeg; fi \
  && test -x /opt/orpheum/ffmpeg/ffmpeg
-# The user the core and the node run as when compose names none; staging names the host's own, so
-# the files it writes in its directory are the owner's (internal/deployment/templates/compose.yaml).
-RUN useradd --uid 10001 --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin orpheum
 USER orpheum
 ENTRYPOINT ["/usr/local/bin/orpheum"]

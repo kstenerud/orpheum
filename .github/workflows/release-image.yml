@@ -86,7 +86,20 @@ jobs:
           image="ghcr.io/${REPOSITORY,,}"
           test "$(docker version --format '{{.Server.Arch}}')" = "$ARCH"
           echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          # The runtime base (Debian's packages, FFmpeg, the GPU drivers), published once for each
+          # content key and built on by digest, so a release's image shares those layers with the
+          # one before it and a household pulls the binary's alone (scripts/runtime_base_key.py).
+          # A registry that cannot be asked reads as no base held: one is built and pushed again,
+          # which costs that release's pull and nothing else.
+          base="$image:runtime-base-$(python3 scripts/runtime_base_key.py)-$ARCH"
+          if ! docker manifest inspect "$base" > /dev/null 2>&1; then
+            DOCKER_BUILDKIT=1 docker build --file deploy/Containerfile --target runtime-base --tag "$base" .
+            docker push "$base"
+          fi
+          docker pull "$base"
+          base_digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$base")"
           DOCKER_BUILDKIT=1 docker build --file deploy/Containerfile --target runtime \
+            --build-arg "RUNTIME_BASE=$base_digest" \
             --label "org.opencontainers.image.source=https://github.com/$REPOSITORY" \
             --label "org.opencontainers.image.version=$TAG" \
             --tag "$image:$TAG-$ARCH" .
