@@ -18,7 +18,7 @@
    **Superseded (owner 2026-10-30, D385):** a receiver taking control back ends the cast and goes home; the sender plays on.
    **The 12-11, 12-12 and 12-13 batches (owner 2026-12-10, "Schedule them and allocate to batches in
    whatever way makes the most sense"):** the plan file's section of that name: 12-11 watches, scanning's
-   leftovers and D670's edges; 12-12 casting's and the playback session's leftovers; 12-13 the node's
+   leftovers and D670's edges; then D671's build (owner 2026-12-10); 12-12 casting's and the playback session's leftovers; 12-13 the node's
    picture. Production runs v0.8.39 (2026-12-10). Each starts on the owner's go.
 3. **Only then:** new work (Diagnostics, D341, D345, the queued items), and code-fixing batches from
    docs/contributors/code-debt.md when the owner schedules one.

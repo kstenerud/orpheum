@@ -7590,6 +7590,16 @@ what v0.8.39 shipped and what the owner met on production; small and in code jus
    than the server"; a failing `/health` makes a stale page report a bug; the live channel is silent
    on a key it does not know.
 
+**The D671 batch: a place belongs to one library (the owner, 2026-12-10, on where its build goes:
+"According to your recommendations").** After the 12-11 batch, whose watch work it builds on, and
+before the 12-12 batch. D671 whole: the view's one condition and the unique index, with the lists
+measured on a database of production's size; the library that files an item; the warnings before a
+change (plain, loud, a kind's change, a folder inside one film's or series'); the action giving a
+folder to another library; the record of a file no library owns in the cache database; the upgrade
+(nested folders by the rule, a shared folder left with the older library, the warnings page's lines);
+the Libraries page's lines, the watch line among them, which settles the 12-11 batch's item 2's "says
+so where the owner rules". A release of its own, since it changes what libraries show.
+
 **The 12-12 batch: casting's and the playback session's leftovers.** One area, one set of devices (the
 Chromecast, the Pixel, the stick), so one round of walks.
 

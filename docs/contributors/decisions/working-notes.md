@@ -37098,8 +37098,8 @@ We'll also need to deal with issues like this when we have native apps."
 
 ## D671 — A place belongs to one library, the one whose folder is deepest above it, and no two libraries share a folder, amending D363 §1, §4, §5 and §10 and D664 §4
 
-**Drafted** (2026-12-10) by the lead from the project owner's proposal and his rulings of the same day,
-for his reading: not decided until he says so, and not built. The owner: "My gut tells me that we
+**Decided** (2026-12-10), by the project owner, from his proposal and his rulings of the same day on
+the lead's draft; not built. The owner: "My gut tells me that we
 should allow multiple roots per library, but not allow a library root to exist inside of another
 library's root. However, we must allow for admins who change their mind about what goes in what
 library, and also support the many weird ways they'll structure their filesystems", and his rule: "If
@@ -37151,9 +37151,9 @@ empties one.
    - *Any change after which some person reaches videos they did not* is warned of loudly, naming the
      library that gains them and how many: removing an inner library or its folder, which gives its
      videos back to the outer library and everyone who has it (the owner: "This needs a louder
-     warning, since it indirectly increases access"), and, by the same reasoning (the lead's
-     reading), adding an inner folder to a library people already have, and giving a folder to such a
-     library.
+     warning, since it indirectly increases access"), and, by the same reasoning (the lead's,
+     the owner's "yes"), adding an inner folder to a library people already have, and giving a folder
+     to such a library.
    - *A change that moves videos to a library of another kind* is warned of loudly (the owner:
      "someone might forget to set the type", and of what it undoes, "it should be loud"): each video
      is filed anew, so its match, a match a person made by hand and its artwork are made again as the
@@ -37180,8 +37180,9 @@ empties one.
    on." So: the file's rows, its item and each person's progress are kept (D363 §10), and its queued
    work is cancelled at once (as now). The cache database records the file with the time from which
    its data may be evicted, one day after it was last owned; a library owning it again removes the
-   record. From that time its scrub-bar pictures and its chunk stores are the first to go when their
-   cache needs room; nothing is removed for the date alone. Today only artwork knows what no library
+   record. From that time its cached data is among what its caches may evict, no more: the owner,
+   "Not necessarily first-to-go. It just becomes part of the pool of evictable items, and the system
+   decides what and when by its own rules." Nothing is removed for the date alone. Today only artwork knows what no library
    covers (D363 §10's "reaped only under storage pressure" was built for it alone): chunk stores
    are kept by players' interest only, and the pictures have no eviction yet (D530), so each learns
    the date as this is built or as its eviction is. A cache database thrown away loses the records;
@@ -37196,7 +37197,7 @@ empties one.
     who had the other library alone loses those under the folder until the admin acts.
 11. **The Libraries page says what the rule did.** A folder with another library's folder inside it
     names that folder and its library; a folder inside another library's says so. And of noticing
-    changes, the lead's proposal that began this: every folder of a library says whether it is
+    changes, the lead's proposal that began this, agreed by the owner: every folder of a library says whether it is
     watched, watched with the folder above it, or not watched and why, where today a folder its node
     was never told of says nothing.
 
@@ -37212,6 +37213,6 @@ kinds over one place each gave it an item; one place now has one library, and on
 gives a second kind) and §10 (the day's grace and its record); D664 §4 (the library that files an
 item).
 
-**Status:** drafted for the owner's reading; not decided, not built.
+**Status:** decided; not built.
 
 **Proven by:** to be named as it is built.
