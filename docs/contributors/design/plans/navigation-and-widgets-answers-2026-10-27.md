@@ -7612,10 +7612,21 @@ unwatched by its library's own setting or by a cause the node says:
   still unseen: on a sighting.
 - Item 3: staging's log holds no `scanFollowUpOwed` line since its start, so the waits are settled
   in item 4's walk of a failed read, which owes a follow-up.
-- Seen beside, not asked for: one Firefox tab reported sixteen "background refresh had no answer
-  within 60 s" failures in the same 100 ms (15:21:19Z), which reads as a machine waking, every late
-  timer firing at once, and not as sixteen failures; and the Fire TV's picture stood still 27.8 s at
-  the start of file 18527's play with 56 s buffered ahead. Both proposed for a look, neither started.
+- Seen beside, and looked at on the owner's yes (2026-12-10):
+  - The Fire TV's picture "stood still" 27.8 s at the start of file 18527's play. Nothing froze: the
+    page had come back after the server's restart (`cause=playbackGone`), showed its first frame
+    paused and waited for the press (`startedAfter=play`, `clockRanMs=43`). Mended in "fix(player): a
+    start waiting for its press is no frozen picture". The owner also set the series library to
+    `watch`, and a new library's form now starts there.
+  - One Firefox tab (the MacBook Air, device 63) reported sixteen "background refresh had no answer
+    within 60 s" failures in the same 100 ms at 15:21:19Z. The reports are true and arrived late:
+    the tab was open across the core's restart at 15:09:41Z, its asks hung a full minute each on
+    the dead WebRTC link, and the reports were delivered together when a new connection came up at
+    15:21:19Z (26 requests in 147 ms, then the page reloaded for the new build). **So the page took
+    eleven and a half minutes to reach the restarted core**, though signalling was open again at
+    15:09:52Z. Not diagnosed further: walked on staging with item 6 (a page open through
+    orpheum.dev, the core restarted, the time to the new connection and what starts it), since it is
+    the same stale-page ground as D670's edges.
 
 **The D671 batch: a place belongs to one library (the owner, 2026-12-10, on where its build goes:
 "According to your recommendations").** After the 12-11 batch, whose watch work it builds on, and
