@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/artwork"
-	"github.com/kstenerud/orpheum/internal/core/assembly"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/resourceuse"
@@ -72,9 +71,7 @@ func startBackgroundLoops(ctx context.Context, opened openedServices, logger *sl
 	})
 	core.AddSweeps(logger)
 	loops.Go(func() {
-		ticker := time.NewTicker(assembly.SweepCheckEvery)
-		defer ticker.Stop()
-		core.Queue.Sweeping(loopsContext, ticker.C)
+		core.Queue.Sweeping(loopsContext)
 	})
 	loops.Go(func() {
 		ticker := time.NewTicker(demoteUnwantedEvery)

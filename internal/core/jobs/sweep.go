@@ -46,10 +46,19 @@ func (queue *Queue) RunSweeps(ctx context.Context, names ...string) int {
 	return queue.queue.RunSweeps(ctx, names...)
 }
 
-// Sweeping runs every sweep at start, each again on its own timer, checked on every tick, and
-// those asked for, until ctx ends (D231 §3).
-func (queue *Queue) Sweeping(ctx context.Context, tick <-chan time.Time) {
-	queue.queue.Sweeping(ctx, tick)
+// SweepCheckEvery is how often the sweeping loop looks for a sweep whose interval has passed: a
+// bound on how late one runs, not a choice about how often work is derived. No sweep's interval is
+// shorter, or it would run only this often: the follow-ups of scans, asked for every ten seconds,
+// ran once a minute while this was a minute (staging's walk, 2026-12-10); the core's assembly
+// holds its sweeps to it, TestSweeps_NoneIsAskedForMoreOftenThanTheLoopLooks.
+const SweepCheckEvery = 10 * time.Second
+
+// Sweeping runs every sweep at start, each again on its own timer, looked for every
+// SweepCheckEvery, and those asked for, until ctx ends (D231 §3).
+func (queue *Queue) Sweeping(ctx context.Context) {
+	ticker := time.NewTicker(SweepCheckEvery)
+	defer ticker.Stop()
+	queue.queue.Sweeping(ctx, ticker.C)
 }
 
 // CancelWhere cancels every queued and running job that match says is the work of what is being

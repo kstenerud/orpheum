@@ -257,13 +257,6 @@ const (
 // roots, nothing more.
 const scheduledScansCheckEvery = 15 * time.Minute
 
-// SweepCheckEvery is how often the sweeping loop looks for a sweep whose interval has passed: a
-// bound on how late one runs, not a choice about how often work is derived. No sweep's interval is
-// shorter, or it would run only this often: the follow-ups of scans, asked for every ten seconds,
-// ran once a minute while this was a minute (staging's walk, 2026-12-10):
-// TestSweeps_NoneIsAskedForMoreOftenThanTheLoopLooks.
-const SweepCheckEvery = 10 * time.Second
-
 // parkedWhileConnectedCheckEvery is how often the safety net looks for work parked on a connected
 // node (nodeSweeps).
 const parkedWhileConnectedCheckEvery = time.Minute

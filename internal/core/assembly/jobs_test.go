@@ -219,7 +219,7 @@ func TestSweeps_TheFollowUpsOfScansAreAskedForEveryTenSeconds(t *testing.T) {
 	t.Error("no sweep asks for the follow-ups of scans that left files for later (D669)")
 }
 
-// The sweeping loop looks for due sweeps every SweepCheckEvery, so a sweep asked for more often
+// The sweeping loop looks for due sweeps every jobs.SweepCheckEvery, so a sweep asked for more often
 // would run only that often: the follow-ups of scans, every ten seconds, ran once a minute (D669).
 func TestSweeps_NoneIsAskedForMoreOftenThanTheLoopLooks(t *testing.T) {
 	t.Parallel()
@@ -227,8 +227,9 @@ func TestSweeps_NoneIsAskedForMoreOftenThanTheLoopLooks(t *testing.T) {
 		settings: settingstest.Seeded(t, storetest.OpenMigrated(t)), NodeChannel: &nodes.Service{},
 	}
 	for _, sweep := range services.sweeps(slog.New(slog.DiscardHandler)) {
-		if every := sweep.Every(t.Context()); every < SweepCheckEvery {
-			t.Errorf("%q is asked for every %s, and the loop looks only every %s", sweep.Name, every, SweepCheckEvery)
+		if every := sweep.Every(t.Context()); every < jobs.SweepCheckEvery {
+			t.Errorf("%q is asked for every %s, and the loop looks only every %s",
+				sweep.Name, every, jobs.SweepCheckEvery)
 		}
 	}
 }
