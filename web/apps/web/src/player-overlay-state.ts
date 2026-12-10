@@ -59,6 +59,11 @@ export interface OverlayAnswer {
   readonly isTaken: boolean;
   /** A seek the press asks for, in ms, back where negative, made as the presses rest (seek-ahead.ts). */
   readonly seekByMs?: number;
+  /**
+   * Whether the press is a seek the player makes itself (a seeking key), which the scrub bar shows
+   * the picture of as it does an arrow's.
+   */
+  readonly isPlayersSeek?: boolean;
   /** Whether the overlay plays or pauses the film itself, the press taken from the video. */
   readonly isPlayPause?: boolean;
   /**
@@ -162,7 +167,8 @@ function answerWithNoMenu(
 }
 
 /**
- * Play, pause and the seeking keys: the player's, never taken. Play/pause that pauses, all of the
+ * Play, pause and the seeking keys: the player's, never taken, a seeking key's seek told to the scrub
+ * bar for its picture (isPlayersSeek). Play/pause that pauses, all of the
  * overlay not shown, opens all of it with focus on the scrub bar, as OK does, so it stays while the
  * film is paused (D655); one that plays hides what shows.
  */
@@ -171,11 +177,12 @@ function answerOfPlayersKey(
   command: Command,
   context: PressContext,
 ): OverlayAnswer {
+  if (command !== "playPause") {
+    const shown = state.shown === "full" ? state : { ...state, shown: "scrub" as const };
+    return { state: shown, isTaken: false, isPlayersSeek: true };
+  }
   if (state.shown === "full") {
     return { state, isTaken: false };
-  }
-  if (command !== "playPause") {
-    return { state: { ...state, shown: "scrub" }, isTaken: false };
   }
   return context.isPaused
     ? { state: { ...state, shown: "hidden" }, isTaken: false }

@@ -85,7 +85,7 @@ export function useOverlayPresses({
         offerOf(parts.convenience)?.click();
       }
       const hasSought = askStage(stage, answer, detail);
-      if (hasSought) {
+      if (hasSought || answer.isPlayersSeek === true) {
         noteStep();
       }
       if (answer.isVolumeShown === true) {
@@ -117,7 +117,7 @@ function askStage(
 }
 
 /**
- * Tells the scrub bar of each seek an arrow made, so that it shows the picture of the place wherever
+ * Tells the scrub bar of each seek an arrow or a seeking key made, so that it shows the picture of the place wherever
  * focus is (the film alone showing, focus is on the picture, not the slider): told once the scrub
  * bar the press showed is drawn. Returns the noting of one.
  */

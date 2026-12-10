@@ -261,6 +261,47 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(picture()).not.toBeNull();
   });
 
+  // A Fire TV remote's rewind and fast forward, which Silk gives as Media Session seeks, showed the
+  // scrub bar with no picture: only an arrow's seek was told to it (the owner, 2026-12-10).
+  it.each(["seekForward", "seekBack"] as const)(
+    "shows the picture of the place a remote's seeking key seeks to (%s), the film alone showing",
+    async (key) => {
+      const video = document.createElement("video");
+      Object.defineProperty(video, "duration", { value: 600 });
+      video.currentTime = 100;
+      const videoRef = createRef<HTMLVideoElement>();
+      Reflect.set(videoRef, "current", video);
+      onTestFinished(stopSeekAheadOf.bind(undefined, video));
+      mounted = await mount(
+        withServices(
+          <ScrubPicturesContext value={tenMinutesOfPictures}>
+            <div className="film-player__stage">
+              <PlayerOverlay
+                videoRef={videoRef}
+                readLinkKbps={() => undefined}
+                failure={undefined}
+              />
+            </div>
+          </ScrubPicturesContext>,
+        ),
+      );
+      mounted.container.querySelector(".film-player__stage")?.prepend(video);
+      const picture = (): Element | null =>
+        mounted?.container.querySelector(".timeline__picture") ?? null;
+      act(() => {
+        video.dispatchEvent(new Event("durationchange")); // a playing film has told its length
+      });
+      press("back"); // hidden
+      expect(picture()).toBeNull();
+      press(key);
+      await act(async () => {
+        await Promise.resolve(); // the effect that tells the timeline, after the bar is drawn
+      });
+      expect(shown()).toBe("scrub");
+      expect(picture()).not.toBeNull();
+    },
+  );
+
   it("puts the stage full screen from its full-screen button's press, and leaves from it in full screen", async () => {
     // A Fire TV whose player opened out of full screen offered no way into it (the owner, 2026-10-27).
     let fullscreenElement: Element | null = null;

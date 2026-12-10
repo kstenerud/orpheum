@@ -294,8 +294,16 @@ describe("play, pause and the seeking keys, the player's in every state", () => 
   });
 
   it("shows the scrub bar for a seek while not all of it shows, and leaves all of it as it is", () => {
-    expect(overlayAnswer(hidden, "seekForward", onTv)).toEqual({ state: scrub, isTaken: false });
-    expect(overlayAnswer(full, "seekBack", onTv)).toEqual({ state: full, isTaken: false });
+    expect(overlayAnswer(hidden, "seekForward", onTv)).toEqual({
+      state: scrub,
+      isTaken: false,
+      isPlayersSeek: true,
+    });
+    expect(overlayAnswer(full, "seekBack", onTv)).toEqual({
+      state: full,
+      isTaken: false,
+      isPlayersSeek: true,
+    });
     expect(overlayAnswer(full, "playPause", onTv)).toEqual({ state: full, isTaken: false });
   });
 
