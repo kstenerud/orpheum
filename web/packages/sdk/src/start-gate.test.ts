@@ -320,13 +320,26 @@ describe("a player alone plays on after a seek only once what it loaded outlasts
   it("is not paused as it seeks to the film's end, where a play would start the film over", () => {
     const { media, plays } = playingStarted();
     media.duration = 1500;
-    media.currentTime = 1500;
+    media.currentTime = 1500 - 1e-11; // a Fire TV's, a hair short of the duration it says
     media.seeking = true;
     media.fire("seeking");
     expect(media.paused).toBe(false);
     expect(startGateOf(media).isOwnPause()).toBe(false);
     vi.advanceTimersByTime(startCheckEveryMs);
     expect(plays()).toBe(1); // only the start's
+  });
+
+  it("gives its hold up when the element it holds has ended, and does not play it", () => {
+    const { media, plays } = playingStarted();
+    media.currentTime = 1000;
+    media.seeking = true;
+    media.fire("seeking");
+    expect(media.paused).toBe(true);
+    media.ended = true;
+    media.loaded = [[0, 1010]];
+    vi.advanceTimersByTime(startCheckEveryMs);
+    expect(plays()).toBe(1); // only the start's
+    expect(startGateOf(media).isWaiting()).toBe(false);
   });
 
   it("is paused as it seeks where little is loaded, by its own pause, and played on once enough is", () => {

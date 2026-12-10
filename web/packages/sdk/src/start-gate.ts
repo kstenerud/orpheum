@@ -15,6 +15,7 @@
 import { readyAheadOf, type ReadyAhead } from "./ready-ahead.ts";
 import {
   hasRefilled,
+  playedAcrossHoleS,
   haveFutureData,
   loadedEndMs,
   networkIdle,
@@ -316,8 +317,8 @@ export class StartGate {
       this.#stopChecking();
       return;
     }
-    if (this.#isFollowing()) {
-      this.cancel();
+    if (this.#isFollowing() || this.#media.ended) {
+      this.cancel(); // an ended element played would start its film over
       return;
     }
     const ready = readyAheadOf(this.#media);
@@ -344,7 +345,8 @@ export class StartGate {
   /**
    * A seek: one the player makes over a gap plays on as it is; one of a playing element to where too
    * little is loaded is paused, before the element can play there, and played on once enough is. One
-   * to the film's end is not held: the element, playing, ends there as a film played out does; held,
+   * to the film's end (within playedAcrossHoleS of it: a Fire TV stood 1e-11 s short of the duration it said) is
+   * not held: the element, playing, ends there as a film played out does; held,
    * it was played at its end, which a browser answers by starting it over (a held seeking key on a
    * Fire TV ran to the end of file 18553 and the film began again, staging, 2026-12-10).
    */
@@ -357,7 +359,7 @@ export class StartGate {
       isThePlayers ||
       media.paused ||
       media.ended ||
-      media.currentTime >= media.duration ||
+      media.currentTime >= media.duration - playedAcrossHoleS ||
       this.#isFollowing() ||
       loadedAheadMsOf(media) >= readyAheadOf(media).aheadMs
     ) {

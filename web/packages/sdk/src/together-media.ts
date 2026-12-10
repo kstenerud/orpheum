@@ -105,7 +105,7 @@ const onLoadedToleranceS = 0.001;
  * loaded there: it never had enough ahead to be ready, and its group waited on it for good (the
  * owner's cast to Firefox on a Mac, staging, 2026-10-28).
  */
-const playedAcrossHoleS = 0.1;
+export const playedAcrossHoleS = 0.1;
 
 /**
  * The end, in seconds, of what the player loaded where it is, read on across holes no wider than
