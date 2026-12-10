@@ -233,7 +233,7 @@
 //   - A directory its node says changed while listed (changedWhileListed) is a place the scan could
 //     not read, as above: nothing under it is removed or moved out of it in that scan, the scan is
 //     followed up, and a later listing in which it stayed as it was removes what is gone (D669 §3).
-//     TestTakeListing_AFileMissingUnderADirectoryThatChangedWhileListedIsRemovedOnlyByAStableListing,
+//     TestTakeListing_UnderADirectoryChangedWhileListedAFileIsRemovedOnlyByAStableListing,
 //     TestScans_AScanInWhichADirectoryChangedWhileListedIsFollowedUp.
 //
 //   - A scan that ran to its end but could not read somewhere, held removals back under a folder that

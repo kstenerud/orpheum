@@ -37041,7 +37041,7 @@ recommendations."
   `TestIngest_AVideoWhoseFirstReadFailsIsReadAgain`, `TestScans_AScanInWhichAReadFailedIsFollowedUp`
   (internal/core/library)
 - 3: `TestList_SaysWhichDirectoryChangedWhileItWasListed` (internal/node/scan);
-  `TestTakeListing_AFileMissingUnderADirectoryThatChangedWhileListedIsRemovedOnlyByAStableListing`,
+  `TestTakeListing_UnderADirectoryChangedWhileListedAFileIsRemovedOnlyByAStableListing`,
   `TestScans_AScanInWhichADirectoryChangedWhileListedIsFollowedUp` (internal/core/library). Node
   protocol 93.
 - 4: `TestTakeListing_AScanThatCouldNotReadSomewhereOrHeldRemovalsBackEndsPartial`

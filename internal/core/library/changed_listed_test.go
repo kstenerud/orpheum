@@ -23,9 +23,7 @@ func changedWhileListed(directory string) nodeproto.ScanRecord {
 // A file missing from a listing under a directory that changed while it was listed keeps its row and
 // its filings, as under a place the listing could not read; a file missing where nothing changed is
 // removed. A later listing in which that directory stayed as it was removes it (D669 §3, D40).
-func TestTakeListing_AFileMissingUnderADirectoryThatChangedWhileListedIsRemovedOnlyByAStableListing(
-	t *testing.T,
-) {
+func TestTakeListing_UnderADirectoryChangedWhileListedAFileIsRemovedOnlyByAStableListing(t *testing.T) {
 	t.Parallel()
 	world := newHarness(t)
 	world.scan([]nodeproto.ScanRecord{
