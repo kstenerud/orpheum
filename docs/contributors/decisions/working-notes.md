@@ -36880,4 +36880,5 @@ player already out.
 **Status:** Decided 2026-12-10; built 2026-12-10.
 
 **Proven by:**
-- 1, 2: TestInterestsIn_EachStreamIsWhereItsOwnAsksPutItAndASeekMovesBoth
+- 1: TestInterestsIn_EachStreamIsWhereItsOwnAsksPutItAndASeekMovesBoth
+- 2: TestInterestsIn_EachStreamIsWhereItsOwnAsksPutItAndASeekMovesBoth
