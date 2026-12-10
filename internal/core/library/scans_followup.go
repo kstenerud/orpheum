@@ -49,8 +49,10 @@ func (scans *Scans) noteFollowUp(ctx context.Context, scan cachegen.Scan, ended 
 		scope = widerScope(scope, owed.scope)
 	}
 	tries := owed.tries
-	if scan.ExaminedCount > 0 {
-		tries = 0 // it read what had settled: the copy goes on, and its next file is read as soon
+	if scan.ExaminedCount > int64(ended.ReadFailedCount) {
+		// It read what had settled: the copy goes on, and its next file is read as soon. A read
+		// that failed again read nothing, so a file that never reads is not scanned for ever.
+		tries = 0
 	}
 	if tries >= followUpMostTries {
 		delete(scans.followUps, root)

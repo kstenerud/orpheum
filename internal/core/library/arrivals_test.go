@@ -183,3 +183,32 @@ func TestScans_AScanInWhichAReadFailedIsFollowedUp(t *testing.T) {
 		t.Errorf("the sweep asked for %d follow-ups after a read failed, want one", asked)
 	}
 }
+
+// A video whose read fails at every follow-up is given them further and further apart, and no more
+// after the most tries, as one written for ever: a failed read reads nothing (D669 §1 and §2).
+// Staging scanned a folder holding one unreadable file every minute without end (2026-12-10).
+func TestScans_FollowUpsOfAVideoThatNeverReadsStopAfterTheirMostTries(t *testing.T) {
+	t.Parallel()
+	bench := newScanBench(t)
+	if err := bench.scans.Request(t.Context(), bench.nodeID, root, jobs.PriorityPersonsRequest); err != nil {
+		t.Fatal(err)
+	}
+	bench.list(listedFile("Metropolis.mkv", 10, 1))
+	bench.examineAs(errorRecord("Metropolis.mkv", nodeproto.ScopeEntry))
+	for try := range followUpMostTries {
+		bench.clock.Advance(followUpFirstAfter<<try - time.Second)
+		if asked := bench.requestFollowUps(); asked != 0 {
+			t.Fatalf("follow-up %d was asked for before its time, %s", try+1, followUpFirstAfter<<try)
+		}
+		bench.clock.Advance(time.Second)
+		if asked := bench.requestFollowUps(); asked != 1 {
+			t.Fatalf("follow-up %d was not asked for once due", try+1)
+		}
+		bench.list(listedFile("Metropolis.mkv", 10, 1))
+		bench.examineAs(errorRecord("Metropolis.mkv", nodeproto.ScopeEntry))
+	}
+	bench.clock.Advance(24 * time.Hour)
+	if asked := bench.requestFollowUps(); asked != 0 {
+		t.Errorf("a follow-up was asked for after %d, want them stopped", followUpMostTries)
+	}
+}
