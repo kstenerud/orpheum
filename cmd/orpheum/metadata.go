@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/artwork"
+	"github.com/kstenerud/orpheum/internal/core/assembly"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/resourceuse"
@@ -20,10 +21,6 @@ import (
 // a page opened raises its work, short against a person's look of tens of seconds; a few cache.db
 // writes a tick, for the few films people play and look at.
 const raiseInterestEvery = 5 * time.Second
-
-// sweepCheckEvery is how often the sweeping loop looks for a sweep whose interval has passed: a
-// bound on how late one runs, not a choice about how often work is derived.
-const sweepCheckEvery = time.Minute
 
 // settingReader reads a length-of-time setting: settings.Service.
 type settingReader interface {
@@ -75,7 +72,7 @@ func startBackgroundLoops(ctx context.Context, opened openedServices, logger *sl
 	})
 	core.AddSweeps(logger)
 	loops.Go(func() {
-		ticker := time.NewTicker(sweepCheckEvery)
+		ticker := time.NewTicker(assembly.SweepCheckEvery)
 		defer ticker.Stop()
 		core.Queue.Sweeping(loopsContext, ticker.C)
 	})

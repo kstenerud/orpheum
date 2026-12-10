@@ -257,6 +257,17 @@ const (
 // roots, nothing more.
 const scheduledScansCheckEvery = 15 * time.Minute
 
+// SweepCheckEvery is how often the sweeping loop looks for a sweep whose interval has passed: a
+// bound on how late one runs, not a choice about how often work is derived. No sweep's interval is
+// shorter, or it would run only this often: the follow-ups of scans, asked for every ten seconds,
+// ran once a minute while this was a minute (staging's walk, 2026-12-10):
+// TestSweeps_NoneIsAskedForMoreOftenThanTheLoopLooks.
+const SweepCheckEvery = 10 * time.Second
+
+// parkedWhileConnectedCheckEvery is how often the safety net looks for work parked on a connected
+// node (nodeSweeps).
+const parkedWhileConnectedCheckEvery = time.Minute
+
 // scanFollowUpsCheckEvery is how often the sweep asks for the follow-ups scans are owed (D669): a
 // bound on how late one starts, against its first half minute, and a look at what the core holds in
 // memory, nothing more.
@@ -475,7 +486,7 @@ func (services *Services) sweeps(logger *slog.Logger) []jobs.Sweep {
 	}, slices.Concat(services.trickplaySweeps(every), services.endedSweeps(every), services.nodeSweeps())...)
 }
 
-// nodeSweeps are, each sweepCheckEvery, the safety net for work parked on a node that is connected,
+// nodeSweeps are, each parkedWhileConnectedCheckEvery, the safety net for work parked on a node that is connected,
 // which no signal answered (core-node-handoff-2026-12-08, Option C step 3); none when a test faked
 // the node channel.
 func (services *Services) nodeSweeps() []jobs.Sweep {
@@ -488,7 +499,7 @@ func (services *Services) nodeSweeps() []jobs.Sweep {
 			services.NodeChannel.UnparkParkedWhileConnected(ctx, services.Queue.ParkedDestinations())
 			return 0, nil // it brings work back, and queues none
 		},
-		Every: func(context.Context) time.Duration { return 0 }, // at every check
+		Every: func(context.Context) time.Duration { return parkedWhileConnectedCheckEvery },
 	}}
 }
 
