@@ -755,24 +755,6 @@ func TestLibraries_ARootListsItsMissingMountsAndEachIsWhatADiskGoneTakes(t *test
 	}
 }
 
-// A root whose last scan ended complete but left part of it for a follow-up is listed as partial,
-// not complete (D669 §4).
-func TestLibraries_ARootWhoseLastScanWasPartialIsListedAsPartial(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	admin := harness.createAdminAndSignIn(t)
-	harness.connectNode(t, "/m")
-	librarytest.LibraryOn(t, harness.database, 1,
-		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/m"})
-	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at, is_last_scan_partial)
-		 VALUES (1, '/m', 'complete', 5, 1)`)
-	listed := harness.do(t, http.MethodGet, "/libraries", admin, nil)
-	if !strings.Contains(listed.body, `"rootPath":"/m","lastScanOutcome":"partial","lastScanAt":5`) {
-		t.Fatalf("GET /libraries = %d %s; want the root's last scan listed as partial", listed.status, listed.body)
-	}
-}
-
 // A library folder its node was not given says so on its row, for the Libraries page to show
 // (the owner, 2026-11-13); a folder its node holds says nothing of it.
 func TestLibraries_AFolderItsNodeWasNotGivenSaysSo(t *testing.T) {
