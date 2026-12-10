@@ -50,7 +50,7 @@ func (admin *Admin) FilesAtSeveralPlaces(ctx context.Context) ([]FileAtPlaces, b
 }
 
 // DisagreeingNFOs is an item whose file's places have NFO files that say different things: the one
-// beside the place first found speaks for it (D363 §9).
+// beside the place that speaks for it names it (D363 §9, D664 §3).
 type DisagreeingNFOs struct {
 	FileID  int64
 	TitleID int64

@@ -89,7 +89,7 @@ func (filer *libraryFiler) mapLocalArtwork() {
 			chosen[itemID][choice.image.Kind] = choice
 		}
 	}
-	filer.chooseImagesElsewhere(chosen)
+	filer.chooseImagesOfCopies(chosen)
 	for itemID, kinds := range chosen {
 		for _, kind := range slices.Sorted(maps.Keys(kinds)) {
 			filer.localArt[itemID] = append(filer.localArt[itemID], kinds[kind].image)
@@ -97,19 +97,35 @@ func (filer *libraryFiler) mapLocalArtwork() {
 	}
 }
 
-// chooseImagesElsewhere adds to chosen the images named for a video at a place of it in another
-// library's folder: a video two libraries cover is filed by one, and the poster beside its place in
-// the other's folder is still its own (D363 §3; the owner's library, 2026-12-10: a video filed by the
-// library holding its copy showed a frame of itself, its poster beside its first place). An image
-// beside a place of the library's own comes first, then one beside the first place, then a copy's.
-func (filer *libraryFiler) chooseImagesElsewhere(chosen map[int64]map[string]localChoice) {
-	for _, file := range filer.imagesElsewhere {
-		titleID, placed := filer.titleIDByFile[file.AttachedToFile]
-		kind, rank, named := videoImageKind(file.Path)
-		if !placed || !named || !showsArtKind(filer.titleKind(titleID), kind) {
+// chooseImagesOfCopies adds to chosen, for each video found at more than one place, the images named
+// for it beside its other places, whichever library's folder holds them, of each kind the place that
+// speaks for it has none of: the best-scored place's first (D664 §3). The images beside the speaker
+// are the library's own, found by their names; a folder's images come before another place's (the
+// owner's library, 2026-12-10: a video filed by one library showed a frame of itself, its poster
+// beside its place in the other's folder).
+func (filer *libraryFiler) chooseImagesOfCopies(chosen map[int64]map[string]localChoice) {
+	for _, fileID := range slices.Sorted(maps.Keys(filer.placesOfCopies)) {
+		titleID, placed := filer.titleIDByFile[fileID]
+		if !placed {
 			continue
 		}
-		rank += (1 + int(file.IsBesideACopy)) * (len(videoImageSuffixes()) + len(folderImageNames()))
+		for order, place := range filer.placesOfCopies[fileID][1:] {
+			filer.lendImages(chosen, titleID, order, place)
+		}
+	}
+}
+
+// lendImages adds to chosen the images named for a title's video beside one of its other places, the
+// order-th after the place that speaks for it, of each kind none better ranked is chosen of.
+func (filer *libraryFiler) lendImages(chosen map[int64]map[string]localChoice, titleID int64, order int,
+	place scoredPlace,
+) {
+	for _, image := range place.images {
+		kind, rank, named := videoImageKind(image.Path)
+		if !named || !showsArtKind(filer.titleKind(titleID), kind) {
+			continue
+		}
+		rank += (1 + order) * (len(videoImageSuffixes()) + len(folderImageNames()))
 		if held, taken := chosen[titleID][kind]; taken && held.rank <= rank {
 			continue
 		}
@@ -117,8 +133,8 @@ func (filer *libraryFiler) chooseImagesElsewhere(chosen map[int64]map[string]loc
 			chosen[titleID] = map[string]localChoice{}
 		}
 		chosen[titleID][kind] = localChoice{rank: rank, image: LocalImage{
-			ItemID: titleID, Kind: kind, FileID: file.ID,
-			SizeBytes: ptr.ValueOrZero(file.SizeBytes), ModifiedAtMs: ptr.ValueOrZero(file.ModifiedAt),
+			ItemID: titleID, Kind: kind, FileID: image.ID,
+			SizeBytes: ptr.ValueOrZero(image.SizeBytes), ModifiedAtMs: ptr.ValueOrZero(image.ModifiedAt),
 		}}
 	}
 }

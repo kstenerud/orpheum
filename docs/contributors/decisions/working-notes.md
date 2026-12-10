@@ -23429,7 +23429,7 @@ second file, shown twice
 - 6: TestBrowse_AFilmAtTwoPlacesOfTwoLibrariesIsListedOnceToWhoeverReachesEither, TestScans_AFolderInsideAnotherLibrarysFolderIsScannedOnceWithinIt, TestBrowse_ListsDetailsSeriesAndSearch
 - 7: TestCopies_AFileWithTheSamePayloadAndOtherBytesStaysAFileOfItsOwn (only the same payload is a candidate, and only the same bytes one file)
 - 8: TestBrowse_ATitleShowsOnlyThePlacesItsPersonReaches, TestPlaceToRead_IsAReachedPlaceAndFallsBackOnlyAmongThem, TestSubtitleTracks_ASubtitleBesideACopyIsOfferedWhereItsPlaceIsReached, TestBrowse_ListsDetailsSeriesAndSearch, TestDoctor_NamesAFileAtTwoPlacesAndWarnsWhenTheirNFOFilesDisagree; a file gone from a place it was read at: TestPlaceToRead_AfterAReadFindsTheFileNotAtAPlaceItReadsAnotherUntilAScanSeesItThere, TestPlayback_ADirectReadOfAFileGoneFromItsPlaceReadsItsCopy, TestHandleMakeChunks_ARunRefusedForItsFilmGoneFromItsPlaceReadsTheCopyBesideIt; a library folder gone is unavailable (D241 §2): TestAgent_ListsALibraryFolderThatIsGoneAsARootThatCouldNotBeRead; VQ81
-- 9: TestPass_TheNFOBesideTheFirstPlaceSpeaksForAFileAtTwo, TestDoctor_NamesAFileAtTwoPlacesAndWarnsWhenTheirNFOFilesDisagree
+- 9: TestPass_OfTwoPlacesScoringAlikeThePathFirstInByteOrderSpeaks (as D664 §2 amends it), TestDoctor_NamesAFileAtTwoPlacesAndWarnsWhenTheirNFOFilesDisagree
 - 10: TestDelete_RemovesTheLibraryAndItsRootsKeepsItsFilesAndCancelsTheirWork, TestRetireRoot_LeavesItsFilesToNoLibraryCancelsTheirWorkForgetsItsDisksAndScansItNoMore, TestScenario_S22_ARetiredRootsFilesAreLeftToNoLibraryItsWorkIsCancelledAndItsHistoryStays, TestScenario_S24_ADeletedLibrarysWorkIsCancelledAndItsTitlesListedByNoLibraryWithTheirHistory, TestSweep_AnItemNoLibraryListsKeepsItsImagesUntilTheCeilingNeedsThem, TestPass_ADeletedLibrarysFilmThatReappearsElsewhereBringsItsTitleBack
 - 11: TestPass_ADeletedLibrarysSeriesThatReappearsElsewhereComesBack
 - 12: TestMigrate_Step0060CarriesAProductionDatabaseToPlacesAndCoverage, TestMigrate_Step0060RefusesAMixedLibrary, TestMigrate_FreshSchemaEqualsTheGolden, web/apps/web/src/libraries.test.tsx; VQ82
@@ -36836,4 +36836,18 @@ second library's folder, was filed by the second from the copy's name.
 found). **Reach** (D363 §8) is unchanged: a person sees the item by the places they reach, and is
 shown the name the winner gave whichever place they play from.
 
-**Status:** Decided 2026-12-10; not built.
+**Status:** Decided 2026-12-10; built 2026-12-10.
+
+**Proven by:**
+- 1: TestPass_AnNFONamingAnIDOutscoresOneThatDoesNot, TestPass_ANameReadWholeOutscoresAnImage,
+  TestPass_AFilmsOwnFolderOutscoresAFolderThatSaysNothing, TestPass_AnNFOInALibraryIgnoringThemScoresNothing
+- 2: TestPass_OfTwoPlacesScoringAlikeThePathFirstInByteOrderSpeaks,
+  TestPass_OfTwoPlacesScoringAlikeTheShorterPathSpeaks
+- 3: TestPass_AnImageBesideAPlaceInAnotherLibrarysFolderIsTheVideos,
+  TestPass_AnNFOInALibraryIgnoringThemScoresNothing,
+  TestPass_OfTwoPlacesScoringAlikeThePathFirstInByteOrderSpeaks (the doctor line)
+- 4: TestPass_TheLibraryCoveringThePlaceThatSpeaksFilesTheFile,
+  TestPass_AnNFOAddedBesideTheOtherPlaceMovesTheFilingToItsLibrary,
+  TestPass_OneKindOfLibraryFilesAFileOnceAndAnotherKindGivesItsOwnItem
+- 5: TestPass_APlaceThatMakesTheFileAnExtraDoesNotSpeak
+- 6: TestPass_AnNFOAddedBesideTheOtherPlaceMovesTheFilingToItsLibrary

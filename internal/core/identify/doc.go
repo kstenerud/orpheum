@@ -134,14 +134,19 @@
 //     TestPass_ADeletedLibrarysSeriesThatReappearsElsewhereComesBack,
 //     TestMatch_ADeletedLibrarysSeriesMatchedAgainElsewhereComesBack.
 //
-//   - Libraries may overlap (D363 §5): a file two libraries of one kind cover is filed once, by the
-//     library whose folder is outermost (the oldest on a tie), and both list that title; a library of
-//     another kind gives it its own item. A file at several places is described by the NFO beside its
-//     first place, whichever library's folder holds that place, and the doctor names it and warns when
-//     the places' NFO files disagree (§9).
+//   - Libraries may overlap (D363 §5): a file two libraries of one kind cover is filed once, and every
+//     library covering a place of it lists that title; a library of another kind gives it its own
+//     item. Of a file's places, the one that says most about it on disk speaks for it (D664 §1–2,
+//     §5): its NFO, name, folder and images scored, a tie going to the shortest path, then byte
+//     order, then the lower node. The library covering that place files it, the outermost (then the
+//     oldest) where several of the kind do (§4), and adopts its title when that moves; the speaker
+//     names it, and takes what it lacks, an NFO or an image of a kind, from its other places (§3).
+//     The doctor names a file at several places and warns when their NFO files disagree (D363 §9).
 //     TestPass_OneKindOfLibraryFilesAFileOnceAndAnotherKindGivesItsOwnItem,
-//     TestPass_TheNFOBesideTheFirstPlaceSpeaksForAFileAtTwo,
-//     TestPass_TheNFOBesideAFirstPlaceInAnotherLibrarysFolderSpeaksForTheFile.
+//     TestPass_OfTwoPlacesScoringAlikeThePathFirstInByteOrderSpeaks,
+//     TestPass_TheLibraryCoveringThePlaceThatSpeaksFilesTheFile,
+//     TestPass_AnNFOAddedBesideTheOtherPlaceMovesTheFilingToItsLibrary,
+//     TestPass_APlaceThatMakesTheFileAnExtraDoesNotSpeak.
 //
 //   - A provider id in hand skips the search; a single result matching the name and year is
 //     accepted (D172). The one result may also be a year off, or a name the file's begins with word

@@ -651,14 +651,18 @@ func (q *Queries) ListFilmsWithoutSound(ctx context.Context, maxRows int64) ([]L
 }
 
 const listIdentifyFiles = `-- name: ListIdentifyFiles :many
-SELECT file.id, library_place.node_id, library_place.path, library_place.reported_path_raw,
+SELECT file.id, library_place.place_id, library_place.node_id, library_place.path,
+  library_place.reported_path_raw,
   CAST(CASE WHEN library_place.filing <> 'read' THEN library_place.filing
     WHEN file.sidecar_kind IS NOT NULL THEN 'attached' ELSE coalesce(file_filing.filing, 'unidentified') END AS TEXT)
     AS filing,
   file_filing.filing_reason,
   file.sidecar_kind, file.payload_hash, file_filing.version_id,
   owner.file_id AS attached_to_file,
-  CAST(owner.file_id IS NOT owner.id AS INTEGER) AS is_beside_a_copy,
+  CAST(file.sidecar_kind IS NULL AND EXISTS (
+    SELECT 1 FROM library_place AS other
+    WHERE other.file_id = file.id AND other.library_kind = library_place.library_kind
+      AND other.place_id <> library_place.place_id) AS INTEGER) AS has_copies,
   CAST(coalesce(file_probe.duration_ms, 0) AS INTEGER) AS duration_ms,
   file_filing.identified_from_path, file.size_bytes, place.modified_at
 FROM library_place
@@ -668,21 +672,18 @@ LEFT JOIN file_filing ON file_filing.file_id = file.id AND file_filing.library_k
 LEFT JOIN file_probe ON file_probe.file_id = file.id
 LEFT JOIN place AS owner ON owner.id = place.attached_to_place
 WHERE library_place.library_id = ?1
-  AND (library_place.filing <> 'read' OR file.sidecar_kind IS NOT NULL OR (
-    (SELECT governing.library_id FROM library_place AS governing
-     WHERE governing.file_id = file.id
-       AND governing.library_kind = library_place.library_kind
-     ORDER BY length(governing.root_path), governing.library_id LIMIT 1) = library_place.library_id
-    AND NOT EXISTS (
-      SELECT 1 FROM library_place AS earlier
-      WHERE earlier.file_id = file.id AND earlier.library_id = library_place.library_id
-        AND (earlier.place_id <> earlier.file_id, earlier.first_seen_at, earlier.place_id)
-          < (library_place.place_id <> library_place.file_id, library_place.first_seen_at, library_place.place_id))))
+  AND (library_place.filing <> 'read' OR file.sidecar_kind IS NOT NULL OR NOT EXISTS (
+    SELECT 1 FROM library_place AS outer_place
+    WHERE outer_place.place_id = library_place.place_id
+      AND outer_place.library_kind = library_place.library_kind
+      AND (length(outer_place.root_path), outer_place.library_id)
+        < (length(library_place.root_path), library_place.library_id)))
 ORDER BY library_place.path
 `
 
 type ListIdentifyFilesRow struct {
 	ID                 int64
+	PlaceID            int64
 	NodeID             int64
 	Path               string
 	ReportedPathRaw    []byte
@@ -692,18 +693,19 @@ type ListIdentifyFilesRow struct {
 	PayloadHash        []byte
 	VersionID          *int64
 	AttachedToFile     *int64
-	IsBesideACopy      int64
+	HasCopies          int64
 	DurationMs         int64
 	IdentifiedFromPath *string
 	SizeBytes          *int64
 	ModifiedAt         *int64
 }
 
-// What a library's pass files and reads (D363 sections 3, 5): each video it governs, at the first-found
-// of its places the library covers, as the library's kind filed it; and each sidecar and other file
-// at a place it covers, a sidecar of a copy attached to the copy's file, and whether it lies beside a
-// copy rather than the file's first place, whose NFO is read first (section 9). A video is governed by
-// the library of its kind with the outermost folder covering one of its places, the oldest of two.
+// What a library's pass files and reads (D363 sections 3, 5; D664): each video at a place of it the
+// library would file, as the library's kind filed it; and each sidecar and other file at a place it
+// covers, a sidecar of a copy attached to the copy's file. A place is the library's to file when its
+// folder is the outermost of the kind's covering it, the oldest of two (D664 section 4); of a video
+// found at more than one place (has_copies), the pass files only the place that speaks for it
+// (ListPlacesOfFilesForKind).
 func (q *Queries) ListIdentifyFiles(ctx context.Context, libraryID int64) ([]ListIdentifyFilesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listIdentifyFiles, libraryID)
 	if err != nil {
@@ -715,6 +717,7 @@ func (q *Queries) ListIdentifyFiles(ctx context.Context, libraryID int64) ([]Lis
 		var i ListIdentifyFilesRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.PlaceID,
 			&i.NodeID,
 			&i.Path,
 			&i.ReportedPathRaw,
@@ -724,7 +727,7 @@ func (q *Queries) ListIdentifyFiles(ctx context.Context, libraryID int64) ([]Lis
 			&i.PayloadHash,
 			&i.VersionID,
 			&i.AttachedToFile,
-			&i.IsBesideACopy,
+			&i.HasCopies,
 			&i.DurationMs,
 			&i.IdentifiedFromPath,
 			&i.SizeBytes,
@@ -1752,6 +1755,77 @@ func (q *Queries) ListOverrides(ctx context.Context, itemID int64) ([]ListOverri
 	return items, nil
 }
 
+const listPlacesOfFilesForKind = `-- name: ListPlacesOfFilesForKind :many
+SELECT CAST(place.file_id AS INTEGER) AS file_id, place.id AS place_id, place.node_id, place.path,
+  place.reported_path_raw,
+  governing.library_id AS governing_library_id, governing.root_path AS governing_root_path,
+  library.metadata_source AS governing_metadata_source
+FROM place
+CROSS JOIN library_place AS governing ON governing.place_id = place.id
+  AND governing.library_kind = ?1
+CROSS JOIN library ON library.id = governing.library_id
+WHERE place.file_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT)))
+  AND place.removed_at IS NULL AND place.filing = 'read'
+  AND NOT EXISTS (
+    SELECT 1 FROM library_place AS outer_place
+    WHERE outer_place.place_id = place.id AND outer_place.library_kind = governing.library_kind
+      AND (length(outer_place.root_path), outer_place.library_id)
+        < (length(governing.root_path), governing.library_id))
+ORDER BY place.file_id, place.id
+`
+
+type ListPlacesOfFilesForKindParams struct {
+	LibraryKind string
+	FileIdsJSON string
+}
+
+type ListPlacesOfFilesForKindRow struct {
+	FileID                  int64
+	PlaceID                 int64
+	NodeID                  int64
+	Path                    string
+	ReportedPathRaw         []byte
+	GoverningLibraryID      int64
+	GoverningRootPath       string
+	GoverningMetadataSource string
+}
+
+// Every live place, read, of the files named (a JSON array of ids) that a library of the kind covers,
+// each with the library that would file it there: the kind's whose folder covering it is outermost,
+// the oldest of two, with that folder and where that library takes its metadata. Of these the place
+// that says most on disk speaks for its file, and its library files it (D664 sections 1, 4).
+func (q *Queries) ListPlacesOfFilesForKind(ctx context.Context, arg ListPlacesOfFilesForKindParams) ([]ListPlacesOfFilesForKindRow, error) {
+	rows, err := q.db.QueryContext(ctx, listPlacesOfFilesForKind, arg.LibraryKind, arg.FileIdsJSON)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPlacesOfFilesForKindRow{}
+	for rows.Next() {
+		var i ListPlacesOfFilesForKindRow
+		if err := rows.Scan(
+			&i.FileID,
+			&i.PlaceID,
+			&i.NodeID,
+			&i.Path,
+			&i.ReportedPathRaw,
+			&i.GoverningLibraryID,
+			&i.GoverningRootPath,
+			&i.GoverningMetadataSource,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSeriesByProviderID = `-- name: ListSeriesByProviderID :many
 SELECT sequence.id, item.filing_library_id, item.removed_at,
   CAST(item.removed_at IS NOT NULL OR NOT EXISTS (
@@ -1900,51 +1974,42 @@ func (q *Queries) ListSeriesToAdopt(ctx context.Context, libraryID *int64) ([]in
 	return items, nil
 }
 
-const listSidecarsBesidePlacesElsewhere = `-- name: ListSidecarsBesidePlacesElsewhere :many
-SELECT DISTINCT CAST(beside.file_id AS INTEGER) AS id, beside.path,
-  CAST(file.sidecar_kind AS TEXT) AS sidecar_kind,
-  CAST(owner.file_id AS INTEGER) AS attached_to_file,
-  CAST(owner.file_id IS NOT owner.id AS INTEGER) AS is_beside_a_copy,
-  file.size_bytes, beside.modified_at
-FROM library_place
-CROSS JOIN place AS owner ON owner.file_id = library_place.file_id AND owner.removed_at IS NULL
-CROSS JOIN place AS beside ON beside.attached_to_place = owner.id AND beside.removed_at IS NULL
+const listSidecarsBesidePlaces = `-- name: ListSidecarsBesidePlaces :many
+SELECT CAST(beside.file_id AS INTEGER) AS id, CAST(beside.attached_to_place AS INTEGER) AS place_id, beside.path,
+  CAST(file.sidecar_kind AS TEXT) AS sidecar_kind, file.size_bytes, beside.modified_at
+FROM place AS beside
 CROSS JOIN file ON file.id = beside.file_id AND file.sidecar_kind IN ('nfo', 'image')
-WHERE library_place.library_id = ?1
-  AND NOT EXISTS (SELECT 1 FROM library_place AS covered
-    WHERE covered.library_id = ?1 AND covered.place_id = beside.id)
+WHERE beside.attached_to_place IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
+  AND beside.removed_at IS NULL
 ORDER BY beside.path
 `
 
-type ListSidecarsBesidePlacesElsewhereRow struct {
-	ID             int64
-	Path           string
-	SidecarKind    string
-	AttachedToFile int64
-	IsBesideACopy  int64
-	SizeBytes      *int64
-	ModifiedAt     *int64
+type ListSidecarsBesidePlacesRow struct {
+	ID          int64
+	PlaceID     int64
+	Path        string
+	SidecarKind string
+	SizeBytes   *int64
+	ModifiedAt  *int64
 }
 
-// The NFO files and images beside a place, of a video of the library, that the library does not
-// cover: what lies beside a video's place in another library's folder (D363 sections 3, 9). The
-// library's pass reads them for the videos it files: an NFO beside the first place speaks for the
-// file, and an image named for the video there is its own.
-func (q *Queries) ListSidecarsBesidePlacesElsewhere(ctx context.Context, libraryID int64) ([]ListSidecarsBesidePlacesElsewhereRow, error) {
-	rows, err := q.db.QueryContext(ctx, listSidecarsBesidePlacesElsewhere, libraryID)
+// The NFO files and images attached to the places named (a JSON array of ids), in whatever library's
+// folder: what each place of a copied file says on disk, which scores it and fills in what the place
+// that speaks for the file lacks (D664 sections 1, 3).
+func (q *Queries) ListSidecarsBesidePlaces(ctx context.Context, placeIdsJson string) ([]ListSidecarsBesidePlacesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSidecarsBesidePlaces, placeIdsJson)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListSidecarsBesidePlacesElsewhereRow{}
+	items := []ListSidecarsBesidePlacesRow{}
 	for rows.Next() {
-		var i ListSidecarsBesidePlacesElsewhereRow
+		var i ListSidecarsBesidePlacesRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.PlaceID,
 			&i.Path,
 			&i.SidecarKind,
-			&i.AttachedToFile,
-			&i.IsBesideACopy,
 			&i.SizeBytes,
 			&i.ModifiedAt,
 		); err != nil {
@@ -2118,45 +2183,42 @@ func (q *Queries) ListWorksByProviderID(ctx context.Context, arg ListWorksByProv
 }
 
 const listWorksToAdopt = `-- name: ListWorksToAdopt :many
-SELECT DISTINCT version.work_id
+SELECT DISTINCT version.work_id, item.filing_library_id, filed.file_id
 FROM library_place
 CROSS JOIN file_filing ON file_filing.file_id = library_place.file_id
   AND file_filing.library_kind = library_place.library_kind
 CROSS JOIN version ON version.id = file_filing.version_id
 CROSS JOIN item ON item.id = version.work_id
+CROSS JOIN version AS held ON held.work_id = item.id
+CROSS JOIN file_filing AS filed ON filed.version_id = held.id AND filed.library_kind = file_filing.library_kind
 WHERE library_place.library_id = ?1
   AND item.removed_at IS NULL AND item.filing_library_id IS NOT library_place.library_id
-  AND (SELECT governing.library_id FROM library_place AS governing
-       WHERE governing.file_id = file_filing.file_id
-         AND governing.library_kind = file_filing.library_kind
-       ORDER BY length(governing.root_path), governing.library_id LIMIT 1) = library_place.library_id
-  AND NOT EXISTS (
-    SELECT 1 FROM version AS held
-    CROSS JOIN file_filing AS filed ON filed.version_id = held.id
-    WHERE held.work_id = item.id
-      AND (SELECT governing.library_id FROM library_place AS governing
-           WHERE governing.file_id = filed.file_id
-             AND governing.library_kind = filed.library_kind
-           ORDER BY length(governing.root_path), governing.library_id LIMIT 1) = item.filing_library_id)
-ORDER BY version.work_id
+ORDER BY version.work_id, filed.file_id
 `
 
-// The titles of the videos a library now governs, whose filing library governs none of their files
-// any more, deleted or out-covered (D363 sections 5, 10): its pass files them from now on, as it
-// found them, with their history.
-func (q *Queries) ListWorksToAdopt(ctx context.Context, libraryID int64) ([]int64, error) {
+type ListWorksToAdoptRow struct {
+	WorkID          int64
+	FilingLibraryID *int64
+	FileID          int64
+}
+
+// The titles of the videos a library covers whose filing library is another, with every file each
+// holds of the kind: the library's pass files a title from now on when it files one of those files
+// and the filing library none, deleted or out-scored (D363 sections 5, 10; D664 section 4), as it
+// found it, with its history. Which library files a file is worked out in Go (ListPlacesOfFilesForKind).
+func (q *Queries) ListWorksToAdopt(ctx context.Context, libraryID int64) ([]ListWorksToAdoptRow, error) {
 	rows, err := q.db.QueryContext(ctx, listWorksToAdopt, libraryID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []int64{}
+	items := []ListWorksToAdoptRow{}
 	for rows.Next() {
-		var work_id int64
-		if err := rows.Scan(&work_id); err != nil {
+		var i ListWorksToAdoptRow
+		if err := rows.Scan(&i.WorkID, &i.FilingLibraryID, &i.FileID); err != nil {
 			return nil, err
 		}
-		items = append(items, work_id)
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

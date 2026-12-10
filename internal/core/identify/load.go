@@ -5,13 +5,16 @@ package identify
 import (
 	"context"
 	"fmt"
+	"maps"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
+	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
 // load reads the library, its roots, its files, and the titles and series it already has.
@@ -31,6 +34,9 @@ func (filer *libraryFiler) load(ctx context.Context, libraryID int64) error {
 			return err
 		}
 	}
+	if err := filer.loadPlacesOfCopies(ctx); err != nil {
+		return err
+	}
 	if err := filer.loadRecordedTimes(ctx, libraryID); err != nil {
 		return err
 	}
@@ -42,12 +48,47 @@ func (filer *libraryFiler) load(ctx context.Context, libraryID int64) error {
 	return filer.loadTitles(ctx, libraryID)
 }
 
+// loadPlacesOfCopies scores every place of the library's videos found at more than one, and keeps
+// of each such video the place that speaks for it, where this library would file that place (D664
+// §1, §4): a video whose speaker is another library's is that library's to file, and a place of it
+// here that does not speak for it is one more place of it.
+func (filer *libraryFiler) loadPlacesOfCopies(ctx context.Context) error {
+	copied := map[int64]bool{}
+	for _, file := range filer.files {
+		if isVideo(file) && file.HasCopies == 1 {
+			copied[file.ID] = true
+		}
+	}
+	var err error
+	filer.placesOfCopies, err = readPlacesOfFiles(ctx, filer.queries, filer.library.Kind,
+		slices.Sorted(maps.Keys(copied)), filer.anyNFOBody)
+	if err != nil {
+		return err
+	}
+	filer.files = slices.DeleteFunc(filer.files, func(file sqlcgen.ListIdentifyFilesRow) bool {
+		if !copied[file.ID] || !isVideo(file) {
+			return false
+		}
+		speaker, found := filer.placesOfCopies.speaker(file.ID)
+		return !found || speaker.place.PlaceID != file.PlaceID || speaker.place.GoverningLibraryID != filer.library.ID
+	})
+	return nil
+}
+
+// anyNFOBody is an NFO's bytes, from the snapshot where the library holds it, else as stored.
+func (filer *libraryFiler) anyNFOBody(ctx context.Context, fileID int64) ([]byte, error) {
+	if body, held := filer.snap.nfoBodies[fileID]; held {
+		return body, nil
+	}
+	return storedNFOBody(filer.queries)(ctx, fileID)
+}
+
 // loadNFOs reads the NFO files the library's source takes. A library asked for "TMDB only,
 // ignore NFO files" reads none, not even their ids or locked fields (D183 §2); they stay filed
 // as sidecars, so changing the library's source finds them. A video found at more than one place is
-// described by the NFO beside its first place, before one beside a copy (D363 §9).
+// described by the NFO beside the place that speaks for it, else by the best-scored place's that has
+// one, whichever library's folder holds it (D664 §3).
 func (filer *libraryFiler) loadNFOs(ctx context.Context) error {
-	besideACopy := map[int64]bool{} // the videos whose NFO so far is one beside a copy
 	for _, file := range filer.files {
 		isNFO := ptr.ValueOrZero(file.SidecarKind) == string(nodeproto.SidecarNFO)
 		if file.Filing != library.FilingAttached || !isNFO {
@@ -65,49 +106,17 @@ func (filer *libraryFiler) loadNFOs(ctx context.Context) error {
 		case nfo.Kind == nfoShow:
 			filer.showNFOs[path.Dir(file.Path)] = nfo
 		case file.AttachedToFile != nil:
-			video := *file.AttachedToFile
-			if _, isHeld := filer.nfoByVideo[video]; isHeld && file.IsBesideACopy == 1 && !besideACopy[video] {
-				break // the first place's NFO speaks for the file
-			}
-			filer.nfoByVideo[video], besideACopy[video] = nfo, file.IsBesideACopy == 1
+			filer.nfoByVideo[*file.AttachedToFile] = nfo
 		}
 		stem := strings.TrimSuffix(path.Base(file.Path), path.Ext(file.Path))
 		folder := path.Dir(file.Path)
 		filer.nfosByFolder[folder] = append(filer.nfosByFolder[folder], namedNFO{stem: stem, nfo: nfo})
 	}
-	return filer.loadSidecarsElsewhere(ctx, besideACopy)
-}
-
-// loadSidecarsElsewhere reads what lies beside a video's places the library does not cover: a video
-// two libraries of a kind cover is filed by one of them, and the NFO beside its first place speaks
-// for it whichever library's folder holds that place (D363 §9; the owner's library, 2026-12-10: a
-// video filed by the library holding its copy was named by the copy's file, its NFO in the other's
-// folder). One beside the first place wins over a copy's; one beside a copy elsewhere is taken only
-// where the library's own places have none. The videos whose NFO so far is a copy's are besideACopy.
-// The images there are kept for mapLocalArtwork (imagesElsewhere).
-func (filer *libraryFiler) loadSidecarsElsewhere(ctx context.Context, besideACopy map[int64]bool) error {
-	elsewhere, err := filer.queries.ListSidecarsBesidePlacesElsewhere(ctx, filer.library.ID)
-	if err != nil {
-		return fmt.Errorf("list what lies beside its videos' places elsewhere: %w", err)
-	}
-	for _, file := range elsewhere {
-		if file.SidecarKind == string(nodeproto.SidecarImage) {
-			filer.imagesElsewhere = append(filer.imagesElsewhere, file)
-			continue
+	for fileID, places := range filer.placesOfCopies {
+		delete(filer.nfoByVideo, fileID)
+		if index := slices.IndexFunc(places, func(place scoredPlace) bool { return place.readNFO != nil }); index >= 0 {
+			filer.nfoByVideo[fileID] = *places[index].readNFO
 		}
-		_, isHeld := filer.nfoByVideo[file.AttachedToFile]
-		if isHeld && (file.IsBesideACopy == 1 || !besideACopy[file.AttachedToFile]) {
-			continue
-		}
-		body, bodyErr := filer.queries.GetNFOBody(ctx, file.ID) // not of the library: the snapshot holds none
-		if bodyErr != nil {
-			return fmt.Errorf("read the NFO %s: %w", file.Path, bodyErr)
-		}
-		nfo, parseErr := ParseNFO(body)
-		if parseErr != nil || nfo.Kind == nfoShow {
-			continue
-		}
-		filer.nfoByVideo[file.AttachedToFile], besideACopy[file.AttachedToFile] = nfo, file.IsBesideACopy == 1
 	}
 	return nil
 }

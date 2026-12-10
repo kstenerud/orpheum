@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -74,38 +75,25 @@ func TestPass_OneKindOfLibraryFilesAFileOnceAndAnotherKindGivesItsOwnItem(t *tes
 	}
 }
 
-// D363 §2, §8, §9: a file at two places whose NFO files disagree is named by the one beside the place
-// first found; the doctor lists the file at both places, and the item whose NFO files disagree.
-func TestPass_TheNFOBesideTheFirstPlaceSpeaksForAFileAtTwo(t *testing.T) {
+// D363 §2, §8, §9; D664 §2: a file at two places whose NFO files disagree, each place scoring alike,
+// is named by the NFO beside the place first in byte order, though the other was found first; the
+// doctor lists the file at both places, and the item whose NFO files disagree.
+func TestPass_OfTwoPlacesScoringAlikeThePathFirstInByteOrderSpeaks(t *testing.T) {
 	t.Parallel()
 	lib := newTestLibrary(t, "movie", "nfo")
-	first, copied := "A/Metropolis (1927).mkv", "Z/Metropolis (1927).mkv" // the copy read after, by path too
-	lib.scan(nfoRecord("A/Metropolis (1927).nfo", metropolisNFO), videoRecord(first))
-	lib.clock.Advance(time.Minute)
-	all := librarytest.Scan(nodeproto.ScanBegin{RootPath: lib.rootPath}, []nodeproto.ScanRecord{
-		nfoRecord("A/Metropolis (1927).nfo", metropolisNFO), videoRecord(first),
-		nfoRecord("Z/Metropolis (1927).nfo", `<movie><title>Metropolis Wave</title><year>1927</year></movie>`),
-		videoMoved(first, copied),
-	}, true)
-	if err := lib.ingester.IngestScan(t.Context(), lib.nodeID, lib.rootPath, all); err != nil {
-		t.Fatal(err)
+	first, copied := "Z/Metropolis (1927).mkv", "A/Metropolis (1927).mkv" // the same length
+	lib.atTwoPlaces(first, copied,
+		nfoRecord("Z/Metropolis (1927).nfo", metropolisWaveNFO), nfoRecord("A/Metropolis (1927).nfo", metropolisNFO))
+	if places := lib.livePlaces(); places[libraryRoot+"/"+first] >= places[libraryRoot+"/"+copied] {
+		t.Fatalf("the places = %v; want the one in Z found first", places)
 	}
-	paths := lib.livePlaces()
-	firstID, copyID := paths[libraryRoot+"/"+first], paths[libraryRoot+"/"+copied]
-	storetest.ExecRaw(t, lib.database.Path(),
-		"DELETE FROM file_filing WHERE file_id = "+strconv.FormatInt(copyID, 10),
-		"UPDATE place SET file_id = "+strconv.FormatInt(firstID, 10)+" WHERE id = "+strconv.FormatInt(copyID, 10),
-		"DELETE FROM stream WHERE video_file = "+strconv.FormatInt(copyID, 10),
-		"DELETE FROM file_probe WHERE file_id = "+strconv.FormatInt(copyID, 10),
-		"DELETE FROM whole_file_hash WHERE file_id = "+strconv.FormatInt(copyID, 10),
-		"DELETE FROM file WHERE id = "+strconv.FormatInt(copyID, 10))
 	lib.passOf(lib.libraryID)
 	if got, want := lib.filings(), []string{"movie|listed|movie|Metropolis"}; !slices.Equal(got, want) {
-		t.Errorf("the filings = %v; want the file named by the NFO beside its first place: %v", got, want)
+		t.Errorf("the filings = %v; want the file named by the NFO beside its place in A: %v", got, want)
 	}
 	admin := library.NewAdmin(lib.database, lib.clock, nil, nil, library.Retirement{Work: noWork{}})
 	atPlaces, isMore, err := admin.FilesAtSeveralPlaces(t.Context())
-	wantPaths := []string{libraryRoot + "/" + first, libraryRoot + "/" + copied}
+	wantPaths := []string{libraryRoot + "/" + first, libraryRoot + "/" + copied} // the first found first
 	if err != nil || isMore || len(atPlaces) != 1 || !slices.Equal(atPlaces[0].Paths, wantPaths) {
 		t.Errorf("the files at several places = %+v, %v, %v; want the file at %v", atPlaces, isMore, err, wantPaths)
 	}
@@ -116,37 +104,164 @@ func TestPass_TheNFOBesideTheFirstPlaceSpeaksForAFileAtTwo(t *testing.T) {
 	}
 }
 
-// D363 §9: a video two libraries of a kind cover, each at a place of its own, is filed by one of them
-// and named by the NFO beside its first place, though that place is in the other's folder.
-func TestPass_TheNFOBesideAFirstPlaceInAnotherLibrarysFolderSpeaksForTheFile(t *testing.T) {
+const metropolisWaveNFO = `<movie><title>Metropolis Wave</title><year>1927</year></movie>`
+
+// namedMetropolisOnce is whether the filings are one, of a title named Metropolis.
+func namedMetropolisOnce(filings []string) bool {
+	return len(filings) == 1 && strings.HasSuffix(filings[0], "|Metropolis")
+}
+
+// D664 §2: of two places scoring alike whose paths differ in length, the shorter speaks, though it is
+// last in byte order.
+func TestPass_OfTwoPlacesScoringAlikeTheShorterPathSpeaks(t *testing.T) {
 	t.Parallel()
-	lib := newTestLibrary(t, "other", "nfo")
-	copies := lib.copiedIntoAShorterLibrary(nfoRecord("Kept longer/Metropolis.nfo", metropolisNFO))
-	lib.passOf(copies)
-	if got, want := lib.filings(), []string{"other|listed|other|Metropolis"}; !slices.Equal(got, want) {
-		t.Errorf("the filings = %v; want the file named by the NFO beside its first place: %v", got, want)
-	}
-	filing := storetest.QueryRaw(t, lib.database.Path(),
-		"SELECT filing_library_id FROM item WHERE kind = 'other' AND removed_at IS NULL")
-	if !slices.Equal(filing, []string{strconv.FormatInt(copies, 10)}) {
-		t.Errorf("the filing library = %v; want the copies' library %d, whose folder is the shorter", filing, copies)
+	lib := newTestLibrary(t, "movie", "nfo")
+	lib.atTwoPlaces("A longer/Metropolis (1927).mkv", "Z/Metropolis (1927).mkv",
+		nfoRecord("A longer/Metropolis (1927).nfo", metropolisWaveNFO),
+		nfoRecord("Z/Metropolis (1927).nfo", metropolisNFO))
+	lib.passOf(lib.libraryID)
+	if got := lib.filings(); !namedMetropolisOnce(got) {
+		t.Errorf("the filings = %v; want the file named by the NFO beside its shorter place, Metropolis", got)
 	}
 }
 
-// copiedIntoAShorterLibrary scans a video in the folder "Kept longer" with what lies beside it, and a
-// copy of it in the folder "Z"; makes the test library's folder "Kept longer" alone and adds another
-// library of other videos over "Z", whose folder is the shorter and so files the video (D363 §5).
-// Returns the other library's id.
-func (lib *testLibrary) copiedIntoAShorterLibrary(beside ...nodeproto.ScanRecord) int64 {
-	lib.t.Helper()
-	first, copied := "Kept longer/Metropolis.mkv", "Z/Metropolis reel (1927-01-10).mkv"
-	lib.scan(append(slices.Clone(beside), videoRecord(first))...)
-	lib.clock.Advance(time.Minute)
-	all := librarytest.Scan(nodeproto.ScanBegin{RootPath: lib.rootPath},
-		append(slices.Clone(beside), videoRecord(first), videoMoved(first, copied)), true)
-	if err := lib.ingester.IngestScan(lib.t.Context(), lib.nodeID, lib.rootPath, all); err != nil {
-		lib.t.Fatal(err)
+// D664 §1: an NFO that names a provider's id outscores one that does not.
+func TestPass_AnNFONamingAnIDOutscoresOneThatDoesNot(t *testing.T) {
+	t.Parallel()
+	lib := newTestLibrary(t, "movie", "nfo")
+	lib.atTwoPlaces("A/Metropolis (1927).mkv", "B/Metropolis (1927).mkv",
+		nfoRecord("A/Metropolis (1927).nfo", metropolisWaveNFO),
+		nfoRecord("B/Metropolis (1927).nfo",
+			`<movie><title>Metropolis</title><year>1927</year><uniqueid type="imdb">tt0017136</uniqueid></movie>`))
+	lib.passOf(lib.libraryID)
+	if got := lib.filings(); !namedMetropolisOnce(got) {
+		t.Errorf("the filings = %v; want the file named by the NFO naming an id, Metropolis", got)
 	}
+}
+
+// D664 §1: a name the library's kind reads whole outscores an image named for the video beside a name
+// that is not whole.
+func TestPass_ANameReadWholeOutscoresAnImage(t *testing.T) {
+	t.Parallel()
+	lib := newTestLibrary(t, "movie", "nfo")
+	lib.atTwoPlaces("A/Sunrise.mkv", "B/Metropolis (1927).mkv", imageRecord("A/Sunrise-poster.jpg"))
+	lib.passOf(lib.libraryID)
+	if got := lib.filings(); !namedMetropolisOnce(got) {
+		t.Errorf("the filings = %v; want the file named by its place whose name reads whole, Metropolis", got)
+	}
+}
+
+// D664 §1: a film's own folder, named with its title and year, outscores a folder that says nothing.
+func TestPass_AFilmsOwnFolderOutscoresAFolderThatSaysNothing(t *testing.T) {
+	t.Parallel()
+	lib := newTestLibrary(t, "movie", "nfo")
+	lib.atTwoPlaces("A/Sunrise (1927).mkv", "Metropolis (1927)/Metropolis (1927).mkv")
+	lib.passOf(lib.libraryID)
+	if got := lib.filings(); !namedMetropolisOnce(got) {
+		t.Errorf("the filings = %v; want the file named by its place in the film's own folder, Metropolis", got)
+	}
+}
+
+// D664 §5: a place that makes the file a film's extra does not compete to name it, though its NFO
+// would outscore the other.
+func TestPass_APlaceThatMakesTheFileAnExtraDoesNotSpeak(t *testing.T) {
+	t.Parallel()
+	lib := newTestLibrary(t, "movie", "nfo")
+	lib.atTwoPlaces("Metropolis (1927)/Trailers/Sunrise (1927).mkv", "Z/Metropolis (1927).mkv",
+		nfoRecord("Metropolis (1927)/Trailers/Sunrise (1927).nfo", metropolisWaveNFO))
+	lib.passOf(lib.libraryID)
+	if got, want := lib.filings(), []string{"movie|unidentified|movie|Metropolis"}; !slices.Equal(got, want) {
+		t.Errorf("the filings = %v; want the file a film of its own, named by its other place, which the "+
+			"provider does not know: %v", got, want)
+	}
+}
+
+// D664 §4: a video two libraries of a kind cover, each at a place of its own, is filed by the library
+// covering the place that speaks for it, here the one with its NFO, though the other's folder is the
+// shorter; the other's pass leaves it be.
+func TestPass_TheLibraryCoveringThePlaceThatSpeaksFilesTheFile(t *testing.T) {
+	t.Parallel()
+	lib := newTestLibrary(t, "other", "nfo")
+	copies := lib.copiedIntoASiblingLibrary("other", nfoRecord(keptPlace+".nfo", metropolisNFO))
+	lib.passOf(copies)
+	lib.passOf(lib.libraryID)
+	if got, want := lib.filings(), []string{"other|listed|other|Metropolis"}; !slices.Equal(got, want) {
+		t.Errorf("the filings = %v; want the file named by the NFO beside the place that speaks: %v", got, want)
+	}
+	got, want := lib.filingLibraries("other"), []string{strconv.FormatInt(lib.libraryID, 10)}
+	if !slices.Equal(got, want) {
+		t.Errorf("the filing library = %v; want %v, which covers the place with the NFO", got, want)
+	}
+}
+
+// D664 §4, §6: an NFO added beside a video's other place makes that place speak at the next pass, and
+// the library covering it adopts the title, which keeps its id.
+func TestPass_AnNFOAddedBesideTheOtherPlaceMovesTheFilingToItsLibrary(t *testing.T) {
+	t.Parallel()
+	lib := newTestLibrary(t, "other", "nfo")
+	copies := lib.copiedIntoASiblingLibrary("other")
+	lib.passOf(lib.libraryID)
+	lib.passOf(copies)
+	got, want := lib.filingLibraries("other"), []string{strconv.FormatInt(lib.libraryID, 10)}
+	if !slices.Equal(got, want) {
+		t.Fatalf("the filing library = %v; want %v, whose place's path is the shorter", got, want)
+	}
+	titleIDs := storetest.QueryRaw(t, lib.database.Path(), "SELECT id FROM item WHERE kind = 'other'")
+
+	copiedName := strings.TrimPrefix(copiedPlace, "Z/")
+	lib.rescanAt(libraryRoot+"/Z", videoMoved(keptPlace+".mkv", copiedName+".mkv"),
+		nfoRecord(copiedName+".nfo", metropolisNFO))
+
+	lib.passOf(copies)
+	lib.passOf(lib.libraryID)
+	if got, want := lib.filingLibraries("other"), []string{strconv.FormatInt(copies, 10)}; !slices.Equal(got, want) {
+		t.Errorf("the filing library = %v; want the copies' library %v, whose place now has an NFO", got, want)
+	}
+	if after := storetest.QueryRaw(t, lib.database.Path(), "SELECT id FROM item WHERE kind = 'other'"); !slices.Equal(
+		after, titleIDs) {
+		t.Errorf("the titles = %v; want the one before, %v, adopted", after, titleIDs)
+	}
+	if got, want := lib.filings(), []string{"other|listed|other|Metropolis"}; !slices.Equal(got, want) {
+		t.Errorf("the filings = %v; want the file named by the NFO now beside it: %v", got, want)
+	}
+}
+
+// D664 §1, §3: an NFO scores nothing in a library set to ignore NFO files (D183 §2), so an image
+// beside the other place outscores it; that place's library files the video, and takes the NFO the
+// place lacks from the place that has one.
+func TestPass_AnNFOInALibraryIgnoringThemScoresNothing(t *testing.T) {
+	t.Parallel()
+	lib := newTestLibrary(t, "movie", "tmdb")
+	copies := lib.copiedIntoASiblingLibrary("movie", nfoRecord(keptPlace+".nfo", metropolisNFO),
+		imageRecord(copiedPlace+"-poster.jpg"))
+	lib.passOf(lib.libraryID)
+	lib.passOf(copies)
+	if got, want := lib.filingLibraries("movie"), []string{strconv.FormatInt(copies, 10)}; !slices.Equal(got, want) {
+		t.Errorf("the filing library = %v; want the copies' library %v, whose place has an image", got, want)
+	}
+	if got, want := lib.filings(), []string{"movie|listed|movie|Metropolis"}; !slices.Equal(got, want) {
+		t.Errorf("the filings = %v; want the file named by the NFO beside its other place: %v", got, want)
+	}
+}
+
+// filingLibraries are the libraries filing the live titles of kind.
+func (lib *testLibrary) filingLibraries(kind string) []string {
+	lib.t.Helper()
+	return storetest.QueryRaw(lib.t, lib.database.Path(),
+		"SELECT filing_library_id FROM item WHERE kind = '"+kind+"' AND removed_at IS NULL")
+}
+
+// twoPlaces are the records of a video at first and at copied.
+func twoPlaces(first, copied string) []nodeproto.ScanRecord {
+	return []nodeproto.ScanRecord{videoRecord(first), videoMoved(first, copied)}
+}
+
+// atTwoPlaces scans a video at first, and then the same file at first and at copied, with what lies
+// beside them: one file at two places. Runs no pass after the second scan.
+func (lib *testLibrary) atTwoPlaces(first, copied string, beside ...nodeproto.ScanRecord) {
+	lib.t.Helper()
+	lib.scan(videoRecord(first))
+	lib.rescanAt(lib.rootPath, append(twoPlaces(first, copied), beside...)...)
 	paths := lib.livePlaces()
 	firstID, copyID := paths[libraryRoot+"/"+first], paths[libraryRoot+"/"+copied]
 	storetest.ExecRaw(lib.t, lib.database.Path(),
@@ -155,19 +270,46 @@ func (lib *testLibrary) copiedIntoAShorterLibrary(beside ...nodeproto.ScanRecord
 		"DELETE FROM stream WHERE video_file = "+strconv.FormatInt(copyID, 10),
 		"DELETE FROM file_probe WHERE file_id = "+strconv.FormatInt(copyID, 10),
 		"DELETE FROM whole_file_hash WHERE file_id = "+strconv.FormatInt(copyID, 10),
-		"DELETE FROM file WHERE id = "+strconv.FormatInt(copyID, 10),
-		// The test library's folder becomes the first place's alone, the longer of the two.
-		"UPDATE library_root SET root_path = root_path || '/Kept longer'")
-	return lib.alsoOver("Copies", "other", libraryRoot+"/Z")
+		"DELETE FROM file WHERE id = "+strconv.FormatInt(copyID, 10))
 }
 
-// A video two libraries cover is filed by one, and the poster named for it beside its place in the
-// other's folder is still its poster (the owner's library, 2026-12-10: such a video showed a frame
-// of itself, its poster beside its first place).
+// rescanAt ingests a complete scan of the folder root, of records. Runs no pass.
+func (lib *testLibrary) rescanAt(root string, records ...nodeproto.ScanRecord) {
+	lib.t.Helper()
+	lib.clock.Advance(time.Minute)
+	all := librarytest.Scan(nodeproto.ScanBegin{RootPath: root}, records, true)
+	if err := lib.ingester.IngestScan(lib.t.Context(), lib.nodeID, root, all); err != nil {
+		lib.t.Fatal(err)
+	}
+}
+
+// The places of copiedIntoASiblingLibrary's video, without their extension.
+const (
+	keptPlace   = "Kept longer/Metropolis"
+	copiedPlace = "Z/Metropolis reel (1927-01-10)"
+)
+
+// copiedIntoASiblingLibrary scans a video in the folder "Kept longer" and a copy of it in the folder
+// "Z", with what lies beside them; makes the test library's folder "Kept longer" alone and adds
+// another library of kind over "Z". In a library of other videos no name scores, so with
+// nothing beside either the place in "Kept longer", its path the shorter, speaks (D664 §1, §2).
+// Returns the other library's id.
+func (lib *testLibrary) copiedIntoASiblingLibrary(kind string, beside ...nodeproto.ScanRecord) int64 {
+	lib.t.Helper()
+	lib.atTwoPlaces(keptPlace+".mkv", copiedPlace+".mkv", beside...)
+	// The test library's folder becomes the first place's alone.
+	storetest.ExecRaw(lib.t, lib.database.Path(), "UPDATE library_root SET root_path = root_path || '/Kept longer'")
+	return lib.alsoOver("Copies", kind, libraryRoot+"/Z")
+}
+
+// D664 §3: a video two libraries cover is filed by the one covering the place that speaks for it, and
+// the poster named for it beside its other place, in the other library's folder, is its poster, which
+// the place that speaks lacks (the owner's library, 2026-12-10: such a video showed a frame of itself).
 func TestPass_AnImageBesideAPlaceInAnotherLibrarysFolderIsTheVideos(t *testing.T) {
 	t.Parallel()
 	lib := newTestLibrary(t, "other", "nfo")
-	copies := lib.copiedIntoAShorterLibrary(imageRecord("Kept longer/Metropolis-poster.jpg"))
+	copies := lib.copiedIntoASiblingLibrary("other", imageRecord(keptPlace+"-poster.jpg"),
+		nfoRecord(copiedPlace+".nfo", metropolisNFO))
 	report, err := lib.pass.IdentifyLibrary(t.Context(), copies)
 	if err != nil {
 		t.Fatal(err)

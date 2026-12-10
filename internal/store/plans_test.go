@@ -362,8 +362,9 @@ func wholeReadsAllowed() map[string]string {
 		"ListFilteredItemIDs": "a list's genre, person, decade or unwatched filter reads the films and series " +
 			"once, as MatchSubstring reads every name for a short query (D48): a household's titles take " +
 			"milliseconds",
-		"ListWorkFiles":    folders + "a title's files at the places its person reaches",
-		"ListWorksToAdopt": folders + "the identification pass, once",
+		"ListWorkFiles": folders + "a title's files at the places its person reaches",
+		"ListPlacesOfFilesForKind": folders + "the places of a pass's copied videos, and of the titles it " +
+			"may adopt, once a pass (D664)",
 		"FindTitlesSubstring": "a grouped search's query too short for either full-text index reads every " +
 			"name once, as search does (D48); " + folders + "its titles",
 		"FindPeopleSubstring": "a grouped search's query too short for either full-text index reads every " +
@@ -471,8 +472,8 @@ func weakSearchesAllowed() map[string]string {
 		"ListFilesToCompare":              library + "a scan's comparison",
 		"ListFilesAHeldBackScanDidNotSee": library + "what a withheld scan would remove",
 		"ListIdentifyFiles":               library + "the identification pass",
-		"ListSidecarsBesidePlacesElsewhere": library + "the identification pass, once, the NFO files and " +
-			"images beside its videos' places in another library's folder (D363 section 9)",
+		"ListWorksToAdopt": library + "the identification pass, once, the titles of its videos another " +
+			"library files, each with its files, whose places say which library files them (D664 section 4)",
 		"ListLibrarySeriesWithFetchedGroups": library + "a pass's last step, its series with an episode group " +
 			"fetched, whose episodes it keeps placed (episode-orderings.md)",
 		"ListLibrarySeriesFilesOrderings": library + "the identification pass, once, its series whose files " +

@@ -307,8 +307,9 @@ type libraryFiler struct {
 	titleIDByFile      map[int64]int64
 	extraReasonByFile  map[int64]string       // an extra's file, and why it is one (D163)
 	localArt           map[int64][]LocalImage // the images beside each item (D215)
-	// The images beside its videos' places in another library's folder (loadSidecarsElsewhere).
-	imagesElsewhere  []sqlcgen.ListSidecarsBesidePlacesElsewhereRow
+	// placesOfCopies are the places of its videos found at more than one, ranked by what each says on
+	// disk, the one that speaks for the video first (loadPlacesOfCopies, D664).
+	placesOfCopies   placesOfFiles
 	seriesIDByFolder map[string]int64     // the folder a series' images sit in
 	seriesSpecByID   map[int64]seriesSpec // what this pass's files say about each series
 	seriesMatchByID  map[int64]sqlcgen.GetSeriesForMatchRow
