@@ -667,7 +667,8 @@ class SessionConnection
     if (message.type === "welcome") {
       this.#welcomed();
     } else if (after.status === "ended") {
-      // ended by the server, or refused for the protocol's version (versionMismatch) or a hello's key (unknownKey)
+      // ended by the server, or refused: for the protocol's version (versionMismatch), or a
+      // hello for a key (unknownKey)
       this.#stopTimers();
       this.#socket?.close();
     }
