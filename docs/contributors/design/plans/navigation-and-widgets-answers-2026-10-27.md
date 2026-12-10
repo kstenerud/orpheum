@@ -7540,3 +7540,18 @@ timing.
 - **A key the Watch Together socket does not know:** "The client should either do a reload on its own, or tell
   the user to reload if it can't. We'll also need to deal with issues like this when we have native apps."
   Being built; its decision is recorded with the build.
+
+### Walked on staging: a file copied in while its root was scanned (D669, 2026-12-10)
+
+Half of a test file was written into the lead's own test root on staging as the core restarted and scanned
+it, and the rest 50 s later. The scan that met the half-written file ended `partial` with one file left for
+later and read nothing of it; a follow-up the core asked for by itself 54 s later found the file changed
+since and left it again; the next, two minutes after, read it, and the scan ended `complete`. No person
+asked for either follow-up, and the root had no watch. Not walked: a file whose read fails, a folder
+changed while listed, and a folder moved during a scan (the owner, 2026-12-10: the gap where a folder moves
+from a directory not yet listed into one already listed stays as built).
+
+Seen on the way, for the next batch: the node started no watch on that root and four others, and said of
+none of them that it is not watched; only the three roots on a network filesystem were refused aloud. The
+same was filed of one root on production. Until it is understood, a copy into such a root is found by its
+periodic scan alone.
