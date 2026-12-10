@@ -413,6 +413,34 @@ describe("a synopsis's More, in its first frame", () => {
   });
 });
 
+// The owner, 2026-12-10: an overview's line breaks were run together into one paragraph.
+describe("an overview's line breaks", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("are drawn as breaks, in a synopsis and in an overview shown whole", async () => {
+    mounted = await mount(
+      <div style={{ width: "400px" }}>
+        <Synopsis text="One." />
+        <Synopsis text={"One.\nTwo."} />
+        <div className="title-head__about">
+          <p>One.</p>
+          <p>{"One.\nTwo."}</p>
+        </div>
+      </div>,
+    );
+    const heights = [
+      ...mounted.container.querySelectorAll(".title-head__synopsis > p, .title-head__about > p"),
+    ].map((each) => each.getBoundingClientRect().height);
+    expect(heights).toHaveLength(4);
+    expect(heights[1]).toBeGreaterThan((heights[0] ?? 0) * 1.5);
+    expect(heights[3]).toBeGreaterThan((heights[2] ?? 0) * 1.5);
+  });
+});
+
 describe("a title's backdrop, dimmed as far as its picture needs (backdrop-dimming.ts)", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {

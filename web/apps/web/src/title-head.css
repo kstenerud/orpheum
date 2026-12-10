@@ -84,9 +84,12 @@
   padding-block-end: var(--space-4);
 }
 
+/* An overview's line breaks are its writer's paragraphs, kept by the server (textindex.Prose): drawn
+   as breaks, not run together as HTML does by default (the owner, 2026-12-10). */
 .title-head__about > p {
   max-width: var(--size-reading);
   margin-block: 0 var(--space-2);
+  white-space: pre-line;
 }
 
 .title-head__tagline {
@@ -96,4 +99,5 @@
 
 .title-head__synopsis > p {
   margin-block-end: var(--space-2);
+  white-space: pre-line;
 }
