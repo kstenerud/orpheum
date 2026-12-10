@@ -5,6 +5,7 @@ package scan
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"sync/atomic"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/node/execx"
@@ -318,5 +320,52 @@ func TestList_WaitsBetweenDirectoriesWhileItIsPaused(t *testing.T) {
 		if record.Type == nodeproto.RecordScanComplete {
 			t.Error("a listing stopped as it waited said it was complete")
 		}
+	}
+}
+
+// A directory an entry was added to after the listing read it, as a series copied in adds one, is
+// said to have changed while listed, before the listing's end, so the core removes nothing under it
+// in this scan; a directory nothing changed in is not (D669 §3). The listing's between, called before
+// each directory it reads, is where the copy goes on; the directory's times are also set, so the
+// change shows whatever the grain of the filesystem's clock.
+func TestList_SaysWhichDirectoryChangedWhileItWasListed(t *testing.T) {
+	t.Parallel()
+	root := writeTree(t, map[string]string{
+		"Shows/Arkon/Season 1/a.mkv": "a", "Shows/Arkon/Season 2/b.mkv": "b", "Movies/loose.mkv": "c",
+	})
+	media := nodetest.OpenMediaRoot(t, root)
+	scanner := NewScanner([]*confine.MediaRoot{media}, &fakeProber{}, options)
+	seasonOne := filepath.Join(root, "Shows", "Arkon", "Season 1")
+	waits := 0
+	records, err := scanner.List(t.Context(), media, everything, func() error {
+		waits++
+		if waits != 6 { // ".", Movies, Shows, Shows/Arkon, its Season 1, then its Season 2
+			return nil
+		}
+		if err := os.WriteFile(filepath.Join(seasonOne, "c.mkv"), []byte("d"), 0o600); err != nil {
+			return fmt.Errorf("copy in: %w", err)
+		}
+		if err := os.Chtimes(seasonOne, time.Unix(1, 0), time.Unix(1, 0)); err != nil {
+			return fmt.Errorf("set its times: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var changed []string
+	for _, line := range summary(records) {
+		if strings.HasPrefix(line, "changedWhileListed ") {
+			changed = append(changed, line)
+		}
+	}
+	want := []string{"changedWhileListed Shows/Arkon/Season 1"}
+	if !slices.Equal(changed, want) {
+		t.Errorf("changed while listed: %q; want %q", changed, want)
+	}
+	if last := records[len(records)-1]; last.Type != nodeproto.RecordScanComplete ||
+		records[len(records)-2].Type != nodeproto.RecordChangedWhileListed {
+		t.Errorf("the listing ended %q after %q; want the changed directory, then complete", last.Type,
+			records[len(records)-2].Type)
 	}
 }

@@ -384,6 +384,14 @@ func (batch *ingestBatch) recordError(ctx context.Context, scan *scanState, fail
 	return batch.recordFiling(ctx, scan, failure.Path, FilingErrored, string(failure.Code), detail)
 }
 
+// markChangedWhileListed marks a directory that changed while its listing read it as a region the
+// scan could not read: an entry added, removed or renamed there may have been missed, so nothing
+// under it is removed or moved out of it in this scan, and the follow-up lists it again (D669 §3).
+func (scan *scanState) markChangedWhileListed(changed *nodeproto.ChangedWhileListed) {
+	scan.changedPlaceCount++
+	scan.unreadPaths = append(scan.unreadPaths, string(resolveReportedPath(scan.root, changed.Path).reportedBytes))
+}
+
 // markUnread marks the region a failure leaves unread, where no removal or move may take a file for
 // gone: an entry is unknown, not absent; a subtree hides everything below it; a root or a stopped
 // scan hides everything (D40). Entries of one directory whose errors the node collapsed into one

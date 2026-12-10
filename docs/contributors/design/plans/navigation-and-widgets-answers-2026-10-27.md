@@ -7122,6 +7122,18 @@ Whether scan 87 was this fault or a real removal (the old folder deleted after i
 the two `placeMovedToCopy`) needs production's `nodeScanFinished` for scan 87: `errorCount` 0 says
 the listing saw those folders without the files.
 
+The owner chose the four mends (D669). *Built (2026-12-10):* the size-and-time-stable check before a
+first read and the follow-ups (§1), and a failed read keeping its filings (§2). *Built (2026-12-10),
+§3:* the node stamps each directory by its change and modified times before reading it, stats each
+again at the listing's end and names those that differ (`changedWhileListed`, node protocol 93);
+the core removes nothing under one, as under a place it could not read, counts them
+(`changedPlaceCount` on `nodeScanFinished` and `scanKeptWhatItCouldNotRead`) and follows the scan
+up. Left open by it: a folder moved out of a directory not yet read into one already read holds
+removals under the directory it went into, which the listing marks changed, not under the one it
+left, whose files are then removed if that one stayed as it was from its own read to the listing's
+end; the follow-up finds them at their new place. Holding every removal of a
+scan in which any directory changed would close that, at the cost of no removal while a copy goes on.
+
 ### Next batch: an interlaced picture its file does not say is one (the owner, 2026-12-08)
 
 D645 trusts the one field order FFprobe reports for the stream. The owner, when told other servers

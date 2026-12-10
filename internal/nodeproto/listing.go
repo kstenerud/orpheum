@@ -27,6 +27,8 @@ type ScanRecord struct {
 	Error         *ScanError     `json:"error,omitempty"`
 	ScanComplete  *ScanComplete  `json:"scanComplete,omitempty"`
 	ChunksChecked *ChunksChecked `json:"chunksChecked,omitempty"`
+	// ChangedWhileListed is a directory that changed while a listing read it (D669 §3).
+	ChangedWhileListed *ChangedWhileListed `json:"changedWhileListed,omitempty"`
 }
 
 // List asks the node to list what is under Path, relative to RootPath, one of its roots, to Depth
@@ -56,8 +58,9 @@ type ScanOf struct {
 // Listing is a listing's answer: scanBegin with the root's facts, then a record for every entry,
 // in byte order of name, a directory's entries after it — listed with its stat; mount for a
 // directory on another device than its parent; skip for a link out of the roots or what is neither
-// a file nor a directory; error for what could not be read — and scanComplete, unless it was
-// stopped. It reads no file: which files need reading is the core's to say (D240 §3).
+// a file nor a directory; error for what could not be read — then changedWhileListed for each
+// directory it read that changed meanwhile (D669 §3), and scanComplete, unless it was stopped. It
+// reads no file: which files need reading is the core's to say (D240 §3).
 type Listing struct {
 	Records []ScanRecord `json:"records"`
 	// Refusal says why the node listed nothing: a root it was not given (D107).

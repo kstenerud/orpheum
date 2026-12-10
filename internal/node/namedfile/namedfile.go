@@ -138,7 +138,8 @@ func open(
 	if !info.Mode().IsRegular() {
 		return nil, nil, fmt.Errorf("%s: %w", relativePath, ErrNotRegular)
 	}
-	inode, changedAt := inodeAndChangedAt(info)
+	inode, _ := confine.InodeOf(info)
+	changedAt, _ := confine.ChangedAtOf(info)
 	version := fileVersion{
 		root: root.Path(), path: relativePath, sizeBytes: info.Size(), modifiedAt: info.ModTime(),
 		inode: inode, changedAt: changedAt,

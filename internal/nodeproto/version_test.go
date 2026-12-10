@@ -273,6 +273,9 @@ var wireShapeByVersion = map[int]string{
 	// attempt, and a node of 91 says such a run failed, which a core of 92 counts toward giving its
 	// chunk up.
 	92: "98e4ba3c4a98231dc021a8e68696ff7cabb35909bd2ec92dd858544d353e0117",
+	// 93 adds the changedWhileListed record, a directory that changed while a listing read it, under
+	// which the core removes nothing in that scan (D669 §3): a node of 92 names none.
+	93: "cd5cbeb7c7f0e242abfc9f63ccb9c52e1e578fb319d2b7ae9e672c2c45a84d42",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -523,6 +526,15 @@ var routesByVersion = map[int][]string{
 	},
 	// 92 adds the refusal code busy (D667); the routes are 91's.
 	92: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 93 adds the changedWhileListed record (D669 §3); the routes are 92's.
+	93: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

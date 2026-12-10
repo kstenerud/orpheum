@@ -32,13 +32,14 @@ type followUp struct {
 }
 
 // noteFollowUp settles what a root's ended scan leaves owed: a follow-up when its listing left a
-// video for later or a file it knows failed while read (D669 §2), due followUpFirstAfter after the
+// video for later, a file it knows failed while read (D669 §2) or a directory that changed while
+// listed (D669 §3), due followUpFirstAfter after the
 // last doubled for each try in a row that read nothing; none once a scan covering the one owed
 // leaves nothing (D669). The mutex is held.
 func (scans *Scans) noteFollowUp(ctx context.Context, scan cachegen.Scan, ended ScanEnded) {
 	root, scope := ScanRoot{NodeID: scan.NodeID, RootPath: scan.RootPath}, cleanScope(scan.ScopePath)
 	owed, isOwed := scans.followUps[root]
-	if ended.LeftForLaterCount == 0 && ended.ReadFailedCount == 0 {
+	if ended.LeftForLaterCount == 0 && ended.ReadFailedCount == 0 && ended.ChangedPlaceCount == 0 {
 		if isOwed && widerScope(scope, owed.scope) == scope {
 			delete(scans.followUps, root)
 		}
@@ -64,7 +65,8 @@ func (scans *Scans) noteFollowUp(ctx context.Context, scan cachegen.Scan, ended 
 	scans.logger.DebugContext(ctx, "a scan left files that may still be being written; a follow-up reads them",
 		slogx.EventKey, "scanFollowUpOwed", "nodeId", scan.NodeID,
 		"rootId", scans.rootID(ctx, scan.NodeID, scan.RootPath), "scopePath", scope,
-		"leftForLaterCount", ended.LeftForLaterCount, "readFailedCount", ended.ReadFailedCount, "tries", tries+1)
+		"leftForLaterCount", ended.LeftForLaterCount, "readFailedCount", ended.ReadFailedCount,
+		"changedPlaceCount", ended.ChangedPlaceCount, "tries", tries+1)
 }
 
 // RequestFollowUps asks for each follow-up that is due (noteFollowUp), and says how many it asked

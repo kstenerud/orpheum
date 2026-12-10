@@ -118,6 +118,9 @@ type scanState struct {
 	// readFailedCount is how many files the core knows failed while read, each kept as it was filed
 	// and read again by the follow-up (D669 §2).
 	readFailedCount int
+	// changedPlaceCount is how many directories its listing said changed while listed, under which
+	// nothing is removed and which the follow-up lists again (D669 §3).
+	changedPlaceCount int
 }
 
 // correctionTotals are a scan's probes read again and compared with those kept, those that differed,
@@ -203,6 +206,9 @@ type ScanEnded struct {
 	// ReadFailedCount is how many files the core knows failed while read, which a follow-up reads
 	// again (D669 §2).
 	ReadFailedCount int
+	// ChangedPlaceCount is how many directories changed while listed, under which the scan removed
+	// nothing and which a follow-up lists again (D669 §3).
+	ChangedPlaceCount int
 }
 
 // EndScan ends the scan of a node's root with complete, as IngestScan does with a scanComplete
@@ -315,6 +321,7 @@ func (batch *ingestBatch) noteEnded(scan *scanState, outcome string, removedCoun
 		*batch.ended = ScanEnded{
 			Outcome: outcome, RemovedCount: removedCount, LibraryIDs: slices.Clone(scan.libraryIDs),
 			LeftForLaterCount: scan.leftForLaterCount, ReadFailedCount: scan.readFailedCount,
+			ChangedPlaceCount: scan.changedPlaceCount,
 		}
 	}
 }
@@ -353,8 +360,8 @@ func (batch *ingestBatch) ingestRecord(ctx context.Context, record nodeproto.Sca
 		if scan := batch.scanInProgress(); scan != nil {
 			return batch.recordSidecar(ctx, scan, record.Sidecar)
 		}
-	case nodeproto.RecordMount:
-		batch.recordMount(record.Mount)
+	case nodeproto.RecordMount, nodeproto.RecordChangedWhileListed:
+		batch.recordDirectory(record)
 	case nodeproto.RecordChunksChecked:
 		batch.ingester.noteChunksChecked(ctx, batch.ingester.scans[batch.key], record.ChunksChecked)
 	case nodeproto.RecordListed:
@@ -363,11 +370,17 @@ func (batch *ingestBatch) ingestRecord(ctx context.Context, record nodeproto.Sca
 	return nil
 }
 
-// recordMount notes a mount boundary the batch's scan in progress crossed, with its device.
-func (batch *ingestBatch) recordMount(mount *nodeproto.Mount) {
-	if scan := batch.scanInProgress(); scan != nil {
-		mountPath := resolveReportedPath(scan.root, mount.Path).text
-		scan.mounts[mountPath] = mount.FilesystemDevice
+// recordDirectory notes what the batch's scan in progress found of a directory: a mount boundary it
+// crossed, with its device; or that it changed while listed (D669 §3).
+func (batch *ingestBatch) recordDirectory(record nodeproto.ScanRecord) {
+	scan := batch.scanInProgress()
+	switch {
+	case scan == nil:
+	case record.Mount != nil:
+		mountPath := resolveReportedPath(scan.root, record.Mount.Path).text
+		scan.mounts[mountPath] = record.Mount.FilesystemDevice
+	case record.ChangedWhileListed != nil:
+		scan.markChangedWhileListed(record.ChangedWhileListed)
 	}
 }
 

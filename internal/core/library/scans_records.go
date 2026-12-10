@@ -224,14 +224,16 @@ func (scans *Scans) complete(ctx context.Context, scan cachegen.Scan) error {
 	// Its scanId joins it to the scan's start (scanListingSent); toExamineCount is the files its
 	// listing left the core to read: new, changed or asked read again (the logging drill of 2026-12-01);
 	// outcome and removedCount are what its end did (proposals-2026-12-02 E5); leftForLaterCount the
-	// videos its listing left to a follow-up, as they may still be being written (D669 §1).
+	// videos its listing left to a follow-up, as they may still be being written (D669 §1); and
+	// changedPlaceCount the directories that changed while listed, where it removed nothing (D669 §3).
 	scans.logger.InfoContext(ctx, "a node finished a scan",
 		slogx.EventKey, "nodeScanFinished",
 		"scanId", scan.ID, "nodeId", scan.NodeID, "rootId", scans.rootID(ctx, scan.NodeID, scan.RootPath),
 		"libraryIds", libraryIDsAttribute(ended.LibraryIDs), "listedCount", scan.ListedCount,
 		"toExamineCount", scan.ToExamineCount, "examinedCount", scan.ExaminedCount, "errorCount", complete.ErrorCount,
 		"isStoppedByErrors", complete.IsStoppedByErrors, "outcome", ended.Outcome, "removedCount", ended.RemovedCount,
-		"leftForLaterCount", ended.LeftForLaterCount, "readFailedCount", ended.ReadFailedCount)
+		"leftForLaterCount", ended.LeftForLaterCount, "readFailedCount", ended.ReadFailedCount,
+		"changedPlaceCount", ended.ChangedPlaceCount)
 	scans.noteFollowUp(ctx, scan, ended)
 	return scans.endThenAgain(ctx, scan)
 }

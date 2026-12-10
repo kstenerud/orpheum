@@ -37029,6 +37029,22 @@ recommendations."
 4. **A scan that could not read somewhere, held removals back or left files for later ends
    "partial",** told apart from complete where the scan's outcome is stored, logged and shown.
 
+**Status:** decided. §1 to §3 are built; §4 is not yet.
+
+**Proven by:**
+- 1: `TestTakeListing_AVideoBeingWrittenIsReadOnlyOnceItsSizeAndTimeStayAsTheyWere`,
+  `TestTakeListing_AVideoWrittenLongBeforeIsReadAtItsFirstListing`,
+  `TestScans_AScanThatLeftAVideoForLaterIsFollowedUpAndTheFollowUpReadsIt`,
+  `TestScans_FollowUpsOfAVideoWrittenForEverStopAfterTheirMostTries` (internal/core/library);
+  `TestSweeps_TheFollowUpsOfScansAreAskedForEveryTenSeconds` (internal/core/assembly)
+- 2: `TestIngest_AFiledVideoThatCannotBeReadKeepsItsFilingsAndIsReadAgain`,
+  `TestIngest_AVideoWhoseFirstReadFailsIsReadAgain`, `TestScans_AScanInWhichAReadFailedIsFollowedUp`
+  (internal/core/library)
+- 3: `TestList_SaysWhichDirectoryChangedWhileItWasListed` (internal/node/scan);
+  `TestTakeListing_AFileMissingUnderADirectoryThatChangedWhileListedIsRemovedOnlyByAStableListing`,
+  `TestScans_AScanInWhichADirectoryChangedWhileListedIsFollowedUp` (internal/core/library). Node
+  protocol 93.
+
 ## D670 — A Watch Together message with a key the core does not know is refused, naming it, and the page reloads or reports it, amending D456 §6 and cut-a §5.1
 
 **Decided** (2026-12-10), by the project owner. Under D456 §6 an unknown field stays allowed: the
@@ -37068,15 +37084,6 @@ We'll also need to deal with issues like this when we have native apps."
 **Status:** decided.
 
 **Proven by:**
-- 1: `TestTakeListing_AVideoBeingWrittenIsReadOnlyOnceItsSizeAndTimeStayAsTheyWere`,
-  `TestTakeListing_AVideoWrittenLongBeforeIsReadAtItsFirstListing`,
-  `TestScans_AScanThatLeftAVideoForLaterIsFollowedUpAndTheFollowUpReadsIt`,
-  `TestScans_FollowUpsOfAVideoWrittenForEverStopAfterTheirMostTries` (internal/core/library);
-  `TestSweeps_TheFollowUpsOfScansAreAskedForEveryTenSeconds` (internal/core/assembly)
-- 2: `TestIngest_AFiledVideoThatCannotBeReadKeepsItsFilingsAndIsReadAgain`,
-  `TestIngest_AVideoWhoseFirstReadFailsIsReadAgain`, `TestScans_AScanInWhichAReadFailedIsFollowedUp`
-  (internal/core/library)
-
 - 1: `TestTogether_AMessageWithAnUnknownKeyIsRefusedNamingItAndActedOnNot`,
   `TestTogether_AnUnknownKeyOfAnotherVersionIsRefusedForTheVersion` (internal/core/api);
   `TestUnmarshalKnownKeys_RefusesAKeyNamingNoFieldAtAnyDepth`,

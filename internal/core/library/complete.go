@@ -311,7 +311,8 @@ func (batch *ingestBatch) logUnreadKept(ctx context.Context, scan *scanState, ke
 	rootID := batch.rootID(ctx, scan.root)
 	batch.ingester.logger.WarnContext(ctx, "a scan kept as they were the files where it could not read",
 		slogx.EventKey, "scanKeptWhatItCouldNotRead", "nodeId", batch.nodeID, "rootId", rootID,
-		"unreadPlaceCount", len(scan.unreadPaths), "keptFileCount", keptCount)
+		"unreadPlaceCount", len(scan.unreadPaths), "changedPlaceCount", scan.changedPlaceCount,
+		"keptFileCount", keptCount)
 	batch.ingester.logger.DebugContext(ctx, "the places a scan could not read",
 		slogx.EventKey, "scanKeptWhatItCouldNotRead", "nodeId", batch.nodeID, "rootId", rootID,
 		"paths", scan.unreadPaths)

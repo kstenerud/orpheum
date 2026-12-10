@@ -18,6 +18,8 @@ const (
 	// RecordChunksChecked is what an examining found checking a file's stores of chunks against their
 	// records, for a full rescan (D392 §4).
 	RecordChunksChecked RecordType = "chunksChecked"
+	// RecordChangedWhileListed is a directory a listing read that changed while it was listed (D669 §3).
+	RecordChangedWhileListed RecordType = "changedWhileListed"
 )
 
 // SidecarKind is what a sidecar file is for.
@@ -56,6 +58,15 @@ type Sidecar struct {
 type Mount struct {
 	Path             Path   `json:"path"`
 	FilesystemDevice uint64 `json:"filesystemDevice"`
+}
+
+// ChangedWhileListed is a directory a listing read whose change or modified time, or whether it is there at
+// all, was not at the listing's end what it was before the listing read it: an entry was added,
+// removed or renamed in it meanwhile, so the listing may have missed what is under it. The core
+// removes nothing under it in that scan, as under a place it could not read, and scans it again
+// (D669 §3, D40).
+type ChangedWhileListed struct {
+	Path Path `json:"path"`
 }
 
 // Status is the node saying it is alive and what it is doing, posted to PathStatus each tick. The

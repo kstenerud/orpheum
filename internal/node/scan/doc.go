@@ -39,6 +39,10 @@
 //     TestList_WaitsBetweenDirectoriesWhileItIsPaused.
 //   - A cancelled listing ends with a run-scoped error and never with scanComplete, so the core
 //     removes nothing for it (D39). TestList_ACancelledListingNeverSaysComplete.
+//   - A listing stamps each directory it reads, by its change and modified times, before reading it,
+//     stats each again at its end and says which changed meanwhile, before scanComplete, so the
+//     core removes nothing under a directory an entry was added to, removed from or renamed in as it
+//     was listed (D669 §3). TestList_SaysWhichDirectoryChangedWhileItWasListed.
 //   - A name that is not UTF-8 keeps its bytes, listed and examined (D49).
 //     TestListAndExamine_ANameThatIsNotUTF8KeepsItsBytes.
 //   - scanBegin carries the root's device and mount facts, and every directory on another device
@@ -61,10 +65,12 @@
 //   - D42: nodes are sensors; the core decides.
 //   - D107: a node's roots are set on the node.
 //   - D240: a scan is a listing the core compares, and the examining of what it needs read.
+//   - D669: a scan while files are copied in.
 //   - docs/contributors/design/plans/scanner.md.
 //
 // # Where to change
 //
-//   - scan.go: the listing; examine.go: reading the files the core names; errors.go: the error
-//     vocabulary and collapsing. The wire types are in internal/nodeproto.
+//   - scan.go: the listing; changed.go: its directories that changed while listed; examine.go:
+//     reading the files the core names; errors.go: the error vocabulary and collapsing. The wire
+//     types are in internal/nodeproto.
 package scan

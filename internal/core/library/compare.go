@@ -182,7 +182,7 @@ func (listing *listingComparison) take(ctx context.Context, record nodeproto.Sca
 			return nil
 		}
 	case nodeproto.RecordObserved, nodeproto.RecordSidecar, nodeproto.RecordSkip,
-		nodeproto.RecordMount, nodeproto.RecordChunksChecked:
+		nodeproto.RecordMount, nodeproto.RecordChunksChecked, nodeproto.RecordChangedWhileListed:
 	}
 	if err := listing.markSeen(ctx); err != nil {
 		return err

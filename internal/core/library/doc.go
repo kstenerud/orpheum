@@ -230,6 +230,12 @@
 //     TestTakeListing_NoVideoMovesOutOfWhereItsListingCouldNotRead,
 //     TestIngest_NoFileMovesByItsPayloadOutOfWhereTheScanCouldNotRead.
 //
+//   - A directory its node says changed while listed (changedWhileListed) is a place the scan could
+//     not read, as above: nothing under it is removed or moved out of it in that scan, the scan is
+//     followed up, and a later listing in which it stayed as it was removes what is gone (D669 §3).
+//     TestTakeListing_AFileMissingUnderADirectoryThatChangedWhileListedIsRemovedOnlyByAStableListing,
+//     TestScans_AScanInWhichADirectoryChangedWhileListedIsFollowedUp.
+//
 //   - Paths are stored in NFC beside their bytes (D49). TestIngest_APathIsStoredInNFCBesideItsBytes.
 //
 //   - What a node reports is cleaned where it enters the core: paths (the text; the bytes kept

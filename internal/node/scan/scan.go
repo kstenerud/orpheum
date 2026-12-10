@@ -135,6 +135,9 @@ type walk struct {
 	// isStartRead is whether the walk has read the directory it starts at, whose entries listed of
 	// all of them measure how far it is (execx.Measured).
 	isStartRead bool
+	// readDirectories are the directories the walk read, each stamped before it read it, which its end
+	// stats again (reportChanged).
+	readDirectories []readDirectory
 }
 
 // run walks start, under root, between scanBegin and scanComplete.
@@ -169,6 +172,9 @@ func (walk *walk) run(root *confine.MediaRoot, start string) error {
 			return flushErr
 		}
 		return fmt.Errorf("list %s: %w", root.Path(), ctx.Err())
+	}
+	if err := walk.reportChanged(); err != nil {
+		return err
 	}
 	return emit(nodeproto.ScanRecord{Type: nodeproto.RecordScanComplete, ScanComplete: &nodeproto.ScanComplete{
 		RootPath:          root.Path(),
@@ -212,6 +218,7 @@ func (walk *walk) walkDirectory(place location) error {
 	if err := walk.between(); err != nil {
 		return walk.errors.emitErr // the listing's context ended as it waited: run says so
 	}
+	before := stampOf(place)
 	entries, err := place.mediaRoot.ReadDir(place.relativePath)
 	if err != nil {
 		scope := nodeproto.ScopeSubtree
@@ -220,6 +227,7 @@ func (walk *walk) walkDirectory(place location) error {
 		}
 		return walk.fail(place.reportedPath, scope, err, stat(place))
 	}
+	walk.readDirectories = append(walk.readDirectories, readDirectory{place: place, before: before})
 	isStart := !walk.isStartRead
 	walk.isStartRead = true
 	for index, entry := range entries {
