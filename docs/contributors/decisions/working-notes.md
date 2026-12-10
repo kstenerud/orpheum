@@ -37154,8 +37154,12 @@ empties one.
      warning, since it indirectly increases access"), and, by the same reasoning (the lead's
      reading), adding an inner folder to a library people already have, and giving a folder to such a
      library.
-   - *A change that moves videos to a library of another kind* says the kind changes (the owner:
-     "someone might forget to set the type").
+   - *A change that moves videos to a library of another kind* is warned of loudly (the owner:
+     "someone might forget to set the type", and of what it undoes, "it should be loud"): each video
+     is filed anew, so its match, a match a person made by hand and its artwork are made again as the
+     new kind's, and §7's keeping is best effort there. What was made from the file's own contents
+     (its probe, its scrub-bar pictures, its loudness, its chunk stores) is kept by the file and not
+     by its library, and is not made again.
    - *A folder inside the folder of one film or one series* is warned of loudly and allowed, and
      nothing compensates for it (the owner: "99.9% of the time going to be a mistake ... don't try to
      compensate for it because it's so niche"): the series is in both libraries, each with the
@@ -37163,8 +37167,9 @@ empties one.
 7. **Moved videos keep what is theirs.** Between libraries of one kind the item is the same item:
    its match, the date it was added, a person's progress and what they watched stay, and only the
    library filing it changes. To a library of another kind the file is filed anew as that kind's
-   item; a person's position is the file's and stays (D363 §10), and what a person has watched must
-   follow the file to its new item, which the build shows by a test or brings back to the owner.
+   item; a person's position is the file's and stays (D363 §10), and what a person has watched is
+   carried to the new item on a best effort (the owner: "I don't anticipate people to change the
+   type of a library, so we do 'best effort' to preserve watch status and such").
 8. **One action gives a folder to another library**, so an admin who changes their mind neither
    retires a folder nor scans it again; it warns as §6 says.
 9. **A file no library owns stays as it was, and its cached data becomes evictable a day later.**
@@ -37184,10 +37189,11 @@ empties one.
 10. **An install whose libraries overlap today.** The upgrade applies §1 to folders that lie inside
     one another: each video is then in the inner library alone, and the warnings page says once
     which libraries list fewer videos and why. Two libraries with the same folder cannot both keep
-    it: the owner, "We can make it balk and explain in the warnings page that they need to resolve
-    the issue before those libraries can be shown again." The lead's reading of "balk", for his yes:
-    the contested folder belongs to neither library until the admin gives it to one, the videos
-    under it being reached through neither, and the rest of each library shows as before.
+    it: the upgrade leaves it with the older library, which is the one that files its videos today
+    (D664 §4), retires it from the other, and the warnings page says which library lost which folder
+    and that §8's action gives it back (the owner: "I wonder if it might be easier to just remove
+    the contested root from the runner-up, and warn about it?"). No person gains a video by it; one
+    who had the other library alone loses those under the folder until the admin acts.
 11. **The Libraries page says what the rule did.** A folder with another library's folder inside it
     names that folder and its library; a folder inside another library's says so. And of noticing
     changes, the lead's proposal that began this: every folder of a library says whether it is
