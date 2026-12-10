@@ -42,7 +42,7 @@ function fakeVideo(): HTMLVideoElement & { fire: (event: string) => void } {
     error: null,
     readyState: 1,
     networkState: 2, // NETWORK_LOADING: the gate waits for what it loads
-    duration: 7200,
+    duration: 21_600,
     buffered: { length: 0, start: () => 0, end: () => 0 },
     pause: () => {
       Object.assign(video, { paused: true });

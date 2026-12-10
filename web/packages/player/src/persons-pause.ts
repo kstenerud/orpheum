@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { OwnAskCause, ReopenAt } from "@orpheum/sdk";
+import { type OwnAskCause, type ReopenAt, startGateOf } from "@orpheum/sdk";
 
 import { playerFoundUnplayableEvent, unplayableOf } from "./chunked.ts";
 import { hasMedia } from "./play-video-events.ts";
@@ -12,7 +12,10 @@ import { ownSoundGivenUpOf, playerOwnSoundGivenUpEvent } from "./skip-unmade.ts"
  * §2, a person's pause). isPausedAtFirst is a pause the person made before this video, carried to it:
  * a film opened paused where its cast's receiver had it paused (D564 §1), or the video before it of
  * the same playback; it holds until the video plays. A cast started from the film keeps this pause,
- * the caster's, and no other (the owner, 2026-11-08; the web's play.tsx useNotesWhereItPlays).
+ * the caster's, and no other (the owner, 2026-11-08; the web's play.tsx useNotesWhereItPlays). A
+ * video its start gate holds, paused until enough is loaded where a seek took it, is paused by the
+ * gate (isOwnPause) and by no person: its own picture given up while it was held, the film
+ * opened again paused and never played (file 18553 on staging, 2026-12-10).
  */
 export function watchPersonsPause(
   video: HTMLVideoElement,
@@ -26,7 +29,7 @@ export function watchPersonsPause(
     isPaused = false;
   };
   const paused = (): void => {
-    isPaused ||= hasMedia(video) && !video.ended;
+    isPaused ||= hasMedia(video) && !video.ended && !startGateOf(video).isOwnPause();
   };
   video.addEventListener("play", played);
   video.addEventListener("pause", paused);

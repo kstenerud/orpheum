@@ -343,7 +343,10 @@ export class StartGate {
 
   /**
    * A seek: one the player makes over a gap plays on as it is; one of a playing element to where too
-   * little is loaded is paused, before the element can play there, and played on once enough is.
+   * little is loaded is paused, before the element can play there, and played on once enough is. One
+   * to the film's end is not held: the element, playing, ends there as a film played out does; held,
+   * it was played at its end, which a browser answers by starting it over (a held seeking key on a
+   * Fire TV ran to the end of file 18553 and the film began again, staging, 2026-12-10).
    */
   readonly #seeking = (): void => {
     const isThePlayers = this.#isNextSeekThePlayers;
@@ -354,6 +357,7 @@ export class StartGate {
       isThePlayers ||
       media.paused ||
       media.ended ||
+      media.currentTime >= media.duration ||
       this.#isFollowing() ||
       loadedAheadMsOf(media) >= readyAheadOf(media).aheadMs
     ) {

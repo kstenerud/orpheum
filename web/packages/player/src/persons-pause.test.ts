@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
+import { startGateOf } from "@orpheum/sdk";
 import { describe, expect, it } from "vitest";
 
 import { playerFoundUnplayableEvent } from "./chunked.ts";
@@ -78,5 +79,29 @@ describe("a copy of the film's own given up (D323 §2, D533 §2)", () => {
     );
     stop();
     expect(told).toEqual([{ positionMs: 61_000, isPaused: true }]);
+  });
+
+  it("opens the twin playing when the own picture is given up while its start gate holds it paused after a seek", () => {
+    const video = document.createElement("video");
+    Object.defineProperty(video, "readyState", { value: 4 });
+    const told: unknown[] = [];
+    const stop = whenCopyGivenUp(video, (at) => told.push(at));
+    const gate = startGateOf(video);
+    Object.defineProperty(video, "paused", { value: false, writable: true });
+    Object.defineProperty(video, "duration", { value: 5652 });
+    video.pause = () => {
+      Object.defineProperty(video, "paused", { value: true });
+      video.dispatchEvent(new Event("pause"));
+    };
+    video.currentTime = 713;
+    video.dispatchEvent(new Event("seeking")); // playing, to where nothing is loaded: the gate holds it
+    video.dispatchEvent(
+      new CustomEvent(playerFoundUnplayableEvent, {
+        detail: { qualityKbps: 9412, positionMs: 713_000, isPaused: true, isFilmsOwnPicture: true },
+      }),
+    );
+    stop();
+    gate.cancel();
+    expect(told).toEqual([{ positionMs: 713_000, isPaused: false }]);
   });
 });

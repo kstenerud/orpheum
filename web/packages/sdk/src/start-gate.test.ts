@@ -317,6 +317,18 @@ describe("a player alone plays on after a seek only once what it loaded outlasts
     return { media, plays: play.plays };
   }
 
+  it("is not paused as it seeks to the film's end, where a play would start the film over", () => {
+    const { media, plays } = playingStarted();
+    media.duration = 1500;
+    media.currentTime = 1500;
+    media.seeking = true;
+    media.fire("seeking");
+    expect(media.paused).toBe(false);
+    expect(startGateOf(media).isOwnPause()).toBe(false);
+    vi.advanceTimersByTime(startCheckEveryMs);
+    expect(plays()).toBe(1); // only the start's
+  });
+
   it("is paused as it seeks where little is loaded, by its own pause, and played on once enough is", () => {
     const { media, plays } = playingStarted();
     const gate = startGateOf(media);
