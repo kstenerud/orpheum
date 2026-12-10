@@ -56,7 +56,8 @@ var reviewedShapeValues = map[string]reviewedShape{
 		"internal/core/providers/trakt/scrobble.go: string(next.action)",
 	}},
 	"chosenEncoder": {why: "the encoder the node chose from its list (2026-11-19 survey)", sites: []string{
-		"cmd/orpheum/node.go: chosen.Encoder",
+		"cmd/orpheum/node_encoder.go: chosen.Encoder",
+		"cmd/orpheum/node_refused.go: choice.Chosen.Encoder",
 		"cmd/orpheum/node_encoder.go: encoderChoice.Chosen.Encoder",
 	}},
 	"commandType": {why: "a node command's type (2026-11-19 survey)", sites: []string{

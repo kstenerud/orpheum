@@ -10,11 +10,13 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/node/encode"
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/node/hardware"
 	"github.com/kstenerud/orpheum/internal/node/speedtrial"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -150,4 +152,72 @@ func renderNodes(gpus []nodeproto.GPU) []string {
 		}
 	}
 	return cards
+}
+
+// nodeCapabilities are what the node found it has: its confinement, per mechanism, the encoder
+// trials that chose its encoder, how fast that encoder makes the lowest quality (D457), the GPU
+// devices it sees (D225 §3), and whether its FFmpeg reads each film through the node (D330).
+type nodeCapabilities struct {
+	confinement   []confine.State
+	encoderChoice encode.Choice
+	// encodeSpeedPercent is the chosen encoder's speed on the lowest quality, in percent of real
+	// time; zero when its trial measured none.
+	encodeSpeedPercent    int
+	gpus                  []nodeproto.GPU
+	readsFilmsThroughNode bool
+}
+
+// encoderSettings are what choosing an encoder takes from the node's configuration: the card an
+// admin named, the folder NVENC's trial compiles its card's kernels into (D663 §3), and the speed
+// trials' clips folder and the clock two or more working GPU candidates are measured with (D663 §4).
+type encoderSettings struct {
+	namedCard, kernelCache, clipsDir string
+	clock                            clock.Clock
+}
+
+// encoderSettings are instance's settings for choosing an encoder, with namedCard the card an admin
+// named: its own kernel cache and speed trials' clips folder, and the system's clock, or the test's.
+func (seams nodeSeams) encoderSettings(instance Instance, namedCard string) encoderSettings {
+	var measureClock clock.Clock = clock.System{}
+	if seams.encoderClock != nil {
+		measureClock = seams.encoderClock
+	}
+	return encoderSettings{
+		namedCard: namedCard, kernelCache: instance.kernelCacheDir(), clipsDir: instance.speedTrialClipsDir(),
+		clock: measureClock,
+	}
+}
+
+// detectCapabilities finds what the node has, given its confinement, its GPUs and its encoder
+// settings: its encoder, and whether its FFmpeg reads films through the node, when runner then
+// streams them (streamFilmsIfAble).
+func detectCapabilities(
+	ctx context.Context, runner *execx.Runner, confinement []confine.State, gpus []nodeproto.GPU,
+	settings encoderSettings, logger *slog.Logger,
+) nodeCapabilities {
+	encoderChoice := chooseEncoder(ctx, runner, gpus, settings, logger)
+	return nodeCapabilities{
+		confinement: confinement, encoderChoice: encoderChoice,
+		encodeSpeedPercent: measureEncodeSpeed(ctx, runner, encoderChoice.Chosen, logger), gpus: gpus,
+		readsFilmsThroughNode: streamFilmsIfAble(ctx, runner, logger),
+	}
+}
+
+// measureEncodeSpeed is how fast the chosen encoder makes the lowest quality here, in percent of
+// real time, for the core to judge whether this node can encode for a player at all (D457); zero,
+// logged, when its trial measured none.
+func measureEncodeSpeed(
+	ctx context.Context, runner *execx.Runner, chosen encode.Encoding, logger *slog.Logger,
+) int {
+	percent, err := encode.MeasureSpeed(ctx, runner, chosen)
+	if err != nil {
+		logger.WarnContext(ctx, "this node could not measure how fast it encodes",
+			slogx.EventKey, "encodeSpeedMeasureFailed", "chosenEncoder", chosen.Encoder,
+			"err", err)
+		return 0
+	}
+	logger.InfoContext(ctx, "this node measured how fast it encodes the lowest quality",
+		slogx.EventKey, "encodeSpeedMeasured",
+		"chosenEncoder", chosen.Encoder, "chosenCard", chosen.Card, "realTimePercent", percent)
+	return percent
 }
