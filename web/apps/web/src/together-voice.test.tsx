@@ -16,6 +16,7 @@ import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { act, useEffect, useLayoutEffect, useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { watchForNewerClient, type NewerClient } from "./newer-client.ts";
 import { resumes } from "./router.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import type { PlayerSound } from "./playback-target.ts";
@@ -620,7 +621,44 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
       window.sessionStorage.removeItem("orpheum.together.reloadedForVersion");
     }
   });
+
+  // D672 §3: on the page of the client served, a hello refused for a key is a bug in it, which no
+  // reload mends.
+  it("on the page of the client served, its hello refused for a key, reloads nothing and goes home told of a fault", async () => {
+    const reload = vi.spyOn(window.location, "reload").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined); // the key, reported
+    watchForNewerClient(currentClient());
+    try {
+      const { services, server } = await hostingOnAPlayPage();
+      await server.say({ type: "rejected", code: "unknownKey", key: "canSetRat" });
+      await vi.waitFor(() => {
+        expect(services.navigation.route()).toEqual({ screen: "home" });
+      });
+      expect(noticeShown()).toBe(
+        "Watch Together could not connect: a fault in this page, which has been reported.",
+      );
+      expect(reload).not.toHaveBeenCalled();
+      expect(window.sessionStorage.getItem("orpheum.together.host")).toBe(
+        JSON.stringify(hostMembership),
+      );
+    } finally {
+      watchForNewerClient(undefined);
+      reload.mockRestore();
+      window.sessionStorage.removeItem("orpheum.together.reloadedForVersion");
+    }
+  });
 });
+
+/** A page running the client the server serves (newer-client.ts). */
+function currentClient(): NewerClient {
+  return {
+    ownScript: "index-NOW.js",
+    isServed: () => Promise.resolve(false),
+    isLeftOutByWorker: () => Promise.resolve(false),
+    storage: () => window.sessionStorage,
+    reload: () => undefined,
+  };
+}
 
 describe("the host's voice as a session starts", () => {
   /** A page under the voice: a count it keeps, and whether it has the host's voice. */

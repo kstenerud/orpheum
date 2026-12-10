@@ -352,12 +352,15 @@ ends are said. A connection welcomed clears the tab's mark. The Cast receiver
 **A key no message of the core's version has is refused too** (D670): the message is answered
 `rejected`, code `unknownKey`, its `key` naming the first such key and its `v` the core's version,
 and nothing in it is acted on (a message of another version is refused for that first). A hello
-with one attaches nothing and is closed after the refusal (1008), and the web client takes it as
-another version's (above). After the welcome the connection goes on; the web client asks the
+with one attaches nothing and is closed after the refusal (1008), and the web client takes the
+connection for ended (`unknownKey`) and asks the server which client it serves (D672): an older
+page, or one that could not ask, then does as for another version (above); the page of the client
+served, or a development page, reloads nothing and says "Watch Together could not connect: a fault
+in this page, which has been reported." where the session's other ends are said. After the welcome the connection goes on; the web client asks the
 server which client it serves, once per key on the page: an older page loads the newer client as
 any out-of-date page does, at once where nothing plays and as its person leaves the film where one
 does, saying so meanwhile; a page of the client served reports the key to the core's log as a bug
-in itself. The Cast receiver reports it as a bug.
+in itself. The Cast receiver reports it as a bug, and its hello refused so ends its cast.
 
 | Direction | `type` | Fields |
 | --- | --- | --- |

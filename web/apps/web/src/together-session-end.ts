@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { endForRefusedKey } from "./newer-client.ts";
 import { homeTold } from "./notice.ts";
 import { useServices } from "./services.ts";
 import { haveBackMySessions, noteHostedElsewhere } from "./together-mine.ts";
@@ -42,28 +43,37 @@ export function useSessionEnd(
     !isSignedIn && secret === undefined && isEndedHere(tabStorage()) ? "gone" : undefined,
   );
   const over = useMemo(() => {
-    return {
-      end: (reason: TogetherEndReason) => {
-        if (reason === "uploadFull") {
-          setEndReason(reason);
-          return;
-        }
-        if (reason === "versionMismatch") {
-          // Not over: this page is older than the server, and a reload comes back to the session.
-          if (isSignedIn) {
-            homeTold(navigation, t("together.overNotice.versionMismatch"));
-            return;
-          }
-          setEndReason(reason);
-          return;
-        }
-        forgetMembership(browserStorage(), "viewer");
+    const endAsked = (reason: TogetherEndReason): void => {
+      if (reason === "uploadFull") {
+        setEndReason(reason);
+        return;
+      }
+      if (reason === "versionMismatch" || reason === "unknownKey") {
+        // Not over: this page is older than the server, and a reload comes back to the session; or
+        // its hello has a bug no reload mends, said as a fault already reported (D672 §3).
         if (isSignedIn) {
           homeTold(navigation, t(`together.overNotice.${reason}`));
           return;
         }
-        noteEndedHere(tabStorage());
         setEndReason(reason);
+        return;
+      }
+      forgetMembership(browserStorage(), "viewer");
+      if (isSignedIn) {
+        homeTold(navigation, t(`together.overNotice.${reason}`));
+        return;
+      }
+      noteEndedHere(tabStorage());
+      setEndReason(reason);
+    };
+    return {
+      end: (reason: TogetherEndReason) => {
+        if (reason === "unknownKey") {
+          // Its hello refused for a key: asked whether this page is the older first (D672 §2).
+          void endForRefusedKey().then(endAsked);
+          return;
+        }
+        endAsked(reason);
       },
       goneFromUnder: () => {
         homeTold(navigation, t("together.overNotice.notThere"));
@@ -109,6 +119,13 @@ export function useHostsSessionOver(): (sessionId: number, reason: TogetherEndRe
       if (readMembership(tabStorage(), "host")?.sessionId !== sessionId) {
         return;
       }
+      if (reason === "unknownKey") {
+        // Its hello refused for a key: asked whether this page is the older first (D672 §2).
+        void endForRefusedKey().then((asked) => {
+          homeTold(navigation, t(hostsOverNotice(asked)));
+        });
+        return;
+      }
       if (reason === "versionMismatch") {
         // Not over: this page is older than the server, and a reload comes back to the session.
         homeTold(navigation, t(hostsOverNotice(reason)));
@@ -138,6 +155,9 @@ function hostsOverNotice(reason: TogetherEndReason): string {
   }
   if (reason === "versionMismatch") {
     return "together.overNotice.versionMismatch"; // refused again after a reload (cut-a §5.1)
+  }
+  if (reason === "unknownKey") {
+    return "together.overNotice.unknownKey"; // a bug in this page's hello, reported (D672 §3)
   }
   return reason === "idle" ? "together.overNotice.idle" : "together.overNotice.gone";
 }

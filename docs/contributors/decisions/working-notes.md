@@ -37242,9 +37242,21 @@ waits for the first client shipped with such a bug.
 
 **Amends** D670 §3 (a hello refused for a key ended as another version's whatever the page's age).
 
-**Status:** decided; not built.
+**Status:** decided.
 
-**Proven by:** to be named as it is built.
+**Proven by:**
+- 1: together-unknown-key.test.ts, "in a hello ends the connection for the key, apart from another
+  version, the key answered once (D672 §1)" (web/packages/sdk)
+- 2: together-unknown-key-hello.test.tsx, "older than the client served, reloads once as for another
+  version; refused again, says the page is older" and "where the server could not be asked which
+  client it serves, reloads once as for another version" (web/apps/web)
+- 3: together-unknown-key-hello.test.tsx, "on the page of the client served, reloads nothing and says
+  a fault in the page, reported" and "on a development page, which never reloads, says a fault in the
+  page, reported"; together-voice.test.tsx, "on the page of the client served, its hello refused for
+  a key, reloads nothing and goes home told of a fault"; newer-client-unknown-key.test.tsx (the key
+  reported once) (web/apps/web)
+- 4: device-leave.test.ts, "says left where its cast session's hello is refused for a key, reporting
+  the key" (web/apps/cast-receiver)
 
 ## D673 — The live channel refuses a message with a key the core does not know, naming it, amending D456 §6
 

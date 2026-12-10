@@ -328,7 +328,8 @@ export function afterMessage(
 
 /**
  * What is known after the server refused something, by its code: refused for its version, the page
- * speaks another protocol than the core, nothing it says is heard, and the connection is over.
+ * speaks another protocol than the core, nothing it says is heard, and the connection is over; its
+ * hello refused for a key, it cannot join, and the connection is over for the key (D672 §1).
  */
 function afterRejected(current: TogetherSnapshot, code: string): TogetherSnapshot {
   const answered = {
@@ -336,12 +337,13 @@ function afterRejected(current: TogetherSnapshot, code: string): TogetherSnapsho
     lastRejectionCode: code,
     answersHeard: current.answersHeard + 1,
   };
-  // A hello refused for a key the core does not know cannot join, as one of another version (D670).
-  const isAnotherVersion =
-    code === versionMismatchCode || (code === unknownKeyCode && current.status !== "connected");
-  return isAnotherVersion
-    ? { ...answered, status: "ended", endReason: "versionMismatch" }
-    : answered;
+  if (code === versionMismatchCode) {
+    return { ...answered, status: "ended", endReason: "versionMismatch" };
+  }
+  if (code === unknownKeyCode && current.status !== "connected") {
+    return { ...answered, status: "ended", endReason: "unknownKey" };
+  }
+  return answered;
 }
 
 /** The seq of the group as a message tells it, or undefined when it tells none. */

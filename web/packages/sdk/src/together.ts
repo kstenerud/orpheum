@@ -51,8 +51,8 @@ export const versionMismatchCode = "versionMismatch";
 /**
  * The code the core rejects a message with whose key no message of its version has, naming the key
  * (D670): nothing in it is acted on. Before the welcome, its hello refused, the page cannot join, and
- * the connection ends as for another version ("versionMismatch"); after, the connection goes on, and
- * the page answers the key (together-unknown-key.ts).
+ * the connection ends for the key ("unknownKey", D672 §1), which the page asks about before it
+ * reloads; after, the connection goes on, and the page answers the key (together-unknown-key.ts).
  */
 export const unknownKeyCode = "unknownKey";
 
@@ -235,7 +235,13 @@ export type TogetherEndReason =
    * Said by no server: the core refused this page's messages for their version (versionMismatchCode),
    * so the page is older or newer than the core, and a reload fetches the client it speaks with.
    */
-  | "versionMismatch";
+  | "versionMismatch"
+  /**
+   * Said by no server: the core refused this page's hello for a key it does not know (unknownKeyCode,
+   * D672 §1). The page may be older than the core, which a reload mends, or the client the core
+   * serves, whose hello has a bug no reload mends: only the page can ask which (D672 §2).
+   */
+  | "unknownKey";
 
 const endReasons: readonly TogetherEndReason[] = [
   "hostEnded",

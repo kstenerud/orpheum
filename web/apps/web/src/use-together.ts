@@ -18,7 +18,11 @@ import {
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { builtScriptOf } from "./app-update.ts";
-import { forgetProtocolVersionReload, reloadsForProtocolVersion } from "./newer-client.ts";
+import {
+  endForRefusedKey,
+  forgetProtocolVersionReload,
+  reloadsForProtocolVersion,
+} from "./newer-client.ts";
 import { useServices } from "./services.ts";
 
 /**
@@ -109,7 +113,9 @@ export function useTogether(device: TogetherDevice): {
  * their version (endReason versionMismatch), for the client that speaks the core's (cut-a §5.1);
  * forgets that it did once a connection is welcomed (newer-client.ts reloadsForProtocolVersion).
  * Refused again after that reload, the end goes where every other end goes, which says the page is
- * older than the server.
+ * older than the server. Its hello refused for a key (unknownKey), it first asks which client the
+ * server serves, and reloads so only where this page is the older or could not ask (D672 §2): the
+ * page of the client served reloads nothing (§3).
  */
 export function useReloadsForProtocolVersion(
   isConnected: boolean,
@@ -120,6 +126,12 @@ export function useReloadsForProtocolVersion(
       forgetProtocolVersionReload();
     } else if (endReason === "versionMismatch") {
       reloadsForProtocolVersion();
+    } else if (endReason === "unknownKey") {
+      void endForRefusedKey().then((asked) => {
+        if (asked === "versionMismatch") {
+          reloadsForProtocolVersion();
+        }
+      });
     }
   }, [isConnected, endReason]);
 }

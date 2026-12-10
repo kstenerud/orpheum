@@ -162,6 +162,27 @@ describe("a Chromecast letting go of its film's playback, as the Play page does 
     receiver.stop();
   });
 
+  // D672 §4, as D670 §4 left it: the receiver does not reload; its hello refused for a key ends its
+  // cast as one of another version does, and the key is reported as a bug.
+  it("says left where its cast session's hello is refused for a key, reporting the key", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const receiver = receivingFilm7();
+    await vi.waitFor(() => {
+      expect(receiver.decided).toEqual(["media-7"]);
+    });
+    const castSession = receiver.castSession();
+    castSession?.onOpen();
+    castSession?.onMessage(
+      JSON.stringify({ v: 3, type: "rejected", code: "unknownKey", key: "castsRat" }),
+    );
+    await vi.waitFor(() => {
+      expect(receiver.left).toEqual(["media-7 left"]);
+    });
+    expect(logged.mock.calls.map(String).join("\n")).toMatch(/"castsRat".*a bug in this client/u);
+    receiver.stop();
+    logged.mockRestore();
+  });
+
   it("says left where the receiver itself stops", async () => {
     const receiver = receivingFilm7();
     await vi.waitFor(() => {

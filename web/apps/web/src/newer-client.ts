@@ -178,6 +178,23 @@ export async function answerUnknownKey(
   );
 }
 
+/**
+ * How a Watch Together connection whose hello the core refused for a key (endReason unknownKey) ends
+ * for this page, asked of the server which client it serves (D672 §2): a page older than the client
+ * served, or one that could not ask, ends as a page of another version does ("versionMismatch"),
+ * reloading once in the tab; the page of the client served, or a development page, ends for the key
+ * ("unknownKey"), a bug in this client that no reload mends, said as such and reloading nothing
+ * (D672 §3). The key itself is reported once on the page, by answerUnknownKey.
+ */
+export async function endForRefusedKey(
+  client: NewerClient | undefined = pageNewerClient,
+): Promise<"versionMismatch" | "unknownKey"> {
+  if (client?.ownScript === undefined) {
+    return "unknownKey";
+  }
+  return (await client.isServed()) === false ? "unknownKey" : "versionMismatch";
+}
+
 /** The tab's key marking that the page reloaded once for the core refusing its Watch Together version. */
 const reloadedForVersionKey = "orpheum.together.reloadedForVersion";
 

@@ -64,11 +64,13 @@ describe("a key the core refused (D670)", () => {
     connection.close();
   });
 
-  it("in a hello ends the connection as another version does, which the page reloads for", () => {
-    answerUnknownKeysBy(() => undefined);
+  it("in a hello ends the connection for the key, apart from another version, the key answered once (D672 §1)", () => {
+    const answered: string[] = [];
+    answerUnknownKeysBy((key) => answered.push(key));
     const { connection, server } = opened();
     server.onMessage(refused("canSetRat"));
-    expect(connection.snapshot()).toMatchObject({ status: "ended", endReason: "versionMismatch" });
+    expect(connection.snapshot()).toMatchObject({ status: "ended", endReason: "unknownKey" });
+    expect(answered).toEqual(["canSetRat"]);
   });
 
   it("is reported as this client's bug where the page says nothing of it, as the Cast receiver's", () => {
