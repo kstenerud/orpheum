@@ -7568,7 +7568,9 @@ The owner, with v0.8.39 on production: "Schedule them and allocate to batches in
 most sense." The lead's allocation of every item filed above since 2026-12-07 that is still open; none
 started. Items above that are built or settled are not here: the picture room's limit (D651), the freeze
 measure on a quiet frame callback, the test iPhone's storage (a Private tab), a displaced sender's leave
-(D661), a too-slow run's cut and answer (D662 §2–3), the scanner's four mends (D669). Each batch ends as
+(D661), a too-slow run's cut and answer (D662 §2–3, its §1 settled as relying on §2), Apply to everyone
+forgetting the admin's own offset (D666), the Quick Sync path's retirement (D663 §2), a run refused into
+a store holding the card's chunks (D667), the scanner's four mends (D669). Each batch ends as
 usual: `make check`, staging, a walk, one check-pr, the owner's go, a release.
 
 **The 12-11 batch: a library hears what arrives, and a page says what is wrong.** First, since it is
@@ -7587,8 +7589,6 @@ what v0.8.39 shipped and what the owner met on production; small and in code jus
 6. D670's rough edges: a current page whose hello is refused reloads once and then says it is "older
    than the server"; a failing `/health` makes a stale page report a bug; the live channel is silent
    on a key it does not know.
-7. A report's Apply to everyone and the admin's own sound offset (above): the owner's answer, then one
-   action for both.
 
 **The 12-12 batch: casting's and the playback session's leftovers.** One area, one set of devices (the
 Chromecast, the Pixel, the stick), so one round of walks.
@@ -7599,27 +7599,24 @@ Chromecast, the Pixel, the stick), so one round of walks.
 3. A second sender's `ready` unheard on a computer's Chrome, and the Cast session Chrome keeps after
    our page gave up: the cure proposed above (wait on the leave; leave a held session before the next
    request), built, since neither fault can be made to recur at will.
-4. D662 §1, a step up that waits until the higher quality's run is measured faster than playback: the
-   options are with the owner.
-5. The Play page's content policy names the Cast sender's script.
-6. From the phase 3b walk, items 2 to 7: the half second of black at a new sound range; `delivery=ladder`
+4. The Play page's content policy names the Cast sender's script.
+5. From the phase 3b walk, items 2 to 7: the half second of black at a new sound range; `delivery=ladder`
    logged for a direct play; the interest said twice at a host's seek; a paused guest's interval
    reports; `sessionRefused` logged beside a guest's own requests; the walk's signed-in session left.
-7. Walks owed: a node's restart mid-film on a television; a playback lost and asked again (B5) on a
+6. Walks owed: a node's restart mid-film on a television; a playback lost and asked again (B5) on a
    signed-in receiver.
 
 **The 12-13 batch: the node's picture.** All in the node and FFmpeg, tried on the GPU test machine and
-the owner's old PC; last, since item 1 waits on production having run on VAAPI (the 12-11 batch's read).
+the owner's old PC; last, since nothing a person meets today waits on it.
 
-1. D663 §2: the Quick Sync path retired.
-2. A busy card's leftovers: `encodeSpeedMeasureFailed` at INFO; a refused speed measure run again as a
-   refused trial is (D668); a run refused into a store that holds the card's chunks; whether a browser's
-   asks start the making again after D667's give-up (a walk).
-3. A store's key names its encoder, so the software fall-back's stores rest on no memory of the node's.
-4. An interlaced picture its file does not say is one: the probe's sampling, placed by the owner's rule
+1. A busy card's leftovers: `encodeSpeedMeasureFailed` at INFO; a refused speed measure run again as a
+   refused trial is (D668); whether a browser's asks start the making again after D667's give-up (a
+   walk).
+2. A store's key names its encoder, so the software fall-back's stores rest on no memory of the node's.
+3. An interlaced picture its file does not say is one: the probe's sampling, placed by the owner's rule
    of three places (the scan, the background work, the play); woven fields and what a play corrects are
    designed with it, built only on the owner's yes.
-5. One frame per field (`bwdif`'s `send_field`) on staging for the owner to compare, its time and bytes
+4. One frame per field (`bwdif`'s `send_field`) on staging for the owner to compare, its time and bytes
    measured; a setting only if the owner finds it worth it.
 
 **Beside the batches, as documents for the owner to read (none a build):** scans when the disks spin
