@@ -18,7 +18,10 @@ import (
 )
 
 // nfoEpisodeDetails is an episode's NFO's root element, Kodi's kind for it.
-const nfoEpisodeDetails = "episodedetails"
+const (
+	nfoEpisodeDetails = "episodedetails"
+	nfoShow           = "tvshow" // a series' tvshow.nfo
+)
 
 // NFO is what a Kodi-family .nfo file says (identification.md, Reading the sidecars). Its
 // locked fields are a person's corrections and become overrides; the rest is the title's source
@@ -114,7 +117,7 @@ func ParseNFO(body []byte) (NFO, error) {
 	}
 	kind := strings.ToLower(document.XMLName.Local)
 	switch kind {
-	case KindMovie, nfoEpisodeDetails, "tvshow", "season":
+	case KindMovie, nfoEpisodeDetails, nfoShow, "season":
 	default:
 		return NFO{}, fmt.Errorf("%w: the root element is <%s>", ErrNotNFO, document.XMLName.Local)
 	}

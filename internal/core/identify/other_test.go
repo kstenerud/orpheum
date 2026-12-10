@@ -160,6 +160,9 @@ func TestOtherName_IsTheFilesNameWithoutItsDate(t *testing.T) {
 		"lecture.part.2":             "lecture part 2|",
 		"2019-02-31 Not a day":       "2019-02-31 Not a day|",
 		"Mitschnitt 2003-05-06 Köln": "Mitschnitt Köln|2003-05-06",
+		"Beach day (2019-07-14)":     "Beach day|2019-07-14",
+		"Beach [2019_07_14] day":     "Beach day|2019-07-14",
+		"Beach (take 2) 2019-07-14":  "Beach (take 2)|2019-07-14",
 	}
 	for stem, want := range cases {
 		name, date, hasDate := identify.OtherName(stem)

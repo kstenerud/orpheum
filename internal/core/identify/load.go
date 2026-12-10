@@ -62,7 +62,7 @@ func (filer *libraryFiler) loadNFOs(ctx context.Context) error {
 			continue // not an NFO we can read: the file identifies without it
 		}
 		switch {
-		case nfo.Kind == "tvshow":
+		case nfo.Kind == nfoShow:
 			filer.showNFOs[path.Dir(file.Path)] = nfo
 		case file.AttachedToFile != nil:
 			video := *file.AttachedToFile
@@ -74,6 +74,35 @@ func (filer *libraryFiler) loadNFOs(ctx context.Context) error {
 		stem := strings.TrimSuffix(path.Base(file.Path), path.Ext(file.Path))
 		folder := path.Dir(file.Path)
 		filer.nfosByFolder[folder] = append(filer.nfosByFolder[folder], namedNFO{stem: stem, nfo: nfo})
+	}
+	return filer.loadNFOsElsewhere(ctx, besideACopy)
+}
+
+// loadNFOsElsewhere reads the NFO files beside a video's places the library does not cover: a video
+// two libraries of a kind cover is filed by one of them, and the NFO beside its first place speaks
+// for it whichever library's folder holds that place (D363 §9; the owner's library, 2026-12-10: a
+// video filed by the library holding its copy was named by the copy's file, its NFO in the other's
+// folder). One beside the first place wins over a copy's; one beside a copy elsewhere is taken only
+// where the library's own places have none. The videos whose NFO so far is a copy's are besideACopy.
+func (filer *libraryFiler) loadNFOsElsewhere(ctx context.Context, besideACopy map[int64]bool) error {
+	elsewhere, err := filer.queries.ListNFOsBesidePlacesElsewhere(ctx, filer.library.ID)
+	if err != nil {
+		return fmt.Errorf("list the NFO files beside its videos' places elsewhere: %w", err)
+	}
+	for _, file := range elsewhere {
+		_, isHeld := filer.nfoByVideo[file.AttachedToFile]
+		if isHeld && (file.IsBesideACopy == 1 || !besideACopy[file.AttachedToFile]) {
+			continue
+		}
+		body, bodyErr := filer.queries.GetNFOBody(ctx, file.ID) // not of the library: the snapshot holds none
+		if bodyErr != nil {
+			return fmt.Errorf("read the NFO %s: %w", file.Path, bodyErr)
+		}
+		nfo, parseErr := ParseNFO(body)
+		if parseErr != nil || nfo.Kind == nfoShow {
+			continue
+		}
+		filer.nfoByVideo[file.AttachedToFile], besideACopy[file.AttachedToFile] = nfo, file.IsBesideACopy == 1
 	}
 	return nil
 }

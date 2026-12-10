@@ -115,6 +115,43 @@ func TestPass_TheNFOBesideTheFirstPlaceSpeaksForAFileAtTwo(t *testing.T) {
 	}
 }
 
+// D363 §9: a video two libraries of a kind cover, each at a place of its own, is filed by one of them
+// and named by the NFO beside its first place, though that place is in the other's folder.
+func TestPass_TheNFOBesideAFirstPlaceInAnotherLibrarysFolderSpeaksForTheFile(t *testing.T) {
+	t.Parallel()
+	lib := newTestLibrary(t, "other", "nfo")
+	first, copied := "Kept longer/Metropolis.mkv", "Z/Metropolis reel (1927-01-10).mkv"
+	lib.scan(nfoRecord("Kept longer/Metropolis.nfo", metropolisNFO), videoRecord(first))
+	lib.clock.Advance(time.Minute)
+	all := librarytest.Scan(nodeproto.ScanBegin{RootPath: lib.rootPath}, []nodeproto.ScanRecord{
+		nfoRecord("Kept longer/Metropolis.nfo", metropolisNFO), videoRecord(first), videoMoved(first, copied),
+	}, true)
+	if err := lib.ingester.IngestScan(t.Context(), lib.nodeID, lib.rootPath, all); err != nil {
+		t.Fatal(err)
+	}
+	paths := lib.livePlaces()
+	firstID, copyID := paths[libraryRoot+"/"+first], paths[libraryRoot+"/"+copied]
+	storetest.ExecRaw(t, lib.database.Path(),
+		"DELETE FROM file_filing WHERE file_id = "+strconv.FormatInt(copyID, 10),
+		"UPDATE place SET file_id = "+strconv.FormatInt(firstID, 10)+" WHERE id = "+strconv.FormatInt(copyID, 10),
+		"DELETE FROM stream WHERE video_file = "+strconv.FormatInt(copyID, 10),
+		"DELETE FROM file_probe WHERE file_id = "+strconv.FormatInt(copyID, 10),
+		"DELETE FROM whole_file_hash WHERE file_id = "+strconv.FormatInt(copyID, 10),
+		"DELETE FROM file WHERE id = "+strconv.FormatInt(copyID, 10),
+		// The test library's folder becomes the first place's alone, the longer of the two.
+		"UPDATE library_root SET root_path = root_path || '/Kept longer'")
+	copies := lib.alsoOver("Copies", "other", libraryRoot+"/Z")
+	lib.passOf(copies)
+	if got, want := lib.filings(), []string{"other|listed|other|Metropolis"}; !slices.Equal(got, want) {
+		t.Errorf("the filings = %v; want the file named by the NFO beside its first place: %v", got, want)
+	}
+	filing := storetest.QueryRaw(t, lib.database.Path(),
+		"SELECT filing_library_id FROM item WHERE kind = 'other' AND removed_at IS NULL")
+	if !slices.Equal(filing, []string{strconv.FormatInt(copies, 10)}) {
+		t.Errorf("the filing library = %v; want the copies' library %d, whose folder is the shorter", filing, copies)
+	}
+}
+
 // livePlaces are the live places' ids by path.
 func (lib *testLibrary) livePlaces() map[string]int64 {
 	lib.t.Helper()

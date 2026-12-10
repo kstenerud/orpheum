@@ -137,9 +137,11 @@
 //   - Libraries may overlap (D363 §5): a file two libraries of one kind cover is filed once, by the
 //     library whose folder is outermost (the oldest on a tie), and both list that title; a library of
 //     another kind gives it its own item. A file at several places is described by the NFO beside its
-//     first place, and the doctor names it and warns when the places' NFO files disagree (§9).
+//     first place, whichever library's folder holds that place, and the doctor names it and warns when
+//     the places' NFO files disagree (§9).
 //     TestPass_OneKindOfLibraryFilesAFileOnceAndAnotherKindGivesItsOwnItem,
-//     TestPass_TheNFOBesideTheFirstPlaceSpeaksForAFileAtTwo.
+//     TestPass_TheNFOBesideTheFirstPlaceSpeaksForAFileAtTwo,
+//     TestPass_TheNFOBesideAFirstPlaceInAnotherLibrarysFolderSpeaksForTheFile.
 //
 //   - A provider id in hand skips the search; a single result matching the name and year is
 //     accepted (D172). The one result may also be a year off, or a name the file's begins with word

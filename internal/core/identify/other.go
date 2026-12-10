@@ -33,6 +33,8 @@ var (
 		`(?:[-_. Tt]?([01][0-9]|2[0-3])[-_.:h]?([0-5][0-9])[-_.:m]?([0-5][0-9]))?(?:[^\p{N}]|$)`)
 	// A month, year first: "2019-07", "2019_07 Holiday".
 	recordedMonthPattern = regexp.MustCompile(`(?:^|[^\p{N}])((?:19|20)[0-9]{2})[-_. ](0[1-9]|1[0-2])(?:[^\p{N}]|$)`)
+	// Brackets left holding nothing once the date they held is out of a name: "Beach (2019-07-14)".
+	emptyBrackets = regexp.MustCompile(`\([\s._-]*\)|\[[\s._-]*\]|\{[\s._-]*\}`)
 )
 
 // otherFacts are what an other video's file says beyond its name: when it was recorded and where
@@ -86,16 +88,16 @@ func lastGroupEnd(match []int) int {
 }
 
 // otherName is the name an other video's file gives it, and the date in the name, when it holds one
-// (D349 §3, §4): the file's name without its extension, a date in it left out and its underscores and
-// dots read as spaces. A name that is only a camera's mark and a date ("VID_20190714_103102") stays
-// whole, as it says nothing else.
+// (D349 §3, §4): the file's name without its extension, a date in it left out with the brackets that
+// held it alone, and its underscores and dots read as spaces. A name that is only a camera's mark
+// and a date ("VID_20190714_103102") stays whole, as it says nothing else.
 func otherName(stem string) (name string, date time.Time, hasDate bool) {
 	whole := tidyOtherName(stem)
 	dated, hasDate := nameDate(stem)
 	if !hasDate {
 		return whole, time.Time{}, false
 	}
-	rest := tidyOtherName(stem[:dated.start] + " " + stem[dated.end:])
+	rest := tidyOtherName(emptyBrackets.ReplaceAllString(stem[:dated.start]+" "+stem[dated.end:], " "))
 	if isOnlyAMark(rest) {
 		return whole, dated.date, true
 	}

@@ -46,6 +46,24 @@ WHERE library_place.library_id = sqlc.arg(library_id)
           < (library_place.place_id <> library_place.file_id, library_place.first_seen_at, library_place.place_id))))
 ORDER BY library_place.path;
 
+-- name: ListNFOsBesidePlacesElsewhere :many
+-- The NFO files beside a place the library does not cover, of a video it covers at another place
+-- (D363 section 9): the video's file, and whether the NFO lies beside a copy rather than the file's
+-- first place. The library filing a video reads them as it reads its own, so the NFO beside the
+-- place first found speaks for the file whichever library's folder holds it.
+SELECT DISTINCT CAST(beside.file_id AS INTEGER) AS id, beside.path,
+  CAST(owner.file_id AS INTEGER) AS attached_to_file,
+  CAST(owner.file_id IS NOT owner.id AS INTEGER) AS is_beside_a_copy
+FROM library_place
+CROSS JOIN place AS owner ON owner.file_id = library_place.file_id AND owner.removed_at IS NULL
+CROSS JOIN place AS beside ON beside.attached_to_place = owner.id AND beside.removed_at IS NULL
+CROSS JOIN file ON file.id = beside.file_id AND file.sidecar_kind = 'nfo'
+WHERE library_place.library_id = sqlc.arg(library_id)
+  AND NOT EXISTS (
+    SELECT 1 FROM library_place AS covered
+    WHERE covered.library_id = sqlc.arg(library_id) AND covered.place_id = beside.id)
+ORDER BY beside.path;
+
 -- name: ListWorksToAdopt :many
 -- The titles of the videos a library now governs, whose filing library governs none of their files
 -- any more, deleted or out-covered (D363 sections 5, 10): its pass files them from now on, as it

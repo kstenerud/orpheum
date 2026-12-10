@@ -1628,6 +1628,60 @@ func (q *Queries) ListLiveLibraryIDs(ctx context.Context) ([]int64, error) {
 	return items, nil
 }
 
+const listNFOsBesidePlacesElsewhere = `-- name: ListNFOsBesidePlacesElsewhere :many
+SELECT DISTINCT CAST(beside.file_id AS INTEGER) AS id, beside.path,
+  CAST(owner.file_id AS INTEGER) AS attached_to_file,
+  CAST(owner.file_id IS NOT owner.id AS INTEGER) AS is_beside_a_copy
+FROM library_place
+CROSS JOIN place AS owner ON owner.file_id = library_place.file_id AND owner.removed_at IS NULL
+CROSS JOIN place AS beside ON beside.attached_to_place = owner.id AND beside.removed_at IS NULL
+CROSS JOIN file ON file.id = beside.file_id AND file.sidecar_kind = 'nfo'
+WHERE library_place.library_id = ?1
+  AND NOT EXISTS (
+    SELECT 1 FROM library_place AS covered
+    WHERE covered.library_id = ?1 AND covered.place_id = beside.id)
+ORDER BY beside.path
+`
+
+type ListNFOsBesidePlacesElsewhereRow struct {
+	ID             int64
+	Path           string
+	AttachedToFile int64
+	IsBesideACopy  int64
+}
+
+// The NFO files beside a place the library does not cover, of a video it covers at another place
+// (D363 section 9): the video's file, and whether the NFO lies beside a copy rather than the file's
+// first place. The library filing a video reads them as it reads its own, so the NFO beside the
+// place first found speaks for the file whichever library's folder holds it.
+func (q *Queries) ListNFOsBesidePlacesElsewhere(ctx context.Context, libraryID int64) ([]ListNFOsBesidePlacesElsewhereRow, error) {
+	rows, err := q.db.QueryContext(ctx, listNFOsBesidePlacesElsewhere, libraryID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNFOsBesidePlacesElsewhereRow{}
+	for rows.Next() {
+		var i ListNFOsBesidePlacesElsewhereRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Path,
+			&i.AttachedToFile,
+			&i.IsBesideACopy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listNamesWithSortAndSearchKeys = `-- name: ListNamesWithSortAndSearchKeys :many
 SELECT item_text.item_id, item_text.name, item_text.search_alternates, item_text.sort_title, work.kind AS work_kind,
   sequence.kind AS sequence_kind, sort_key.listing AS keyed_listing, sort_key.collation_key
