@@ -95,7 +95,7 @@ it("shows nothing for a node with no card to choose", async () => {
     withServices(
       <NodeCardChoice
         nodeName="local"
-        hardware={{ chosenEncoder: "h264_qsv", gpus: [], trials: [], isTooSlowToConvert: false }}
+        hardware={{ chosenEncoder: "h264_nvenc", gpus: [], trials: [], isTooSlowToConvert: false }}
       />,
     ),
   );

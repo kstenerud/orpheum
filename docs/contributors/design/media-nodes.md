@@ -75,7 +75,7 @@ orpheum relay               # added 2026-09-19 by D71 — deferred past Cut A by
 ```
 
 **~~The `transcode` role~~ is withdrawn** ([D193](../decisions/working-notes.md) §3). A node
-advertises what it can produce — `remux`, `aac`, `h264_qsv`, `h264_nvenc`, `x264` — and the
+advertises what it can produce — `remux`, `aac`, `h264_vaapi`, `h264_nvenc`, `x264` — and the
 core sends a job to a node that can do it. A GPU machine is a second node, not a third role.
 
 **There is a further role, and it arrived after this document was written.** *(Deferred past

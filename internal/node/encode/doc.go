@@ -15,12 +15,14 @@
 //     only-in-execx, the forbidigo rules tagged [exec] and [execve], and
 //     TestArch_OnlyExecxImportsOsExec.
 //
-//   - The node tries NVENC, then VAAPI, then Quick Sync, else encodes with x264 (D663 §1): each encodes a
-//     test picture here, confined as a run of chunks is, with the GPU granted (cut-a §6, D332), each
-//     trial kept with FFmpeg's words when it failed, for the System page (D225 §3). Enforced by
+//   - The node tries NVENC, then VAAPI, else encodes with x264 (D663 §1); Quick Sync is never tried,
+//     an Intel chip's one path being VAAPI (D663 §2). Each encodes a test picture here, confined as a
+//     run of chunks is, with the GPU granted (cut-a §6, D332), each trial kept with FFmpeg's words
+//     when it failed, for the System page (D225 §3). Enforced by
 //     TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264,
-//     TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords and
-//     TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterNVENC.
+//     TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords,
+//     TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterNVENC and
+//     TestChooseEncoder_QuickSyncIsNeverTriedSoAnIntelChipWithoutVAAPIEncodesInSoftware.
 //
 //   - Every candidate is tried; of the GPU candidates that work, NVENC and VAAPI on each card, one is
 //     chosen unmeasured, so a node with one starts no slower, and two or more are each measured at
@@ -29,26 +31,24 @@
 //     failed, kept on its trial for the log. The one chosen, however late in the order, decodes the
 //     most kinds on its card, leaving the processors free, then is the fastest at its slowest kind
 //     (outranks); a kind this FFmpeg cannot make a clip of counts for no candidate, and a failed one
-//     is decoded nowhere at no speed; on a tie the order decides (D663 §4). Quick Sync is never
-//     measured, and chosen only when none of them works; x264 is never measured, and chosen only when
-//     no GPU works (the owner, 2026-12-09); nothing is measured against a named card. Enforced by
-//     TestChooseEncoder_TwoWorkingGPUsAreMeasuredAndTheFasterChosen,
+//     is decoded nowhere at no speed; on a tie the order decides (D663 §4). x264 is never measured,
+//     and chosen only when no GPU works (the owner, 2026-12-09); nothing is measured against a named
+//     card. Enforced by TestChooseEncoder_TwoWorkingGPUsAreMeasuredAndTheFasterChosen,
 //     TestChooseEncoder_ACardDecodingBothKindsBeatsAFasterOneDecodingOne,
 //     TestChooseEncoder_AmongEqualCardDecodesTheFasterSlowestKindWins,
 //     TestChooseEncoder_WithoutTheHEVCClipEveryCandidateIsRankedOnH264Alone,
-//     TestChooseEncoder_OneWorkingGPUIsChosenUnmeasured, TestChooseEncoder_QuickSyncNeverBeatsAWorkingVAAPI,
-//     TestChooseEncoder_X264IsNeverChosenWhileAGPUWorks, TestChooseEncoder_ANamedCardIsNotMeasuredAgainst
-//     and TestChooseEncoder_ATieOrEveryMeasureFailingKeepsTheOrder; the log line by
+//     TestChooseEncoder_OneWorkingGPUIsChosenUnmeasured, TestChooseEncoder_X264IsNeverChosenWhileAGPUWorks,
+//     TestChooseEncoder_ANamedCardIsNotMeasuredAgainst and
+//     TestChooseEncoder_ATieOrEveryMeasureFailingKeepsTheOrder; the log line by
 //     TestChooseEncoder_TwoWorkingGPUsAreMeasuredOnAClipAndLogged (cmd/orpheum).
 //
 //   - VAAPI is tried on each of the node's render nodes in turn, and encodes on the first whose trial
 //     passes where it alone works of the GPU candidates (D599 §1); a card an admin named is the only
-//     hardware the node encodes on, VAAPI on it when its trial passes and x264 when it fails, never another card, Quick
-//     Sync or NVENC; every trial still runs, for the System page (D599 §2). An encode on VAAPI opens
-//     its card. Enforced by TestChooseEncoder_TriesVAAPIOnEachCardAndTakesTheFirstThatWorks,
+//     hardware the node encodes on, VAAPI on it when its trial passes and x264 when it fails, never
+//     another card or NVENC; every trial still runs, for the System page (D599 §2). An encode on VAAPI
+//     opens its card. Enforced by TestChooseEncoder_TriesVAAPIOnEachCardAndTakesTheFirstThatWorks,
 //     TestChooseEncoder_ANamedCardIsUsedOrTheNodeEncodesInSoftware and
-//     TestQualityArguments_OnVAAPIOpenTheEncodingsCard. Quick Sync and NVENC open their library's
-//     first device.
+//     TestQualityArguments_OnVAAPIOpenTheEncodingsCard. NVENC opens its library's first device.
 //
 //   - The node's encode speed is FFmpeg's own speed for the chosen encoder making the lowest quality,
 //     400 kb/s at 360 lines, from a generated 1080p picture, in percent of real time: the last it said,
@@ -59,13 +59,13 @@
 //   - A quality is 8-bit H.264 with keyframes where its chunks start and nowhere else, IDR pictures
 //     on every encoder, its times counted from its first picture (startAtZero). Enforced by
 //     TestQualityArguments_OnVAAPIScaleThenUploadWithTheChunksKeyframes and
-//     TestQualityArguments_ForcedKeyframesAreIDRsOnQuickSyncAndNVENC.
+//     TestQualityArguments_ForcedKeyframesAreIDRsOnNVENC.
 //
 //   - On VAAPI a quality of a codec FFmpeg decodes through VAAPI may be decoded and scaled on the GPU,
 //     the picture kept on the card (the owner, 2026-11-27): decoded by VAAPI on the run's device and
 //     scaled by scale_vaapi to the same -2 width, as NV12, with no upload, its rates, keyframes and
 //     everything else the same as decoded on the CPU; decoded on the CPU, every encoder's quality is
-//     as before, and Quick Sync and x264 never decode on the GPU. Enforced by
+//     as before, and x264 never decodes on the GPU. Enforced by
 //     TestQualityArguments_OnVAAPIDecodedOnTheGPUScaleOnTheCard.
 //
 //   - NVENC is tried first decoded and scaled on its card, a generated picture uploaded there and
@@ -108,8 +108,8 @@
 //
 // # Read before changing
 //
-//   - cut-a §6 and D332: the encoders and their order. D663: VAAPI before Quick Sync (§1), NVENC on
-//     its card (§3), and the measured choice between GPUs that work (§4).
+//   - cut-a §6 and D332: the encoders and their order. D663: VAAPI before Quick Sync (§1), Quick Sync
+//     retired (§2), NVENC on its card (§3), and the measured choice between GPUs that work (§4).
 //   - D225 §3: the System page shows what the encoder trials found.
 //   - D217 §3 and D226 §4: the mixes, and the gain each carries. D336 §2, §5: a sound's range.
 //   - D344: these were the whole-film prepare's, which is retired; chunks use them now.

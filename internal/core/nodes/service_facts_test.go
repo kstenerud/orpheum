@@ -297,8 +297,8 @@ func TestFacts_KeepTheHellosHardwareAndTheLastStatussDisks(t *testing.T) {
 	}
 	hardware := nodeproto.Hardware{
 		GPUs:          []nodeproto.GPU{{DevicePath: "/dev/dri/renderD128", Driver: "i915"}},
-		Trials:        []nodeproto.EncoderTrial{{Encoder: "h264_qsv"}, {Encoder: "h264_nvenc", Failure: "no device"}},
-		ChosenEncoder: "h264_qsv",
+		Trials:        []nodeproto.EncoderTrial{{Encoder: "h264_vaapi"}, {Encoder: "h264_nvenc", Failure: "no device"}},
+		ChosenEncoder: "h264_vaapi",
 	}
 	reply := harness.hello(t, nodeproto.Hello{
 		Name: "local", Host: host.System{Platform: "linux/amd64", Codename: "trixie"}, Hardware: hardware,
@@ -308,7 +308,7 @@ func TestFacts_KeepTheHellosHardwareAndTheLastStatussDisks(t *testing.T) {
 	facts, found := harness.service.Facts("local")
 	kept := facts.Hello.Hardware
 	if !found || facts.NodeID != reply.NodeID || facts.Hello.Host.Codename != "trixie" ||
-		kept.ChosenEncoder != "h264_qsv" || len(kept.Trials) != 2 || kept.GPUs[0].Driver != "i915" {
+		kept.ChosenEncoder != "h264_vaapi" || len(kept.Trials) != 2 || kept.GPUs[0].Driver != "i915" {
 		t.Errorf("the facts' hello is %+v, %v; want the host and hardware the hello said (D225)",
 			facts.Hello, found)
 	}
@@ -325,7 +325,7 @@ func TestEncodesOnAGPU_IsTheHellosChosenEncoderOtherThanX264(t *testing.T) {
 	if harness.service.EncodesOnAGPU(1) {
 		t.Error("a node that has not said hello encodes on a GPU")
 	}
-	reply := harness.hello(t, nodeproto.Hello{Name: "local", Hardware: nodeproto.Hardware{ChosenEncoder: "h264_qsv"}})
+	reply := harness.hello(t, nodeproto.Hello{Name: "local", Hardware: nodeproto.Hardware{ChosenEncoder: "h264_vaapi"}})
 	if !harness.service.EncodesOnAGPU(reply.NodeID) {
 		t.Error("a node whose hello chose Quick Sync does not encode on a GPU")
 	}

@@ -81,10 +81,8 @@ const (
 	card129    = "/dev/dri/renderD129"
 	vaapi128   = "h264_vaapi@" + card128
 	vaapi129   = "h264_vaapi@" + card129
-	quickSync  = "h264_qsv@"
 	x264Name   = "libx264@"
 	nvencTried = "h264_nvenc"
-	qsvTried   = "h264_qsv"
 )
 
 // Where two GPU candidates work, each is measured at the whole pipeline on H.264 8-bit and HEVC
@@ -187,7 +185,7 @@ func TestChooseEncoder_WithoutTheHEVCClipEveryCandidateIsRankedOnH264Alone(t *te
 func TestChooseEncoder_OneWorkingGPUIsChosenUnmeasured(t *testing.T) {
 	t.Parallel()
 	for _, works := range []map[string]bool{
-		{nvencTried: true}, {vaapi128: true}, {vaapi128: true, qsvTried: true},
+		{nvencTried: true}, {vaapi128: true},
 	} {
 		fake := &fakeMeasure{}
 		choice := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: works}, []string{card128}, "", "",
@@ -196,20 +194,6 @@ func TestChooseEncoder_OneWorkingGPUIsChosenUnmeasured(t *testing.T) {
 			t.Errorf("with %v working: chose %+v, measuring %q; want it chosen, nothing measured", works,
 				choice.Chosen, fake.measured)
 		}
-	}
-}
-
-// Quick Sync is never measured, nor chosen while VAAPI works, however fast it would measure: on a chip
-// it works on, VAAPI does too, and alone decodes and scales there (D663 §1, §2).
-func TestChooseEncoder_QuickSyncNeverBeatsAWorkingVAAPI(t *testing.T) {
-	t.Parallel()
-	machine := &fakeTrialRunner{worksByEncoder: map[string]bool{nvencTried: true, vaapi128: true, qsvTried: true}}
-	fake := &fakeMeasure{measures: map[string]kindsMeasured{
-		nvencName: bothOnCard(200), vaapi128: bothOnCard(300), quickSync: bothOnCard(5000),
-	}}
-	choice := encode.ChooseEncoder(t.Context(), machine, []string{card128}, "", "", fake.measure)
-	if choice.Chosen.Encoder != encode.EncoderVAAPI || slices.Contains(fake.measuredNames(), quickSync) {
-		t.Errorf("chose %+v, measuring %q; want VAAPI, Quick Sync unmeasured", choice.Chosen, fake.measured)
 	}
 }
 

@@ -472,8 +472,8 @@ func TestRunNode_StillServesFilesWhenItCannotMakeChunks(t *testing.T) {
 
 func TestCapabilityNames_AreRemuxAACAndTheEncodersTheNodeFound(t *testing.T) {
 	t.Parallel()
-	got := capabilityNames([]encode.Encoder{encode.EncoderQuickSync, encode.EncoderX264})
-	if want := []string{"remux", "aac", "h264_qsv", "x264"}; !slices.Equal(got, want) {
+	got := capabilityNames([]encode.Encoder{encode.EncoderVAAPI, encode.EncoderX264})
+	if want := []string{"remux", "aac", "h264_vaapi", "x264"}; !slices.Equal(got, want) {
 		t.Errorf("capabilities = %v, want %v (cut-a §4)", got, want)
 	}
 }
@@ -485,7 +485,7 @@ func TestHardwareReport_IsTheDevicesEachTrialTheEncoderChosenAndItsSpeed(t *test
 			Chosen: encode.Encoding{Encoder: encode.EncoderVAAPI, Card: "/dev/dri/renderD129"},
 			Named:  "/dev/dri/renderD129",
 			Trials: []encode.Trial{
-				{Encoding: encode.Encoding{Encoder: encode.EncoderQuickSync}, Failure: "no render node"},
+				{Encoding: encode.Encoding{Encoder: encode.EncoderNVENC}, Failure: "no NVIDIA card"},
 				{Encoding: encode.Encoding{Encoder: encode.EncoderVAAPI, Card: "/dev/dri/renderD129"}},
 			},
 		},
@@ -496,7 +496,7 @@ func TestHardwareReport_IsTheDevicesEachTrialTheEncoderChosenAndItsSpeed(t *test
 		GPUs: found.gpus, ChosenEncoder: "h264_vaapi", ChosenCard: "/dev/dri/renderD129",
 		NamedCard: "/dev/dri/renderD129", EncodeSpeedPercent: 1200,
 		Trials: []nodeproto.EncoderTrial{
-			{Encoder: "h264_qsv", Failure: "no render node"}, {Encoder: "h264_vaapi", Card: "/dev/dri/renderD129"},
+			{Encoder: "h264_nvenc", Failure: "no NVIDIA card"}, {Encoder: "h264_vaapi", Card: "/dev/dri/renderD129"},
 		},
 	}
 	if got.ChosenEncoder != want.ChosenEncoder || !slices.Equal(got.Trials, want.Trials) || !slices.Equal(got.GPUs,

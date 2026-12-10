@@ -2079,7 +2079,6 @@
           },
           "encoder": {
             "enum": [
-              "h264_qsv",
               "h264_nvenc",
               "h264_vaapi"
             ],
@@ -3235,7 +3234,6 @@
           },
           "chosenEncoder": {
             "enum": [
-              "h264_qsv",
               "h264_nvenc",
               "h264_vaapi",
               "x264"

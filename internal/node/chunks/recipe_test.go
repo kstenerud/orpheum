@@ -25,23 +25,25 @@ var argumentsByFixture = map[nodeproto.ChunkStreamKind]map[string]map[int]string
 		"HEVC re-timed, led in":       {2: "88b74859ebbdfa271955312b001288c4707210592944172bbfeb3038a7dd13dc"},
 	},
 	// 5 changes no argument and concerns every file: every quality's store is made anew, once, as a node
-	// whose encoder changes would continue its old encoder's stores (D663 §1).
+	// whose encoder changes would continue its old encoder's stores (D663 §1). Its hashes, and 4's, were
+	// recorded anew once, when Quick Sync was retired (D663 §2) and left the encoders hashed: the
+	// arguments of those that remain did not change.
 	nodeproto.StreamQuality: {
 		"H.264, the first chunks": {
-			4: "4118502e113b93d6620c440ca4f59b80b7415832345076d9bb5565efa0acd972",
-			5: "4118502e113b93d6620c440ca4f59b80b7415832345076d9bb5565efa0acd972",
+			4: "a8e69a6a852b60d6587457b4287d6978f4cdc5c46910424f937d35392744f4dc",
+			5: "a8e69a6a852b60d6587457b4287d6978f4cdc5c46910424f937d35392744f4dc",
 		},
 		"H.264, later chunks": {
-			4: "9924d6eb377c1cd6c34af8ed2b07f67f3bbae60aa7e06f7a8a802e97d63df2af",
-			5: "9924d6eb377c1cd6c34af8ed2b07f67f3bbae60aa7e06f7a8a802e97d63df2af",
+			4: "5f1f64cde906362ace3090062bf96b1304dc13b7814a068dd4a4821b5e448030",
+			5: "5f1f64cde906362ace3090062bf96b1304dc13b7814a068dd4a4821b5e448030",
 		},
 		"H.264, led in": {
-			4: "421e0c6da64dd71501598fe03c385170c76e5b0c8201c1d1b49646c7c224baab",
-			5: "421e0c6da64dd71501598fe03c385170c76e5b0c8201c1d1b49646c7c224baab",
+			4: "3b62ba749a0ba8e3314a6d7ff18fb7812158d1dcabe32cc8f2e574d8fad38006",
+			5: "3b62ba749a0ba8e3314a6d7ff18fb7812158d1dcabe32cc8f2e574d8fad38006",
 		},
 		"HEVC re-timed, later chunks": {
-			4: "9c7fe59dfbcc82e95792bc264c14d2a1eef3549482bd099857a8ae6e2591e585",
-			5: "9c7fe59dfbcc82e95792bc264c14d2a1eef3549482bd099857a8ae6e2591e585",
+			4: "4e6e3f15560bd8ce389f29c61a8ba8b6ab2e891be04269f1fc1a490d0b56cc1d",
+			5: "4e6e3f15560bd8ce389f29c61a8ba8b6ab2e891be04269f1fc1a490d0b56cc1d",
 		},
 	},
 	nodeproto.StreamSound: {
@@ -196,7 +198,7 @@ func recipeArguments(command nodeproto.MakeChunks) string {
 	film := execx.Film{Path: "/films/a.mkv"}
 	encoders := []encode.Encoder{encode.EncoderX264}
 	if command.Stream.Kind == nodeproto.StreamQuality {
-		encoders = append(encoders, encode.EncoderQuickSync, encode.EncoderNVENC, encode.EncoderVAAPI)
+		encoders = append(encoders, encode.EncoderNVENC, encode.EncoderVAAPI)
 	}
 	var runs [][]string
 	for _, encoder := range encoders {

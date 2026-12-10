@@ -74,10 +74,10 @@ const connected: SystemNode = {
   hardware: {
     gpus: [{ devicePath: "/dev/dri/renderD128", driver: "i915" }],
     trials: [
-      { encoder: "h264_qsv" },
+      { encoder: "h264_vaapi" },
       { encoder: "h264_nvenc", failure: "Cannot load libcuda.so.1" },
     ],
-    chosenEncoder: "h264_qsv",
+    chosenEncoder: "h264_vaapi",
     isTooSlowToConvert: false,
   },
   disks: [{ path: "/media", totalBytes: 4_000_000_000_000, availableBytes: 1_500_000_000_000 }],
@@ -108,7 +108,7 @@ function report(node: SystemNode): SystemReport {
       ],
     },
     findings: [
-      { check: "hardware encoding on node local", verdict: "ok", detail: "encodes use h264_qsv" },
+      { check: "hardware encoding on node local", verdict: "ok", detail: "encodes use h264_vaapi" },
     ],
     nodes: [node],
     destinations: [],
@@ -175,7 +175,9 @@ it("the System page says whether each machine runs FFmpeg in its sandbox (D112)"
 
 it("the System page answers whether a machine sees its GPU, may open it, and encodes on it (D225)", async () => {
   const text = await shown(connected);
-  expect(text).toContain("Video is encoded on the GPU, with Intel Quick Sync.");
+  expect(text).toContain(
+    "Video is encoded on the GPU, with VAAPI (AMD, or another card with a VA driver).",
+  );
   expect(text).toContain(
     "/dev/dri/renderD128 (driver i915) — Orpheum on this machine may open it.",
   );
@@ -183,7 +185,7 @@ it("the System page answers whether a machine sees its GPU, may open it, and enc
   expect(text).toContain("NVIDIA NVENC: did not work: Cannot load libcuda.so.1");
   expect(text).toContain("1.5 TB free of 4 TB");
   expect(text).toContain("persistent.db");
-  expect(text).toContain("encodes use h264_qsv");
+  expect(text).toContain("encodes use h264_vaapi");
 });
 
 it("the System page names a machine that encodes on an AMD card through VAAPI (D332)", async () => {
@@ -192,7 +194,6 @@ it("the System page names a machine that encodes on an AMD card through VAAPI (D
     hardware: {
       gpus: [{ devicePath: "/dev/dri/renderD128", driver: "amdgpu" }],
       trials: [
-        { encoder: "h264_qsv", failure: "Error creating a MFX session: -9" },
         { encoder: "h264_nvenc", failure: "Cannot load libcuda.so.1" },
         { encoder: "h264_vaapi" },
       ],
@@ -213,7 +214,7 @@ it("the System page warns when a machine has a GPU but encodes on the processor"
       gpus: [
         { devicePath: "/dev/dri/renderD128", driver: "i915", noAccessReason: "permission denied" },
       ],
-      trials: [{ encoder: "h264_qsv", failure: "Failed to initialise VAAPI" }],
+      trials: [{ encoder: "h264_vaapi", failure: "Failed to initialise VAAPI" }],
       chosenEncoder: "x264",
       isTooSlowToConvert: false,
     },

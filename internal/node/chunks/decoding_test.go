@@ -174,7 +174,7 @@ func TestMake_WhereARunsPictureIsDecoded(t *testing.T) {
 	if err != nil || decodedOn != "" {
 		t.Errorf("a copied picture's run said it decoded on %q, %v; want nowhere", decodedOn, err)
 	}
-	for _, encoder := range []encode.Encoder{encode.EncoderX264, encode.EncoderQuickSync, encode.EncoderNVENC} {
+	for _, encoder := range []encode.Encoder{encode.EncoderX264, encode.EncoderNVENC} {
 		if (encode.Encoding{Encoder: encoder}).DecodesOnGPU("hevc") {
 			t.Errorf("%s decodes on the GPU; want only VAAPI and NVENC on its card", encoder)
 		}
@@ -215,7 +215,7 @@ func TestArguments_AQualityDecodedOnTheGPUDiffersOnlyInItsDecodeAndItsFilter(t *
 				onGPU, onCPU)
 		}
 	}
-	for _, encoder := range []encode.Encoder{encode.EncoderX264, encode.EncoderQuickSync, encode.EncoderNVENC} {
+	for _, encoder := range []encode.Encoder{encode.EncoderX264, encode.EncoderNVENC} {
 		encoding := encode.Encoding{Encoder: encoder}
 		if !slices.Equal(Arguments(film, "/r", hevcQuality("a.mkv"), encoding, encode.DecodedOnGPU),
 			Arguments(film, "/r", hevcQuality("a.mkv"), encoding, encode.DecodedOnCPU)) {
@@ -272,7 +272,7 @@ func TestArguments_AQualityOfAnInterlacedPictureIsDeinterlacedFirstOnTheCPU(t *t
 	interlaced := progressive
 	interlaced.IsPictureInterlaced = true
 	for _, encoder := range []encode.Encoder{
-		encode.EncoderX264, encode.EncoderQuickSync, encode.EncoderNVENC, encode.EncoderVAAPI,
+		encode.EncoderX264, encode.EncoderNVENC, encode.EncoderVAAPI,
 	} {
 		encoding := encode.Encoding{Encoder: encoder}
 		for _, decoding := range []encode.Decoding{encode.DecodedOnCPU, encode.DecodedOnGPU} {

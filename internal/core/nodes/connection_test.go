@@ -721,14 +721,14 @@ func TestHello_TellsTheCoreEachNodesSlotsAndHowFastItReads(t *testing.T) {
 }
 
 // Whether a node encodes in software is its last hello's chosen encoder: x264, or none named, is the
-// CPU; Quick Sync and NVENC are a GPU (D324 §5).
+// CPU; VAAPI and NVENC are a GPU (D324 §5).
 func TestHello_TellsTheCoreWhetherEachNodeEncodesInSoftware(t *testing.T) {
 	t.Parallel()
 	harness := newFixture(t, time.Millisecond)
 	for _, node := range []struct {
 		name, chosen string
 		isSoftware   bool
-	}{{"cpu", "x264", true}, {"unsaid", "", true}, {"quicksync", "h264_qsv", false}, {"nvenc", "h264_nvenc", false}} {
+	}{{"cpu", "x264", true}, {"unsaid", "", true}, {"vaapi", "h264_vaapi", false}, {"nvenc", "h264_nvenc", false}} {
 		reply := harness.hello(t, nodeproto.Hello{
 			Name: node.name, Hardware: nodeproto.Hardware{ChosenEncoder: node.chosen},
 		})

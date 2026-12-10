@@ -36713,6 +36713,10 @@ the processors' share is what ran out.
 1. **VAAPI is tried before Quick Sync.** A node tries NVENC, then VAAPI on each card, then Quick
    Sync, then encodes with x264. Built.
 2. **The Quick Sync path is retired** once production has run on VAAPI: one Intel path, not two.
+   Built, 2026-12-10, production running on VAAPI: a node tries NVENC, then VAAPI on each card, and
+   else encodes with x264; `h264_qsv` is no encoder it tries, chooses, reports or encodes with, so an
+   Intel chip whose VAAPI fails encodes on its processors, and the System page names Quick Sync no
+   more.
 3. **An NVENC encode decodes and scales on its card** (`-hwaccel cuda`, `scale_cuda`), with the
    processors' decode as its fall-back, as VAAPI's has. Built: NVENC's trial at the node's start runs
    the whole pipeline on the card and warms the node's kernel cache; where it fails NVENC encodes as
@@ -36782,6 +36786,10 @@ the processors' share is what ran out.
    recommendation"*). QualityRecipe 5 changes no FFmpeg argument and concerns every file, so every
    quality's store is made again, once, where it is next played; the key still names no encoder, so
    note a's software fall-back rests on the node's memory.
+
+**Proven by:**
+- 2: TestChooseEncoder_QuickSyncIsNeverTriedSoAnIntelChipWithoutVAAPIEncodesInSoftware
+  (internal/node/encode)
 
 ## D664 — Of a file's places, the one that says most about it speaks for it and decides the library that files it, amending D363 §5 and §9
 

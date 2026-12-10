@@ -36,7 +36,7 @@ func TestRequire_AnAbsentCapabilityFailsUnlessTheJobListsIt(t *testing.T) {
 		{name: "present", uncontrolled: "", absent: nil},
 		{name: "present and listed", uncontrolled: "ffmpeg", absent: nil},
 		{name: "absent, nothing listed", uncontrolled: "", absent: errNoFFmpeg, wantFatal: true},
-		{name: "absent, another listed", uncontrolled: "landlock,ffmpeg-qsv", absent: errNoFFmpeg, wantFatal: true},
+		{name: "absent, another listed", uncontrolled: "landlock,ffmpeg-vaapi", absent: errNoFFmpeg, wantFatal: true},
 		{name: "absent and listed", uncontrolled: "landlock, ffmpeg ,", absent: errNoFFmpeg, wantSkipped: true},
 	}
 	for _, tc := range cases {

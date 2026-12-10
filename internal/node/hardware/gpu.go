@@ -14,7 +14,7 @@ import (
 )
 
 // GPUs are the GPU devices on this machine an encoder opens: each render node under /dev/dri,
-// which Quick Sync and VA-API use, and each /dev/nvidiaN, which NVENC uses.
+// which VA-API uses, and each /dev/nvidiaN, which NVENC uses.
 func GPUs() []nodeproto.GPU { return gpusUnder("/dev", "/sys/class/drm") }
 
 // gpusUnder is GPUs with the device and DRM class directories named, so a test can build them.

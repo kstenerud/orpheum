@@ -20,16 +20,15 @@ import (
 )
 
 // Encoder is the H.264 encoder an encode uses: of NVENC and VAAPI, the one that works or the one of
-// those that do measured best, else Quick Sync, else x264 (D663 §1, §4, D332).
+// those that do measured best, else x264 (D663 §1, §2, §4, D332).
 type Encoder string
 
 // The encoders, in the order a node tries them. Their names are the hello's capabilities (cut-a
 // §4): what the node found it can use.
 const (
-	EncoderQuickSync Encoder = nodeproto.EncoderQuickSync
-	EncoderNVENC     Encoder = nodeproto.EncoderNVENC
-	EncoderVAAPI     Encoder = nodeproto.EncoderVAAPI
-	EncoderX264      Encoder = nodeproto.EncoderX264
+	EncoderNVENC Encoder = nodeproto.EncoderNVENC
+	EncoderVAAPI Encoder = nodeproto.EncoderVAAPI
+	EncoderX264  Encoder = nodeproto.EncoderX264
 )
 
 // Encoding is the encoder an encode uses and, on VAAPI, the card it opens: a render node's path, or
@@ -64,13 +63,13 @@ func IsSessionRefused(err error) bool {
 	return errors.As(err, &failure) && strings.Contains(failure.StderrTail, sessionRefused)
 }
 
-// candidates are the encodings a node tries, in order (D663 §1, D599 §1): NVENC, then VAAPI on each
-// card, and on the named one though the node did not find it, which its trial then fails, or on
-// FFmpeg's own first card where it found none, then Quick Sync; x264 needs no trial. VAAPI comes
-// before Quick Sync because a VAAPI encode decodes and scales on the card (DecodesOnGPU), and
-// FFmpeg's Quick Sync on Linux runs on a VAAPI device (libavutil/hwcontext_qsv.c), so a machine
-// whose Quick Sync works has a VAAPI that does: production's i3-N305 chose Quick Sync and decoded
-// every picture on its processors, at 0.7 of real time under three encodes (2026-12-09).
+// candidates are the encodings a node tries, in order (D663 §1, §2, D599 §1): NVENC, then VAAPI on
+// each card, and on the named one though the node did not find it, which its trial then fails, or on
+// FFmpeg's own first card where it found none; x264 needs no trial. An Intel chip's one path is VAAPI:
+// Quick Sync is retired (D663 §2), as FFmpeg's Quick Sync on Linux runs on a VAAPI device
+// (libavutil/hwcontext_qsv.c), so a machine whose Quick Sync works has a VAAPI that does, and only a
+// VAAPI encode decodes and scales on the card (DecodesOnGPU): production's i3-N305 chose Quick Sync
+// and decoded every picture on its processors, at 0.7 of real time under three encodes (2026-12-09).
 func candidates(cards []string, named string) []Encoding {
 	tried := []Encoding{{Encoder: EncoderNVENC}}
 	if named != "" && !slices.Contains(cards, named) {
@@ -82,7 +81,7 @@ func candidates(cards []string, named string) []Encoding {
 	for _, card := range cards {
 		tried = append(tried, Encoding{Encoder: EncoderVAAPI, Card: card})
 	}
-	return append(tried, Encoding{Encoder: EncoderQuickSync})
+	return tried
 }
 
 // vaapiDevice opens FFmpeg's own VAAPI device for the run, on card, or FFmpeg's first render node
@@ -147,14 +146,14 @@ func vaapiDecodes(codec string) bool {
 // HEVC Main 10 picture at 1080p encoded at 5.94 times real time on production's Celeron J3455, not
 // 2.65 decoded and scaled on its four cores, and at 432p at 11.4, not 3.09, on a tenth of the CPU
 // (the owner, 2026-11-27: "We should be using the hardware available to us for as much as we can").
-// Quick Sync's and x264's encodes decode on the CPU as before.
+// An x264 encode decodes on the CPU as before.
 func (encoding Encoding) DecodesOnGPU(codec string) bool {
 	switch encoding.Encoder {
 	case EncoderVAAPI:
 		return vaapiDecodes(codec)
 	case EncoderNVENC:
 		return encoding.isNVENCOnCard() && nvdecDecodes(codec)
-	case EncoderQuickSync, EncoderX264:
+	case EncoderX264:
 	}
 	return false
 }
@@ -225,7 +224,7 @@ func (encoder Encoder) UsesGPU() bool { return encoder != EncoderX264 }
 // Picture is the picture an encode reads: where it is decoded, and whether it is coded as interlaced
 // fields, which the encode weaves into frames before all else (execx.Deinterlace, D645). An
 // interlaced picture is decoded on the CPU, where its fields are woven (internal/node/chunks'
-// DecodingOf); Quick Sync's and x264's encodes decode every picture there.
+// DecodingOf); x264's encodes decode every picture there.
 type Picture struct {
 	Decoding     Decoding
 	IsInterlaced bool
@@ -272,14 +271,8 @@ func (encoding Encoding) QualityArguments(kbps, height int, keyframesAt string, 
 			rates, nvencIDR(),
 		)
 	}
-	switch encoder {
-	case EncoderQuickSync:
-		// Without it, Quick Sync makes a forced keyframe an I picture but not an IDR, which no chunk can
-		// start on (measured on an i3-N305, 2026-10-23).
-		codec, pixelFormat, extra = "h264_qsv", "nv12", []string{"-forced_idr", "1"}
-	case EncoderNVENC:
+	if encoder == EncoderNVENC {
 		codec, preset, extra = "h264_nvenc", "p4", nvencIDR()
-	case EncoderVAAPI, EncoderX264:
 	}
 	return slices.Concat(
 		[]string{codecFlag, codec, "-preset", preset, filterFlag, scale, "-pix_fmt", pixelFormat}, rates, extra,
@@ -405,8 +398,8 @@ const measureTimeout = 2 * time.Minute
 // is tried with the picture on the CPU, and encodes so (D663 §3). Of the GPU candidates that work,
 // NVENC and VAAPI on each card, one is chosen as it is, unmeasured; two or more are each measured and
 // the one chosen that decodes the most of the measured kinds on its card, then the fastest at its
-// slowest kind (chooseMeasured, D663 §4). Quick Sync is chosen only when none of them works, and
-// x264 only when no GPU does (the owner, 2026-12-09: "if we have a working GPU just use it").
+// slowest kind (chooseMeasured, D663 §4). Software, x264, is chosen only when no GPU works (the owner,
+// 2026-12-09: "if we have a working GPU just use it").
 func ChooseEncoder(
 	ctx context.Context, runner TrialRunner, cards []string, named, kernelCache string, measure Measure,
 ) Choice {
@@ -423,7 +416,7 @@ func ChooseEncoder(
 	}
 	var measured []int
 	for trialIndex, trial := range choice.Trials {
-		if trial.Failure == "" && trial.Encoder != EncoderQuickSync {
+		if trial.Failure == "" {
 			measured = append(measured, trialIndex)
 		}
 	}
@@ -432,10 +425,6 @@ func ChooseEncoder(
 		choice.Chosen, choice.IsMeasured = chooseMeasured(ctx, choice.Trials, measured, measure), true
 	case len(measured) == 1:
 		choice.Chosen = choice.Trials[measured[0]].Encoding
-	default:
-		if at := slices.IndexFunc(choice.Trials, func(trial Trial) bool { return trial.Failure == "" }); at >= 0 {
-			choice.Chosen = choice.Trials[at].Encoding
-		}
 	}
 	return choice
 }
@@ -465,9 +454,8 @@ func tryCandidate(ctx context.Context, runner TrialRunner, candidate Encoding, k
 
 // chooseMeasured measures each of trials at measured, the GPU candidates that worked, NVENC and VAAPI
 // on each card, in order, on each of MeasuredKinds, keeping the measures on its trial, and is the one
-// that ranks first (outranks): on a tie the first in the order. Quick Sync is never measured: on a
-// chip it works on, VAAPI does too, and alone decodes and scales there (D663 §1, §2). Nor is x264 ever
-// measured against a GPU that works (the owner, 2026-12-09: "Leave the CPU free for other stuff").
+// that ranks first (outranks): on a tie the first in the order. Software, x264, is never measured
+// against a GPU that works (the owner, 2026-12-09: "Leave the CPU free for other stuff").
 func chooseMeasured(ctx context.Context, trials []Trial, measured []int, measure Measure) Encoding {
 	best := measured[0]
 	for _, trialIndex := range measured {

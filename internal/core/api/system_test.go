@@ -36,9 +36,9 @@ func TestSystem_ShowsTheServersFactsEachNodesAndDoctorsFindings(t *testing.T) {
 	harness.nodes.hardware = nodeproto.Hardware{
 		GPUs: []nodeproto.GPU{{DevicePath: "/dev/dri/renderD128", Driver: "i915"}},
 		Trials: []nodeproto.EncoderTrial{
-			{Encoder: "h264_qsv"}, {Encoder: "h264_nvenc", Failure: "Cannot load libcuda.so.1"},
+			{Encoder: "h264_vaapi"}, {Encoder: "h264_nvenc", Failure: "Cannot load libcuda.so.1"},
 		},
-		ChosenEncoder: "h264_qsv",
+		ChosenEncoder: "h264_vaapi",
 		// Slower than chunkRunSlowestSpeedPercent's 110: too slow to convert a film (D457).
 		EncodeSpeedPercent: 60,
 	}
@@ -126,7 +126,7 @@ func checkBuildAndHost(t *testing.T, local api.SystemNodeBody) {
 // checkHardware checks the connected node's hardware encoding, as the System page shows it.
 func checkHardware(t *testing.T, hardware *api.HardwareBody) {
 	t.Helper()
-	if hardware == nil || hardware.ChosenEncoder != "h264_qsv" || len(hardware.GPUs) != 1 ||
+	if hardware == nil || hardware.ChosenEncoder != "h264_vaapi" || len(hardware.GPUs) != 1 ||
 		hardware.GPUs[0].Driver != "i915" || len(hardware.Trials) != 2 ||
 		hardware.Trials[1].Failure != "Cannot load libcuda.so.1" {
 		t.Errorf("local's hardware is %+v; want its GPU, each trial and the encoder chosen (D225 §3)", hardware)
@@ -140,11 +140,11 @@ func checkHardware(t *testing.T, hardware *api.HardwareBody) {
 
 func TestHardwareFinding_WarnsWhenANodeHasAGPUButEncodesOnTheProcessor(t *testing.T) {
 	t.Parallel()
-	quickSync := api.HardwareFinding("local", nodeproto.Hardware{
-		GPUs: []nodeproto.GPU{{DevicePath: "/dev/dri/renderD128"}}, ChosenEncoder: "h264_qsv",
+	vaapi := api.HardwareFinding("local", nodeproto.Hardware{
+		GPUs: []nodeproto.GPU{{DevicePath: "/dev/dri/renderD128"}}, ChosenEncoder: "h264_vaapi",
 	})
-	if quickSync.Verdict != api.VerdictOK || !strings.Contains(quickSync.Detail, "h264_qsv") {
-		t.Errorf("a node encoding with Quick Sync: %+v, want ok, naming it", quickSync)
+	if vaapi.Verdict != api.VerdictOK || !strings.Contains(vaapi.Detail, "h264_vaapi") {
+		t.Errorf("a node encoding with VAAPI: %+v, want ok, naming it", vaapi)
 	}
 	noGPU := api.HardwareFinding("local", nodeproto.Hardware{ChosenEncoder: "x264"})
 	if noGPU.Verdict != api.VerdictOK || !strings.Contains(noGPU.Detail, "no GPU") {
@@ -152,7 +152,7 @@ func TestHardwareFinding_WarnsWhenANodeHasAGPUButEncodesOnTheProcessor(t *testin
 	}
 	blocked := api.HardwareFinding("local", nodeproto.Hardware{
 		GPUs:          []nodeproto.GPU{{DevicePath: "/dev/dri/renderD128", NoAccessReason: "permission denied"}},
-		Trials:        []nodeproto.EncoderTrial{{Encoder: "h264_qsv", Failure: "Failed to initialise VAAPI"}},
+		Trials:        []nodeproto.EncoderTrial{{Encoder: "h264_vaapi", Failure: "Failed to initialise VAAPI"}},
 		ChosenEncoder: "x264",
 	})
 	if blocked.Verdict != api.VerdictWarning || !strings.Contains(blocked.Detail, "Failed to initialise VAAPI") ||
@@ -582,7 +582,7 @@ func TestSchema_NamesEveryEncoderANodeMayReport(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	schemas := harness.server.OpenAPI().Components.Schemas.Map()
-	hardware := []string{nodeproto.EncoderQuickSync, nodeproto.EncoderNVENC, nodeproto.EncoderVAAPI}
+	hardware := []string{nodeproto.EncoderNVENC, nodeproto.EncoderVAAPI}
 	for _, check := range []struct {
 		schema, property string
 		encoders         []string

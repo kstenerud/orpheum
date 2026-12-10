@@ -6,7 +6,7 @@ import "testing"
 
 // Every value the node protocol names is camelCase, as its keys are (the owner, 2026-11-09): the
 // commands, records, skip rules, error codes, stall causes, a slot, a share's wait and a refused
-// sound. FFmpeg's encoder names (h264_qsv) are FFmpeg's, and stay.
+// sound. FFmpeg's encoder names (h264_nvenc) are FFmpeg's, and stay.
 func TestNames_TheValuesTheWireSaysAreCamelCase(t *testing.T) {
 	t.Parallel()
 	for _, each := range []struct{ name, want string }{

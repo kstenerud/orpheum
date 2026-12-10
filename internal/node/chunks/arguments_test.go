@@ -201,7 +201,6 @@ func TestArguments_EncodeAQualityInItsSourcesTimeBase(t *testing.T) {
 	t.Parallel()
 	for _, encoder := range []encode.Encoding{
 		{Encoder: encode.EncoderX264},
-		{Encoder: encode.EncoderQuickSync},
 		{Encoder: encode.EncoderNVENC},
 		{Encoder: encode.EncoderVAAPI},
 	} {
@@ -228,7 +227,6 @@ func TestArguments_EncodeAQualityCutAtItsKeyframesOwnTimes(t *testing.T) {
 	t.Parallel()
 	for _, encoder := range []encode.Encoding{
 		{Encoder: encode.EncoderX264},
-		{Encoder: encode.EncoderQuickSync},
 		{Encoder: encode.EncoderNVENC},
 		{Encoder: encode.EncoderVAAPI},
 	} {
@@ -255,7 +253,6 @@ func TestArguments_EncodeAQualityDecodingItsFirstPictureAtItsShownTime(t *testin
 	const want = `setts=pts=PTS:dts=if(gt(STARTPTS-STARTDTS\,0.1/TB)\,max(DTS\,STARTPTS-16+N)\,DTS)`
 	for _, encoder := range []encode.Encoding{
 		{Encoder: encode.EncoderX264},
-		{Encoder: encode.EncoderQuickSync},
 		{Encoder: encode.EncoderNVENC},
 		{Encoder: encode.EncoderVAAPI},
 	} {

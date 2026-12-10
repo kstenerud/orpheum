@@ -56,7 +56,7 @@ type Hello struct {
 	// FFmpegSha256 is the SHA-256 of the ffmpeg binary, so the core can tell which build ran.
 	FFmpegSha256 string `json:"ffmpegSha256"`
 	// Capabilities are what the node found it can do (cut-a §4): remux and aac always, and the
-	// encoders it can use, h264_qsv, h264_nvenc, h264_vaapi and x264.
+	// encoders it can use, h264_nvenc, h264_vaapi and x264.
 	Capabilities []string `json:"capabilities"`
 	// Confinement is what the node got, per mechanism (D112).
 	Confinement []Confinement `json:"confinement"`
@@ -116,11 +116,10 @@ type Hardware struct {
 }
 
 // The encoders a node reports, its trials' and its choice, the hardware ones in the order it tries them
-// (cut-a §6, D332).
+// (cut-a §6, D332); Quick Sync, h264_qsv, is retired (D663 §2).
 const (
-	EncoderQuickSync = "h264_qsv"
-	EncoderNVENC     = "h264_nvenc"
-	EncoderVAAPI     = "h264_vaapi"
+	EncoderNVENC = "h264_nvenc"
+	EncoderVAAPI = "h264_vaapi"
 	// EncoderX264 is the processor's, which a node uses when no hardware encoder works.
 	EncoderX264 = "x264"
 )

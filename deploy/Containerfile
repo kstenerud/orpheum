@@ -198,7 +198,7 @@ ARG RUNTIME_BASE_PACKAGES_AS_OF=2026-12-10
 RUN set -eu; packages="iproute2 wireguard-tools"; \
     if [ "$(dpkg --print-architecture)" = amd64 ]; then \
       sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.list.d/debian.sources; \
-      packages="$packages libmfx-gen1.2 intel-media-va-driver-non-free i965-va-driver mesa-va-drivers"; \
+      packages="$packages intel-media-va-driver-non-free i965-va-driver mesa-va-drivers"; \
     fi; \
     apt-get update -q \
  && apt-get install -y -q --no-install-recommends $packages \

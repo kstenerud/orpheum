@@ -4414,8 +4414,9 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   Gen 12 (Tiger Lake, the N100, Arc). Older ones (Gen 8 to 11: Broadwell to Ice Lake, the J4125 and
   J5005 of many NAS boxes) need the legacy Media SDK runtime, which the image doesn't carry, so every
   Quick Sync run fails, confined or not, with `Error creating a MFX session: -9`.
-- **What we do:** VAAPI (D332), tried after Quick Sync, encodes on those through Intel's VA driver,
-  which the image carries; the System page shows Quick Sync's trial failed and VAAPI's worked.
+- **What we do:** nothing now: the Quick Sync path is retired (D663 §2), its runtime is out of the
+  image, and VAAPI (D332) is a node's one Intel path, through Intel's VA driver, which the image
+  carries. Before, VAAPI was tried after Quick Sync and encoded on those chips.
 - **Evidence:** the staging host (Iris Plus 640, Kaby Lake) and a ThinkPad T450 (HD 5500, Broadwell, Gen 8),
   2026-10-23, in a container of the release image's GPU packages: Quick Sync exit 171 with that
   message; `h264_vaapi` worked confined and through fdproxy, its frames the unconfined run's. It

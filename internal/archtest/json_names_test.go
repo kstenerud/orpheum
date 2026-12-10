@@ -25,7 +25,6 @@ const openAPIPath = "../../api/openapi.json"
 // foreignAPIValues are the API's enum values another format names, which keep its spelling (D459).
 var foreignAPIValues = map[string]string{
 	"h264_nvenc":    "FFmpeg's encoder name",
-	"h264_qsv":      "FFmpeg's encoder name",
 	"h264_vaapi":    "FFmpeg's encoder name",
 	"h264-sdr":      "the codec ladder's name, which stays as other tools' identifiers do (the owner, 2026-10-27)",
 	"hevc-sdr":      "the codec ladder's name, which stays as other tools' identifiers do (the owner, 2026-10-27)",

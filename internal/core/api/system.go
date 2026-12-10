@@ -319,7 +319,7 @@ type HardwareBody struct {
 	// Trials are each hardware encoder's trial at startup, confined as a prepare is.
 	Trials []EncoderTrialBody `json:"trials"`
 	// ChosenEncoder is what its encodes use.
-	ChosenEncoder string `enum:"h264_qsv,h264_nvenc,h264_vaapi,x264" json:"chosenEncoder"`
+	ChosenEncoder string `enum:"h264_nvenc,h264_vaapi,x264" json:"chosenEncoder"`
 	// EncodeSpeedPercent is how fast the chosen encoder made the lowest quality at the node's start,
 	// in percent of real time; absent when its trial measured none (D457).
 	EncodeSpeedPercent *int `json:"encodeSpeedPercent,omitempty"`
@@ -347,7 +347,7 @@ type GPUBody struct {
 
 // EncoderTrialBody is one hardware encoder's trial: it worked, or why not, in FFmpeg's words.
 type EncoderTrialBody struct {
-	Encoder string `enum:"h264_qsv,h264_nvenc,h264_vaapi" json:"encoder"`
+	Encoder string `enum:"h264_nvenc,h264_vaapi" json:"encoder"`
 	// Card is the render node a VAAPI trial ran on, absent for FFmpeg's own first one (D599 §1).
 	Card    string `json:"card,omitempty"`
 	Failure string `json:"failure,omitempty"`

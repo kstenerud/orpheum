@@ -60,7 +60,7 @@ func (service *Service) Facts(name string) (Facts, bool) {
 	return Facts{}, false
 }
 
-// EncodesOnAGPU is whether the node encodes on a GPU, Quick Sync or NVENC, as its last hello said; false
+// EncodesOnAGPU is whether the node encodes on a GPU, VAAPI or NVENC, as its last hello said; false
 // when it encodes in software or has not said hello since the core started (D323 §3).
 func (service *Service) EncodesOnAGPU(nodeID int64) bool {
 	service.mutex.Lock()

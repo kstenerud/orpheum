@@ -3769,7 +3769,7 @@ export interface components {
         EncoderTrialBody: {
             card?: string;
             /** @enum {string} */
-            encoder: "h264_qsv" | "h264_nvenc" | "h264_vaapi";
+            encoder: "h264_nvenc" | "h264_vaapi";
             failure?: string;
         };
         EndCastInputBody: {
@@ -4185,7 +4185,7 @@ export interface components {
             cardChosenBy?: string;
             chosenCard?: string;
             /** @enum {string} */
-            chosenEncoder: "h264_qsv" | "h264_nvenc" | "h264_vaapi" | "x264";
+            chosenEncoder: "h264_nvenc" | "h264_vaapi" | "x264";
             /** Format: int64 */
             encodeSpeedPercent?: number;
             gpus: components["schemas"]["GPUBody"][] | null;

@@ -195,7 +195,7 @@ Notes on the shape:
   rendition into the node's cache — video copied (`remux`) or encoded (`h264`), audio
   converted with a dialogue-boost variant, text subtitles extracted — as a growing `EVENT`
   playlist, so playback starts once the first segments exist. The encoder is a **node
-  capability** the node advertises (`aac`, `h264_qsv`, `h264_nvenc`, `x264`), so a GPU machine
+  capability** the node advertises (`aac`, `h264_vaapi`, `h264_nvenc`, `x264`), so a GPU machine
   becomes a second node rather than a plugin. Every GPL trigger in FFmpeg is still a video
   encoder, and the whole audio menu is native LGPL
   ([D19](../decisions/working-notes.md), [D22](../decisions/working-notes.md)). Live
