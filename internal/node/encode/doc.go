@@ -87,7 +87,13 @@
 //     TestIsSessionRefused_IsNVENCsOpenEncodeSessionExFailing. An NVENC trial so refused at the
 //     node's start is no failure: the card is busy, not broken, and NVENC is taken as working,
 //     decoding on the CPU (Trial.IsSessionRefused), so it is not ruled out until a restart. Enforced
-//     by TestChooseEncoder_ACardRefusingNVENCsTrialASessionIsBusyNotBroken.
+//     by TestChooseEncoder_ACardRefusingNVENCsTrialASessionIsBusyNotBroken. A trial so refused is
+//     tried again later (TryRefusedAgain, D668): refused again, the choice stands as it was; answered,
+//     working on its card or failing for a reason of its own, every working candidate is measured
+//     afresh where two or more work, and the choice made again as a start's. Enforced by
+//     TestTryRefusedAgain_ATrialRefusedAtTheStartTriedOnceTheCardIsFreeDecodesOnTheCard,
+//     TestTryRefusedAgain_RefusedAgainIsUnchangedAndAFailureOfItsOwnIsTheAnswer and
+//     TestTryRefusedAgain_ARefusedCardIsMeasuredOnceFreeAndChosenWhenItIsTheBetter.
 //
 //   - A quality of a picture coded as interlaced fields (Picture.IsInterlaced) begins its filters
 //     with execx.Deinterlace, before its times are started at zero and it is scaled, on every encoder;

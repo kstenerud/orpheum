@@ -7495,6 +7495,7 @@ production's chip.
   and does not count as a failure (his "Go with b"), and a start's trial the card refused is run
   again later, so the node learns what the card can do and does not guess (his "I like the third
   option").
+  Built as D668: tried again from a minute after the start, the wait doubling to a quarter of an hour.
 
 ### Later: Simple's remaining effects, and animation at a reduced rate (the owner, 2026-12-10)
 

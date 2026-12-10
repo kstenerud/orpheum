@@ -42,11 +42,10 @@ func (instance Instance) kernelCacheDir() string {
 func chooseEncoder(
 	ctx context.Context, runner *execx.Runner, gpus []nodeproto.GPU, settings encoderSettings, logger *slog.Logger,
 ) encode.Choice {
-	kernelCache := settings.kernelCache
-	if err := os.MkdirAll(kernelCache, 0o750); err != nil {
+	kernelCache, err := kernelCacheMade(settings.kernelCache)
+	if err != nil {
 		logger.WarnContext(ctx, "this node has no folder for its card's kernels; NVENC decodes on the CPU",
 			slogx.EventKey, "kernelCacheUnmade", "err", err)
-		kernelCache = ""
 	}
 	measure := speedtrial.MeasureForChoice(runner, settings.clipsDir, settings.clock)
 	encoderChoice := encode.ChooseEncoder(ctx, runner, renderNodes(gpus), settings.namedCard, kernelCache, measure)
@@ -131,6 +130,15 @@ func kindMeasured(measure encode.KindMeasure) string {
 		return kind + "failed: " + measure.Failure
 	}
 	return kind + strconv.Itoa(measure.SpeedPercent) + "% decoded on " + string(measure.Decoding)
+}
+
+// kernelCacheMade is folder, made if it is missing, for NVENC's kernels compiled on its card; empty
+// when it cannot be made, with why, so NVENC decodes on the CPU (D663 §3).
+func kernelCacheMade(folder string) (string, error) {
+	if err := os.MkdirAll(folder, 0o750); err != nil {
+		return "", err
+	}
+	return folder, nil
 }
 
 // renderNodes are the cards VAAPI may open among gpus: each render node, in the order found.

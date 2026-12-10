@@ -36956,3 +36956,44 @@ saying busy and the core waiting it out, the owner: "Go with b."
   (internal/core/chunks)
 - 3: `TestHandleMakeChunks_ARunTheCardRefusedPastTheBoundIsGivenUpAsTooBusyNotAsFailing`
   (internal/core/chunks)
+
+## D668 — A trial its card refused a session at the node's start is tried again until it answers, amending D663
+
+**Decided** (2026-12-10), by the project owner. Under D663 a card refusing NVENC's trial an encode
+session at the node's start, its sessions all open, is busy, not broken: NVENC is taken as working,
+decoding on the CPU, until the node starts again. So a card busy at the start never decoded on itself,
+never kept the kernel cache, and, beside another card, was never measured against it (D663 §3, §4),
+for the node's whole life. Offered ways to settle it, the third the node trying the refused trial
+again while it runs, the owner: "Yes I like the third option."
+
+1. **The node tries a refused trial again until it has a real answer.** In the background, a minute
+   after its start, then after a wait doubling to a quarter of an hour (`firstRefusedTrialWait`,
+   `longestRefusedTrialWait`, on the node's clock), for as long as the card refuses
+   (`encode.TryRefusedAgain`). Refused again, the choice stands. Answered, working on its card or
+   failing for a reason of its own, the choice is made again as a start's: where two or more GPU
+   candidates work, each is measured afresh. A failure is a probe's miss, logged at DEBUG, and WARN
+   only for what the node is the worse for (go.md §10); the choice made again is logged at INFO
+   (`nodeEncoderChosenAgain`).
+2. **The new answer is taken without the node starting again.** The chunk maker takes it for the runs
+   that start from then (`chunks.Maker.TakeEncoding`), the speed trials are keyed by it, the old ones
+   stopped, and the node's encode speed is measured again where the encoder changed. A run going keeps
+   its encoding to its end. NVENC now decoding on its card is taken by every store, whose chunks follow
+   one init wherever each was decoded; another encoder leaves every store holding an init, and every
+   store whose run was going, on the encoder its chunks were made by while it holds one (D663 note b).
+3. **The core has the answer from the node's hello.** The node says hello again at once, under the
+   same start, so its work goes on (D238 §3, D233 §2), with the trials, chosen encoder and card, encode
+   speed and capabilities the choice made again gives, which the System page shows (D225 §3). No wire
+   change: the hello's shape is protocol 92's.
+
+**Status:** decided.
+
+**Proven by:**
+- 1: `TestTryRefusedAgain_WaitsDoublingToAQuarterHourUntilTheCardAnswers`,
+  `TestTryRefusedAgain_EndsWithTheNode` (cmd/orpheum);
+  `TestTryRefusedAgain_ATrialRefusedAtTheStartTriedOnceTheCardIsFreeDecodesOnTheCard`,
+  `TestTryRefusedAgain_RefusedAgainIsUnchangedAndAFailureOfItsOwnIsTheAnswer`,
+  `TestTryRefusedAgain_ARefusedCardIsMeasuredOnceFreeAndChosenWhenItIsTheBetter` (internal/node/encode)
+- 2: `TestTakeEncoding_NVENCNowOnItsCardIsTakenByEveryStoreBegunOrNot`,
+  `TestTakeEncoding_AnotherEncoderLeavesTheStoresBegunAndGoingOnTheirs`,
+  `TestTakeEncoding_AStoreBegunAgainAfterItsEvictionTakesTheNodesEncoder` (internal/node/chunks)
+- 3: `TestAgent_HardwareTakenIsSaidAtOnceInAHelloUnderTheSameStart` (internal/node/agent)

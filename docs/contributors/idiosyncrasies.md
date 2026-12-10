@@ -4486,6 +4486,9 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   ends busy (`nodeproto.RefusedBusy`), which the core never counts as the film failing: it tries the
   run again after a wait doubling from 2 s to 16 s, and after two minutes of refusals tells its
   players the server has no room to make it while it makes others (D667).
+  The start's refused trial is tried again after a minute, the wait doubling to a quarter of an hour,
+  until the card answers, and the node takes the answer without starting again: NVENC on its card,
+  or the failure, said to the core in a fresh hello (D668).
 - **Evidence:** 2026-12-09, the GPU test machine's RTX 3090 on driver 580.196 opened eight sessions,
   with or without the decode on the card, and refused the ninth.
 

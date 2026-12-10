@@ -668,11 +668,12 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D660](working-notes.md#d660--simple-moves-a-placed-line-clear-of-one-it-would-overlap-best-effort-amending-d659) Simple moves a placed line clear of one it would overlap, best effort, amending D659
 - [D661](working-notes.md#d661--a-sender-tells-the-receiver-it-is-done-and-the-receiver-alone-stops-amending-d634-and-d552d554) A sender tells the receiver it is done, and the receiver alone stops, amending D634 and D552–D554
 - [D662](working-notes.md#d662--a-run-measured-too-slow-is-the-one-cut-and-a-player-asking-its-chunk-is-moved-down-at-once-amending-d250-6-and-d625-2) A run measured too slow is the one cut, and a player asking its chunk is moved down at once, amending D250 §6 and D625 §2
-- [D663](working-notes.md#d663--a-nodes-picture-is-decoded-scaled-and-encoded-on-its-gpu-wherever-it-has-one-vaapi-before-quick-sync-amending-d332-1) A node's picture is decoded, scaled and encoded on its GPU wherever it has one: VAAPI before Quick Sync, amending D332 §1 — *revisited by D667*
+- [D663](working-notes.md#d663--a-nodes-picture-is-decoded-scaled-and-encoded-on-its-gpu-wherever-it-has-one-vaapi-before-quick-sync-amending-d332-1) A node's picture is decoded, scaled and encoded on its GPU wherever it has one: VAAPI before Quick Sync, amending D332 §1 — *revisited by D667, D668*
 - [D664](working-notes.md#d664--of-a-files-places-the-one-that-says-most-about-it-speaks-for-it-and-decides-the-library-that-files-it-amending-d363-5-and-9) Of a file's places, the one that says most about it speaks for it and decides the library that files it, amending D363 §5 and §9
 - [D665](working-notes.md#d665--a-seeks-picture-loading-on-does-not-move-its-sound) A seek's picture loading on does not move its sound
 - [D666](working-notes.md#d666--setting-a-files-sound-offset-for-every-person-forgets-the-admins-own-amending-d537-2) Setting a file's sound offset for every person forgets the admin's own, amending D537 §2
 - [D667](working-notes.md#d667--a-run-of-chunks-its-nodes-card-refused-a-session-is-busy-tried-again-later-never-a-failure-amending-d663-note-a) A run of chunks its node's card refused a session is busy, tried again later, never a failure, amending D663 note a
+- [D668](working-notes.md#d668--a-trial-its-card-refused-a-session-at-the-nodes-start-is-tried-again-until-it-answers-amending-d663) A trial its card refused a session at the node's start is tried again until it answers, amending D663
 
 ## Archived
 

@@ -204,6 +204,15 @@
 //     TestMake_ARunTheCardRefusedIsNotMadeAgainWhereItsStoreHoldsTheCardsChunks and, for the word
 //     the node sends, TestChunksRunEnd_ARunTheCardRefusedASessionEndsBusyKeepingWhatItMade
 //     (internal/node/agent).
+//   - The node's encoder chosen again once a trial its card refused a session at the start was
+//     tried again (TakeEncoding, D668) is taken by the runs that start from then. The same encoder
+//     on the same card, NVENC now decoding there, is taken by every store, whose chunks follow its
+//     init wherever each was decoded. Another leaves every store holding an init, and every store
+//     whose run was going, on the encoder its chunks were made by while it holds one, and a run going
+//     keeps its encoding to its end (D663 note b); a store evicted and begun again takes the node's.
+//     Enforced by TestTakeEncoding_NVENCNowOnItsCardIsTakenByEveryStoreBegunOrNot,
+//     TestTakeEncoding_AnotherEncoderLeavesTheStoresBegunAndGoingOnTheirs and
+//     TestTakeEncoding_AStoreBegunAgainAfterItsEvictionTakesTheNodesEncoder.
 //   - A quality of a picture coded as interlaced fields (nodeproto.MakeChunks.IsPictureInterlaced)
 //     weaves each frame's fields into one picture before all else (execx.Deinterlace), one picture out
 //     for each in, on every encoder, and is decoded on the CPU even on VAAPI and NVENC; its command line is a

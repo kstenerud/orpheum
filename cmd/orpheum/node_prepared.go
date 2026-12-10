@@ -13,7 +13,6 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/encode"
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/node/prepared"
-	"github.com/kstenerud/orpheum/internal/node/speedtrial"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/diskspace"
@@ -28,7 +27,7 @@ type preparedDirectory struct {
 	chunkMaker *chunks.Maker
 	shelf      *prepared.Shelf
 	// speedTrials are the node's start-up speed trials of making chunks (internal/node/speedtrial).
-	speedTrials *speedtrial.Trials
+	speedTrials *nodeSpeedTrials
 }
 
 // shut ends what the node did in its prepared directory: its speed trials first, waited for, so none
@@ -64,7 +63,7 @@ func openPreparedDirectory(
 	}
 	shelf := prepared.New(root.Path(), preparedBudget(config), clock.System{}, logger)
 	directory := preparedDirectory{root: root, shelf: shelf}
-	directory.speedTrials = speedTrialsOf(config, runner, hello, encoder, directory, logger)
+	directory.speedTrials = &nodeSpeedTrials{current: speedTrialsOf(config, runner, hello, encoder, directory, logger)}
 	// The maker asks the trials at each run, so what they find once ended holds from the next (D663 §4).
 	directory.chunkMaker = chunks.NewMaker(
 		runner, shelf, root.Path(), encoder, directory.speedTrials.CardCannotDecode, logger)

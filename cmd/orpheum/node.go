@@ -243,8 +243,8 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	if err != nil {
 		return err
 	}
-	detected := detectCapabilities(ctx, runner, confinement, seams.foundGPUs(),
-		seams.encoderSettings(config.Instance, namedCard), logger)
+	settings := seams.encoderSettings(config.Instance, namedCard)
+	detected := detectCapabilities(ctx, runner, confinement, seams.foundGPUs(), settings, logger)
 	hello, err := describeNode(ctx, config, runner, detected, isLocked)
 	if err != nil {
 		return err
@@ -278,13 +278,9 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	}
 	defer stopBytes()
 	hello.ByteSocketPath = byteSocketPath
-	var activeScanner agent.Scanner = scanner
-	if seams.wrapScanner != nil {
-		activeScanner = seams.wrapScanner(scanner)
-	}
 	slowest := hello.Capacity.SlowestReadBytesPerSecond
 	workers := agent.Workers{
-		Scanner: activeScanner, Artworker: deriver, StillTaker: deriver,
+		Scanner: seams.scannerOf(scanner), Artworker: deriver, StillTaker: deriver,
 		Subtitler: subtitle.NewExtractor(runner, slowest), ThroughReader: readthrough.NewReader(runner, slowest),
 		SoundFingerprinter: fingerprint.NewFingerprinter(runner), Trickplayer: trickplay.NewMaker(runner, slowest),
 		HeldResults: heldResults, Hashes: hashes, Stuck: stuckOf(runner), SetStatusEvery: setStatusEvery,
@@ -299,7 +295,30 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	watcher, stopWatching := startWatching(ctx, config, roots, workers.FindDevices, folders, logger)
 	defer stopWatching()
 	workers.Watcher = watcher
-	return agent.New(config.Node.CoreSocket, hello, roots, workers, clock.System{}, logger).Run(ctx, ticker.C)
+	return runAgent(ctx, &choiceRetaker{
+		config: config, runner: runner, hello: hello, detected: detected, directory: directory, logger: logger,
+	}, roots, workers, settings, ticker.C)
+}
+
+// runAgent runs the node's agent with workers over roots until ctx ends, trying meanwhile, where its
+// start found one, a trial its card refused an encode session again, its answer taken by retaker (D668).
+func runAgent(
+	ctx context.Context, retaker *choiceRetaker, roots []*confine.MediaRoot, workers agent.Workers,
+	settings encoderSettings, ticks <-chan time.Time,
+) error {
+	retaker.node = agent.New(retaker.config.Node.CoreSocket, retaker.hello, roots, workers, clock.System{},
+		retaker.logger)
+	stopTrying := startTryingRefusedAgain(ctx, retaker, settings)
+	defer stopTrying()
+	return retaker.node.Run(ctx, ticks)
+}
+
+// scannerOf is the node's scanner: scanner, wrapped where the seams wrap it.
+func (seams nodeSeams) scannerOf(scanner agent.Scanner) agent.Scanner {
+	if seams.wrapScanner != nil {
+		return seams.wrapScanner(scanner)
+	}
+	return scanner
 }
 
 // statusTicker is the tick the node posts its status on, with what sets its cadence when the core

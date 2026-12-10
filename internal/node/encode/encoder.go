@@ -409,10 +409,55 @@ const measureTimeout = 2 * time.Minute
 func ChooseEncoder(
 	ctx context.Context, runner TrialRunner, cards []string, named, kernelCache string, measure Measure,
 ) Choice {
-	choice := Choice{Chosen: Software(), Named: named}
+	choice := Choice{Named: named}
 	for _, candidate := range candidates(cards, named) {
 		choice.Trials = append(choice.Trials, tryCandidate(ctx, runner, candidate, kernelCache))
 	}
+	return choose(ctx, choice, measure)
+}
+
+// IsAnyRefused is whether a trial of the choice was refused an encode session by its card, its
+// sessions all open (Trial.IsSessionRefused): what it says of NVENC is a guess until it is tried again
+// (TryRefusedAgain, D668).
+func (choice Choice) IsAnyRefused() bool {
+	return slices.ContainsFunc(choice.Trials, func(trial Trial) bool { return trial.IsSessionRefused })
+}
+
+// TryRefusedAgain tries again each trial of choice its card refused an encode session, as the node's
+// start tried it (tryCandidate), with the same kernel cache, so a busy moment at the start does not
+// fix the node's answer for its life (D668). Where every one is refused again, it is choice as it was,
+// nothing measured, to be tried again later (IsAnyRefused). Otherwise each such trial has its answer,
+// working, on its card or not, or failed for a reason of its own, and the encoding is chosen again
+// from the trials as the start chose (choose): measured afresh where two or more GPU candidates work,
+// so a card the refusal kept from its measure is measured.
+func TryRefusedAgain(
+	ctx context.Context, runner TrialRunner, choice Choice, kernelCache string, measure Measure,
+) Choice {
+	trials := slices.Clone(choice.Trials)
+	isAnswered := false
+	for index, trial := range trials {
+		if !trial.IsSessionRefused {
+			continue
+		}
+		trials[index] = tryCandidate(ctx, runner, Encoding{Encoder: trial.Encoder, Card: trial.Card}, kernelCache)
+		isAnswered = isAnswered || !trials[index].IsSessionRefused
+	}
+	if !isAnswered {
+		return choice
+	}
+	for index := range trials {
+		trials[index].Measures = nil
+	}
+	choice.Trials = trials
+	return choose(ctx, choice, measure)
+}
+
+// choose is choice with the encoding its trials choose (ChooseEncoder): VAAPI on the card an admin
+// named when its trial works, else x264; with none named, the one GPU candidate that works, or of two
+// or more the one measured best (chooseMeasured), else x264.
+func choose(ctx context.Context, choice Choice, measure Measure) Choice {
+	choice.Chosen, choice.IsMeasured = Software(), false
+	named := choice.Named
 	if named != "" {
 		isNamed := func(trial Trial) bool { return trial.Failure == "" && trial.Card == named }
 		if at := slices.IndexFunc(choice.Trials, isNamed); at >= 0 {

@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -191,7 +192,6 @@ type PreparedShelf interface {
 // status breaks it waits for the next tick and says hello again.
 type Agent struct {
 	client  *http.Client
-	hello   nodeproto.Hello
 	roots   map[string]*confine.MediaRoot
 	workers Workers
 	clock   clock.Clock
@@ -235,9 +235,34 @@ type Agent struct {
 	// said as it begins, then once a minute, and its length at the next hello.
 	coreFailing slogx.Failing
 
+	// helloAgain says the hello changed since the session's was said (TakeHardware): the session ends
+	// and the next is begun at once, its runs going on. Holds one signal at most.
+	helloAgain chan struct{}
+
 	mutex sync.Mutex
+	// hello is the hello the next session says, with the devices found then. Guarded by mutex.
+	hello nodeproto.Hello
 	// devices are what the roots are on, as the last hello found them. Guarded by mutex.
 	devices nodeproto.Devices
+}
+
+// errHelloChanged ends a session whose hello no longer says what the node has (TakeHardware).
+var errHelloChanged = errors.New("the node's hello changed")
+
+// TakeHardware has the node say hello again at once with hardware and capabilities, what it found
+// for encoding once the trials its card refused an encode session at the start were tried again
+// (D668), so the core and the System page have the answer. The session ends for it, and the next
+// begins under the same start (D238 §3): the runs going and those held go on as after any session's
+// end (D233 §2).
+func (agent *Agent) TakeHardware(hardware nodeproto.Hardware, capabilities []string) {
+	agent.mutex.Lock()
+	agent.hello.Hardware = hardware
+	agent.hello.Capabilities = slices.Clone(capabilities)
+	agent.mutex.Unlock()
+	select {
+	case agent.helloAgain <- struct{}{}:
+	default:
+	}
 }
 
 // New returns an agent that talks to the core at socketPath. The hello is sent as given, with
@@ -263,7 +288,7 @@ func New(
 		hello.RootPaths = append(hello.RootPaths, root.Path())
 	}
 	agent := &Agent{
-		client: unixsocket.Client(socketPath, 0), hello: hello, roots: byPath,
+		client: unixsocket.Client(socketPath, 0), hello: hello, roots: byPath, helloAgain: make(chan struct{}, 1),
 		workers: workers,
 		clock:   clockSource, logger: logger, work: newWorkList(hello.Capacity, clockSource),
 		ended:       newEndedAttempts(),
@@ -352,6 +377,9 @@ func (agent *Agent) Run(ctx context.Context, tick <-chan time.Time) error {
 		if named := (CardNamedError{}); errors.As(err, &named) {
 			return named
 		}
+		if errors.Is(err, errHelloChanged) {
+			continue
+		}
 		if isSaid, attributes := agent.coreFailing.Fail(agent.clock.Now()); isSaid {
 			agent.logger.WarnContext(ctx, "lost the core; saying hello again at the next tick",
 				append(attributes, "err", err, slogx.EventKey, "coreLost")...)
@@ -403,6 +431,9 @@ func (agent *Agent) session(ctx context.Context, tick <-chan time.Time) error {
 			select {
 			case <-ctx.Done():
 				return
+			case <-agent.helloAgain:
+				cancel(errHelloChanged)
+				return
 			case <-tick:
 				agent.work.stallStillReads(agent.readStallWindow())
 				if err := agent.postStatus(ctx, reply.NodeID); err != nil {
@@ -426,9 +457,15 @@ func (agent *Agent) readStallWindow() time.Duration {
 }
 
 // helloNow is the node's hello with the devices its roots are on, now: a disk may have come or gone
-// since the last.
+// since the last; and with the hardware TakeHardware last gave.
 func (agent *Agent) helloNow(ctx context.Context) nodeproto.Hello {
+	select {
+	case <-agent.helloAgain: // this hello says the change
+	default:
+	}
+	agent.mutex.Lock()
 	hello := agent.hello
+	agent.mutex.Unlock()
 	if agent.workers.FindDevices != nil {
 		devices, err := agent.workers.FindDevices()
 		if err != nil {

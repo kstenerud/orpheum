@@ -35,6 +35,12 @@
 //     mechanism the kernel lacks is old hardware: the node runs without it, unasked, and says so
 //     (D454 §3). Enforced by TestRunNode_StartsLockedWithoutLandlockUntilAnAdminLetsItRunUnconfined
 //     and TestCheckConfinement_AKernelWithoutAMechanismRunsWithoutItButOneWhereItFailsIsLocked.
+//   - A trial the card refused an encode session at the node's start is tried again in the background
+//     after a minute, the wait doubling to a quarter of an hour, until it has a real answer, and the
+//     choice then made again is taken by the chunk maker, the speed trials and the hello without the
+//     node starting again (D668). Enforced by
+//     TestTryRefusedAgain_WaitsDoublingToAQuarterHourUntilTheCardAnswers and
+//     TestTryRefusedAgain_EndsWithTheNode.
 //   - The node role, node.go, imports nothing from internal/core or internal/store, as the node's
 //     own packages do not (D33); what both roles need is in internal/platform. Enforced by the
 //     depguard rule node-role-boundary.

@@ -48,7 +48,7 @@ func TestOpenPreparedDirectory_TheMakerDecodesOnTheCPUWhatTheTrialsFoundTheCardC
 	if got := directory.chunkMaker.DecodingOf(hevc); got != encode.DecodedOnGPU {
 		t.Errorf("before the trials ended an HEVC quality decodes on the %s; want the card tried", got)
 	}
-	if err := directory.speedTrials.Run(t.Context()); err != nil {
+	if err := directory.speedTrials.now().Run(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if calls := fake.Calls(t); len(calls) != 0 {
