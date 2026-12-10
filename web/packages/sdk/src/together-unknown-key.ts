@@ -28,6 +28,17 @@ export function reportUnknownKey(
   );
 }
 
+/**
+ * Reports a refused key of a page that could not learn which client the server serves: it may be
+ * the older, left open across an update, so the key is not said to be a bug.
+ */
+export function reportUnknownKeyOfUnknownAge(key: string): void {
+  reportFailure(
+    `the core refused a Watch Together message for its key ${JSON.stringify(key.slice(0, keyMost))}, which it does not know, and acted on nothing in it; the server could not be asked which client it serves, so whether this page is older than the core is not known (D670)`,
+    "Orpheum:",
+  );
+}
+
 let answer: AnswersUnknownKey = reportUnknownKey;
 
 /** The keys answered on this page. */

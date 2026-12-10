@@ -237,7 +237,11 @@ export type {
   TogetherEndReason,
   VoiceSignal,
 } from "./together.ts";
-export { answerUnknownKeysBy, reportUnknownKey } from "./together-unknown-key.ts";
+export {
+  answerUnknownKeysBy,
+  reportUnknownKey,
+  reportUnknownKeyOfUnknownAge,
+} from "./together-unknown-key.ts";
 export {
   createTogetherConnection,
   expectedGroupPositionMs,

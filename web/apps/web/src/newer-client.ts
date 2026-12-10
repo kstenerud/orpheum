@@ -9,9 +9,14 @@
  * help shows the page that says so, as does any other cause.
  */
 
-import { reportFailure, reportUnknownKey, type Api } from "@orpheum/sdk";
+import {
+  reportFailure,
+  reportUnknownKey,
+  reportUnknownKeyOfUnknownAge,
+  type Api,
+} from "@orpheum/sdk";
 
-import { pageUpdateWatch, type UpdateWatch } from "./app-update.ts";
+import { clientScriptHeader, pageUpdateWatch, type UpdateWatch } from "./app-update.ts";
 import { tabStorage, type StringStorage } from "./browser-storage.ts";
 import { keptClientFiles } from "./client-files.ts";
 import { leaveReloadNote, takeReloadNote } from "./reload-note.ts";
@@ -20,8 +25,11 @@ import { leaveReloadNote, takeReloadNote } from "./reload-note.ts";
 export interface NewerClient {
   /** The script of the client this page runs; none for a development page, which never reloads. */
   readonly ownScript: string | undefined;
-  /** Whether the server serves a client other than this page's, asked of it now when not yet known. */
-  readonly isServed: () => Promise<boolean>;
+  /**
+   * Whether the server serves a client other than this page's, asked of it now when not yet known;
+   * undefined where the asking had no answer naming the client served, so nothing is known.
+   */
+  readonly isServed: () => Promise<boolean | undefined>;
   /**
    * Whether the client's files the loader last named to the worker (D308) name some files but not
    * path: the client that names it is not the one served there any more.
@@ -52,11 +60,16 @@ export function newerClientOver(
   return {
     ownScript,
     isServed: async () => {
-      if (!watch.isOutdated()) {
-        // Every answer names the client served (app-update.ts): the health check is the lightest.
-        await api.GET("/health").catch(() => undefined);
+      if (watch.isOutdated()) {
+        return true;
       }
-      return watch.isOutdated();
+      // Every answer names the client served (app-update.ts): the health check is the lightest.
+      const asked = await api.GET("/health").catch(() => undefined);
+      if (watch.isOutdated()) {
+        return true;
+      }
+      // An asking that failed, or an answer of something before the server, names no client.
+      return asked?.response.headers.has(clientScriptHeader) === true ? false : undefined;
     },
     isLeftOutByWorker: async (path) => {
       if (!("caches" in window)) {
@@ -124,7 +137,7 @@ export async function reloadsForNewerClient(
 
 /** Why the client served is newer than the page's, if it is. */
 async function newerClientWhy(client: NewerClient, reason: string): Promise<string | undefined> {
-  if (await client.isServed()) {
+  if ((await client.isServed()) === true) {
     return "the server serves another client";
   }
   const asset = assetNamedBy(reason);
@@ -140,13 +153,21 @@ async function newerClientWhy(client: NewerClient, reason: string): Promise<stri
  * update watch knows it, and the page loads that client as every out-of-date page does, at once
  * where nothing plays and as its person leaves the film where one does, saying so meanwhile
  * (reload-when-outdated.tsx); never more than that watch reloads. Where this page is the client the
- * server serves, or a development page, the key is a bug in this client, and reported as one.
+ * server serves, or a development page, the key is a bug in this client, and reported as one. Where
+ * the server could not be asked (its health check failed), the key is reported with that said, and
+ * as no bug: the page may be the older.
  */
 export async function answerUnknownKey(
   key: string,
   client: NewerClient | undefined = pageNewerClient,
 ): Promise<void> {
-  if (client?.ownScript !== undefined && (await client.isServed())) {
+  const isNewerServed = client?.ownScript === undefined ? false : await client.isServed();
+  if (isNewerServed === true) {
+    return;
+  }
+  if (isNewerServed === undefined) {
+    // Not known to be this client's bug: a page left open across an update may be the older.
+    reportUnknownKeyOfUnknownAge(key);
     return;
   }
   reportUnknownKey(

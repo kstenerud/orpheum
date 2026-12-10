@@ -74,6 +74,21 @@ describe("a key the core refused in a Watch Together message (D670)", () => {
     expect(sent.join("\n")).toMatch(/"tMonoo".*index-NOW\.js.*a bug in this client/u);
   });
 
+  it("where the server cannot be asked which client it serves, reports the key and calls it no bug", async () => {
+    const sent = failuresSent();
+    const watch = createUpdateWatch(memoryStorage);
+    const services = testServices(undefined, "/together", async () => {
+      await Promise.resolve();
+      throw new TypeError("the server is not reached");
+    });
+    services.api.use(watch.middleware("index-OLD.js"));
+    const client = newerClientOver(services.api, "index-OLD.js", watch);
+    expect(await client.isServed()).toBeUndefined();
+    await answerUnknownKey("tMonoo", client);
+    expect(sent.join("\n")).toMatch(/"tMonoo".*could not be asked.*not known/u);
+    expect(sent.join("\n")).not.toContain("a bug in this client");
+  });
+
   it("on a development page, which never reloads, reports a bug", async () => {
     const sent = failuresSent();
     await answerUnknownKey("rat", undefined);
