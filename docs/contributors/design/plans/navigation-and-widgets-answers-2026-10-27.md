@@ -7561,3 +7561,77 @@ For the next batch (the owner, 2026-12-10: "We'll save the arm32 work for later"
 compile for 32-bit ARM, which a router of the owner's would need. The first failure left is
 `internal/core/instancedir/netfs_linux.go`, where a filesystem's type is 32 bits wide there; more may
 follow it. A MIPS router cannot run it at all: the SQLite library has no MIPS port.
+
+## The 12-11, 12-12 and 12-13 batches: what was filed since 2026-12-07 and is still open (the owner, 2026-12-10)
+
+The owner, with v0.8.39 on production: "Schedule them and allocate to batches in whatever way makes the
+most sense." The lead's allocation of every item filed above since 2026-12-07 that is still open; none
+started. Items above that are built or settled are not here: the picture room's limit (D651), the freeze
+measure on a quiet frame callback, the test iPhone's storage (a Private tab), a displaced sender's leave
+(D661), a too-slow run's cut and answer (D662 §2–3), the scanner's four mends (D669). Each batch ends as
+usual: `make check`, staging, a walk, one check-pr, the owner's go, a release.
+
+**The 12-11 batch: a library hears what arrives, and a page says what is wrong.** First, since it is
+what v0.8.39 shipped and what the owner met on production; small and in code just changed.
+
+1. Read production's log, read-only, now that it runs v0.8.39: whether root 5 says why it is not
+   watched (the saying half built 2026-12-09), and D663's check (`chosenEncoder=h264_vaapi`, the runs'
+   `decodedOn=gpu`, deploy/hwtest's run expecting `h264_vaapi`, the runs' speeds under two viewers).
+2. Why the node starts no watch on staging's roots 1, 8, 14, 15 and 16 and production's root 5, and
+   says nothing of them; the mend; and a root its node never named says so where the owner rules it
+   should (the Libraries page shows a watched root's state only).
+3. The follow-ups' waits: 54 s and then 120 s were seen where 30 s and a minute were meant.
+4. Walk what D669 left unwalked: a file whose read fails, and a folder changed while listed.
+5. D649's leftovers: the start's count of files owing a repeats measurement counts videos never
+   measured; the cover check lives twice (`dataend.go` and `raises`, rule 11).
+6. D670's rough edges: a current page whose hello is refused reloads once and then says it is "older
+   than the server"; a failing `/health` makes a stale page report a bug; the live channel is silent
+   on a key it does not know.
+7. A report's Apply to everyone and the admin's own sound offset (above): the owner's answer, then one
+   action for both.
+
+**The 12-12 batch: casting's and the playback session's leftovers.** One area, one set of devices (the
+Chromecast, the Pixel, the stick), so one round of walks.
+
+1. A Chromecast's reports carry no link speed: walked again first, since its cause was every chunk at
+   the lowest level, which D651 ended; D414 §3 is amended only if the reports still lack it.
+2. A play refused for a node away just after the core's start waits for the node, and does not fail.
+3. A second sender's `ready` unheard on a computer's Chrome, and the Cast session Chrome keeps after
+   our page gave up: the cure proposed above (wait on the leave; leave a held session before the next
+   request), built, since neither fault can be made to recur at will.
+4. D662 §1, a step up that waits until the higher quality's run is measured faster than playback: the
+   options are with the owner.
+5. The Play page's content policy names the Cast sender's script.
+6. From the phase 3b walk, items 2 to 7: the half second of black at a new sound range; `delivery=ladder`
+   logged for a direct play; the interest said twice at a host's seek; a paused guest's interval
+   reports; `sessionRefused` logged beside a guest's own requests; the walk's signed-in session left.
+7. Walks owed: a node's restart mid-film on a television; a playback lost and asked again (B5) on a
+   signed-in receiver.
+
+**The 12-13 batch: the node's picture.** All in the node and FFmpeg, tried on the GPU test machine and
+the owner's old PC; last, since item 1 waits on production having run on VAAPI (the 12-11 batch's read).
+
+1. D663 §2: the Quick Sync path retired.
+2. A busy card's leftovers: `encodeSpeedMeasureFailed` at INFO; a refused speed measure run again as a
+   refused trial is (D668); a run refused into a store that holds the card's chunks; whether a browser's
+   asks start the making again after D667's give-up (a walk).
+3. A store's key names its encoder, so the software fall-back's stores rest on no memory of the node's.
+4. An interlaced picture its file does not say is one: the probe's sampling, placed by the owner's rule
+   of three places (the scan, the background work, the play); woven fields and what a play corrects are
+   designed with it, built only on the owner's yes.
+5. One frame per field (`bwdif`'s `send_field`) on staging for the owner to compare, its time and bytes
+   measured; a setting only if the owner finds it worth it.
+
+**Beside the batches, as documents for the owner to read (none a build):** scans when the disks spin
+anyway, as a setting (2026-12-08), after the 12-11 batch, whose watch work it rests on; the node's
+inventory of cards and processors with an admin's policies (2026-12-09 and 12-10), after the 12-13
+batch, which settles what it would replace.
+
+**On a sighting, in no batch:** the Fire TV's page frozen 1.7 s with no script (not seen again in half
+an hour on the test stick: the same file kind at 8.9 Mb/s and a page open for long are still to try,
+beside the 12-12 batch's walks); styled subtitles drawn low on the owner's upstairs Fire TV (a log line
+where the canvas's box and the picture's differ goes into the 12-12 batch, so the next sighting is
+evidence); D656's karaoke and file colours, which need a file with karaoke timing.
+
+**Not scheduled, by the owner's word:** the 32-bit ARM build ("saved for later"); the `/play/undefined`
+request ("leave it for now"); Simple's remaining effects ("leave them be"); VQ475 (the owner in Berlin).
