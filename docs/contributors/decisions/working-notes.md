@@ -36854,3 +36854,27 @@ shown the name the winner gave whichever place they play from.
   TestPass_OneKindOfLibraryFilesAFileOnceAndAnotherKindGivesItsOwnItem
 - 5: TestPass_APlaceThatMakesTheFileAnExtraDoesNotSpeak
 - 6: TestPass_AnNFOAddedBesideTheOtherPlaceMovesTheFilingToItsLibrary
+
+## D665 — A seek's picture loading on does not move its sound
+
+**Decided** (2026-12-10), by the lead as a fix the owner was told of, amending D355 §2 (a picture's
+chunk asked for where a seek took the player moves its sound there too). A player marks every ask as
+sought from its seek until it can play there. Where the seek's picture was made already and its
+sound was not, the picture's chunks came at once, each marked sought, and each moved the sound's
+wanted place on with it: four chunks on, the run making the seek's own chunk of sound stood more than
+24 s behind where its player was said to want sound, was stopped as one the player had jumped away
+from (D353), and the next run started past that chunk. Nothing made it; the player waited 20 s, gave
+its film's own picture up as unplayable and started again on a transcode (file 18553 on staging, the
+owner's held seek, 2026-12-10).
+
+1. **The picture's chunk after the one last asked for as part of a seek, itself marked sought, is the
+   same seek's**: it moves the picture alone. The sound stays wanted from the seek's place until the
+   sound's own asks move it (D355 §1).
+2. **Any other sought chunk of picture is a seek's first** and moves both, as before: another place,
+   or the chunk before (hls.js stepping back, D387).
+
+The alternative, the player marking only the first ask after a seek, was not taken: hls.js steps back
+a chunk within a seek, which D387 depends on being marked, and a rule in the server holds for every
+player already out.
+
+**Status:** Decided 2026-12-10; not built.
