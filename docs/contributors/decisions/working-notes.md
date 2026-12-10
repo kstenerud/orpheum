@@ -37095,3 +37095,117 @@ We'll also need to deal with issues like this when we have native apps."
 - 3: together-unknown-key.test.ts (web/packages/sdk), newer-client-unknown-key.test.tsx (web/apps/web)
 - 4: together-unknown-key.test.ts (web/packages/sdk)
 - 5: nothing to test until a native client exists
+
+## D671 — A place belongs to one library, the one whose folder is deepest above it, and no two libraries share a folder, amending D363 §1, §4, §5 and §10 and D664 §4
+
+**Drafted** (2026-12-10) by the lead from the project owner's proposal and his rulings of the same day,
+for his reading: not decided until he says so, and not built. The owner: "My gut tells me that we
+should allow multiple roots per library, but not allow a library root to exist inside of another
+library's root. However, we must allow for admins who change their mind about what goes in what
+library, and also support the many weird ways they'll structure their filesystems", and his rule: "If
+a path inside of a library's root is the root of another library, the contents under there belong to
+the other library." Under
+[D363](#d363--libraries-may-overlap-a-file-is-found-once-at-every-place-it-is-and-each-list-shows-an-item-once-however-a-person-reaches-it)
+a file is in every library whose folder is above one of its places, so a library made at a folder
+inside another's shows the same videos in both, and which library's settings apply to them is a
+tie-break a person cannot see (D664 §4). What other servers do, the proposal's holes and the owner's
+ruling on each are in
+[nested-library-roots-2026-12-10.md](../design/research/nested-library-roots-2026-12-10.md): none of
+Plex, Jellyfin, Emby and Kodi defines the case, and where it is allowed it duplicates a library or
+empties one.
+
+1. **A place belongs to one library: the one with the live folder deepest above it on its node.** A
+   library may have several folders (as now). A folder of one library may lie inside a folder of
+   another; what is under the inner folder is the inner library's alone, and the outer library shows
+   everything else under its own. The rule holds at any depth: a folder of the first library inside
+   the second's inside the first's is allowed (the owner: "It works under our model, so if they want
+   that they get it"). Within one library a folder is refused as covered only where the nearest
+   folder above it is the library's own.
+2. **No two libraries have the same folder.** A live folder's node and path are unique among all
+   libraries, held by the database (a unique index over live folders), not by a check alone.
+3. **Nothing new is stored: a library's folders are still the only record of what it covers.**
+   `library_root` and `place` stay as they are and no file records its library (D363 §4's second
+   sentence stays). The view every list, reach check and play reads (`library_place`, and
+   `version_library` over it) gains the one condition: no live folder of any library lies deeper
+   above the place. So making a library inside another, removing one, and giving a folder to another
+   library are each one row, and there is no derived table to rebuild or to drift. Folders are few,
+   so the condition is a look at a handful of rows; the build measures the lists on a database of
+   production's size before it is taken as cheap enough, and proposes a stored column to the owner
+   only if it is not.
+4. **One file at two places may still be in two libraries.** A copy (D363 §2) under a second library's
+   folder is that library's too, and one directory reached by two paths (a bind mount, a linked tree,
+   a pool beside its branch, a share on two nodes) is two places: the owner, "We can't (and
+   shouldn't) try to second-guess them." So a list still shows an item once (D363 §6), a person
+   reaches an item by any place their libraries own (§8), and D664's choice of the place that speaks
+   for a file stays. Its §4 becomes: the library that files the item is the one owning the winning
+   place; "the outermost, then the oldest" is gone, as one place has one library.
+5. **The library owning a place is the one whose settings read it**: its kind, its NFO setting, how
+   it notices changes. A place is still listed and watched once (D363 §2), from the outermost folder
+   above it; a change the node's watcher reports is scanned where the library owning the changed
+   place notices changes, and dropped where it does not.
+6. **A change that moves videos between libraries says so before it is done, and how loudly depends
+   on what it does.**
+   - *Making a new library at a folder inside another's* says how many videos leave which library,
+     plainly and no louder: the owner, "This is by design ... the admin is making a new library,
+     which means that he'll also need to set up role's access controls for it, same as always."
+   - *Any change after which some person reaches videos they did not* is warned of loudly, naming the
+     library that gains them and how many: removing an inner library or its folder, which gives its
+     videos back to the outer library and everyone who has it (the owner: "This needs a louder
+     warning, since it indirectly increases access"), and, by the same reasoning (the lead's
+     reading), adding an inner folder to a library people already have, and giving a folder to such a
+     library.
+   - *A change that moves videos to a library of another kind* says the kind changes (the owner:
+     "someone might forget to set the type").
+   - *A folder inside the folder of one film or one series* is warned of loudly and allowed, and
+     nothing compensates for it (the owner: "99.9% of the time going to be a mistake ... don't try to
+     compensate for it because it's so niche"): the series is in both libraries, each with the
+     episodes it owns.
+7. **Moved videos keep what is theirs.** Between libraries of one kind the item is the same item:
+   its match, the date it was added, a person's progress and what they watched stay, and only the
+   library filing it changes. To a library of another kind the file is filed anew as that kind's
+   item; a person's position is the file's and stays (D363 §10), and what a person has watched must
+   follow the file to its new item, which the build shows by a test or brings back to the owner.
+8. **One action gives a folder to another library**, so an admin who changes their mind neither
+   retires a folder nor scans it again; it warns as §6 says.
+9. **A file no library owns stays as it was, and its cached data becomes evictable a day later.**
+   The owner: "If a file is no longer covered by a library, it can just stay in the db since we're
+   not deleting entries anyway. As for the cache, the file's cache data becomes eviction-eligible
+   after a time (say, 1 day). Eviction eligibility is a date in the cache db. If the file once again
+   falls under a library, its cache removes the eviction eligibility, and everything else carries
+   on." So: the file's rows, its item and each person's progress are kept (D363 §10), and its queued
+   work is cancelled at once (as now). The cache database records the file with the time from which
+   its data may be evicted, one day after it was last owned; a library owning it again removes the
+   record. From that time its scrub-bar pictures and its chunk stores are the first to go when their
+   cache needs room; nothing is removed for the date alone. Today only artwork knows what no library
+   covers (D363 §10's "reaped only under storage pressure" was built for it alone): chunk stores
+   are kept by players' interest only, and the pictures have no eviction yet (D530), so each learns
+   the date as this is built or as its eviction is. A cache database thrown away loses the records;
+   a start gives every file no library owns a fresh day.
+10. **An install whose libraries overlap today.** The upgrade applies §1 to folders that lie inside
+    one another: each video is then in the inner library alone, and the warnings page says once
+    which libraries list fewer videos and why. Two libraries with the same folder cannot both keep
+    it: the owner, "We can make it balk and explain in the warnings page that they need to resolve
+    the issue before those libraries can be shown again." The lead's reading of "balk", for his yes:
+    the contested folder belongs to neither library until the admin gives it to one, the videos
+    under it being reached through neither, and the rest of each library shows as before.
+11. **The Libraries page says what the rule did.** A folder with another library's folder inside it
+    names that folder and its library; a folder inside another library's says so. And of noticing
+    changes, the lead's proposal that began this: every folder of a library says whether it is
+    watched, watched with the folder above it, or not watched and why, where today a folder its node
+    was never told of says nothing.
+
+Not part of it: whether a household's children are better served by a library of their own or by
+access within one (a rating, a tag, a folder for each person, as the other servers do it); that is
+the parental controls' design
+([profiles-pins-parental-controls.md](../design/plans/profiles-pins-parental-controls.md)), which
+this leaves open and makes the library route safe for.
+
+**Amends** D363 §1 (libraries overlapped; now the deepest folder owns, and one folder is one
+library's), §4 (a file was in every library covering a place of its), §5 (libraries of different
+kinds over one place each gave it an item; one place now has one library, and only a copy elsewhere
+gives a second kind) and §10 (the day's grace and its record); D664 §4 (the library that files an
+item).
+
+**Status:** drafted for the owner's reading; not decided, not built.
+
+**Proven by:** to be named as it is built.
