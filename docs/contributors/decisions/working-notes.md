@@ -36820,7 +36820,10 @@ second library's folder, was filed by the second from the copy's name.
 3. **The winner decides the name, the match and any disagreement** (two NFO files that differ: the
    winner's, D363 §9's doctor line stays). **What it lacks is taken from the file's other places**:
    an NFO, an image of a kind it has none of, the best-scored place's first; subtitles are every
-   place's already (D363 §3).
+   place's already (D363 §3). An NFO so taken may lie in the folder of a library set to ignore NFO
+   files: the library filing the item reads them, and what it finds by these means it uses (the
+   owner, 2026-12-10: *"If a library is set to use nfo files, and can find one by the means we've
+   allowed, then it's fair game"*).
 4. **The library that files the item is the one covering the winning place**; where several of the
    kind cover it, one folder inside another, the outermost, then the oldest, as before. Every library
    covering any place of the file lists the item as before (D363 §4, §6): only whose settings file
