@@ -39,8 +39,7 @@ type Playback struct {
 // owner, 2026-11-06: "Put a control in watch together and cast"); nil where its page offers none.
 // Channels are the levels of the sounds it mixes, each set from a cast's remote apart from the TV's
 // own volume (D440 §2): the film's alone so far. FileSoundOffset is the file's own offset for the
-// person (D537), which a remote shows and sets under Sound timing beside the device's; nil where
-// its page offers none.
+// person (D537), which a remote may show beside the device's; nil where its page offers none.
 type PlaybackSound struct {
 	IsBoostOn     *bool          `json:"isBoostOn,omitempty"`
 	IsLevellingOn bool           `json:"isLevellingOn,omitempty"`
@@ -197,9 +196,6 @@ const (
 	// SoundChannelLevel sets one channel's level and mute on the player (Channel, Level, IsMuted),
 	// for the session alone, apart from the TV's own volume (D440 §2).
 	SoundChannelLevel SoundChoiceKind = "channel"
-	// SoundFileOffset keeps Ms as the person's own offset for the file playing (D537 §2), or, with
-	// IsEveryones, makes it every person's, an admin's (D537 §3).
-	SoundFileOffset SoundChoiceKind = "fileSoundOffset"
 	// SoundRangeChoice keeps Range as the range the player's device plays sound at (D598 §3), its
 	// film asked for again with its sound made at it.
 	SoundRangeChoice SoundChoiceKind = "soundRange"
@@ -214,8 +210,6 @@ type SoundChoice struct {
 	Channel  string          `json:"channel,omitempty"`
 	Level    float64         `json:"level,omitempty"`
 	IsMuted  bool            `json:"isMuted,omitempty"`
-	// IsEveryones makes a file's offset every person's (SoundFileOffset).
-	IsEveryones bool `json:"isEveryones,omitempty"`
 	// Range is the range chosen (SoundRangeChoice).
 	Range string `json:"range,omitempty"`
 }
@@ -228,14 +222,12 @@ func (choice *SoundChoice) isKnown() bool {
 	}
 	switch choice.Kind {
 	case SoundBoost, SoundLevelling:
-		return !choice.IsEveryones
+		return true
 	case SoundRangeChoice:
-		return isSoundRange(choice.Range) && !choice.IsEveryones
+		return isSoundRange(choice.Range)
 	case SoundAudioTrack:
 		return choice.StreamID > 0
 	case SoundOffset:
-		return isSoundOffset(choice.Ms) && !choice.IsEveryones
-	case SoundFileOffset:
 		return isSoundOffset(choice.Ms)
 	case SoundChannelLevel:
 		return SoundChannel{Channel: choice.Channel, Level: choice.Level, IsMuted: choice.IsMuted}.isKnown()
@@ -298,7 +290,7 @@ func (current *session) relaySound(ctx context.Context, who *member, from *devic
 		append([]any{slogx.EventKey, "togetherSoundChosen"}, append(current.deviceAttributes(who, from),
 			"kind", string(choice.Kind), "isOn", choice.IsOn, "streamId", choice.StreamID, "ms", choice.Ms,
 			"channel", choice.Channel, "level", choice.Level, "isMuted", choice.IsMuted,
-			"isEveryones", choice.IsEveryones, "range", choice.Range)...)...)
+			"range", choice.Range)...)...)
 	current.relayToOwnPlayers(who, from, Outbound{
 		V: ProtocolVersion, Type: MessageSound, FromDeviceID: from.id, Sound: choice,
 	})

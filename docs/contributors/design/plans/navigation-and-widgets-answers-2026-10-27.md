@@ -7472,7 +7472,7 @@ production's chip.
   browser may be resolving an undefined relative address on the play page; read the request's
   initiator on a device); Watch Together's sound-choice kind `fileSoundOffset` is accepted by the
   server and sent by no client (the owner's: build the remote's per-file offset, or remove the kind
-  and its test).
+  and its test). The owner, 2026-12-10: "yes remove it"; removed 2026-12-10, with its `isEveryones`.
 - **The owner's direction for later (2026-12-09; design, not scheduled):** a node keeps an inventory
   of its working cards and its processors as resources, not one chosen encoder; each path's measured
   speed while running is an input to the next request, a path too slow or full refusing it, the run

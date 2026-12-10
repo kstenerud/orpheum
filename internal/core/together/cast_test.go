@@ -429,9 +429,7 @@ func TestCast_TheRemoteChoosesTheReceiversSound(t *testing.T) {
 		{Kind: SoundOffset, Ms: -200}, // the owner, 2026-11-06: "Put a control in ... cast"
 		{Kind: SoundChannelLevel, Channel: ChannelFilm, Level: 0.4},
 		{Kind: SoundChannelLevel, Channel: ChannelFilm, Level: 1, IsMuted: true},
-		{Kind: SoundFileOffset, Ms: 300},                     // the file's own (D537)
-		{Kind: SoundFileOffset, Ms: -150, IsEveryones: true}, // made every person's
-		{Kind: SoundRangeChoice, Range: "night"},             // the device's range (D598 §3)
+		{Kind: SoundRangeChoice, Range: "night"}, // the device's range (D598 §3)
 	} {
 		stage.hub.Handle(t.Context(), remote, Inbound{Type: MessageSound, Sound: &choice})
 		relayed := playerBox.last(MessageSound)
@@ -455,16 +453,15 @@ func TestCast_TheRemoteChoosesTheReceiversSound(t *testing.T) {
 		{Kind: SoundChannelLevel, Channel: "voices", Level: 0.5},
 		{Kind: SoundChannelLevel, Channel: ChannelFilm, Level: 1.5},
 		{Kind: SoundChannelLevel, Channel: ChannelFilm, Level: -0.1},
-		{Kind: SoundFileOffset, Ms: 2050},
-		{Kind: SoundOffset, Ms: 100, IsEveryones: true},
+		{Kind: "fileSoundOffset", Ms: 300}, // a file's offset is the person's own page's, not a remote's
 		{Kind: SoundRangeChoice},
 		{Kind: SoundRangeChoice, Range: "louder"},
 	}
 	for _, refused := range refusedChoices {
 		stage.hub.Handle(t.Context(), remote, Inbound{Type: MessageSound, Sound: refused})
 	}
-	if count := playerBox.count(MessageSound); count != 9 {
-		t.Errorf("the player was told %d sound choices; want the 9 a remote may make", count)
+	if count := playerBox.count(MessageSound); count != 7 {
+		t.Errorf("the player was told %d sound choices; want the 7 a remote may make", count)
 	}
 	if count := remoteBox.count(MessageRejected); count != len(refusedChoices) {
 		t.Errorf("the remote's unknown choices were refused %d times; want %d", count, len(refusedChoices))
