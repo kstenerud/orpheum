@@ -397,6 +397,7 @@ check-pr-verbose: ## Branch gates against BASE (default: where the last pass end
 	    exec $(MAKE) --no-print-directory check-pr-documentation BASE="$$base"; fi; \
 	  $(PYTHON) scripts/disk_guard.py; \
 	  $(PYTHON) scripts/check_vulns.py; \
+	  $(PYTHON) scripts/check_base_packages_age.py; \
 	  state="$$(git rev-parse --git-common-dir)/check-pr/tree-state"; mkdir -p "$$(dirname "$$state")"; \
 	  $(PYTHON) scripts/tree_state.py --save "$$state"; \
 	  $(PYTHON) scripts/check_pr_steps.py start --base "$$base"; \
