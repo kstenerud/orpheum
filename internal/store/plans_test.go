@@ -471,6 +471,8 @@ func weakSearchesAllowed() map[string]string {
 		"ListFilesToCompare":              library + "a scan's comparison",
 		"ListFilesAHeldBackScanDidNotSee": library + "what a withheld scan would remove",
 		"ListIdentifyFiles":               library + "the identification pass",
+		"ListNFOsBesidePlacesElsewhere": library + "the identification pass, once, the NFO files beside its " +
+			"videos' places in another library's folder (D363 section 9)",
 		"ListLibrarySeriesWithFetchedGroups": library + "a pass's last step, its series with an episode group " +
 			"fetched, whose episodes it keeps placed (episode-orderings.md)",
 		"ListLibrarySeriesFilesOrderings": library + "the identification pass, once, its series whose files " +
