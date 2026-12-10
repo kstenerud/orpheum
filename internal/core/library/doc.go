@@ -133,6 +133,12 @@
 //     read nothing (D669). TestScans_AScanThatLeftAVideoForLaterIsFollowedUpAndTheFollowUpReadsIt,
 //     TestScans_FollowUpsOfAVideoWrittenForEverStopAfterTheirMostTries.
 //
+//   - A file the core knows, read or stored unread, whose read the node reports failed keeps its
+//     filing and filings, its failure kept in read_failure, listed on the System page, read again by
+//     the next listing and followed up as above; a file in a batch given up is filed errored (D669
+//     §2). TestIngest_AFiledVideoThatCannotBeReadKeepsItsFilingsAndIsReadAgain,
+//     TestIngest_AVideoWhoseFirstReadFailsIsReadAgain, TestScans_AScanInWhichAReadFailedIsFollowedUp.
+//
 //   - A scan has its node read what it found new or changed in batches of one folder's videos, each
 //     with the files named for it, and completes, applying its removals, once the last is read; a
 //     batch given up leaves its files unread, removing none (D240 §8, D40).

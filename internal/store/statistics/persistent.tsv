@@ -36,6 +36,7 @@ place	place_attached	17350 5
 place	place_errored	0 0 0 0
 place	place_file	17350 1
 place	place_live_path	17350 17350 1
+place	place_read_failed	0 0 0
 place	place_removed_at	0 0
 play_position	play_position	3790 1895 1
 play_position	play_position_device	3790 948
@@ -49,7 +50,7 @@ position	sqlite_autoindex_position_1	10000 50 1
 provider_response	sqlite_autoindex_provider_response_1	3500 1 1 1
 role	sqlite_autoindex_role_1	2 1
 schema_meta		1
-schema_step		30
+schema_step		31
 sequence	sequence_files_ordering	200 200
 sort_key	sort_key	3700 1 1
 sort_key	sort_key_item	3700 1 1

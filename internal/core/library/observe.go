@@ -12,6 +12,7 @@ import (
 	"path"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/kstenerud/orpheum/internal/core/decide"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -349,7 +350,11 @@ func (batch *ingestBatch) recordFiling(
 }
 
 // recordError records what the node could not read, and marks the region no removal may touch
-// (markUnread).
+// (markUnread). A file the core knows, read before or stored unread at its listing, keeps its filing
+// and its filings, so its title stays on disk, with the failure kept beside them, shown and read again
+// (D669 §2): a copy still going made every episode's read fail, and each was filed errored, its
+// filings dropped, "not on disk" until a person scanned again (the owner, 2026-12-10). Anything else,
+// and a file in a batch given up, is filed errored.
 func (batch *ingestBatch) recordError(ctx context.Context, scan *scanState, failure *nodeproto.ScanError) error {
 	scan.markUnread(failure)
 	if failure.Path.Text == "." {
@@ -358,6 +363,24 @@ func (batch *ingestBatch) recordError(ctx context.Context, scan *scanState, fail
 	detail, err := errorDetail(failure)
 	if err != nil {
 		return err
+	}
+	if failure.Scope == nodeproto.ScopeEntry && !strings.HasPrefix(failure.PlatformError.Text, givenUpText) {
+		located := resolveReportedPath(scan.root, failure.Path)
+		known, err := store.OrNotFound(batch.queries.GetLiveFileByReportedPathRaw(ctx,
+			sqlcgen.GetLiveFileByReportedPathRawParams{NodeID: batch.nodeID, ReportedPathRaw: located.reportedBytes}))
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			return err
+		}
+		if err == nil && known.Filing != FilingSkipped && known.Filing != FilingErrored {
+			scan.readFailedCount++
+			err = batch.queries.SetPlaceReadFailure(ctx, sqlcgen.SetPlaceReadFailureParams{
+				ReadFailure: new(string(failure.Code)), ErrorDetailJSON: detail, SeenAt: batch.nowMs, ID: known.ID,
+			})
+			if err != nil {
+				return fmt.Errorf("keep %s's failed read: %w", located.text, err)
+			}
+			return nil
+		}
 	}
 	return batch.recordFiling(ctx, scan, failure.Path, FilingErrored, string(failure.Code), detail)
 }

@@ -19,7 +19,7 @@ ORDER BY library_root.library_id;
 -- name: GetLiveFileByReportedPathRaw :one
 -- A live place by the bytes its node reported (D211), and the payload of the file there: two names
 -- that are one NFC text are two places.
-SELECT place.id, file.payload_hash, place.last_seen_at
+SELECT place.id, file.payload_hash, place.last_seen_at, place.filing
 FROM place
 LEFT JOIN file ON file.id = place.file_id
 WHERE place.node_id = sqlc.arg(node_id) AND place.reported_path_raw = sqlc.arg(reported_path_raw)
@@ -65,6 +65,7 @@ UPDATE place SET
   filing_reason = CASE WHEN filing IN ('skipped', 'errored') THEN sqlc.arg(unidentified_reason)
                   ELSE filing_reason END,
   error_detail_json = NULL,
+  read_failure = NULL,
   filesystem_device = sqlc.narg(filesystem_device),
   inode = sqlc.narg(inode),
   last_seen_at = sqlc.arg(seen_at),
@@ -192,7 +193,15 @@ WHERE file.id = (SELECT place.file_id FROM place WHERE place.id = sqlc.arg(place
 -- A sidecar's place observed again: read, whatever a skip or an error once filed it.
 UPDATE place SET
   modified_at = sqlc.arg(modified_at), filing = 'read', filing_reason = sqlc.arg(filing_reason),
-  error_detail_json = NULL, last_seen_at = sqlc.arg(seen_at), is_unconfirmed = 0
+  error_detail_json = NULL, read_failure = NULL, last_seen_at = sqlc.arg(seen_at), is_unconfirmed = 0
+WHERE id = sqlc.arg(id);
+
+-- name: SetPlaceReadFailure :exec
+-- A known file's read failed: it keeps its filing and filings, so its title stays on disk, and the
+-- failure is kept beside them, to be read again and shown until a read succeeds (D669 section 2).
+UPDATE place SET
+  read_failure = sqlc.arg(read_failure), error_detail_json = sqlc.narg(error_detail_json),
+  last_seen_at = sqlc.arg(seen_at)
 WHERE id = sqlc.arg(id);
 
 -- name: ListLiveFilesForAttaching :many
@@ -392,7 +401,8 @@ SELECT place.id, place.reported_path_raw, file.size_bytes, place.modified_at,
     WHEN place.file_id IS NOT place.id THEN 'copy' ELSE 'video' END AS TEXT) AS filing,
   file.sidecar_kind, place.filesystem_device, place.inode, place.is_unconfirmed,
   CAST(file.payload_hash IS NOT NULL AS INTEGER) AS has_payload_hash,
-  CAST(EXISTS (SELECT 1 FROM file_nfo WHERE file_nfo.file_id = place.file_id) AS INTEGER) AS has_nfo_body
+  CAST(EXISTS (SELECT 1 FROM file_nfo WHERE file_nfo.file_id = place.file_id) AS INTEGER) AS has_nfo_body,
+  CAST(place.read_failure IS NOT NULL AS INTEGER) AS has_read_failure
 FROM place
 LEFT JOIN file ON file.id = place.file_id
 WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at IS NULL
@@ -435,7 +445,8 @@ ORDER BY place.path;
 -- name: ListUnreadablePaths :many
 -- What scans could not read in live libraries' folders, each under the first library that covers it,
 -- with the platform's error, owner, group and mode (D163 section 8): what the System page lists with
--- the fix (D277 section 3).
+-- the fix (D277 section 3); and the known files whose last read failed, which keep their filing, with
+-- that failure's code (D669 section 2).
 SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name, place.node_id,
   place.path, place.filing_reason, place.error_detail_json, place.first_seen_at
 FROM place
@@ -444,8 +455,17 @@ JOIN library ON library.id = (
   SELECT library_place.library_id FROM library_place WHERE library_place.place_id = place.id
   ORDER BY library_place.library_id LIMIT 1)
 WHERE place.filing = 'errored' AND place.removed_at IS NULL
--- In place_errored's order, which it then reads, never the whole table (D303).
-ORDER BY place.node_id, place.path;
+UNION ALL
+SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name, place.node_id,
+  place.path, place.read_failure AS filing_reason, place.error_detail_json, place.first_seen_at
+FROM place
+JOIN node ON node.id = place.node_id AND node.removed_at IS NULL
+JOIN library ON library.id = (
+  SELECT library_place.library_id FROM library_place WHERE library_place.place_id = place.id
+  ORDER BY library_place.library_id LIMIT 1)
+WHERE place.read_failure IS NOT NULL AND place.removed_at IS NULL
+-- Each half by its own index, place_errored's and place_read_failed's, never the whole table (D303).
+ORDER BY node_id, path;
 
 -- name: ListFilesToPurge :many
 -- Removed places past their keeping (D304 section 6, D306 section 8): removed before the cut-off,

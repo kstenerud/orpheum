@@ -479,10 +479,12 @@ func isStoredAsListed(stored sqlcgen.ListFilesToCompareRow, kind nodeproto.Exami
 	return false
 }
 
-// isAsListed is whether a stored file's size and modified time are the listed ones, and its place
-// confirmed: one a repoint moved is read again, whatever its size and modified time (D432 §6).
+// isAsListed is whether a stored file's size and modified time are the listed ones, its place
+// confirmed and its last read not failed: one a repoint moved is read again, whatever its size and
+// modified time (D432 §6), and so is one whose read failed (D669 §2).
 func isAsListed(stored sqlcgen.ListFilesToCompareRow, listed *nodeproto.Listed) bool {
-	return stored.IsUnconfirmed == 0 && stored.SizeBytes != nil && *stored.SizeBytes == listed.SizeBytes &&
+	return stored.IsUnconfirmed == 0 && stored.HasReadFailure == 0 && stored.SizeBytes != nil &&
+		*stored.SizeBytes == listed.SizeBytes &&
 		stored.ModifiedAt != nil && *stored.ModifiedAt == listed.ModifiedAt
 }
 

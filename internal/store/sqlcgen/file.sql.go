@@ -290,7 +290,7 @@ func (q *Queries) GetLatestTombstoneByPayloadHash(ctx context.Context, arg GetLa
 }
 
 const getLiveFileByReportedPathRaw = `-- name: GetLiveFileByReportedPathRaw :one
-SELECT place.id, file.payload_hash, place.last_seen_at
+SELECT place.id, file.payload_hash, place.last_seen_at, place.filing
 FROM place
 LEFT JOIN file ON file.id = place.file_id
 WHERE place.node_id = ?1 AND place.reported_path_raw = ?2
@@ -306,6 +306,7 @@ type GetLiveFileByReportedPathRawRow struct {
 	ID          int64
 	PayloadHash []byte
 	LastSeenAt  int64
+	Filing      string
 }
 
 // A live place by the bytes its node reported (D211), and the payload of the file there: two names
@@ -313,7 +314,12 @@ type GetLiveFileByReportedPathRawRow struct {
 func (q *Queries) GetLiveFileByReportedPathRaw(ctx context.Context, arg GetLiveFileByReportedPathRawParams) (GetLiveFileByReportedPathRawRow, error) {
 	row := q.db.QueryRowContext(ctx, getLiveFileByReportedPathRaw, arg.NodeID, arg.ReportedPathRaw)
 	var i GetLiveFileByReportedPathRawRow
-	err := row.Scan(&i.ID, &i.PayloadHash, &i.LastSeenAt)
+	err := row.Scan(
+		&i.ID,
+		&i.PayloadHash,
+		&i.LastSeenAt,
+		&i.Filing,
+	)
 	return i, err
 }
 
@@ -874,7 +880,8 @@ SELECT place.id, place.reported_path_raw, file.size_bytes, place.modified_at,
     WHEN place.file_id IS NOT place.id THEN 'copy' ELSE 'video' END AS TEXT) AS filing,
   file.sidecar_kind, place.filesystem_device, place.inode, place.is_unconfirmed,
   CAST(file.payload_hash IS NOT NULL AS INTEGER) AS has_payload_hash,
-  CAST(EXISTS (SELECT 1 FROM file_nfo WHERE file_nfo.file_id = place.file_id) AS INTEGER) AS has_nfo_body
+  CAST(EXISTS (SELECT 1 FROM file_nfo WHERE file_nfo.file_id = place.file_id) AS INTEGER) AS has_nfo_body,
+  CAST(place.read_failure IS NOT NULL AS INTEGER) AS has_read_failure
 FROM place
 LEFT JOIN file ON file.id = place.file_id
 WHERE place.node_id = ?1 AND place.removed_at IS NULL
@@ -900,6 +907,7 @@ type ListFilesToCompareRow struct {
 	IsUnconfirmed    int64
 	HasPayloadHash   int64
 	HasNFOBody       int64
+	HasReadFailure   int64
 }
 
 // The live places under a scan's root on its node (ListLiveFilesUnder's range), with what a listing
@@ -926,6 +934,7 @@ func (q *Queries) ListFilesToCompare(ctx context.Context, arg ListFilesToCompare
 			&i.IsUnconfirmed,
 			&i.HasPayloadHash,
 			&i.HasNFOBody,
+			&i.HasReadFailure,
 		); err != nil {
 			return nil, err
 		}
@@ -1670,7 +1679,16 @@ JOIN library ON library.id = (
   SELECT library_place.library_id FROM library_place WHERE library_place.place_id = place.id
   ORDER BY library_place.library_id LIMIT 1)
 WHERE place.filing = 'errored' AND place.removed_at IS NULL
-ORDER BY place.node_id, place.path
+UNION ALL
+SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name, place.node_id,
+  place.path, place.read_failure AS filing_reason, place.error_detail_json, place.first_seen_at
+FROM place
+JOIN node ON node.id = place.node_id AND node.removed_at IS NULL
+JOIN library ON library.id = (
+  SELECT library_place.library_id FROM library_place WHERE library_place.place_id = place.id
+  ORDER BY library_place.library_id LIMIT 1)
+WHERE place.read_failure IS NOT NULL AND place.removed_at IS NULL
+ORDER BY node_id, path
 `
 
 type ListUnreadablePathsRow struct {
@@ -1686,8 +1704,9 @@ type ListUnreadablePathsRow struct {
 
 // What scans could not read in live libraries' folders, each under the first library that covers it,
 // with the platform's error, owner, group and mode (D163 section 8): what the System page lists with
-// the fix (D277 section 3).
-// In place_errored's order, which it then reads, never the whole table (D303).
+// the fix (D277 section 3); and the known files whose last read failed, which keep their filing, with
+// that failure's code (D669 section 2).
+// Each half by its own index, place_errored's and place_read_failed's, never the whole table (D303).
 func (q *Queries) ListUnreadablePaths(ctx context.Context) ([]ListUnreadablePathsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listUnreadablePaths)
 	if err != nil {
@@ -1925,6 +1944,32 @@ func (q *Queries) SetFilesSeen(ctx context.Context, arg SetFilesSeenParams) erro
 	return err
 }
 
+const setPlaceReadFailure = `-- name: SetPlaceReadFailure :exec
+UPDATE place SET
+  read_failure = ?1, error_detail_json = ?2,
+  last_seen_at = ?3
+WHERE id = ?4
+`
+
+type SetPlaceReadFailureParams struct {
+	ReadFailure     *string
+	ErrorDetailJSON *string
+	SeenAt          int64
+	ID              int64
+}
+
+// A known file's read failed: it keeps its filing and filings, so its title stays on disk, and the
+// failure is kept beside them, to be read again and shown until a read succeeds (D669 section 2).
+func (q *Queries) SetPlaceReadFailure(ctx context.Context, arg SetPlaceReadFailureParams) error {
+	_, err := q.db.ExecContext(ctx, setPlaceReadFailure,
+		arg.ReadFailure,
+		arg.ErrorDetailJSON,
+		arg.SeenAt,
+		arg.ID,
+	)
+	return err
+}
+
 const tombstoneFile = `-- name: TombstoneFile :exec
 UPDATE place SET removed_at = ?1 WHERE id = ?2
 `
@@ -2010,6 +2055,7 @@ UPDATE place SET
   filing_reason = CASE WHEN filing IN ('skipped', 'errored') THEN ?4
                   ELSE filing_reason END,
   error_detail_json = NULL,
+  read_failure = NULL,
   filesystem_device = ?5,
   inode = ?6,
   last_seen_at = ?7,
@@ -2075,7 +2121,7 @@ func (q *Queries) UpdateSidecarFile(ctx context.Context, arg UpdateSidecarFilePa
 const updateSidecarPlace = `-- name: UpdateSidecarPlace :exec
 UPDATE place SET
   modified_at = ?1, filing = 'read', filing_reason = ?2,
-  error_detail_json = NULL, last_seen_at = ?3, is_unconfirmed = 0
+  error_detail_json = NULL, read_failure = NULL, last_seen_at = ?3, is_unconfirmed = 0
 WHERE id = ?4
 `
 

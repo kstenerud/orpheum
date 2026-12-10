@@ -164,3 +164,22 @@ func TestScans_FollowUpsOfAVideoWrittenForEverStopAfterTheirMostTries(t *testing
 		t.Errorf("a follow-up was asked for after %d, want them stopped", followUpMostTries)
 	}
 }
+
+// A scan in which a video's read failed is followed up by itself, as one that left a video for
+// later, so the video is read again without a person asking (D669 §2).
+func TestScans_AScanInWhichAReadFailedIsFollowedUp(t *testing.T) {
+	t.Parallel()
+	bench := newScanBench(t)
+	if err := bench.scans.Request(t.Context(), bench.nodeID, root, jobs.PriorityPersonsRequest); err != nil {
+		t.Fatal(err)
+	}
+	bench.list(listedFile("Metropolis.mkv", 10, 1))
+	bench.examineAs(errorRecord("Metropolis.mkv", nodeproto.ScopeEntry))
+	if bench.isScanning() {
+		t.Fatal("the scan did not end after its read failed")
+	}
+	bench.clock.Advance(followUpFirstAfter)
+	if asked := bench.requestFollowUps(); asked != 1 {
+		t.Errorf("the sweep asked for %d follow-ups after a read failed, want one", asked)
+	}
+}

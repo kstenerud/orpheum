@@ -115,6 +115,9 @@ type scanState struct {
 	// leftForLaterCount is how many videos never read its listing left to a follow-up, as they may
 	// still be being written (D669 §1).
 	leftForLaterCount int
+	// readFailedCount is how many files the core knows failed while read, each kept as it was filed
+	// and read again by the follow-up (D669 §2).
+	readFailedCount int
 }
 
 // correctionTotals are a scan's probes read again and compared with those kept, those that differed,
@@ -190,6 +193,9 @@ type ScanEnded struct {
 	RemovedCount      int
 	LibraryIDs        []int64
 	LeftForLaterCount int
+	// ReadFailedCount is how many files the core knows failed while read, which a follow-up reads
+	// again (D669 §2).
+	ReadFailedCount int
 }
 
 // EndScan ends the scan of a node's root with complete, as IngestScan does with a scanComplete
@@ -288,7 +294,7 @@ func (batch *ingestBatch) noteEnded(scan *scanState, outcome string, removedCoun
 	if batch.ended != nil {
 		*batch.ended = ScanEnded{
 			Outcome: outcome, RemovedCount: removedCount, LibraryIDs: slices.Clone(scan.libraryIDs),
-			LeftForLaterCount: scan.leftForLaterCount,
+			LeftForLaterCount: scan.leftForLaterCount, ReadFailedCount: scan.readFailedCount,
 		}
 	}
 }

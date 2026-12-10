@@ -295,6 +295,8 @@ CREATE TABLE place (                                       -- class I (identity 
   attached_to_place INTEGER REFERENCES place(id) ON DELETE RESTRICT,  -- a sidecar's video's place
   is_unconfirmed INTEGER NOT NULL DEFAULT 0 CHECK (is_unconfirmed IN (0, 1)),  -- 0081: a repoint moved
                                          -- it and no scan has read it since (D432 §6)
+  read_failure  TEXT,                    -- 0115: the code of a known file's failed last read; it keeps
+                                         -- its filing and filings, read again until one succeeds (D669 §2)
   CHECK (file_id IS NOT NULL OR filing IN ('skipped','errored'))
 );
 CREATE UNIQUE INDEX place_live_path ON place(node_id, reported_path_raw) WHERE removed_at IS NULL;

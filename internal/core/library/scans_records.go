@@ -120,6 +120,10 @@ func (scans *Scans) takeExamined(ctx context.Context, batchID int64, records []n
 	return scans.finishBatch(ctx, opened)
 }
 
+// givenUpText begins the platform text of a file in a batch given up: the core wrote it, not the
+// node, and such a file is filed errored, not read again (D535 §8, D669 §2).
+const givenUpText = "the node did not read it: "
+
 // RecordExamineFailure records a batch the node could not read as given up: each of its files is one
 // the scan could not read, so none of them is removed (D40), and the scan goes on to complete.
 func (scans *Scans) RecordExamineFailure(ctx context.Context, job jobs.Job, failure string) error {
@@ -134,7 +138,7 @@ func (scans *Scans) RecordExamineFailure(ctx context.Context, job jobs.Job, fail
 		records = append(records, nodeproto.ScanRecord{Type: nodeproto.RecordError, Error: &nodeproto.ScanError{
 			Path: file.Path, Scope: nodeproto.ScopeEntry, Code: nodeproto.CodeIOError, OccurrenceCount: 1,
 			PlatformError: nodeproto.PlatformError{
-				Text: "the node did not read it: " + failure, OwnerUID: -1, GroupGID: -1,
+				Text: givenUpText + failure, OwnerUID: -1, GroupGID: -1,
 			},
 		}})
 	}
@@ -227,7 +231,7 @@ func (scans *Scans) complete(ctx context.Context, scan cachegen.Scan) error {
 		"libraryIds", libraryIDsAttribute(ended.LibraryIDs), "listedCount", scan.ListedCount,
 		"toExamineCount", scan.ToExamineCount, "examinedCount", scan.ExaminedCount, "errorCount", complete.ErrorCount,
 		"isStoppedByErrors", complete.IsStoppedByErrors, "outcome", ended.Outcome, "removedCount", ended.RemovedCount,
-		"leftForLaterCount", ended.LeftForLaterCount)
+		"leftForLaterCount", ended.LeftForLaterCount, "readFailedCount", ended.ReadFailedCount)
 	scans.noteFollowUp(ctx, scan, ended)
 	return scans.endThenAgain(ctx, scan)
 }

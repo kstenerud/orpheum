@@ -37021,7 +37021,8 @@ recommendations."
    keeps its row, its place filed as it was and its filings, so its title stays on disk; the failure
    stays shown where the System page shows files that cannot be read, and the file is read again by
    the follow-up of point 1. A video never read whose first read fails is read again the same way,
-   not filed broken for good.
+   not filed broken for good. A file in a batch the core gave up (D535 §8) is filed errored as
+   before: a file that brings its node down is not read again by itself.
 3. **Removals wait where a folder changed during its listing.** The node takes each directory's change
    time before and after reading it; under one that changed, the core removes nothing in that scan,
    as under a place it could not read (D40), and the follow-up of point 1 settles it.
@@ -37036,3 +37037,6 @@ recommendations."
   `TestScans_AScanThatLeftAVideoForLaterIsFollowedUpAndTheFollowUpReadsIt`,
   `TestScans_FollowUpsOfAVideoWrittenForEverStopAfterTheirMostTries` (internal/core/library);
   `TestSweeps_TheFollowUpsOfScansAreAskedForEveryTenSeconds` (internal/core/assembly)
+- 2: `TestIngest_AFiledVideoThatCannotBeReadKeepsItsFilingsAndIsReadAgain`,
+  `TestIngest_AVideoWhoseFirstReadFailsIsReadAgain`, `TestScans_AScanInWhichAReadFailedIsFollowedUp`
+  (internal/core/library)
