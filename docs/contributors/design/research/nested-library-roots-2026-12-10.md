@@ -77,3 +77,34 @@ and should say so; the node watches the outer tree once and the core sends each 
 owning its place.
 
 It would be a decision amending D363 §1 and §4 and D664 §4.
+
+## The owner's rulings on the holes (2026-12-10)
+
+1. "This is by design. The admin can add access to the Kids Movies library to the adult role(s) in the
+   household. I don't think we need to warn too loudly about this since the admin is making a new
+   library, which means that he'll also need to set up role's access controls for it, same as always."
+2. "This needs a louder warning, since it indirectly increases access."
+3. "Correct."
+4. "Yes, this will always be a risk if people bind mount in weird ways. We can't (and shouldn't) try to
+   second-guess them."
+5. "Yes, this is 99.9% of the time going to be a mistake, so warn loudly but allow, and don't try to
+   compensate for it because it's so niche."
+6. "This is fine, but we also want to warn if the type is changing because someone might forget to set
+   the type."
+7. "We allow it. It works under our model, so if they want that they get it."
+8. "What data model would make the root assignment just a few entries in a database? My thoughts are:
+   If a file is no longer covered by a library, it can just stay in the db since we're not deleting
+   entries anyway. As for the cache, the file's cache data becomes eviction-eligible after a time (say,
+   1 day). Eviction eligibility is a date in the cache db. If the file once again falls under a
+   library, its cache removes the eviction eligibility, and everything else carries on."
+9. "I'm hoping that none of the beta testers have done that. We can make it balk and explain in the
+   warnings page that they need to resolve the issue before those libraries can be shown again."
+
+The lead's answer to 8, from the schema as it stands: the model is that already. `library_root`
+(library, node, path, retired or not) is the only record of what a library covers; `place` is a node
+and a path; nothing stores a file's library (D363 §4), and a file no library covers stays as it was,
+its work cancelled (D363 §10, `retire.go`). The rule changes what is worked out from those rows, a
+place's one library being the live root with the longest path at or above it on its node, and adds one
+constraint, a live root's node and path unique among all libraries. Giving a root to another library is
+one row. To read before the decision is drafted: where lists work coverage out today and what the
+longest-prefix rule costs there; and how the cache keeps what it holds, to place the eviction date.
