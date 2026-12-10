@@ -7658,6 +7658,16 @@ scan ended `partial` with `readFailedCount=1`, kept the file and owed a follow-u
   sweeps looked once a minute, so each follow-up waited for the minute's turn ("fix(core): the
   sweeping loop looks as often as its quickest sweep is asked for").
 
+Walked again on the build with both mends: the follow-ups said `tries` 1 to 4 and came 12 s, 64 s,
+140 s and 260 s apart (a sweep is up to two looks late), and the one after the file was made
+readable read it and ended `complete`.
+
+*Item 4, the folder changed while listed, walked on staging (2026-12-10).* A folder of 40 000 small
+files, so its listing takes time, written to without pause while a video in it was removed and the
+scan asked for: the scan said `changedPlaceCount=1`, kept the removed video (`keptFileCount=1`,
+`removedCount=0`), ended `partial` and owed a follow-up, which, the writing over, removed it and
+ended `complete` (D669 §3 and §4). The scratch library is as it was.
+
 *The page that took eleven and a half minutes to reach the restarted core: as decided, not a
 fault.* A page hidden for two minutes tries its WebRTC connection no more until it is shown (D482
 §2), and tries at once when shown (§3): the tab was behind from the restart until 15:21:19Z, when
