@@ -37029,6 +37029,42 @@ recommendations."
 4. **A scan that could not read somewhere, held removals back or left files for later ends
    "partial",** told apart from complete where the scan's outcome is stored, logged and shown.
 
+## D670 — A Watch Together message with a key the core does not know is refused, naming it, and the page reloads or reports it, amending D456 §6 and cut-a §5.1
+
+**Decided** (2026-12-10), by the project owner. Under D456 §6 an unknown field stays allowed: the
+Watch Together socket acted on what it knew of a client's message and dropped the rest, saying
+nothing, so a client older or newer than the core went on as though it had been understood, and
+the WebSocket path did not decode strictly at all (`wsjson.Read`, encoding/json). Told of it, the
+owner: "The client should either do a reload on its own, or tell the user to reload if it can't.
+We'll also need to deal with issues like this when we have native apps."
+
+1. **The core refuses a client's Watch Together message with a key it does not know.** Over the
+   WebSocket and the data channel alike, every message a client sends is decoded strictly
+   (`strictjson.UnmarshalKnownKeys`: D456's rules, and a key naming no field of the message, at any
+   depth, refused, as is one only another key's case would fill). It is answered `rejected`, code
+   `unknownKey`, `key` the first such key (at most 64 bytes), `v` the core's protocol version, and
+   nothing in it is acted on; a message of another version is refused for that first
+   (`versionMismatch`). The core logs the connection's first at INFO (`unknownKey`), a client's
+   mistake (go.md §10). D456 §6 stands for every other document the Go code reads.
+2. **A hello with one attaches nothing.** It is refused so, then the socket is closed (1008), as a
+   hello of another version is (cut-a §5.1).
+3. **The web client reloads, or says to, when it is the older; it reports a bug when it is not.**
+   A hello refused so ends the connection as another version's (`versionMismatch`): the page reloads
+   once in the tab and, refused again, says "This page is older than the server; reload it." After
+   the welcome the connection goes on, and each key, once on the page, is answered by asking the
+   server which client it serves (`/health`'s client header): an older page is marked out of date
+   and loads the newer client as every out-of-date page does, at once where nothing plays and as
+   its person leaves the film where one does, saying so meanwhile (the owner's choice of
+   2026-10-08); the page of the client served, or a development page, sends the key to the core's
+   log as a bug in itself and reloads nothing. A page reloads for it never more than the update
+   watch does.
+4. **The Cast receiver reports it as a bug.** It does not reload (cut-a §5.1); its hello refused
+   ends its cast as another version's does.
+5. **A native client tells its person to update.** None exists yet (nothing native is built); one
+   that is refused a key, or a version, cannot reload itself into the newer client, so says that
+   this app is older than the server and should be updated, and reports the key as the web client
+   does where it is not the older.
+
 **Status:** decided.
 
 **Proven by:**
@@ -37040,3 +37076,12 @@ recommendations."
 - 2: `TestIngest_AFiledVideoThatCannotBeReadKeepsItsFilingsAndIsReadAgain`,
   `TestIngest_AVideoWhoseFirstReadFailsIsReadAgain`, `TestScans_AScanInWhichAReadFailedIsFollowedUp`
   (internal/core/library)
+
+- 1: `TestTogether_AMessageWithAnUnknownKeyIsRefusedNamingItAndActedOnNot`,
+  `TestTogether_AnUnknownKeyOfAnotherVersionIsRefusedForTheVersion` (internal/core/api);
+  `TestUnmarshalKnownKeys_RefusesAKeyNamingNoFieldAtAnyDepth`,
+  `TestUnmarshalKnownKeys_DecodesKnownKeysAndKeepsTheOtherRules` (pkg/strictjson)
+- 2: `TestTogether_AHelloWithAnUnknownKeyIsRefusedAndAttachesNothing` (internal/core/api)
+- 3: together-unknown-key.test.ts (web/packages/sdk), newer-client-unknown-key.test.tsx (web/apps/web)
+- 4: together-unknown-key.test.ts (web/packages/sdk)
+- 5: nothing to test until a native client exists

@@ -4,6 +4,7 @@
 // and the server it reaches as it starts.
 
 import {
+  answerUnknownKeysBy,
   browserFetch,
   browserTogetherSocket,
   canFollowAGroup,
@@ -47,7 +48,12 @@ import { createNavigation, type Navigation } from "./navigation.ts";
 import { createHiddenNeed, type HiddenNeed } from "./hidden-need.ts";
 import { isFilmPlayingOn, reportPageFreezes } from "./page-freezes.ts";
 import { notePolicyViolations } from "./policy-violations.ts";
-import { newerClientOver, reportReloadNote, watchForNewerClient } from "./newer-client.ts";
+import {
+  answerUnknownKey,
+  newerClientOver,
+  reportReloadNote,
+  watchForNewerClient,
+} from "./newer-client.ts";
 import { createPathMoves, type Services } from "./services.ts";
 import { createSession, type Session } from "./session.ts";
 import {
@@ -159,6 +165,10 @@ function mountApp(parts: PageParts, sessionGiven: Session, given: Reaches): Api 
   followPressesOfPlay(document);
   // A screen's code gone with an update reloads the page into the newer client, once, said here.
   watchForNewerClient(newerClientOver(api, reaches.ownScript));
+  // A key the core refused in a Watch Together message: the newer client loads, or it is a bug (D670).
+  answerUnknownKeysBy((key) => {
+    void answerUnknownKey(key);
+  });
   reportReloadNote();
   if ("serviceWorker" in navigator) {
     // Where the worker sent the page's media, and why, goes to the core's log with its failures.

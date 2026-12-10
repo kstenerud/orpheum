@@ -529,8 +529,9 @@ func TestTogether_TheSilenceLimitIsThreeOfTheClientsPings(t *testing.T) {
 // togetherClient is testdata/together-client.json: how the web client's Watch Together connection
 // pings and the protocol it speaks, the shared vectors its own tests hold it to (D642).
 type togetherClient struct {
-	PingEveryMs             int64 `json:"pingEveryMs"`
-	TogetherProtocolVersion int   `json:"togetherProtocolVersion"`
+	PingEveryMs             int64  `json:"pingEveryMs"`
+	TogetherProtocolVersion int    `json:"togetherProtocolVersion"`
+	UnknownKeyCode          string `json:"unknownKeyCode"`
 }
 
 // readTogetherClient reads testdata/together-client.json.

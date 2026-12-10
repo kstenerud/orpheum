@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -134,7 +135,7 @@ func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *h
 		defer close(written)
 		writeOutbox(ctx, connection, outbox, cancel)
 	}()
-	ended := readInto(ctx, connection, dependencies.Together, attachment, send,
+	ended := server.readInto(ctx, connection, dependencies.Together, attachment, send,
 		time.Duration(server.togetherSilence.Load()))
 	gone := together.GoneClosed
 	if errors.Is(ended, errSilent) {
@@ -253,6 +254,15 @@ func (server *Server) sessionHello(
 		}
 	}
 	hello, err := togetherHelloOf(first)
+	if unknown, isUnknown := errors.AsType[*strictjson.UnknownKeyError](err); isUnknown {
+		// A hello with a key no message has: refused naming it, and attached to nothing (D670).
+		server.logger.InfoContext(ctx, "watch together: a device sent a key the protocol does not have",
+			slogx.EventKey, "unknownKey", "err", err)
+		refusal := together.UnknownKeyRefusal(unknown.Key)
+		_ = connection.writeJSON(ctx, refusal)                                   //nolint:errcheck // closing after it
+		_ = connection.closeWith(websocket.StatusPolicyViolation, "unknown key") //nolint:errcheck // closing
+		return hello, false
+	}
 	if err != nil {
 		_ = connection.closeWith(websocket.StatusPolicyViolation, "say hello first") //nolint:errcheck // closing
 		return hello, false
@@ -282,11 +292,12 @@ func readFirst(ctx context.Context, connection togetherSocket) (json.RawMessage,
 	return first, nil
 }
 
-// togetherHelloOf is a device's first message as a session's hello, which must carry a credential.
+// togetherHelloOf is a device's first message as a session's hello, which must carry a credential
+// and no key the protocol does not have (a *strictjson.UnknownKeyError, D670).
 func togetherHelloOf(first json.RawMessage) (together.Inbound, error) {
 	var hello together.Inbound
-	if err := strictjson.Unmarshal(first, &hello); err != nil {
-		return hello, fmt.Errorf("the first message is not JSON: %w", err)
+	if err := strictjson.UnmarshalKnownKeys(first, &hello); err != nil {
+		return hello, fmt.Errorf("the first message is not a message of the protocol: %w", err)
 	}
 	var channel struct {
 		Channel string `json:"channel"`
@@ -303,15 +314,17 @@ func togetherHelloOf(first json.RawMessage) (together.Inbound, error) {
 // readInto hands each message the device sends to the hub, until the socket or ctx ends or the
 // device sends nothing for silence, and says why it ended: the close the device sent, the
 // connection lost, its silence, or the server closing it. A message of another version than the
-// core's is answered by send with its refusal, and goes no further (together.VersionRefusal).
-func readInto(
+// core's, or with a key no message has, is answered by send with its refusal, and goes no further
+// (inboundOf); the first unknown key of a connection is logged.
+func (server *Server) readInto(
 	ctx context.Context, connection togetherSocket, hub *together.Hub, attachment together.Attachment,
 	send together.Sender, silence time.Duration,
 ) error {
+	isUnknownKeyLogged := false
 	for {
-		var message together.Inbound
+		var raw json.RawMessage
 		readContext, cancel := context.WithTimeoutCause(ctx, silence, errSilent)
-		err := connection.readJSON(readContext, &message)
+		err := connection.readJSON(readContext, &raw)
 		isSilent := errors.Is(context.Cause(readContext), errSilent)
 		cancel()
 		if isSilent {
@@ -320,12 +333,53 @@ func readInto(
 		if err != nil {
 			return err
 		}
-		if refusal, isRefused := together.VersionRefusal(message.V); isRefused {
-			send(refusal) // acting on nothing in it
+		message, refusal, err := inboundOf(raw)
+		if err != nil {
+			return err
+		}
+		if refusal == nil {
+			hub.Handle(ctx, attachment, message)
 			continue
 		}
-		hub.Handle(ctx, attachment, message)
+		send(*refusal) // acting on nothing in it
+		if refusal.Key != "" && !isUnknownKeyLogged {
+			isUnknownKeyLogged = true
+			server.logger.InfoContext(ctx, "watch together: a device sent a key the protocol does not have",
+				slogx.EventKey, "unknownKey",
+				logKeySessionID, attachment.SessionID, logKeyMemberID, attachment.MemberID,
+				"memberDeviceId", attachment.DeviceID, "err", "the key "+strconv.QuoteToASCII(refusal.Key))
+		}
 	}
+}
+
+// inboundOf is a device's message as the hub takes it, or else the refusal it is answered with,
+// nothing in it acted on: of another version than the core's (together.VersionRefusal), which is
+// said first, as another version's keys are other keys; or with a key no message of the core's
+// version has (together.UnknownKeyRefusal, D670). An error is a message that is no message at all.
+func inboundOf(raw json.RawMessage) (together.Inbound, *together.Outbound, error) {
+	var message together.Inbound
+	err := strictjson.UnmarshalKnownKeys(raw, &message)
+	if unknown, isUnknown := errors.AsType[*strictjson.UnknownKeyError](err); isUnknown {
+		return message, unknownKeyRefusalOf(raw, unknown.Key), nil
+	}
+	if err != nil {
+		return message, nil, fmt.Errorf("a message that is no message of the protocol: %w", err)
+	}
+	if refusal, isRefused := together.VersionRefusal(message.V); isRefused {
+		return message, &refusal, nil
+	}
+	return message, nil, nil
+}
+
+// unknownKeyRefusalOf is the refusal of a message with the key no message of the core's version has:
+// another version's, said first, its version read alone, as nothing of it was decoded; else the key's.
+func unknownKeyRefusalOf(raw json.RawMessage, key string) *together.Outbound {
+	v, _ := versionOf(raw)
+	refusal, isRefused := together.VersionRefusal(v)
+	if !isRefused {
+		refusal = together.UnknownKeyRefusal(key)
+	}
+	return &refusal
 }
 
 // writeOutbox writes the hub's messages to the device until the outbox closes; an ended session's

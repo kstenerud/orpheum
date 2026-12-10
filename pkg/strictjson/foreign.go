@@ -51,10 +51,12 @@ func (repeats Foreign) Decode(reader io.Reader, into any) error {
 	return repeats.Unmarshal(data, into)
 }
 
-// rules are how a check reads a document: D456's, or a foreign sender's.
+// rules are how a check reads a document: D456's, D456's refusing unknown keys too (D670), or a
+// foreign sender's.
 type rules struct {
-	foreign bool
-	repeats Foreign
+	foreign         bool
+	repeats         Foreign
+	isKnownKeysOnly bool
 }
 
 // targetOf is the type into decodes into.

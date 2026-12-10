@@ -441,6 +441,15 @@
 //     TestTogether_AMessageOfAnotherVersionIsRefusedAndActedOnNot and
 //     TestTogether_TheCoreAndTheClientSpeakVersion3.
 //
+//   - The session socket acts on no message with a key no message of its version has: it is
+//     answered rejected, unknownKey, naming the key, in the core's version
+//     (together.UnknownKeyRefusal), the device staying attached, and a hello with one attaches the
+//     device to nothing; another version is said first (D670). A message is decoded by
+//     strictjson.UnmarshalKnownKeys over a WebSocket and a data channel alike.
+//     TestTogether_AMessageWithAnUnknownKeyIsRefusedNamingItAndActedOnNot,
+//     TestTogether_AHelloWithAnUnknownKeyIsRefusedAndAttachesNothing,
+//     TestTogether_AnUnknownKeyOfAnotherVersionIsRefusedForTheVersion.
+//
 //   - A guest receiver's session (D465 §2) is refused at every route requireSignedIn guards; only
 //     its cast's routes (accept, end, playing nothing in it at its film's end, playback of its cast's
 //     films, the byte paths, reports, the failures it meets (D590 §4) and the sockets) take it,

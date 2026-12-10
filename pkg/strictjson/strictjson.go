@@ -45,6 +45,39 @@ func Unmarshal(data []byte, into any) error {
 	return decode(data, into)
 }
 
+// UnmarshalKnownKeys decodes data as Unmarshal does, and refuses as well a key that names no field
+// of the struct it would fill, at any depth, with an *UnknownKeyError (D670): for a sender whose
+// every key the receiver must hear, where one it does not know is a sender of another version or a
+// mistake, never a field to pass over. A map's keys and free-form values stay free-form.
+func UnmarshalKnownKeys(data []byte, into any) error {
+	if _, err := checkBy(data, defaultLimits(), targetOf(into), rules{isKnownKeysOnly: true}); err != nil {
+		return err
+	}
+	return decode(data, into)
+}
+
+// UnknownKeyError is a key naming no field of the struct it is decoded into, which
+// UnmarshalKnownKeys refuses (D670). It wraps ErrRefused.
+type UnknownKeyError struct {
+	// Key is the key as the document says it, after its escapes, at most MaxUnknownKeyBytes of it.
+	Key string
+	// Path is where the key is, as $."key"[index], and Offset the byte past it.
+	Path   string
+	Offset int
+}
+
+// MaxUnknownKeyBytes is the most of an unknown key an UnknownKeyError keeps: a sender's key is a
+// field's name, a few dozen bytes, and anything longer is no one's field.
+const MaxUnknownKeyBytes = 64
+
+func (refused *UnknownKeyError) Error() string {
+	return fmt.Sprintf("%v: the key %s, which names no field, at %s (byte %d)", ErrRefused,
+		strconv.QuoteToASCII(refused.Key), refused.Path, refused.Offset)
+}
+
+// Unwrap is ErrRefused: an unknown key is one of the rules a document breaks.
+func (refused *UnknownKeyError) Unwrap() error { return ErrRefused }
+
 // decode is encoding/json's decoding of a document a check has passed.
 func decode(data []byte, into any) error {
 	return json.Unmarshal(data, into)
@@ -375,6 +408,12 @@ func (scan *scanner) fieldOrElement(key []byte) (reflect.Type, error) {
 				return nil, scan.refuse(fmt.Sprintf("the key %s, which names the field %s only in another case",
 					strconv.QuoteToASCII(string(key)), strconv.QuoteToASCII(name)))
 			}
+		}
+	}
+	if scan.rules.isKnownKeysOnly {
+		// A key two fields claim at one depth fills neither, as encoding/json reads it: unknown too.
+		return nil, &UnknownKeyError{
+			Key: string(key[:min(len(key), MaxUnknownKeyBytes)]), Path: scan.path(), Offset: scan.offset,
 		}
 	}
 	return freeForm(), nil

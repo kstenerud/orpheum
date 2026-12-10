@@ -71,6 +71,16 @@ func VersionRefusal(v int) (Outbound, bool) {
 	return Outbound{V: ProtocolVersion, Type: MessageRejected, Code: codeVersionMismatch}, true
 }
 
+// UnknownKeyRefusal is what a device's message is answered with when it has a key no message of
+// ProtocolVersion has (D670): a rejected message, code unknownKey, naming the key, in the version
+// the core speaks, and nothing in it acted on. The device sent something this core does not know:
+// a page older or newer than the core reloads for the client it serves, and a client that cannot
+// reload, a native app's, tells its person to update. A page of the core's own client so refused
+// is a bug in that client.
+func UnknownKeyRefusal(key string) Outbound {
+	return Outbound{V: ProtocolVersion, Type: MessageRejected, Code: codeUnknownKey, Key: key}
+}
+
 // DeviceRole is the part of a member a device fulfils (D120, D338 §4): a member is the person, one
 // member however many of their devices are connected, and each device is attached in a role. There
 // are two: the video viewer, which plays the film and takes part in the group's sync, and the control
@@ -592,9 +602,10 @@ type Outbound struct {
 	Group  *GroupView   `json:"group,omitempty"`
 	Roster []MemberView `json:"roster,omitempty"`
 	TMono  int64        `json:"tMono,omitempty"`
-	// Rejected's: the command's basedOnSeq, and why.
+	// Rejected's: the command's basedOnSeq, and why; for an unknown key, the key (D670).
 	BasedOnSeq int64  `json:"basedOnSeq,omitempty"`
 	Code       string `json:"code,omitempty"`
+	Key        string `json:"key,omitempty"`
 	// Rtc's: the device it is from, and its signalling.
 	FromDeviceID int64  `json:"fromDeviceId,omitempty"`
 	SDP          string `json:"sdp,omitempty"`

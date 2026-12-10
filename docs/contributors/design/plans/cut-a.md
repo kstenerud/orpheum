@@ -349,6 +349,16 @@ reload again, and says "This page is older than the server; reload it." where th
 ends are said. A connection welcomed clears the tab's mark. The Cast receiver
 (`web/apps/cast-receiver`) ends its cast on it and does not reload.
 
+**A key no message of the core's version has is refused too** (D670): the message is answered
+`rejected`, code `unknownKey`, its `key` naming the first such key and its `v` the core's version,
+and nothing in it is acted on (a message of another version is refused for that first). A hello
+with one attaches nothing and is closed after the refusal (1008), and the web client takes it as
+another version's (above). After the welcome the connection goes on; the web client asks the
+server which client it serves, once per key on the page: an older page loads the newer client as
+any out-of-date page does, at once where nothing plays and as its person leaves the film where one
+does, saying so meanwhile; a page of the client served reports the key to the core's log as a bug
+in itself. The Cast receiver reports it as a bug.
+
 | Direction | `type` | Fields |
 | --- | --- | --- |
 | client → | `hello` | `credential` (the membership's), `sessionToken` (a signed-in person's, optional: the membership becomes theirs; D267 §2), `role` (`video`, the video viewer; `panel`, the control panel with voice; `both`: D338 §4), `canSetRate` — within 10 s of opening |
@@ -362,7 +372,7 @@ ends are said. A connection welcomed clears the tab's mark. The Cast receiver
 | → client | `pong` | the echoed `tMono`, and `seq` and `group` as the server has them as it answers, by which a follower places the group (D264) |
 | → client | `group` | `seq`, `group`: `state` (`idle`, `waiting`, `paused`, `playing`), `positionMs`, `rate`, `fileId`, and the `event` with the `byMemberId` whose command caused it (named events, D188): a code a client words, `played`, `paused`, `seeked` (with `seekedFromMs`), `changedRate`, `changedItem`, `stopped`, `everyoneReady` or `continuedWithout` (a member's player catching up alone while the group plays on: it never stops for one member, D250 §2); and, for a group that starts `playing` at a sync point's end, `startsInMs`: how long after the message was sent it starts moving from `positionMs`, what is left of `together_start_lead_ms` (D268 §3) |
 | → client | `roster` | `roster`: members (`id`, `name` each chose, `isHost`) and their devices (`id`, `role`, `isBuffering`, `suspended`, `rttMs`, `cannotKeepUp`); never the host's notes |
-| → client | `rejected` | `basedOnSeq`, `code` (§5.2: `forbidden`, `stale`, `invalidRequest`, `notFound`; `versionMismatch` for a message of another `v`) |
+| → client | `rejected` | `basedOnSeq`, `code` (§5.2: `forbidden`, `stale`, `invalidRequest`, `notFound`; `versionMismatch` for a message of another `v`; `unknownKey`, with `key`, for a key the core's version has no field for, D670) |
 | → client | `rtc` | `fromDeviceId`, and the relayed signalling |
 | → client | `ended` | `reason` (`hostEnded`, `ejected`, `left`); the socket closes after it |
 

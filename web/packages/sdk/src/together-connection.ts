@@ -8,6 +8,7 @@ import { whenPageChanges } from "./shown-page.ts";
 import { expectedPositionMs } from "./together-drift.ts";
 import { stateFlagsOf, type PlayerNote, type PlayerState } from "./together-notes.ts";
 import { isLeaderOf } from "./together-roster.ts";
+import { heardUnknownKey } from "./together-unknown-key.ts";
 import {
   afterMessage,
   expectedGroupPositionMs,
@@ -24,6 +25,7 @@ import type { CastState } from "./cast-state.ts";
 import {
   togetherMessageReader,
   togetherProtocolVersion,
+  unknownKeyCode,
   type CannotKeepUp,
   type PlaybackReport,
   type Standing,
@@ -655,9 +657,7 @@ class SessionConnection
     if (this.#handedOn(message)) {
       return;
     }
-    if (message.type === "pong") {
-      this.#shownCheck.heardPong(message.tMono);
-    }
+    this.#heardOfItself(message);
     this.#seq = seqOf(message) ?? this.#seq;
     const before = this.#snapshot;
     const nowMs = this.#now();
@@ -670,6 +670,15 @@ class SessionConnection
       // ended by the server, or refused for the protocol's version (versionMismatch)
       this.#stopTimers();
       this.#socket?.close();
+    }
+  }
+
+  /** Hears what a message says of this connection itself: a ping answered, or a key the core refused. */
+  #heardOfItself(message: TogetherServerMessage): void {
+    if (message.type === "pong") {
+      this.#shownCheck.heardPong(message.tMono);
+    } else if (message.type === "rejected" && message.code === unknownKeyCode) {
+      heardUnknownKey(message.key);
     }
   }
 

@@ -29,6 +29,8 @@ const (
 	codeNotFound  = "notFound"
 	// A message of a version other than ProtocolVersion (VersionRefusal).
 	codeVersionMismatch = "versionMismatch"
+	// A message with a key no message of ProtocolVersion has (UnknownKeyRefusal, D670).
+	codeUnknownKey = "unknownKey"
 )
 
 var (

@@ -7,7 +7,8 @@
 // compliance, applied to JSON text: keys are NFC-normalised for the duplicate check.
 //
 // Unmarshal decodes bytes; Decode decodes a reader holding one document. Those are for a sender
-// Orpheum controls. A Foreign's Unmarshal and Decode are for another's (D458): anything JSON allows,
+// Orpheum controls; UnmarshalKnownKeys is Unmarshal refusing a key it does not know (D670). A
+// Foreign's Unmarshal and Decode are for another's (D458): anything JSON allows,
 // within the same limits, a repeated key keeping the value its Repeats says. Each refusal wraps
 // ErrRefused and names the rule, the path ($."key"[index]) and the byte offset. A document that is
 // not JSON at all is refused with encoding/json's own *json.SyntaxError, and one that is JSON but
@@ -37,6 +38,11 @@
 //   - An unknown field is accepted (D456 §6), and a document that keeps every rule decodes exactly as
 //     encoding/json decodes it. TestUnmarshal_AnUnknownFieldIsAccepted,
 //     TestUnmarshal_DecodesADocumentAsEncodingJSONDoes, TestUnmarshal_NotJSONIsSaidInEncodingJSONsWords.
+//   - UnmarshalKnownKeys, for a sender whose every key must be heard (D670), refuses as well a key
+//     naming no field of a struct, at any depth, with an *UnknownKeyError naming the key (at most
+//     MaxUnknownKeyBytes of it) and where, and decodes nothing; a map's keys and free-form values
+//     stay free-form, and every other rule holds. TestUnmarshalKnownKeys_RefusesAKeyNamingNoFieldAtAnyDepth,
+//     TestUnmarshalKnownKeys_DecodesKnownKeysAndKeepsTheOtherRules.
 //   - A Foreign takes an escaped NUL, and reads invalid UTF-8 and a lone surrogate as encoding/json
 //     does, as U+FFFD; keys compare without NFC; the limits, the data after the value and a key in
 //     another case are refused as above. TestForeign_TakesWhatJSONAllowsAsEncodingJSONReadsIt,

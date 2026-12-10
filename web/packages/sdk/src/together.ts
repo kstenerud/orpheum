@@ -49,6 +49,14 @@ export const togetherProtocolVersion = 3;
 export const versionMismatchCode = "versionMismatch";
 
 /**
+ * The code the core rejects a message with whose key no message of its version has, naming the key
+ * (D670): nothing in it is acted on. Before the welcome, its hello refused, the page cannot join, and
+ * the connection ends as for another version ("versionMismatch"); after, the connection goes on, and
+ * the page answers the key (together-unknown-key.ts).
+ */
+export const unknownKeyCode = "unknownKey";
+
+/**
  * The group's play state (watch-together.md, Sync): Waiting is to play, standing where its leader is
  * until the leader plays (D371 §1).
  */
@@ -323,7 +331,13 @@ export type TogetherServerMessage =
     }
   | { readonly type: "group"; readonly seq: number; readonly group: GroupView }
   | { readonly type: "roster"; readonly roster: readonly RosterMember[] }
-  | { readonly type: "rejected"; readonly basedOnSeq: number; readonly code: string }
+  | {
+      readonly type: "rejected";
+      readonly basedOnSeq: number;
+      readonly code: string;
+      /** The key the core did not know, for unknownKeyCode (D670); "" for any other code. */
+      readonly key: string;
+    }
   | {
       readonly type: "pong";
       readonly tMono: number;
@@ -482,6 +496,7 @@ const togetherSchemas: MessageSchemas<TogetherServerMessage> = new Map<
       type: literal("rejected"),
       basedOnSeq: optional(number(), 0),
       code: optional(string(), ""),
+      key: optional(string(), ""),
     }),
   ],
   [

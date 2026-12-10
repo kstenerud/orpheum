@@ -8,6 +8,7 @@ import {
   noRight,
   startingTuning,
   togetherProtocolVersion,
+  unknownKeyCode,
   versionMismatchCode,
   type DeviceRole,
   type GroupView,
@@ -335,7 +336,10 @@ function afterRejected(current: TogetherSnapshot, code: string): TogetherSnapsho
     lastRejectionCode: code,
     answersHeard: current.answersHeard + 1,
   };
-  return code === versionMismatchCode
+  // A hello refused for a key the core does not know cannot join, as one of another version (D670).
+  const isAnotherVersion =
+    code === versionMismatchCode || (code === unknownKeyCode && current.status !== "connected");
+  return isAnotherVersion
     ? { ...answered, status: "ended", endReason: "versionMismatch" }
     : answered;
 }

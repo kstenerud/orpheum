@@ -9,7 +9,7 @@
  * help shows the page that says so, as does any other cause.
  */
 
-import { reportFailure, type Api } from "@orpheum/sdk";
+import { reportFailure, reportUnknownKey, type Api } from "@orpheum/sdk";
 
 import { pageUpdateWatch, type UpdateWatch } from "./app-update.ts";
 import { tabStorage, type StringStorage } from "./browser-storage.ts";
@@ -132,6 +132,29 @@ async function newerClientWhy(client: NewerClient, reason: string): Promise<stri
     return `the client's files the service worker holds no longer name ${asset}`;
   }
   return undefined;
+}
+
+/**
+ * Answers a key the core refused in a Watch Together message, unknownKey (D670), once per key on the
+ * page (the SDK's heardUnknownKey): where a newer client is served, asked of the server now, the page
+ * update watch knows it, and the page loads that client as every out-of-date page does, at once
+ * where nothing plays and as its person leaves the film where one does, saying so meanwhile
+ * (reload-when-outdated.tsx); never more than that watch reloads. Where this page is the client the
+ * server serves, or a development page, the key is a bug in this client, and reported as one.
+ */
+export async function answerUnknownKey(
+  key: string,
+  client: NewerClient | undefined = pageNewerClient,
+): Promise<void> {
+  if (client?.ownScript !== undefined && (await client.isServed())) {
+    return;
+  }
+  reportUnknownKey(
+    key,
+    client?.ownScript === undefined
+      ? "this page is a development page"
+      : `this page runs the client the server serves, ${client.ownScript}`,
+  );
 }
 
 /** The tab's key marking that the page reloaded once for the core refusing its Watch Together version. */
