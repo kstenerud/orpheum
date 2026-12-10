@@ -4490,7 +4490,13 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   until the card answers, and the node takes the answer without starting again: NVENC on its card,
   or the failure, said to the core in a fresh hello (D668).
 - **Evidence:** 2026-12-09, the GPU test machine's RTX 3090 on driver 580.196 opened eight sessions,
-  with or without the decode on the card, and refused the ninth.
+  with or without the decode on the card, and refused the ninth. 2026-12-10, the same card with eight
+  sessions held by other encodes: a node's start kept NVENC and its retrial a minute after they were
+  freed took the kernel cache (D668); new films were made by x264; a seek far into a film begun on
+  NVENC was refused four times, waiting 2, 4, 8 and 16 s, and played once the sessions were free;
+  held for longer, the core gave up at 136 s and answered 429 (D667). After that give-up the test's
+  asks for the same chunk stayed 429 for two minutes more with the card free: only a player's
+  report of a stall asks again, which the test did not send.
 
 
 ### scale_cuda compiles its kernel at every start unless CUDA_CACHE_PATH names a writable folder

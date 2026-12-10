@@ -7487,6 +7487,11 @@ production's chip.
   allows, `encodeSessionRefused`).
   Where it does not, the run ends busy and the core tries it again later, never counting it as a
   failure (D667).
+- **Seen on the 3090, 2026-12-10, proposed for the next batch:** a start with the card's sessions all
+  open warns `encodeSpeedMeasureFailed`, the speed measure refused a session as the trial was: by the
+  logging rule (go.md) a busy card is INFO. Where the trial passed and only the measure was refused,
+  nothing measures again (D668 retries trials alone). And after D667's give-up, whether a browser
+  player's asks start the making again once the card is free is not walked.
 - **The owner on the inventory, 2026-12-10:** "each node has an inventory of GPUs + CPUs that are
   capable of decoding and encoding various types of data (plus user policies regarding the hardware),
   and then routing resources based on availability." So the inventory is of decoding as well as
