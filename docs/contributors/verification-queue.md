@@ -5351,3 +5351,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. With subtitles on, let the host move the group to the next film. Report whether the
      television starts it with none shown.
   (`web/apps/cast-receiver/src/guest-part.test.ts`, `web/apps/web/src/together-viewer-cast.test.tsx`)
+- [x] **VQ481** — A node on a machine with an Intel card chooses VAAPI from the released image
+  (the libmfx removal took `libva-drm2` with it, and every VAAPI trial aborted). Only the image on
+  a machine with a card shows it. On staging, after `./staging up`, the node's start line
+  `nodeEncoderChosen` says `chosenEncoder=h264_vaapi`, and no `nodeEncodesInSoftware` warning
+  precedes it. Passed (the lead, staging's NUC7, 2026-12-10).

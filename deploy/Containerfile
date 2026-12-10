@@ -189,16 +189,17 @@ FROM base AS runtime-base
 # the stage's text changes, so Debian's updates to them arrive when this date is moved, not by chance.
 ARG RUNTIME_BASE_PACKAGES_AS_OF=2026-12-10
 # wireguard-tools and iproute2: orpheum-tunnel, the core's end of the tunnel to the VPS (D249 §2).
-# On amd64, Intel's GPU runtime and VA driver, which the portable FFmpeg loads from the system for
-# Quick Sync; without them every QSV encode fails with "Error creating a MFX session: -9" (the production NAS,
-# 2026-10-20). The non-free driver is the one with every encoder the GPU has (the owner,
+# On amd64, the VA drivers the portable FFmpeg loads from the system for VAAPI, and libva's DRM
+# library, which FFmpeg opens a render node through and no driver's package brings: without it every
+# VAAPI trial aborts on "failed to load library 'libva-drm.so.2'" (staging, 2026-12-10, once
+# libmfx, which had brought it, was gone). The non-free driver is the one with every encoder the GPU has (the owner,
 # 2026-10-20). The older i965 driver, for the Intel chips before Broadwell that driver does not know
 # (D663 §5; libva tries it where the first does not open). Mesa's VA drivers, for an AMD card's encodes through VAAPI (D332); they bring LLVM,
 # about 100 MB.
 RUN set -eu; packages="iproute2 wireguard-tools"; \
     if [ "$(dpkg --print-architecture)" = amd64 ]; then \
       sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.list.d/debian.sources; \
-      packages="$packages intel-media-va-driver-non-free i965-va-driver mesa-va-drivers"; \
+      packages="$packages libva-drm2 intel-media-va-driver-non-free i965-va-driver mesa-va-drivers"; \
     fi; \
     apt-get update -q \
  && apt-get install -y -q --no-install-recommends $packages \
