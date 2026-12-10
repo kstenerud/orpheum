@@ -39,14 +39,15 @@ interface HeldSeekSpeed {
  * differs eightfold between devices: a Fire TV's Silk passing Android's 50 ms repeats moved 25
  * minutes in a 4 s hold at 10/30/60 s a repeat (starts-chunks-remote-2026-10-29.md §3.1). Each stage
  * moves the larger of its seconds and its part of the film's length a second, as Leanback and Media3
- * scale by the length, so a 2-hour film is crossed in about 12 s at the top speed and a 22-minute
- * episode at 120 s a second; the stages accelerate as a TV player's scrubbing does (the owner,
- * 2026-10-29). Justified constants, the research's own guesses until the lab's timings (§3.1's test).
+ * scale by the length, so a 2-hour film is crossed in about 8 s held and a 22-minute episode at
+ * 240 s a second; the stages accelerate as a TV player's scrubbing does (the owner, 2026-10-29).
+ * They were 20/60/120 s and 1/3/8 % of the length a second from 0/2/4 s held, which took too long to
+ * cross a film (the owner, 2026-12-10). Justified constants, tuned by the owner's hand.
  */
 const heldSeekSpeeds: readonly HeldSeekSpeed[] = [
-  { afterMs: 0, msPerS: 20_000, ofLengthPerS: 0.01 },
-  { afterMs: 2000, msPerS: 60_000, ofLengthPerS: 0.03 },
-  { afterMs: 4000, msPerS: 120_000, ofLengthPerS: 0.08 },
+  { afterMs: 0, msPerS: 30_000, ofLengthPerS: 0.02 },
+  { afterMs: 1000, msPerS: 90_000, ofLengthPerS: 0.06 },
+  { afterMs: 2500, msPerS: 240_000, ofLengthPerS: 0.15 },
 ];
 
 /**

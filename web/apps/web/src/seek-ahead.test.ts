@@ -77,8 +77,8 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
       );
       pass(50); // a remote's held key repeats
     }
-    // The press's step, then 200 ms held at 20 s a second.
-    expect(ahead.shownMs(30_250)).toBe(30_000 + seekStepMs + 4000);
+    // The press's step, then 200 ms held at 30 s a second.
+    expect(ahead.shownMs(30_250)).toBe(30_000 + seekStepMs + 6000);
     expect(changes()).toBe(5);
     pass(heldRestMs - 300); // a pause in the repeats, the key still down
     expect(seeks).toEqual([]);
@@ -86,7 +86,7 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
     pass(seekRestMs - 1);
     expect(seeks).toEqual([]);
     pass(1);
-    expect(seeks).toEqual([44_000]);
+    expect(seeks).toEqual([46_000]);
   });
 
   it("seeks once repeated presses nothing holds rest, as a media control's, which has no release", () => {
@@ -122,15 +122,15 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
       );
       pass(50);
     }
-    // The press's ten seconds and 550 ms held at 60 s a second (a hundredth of the film's length),
+    // The press's ten seconds and 550 ms held at 120 s a second (a fiftieth of the film's length),
     // not twelve steps of ten.
-    expect(ahead.shownMs(600_000)).toBe(600_000 - seekStepMs - 33_000);
+    expect(ahead.shownMs(600_000)).toBe(600_000 - seekStepMs - 66_000);
     pass(mediaRepeatWithinMs - 50);
     release("media");
     pass(seekRestMs - mediaRepeatWithinMs - 1);
     expect(seeks).toEqual([]);
     pass(1);
-    expect(seeks).toEqual([557_000]);
+    expect(seeks).toEqual([524_000]);
   });
 
   it("seeks anyway when a held key's release is never heard", () => {
@@ -153,19 +153,19 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
       release();
       return shownMs;
     };
-    // A 2-hour film held 6 s: 2 s at 72 s a second (1%), 2 s at 216 s (3%), 2 s at 576 s (8%).
-    const expectedMs = seekStepMs + 2 * 72_000 + 2 * 216_000 + 2 * 576_000;
+    // A 2-hour film held 6 s: 1 s at 144 s a second (2%), 1.5 s at 432 s (6%), 3.5 s at 1080 s (15%).
+    const expectedMs = seekStepMs + 144_000 + 1.5 * 432_000 + 3.5 * 1_080_000;
     expect(hold(50)).toBe(expectedMs); // Android's repeats, as a Fire TV's Silk passes them
     expect(hold(400)).toBe(expectedMs); // a slow device's
   });
 
   it("moves each stage the larger of its seconds and its part of the length: a short film by its seconds", () => {
     expect(heldTravelMs(0, 1_320_000)).toBe(0);
-    expect(heldTravelMs(1000, 1_320_000)).toBe(20_000);
-    expect(heldTravelMs(3000, 1_320_000)).toBe(2 * 20_000 + 60_000);
-    expect(heldTravelMs(5000, 1_320_000)).toBe(2 * 20_000 + 2 * 60_000 + 120_000);
-    expect(heldTravelMs(5000, Infinity)).toBe(2 * 20_000 + 2 * 60_000 + 120_000);
-    expect(heldTravelMs(5000, 7_200_000)).toBe(2 * 72_000 + 2 * 216_000 + 576_000);
+    expect(heldTravelMs(1000, 1_320_000)).toBe(30_000);
+    expect(heldTravelMs(3000, 1_320_000)).toBe(30_000 + 1.5 * 90_000 + 0.5 * 240_000);
+    expect(heldTravelMs(5000, 1_320_000)).toBe(30_000 + 1.5 * 90_000 + 2.5 * 240_000);
+    expect(heldTravelMs(5000, Infinity)).toBe(30_000 + 1.5 * 90_000 + 2.5 * 240_000);
+    expect(heldTravelMs(5000, 7_200_000)).toBe(144_000 + 1.5 * 432_000 + 2.5 * 1_080_000);
   });
 
   it("moves a press 10 s however many came before: only a held key's repeats go faster", () => {

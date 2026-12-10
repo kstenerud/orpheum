@@ -248,7 +248,7 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     expect(shown()).toBe("0:30 / 10:00");
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     act(() => {
-      // The press's 10 s, then a second held at 20 s a second (seek-ahead.ts's heldSeekSpeeds).
+      // The press's 10 s, then a second held at 30 s a second (seek-ahead.ts's heldSeekSpeeds).
       for (let repeat = 0; repeat < 3; repeat += 1) {
         answerPlayerCommand(video, "right", {
           source: "key",
@@ -257,31 +257,31 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
         vi.advanceTimersByTime(repeat < 2 ? 500 : 0);
       }
     });
-    expect(shown()).toBe("1:00 / 10:00");
-    expect(timeline?.value).toBe("60000");
+    expect(shown()).toBe("1:10 / 10:00");
+    expect(timeline?.value).toBe("70000");
     expect(seeks).toEqual([]);
     act(() => {
       const detail: CommandRelease = { command: "right", source: "key" };
       window.dispatchEvent(new CustomEvent(commandReleaseEventName, { detail }));
       vi.advanceTimersByTime(seekRestMs);
     });
-    expect(seeks).toEqual([60]); // once, to the place shown
+    expect(seeks).toEqual([70]); // once, to the place shown
     act(() => {
       video.dispatchEvent(new Event("timeupdate"));
     });
-    expect(shown()).toBe("1:00 / 10:00");
+    expect(shown()).toBe("1:10 / 10:00");
     act(() => {
-      positionS = 60;
+      positionS = 70;
       video.dispatchEvent(new Event("seeked"));
     });
-    expect(shown()).toBe("1:00 / 10:00");
+    expect(shown()).toBe("1:10 / 10:00");
     act(() => {
       if (timeline !== null && timeline !== undefined) {
         Reflect.set(HTMLInputElement.prototype, "value", "300000", timeline);
         timeline.dispatchEvent(new Event("input", { bubbles: true }));
       }
     });
-    expect(seeks).toEqual([60, 300]); // a click seeks at once
+    expect(seeks).toEqual([70, 300]); // a click seeks at once
     expect(shown()).toBe("5:00 / 10:00");
     act(() => {
       video.dispatchEvent(new Event("timeupdate"));

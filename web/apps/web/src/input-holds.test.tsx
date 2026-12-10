@@ -252,13 +252,13 @@ describe("holds, told alike by every device's driver", () => {
     frames(seekRestMs - frameMs);
     expect(seeksS).toEqual([]); // not before its release has rested
     frames(2 * frameMs);
-    // A 2-hour film held 6 s: 2 s at 72 s a second (1%), 2 s at 216 s (3%), 2 s at 576 s (8%), less
+    // A 2-hour film held 6 s: 1 s at 144 s a second (2%), 1.5 s at 432 s (6%), 3.5 s at 1080 s (15%), less
     // the time its press and release were read late, under 150 ms at 66 ms polls (its travel since
     // its last repeat is added at its release); by its 50-odd repeats, 10 s each, it would be about
     // 500 s.
-    const heldS = (seekStepMs + 2 * 72_000 + 2 * 216_000 + 2 * 576_000) / 1000;
+    const heldS = (seekStepMs + 144_000 + 1.5 * 432_000 + 3.5 * 1_080_000) / 1000;
     expect(seeksS).toHaveLength(1);
-    expect(seeksS[0]).toBeGreaterThan(heldS - 0.15 * 576);
+    expect(seeksS[0]).toBeGreaterThan(heldS - 0.15 * 1080);
     expect(seeksS[0]).toBeLessThanOrEqual(heldS);
     stopPlayer();
   });
@@ -288,9 +288,9 @@ describe("holds, told alike by every device's driver", () => {
     expect(seeksS).toEqual([]);
     frames(2 * frameMs);
     // As the stick's, the same film held the same 6 s (see there for the sum).
-    const heldS = (seekStepMs + 2 * 72_000 + 2 * 216_000 + 2 * 576_000) / 1000;
+    const heldS = (seekStepMs + 144_000 + 1.5 * 432_000 + 3.5 * 1_080_000) / 1000;
     expect(seeksS).toHaveLength(1);
-    expect(seeksS[0]).toBeGreaterThan(heldS - 0.15 * 576);
+    expect(seeksS[0]).toBeGreaterThan(heldS - 0.15 * 1080);
     expect(seeksS[0]).toBeLessThanOrEqual(heldS);
     stopPlayer();
   });
