@@ -36782,3 +36782,58 @@ the processors' share is what ran out.
    recommendation"*). QualityRecipe 5 changes no FFmpeg argument and concerns every file, so every
    quality's store is made again, once, where it is next played; the key still names no encoder, so
    note a's software fall-back rests on the node's memory.
+
+## D664 — Of a file's places, the one that says most about it speaks for it and decides the library that files it, amending D363 §5 and §9
+
+The owner, 2026-12-10, after three titles of his came out wrong (a name with what its NFO did not
+say, a frame where a poster lay beside the video): *"When two video files are identical, it doesn't
+actually matter which one is used since they'll contain the same info. However, one could have a
+better name that provides a more solid lookup, or one may have sidecars while the other doesn't. If
+both have good names, or both have plausible sidecars, then choose the one with the most 'points',
+and on a tie pick the one with the shortest absolute path, just for the purposes of determinism"*,
+and of the last tie: *"could just be a straight-up alphabetical sort on the absolute path. At that
+stage it doesn't actually matter how the determinism is decided since we're just choosing a winner
+rather than extracting metadata."*
+
+Until now the place first found spoke for a file (D363 §9), and the library of its kind with the
+shortest folder path filed it (D363 §5's governance). The first depends on the order scans happened
+in, which a reinstall does not repeat; the second means something only where one library's folder is
+inside another's, and between two folders side by side picked the shorter name. In the owner's
+library a video in one library with its NFO and poster beside it, copied under another name into a
+second library's folder, was filed by the second from the copy's name.
+
+1. **Each live place of a file is scored by what is on disk there, and the highest speaks for the
+   file.** Nothing a provider answers counts, so the network cannot change the result. The points:
+
+   | What the place has | Points |
+   | --- | --- |
+   | an NFO attached to the video that names a provider's id | 8 |
+   | an NFO attached to the video that does not | 6 |
+   | a name the library's kind reads whole: a film's title and year, an episode's series, season and number | 4 |
+   | a folder that says what it is: a film's own folder, a series' folder with its `tvshow.nfo` or a season folder | 2 |
+   | an image named for the video | 1 |
+
+   A library of other videos reads every name alike, so no name scores there. An NFO scores nothing
+   in a library set to ignore NFO files (D183 §2).
+2. **A tie goes to the shortest absolute path, then to the path first in byte order, then to the
+   lower node id.**
+3. **The winner decides the name, the match and any disagreement** (two NFO files that differ: the
+   winner's, D363 §9's doctor line stays). **What it lacks is taken from the file's other places**:
+   an NFO, an image of a kind it has none of, the best-scored place's first; subtitles are every
+   place's already (D363 §3).
+4. **The library that files the item is the one covering the winning place**; where several of the
+   kind cover it, one folder inside another, the outermost, then the oldest, as before. Every library
+   covering any place of the file lists the item as before (D363 §4, §6): only whose settings file
+   it changes.
+5. **A place that makes the file a film's extra does not compete to name it.** Where another place
+   of the file stands as a title of its own, the file is that title, and the place in the extras
+   folder is one more place of it.
+6. **The winner is worked out anew each pass.** A sidecar added beside either copy, or a file
+   renamed, takes effect at the next scan; the item, its address and what people did with it stay,
+   being the file's (D363 §5).
+
+**Amends** D363 §5 (which library files a file several of a kind cover) and §9 (the place first
+found). **Reach** (D363 §8) is unchanged: a person sees the item by the places they reach, and is
+shown the name the winner gave whichever place they play from.
+
+**Status:** Decided 2026-12-10; not built.
