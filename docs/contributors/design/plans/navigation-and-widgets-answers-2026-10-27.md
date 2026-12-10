@@ -7628,6 +7628,24 @@ unwatched by its library's own setting or by a cause the node says:
     orpheum.dev, the core restarted, the time to the new connection and what starts it), since it is
     the same stale-page ground as D670's edges.
 
+*Item 6 read (2026-12-10).* One edge is mended and two are the owner's to rule:
+
+- **Mended:** a page whose `/health` ask failed took the failure for "this page runs the client the
+  server serves" and reported its own age as a bug in the client. The asking now says when it
+  learned nothing, and the key is reported as of a page whose age is not known ("fix(together): a
+  page that cannot ask which client is served calls a refused key no bug").
+- **For the owner, the hello's edge:** a hello refused for a key ends the session as
+  `versionMismatch`, so the page reloads once and then says "This page is older than the server;
+  reload it.", which is false on a page of the client served. It happens only where a client ships
+  with a bug in its hello, so nobody has seen it. Proposed: before the reload, ask which client is
+  served as D670 §3 does; on a current page reload nothing, report the bug, and end with a sentence
+  of its own that sends nobody to reload. The sentence is the owner's.
+- **For the owner, the live channel:** it reads its messages with the lenient decoder (D456 §6), so
+  a key it does not know is dropped unsaid, which is what D670 ended for Watch Together. Proposed:
+  the same rule there, as a decision amending D456 §6: the core refuses the message and names the
+  key, and the page answers as it does a session's. It is a change to the live protocol on both
+  sides, so a build of its own, not a mend.
+
 **The D671 batch: a place belongs to one library (the owner, 2026-12-10, on where its build goes:
 "According to your recommendations").** After the 12-11 batch, whose watch work it builds on, and
 before the 12-12 batch. D671 whole: the view's one condition and the unique index, with the lists
