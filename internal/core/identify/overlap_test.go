@@ -3,6 +3,7 @@
 package identify_test
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 	"testing"
@@ -120,27 +121,7 @@ func TestPass_TheNFOBesideTheFirstPlaceSpeaksForAFileAtTwo(t *testing.T) {
 func TestPass_TheNFOBesideAFirstPlaceInAnotherLibrarysFolderSpeaksForTheFile(t *testing.T) {
 	t.Parallel()
 	lib := newTestLibrary(t, "other", "nfo")
-	first, copied := "Kept longer/Metropolis.mkv", "Z/Metropolis reel (1927-01-10).mkv"
-	lib.scan(nfoRecord("Kept longer/Metropolis.nfo", metropolisNFO), videoRecord(first))
-	lib.clock.Advance(time.Minute)
-	all := librarytest.Scan(nodeproto.ScanBegin{RootPath: lib.rootPath}, []nodeproto.ScanRecord{
-		nfoRecord("Kept longer/Metropolis.nfo", metropolisNFO), videoRecord(first), videoMoved(first, copied),
-	}, true)
-	if err := lib.ingester.IngestScan(t.Context(), lib.nodeID, lib.rootPath, all); err != nil {
-		t.Fatal(err)
-	}
-	paths := lib.livePlaces()
-	firstID, copyID := paths[libraryRoot+"/"+first], paths[libraryRoot+"/"+copied]
-	storetest.ExecRaw(t, lib.database.Path(),
-		"DELETE FROM file_filing WHERE file_id = "+strconv.FormatInt(copyID, 10),
-		"UPDATE place SET file_id = "+strconv.FormatInt(firstID, 10)+" WHERE id = "+strconv.FormatInt(copyID, 10),
-		"DELETE FROM stream WHERE video_file = "+strconv.FormatInt(copyID, 10),
-		"DELETE FROM file_probe WHERE file_id = "+strconv.FormatInt(copyID, 10),
-		"DELETE FROM whole_file_hash WHERE file_id = "+strconv.FormatInt(copyID, 10),
-		"DELETE FROM file WHERE id = "+strconv.FormatInt(copyID, 10),
-		// The test library's folder becomes the first place's alone, the longer of the two.
-		"UPDATE library_root SET root_path = root_path || '/Kept longer'")
-	copies := lib.alsoOver("Copies", "other", libraryRoot+"/Z")
+	copies := lib.copiedIntoAShorterLibrary(nfoRecord("Kept longer/Metropolis.nfo", metropolisNFO))
 	lib.passOf(copies)
 	if got, want := lib.filings(), []string{"other|listed|other|Metropolis"}; !slices.Equal(got, want) {
 		t.Errorf("the filings = %v; want the file named by the NFO beside its first place: %v", got, want)
@@ -149,6 +130,51 @@ func TestPass_TheNFOBesideAFirstPlaceInAnotherLibrarysFolderSpeaksForTheFile(t *
 		"SELECT filing_library_id FROM item WHERE kind = 'other' AND removed_at IS NULL")
 	if !slices.Equal(filing, []string{strconv.FormatInt(copies, 10)}) {
 		t.Errorf("the filing library = %v; want the copies' library %d, whose folder is the shorter", filing, copies)
+	}
+}
+
+// copiedIntoAShorterLibrary scans a video in the folder "Kept longer" with what lies beside it, and a
+// copy of it in the folder "Z"; makes the test library's folder "Kept longer" alone and adds another
+// library of other videos over "Z", whose folder is the shorter and so files the video (D363 §5).
+// Returns the other library's id.
+func (lib *testLibrary) copiedIntoAShorterLibrary(beside ...nodeproto.ScanRecord) int64 {
+	lib.t.Helper()
+	first, copied := "Kept longer/Metropolis.mkv", "Z/Metropolis reel (1927-01-10).mkv"
+	lib.scan(append(slices.Clone(beside), videoRecord(first))...)
+	lib.clock.Advance(time.Minute)
+	all := librarytest.Scan(nodeproto.ScanBegin{RootPath: lib.rootPath},
+		append(slices.Clone(beside), videoRecord(first), videoMoved(first, copied)), true)
+	if err := lib.ingester.IngestScan(lib.t.Context(), lib.nodeID, lib.rootPath, all); err != nil {
+		lib.t.Fatal(err)
+	}
+	paths := lib.livePlaces()
+	firstID, copyID := paths[libraryRoot+"/"+first], paths[libraryRoot+"/"+copied]
+	storetest.ExecRaw(lib.t, lib.database.Path(),
+		"DELETE FROM file_filing WHERE file_id = "+strconv.FormatInt(copyID, 10),
+		"UPDATE place SET file_id = "+strconv.FormatInt(firstID, 10)+" WHERE id = "+strconv.FormatInt(copyID, 10),
+		"DELETE FROM stream WHERE video_file = "+strconv.FormatInt(copyID, 10),
+		"DELETE FROM file_probe WHERE file_id = "+strconv.FormatInt(copyID, 10),
+		"DELETE FROM whole_file_hash WHERE file_id = "+strconv.FormatInt(copyID, 10),
+		"DELETE FROM file WHERE id = "+strconv.FormatInt(copyID, 10),
+		// The test library's folder becomes the first place's alone, the longer of the two.
+		"UPDATE library_root SET root_path = root_path || '/Kept longer'")
+	return lib.alsoOver("Copies", "other", libraryRoot+"/Z")
+}
+
+// A video two libraries cover is filed by one, and the poster named for it beside its place in the
+// other's folder is still its poster (the owner's library, 2026-12-10: such a video showed a frame
+// of itself, its poster beside its first place).
+func TestPass_AnImageBesideAPlaceInAnotherLibrarysFolderIsTheVideos(t *testing.T) {
+	t.Parallel()
+	lib := newTestLibrary(t, "other", "nfo")
+	copies := lib.copiedIntoAShorterLibrary(imageRecord("Kept longer/Metropolis-poster.jpg"))
+	report, err := lib.pass.IdentifyLibrary(t.Context(), copies)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := localKinds(report)
+	if len(found) != 1 || !slices.Equal(slices.Concat(slices.Collect(maps.Values(found))...), []string{"poster"}) {
+		t.Errorf("the images found beside the copies' library's media = %v; want the video's poster", found)
 	}
 }
 

@@ -75,21 +75,26 @@ func (filer *libraryFiler) loadNFOs(ctx context.Context) error {
 		folder := path.Dir(file.Path)
 		filer.nfosByFolder[folder] = append(filer.nfosByFolder[folder], namedNFO{stem: stem, nfo: nfo})
 	}
-	return filer.loadNFOsElsewhere(ctx, besideACopy)
+	return filer.loadSidecarsElsewhere(ctx, besideACopy)
 }
 
-// loadNFOsElsewhere reads the NFO files beside a video's places the library does not cover: a video
+// loadSidecarsElsewhere reads what lies beside a video's places the library does not cover: a video
 // two libraries of a kind cover is filed by one of them, and the NFO beside its first place speaks
 // for it whichever library's folder holds that place (D363 §9; the owner's library, 2026-12-10: a
 // video filed by the library holding its copy was named by the copy's file, its NFO in the other's
 // folder). One beside the first place wins over a copy's; one beside a copy elsewhere is taken only
 // where the library's own places have none. The videos whose NFO so far is a copy's are besideACopy.
-func (filer *libraryFiler) loadNFOsElsewhere(ctx context.Context, besideACopy map[int64]bool) error {
-	elsewhere, err := filer.queries.ListNFOsBesidePlacesElsewhere(ctx, filer.library.ID)
+// The images there are kept for mapLocalArtwork (imagesElsewhere).
+func (filer *libraryFiler) loadSidecarsElsewhere(ctx context.Context, besideACopy map[int64]bool) error {
+	elsewhere, err := filer.queries.ListSidecarsBesidePlacesElsewhere(ctx, filer.library.ID)
 	if err != nil {
-		return fmt.Errorf("list the NFO files beside its videos' places elsewhere: %w", err)
+		return fmt.Errorf("list what lies beside its videos' places elsewhere: %w", err)
 	}
 	for _, file := range elsewhere {
+		if file.SidecarKind == string(nodeproto.SidecarImage) {
+			filer.imagesElsewhere = append(filer.imagesElsewhere, file)
+			continue
+		}
 		_, isHeld := filer.nfoByVideo[file.AttachedToFile]
 		if isHeld && (file.IsBesideACopy == 1 || !besideACopy[file.AttachedToFile]) {
 			continue

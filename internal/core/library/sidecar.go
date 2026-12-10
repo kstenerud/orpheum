@@ -98,7 +98,8 @@ func (batch *ingestBatch) keepNFO(ctx context.Context, id int64, located string,
 
 // attachSidecars points each sidecar under the root at the video it belongs to: the video in
 // its folder whose name it extends ("Film (2020).es.srt", "Film (2020).nfo" for
-// "Film (2020).mkv"), or, for a "movie.nfo", the folder's only video. A sidecar that belongs to
+// "Film (2020).mkv"; an image's with a hyphen, "Film (2020)-poster.jpg"), or, for a "movie.nfo", the
+// folder's only video. A sidecar that belongs to
 // no single video — a tvshow.nfo, a season's — is attached to none. A video there may be a copy of
 // a file found first elsewhere, and what lies beside it is its place's: attached to the copy, its
 // subtitle a track of the file it is a copy of (D363 §3). A subtitle's track is kept beside its
@@ -128,6 +129,9 @@ func (batch *ingestBatch) attachSidecars(ctx context.Context, scan *scanState) e
 		}
 		folderVideos := videosByFolder[path.Dir(file.Path)]
 		ownerVideoID := ownerVideoIDOf(file.Path, folderVideos)
+		if ptr.ValueOrZero(file.SidecarKind) == string(nodeproto.SidecarImage) {
+			ownerVideoID = imageOwnerVideoIDOf(file.Path, folderVideos)
+		}
 		if ptr.ValueOrZero(file.SidecarKind) == string(nodeproto.SidecarSubtitle) {
 			if err := batch.keepSidecarTrack(ctx, file, videoOf(ownerVideoID, folderVideos)); err != nil {
 				return err
@@ -159,6 +163,25 @@ func ownerVideoIDOf(sidecarPath string, videos []sqlcgen.ListLiveFilesForAttachi
 		return &videos[0].ID
 	}
 	return nil
+}
+
+// imageOwnerVideoIDOf is the id of the video an image at imagePath is named for, or nil: as any
+// sidecar's, or its name extends its video's with a hyphen and its kind, "Film (2020)-poster.jpg"
+// (D215 §2), where a subtitle's or an NFO's extends it with a dot.
+func imageOwnerVideoIDOf(imagePath string, videos []sqlcgen.ListLiveFilesForAttachingRow) *int64 {
+	owner := ownerVideoIDOf(imagePath, videos)
+	if owner != nil {
+		return owner
+	}
+	name, longest := path.Base(imagePath), 0
+	for index, video := range videos {
+		stem := strings.TrimSuffix(path.Base(video.Path), path.Ext(video.Path))
+		if len(stem) > longest && len(name) > len(stem) && strings.EqualFold(name[:len(stem)], stem) &&
+			name[len(stem)] == '-' {
+			owner, longest = &videos[index].ID, len(stem)
+		}
+	}
+	return owner
 }
 
 // ownerIndexOf is the index, among videoNames, of the video a file named name is named for: the one

@@ -46,21 +46,22 @@ WHERE library_place.library_id = sqlc.arg(library_id)
           < (library_place.place_id <> library_place.file_id, library_place.first_seen_at, library_place.place_id))))
 ORDER BY library_place.path;
 
--- name: ListNFOsBesidePlacesElsewhere :many
--- The NFO files beside a place the library does not cover, of a video it covers at another place
--- (D363 section 9): the video's file, and whether the NFO lies beside a copy rather than the file's
--- first place. The library filing a video reads them as it reads its own, so the NFO beside the
--- place first found speaks for the file whichever library's folder holds it.
+-- name: ListSidecarsBesidePlacesElsewhere :many
+-- The NFO files and images beside a place, of a video of the library, that the library does not
+-- cover: what lies beside a video's place in another library's folder (D363 sections 3, 9). The
+-- library's pass reads them for the videos it files: an NFO beside the first place speaks for the
+-- file, and an image named for the video there is its own.
 SELECT DISTINCT CAST(beside.file_id AS INTEGER) AS id, beside.path,
+  CAST(file.sidecar_kind AS TEXT) AS sidecar_kind,
   CAST(owner.file_id AS INTEGER) AS attached_to_file,
-  CAST(owner.file_id IS NOT owner.id AS INTEGER) AS is_beside_a_copy
+  CAST(owner.file_id IS NOT owner.id AS INTEGER) AS is_beside_a_copy,
+  file.size_bytes, beside.modified_at
 FROM library_place
 CROSS JOIN place AS owner ON owner.file_id = library_place.file_id AND owner.removed_at IS NULL
 CROSS JOIN place AS beside ON beside.attached_to_place = owner.id AND beside.removed_at IS NULL
-CROSS JOIN file ON file.id = beside.file_id AND file.sidecar_kind = 'nfo'
+CROSS JOIN file ON file.id = beside.file_id AND file.sidecar_kind IN ('nfo', 'image')
 WHERE library_place.library_id = sqlc.arg(library_id)
-  AND NOT EXISTS (
-    SELECT 1 FROM library_place AS covered
+  AND NOT EXISTS (SELECT 1 FROM library_place AS covered
     WHERE covered.library_id = sqlc.arg(library_id) AND covered.place_id = beside.id)
 ORDER BY beside.path;
 

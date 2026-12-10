@@ -307,10 +307,12 @@ type libraryFiler struct {
 	titleIDByFile      map[int64]int64
 	extraReasonByFile  map[int64]string       // an extra's file, and why it is one (D163)
 	localArt           map[int64][]LocalImage // the images beside each item (D215)
-	seriesIDByFolder   map[string]int64       // the folder a series' images sit in
-	seriesSpecByID     map[int64]seriesSpec   // what this pass's files say about each series
-	seriesMatchByID    map[int64]sqlcgen.GetSeriesForMatchRow
-	listings           map[string][]Episode // parsed season listings, by "series/season"
+	// The images beside its videos' places in another library's folder (loadSidecarsElsewhere).
+	imagesElsewhere  []sqlcgen.ListSidecarsBesidePlacesElsewhereRow
+	seriesIDByFolder map[string]int64     // the folder a series' images sit in
+	seriesSpecByID   map[int64]seriesSpec // what this pass's files say about each series
+	seriesMatchByID  map[int64]sqlcgen.GetSeriesForMatchRow
+	listings         map[string][]Episode // parsed season listings, by "series/season"
 	// returningEpisodes are the episodes of a series brought back into this library, each brought
 	// back with it when a file of it is filed (D208 section 2).
 	returningEpisodes map[int64]bool

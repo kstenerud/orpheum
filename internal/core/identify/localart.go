@@ -89,11 +89,50 @@ func (filer *libraryFiler) mapLocalArtwork() {
 			chosen[itemID][choice.image.Kind] = choice
 		}
 	}
+	filer.chooseImagesElsewhere(chosen)
 	for itemID, kinds := range chosen {
 		for _, kind := range slices.Sorted(maps.Keys(kinds)) {
 			filer.localArt[itemID] = append(filer.localArt[itemID], kinds[kind].image)
 		}
 	}
+}
+
+// chooseImagesElsewhere adds to chosen the images named for a video at a place of it in another
+// library's folder: a video two libraries cover is filed by one, and the poster beside its place in
+// the other's folder is still its own (D363 §3; the owner's library, 2026-12-10: a video filed by the
+// library holding its copy showed a frame of itself, its poster beside its first place). An image
+// beside a place of the library's own comes first, then one beside the first place, then a copy's.
+func (filer *libraryFiler) chooseImagesElsewhere(chosen map[int64]map[string]localChoice) {
+	for _, file := range filer.imagesElsewhere {
+		titleID, placed := filer.titleIDByFile[file.AttachedToFile]
+		kind, rank, named := videoImageKind(file.Path)
+		if !placed || !named || !showsArtKind(filer.titleKind(titleID), kind) {
+			continue
+		}
+		rank += (1 + int(file.IsBesideACopy)) * (len(videoImageSuffixes()) + len(folderImageNames()))
+		if held, taken := chosen[titleID][kind]; taken && held.rank <= rank {
+			continue
+		}
+		if chosen[titleID] == nil {
+			chosen[titleID] = map[string]localChoice{}
+		}
+		chosen[titleID][kind] = localChoice{rank: rank, image: LocalImage{
+			ItemID: titleID, Kind: kind, FileID: file.ID,
+			SizeBytes: ptr.ValueOrZero(file.SizeBytes), ModifiedAtMs: ptr.ValueOrZero(file.ModifiedAt),
+		}}
+	}
+}
+
+// videoImageKind is the kind an image beside one video has by its name's suffix, and how specific
+// the suffix is.
+func videoImageKind(imagePath string) (kind string, rank int, named bool) {
+	stem := strings.ToLower(strings.TrimSuffix(path.Base(imagePath), path.Ext(imagePath)))
+	for rank, suffix := range videoImageSuffixes() {
+		if strings.HasSuffix(stem, suffix.name) {
+			return suffix.kind, rank, true
+		}
+	}
+	return "", 0, false
 }
 
 // reportLocalImages reports every image the pass found beside the library's media, by item: the
