@@ -25,13 +25,16 @@ export function boundedHours(hours: number, fallback: number): number {
   return Math.min(Math.max(whole, leastHoursBetweenChecks), mostHoursBetweenChecks);
 }
 
-/** The form's starting answers: read-only, told when to scan, sources as a person would expect. */
+/**
+ * The form's starting answers: read-only, watched for changes, sources as a person would expect. A
+ * folder that cannot be watched says why (the owner, 2026-12-10).
+ */
 export function blankLibrary(): NewLibrary {
   return {
     name: "",
     kind: "film",
     metadataSource: "nfoThenTmdb",
-    changeDetection: "manual",
+    changeDetection: "watch",
     isWritable: false,
     // No machine yet: onAConnectedNode puts the first connected one here once they are known.
     nodeName: "",

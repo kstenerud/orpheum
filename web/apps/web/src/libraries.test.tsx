@@ -484,4 +484,8 @@ describe("libraries", () => {
     expect(libraryToCreate(other)).not.toHaveProperty("metadataSource");
     expect(libraryToCreate(blankLibrary()).metadataSource).toBe("nfoThenTmdb");
   });
+
+  it("starts a new library watched for changes, as a folder that cannot be watched says why", () => {
+    expect(blankLibrary().changeDetection).toBe("watch");
+  });
 });
