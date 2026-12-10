@@ -65,6 +65,37 @@ func TestFileSoundOffset_EveryonesIsAnAdminsAndAPersonsOwnOverridesItUntilForgot
 		map[string]int{"soundOffsetMs": 300}).status, http.StatusNotFound, "a file that is not played")
 }
 
+// D666: an admin setting every person's offset for a file makes it theirs too, in the one request,
+// whichever page asks (the Sound menu's Make it everyone's, a report's Apply to everyone): their own
+// for the file is forgotten, and another person's own stays theirs.
+func TestFileSoundOffset_SettingEveryonesForgetsTheAdminsOwnAlone(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	partner := signInPartner(t, harness)
+	harness.shelveFilms(t)
+	ownMs, partnersMs := int64(400), int64(-300)
+	for token, ms := range map[string]int64{admin: ownMs, partner: partnersMs} {
+		if got := harness.do(t, http.MethodPut, "/files/2/preferences", token,
+			map[string]int64{"soundOffsetMs": ms}); got.status != http.StatusNoContent {
+			t.Fatalf("a person's own %d: %d %s, want 204", ms, got.status, got.body)
+		}
+	}
+	if got := harness.do(t, http.MethodPut, "/files/2/sound-offset", admin,
+		map[string]int{"soundOffsetMs": -1200}); got.status != http.StatusNoContent {
+		t.Fatalf("the admin sets every person's: %d %s, want 204", got.status, got.body)
+	}
+	want := map[string]api.FileSoundOffsetBody{
+		admin:   {SoundOffsetMs: -1200, EveryonesMs: -1200},
+		partner: {SoundOffsetMs: partnersMs, EveryonesMs: -1200, OwnMs: &partnersMs},
+	}
+	for token, wanted := range want {
+		if got := harness.play(t, token, chrome(2)).FileSoundOffset; !sameSoundOffset(got, wanted) {
+			t.Errorf("after every person's set: %s, want %s", soundOffsetText(got), soundOffsetText(wanted))
+		}
+	}
+}
+
 // sameSoundOffset reports whether two playbacks' file sound offsets say the same, their own by value.
 func sameSoundOffset(got, want api.FileSoundOffsetBody) bool {
 	if got.SoundOffsetMs != want.SoundOffsetMs || got.EveryonesMs != want.EveryonesMs {

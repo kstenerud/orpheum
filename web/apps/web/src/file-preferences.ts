@@ -3,7 +3,7 @@
 /**
  * A person's own preferences for one file, as their account keeps them (PUT /files/{id}/preferences):
  * the audio track they chose (D230) and the file's sound timing (D537 §2), with the Sound menu's
- * Make it everyone's, which sets every person's timing and forgets the admin's own (D537 §3).
+ * Make it everyone's, which sets every person's timing and forgets the admin's own (D666).
  */
 
 import type { Api, components } from "@orpheum/sdk";
@@ -43,23 +43,16 @@ async function keepOwnFileOffset(api: Api, fileId: number, soundOffsetMs: number
   await putFilePreferences(api, fileId, { soundOffsetMs });
 }
 
-/**
- * Makes ms the file's offset for every person, an admin's (D537 §3), then forgets the admin's own,
- * which now says the same, so a later change for everyone reaches them too. The setting itself is
- * everyones-sound-offset.ts's, a module the System page reaches without this one's player.
- */
-async function makeEveryones(api: Api, fileId: number, soundOffsetMs: number): Promise<void> {
-  await setEveryonesSoundOffset(api, fileId, soundOffsetMs);
-  await putFilePreferences(api, fileId, { isSoundOffsetEveryones: true });
-}
-
 /** The writes of a person's preferences for a file; each fails with why the server refused it. */
 export interface FilePreferenceWrites {
   /** Keeps the audio track chosen, streamId, as the person's for fileId. */
   readonly keepAudioChoice: (fileId: number, streamId: number) => Promise<void>;
   /** Keeps soundOffsetMs as the person's own timing for fileId. */
   readonly keepOwnSoundOffset: (fileId: number, soundOffsetMs: number) => Promise<void>;
-  /** Makes soundOffsetMs every person's timing for fileId, and forgets the admin's own. */
+  /**
+   * Makes soundOffsetMs every person's timing for fileId, and forgets the admin's own, in the one
+   * request a report's Apply to everyone makes too (everyones-sound-offset.ts, D666).
+   */
   readonly makeSoundOffsetEveryones: (fileId: number, soundOffsetMs: number) => Promise<void>;
 }
 
@@ -75,7 +68,7 @@ export function useFilePreferenceWrites(): FilePreferenceWrites {
         await keepOwnFileOffset(api, fileId, soundOffsetMs);
       },
       makeSoundOffsetEveryones: async (fileId, soundOffsetMs) => {
-        await makeEveryones(api, fileId, soundOffsetMs);
+        await setEveryonesSoundOffset(api, fileId, soundOffsetMs);
       },
     }),
     [api],

@@ -542,7 +542,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D534](working-notes.md#d534--a-sound-whose-first-packet-alone-lasts-seconds-starts-with-the-picture-and-is-made-never-copied-or-played-directly) A sound whose first packet alone lasts seconds starts with the picture, and is made, never copied or played directly — *revisited by D535*
 - [D535](working-notes.md#d535--a-file-read-by-an-older-probe-is-read-again-on-its-own-and-every-videos-page-and-every-library-offers-a-rescan) A file read by an older probe is read again on its own, and every video's page and every library offers a rescan
 - [D536](working-notes.md#d536--each-thing-the-node-makes-carries-the-version-of-its-recipe-in-its-key-raised-with-any-change-to-its-ffmpeg-arguments) Each thing the node makes carries the version of its recipe in its key, raised with any change to its FFmpeg arguments — *revisited by D649*
-- [D537](working-notes.md#d537--a-file-has-a-sound-offset-for-every-person-an-admins-which-a-persons-own-overrides-for-them) A file has a sound offset for every person, an admin's, which a person's own overrides for them
+- [D537](working-notes.md#d537--a-file-has-a-sound-offset-for-every-person-an-admins-which-a-persons-own-overrides-for-them) A file has a sound offset for every person, an admin's, which a person's own overrides for them — *revisited by D666*
 - [D538](working-notes.md#d538--the-interface-follows-one-standard-and-one-set-of-parts-amending-d408-d410-d421-d422-d423-and-d528) The interface follows one standard and one set of parts, amending D408, D410, D421, D422, D423 and D528 — *revisited by D539, D548, D643*
 - [D539](working-notes.md#d539--one-file-browser-chooses-a-folder-and-browses-every-library-by-its-folders) One file browser chooses a folder and browses every library by its folders
 - [D540](working-notes.md#d540--a-claimed-job-is-never-left-running-a-record-that-wrote-nothing-is-a-cancel-and-any-failure-gives-the-job-back) A claimed job is never left running: a record that wrote nothing is a cancel, and any failure gives the job back
@@ -671,6 +671,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D663](working-notes.md#d663--a-nodes-picture-is-decoded-scaled-and-encoded-on-its-gpu-wherever-it-has-one-vaapi-before-quick-sync-amending-d332-1) A node's picture is decoded, scaled and encoded on its GPU wherever it has one: VAAPI before Quick Sync, amending D332 §1
 - [D664](working-notes.md#d664--of-a-files-places-the-one-that-says-most-about-it-speaks-for-it-and-decides-the-library-that-files-it-amending-d363-5-and-9) Of a file's places, the one that says most about it speaks for it and decides the library that files it, amending D363 §5 and §9
 - [D665](working-notes.md#d665--a-seeks-picture-loading-on-does-not-move-its-sound) A seek's picture loading on does not move its sound
+- [D666](working-notes.md#d666--setting-a-files-sound-offset-for-every-person-forgets-the-admins-own-amending-d537-2) Setting a file's sound offset for every person forgets the admin's own, amending D537 §2
 
 ## Archived
 

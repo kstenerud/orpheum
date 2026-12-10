@@ -121,7 +121,7 @@ func (server *Server) registerPreferences() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "setFileSoundOffset", Method: http.MethodPut, Path: "/files/{id}/sound-offset",
 		Summary: "Set, for every person, how far a file's sound is moved from its picture, which a person's " +
-			"own for the file overrides (D537)",
+			"own for the file overrides (D537), and forget the admin's own for it, so it is theirs too (D666)",
 		Tags: []string{tagPlayback}, DefaultStatus: http.StatusNoContent,
 		Extensions: callableBy(capabilityAdmin),
 	}, server.setFileSoundOffset)
@@ -483,9 +483,9 @@ type FileSoundOffsetBody struct {
 	OwnMs         *int64 `doc:"The person's own, which overrides every person's for them; absent for none" json:"ownMs,omitempty" maximum:"2000" minimum:"-2000"`     //nolint:lll // one struct tag
 }
 
-// SetFileSoundOffsetInput sets a file's sound offset for every person, an admin's (D537): from the
-// player's gear ("Make it everyone's") or from a problem report that suggests it ("Apply to
-// everyone").
+// SetFileSoundOffsetInput sets a file's sound offset for every person, an admin's (D537), and forgets
+// the admin's own for the file, so every person's is theirs too (D666): from the player's gear
+// ("Make it everyone's") or from a problem report that suggests it ("Apply to everyone") alike.
 type SetFileSoundOffsetInput struct {
 	AuthorizationHeader
 	FileID int64 `minimum:"1" path:"id"`
@@ -499,11 +499,12 @@ func (server *Server) setFileSoundOffset(ctx context.Context, input *SetFileSoun
 	if err != nil {
 		return nil, err
 	}
-	if err := dependencies.Browser.ReachFile(ctx, principal.Reach, input.FileID); err != nil {
+	if err = dependencies.Browser.ReachFile(ctx, principal.Reach, input.FileID); err != nil {
 		return nil, server.playbackError(ctx, "reach a file", err)
 	}
 	offsetMs := input.Body.SoundOffsetMs
-	if err := dependencies.Playback.SetEveryonesSoundOffset(ctx, input.FileID, offsetMs); err != nil {
+	err = dependencies.Playback.SetEveryonesSoundOffset(ctx, principal.UserID, input.FileID, offsetMs)
+	if err != nil {
 		return nil, server.playbackError(ctx, "keep a file's sound offset for every person", err)
 	}
 	server.logger.InfoContext(ctx, "a file's sound offset was set for every person",

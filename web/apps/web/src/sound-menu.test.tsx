@@ -156,9 +156,10 @@ describe("the Sound menu's timing (D537, D538 §8)", () => {
     await act(async () => {
       await Promise.resolve();
     });
+    // The server forgets the admin's own in the same request, the one a report's Apply to everyone
+    // makes (D666): no second write of the person's preferences.
     expect(heard).toEqual([
       { methodAndPath: "PUT /files/3/sound-offset", body: { soundOffsetMs: 200 } },
-      { methodAndPath: "PUT /files/3/preferences", body: { isSoundOffsetEveryones: true } },
     ]);
   });
 

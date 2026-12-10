@@ -459,7 +459,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set, for every person, how far a file's sound is moved from its picture, which a person's own for the file overrides (D537) */
+        /** Set, for every person, how far a file's sound is moved from its picture, which a person's own for the file overrides (D537), and forget the admin's own for it, so it is theirs too (D666) */
         put: operations["setFileSoundOffset"];
         post?: never;
         delete?: never;

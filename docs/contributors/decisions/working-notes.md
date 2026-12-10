@@ -36895,3 +36895,26 @@ player already out.
 **Proven by:**
 - 1: TestInterestsIn_EachStreamIsWhereItsOwnAsksPutItAndASeekMovesBoth
 - 2: TestInterestsIn_EachStreamIsWhereItsOwnAsksPutItAndASeekMovesBoth
+
+## D666 — Setting a file's sound offset for every person forgets the admin's own, amending D537 §2
+
+**Decided** (2026-12-10), by the project owner. Two pages set a file's sound offset for every person
+(D537 §2), and did not do the same: the Sound menu's Make it everyone's set it and then forgot the
+admin's own, in a second request; a problem report's Apply to everyone only set it, so an admin with
+an own offset for the file went on hearing their own. The owner: "'Apply to everyone' should apply
+to the defaults everyone gets, and also since the admin set it, it should reset their own setting to
+default so that this effectively becomes the admin's setting as well."
+
+1. **`PUT /files/{id}/sound-offset` sets every person's and forgets the acting admin's own for the
+   file, in one transaction.** Every person's is then theirs too; another person's own stays theirs
+   (D537 §3). The request's shape is unchanged.
+2. **Both pages make that one request** (`setEveryonesSoundOffset`, everyones-sound-offset.ts): the
+   Sound menu no longer forgets the admin's own with `isSoundOffsetEveryones` after it, and a
+   report's Apply to everyone forgets it as the Sound menu's does. By construction: no page can set
+   every person's and leave the admin's own standing.
+
+**Status:** decided.
+
+**Proven by:**
+- 1: `TestFileSoundOffset_SettingEveryonesForgetsTheAdminsOwnAlone` (internal/core/api)
+- 2: `web/apps/web/src/sound-menu.test.tsx`: Make it everyone's making the one request
