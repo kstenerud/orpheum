@@ -39,6 +39,7 @@ type Root = components["schemas"]["RootBody"];
 
 const outcomeKeys = {
   complete: "libraries.outcomeComplete",
+  partial: "libraries.outcomePartial",
   unreadable: "libraries.outcomeUnreadable",
   withheld: "libraries.outcomeWithheld",
 } as const;

@@ -74,6 +74,9 @@ export const enLibraries = {
     filing: "{{filing}}: {{count}}",
     root: "{{node}}: {{path}}",
     outcomeComplete: "scanned",
+    // A scan that could not read somewhere, held removals back or left files for later: a
+    // follow-up reads the rest without anyone asking (D669 §4).
+    outcomePartial: "partly scanned; the rest follows by itself",
     outcomeUnreadable: "could not be read",
     outcomeWithheld: "removals wait for you",
     watching: "watched for changes",

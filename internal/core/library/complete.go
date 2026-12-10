@@ -26,6 +26,12 @@ const (
 // outcomeComplete is a root's last scan that completed, as RecordRootComplete writes it.
 const outcomeComplete = "complete"
 
+// outcomePartial is a root's last scan that completed but could not read somewhere, held removals
+// back under a folder that changed while it was listed, or left files for later: a follow-up reads
+// the rest by itself (D669 §4). It is stored as a complete outcome whose is_last_scan_partial is set:
+// its facts are the known-good ones all the same.
+const outcomePartial = "partial"
+
 // completeScan ends a scan: it concludes the moves it held, then either tombstones what the scan did
 // not see — outside the regions it could not read — or withholds that and asks, when the removal
 // looks like a lost disk rather than deleted files (D41, D208 §3). Tombstones, root_scan and
@@ -80,8 +86,18 @@ func (batch *ingestBatch) completeScan(ctx context.Context, scan *scanState, com
 	if attachErr := batch.attachSidecars(ctx, scan); attachErr != nil {
 		return attachErr
 	}
-	batch.noteEnded(scan, outcomeComplete, len(judged.unseenFileIDs))
+	batch.noteEnded(scan, scan.completedOutcome(), len(judged.unseenFileIDs))
 	return batch.recordComplete(ctx, scan)
+}
+
+// completedOutcome is how a scan that ran to its end ended: partial when it could not read somewhere,
+// a disk mounted inside its root included, held removals back under a folder that changed while it
+// was listed, left a video for later or had a file fail while read; complete otherwise (D669 §4).
+func (scan *scanState) completedOutcome() string {
+	if len(scan.unreadPaths) > 0 || scan.leftForLaterCount > 0 || scan.readFailedCount > 0 {
+		return outcomePartial
+	}
+	return outcomeComplete
 }
 
 // noteLibrariesEnded notes that a scan of the libraries named ended, each once, for their passes.
@@ -149,7 +165,7 @@ func (batch *ingestBatch) recordComplete(ctx context.Context, scan *scanState) e
 	mountPoint := boolInt(scan.facts.IsMountPoint)
 	err = batch.queries.RecordRootComplete(ctx, sqlcgen.RecordRootCompleteParams{
 		NodeID: batch.nodeID, RootPath: scan.root, FilesystemDevice: &device, IsMountPoint: &mountPoint,
-		LastScanAt: batch.nowMs,
+		LastScanAt: batch.nowMs, IsLastScanPartial: boolInt(scan.completedOutcome() == outcomePartial),
 	})
 	if err != nil {
 		return fmt.Errorf("record %s's facts: %w", scan.root, err)

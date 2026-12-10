@@ -236,6 +236,12 @@
 //     TestTakeListing_AFileMissingUnderADirectoryThatChangedWhileListedIsRemovedOnlyByAStableListing,
 //     TestScans_AScanInWhichADirectoryChangedWhileListedIsFollowedUp.
 //
+//   - A scan that ran to its end but could not read somewhere, held removals back under a folder that
+//     changed while it was listed, left a video for later or had a file fail while read ends partial,
+//     kept apart from complete in its log line, its root_state (is_last_scan_partial) and the API's
+//     lastScanOutcome; its facts are still the known-good ones (D669 §4).
+//     TestTakeListing_AScanThatCouldNotReadSomewhereOrHeldRemovalsBackEndsPartial.
+//
 //   - Paths are stored in NFC beside their bytes (D49). TestIngest_APathIsStoredInNFCBesideItsBytes.
 //
 //   - What a node reports is cleaned where it enters the core: paths (the text; the bytes kept

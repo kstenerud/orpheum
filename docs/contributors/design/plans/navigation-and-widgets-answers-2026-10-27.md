@@ -7133,6 +7133,11 @@ removals under the directory it went into, which the listing marks changed, not 
 left, whose files are then removed if that one stayed as it was from its own read to the listing's
 end; the follow-up finds them at their new place. Holding every removal of a
 scan in which any directory changed would close that, at the cost of no removal while a copy goes on.
+*Built (2026-12-10), §4:* a scan that ran to its end but could not read somewhere, held removals
+back, left a video for later or had a file fail while read ends `partial`: its log line's outcome,
+`root_state.is_last_scan_partial` (step 0116; the stored outcome stays `complete`, as its facts are
+the known-good ones) and the API's `lastScanOutcome` say so, and the libraries page shows "partly
+scanned; the rest follows by itself" where a complete one shows "scanned".
 
 ### Next batch: an interlaced picture its file does not say is one (the owner, 2026-12-08)
 

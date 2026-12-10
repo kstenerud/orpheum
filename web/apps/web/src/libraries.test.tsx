@@ -17,7 +17,7 @@ import {
 } from "./create-library.tsx";
 import type { Library } from "./libraries.tsx";
 import { blankLibrary, libraryToCreate } from "./library-draft.ts";
-import { LibraryManagement, rootAnswerRequest } from "./library-manage.tsx";
+import { LibraryManagement, RootLine, rootAnswerRequest } from "./library-manage.tsx";
 import { withServices } from "./test-services.tsx";
 
 type Root = components["schemas"]["RootBody"];
@@ -66,6 +66,26 @@ describe("libraries", () => {
     expect(markup).toContain("Listed: 40 · Could not be read: 2");
     expect(markup).toContain('href="/libraries/3/files"');
     expect(markup).toContain("<output>Asked 1 roots to scan.</output>");
+  });
+
+  it("says a root's last scan was partial apart from one that read everything (D669 §4)", () => {
+    const line = (lastScanOutcome: Root["lastScanOutcome"]): string =>
+      renderToStaticMarkup(
+        withServices(
+          <RootLine
+            root={{
+              nodeName: "local",
+              rootPath: "/media/films",
+              lastScanOutcome,
+              missingMountPaths: [],
+            }}
+            onAnswer={ignore}
+          />,
+        ),
+      );
+    expect(line("partial")).toContain("partly scanned; the rest follows by itself");
+    expect(line("complete")).not.toContain("partly");
+    expect(line("complete")).toContain("scanned");
   });
 
   it("says whether a watched library's roots are watched, and why not (D272 §9)", () => {

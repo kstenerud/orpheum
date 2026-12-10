@@ -51,7 +51,7 @@ SELECT library_root.root_path, library_root.node_id, node.name AS node_name,
       AND (outer_root.root_path = library_root.root_path OR outer_root.root_path = '/'
         OR substr(library_root.root_path, 1, length(outer_root.root_path) + 1) = outer_root.root_path || '/')
     ORDER BY length(outer_root.root_path) LIMIT 1), library_root.root_path) AS TEXT) AS scan_root_path,
-  root_state.last_scan_outcome, root_state.last_scan_at, root_state.withheld_reason
+  root_state.last_scan_outcome, root_state.is_last_scan_partial, root_state.last_scan_at, root_state.withheld_reason
 FROM library_root
 JOIN node ON node.id = library_root.node_id
 LEFT JOIN root_state ON root_state.node_id = library_root.node_id AND root_state.root_path = (

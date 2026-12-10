@@ -415,7 +415,7 @@ SELECT library_root.root_path, library_root.node_id, node.name AS node_name,
       AND (outer_root.root_path = library_root.root_path OR outer_root.root_path = '/'
         OR substr(library_root.root_path, 1, length(outer_root.root_path) + 1) = outer_root.root_path || '/')
     ORDER BY length(outer_root.root_path) LIMIT 1), library_root.root_path) AS TEXT) AS scan_root_path,
-  root_state.last_scan_outcome, root_state.last_scan_at, root_state.withheld_reason
+  root_state.last_scan_outcome, root_state.is_last_scan_partial, root_state.last_scan_at, root_state.withheld_reason
 FROM library_root
 JOIN node ON node.id = library_root.node_id
 LEFT JOIN root_state ON root_state.node_id = library_root.node_id AND root_state.root_path = (
@@ -430,13 +430,14 @@ ORDER BY library_root.root_path
 `
 
 type ListLibraryRootStatesRow struct {
-	RootPath        string
-	NodeID          int64
-	NodeName        string
-	ScanRootPath    string
-	LastScanOutcome *string
-	LastScanAt      *int64
-	WithheldReason  *string
+	RootPath          string
+	NodeID            int64
+	NodeName          string
+	ScanRootPath      string
+	LastScanOutcome   *string
+	IsLastScanPartial *int64
+	LastScanAt        *int64
+	WithheldReason    *string
 }
 
 // A library's roots with their node, the root of the scan that reads each, the outermost live library
@@ -457,6 +458,7 @@ func (q *Queries) ListLibraryRootStates(ctx context.Context, libraryID int64) ([
 			&i.NodeName,
 			&i.ScanRootPath,
 			&i.LastScanOutcome,
+			&i.IsLastScanPartial,
 			&i.LastScanAt,
 			&i.WithheldReason,
 		); err != nil {

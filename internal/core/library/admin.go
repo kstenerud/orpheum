@@ -14,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/ptr"
 	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -237,6 +238,16 @@ type RootSummary struct {
 	// IsNotGivenToNode is a library folder its node was not given: no root its hello names holds it,
 	// so it is not scanned until one does (notGivenFolders).
 	IsNotGivenToNode bool
+}
+
+// Outcome is how the root's last scan ended: complete, partial, unreadable or withheld; empty before
+// its first. A partial scan is stored as a complete one marked partial (D669 §4).
+func (root RootSummary) Outcome() string {
+	outcome := ptr.ValueOrZero(root.LastScanOutcome)
+	if outcome == outcomeComplete && ptr.ValueOrZero(root.IsLastScanPartial) == 1 {
+		return outcomePartial
+	}
+	return outcome
 }
 
 // List is every live library reach reaches, by name (D243 §4).

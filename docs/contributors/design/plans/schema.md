@@ -193,6 +193,9 @@ CREATE TABLE root_state (                                  -- class O; migration
   withheld_scan_started_at  INTEGER,                -- the withheld scan's start: what it did not see goes
   withheld_reason TEXT,                   -- once the admin confirms
   are_removals_approved INTEGER NOT NULL DEFAULT 0 CHECK (are_removals_approved IN (0, 1)),  -- class A
+  is_last_scan_partial INTEGER NOT NULL DEFAULT 0 CHECK (is_last_scan_partial IN (0, 1)),  -- 0116: a
+                                          -- complete scan that could not read somewhere, held removals
+                                          -- back or left files for later; the API says "partial" (D669 §4)
   PRIMARY KEY (node_id, root_path)
 ) WITHOUT ROWID;  -- step 0075 (D426 section 10)
 ```

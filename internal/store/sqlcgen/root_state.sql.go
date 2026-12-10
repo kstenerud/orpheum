@@ -208,26 +208,32 @@ func (q *Queries) ListWithheldRoots(ctx context.Context) ([]ListWithheldRootsRow
 }
 
 const recordRootComplete = `-- name: RecordRootComplete :exec
-INSERT INTO root_state (node_id, root_path, filesystem_device, is_mount_point, last_scan_outcome, last_scan_at)
-VALUES (?1, ?2, ?3, ?4, 'complete', ?5)
+INSERT INTO root_state (node_id, root_path, filesystem_device, is_mount_point, last_scan_outcome, last_scan_at,
+  is_last_scan_partial)
+VALUES (?1, ?2, ?3, ?4, 'complete', ?5,
+  ?6)
 ON CONFLICT (node_id, root_path) DO UPDATE SET
   filesystem_device = excluded.filesystem_device, is_mount_point = excluded.is_mount_point, last_scan_outcome = 'complete',
-  last_scan_at = excluded.last_scan_at, withheld_scan_started_at = NULL, withheld_reason = NULL, are_removals_approved = 0
+  last_scan_at = excluded.last_scan_at, withheld_scan_started_at = NULL, withheld_reason = NULL, are_removals_approved = 0,
+  is_last_scan_partial = excluded.is_last_scan_partial
 WHERE (root_state.filesystem_device, root_state.is_mount_point, root_state.last_scan_outcome,
   root_state.last_scan_at, root_state.withheld_scan_started_at, root_state.withheld_reason,
-  root_state.are_removals_approved)
-  IS NOT (excluded.filesystem_device, excluded.is_mount_point, 'complete', excluded.last_scan_at, NULL, NULL, 0)
+  root_state.are_removals_approved, root_state.is_last_scan_partial)
+  IS NOT (excluded.filesystem_device, excluded.is_mount_point, 'complete', excluded.last_scan_at, NULL, NULL, 0,
+    excluded.is_last_scan_partial)
 `
 
 type RecordRootCompleteParams struct {
-	NodeID           int64
-	RootPath         string
-	FilesystemDevice *int64
-	IsMountPoint     *int64
-	LastScanAt       int64
+	NodeID            int64
+	RootPath          string
+	FilesystemDevice  *int64
+	IsMountPoint      *int64
+	LastScanAt        int64
+	IsLastScanPartial int64
 }
 
-// A complete scan: its facts become the known-good ones later scans are compared against. That the
+// A complete scan: its facts become the known-good ones later scans are compared against, and it was
+// partial when it could not read somewhere or left something for later (D669 section 4). That the
 // root is available again is its place's (ClearUnavailablePlace, D328).
 // Only when it changes something (D303, DL9).
 func (q *Queries) RecordRootComplete(ctx context.Context, arg RecordRootCompleteParams) error {
@@ -237,6 +243,7 @@ func (q *Queries) RecordRootComplete(ctx context.Context, arg RecordRootComplete
 		arg.FilesystemDevice,
 		arg.IsMountPoint,
 		arg.LastScanAt,
+		arg.IsLastScanPartial,
 	)
 	return err
 }
@@ -290,11 +297,12 @@ VALUES (?1, ?2, ?3, ?4, ?5,
   ?6)
 ON CONFLICT (node_id, root_path) DO UPDATE SET
   last_scan_outcome = excluded.last_scan_outcome, last_scan_at = excluded.last_scan_at,
-  withheld_scan_started_at = excluded.withheld_scan_started_at, withheld_reason = excluded.withheld_reason
+  withheld_scan_started_at = excluded.withheld_scan_started_at, withheld_reason = excluded.withheld_reason,
+  is_last_scan_partial = 0
 WHERE (root_state.last_scan_outcome, root_state.last_scan_at, root_state.withheld_scan_started_at,
-  root_state.withheld_reason)
+  root_state.withheld_reason, root_state.is_last_scan_partial)
   IS NOT (excluded.last_scan_outcome, excluded.last_scan_at, excluded.withheld_scan_started_at,
-    excluded.withheld_reason)
+    excluded.withheld_reason, 0)
 `
 
 type RecordRootNotCompleteParams struct {

@@ -37029,7 +37029,7 @@ recommendations."
 4. **A scan that could not read somewhere, held removals back or left files for later ends
    "partial",** told apart from complete where the scan's outcome is stored, logged and shown.
 
-**Status:** decided. §1 to §3 are built; §4 is not yet.
+**Status:** Decided 2026-12-10; built 2026-12-10.
 
 **Proven by:**
 - 1: `TestTakeListing_AVideoBeingWrittenIsReadOnlyOnceItsSizeAndTimeStayAsTheyWere`,
@@ -37044,6 +37044,9 @@ recommendations."
   `TestTakeListing_AFileMissingUnderADirectoryThatChangedWhileListedIsRemovedOnlyByAStableListing`,
   `TestScans_AScanInWhichADirectoryChangedWhileListedIsFollowedUp` (internal/core/library). Node
   protocol 93.
+- 4: `TestTakeListing_AScanThatCouldNotReadSomewhereOrHeldRemovalsBackEndsPartial`
+  (internal/core/library); "says a root's last scan was partial apart from one that read
+  everything" (web/apps/web/src/libraries.test.tsx). Step 0116 adds `root_state.is_last_scan_partial`.
 
 ## D670 — A Watch Together message with a key the core does not know is refused, naming it, and the page reloads or reports it, amending D456 §6 and cut-a §5.1
 

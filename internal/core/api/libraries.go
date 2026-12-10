@@ -22,8 +22,10 @@ const tagLibraries = "Libraries"
 type RootBody struct {
 	NodeName string `json:"nodeName"`
 	RootPath string `json:"rootPath"`
-	// LastScanOutcome is the last scan's: complete, unreadable or withheld; empty before the first.
-	LastScanOutcome string `enum:"complete,unreadable,withheld," json:"lastScanOutcome"`
+	// LastScanOutcome is the last scan's: complete, partial (it could not read somewhere, held
+	// removals back or left files for later, and a follow-up reads the rest, D669 §4), unreadable or
+	// withheld; empty before the first.
+	LastScanOutcome string `enum:"complete,partial,unreadable,withheld," json:"lastScanOutcome"`
 	LastScanAt      int64  `json:"lastScanAt,omitempty"`
 	WithheldReason  string `doc:"Why the last scan's removals wait for an admin" json:"withheldReason,omitempty"`
 	// MissingMountPaths are the mount points inside the root whose disk a scan found missing
@@ -418,7 +420,7 @@ func (server *Server) librariesBody(
 			for _, root := range summary.Roots {
 				body.Roots = append(body.Roots, RootBody{
 					NodeName: root.NodeName, RootPath: root.RootPath,
-					LastScanOutcome: ptr.ValueOrZero(root.LastScanOutcome),
+					LastScanOutcome: root.Outcome(),
 					LastScanAt:      ptr.ValueOrZero(root.LastScanAt),
 					WithheldReason:  ptr.ValueOrZero(root.WithheldReason), MissingMountPaths: root.MissingMountPaths,
 					Scan: scanBodyOf(root.Scan), Watch: watchBodyOf(root.Watch),

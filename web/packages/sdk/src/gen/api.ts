@@ -5777,7 +5777,7 @@ export interface components {
             /** Format: int64 */
             lastScanAt?: number;
             /** @enum {string} */
-            lastScanOutcome: "complete" | "unreadable" | "withheld" | "";
+            lastScanOutcome: "complete" | "partial" | "unreadable" | "withheld" | "";
             /** @description Mount points inside the root whose disk a scan found missing; each is what POST /libraries/{id}/mounts/gone takes (D208) */
             missingMountPaths: string[] | null;
             nodeName: string;

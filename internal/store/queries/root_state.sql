@@ -7,18 +7,23 @@ FROM root_state
 WHERE node_id = ? AND root_path = ?;
 
 -- name: RecordRootComplete :exec
--- A complete scan: its facts become the known-good ones later scans are compared against. That the
+-- A complete scan: its facts become the known-good ones later scans are compared against, and it was
+-- partial when it could not read somewhere or left something for later (D669 section 4). That the
 -- root is available again is its place's (ClearUnavailablePlace, D328).
-INSERT INTO root_state (node_id, root_path, filesystem_device, is_mount_point, last_scan_outcome, last_scan_at)
-VALUES (sqlc.arg(node_id), sqlc.arg(root_path), sqlc.arg(filesystem_device), sqlc.arg(is_mount_point), 'complete', sqlc.arg(last_scan_at))
+INSERT INTO root_state (node_id, root_path, filesystem_device, is_mount_point, last_scan_outcome, last_scan_at,
+  is_last_scan_partial)
+VALUES (sqlc.arg(node_id), sqlc.arg(root_path), sqlc.arg(filesystem_device), sqlc.arg(is_mount_point), 'complete', sqlc.arg(last_scan_at),
+  sqlc.arg(is_last_scan_partial))
 ON CONFLICT (node_id, root_path) DO UPDATE SET
   filesystem_device = excluded.filesystem_device, is_mount_point = excluded.is_mount_point, last_scan_outcome = 'complete',
-  last_scan_at = excluded.last_scan_at, withheld_scan_started_at = NULL, withheld_reason = NULL, are_removals_approved = 0
+  last_scan_at = excluded.last_scan_at, withheld_scan_started_at = NULL, withheld_reason = NULL, are_removals_approved = 0,
+  is_last_scan_partial = excluded.is_last_scan_partial
 -- Only when it changes something (D303, DL9).
 WHERE (root_state.filesystem_device, root_state.is_mount_point, root_state.last_scan_outcome,
   root_state.last_scan_at, root_state.withheld_scan_started_at, root_state.withheld_reason,
-  root_state.are_removals_approved)
-  IS NOT (excluded.filesystem_device, excluded.is_mount_point, 'complete', excluded.last_scan_at, NULL, NULL, 0);
+  root_state.are_removals_approved, root_state.is_last_scan_partial)
+  IS NOT (excluded.filesystem_device, excluded.is_mount_point, 'complete', excluded.last_scan_at, NULL, NULL, 0,
+    excluded.is_last_scan_partial);
 
 -- name: RecordRootNotComplete :exec
 -- A scan that could not read its root, or whose removals wait for the admin: the known-good
@@ -28,12 +33,13 @@ VALUES (sqlc.arg(node_id), sqlc.arg(root_path), sqlc.arg(last_scan_outcome), sql
   sqlc.arg(withheld_reason))
 ON CONFLICT (node_id, root_path) DO UPDATE SET
   last_scan_outcome = excluded.last_scan_outcome, last_scan_at = excluded.last_scan_at,
-  withheld_scan_started_at = excluded.withheld_scan_started_at, withheld_reason = excluded.withheld_reason
+  withheld_scan_started_at = excluded.withheld_scan_started_at, withheld_reason = excluded.withheld_reason,
+  is_last_scan_partial = 0
 -- Only when it changes something (D303, DL9).
 WHERE (root_state.last_scan_outcome, root_state.last_scan_at, root_state.withheld_scan_started_at,
-  root_state.withheld_reason)
+  root_state.withheld_reason, root_state.is_last_scan_partial)
   IS NOT (excluded.last_scan_outcome, excluded.last_scan_at, excluded.withheld_scan_started_at,
-    excluded.withheld_reason);
+    excluded.withheld_reason, 0);
 
 -- name: ListRootMounts :many
 SELECT mount_path, filesystem_device, is_present
