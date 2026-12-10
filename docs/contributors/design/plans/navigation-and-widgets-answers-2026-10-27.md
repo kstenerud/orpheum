@@ -7646,6 +7646,29 @@ unwatched by its library's own setting or by a cause the node says:
   key, and the page answers as it does a session's. It is a change to the live protocol on both
   sides, so a build of its own, not a mend.
 
+*Items 3 and 4, the failed read, walked on staging (2026-12-10).* A copy of a test video nobody may
+read, put in the scratch library (library 5, on the NUC7's own disk) and its scan asked for. The
+scan ended `partial` with `readFailedCount=1`, kept the file and owed a follow-up, as D669 §2 and
+§4 say. Two faults showed, both mended:
+
+- The follow-ups never spaced out nor stopped: each said `tries=1`, one a minute without end. A read
+  that failed was counted as a file read, which sets the tries back ("fix(library): a video that
+  never reads is not scanned for ever").
+- Item 3's waits: the follow-ups' sweep is asked for every ten seconds, and the loop that runs
+  sweeps looked once a minute, so each follow-up waited for the minute's turn ("fix(core): the
+  sweeping loop looks as often as its quickest sweep is asked for").
+
+*The page that took eleven and a half minutes to reach the restarted core: as decided, not a
+fault.* A page hidden for two minutes tries its WebRTC connection no more until it is shown (D482
+§2), and tries at once when shown (§3): the tab was behind from the restart until 15:21:19Z, when
+it connected in 165 ms. The log holds no count of failed tries to prove it, so it is the likely
+cause and not a seen one. What D482 does not say is what becomes of an ask made meanwhile: the
+transport queues it for a connection it is not trying for, and the background refreshes, which go
+on while hidden, each hang their full minute and report a failure, sixteen here. **For the owner:**
+proposed, the transport refuses an ask at once while it tries no more (a refresh then fails
+quietly and asks again, and nothing is reported), rather than the refreshes resting while hidden,
+which would also rest them on a direct connection, where they work.
+
 **The D671 batch: a place belongs to one library (the owner, 2026-12-10, on where its build goes:
 "According to your recommendations").** After the 12-11 batch, whose watch work it builds on, and
 before the 12-12 batch. D671 whole: the view's one condition and the unique index, with the lists
