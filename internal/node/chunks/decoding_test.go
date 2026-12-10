@@ -470,7 +470,7 @@ func TestMake_ARunTheCardRefusedAnEncodeSessionIsMadeAgainByX264AndItsVideoNotMa
 	if !slices.Equal(ffmpeg.runs[1], byX264) {
 		t.Errorf("the run again was %q; want x264's, decoded on the CPU, %q", ffmpeg.runs[1], byX264)
 	}
-	wantLoggedOnce(t, log.String(), "level=WARN", "logEvent=encodeSessionRefused",
+	wantLoggedOnce(t, log.String(), "level=INFO", "logEvent=encodeSessionRefused",
 		"storeDir=7/chunks-q1/0123456789abcdef", "encoder=h264_nvenc", "isMadeAgain=true")
 	ffmpeg.isFull = false
 	wantCardTriedAgainAndStoreKeptOnX264(t, maker, ffmpeg, film, command)

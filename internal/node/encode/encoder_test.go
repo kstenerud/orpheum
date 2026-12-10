@@ -30,8 +30,10 @@ type fakeTrialRunner struct {
 	worksByEncoder map[string]bool
 	// isCUDAScaleFailing is a card whose scale_cuda fails, as a driver without CUDA's would.
 	isCUDAScaleFailing bool
-	accesses           []confine.Access
-	runs               [][]string
+	// isCardFull is a card whose encode sessions are all open, refusing every NVENC trial one.
+	isCardFull bool
+	accesses   []confine.Access
+	runs       [][]string
 }
 
 func (machine *fakeTrialRunner) RunStreaming(
@@ -42,6 +44,9 @@ func (machine *fakeTrialRunner) RunStreaming(
 	tried := after(arguments, "-c:v")
 	if card, isOnCard := strings.CutPrefix(after(arguments, "-init_hw_device"), "vaapi=va:"); isOnCard {
 		tried += "@" + card
+	}
+	if machine.isCardFull && after(arguments, "-c:v") == "h264_nvenc" {
+		return fmt.Errorf("try: %w", errSessionRefused)
 	}
 	if machine.isCUDAScaleFailing && strings.Contains(after(arguments, "-vf"), "scale_cuda") {
 		return errors.New("cannot load libcuda.so.1")
@@ -428,6 +433,38 @@ func TestChooseEncoder_NVENCIsTriedOnItsCardWithItsKernelCacheFirst(t *testing.T
 		strings.Contains(strings.Join(uncached.runs[0], " "), "cuda") {
 		t.Errorf("with no kernel cache: %+v, first trial %q; want NVENC tried and chosen plain", plain,
 			uncached.runs[0])
+	}
+}
+
+// errSessionRefused is FFmpeg failing as an RTX 3090 on driver 580.196 does when its eight encode
+// sessions are all open (D663).
+var errSessionRefused = &execx.RunError{
+	Tool: execx.FFmpeg, ExitStatus: 234, Err: errors.New("exit status 234"),
+	StderrTail: "[h264_nvenc @ 0x5] OpenEncodeSessionEx failed: incompatible client key (21): (no details)\n" +
+		"[vost#0:0/h264_nvenc @ 0x6] Error while opening encoder - maybe incorrect parameters",
+}
+
+// A card whose encode sessions are all open at the node's start is busy, not broken: NVENC is taken as
+// working, decoding on the CPU, its trial saying the refusal and no failure, and chosen over x264, so a
+// later run finds the card's sessions free (D663).
+func TestChooseEncoder_ACardRefusingNVENCsTrialASessionIsBusyNotBroken(t *testing.T) {
+	t.Parallel()
+	full := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_nvenc": true}, isCardFull: true}
+	choice := encode.ChooseEncoder(t.Context(), full, nil, "", "/cache/cuda-kernels", unmeasured)
+	wantUsable := []encode.Encoder{encode.EncoderNVENC, encode.EncoderX264}
+	if choice.Chosen != (encode.Encoding{Encoder: encode.EncoderNVENC}) || choice.Trials[0].Failure != "" ||
+		!choice.Trials[0].IsSessionRefused || !slices.Equal(choice.Usable(), wantUsable) {
+		t.Errorf("with the card's sessions all open: %+v; want NVENC chosen, decoding on the CPU, its trial "+
+			"refused a session and not failed", choice)
+	}
+	if len(full.runs) < 2 || after(full.runs[1], "-c:v") != "h264_nvenc" {
+		t.Errorf("NVENC was tried %q; want on its card, then with the picture on the CPU", full.runs)
+	}
+	broken := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: map[string]bool{}}, nil, "",
+		"/cache/cuda-kernels", unmeasured)
+	if broken.Chosen.Encoder != encode.EncoderX264 || broken.Trials[0].IsSessionRefused ||
+		broken.Trials[0].Failure == "" {
+		t.Errorf("with NVENC failing otherwise: %+v; want it failed, and x264 chosen", broken)
 	}
 }
 

@@ -7479,6 +7479,12 @@ production's chip.
   then going to the next device, another card or the processors where they are free enough; "or maybe
   allow the admin to configure how many simultaneous sessions are allowed, and how much CPU usage is
   allowed before balking." The session limit above is the first case of it.
+- **For that design, noted 2026-12-10:** it must count each card's NVENC sessions open at once (eight
+  on the GPU test machine's RTX 3090, across every program using the card), so a run is sent to a card
+  with a session free rather than refused by it. It replaces the stop-gap built under the owner's
+  *"Do A now"* (2026-12-10): a refused session taken as a busy card, not a broken one, at the start's
+  trial (NVENC kept, `nvencTrialSessionRefused`) and at a run (made again by x264 where its store
+  allows, `encodeSessionRefused`).
 
 ### Later: Simple's remaining effects, and animation at a reduced rate (the owner, 2026-12-10)
 

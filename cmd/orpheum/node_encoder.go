@@ -65,13 +65,20 @@ func chooseEncoder(
 // (go.md §10): each at DEBUG, with what the probe got back, and at WARN only what the node is the
 // worse for: NVENC working but decoding on the CPU (D663 §3), and no GPU encoder working at all, so
 // that every picture is encoded in software. A machine with no NVIDIA card warned of NVENC's failed
-// trial on its card at each start (production's node, 2026-12-10).
+// trial on its card at each start (production's node, 2026-12-10). A card that refused NVENC's trial a
+// session, its sessions all open, is busy, not broken, and said at INFO (D663).
 func logProbes(ctx context.Context, encoderChoice encode.Choice, logger *slog.Logger) {
 	for _, trial := range encoderChoice.Trials {
 		if trial.Failure != "" {
 			logger.DebugContext(ctx, "probed for an encoder and did not find it working here",
 				slogx.EventKey, "encoderProbeMissed", "encoder", trial.Encoder, "card", trial.Card,
 				"why", trial.Failure, "onCardWhy", trial.OnCardFailure)
+			continue
+		}
+		if trial.IsSessionRefused {
+			logger.InfoContext(ctx, "the card refused NVENC's trial an encode session, its sessions all open; "+
+				"NVENC is taken as working, decoding on the CPU, and a run the card refuses is made by x264",
+				slogx.EventKey, "nvencTrialSessionRefused", "why", trial.OnCardFailure)
 			continue
 		}
 		if trial.OnCardFailure != "" {

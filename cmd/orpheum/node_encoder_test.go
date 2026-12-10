@@ -145,6 +145,31 @@ func TestChooseEncoder_AProbesMissIsSaidAtDebugAndNoGPUEncoderAtAllIsAWarning(t 
 	}
 }
 
+// A card whose encode sessions are all open at the node's start is busy, not broken (D663): NVENC is
+// chosen, decoding on the CPU, and the refusal said at INFO, no warning of it (go.md §10).
+func TestChooseEncoder_ACardRefusingNVENCsTrialASessionIsChosenAndSaidAtInfo(t *testing.T) {
+	t.Parallel()
+	fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{
+		ExitStatus: 234,
+		Stderr:     "[h264_nvenc @ 0x5] OpenEncodeSessionEx failed: incompatible client key (21): (no details)",
+	})
+	runner, err := execx.NewRunner(fake.Directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var log bytes.Buffer
+	choice := chooseEncoder(t.Context(), runner, nil, testEncoderSettings(t, t.TempDir()),
+		slog.New(slog.NewTextHandler(&log, nil)))
+	if choice.Chosen != (encode.Encoding{Encoder: encode.EncoderNVENC}) {
+		t.Errorf("chose %+v; want NVENC, decoding on the CPU", choice.Chosen)
+	}
+	if strings.Contains(log.String(), "level=WARN") ||
+		!strings.Contains(log.String(), "level=INFO msg=\"the card refused NVENC's trial") ||
+		!strings.Contains(log.String(), "logEvent=nvencTrialSessionRefused") {
+		t.Errorf("logged %q; want the refusal at INFO and no warning", log.String())
+	}
+}
+
 // The speed trials hold for whether NVENC decodes on its card, which a start may change: a film
 // decoded there is made at another speed (D663 §3).
 func TestSpeedTrialKey_SaysWhetherNVENCDecodesOnItsCard(t *testing.T) {

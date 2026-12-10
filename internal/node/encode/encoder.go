@@ -309,11 +309,17 @@ const trialTimeout = 30 * time.Second
 //
 // Where two or more GPU candidates worked, each was measured for the choice (Choice.IsMeasured, D663
 // §4): Measures are its measure on each of the kinds the choice measures by (MeasuredKinds).
+//
+// A trial the card refused an encode session, its sessions all open (IsSessionRefused), says nothing
+// of whether NVENC works: the card is busy, not broken. NVENC is then taken as working, with no
+// Failure, decoding on the CPU as where its trial on the card failed, and IsSessionRefused says so; a
+// run the card refuses is made by the software encoder (internal/node/chunks, D663).
 type Trial struct {
 	Encoding
-	Failure       string
-	OnCardFailure string
-	Measures      []KindMeasure
+	Failure          string
+	OnCardFailure    string
+	IsSessionRefused bool
+	Measures         []KindMeasure
 }
 
 // Choice is the encoding a node encodes chunks with, the card an admin named that chose it, and the
@@ -431,7 +437,8 @@ func ChooseEncoder(
 
 // tryCandidate is candidate's trial: NVENC's first decoded and scaled on its card, its kernel compiled
 // into kernelCache, where it names one (tryOnCard), and with the picture on the CPU where that failed
-// or it names none, as every other encoder's is (tryEncoder, D663 §3).
+// or it names none, as every other encoder's is (tryEncoder, D663 §3). An NVENC trial the card refused
+// a session, its sessions all open, is no failure (Trial.IsSessionRefused).
 func tryCandidate(ctx context.Context, runner TrialRunner, candidate Encoding, kernelCache string) Trial {
 	trial := Trial{Encoding: candidate}
 	err := errNotOnCard
@@ -444,10 +451,16 @@ func tryCandidate(ctx context.Context, runner TrialRunner, candidate Encoding, k
 		}
 	}
 	if err != nil {
+		trial.IsSessionRefused = IsSessionRefused(err)
 		err = tryEncoder(ctx, runner, candidate)
 	}
-	if err != nil {
-		trial.Failure = err.Error()
+	switch {
+	case candidate.Encoder == EncoderNVENC && IsSessionRefused(err):
+		// The card is busy, not broken: NVENC is taken as working, decoding on the CPU, and a run the
+		// card refuses later is made by the software encoder (internal/node/chunks, D663).
+		trial.IsSessionRefused = true
+	case err != nil:
+		trial.Failure, trial.IsSessionRefused = err.Error(), false
 	}
 	return trial
 }

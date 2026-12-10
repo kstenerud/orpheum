@@ -84,7 +84,10 @@
 //   - A card refusing an encode session, its sessions all open, is known in one place
 //     (IsSessionRefused): FFmpeg's NVENC saying OpenEncodeSessionEx failed, whatever the driver's
 //     words after it, and nothing else (D663; idiosyncrasies.md). Enforced by
-//     TestIsSessionRefused_IsNVENCsOpenEncodeSessionExFailing.
+//     TestIsSessionRefused_IsNVENCsOpenEncodeSessionExFailing. An NVENC trial so refused at the
+//     node's start is no failure: the card is busy, not broken, and NVENC is taken as working,
+//     decoding on the CPU (Trial.IsSessionRefused), so it is not ruled out until a restart. Enforced
+//     by TestChooseEncoder_ACardRefusingNVENCsTrialASessionIsBusyNotBroken.
 //
 //   - A quality of a picture coded as interlaced fields (Picture.IsInterlaced) begins its filters
 //     with execx.Deinterlace, before its times are started at zero and it is scaled, on every encoder;

@@ -196,7 +196,7 @@
 //     (encode.Software), decoded on the CPU, and that store's later runs encode so while it holds an
 //     init, which every chunk of a store follows: the chunks carry no parameter sets of their own
 //     (GLOBAL_HEADER), and x264's are not NVENC's. One that made a chunk, or whose store holds the
-//     card's init, keeps what it made and fails. Each refusal is logged once (encodeSessionRefused,
+//     card's init, keeps what it made and fails. Each refusal is logged once, at INFO (encodeSessionRefused,
 //     with the refused encoder and whether it was made again). Enforced by
 //     TestMake_ARunTheCardRefusedAnEncodeSessionIsMadeAgainByX264AndItsVideoNotMarked and
 //     TestMake_ARunTheCardRefusedIsNotMadeAgainWhereItsStoreHoldsTheCardsChunks.

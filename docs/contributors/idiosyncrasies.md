@@ -4480,7 +4480,10 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
 - **What we do:** the node knows the refusal by `OpenEncodeSessionEx failed` alone
   (`encode.IsSessionRefused`), never takes it for a decode failure, and makes a run refused before
   its first chunk, into a fresh store, again at once with x264 on the processors; it logs
-  `encodeSessionRefused` (D663 note a).
+  `encodeSessionRefused` at INFO (D663 note a). A start whose NVENC trial is refused so takes NVENC
+  as working, decoding on the processors, not ruled out until a restart, and logs
+  `nvencTrialSessionRefused` at INFO. A run refused into a store already holding the card's chunks
+  still fails (D663 note a, "Left").
 - **Evidence:** 2026-12-09, the GPU test machine's RTX 3090 on driver 580.196 opened eight sessions,
   with or without the decode on the card, and refused the ninth.
 
