@@ -328,3 +328,63 @@ test(
     await playsOnIntoTheNext(browser, "counted down");
   },
 );
+
+/** A key no Watch Together message has, which the host's page adds to its first Watch Together ping. */
+const keyTheCoreDoesNotKnow = "e2eKeyNoMessageHas";
+
+/**
+ * Makes the page's first Watch Together ping carry key, one the core does not know, as a client with
+ * a bug would send it; every other message goes to the core as the page sent it.
+ */
+async function addAKeyToTheFirstPing(page: Page, key: string): Promise<void> {
+  let isAdded = false;
+  await page.routeWebSocket(/\/api\/v1\/socket$/u, (socket) => {
+    const core = socket.connectToServer();
+    socket.onMessage((sent) => {
+      // A Watch Together ping says its version; the live channel's, which says none, is let be.
+      if (
+        !isAdded &&
+        typeof sent === "string" &&
+        sent.startsWith('{"v":') &&
+        sent.includes('"type":"ping"')
+      ) {
+        const message: unknown = JSON.parse(sent);
+        if (typeof message === "object" && message !== null) {
+          isAdded = true;
+          core.send(JSON.stringify({ ...message, [key]: 1 }));
+          return;
+        }
+      }
+      core.send(sent);
+    });
+  });
+}
+
+test(
+  "a key the core refused in a current page's Watch Together message is reported as this client's bug (D670)",
+  { tag: oneBrowserTag },
+  async ({ browser }) => {
+    const context = await browser.newContext();
+    const host = await context.newPage();
+    await addAKeyToTheFirstPing(host, keyTheCoreDoesNotKnow);
+    const reported: string[] = [];
+    host.on("console", (message) => {
+      if (message.text().includes(keyTheCoreDoesNotKnow)) {
+        reported.push(message.text());
+      }
+    });
+    try {
+      await signIn(host);
+      await startSessionWithLink(host);
+      // Answered by the page (D670): it is the client the server serves, so the key is its bug, and
+      // it says why; the SDK's own answer could say only that nothing says the page is older.
+      await expect
+        .poll(() => reported.join("\n"), { timeout: 30_000 })
+        .toMatch(/this page (?:runs the client the server serves|is a development page)/u);
+      expect(reported.join("\n")).not.toContain("nothing says this page is older");
+      await endSession(host);
+    } finally {
+      await context.close();
+    }
+  },
+);
