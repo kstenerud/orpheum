@@ -532,7 +532,10 @@ export const enSystem = {
     trialFailed: "did not work: {{why}}",
     encoder: {
       h264Nvenc: "NVIDIA NVENC",
-      h264Vaapi: "VAAPI (AMD, or another card with a VA driver)",
+      h264Vaapi: "VAAPI",
+      vaapiOnMaker: "VAAPI on the {{maker}} card ({{driver}}, {{card}})",
+      vaapiOnDriver: "VAAPI on the card {{card}} (driver {{driver}})",
+      vaapiOnCard: "VAAPI on {{card}}",
       x264: "x264, on the processor",
       copy: "copied, not encoded",
       unknown: "not recorded",

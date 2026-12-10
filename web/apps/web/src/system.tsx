@@ -17,7 +17,7 @@ import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
 import { hardwareEncodingGuideOnGitHub } from "./agent-help.ts";
 import { NodeConfinementView } from "./node-confinement.tsx";
-import { NodeCardChoice, namedCardThatFailed } from "./system-card.tsx";
+import { NodeCardChoice, chosenEncoderText, namedCardThatFailed } from "./system-card.tsx";
 import { NodeStuckView } from "./node-stuck.tsx";
 import { NodeUnconfinedLeave } from "./node-unconfined.tsx";
 import { SystemAddressAtHome } from "./system-address-at-home.tsx";
@@ -493,7 +493,7 @@ function HardwareEncoding(props: {
     verdict = t("system.card.namedFailed", { card: failedCard });
   } else if (isOnGPU) {
     verdict = t("system.encodesWith", {
-      encoder: t(`system.encoder.${camelKey(hardware.chosenEncoder)}`),
+      encoder: chosenEncoderText(t, hardware),
     });
   } else if (gpus.length === 0) {
     verdict = t("system.noGPU");

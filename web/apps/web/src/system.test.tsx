@@ -78,6 +78,7 @@ const connected: SystemNode = {
       { encoder: "h264_nvenc", failure: "Cannot load libcuda.so.1" },
     ],
     chosenEncoder: "h264_vaapi",
+    chosenCard: "/dev/dri/renderD128",
     isTooSlowToConvert: false,
   },
   disks: [{ path: "/media", totalBytes: 4_000_000_000_000, availableBytes: 1_500_000_000_000 }],
@@ -176,7 +177,7 @@ it("the System page says whether each machine runs FFmpeg in its sandbox (D112)"
 it("the System page answers whether a machine sees its GPU, may open it, and encodes on it (D225)", async () => {
   const text = await shown(connected);
   expect(text).toContain(
-    "Video is encoded on the GPU, with VAAPI (AMD, or another card with a VA driver).",
+    "Video is encoded on the GPU, with VAAPI on the Intel card (i915, renderD128).",
   );
   expect(text).toContain(
     "/dev/dri/renderD128 (driver i915) — Orpheum on this machine may open it.",
@@ -198,13 +199,38 @@ it("the System page names a machine that encodes on an AMD card through VAAPI (D
         { encoder: "h264_vaapi" },
       ],
       chosenEncoder: "h264_vaapi",
+      chosenCard: "/dev/dri/renderD128",
       isTooSlowToConvert: false,
     },
   });
   expect(text).toContain(
-    "Video is encoded on the GPU, with VAAPI (AMD, or another card with a VA driver).",
+    "Video is encoded on the GPU, with VAAPI on the AMD card (amdgpu, renderD128).",
   );
-  expect(text).toContain("VAAPI (AMD, or another card with a VA driver): works");
+  expect(text).toContain("VAAPI: works");
+});
+
+/** The System page's text for a machine whose VAAPI encodes on one card, as the machine found it. */
+function shownEncodingOn(gpu: { devicePath: string; driver?: string }): Promise<string> {
+  return shown({
+    ...connected,
+    hardware: {
+      gpus: [gpu],
+      trials: [{ encoder: "h264_vaapi", card: gpu.devicePath }],
+      chosenEncoder: "h264_vaapi",
+      chosenCard: gpu.devicePath,
+      isTooSlowToConvert: false,
+    },
+  });
+}
+
+it("the System page names the card VAAPI encodes on by its driver where the driver names no maker", async () => {
+  const text = await shownEncodingOn({ devicePath: "/dev/dri/renderD129", driver: "virtio_gpu" });
+  expect(text).toContain("with VAAPI on the card renderD129 (driver virtio_gpu).");
+});
+
+it("the System page names the card VAAPI encodes on alone where its driver is not known", async () => {
+  const text = await shownEncodingOn({ devicePath: "/dev/dri/renderD129" });
+  expect(text).toContain("with VAAPI on renderD129.");
 });
 
 it("the System page warns when a machine has a GPU but encodes on the processor", async () => {
@@ -247,12 +273,8 @@ it("the System page says the card named for VAAPI failed, and each card's trial 
     "The card chosen for VAAPI, /dev/dri/renderD129, did not work, so video is encoded on the processor",
   );
   expect(text).not.toContain("no hardware encoder works on it");
-  expect(text).toContain(
-    "VAAPI (AMD, or another card with a VA driver) on /dev/dri/renderD128: works",
-  );
-  expect(text).toContain(
-    "VAAPI (AMD, or another card with a VA driver) on /dev/dri/renderD129: did not work: No VA display found",
-  );
+  expect(text).toContain("VAAPI on /dev/dri/renderD128: works");
+  expect(text).toContain("VAAPI on /dev/dri/renderD129: did not work: No VA display found");
 });
 
 it("the System page says how fast a machine converts (D457)", async () => {

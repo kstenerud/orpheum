@@ -7275,6 +7275,9 @@ with the owner watching the television.
    the lowest. The owner saw the compression in the opening's logo and nothing else amiss. To
    find: where the 0.4 MB was learnt (one refused append?), whether it is kept across casts, and
    what bounds a learnt room from below.
+   **Closed by D651** (the owner agreed, 2026-12-10): a refusal writes no limit, and a limit is
+   worked out only where refusals of two playbacks agree on one above the most the device held
+   (§3), which is the bound from below.
 2. **The receiver reports freezes the television did not show.** Both casts reported the picture
    standing still at the same places (4.0 s from the start, 17.4 s from 2.98 s, 3.3 s from
    20.4 s), frames decoded at the film's rate throughout; the owner saw the film play from its
@@ -7476,3 +7479,12 @@ production's chip.
   then going to the next device, another card or the processors where they are free enough; "or maybe
   allow the admin to configure how many simultaneous sessions are allowed, and how much CPU usage is
   allowed before balking." The session limit above is the first case of it.
+
+### Later: Simple's remaining effects, and animation at a reduced rate (the owner, 2026-12-10)
+
+Asked which further effects of a styled subtitle file Simple should honour beyond colour, karaoke
+and placement (D656), the owner: "For now let's leave them be." His thought for a later batch, not
+decided: a weak device might show a file's animations at all if they were worked out at a reduced
+master rate, such as one update each 100 ms, in place of every frame. Still owed from D656: its
+karaoke lighting and file colours have not been seen on a device, which needs a file with karaoke
+timing.

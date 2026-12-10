@@ -7,6 +7,7 @@ import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { camelKey } from "./catalogue-key.ts";
 import { useNodeCardNaming } from "./node-card.ts";
 import { ValueChooser } from "./route-chooser.tsx";
 import { StatusNote, useSaveState } from "./status-note.tsx";
@@ -90,4 +91,33 @@ export function namedCardThatFailed(hardware: Hardware): string | undefined {
     return undefined;
   }
   return hardware.cardChosenBy;
+}
+
+/** Who makes the cards a kernel driver drives, for the drivers a VAAPI encode is known to run on. */
+const cardMakers: Readonly<Record<string, string>> = {
+  i915: "Intel",
+  xe: "Intel",
+  amdgpu: "AMD",
+  radeon: "AMD",
+};
+
+/**
+ * What a node encodes with, said by what it found (the owner, 2026-12-10): VAAPI names the card it
+ * opened, its kernel driver and, where the driver tells it, who makes the card, not every card a VA
+ * driver might be for. Any other encoder is its own name.
+ */
+export function chosenEncoderText(t: TFunction, hardware: Hardware): string {
+  const card = hardware.chosenCard;
+  if (hardware.chosenEncoder !== "h264_vaapi" || card === undefined) {
+    return t(`system.encoder.${camelKey(hardware.chosenEncoder)}`);
+  }
+  const name = card.replace(/^.*\//, "");
+  const driver = (hardware.gpus ?? []).find((gpu) => gpu.devicePath === card)?.driver;
+  if (driver === undefined) {
+    return t("system.encoder.vaapiOnCard", { card: name });
+  }
+  const maker = cardMakers[driver];
+  return maker === undefined
+    ? t("system.encoder.vaapiOnDriver", { card: name, driver })
+    : t("system.encoder.vaapiOnMaker", { card: name, driver, maker });
 }

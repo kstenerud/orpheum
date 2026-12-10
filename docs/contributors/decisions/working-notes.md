@@ -36467,7 +36467,8 @@ get moved up above the scrub bar. They stay down below and get darkened by the o
 scrub bar did the same to the whole overlay already shown; OK and then the pause button left the
 whole overlay, held while paused, its subtitles lifted.
 
-**Status:** decided by the lead's reading of the report, the owner to confirm. It has code:
+**Status:** decided by the lead's reading of the report, which the owner confirmed (2026-12-10:
+"D655: yes"). It has code:
 `overlayAnswer` and `hideAfter` in `web/apps/web/src/player-overlay-state.ts`.
 
 1. **The pause sign with the scrub bar alone is gone.** A press that pauses while the whole
@@ -36486,6 +36487,10 @@ do whatever people would expect to see - just not animated."*
 
 **Status:** decided. It has code: `SimpleLine` in `web/packages/player/src/subtitle-styling.ts`,
 drawn by `drawPageCaption` in `web/packages/player/src/page-caption.ts`.
+The choices the build made where the decision was silent (a bare `\c` resets the colour, `\r` is
+not read, BorderStyle 3 is ignored, a centred line centres between the margins, only lines placed
+by alignment stack, a device default asked of a session with no device answers 400) the owner
+accepted as built (2026-12-10: "These are fine. If there's a problem we'll deal with it later.").
 
 1. **A line is drawn in its file's colours as it starts**: its text's colour and its outline's,
    from its style and the tags before any transform. The outline comes with the text because the
@@ -36651,7 +36656,7 @@ times playback; its player stepped up to 1080p, whose run, with two others on th
 
 **Status:** decided. §2 and §3 have code: §2 `MoveOffTooSlow` in `internal/core/chunks/capacity.go`,
 asked by the held chunk's wait in `internal/core/api/chunks.go` (`relayChunkFile`); §3 `evictee` in
-the same file. §1 is not built: how is the owner's to choose (below).
+the same file. §1 is not to be built: the owner chose no gate on a step up (below).
 
 1. **A step up waits until the higher quality's run is measured faster than playback; the player
    stays on the quality it has meanwhile.** Not built: a step up is its player's own (hls.js, under
