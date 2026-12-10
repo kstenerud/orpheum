@@ -3,10 +3,8 @@
 /**
  * What the tests of a transport that lost its connection share: a connection that goes when the
  * test says, a page the test hides and shows, and a transport on it whose every try reaches no
- * server. Vitest's fake timers are the caller's.
+ * server. The clock is the caller's: it says how time passes (a test's fake timers).
  */
-
-import { vi } from "vitest";
 
 import { onWayBack } from "./rtc-connect.ts";
 import { Unreached } from "./rtc-reopen.ts";
@@ -74,6 +72,7 @@ export function testPage(): {
  */
 export async function lostOn(
   shown: ReturnType<typeof testPage>,
+  passing: (ms: number) => Promise<unknown>,
   isNeededHidden?: () => boolean,
 ): Promise<{ readonly transport: RtcTransport; readonly triedAtMs: number[] }> {
   const first = new LostPeer();
@@ -91,7 +90,7 @@ export async function lostOn(
     },
     () => Date.now(),
   );
-  await vi.advanceTimersByTimeAsync(settledAfterMs);
+  await passing(settledAfterMs);
   first.goes("its page went unrun for 40000 ms, longer than the core holds a silent one");
   return { transport, triedAtMs };
 }

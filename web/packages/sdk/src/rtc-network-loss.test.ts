@@ -515,6 +515,9 @@ describe("a transport whose network went", () => {
 });
 
 describe("a transport whose page is hidden (D482)", () => {
+  /** Passes time on the test's fake clock. */
+  const passing = (ms: number): Promise<unknown> => vi.advanceTimersByTimeAsync(ms);
+
   /** The waits between the tries begun at triedAtMs. */
   function waitsOf(triedAtMs: readonly number[]): number[] {
     return triedAtMs.slice(1).map((atMs, index) => atMs - (triedAtMs[index] ?? 0));
@@ -524,7 +527,7 @@ describe("a transport whose page is hidden (D482)", () => {
     const shown = testPage();
     shown.turn("hidden");
     const hiddenAtMs = Date.now();
-    const { transport, triedAtMs } = await lostOn(shown);
+    const { transport, triedAtMs } = await lostOn(shown, passing);
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(triedAtMs[0]).toBe(hiddenAtMs + settledAfterMs); // the first at once
     expect(new Set(waitsOf(triedAtMs))).toEqual(new Set([hiddenTryEveryMs]));
@@ -545,7 +548,7 @@ describe("a transport whose page is hidden (D482)", () => {
   it("hidden again after being shown, counts its hiddenTriesForMs from the new hiding", async () => {
     const shown = testPage();
     shown.turn("hidden");
-    const { transport, triedAtMs } = await lostOn(shown);
+    const { transport, triedAtMs } = await lostOn(shown, passing);
     await vi.advanceTimersByTimeAsync(hiddenTriesForMs * 2);
     shown.turn("visible");
     await vi.advanceTimersByTimeAsync(unreachedRetryMs * 3);
@@ -563,7 +566,7 @@ describe("a transport whose page is hidden (D482)", () => {
     const shown = testPage();
     shown.turn("hidden");
     let isNeeded = true;
-    const { transport, triedAtMs } = await lostOn(shown, () => isNeeded);
+    const { transport, triedAtMs } = await lostOn(shown, passing, () => isNeeded);
     await vi.advanceTimersByTimeAsync(hiddenTriesForMs * 2);
     expect(new Set(waitsOf(triedAtMs))).toEqual(new Set([unreachedRetryMs]));
     expect(triedAtMs.at(-1)).toBeGreaterThan(Date.now() - hiddenTryEveryMs);
@@ -591,7 +594,7 @@ describe("a transport whose page is hidden (D482)", () => {
   it("refuses a request at once while it tries no more, and has one wait again once the page is shown (D674)", async () => {
     const shown = testPage();
     shown.turn("hidden");
-    const { transport } = await lostOn(shown);
+    const { transport } = await lostOn(shown, passing);
     await vi.advanceTimersByTimeAsync(hiddenTriesForMs + hiddenTryEveryMs);
     const whileHidden = asked(transport);
     await vi.advanceTimersByTimeAsync(0);
@@ -606,7 +609,7 @@ describe("a transport whose page is hidden (D482)", () => {
   it("refuses the requests waiting as its tries stop (D674)", async () => {
     const shown = testPage();
     shown.turn("hidden");
-    const { transport } = await lostOn(shown);
+    const { transport } = await lostOn(shown, passing);
     const waiting = asked(transport);
     await vi.advanceTimersByTimeAsync(hiddenTriesForMs - 2 * hiddenTryEveryMs);
     expect(waiting.cameTo()).toBeUndefined(); // still tried for
@@ -618,7 +621,7 @@ describe("a transport whose page is hidden (D482)", () => {
   it("has a request wait, long hidden, while its app needs its connection (D674)", async () => {
     const shown = testPage();
     shown.turn("hidden");
-    const { transport } = await lostOn(shown, () => true);
+    const { transport } = await lostOn(shown, passing, () => true);
     await vi.advanceTimersByTimeAsync(hiddenTriesForMs * 2);
     const needed = asked(transport);
     await vi.advanceTimersByTimeAsync(60_000);
@@ -628,7 +631,7 @@ describe("a transport whose page is hidden (D482)", () => {
 
   it("shown, keeps its schedule as before", async () => {
     const shown = testPage();
-    const { transport, triedAtMs } = await lostOn(shown);
+    const { transport, triedAtMs } = await lostOn(shown, passing);
     await vi.advanceTimersByTimeAsync(hiddenTriesForMs * 2);
     expect(new Set(waitsOf(triedAtMs))).toEqual(new Set([unreachedRetryMs]));
     expect(unreachedRetryMs).toBeLessThan(hiddenTryEveryMs);
