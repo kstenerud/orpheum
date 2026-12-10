@@ -165,6 +165,18 @@ describe("watchPictureFreezes", () => {
     expect(freezes).toEqual([]);
   });
 
+  it("reports no gap from a frame shown before a start waiting for its press", () => {
+    const { video, freezes } = watched();
+    // A start that may not play by itself shows its first frame paused, and fires no pause event.
+    video.paused = true;
+    video.present(60_000, 60);
+    video.paused = false;
+    video.present(87_791, 60.043);
+    expect(freezes).toEqual([]);
+    video.present(87_791 + pictureFreezeAtLeastMs, 60.293);
+    expect(freezes.map((freeze) => freeze.stoodStillMs)).toEqual([pictureFreezeAtLeastMs]);
+  });
+
   it("reports no gap across a seek", () => {
     const { video, freezes } = watched();
     video.present(60_000, 60);

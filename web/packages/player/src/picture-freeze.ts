@@ -312,6 +312,9 @@ function watchFramesTold(
     return { interrupt: () => undefined, stop: () => undefined, isFresh: () => false };
   }
   let last: SeenFrame | undefined;
+  // Whether the video played on as last was seen: a frame shown while paused (a start waiting for
+  // its press fires no pause event) begins no gap, however long the press takes.
+  let didLastPlayOn = false;
   let isInterrupted = false;
   let isStopped = false;
   let handle = 0;
@@ -326,12 +329,14 @@ function watchFramesTold(
       positionS: video.currentTime,
       shown: shownOf(video),
     };
-    const before = !isInterrupted && playsOn(video, given.isHidden) ? last : undefined;
+    const isPlayingOn = playsOn(video, given.isHidden);
+    const before = !isInterrupted && isPlayingOn && didLastPlayOn ? last : undefined;
     const found = before === undefined ? undefined : foundBetween(before, seen, given.nowMs());
     if (found !== undefined) {
       given.onFound(found);
     }
     last = seen;
+    didLastPlayOn = isPlayingOn;
     isInterrupted = false;
     handle = request.call(video, onFrame);
   };
