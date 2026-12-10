@@ -3,8 +3,9 @@
 // Package nodeproto is the wire between core and node: the JSON messages of cut-a §4 (hello, the
 // status, the commands, and the results and progress of the jobs they carry), the byte socket's
 // routes and the probe record, as plain types. The version is the path's (/node/v1, /bytes/v1);
-// no message carries one. It holds no logic, so both sides can import it without importing each
-// other.
+// no message carries one. It holds no logic but what a type says of itself, a method reading its own
+// fields (ProbeStream.IsPicture, the one test of a cover both sides need), so both sides can import
+// it without importing each other.
 //
 // # Invariants
 //

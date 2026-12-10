@@ -37216,3 +37216,84 @@ item).
 **Status:** decided; not built.
 
 **Proven by:** to be named as it is built.
+
+## D672 — A hello refused for a key is asked about before the page reloads, and a page of the client served says so and reloads nothing, amending D670 §3
+
+**Decided** (2026-12-10), by the project owner, on the lead's proposal (the owner: "yes"). Under
+D670 §3 a hello refused for a key it had (`unknownKey`) ended the connection as another version's
+(`versionMismatch`): the page reloaded once in the tab and, refused again, said "This page is older
+than the server; reload it." On a page of the client the server serves that is false, and the
+reload it asks for mends nothing: the key is a bug in the client's hello. Nobody has met it; it
+waits for the first client shipped with such a bug.
+
+1. **The connection ends for the key, not for a version.** A hello refused `unknownKey` ends the
+   connection with a reason of its own, apart from `versionMismatch`; the key is answered once on
+   the page as every refused key is (D670 §3).
+2. **The page asks which client the server serves before it reloads** (`/health`'s client header,
+   as D670 §3 asks after the welcome). An older page, and one that could not ask, does what a page
+   of another version does: it reloads once in the tab and, refused again, says it is older than
+   the server.
+3. **A page of the client served, or a development page, reloads nothing.** The key is reported to
+   the core's log as a bug in this client, and the page says, where a connection's other ends are
+   said, a sentence of its own that sends nobody to reload. Until the owner words it: "Watch
+   Together could not connect: a fault in this page, which has been reported."
+4. **The Cast receiver is as D670 §4 left it:** its hello refused ends its cast, and the key is
+   reported.
+
+**Amends** D670 §3 (a hello refused for a key ended as another version's whatever the page's age).
+
+**Status:** decided; not built.
+
+**Proven by:** to be named as it is built.
+
+## D673 — The live channel refuses a message with a key the core does not know, naming it, amending D456 §6
+
+**Decided** (2026-12-10), by the project owner, on the lead's proposal (the owner: "yes"). The live
+channel (D337 §2) read its messages with the lenient decoder (D456 §6), so a key the core did not
+know was dropped unsaid and the page went on as though understood: what D670 ended for Watch
+Together.
+
+1. **The core refuses a live message with a key it does not know.** Over the WebSocket and the
+   data channel alike, each message a device sends on its live connection is decoded with
+   `strictjson.UnmarshalKnownKeys`. It is answered `rejected`, code `unknownKey`, `key` the first
+   such key (at most 64 bytes), and nothing in it is acted on. The core logs the connection's first
+   at INFO, a client's mistake (go.md §10). The live protocol carries no version, and gains none.
+2. **A hello with one registers nothing.** It is refused so, then the socket is closed (1008).
+   Which channel a first message opens is still read leniently, since that reading only routes it.
+3. **A message of a type the core does not know is as before:** logged, and not refused.
+4. **The web client answers a key as it does a Watch Together one** (D670 §3, D672): once per key
+   on the page, asking which client the server serves; an older page is marked out of date and
+   loads the newer client as every out-of-date page does; the page of the client served, or a
+   development page, reports the key as a bug in itself; a page that could not ask reports it with
+   that said. A page whose hello was refused so does not open the connection again for that client:
+   it would be refused for ever.
+5. **The Cast receiver reports it as a bug** and reloads nothing, as D670 §4.
+
+**Amends** D456 §6 (an unknown field stayed allowed on the live channel).
+
+**Status:** decided; not built.
+
+**Proven by:** to be named as it is built.
+
+## D674 — A request made while a hidden page's transport tries no more is refused at once, amending D482
+
+**Decided** (2026-12-10), by the project owner, on the lead's proposal (the owner: "yes"). D482 §2
+stops a page hidden two minutes from trying its WebRTC connection, and said nothing of a request
+made meanwhile: the transport queued it for a connection it was not trying for, so a background
+refresh, which goes on while hidden, hung its full minute and reported a failure, sixteen of them
+from one tab left behind across production's restart of 2026-12-10. The other way, resting the
+refreshes while hidden, would rest them on a direct connection too, where they work.
+
+1. **While it tries no more (D482 §2) and holds no connection, the transport refuses a request at
+   once,** with a failure that says so, and the requests already waiting as the tries stop are
+   refused the same way.
+2. **Such a refusal is no failure to report.** A background refresh takes it quietly and asks again
+   at its next turn.
+3. **Shown again, the page tries at once (D482 §3)** and requests wait for the connection as
+   before; so does a page that needs its connection hidden (§4), which never stops trying.
+
+**Amends** D482 (silent on a request made while no try is owed).
+
+**Status:** decided; not built.
+
+**Proven by:** to be named as it is built.

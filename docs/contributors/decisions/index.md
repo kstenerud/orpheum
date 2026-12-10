@@ -461,7 +461,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D453](working-notes.md#d453--orpheum-is-the-name-no-longer-provisional) "Orpheum" is the name, no longer provisional
 - [D454](working-notes.md#d454--a-missing-kernel-feature-degrades-and-is-named-it-never-stops-a-server-that-can-play) A missing kernel feature degrades and is named; it never stops a server that can play
 - [D455](working-notes.md#d455--the-closed-beta-runs-on-official-releases-and-orpheumcc-alone) The closed beta runs on official releases and orpheum.cc alone
-- [D456](working-notes.md#d456--every-json-document-the-go-code-reads-is-decoded-strictly) Every JSON document the Go code reads is decoded strictly — *revisited by D458, D670*
+- [D456](working-notes.md#d456--every-json-document-the-go-code-reads-is-decoded-strictly) Every JSON document the Go code reads is decoded strictly — *revisited by D458, D670, D673*
 - [D457](working-notes.md#d457--a-machine-too-slow-to-convert-in-time-offers-only-what-plays-without-an-encode-and-says-so) A machine too slow to convert in time offers only what plays without an encode, and says so
 - [D458](working-notes.md#d458--json-strictness-follows-who-controls-the-sender) JSON strictness follows who controls the sender
 - [D459](working-notes.md#d459--every-name-orpheum-puts-in-json-is-camelcase) Every name Orpheum puts in JSON is camelCase
@@ -487,7 +487,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D479](working-notes.md#d479--over-webrtc-what-a-person-waits-on-is-given-a-freed-room-before-images-and-interest-notes) Over WebRTC, what a person waits on is given a freed room before images and interest notes
 - [D480](working-notes.md#d480--a-menus-or-a-dialogs-contents-come-with-the-pages-essential-data-not-a-read-on-opening) A menu's or a dialog's contents come with the page's essential data, not a read on opening
 - [D481](working-notes.md#d481--an-admin-pages-first-read-carries-what-its-other-sections-read) An admin page's first read carries what its other sections read
-- [D482](working-notes.md#d482--a-hidden-pages-webrtc-transport-tries-to-connect-every-10-s-for-two-minutes-then-not-until-shown) A hidden page's WebRTC transport tries to connect every 10 s for two minutes, then not until shown — *revisited by D484*
+- [D482](working-notes.md#d482--a-hidden-pages-webrtc-transport-tries-to-connect-every-10-s-for-two-minutes-then-not-until-shown) A hidden page's WebRTC transport tries to connect every 10 s for two minutes, then not until shown — *revisited by D484, D674*
 - [D483](working-notes.md#d483--compression-over-webrtc) Compression over WebRTC
 - [D484](working-notes.md#d484--a-webrtc-connections-steps-timed-and-a-reconnect-kept-when-the-page-is-shown) A WebRTC connection's steps timed, and a reconnect kept when the page is shown
 - [D485](working-notes.md#d485--the-service-worker-keeps-the-cores-content-addressed-images-and-answers-them-from-there) The service worker keeps the core's content-addressed images, and answers them from there — *revisited by D494*
@@ -675,8 +675,11 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D667](working-notes.md#d667--a-run-of-chunks-its-nodes-card-refused-a-session-is-busy-tried-again-later-never-a-failure-amending-d663-note-a) A run of chunks its node's card refused a session is busy, tried again later, never a failure, amending D663 note a
 - [D668](working-notes.md#d668--a-trial-its-card-refused-a-session-at-the-nodes-start-is-tried-again-until-it-answers-amending-d663) A trial its card refused a session at the node's start is tried again until it answers, amending D663
 - [D669](working-notes.md#d669--a-scan-reads-a-file-copied-in-once-it-is-settled-keeps-what-it-could-not-read-and-says-when-it-was-partial-amending-d304-1-and-d40) A scan reads a file copied in once it is settled, keeps what it could not read, and says when it was partial, amending D304 §1 and D40
-- [D670](working-notes.md#d670--a-watch-together-message-with-a-key-the-core-does-not-know-is-refused-naming-it-and-the-page-reloads-or-reports-it-amending-d456-6-and-cut-a-51) A Watch Together message with a key the core does not know is refused, naming it, and the page reloads or reports it, amending D456 §6 and cut-a §5.1
+- [D670](working-notes.md#d670--a-watch-together-message-with-a-key-the-core-does-not-know-is-refused-naming-it-and-the-page-reloads-or-reports-it-amending-d456-6-and-cut-a-51) A Watch Together message with a key the core does not know is refused, naming it, and the page reloads or reports it, amending D456 §6 and cut-a §5.1 — *revisited by D672, D673*
 - [D671](working-notes.md#d671--a-place-belongs-to-one-library-the-one-whose-folder-is-deepest-above-it-and-no-two-libraries-share-a-folder-amending-d363-1-4-5-and-10-and-d664-4) A place belongs to one library, the one whose folder is deepest above it, and no two libraries share a folder, amending D363 §1, §4, §5 and §10 and D664 §4
+- [D672](working-notes.md#d672--a-hello-refused-for-a-key-is-asked-about-before-the-page-reloads-and-a-page-of-the-client-served-says-so-and-reloads-nothing-amending-d670-3) A hello refused for a key is asked about before the page reloads, and a page of the client served says so and reloads nothing, amending D670 §3
+- [D673](working-notes.md#d673--the-live-channel-refuses-a-message-with-a-key-the-core-does-not-know-naming-it-amending-d456-6) The live channel refuses a message with a key the core does not know, naming it, amending D456 §6
+- [D674](working-notes.md#d674--a-request-made-while-a-hidden-pages-transport-tries-no-more-is-refused-at-once-amending-d482) A request made while a hidden page's transport tries no more is refused at once, amending D482
 
 ## Archived
 

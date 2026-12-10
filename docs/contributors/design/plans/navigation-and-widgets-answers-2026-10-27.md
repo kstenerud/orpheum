@@ -7679,6 +7679,16 @@ proposed, the transport refuses an ask at once while it tries no more (a refresh
 quietly and asks again, and nothing is reported), rather than the refreshes resting while hidden,
 which would also rest them on a direct connection, where they work.
 
+*The owner's answers (2026-12-10), "yes" to each of the three proposals above.* The hello's edge is
+D672, the live channel's unknown keys D673 and a request made while a hidden page tries no more
+D674: built in this batch, each with its proof named in its decision. D672 §3's sentence stands as
+the lead proposed it until the owner words it. Two more, settled the same day: `nodeproto`'s doc
+said it holds no logic beside `ProbeStream.IsPicture`, and now says a type may read its own fields
+(the owner: "go with your suggestion"; the architecture test forbids free functions and imports,
+never a method); and the sandbox's ssh keys, kept in the sandbox's cache and trusting a machine's
+host key at first sight, stay as they are, since each machine accepts the key from the sandbox's
+address alone (the owner: "good enough").
+
 **The D671 batch: a place belongs to one library (the owner, 2026-12-10, on where its build goes:
 "According to your recommendations").** After the 12-11 batch, whose watch work it builds on, and
 before the 12-12 batch. D671 whole: the view's one condition and the unique index, with the lists
