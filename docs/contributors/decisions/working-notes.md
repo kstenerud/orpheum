@@ -36877,4 +36877,7 @@ The alternative, the player marking only the first ask after a seek, was not tak
 a chunk within a seek, which D387 depends on being marked, and a rule in the server holds for every
 player already out.
 
-**Status:** Decided 2026-12-10; not built.
+**Status:** Decided 2026-12-10; built 2026-12-10.
+
+**Proven by:**
+- 1, 2: TestInterestsIn_EachStreamIsWhereItsOwnAsksPutItAndASeekMovesBoth

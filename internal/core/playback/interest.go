@@ -45,6 +45,10 @@ type playerInterest struct {
 	foreseen foreseenPicture
 	// left is the picture its player last moved off, kept wanted for a while (D532 §2).
 	left leftPicture
+	// seekFilledTo is the picture's chunk its player last asked for as part of a seek, and whether
+	// there is one: the chunk after it, asked for so too, is the same seek's (D665).
+	seekFilledTo   int
+	isFillingASeek bool
 }
 
 // foreseenPicture is a picture a player said it will step down to, from fromMs (D532 §1): wanted as
@@ -229,7 +233,9 @@ func (service *Service) InterestsIn(fileID int64) []chunks.Interest {
 // a chunk rather than an init, and asked for loading where a seek took the player
 // (chunks.StoreFile.AsSought).
 type askedFile struct {
-	stream, dir                string
+	stream, dir string
+	// chunk is the chunk's number in its stream, and startMs where it starts in the film.
+	chunk                      int
 	startMs                    int64
 	isSound, isChunk, isSought bool
 }
@@ -238,7 +244,7 @@ type askedFile struct {
 func askedFileOf(file chunks.StoreFile) askedFile {
 	startMs, isChunk := file.StartMs()
 	return askedFile{
-		stream: file.StreamName(), dir: file.StoreDir(), startMs: startMs,
+		stream: file.StreamName(), dir: file.StoreDir(), chunk: file.WantedChunk(), startMs: startMs,
 		isSound: file.IsSound(), isChunk: isChunk, isSought: file.IsSought(),
 	}
 }
@@ -248,7 +254,9 @@ func askedFileOf(file chunks.StoreFile) askedFile {
 // is paused, is where that stream, and only that one, is now wanted from (D355 §1); a picture's chunk
 // asked for where a seek took the player moves its sound there too, as a seek moves both (§2): hls.js
 // asks for the seek's sound only once the picture's first chunk has come, and the sound's run is made
-// alongside the picture from there (chunks.Service.WantAlongside). A chunk asked for where a seek took
+// alongside the picture from there (chunks.Service.WantAlongside). The picture's next chunk, asked for
+// before the player could play at the seek's place, is that seek's still, and moves the picture alone
+// (followsItsSeek, D665). A chunk asked for where a seek took
 // a paused player moves it as it would a playing one, and it stays paused: hls.js, sought onto a
 // chunk's very start, steps back to the chunk before when what it loaded starts a moment after, and a
 // Watch Together group waiting on the jump, its players paused on that start, wanted nothing behind
@@ -275,15 +283,33 @@ func (playback *tokenPlayback) wantFetched(asked askedFile, now time.Time) {
 	if interest.disposition != Paused {
 		interest.disposition = Playing
 	}
+	isSameSeek := interest.followsItsSeek(asked)
 	switch {
 	case !asked.isChunk:
 	case asked.isSound:
 		interest.soundPositionMs = asked.startMs
-	case asked.isSought:
+	case asked.isSought && !isSameSeek:
 		interest.moveBoth(asked.startMs)
 	default:
 		interest.picturePositionMs = asked.startMs
 	}
+}
+
+// followsItsSeek is whether asked is the picture's chunk after the one its player last asked for as
+// part of a seek, itself asked for so (D665): the seek's picture loading on while its sound is not
+// there yet, which says nothing new of where the sound is wanted. It notes asked's chunk for the next
+// ask, and forgets the seek at a picture's chunk asked for as no part of one. A player marks every ask
+// as sought until it can play (markSeeks), and where a seek's picture was made already and its sound
+// was not, each chunk of picture it loaded meanwhile moved the sound on with it, until the run making
+// the seek's own chunk of sound was stopped as one its player had jumped away from, and nothing made
+// that chunk (file 18553 on staging, 2026-12-10).
+func (interest *playerInterest) followsItsSeek(asked askedFile) bool {
+	if !asked.isChunk || asked.isSound {
+		return false
+	}
+	follows := asked.isSought && interest.isFillingASeek && asked.chunk == interest.seekFilledTo+1
+	interest.seekFilledTo, interest.isFillingASeek = asked.chunk, asked.isSought
+	return follows
 }
 
 // moveBackTo moves a paused player's stream back to a chunk of it asked for behind where the stream

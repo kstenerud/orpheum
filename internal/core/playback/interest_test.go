@@ -248,10 +248,23 @@ func TestInterestsIn_EachStreamIsWhereItsOwnAsksPutItAndASeekMovesBoth(t *testin
 		t.Errorf("a picture loaded 30 s ahead of its sound: %v; want each where it asked, 70 s and 40 s", got)
 	}
 	sought := startingAt(picture, 300_000)
-	sought.isSought = true
+	sought.isSought, sought.chunk = true, 50
 	playing.wantFetched(sought, clock.Now())
 	if got := positions(); got != [2]int64{300_000, 300_000} {
 		t.Errorf("a seek's picture at 300 s: %v; want both moved there", got)
+	}
+	for _, next := range []int{51, 52} {
+		sought.chunk, sought.startMs = next, int64(next)*6000
+		playing.wantFetched(sought, clock.Now())
+	}
+	if got := positions(); got[1] != 300_000 {
+		t.Errorf("the seek's picture loaded two chunks on before its sound came: the sound is wanted from %d; "+
+			"want it still from the seek's place, 300 s", got[1])
+	}
+	sought.chunk, sought.startMs = 90, 540_000
+	playing.wantFetched(sought, clock.Now())
+	if got := positions(); got != [2]int64{540_000, 540_000} {
+		t.Errorf("another seek's picture, at 540 s: %v; want both moved there", got)
 	}
 	paused := Interest{PositionMs: 120_000, IsPaused: true}
 	if err := service.SayInterest(t.Context(), "mac", holder, paused); err != nil {
