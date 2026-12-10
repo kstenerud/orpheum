@@ -71,6 +71,7 @@ func (ingester *Ingester) TakeListingReadingAgain(
 		listing := &listingComparison{
 			batch: batch, rules: rules, taken: &taken, scope: cleanScope(scan.Scope), listedPaths: map[string]bool{},
 			readAgain: scan.ReadAgain.cleaned(), discard: scan.Discard.cleaned(),
+			unreadVideos: map[string]unreadVideo{},
 		}
 		for index, record := range records {
 			if err := listing.take(ctx, cleanRecord(record)); err != nil {
@@ -80,6 +81,7 @@ func (ingester *Ingester) TakeListingReadingAgain(
 		if err := listing.concludeInodeMoves(ctx); err != nil {
 			return err
 		}
+		listing.leaveUnsettled()
 		if scan := batch.scanInProgress(); scan != nil {
 			taken.LibraryIDs = slices.Clone(scan.libraryIDs)
 		}
@@ -114,6 +116,16 @@ type listingComparison struct {
 	readAgain ReadAgain
 	// discard is what of it has everything made of it thrown out, whatever differs (D535 §6).
 	discard ReadAgain
+	// unreadVideos are the videos listed that were never read, by the path listed, each to be read
+	// only once settled (leaveUnsettled), unless the scan reads it again by name (D669 §1).
+	unreadVideos map[string]unreadVideo
+}
+
+// unreadVideo is a video a listing found that was never read: as listed, and its stored row's id,
+// 0 when nothing is stored at its path.
+type unreadVideo struct {
+	listed   *nodeproto.Listed
+	storedID int64
 }
 
 // listedVideo is a video a listing found at a path nothing is stored at.
@@ -241,8 +253,8 @@ func (listing *listingComparison) takeListed(ctx context.Context, scan *scanStat
 		listing.seen = append(listing.seen, stored.ID)
 		return nil
 	}
-	if !isStored && kind == nodeproto.ExamineVideo {
-		listing.newVideos = append(listing.newVideos, listedVideo{listed: listed, located: located, scan: scan})
+	if kind == nodeproto.ExamineVideo {
+		listing.noteVideoToRead(scan, listed, located, stored, isStored)
 	}
 	listing.countToExamine(isStored && isStoredAsListed(stored, kind, listed), isStored)
 	examine := nodeproto.ExamineFile{Path: listed.Path, Kind: kind}
@@ -251,6 +263,21 @@ func (listing *listingComparison) takeListed(ctx context.Context, scan *scanStat
 	}
 	listing.taken.ToExamine = append(listing.taken.ToExamine, examine)
 	return nil
+}
+
+// noteVideoToRead notes a video the listing reads: new, as one that may have moved here
+// (concludeInodeMoves); never read, as one to read only once settled (leaveUnsettled), unless the scan
+// reads it again by name.
+func (listing *listingComparison) noteVideoToRead(
+	scan *scanState, listed *nodeproto.Listed, located reportedPath, stored sqlcgen.ListFilesToCompareRow,
+	isStored bool,
+) {
+	if !isStored {
+		listing.newVideos = append(listing.newVideos, listedVideo{listed: listed, located: located, scan: scan})
+	}
+	if (!isStored || stored.HasPayloadHash == 0) && !listing.readAgain.covers(string(listed.Path.Bytes())) {
+		listing.unreadVideos[listed.Path.Text] = unreadVideo{listed: listed, storedID: stored.ID}
+	}
 }
 
 // readStoredAgain is the stored video whose stores of chunks its read checks too, when the listing
@@ -295,6 +322,38 @@ func (listing *listingComparison) storeUnread(ctx context.Context, video listedV
 	}
 	listing.batch.noteNewFile(video.scan)
 	return nil
+}
+
+// leaveUnsettled takes out of what the listing reads each video never read that may still be being
+// written, and counts it left for later: a series copied in had its episodes read half written, and
+// each was filed broken (the owner, 2026-12-10). It stays stored as listed, seen, filed from its path,
+// and the follow-up that the scan's end asks for (Scans.followUp) reads it once settled (D669 §1).
+// One moved on its disk (concludeInodeMoves) is not read, so it is not among them.
+func (listing *listingComparison) leaveUnsettled() {
+	scan := listing.batch.scanInProgress()
+	if scan == nil || len(listing.unreadVideos) == 0 {
+		return
+	}
+	ingester, nowMs := listing.batch.ingester, listing.batch.nowMs
+	ingester.forgetOldArrivals(nowMs)
+	listing.taken.ToExamine = slices.DeleteFunc(listing.taken.ToExamine, func(file nodeproto.ExamineFile) bool {
+		video, isUnread := listing.unreadVideos[file.Path.Text]
+		if file.Kind != nodeproto.ExamineVideo || !isUnread {
+			return false
+		}
+		key := arrivalKey{nodeID: listing.batch.nodeID, root: scan.root, path: string(file.Path.Bytes())}
+		if ingester.isSettled(key, video.listed, nowMs) {
+			return false
+		}
+		scan.leftForLaterCount++
+		if video.storedID == 0 {
+			listing.taken.NewCount--
+		} else {
+			listing.taken.ChangedCount--
+			listing.seen = append(listing.seen, video.storedID) // still there: not for removal
+		}
+		return true
+	})
 }
 
 // diskPlace is a file's device and inode.

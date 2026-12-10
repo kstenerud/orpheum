@@ -73,7 +73,7 @@ func NewScans(parts ScansParts) *Scans {
 	scans := &Scans{
 		cache: parts.Cache, ingester: parts.Ingester, jobs: parts.Jobs, assigner: parts.Assigner,
 		settings: parts.Settings, clock: parts.Clock, logger: parts.Logger,
-		completions: map[int64]nodeproto.ScanComplete{},
+		completions: map[int64]nodeproto.ScanComplete{}, followUps: map[ScanRoot]followUp{},
 	}
 	if parts.Ingester == nil {
 		return scans

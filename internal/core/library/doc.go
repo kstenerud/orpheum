@@ -123,6 +123,16 @@
 //     TestTakeListing_OfFilesAllAsStoredRunsTheSameStatementsAtTwiceTheirNumber. A listing the node
 //     stopped removes nothing (D39). TestTakeListing_AListingThatWasStoppedEndsUnreadable.
 //
+//   - A video never read is first read only once settled: its modified time scanStableInterval old,
+//     or its size and modified time as an earlier listing at least that long before found them; until
+//     then its listing leaves it for later, stored unread and seen, unless the scan reads it again by
+//     name (D669 §1). TestTakeListing_AVideoBeingWrittenIsReadOnlyOnceItsSizeAndTimeStayAsTheyWere,
+//     TestTakeListing_AVideoWrittenLongBeforeIsReadAtItsFirstListing. A scan that left one for later
+//     is followed up by itself, by the sweep RequestFollowUps runs in, through RequestUnder, the first
+//     followUpFirstAfter after it, each next twice as long, at most followUpMostTries in a row that
+//     read nothing (D669). TestScans_AScanThatLeftAVideoForLaterIsFollowedUpAndTheFollowUpReadsIt,
+//     TestScans_FollowUpsOfAVideoWrittenForEverStopAfterTheirMostTries.
+//
 //   - A scan has its node read what it found new or changed in batches of one folder's videos, each
 //     with the files named for it, and completes, applying its removals, once the last is read; a
 //     batch given up leaves its files unread, removing none (D240 §8, D40).

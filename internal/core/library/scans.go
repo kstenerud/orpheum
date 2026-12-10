@@ -76,6 +76,9 @@ type Scans struct {
 	// onEnded is told each time a scan has ended, so work that waits for a root's scan to be over
 	// runs then (OnEnded); nil tells nothing. Set before the scans run.
 	onEnded func()
+	// followUps are the scans roots are owed because one left something for later (noteFollowUp),
+	// by root. Guarded by mutex.
+	followUps map[ScanRoot]followUp
 }
 
 // OnEnded sets what is told each time a scan has ended, its root no longer scanning. The pass that

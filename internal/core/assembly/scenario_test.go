@@ -487,10 +487,11 @@ func TestScenario_S78_DiscardingCacheDBLosesOnlyTiming(t *testing.T) {
 		// No files to measure, to make the scrub bar's pictures of or to compare as copies, nothing due a
 		// rolling refresh, and backups, scans and credentials are not this scenario's work, nor the art
 		// directory, which it has none of, nor files an older probe read, which it has no library admin to
-		// ask of.
+		// ask of, nor the follow-ups of scans, which it runs none of.
 		if !slices.Contains([]string{
 			sweepReadThroughs, sweepRollingRefresh, sweepScheduledBackup, sweepScheduledScans, sweepEndedCredentials,
-			sweepUnavailableRoots, sweepCopies, sweepLostArtwork, sweepOlderProbes, sweepTrickplays, sweepOldTrickplays,
+			sweepUnavailableRoots, sweepScanFollowUps, sweepCopies, sweepLostArtwork, sweepOlderProbes, sweepTrickplays,
+			sweepOldTrickplays,
 		}, sweep.Name) {
 			world.queue.AddSweep(sweep)
 		}

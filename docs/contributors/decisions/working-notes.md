@@ -36997,3 +36997,42 @@ again while it runs, the owner: "Yes I like the third option."
   `TestTakeEncoding_AnotherEncoderLeavesTheStoresBegunAndGoingOnTheirs`,
   `TestTakeEncoding_AStoreBegunAgainAfterItsEvictionTakesTheNodesEncoder` (internal/node/chunks)
 - 3: `TestAgent_HardwareTakenIsSaidAtOnceInAHelloUnderTheSameStart` (internal/node/agent)
+
+## D669 — A scan reads a file copied in once it is settled, keeps what it could not read, and says when it was partial, amending D304 §1 and D40
+
+**Decided** (2026-12-10), by the project owner. A series copied into a library folder had its
+episodes read half written, filed "not on disk" and not scanned again by itself (the plan's "Next
+batch: the scanner while a series is copied in"). The owner: "Files being progressively copied in
+will be the most common way new items are added, so we'll need to deal with them intelligently. I
+fixed the earlier problem by ordering a manual scan, but I'd like these things to be fixed
+automatically if we can." Offered the four mends below, the owner: "Go ahead with your
+recommendations."
+
+1. **A file new to the core is first read once it is settled.** A video never read is read only when
+   its modified time is `scanStableInterval` (30 s) old by the core's clock, or an earlier listing at
+   least that long before found the same size and modified time; until then its listing leaves it
+   for later, stored unread from its path (D304 §1), seen, neither errored nor removed. A scan that
+   reads it again by name (a play's read, a full rescan) reads it at once. A scan that left one for
+   later is followed up by itself through the one way scans are asked for (`Scans.RequestUnder`), by
+   a sweep every 10 s: the first `followUpFirstAfter` (30 s) after it ends, each next twice as long,
+   at most `followUpMostTries` (8, about two hours) in a row that read nothing, so a file written for
+   ever is not scanned for ever; a watched folder or not.
+2. **A file that fails while being read keeps its filings.** A file the core knows whose read fails
+   keeps its row, its place filed as it was and its filings, so its title stays on disk; the failure
+   stays shown where the System page shows files that cannot be read, and the file is read again by
+   the follow-up of point 1. A video never read whose first read fails is read again the same way,
+   not filed broken for good.
+3. **Removals wait where a folder changed during its listing.** The node takes each directory's change
+   time before and after reading it; under one that changed, the core removes nothing in that scan,
+   as under a place it could not read (D40), and the follow-up of point 1 settles it.
+4. **A scan that could not read somewhere, held removals back or left files for later ends
+   "partial",** told apart from complete where the scan's outcome is stored, logged and shown.
+
+**Status:** decided.
+
+**Proven by:**
+- 1: `TestTakeListing_AVideoBeingWrittenIsReadOnlyOnceItsSizeAndTimeStayAsTheyWere`,
+  `TestTakeListing_AVideoWrittenLongBeforeIsReadAtItsFirstListing`,
+  `TestScans_AScanThatLeftAVideoForLaterIsFollowedUpAndTheFollowUpReadsIt`,
+  `TestScans_FollowUpsOfAVideoWrittenForEverStopAfterTheirMostTries` (internal/core/library);
+  `TestSweeps_TheFollowUpsOfScansAreAskedForEveryTenSeconds` (internal/core/assembly)

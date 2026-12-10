@@ -242,6 +242,7 @@ const (
 	sweepCertificate          = "the certificate's renewal"
 	sweepScheduledScans       = "the scheduled scans"
 	sweepUnavailableRoots     = "the unavailable roots scanned again"
+	sweepScanFollowUps        = "the follow-ups of scans that left files for later"
 	sweepInvariants           = "the database's invariants"
 	sweepEndedCredentials     = "ended credentials past their keeping" //nolint:gosec // G101: a sweep's name
 	sweepRemovedFiles         = "removed files past their keeping"
@@ -255,6 +256,11 @@ const (
 // scan: a bound on how late one starts, against intervals of hours, and a read of persistent.db's
 // roots, nothing more.
 const scheduledScansCheckEvery = 15 * time.Minute
+
+// scanFollowUpsCheckEvery is how often the sweep asks for the follow-ups scans are owed (D669): a
+// bound on how late one starts, against its first half minute, and a look at what the core holds in
+// memory, nothing more.
+const scanFollowUpsCheckEvery = 10 * time.Second
 
 // lostArtworkCheckEvery is how often the art directory is listed again for the images it lost while
 // the core runs (D510 §2): hourly, as the derived work is, so a folder cleared or a disk swapped is
@@ -442,6 +448,10 @@ func (services *Services) sweeps(logger *slog.Logger) []jobs.Sweep {
 		{
 			Name: sweepUnavailableRoots, Derive: services.scanSchedule.RescanUnavailable,
 			Every: every(settings.UnavailableRootRescanSeconds),
+		},
+		{
+			Name: sweepScanFollowUps, Derive: services.Scans.RequestFollowUps,
+			Every: func(context.Context) time.Duration { return scanFollowUpsCheckEvery },
 		},
 		{
 			Name:   sweepRemovedFiles,

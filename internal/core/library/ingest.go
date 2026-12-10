@@ -45,6 +45,9 @@ type Ingester struct {
 	absences *Absences
 	// droppers throw out what a file's probe read again no longer supports (SetDerivedDroppers).
 	droppers DerivedDroppers
+	// arrivals are the videos never read that a listing found may still be being written, until one
+	// finds each settled (isSettled). Guarded by mutex.
+	arrivals map[arrivalKey]arrival
 }
 
 // Absences are the places a read found its file not at, until a complete scan of them.
@@ -109,6 +112,9 @@ type scanState struct {
 	// discarding are the stored files, by id, read again to have everything made of them thrown out,
 	// whatever differs (D535 §6).
 	discarding map[int64]bool
+	// leftForLaterCount is how many videos never read its listing left to a follow-up, as they may
+	// still be being written (D669 §1).
+	leftForLaterCount int
 }
 
 // correctionTotals are a scan's probes read again and compared with those kept, those that differed,
@@ -157,7 +163,7 @@ func NewIngester(
 ) *Ingester {
 	return &Ingester{
 		database: database, clock: clockSource, settings: settingsService, logger: logger,
-		scans: map[scanKey]*scanState{}, absences: NewAbsences(logger),
+		scans: map[scanKey]*scanState{}, absences: NewAbsences(logger), arrivals: map[arrivalKey]arrival{},
 	}
 }
 
@@ -177,11 +183,13 @@ func (ingester *Ingester) IngestScan(
 }
 
 // ScanEnded is what a scan's end did: its outcome (complete, unreadable or withheld), how many files
-// it removed, and the libraries its root holds folders of (proposals-2026-12-02 E5).
+// it removed, and the libraries its root holds folders of (proposals-2026-12-02 E5); and how many
+// videos its listing left for later, which a follow-up reads (D669 §1).
 type ScanEnded struct {
-	Outcome      string
-	RemovedCount int
-	LibraryIDs   []int64
+	Outcome           string
+	RemovedCount      int
+	LibraryIDs        []int64
+	LeftForLaterCount int
 }
 
 // EndScan ends the scan of a node's root with complete, as IngestScan does with a scanComplete
@@ -280,6 +288,7 @@ func (batch *ingestBatch) noteEnded(scan *scanState, outcome string, removedCoun
 	if batch.ended != nil {
 		*batch.ended = ScanEnded{
 			Outcome: outcome, RemovedCount: removedCount, LibraryIDs: slices.Clone(scan.libraryIDs),
+			LeftForLaterCount: scan.leftForLaterCount,
 		}
 	}
 }

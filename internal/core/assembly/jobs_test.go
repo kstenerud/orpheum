@@ -203,6 +203,22 @@ func TestSweeps_UnavailableRootsAreScannedAgainEveryRescanInterval(t *testing.T)
 	t.Error("no sweep scans the unavailable roots again (D233 §10)")
 }
 
+// A scan that left files for later is followed up by a sweep of its own, every
+// scanFollowUpsCheckEvery, so a folder no watcher notices is read once its copy is done (D669).
+func TestSweeps_TheFollowUpsOfScansAreAskedForEveryTenSeconds(t *testing.T) {
+	t.Parallel()
+	services := Services{settings: settingstest.Seeded(t, storetest.OpenMigrated(t))}
+	for _, sweep := range services.sweeps(slog.New(slog.DiscardHandler)) {
+		if sweep.Name == sweepScanFollowUps {
+			if every := sweep.Every(t.Context()); every != 10*time.Second {
+				t.Errorf("the follow-ups of scans are asked for every %s, want 10s", every)
+			}
+			return
+		}
+	}
+	t.Error("no sweep asks for the follow-ups of scans that left files for later (D669)")
+}
+
 // brokenInvariants is a database whose data breaks the invariants it names.
 type brokenInvariants []store.Violation
 
