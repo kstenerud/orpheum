@@ -75,7 +75,7 @@ describe("the player's answers to a remote's commands", () => {
     expect(answerPlayerCommand(video, "up")).toBe(false);
   });
 
-  it("never seeks before the start nor past the end", () => {
+  it("never seeks before the start, nor nearer the end than leaves time to seek back", () => {
     vi.useFakeTimers();
     const video = videoAt(4, 20);
     answerPlayerCommand(video, "seekBack");
@@ -85,7 +85,12 @@ describe("the player's answers to a remote's commands", () => {
     video.dispatchEvent(new Event("seeked")); // as a browser says a seek landed
     answerPlayerCommand(video, "seekForward");
     vi.advanceTimersByTime(seekRestMs);
-    expect(video.currentTime).toBe(20);
+    expect(video.currentTime).toBe(17); // seekStopsBeforeEndMs short of the end: time to seek back
+    video.currentTime = 19;
+    video.dispatchEvent(new Event("seeked"));
+    answerPlayerCommand(video, "seekForward");
+    vi.advanceTimersByTime(seekRestMs);
+    expect(video.currentTime).toBe(19); // nearer the end already, it is not taken back
   });
 
   it("holds a seek forward to the film's length its playback told before the video knows its own", () => {
@@ -94,7 +99,7 @@ describe("the player's answers to a remote's commands", () => {
     tellFilmLength(video, 20_000);
     answerPlayerCommand(video, "seekForward");
     vi.advanceTimersByTime(seekRestMs);
-    expect(video.currentTime).toBe(20);
+    expect(video.currentTime).toBe(17);
   });
 
   it("leaves full screen at Back, and leaves Back to the page where it is not in full screen", () => {

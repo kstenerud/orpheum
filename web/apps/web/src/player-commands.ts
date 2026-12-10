@@ -52,8 +52,14 @@ function playOrPause(video: HTMLVideoElement): void {
 }
 
 /**
- * Moves where video's player shows a step towards direction, never before its start nor past its
- * end, and seeks it there once the presses rest (seek-ahead.ts), a held one's once it is released,
+ * How far before a film's end a seeking command stops: a person who held the key to the end has
+ * these seconds to seek back before the film ends and its page moves on (the owner, 2026-12-10).
+ */
+export const seekStopsBeforeEndMs = 3000;
+
+/**
+ * Moves where video's player shows a step towards direction, never before its start nor nearer its
+ * end than seekStopsBeforeEndMs (nor back, from nearer), and seeks it there once the presses rest (seek-ahead.ts), a held one's once it is released,
  * a remote's key and a controller's stick alike (CommandHold): a held key seeked at each of its
  * repeats (the owner, Fire TV, 2026-10-29). The seek says which command asked it, and from where
  * (askedByOf): a television's overlay steps for Left and Right itself, so its seek names the arrow
@@ -61,8 +67,9 @@ function playOrPause(video: HTMLVideoElement): void {
  */
 function seekBy(video: HTMLVideoElement, direction: -1 | 1, asked: AskedCommand): void {
   const lengthMs = filmLengthMs(video);
-  const durationMs = lengthMs > 0 ? lengthMs : Infinity;
-  const film = { atMs: video.currentTime * 1000, mostMs: durationMs };
+  const atMs = video.currentTime * 1000;
+  const mostMs = lengthMs > 0 ? Math.max(atMs, lengthMs - seekStopsBeforeEndMs) : Infinity;
+  const film = { atMs, mostMs };
   const { command, source, hold } = asked;
   seekAheadOf(video).step(direction, film, { hold, askedBy: askedByOf(command, source) });
 }
