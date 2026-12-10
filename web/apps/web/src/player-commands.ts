@@ -55,7 +55,7 @@ function playOrPause(video: HTMLVideoElement): void {
  * How far before a film's end a seeking command stops: a person who held the key to the end has
  * these seconds to seek back before the film ends and its page moves on (the owner, 2026-12-10).
  */
-export const seekStopsBeforeEndMs = 3000;
+const seekStopsBeforeEndMs = 3000;
 
 /**
  * Moves where video's player shows a step towards direction, never before its start nor nearer its
