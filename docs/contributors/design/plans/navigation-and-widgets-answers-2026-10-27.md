@@ -7510,3 +7510,16 @@ decided: a weak device might show a file's animations at all if they were worked
 master rate, such as one update each 100 ms, in place of every frame. Still owed from D656: its
 karaoke lighting and file colours have not been seen on a device, which needs a file with karaoke
 timing.
+
+### The owner's rulings of 2026-12-10 on what waited
+
+- **A Fire TV stick joining a Watch Together session, after the socket's messages moved to schemas:** "Do the
+  test." Walked on staging the same day: the lead's stick opened an invitation link in Silk, connected, joined a
+  session a desktop browser hosted ten minutes into a file, and played in step with the host (within a second
+  over fourteen samples a minute long); the core refused no message. A scripted click must carry a user
+  gesture, or the page asks for a tap before it plays.
+- **The `/play/undefined` request no code builds:** "ok leave it for now."
+- **VQ475, the cast at the away TV:** "this waits till I'm in Berlin again."
+- **A key the Watch Together socket does not know:** "The client should either do a reload on its own, or tell
+  the user to reload if it can't. We'll also need to deal with issues like this when we have native apps."
+  Being built; its decision is recorded with the build.
