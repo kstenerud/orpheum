@@ -14,6 +14,7 @@ import {
   reportUnknownKey,
   reportUnknownKeyOfUnknownAge,
   type Api,
+  type UnknownKeyChannel,
 } from "@orpheum/sdk";
 
 import { clientScriptHeader, pageUpdateWatch, type UpdateWatch } from "./app-update.ts";
@@ -148,8 +149,9 @@ async function newerClientWhy(client: NewerClient, reason: string): Promise<stri
 }
 
 /**
- * Answers a key the core refused in a Watch Together message, unknownKey (D670), once per key on the
- * page (the SDK's heardUnknownKey): where a newer client is served, asked of the server now, the page
+ * Answers a key the core refused in a Watch Together message, unknownKey (D670), or in a live
+ * connection's (D673), channel saying which, once per key on the page (the SDK's heardUnknownKey):
+ * where a newer client is served, asked of the server now, the page
  * update watch knows it, and the page loads that client as every out-of-date page does, at once
  * where nothing plays and as its person leaves the film where one does, saying so meanwhile
  * (reload-when-outdated.tsx); never more than that watch reloads. Where this page is the client the
@@ -160,6 +162,7 @@ async function newerClientWhy(client: NewerClient, reason: string): Promise<stri
 export async function answerUnknownKey(
   key: string,
   client: NewerClient | undefined = pageNewerClient,
+  channel: UnknownKeyChannel = "together",
 ): Promise<void> {
   const isNewerServed = client?.ownScript === undefined ? false : await client.isServed();
   if (isNewerServed === true) {
@@ -167,7 +170,7 @@ export async function answerUnknownKey(
   }
   if (isNewerServed === undefined) {
     // Not known to be this client's bug: a page left open across an update may be the older.
-    reportUnknownKeyOfUnknownAge(key);
+    reportUnknownKeyOfUnknownAge(key, channel);
     return;
   }
   reportUnknownKey(
@@ -175,6 +178,7 @@ export async function answerUnknownKey(
     client?.ownScript === undefined
       ? "this page is a development page"
       : `this page runs the client the server serves, ${client.ownScript}`,
+    channel,
   );
 }
 

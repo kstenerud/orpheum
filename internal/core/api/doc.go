@@ -395,6 +395,15 @@
 //     limit, and a hello of no sign-in is closed for policy (D337 §2). Enforced by
 //     TestLive_ADeviceIsListedWhileItsSocketIsOpenAndGoneAfterTheSilenceLimit.
 //
+//   - The presence socket acts on no message with a key no live message has: it is answered
+//     rejected, unknownKey, naming the key (live.UnknownKeyRefusal), the connection going on, and a
+//     hello with one registers nothing and is closed (1008); a message of a type it does not know is
+//     logged, not refused. A message is decoded by strictjson.UnmarshalKnownKeys over a WebSocket and
+//     a data channel alike; which channel a first message opens is read leniently (D673).
+//     TestLive_AMessageWithAnUnknownKeyIsRefusedNamingItAndActedOnNot,
+//     TestLive_AHelloWithAnUnknownKeyIsRefusedAndRegistersNothing,
+//     TestLive_AMessageOfAnUnknownTypeIsNotRefusedForItsKeys.
+//
 //   - A device casts only to another of its person's devices connected now; the receiver is handed
 //     the cast on its live socket and leads the cast's session of one, the sender commands it, and
 //     either may end it, the other told why (D337). A device receiving a cast is no device's target

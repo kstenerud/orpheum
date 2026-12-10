@@ -165,9 +165,10 @@ function mountApp(parts: PageParts, sessionGiven: Session, given: Reaches): Api 
   followPressesOfPlay(document);
   // A screen's code gone with an update reloads the page into the newer client, once, said here.
   watchForNewerClient(newerClientOver(api, reaches.ownScript));
-  // A key the core refused in a Watch Together message: the newer client loads, or it is a bug (D670).
-  answerUnknownKeysBy((key) => {
-    void answerUnknownKey(key);
+  // A key the core refused in a Watch Together message (D670) or a live one (D673): the newer client
+  // loads, or it is a bug.
+  answerUnknownKeysBy((key, channel) => {
+    void answerUnknownKey(key, undefined, channel);
   });
   reportReloadNote();
   if ("serviceWorker" in navigator) {

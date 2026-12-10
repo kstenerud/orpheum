@@ -37283,9 +37283,15 @@ Together.
 
 **Amends** D456 §6 (an unknown field stayed allowed on the live channel).
 
-**Status:** decided; not built.
+**Status:** decided.
 
-**Proven by:** to be named as it is built.
+**Proven by:**
+- 1: `TestLive_AMessageWithAnUnknownKeyIsRefusedNamingItAndActedOnNot` (internal/core/api)
+- 2: `TestLive_AHelloWithAnUnknownKeyIsRefusedAndRegistersNothing` (internal/core/api)
+- 3: `TestLive_AMessageOfAnUnknownTypeIsNotRefusedForItsKeys`,
+  `TestLiveSocket_AMessageOfAnUnknownTypeIsLoggedAndTheConnectionGoesOn` (internal/core/api)
+- 4: live-connection.test.ts (web/packages/sdk), newer-client-unknown-key.test.tsx (web/apps/web)
+- 5: live-connection.test.ts (web/packages/sdk)
 
 ## D674 — A request made while a hidden page's transport tries no more is refused at once, amending D482
 

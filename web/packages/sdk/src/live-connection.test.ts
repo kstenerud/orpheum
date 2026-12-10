@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createLiveConnection, readLiveMessage } from "./live-connection.ts";
 import { pingEveryMs, reconnectWaitMs } from "./together-connection.ts";
-import type { TogetherSocketListeners } from "./together.ts";
+import { unknownKeyCode, type TogetherSocketListeners } from "./together.ts";
+import { answerUnknownKeysBy } from "./together-unknown-key.ts";
 
 /** A stand-in for the server's end of each socket: what was opened, and every message sent. */
 function fakeSockets(): {
@@ -510,5 +511,65 @@ describe("a page's live connection (D337 §2)", () => {
       outcome: "read",
       message: { type: "sending", sending: { ...sending, isGuestReceiver: false } },
     });
+  });
+});
+
+describe("a key the core refused in a live message (D673)", () => {
+  afterEach(() => {
+    answerUnknownKeysBy(undefined);
+    vi.restoreAllMocks();
+  });
+
+  const refused = (key: string): string =>
+    JSON.stringify({ type: "rejected", code: unknownKeyCode, key });
+
+  it("is answered by the page as a live one, once per key, and the connection goes on", () => {
+    const answered: string[] = [];
+    answerUnknownKeysBy((key, channel) => answered.push(`${channel} ${key}`));
+    const sockets = fakeSockets();
+    const connection = createLiveConnection({
+      sessionToken: "session",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "devices", deviceIds: [3] }));
+    sockets.opened[0]!.onMessage(refused("tMonoo"));
+    sockets.opened[0]!.onMessage(refused("tMonoo"));
+    sockets.opened[0]!.onMessage(refused("isBehindd"));
+    expect(answered).toEqual(["live tMonoo", "live isBehindd"]);
+    expect(connection.snapshot()).toMatchObject({ isConnected: true, isRefused: false });
+  });
+
+  it("in the hello, connects no more: opened again, it would be refused for ever", () => {
+    vi.useFakeTimers();
+    const answered: string[] = [];
+    answerUnknownKeysBy((key) => answered.push(key));
+    const sockets = fakeSockets();
+    const connection = createLiveConnection({
+      sessionToken: "session",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(refused("isInFrontt"));
+    sockets.opened[0]!.onClose(1008, "unknown key");
+    vi.advanceTimersByTime(60_000);
+    expect(answered).toEqual(["isInFrontt"]);
+    expect(sockets.opened).toHaveLength(1);
+    expect(connection.snapshot().isConnected).toBe(false);
+  });
+
+  it("is reported as this client's bug in a live message where the page says nothing of it, as the Cast receiver's", () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sockets = fakeSockets();
+    createLiveConnection({ sessionToken: "session", openSocket: sockets.open, monotonicMs }).open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(refused("addedLater"));
+    expect(String(logged.mock.calls[0]?.[1])).toMatch(
+      /a live connection's message .*"addedLater".*a bug in this client \(D673\)/u,
+    );
   });
 });

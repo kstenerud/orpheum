@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
@@ -61,9 +62,8 @@ func (server *Server) serveLiveSocket(
 	ctx context.Context, connection togetherSocket, dependencies *Dependencies, first json.RawMessage,
 	request *http.Request,
 ) {
-	var hello live.Inbound
-	if err := strictjson.Unmarshal(first, &hello); err != nil {
-		_ = connection.closeWith(websocket.StatusPolicyViolation, "say hello first") //nolint:errcheck // closing
+	hello, isHello := server.readLiveHello(ctx, connection, first)
+	if !isHello {
 		return
 	}
 	principal, err := dependencies.Auth.Authenticate(ctx, hello.SessionToken)
@@ -112,12 +112,18 @@ func (server *Server) serveLiveSocket(
 		defer close(written)
 		writeLive(ctx, connection, outbox, cancel)
 	}()
-	showFront := func(isInFront bool) { dependencies.Live.ShowFront(registered, isInFront) }
-	heardUnknown := func(kind live.MessageType) {
-		server.logger.DebugContext(ctx, "live: a device sent a message of a type this server does not know",
-			append(device, slogx.EventKey, "liveUnknownType", "type", string(kind))...)
+	heard := liveHearing{
+		showFront: func(isInFront bool) { dependencies.Live.ShowFront(registered, isInFront) },
+		unknownType: func(kind live.MessageType) {
+			server.logger.DebugContext(ctx, "live: a device sent a message of a type this server does not know",
+				append(device, slogx.EventKey, "liveUnknownType", "type", string(kind))...)
+		},
+		unknownKey: onceFor(func(key string) {
+			server.logger.InfoContext(ctx, "live: a device sent a key the live protocol does not have",
+				append(device, slogx.EventKey, "liveUnknownKey", "err", "the key "+strconv.QuoteToASCII(key))...)
+		}),
 	}
-	ended := readLive(ctx, connection, send, showFront, heardUnknown, time.Duration(server.togetherSilence.Load()))
+	ended := readLive(ctx, connection, send, heard, time.Duration(server.togetherSilence.Load()))
 	dependencies.Live.Disconnect(registered) // nothing is sent to it after this
 	server.logger.DebugContext(ctx, "live: a device disconnected",
 		append([]any{slogx.EventKey, "liveDeviceDisconnected"}, append(device, "why", ended.Error())...)...)
@@ -125,19 +131,60 @@ func (server *Server) serveLiveSocket(
 	<-written
 }
 
-// readLive answers each ping the device sends and passes each move of its tab, to the front or
-// behind, to showFront (D338 §2), and a message of a type it does not know, from a page of another
-// build, to heardUnknown, until the socket or ctx ends or the device sends nothing for silence, and
-// says why it ended. The live protocol has no refusal to answer an unknown type with, so it is only
-// logged; the server's own types, sent back, are ignored.
+// readLiveHello reads a device's hello knowing every key, or closes the connection and says it is
+// none: a hello with a key no live message has is refused naming it first, and so registered nowhere
+// (D673 §2).
+func (server *Server) readLiveHello(
+	ctx context.Context, connection togetherSocket, first json.RawMessage,
+) (live.Inbound, bool) {
+	var hello live.Inbound
+	err := strictjson.UnmarshalKnownKeys(first, &hello)
+	if unknown, isUnknown := errors.AsType[*strictjson.UnknownKeyError](err); isUnknown {
+		server.logger.InfoContext(ctx, "live: a device sent a key the live protocol does not have",
+			slogx.EventKey, "liveUnknownKey", "err", err)
+		_ = connection.writeJSON(ctx, live.UnknownKeyRefusal(unknown.Key))       //nolint:errcheck // closing after it
+		_ = connection.closeWith(websocket.StatusPolicyViolation, "unknown key") //nolint:errcheck // closing
+		return live.Inbound{}, false
+	}
+	if err != nil {
+		_ = connection.closeWith(websocket.StatusPolicyViolation, "say hello first") //nolint:errcheck // closing
+		return live.Inbound{}, false
+	}
+	return hello, true
+}
+
+// liveHearing is what readLive passes on of a device's messages: each move of its tab, to the front
+// or behind (D338 §2); a message of a type it does not know, from a page of another build; and a key
+// it does not know, which it has answered with its refusal (D673).
+type liveHearing struct {
+	showFront   func(isInFront bool)
+	unknownType func(live.MessageType)
+	unknownKey  func(key string)
+}
+
+// onceFor is heard called for the first key alone: a connection's first refusal is logged, not each.
+func onceFor(heard func(key string)) func(key string) {
+	isHeard := false
+	return func(key string) {
+		if !isHeard {
+			isHeard = true
+			heard(key)
+		}
+	}
+}
+
+// readLive answers each ping the device sends and passes on the rest as heard says, until the socket
+// or ctx ends or the device sends nothing for silence, and says why it ended. A message of a type it
+// does not know is only passed on: the live protocol refuses no type. One of a type it knows with a
+// key no live message has is answered rejected, unknownKey, naming the key, and nothing in it is acted
+// on (D673 §1). The server's own types, sent back, are ignored.
 func readLive(
-	ctx context.Context, connection togetherSocket, send live.Sender, showFront func(isInFront bool),
-	heardUnknown func(live.MessageType), silence time.Duration,
+	ctx context.Context, connection togetherSocket, send live.Sender, heard liveHearing, silence time.Duration,
 ) error {
 	for {
-		var message live.Inbound
+		var raw json.RawMessage
 		readContext, cancel := context.WithTimeoutCause(ctx, silence, errSilent)
-		err := connection.readJSON(readContext, &message)
+		err := connection.readJSON(readContext, &raw)
 		isSilent := errors.Is(context.Cause(readContext), errSilent)
 		cancel()
 		if isSilent {
@@ -146,20 +193,48 @@ func readLive(
 		if err != nil {
 			return err
 		}
-		switch message.Type {
-		case live.MessagePing:
+		message, unknownKey, err := liveInboundOf(raw)
+		if err != nil {
+			return err
+		}
+		switch {
+		case !message.Type.IsKnown():
+			heard.unknownType(message.Type)
+		case unknownKey != "":
+			send(live.UnknownKeyRefusal(unknownKey)) // acting on nothing in it
+			heard.unknownKey(unknownKey)
+		case message.Type == live.MessagePing:
 			send(live.Outbound{Type: live.MessagePong, TMono: message.TMono})
-		case live.MessageFront:
-			showFront(!message.IsBehind)
-		// The server's own messages, never a page's: a cast's sending (D364; VQ90) and a removed
-		// device's signing out (VQ87) among them, and a Watch Together part's change.
-		case live.MessageHello, live.MessageDevices, live.MessageReceive,
-			live.MessageSending, live.MessagePong,
-			live.MessageSignedOut, live.MessageTogether:
+		case message.Type == live.MessageFront:
+			heard.showFront(!message.IsBehind)
 		default:
-			heardUnknown(message.Type)
+			// The server's own messages, never a page's: a cast's sending (D364; VQ90) and a removed
+			// device's signing out (VQ87) among them, and a Watch Together part's change.
 		}
 	}
+}
+
+// liveInboundOf is a device's live message, decoded with every key known (D673), and the first key no
+// live message has, "" for none, where it has one; a message of a type the core does not know is
+// decoded as before, its keys unchecked, since a type of another build has keys of its own (§3). An
+// error is a message that is no message at all.
+func liveInboundOf(raw json.RawMessage) (live.Inbound, string, error) {
+	var message live.Inbound
+	err := strictjson.UnmarshalKnownKeys(raw, &message)
+	unknown, isUnknown := errors.AsType[*strictjson.UnknownKeyError](err)
+	if !isUnknown {
+		if err != nil {
+			return message, "", fmt.Errorf("a message that is no live message: %w", err)
+		}
+		return message, "", nil
+	}
+	if err := strictjson.Unmarshal(raw, &message); err != nil {
+		return message, "", fmt.Errorf("a message that is no live message: %w", err)
+	}
+	if !message.Type.IsKnown() {
+		return message, "", nil
+	}
+	return live.Inbound{Type: message.Type}, unknown.Key, nil
 }
 
 // writeLive writes the registry's messages to the device until the outbox closes. Once it has written

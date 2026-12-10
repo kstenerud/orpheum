@@ -39,7 +39,35 @@ const (
 	// says it stays the page load's (the owner's staging walk, 2026-11-25: a page open before showed
 	// "Start a session" until reloaded).
 	MessageTogether MessageType = "together"
+	// MessageRejected answers a device's message with a key no live message has (UnknownKeyRefusal,
+	// D673): nothing in it was acted on.
+	MessageRejected MessageType = "rejected"
 )
+
+// IsKnown is whether the core knows a message of kind, a device's or its own: a message of a kind
+// it does not know, from a page of another build, is logged and not refused (D673 §3).
+func (kind MessageType) IsKnown() bool {
+	switch kind {
+	case MessageHello, MessagePing, MessageFront,
+		MessageDevices, MessageReceive, MessageSending, MessagePong, MessageSignedOut, MessageTogether,
+		MessageRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// CodeUnknownKey is a rejected message's code for a key no live message has: the Watch Together
+// socket's code for one (D670), so a page answers both alike.
+const CodeUnknownKey = "unknownKey"
+
+// UnknownKeyRefusal is what a device's live message is answered with when it has a key no live
+// message has (D673): a rejected message, code CodeUnknownKey, naming the key, and nothing in it
+// acted on. The live protocol carries no version: the page asks the server which client it serves,
+// and loads it where it is the older; else the key is a bug in that client.
+func UnknownKeyRefusal(key string) Outbound {
+	return Outbound{Type: MessageRejected, Code: CodeUnknownKey, Key: key}
+}
 
 // Inbound is one message a device sends.
 type Inbound struct {
@@ -74,6 +102,9 @@ type Outbound struct {
 	Sending *Sending `json:"sending,omitempty"`
 	// TMono is a pong's: its ping's.
 	TMono int64 `json:"tMono,omitempty"`
+	// Code and Key are a rejected message's: why, and the key the core did not know (D673).
+	Code string `json:"code,omitempty"`
+	Key  string `json:"key,omitempty"`
 }
 
 // Receive is a cast as its receiver is handed it: the session of one it leads, by a credential of

@@ -113,6 +113,16 @@ split-device sketch's §4.3 relays them only to the same member's player, which 
 for free. If the owner prefers one socket per device, the together socket could later become the
 general socket of a signed-in device; that refactor is not needed for the first build.
 
+**A key the core does not know is refused on the live connection too** (D673, as D670 for Watch
+Together, cut-a §5.1): each message a device sends on it is decoded knowing every key, and one with
+a key no live message has is answered `rejected`, code `unknownKey`, its `key` naming the first such
+key, and nothing in it is acted on; the connection goes on. A hello with one registers nothing and
+is closed after the refusal (1008), and the page does not open the connection again. The live
+protocol has no version. A message of a type the core does not know is logged, not refused, and
+which channel a first message opens is read leniently. The web client answers the key as it does a
+Watch Together one, once per key on the page; the Cast receiver reports it as a bug and reloads
+nothing. The messages themselves are `internal/core/live`'s `messages.go`.
+
 ## 4. The receiver
 
 - **Asking first** ([D358](../../decisions/working-notes.md#d358--a-cast-asks-the-receiving-device-first-device-wants-to-play-film-here-whose-play-is-the-press-that-starts-it-with-sound-and-full-screen)).

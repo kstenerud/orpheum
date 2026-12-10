@@ -360,7 +360,9 @@ in this page, which has been reported." where the session's other ends are said.
 server which client it serves, once per key on the page: an older page loads the newer client as
 any out-of-date page does, at once where nothing plays and as its person leaves the film where one
 does, saying so meanwhile; a page of the client served reports the key to the core's log as a bug
-in itself. The Cast receiver reports it as a bug, and its hello refused so ends its cast.
+in itself. The Cast receiver reports it as a bug, and its hello refused so ends its cast. The live
+connection, which shares the socket's address, refuses a key it does not know the same way (D673;
+plans/cast-to-device.md §3).
 
 | Direction | `type` | Fields |
 | --- | --- | --- |

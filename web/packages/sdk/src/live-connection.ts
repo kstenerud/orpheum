@@ -30,7 +30,8 @@ import {
 import { ShownCheck } from "./shown-check.ts";
 import { whenPageChanges, type PageOfConnection } from "./shown-page.ts";
 import { deadAfterUnansweredPings, nextReconnect, pingEveryMs } from "./together-connection.ts";
-import type { OpenTogetherSocket, TogetherSocket } from "./together.ts";
+import { unknownKeyCode, type OpenTogetherSocket, type TogetherSocket } from "./together.ts";
+import { heardUnknownKey } from "./together-unknown-key.ts";
 
 /**
  * A cast handed to this device to receive: its session of one, what it plays, and who cast it; handed
@@ -236,7 +237,12 @@ export type LiveMessage =
   | { readonly type: "pong"; readonly tMono: number }
   | { readonly type: "signedOut" }
   /** The person's Watch Together part changed, here or on another device of theirs: read it again. */
-  | { readonly type: "together" };
+  | { readonly type: "together" }
+  /**
+   * A message of this page's refused, nothing in it acted on: for unknownKeyCode, its key the core
+   * does not know (D673), "" for any other code.
+   */
+  | { readonly type: "rejected"; readonly code: string; readonly key: string };
 
 /** A list of device ids, which the core's live.Outbound omits where empty (omitempty). */
 const idsSchema = optional(array(number()), () => []);
@@ -262,11 +268,24 @@ const liveSchemas: MessageSchemas<LiveMessage> = new Map<
   ["pong", object({ type: literal("pong"), tMono: optional(number(), 0) })],
   ["signedOut", object({ type: literal("signedOut") })],
   ["together", object({ type: literal("together") })],
+  // live.Outbound omits an empty key (omitempty).
+  ["rejected", object({ type: literal("rejected"), code: string(), key: optional(string(), "") })],
 ]);
 
 /** Reads one message the server sent on a live connection (SocketRead). */
 export function readLiveMessage(text: string): SocketRead<LiveMessage> {
   return readSocketMessage(liveSchemas, text);
+}
+
+/**
+ * A key the core does not know (D673): answered as a Watch Together one is, once per key on the page.
+ * Refused in the hello, the server closes the socket for policy next, and the connection stops for
+ * good (#closed): opened again, it would be refused for ever.
+ */
+function heardRejected(code: string, key: string): void {
+  if (code === unknownKeyCode) {
+    heardUnknownKey(key, "live");
+  }
 }
 
 class PageLiveConnection implements LiveConnection {
@@ -430,8 +449,11 @@ class PageLiveConnection implements LiveConnection {
     this.#send({ type: "ping", tMono: Math.max(1, Math.round(this.#options.monotonicMs())) });
   };
 
-  /** A message's text as read, or undefined where it was refused (reported) or of an unknown type. */
-  #read(text: string): LiveMessage | undefined {
+  /**
+   * A message's text as read, or undefined where it was refused (reported), of an unknown type, or
+   * the core's refusal of a key, which is answered here (D673).
+   */
+  #read(text: string): Exclude<LiveMessage, { readonly type: "rejected" }> | undefined {
     const read = readLiveMessage(text);
     if (read.outcome === "refused") {
       this.#reportRefusal(read.why);
@@ -443,6 +465,10 @@ class PageLiveConnection implements LiveConnection {
       noteForTheLog(
         `the live connection dropped a message it cannot read: type ${JSON.stringify(read.type)}`,
       );
+      return undefined;
+    }
+    if (read.message.type === "rejected") {
+      heardRejected(read.message.code, read.message.key);
       return undefined;
     }
     return read.message;

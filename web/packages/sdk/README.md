@@ -272,7 +272,11 @@ events, streams and `WebSocket`.
   tab in front, and the cast handed to it until taken, pings, and connects again with a growing wait, but not after the server
   refused the sign-in. Once told the devices it pings once, and knows by the answer, which the server
   sends only after anything it hands a connection as it connects, that no cast was handed
-  (`isReceiveKnown`, D383 §2). `src/live-connection.test.ts`. **It hears its page as the session connection
+  (`isReceiveKnown`, D383 §2). `src/live-connection.test.ts`. A key the core refused in one of its
+  messages (`rejected`, `unknownKey`, D673) is answered as a Watch Together one is, once per key on
+  the page (`heardUnknownKey` with the channel `live`, whose report names a live message); refused in
+  the hello, the server closes the socket for policy and it connects no more, as it would be refused
+  for ever. `src/live-connection.test.ts`. **It hears its page as the session connection
   does, by the same mechanism** (`whenPageChanges`, `src/shown-page.ts`; `ShownCheck`): shown again,
   or the way to the core back, it pings at once and drops a socket that does not answer within
   `shownAnswerWithinMs`, and one waiting to connect again connects then; its own pings waited out

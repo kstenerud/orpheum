@@ -95,3 +95,24 @@ describe("a key the core refused in a Watch Together message (D670)", () => {
     expect(sent.join("\n")).toMatch(/"rat".*development page.*a bug in this client/u);
   });
 });
+
+describe("a key the core refused in a live message (D673)", () => {
+  it("on the page of the client served, reports a bug in this client's live message", async () => {
+    const sent = failuresSent();
+    const { client, reload } = pageServed("index-NOW.js", "index-NOW.js");
+    await answerUnknownKey("isBehindd", client, "live");
+    expect(reload).not.toHaveBeenCalled();
+    expect(sent.join("\n")).toMatch(
+      /a live connection's message .*"isBehindd".*index-NOW\.js.*a bug in this client \(D673\)/u,
+    );
+    expect(sent.join("\n")).not.toContain("Watch Together");
+  });
+
+  it("on a page older than the client served, has the page load that client as an out-of-date page does", async () => {
+    const sent = failuresSent();
+    const { client, watch } = pageServed("index-OLD.js", "index-NEW.js");
+    await answerUnknownKey("isBehindd", client, "live");
+    expect(watch.isOutdated()).toBe(true);
+    expect(sent).toEqual([]);
+  });
+});
