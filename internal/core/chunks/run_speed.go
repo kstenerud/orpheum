@@ -72,7 +72,7 @@ func (service *Service) keepRunSpeed(
 	if err != nil {
 		service.logger.WarnContext(ctx, "could not keep a run's speed",
 			slogx.EventKey, "runSpeedKeepFailed", "nodeId", nodeID,
-			"storeDir", command.StoreDir, "err", err)
+			logKeyStoreDir, command.StoreDir, "err", err)
 		return
 	}
 	kind := kindOf(film.picture)
@@ -99,7 +99,7 @@ func (service *Service) keepRunSpeed(
 	if err != nil {
 		service.logger.WarnContext(ctx, "could not keep a run's speed",
 			slogx.EventKey, "runSpeedKeepFailed", "nodeId", nodeID,
-			"storeDir", command.StoreDir, "err", err)
+			logKeyStoreDir, command.StoreDir, "err", err)
 	}
 }
 
@@ -277,7 +277,7 @@ func (service *Service) endMeasuring(ctx context.Context, nodeID int64, command 
 	service.preemptions.EndHoldToMeasure(ctx, nodeID)
 	service.logger.InfoContext(ctx, "ended the hold to measure a played run: its speed window is made or it ended",
 		slogx.EventKey, "playedRunHoldEnded",
-		"nodeId", nodeID, "storeDir", command.StoreDir)
+		"nodeId", nodeID, logKeyStoreDir, command.StoreDir)
 }
 
 // isWindowMade is whether a run of command has made its speed window's film once it made its chunks

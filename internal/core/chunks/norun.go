@@ -73,7 +73,7 @@ func (service *Service) noRunPlannedOf(
 func (service *Service) logUnwantedAsk(ctx context.Context, dir string, planned NoRunPlanned) {
 	service.runs.keepNoRunPlanned(dir, planned)
 	service.logger.DebugContext(ctx, "planned no run of chunks: no player wants one from there",
-		append([]any{slogx.EventKey, "noRunPlanned", "storeDir", dir}, planned.Attributes()...)...)
+		append([]any{slogx.EventKey, "noRunPlanned", logKeyStoreDir, dir}, planned.Attributes()...)...)
 }
 
 // NoRunPlannedFor is the latest ask for the file's chunk that planned no run of its store, judged at

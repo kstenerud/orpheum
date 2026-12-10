@@ -4483,7 +4483,9 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   `encodeSessionRefused` at INFO (D663 note a). A start whose NVENC trial is refused so takes NVENC
   as working, decoding on the processors, not ruled out until a restart, and logs
   `nvencTrialSessionRefused` at INFO. A run refused into a store already holding the card's chunks
-  still fails (D663 note a, "Left").
+  ends busy (`nodeproto.RefusedBusy`), which the core never counts as the film failing: it tries the
+  run again after a wait doubling from 2 s to 16 s, and after two minutes of refusals tells its
+  players the server has no room to make it while it makes others (D667).
 - **Evidence:** 2026-12-09, the GPU test machine's RTX 3090 on driver 580.196 opened eight sessions,
   with or without the decode on the card, and refused the ninth.
 

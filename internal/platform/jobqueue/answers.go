@@ -94,6 +94,15 @@ type snoozed struct {
 	until time.Time
 }
 
+// SnoozedUntil is the time an answer has its job wait until, if it is a Snooze.
+func SnoozedUntil(answer error) (time.Time, bool) {
+	snooze, isSnoozed := errors.AsType[*snoozed](answer)
+	if !isSnoozed {
+		return time.Time{}, false
+	}
+	return snooze.until, true
+}
+
 func (snooze *snoozed) Error() string { return snooze.err.Error() }
 func (snooze *snoozed) Unwrap() error { return snooze.err }
 

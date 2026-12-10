@@ -7485,6 +7485,8 @@ production's chip.
   *"Do A now"* (2026-12-10): a refused session taken as a busy card, not a broken one, at the start's
   trial (NVENC kept, `nvencTrialSessionRefused`) and at a run (made again by x264 where its store
   allows, `encodeSessionRefused`).
+  Where it does not, the run ends busy and the core tries it again later, never counting it as a
+  failure (D667).
 - **The owner on the inventory, 2026-12-10:** "each node has an inventory of GPUs + CPUs that are
   capable of decoding and encoding various types of data (plus user policies regarding the hardware),
   and then routing resources based on availability." So the inventory is of decoding as well as

@@ -105,11 +105,12 @@ func storeNames(storeDir string) []any {
 
 // unfinishedRunLevel is the level a run of chunks that did not finish is logged at: info for a run
 // refused because its file changed or left its path since the scan, which happens to any library a
-// person tidies and which the core takes in its stride (D100, D363 §8); warn for every other end,
+// person tidies and which the core takes in its stride (D100, D363 §8), or because the card was busy,
+// its encode sessions all open, which is no fault of the install (D667); warn for every other end,
 // FFmpeg failing, a stall, a refusal for any other reason, which may mean the install is broken.
 func unfinishedRunLevel(report nodeproto.MakeChunksReport) slog.Level {
-	if report.State == nodeproto.RunRefused &&
-		(report.RefusalCode == nodeproto.RefusedChanged || report.RefusalCode == nodeproto.RefusedGone) {
+	if report.State == nodeproto.RunRefused && (report.RefusalCode == nodeproto.RefusedChanged ||
+		report.RefusalCode == nodeproto.RefusedGone || report.RefusalCode == nodeproto.RefusedBusy) {
 		return slog.LevelInfo
 	}
 	return slog.LevelWarn
@@ -379,8 +380,8 @@ func chunksRunFigures(made runMade, times chunksRunTimes) []any {
 }
 
 // runChunks makes the run's chunks from a source checked to be the one the core named (D100), and
-// says how far it got and how it ended: done, FFmpeg failing on the source, stalled, or refused
-// without trying. It notes in times when it made its first chunk.
+// says how far it got and how it ended: done, FFmpeg failing on the source, stalled, refused
+// without trying, or refused for a busy card (chunksRunEnd). It notes in times when it made its first chunk.
 func (agent *Agent) runChunks(
 	ctx context.Context, nodeID int64, held attempt, command nodeproto.MakeChunks, times *chunksRunTimes,
 ) nodeproto.MakeChunksReport {
@@ -420,11 +421,25 @@ func (agent *Agent) runChunks(
 	traced := chunks.WithTrace(ctx, times.readings.trace())
 	last, decodedOn, err := agent.workers.ChunkMaker.Make(traced, source, command, onChunk)
 	times.decodedOn = decodedOn
+	return chunksRunEnd(last, err)
+}
+
+// chunksRunEnd is how a run that made chunks through last ended, err its maker's word: done; refused
+// for want of room on the prepared directory's disk, or because the card refused its encoder a session,
+// its sessions all open (encode.IsSessionRefused), a run the maker could not make again by x264
+// (D663 note a): busy, which the core tries again later and does not count as FFmpeg failing on the
+// film (D667); stalled; or FFmpeg failing on the source.
+func chunksRunEnd(last int, err error) nodeproto.MakeChunksReport {
+	refusedFor := func(code nodeproto.RefusalCode) nodeproto.MakeChunksReport {
+		return nodeproto.MakeChunksReport{
+			State: nodeproto.RunRefused, LastChunk: last, Refusal: err.Error(), RefusalCode: code,
+		}
+	}
 	switch stall := stallOf(err); {
 	case errors.Is(err, prepared.ErrNoRoom):
-		noRoom := refused(err)
-		noRoom.RefusalCode, noRoom.LastChunk = nodeproto.RefusedNoRoom, last
-		return noRoom
+		return refusedFor(nodeproto.RefusedNoRoom)
+	case encode.IsSessionRefused(err):
+		return refusedFor(nodeproto.RefusedBusy)
 	case stall != nil:
 		return nodeproto.MakeChunksReport{State: nodeproto.RunStalled, LastChunk: last, Stall: stall}
 	case err != nil:

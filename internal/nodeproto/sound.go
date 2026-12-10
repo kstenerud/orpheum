@@ -72,3 +72,10 @@ const RefusedGone RefusalCode = "gone"
 // RefusedNoRoom is a run refused because the prepared directory's disk is past its limit and
 // nothing can be evicted: the core waits for the node's status to show room (D231 §5).
 const RefusedNoRoom RefusalCode = "noRoom"
+
+// RefusedBusy is a run of chunks the card refused an encode session, its sessions all open, which the
+// node could not make again by its software encoder: its store holds the card's chunks, which another
+// encoder's would not follow (D663 note a). It keeps the chunks it made, LastChunk says which. The
+// card is busy, not broken, and the film is not at fault: the core does not count it as FFmpeg failing
+// at the chunk, and tries the run again after a wait, giving it up as too busy past a bound (D667).
+const RefusedBusy RefusalCode = "busy"

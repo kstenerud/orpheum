@@ -103,7 +103,7 @@ func (service *Service) recordFailure(ctx context.Context, dir string, chunk int
 			"until the film is played anew, and a picture or sound copied is offered no more meanwhile, its "+
 			"playbacks started anew playing the picture or sound the server makes (D500 §2)",
 			slogx.EventKey, "chunkFailedAgainNotRetried",
-			"storeDir", dir, "chunk", chunk, "failures", count, "why", why)
+			logKeyStoreDir, dir, "chunk", chunk, "failures", count, "why", why)
 	}
 }
 

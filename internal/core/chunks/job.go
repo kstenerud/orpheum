@@ -402,7 +402,7 @@ func (service *Service) takeProgress(ctx context.Context, attempt nodes.Attempt,
 	// job (the queue audit, 2026-11-23).
 	if err := service.StopUnwanted(ctx, fileOfStore(command.StoreDir)); err != nil {
 		service.logger.WarnContext(ctx, "could not stop a run of chunks no player wants",
-			slogx.EventKey, "chunkRunStopFailed", "storeDir", command.StoreDir,
+			slogx.EventKey, "chunkRunStopFailed", logKeyStoreDir, command.StoreDir,
 			"jobId", attempt.JobID, "err", err)
 	}
 	if err := service.keepRunsFast(ctx, attempt.NodeID); err != nil {
@@ -424,13 +424,13 @@ func (service *Service) knowStoreOf(ctx context.Context, dir string) {
 	named, isStore := storeOf(dir)
 	if !isStore {
 		service.logger.WarnContext(ctx, "a run's progress names no store of chunks",
-			slogx.EventKey, "chunkProgressNoStore", "storeDir", dir)
+			slogx.EventKey, "chunkProgressNoStore", logKeyStoreDir, dir)
 		return
 	}
 	storeID, err := service.storeIDOf(ctx, named.fileID, named.stream, named.key)
 	if err != nil {
 		service.logger.WarnContext(ctx, "could not record the store of a run's progress",
-			slogx.EventKey, "chunkProgressStoreUnrecorded", "storeDir", dir, "err", err)
+			slogx.EventKey, "chunkProgressStoreUnrecorded", logKeyStoreDir, dir, "err", err)
 		return
 	}
 	service.runs.knowStoreID(dir, storeID)
@@ -454,13 +454,17 @@ func (service *Service) recordEnd(_ context.Context, _ int64, result nodeproto.R
 
 // takeEnd takes the node's word on how a run ended, and says how the job ended: done; FFmpeg
 // failing on the source, which fails again; stalled, tried again once; refused for want of room,
-// parked until the node's disk has it; refused for its film not at the place read, tried again at
-// once at a copy beside it (readElsewhere); or refused otherwise, tried again. Whatever the run made
-// before it ended its recorder has already known made (recordEnd).
+// parked until the node's disk has it; refused for its node's card being busy, tried again after a
+// wait and never counted as a failure (waitOutBusyCard, D667); refused for its film not at the place
+// read, tried again at once at a copy beside it (readElsewhere); or refused otherwise, tried again.
+// Whatever the run made before it ended its recorder has already known made (recordEnd).
 func (service *Service) takeEnd(
 	ctx context.Context, job jobs.Job, nodeID int64, command nodeproto.MakeChunks, report nodeproto.MakeChunksReport,
 ) error {
 	what := "the run of " + command.StoreDir
+	if report.State != nodeproto.RunRefused || report.RefusalCode != nodeproto.RefusedBusy {
+		service.runs.notBusy(command.StoreDir)
+	}
 	switch report.State {
 	case nodeproto.RunDone:
 		service.runs.forget(command.StoreDir, command.FirstChunk)
@@ -477,6 +481,9 @@ func (service *Service) takeEnd(
 			})
 	case nodeproto.RunRefused:
 		refused := nodes.RefusalError(nodeID, what, report.Refusal, report.RefusalCode)
+		if report.RefusalCode == nodeproto.RefusedBusy {
+			return service.waitOutBusyCard(ctx, nodeID, command, refused)
+		}
 		if report.RefusalCode == nodeproto.RefusedNoRoom {
 			// Its prepared directory's disk is full: the node's runs wait until its status shows
 			// room (D231 §5).
@@ -527,7 +534,8 @@ func (service *Service) readElsewhere(
 	}
 	service.logger.InfoContext(ctx, "a run of chunks found its film not at a place; it reads another place "+
 		"of it on the node",
-		slogx.EventKey, "chunkRunReadsAnotherPlace", "fileId", fileID, "nodeId", nodeID, "storeDir", command.StoreDir)
+		slogx.EventKey, "chunkRunReadsAnotherPlace", "fileId", fileID, "nodeId", nodeID,
+		logKeyStoreDir, command.StoreDir)
 	service.logger.DebugContext(ctx, "the places a run of chunks leaves and reads instead",
 		slogx.EventKey, "chunkRunReadsAnotherPlace", "fileId", fileID, "nodeId", nodeID,
 		"from", string(place), "to", string(next.ReportedPathRaw))

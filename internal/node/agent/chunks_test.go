@@ -692,3 +692,31 @@ func TestAgent_ARunOfChunksIsLoggedWithWhereItsTimeToTheFirstChunkWent(t *testin
 func (tracingChunkMaker) StretchOf(nodeproto.MakeChunks) execx.Stretch { return execx.Stretch{} }
 
 func (tracingChunkMaker) DecodingOf(nodeproto.MakeChunks) encode.Decoding { return encode.DecodedOnCPU }
+
+// A run the card refused an encode session, its sessions all open, which the maker could not make
+// again by x264, ends busy, keeping the chunks it made, and is logged at info: the card is busy, not
+// broken, and the core neither counts it as FFmpeg failing on the film nor gives the chunk up for it
+// (D667). Any other failure of FFmpeg's is still the film's, and warned of.
+func TestChunksRunEnd_ARunTheCardRefusedASessionEndsBusyKeepingWhatItMade(t *testing.T) {
+	t.Parallel()
+	refused := &execx.RunError{
+		Tool: execx.FFmpeg, ExitStatus: 1, Err: errors.New("exit status 1"),
+		StderrTail: "[h264_nvenc @ 0x5] OpenEncodeSessionEx failed: incompatible client key (21): (no details)",
+	}
+	busy := chunksRunEnd(7, fmt.Errorf("make chunks: %w", refused))
+	if busy.State != nodeproto.RunRefused || busy.RefusalCode != nodeproto.RefusedBusy || busy.LastChunk != 7 ||
+		!strings.Contains(busy.Refusal, "OpenEncodeSessionEx") || busy.Failure != "" {
+		t.Errorf("a run the card refused ended %+v; want refused busy through chunk 7, in FFmpeg's words", busy)
+	}
+	if level := unfinishedRunLevel(busy); level != slog.LevelInfo {
+		t.Errorf("a run the card refused is logged at %v; want info", level)
+	}
+	failing := &execx.RunError{
+		Tool: execx.FFmpeg, ExitStatus: 1, Err: errors.New("exit status 1"), StderrTail: "Invalid data",
+	}
+	failed := chunksRunEnd(-1, failing)
+	if failed.State != nodeproto.RunFailed || failed.RefusalCode != "" || unfinishedRunLevel(failed) != slog.LevelWarn {
+		t.Errorf("a run FFmpeg failed on ended %+v, logged at %v; want failed, warned of", failed,
+			unfinishedRunLevel(failed))
+	}
+}

@@ -88,6 +88,11 @@ func Assign(until time.Time) error { return jobqueue.Assign(until) }
 // priority's queue at no cost of an attempt (jobqueue.Bump, D255 §2).
 func Bump(err error) error { return jobqueue.Bump(err) }
 
+// Snooze answers that the job waits until until, at no cost of an attempt, while its runner goes on
+// with other jobs; a repeat request does not bring it forward (jobqueue.Snooze): a run of chunks whose
+// node's card is busy waits so, however often its players ask for it (D667).
+func Snooze(err error, until time.Time) error { return jobqueue.Snooze(err, until) }
+
 // AssignTo is Assign, naming who holds the work, written with the job's assignment in one write;
 // then is done once it is: the work handed to its node, so the node's word, however soon it comes,
 // finds the job assigned (jobqueue.AssignTo).

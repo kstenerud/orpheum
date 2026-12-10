@@ -268,6 +268,11 @@ var wireShapeByVersion = map[int]string{
 	// changes, Quick Sync to VAAPI (D663 §1), would continue its old encoder's stores: a node of 90, still
 	// on Quick Sync, would make the new stores, which a node of 91 on VAAPI would then continue.
 	91: "98e4ba3c4a98231dc021a8e68696ff7cabb35909bd2ec92dd858544d353e0117",
+	// 92 adds the refusal code busy, a run of chunks the card refused an encode session (D667): the shape
+	// is 91's, but a core of 91 would take it as any refusal, retried on its back-off at the cost of an
+	// attempt, and a node of 91 says such a run failed, which a core of 92 counts toward giving its
+	// chunk up.
+	92: "98e4ba3c4a98231dc021a8e68696ff7cabb35909bd2ec92dd858544d353e0117",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -509,6 +514,15 @@ var routesByVersion = map[int][]string{
 	},
 	// 91 raises QualityRecipe to 5; the routes are 90's.
 	91: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 92 adds the refusal code busy (D667); the routes are 91's.
+	92: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

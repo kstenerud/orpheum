@@ -178,7 +178,9 @@ func mayBeLedIn(kind nodeproto.ChunkStreamKind) bool {
 // store holds no init, so no chunk of the node's encoder, it is made again at once by the software
 // encoder (encode.Software), decoded on the CPU, and the store's later runs encode so while it holds
 // an init: every chunk of a store follows its one init, and the two encoders' parameter sets differ.
-// Each refusal is logged (encodeSessionRefused), at INFO: the card is busy, not broken (go.md §10).
+// Any other keeps what it made and returns the refusal, which the node tells the core as busy
+// (nodeproto.RefusedBusy, D667). Each refusal is logged (encodeSessionRefused), at INFO: the card is
+// busy, not broken (go.md §10).
 func (maker *Maker) Make(
 	ctx context.Context, source execx.Film, command nodeproto.MakeChunks, onChunk func(n int),
 ) (int, encode.Decoding, error) {

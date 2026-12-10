@@ -141,11 +141,13 @@ func (tracker *runTracker) isEvicted(dir string) bool {
 	return !tracker.storeLocked(dir).evictedAt.IsZero()
 }
 
-// unevict clears the store's eviction: a player's stall asks for it again, a new try.
+// unevict clears the store's eviction: a player's stall asks for it again, a new try, which a busy
+// card is given its whole wait again for (busy.go).
 func (tracker *runTracker) unevict(dir string) {
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
-	tracker.storeLocked(dir).evictedAt = time.Time{}
+	known := tracker.storeLocked(dir)
+	known.evictedAt, known.busy = time.Time{}, busyCard{}
 }
 
 // keepRunsFast keeps the runs nodeID is making faster than playback (D250 §6): when one of two or
@@ -214,8 +216,8 @@ func (service *Service) forgetCut(
 		service.runs.drop(victim.dir, victim.first)
 		service.logger.WarnContext(ctx, "cancelled a run of chunks no one played from: its node could not "+
 			"keep every run faster than playback",
-			slogx.EventKey, "chunkRunCancelledTooSlow", "nodeId", nodeID, "storeDir", victim.dir,
-			"firstChunk", victim.first, "lastChunk", victim.last, "slowestPercent", slowestPercent,
+			slogx.EventKey, "chunkRunCancelledTooSlow", "nodeId", nodeID, logKeyStoreDir, victim.dir,
+			logKeyFirstChunk, victim.first, "lastChunk", victim.last, "slowestPercent", slowestPercent,
 			"runSpeeds", speeds)
 		return
 	}
@@ -223,15 +225,15 @@ func (service *Service) forgetCut(
 		service.runs.drop(victim.dir, victim.first)
 		service.logger.WarnContext(ctx, "moved a run's players down a quality: its node could not "+
 			"keep every run faster than playback",
-			slogx.EventKey, "chunkRunPlayersMovedDown", "nodeId", nodeID, "storeDir", victim.dir,
-			"firstChunk", victim.first, "lastChunk", victim.last, "slowestPercent", slowestPercent,
+			slogx.EventKey, "chunkRunPlayersMovedDown", "nodeId", nodeID, logKeyStoreDir, victim.dir,
+			logKeyFirstChunk, victim.first, "lastChunk", victim.last, "slowestPercent", slowestPercent,
 			"runSpeeds", speeds)
 		return
 	}
 	service.runs.evict(victim.dir, victim.first, now)
 	service.logger.WarnContext(ctx, "evicted a run of chunks: its node could not keep every run faster than playback",
 		slogx.EventKey, "chunkRunEvictedTooSlow",
-		"nodeId", nodeID, "storeDir", victim.dir, "firstChunk", victim.first, "lastChunk", victim.last,
+		"nodeId", nodeID, logKeyStoreDir, victim.dir, logKeyFirstChunk, victim.first, "lastChunk", victim.last,
 		"wasInUse", victim.isInUse, "slowestPercent", slowestPercent, "runSpeeds", speeds)
 }
 

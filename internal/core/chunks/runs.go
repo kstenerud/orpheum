@@ -44,6 +44,9 @@ type storeRuns struct {
 	failureByChunk map[int]*runFailure
 	// lastNoRunPlanned is its latest player's ask that planned no run (NoRunPlanned); nil until one.
 	lastNoRunPlanned *NoRunPlanned
+	// busy is its runs its node's card refused an encode session in a row (busy.go, D667); zero
+	// unless one was.
+	busy busyCard
 }
 
 // run is one run of a store's chunks, first through last, made in order.

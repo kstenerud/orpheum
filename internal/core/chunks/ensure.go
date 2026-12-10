@@ -125,10 +125,10 @@ func (service *Service) ensure(ctx context.Context, asked ensuring) error {
 			slogx.EventKey, "chunkRunQueued",
 			"fileId", fileID, "nodeId", film.file.NodeID, "chunkStoreId", storeID, "stream", stream.Name(),
 			"playbackId", asked.playbackID, "wantedChunk", wanted,
-			"firstChunk", first, "lastChunk", last, "firstChunkStartMs", film.grid.StartsMs[first],
+			logKeyFirstChunk, first, "lastChunk", last, "firstChunkStartMs", film.grid.StartsMs[first],
 			"lastChunkEndMs", film.grid.endMs(last))
 		service.logger.DebugContext(ctx, "where a run of chunks is made",
-			slogx.EventKey, "chunkRunStore", "chunkStoreId", storeID, "storeDir", dir)
+			slogx.EventKey, "chunkRunStore", "chunkStoreId", storeID, logKeyStoreDir, dir)
 	}
 	return nil
 }
@@ -190,10 +190,10 @@ func (service *Service) requeue(ctx context.Context, film cutFilm, stream Stream
 	if isQueued {
 		service.logger.InfoContext(ctx, "queued a run of chunks again: its job was gone",
 			slogx.EventKey, "chunkRunQueuedAgain",
-			"chunkStoreId", storeID, "firstChunk", waiting.First, "lastChunk", waiting.Last,
+			"chunkStoreId", storeID, logKeyFirstChunk, waiting.First, "lastChunk", waiting.Last,
 			"madeThrough", waiting.MadeThrough)
 		service.logger.DebugContext(ctx, "where a run of chunks is made",
-			slogx.EventKey, "chunkRunStore", "chunkStoreId", storeID, "storeDir", dir)
+			slogx.EventKey, "chunkRunStore", "chunkStoreId", storeID, logKeyStoreDir, dir)
 	}
 	return nil
 }

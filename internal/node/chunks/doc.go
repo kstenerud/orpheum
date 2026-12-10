@@ -196,10 +196,14 @@
 //     (encode.Software), decoded on the CPU, and that store's later runs encode so while it holds an
 //     init, which every chunk of a store follows: the chunks carry no parameter sets of their own
 //     (GLOBAL_HEADER), and x264's are not NVENC's. One that made a chunk, or whose store holds the
-//     card's init, keeps what it made and fails. Each refusal is logged once, at INFO (encodeSessionRefused,
-//     with the refused encoder and whether it was made again). Enforced by
-//     TestMake_ARunTheCardRefusedAnEncodeSessionIsMadeAgainByX264AndItsVideoNotMarked and
-//     TestMake_ARunTheCardRefusedIsNotMadeAgainWhereItsStoreHoldsTheCardsChunks.
+//     card's init, keeps what it made and fails with the refusal, which the node tells the core as
+//     busy (nodeproto.RefusedBusy), tried again later and not counted as the film failing (D667).
+//     Each refusal is logged once, at INFO (encodeSessionRefused, with the refused encoder and whether
+//     it was made again). Enforced by
+//     TestMake_ARunTheCardRefusedAnEncodeSessionIsMadeAgainByX264AndItsVideoNotMarked,
+//     TestMake_ARunTheCardRefusedIsNotMadeAgainWhereItsStoreHoldsTheCardsChunks and, for the word
+//     the node sends, TestChunksRunEnd_ARunTheCardRefusedASessionEndsBusyKeepingWhatItMade
+//     (internal/node/agent).
 //   - A quality of a picture coded as interlaced fields (nodeproto.MakeChunks.IsPictureInterlaced)
 //     weaves each frame's fields into one picture before all else (execx.Deinterlace), one picture out
 //     for each in, on every encoder, and is decoded on the CPU even on VAAPI and NVENC; its command line is a

@@ -395,7 +395,14 @@
 //     runs FFmpeg failed on twice at the same chunk makes no run from there again until its film is
 //     forgotten (ForgetFile): its players are refused, ErrCannotBeMade, and FFmpeg's word is logged
 //     once. Enforced by TestEnsure_AChunkWhoseRunsFailedTwiceIsNotMadeAgain; through the API, the
-//     refusal is a 422 by TestChunks_AChunkThatCannotBeMadeIsRefusedForGood (internal/core/api). Its
+//     refusal is a 422 by TestChunks_AChunkThatCannotBeMadeIsRefusedForGood (internal/core/api). A
+//     run its node's card refused an encode session, its sessions all open (nodeproto.RefusedBusy),
+//     never counts toward that: its job waits, at no cost of an attempt, 2 s doubled for each
+//     refusal of its store in a row up to 16 s, which its players' asks do not bring forward; after
+//     two minutes of refusals its store is evicted, its players refused ErrNoRoomToMake until a stall
+//     asks for it again (busy.go, D667). Enforced by
+//     TestHandleMakeChunks_ARunTheCardRefusedWaitsLongerEachTimeAndIsNeverGivenUpAsFailing and
+//     TestHandleMakeChunks_ARunTheCardRefusedPastTheBoundIsGivenUpAsTooBusyNotAsFailing. Its
 //     init, the same from any run of the store, is never refused for it: asked for from a chunk given
 //     up on, it starts the run from the first after it that is not. Enforced by
 //     TestWant_AnInitAskedForFromAChunkGivenUpOnStartsTheRunAfterIt. Nor is a playback's start: one

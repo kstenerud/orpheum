@@ -36918,3 +36918,41 @@ default so that this effectively becomes the admin's setting as well."
 **Proven by:**
 - 1: `TestFileSoundOffset_SettingEveryonesForgetsTheAdminsOwnAlone` (internal/core/api)
 - 2: `web/apps/web/src/sound-menu.test.tsx`: Make it everyone's making the one request
+
+## D667 — A run of chunks its node's card refused a session is busy, tried again later, never a failure, amending D663 note a
+
+**Decided** (2026-12-10), by the project owner. Under D663 note a a run the card refused an encode
+session, its sessions all open, is made again by x264 only where its store holds no chunk of the
+card's: x264's chunks do not follow the card's init (D663 note b). A run so refused into a store that
+already held the card's chunks still failed, and the core counts two failures at one chunk as a
+chunk that cannot be made (`runFailuresToGiveUp`), so a busy card gave a chunk up until its film was
+forgotten, its players told the film cannot be converted. Offered (a) leaving it, or (b) the node
+saying busy and the core waiting it out, the owner: "Go with b."
+
+1. **The node says such a run busy.** It ends refused with the code `busy`
+   (`nodeproto.RefusedBusy`), keeping the chunks it made, `LastChunk` saying which, and logs it at
+   INFO: the card is busy, not broken. Node protocol 92; its shape is 91's, but a core of 91 would
+   retry it at the cost of an attempt, and a node of 91 says it failed, so the two refuse each other at
+   hello (D233 §9).
+2. **The core never counts it as FFmpeg failing at its chunk.** It waits and tries the run again, at
+   no cost of an attempt: 2 s after its store's first refusal in a row, doubled for each after it up
+   to 16 s (`jobs.Snooze`, which a player's ask does not bring forward), so a busy card is not asked
+   again and again while players wait. Each refusal is logged at INFO (`chunkRunCardBusy`); a run of
+   the store ending any other way starts the waits afresh.
+3. **After two minutes of refusals the store is given up as too busy, not as failing.** Its job ends,
+   the store is evicted as one too slow for its node's other runs is (D250 §6), and its players are
+   told at their next ask, 429, that the server cannot make the quality while it makes others for
+   other viewers, until a stall asks for it again with the waits afresh. Warned of once
+   (`chunkRunCardBusyGivenUp`). A card's sessions free as its other runs end; the resources design
+   that counts each card's sessions (navigation-and-widgets-answers-2026-10-27.md, "processors as
+   resources") replaces the wait.
+
+**Status:** decided.
+
+**Proven by:**
+- 1: `TestChunksRunEnd_ARunTheCardRefusedASessionEndsBusyKeepingWhatItMade` (internal/node/agent);
+  `TestProtocolVersion_IsRaisedWithAnyChangeToTheWire` (internal/nodeproto) records 92
+- 2: `TestHandleMakeChunks_ARunTheCardRefusedWaitsLongerEachTimeAndIsNeverGivenUpAsFailing`
+  (internal/core/chunks)
+- 3: `TestHandleMakeChunks_ARunTheCardRefusedPastTheBoundIsGivenUpAsTooBusyNotAsFailing`
+  (internal/core/chunks)
