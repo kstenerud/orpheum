@@ -76,7 +76,7 @@ export const enLibraries = {
     outcomeComplete: "scanned",
     // A scan that could not read somewhere, held removals back or left files for later: a
     // follow-up reads the rest without anyone asking (D669 §4).
-    outcomePartial: "partly scanned; the rest follows by itself",
+    outcomePartial: "partly scanned; the rest will be updated automatically in a later scan",
     outcomeUnreadable: "could not be read",
     outcomeWithheld: "removals wait for you",
     watching: "watched for changes",

@@ -7137,7 +7137,8 @@ scan in which any directory changed would close that, at the cost of no removal 
 back, left a video for later or had a file fail while read ends `partial`: its log line's outcome,
 `root_state.is_last_scan_partial` (step 0116; the stored outcome stays `complete`, as its facts are
 the known-good ones) and the API's `lastScanOutcome` say so, and the libraries page shows "partly
-scanned; the rest follows by itself" where a complete one shows "scanned".
+scanned; the rest will be updated automatically in a later scan" (the owner's words, 2026-12-10) where a complete one
+shows "scanned".
 
 ### Next batch: an interlaced picture its file does not say is one (the owner, 2026-12-08)
 
@@ -7555,3 +7556,8 @@ Seen on the way, for the next batch: the node started no watch on that root and 
 none of them that it is not watched; only the three roots on a network filesystem were refused aloud. The
 same was filed of one root on production. Until it is understood, a copy into such a root is found by its
 periodic scan alone.
+
+For the next batch (the owner, 2026-12-10: "We'll save the arm32 work for later"): the binary does not
+compile for 32-bit ARM, which a router of the owner's would need. The first failure left is
+`internal/core/instancedir/netfs_linux.go`, where a filesystem's type is 32 bits wide there; more may
+follow it. A MIPS router cannot run it at all: the SQLite library has no MIPS port.

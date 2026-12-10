@@ -83,7 +83,9 @@ describe("libraries", () => {
           />,
         ),
       );
-    expect(line("partial")).toContain("partly scanned; the rest follows by itself");
+    expect(line("partial")).toContain(
+      "partly scanned; the rest will be updated automatically in a later scan",
+    );
     expect(line("complete")).not.toContain("partly");
     expect(line("complete")).toContain("scanned");
   });
