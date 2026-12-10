@@ -196,7 +196,16 @@ export class StandingStill {
       `${still.loadedAheadS.toFixed(1)} s ahead, ${pictureAheadS.toFixed(1)} s of picture, ` +
       `${String(still.chunksLoaded)} chunks arrived, ${String(still.chunksNotHeld)} not held`;
     const { chunksLoaded, chunksNotHeld } = still;
-    if (isUnplayable({ forMs, chunksLoaded, chunksNotHeld, loadedAheadS, arrivingForMs })) {
+    if (
+      isUnplayable({
+        forMs,
+        chunksLoaded,
+        chunksNotHeld,
+        loadedAheadS,
+        arrivingForMs,
+        pictureAheadS,
+      })
+    ) {
       return { isUnplayable: true, note: `judged unplayable: ${facts}` };
     }
     if (still.isNoted || nowMs - still.sinceMs < standsStillAtMostMs) {

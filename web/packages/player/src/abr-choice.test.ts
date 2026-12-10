@@ -24,6 +24,7 @@ import {
   SmallChunkRun,
   startingLevel,
   standsStillAtMostMs,
+  standsWithAheadAtLeastS,
   steadyLevel,
   voiceCeiling,
   type ChunkOnItsWay,
@@ -275,6 +276,7 @@ describe("a quality this device cannot play (D266)", () => {
         chunksNotHeld: 0,
         loadedAheadS: 0,
         arrivingForMs: 0,
+        pictureAheadS: 0,
       }),
     ).toBe(true);
   });
@@ -285,6 +287,7 @@ describe("a quality this device cannot play (D266)", () => {
       chunksLoaded: 0,
       chunksNotHeld: 0,
       arrivingForMs: 0,
+      pictureAheadS: 0,
     };
     expect(isUnplayable({ ...fullStill, loadedAheadS: heldAheadAtLeastS })).toBe(true);
     expect(isUnplayable({ ...fullStill, loadedAheadS: heldAheadAtLeastS - 1 })).toBe(false);
@@ -301,6 +304,7 @@ describe("a quality this device cannot play (D266)", () => {
         chunksNotHeld,
         loadedAheadS: 0,
         arrivingForMs: 0,
+        pictureAheadS: 0,
       }),
     ).toBe(true);
     expect(
@@ -310,6 +314,7 @@ describe("a quality this device cannot play (D266)", () => {
         chunksNotHeld: chunksNotHeld - 1,
         loadedAheadS: 0,
         arrivingForMs: 0,
+        pictureAheadS: 0,
       }),
     ).toBe(false);
   });
@@ -322,6 +327,7 @@ describe("a quality this device cannot play (D266)", () => {
         chunksNotHeld: 0,
         loadedAheadS: 0,
         arrivingForMs: 0,
+        pictureAheadS: 0,
       }),
     ).toBe(false);
     expect(
@@ -331,6 +337,7 @@ describe("a quality this device cannot play (D266)", () => {
         chunksNotHeld: 0,
         loadedAheadS: 0,
         arrivingForMs: 0,
+        pictureAheadS: 0,
       }),
     ).toBe(false);
   });
@@ -408,7 +415,7 @@ describe("what a chunk given up says of the link (bandwidth-sampling-2026-10-29.
   });
 
   it("is one that stood still for arrivesStillAtMostMs, holding nothing where it stands, while chunks arrived", () => {
-    const nothingHeld = { forMs: 0, chunksNotHeld: 0, loadedAheadS: 0 };
+    const nothingHeld = { forMs: 0, chunksNotHeld: 0, loadedAheadS: 0, pictureAheadS: 0 };
     const arriving = { ...nothingHeld, chunksLoaded: chunksWhileArrivingStill };
     expect(isUnplayable({ ...arriving, arrivingForMs: arrivesStillAtMostMs })).toBe(true);
     expect(isUnplayable({ ...arriving, arrivingForMs: arrivesStillAtMostMs - 1 })).toBe(false);
@@ -419,5 +426,17 @@ describe("what a chunk given up says of the link (bandwidth-sampling-2026-10-29.
         arrivingForMs: 60_000,
       }),
     ).toBe(false);
+  });
+
+  it("is not one that stood still holding its picture ahead and nothing of both: its sound is what it lacks", () => {
+    const soundless = {
+      forMs: 0,
+      chunksNotHeld: 0,
+      loadedAheadS: 0,
+      chunksLoaded: chunksWhileArrivingStill,
+      arrivingForMs: arrivesStillAtMostMs,
+    };
+    expect(isUnplayable({ ...soundless, pictureAheadS: standsWithAheadAtLeastS })).toBe(false);
+    expect(isUnplayable({ ...soundless, pictureAheadS: standsWithAheadAtLeastS - 0.1 })).toBe(true);
   });
 });

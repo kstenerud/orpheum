@@ -548,6 +548,8 @@ export interface StandingStill {
   readonly loadedAheadS: number;
   /** How long it has stood still with no load failing, whatever it holds ahead, in ms. */
   readonly arrivingForMs: number;
+  /** How far ahead of its position it holds the picture alone, whatever of the sound, in seconds. */
+  readonly pictureAheadS: number;
 }
 
 /**
@@ -581,14 +583,19 @@ export const heldAheadAtLeastS = 4;
  * Chrome took a film's own 10-bit AV1 and HEVC pictures, filled its buffer and stood at 0
  * "playing", its decoder unable to keep up (the owner's friend, 2026-10-12). And whatever it holds
  * ahead, when it has stood still for arrivesStillAtMostMs with chunksWhileArrivingStill chunks
- * arrived and no load failed: what arrives is not held where it stands.
+ * arrived and no load failed: what arrives is not held where it stands. Not so while it holds the
+ * picture ahead (standsWithAheadAtLeastS of pictureAheadS): what it lacks then is the sound, and no
+ * other picture brings that. A Fire TV whose sound's run had been stopped after a held seek stood
+ * with 54 s of picture and no sound, and the film's own picture was given up (staging, 2026-12-10).
  */
 export function isUnplayable(still: StandingStill): boolean {
   return (
     still.chunksNotHeld >= chunksNotHeld ||
     (still.forMs >= standsStillAtMostMs &&
       (still.chunksLoaded >= chunksWhileStill || still.loadedAheadS >= heldAheadAtLeastS)) ||
-    (still.arrivingForMs >= arrivesStillAtMostMs && still.chunksLoaded >= chunksWhileArrivingStill)
+    (still.arrivingForMs >= arrivesStillAtMostMs &&
+      still.chunksLoaded >= chunksWhileArrivingStill &&
+      still.pictureAheadS < standsWithAheadAtLeastS)
   );
 }
 
