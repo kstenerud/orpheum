@@ -16,5 +16,5 @@ func ChangedAtOf(info fs.FileInfo) (time.Time, bool) {
 	if !ok {
 		return time.Time{}, false
 	}
-	return time.Unix(system.Ctim.Sec, system.Ctim.Nsec), true
+	return time.Unix(system.Ctim.Unix()), true
 }
