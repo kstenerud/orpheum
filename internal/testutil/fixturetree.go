@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 )
 
 // FixtureTreeFileCount is how many files BuildFixtureTree writes: the 200-file tree of cut-a's M2
@@ -72,6 +73,14 @@ func BuildFixtureTree(tb testing.TB) FixtureTree {
 	builder.writeFilms()
 	builder.tree.Files = builder.tree.Files[:FixtureTreeFileCount]
 	generateClips(tb, builder.tree.Root, videosIn(builder.videos, builder.tree.Files))
+	// Every file was last written long ago: one written a moment ago may still be being copied in,
+	// and the core leaves it for a later scan (D669 §1).
+	longAgo := time.Date(2020, time.January, 1, 0, 0, 0, 0, time.UTC)
+	for _, file := range builder.tree.Files {
+		if err := os.Chtimes(filepath.Join(builder.tree.Root, filepath.FromSlash(file)), longAgo, longAgo); err != nil {
+			tb.Fatal(err)
+		}
+	}
 	unreadable := filepath.Join(builder.tree.Root, filepath.FromSlash(builder.tree.UnreadablePath))
 	if err := os.Chmod(unreadable, 0o000); err != nil {
 		tb.Fatal(err)

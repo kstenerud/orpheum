@@ -118,6 +118,7 @@ func writeContainerFilms(t *testing.T, media string, films []containerFilm) []st
 			"-f", "lavfi", "-i", "testsrc2=size=" + film.picture + ":rate=25:duration=4",
 			"-f", "lavfi", "-i", fmt.Sprintf("sine=frequency=%d:sample_rate=%s:duration=4", 300+20*index, film.sound),
 		}, film.encoding...)...)
+		settle(t, paths[index])
 	}
 	return paths
 }

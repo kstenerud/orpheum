@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"os"
 	"path/filepath"
@@ -19,6 +20,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -156,6 +158,12 @@ func TestM2_EveryFileHasAFilingAndAReasonAndTheCoreNeverOpensAMediaPath(t *testi
 		}
 	})
 	checkFilings(t, tree, first)
+	failed := storetest.QueryRaw(t, openDatabase(t, config).Path(),
+		`SELECT hex(reported_path_raw) FROM place WHERE read_failure IS NOT NULL AND removed_at IS NULL`)
+	wantFailed := strings.ToUpper(hex.EncodeToString([]byte(filepath.Join(root, tree.UnreadablePath))))
+	if !slices.Contains(failed, wantFailed) {
+		t.Errorf("%d places carry a failed read, the mode-000 file's not among them", len(failed))
+	}
 
 	// The replay: the node opens the root while it can, then no one can read it.
 	media, err := confine.OpenMediaRoot(root)
@@ -206,8 +214,10 @@ func checkFilings(t *testing.T, tree testutil.FixtureTree, first map[string]stor
 	if len(missing) > 0 || len(first) != len(tree.Files) {
 		t.Fatalf("%d of %d files in persistent.db; missing %v", len(first), len(tree.Files), missing)
 	}
-	if unreadable := first[tree.UnreadablePath]; unreadable.filing != "errored" {
-		t.Errorf("the mode-000 file is %+v, want errored", unreadable)
+	// A video whose first read fails is not filed broken for good: its failed read is kept on its
+	// place, and it is read again (D669 §2).
+	if unreadable := first[tree.UnreadablePath]; unreadable.filing == "errored" {
+		t.Errorf("the mode-000 file is %+v, want it not filed errored", unreadable)
 	}
 	for path, got := range first {
 		isExtra := strings.Contains(path, "/Trailers/") || strings.HasSuffix(path, "-featurette.mkv")
