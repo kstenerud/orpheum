@@ -19,6 +19,8 @@ import (
 // disks are the filesystems the node's roots and prepared directory are on, each measured now
 // (D225 §3), and for a root, the facts the core tells its disk back by (D42, D208).
 func (agent *Agent) disks(ctx context.Context) []nodeproto.Disk {
+	// The hello's hardware and capabilities are written under the mutex when a later trial changes
+	// them, so its roots are read under it too.
 	agent.mutex.Lock()
 	paths := slices.Clone(agent.hello.RootPaths)
 	agent.mutex.Unlock()
