@@ -59,7 +59,7 @@ describe("a key the core refused in a Watch Together message (D670)", () => {
   it("on a page older than the client served, has the page load that client as an out-of-date page does", async () => {
     const sent = failuresSent();
     const { client, watch, reload } = pageServed("index-OLD.js", "index-NEW.js");
-    await answerUnknownKey("tMonoo", client);
+    await answerUnknownKey("tMonoo", "together", client);
     expect(watch.isOutdated()).toBe(true);
     expect(reload).not.toHaveBeenCalled(); // the update watch's, at the first safe moment
     expect(sent).toEqual([]);
@@ -68,7 +68,7 @@ describe("a key the core refused in a Watch Together message (D670)", () => {
   it("on the page of the client served, reports a bug in this client and reloads nothing", async () => {
     const sent = failuresSent();
     const { client, watch, reload } = pageServed("index-NOW.js", "index-NOW.js");
-    await answerUnknownKey("tMonoo", client);
+    await answerUnknownKey("tMonoo", "together", client);
     expect(watch.isOutdated()).toBe(false);
     expect(reload).not.toHaveBeenCalled();
     expect(sent.join("\n")).toMatch(/"tMonoo".*index-NOW\.js.*a bug in this client/u);
@@ -84,14 +84,14 @@ describe("a key the core refused in a Watch Together message (D670)", () => {
     services.api.use(watch.middleware("index-OLD.js"));
     const client = newerClientOver(services.api, "index-OLD.js", watch);
     expect(await client.isServed()).toBeUndefined();
-    await answerUnknownKey("tMonoo", client);
+    await answerUnknownKey("tMonoo", "together", client);
     expect(sent.join("\n")).toMatch(/"tMonoo".*could not be asked.*not known/u);
     expect(sent.join("\n")).not.toContain("a bug in this client");
   });
 
   it("on a development page, which never reloads, reports a bug", async () => {
     const sent = failuresSent();
-    await answerUnknownKey("rat", undefined);
+    await answerUnknownKey("rat", "together", undefined);
     expect(sent.join("\n")).toMatch(/"rat".*development page.*a bug in this client/u);
   });
 });
@@ -100,7 +100,7 @@ describe("a key the core refused in a live message (D673)", () => {
   it("on the page of the client served, reports a bug in this client's live message", async () => {
     const sent = failuresSent();
     const { client, reload } = pageServed("index-NOW.js", "index-NOW.js");
-    await answerUnknownKey("isBehindd", client, "live");
+    await answerUnknownKey("isBehindd", "live", client);
     expect(reload).not.toHaveBeenCalled();
     expect(sent.join("\n")).toMatch(
       /a live connection's message .*"isBehindd".*index-NOW\.js.*a bug in this client \(D673\)/u,
@@ -111,7 +111,7 @@ describe("a key the core refused in a live message (D673)", () => {
   it("on a page older than the client served, has the page load that client as an out-of-date page does", async () => {
     const sent = failuresSent();
     const { client, watch } = pageServed("index-OLD.js", "index-NEW.js");
-    await answerUnknownKey("isBehindd", client, "live");
+    await answerUnknownKey("isBehindd", "live", client);
     expect(watch.isOutdated()).toBe(true);
     expect(sent).toEqual([]);
   });

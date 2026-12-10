@@ -161,8 +161,8 @@ async function newerClientWhy(client: NewerClient, reason: string): Promise<stri
  */
 export async function answerUnknownKey(
   key: string,
+  channel: UnknownKeyChannel,
   client: NewerClient | undefined = pageNewerClient,
-  channel: UnknownKeyChannel = "together",
 ): Promise<void> {
   const isNewerServed = client?.ownScript === undefined ? false : await client.isServed();
   if (isNewerServed === true) {

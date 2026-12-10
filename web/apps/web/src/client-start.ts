@@ -168,7 +168,7 @@ function mountApp(parts: PageParts, sessionGiven: Session, given: Reaches): Api 
   // A key the core refused in a Watch Together message (D670) or a live one (D673): the newer client
   // loads, or it is a bug.
   answerUnknownKeysBy((key, channel) => {
-    void answerUnknownKey(key, undefined, channel);
+    void answerUnknownKey(key, channel);
   });
   reportReloadNote();
   if ("serviceWorker" in navigator) {
