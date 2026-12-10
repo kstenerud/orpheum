@@ -37,8 +37,8 @@ func (instance Instance) kernelCacheDir() string {
 // here, confined, else x264 (cut-a §6, D599 §1); where two or more GPU candidates work, the fastest at
 // the whole pipeline on a clip made in the speed trials' clips folder (D663 §4); with a card named,
 // VAAPI on it when it works, else x264 (D599 §2). NVENC decodes on its card when its trial there
-// works, its kernels compiled into the settings' kernel cache; a failed one is logged, and NVENC then
-// decodes on the CPU (D663 §3).
+// works, its kernels compiled into the settings' kernel cache; a failed one is logged (logProbes), and
+// NVENC then decodes on the CPU (D663 §3).
 func chooseEncoder(
 	ctx context.Context, runner *execx.Runner, gpus []nodeproto.GPU, settings encoderSettings, logger *slog.Logger,
 ) encode.Choice {
@@ -53,18 +53,38 @@ func chooseEncoder(
 	if encoderChoice.IsMeasured {
 		logEncodersMeasured(ctx, encoderChoice, logger)
 	}
-	for _, trial := range encoderChoice.Trials {
-		if trial.OnCardFailure != "" {
-			logger.WarnContext(ctx, "NVENC could not decode and scale on its card; it decodes on the CPU",
-				slogx.EventKey, "nvencOnCardFailed", "isNvencUsable", trial.Failure == "",
-				"why", trial.OnCardFailure)
-		}
-	}
+	logProbes(ctx, encoderChoice, logger)
 	logger.InfoContext(ctx, "this node chose its encoder",
 		slogx.EventKey, "nodeEncoderChosen", "chosenEncoder", encoderChoice.Chosen.Encoder,
 		"chosenCard", encoderChoice.Chosen.Card, "namedCard", settings.namedCard, "usable", encoderChoice.Usable(),
 		"hasKernelCache", encoderChoice.Chosen.KernelCache != "", "isMeasured", encoderChoice.IsMeasured)
 	return encoderChoice
+}
+
+// logProbes says what the node's probing for an encoder did not find, as a probe's miss is said
+// (go.md §10): each at DEBUG, with what the probe got back, and at WARN only what the node is the
+// worse for: NVENC working but decoding on the CPU (D663 §3), and no GPU encoder working at all, so
+// that every picture is encoded in software. A machine with no NVIDIA card warned of NVENC's failed
+// trial on its card at each start (production's node, 2026-12-10).
+func logProbes(ctx context.Context, encoderChoice encode.Choice, logger *slog.Logger) {
+	for _, trial := range encoderChoice.Trials {
+		if trial.Failure != "" {
+			logger.DebugContext(ctx, "probed for an encoder and did not find it working here",
+				slogx.EventKey, "encoderProbeMissed", "encoder", trial.Encoder, "card", trial.Card,
+				"why", trial.Failure, "onCardWhy", trial.OnCardFailure)
+			continue
+		}
+		if trial.OnCardFailure != "" {
+			logger.WarnContext(ctx, "NVENC could not decode and scale on its card; it decodes on the CPU",
+				slogx.EventKey, "nvencOnCardFailed", "why", trial.OnCardFailure)
+		}
+	}
+	if encoderChoice.Chosen.Encoder == encode.EncoderX264 {
+		logger.WarnContext(ctx, "no GPU encoder works on this node; it encodes every picture in software, "+
+			"which is slower",
+			slogx.EventKey, "nodeEncodesInSoftware", "namedCard", encoderChoice.Named,
+			"probed", len(encoderChoice.Trials))
+	}
 }
 
 // logEncodersMeasured says, where the node chose between two or more GPU candidates by measuring

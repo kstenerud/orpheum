@@ -113,6 +113,38 @@ func TestChooseEncoder_WithoutAKernelCacheNVENCDecodesOnTheCPU(t *testing.T) {
 	}
 }
 
+// A probe that finds nothing is no warning (go.md §10): production's node, which has no NVIDIA card,
+// warned of NVENC's trial at each start (2026-12-10). What the node is the worse for is.
+func TestChooseEncoder_AProbesMissIsSaidAtDebugAndNoGPUEncoderAtAllIsAWarning(t *testing.T) {
+	t.Parallel()
+	fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{ExitStatus: 1, Stderr: "no such device"})
+	runner, err := execx.NewRunner(fake.Directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var log bytes.Buffer
+	handler := slog.NewTextHandler(&log, &slog.HandlerOptions{Level: slog.LevelDebug})
+	choice := chooseEncoder(t.Context(), runner, nil, testEncoderSettings(t, t.TempDir()), slog.New(handler))
+	if choice.Chosen.Encoder != encode.EncoderX264 {
+		t.Fatalf("chose %+v; want x264, no trial working", choice.Chosen)
+	}
+	var warned, missed []string
+	for line := range strings.SplitSeq(log.String(), "\n") {
+		switch {
+		case strings.Contains(line, "level=WARN"):
+			warned = append(warned, line)
+		case strings.Contains(line, "level=DEBUG") && strings.Contains(line, "encoderProbeMissed"):
+			missed = append(missed, line)
+		}
+	}
+	if len(warned) != 1 || !strings.Contains(warned[0], "nodeEncodesInSoftware") {
+		t.Errorf("warned %q; want only that the node encodes in software", warned)
+	}
+	if len(missed) == 0 || !strings.Contains(missed[0], "no such device") {
+		t.Errorf("said of its missed probes %q; want each at DEBUG with what it got back", missed)
+	}
+}
+
 // The speed trials hold for whether NVENC decodes on its card, which a start may change: a film
 // decoded there is made at another speed (D663 §3).
 func TestSpeedTrialKey_SaysWhetherNVENCDecodesOnItsCard(t *testing.T) {

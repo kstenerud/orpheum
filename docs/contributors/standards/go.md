@@ -276,6 +276,12 @@ describe in a phrase, and give it that phrase as its name.
   a formatted string. **Review-only.**
 - **WARN is for what the install cannot do; a person's or a file's refusal is INFO.**
   **Review-only.**
+- **A probe that finds nothing says so at DEBUG, with what it got back; WARN waits for what the
+  install is the worse for** (the owner, 2026-12-10). A program that looks for something it may
+  use (an encoder, a card, a kernel feature, a tool) says of each thing it tried and did not find
+  that it tried, and the message it was given, at DEBUG. It warns once, of the consequence, and
+  only where there is one: no GPU encoder at all, not each encoder that was not there
+  (`logProbes`, `cmd/orpheum/node_encoder.go`). **Review-only.**
 - **A word from a closed set goes under a key the shareable report keeps** (problemreport's shape
   keys: `outcome`, `state`, `kind`, `jobKind`, …), with a value the code chose; **free text goes
   under a key the report scrubs** (`err`, `why`, `reason`, `failure`, …). **Enforced by:**
