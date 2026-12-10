@@ -7254,8 +7254,8 @@ not the sheets made again; and the release says what each raise redoes.
   the old serve meanwhile (D649 §9).
 - Built 2026-12-10: the start's count of files owing a repeats measurement counts only the videos
   measured at an older version, not those never measured, as the stills' count does.
-- `internal/node/probe/dataend.go` tells a cover from a picture by its own check; `raises` has
-  the same check unexported. One of them should own it (rule 11).
+- Built 2026-12-10: the node's probe and `raises` tell a cover from a picture by one check,
+  `nodeproto.ProbeStream.IsPicture`, the stream type both read (rule 11).
 
 
 ### Next batch: styled subtitles drawn low on the owner's Fire TV (found 2026-12-09)

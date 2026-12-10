@@ -80,8 +80,7 @@ func (prober *Prober) withDataEnds(
 func measuredTracks(raw rawOutput, record nodeproto.Probe) []int {
 	var measured []int
 	for position, stream := range record.Streams {
-		isPicture := stream.Kind == videoKind && !slices.Contains(stream.Disposition, "attached_pic")
-		isMeasured := isPicture || stream.Kind == audioKind
+		isMeasured := stream.IsPicture() || stream.Kind == audioKind
 		if isMeasured && position < len(raw.Streams) && len(measured) < mostTracksMeasured {
 			measured = append(measured, position)
 		}

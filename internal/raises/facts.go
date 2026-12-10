@@ -32,20 +32,15 @@ const (
 	PartSound = "sound"
 )
 
-// The kinds of a stream a probe says, as it says them.
-const (
-	streamKindVideo = "video"
-	streamKindAudio = "audio"
-)
+// streamKindAudio is the kind of a sound stream, as a probe says it.
+const streamKindAudio = "audio"
 
-// coverDisposition marks a picture stream that is a cover, not the film's picture.
-const coverDisposition = "attached_pic"
-
-// MainPicture is a file's picture: its first video stream that is not a cover. It is the one choice
-// of it, which the core's decide.MainVideo is and whose facts a raise concerns.
+// MainPicture is a file's picture: its first video stream that is not a cover
+// (nodeproto.ProbeStream.IsPicture). It is the one choice of it, which the core's decide.MainVideo is
+// and whose facts a raise concerns.
 func MainPicture(probe nodeproto.Probe) (nodeproto.ProbeStream, bool) {
 	for _, stream := range probe.Streams {
-		if stream.Kind == streamKindVideo && !slices.Contains(stream.Disposition, coverDisposition) {
+		if stream.IsPicture() {
 			return stream, true
 		}
 	}

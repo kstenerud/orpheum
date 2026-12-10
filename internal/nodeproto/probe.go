@@ -2,6 +2,8 @@
 
 package nodeproto
 
+import "slices"
+
 // ProbeVersion is the version of what the node's probe says of a file: raised with any change to it,
 // a fact added, removed or read otherwise, so a file read by an older probe is read again on its own
 // (D535 §1, §2). A change to the probe's shape fails until it is raised and the shape recorded:
@@ -94,6 +96,13 @@ type ProbeStream struct {
 	Audio ProbeAudio `json:"audio"`
 	// Attachment names an attached file, such as a font for ASS subtitles.
 	Attachment ProbeAttachment `json:"attachment"`
+}
+
+// IsPicture is whether the stream is a picture of the film: a video stream that is not an attached
+// cover (the disposition attached_pic). It is the one test of a cover, which the node's probe
+// measures a picture's end by and the raises choose a file's main picture by.
+func (stream ProbeStream) IsPicture() bool {
+	return stream.Kind == "video" && !slices.Contains(stream.Disposition, "attached_pic")
 }
 
 // ProbeVideo holds a video stream's picture facts; zero for other kinds.
