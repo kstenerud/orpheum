@@ -37294,6 +37294,12 @@ refreshes while hidden, would rest them on a direct connection too, where they w
 
 **Amends** D482 (silent on a request made while no try is owed).
 
-**Status:** decided; not built.
+**Status:** decided.
 
-**Proven by:** to be named as it is built.
+**Proven by:** "a transport whose page is hidden (D482)" (web/packages/sdk/src/rtc-network-loss.test.ts):
+- 1: "refuses a request at once while it tries no more, and has one wait again once the page is
+  shown (D674)", "refuses the requests waiting as its tries stop (D674)"
+- 2: the same tests, the refusal coming at once and as `TriesNoMoreHidden`: a poll reports only an
+  ask with no answer in its minute (web/apps/web/src/polling.ts), which this no longer is
+- 3: the first test's second half, and "has a request wait, long hidden, while its app needs its
+  connection (D674)"

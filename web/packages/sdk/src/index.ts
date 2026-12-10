@@ -62,7 +62,8 @@ export {
 } from "./core-target.ts";
 export type { HeldGuestGrant, HeldSession, KeptCore, Target } from "./core-target.ts";
 export { isUnreached, reaching, unreachedRetryMs } from "./rtc-reopen.ts";
-export { RtcTransport, SwitchableFetch } from "./rtc-transport.ts";
+export { RtcTransport } from "./rtc-transport.ts";
+export { SwitchableFetch, type FetchRequest } from "./switchable-fetch.ts";
 export { ChannelClosedError, SilentRequestError } from "./rtc-request.ts";
 export {
   directFetch,
@@ -181,7 +182,7 @@ export {
   type MediaCredentials,
 } from "./media-credentials.ts";
 export type { Description, Signaller } from "./rtc-connect.ts";
-export type { CarrierSeen, FetchRequest } from "./rtc-transport.ts";
+export type { CarrierSeen } from "./rtc-transport.ts";
 export { candidatePairsOf, pairsReportedMost, type CandidatePairSeen } from "./rtc-pairs.ts";
 export {
   ApiProblem,

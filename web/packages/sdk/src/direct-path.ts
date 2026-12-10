@@ -9,7 +9,7 @@
 
 import { firstCharacters } from "./characters.ts";
 import { apiPrefix } from "./client.ts";
-import type { FetchRequest } from "./rtc-transport.ts";
+import type { FetchRequest } from "./switchable-fetch.ts";
 
 /** How long a direct path has to answer before the race goes on without it. */
 export const directPathWaitMs = 3000;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { operations } from "./gen/api.ts";
-import type { FetchRequest } from "./rtc-transport.ts";
+import type { FetchRequest } from "./switchable-fetch.ts";
 
 /**
  * What a page's media loads are signed with: its own session's token, and a Watch Together viewer's

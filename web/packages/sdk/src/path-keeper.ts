@@ -9,7 +9,7 @@
  * the path it chose first sat there looking hung (the owner, 2026-10-15).
  */
 
-import type { FetchRequest } from "./rtc-transport.ts";
+import type { FetchRequest } from "./switchable-fetch.ts";
 
 /** How a keeper sends on a path, finds another, and tells the page which it moved to. */
 export interface PathWays<Path> {

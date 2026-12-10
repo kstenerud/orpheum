@@ -2,7 +2,7 @@
 
 import type { operations } from "./gen/api.ts";
 import { problemFromAnswer } from "./problem.ts";
-import type { FetchRequest } from "./rtc-transport.ts";
+import type { FetchRequest } from "./switchable-fetch.ts";
 
 /** The core's answers to a wait for a chunk being made, as the API declares them. */
 type MadeAnswers = operations["headChunkFile"]["responses"];

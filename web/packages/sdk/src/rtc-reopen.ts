@@ -237,6 +237,20 @@ export class HiddenPace {
   }
 }
 
+/**
+ * A request refused at once because its page has been hidden hiddenTriesForMs and its transport,
+ * holding no connection, tries for none until the page is shown (D482 §2, D674): waiting would
+ * last as long as the page stays hidden. No failure to report; the asker asks again at its turn.
+ */
+export class TriesNoMoreHidden extends Error {
+  constructor() {
+    super(
+      "the page is hidden and its WebRTC transport tries to connect no more until it is shown, so the request was refused at once (D674)",
+    );
+    this.name = "TriesNoMoreHidden";
+  }
+}
+
 /** Whether problem, or any cause or alternative behind it, is a kind: the one such search. */
 export function isOrBehind(problem: unknown, kind: new (...given: never[]) => Error): boolean {
   const seen: unknown[] = [problem];

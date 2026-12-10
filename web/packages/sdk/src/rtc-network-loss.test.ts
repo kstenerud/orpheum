@@ -18,6 +18,7 @@ import {
   RefusedForGood,
   Unreached,
   unreachedRetryMs,
+  TriesNoMoreHidden,
 } from "./rtc-reopen.ts";
 import type { ChannelLike } from "./rtc-request.ts";
 import { forgetSteps, stepsSoFar } from "./steps.ts";
@@ -29,32 +30,11 @@ import {
   type PeerLike,
 } from "./rtc-transport.ts";
 import type { IceConnectionState, PeerConnectionState, SignalingState } from "./rtc-types.ts";
+import { lostOn, LostPeer, testPage } from "./test-lost-transport.ts";
 
 // The owner's Mac, Wi-Fi off for a minute and on again, Watch Together over WebRTC through staging's
 // discovery: Chrome connected again, and Firefox never made another connection, its Play page
 // spinning for good (staging, 2026-10-29; VQ130).
-
-/** A connection the transport holds, gone when the test says. */
-class LostPeer implements PeerLike {
-  isClosed = false;
-  private goneListener: ((why: string) => void) | undefined;
-
-  createDataChannel(): ChannelLike {
-    throw new Error("the test opens no channel");
-  }
-
-  close(): void {
-    this.isClosed = true;
-  }
-
-  onGone(listener: (why: string) => void): void {
-    this.goneListener = listener;
-  }
-
-  goes(why: string): void {
-    this.goneListener?.(why);
-  }
-}
 
 /** A browser's peer connection whose states the test moves, telling no event unless asked. */
 class SilentStates implements StatesPeer {
@@ -535,64 +515,6 @@ describe("a transport whose network went", () => {
 });
 
 describe("a transport whose page is hidden (D482)", () => {
-  /** A page the test hides and shows, telling its visibilitychange listeners. */
-  function testPage(): {
-    readonly page: {
-      visibilityState: "hidden" | "visible";
-      addEventListener: (type: "visibilitychange", listener: () => void) => void;
-      removeEventListener: (type: "visibilitychange", listener: () => void) => void;
-    };
-    readonly turn: (to: "hidden" | "visible") => void;
-  } {
-    const listeners = new Set<() => void>();
-    const page = {
-      visibilityState: "visible" as "hidden" | "visible",
-      addEventListener: (_type: "visibilitychange", listener: () => void) => {
-        listeners.add(listener);
-      },
-      removeEventListener: (_type: "visibilitychange", listener: () => void) => {
-        listeners.delete(listener);
-      },
-    };
-    return {
-      page,
-      turn: (to) => {
-        page.visibilityState = to;
-        for (const listener of listeners) {
-          listener();
-        }
-      },
-    };
-  }
-
-  /**
-   * A transport on a page, as connectRtc makes one, whose connection goes and whose every try
-   * after reaches no server, as on a phone with no network; returns when each try began.
-   */
-  async function lostOn(
-    shown: ReturnType<typeof testPage>,
-    isNeededHidden?: () => boolean,
-  ): Promise<{ readonly transport: RtcTransport; readonly triedAtMs: number[] }> {
-    const first = new LostPeer();
-    const triedAtMs: number[] = [];
-    const transport = new RtcTransport(
-      [first],
-      {
-        open: () => {
-          triedAtMs.push(Date.now());
-          return Promise.reject(new Unreached(new TypeError("Failed to fetch")));
-        },
-        size: 4,
-        onOnline: onWayBack(shown.page),
-        hidden: { page: shown.page, isNeededHidden },
-      },
-      () => Date.now(),
-    );
-    await vi.advanceTimersByTimeAsync(settledAfterMs);
-    first.goes("its page went unrun for 40000 ms, longer than the core holds a silent one");
-    return { transport, triedAtMs };
-  }
-
   /** The waits between the tries begun at triedAtMs. */
   function waitsOf(triedAtMs: readonly number[]): number[] {
     return triedAtMs.slice(1).map((atMs, index) => atMs - (triedAtMs[index] ?? 0));
@@ -649,6 +571,58 @@ describe("a transport whose page is hidden (D482)", () => {
     const tries = triedAtMs.length;
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(triedAtMs.length).toBeLessThanOrEqual(tries + 1);
+    transport.close();
+  });
+
+  /** What a request made of transport now comes to, once it has: its failure, or "answered". */
+  function asked(transport: RtcTransport): { readonly cameTo: () => unknown } {
+    let cameTo: unknown;
+    transport.fetch(new Request("https://core.example/api/v1/me")).then(
+      () => {
+        cameTo = "answered";
+      },
+      (problem: unknown) => {
+        cameTo = problem;
+      },
+    );
+    return { cameTo: () => cameTo };
+  }
+
+  it("refuses a request at once while it tries no more, and has one wait again once the page is shown (D674)", async () => {
+    const shown = testPage();
+    shown.turn("hidden");
+    const { transport } = await lostOn(shown);
+    await vi.advanceTimersByTimeAsync(hiddenTriesForMs + hiddenTryEveryMs);
+    const whileHidden = asked(transport);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(whileHidden.cameTo()).toBeInstanceOf(TriesNoMoreHidden);
+    shown.turn("visible");
+    const onceShown = asked(transport);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(onceShown.cameTo()).toBeUndefined(); // waiting for the connection it tries for again
+    transport.close();
+  });
+
+  it("refuses the requests waiting as its tries stop (D674)", async () => {
+    const shown = testPage();
+    shown.turn("hidden");
+    const { transport } = await lostOn(shown);
+    const waiting = asked(transport);
+    await vi.advanceTimersByTimeAsync(hiddenTriesForMs - 2 * hiddenTryEveryMs);
+    expect(waiting.cameTo()).toBeUndefined(); // still tried for
+    await vi.advanceTimersByTimeAsync(3 * hiddenTryEveryMs);
+    expect(waiting.cameTo()).toBeInstanceOf(TriesNoMoreHidden);
+    transport.close();
+  });
+
+  it("has a request wait, long hidden, while its app needs its connection (D674)", async () => {
+    const shown = testPage();
+    shown.turn("hidden");
+    const { transport } = await lostOn(shown, () => true);
+    await vi.advanceTimersByTimeAsync(hiddenTriesForMs * 2);
+    const needed = asked(transport);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(needed.cameTo()).toBeUndefined();
     transport.close();
   });
 

@@ -20,6 +20,7 @@ import {
   isRefusedForGood,
   openTryMostMs,
   isUnreached,
+  TriesNoMoreHidden,
   unreachedRetryMs,
   withinOpenTry,
   type HiddenPacing,
@@ -519,6 +520,11 @@ export class RtcTransport {
     if (heldMs > 0) {
       if (Number.isFinite(heldMs)) {
         this.retryLater(heldMs);
+      } else if (this.links.length === 0) {
+        // No try until the page is shown: the requests waiting look again, and are refused (D674).
+        for (const waiter of this.waiting.splice(0)) {
+          waiter.give(undefined);
+        }
       }
       return;
     }
@@ -725,9 +731,24 @@ export class RtcTransport {
   }
 
   /**
+   * Whether no connection is up, none is opening and none is tried for until the page is shown: it
+   * has been hidden hiddenTriesForMs and its app does not need it hidden (D482 §2).
+   */
+  private triesNoMoreHidden(): boolean {
+    return (
+      this.growth !== undefined &&
+      this.links.length === 0 &&
+      this.opening === 0 &&
+      this.hiddenPace?.waitMs() === Infinity
+    );
+  }
+
+  /**
    * A room for a request of rung, taken at once, else given it as one frees (wakeWaiting), waiting
    * while none is up or has room it may take, until signal aborts: the request then leaves the queue
-   * and fails with its reason.
+   * and fails with its reason. While the transport tries for no connection until its page is shown
+   * (triesNoMoreHidden), it fails at once as TriesNoMoreHidden, and so do the requests waiting as
+   * the tries stop (D674): a background refresh would else wait out its minute and report it.
    */
   private async claim(signal: AbortSignal, rung: Rung): Promise<Link> {
     for (;;) {
@@ -743,6 +764,9 @@ export class RtcTransport {
       }
       if (signal.aborted) {
         throw abortReason(signal);
+      }
+      if (this.triesNoMoreHidden()) {
+        throw new TriesNoMoreHidden();
       }
       const given = await new Promise<Link | undefined>((resolve, reject) => {
         const waiter: Waiter = {
@@ -767,32 +791,5 @@ export class RtcTransport {
         return given;
       }
     }
-  }
-}
-
-/** Sends a request and resolves with its response: the browser's fetch, or a transport's. */
-export type FetchRequest = (request: Request) => Promise<Response>;
-
-/**
- * The fetch the API client sends with, whose path can change while the app runs: the first path to
- * the core that answers is used at once, and a better one answering later takes over (D273 §7).
- * A request already sent finishes on the path it took.
- */
-export class SwitchableFetch {
-  private current: FetchRequest;
-
-  /** Starts on first: the browser's own fetch when omitted. */
-  constructor(first: FetchRequest = (request) => fetch(request)) {
-    this.current = first;
-  }
-
-  /** Sends a request on the path in use now. */
-  readonly fetch: FetchRequest = (request) => this.current(request);
-
-  /** Moves the requests sent from now on to next, the path called name, and says so in the console. */
-  use(next: FetchRequest, name: string): void {
-    this.current = next;
-    // eslint-disable-next-line no-console -- which path a tab's requests take is read in its console (D273 §7)
-    console.info(`Orpheum: requests now go over ${name}`);
   }
 }

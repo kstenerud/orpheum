@@ -443,7 +443,9 @@ events, streams and `WebSocket`.
   D482): one every `hiddenTryEveryMs` (10 s) at the soonest for `hiddenTriesForMs` (2 minutes),
   then none until the page is shown, when one is made at once; a page whose app says it needs its
   connection hidden (`isNeededHidden`, given to `connectRtc` or `connectThrough`) keeps the shown
-  schedule. `src/rtc-network-loss.test.ts`, `src/together-connection-shown.test.ts`,
+  schedule. While it tries no more and holds no connection, a request is refused at once
+  (`TriesNoMoreHidden`), as are those waiting as the tries stop, since waiting would last as long
+  as the page stays hidden (D674). `src/rtc-network-loss.test.ts`, `src/together-connection-shown.test.ts`,
   `src/rtc-connect.test.ts`, `src/core-target.test.ts`.
 - **A page's main-thread freezes are found one way** (`src/main-thread-freezes.ts`,
   `watchFreezes`): a long task of `mainThreadStallAtLeastMs` (1 s) or more where the browser

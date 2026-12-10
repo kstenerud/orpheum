@@ -22,7 +22,6 @@ import {
   RtcTransport,
   rungOf,
   settledAfterMs,
-  SwitchableFetch,
   type PeerLike,
 } from "./rtc-transport.ts";
 import { runtimeUserAgent } from "./runtime-global.ts";
@@ -451,21 +450,6 @@ describe("a request whose signal aborts", () => {
     await settle();
     expect(channels).toHaveLength(requestsPerConnection + 1);
     expect(channels.at(-1)?.sentHead()).toMatchObject({ path: "/still-wanted" });
-  });
-});
-
-describe("the switchable fetch", () => {
-  it("sends on the path in use, and on a new one once it is switched", async () => {
-    const paths: string[] = [];
-    const via = (name: string) => (request: Request) => {
-      paths.push(`${name} ${new URL(request.url).pathname}`);
-      return Promise.resolve(new Response(null, { status: 204 }));
-    };
-    const routed = new SwitchableFetch(via("https"));
-    await routed.fetch(new Request("https://app.example/a"));
-    routed.use(via("webrtc"), "webrtc");
-    await routed.fetch(new Request("https://app.example/b"));
-    expect(paths).toEqual(["https /a", "webrtc /b"]);
   });
 });
 
