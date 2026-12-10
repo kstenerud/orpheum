@@ -12,7 +12,6 @@ import (
 	"path"
 	"regexp"
 	"slices"
-	"strings"
 
 	"github.com/kstenerud/orpheum/internal/core/decide"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -364,7 +363,7 @@ func (batch *ingestBatch) recordError(ctx context.Context, scan *scanState, fail
 	if err != nil {
 		return err
 	}
-	if failure.Scope == nodeproto.ScopeEntry && !strings.HasPrefix(failure.PlatformError.Text, givenUpText) {
+	if failure.Scope == nodeproto.ScopeEntry && !batch.isGivenUp {
 		located := resolveReportedPath(scan.root, failure.Path)
 		known, err := store.OrNotFound(batch.queries.GetLiveFileByReportedPathRaw(ctx,
 			sqlcgen.GetLiveFileByReportedPathRawParams{NodeID: batch.nodeID, ReportedPathRaw: located.reportedBytes}))

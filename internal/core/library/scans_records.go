@@ -120,8 +120,8 @@ func (scans *Scans) takeExamined(ctx context.Context, batchID int64, records []n
 	return scans.finishBatch(ctx, opened)
 }
 
-// givenUpText begins the platform text of a file in a batch given up: the core wrote it, not the
-// node, and such a file is filed errored, not read again (D535 §8, D669 §2).
+// givenUpText begins the platform text of a file in a batch given up, for the person reading it: the
+// core wrote it, not the node.
 const givenUpText = "the node did not read it: "
 
 // RecordExamineFailure records a batch the node could not read as given up: each of its files is one
@@ -142,7 +142,7 @@ func (scans *Scans) RecordExamineFailure(ctx context.Context, job jobs.Job, fail
 			},
 		}})
 	}
-	if err := scans.ingester.IngestScan(ctx, opened.scan.NodeID, opened.scan.RootPath, records); err != nil {
+	if err := scans.ingester.IngestGivenUp(ctx, opened.scan.NodeID, opened.scan.RootPath, records); err != nil {
 		return err
 	}
 	return scans.finishBatch(ctx, opened)

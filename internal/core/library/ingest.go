@@ -176,12 +176,19 @@ func (ingester *Ingester) IngestScan(
 	ctx context.Context, nodeID int64, root string, records []nodeproto.ScanRecord,
 ) error {
 	return ingester.write(ctx, scanKey{nodeID: nodeID, root: root}, func(batch *ingestBatch) error {
-		for index, record := range records {
-			if err := batch.ingestRecord(ctx, cleanRecord(record)); err != nil {
-				return fmt.Errorf("record %d (%s): %w", index, record.Type, err)
-			}
-		}
-		return nil
+		return batch.ingestRecords(ctx, records)
+	})
+}
+
+// IngestGivenUp stores the errors of the files of a batch the core gave up, as IngestScan stores a
+// node's records: each file is filed errored and not read again by itself, since a file that brings
+// its node down would bring it down again (D535 §8, D669 §2).
+func (ingester *Ingester) IngestGivenUp(
+	ctx context.Context, nodeID int64, root string, records []nodeproto.ScanRecord,
+) error {
+	return ingester.write(ctx, scanKey{nodeID: nodeID, root: root}, func(batch *ingestBatch) error {
+		batch.isGivenUp = true
+		return batch.ingestRecords(ctx, records)
 	})
 }
 
@@ -265,11 +272,14 @@ func (ingester *Ingester) write(ctx context.Context, key scanKey, ingest func(ba
 
 // ingestBatch is one transaction's worth of records of one scan.
 type ingestBatch struct {
-	ingester        *Ingester
-	queries         *sqlcgen.Queries
-	key             scanKey
-	nodeID          int64
-	nowMs           int64
+	ingester *Ingester
+	queries  *sqlcgen.Queries
+	key      scanKey
+	nodeID   int64
+	nowMs    int64
+	// isGivenUp says the batch's records are the core's own, of files in a batch it gave up: their
+	// errors file them errored, and none is read again by itself (IngestGivenUp).
+	isGivenUp       bool
 	endedLibraryIDs []int64 // libraries whose folders a scan that ended in this batch holds
 	// foundPaths are the roots, and the disks mounted inside them, that a complete scan in this
 	// batch found.
@@ -281,6 +291,16 @@ type ingestBatch struct {
 	corrections []probeCorrection
 	// ended, when EndScan asked, is told what the scan's end did.
 	ended *ScanEnded
+}
+
+// ingestRecords stores records in the batch's transaction, in their order.
+func (batch *ingestBatch) ingestRecords(ctx context.Context, records []nodeproto.ScanRecord) error {
+	for index, record := range records {
+		if err := batch.ingestRecord(ctx, cleanRecord(record)); err != nil {
+			return fmt.Errorf("record %d (%s): %w", index, record.Type, err)
+		}
+	}
+	return nil
 }
 
 // rootID is the core's id of the folder at folder on the batch's node, by the batch's write, which
