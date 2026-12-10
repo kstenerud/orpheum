@@ -7590,6 +7590,33 @@ what v0.8.39 shipped and what the owner met on production; small and in code jus
    than the server"; a failing `/health` makes a stale page report a bug; the live channel is silent
    on a key it does not know.
 
+*Items 1 to 3 read (2026-12-10, production's core and node logs since the v0.8.39 start, and both
+databases, read-only).* **Nothing is broken in the watching; no mend.** Every unwatched root is
+unwatched by its library's own setting or by a cause the node says:
+
+- Production: libraries 1, 4 and 5 are set to `watch` and the node started a watch on each (roots 4,
+  2 and 3: `folderWatchStarted`, 188, 1 and 1 folders). Libraries 2 (the series, root 5) and 3
+  (root 1) are set to `manual`, so the core never sent them. Root 5 is silent because nothing was
+  asked of it.
+- Staging: roots 1, 8, 14, 15 and 16 are libraries 5, 6, 7, 9 and 8, all `manual`. Its three `watch`
+  libraries (roots 10, 11 and 7) are refused by the node, which says so: `folderNotWatched
+  cause=networkFilesystem` (the media is NFS from nas.lan). So nothing on staging is watched, and a
+  watch cannot be walked there.
+- What is left of item 2 is the saying: a `manual` folder says nowhere that it is not watched. D671
+  §11 (every folder says its watch state) builds that; nothing more here. Open with the owner:
+  whether the series library should be `watch`, and whether a new library's form should start at
+  `watch` rather than `manual`.
+- D663: `nodeEncoderChosen chosenEncoder=h264_vaapi` on `/dev/dri/renderD128`, measured at 1190 % of
+  real time. No run has encoded a picture since the start (the three plays' picture runs were
+  copies, at 840 to 1470 times real time), so `decodedOn=gpu` and the speeds under two viewers are
+  still unseen: on a sighting.
+- Item 3: staging's log holds no `scanFollowUpOwed` line since its start, so the waits are settled
+  in item 4's walk of a failed read, which owes a follow-up.
+- Seen beside, not asked for: one Firefox tab reported sixteen "background refresh had no answer
+  within 60 s" failures in the same 100 ms (15:21:19Z), which reads as a machine waking, every late
+  timer firing at once, and not as sixteen failures; and the Fire TV's picture stood still 27.8 s at
+  the start of file 18527's play with 56 s buffered ahead. Both proposed for a look, neither started.
+
 **The D671 batch: a place belongs to one library (the owner, 2026-12-10, on where its build goes:
 "According to your recommendations").** After the 12-11 batch, whose watch work it builds on, and
 before the 12-12 batch. D671 whole: the view's one condition and the unique index, with the lists
