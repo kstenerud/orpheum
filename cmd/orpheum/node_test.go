@@ -172,6 +172,7 @@ func filmAnswered(t *testing.T, metadataSource string, reply testutil.FakeReply)
 		if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
 			t.Fatal(err)
 		}
+		settle(t, path)
 	}
 	// One reply serves every run the node makes: `ffprobe -version`, whose first line becomes
 	// the hello's FFmpeg version, and the probe of the film, which parses.

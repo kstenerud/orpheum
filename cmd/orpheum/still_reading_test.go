@@ -66,6 +66,7 @@ func TestServe_AConfirmedFilmCopiedElsewhereAndDeletedKeepsItsTitleAndNoOther(t 
 	if err = os.WriteFile(copied, []byte("film"), 0o600); err != nil { // a copy: a new inode
 		t.Fatal(err)
 	}
+	settle(t, copied)
 	//nolint:forbidigo // the test's own temporary media, deleted as a person would delete a film
 	if err = os.RemoveAll(filepath.Join(shelved.media, "Film (2020)")); err != nil {
 		t.Fatal(err)

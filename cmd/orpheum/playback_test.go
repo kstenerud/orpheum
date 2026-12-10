@@ -261,4 +261,15 @@ func writeFile(t *testing.T, path, contents string) {
 	if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	settle(t, path)
+}
+
+// settle gives the file at path a modified time long past, as a file copied in long ago has: a scan
+// reads a video at its first listing only once it has stood as it is (D669 §1).
+func settle(t *testing.T, path string) {
+	t.Helper()
+	longAgo := time.Date(2020, time.January, 1, 0, 0, 0, 0, time.UTC)
+	if err := os.Chtimes(path, longAgo, longAgo); err != nil {
+		t.Fatal(err)
+	}
 }
