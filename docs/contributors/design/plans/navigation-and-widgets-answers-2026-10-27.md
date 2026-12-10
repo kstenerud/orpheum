@@ -7485,6 +7485,14 @@ production's chip.
   *"Do A now"* (2026-12-10): a refused session taken as a busy card, not a broken one, at the start's
   trial (NVENC kept, `nvencTrialSessionRefused`) and at a run (made again by x264 where its store
   allows, `encodeSessionRefused`).
+- **The owner on the inventory, 2026-12-10:** "each node has an inventory of GPUs + CPUs that are
+  capable of decoding and encoding various types of data (plus user policies regarding the hardware),
+  and then routing resources based on availability." So the inventory is of decoding as well as
+  encoding, by kind of data, and an admin's policies on the hardware are part of it. Two pieces
+  built ahead of it feed it: a run the card refuses a session ends "busy", which the core retries
+  and does not count as a failure (his "Go with b"), and a start's trial the card refused is run
+  again later, so the node learns what the card can do and does not guess (his "I like the third
+  option").
 
 ### Later: Simple's remaining effects, and animation at a reduced rate (the owner, 2026-12-10)
 
