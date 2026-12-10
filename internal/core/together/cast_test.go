@@ -4,10 +4,14 @@ package together
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
 // alone is a person in no Watch Together session, whose cast is a session of one (D88).
@@ -532,9 +536,8 @@ func TestHub_TheRosterSaysHowEachPlayersFilmSounds(t *testing.T) {
 			{StreamID: 1, Language: "en", Kind: "plain"},
 			{StreamID: 2, Language: "de", ContainerTitle: "Director", Kind: "commentary"},
 		},
-		Channels:        []SoundChannel{{Channel: ChannelFilm, Level: 0.35, IsMuted: true}},
-		FileSoundOffset: &FileSoundOffset{EveryonesMs: 0, OwnMs: &earlier},
-		SoundRange:      "light",
+		Channels:   []SoundChannel{{Channel: ChannelFilm, Level: 0.35, IsMuted: true}},
+		SoundRange: "light",
 	}
 	stage.command(t, receiver, CommandChangeItem, 12)
 	stage.hub.Handle(t.Context(), receiver, Inbound{
@@ -549,9 +552,16 @@ func TestHub_TheRosterSaysHowEachPlayersFilmSounds(t *testing.T) {
 		"a sound offset past the bound":    {SoundOffsetMs: &pastTheBound},
 		"a film louder than full":          {Channels: []SoundChannel{{Channel: ChannelFilm, Level: 1.2}}},
 		"a channel no player mixes":        {Channels: []SoundChannel{{Channel: "louder", Level: 0.5}}},
-		"a file's offset past the bound":   {FileSoundOffset: &FileSoundOffset{EveryonesMs: 2050}},
-		"a file's own past the bound":      {FileSoundOffset: &FileSoundOffset{OwnMs: &pastTheBound}},
 		"a range no device plays at":       {SoundRange: "louder"},
+	}
+	// A file's offset is the person's own page's (D537): a player's sound says none, so a remote is
+	// told none even where an older page says one.
+	var said PlaybackSound
+	if err := strictjson.Unmarshal([]byte(`{"fileSoundOffset":{"everyonesMs":-300}}`), &said); err != nil {
+		t.Fatal(err)
+	}
+	if told, err := json.Marshal(said); err != nil || strings.Contains(string(told), "everyonesMs") {
+		t.Errorf("a player's sound saying a file's offset is told on as %s (%v); a player's sound says none", told, err)
 	}
 	for name, each := range refused {
 		stage.hub.Handle(t.Context(), receiver, Inbound{

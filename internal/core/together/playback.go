@@ -38,8 +38,7 @@ type Playback struct {
 // its picture, later when positive, which a remote moves for a TV that plays one of them late (the
 // owner, 2026-11-06: "Put a control in watch together and cast"); nil where its page offers none.
 // Channels are the levels of the sounds it mixes, each set from a cast's remote apart from the TV's
-// own volume (D440 §2): the film's alone so far. FileSoundOffset is the file's own offset for the
-// person (D537), which a remote may show beside the device's; nil where its page offers none.
+// own volume (D440 §2): the film's alone so far.
 type PlaybackSound struct {
 	IsBoostOn     *bool          `json:"isBoostOn,omitempty"`
 	IsLevellingOn bool           `json:"isLevellingOn,omitempty"`
@@ -47,8 +46,6 @@ type PlaybackSound struct {
 	AudioTracks   []SoundTrack   `json:"audioTracks,omitempty"`
 	SoundOffsetMs *int64         `json:"soundOffsetMs,omitempty"`
 	Channels      []SoundChannel `json:"channels,omitempty"`
-	// FileSoundOffset is the file's own sound offset as it stands for the player's person (D537).
-	FileSoundOffset *FileSoundOffset `json:"fileSoundOffset,omitempty"`
 	// SoundRange is the range the player's device plays sound at (D336 §2, §5), which a cast's remote
 	// shows and changes (D598 §3): one of the preferences package's ranges, empty where its page offers
 	// none.
@@ -70,22 +67,6 @@ func isSoundRange(soundRange string) bool {
 		return true
 	}
 	return false
-}
-
-// FileSoundOffset is a file's own sound offset as it stands for a player's person (D537): every
-// person's, an admin's, 0 for in step, and the person's own, which overrides it for them, nil while
-// they keep none.
-type FileSoundOffset struct {
-	EveryonesMs int64  `json:"everyonesMs"`
-	OwnMs       *int64 `json:"ownMs,omitempty"`
-}
-
-// isKnown is whether a file's offset is one a player may say: each within the bound.
-func (offset *FileSoundOffset) isKnown() bool {
-	if offset == nil {
-		return true
-	}
-	return isSoundOffset(offset.EveryonesMs) && (offset.OwnMs == nil || isSoundOffset(*offset.OwnMs))
 }
 
 // SoundChannel is one sound a player mixes, its level and whether it is muted, as a cast's remote
@@ -168,16 +149,13 @@ func (sound *PlaybackSound) isKnown() bool {
 	return true
 }
 
-// isTimingAndRangeKnown is whether a player's sound timings, the device's and the file's, are
-// within their bounds, and its range, where it says one, is one a device plays at.
+// isTimingAndRangeKnown is whether a player's sound timing, the device's, is within its bound,
+// and its range, where it says one, is one a device plays at.
 func (sound *PlaybackSound) isTimingAndRangeKnown() bool {
 	if sound.SoundOffsetMs != nil && !isSoundOffset(*sound.SoundOffsetMs) {
 		return false
 	}
-	if sound.SoundRange != "" && !isSoundRange(sound.SoundRange) {
-		return false
-	}
-	return sound.FileSoundOffset.isKnown()
+	return sound.SoundRange == "" || isSoundRange(sound.SoundRange)
 }
 
 // SoundChoiceKind is what of a film's sound a choice changes.
