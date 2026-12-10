@@ -47,8 +47,11 @@
 //     (raises.Wanted, D649 §2), and kept at that version: a raise measures again only the seasons of
 //     the videos it concerns, the season with the video used latest first (library.FilesByUse, D649
 //     §4), and the segments found before serve until the new comparison replaces them (D649 §1).
+//     The count a start logs as owed is of the videos measured at an older version than wanted, not
+//     those never measured, which no raise owes (D649 §6).
 //     TestRepeats_ARaiseMeasuresAgainOnlyTheSeasonsItConcerns,
-//     TestRepeats_TheSeasonWatchedLatestIsMeasuredFirst.
+//     TestRepeats_TheSeasonWatchedLatestIsMeasuredFirst,
+//     TestCountFilesOwingAMeasurement_CountsOnlyTheVideosARaiseOwes.
 //
 // # Read before changing
 //

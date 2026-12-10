@@ -114,3 +114,18 @@ func TestRepeats_TheSeasonWatchedLatestIsMeasuredFirst(t *testing.T) {
 		t.Errorf("with the second season part-way watched, the sweep queued %v; want %v", got, want)
 	}
 }
+
+// D649 §6: the count a start logs is of the videos a raise owes a measurement, those measured at an
+// older version than wanted; a video of the same season never measured is owed one by no raise.
+func TestCountFilesOwingAMeasurement_CountsOnlyTheVideosARaiseOwes(t *testing.T) {
+	t.Parallel()
+	bench := newRepeatsBench(t)
+	season := bench.seasonSounding(1, 2, "ac3")
+	bench.measureAll(30_000)
+	bench.raiseFor("ac3")
+	storetest.ExecRaw(t, bench.database.Path(), "DELETE FROM repeat_measurement WHERE payload_hash = "+
+		"(SELECT payload_hash FROM file WHERE id = "+itoa(season[1])+")")
+	if owed, err := bench.repeats.CountFilesOwingAMeasurement(t.Context()); err != nil || owed != 1 {
+		t.Errorf("CountFilesOwingAMeasurement = %d, %v; want the one video measured at the older version", owed, err)
+	}
+}

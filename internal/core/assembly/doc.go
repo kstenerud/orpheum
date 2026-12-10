@@ -54,7 +54,8 @@
 //     TestOwedWork_EachKindWhoseFilesAreChosenByTheRaisesIsCounted, and each kind's own:
 //     TestTrickplay_AStartLogsHowManyFilesARaiseLeavesOwingTheirPictures and
 //     TestLoudness_AStartLogsHowManyFilesARaiseLeavesOwingAMeasurement (internal/core/api),
-//     TestCountFilesOwingAStill_CountsOnlyTheStillsARaiseOwes (internal/core/artwork).
+//     TestCountFilesOwingAStill_CountsOnlyTheStillsARaiseOwes (internal/core/artwork),
+//     TestCountFilesOwingAMeasurement_CountsOnlyTheVideosARaiseOwes (internal/core/repeats).
 //
 // # Read before changing
 //

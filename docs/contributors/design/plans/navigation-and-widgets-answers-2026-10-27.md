@@ -7252,8 +7252,8 @@ not the sheets made again; and the release says what each raise redoes.
 - A raise of the scrub pictures' size or spacing still leaves a file without pictures until made
   again. The release that first changes the layout sends each file's layout with its pictures, so
   the old serve meanwhile (D649 §9).
-- The start's count of files owing a repeats measurement counts videos never measured too, not
-  only those a raise owes, as the stills' count did before it was mended.
+- Built 2026-12-10: the start's count of files owing a repeats measurement counts only the videos
+  measured at an older version, not those never measured, as the stills' count does.
 - `internal/node/probe/dataend.go` tells a cover from a picture by its own check; `raises` has
   the same check unexported. One of them should own it (rule 11).
 

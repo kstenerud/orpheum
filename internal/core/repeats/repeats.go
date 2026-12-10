@@ -238,8 +238,10 @@ func (detector *Detector) owedSeasons(ctx context.Context) ([]seasonOnNode, erro
 	return owed, nil
 }
 
-// CountFilesOwingAMeasurement counts the videos not measured at the version wanted of them in the
-// seasons whose comparison is owed: what a start logs as owed (raises.OwedWork, D649 §6).
+// CountFilesOwingAMeasurement counts the videos a raise owes a measurement in the seasons whose
+// comparison is owed: those whose bytes were measured, at an older version than the one wanted of
+// them. It is what a start logs as owed (raises.OwedWork, D649 §6); a video never measured, or whose
+// bytes changed since, is owed one by no raise and is not counted.
 func (detector *Detector) CountFilesOwingAMeasurement(ctx context.Context) (int, error) {
 	videos, err := detector.listSeasonVideos(ctx, 0)
 	if err != nil {
@@ -251,7 +253,7 @@ func (detector *Detector) CountFilesOwingAMeasurement(ctx context.Context) (int,
 			continue
 		}
 		for _, video := range season.videos {
-			if !video.isMeasured() {
+			if video.MeasuredVersion > 0 && !video.isMeasured() {
 				owing[video.FileID] = true
 			}
 		}
