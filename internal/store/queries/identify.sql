@@ -47,12 +47,12 @@ ORDER BY library_place.path;
 -- for its file, and its library files it (D664 sections 1, 4).
 SELECT CAST(place.file_id AS INTEGER) AS file_id, place.id AS place_id, place.node_id, place.path,
   place.reported_path_raw,
-  governing.library_id AS governing_library_id, governing.root_path AS governing_root_path,
-  library.metadata_source AS governing_metadata_source
+  owning.library_id AS owning_library_id, owning.root_path AS owning_root_path,
+  library.metadata_source AS owning_metadata_source
 FROM place
-CROSS JOIN library_place AS governing ON governing.place_id = place.id
-  AND governing.library_kind = sqlc.arg(library_kind)
-CROSS JOIN library ON library.id = governing.library_id
+CROSS JOIN library_place AS owning ON owning.place_id = place.id
+  AND owning.library_kind = sqlc.arg(library_kind)
+CROSS JOIN library ON library.id = owning.library_id
 WHERE place.file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)))
   AND place.removed_at IS NULL AND place.filing = 'read'
 ORDER BY place.file_id, place.id;

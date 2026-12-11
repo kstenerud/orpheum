@@ -62,7 +62,7 @@ func (places placesOfFiles) speaker(fileID int64) (scoredPlace, bool) {
 // speaks for it (D664 §4).
 func (places placesOfFiles) filedBy(fileID, libraryID int64) bool {
 	speaker, found := places.speaker(fileID)
-	return found && speaker.place.GoverningLibraryID == libraryID
+	return found && speaker.place.OwningLibraryID == libraryID
 }
 
 // nfoBodyReader reads an NFO's bytes; nil for an NFO none are kept of.
@@ -165,7 +165,7 @@ func readBeside(
 // not in a library of other videos, which reads every name alike; and an image named for the video.
 // A film's place that makes the file an extra is marked so (§5).
 func (scored *scoredPlace) score(ctx context.Context, queries *sqlcgen.Queries, kind string) error {
-	if scored.readNFO != nil && scored.place.GoverningMetadataSource != sourceTMDB {
+	if scored.readNFO != nil && scored.place.OwningMetadataSource != sourceTMDB {
 		scored.points += pointsNFO
 		if namesAnID(*scored.readNFO) {
 			scored.points += pointsNFONamingAnID - pointsNFO
@@ -174,7 +174,7 @@ func (scored *scoredPlace) score(ctx context.Context, queries *sqlcgen.Queries, 
 	if len(scored.images) > 0 {
 		scored.points += pointsImage
 	}
-	relative, found := library.RelativeToRoot(scored.place.ReportedPathRaw, scored.place.GoverningRootPath)
+	relative, found := library.RelativeToRoot(scored.place.ReportedPathRaw, scored.place.OwningRootPath)
 	if kind == library.LibraryKindOther || !found {
 		return nil
 	}

@@ -178,19 +178,32 @@ func (schedule *ScanSchedule) WatchedFolders(ctx context.Context, nodeID int64) 
 // the node's: what changed is scanned in each watched library folder it touches, the root's own or a
 // folder inside it (D359 §4): the folder, where the folder is inside the library's, and the library's
 // whole folder, where the library's is inside it. The notice is dropped where no watched library is,
-// since only a watched library asked to be told (D272 §9).
+// since only a watched library asked to be told (D272 §9), and in a watched folder where another
+// library folder lies between it and what changed: what changed is that folder's library's, and is
+// scanned only if that library watches (D671 §5). The node watches from the outermost watched folder
+// (WatchedFolders), so a change inside an inner library that does not watch is still reported.
 func (schedule *ScanSchedule) TakeChange(ctx context.Context, nodeID int64, root, folder string) error {
 	rows, err := schedule.database.Read().ListCheckedRoots(ctx)
 	if err != nil {
 		return fmt.Errorf("list the roots libraries check: %w", err)
 	}
+	live, err := schedule.database.Read().ListLiveLibraryFolders(ctx)
+	if err != nil {
+		return fmt.Errorf("list the live library folders: %w", err)
+	}
 	changed := root
 	if folder != wholeRoot {
 		changed = path.Join(root, folder)
 	}
+	var liveOnNode []string
+	for _, row := range live {
+		if row.NodeID == nodeID {
+			liveOnNode = append(liveOnNode, row.RootPath)
+		}
+	}
 	var watched []libraryFolder
 	for _, row := range rows {
-		if row.NodeID == nodeID && row.ChangeDetection == "watch" {
+		if row.NodeID == nodeID && row.ChangeDetection == "watch" && ownsTheChange(row.RootPath, changed, liveOnNode) {
 			watched = append(watched, libraryFolder{nodeID: nodeID, path: row.RootPath})
 		}
 	}
@@ -208,6 +221,18 @@ func (schedule *ScanSchedule) TakeChange(ctx context.Context, nodeID int64, root
 		}
 	}
 	return nil
+}
+
+// ownsTheChange is whether what changed under the absolute folder changed is folder's to scan: false
+// when another of the live folders on its node lies inside folder and at or above changed, which owns
+// it (D671 §1, §5). A folder inside changed is scanned whole, its own places being under it.
+func ownsTheChange(folder, changed string, live []string) bool {
+	for _, other := range live {
+		if other != folder && pathtree.IsAtOrUnder(other, folder) && pathtree.IsAtOrUnder(changed, other) {
+			return false
+		}
+	}
+	return true
 }
 
 // libraryFolder is a library's folder on its node.

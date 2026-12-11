@@ -136,7 +136,8 @@
 //
 //   - A place is one library's, the one whose folder lies deepest above it (D671 §1): a file at
 //     places of two libraries of one kind is filed once, and each library owning a place of it lists
-//     that title; a library of another kind gives it its own item. Of a file's places, the one that
+//     that title; a library of another kind gives it its own item. The owning library's settings
+//     read the place: its kind and whether it reads NFO files (D671 §5). Of a file's places, the one that
 //     says most about it on disk speaks for it (D664 §1–2, §5): its NFO, name, folder and images
 //     scored, a tie going to the shortest path, then byte order, then the lower node. The library
 //     owning that place files it, D664 §4's tie-break gone with places of one library alone (D671
@@ -144,6 +145,7 @@
 //     names it, and takes what it lacks, an NFO or an image of a kind, from its other places (§3).
 //     The doctor names a file at several places and warns when their NFO files disagree (D363 §9).
 //     TestPass_ThePlaceIsTheInnerLibrarysAloneWhateverItsKind,
+//     TestPass_ThePlaceIsReadByTheNFOSettingOfTheLibraryOwningIt,
 //     TestPass_OfTwoPlacesScoringAlikeThePathFirstInByteOrderSpeaks,
 //     TestPass_TheLibraryCoveringThePlaceThatSpeaksFilesTheFile,
 //     TestPass_AnNFOAddedBesideTheOtherPlaceMovesTheFilingToItsLibrary,

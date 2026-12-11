@@ -49,9 +49,9 @@ func (filer *libraryFiler) load(ctx context.Context, libraryID int64) error {
 }
 
 // loadPlacesOfCopies scores every place of the library's videos found at more than one, and keeps
-// of each such video the place that speaks for it, where this library would file that place (D664
-// §1, §4): a video whose speaker is another library's is that library's to file, and a place of it
-// here that does not speak for it is one more place of it.
+// of each such video the place that speaks for it (D664 §1, §4): a place has one library, the one
+// owning it (D671 §1, §4), so a video whose speaker is not a place of this library's is another
+// library's to file, and a place of it here that does not speak for it is one more place of it.
 func (filer *libraryFiler) loadPlacesOfCopies(ctx context.Context) error {
 	copied := map[int64]bool{}
 	for _, file := range filer.files {
@@ -70,7 +70,7 @@ func (filer *libraryFiler) loadPlacesOfCopies(ctx context.Context) error {
 			return false
 		}
 		speaker, found := filer.placesOfCopies.speaker(file.ID)
-		return !found || speaker.place.PlaceID != file.PlaceID || speaker.place.GoverningLibraryID != filer.library.ID
+		return !found || speaker.place.PlaceID != file.PlaceID
 	})
 	return nil
 }

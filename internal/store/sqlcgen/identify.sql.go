@@ -1751,12 +1751,12 @@ func (q *Queries) ListOverrides(ctx context.Context, itemID int64) ([]ListOverri
 const listPlacesOfFilesForKind = `-- name: ListPlacesOfFilesForKind :many
 SELECT CAST(place.file_id AS INTEGER) AS file_id, place.id AS place_id, place.node_id, place.path,
   place.reported_path_raw,
-  governing.library_id AS governing_library_id, governing.root_path AS governing_root_path,
-  library.metadata_source AS governing_metadata_source
+  owning.library_id AS owning_library_id, owning.root_path AS owning_root_path,
+  library.metadata_source AS owning_metadata_source
 FROM place
-CROSS JOIN library_place AS governing ON governing.place_id = place.id
-  AND governing.library_kind = ?1
-CROSS JOIN library ON library.id = governing.library_id
+CROSS JOIN library_place AS owning ON owning.place_id = place.id
+  AND owning.library_kind = ?1
+CROSS JOIN library ON library.id = owning.library_id
 WHERE place.file_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT)))
   AND place.removed_at IS NULL AND place.filing = 'read'
 ORDER BY place.file_id, place.id
@@ -1768,14 +1768,14 @@ type ListPlacesOfFilesForKindParams struct {
 }
 
 type ListPlacesOfFilesForKindRow struct {
-	FileID                  int64
-	PlaceID                 int64
-	NodeID                  int64
-	Path                    string
-	ReportedPathRaw         []byte
-	GoverningLibraryID      int64
-	GoverningRootPath       string
-	GoverningMetadataSource string
+	FileID               int64
+	PlaceID              int64
+	NodeID               int64
+	Path                 string
+	ReportedPathRaw      []byte
+	OwningLibraryID      int64
+	OwningRootPath       string
+	OwningMetadataSource string
 }
 
 // Every live place, read, of the files named (a JSON array of ids) that a library of the kind owns,
@@ -1797,9 +1797,9 @@ func (q *Queries) ListPlacesOfFilesForKind(ctx context.Context, arg ListPlacesOf
 			&i.NodeID,
 			&i.Path,
 			&i.ReportedPathRaw,
-			&i.GoverningLibraryID,
-			&i.GoverningRootPath,
-			&i.GoverningMetadataSource,
+			&i.OwningLibraryID,
+			&i.OwningRootPath,
+			&i.OwningMetadataSource,
 		); err != nil {
 			return nil, err
 		}

@@ -77,6 +77,25 @@ func TestPass_ThePlaceIsTheInnerLibrarysAloneWhateverItsKind(t *testing.T) {
 	}
 }
 
+// D671 §5: the library owning a place is the one whose NFO setting reads it. A film inside a library
+// that reads NFO files, in a folder made a library that ignores them, is not named by its NFO: the
+// inner library files it, by what it reads, and the outer's setting does not reach it.
+func TestPass_ThePlaceIsReadByTheNFOSettingOfTheLibraryOwningIt(t *testing.T) {
+	t.Parallel()
+	lib := newTestLibrary(t, "movie", "nfo")
+	inner := librarytest.LibraryOn(t, lib.database, lib.nodeID, librarytest.Library{
+		Name: "Metropolis alone", Kind: "movie", MetadataSource: "tmdb", Root: libraryRoot + "/Metropolis (1927)",
+	})
+	lib.scan(nfoRecord("Metropolis (1927)/Metropolis (1927).nfo", metropolisWaveNFO),
+		videoRecord("Metropolis (1927)/Metropolis (1927).mkv"))
+	lib.passOf(lib.libraryID)
+	lib.passOf(inner)
+	filings := lib.filings()
+	if len(filings) != 1 || strings.HasSuffix(filings[0], "|Metropolis Wave") {
+		t.Errorf("the filings = %v; want the film once, not named by the NFO the inner library ignores", filings)
+	}
+}
+
 // D363 §2, §8, §9; D664 §2: a file at two places whose NFO files disagree, each place scoring alike,
 // is named by the NFO beside the place first in byte order, though the other was found first; the
 // doctor lists the file at both places, and the item whose NFO files disagree.

@@ -247,6 +247,56 @@ func TestScanSchedule_AWatchersNoticeUnderARootScansTheLibraryFoldersInsideItTha
 	}
 }
 
+// D671 §5: a change is scanned where the library owning what changed watches, and dropped where it
+// does not: a watched library's folder with an interval-checked library's inside it is told of a
+// change inside the inner folder, which scans nothing; a change inside an inner watched library is
+// scanned in that library's folder alone, not in the outer's too; and one in the outer's own places
+// is the outer's.
+func TestScanSchedule_AWatchersNoticeIsScannedOnlyWhereTheLibraryOwningTheChangeWatches(t *testing.T) {
+	t.Parallel()
+	world := newHarness(t)
+	for _, made := range []NewLibrary{
+		{Name: "Everything", ChangeDetection: "watch", Roots: []string{"/media/all"}},
+		{
+			Name: "Checked inside", ChangeDetection: "interval", CheckEveryHours: new(int64(6)),
+			Roots: []string{"/media/all/checked"},
+		},
+		{Name: "Watched inside", ChangeDetection: "watch", Roots: []string{"/media/all/watched"}},
+	} {
+		made.Kind, made.MetadataSource, made.NodeID = "movie", "nfo", world.nodeID
+		if _, err := Create(t.Context(), world.database, world.clock, made); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, each := range []struct {
+		folder     string
+		wantRoots  []string
+		wantScopes []string
+	}{
+		{"all/checked/Arkon", nil, nil},
+		{"all/checked", nil, nil},
+		{"all/watched/Arkon", []string{"/media/all/watched"}, []string{"Arkon"}},
+		{"all/Arkon", []string{"/media/all"}, []string{"Arkon"}},
+		{"all", []string{"/media/all", "/media/all/watched"}, []string{".", "."}},
+	} {
+		requests := &scheduledRequests{}
+		schedule := NewScanSchedule(world.database, requests, world.settings, world.clock,
+			slog.New(slog.DiscardHandler))
+		if err := schedule.TakeChange(t.Context(), world.nodeID, "/media", each.folder); err != nil {
+			t.Fatal(err)
+		}
+		var roots []string
+		for _, asked := range requests.asked {
+			roots = append(roots, asked.RootPath)
+		}
+		slices.Sort(roots)
+		if !slices.Equal(roots, each.wantRoots) || !slices.Equal(requests.scopes, each.wantScopes) {
+			t.Errorf("a change at /media/%s scanned %v, of %v; want %v, of %v", each.folder, roots, requests.scopes,
+				each.wantRoots, each.wantScopes)
+		}
+	}
+}
+
 // A library root that is unavailable, its disk or share not answering, is scanned again once
 // unavailableRootRescanSeconds have passed since its last scan, until one reads it; one scanned
 // lately, one being scanned and one available are not; and it goes before the queue's own scans,

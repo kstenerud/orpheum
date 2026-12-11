@@ -394,7 +394,10 @@
 //
 //   - A library's folder may lie inside another's, and each place is scanned and watched once: a
 //     folder inside another library folder on its node is scanned within the outermost, of its
-//     scope, and a node watches the outermost of its watched folders (D363 §1, §2).
+//     scope, and a node watches the outermost of its watched folders (D363 §1, §2). A change its
+//     watcher reports is scanned where the library owning the changed place watches, and dropped
+//     where it does not (D671 §5).
+//     TestScanSchedule_AWatchersNoticeIsScannedOnlyWhereTheLibraryOwningTheChangeWatches,
 //     TestScans_AFolderInsideAnotherLibrarysFolderIsScannedOnceWithinIt,
 //     TestScans_AnAskForAnInnerFolderIsItsScopeWithinTheOuter,
 //     TestScanSchedule_ANodeWatchesAFolderInsideAnotherOnlyThroughIt,
