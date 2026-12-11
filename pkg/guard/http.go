@@ -25,7 +25,7 @@ func HTTPServer(logger *slog.Logger, name string, server *http.Server, answer ht
 }
 
 // Handler serves next with each request's panic recovered. The panic is logged and counted as Run's,
-// with the request's method and path, and the request is answered by answer, or by a bare 500 when
+// with the request's path, and the request is answered by answer, or by a bare 500 when
 // answer is nil. The request fails alone and the connection is kept. Net/http's own way to end a
 // request mid-answer, http.ErrAbortHandler, is let through for net/http to end it as it means to.
 func Handler(logger *slog.Logger, name string, next http.Handler, answer http.HandlerFunc) http.Handler {
@@ -49,8 +49,7 @@ func answerPanic(ctx context.Context, logger *slog.Logger, name string, answer h
 	recovered.Add(1)
 	failure := &PanicError{Value: value, Stack: debug.Stack()}
 	logger.ErrorContext(ctx, "a request panicked; it fails alone",
-		failure.LogFields(eventKey, "requestPanicked", "server", name,
-			"method", request.Method, "path", request.URL.Path)...)
+		failure.LogFields(eventKey, "requestPanicked", "server", name, "path", request.URL.Path)...)
 	if answer == nil {
 		http.Error(writer, "internal error", http.StatusInternalServerError)
 		return

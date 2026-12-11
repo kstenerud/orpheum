@@ -26,7 +26,7 @@ holds the invariants and names the tests.
   waits over. The loop builds its own ticker and working state inside the call, so a restart
   does not reuse state a panic left half written.
 - **An HTTP server** is wrapped by `guard.HTTPServer`. A request that panics is logged
-  (`requestPanicked`) with its method and path, and answered. The core's API answers in the D675
+  (`requestPanicked`) with its path, and answered. The core's API answers in the D675
   §8 shape (`api.AnswerPanicked`: 500, `{"error":{"code":"internal","message":"internal error"}}`).
   Other servers answer a plain 500. net/http's own `http.ErrAbortHandler` is let through. A server
   with no `ErrorLog` gets one that writes to the program's logger. Before this change, net/http's
