@@ -7,7 +7,8 @@
         {"version": 1, "why": "the first counted: a sound's first packet's stretch is read (D534 §1)"},
         {"version": 2, "why": "where each picture's and sound's data ends is measured, and a film's length taken from those ends (D578)"},
         {"version": 3, "why": "each picture's pixel shape, its sample aspect ratio, is read (D579)"},
-        {"version": 4, "why": "each picture's field order, whether it is coded as interlaced fields, is read (D645)"}
+        {"version": 4, "why": "each picture's field order, whether it is coded as interlaced fields, is read (D645)"},
+        {"version": 5, "why": "a picture its stream says is progressive is read as interlaced where a few of its pictures, decoded at five places along the film, are coded as interlaced fields (the 12-13 batch's item 3)"}
       ]
     },
     "trickplay": {
