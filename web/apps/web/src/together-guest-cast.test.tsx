@@ -100,38 +100,33 @@ describe("a Watch Together guest by link's cast, from their page (D518)", () => 
   });
 });
 
-/**
- * D675 §9–10's words for a cast stopped for a version: the first on the page says to cast again, the
- * next that the versions differ. The page counts them, so either may be a test's.
- */
-const versionStopWords = [
-  "Casting stopped. Cast again.",
-  "This page and the server are different versions, and one of them needs updating.",
-];
-
 describe("a Watch Together guest's cast to a receiver the core refuses for its version (D675 §9)", () => {
-  it("says the version stop's words as the receiver fails for its version before it is ready", async () => {
+  // One test, as the page counts its casts stopped so: the first says to cast again, the next that
+  // the versions differ (D675 §10).
+  it("says casting stopped as the receiver fails for its version before it is ready, and tells the guest the versions differ as one, ready, is refused again", async () => {
     givenHints(chromeHints);
-    const device = givenCastSdk(vi.stubGlobal);
-    mounted = await castHanded(device);
-    device.say({ type: "failed", reason: "r", code: "versionMismatch" });
+    const first = givenCastSdk(vi.stubGlobal);
+    mounted = await castHanded(first);
+    first.say({ type: "failed", reason: "r", code: "versionMismatch" });
     await vi.waitFor(() => {
-      expect(versionStopWords).toContain(mounted?.container.querySelector(".problem")?.textContent);
+      expect(mounted?.container.querySelector(".problem")?.textContent).toBe(
+        "Casting stopped. Cast again.",
+      );
     });
-  });
+    mounted.unmount();
 
-  it("tells the guest of it as the receiver, ready, says the core refused it for its version", async () => {
-    givenHints(chromeHints);
-    const device = givenCastSdk(vi.stubGlobal);
+    const again = givenCastSdk(vi.stubGlobal);
     const noted = vi.spyOn(console, "debug").mockImplementation(() => undefined);
-    mounted = await castHanded(device);
-    device.say({ type: "ready", deviceId: 12 });
+    mounted = await castHanded(again);
+    again.say({ type: "ready", deviceId: 12 });
     await vi.waitFor(() => {
       expect(mounted?.container.querySelector(".casting-to")?.textContent).not.toBe("");
     });
-    device.say({ type: "failed", reason: "r", code: "versionMismatch" });
+    again.say({ type: "failed", reason: "r", code: "versionMismatch" });
     await vi.waitFor(() => {
-      expect(versionStopWords).toContain(currentNotice()?.text);
+      expect(currentNotice()?.text).toBe(
+        "This page and the server are different versions, and one of them needs updating.",
+      );
     });
     expect(noted.mock.calls.map((call) => call.join(" "))).toContain(
       "Orpheum: the Cast receiver said the core refused it for its version: casting stopped",
