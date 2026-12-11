@@ -11,6 +11,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
+	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/together"
 )
 
@@ -53,30 +54,30 @@ func TestTogether_AMessageWithAnUnknownKeyIsRefusedNamingItAndActedOnNot(t *test
 	opened := harness.openTogether(t, admin)
 	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
 	host.awaitWelcome()
-	host.sendRaw(map[string]any{"v": together.ProtocolVersion, "type": "ping", "tMono": 1, "tMonoo": 2})
+	host.sendRaw(map[string]any{"type": "ping", "tMono": 1, "tMonoo": 2})
 	refused := host.awaitRejected()
 	if refused.ErrorCode() != readTogetherClient(t).UnknownKeyCode || refused.Key != "tMonoo" ||
-		refused.V != together.ProtocolVersion {
-		t.Errorf("the ping with an unknown key was answered %+v; want rejected, unknownKey, naming tMonoo, in %d",
-			refused, together.ProtocolVersion)
+		refused.Ends == nil || *refused.Ends {
+		t.Errorf("the ping with an unknown key was answered %+v; want rejected, unknownKey, naming tMonoo, %s",
+			refused, "the connection going on")
 	}
 	harness.logs.AwaitEvent(t, "unknownKey")
-	host.send(together.Inbound{V: together.ProtocolVersion, Type: together.MessagePing, TMono: 3})
+	host.send(together.Inbound{Type: together.MessagePing, TMono: 3})
 	host.awaitPong()
 }
 
-// A message of another version with a key this version does not have is refused for its version,
-// as another version's keys are other keys.
-func TestTogether_AnUnknownKeyOfAnotherVersionIsRefusedForTheVersion(t *testing.T) {
+// A message after the hello that says another version, with a key the protocol does not have, is
+// refused for a key: the hello alone says the version (D675 §4), so a later one is no version.
+func TestTogether_AnUnknownKeyBesideALaterVersionIsRefusedForAKey(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	opened := harness.openTogether(t, admin)
 	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
 	host.awaitWelcome()
-	host.sendRaw(map[string]any{"v": together.ProtocolVersion + 1, "type": "ping", "tMono": 1, "addedLater": true})
-	if refused := host.awaitRejected(); refused.ErrorCode() != "versionMismatch" {
-		t.Errorf("answered %+v; want rejected, versionMismatch", refused)
+	host.sendRaw(map[string]any{"v": api.ProtocolVersion + 1, "type": "ping", "tMono": 1, "addedLater": true})
+	if refused := host.awaitRejected(); refused.ErrorCode() != "unknownKey" {
+		t.Errorf("answered %+v; want rejected, unknownKey", refused)
 	}
 }
 
@@ -89,7 +90,7 @@ func TestTogether_AHelloWithAnUnknownKeyIsRefusedAndAttachesNothing(t *testing.T
 	opened := harness.openTogether(t, admin)
 	device := harness.dialSocket(t)
 	device.sendRaw(map[string]any{
-		"v": together.ProtocolVersion, "type": "hello", "channel": "together",
+		"v": api.ProtocolVersion, "type": "hello", "channel": "together",
 		"credential": opened.Body.MembershipCredential, "role": "video", "canSetRat": true,
 	})
 	if refused := device.awaitRejected(); refused.ErrorCode() != "unknownKey" || refused.Key != "canSetRat" {

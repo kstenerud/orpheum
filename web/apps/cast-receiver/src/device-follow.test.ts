@@ -70,7 +70,6 @@ function watchedVideo(): WatchedVideo {
 /** A group message of the cast's session at seq, its group playing film 7 as fields say. */
 function groupText(seq: number, fields: object): string {
   return JSON.stringify({
-    v: 4,
     type: "group",
     seq,
     group: { state: "playing", positionMs: 30_000, rate: 1, fileId: 7, ...fields },
@@ -163,7 +162,6 @@ async function leadingFilm7(
   session.onOpen();
   session.onMessage(
     JSON.stringify({
-      v: 4,
       type: "welcome",
       rights: noRight,
       tuning: startingTuning,
@@ -270,7 +268,6 @@ describe("a Chromecast plays its cast's film along with the session as every pla
     sent.length = 0;
     session.onMessage(
       JSON.stringify({
-        v: 4,
         type: "sound",
         fromDeviceId: 5,
         sound: { kind: "audioTrack", streamId: 3 },
@@ -343,7 +340,6 @@ describe("a Chromecast plays its cast's film along with the session as every pla
       expect(lastChannels()).toEqual([{ channel: "film", level: 0.2, isMuted: true }]);
       session.onMessage(
         JSON.stringify({
-          v: 4,
           type: "sound",
           fromDeviceId: 5,
           sound: { kind: "channel", channel: "film", level: 0.7, isMuted: false },

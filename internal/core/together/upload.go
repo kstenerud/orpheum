@@ -24,7 +24,7 @@ func (hub *Hub) SendAwayNewest(reason string) (sessionID, memberID int64, isSent
 		return 0, 0, false
 	}
 	for _, each := range newest.devices {
-		each.send(Outbound{V: ProtocolVersion, Type: MessageEnded, Reason: reason})
+		each.send(Outbound{Type: MessageEnded, Reason: reason})
 	}
 	return sessionID, newest.id, true
 }

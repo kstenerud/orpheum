@@ -42,7 +42,6 @@ describe("the pad's volume over a Chromecast (D557 §5, D563)", () => {
     await click(buttonNamed(page, "Volume down"));
     expect(server.heard.filter((each) => each["type"] === "sound")).toEqual([
       {
-        v: 4,
         type: "sound",
         sound: { kind: "channel", channel: "film", level: 0.25, isMuted: false },
       },
@@ -72,7 +71,6 @@ describe("the pad's volume over a Chromecast (D557 §5, D563)", () => {
     // And a press after it steps from where the receiver is.
     await click(buttonNamed(page, "Volume down"));
     expect(drawn.sockets.session.heard.filter((each) => each["type"] === "sound").at(-1)).toEqual({
-      v: 4,
       type: "sound",
       sound: { kind: "channel", channel: "film", level: 0.45, isMuted: false },
     });

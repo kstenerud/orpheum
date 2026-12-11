@@ -12,7 +12,6 @@ import (
 	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/internal/core/api"
-	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -51,17 +50,21 @@ func askedCompatOfClient(
 func TestCompat_AnsweredWithoutSignIn(t *testing.T) {
 	t.Parallel()
 	status, header, answer := askedCompat(t, "v1.2.3",
-		"compat=1&role=web-client&release=v1.2.3&speaks=api:1-1,together:4-4")
+		"compat=1&role=web-client&name=orpheum-web&release=v1.2.3&speaks=protocol:5-5,api:1-1,together:5-5")
 	if status != http.StatusOK || header.Get("Access-Control-Allow-Origin") != "*" ||
 		header.Get("Cache-Control") != "no-store" {
 		t.Errorf("the question was answered %d with %v, want 200, any origin and no store", status, header)
 	}
+	// The protocol's one version under its own name and Watch Together's, which askers of older
+	// releases know, and the prefix's major as "api" (D675, amending D586 §6).
 	want := compat.Speaks{
+		"protocol":       compat.RangeOf(api.OldestProtocolVersion, api.ProtocolVersion),
 		"api":            compat.RangeOf(1, 1),
 		"discovery-core": compat.RangeOf(discoveryproto.ProtocolMajor, discoveryproto.ProtocolMajor),
-		"together":       compat.RangeOf(together.ProtocolVersion, together.ProtocolVersion),
+		"together":       compat.RangeOf(api.OldestProtocolVersion, api.ProtocolVersion),
 	}
-	if answer.Role != compat.RoleCore || answer.Release != "v1.2.3" || answer.Verdict != compat.VerdictOK ||
+	if answer.Role != compat.RoleCore || answer.Name != "orpheum-core" || answer.Release != "v1.2.3" ||
+		answer.Verdict != compat.VerdictOK ||
 		len(answer.Speaks) != len(want) {
 		t.Errorf("the core answered %+v", answer)
 	}

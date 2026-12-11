@@ -18,6 +18,7 @@ import (
 	"github.com/pion/webrtc/v4"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
+	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/discovery"
 	"github.com/kstenerud/orpheum/internal/core/identity"
@@ -30,10 +31,6 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 )
-
-// apiMajor is the API's major version, the one in api.Prefix, which the discovery passes on so it
-// serves a client that speaks it.
-const apiMajor = 1
 
 // newDiscovery is the core's side of its discovery (D273): its identity key, made on first start
 // beside secret.key, and the service that enrols with a discovery when an admin asks and answers the
@@ -65,7 +62,7 @@ func discoveryParts(
 	return discovery.Parts{
 		Files: opened.directories, Settings: opened.settings, HTTP: opened.outboundClient,
 		Clock:  clock.System{},
-		Logger: logger, Version: thisBuild().Version, APIMajor: apiMajor, Suggested: discovery.Suggested(),
+		Logger: logger, Version: thisBuild().Version, APIMajor: api.PrefixMajor, Suggested: discovery.Suggested(),
 		Publisher:  discovery.Publisher(),
 		Candidates: heartbeatCandidates(config, mapped.Candidates, opened.addressAtHome.Address),
 		Answerer:   answerer, OnClaimed: onClaimed,

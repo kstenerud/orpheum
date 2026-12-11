@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package api_test
+
+import (
+	"testing"
+
+	"github.com/coder/websocket"
+
+	"github.com/kstenerud/orpheum/internal/core/api"
+	"github.com/kstenerud/orpheum/internal/core/live"
+)
+
+// A live hello of a version outside the core's range ends the socket versionMismatch, the close's
+// reason the code, and registers the device nowhere (D675 §4, §7).
+func TestLive_AHelloOfAnotherVersionEndsVersionMismatch(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	token := harness.createAdminAndSignIn(t)
+	for _, said := range []any{api.OldestProtocolVersion - 1, api.ProtocolVersion + 1, nil} {
+		hello := map[string]any{"type": "hello", "channel": live.ChannelLive, "sessionToken": token}
+		if said != nil {
+			hello["v"] = said
+		}
+		device := harness.dialLiveSaying(t, hello)
+		wantEnded(t, device.connection, websocket.StatusPolicyViolation, api.CodeVersionMismatch)
+	}
+	harness.logs.AwaitEvent(t, "liveVersionMismatch")
+}
+
+// The live hello is answered (D675 §4, amending D673 §1): a welcome saying the range of versions the
+// core speaks, its name and its release, before anything else.
+func TestLive_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	dependencies, err := harness.server.ReadyDependencies()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dependencies.Installation.Version = "v0.9.1-3-gabc"
+	token := harness.createAdminAndSignIn(t)
+	socket := harness.dialLive(t, token)
+	welcome := socket.await(live.MessageWelcome, func(live.Outbound) bool { return true })
+	if welcome.Versions == nil || welcome.Versions.From != api.OldestProtocolVersion ||
+		welcome.Versions.To != api.ProtocolVersion || welcome.Name != "orpheum-core" ||
+		welcome.Release != "v0.9.1-3-gabc" {
+		t.Errorf("the welcome said %+v %q %q; want versions %d-%d, orpheum-core and v0.9.1-3-gabc",
+			welcome.Versions, welcome.Name, welcome.Release, api.OldestProtocolVersion, api.ProtocolVersion)
+	}
+}
+
+// A live message after the hello that says a version is refused for the key, unknownKey naming v,
+// and the connection goes on: the hello alone says the version (D675 §4).
+func TestLive_AVersionAfterTheHelloIsAnUnknownKey(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	token := harness.createAdminAndSignIn(t)
+	socket := harness.dialLive(t, token)
+	socket.awaitConnected()
+	socket.sendRaw(map[string]any{"v": api.ProtocolVersion, "type": "ping", "tMono": 7})
+	if refused := socket.awaitRejected(); refused.ErrorCode() != "unknownKey" || refused.Key != "v" {
+		t.Errorf("the ping saying a version was answered %+v; want rejected, unknownKey, naming v", refused)
+	}
+	socket.awaitConnected()
+}

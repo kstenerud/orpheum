@@ -156,7 +156,7 @@ func (hub *Hub) leavePlace(held place) {
 // ended, a lead of theirs passed on (D372 §5), and everyone told the roster.
 func (current *session) remove(now time.Time, gone *member, reason string) {
 	for _, each := range gone.devices {
-		each.send(Outbound{V: ProtocolVersion, Type: MessageEnded, Reason: reason})
+		each.send(Outbound{Type: MessageEnded, Reason: reason})
 	}
 	current.endLinksOf(gone)
 	delete(current.members, gone.id)

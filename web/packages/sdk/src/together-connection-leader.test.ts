@@ -56,7 +56,6 @@ function welcomed(roster: readonly unknown[]): {
   socket.listeners().onOpen();
   socket.listeners().onMessage(
     JSON.stringify({
-      v: 4,
       type: "welcome",
       rights: noRight,
       tuning: startingTuning,
@@ -170,7 +169,6 @@ describe("a session's leader, as its roster says (D371 §1)", () => {
     const { connection, socket } = welcomed([]);
     socket.listeners().onMessage(
       JSON.stringify({
-        v: 4,
         type: "group",
         seq: 5,
         group: {
@@ -273,10 +271,9 @@ describe("a film's sound between a player and its remote", () => {
     connection.chooseSound({ kind: "audioTrack", streamId: 2 });
     connection.chooseSound({ kind: "channel", channel: "film", level: 0.3, isMuted: false });
     expect(socket.sent.filter((each) => each["type"] === "sound")).toEqual([
-      { v: 4, type: "sound", sound: { kind: "boost", isOn: true } },
-      { v: 4, type: "sound", sound: { kind: "audioTrack", streamId: 2 } },
+      { type: "sound", sound: { kind: "boost", isOn: true } },
+      { type: "sound", sound: { kind: "audioTrack", streamId: 2 } },
       {
-        v: 4,
         type: "sound",
         sound: { kind: "channel", channel: "film", level: 0.3, isMuted: false },
       },
@@ -284,9 +281,7 @@ describe("a film's sound between a player and its remote", () => {
     const before = connection.snapshot();
     const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const hear = (sent: unknown): void => {
-      socket
-        .listeners()
-        .onMessage(JSON.stringify({ v: 4, type: "sound", fromDeviceId: 3, sound: sent }));
+      socket.listeners().onMessage(JSON.stringify({ type: "sound", fromDeviceId: 3, sound: sent }));
     };
     hear({ kind: "levelling" });
     hear({ kind: "audioTrack", streamId: 5 });
@@ -356,9 +351,7 @@ describe("a film's sound between a player and its remote", () => {
       { kind: "soundRange", range: "louder" },
       { kind: "soundRange" },
     ]) {
-      socket
-        .listeners()
-        .onMessage(JSON.stringify({ v: 4, type: "sound", fromDeviceId: 3, sound: sent }));
+      socket.listeners().onMessage(JSON.stringify({ type: "sound", fromDeviceId: 3, sound: sent }));
     }
     expect(heard).toEqual([{ kind: "soundRange", range: "light" }]);
     // A range not known, or none, is refused and reported, where it was dropped unsaid.
@@ -392,7 +385,6 @@ describe("a film's sound between a player and its remote", () => {
     const said = (): unknown[] => socket.sent.filter((each) => each["type"] === "playback");
     expect(said()).toEqual([
       {
-        v: 4,
         type: "playback",
         playback: {
           delivery: "converted",
@@ -401,7 +393,6 @@ describe("a film's sound between a player and its remote", () => {
         },
       },
       {
-        v: 4,
         type: "playback",
         playback: {
           delivery: "converted",
@@ -484,16 +475,16 @@ describe("what a film shows, between a player and its remote", () => {
     connection.choosePicture({ kind: "subtitles", key: undefined });
     connection.choosePicture({ kind: "original" });
     expect(socket.sent.filter((each) => each["type"] === "picture")).toEqual([
-      { v: 4, type: "picture", picture: { kind: "subtitles", key: "s3" } },
-      { v: 4, type: "picture", picture: { kind: "subtitles" } },
-      { v: 4, type: "picture", picture: { kind: "original" } },
+      { type: "picture", picture: { kind: "subtitles", key: "s3" } },
+      { type: "picture", picture: { kind: "subtitles" } },
+      { type: "picture", picture: { kind: "original" } },
     ]);
     const before = connection.snapshot();
     const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const hear = (sent: unknown): void => {
       socket
         .listeners()
-        .onMessage(JSON.stringify({ v: 4, type: "picture", fromDeviceId: 3, picture: sent }));
+        .onMessage(JSON.stringify({ type: "picture", fromDeviceId: 3, picture: sent }));
     };
     hear({ kind: "subtitles", key: "f7" });
     hear({ kind: "subtitles" }); // the server omits the key of subtitles off
@@ -540,8 +531,8 @@ describe("what a film shows, between a player and its remote", () => {
     connection.choosePicture({ kind: "subtitleOffset", ms: 800 });
     connection.choosePicture({ kind: "subtitleFetched" });
     expect(socket.sent.filter((each) => each["type"] === "picture")).toEqual([
-      { v: 4, type: "picture", picture: { kind: "subtitleOffset", ms: 800 } },
-      { v: 4, type: "picture", picture: { kind: "subtitleFetched" } },
+      { type: "picture", picture: { kind: "subtitleOffset", ms: 800 } },
+      { type: "picture", picture: { kind: "subtitleFetched" } },
     ]);
     for (const sent of [
       { kind: "subtitleOffset", ms: 1200 },
@@ -550,7 +541,7 @@ describe("what a film shows, between a player and its remote", () => {
     ]) {
       socket
         .listeners()
-        .onMessage(JSON.stringify({ v: 4, type: "picture", fromDeviceId: 3, picture: sent }));
+        .onMessage(JSON.stringify({ type: "picture", fromDeviceId: 3, picture: sent }));
     }
     expect(heard).toEqual([
       { kind: "subtitleOffset", ms: 1200 },

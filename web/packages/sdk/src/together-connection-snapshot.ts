@@ -7,7 +7,7 @@ import { expectedPositionMs } from "./together-drift.ts";
 import {
   noRight,
   startingTuning,
-  togetherProtocolVersion,
+  coreProtocolVersion,
   unknownKeyCode,
   versionMismatchCode,
   type DeviceRole,
@@ -375,7 +375,7 @@ export function seqOf(message: TogetherServerMessage): number | undefined {
 export function helloText(options: TogetherConnectionOptions): string {
   const role = options.role ?? "video";
   return JSON.stringify({
-    v: togetherProtocolVersion,
+    v: coreProtocolVersion,
     type: "hello",
     channel: "together",
     credential: options.credential,

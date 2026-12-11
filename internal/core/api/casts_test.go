@@ -32,7 +32,7 @@ type liveSocket struct {
 func (harness testHarness) dialLive(t *testing.T, token string) liveSocket {
 	t.Helper()
 	return harness.dialLiveSaying(t, live.Inbound{
-		Type: live.MessageHello, Channel: live.ChannelLive, SessionToken: token,
+		V: api.ProtocolVersion, Type: live.MessageHello, Channel: live.ChannelLive, SessionToken: token,
 	})
 }
 
@@ -140,7 +140,7 @@ func (harness testHarness) dialCast(t *testing.T, credential string, role togeth
 	t.Cleanup(func() { _ = connection.CloseNow() }) //nolint:errcheck // closing what may be closed
 	opened := socket{t: t, connection: connection}
 	opened.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageHello, Channel: "together", Credential: credential,
+		V: api.ProtocolVersion, Type: together.MessageHello, Channel: "together", Credential: credential,
 		Role: role,
 	})
 	return opened
@@ -266,7 +266,7 @@ func TestCast_ADeviceCastsOnlyToAnotherOfItsPersonsConnectedNow(t *testing.T) {
 	remote.awaitWelcome()
 	putOn(receiver, remote, 1)
 	remote.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandPause,
+		Type: together.MessageCommand, Command: together.CommandPause,
 	})
 	receiver.awaitGroup(together.GroupPaused)
 	var mine api.MyCastsOutput
@@ -324,7 +324,8 @@ func TestCast_GoesOnlyToADeviceWithATabInFront(t *testing.T) {
 	phone, television := harness.thisDevice(t, phoneToken), harness.thisDevice(t, tvToken)
 	phoneSocket := harness.dialLive(t, phoneToken)
 	tvSocket := harness.dialLiveSaying(t, live.Inbound{
-		Type: live.MessageHello, Channel: live.ChannelLive, SessionToken: tvToken, IsBehind: true,
+		V: api.ProtocolVersion, Type: live.MessageHello,
+		Channel: live.ChannelLive, SessionToken: tvToken, IsBehind: true,
 	})
 	phoneSocket.await(live.MessageDevices, func(message live.Outbound) bool {
 		return slices.Equal(message.DeviceIDs, []int64{phone, television}) &&
@@ -523,10 +524,10 @@ func TestCast_AMembersCastFromAPageNamingNoFilmPlaysTheSessionsFilm(t *testing.T
 	player := harness.dialCast(t, hosted.Body.MembershipCredential, together.RoleVideo)
 	player.awaitWelcome()
 	player.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandChangeItem, FileID: 1,
+		Type: together.MessageCommand, Command: together.CommandChangeItem, FileID: 1,
 	})
 	player.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageState, IsPlaying: true, FileID: 1,
+		Type: together.MessageState, IsPlaying: true, FileID: 1,
 	})
 	player.awaitGroup(together.GroupPlaying)
 	asked := map[string]any{"toDeviceId": television}
@@ -616,15 +617,15 @@ func TestCast_AHostStartingWatchTogetherWhileCastingHasTheReceiverLeadIt(t *test
 	castPlayer := harness.dialCast(t, handed.Credential, together.RoleVideo)
 	castPlayer.awaitWelcome()
 	castPlayer.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandChangeItem,
+		Type: together.MessageCommand, Command: together.CommandChangeItem,
 		FileID: 1, PositionMs: 7_000,
 	})
 	castPlayer.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageState, IsPlaying: true, PositionMs: 42_000, FileID: 1,
+		Type: together.MessageState, IsPlaying: true, PositionMs: 42_000, FileID: 1,
 	})
 	castPlayer.awaitGroup(together.GroupPlaying)
 	castPlayer.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandPause,
+		Type: together.MessageCommand, Command: together.CommandPause,
 	})
 	castPlayer.awaitGroup(together.GroupPaused)
 	hosted := harness.openTogether(t, tokens[0])
@@ -641,11 +642,11 @@ func TestCast_AHostStartingWatchTogetherWhileCastingHasTheReceiverLeadIt(t *test
 		t.Fatalf("the TV's welcome = %+v; want the host's, in session %d", welcome, hosted.Body.SessionID)
 	}
 	player.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandChangeItem,
+		Type: together.MessageCommand, Command: together.CommandChangeItem,
 		FileID: 1, PositionMs: *part.PositionMs,
 	})
 	player.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageState, IsPlaying: true, PositionMs: *part.PositionMs,
+		Type: together.MessageState, IsPlaying: true, PositionMs: *part.PositionMs,
 		FileID: 1,
 	})
 	player.awaitGroup(together.GroupPlaying)

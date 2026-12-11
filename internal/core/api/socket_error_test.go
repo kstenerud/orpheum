@@ -45,7 +45,7 @@ func TestSocketError_NoHelloFirstEndsInvalidRequest(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	device := harness.dialSocket(t)
-	device.sendRaw(map[string]any{"v": together.ProtocolVersion, "type": "ping", "tMono": 1})
+	device.sendRaw(map[string]any{"type": "ping", "tMono": 1})
 	wantEnded(t, device.connection, websocket.StatusPolicyViolation, api.CodeInvalidRequest)
 }
 
@@ -55,7 +55,7 @@ func TestSocketError_AHelloOfNoSessionEndsNotFound(t *testing.T) {
 	harness := newHarness(t)
 	device := harness.dialSocket(t)
 	device.sendRaw(map[string]any{
-		"v": together.ProtocolVersion, "type": "hello", "channel": "together",
+		"v": api.ProtocolVersion, "type": "hello", "channel": "together",
 		"credential": "none", "role": "video",
 	})
 	wantEnded(t, device.connection, websocket.StatusPolicyViolation, api.CodeNotFound)
@@ -67,42 +67,41 @@ func TestSocketError_AHelloOfAnotherVersionEndsVersionMismatch(t *testing.T) {
 	harness := newHarness(t)
 	device := harness.dialSocket(t)
 	device.sendRaw(map[string]any{
-		"v": together.ProtocolVersion - 1, "type": "hello", "channel": "together",
+		"v": api.OldestProtocolVersion - 1, "type": "hello", "channel": "together",
 		"credential": "any", "role": "video",
 	})
 	wantEnded(t, device.connection, websocket.StatusPolicyViolation, api.CodeVersionMismatch)
 }
 
-// A message of another version from a device attached ends its connection, versionMismatch: a page
-// of another client misreads every message after it (D675 §8).
-func TestSocketError_AMessageOfAnotherVersionEndsTheConnection(t *testing.T) {
+// A message after the hello that says a version is refused for the key, unknownKey naming v, and the
+// connection goes on: a socket's version is its hello's, and no later message says one (D675 §4).
+func TestSocketError_AVersionAfterTheHelloIsAnUnknownKeyThatDoesNotEnd(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	opened := harness.openTogether(t, admin)
 	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
 	host.awaitWelcome()
-	host.send(together.Inbound{V: together.ProtocolVersion - 1, Type: together.MessagePing, TMono: 1})
+	host.send(together.Inbound{V: api.ProtocolVersion, Type: together.MessagePing, TMono: 1})
 	for {
 		var message together.Outbound
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		err := wsjson.Read(ctx, host.connection, &message)
 		cancel()
 		if err != nil {
-			t.Fatalf("closed before its ending error: %v", err)
+			t.Fatalf("closed before its refusal: %v", err)
 		}
 		if message.Type == together.MessageError {
-			if !message.IsEnding() || message.ErrorCode() != string(api.CodeVersionMismatch) {
-				t.Fatalf("answered %+v; want an ending error, versionMismatch", message)
+			if message.IsEnding() || message.ErrorCode() != string(api.CodeUnknownKey) || message.Key != "v" {
+				t.Fatalf("answered %+v; want an error that does not end, unknownKey, naming v", message)
 			}
 			break
 		}
 	}
-	var after anyMessage
-	var closed websocket.CloseError
-	if err := wsjson.Read(t.Context(), host.connection, &after); !errors.As(err, &closed) ||
-		closed.Reason != string(api.CodeVersionMismatch) {
-		t.Errorf("after the ending error the socket said %v; want it closed, reason versionMismatch", err)
+	host.send(together.Inbound{Type: together.MessagePing, TMono: 2})
+	var after together.Outbound
+	if err := wsjson.Read(t.Context(), host.connection, &after); err != nil || after.Type != together.MessagePong {
+		t.Errorf("after the refusal the socket said %+v (%v); want the next ping answered", after, err)
 	}
 }
 
@@ -115,7 +114,7 @@ func TestSocketError_AnUnknownKeyAfterTheHelloIsARefusalThatDoesNotEnd(t *testin
 	opened := harness.openTogether(t, admin)
 	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
 	host.awaitWelcome()
-	host.sendRaw(map[string]any{"v": together.ProtocolVersion, "type": "ping", "tMono": 1, "tMonoo": 2})
+	host.sendRaw(map[string]any{"type": "ping", "tMono": 1, "tMonoo": 2})
 	refused := host.awaitRejected()
 	if refused.Ends == nil || *refused.Ends || refused.Error == nil || refused.Error.Message == "" {
 		t.Errorf("answered %+v; want an error saying it does not end, with a message", refused)
@@ -127,7 +126,7 @@ func TestSocketError_ALiveHelloSignedInByNoOneEndsAuthRequired(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	device := harness.dialLiveSaying(t, map[string]any{
-		"type": "hello", "channel": live.ChannelLive, "sessionToken": "no-such-token",
+		"v": api.ProtocolVersion, "type": "hello", "channel": live.ChannelLive, "sessionToken": "no-such-token",
 	})
 	wantEnded(t, device.connection, websocket.StatusPolicyViolation, api.CodeAuthRequired)
 }
@@ -139,7 +138,8 @@ func TestSocketError_ALiveHelloWithAnUnknownKeyEndsUnknownKey(t *testing.T) {
 	harness := newHarness(t)
 	token := harness.createAdminAndSignIn(t)
 	device := harness.dialLiveSaying(t, map[string]any{
-		"type": "hello", "channel": live.ChannelLive, "sessionToken": token, "isInFrontt": true,
+		"v": api.ProtocolVersion, "type": "hello", "channel": live.ChannelLive, "sessionToken": token,
+		"isInFrontt": true,
 	})
 	wantEnded(t, device.connection, websocket.StatusPolicyViolation, api.CodeUnknownKey)
 }

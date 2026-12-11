@@ -47,14 +47,14 @@ func TestSessionHello_NoHelloInTimeIsCloseToTryAgainNotARefusal(t *testing.T) {
 	}
 }
 
-// A hello's client script is logged cut to clientScriptMost characters, whole ones: cut by bytes, a
+// A hello's client script is logged cut to claimMost characters, whole ones: cut by bytes, a
 // name in another script was cut a third as long and between the bytes of a letter (the owner,
 // 2026-12-07: "For text, restrict on characters not bytes").
 func TestClientScriptOf_CutsToCharactersNotBytes(t *testing.T) {
 	t.Parallel()
-	said := strings.Repeat("字", clientScriptMost+6)
-	if got, want := clientScriptOf(said), strings.Repeat("字", clientScriptMost); got != want {
-		t.Errorf("clientScriptOf(%d CJK letters) = %q (%d bytes); want %d letters, whole",
-			clientScriptMost+6, got, len(got), clientScriptMost)
+	said := strings.Repeat("字", claimMost+6)
+	if got, want := claimOf(said), strings.Repeat("字", claimMost); got != want {
+		t.Errorf("claimOf(%d CJK letters) = %q (%d bytes); want %d letters, whole",
+			claimMost+6, got, len(got), claimMost)
 	}
 }

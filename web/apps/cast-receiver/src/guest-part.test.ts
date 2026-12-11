@@ -20,7 +20,6 @@ import { GuestPart } from "./guest-part.ts";
 
 /** The session's welcome of the Chromecast, device 12 of the guest's membership, a follower. */
 const welcome = {
-  v: 4,
   type: "welcome",
   rights: noRight,
   tuning: startingTuning,
@@ -49,7 +48,7 @@ const englishSubtitles = {
 /** The group at film fileId, as its session tells each follower. */
 function groupAt(fileId: number, seq: number): string {
   const group = { state: "playing", positionMs: 5000, rate: 1, fileId, event: "leaderPlays" };
-  return JSON.stringify({ v: 4, type: "group", seq, group });
+  return JSON.stringify({ type: "group", seq, group });
 }
 
 /**
@@ -202,7 +201,7 @@ describe("a Chromecast taking a Watch Together guest's part (D518 §1)", () => {
       guest.part.start();
       guest.socket()?.onOpen();
       guest.socket()?.onMessage(JSON.stringify(welcome));
-      guest.socket()?.onMessage(JSON.stringify({ v: 4, type: "ended", reason }));
+      guest.socket()?.onMessage(JSON.stringify({ type: "ended", reason }));
       expect(guest.ended).toEqual([reason]);
       expect(guest.isClosed()).toBe(true);
     }
@@ -325,7 +324,7 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
   /** The remote's choice of range, as the session relays it from the guest's page (device 8). */
   function rangeChosen(range: PlayerSoundRange): string {
     const sound = { kind: "soundRange", range };
-    return JSON.stringify({ v: 4, type: "sound", fromDeviceId: 8, sound });
+    return JSON.stringify({ type: "sound", fromDeviceId: 8, sound });
   }
 
   it("asks for the group's film at the range handed with the grant, and says it on its report", async () => {
@@ -345,7 +344,6 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
     guest.socket()?.onMessage(rangeChosen("full")); // the range it plays at already
     guest.socket()?.onMessage(
       JSON.stringify({
-        v: 4,
         type: "sound",
         fromDeviceId: 8,
         sound: { kind: "boost", isOn: true },
@@ -378,7 +376,6 @@ describe("a guest's Chromecast shows the subtitles chosen on the guest's remote 
     expect(guest.video.querySelector("track")).toBeNull();
     guest.socket()?.onMessage(
       JSON.stringify({
-        v: 4,
         type: "picture",
         fromDeviceId: 8,
         picture: { kind: "subtitles", key: "s4" },
@@ -416,7 +413,7 @@ describe("a guest's Chromecast says where it is each 5 s, its silence ending its
     for (let report = 1; report <= 3; report += 1) {
       vi.advanceTimersByTime(castReportEveryMs);
       expect(states() - before).toBeGreaterThanOrEqual(report);
-      socket()?.onMessage(JSON.stringify({ v: 4, type: "pong", tMono: 0 }));
+      socket()?.onMessage(JSON.stringify({ type: "pong", tMono: 0 }));
     }
     stop();
   });

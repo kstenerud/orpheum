@@ -220,7 +220,7 @@ export {
   overReason,
   readTogetherMessage,
   startingTuning,
-  togetherProtocolVersion,
+  coreProtocolVersion,
 } from "./together.ts";
 export type {
   CannotKeepUp,

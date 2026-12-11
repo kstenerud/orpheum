@@ -185,8 +185,8 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     await click(choice("Subtitles: French›"));
     await click(choice("Off"));
     expect(session.heard.filter((each) => each["type"] === "picture")).toEqual([
-      { v: 4, type: "picture", picture: { kind: "subtitles", key: "s7" } },
-      { v: 4, type: "picture", picture: { kind: "subtitles" } },
+      { type: "picture", picture: { kind: "subtitles", key: "s7" } },
+      { type: "picture", picture: { kind: "subtitles" } },
     ]);
   });
 
@@ -207,7 +207,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     await click(settings);
     await click(buttonWithText(mounted!.container, "Play the original file"));
     expect(session.heard.filter((each) => each["type"] === "picture")).toEqual([
-      { v: 4, type: "picture", picture: { kind: "original" } },
+      { type: "picture", picture: { kind: "original" } },
     ]);
   });
 
@@ -230,8 +230,8 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     await session.say(shows({ subtitles, subtitleKey: "s5" })); // then says it is in step
     await click(buttonNamed(mounted!.container, "Subtitles earlier"));
     expect(session.heard.filter((each) => each["type"] === "picture")).toEqual([
-      { v: 4, type: "picture", picture: { kind: "subtitleOffset", ms: 1600 } },
-      { v: 4, type: "picture", picture: { kind: "subtitleOffset", ms: -100 } },
+      { type: "picture", picture: { kind: "subtitleOffset", ms: 1600 } },
+      { type: "picture", picture: { kind: "subtitleOffset", ms: -100 } },
     ]);
   });
 
@@ -245,8 +245,8 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     await session.say(shows({ subtitles, subtitleKey: "s5", subtitleOffsetMs: 1600 })); // the first step, late
     expect(mounted!.container.textContent).toContain("Subtitles show 1.7 s later");
     expect(session.heard.filter((each) => each["type"] === "picture")).toEqual([
-      { v: 4, type: "picture", picture: { kind: "subtitleOffset", ms: 1600 } },
-      { v: 4, type: "picture", picture: { kind: "subtitleOffset", ms: 1700 } },
+      { type: "picture", picture: { kind: "subtitleOffset", ms: 1600 } },
+      { type: "picture", picture: { kind: "subtitleOffset", ms: 1700 } },
     ]);
   });
 
@@ -289,7 +289,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     });
     expect(document.body.querySelector(".subtitle-search")).toBeNull(); // the dialog closed
     expect(session.heard.filter((each) => each["type"] === "picture")).toEqual([
-      { v: 4, type: "picture", picture: { kind: "subtitleFetched" } },
+      { type: "picture", picture: { kind: "subtitleFetched" } },
     ]);
   });
 

@@ -31,6 +31,7 @@ import { ShownCheck } from "./shown-check.ts";
 import { whenPageChanges, type PageOfConnection } from "./shown-page.ts";
 import { deadAfterUnansweredPings, nextReconnect, pingEveryMs } from "./together-connection.ts";
 import {
+  coreProtocolVersion,
   socketErrorSchema,
   unknownKeyCode,
   type OpenTogetherSocket,
@@ -610,6 +611,7 @@ class PageLiveConnection implements LiveConnection {
         if (isCurrent()) {
           wasOpened = true;
           this.#send({
+            v: coreProtocolVersion,
             type: "hello",
             channel: "live",
             sessionToken: this.#options.sessionToken,

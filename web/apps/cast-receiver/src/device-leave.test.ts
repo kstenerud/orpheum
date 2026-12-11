@@ -174,7 +174,6 @@ describe("a Chromecast letting go of its film's playback, as the Play page does 
     castSession?.onOpen();
     castSession?.onMessage(
       JSON.stringify({
-        v: 4,
         type: "error",
         error: { code: "unknownKey", message: "m" },
         ends: true,

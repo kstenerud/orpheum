@@ -27,7 +27,6 @@ function opened(): {
 }
 
 const welcome = {
-  v: 4,
   type: "welcome",
   rights: noRight,
   tuning: startingTuning,
@@ -42,7 +41,6 @@ const welcome = {
 /** The core's refusal of key: a message's, the connection going on; or, isEnding, a hello's, which ends it. */
 const refused = (key: string, isEnding = false): string =>
   JSON.stringify({
-    v: 4,
     type: "error",
     error: { code: "unknownKey", message: "m" },
     ends: isEnding,

@@ -55,7 +55,6 @@ function fakeSockets(): FakeSockets {
 }
 
 const welcome = {
-  v: 4,
   type: "welcome",
   rights: noRight,
   tuning: startingTuning,
@@ -91,7 +90,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     connection.open();
     sockets.opened[0]!.onOpen();
     expect(sockets.sent[0]).toEqual({
-      v: 4,
+      v: 5,
       type: "hello",
       channel: "together",
       credential: "membership",
@@ -125,7 +124,6 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     monotonicNowMs = 2000;
     socket.onMessage(
       JSON.stringify({
-        v: 4,
         type: "group",
         seq: 2,
         group: { ...playing, event: "leaderPlays" },
@@ -135,7 +133,6 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     monotonicNowMs = 5000;
     socket.onMessage(
       JSON.stringify({
-        v: 4,
         type: "group",
         seq: 3,
         group: { ...playing, positionMs: 12_900, event: "played", byMemberId: 9 },
@@ -149,7 +146,6 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     monotonicNowMs = 6000;
     socket.onMessage(
       JSON.stringify({
-        v: 4,
         type: "group",
         seq: 4,
         group: { ...playing, state: "paused", positionMs: 14_000, rate: 1, fileId: 0 },
@@ -176,14 +172,13 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     // Its group message waited 200 ms in a full queue on the way: it says 10 s at 10.2 s.
     monotonicNowMs = 2000;
     const pingsBefore = sockets.sent.filter((each) => each["type"] === "ping").length;
-    socket.onMessage(JSON.stringify({ v: 4, type: "group", seq: 2, group: playing }));
+    socket.onMessage(JSON.stringify({ type: "group", seq: 2, group: playing }));
     // A new timeline is pinged for at once.
     expect(sockets.sent.filter((each) => each["type"] === "ping")).toHaveLength(pingsBefore + 1);
     // A pong sent at 2100, back at 2180 with the group at 10.14 s: 40 ms each way.
     monotonicNowMs = 2180;
     socket.onMessage(
       JSON.stringify({
-        v: 4,
         type: "pong",
         tMono: 2100,
         group: { ...playing, positionMs: 10_240 },
@@ -202,14 +197,13 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     monotonicNowMs = 3500;
     socket.onMessage(
       JSON.stringify({
-        v: 4,
         type: "pong",
         tMono: 3000,
         group: { ...playing, positionMs: 11_100 },
       }),
     );
     socket.onMessage(
-      JSON.stringify({ v: 4, type: "pong", tMono: 3490, group: { ...playing, fileId: 8 } }),
+      JSON.stringify({ type: "pong", tMono: 3490, group: { ...playing, fileId: 8 } }),
     );
     expect(connection.snapshot()).toMatchObject({
       group: { positionMs: 10_240, fileId: 3 },
@@ -226,9 +220,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     ]);
     // A new timeline is placed by its group message again, until a pong places it.
     monotonicNowMs = 4000;
-    socket.onMessage(
-      JSON.stringify({ v: 4, type: "group", seq: 3, group: { ...playing, fileId: 8 } }),
-    );
+    socket.onMessage(JSON.stringify({ type: "group", seq: 3, group: { ...playing, fileId: 8 } }));
     expect(connection.snapshot().groupPlacedByRttMs).toBeUndefined();
   });
 
@@ -245,16 +237,15 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     socket.onMessage(JSON.stringify(welcome));
     const playing = { state: "playing", positionMs: 10_000, rate: 1, fileId: 3 };
     monotonicNowMs = 2000;
-    socket.onMessage(JSON.stringify({ v: 4, type: "group", seq: 2, group: playing }));
+    socket.onMessage(JSON.stringify({ type: "group", seq: 2, group: playing }));
     monotonicNowMs = 2040;
-    socket.onMessage(JSON.stringify({ v: 4, type: "pong", tMono: 2000, group: playing }));
+    socket.onMessage(JSON.stringify({ type: "pong", tMono: 2000, group: playing }));
     expect(connection.snapshot().groupPlacedByRttMs).toBe(40);
     // A minute on, 60 ms against 40: off by 30 ms, against 20 ms and 3 ms of age. Kept. Each pong
     // says the group where the first placed it, answered halfway along its round trip.
     monotonicNowMs = 62_040;
     socket.onMessage(
       JSON.stringify({
-        v: 4,
         type: "pong",
         tMono: 61_980,
         group: { ...playing, positionMs: 69_990 },
@@ -265,7 +256,6 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     monotonicNowMs = 422_040;
     socket.onMessage(
       JSON.stringify({
-        v: 4,
         type: "pong",
         tMono: 421_980,
         group: { ...playing, positionMs: 429_990 },
@@ -290,15 +280,14 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     socket.onMessage(JSON.stringify(welcome));
     const playing = { state: "playing", positionMs: 10_000, rate: 1, fileId: 3 };
     monotonicNowMs = 2000;
-    socket.onMessage(JSON.stringify({ v: 4, type: "group", seq: 2, group: playing }));
+    socket.onMessage(JSON.stringify({ type: "group", seq: 2, group: playing }));
     monotonicNowMs = 2040;
-    socket.onMessage(JSON.stringify({ v: 4, type: "pong", tMono: 2000, group: playing }));
+    socket.onMessage(JSON.stringify({ type: "pong", tMono: 2000, group: playing }));
     // Placed at 10 s as of 2020. 5 s on, 60 ms its round trip: 30 ms off where it is expected, within
     // the 30 ms and 20 ms the two placings may be off. Kept.
     monotonicNowMs = 7040;
     socket.onMessage(
       JSON.stringify({
-        v: 4,
         type: "pong",
         tMono: 6980,
         group: { ...playing, positionMs: 15_020 },
@@ -312,7 +301,6 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     monotonicNowMs = 12_040;
     socket.onMessage(
       JSON.stringify({
-        v: 4,
         type: "pong",
         tMono: 11_980,
         group: { ...playing, positionMs: 20_235 },
@@ -345,7 +333,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
       fileId: 3,
     });
     monotonicNowMs = deviceMs(0);
-    socket.onMessage(JSON.stringify({ v: 4, type: "group", seq: 2, group: playingAt(0) }));
+    socket.onMessage(JSON.stringify({ type: "group", seq: 2, group: playingAt(0) }));
     const twoHoursMs = 2 * 60 * 60 * 1000;
     for (let realMs = 0, index = 0; realMs < twoHoursMs; realMs += pingEveryMs, index++) {
       // The shortest round trip comes first; the later ones are 40 to 80 ms, each way alike.
@@ -353,7 +341,6 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
       monotonicNowMs = deviceMs(realMs + rttMs);
       socket.onMessage(
         JSON.stringify({
-          v: 4,
           type: "pong",
           tMono: Math.round(deviceMs(realMs)),
           group: playingAt(realMs + rttMs / 2),
@@ -379,17 +366,17 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     socket.onOpen();
     socket.onMessage(JSON.stringify(welcome));
     monotonicNowMs = 1100;
-    socket.onMessage(JSON.stringify({ v: 4, type: "pong", tMono: 1000 }));
+    socket.onMessage(JSON.stringify({ type: "pong", tMono: 1000 }));
     const pings = (): number => sockets.sent.filter((each) => each["type"] === "ping").length;
     const before = pings();
     const playing = { state: "playing", positionMs: 10_000, rate: 1, fileId: 3 };
-    socket.onMessage(JSON.stringify({ v: 4, type: "group", seq: 2, group: playing }));
+    socket.onMessage(JSON.stringify({ type: "group", seq: 2, group: playing }));
     expect(pings()).toBe(before + 1);
     // Unanswered, the next waits: a link slower than a second never counts it as unanswered.
     vi.advanceTimersByTime(youngPingEveryMs);
     expect(pings()).toBe(before + 1);
     for (let answered = 1; answered < youngPings + 2; answered++) {
-      socket.onMessage(JSON.stringify({ v: 4, type: "pong", tMono: 1100, group: playing }));
+      socket.onMessage(JSON.stringify({ type: "pong", tMono: 1100, group: playing }));
       vi.advanceTimersByTime(youngPingEveryMs);
     }
     expect(pings()).toBe(before + youngPings);
@@ -409,9 +396,9 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     socket.onMessage(JSON.stringify(welcome));
     const playing = { state: "playing", positionMs: 10_000, rate: 1, fileId: 3 };
     monotonicNowMs = 2000;
-    socket.onMessage(JSON.stringify({ v: 4, type: "group", seq: 2, group: playing }));
+    socket.onMessage(JSON.stringify({ type: "group", seq: 2, group: playing }));
     monotonicNowMs = 2180;
-    socket.onMessage(JSON.stringify({ v: 4, type: "pong", tMono: 2100, group: playing }));
+    socket.onMessage(JSON.stringify({ type: "pong", tMono: 2100, group: playing }));
     expect(sockets.sent.filter((each) => each["type"] === "note")).toEqual([]);
   });
 
@@ -458,15 +445,15 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     connection.open();
     sockets.opened[0]!.onOpen();
     sockets.opened[0]!.onMessage(JSON.stringify(welcome));
-    expect(sockets.sent.at(-1)).toEqual({ v: 4, type: "ping", tMono: 1000 });
+    expect(sockets.sent.at(-1)).toEqual({ type: "ping", tMono: 1000 });
     monotonicNowMs = 1120;
-    sockets.opened[0]!.onMessage(JSON.stringify({ v: 4, type: "pong", tMono: 1000 }));
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "pong", tMono: 1000 }));
     vi.advanceTimersByTime(pingEveryMs);
     expect(sockets.sent.at(-1)).toMatchObject({ type: "ping" });
     monotonicNowMs = 1300;
-    sockets.opened[0]!.onMessage(JSON.stringify({ v: 4, type: "pong", tMono: 1250 }));
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "pong", tMono: 1250 }));
     monotonicNowMs = 1500;
-    sockets.opened[0]!.onMessage(JSON.stringify({ v: 4, type: "pong", tMono: 1300 }));
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "pong", tMono: 1300 }));
     expect(connection.snapshot().minimumRttMs).toBe(50);
   });
 
@@ -492,7 +479,6 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
       sockets.sent.filter((each) => each["type"] === "state");
     expect(states()).toEqual([
       {
-        v: 4,
         type: "state",
         fileId: 7, // the film its player has, by which it contends for the lead (D374 §1)
         positionMs: 1235,
@@ -505,7 +491,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     connection.reportState();
     expect(states()).toHaveLength(2);
     for (let elapsedMs = 0; elapsedMs < stateEveryMs; elapsedMs += pingEveryMs) {
-      sockets.opened[0]!.onMessage(JSON.stringify({ v: 4, type: "pong", tMono: 1000 })); // alive
+      sockets.opened[0]!.onMessage(JSON.stringify({ type: "pong", tMono: 1000 })); // alive
       vi.advanceTimersByTime(pingEveryMs);
     }
     expect(states()).toHaveLength(3);
@@ -731,7 +717,7 @@ describe("voice signalling on the session socket (D193 §4)", () => {
   it("says hello in the role it was given, a voice device claiming no player's rate", () => {
     const { sockets, connection } = welcomed("panel");
     expect(sockets.sent[0]).toEqual({
-      v: 4,
+      v: 5,
       type: "hello",
       channel: "together",
       credential: "c",
@@ -751,8 +737,8 @@ describe("voice signalling on the session socket (D193 §4)", () => {
     connection.sendVoiceSignal(12, { sdp: "offer" });
     connection.sendVoiceSignal(12, { candidate: '{"candidate":"c1"}' });
     expect(sockets.sent.filter((each) => each["type"] === "rtc")).toEqual([
-      { v: 4, type: "rtc", toDeviceId: 12, sdp: "offer" },
-      { v: 4, type: "rtc", toDeviceId: 12, candidate: '{"candidate":"c1"}' },
+      { type: "rtc", toDeviceId: 12, sdp: "offer" },
+      { type: "rtc", toDeviceId: 12, candidate: '{"candidate":"c1"}' },
     ]);
     sockets.opened[0]!.onMessage('{"v":3,"type":"rtc","fromDeviceId":12,"sdp":"answer"}');
     sockets.opened[0]!.onMessage('{"v":3,"type":"rtc","fromDeviceId":12,"candidate":"c2"}');

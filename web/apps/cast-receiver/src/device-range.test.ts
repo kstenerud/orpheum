@@ -94,7 +94,6 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
     session?.onOpen();
     session?.onMessage(
       JSON.stringify({
-        v: 4,
         type: "welcome",
         rights: noRight,
         tuning: startingTuning,
@@ -123,7 +122,6 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
     expect(lastPlayback()).toBe(31);
     session?.onMessage(
       JSON.stringify({
-        v: 4,
         type: "sound",
         fromDeviceId: 5,
         sound: { kind: "soundRange", range: "night" },

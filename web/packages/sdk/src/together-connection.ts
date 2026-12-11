@@ -24,7 +24,6 @@ import {
 import type { CastState } from "./cast-state.ts";
 import {
   togetherMessageReader,
-  togetherProtocolVersion,
   unknownKeyCode,
   type CannotKeepUp,
   type PlaybackReport,
@@ -481,7 +480,7 @@ class SessionConnection
     if (this.#snapshot.status !== "connected") {
       return false;
     }
-    this.#socket?.send(JSON.stringify({ v: togetherProtocolVersion, ...message }));
+    this.#socket?.send(JSON.stringify({ ...message }));
     return true;
   }
 

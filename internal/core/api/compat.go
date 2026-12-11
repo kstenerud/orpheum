@@ -7,26 +7,25 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
-	"github.com/kstenerud/orpheum/internal/core/together"
 )
-
-// apiMajor is the API's major version: the v1 of Prefix, and documentVersion.
-// TestCompat_TheCoreSpeaksTheAPIItsPrefixNames.
-const apiMajor = 1
 
 // ServeCompat answers the one question that never changes, "are we compatible?", at compat.Path
 // for a core of release, from the moment the server exists and with no sign-in (D586 §3, §6): what
-// the core speaks of the API, its discovery's protocol and Watch Together's, and words for each
-// verdict. The client argument is what the web client built into the binary speaks beyond those,
+// the core speaks of its protocol (ProtocolVersion, the boundary "protocol", D675 §4), of its
+// discovery's protocol, and under the names askers of older releases know (D675, amending D586 §6):
+// "together", Watch Together's, now the protocol's range, and "api", the major its prefix names; its
+// name and its release (D675 §6); and words for each verdict. The client argument is what the web
+// client built into the binary speaks beyond those,
 // as its build names it: the discovery's loader interface ("loader"), which a loader asks of before it runs the
 // client; nil for a binary built without the client, whose core names no loader interface.
 func (server *Server) ServeCompat(release string, client compat.Speaks) {
 	statement := compat.Statement{
-		Role: compat.RoleCore, Release: release,
+		Role: compat.RoleCore, Name: coreName, Release: release,
 		Speaks: compat.Speaks{
-			"api":            compat.RangeOf(apiMajor, apiMajor),
+			protocolBoundary: compat.RangeOf(OldestProtocolVersion, ProtocolVersion),
+			"api":            compat.RangeOf(PrefixMajor, PrefixMajor),
 			"discovery-core": compat.RangeOf(discoveryproto.ProtocolMajor, discoveryproto.ProtocolMajor),
-			"together":       compat.RangeOf(together.ProtocolVersion, together.ProtocolVersion),
+			"together":       compat.RangeOf(OldestProtocolVersion, ProtocolVersion),
 		},
 	}
 	maps.Copy(statement.Speaks, client)

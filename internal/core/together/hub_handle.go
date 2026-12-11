@@ -52,7 +52,7 @@ func (hub *Hub) handleHeld(ctx context.Context, attachment Attachment, message I
 		// The pong says where the group is as it answers, so a follower can place the group by the
 		// pong whose round trip it measured shortest, not by a message whose wait it cannot know (D264).
 		from.send(Outbound{
-			V: ProtocolVersion, Type: MessagePong, TMono: message.TMono, Seq: handled.group.seq,
+			Type: MessagePong, TMono: message.TMono, Seq: handled.group.seq,
 			Group: handled.groupView(now),
 		})
 		handled.passStalledLead(now)
@@ -125,7 +125,7 @@ func (current *session) relay(from *device, message Inbound) {
 	for _, each := range current.members {
 		if to, found := each.devices[message.ToDeviceID]; found {
 			to.send(Outbound{
-				V: ProtocolVersion, Type: MessageRTC, FromDeviceID: from.id,
+				Type: MessageRTC, FromDeviceID: from.id,
 				SDP: message.SDP, Candidate: message.Candidate,
 			})
 			return

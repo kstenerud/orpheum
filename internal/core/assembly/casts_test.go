@@ -115,7 +115,7 @@ func newCastStage(t *testing.T) castStage {
 		t.Fatal(err)
 	}
 	stage.hub.Handle(t.Context(), receiver, together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandChangeItem,
+		Type: together.MessageCommand, Command: together.CommandChangeItem,
 		FileID: stage.fileID,
 	})
 	if plays := stage.hub.CastPlays(stage.castID, stage.userID); plays.FileID != stage.fileID {

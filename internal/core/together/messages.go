@@ -57,10 +57,13 @@ const (
 	MessageEnded MessageType = "ended"
 )
 
-// ProtocolVersion is the version of the messages, every message's v (cut-a §5.1). A device whose
-// message says another is refused it whole (VersionRefusal), its page older or newer than the core's.
-// 4: the rejected message became the error message (D675 §8).
-const ProtocolVersion = 4
+// Versions is the range of versions of the protocol a side speaks, its lowest and its highest, both
+// included (D675 §3): what the core's welcome answers a hello with. The version itself is the
+// API's (api.ProtocolVersion, D675 §1), said in the hello alone (D675 §4).
+type Versions struct {
+	From int `json:"from"`
+	To   int `json:"to"`
+}
 
 // DeviceRole is the part of a member a device fulfils (D120, D338 §4): a member is the person, one
 // member however many of their devices are connected, and each device is attached in a role. There
@@ -477,7 +480,9 @@ const (
 
 // Inbound is one message a client sends, its fields by its type.
 type Inbound struct {
-	V    int         `json:"v"`
+	// V, in a hello alone, is the version of the protocol the device speaks (D675 §4): a socket's
+	// version cannot change after its hello, so no later message says one.
+	V    int         `json:"v,omitempty"`
 	Type MessageType `json:"type"`
 	// Channel, in a hello, is "together", the socket's channel a session's messages take (D416 §11).
 	Channel string `json:"channel,omitempty"`
@@ -492,6 +497,11 @@ type Inbound struct {
 	// a device's report says which client made it: an iPhone's tab ran an old one through a day of
 	// updates, and nothing said so (agent-failures A28).
 	Client string `json:"client,omitempty"`
+	// Name and Release, in a hello, are what the device says it is (D675 §6): its codebase's name,
+	// "orpheum-web", and the release its build names, none on a development page. A claim, logged
+	// capped and escaped, and nothing decided by it.
+	Name    string `json:"name,omitempty"`
+	Release string `json:"release,omitempty"`
 	// TMono is the sender's monotonic time in milliseconds: a ping's, and a state's.
 	TMono       int64 `json:"tMono,omitempty"`
 	PositionMs  int64 `json:"positionMs,omitempty"`
@@ -568,9 +578,13 @@ type Inbound struct {
 
 // Outbound is one message the server sends.
 type Outbound struct {
-	V    int         `json:"v"`
 	Type MessageType `json:"type"`
 	Seq  int64       `json:"seq,omitempty"`
+	// Welcome's answer to the hello (D675 §3, §6): the versions the core speaks, its name and its
+	// release, which the socket says (the hub knows none of them).
+	Versions *Versions `json:"versions,omitempty"`
+	Name     string    `json:"name,omitempty"`
+	Release  string    `json:"release,omitempty"`
 	// Welcome's: the session, the device's own member, whether it is the host's, who alone
 	// controls playback (D246 §8), and the roster; every group message's group; and each pong's,
 	// where the group is as the server answers (D264).

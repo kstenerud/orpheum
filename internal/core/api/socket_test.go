@@ -59,10 +59,10 @@ func TestSocket_AHelloNamingNoChannelItServesIsRefused(t *testing.T) {
 	credential := session.Body.MembershipCredential
 	for name, hello := range map[string]any{
 		"a hello naming no channel": together.Inbound{
-			V: together.ProtocolVersion, Type: together.MessageHello, Credential: credential, Role: together.RoleVideo,
+			V: api.ProtocolVersion, Type: together.MessageHello, Credential: credential, Role: together.RoleVideo,
 		},
 		"a hello naming channel radio": together.Inbound{
-			V: together.ProtocolVersion, Type: together.MessageHello, Channel: "radio", Credential: credential,
+			V: api.ProtocolVersion, Type: together.MessageHello, Channel: "radio", Credential: credential,
 			Role: together.RoleVideo,
 		},
 		"a live hello": map[string]any{"type": "live", "sessionToken": admin},

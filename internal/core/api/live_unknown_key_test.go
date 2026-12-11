@@ -11,6 +11,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
+	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/live"
 )
 
@@ -70,7 +71,7 @@ func TestLive_AHelloWithAnUnknownKeyIsRefusedAndRegistersNothing(t *testing.T) {
 	harness := newHarness(t)
 	token := harness.createAdminAndSignIn(t)
 	device := harness.dialLiveSaying(t, map[string]any{
-		"type": "hello", "channel": "live", "sessionToken": token, "isInFrontt": true,
+		"v": api.ProtocolVersion, "type": "hello", "channel": "live", "sessionToken": token, "isInFrontt": true,
 	})
 	if refused := device.awaitRejected(); refused.ErrorCode() != "unknownKey" || refused.Key != "isInFrontt" {
 		t.Errorf("the hello was answered %+v; want rejected, unknownKey, naming isInFrontt", refused)

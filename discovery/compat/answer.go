@@ -9,7 +9,9 @@ import (
 
 // Statement is what an answerer is: its role, its release and what it speaks.
 type Statement struct {
-	Role    Role
+	Role Role
+	// Name is the answerer's codebase's name (D675 §6), "orpheum-core"; empty for none said.
+	Name    string
 	Release string
 	Speaks  Speaks
 }
@@ -17,8 +19,11 @@ type Statement struct {
 // AnswerV1 is version 1 of the answer, frozen (D586 §3, §7): testdata/golden/compat-v1.json, which
 // only the owner changes.
 type AnswerV1 struct {
-	Compat  int     `json:"compat"`
-	Role    Role    `json:"role"`
+	Compat int  `json:"compat"`
+	Role   Role `json:"role"`
+	// Name, the answerer's name (D675 §6), is said where the answerer has one, and is no key of the
+	// frozen answer otherwise: an asker of any release passes over a key it does not read.
+	Name    string  `json:"name,omitempty"`
 	Release string  `json:"release"`
 	Speaks  Speaks  `json:"speaks"`
 	Verdict Verdict `json:"verdict"`
@@ -40,7 +45,7 @@ func AnswerOf(question Question, statement Statement, said Words) AnswerV1 {
 		speaks = Speaks{}
 	}
 	return AnswerV1{
-		Compat: Version, Role: statement.Role, Release: statement.Release, Speaks: speaks,
+		Compat: Version, Role: statement.Role, Name: statement.Name, Release: statement.Release, Speaks: speaks,
 		Verdict: verdict, Words: words, Recover: recovery,
 	}
 }

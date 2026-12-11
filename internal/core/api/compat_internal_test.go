@@ -9,8 +9,8 @@ import (
 
 func TestCompat_TheCoreSpeaksTheAPIItsPrefixNames(t *testing.T) {
 	t.Parallel()
-	if Prefix != "/api/v"+strconv.Itoa(apiMajor) || documentVersion != strconv.Itoa(apiMajor) {
+	if Prefix != "/api/v"+strconv.Itoa(PrefixMajor) || documentVersion != strconv.Itoa(PrefixMajor) {
 		t.Errorf("the core says it speaks API %d, but serves %s and documents version %s",
-			apiMajor, Prefix, documentVersion)
+			PrefixMajor, Prefix, documentVersion)
 	}
 }

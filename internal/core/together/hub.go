@@ -27,9 +27,7 @@ const (
 	codeStale     = "stale"
 	codeInvalid   = "invalidRequest"
 	codeNotFound  = "notFound"
-	// A message of a version other than ProtocolVersion (VersionRefusal).
-	codeVersionMismatch = "versionMismatch"
-	// A message with a key no message of ProtocolVersion has (UnknownKeyRefusal, D670).
+	// A message with a key no message of the protocol has (UnknownKeyRefusal, D670).
 	codeUnknownKey = "unknownKey"
 )
 
@@ -516,7 +514,7 @@ func (hub *Hub) OnCastMovedAlong(moved func(EndedCast)) {
 // let go (unlockTelling). The one way a Watch Together session ends; the caller holds the mutex.
 func (hub *Hub) endSession(ended *session, reason string) {
 	hub.castsLeave(ended, nil, CastSessionEnded)
-	ended.broadcast(Outbound{V: ProtocolVersion, Type: MessageEnded, Reason: reason})
+	ended.broadcast(Outbound{Type: MessageEnded, Reason: reason})
 	delete(hub.sessions, ended.id)
 	hub.partsEnded = append(hub.partsEnded, ended.partsGone()...)
 }
@@ -605,7 +603,7 @@ func (hub *Hub) Attach(
 	attachedMember.devices[hub.lastID] = attachedDevice
 	hub.heardFrom(attachedMember, attachedDevice, now)
 	send(Outbound{
-		V: ProtocolVersion, Type: MessageWelcome, Seq: attached.group.seq, SessionID: attached.id,
+		Type: MessageWelcome, Seq: attached.group.seq, SessionID: attached.id,
 		MemberID: attachedMember.id, DeviceID: hub.lastID, IsHost: attachedMember.isHost,
 		Rights: new(attachedMember.rightsHeld()), Group: attached.groupView(now), Roster: attached.roster(),
 		Tuning: &tuning,

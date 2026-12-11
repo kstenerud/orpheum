@@ -99,11 +99,13 @@ func (server *Server) serveLiveSocket(
 			closing.Do(cancel) // too far behind: it reads nothing
 		}
 	}
+	send(liveWelcome(dependencies.Installation.Version)) // the hello's answer, before what the connection says
 	registered := dependencies.Live.Connect(
 		principal.UserID, principal.DeviceID, principal.SessionKey, !hello.IsBehind, send,
 	)
 	device := []any{
-		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "client", clientScriptOf(hello.Client),
+		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "client", claimOf(hello.Client),
+		nameKey, claimOf(hello.Name), releaseKey, claimOf(hello.Release),
 	}
 	server.logger.DebugContext(ctx, "live: a device connected",
 		append([]any{slogx.EventKey, "liveDeviceConnected"}, append(device, slogx.UserAgent(request))...)...)
@@ -144,6 +146,15 @@ func endLiveSocket(ctx context.Context, connection togetherSocket, status websoc
 func (server *Server) readLiveHello(
 	ctx context.Context, connection togetherSocket, first json.RawMessage,
 ) (live.Inbound, bool) {
+	if said, isOutside := versionOutside(first); isOutside {
+		// Of another release's client, refused before the rest of its hello is read, as a Watch
+		// Together hello is (D675 §4, §7); one that says none is of a release before the live hello
+		// said one (D673 §1).
+		server.logger.InfoContext(ctx, "live: a device spoke another version of the protocol",
+			append([]any{slogx.EventKey, "liveVersionMismatch"}, said...)...)
+		endLiveSocket(ctx, connection, websocket.StatusPolicyViolation, CodeVersionMismatch, versionMismatchMessage)
+		return live.Inbound{}, false
+	}
 	var hello live.Inbound
 	err := strictjson.UnmarshalKnownKeys(first, &hello)
 	if unknown, isUnknown := errors.AsType[*strictjson.UnknownKeyError](err); isUnknown {
@@ -235,6 +246,9 @@ func liveInboundOf(raw json.RawMessage) (live.Inbound, string, error) {
 	if !isUnknown {
 		if err != nil {
 			return message, "", fmt.Errorf("a message that is no live message: %w", err)
+		}
+		if message.V != 0 {
+			return message, laterVersionKey, nil // the hello alone says the version (D675 §4)
 		}
 		return message, "", nil
 	}

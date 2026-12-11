@@ -64,14 +64,14 @@ func TestTogether_AGuestWithTheRightSeesUpNextAndPutsItOn(t *testing.T) {
 	wantError(t, harness.do(t, http.MethodGet, "/together/up-next", withheld.Body.MembershipCredential, nil),
 		http.StatusForbidden, api.CodeForbidden)
 	withheldDevice.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandNext,
+		Type: together.MessageCommand, Command: together.CommandNext,
 	})
 	if refused := withheldDevice.awaitRejected(); refused.ErrorCode() != "forbidden" {
 		t.Errorf("the guest without canNext had their next refused %q; want forbidden", refused.ErrorCode())
 	}
 	harness.setPositionReadAt(t, 3, 500, 9) // the host left the next one partway
 	givenDevice.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandNext,
+		Type: together.MessageCommand, Command: together.CommandNext,
 	})
 	for {
 		if playing := givenDevice.awaitGroup(together.GroupPlaying); playing.Group.FileID == 3 {

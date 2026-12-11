@@ -11,6 +11,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
+	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/together"
 )
 
@@ -45,13 +46,12 @@ func TestTogether_AHelloOfAnotherVersionIsRefusedAndAttachesNothing(t *testing.T
 	opened := harness.openTogether(t, admin)
 	old := harness.dialSocket(t)
 	old.send(together.Inbound{
-		V: together.ProtocolVersion - 1, Type: together.MessageHello, Channel: "together",
+		V: api.OldestProtocolVersion - 1, Type: together.MessageHello, Channel: "together",
 		Credential: opened.Body.MembershipCredential, Role: together.RoleVideo,
 	})
 	refused := old.awaitRejected()
-	if refused.ErrorCode() != "versionMismatch" || refused.V != together.ProtocolVersion {
-		t.Errorf("the hello was answered %+v; want rejected, versionMismatch, in version %d", refused,
-			together.ProtocolVersion)
+	if refused.ErrorCode() != "versionMismatch" || !refused.IsEnding() {
+		t.Errorf("the hello was answered %+v; want rejected, versionMismatch, the connection ending", refused)
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
@@ -66,28 +66,67 @@ func TestTogether_AHelloOfAnotherVersionIsRefusedAndAttachesNothing(t *testing.T
 	}
 }
 
-// A message of another version from a device attached is refused, versionMismatch, and nothing in
-// it is acted on: a ping of the old version gets no pong.
-func TestTogether_AMessageOfAnotherVersionIsRefusedAndActedOnNot(t *testing.T) {
+// A hello that says no version is of a release before the one version (D675 §1), and refused,
+// versionMismatch, before anything else in it is read.
+func TestTogether_AHelloOfNoVersionIsRefusedVersionMismatch(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	opened := harness.openTogether(t, admin)
+	old := harness.dialSocket(t)
+	old.send(together.Inbound{
+		Type: together.MessageHello, Channel: "together",
+		Credential: opened.Body.MembershipCredential, Role: together.RoleVideo,
+	})
+	if refused := old.awaitRejected(); refused.ErrorCode() != "versionMismatch" {
+		t.Errorf("the hello of no version was answered %+v; want rejected, versionMismatch", refused)
+	}
+}
+
+// A message after the hello that says a version is refused for the key, and nothing in it is acted
+// on: a ping saying v gets no pong (D675 §4: the hello alone says the version).
+func TestTogether_AVersionAfterTheHelloIsRefusedAndActedOnNot(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	opened := harness.openTogether(t, admin)
 	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
 	host.awaitWelcome()
-	host.send(together.Inbound{V: together.ProtocolVersion - 1, Type: together.MessagePing, TMono: 1})
-	if refused := host.awaitRejected(); refused.ErrorCode() != "versionMismatch" {
-		t.Errorf("the ping of another version was answered %+v; want rejected, versionMismatch", refused)
+	host.send(together.Inbound{V: api.OldestProtocolVersion - 1, Type: together.MessagePing, TMono: 1})
+	if refused := host.awaitRejected(); refused.ErrorCode() != "unknownKey" || refused.Key != "v" {
+		t.Errorf("the ping saying a version was answered %+v; want rejected, unknownKey, naming v", refused)
 	}
 }
 
-// The core and the web client speak one version of the protocol, 4, the core's ProtocolVersion and
-// the SDK's togetherProtocolVersion: version 4 refuses in the error shape (D675 §8). The SDK's is
-// the shared vectors' (testdata/together-client.json).
+// The welcome answers the hello with the range of versions the core speaks, its name and its
+// release (D675 §3, §6), for a client to say what it met.
+func TestTogether_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	dependencies, err := harness.server.ReadyDependencies()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dependencies.Installation.Version = "v0.9.1-3-gabc"
+	admin := harness.createAdminAndSignIn(t)
+	opened := harness.openTogether(t, admin)
+	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
+	welcome := host.awaitWelcome()
+	if welcome.Versions == nil || welcome.Versions.From != api.OldestProtocolVersion ||
+		welcome.Versions.To != api.ProtocolVersion || welcome.Name != "orpheum-core" ||
+		welcome.Release != "v0.9.1-3-gabc" {
+		t.Errorf("the welcome said %+v %q %q; want versions %d-%d, orpheum-core and v0.9.1-3-gabc",
+			welcome.Versions, welcome.Name, welcome.Release, api.OldestProtocolVersion, api.ProtocolVersion)
+	}
+}
+
+// The core and the web client speak one version of the protocol, 5, the core's ProtocolVersion and
+// the SDK's coreProtocolVersion (D675 §1). The SDK's is the shared vectors'
+// (testdata/together-client.json).
 func TestTogether_TheCoreAndTheClientSpeakOneVersion(t *testing.T) {
 	t.Parallel()
-	web := readTogetherClient(t).TogetherProtocolVersion
-	if web != together.ProtocolVersion || together.ProtocolVersion != 4 {
-		t.Errorf("the client speaks version %d and the core %d; want both 4", web, together.ProtocolVersion)
+	web := readTogetherClient(t).CoreProtocolVersion
+	if web != api.ProtocolVersion || api.ProtocolVersion != 5 {
+		t.Errorf("the client speaks version %d and the core %d; want both 5", web, api.ProtocolVersion)
 	}
 }

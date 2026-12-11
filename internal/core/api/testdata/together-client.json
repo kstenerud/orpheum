@@ -1,6 +1,6 @@
 {
-  "about": "What the web client's Watch Together connection speaks and how often it pings: internal/core/api's together_test.go holds the server's silence limit to three of its pings, and together_version_test.go the core's protocol version, and the code it refuses an unknown key with (D670), to its. web/packages/sdk/src/together-connection.ts (pingEveryMs) and together.ts (togetherProtocolVersion, unknownKeyCode) are held to it by their own tests reading this file, so either changed on one side alone fails a test (D642).",
+  "about": "What the web client's sockets speak and how often Watch Together pings: internal/core/api's together_test.go holds the server's silence limit to three of its pings, and together_version_test.go the core's protocol version (D675 §1), and the code it refuses an unknown key with (D670), to its. web/packages/sdk/src/together-connection.ts (pingEveryMs) and together.ts (coreProtocolVersion, unknownKeyCode) are held to it by their own tests reading this file, so either changed on one side alone fails a test (D642).",
   "pingEveryMs": 15000,
-  "togetherProtocolVersion": 4,
+  "coreProtocolVersion": 5,
   "unknownKeyCode": "unknownKey"
 }

@@ -68,8 +68,10 @@ const (
 // Question is what an asker says of itself: the version of the answer it expects, its role, its
 // release and what it speaks. Speaks is nil when the asker said none, or nothing readable.
 type Question struct {
-	Compat  int
-	Role    Role
+	Compat int
+	Role   Role
+	// Name is the asker's codebase's name (D675 §6), "orpheum-web"; empty for none said.
+	Name    string
 	Release string
 	Speaks  Speaks
 }
@@ -77,13 +79,14 @@ type Question struct {
 // boundaryName is a boundary's name as a question may spell it.
 var boundaryName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
-// QuestionOf reads a question from a GET's query: compat, role, release and speaks
+// QuestionOf reads a question from a GET's query: compat, role, name, release and speaks
 // ("api:1-1,loader:1-1"). Nothing in it is an error: a field missing or malformed is read as
 // unsaid, and a version of the answer that is none or unknown as Version.
 func QuestionOf(query url.Values) Question {
 	return Question{
 		Compat:  answerVersionOf(query.Get("compat")),
 		Role:    roleOf(query.Get("role")),
+		Name:    query.Get("name"),
 		Release: query.Get("release"),
 		Speaks:  speaksOf(query.Get("speaks")),
 	}

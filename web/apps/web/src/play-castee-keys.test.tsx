@@ -20,7 +20,7 @@ function press(key: string, extra: KeyboardEventInit = {}): void {
 
 /** The film's level and mute the castee is sent, as a sound message says them. */
 function channel(level: number, isMuted: boolean): Record<string, unknown> {
-  return { v: 4, type: "sound", sound: { kind: "channel", channel: "film", level, isMuted } };
+  return { type: "sound", sound: { kind: "channel", channel: "film", level, isMuted } };
 }
 
 // The rework plan's phase 4 item 5: the Play page's keys work the castee as its buttons do.

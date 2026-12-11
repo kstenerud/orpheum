@@ -341,7 +341,7 @@ func (current *session) announce(
 	current.group.changedAt = now
 	current.logChange(now)
 	current.broadcast(Outbound{
-		V: ProtocolVersion, Type: MessageGroup, Seq: current.group.seq, Group: current.groupView(now),
+		Type: MessageGroup, Seq: current.group.seq, Group: current.groupView(now),
 	})
 	// Each player's status moves with the group: a new film loads, a seek loads the new place.
 	current.sendRoster()

@@ -75,9 +75,9 @@ func TestCast_AGuestsCastOfTheHostsFilmEndsWithTheSession(t *testing.T) {
 	player := harness.dialCast(t, hosted.Body.MembershipCredential, together.RoleVideo)
 	player.awaitWelcome()
 	player.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandChangeItem, FileID: 1,
+		Type: together.MessageCommand, Command: together.CommandChangeItem, FileID: 1,
 	})
-	player.send(together.Inbound{V: together.ProtocolVersion, Type: together.MessageState, IsPlaying: true, FileID: 1})
+	player.send(together.Inbound{Type: together.MessageState, IsPlaying: true, FileID: 1})
 	player.awaitGroup(together.GroupPlaying)
 	partner := harness.joinByLinkAs(t, hostToken, partnerToken, hosted.Body.SessionID)
 	cast := startedCast(t, harness.do(t, http.MethodPost, "/me/casts", partnerToken, map[string]any{
@@ -164,9 +164,9 @@ func TestCast_JoiningASessionWhileCastingAFilmPutsTheSessionsFilmOn(t *testing.T
 	player := harness.dialCast(t, hosted.Body.MembershipCredential, together.RoleVideo)
 	player.awaitWelcome()
 	player.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandChangeItem, FileID: 1,
+		Type: together.MessageCommand, Command: together.CommandChangeItem, FileID: 1,
 	})
-	player.send(together.Inbound{V: together.ProtocolVersion, Type: together.MessageState, IsPlaying: true, FileID: 1})
+	player.send(together.Inbound{Type: together.MessageState, IsPlaying: true, FileID: 1})
 	player.awaitGroup(together.GroupPlaying)
 	harness.joinByLinkAs(t, hostToken, partnerToken, hosted.Body.SessionID)
 	handed := tvSocket.await(live.MessageReceive, func(message live.Outbound) bool {
@@ -252,15 +252,15 @@ func TestCast_ACasterComingBackIsToldWhereItsCastStands(t *testing.T) {
 	castPlayer := harness.dialCast(t, handed.Credential, together.RoleVideo)
 	castPlayer.awaitWelcome()
 	castPlayer.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandChangeItem,
+		Type: together.MessageCommand, Command: together.CommandChangeItem,
 		FileID: 1, PositionMs: 7_000,
 	})
 	castPlayer.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageState, IsPlaying: true, PositionMs: 42_000, FileID: 1,
+		Type: together.MessageState, IsPlaying: true, PositionMs: 42_000, FileID: 1,
 	})
 	castPlayer.awaitGroup(together.GroupPlaying)
 	castPlayer.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandPause,
+		Type: together.MessageCommand, Command: together.CommandPause,
 	})
 	castPlayer.awaitGroup(together.GroupPaused)
 	listed := harness.do(t, http.MethodGet, "/me/casts", tokens[0], nil)
@@ -275,7 +275,7 @@ func TestCast_ACasterComingBackIsToldWhereItsCastStands(t *testing.T) {
 		t.Errorf("the phone's cast came back %q, its castee saying nothing; want starting", state)
 	}
 	castPlayer.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCastState, CastState: together.CastRunning,
+		Type: together.MessageCastState, CastState: together.CastRunning,
 	})
 	castPlayer.awaitRoster(func(roster []together.MemberView) bool {
 		return slices.ContainsFunc(roster, func(each together.MemberView) bool {
@@ -333,9 +333,9 @@ func TestCast_AGuestsNextTakesTheHostsCastAlong(t *testing.T) {
 	castee := harness.dialCast(t, handed.Credential, together.RoleVideo)
 	castee.awaitWelcome()
 	castee.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandChangeItem, FileID: 2,
+		Type: together.MessageCommand, Command: together.CommandChangeItem, FileID: 2,
 	})
-	castee.send(together.Inbound{V: together.ProtocolVersion, Type: together.MessageState, IsPlaying: true, FileID: 2})
+	castee.send(together.Inbound{Type: together.MessageState, IsPlaying: true, FileID: 2})
 	castee.awaitGroup(together.GroupPlaying)
 	made := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/links", hosted.Body.SessionID), phoneToken,
 		map[string]any{"hostNote": "Anna", "rights": map[string]bool{
@@ -354,7 +354,7 @@ func TestCast_AGuestsNextTakesTheHostsCastAlong(t *testing.T) {
 	guestDevice := harness.dialTogether(t, guest.Body.MembershipCredential)
 	guestDevice.awaitWelcome()
 	guestDevice.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandNext,
+		Type: together.MessageCommand, Command: together.CommandNext,
 	})
 	again := tvSocket.await(live.MessageReceive, func(message live.Outbound) bool {
 		return message.Receive.CastID == cast.CastID && message.Receive.FileID == 3

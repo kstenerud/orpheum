@@ -31,7 +31,7 @@ import { fakeTogetherServer, liveAndSession, type FakeTogetherServer } from "./t
 import type { PlayedHereFrom } from "./play-opened.ts";
 
 /** The hello a signed-in page opens its live channel with (D416 §11). */
-const liveHello = { type: "hello", channel: "live", sessionToken: "token" };
+const liveHello = { v: 5, type: "hello", channel: "live", sessionToken: "token" };
 
 /** A cast's session of one welcoming a device, nothing on yet. */
 const castWelcome = {

@@ -119,7 +119,7 @@ func (each *member) endCastsWhere(isEnded func(cast credential) bool) bool {
 		}
 		for id, attached := range each.devices {
 			if attached.credentialHash == kept.hash {
-				attached.send(Outbound{V: ProtocolVersion, Type: MessageEnded, Reason: "movedAway"})
+				attached.send(Outbound{Type: MessageEnded, Reason: "movedAway"})
 				delete(each.devices, id)
 				isCutOff = true
 			}

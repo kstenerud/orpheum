@@ -459,7 +459,7 @@ func (hub *Hub) moveIntoPart(cast *casting) bool {
 // caster's credentials within endedCastKept is told so too, so each reads the cast's credential anew
 // rather than take the cast for ended (D555 §2). The caller holds the mutex.
 func (hub *Hub) letMovedGo(alone *session, caster *member, now time.Time) {
-	alone.broadcast(Outbound{V: ProtocolVersion, Type: MessageEnded, Reason: CastMoved})
+	alone.broadcast(Outbound{Type: MessageEnded, Reason: CastMoved})
 	hub.endedCasts = hub.endedCastsKeptAt(now)
 	for _, held := range caster.credentials {
 		hub.endedCasts = append(hub.endedCasts, endedCast{hash: held.hash, reason: CastMoved, endedAt: now})
@@ -497,7 +497,7 @@ func (hub *Hub) endCast(ended *casting, reason string) {
 			hub.endedCasts = append(hub.endedCasts, endedCast{hash: held.hash, reason: reason, endedAt: now})
 		}
 	}
-	told := Outbound{V: ProtocolVersion, Type: MessageEnded, Reason: reason}
+	told := Outbound{Type: MessageEnded, Reason: reason}
 	if ended.isOwn {
 		where.broadcast(told)
 		for _, moved := range ended.movedDevices {

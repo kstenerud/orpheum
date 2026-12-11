@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { togetherProtocolVersion, type OpenTogetherSocket } from "@orpheum/sdk";
+import type { OpenTogetherSocket } from "@orpheum/sdk";
 import { act } from "react";
 
 /**
@@ -119,7 +119,7 @@ export function fakeTogetherServer(): FakeTogetherServer {
     drop: () => closeWith(last(), 1006),
     say: (message) =>
       served(() => {
-        device().onMessage(JSON.stringify({ v: togetherProtocolVersion, ...message }));
+        device().onMessage(JSON.stringify({ ...message }));
       }),
   };
 }

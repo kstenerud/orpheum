@@ -119,6 +119,6 @@ func (current *session) relayPicture(ctx context.Context, who *member, from *dev
 			append(current.deviceAttributes(who, from), "kind", string(choice.Kind), "key", choice.Key, "ms",
 				choice.Ms)...)...)
 	current.relayToOwnPlayers(who, from, Outbound{
-		V: ProtocolVersion, Type: MessagePicture, FromDeviceID: from.id, Picture: choice,
+		Type: MessagePicture, FromDeviceID: from.id, Picture: choice,
 	})
 }

@@ -7,7 +7,7 @@ import { gatherAfterReflexiveMs } from "./rtc-connect.ts";
 import { grantEvery, maxMessageBytes } from "./rtc-request.ts";
 import { clientConnections, requestsPerConnection } from "./rtc-transport-link.ts";
 import { pingEveryMs } from "./together-connection.ts";
-import { togetherProtocolVersion, unknownKeyCode } from "./together.ts";
+import { coreProtocolVersion, unknownKeyCode } from "./together.ts";
 
 /** What the test reads of node:fs: the client's own types know no Node, as it runs in a browser. */
 interface FileReading {
@@ -39,6 +39,6 @@ describe("what the client keeps equal to the core, by the files both sides' test
 
   it("speaks the Watch Together version, pings as often, and knows its unknown-key code, as the core does", async () => {
     const together = await sharedFile("internal/core/api/testdata/together-client.json");
-    expect(together).toMatchObject({ pingEveryMs, togetherProtocolVersion, unknownKeyCode });
+    expect(together).toMatchObject({ pingEveryMs, coreProtocolVersion, unknownKeyCode });
   });
 });

@@ -270,7 +270,7 @@ func (current *session) relaySound(ctx context.Context, who *member, from *devic
 			"channel", choice.Channel, "level", choice.Level, "isMuted", choice.IsMuted,
 			"range", choice.Range)...)...)
 	current.relayToOwnPlayers(who, from, Outbound{
-		V: ProtocolVersion, Type: MessageSound, FromDeviceID: from.id, Sound: choice,
+		Type: MessageSound, FromDeviceID: from.id, Sound: choice,
 	})
 }
 

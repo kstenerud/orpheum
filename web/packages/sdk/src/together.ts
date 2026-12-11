@@ -37,10 +37,11 @@ import {
 } from "./socket-message.ts";
 
 /**
- * The version of the session WebSocket's messages, every message's v (cut-a §5.1). The core refuses
- * a message of another, rejected with versionMismatchCode, and acts on nothing in it.
+ * The one version of everything the client speaks to the core: the API, Watch Together and the live
+ * connection (D675 §1), said as v in each socket's hello and in no later message (§4). The core
+ * ends a hello of a version it does not speak, versionMismatchCode.
  */
-export const togetherProtocolVersion = 4;
+export const coreProtocolVersion = 5;
 
 /**
  * The code the core rejects a message of another version than its own with: this page is older or

@@ -45,6 +45,9 @@ const (
 	// on and the connection going on (UnknownKeyRefusal, D673), or the connection ended, its close next
 	// (Ending).
 	MessageError MessageType = "error"
+	// MessageWelcome answers the hello (D675 §4, amending D673 §1): the versions the core speaks, its
+	// name and its release, before anything else the connection says.
+	MessageWelcome MessageType = "welcome"
 )
 
 // IsKnown is whether the core knows a message of kind, a device's or its own: a message of a kind
@@ -53,7 +56,7 @@ func (kind MessageType) IsKnown() bool {
 	switch kind {
 	case MessageHello, MessagePing, MessageFront,
 		MessageDevices, MessageReceive, MessageSending, MessagePong, MessageSignedOut, MessageTogether,
-		MessageError:
+		MessageError, MessageWelcome:
 		return true
 	default:
 		return false
@@ -89,6 +92,8 @@ func Ending(code, message string) Outbound {
 
 // Inbound is one message a device sends.
 type Inbound struct {
+	// V, in the hello alone, is the version of the protocol the device speaks (D675 §4).
+	V    int         `json:"v,omitempty"`
 	Type MessageType `json:"type"`
 	// Channel, in a hello, is ChannelLive.
 	Channel string `json:"channel,omitempty"`
@@ -96,6 +101,10 @@ type Inbound struct {
 	SessionToken string `json:"sessionToken,omitempty"`
 	// Client, in a hello, is the web client's script the page runs, for the log (agent-failures A28).
 	Client string `json:"client,omitempty"`
+	// Name and Release, in the hello, are what the device says it is (D675 §6), as a Watch Together
+	// hello's are (together.Inbound).
+	Name    string `json:"name,omitempty"`
+	Release string `json:"release,omitempty"`
 	// TMono is a ping's monotonic time, which its pong carries back.
 	TMono int64 `json:"tMono,omitempty"`
 	// IsBehind, in a hello or a front message, is whether the tab is behind another, hidden, rather
@@ -106,6 +115,10 @@ type Inbound struct {
 // Outbound is one message the server sends.
 type Outbound struct {
 	Type MessageType `json:"type"`
+	// The welcome's (D675 §3, §6): the versions the core speaks, its name and its release.
+	Versions *together.Versions `json:"versions,omitempty"`
+	Name     string             `json:"name,omitempty"`
+	Release  string             `json:"release,omitempty"`
 	// DeviceIDs are a devices message's: the person's devices connected now, this one among them.
 	DeviceIDs []int64 `json:"deviceIds,omitempty"`
 	// InFrontDeviceIDs are a devices message's: those of DeviceIDs with an Orpheum tab in front,

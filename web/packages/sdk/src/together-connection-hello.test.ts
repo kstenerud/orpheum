@@ -36,7 +36,6 @@ const monotonicMs = (): number => 1000;
 
 /** A welcome of member 7's device 9, its session paused. */
 const welcome = {
-  v: 4,
   type: "welcome",
   rights: noRight,
   tuning: startingTuning,
@@ -97,10 +96,9 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     });
     connection.open();
     sockets.opened[0]!.onOpen();
-    expect(sockets.sent[0]).toMatchObject({ v: 4, type: "hello" });
+    expect(sockets.sent[0]).toMatchObject({ v: 5, type: "hello" });
     sockets.opened[0]!.onMessage(
       JSON.stringify({
-        v: 4,
         type: "error",
         error: { code: "versionMismatch", message: "m" },
         ends: true,
@@ -125,7 +123,6 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     sockets.opened[0]!.onMessage(JSON.stringify(welcome));
     sockets.opened[0]!.onMessage(
       JSON.stringify({
-        v: 4,
         type: "error",
         error: { code: "invalidRequest", message: "m" },
         ends: false,
@@ -150,7 +147,6 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     sockets.opened[0]!.onOpen();
     sockets.opened[0]!.onMessage(
       JSON.stringify({
-        v: 4,
         type: "error",
         error: { code: "internal", message: "m" },
         ends: true,
@@ -175,7 +171,6 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     sockets.opened[0]!.onMessage(JSON.stringify(welcome));
     sockets.opened[0]!.onMessage(
       JSON.stringify({
-        v: 4,
         type: "error",
         error: { code: "addedLater", message: "m" },
         ends: true,
@@ -198,7 +193,6 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     sockets.opened[0]!.onMessage(JSON.stringify(welcome));
     const refusal = (isEnding: boolean): string =>
       JSON.stringify({
-        v: 4,
         type: "error",
         error: { code: "unknownKey", message: "m" },
         ends: isEnding,
@@ -245,7 +239,6 @@ describe("what a device's page waits on (the owner's session, 2026-10-18)", () =
     expect(standings().at(-1)).toBe("");
     sockets.opened[1]!.onMessage(
       JSON.stringify({
-        v: 4,
         type: "roster",
         roster: [{ id: 7, name: "Gran", devices: [{ id: 9, role: "video", status: "dancing" }] }],
       }),

@@ -363,7 +363,6 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
 
   /** The session's welcome of the Chromecast, device 12 of the guest's membership, a follower. */
   const welcomeOfThePart = {
-    v: 4,
     type: "welcome",
     rights: noRight,
     tuning: startingTuning,
@@ -388,7 +387,7 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
   /** The group playing film 7, told the Chromecast as its session tells each follower. */
   function groupPlays(state: "playing" | "paused"): string {
     const group = { state, positionMs: 5000, rate: 1, fileId: 7, event: "leaderPlays" };
-    return JSON.stringify({ v: 4, type: "group", seq: 2, group });
+    return JSON.stringify({ type: "group", seq: 2, group });
   }
 
   /** A cast under a Watch Together guest's grant: what it asked and answered, and where it went. */
@@ -473,7 +472,7 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
       const part = await castAsTheGuestsPart();
       part.socket()?.onOpen();
       part.socket()?.onMessage(JSON.stringify(welcomeOfThePart));
-      part.socket()?.onMessage(JSON.stringify({ v: 4, type: "ended", reason }));
+      part.socket()?.onMessage(JSON.stringify({ type: "ended", reason }));
       expect(part.wentHome()).toBe(1);
       expect(part.isClosed()).toBe(true);
       expect(part.answers).toHaveLength(1);
@@ -483,7 +482,7 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
   it("answers that it failed where its part ends before the session welcomed it", async () => {
     const part = await castAsTheGuestsPart();
     part.socket()?.onOpen();
-    part.socket()?.onMessage(JSON.stringify({ v: 4, type: "ended", reason: "ejected" }));
+    part.socket()?.onMessage(JSON.stringify({ type: "ended", reason: "ejected" }));
     expect(part.answers).toHaveLength(1);
     expect(part.answers[0]?.type).toBe("failed");
     expect(part.wentHome()).toBe(0);
@@ -508,7 +507,7 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
         ),
       );
     });
-    part.socket()?.onMessage(JSON.stringify({ v: 4, type: "ended", reason: "ejected" }));
+    part.socket()?.onMessage(JSON.stringify({ type: "ended", reason: "ejected" }));
     expect(part.asked.length).toBeGreaterThan(1);
     expect(part.refused).toEqual([]);
     // Let go of as the part ends: a later failure is held, not sent by a membership that is over.

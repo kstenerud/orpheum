@@ -38,7 +38,7 @@ func (current *session) roster() []MemberView {
 // sendRoster tells every device the roster.
 func (current *session) sendRoster() {
 	current.lastRoster = current.roster()
-	current.broadcast(Outbound{V: ProtocolVersion, Type: MessageRoster, Roster: current.lastRoster})
+	current.broadcast(Outbound{Type: MessageRoster, Roster: current.lastRoster})
 }
 
 // sendRosterIfChanged tells every device the roster when it is not the one they were last told: a

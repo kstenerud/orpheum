@@ -5,22 +5,10 @@ package together
 // The error message, in the API's one shape (D675 §8): a command refused, the connection going on,
 // or the error a connection ends with, its close next.
 
-// VersionRefusal is what a device's message of version v is answered with when v is not
-// ProtocolVersion, and whether it is refused: an ending error, code versionMismatch, the connection
-// closed after it, and nothing in it acted on, since a field may say another thing in another
-// version (a group's state was "Idle" in 2 and is "idle" in 3). A page left open across an update
-// reloads on it, and comes back with the client the core serves (cut-a §5.1).
-func VersionRefusal(v int) (Outbound, bool) {
-	if v == ProtocolVersion {
-		return Outbound{}, false
-	}
-	return Ending(codeVersionMismatch, "this page speaks another version of the protocol than the server's"), true
-}
-
-// UnknownKeyRefusal is what a device's message is answered with when it has a key no message of
-// ProtocolVersion has (D670): a refusal, code unknownKey, naming the key, the connection going on, in the version
-// the core speaks, and nothing in it acted on. The device sent something this core does not know:
-// a page older or newer than the core reloads for the client it serves, and a client that cannot
+// UnknownKeyRefusal is what a device's message is answered with when it has a key no message of the
+// protocol has (D670): a refusal, code unknownKey, naming the key, the connection going on, and
+// nothing in it acted on. The device sent something this core does not know: a page older or newer
+// than the core reloads for the client it serves, and a client that cannot
 // reload, a native app's, tells its person to update. A page of the core's own client so refused
 // is a bug in that client.
 func UnknownKeyRefusal(key string) Outbound {
@@ -41,7 +29,7 @@ type SocketError struct {
 func Refusal(code, message string, basedOnSeq int64) Outbound {
 	isEnding := false
 	return Outbound{
-		V: ProtocolVersion, Type: MessageError, Error: &SocketError{Code: code, Message: message},
+		Type: MessageError, Error: &SocketError{Code: code, Message: message},
 		Ends: &isEnding, BasedOnSeq: basedOnSeq,
 	}
 }
@@ -51,7 +39,7 @@ func Refusal(code, message string, basedOnSeq int64) Outbound {
 func Ending(code, message string) Outbound {
 	isEnding := true
 	return Outbound{
-		V: ProtocolVersion, Type: MessageError, Error: &SocketError{Code: code, Message: message}, Ends: &isEnding,
+		Type: MessageError, Error: &SocketError{Code: code, Message: message}, Ends: &isEnding,
 	}
 }
 

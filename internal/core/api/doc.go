@@ -457,14 +457,26 @@
 //     lapsed or removed person's session, or a device secret.
 //     TestCredentials_EveryOperationAnswersAWrongCredentialNoBetterThanNone.
 //
-//   - The session socket acts on no message whose v is not together.ProtocolVersion: it is
-//     answered with an ending error, versionMismatch (together.VersionRefusal), and closed 1008, the
-//     close's reason the code; a hello of another version attaches the device to nothing (cut-a §5.1,
-//     D675 §7). The core's version is the web client's.
+//   - One protocol version, ProtocolVersion (protocol.go), covers the API, Watch Together and the
+//     live connection (D675 §1), and is raised by any change to their wire: the OpenAPI document and
+//     the sockets' message types are recorded beside it, in testdata/protocol-surface.json, and a
+//     change to either without the version raised fails. TestProtocol_TheWireChangesOnlyWithTheVersion.
+//     The core's version is the web client's. TestTogether_TheCoreAndTheClientSpeakOneVersion.
+//
+//   - Each socket's hello, and it alone, says the version (v), and the client's name and release
+//     (D675 §4, §6). A hello of a version outside the core's range, or of none, is answered with an
+//     ending error, versionMismatch, and closed 1008, the close's reason the code, attaching the device
+//     to nothing (D675 §7); a later message saying v is refused for the key, unknownKey, the
+//     connection going on. The welcome answers each hello, the live one too (amending D673 §1), with
+//     the range the core speaks, its name and its release.
 //     TestTogether_AHelloOfAnotherVersionIsRefusedAndAttachesNothing,
-//     TestTogether_AMessageOfAnotherVersionIsRefusedAndActedOnNot,
-//     TestSocketError_AMessageOfAnotherVersionEndsTheConnection and
-//     TestTogether_TheCoreAndTheClientSpeakOneVersion.
+//     TestTogether_AHelloOfNoVersionIsRefusedVersionMismatch,
+//     TestTogether_AVersionAfterTheHelloIsRefusedAndActedOnNot,
+//     TestSocketError_AVersionAfterTheHelloIsAnUnknownKeyThatDoesNotEnd,
+//     TestTogether_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore,
+//     TestLive_AHelloOfAnotherVersionEndsVersionMismatch,
+//     TestLive_AVersionAfterTheHelloIsAnUnknownKey and
+//     TestLive_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore.
 //
 //   - Both sockets, Watch Together's and the live one, refuse in the API's one error shape, an
 //     error message saying whether it ends the connection (D675 §8): a refused command is an error
@@ -478,14 +490,14 @@
 //     TestTogether_ADeviceWhoseSignInCannotBeCheckedIsClosed and
 //     TestSocketError_TheSocketsCodesAreTheAPIs.
 //
-//   - The session socket acts on no message with a key no message of its version has: it is
-//     refused in an error that does not end, unknownKey, naming the key, in the core's version
-//     (together.UnknownKeyRefusal), the device staying attached, and a hello with one attaches the
-//     device to nothing; another version is said first (D670). A message is decoded by
-//     strictjson.UnmarshalKnownKeys over a WebSocket and a data channel alike.
+//   - The session socket acts on no message with a key no message has: it is refused in an error
+//     that does not end, unknownKey, naming the key (together.UnknownKeyRefusal), the device staying
+//     attached, and a hello with one attaches the device to nothing; a hello's version is said
+//     before its keys (D670). A message is decoded by strictjson.UnmarshalKnownKeys over a
+//     WebSocket and a data channel alike.
 //     TestTogether_AMessageWithAnUnknownKeyIsRefusedNamingItAndActedOnNot,
 //     TestTogether_AHelloWithAnUnknownKeyIsRefusedAndAttachesNothing,
-//     TestTogether_AnUnknownKeyOfAnotherVersionIsRefusedForTheVersion.
+//     TestTogether_AnUnknownKeyBesideALaterVersionIsRefusedForAKey.
 //
 //   - A guest receiver's session (D465 §2) is refused at every route requireSignedIn guards; only
 //     its cast's routes (accept, end, playing nothing in it at its film's end, playback of its cast's

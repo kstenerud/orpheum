@@ -40,7 +40,7 @@ func (harness testHarness) dialTogetherSignedIn(t *testing.T, credential, sessio
 	t.Helper()
 	opened := harness.dialSocket(t)
 	opened.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageHello, Channel: "together", Credential: credential,
+		V: api.ProtocolVersion, Type: together.MessageHello, Channel: "together", Credential: credential,
 		Role: together.RoleVideo, Client: "index-T3st.js", SessionToken: sessionToken,
 	})
 	return opened
@@ -165,10 +165,10 @@ func TestTogether_OpeningASessionAnswersItsDetails(t *testing.T) {
 // leader, does (D371 §1), and waits until the viewer's device hears it playing.
 func putOn(host, viewer socket, fileID int64) {
 	host.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandChangeItem, FileID: fileID,
+		Type: together.MessageCommand, Command: together.CommandChangeItem, FileID: fileID,
 	})
 	host.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageState, IsPlaying: true, FileID: fileID,
+		Type: together.MessageState, IsPlaying: true, FileID: fileID,
 	})
 	for {
 		if playing := viewer.awaitGroup(together.GroupPlaying); playing.Group.FileID == fileID {
@@ -256,7 +256,7 @@ func TestTogether_AHostPutsOnAFilmAndAViewerPlaysIt(t *testing.T) {
 		t.Errorf("the viewer's bytes, by a sign-in alone = %d, want 404: the playback is the membership's", status)
 	}
 	host.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandPause,
+		Type: together.MessageCommand, Command: together.CommandPause,
 	})
 	if paused := viewer.awaitGroup(together.GroupPaused); paused.Group.ByMemberID == membership.Body.MemberID {
 		t.Errorf("the viewer's group = %+v; want paused by the host", paused.Group)
@@ -529,9 +529,9 @@ func TestTogether_TheSilenceLimitIsThreeOfTheClientsPings(t *testing.T) {
 // togetherClient is testdata/together-client.json: how the web client's Watch Together connection
 // pings and the protocol it speaks, the shared vectors its own tests hold it to (D642).
 type togetherClient struct {
-	PingEveryMs             int64  `json:"pingEveryMs"`
-	TogetherProtocolVersion int    `json:"togetherProtocolVersion"`
-	UnknownKeyCode          string `json:"unknownKeyCode"`
+	PingEveryMs         int64  `json:"pingEveryMs"`
+	CoreProtocolVersion int    `json:"coreProtocolVersion"`
+	UnknownKeyCode      string `json:"unknownKeyCode"`
 }
 
 // readTogetherClient reads testdata/together-client.json.

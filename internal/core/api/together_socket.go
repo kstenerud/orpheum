@@ -119,15 +119,17 @@ func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *h
 	}
 	outbox := make(chan together.Outbound, outboxSize)
 	var whose atomic.Pointer[[]any] // the device's ids once attached; the hub may send before
-	send := server.outboxSender(ctx, outbox, &whose, cancel)
+	toOutbox := server.outboxSender(ctx, outbox, &whose, cancel)
+	release := dependencies.Installation.Version
+	send := func(message together.Outbound) { toOutbox(togetherWelcomed(message, release)) }
 	attachment, isAttached := server.attachDevice(ctx, connection, dependencies, hello, signedIn, send)
 	if !isAttached {
 		return
 	}
 	device := append([]any{
 		logKeySessionID, attachment.SessionID, logKeyMemberID, attachment.MemberID,
-		"memberDeviceId", attachment.DeviceID, "role", string(hello.Role), "client", clientScriptOf(hello.Client),
-		"isGuestReceiver", isGuestReceiver,
+		"memberDeviceId", attachment.DeviceID, "role", string(hello.Role), "client", claimOf(hello.Client),
+		nameKey, claimOf(hello.Name), releaseKey, claimOf(hello.Release), "isGuestReceiver", isGuestReceiver,
 	}, signedInAttributes(signedIn)...)
 	whose.Store(&device)
 	server.logger.InfoContext(ctx, "watch together: a device connected",
@@ -172,7 +174,7 @@ func (server *Server) attachDevice(
 			// Told why, as its devices attached were: a remote opened as the cast ended says the
 			// receiver took control back, not only that it is over (the browser tier, 2026-10-29).
 			ended := together.Outbound{
-				V: together.ProtocolVersion, Type: together.MessageEnded, Reason: castEnded.Reason,
+				Type: together.MessageEnded, Reason: castEnded.Reason,
 			}
 			_ = connection.writeJSON(ctx, ended) //nolint:errcheck // closing after it either way
 		}
@@ -243,19 +245,15 @@ func (server *Server) sessionHello(
 		server.serveLiveSocket(ctx, connection, dependencies, first, request)
 		return together.Inbound{}, false
 	}
-	if v, hasVersion := versionOf(first); hasVersion {
-		if refusal, isRefused := together.VersionRefusal(v); isRefused {
-			// A page of another client: refused before its hello is read, as its fields may mean other
-			// things, and attached to nothing; its page reloads for the client the core serves.
-			server.logger.InfoContext(ctx, "watch together: a device spoke another version of the protocol",
-				slogx.EventKey, "versionMismatch", "v", v, "want", together.ProtocolVersion)
-			// Closed as a first message that is no hello is (1008), the reason its code; closing after
-			// the refusal either way.
-			_ = connection.writeJSON(ctx, refusal) //nolint:errcheck // see above
-			reason := string(CodeVersionMismatch)
-			_ = connection.closeWith(websocket.StatusPolicyViolation, reason) //nolint:errcheck // closing
-			return together.Inbound{}, false
-		}
+	if said, isOutside := versionOutside(first); isOutside {
+		// A page of another client: refused before its hello is read, as its fields may mean other
+		// things, and attached to nothing; its page reloads for the client the core serves. A hello
+		// that says none is of a release whose every message said its own (D675 §4).
+		server.logger.InfoContext(ctx, "watch together: a device spoke another version of the protocol",
+			append([]any{slogx.EventKey, "versionMismatch"}, said...)...)
+		endTogetherSocket(ctx, connection, websocket.StatusPolicyViolation, CodeVersionMismatch,
+			versionMismatchMessage)
+		return together.Inbound{}, false
 	}
 	hello, err := togetherHelloOf(first)
 	if unknown, isUnknown := errors.AsType[*strictjson.UnknownKeyError](err); isUnknown {
@@ -276,15 +274,24 @@ func (server *Server) sessionHello(
 	return hello, true
 }
 
-// versionOf is the version a message says it is, 0 where it says none; false for no JSON object.
-func versionOf(message json.RawMessage) (int, bool) {
-	var versioned struct {
-		V int `json:"v"`
+// versionOutside is whether a hello, a JSON object, says a version the core does not speak, none
+// included, and, where it does, what it said of itself for the log: its version, the core's range,
+// and its name and release, capped (D675 §6, §10: the core logs its own refusal). A first message
+// that is no hello, a JSON object or not, is refused as no hello.
+func versionOutside(hello json.RawMessage) ([]any, bool) {
+	var said struct {
+		Type    string `json:"type"`
+		V       int    `json:"v"`
+		Name    string `json:"name"`
+		Release string `json:"release"`
 	}
-	if err := strictjson.Unmarshal(message, &versioned); err != nil {
-		return 0, false
+	if err := strictjson.Unmarshal(hello, &said); err != nil || said.Type != "hello" || speaksProtocol(said.V) {
+		return nil, false
 	}
-	return versioned.V, true
+	return []any{
+		"v", said.V, "from", OldestProtocolVersion, "to", ProtocolVersion,
+		nameKey, claimOf(said.Name), releaseKey, claimOf(said.Release),
+	}, true
 }
 
 // readFirst reads a device's first message, within helloWait: a session's hello, or a live one.
@@ -319,9 +326,9 @@ func togetherHelloOf(first json.RawMessage) (together.Inbound, error) {
 
 // readInto hands each message the device sends to the hub, until the socket or ctx ends or the
 // device sends nothing for silence, and says why it ended: the close the device sent, the
-// connection lost, its silence, or the server closing it. A message of another version than the
-// core's, or with a key no message has, is answered by send with its refusal, and goes no further
-// (inboundOf); the first unknown key of a connection is logged.
+// connection lost, its silence, or the server closing it. A message with a key no message has, the
+// version among them, is answered by send with its refusal, and goes no further (inboundOf); the
+// first unknown key of a connection is logged.
 func (server *Server) readInto(
 	ctx context.Context, connection togetherSocket, hub *together.Hub, attachment together.Attachment,
 	send together.Sender, silence time.Duration,
@@ -348,9 +355,6 @@ func (server *Server) readInto(
 			continue
 		}
 		send(*refusal) // acting on nothing in it
-		if refusal.IsEnding() {
-			return errors.New("its message was of another version than the core's")
-		}
 		if refusal.Key != "" && !isUnknownKeyLogged {
 			isUnknownKeyLogged = true
 			server.logger.InfoContext(ctx, "watch together: a device sent a key the protocol does not have",
@@ -361,34 +365,25 @@ func (server *Server) readInto(
 	}
 }
 
-// inboundOf is a device's message as the hub takes it, or else the refusal it is answered with,
-// nothing in it acted on: of another version than the core's (together.VersionRefusal), which is
-// said first, as another version's keys are other keys; or with a key no message of the core's
-// version has (together.UnknownKeyRefusal, D670). An error is a message that is no message at all.
+// inboundOf is a device's message after its hello as the hub takes it, or else the refusal it is
+// answered with, nothing in it acted on: a message with a key no message of the protocol has
+// (together.UnknownKeyRefusal, D670), the version among them, which the hello alone says (D675 §4).
+// An error is a message that is no message at all.
 func inboundOf(raw json.RawMessage) (together.Inbound, *together.Outbound, error) {
 	var message together.Inbound
 	err := strictjson.UnmarshalKnownKeys(raw, &message)
 	if unknown, isUnknown := errors.AsType[*strictjson.UnknownKeyError](err); isUnknown {
-		return message, unknownKeyRefusalOf(raw, unknown.Key), nil
+		refusal := together.UnknownKeyRefusal(unknown.Key)
+		return message, &refusal, nil
 	}
 	if err != nil {
 		return message, nil, fmt.Errorf("a message that is no message of the protocol: %w", err)
 	}
-	if refusal, isRefused := together.VersionRefusal(message.V); isRefused {
+	if message.V != 0 {
+		refusal := together.UnknownKeyRefusal(laterVersionKey)
 		return message, &refusal, nil
 	}
 	return message, nil, nil
-}
-
-// unknownKeyRefusalOf is the refusal of a message with the key no message of the core's version has:
-// another version's, said first, its version read alone, as nothing of it was decoded; else the key's.
-func unknownKeyRefusalOf(raw json.RawMessage, key string) *together.Outbound {
-	v, _ := versionOf(raw)
-	refusal, isRefused := together.VersionRefusal(v)
-	if !isRefused {
-		refusal = together.UnknownKeyRefusal(key)
-	}
-	return &refusal
 }
 
 // endTogetherSocket ends a device's socket with the error it ends for (D675 §8): the ending error first,
@@ -506,11 +501,13 @@ func (socket channelSocket) closeNow() error {
 	return socket.conn.CloseNow() //nolint:wrapcheck // closing
 }
 
-// clientScriptMost is the most of a hello's client script logged, in characters: a built one's name is some 20
-// characters, and anything longer is not one.
-const clientScriptMost = 64
+// claimMost is the most of what a hello claims of its device logged, in characters (D675 §6): its
+// client script's name is some 20 characters, its name and release fewer, and anything longer is
+// not one.
+const claimMost = 64
 
-// clientScriptOf is the client script a hello named, as one line no longer than clientScriptMost.
-func clientScriptOf(said string) string {
-	return chars.First(textindex.Line(said), clientScriptMost)
+// claimOf is what a hello claimed, its client script, its name or its release, as one line no longer
+// than claimMost.
+func claimOf(said string) string {
+	return chars.First(textindex.Line(said), claimMost)
 }
