@@ -95,3 +95,68 @@ func TestTryRefusedAgain_EndsWithTheNode(t *testing.T) {
 		t.Errorf("ran the trial %d times; want only the start's one, the node ended", len(machine.runAt))
 	}
 }
+
+// busySpeed is a node's encode speed measure its card refuses a session for its first refusals
+// measures, each measure's time on the node's clock kept.
+type busySpeed struct {
+	clock      *clocktest.Fake
+	refusals   int
+	measuredAt []time.Time
+}
+
+func (speed *busySpeed) isRefused() bool { return len(speed.measuredAt) <= speed.refusals }
+
+func (speed *busySpeed) measureAgain(context.Context) {
+	speed.measuredAt = append(speed.measuredAt, speed.clock.Now())
+}
+
+// A speed measure the card refused a session at the start, its trials answered, is measured again as
+// a refused trial is tried: after a minute, the wait doubling, until the card answers (D668). Seen on
+// the GPU test machine, 2026-12-10: the trial passed and only the measure was refused.
+func TestTryRefusedAgain_ASpeedMeasureTheCardRefusedIsMeasuredAgainUntilItAnswers(t *testing.T) {
+	t.Parallel()
+	started := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	now := clocktest.NewFake(started)
+	machine := &busyCardRunner{clock: now}
+	unmeasured := func(context.Context, encode.Encoding, encode.FilmKind) encode.KindMeasure {
+		return encode.KindMeasure{Failure: "not measured"}
+	}
+	choice := encode.ChooseEncoder(t.Context(), machine, nil, "", t.TempDir(), unmeasured)
+	speed := &busySpeed{clock: now, refusals: 3}
+	trials := refusedTrials{runner: machine, measure: unmeasured, speed: speed}
+	tryRefusedAgain(t.Context(), trials, choice, now, func(encode.Choice) {
+		t.Error("took a choice; want none, no trial refused")
+	})
+	want := []time.Time{
+		started.Add(time.Minute), started.Add(3 * time.Minute), started.Add(7 * time.Minute),
+		started.Add(15 * time.Minute),
+	}
+	if !slices.Equal(speed.measuredAt, want) {
+		t.Errorf("measured again at %v; want %v, then no more once answered", speed.measuredAt, want)
+	}
+}
+
+// A speed measure owed while a trial is refused too is measured on the encoder chosen once the trial
+// answers, not on a try that tried the trial (D668 §2).
+func TestTryRefusedAgain_ASpeedMeasureOwedBesideARefusedTrialWaitsForItsAnswer(t *testing.T) {
+	t.Parallel()
+	started := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	now := clocktest.NewFake(started)
+	// The start's trial and the first try again are refused, on the card and then on the CPU.
+	machine := &busyCardRunner{clock: now, refusals: 2 * 2}
+	unmeasured := func(context.Context, encode.Encoding, encode.FilmKind) encode.KindMeasure {
+		return encode.KindMeasure{Failure: "not measured"}
+	}
+	kernelCache := t.TempDir()
+	choice := encode.ChooseEncoder(t.Context(), machine, nil, "", kernelCache, unmeasured)
+	speed := &busySpeed{clock: now}
+	var takenAt []time.Time
+	trials := refusedTrials{runner: machine, kernelCache: kernelCache, measure: unmeasured, speed: speed}
+	tryRefusedAgain(t.Context(), trials, choice, now, func(encode.Choice) { takenAt = append(takenAt, now.Now()) })
+	if want := []time.Time{started.Add(3 * time.Minute)}; !slices.Equal(takenAt, want) {
+		t.Errorf("took a choice at %v; want %v", takenAt, want)
+	}
+	if want := []time.Time{started.Add(7 * time.Minute)}; !slices.Equal(speed.measuredAt, want) {
+		t.Errorf("measured the speed again at %v; want %v, once the trial answered", speed.measuredAt, want)
+	}
+}

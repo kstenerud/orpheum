@@ -197,7 +197,11 @@ func TestMeasureEncodeSpeed_ACardRefusingTheMeasureASessionIsSaidAtInfo(t *testi
 				t.Fatal(err)
 			}
 			var log bytes.Buffer
-			percent := measureEncodeSpeed(t.Context(), runner, nvenc, slog.New(slog.NewTextHandler(&log, nil)))
+			percent, isRefused := measureEncodeSpeed(t.Context(), runner, nvenc,
+				slog.New(slog.NewTextHandler(&log, nil)))
+			if isRefused != (test.wantLevel == "level=INFO") {
+				t.Errorf("said the measure refused: %v; want it only of a refused session", isRefused)
+			}
 			if percent != 0 || !strings.Contains(log.String(), test.wantLevel) ||
 				!strings.Contains(log.String(), test.wantEvent) {
 				t.Errorf("measured %d%%, logging %q; want none, said %s as %s", percent, log.String(),

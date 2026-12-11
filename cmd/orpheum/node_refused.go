@@ -27,28 +27,47 @@ const (
 )
 
 // refusedTrials are what a node tries its refused trials again with (encode.TryRefusedAgain): the
-// machine they run on, the folder NVENC's kernels are kept in, and how a candidate is measured.
+// machine they run on, the folder NVENC's kernels are kept in, how a candidate is measured, and the
+// node's encode speed measure, which the card may have refused a session as it did a trial; nil where
+// none is owed.
 type refusedTrials struct {
 	runner      encode.TrialRunner
 	kernelCache string
 	measure     encode.Measure
+	speed       refusedSpeed
+}
+
+// refusedSpeed is a node's encode speed measure the card refused an encode session, its sessions all
+// open, tried again as a refused trial is (D668).
+type refusedSpeed interface {
+	// isRefused is whether the speed measure is still owed: refused when last tried.
+	isRefused() bool
+	// measureAgain measures the node's encode speed again, on its encoder now, and has the node take
+	// the answer.
+	measureAgain(ctx context.Context)
 }
 
 // tryRefusedAgain tries again, on nodeClock, each trial of choice the card refused an encode session
-// (encode.TryRefusedAgain), first after firstRefusedTrialWait and then after a wait doubling up to
+// (encode.TryRefusedAgain), and the node's encode speed measure where the card refused it one
+// (trials.speed), first after firstRefusedTrialWait and then after a wait doubling up to
 // longestRefusedTrialWait, until every one has a real answer: working, or failing for a reason of its
-// own (D668). Each try in which one was answered hands take the choice made again. It returns once
-// none is refused, or ctx ends.
+// own (D668). Each try in which a trial was answered hands take the choice made again; the speed is
+// measured again on a try that tried no trial, so that it is measured on the encoder chosen. It
+// returns once none is refused, or ctx ends.
 func tryRefusedAgain(
 	ctx context.Context, trials refusedTrials, choice encode.Choice, nodeClock clock.Clock,
 	take func(encode.Choice),
 ) {
 	wait := firstRefusedTrialWait
-	for choice.IsAnyRefused() {
+	for choice.IsAnyRefused() || trials.isSpeedRefused() {
 		if nodeClock.Sleep(ctx, wait) != nil {
 			return
 		}
 		wait = min(2*wait, longestRefusedTrialWait)
+		if !choice.IsAnyRefused() {
+			trials.speed.measureAgain(ctx)
+			continue
+		}
 		again := encode.TryRefusedAgain(ctx, trials.runner, choice, trials.kernelCache, trials.measure)
 		if ctx.Err() != nil {
 			return
@@ -58,6 +77,12 @@ func tryRefusedAgain(
 		}
 		choice = again
 	}
+}
+
+// isSpeedRefused is whether the node's encode speed measure is owed, the card having refused it a
+// session.
+func (trials refusedTrials) isSpeedRefused() bool {
+	return trials.speed != nil && trials.speed.isRefused()
 }
 
 // refusedCount is how many of choice's trials the card refused an encode session.
@@ -84,12 +109,12 @@ type choiceRetaker struct {
 	logger    *slog.Logger
 }
 
-// startTryingRefusedAgain starts, where the node's start found a trial its card refused an encode
-// session, trying it again in the background until it has a real answer (tryRefusedAgain), and
-// returns what stops that and waits for it to end.
+// startTryingRefusedAgain starts, where the node's start found a trial or its speed measure its card
+// refused an encode session, trying it again in the background until it has a real answer
+// (tryRefusedAgain), and returns what stops that and waits for it to end.
 func startTryingRefusedAgain(ctx context.Context, retaker *choiceRetaker, settings encoderSettings) func() {
 	choice := retaker.detected.encoderChoice
-	if !choice.IsAnyRefused() {
+	if !choice.IsAnyRefused() && !retaker.isRefused() {
 		return func() {}
 	}
 	ctx, cancel := context.WithCancel(ctx)
@@ -97,7 +122,7 @@ func startTryingRefusedAgain(ctx context.Context, retaker *choiceRetaker, settin
 	kernelCache, _ := kernelCacheMade(settings.kernelCache) //nolint:errcheck // the start's choice warned of it
 	var going sync.WaitGroup
 	going.Go(func() {
-		trials := refusedTrials{runner: retaker.runner, kernelCache: kernelCache, measure: measure}
+		trials := refusedTrials{runner: retaker.runner, kernelCache: kernelCache, measure: measure, speed: retaker}
 		tryRefusedAgain(ctx, trials, choice, settings.clock,
 			func(again encode.Choice) { retaker.take(ctx, again) })
 	})
@@ -109,8 +134,8 @@ func startTryingRefusedAgain(ctx context.Context, retaker *choiceRetaker, settin
 
 // take has the node use choice, its encoder chosen again (D668): its probes logged as a start's are,
 // and the choice at INFO; a changed encoder taken by the chunk maker for the runs that start from now
-// and by the speed trials, and its speed measured; and the node's hello said again with it, so the
-// core and the System page have the answer.
+// and by the speed trials, and its speed measured, as is a speed the card refused a measure; and the
+// node's hello said again with it, so the core and the System page have the answer.
 func (retaker *choiceRetaker) take(ctx context.Context, choice encode.Choice) {
 	if choice.IsMeasured {
 		logEncodersMeasured(ctx, choice, retaker.logger)
@@ -125,9 +150,34 @@ func (retaker *choiceRetaker) take(ctx context.Context, choice encode.Choice) {
 	retaker.detected.encoderChoice = choice
 	if choice.Chosen != previous {
 		retaker.takeEncoding(ctx, choice.Chosen)
-		retaker.detected.encodeSpeedPercent = measureEncodeSpeed(ctx, retaker.runner, choice.Chosen, retaker.logger)
+	}
+	if choice.Chosen != previous || retaker.isRefused() {
+		retaker.measureSpeed(ctx)
 	}
 	retaker.node.TakeHardware(hardwareReport(retaker.detected), capabilityNames(choice.Usable()))
+}
+
+// measureSpeed measures the node's encode speed on its encoder now (measureEncodeSpeed), kept with
+// whether the card refused the measure a session.
+func (retaker *choiceRetaker) measureSpeed(ctx context.Context) {
+	retaker.detected.encodeSpeedPercent, retaker.detected.isEncodeSpeedRefused = measureEncodeSpeed(
+		ctx, retaker.runner, retaker.detected.encoderChoice.Chosen, retaker.logger)
+}
+
+// isRefused is whether the node's encode speed measure is owed, the card having refused it a session
+// (refusedSpeed).
+func (retaker *choiceRetaker) isRefused() bool { return retaker.detected.isEncodeSpeedRefused }
+
+// measureAgain measures the node's encode speed again, the card having refused it a session, and
+// where it is answered says the node's hello again with it, so the core and the System page have the
+// speed (refusedSpeed, D668 §3).
+func (retaker *choiceRetaker) measureAgain(ctx context.Context) {
+	retaker.measureSpeed(ctx)
+	if ctx.Err() != nil || retaker.isRefused() {
+		return
+	}
+	retaker.node.TakeHardware(hardwareReport(retaker.detected),
+		capabilityNames(retaker.detected.encoderChoice.Usable()))
 }
 
 // takeEncoding has the chunk maker and the speed trials take chosen, on a node that makes chunks.

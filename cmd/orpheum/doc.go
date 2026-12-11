@@ -40,7 +40,12 @@
 //     choice then made again is taken by the chunk maker, the speed trials and the hello without the
 //     node starting again (D668). Enforced by
 //     TestTryRefusedAgain_WaitsDoublingToAQuarterHourUntilTheCardAnswers and
-//     TestTryRefusedAgain_EndsWithTheNode.
+//     TestTryRefusedAgain_EndsWithTheNode. The node's encode speed measure the card refused a session
+//     is a busy card, said at INFO, and is measured again by the same waits, on the encoder chosen
+//     once any refused trial has answered, its answer said in the hello. Enforced by
+//     TestMeasureEncodeSpeed_ACardRefusingTheMeasureASessionIsSaidAtInfo,
+//     TestTryRefusedAgain_ASpeedMeasureTheCardRefusedIsMeasuredAgainUntilItAnswers and
+//     TestTryRefusedAgain_ASpeedMeasureOwedBesideARefusedTrialWaitsForItsAnswer.
 //   - The node role, node.go, imports nothing from internal/core or internal/store, as the node's
 //     own packages do not (D33); what both roles need is in internal/platform. Enforced by the
 //     depguard rule node-role-boundary.

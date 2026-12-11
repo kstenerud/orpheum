@@ -162,7 +162,10 @@ type nodeCapabilities struct {
 	encoderChoice encode.Choice
 	// encodeSpeedPercent is the chosen encoder's speed on the lowest quality, in percent of real
 	// time; zero when its trial measured none.
-	encodeSpeedPercent    int
+	encodeSpeedPercent int
+	// isEncodeSpeedRefused is whether the card refused the speed measure an encode session, its
+	// sessions all open, so it is measured again later (D668's waits).
+	isEncodeSpeedRefused  bool
 	gpus                  []nodeproto.GPU
 	readsFilmsThroughNode bool
 }
@@ -196,9 +199,10 @@ func detectCapabilities(
 	settings encoderSettings, logger *slog.Logger,
 ) nodeCapabilities {
 	encoderChoice := chooseEncoder(ctx, runner, gpus, settings, logger)
+	encodeSpeedPercent, isEncodeSpeedRefused := measureEncodeSpeed(ctx, runner, encoderChoice.Chosen, logger)
 	return nodeCapabilities{
 		confinement: confinement, encoderChoice: encoderChoice,
-		encodeSpeedPercent: measureEncodeSpeed(ctx, runner, encoderChoice.Chosen, logger), gpus: gpus,
+		encodeSpeedPercent: encodeSpeedPercent, isEncodeSpeedRefused: isEncodeSpeedRefused, gpus: gpus,
 		readsFilmsThroughNode: streamFilmsIfAble(ctx, runner, logger),
 	}
 }
@@ -207,25 +211,26 @@ func detectCapabilities(
 // real time, for the core to judge whether this node can encode for a player at all (D457); zero,
 // logged, when its trial measured none. A measure the card refused an encode session, its sessions
 // all open (encode.IsSessionRefused), is a busy card, not a broken one, and said at INFO (go.md §10,
-// D663); any other failure is a warning.
+// D663), isRefused, and measured again later as a refused trial is (D668); any other failure is a
+// warning.
 func measureEncodeSpeed(
 	ctx context.Context, runner *execx.Runner, chosen encode.Encoding, logger *slog.Logger,
-) int {
+) (percent int, isRefused bool) {
 	percent, err := encode.MeasureSpeed(ctx, runner, chosen)
 	switch {
 	case err != nil && encode.IsSessionRefused(err):
 		logger.InfoContext(ctx, "the card refused the speed measure an encode session, its sessions all open; "+
-			"this node's encode speed is not known",
+			"it is measured again later",
 			slogx.EventKey, "encodeSpeedMeasureSessionRefused", "chosenEncoder", chosen.Encoder, "err", err)
-		return 0
+		return 0, true
 	case err != nil:
 		logger.WarnContext(ctx, "this node could not measure how fast it encodes",
 			slogx.EventKey, "encodeSpeedMeasureFailed", "chosenEncoder", chosen.Encoder,
 			"err", err)
-		return 0
+		return 0, false
 	}
 	logger.InfoContext(ctx, "this node measured how fast it encodes the lowest quality",
 		slogx.EventKey, "encodeSpeedMeasured",
 		"chosenEncoder", chosen.Encoder, "chosenCard", chosen.Card, "realTimePercent", percent)
-	return percent
+	return percent, false
 }
