@@ -36093,6 +36093,12 @@ and scrub-bar pictures are named by): both stand, with the field order added.
    source frame rate** (`send_frame`, one picture for each frame in); double rate (`send_field`, 50
    pictures a second from 25 frames) moves more smoothly and costs about twice the encode and the
    bytes: the owner's to choose.
+   *Corrected, 2026-12-11:* measured
+   ([interlaced-sampling-2026-12-11.md](../design/research/interlaced-sampling-2026-12-11.md)),
+   double rate costs no more bytes, a quality's rate being set, so each picture gets about half the
+   bits, and 1.4 to 3.5 times the encode time by the encoder. The owner, 2026-12-11: the output
+   stays at the source frame rate, and a comparison of the two on staging is filed for the next
+   batch.
 4. **What was made of it before is not served again,** without a library-wide remake: the field order
    is among the facts a picture's chunks (copied and at each quality), its frame stills and its
    scrub-bar pictures are named by, so a film read again as interlaced has them made anew,

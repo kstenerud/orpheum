@@ -7390,6 +7390,16 @@ moves its quality's players down and is answered 425 at once with the ceiling of
 which the player obeys (`chunkAskMovedDown`, `chunkWaited outcome=movedDown`). §1 is not built: it
 needs a run kept with no player on it, options put to the owner.
 
+## Next batch: an interlaced film at double rate, compared on staging (the owner, 2026-12-11)
+
+D645 §3 keeps a deinterlaced picture at its source frame rate. Double rate (`send_field`) moves more
+smoothly, costs no more bytes and 1.4 to 3.5 times the encode time
+([interlaced-sampling-2026-12-11.md](../research/interlaced-sampling-2026-12-11.md)). To do: one
+interlaced film of the owner's made both ways on staging, for the owner to judge by eye; with it,
+which devices play 50 or 60 pictures a second well, and the speed trial and the ladder's capacity
+(D250 §6) measured on the double-rate run if it becomes a setting. A new decision if the owner
+chooses it.
+
 ## Next batch: a second person's cast to a Chromecast already casting never starts (found 2026-12-09)
 
 The owner's report, 2026-12-09: "I tried to cast to the chromecast that your device was already
