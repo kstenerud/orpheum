@@ -762,7 +762,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   its Remove the folder retires it (the owner, 2026-12-11). A folder is given from its "…" to a library
   chosen among the others (D671 §8); a folder another library has is refused at its field, naming
   that library (D671 §2); and each folder says whose folder it is inside, or which libraries' folders
-  inside it list what is under them (D671 §11, `folder-nesting.ts`). `src/retire.test.tsx`,
+  inside it list what is under them (D671 §11, `folder-nesting.ts`), and on the Libraries list, by
+  the same reckoning, each folder inside another library's names that library. `src/retire.test.tsx`,
   `src/library-pages.test.tsx`, `src/screen-refusals.test.tsx`, `src/welcome.test.tsx`.
 - **A modal dialog gives focus back to what had it once it closes** (D361 §3): the browser does not
   for a dialog the page removes (idiosyncrasies.md). `src/file-browser.browser.test.tsx`.

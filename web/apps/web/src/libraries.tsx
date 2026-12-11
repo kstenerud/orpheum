@@ -15,6 +15,7 @@ import { RescanQuestion } from "./rescan-action.tsx";
 import { useRescanEverything } from "./rescan-everything.ts";
 import { problemText } from "./problem.ts";
 import { filingName } from "./files.tsx";
+import { folderNesting, type FolderNesting } from "./folder-nesting.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useLibrariesReachedRead } from "./libraries-reached.ts";
@@ -94,12 +95,17 @@ export function LibrarySummary(props: { readonly library: Library }): JSX.Elemen
 
 /**
  * One library in the list (D361 §1): its name, what it is at a glance, its folders each with the
- * warning sign of one with a problem, its files by filing, a rescan running, and the way to its own
- * page to manage it.
+ * warning sign of one with a problem and, where it lies inside another library's folder, the library
+ * around it (D671 §11, folder-nesting.ts, as the library's own page says it), its files by filing, a
+ * rescan running, and the way to its own page to manage it.
  */
-export function LibraryRow(props: { readonly library: Library }): JSX.Element {
+export function LibraryRow(props: {
+  readonly library: Library;
+  /** Every library in the list, whose folders say where this one's lie. */
+  readonly libraries: readonly Library[];
+}): JSX.Element {
   const { t } = useTranslation();
-  const { library } = props;
+  const { library, libraries } = props;
   const headingId = `library-${String(library.id)}`;
   return (
     <li className="libraries__library">
@@ -111,6 +117,7 @@ export function LibraryRow(props: { readonly library: Library }): JSX.Element {
             <li key={`${root.nodeName}:${root.rootPath}`}>
               <RootWarning root={root} />
               <code>{t("libraries.root", { node: root.nodeName, path: root.rootPath })}</code>
+              <RootWithin within={folderNesting(root, library.id, libraries).within} />
             </li>
           ))}
         </ul>
@@ -123,6 +130,15 @@ export function LibraryRow(props: { readonly library: Library }): JSX.Element {
         </p>
       </article>
     </li>
+  );
+}
+
+/** The library whose folder is around a folder of the list's, where another library's is. */
+function RootWithin(props: { readonly within: FolderNesting["within"] }): JSX.Element | null {
+  const { t } = useTranslation();
+  const { within } = props;
+  return within === undefined ? null : (
+    <p>{t("libraries.rootWithinLibrary", { library: within.library })}</p>
   );
 }
 
@@ -202,7 +218,7 @@ export function Libraries(): JSX.Element {
           ) : (
             <ul className="libraries__list" {...arrivalMark}>
               {value.map((library) => (
-                <LibraryRow key={library.id} library={library} />
+                <LibraryRow key={library.id} library={library} libraries={value} />
               ))}
             </ul>
           )

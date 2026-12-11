@@ -277,6 +277,32 @@ describe("the admin's Libraries pages (D361)", () => {
     expect(buttonWithText(page, "Rescan everything")).toBeDefined();
   });
 
+  it("says on the list of a folder inside another library's folder which library's it is inside (D671 §11)", async () => {
+    const outer = {
+      ...films,
+      id: 9,
+      name: "Everything",
+      roots: [{ nodeName: "nas", rootPath: "/tank/media", lastScanOutcome: "complete" }],
+    } as const;
+    const services = servedBy({ "GET /libraries": [200, { libraries: [films, outer] }] });
+    mounted = await mount(withServices(<Libraries />, services));
+    const page = mounted.container;
+    const folderLines = (name: string): (string | null)[][] => {
+      const row = [...page.querySelectorAll("li.libraries__library")].find(
+        (each) => each.querySelector("h2")?.textContent === name,
+      );
+      return [...(row?.querySelectorAll(".libraries__folders > li") ?? [])].map((folder) =>
+        [...folder.querySelectorAll("p")].map((line) => line.textContent),
+      );
+    };
+    // Each of Films' folders lies inside Everything's; Everything's lies inside none.
+    expect(folderLines("Films")).toEqual([
+      ["It is inside a folder of Everything; what is under it is this library's."],
+      ["It is inside a folder of Everything; what is under it is this library's."],
+    ]);
+    expect(folderLines("Everything")).toEqual([[]]);
+  });
+
   it("says on its row when a folder is not available to its media node", async () => {
     // A library can keep a folder no root of its node holds, on purpose (the owner, 2026-11-13).
     const notGiven = {

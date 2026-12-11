@@ -193,6 +193,7 @@ export const enLibraries = {
     create: "Create and scan",
     rootTaken: "Not added: {{path}} is already a folder of {{library}}.",
     rootWithin: "It is inside {{path}}, a folder of {{library}}.",
+    rootWithinLibrary: "It is inside a folder of {{library}}; what is under it is this library's.",
     rootHolds: "Inside it, {{path}} is a folder of {{library}}, which lists what is under that.",
     watchingWithAbove: "Watched for changes, with {{folder}} of {{library}} above it.",
     giveRoot: "Give this folder to another library",
