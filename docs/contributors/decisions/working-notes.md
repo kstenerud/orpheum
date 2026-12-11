@@ -37389,6 +37389,8 @@ key refused are a bug.
 its `speaks` names this one boundary where it names `api` and `together`, the old names
 answered still for the askers that know them.
 
-**Status:** decided; not built. It breaks the wire: every
+**Status:** decided; not built, and to be amended before it is: checked against the code at the
+owner's word, six of its assumptions do not hold
+([d675-code-audit-2026-12-11.md](../design/research/d675-code-audit-2026-12-11.md)). It breaks the wire: every
 client reloads at the release that carries it, and that release's page meets an older core only
 through D586's message.
