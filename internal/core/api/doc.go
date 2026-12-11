@@ -10,6 +10,18 @@
 //
 // # Invariants
 //
+//   - Every error answer under the API's prefix is in the one shape, {"error":{"code","message"}}
+//     (D675 §8): huma's own (UseErrorShape) and, outside huma, every one written by
+//     writeErrorAnswer, the one writer of it there: a path or method no route serves (notFound), the
+//     plain listener's host refusal (invalidRequest at header.Host, 421), the socket asked for before
+//     the server is ready (migrating), the scan-paths refusal (notFound), and an error whose body
+//     cannot be encoded (internal). Enforced by
+//     TestErrorShape_AnUnknownPathOrMethodUnderThePrefixIsNotFound,
+//     TestErrorShape_TheLANHostRefusalUnderThePrefixIsInvalidRequest,
+//     TestErrorShape_TheSocketBeforeTheServerIsReadyIsMigrating,
+//     TestErrorShape_TheScanPathsRefusalIsNotFound and
+//     TestErrorShape_AnErrorThatCannotBeEncodedIsStillInTheShape.
+//
 //   - A page on the client origin the core's discovery names may call the API and open the session
 //     socket, by header alone, and so may a Cast receiver at its loader's origin, which may not read
 //     the core's client (D467); no other origin may, nor "null", and no answer allows credentials

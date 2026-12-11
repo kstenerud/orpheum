@@ -5,7 +5,6 @@ package api
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"io"
 	"maps"
@@ -195,16 +194,4 @@ func (recorded *recordedAnswer) Write(content []byte) (int, error) {
 		return written, err //nolint:wrapcheck // a bytes.Buffer's own; it never fails
 	}
 	return written, nil
-}
-
-// writeErrorAnswer writes an error in the API's one shape, outside an operation (cut-a §5.2).
-func writeErrorAnswer(writer http.ResponseWriter, failure *Error) {
-	encoded, err := json.Marshal(failure.ErrorBody)
-	if err != nil {
-		http.Error(writer, failure.Error(), failure.status)
-		return
-	}
-	writer.Header().Set("Content-Type", "application/json")
-	writer.WriteHeader(failure.status)
-	_, _ = writer.Write(encoded) //nolint:errcheck // the client went; nothing to tell
 }

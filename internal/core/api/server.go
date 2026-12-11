@@ -353,6 +353,9 @@ func newServer(logger *slog.Logger, schemas huma.Registry) *Server {
 	server.registerRTC()
 	mux.HandleFunc("GET "+socketPath, server.serveTogetherSocket)
 	server.registerJobs()
+	// Every route above is more specific than these, so they answer only what none of them does.
+	mux.HandleFunc(Prefix, answerNoSuchRoute)
+	mux.HandleFunc(Prefix+"/", answerNoSuchRoute)
 	openResponses(server.humaAPI.OpenAPI(), schemas == nil)
 	return server
 }
@@ -452,6 +455,16 @@ func (server *Server) Ready(dependencies Dependencies) {
 
 // readyDependencies returns the dependencies, or the "migrating" error while there are none.
 func (server *Server) readyDependencies() (*Dependencies, error) {
+	dependencies, notReady := server.dependenciesOrNotReady()
+	if notReady != nil {
+		return nil, notReady
+	}
+	return dependencies, nil
+}
+
+// dependenciesOrNotReady is readyDependencies for a handler outside huma, which writes the error
+// itself (writeErrorAnswer).
+func (server *Server) dependenciesOrNotReady() (*Dependencies, *Error) {
 	dependencies := server.dependencies.Load()
 	if dependencies == nil {
 		status, detail, _ := server.currentHealth()

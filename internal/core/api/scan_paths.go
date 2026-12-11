@@ -72,7 +72,7 @@ func (server *Server) registerScanPaths() {
 func (server *Server) takeScanPaths(ctx huma.Context, _ func(huma.Context)) {
 	request, writer := humago.Unwrap(ctx)
 	if !isFromHome(ctx.Context()) || ctx.Header("Origin") != "" {
-		http.NotFound(writer, request)
+		answerNoSuchRoute(writer, request)
 		return
 	}
 	mediaType, _, err := mime.ParseMediaType(ctx.Header("Content-Type"))

@@ -6,8 +6,11 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"path"
 	"slices"
 	"strings"
+
+	"github.com/kstenerud/orpheum/internal/platform/pathtree"
 )
 
 // localSuffixes are the names public DNS never answers, so no page out on the internet can rebind one
@@ -33,7 +36,13 @@ func (server *Server) LANHandler(names []string) http.Handler {
 	handler := server.Handler()
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if !server.isLANHost(request.Host, configured) {
-			http.Error(writer, "this server does not answer to that name", http.StatusMisdirectedRequest)
+			const why = "this server does not answer to that name"
+			if pathtree.IsAtOrUnder(path.Clean(request.URL.Path), Prefix) {
+				// Under the API's prefix, in the one shape (D675 §8); the web client's files keep plain text.
+				writeErrorAnswer(writer, invalidRequestAt(http.StatusMisdirectedRequest, "header.Host", why))
+				return
+			}
+			http.Error(writer, why, http.StatusMisdirectedRequest)
 			return
 		}
 		handler.ServeHTTP(writer, request)

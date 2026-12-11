@@ -90,9 +90,10 @@ func (server *Server) outboxSender(
 // membership's credential, and a signed-in person's session token when it has one (D243 §2), never
 // in the URL (D154); then its messages go to the hub and the hub's to it, until either end closes.
 func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *http.Request) {
-	dependencies, err := server.readyDependencies()
-	if err != nil {
-		http.Error(writer, "the server is not ready", http.StatusServiceUnavailable)
+	dependencies, notReady := server.dependenciesOrNotReady()
+	if notReady != nil {
+		// migrating, as every operation asked before the server is ready answers (D675 §8).
+		writeErrorAnswer(writer, notReady)
 		return
 	}
 	connection, err := acceptTogetherSocket(writer, request, server.clientOriginOf(), server.loaderOriginOf())

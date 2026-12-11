@@ -3,6 +3,7 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -153,6 +154,33 @@ func (server *Server) logErrorAnswer(ctx huma.Context, status string, body any) 
 // newError builds an Error.
 func newError(status int, code Code, message string) *Error {
 	return &Error{status: status, ErrorBody: ErrorBody{Error: ProblemBody{Code: code, Message: message}}}
+}
+
+// writeErrorAnswer writes an error in the API's one shape, outside an operation (cut-a §5.2): the
+// one writer of an ErrorBody that huma does not write, for every answer the API's handlers give
+// before or beside huma (D675 §8).
+func writeErrorAnswer(writer http.ResponseWriter, failure *Error) {
+	writer.Header().Set("Content-Type", "application/json")
+	encoded, err := json.Marshal(failure.ErrorBody)
+	if err != nil {
+		// Still the one shape, so no answer under the API's prefix leaves as plain text (D675 §8): an
+		// error of a code and a message alone, which always encodes.
+		encoded, _ = json.Marshal(ErrorBody{Error: ProblemBody{ //nolint:errcheck,errchkjson // strings; cannot fail
+			Code: CodeInternal, Message: "the error could not be written",
+		}})
+		writer.WriteHeader(http.StatusInternalServerError)
+		_, _ = writer.Write(encoded) //nolint:errcheck // the client went; nothing to tell
+		return
+	}
+	writer.WriteHeader(failure.status)
+	_, _ = writer.Write(encoded) //nolint:errcheck // the client went; nothing to tell
+}
+
+// answerNoSuchRoute answers a path under the API's prefix that no route serves, or a method its route
+// does not take, in the one shape, as huma's own 404 and 405 are: notFound (codeForStatus). Without
+// it the request fell through to the web client's handler, which answered plain text (D675 §8).
+func answerNoSuchRoute(writer http.ResponseWriter, _ *http.Request) {
+	writeErrorAnswer(writer, newError(http.StatusNotFound, CodeNotFound, "no route answers this path and method"))
 }
 
 // newDetailedError builds an Error whose code is its detail's.
