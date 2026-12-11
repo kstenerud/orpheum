@@ -5490,7 +5490,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   stayed portrait; the controls stayed under the film, went over it on its side and came back.
   Step 4 is open: the film walked offered no Tell the admin.
   (`web/apps/web/src/upright.test.tsx`)
-- [ ] **VQ487** — A video that errors decoding the film's own picture, nothing being appended,
+- [x] **VQ487** — A video that errors decoding the film's own picture, nothing being appended,
   gives the picture up at once and plays on without a press (built in "fix(web): a video that
   errors decoding the film's own picture gives it up at once and plays on"). Before it, file 59121
   (progressive, then coded as fields from 15 s) jumped to 14 s in Chrome on a Mac paused by itself,
@@ -5505,6 +5505,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Do it again, pressing Pause at 13 s, then jumping to 14 s. Report whether the playback
      opened again stays paused.
   (`web/packages/player/src/abr-undecodable.test.ts`)
+  - 2026-12-11, the owner, Chrome on the Mac in a private window, staging, film 20997: passed. The
+    video errored decoding at 14.651 s while playing; the own picture was given up in the same
+    instant, the playback opened again 0.06 s later and played from 14.671 s half a second after the
+    error, nothing pressed: "It hiccuped at 15s but continued playing."
 
 - [ ] **VQ488** — A film asked for again while it plays takes over with no step back: the next,
   readied out of sight, waits ahead of the one on screen until the one on screen reaches its place,
