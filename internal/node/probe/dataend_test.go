@@ -108,6 +108,9 @@ func TestProbe_ATailHoldingNoPacketOfATrackIsReadLongerToTheWholeFile(t *testing
 	record, calls := probeOf(t, ffprobeOutputOfEnds(t, "100.000", "0", packets))
 	var intervals []string
 	for _, call := range calls[1:] {
+		if isFieldSampling(call) {
+			continue
+		}
 		at := slices.Index(call.Arguments, "-read_intervals")
 		if at < 0 {
 			intervals = append(intervals, "the whole file")

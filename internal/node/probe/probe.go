@@ -41,11 +41,14 @@ func NewProber(runner *execx.Runner, timeout time.Duration) *Prober {
 // finds the file's streams, so listing them costs no further read.
 const packetsRead = 200
 
+// readIntervals is ffprobe's option naming the stretches of the file it reads, each run's own.
+const readIntervals = "-read_intervals"
+
 // arguments are ffprobe's, for film, read as its Input names it: the container, its streams and
 // chapters, and the times and lengths of its first packetsRead packets.
 func arguments(film execx.Film) []string {
 	return slices.Concat(listingPackets("json"), []string{
-		"-show_format", "-show_streams", "-show_chapters", "-read_intervals", "%+#" + strconv.Itoa(packetsRead),
+		"-show_format", "-show_streams", "-show_chapters", readIntervals, "%+#" + strconv.Itoa(packetsRead),
 	}, film.Input())
 }
 
@@ -60,7 +63,9 @@ func listingPackets(format string) []string {
 // by its own first packets, listed alone, where the file's first hold too few of them
 // (withSoundsListedAlone). The film's length is where its picture's or its sound's data really ends,
 // the later, read from the packets at the file's end (withDataEnds, D578); a disc's title keeps its
-// own.
+// own. A picture its stream says is progressive is interlaced where a few of its pictures decoded at
+// places along the film are coded as interlaced fields (withFieldsSampled); a disc's title is not
+// sampled.
 func (prober *Prober) Probe(ctx context.Context, film execx.Film) (nodeproto.Probe, error) {
 	if !filepath.IsAbs(film.Path) {
 		return nodeproto.Probe{}, fmt.Errorf("probe needs an absolute path, not %q", film.Path)
@@ -88,7 +93,8 @@ func (prober *Prober) Probe(ctx context.Context, film execx.Film) (nodeproto.Pro
 	if err != nil || film.Disc != nil {
 		return record, err
 	}
-	return prober.withDataEnds(ctx, film, raw, record), nil
+	record = prober.withDataEnds(ctx, film, raw, record)
+	return prober.withFieldsSampled(ctx, film, raw, record), nil
 }
 
 // Parse turns ffprobe's JSON into the bounded probe record.

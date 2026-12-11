@@ -248,3 +248,37 @@ func TestProbe_ReadsAPicturesFieldOrder(t *testing.T) {
 		}
 	}
 }
+
+// TestProbe_FindsAPictureThatTurnsInterlacedPartWay holds that the pinned ffprobe, sampling a
+// picture's fields along the film, finds an H.264 picture that is progressive for its first half and
+// coded as interlaced fields, top first, for its second, which its stream says is progressive, and
+// reads it as interlaced (the 12-13 batch's item 3). A picture progressive throughout staying so is
+// TestProbe_ReadsAPicturesFieldOrder's.
+func TestProbe_FindsAPictureThatTurnsInterlacedPartWay(t *testing.T) {
+	t.Parallel()
+	runner, err := execx.NewRunner(testutil.FFmpegDirectory(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	half := func(name, offset string, fields ...string) string {
+		path := filepath.Join(directory, name)
+		testutil.GenerateMedia(t, path, slices.Concat([]string{
+			"-f", "lavfi", "-i", "testsrc2=size=320x240:rate=50:duration=2",
+			"-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "10",
+		}, fields, []string{"-output_ts_offset", offset})...)
+		return path
+	}
+	progressive := half("first.ts", "0", "-r", "25")
+	interlaced := half("second.ts", "2", testutil.InterlacedH264()...)
+	both := filepath.Join(directory, "film.mkv")
+	testutil.GenerateMedia(t, both, "-i", "concat:"+progressive+"|"+interlaced, "-c", "copy")
+
+	record, err := NewProber(runner, time.Minute).Probe(t.Context(), execx.Film{Path: both})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := record.Streams[0].Video.FieldOrder; got != "tt" {
+		t.Errorf("the field order reads as %q, want tt, from the pictures of its second half", got)
+	}
+}

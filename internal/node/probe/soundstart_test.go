@@ -31,7 +31,7 @@ func probeCalls(t *testing.T, output []byte) []testutil.FakeCall {
 func checkListedAlone(t *testing.T, calls []testutil.FakeCall) {
 	t.Helper()
 	at := slices.IndexFunc(calls, func(call testutil.FakeCall) bool {
-		return slices.Contains(call.Arguments, "-select_streams")
+		return slices.Contains(call.Arguments, "-select_streams") && !isFieldSampling(call)
 	})
 	if at < 0 {
 		t.Fatalf("no run listed a stream alone: %+v", calls)
@@ -135,7 +135,7 @@ func TestParse_ASoundWhoseFirstPacketAloneLastsSecondsIsMarkedWithTheStretch(t *
 // A sound whose first packet, among the file's first ffprobe lists, lasts seconds, with too few of its
 // packets after it listed to judge by, is listed alone, by its stream, as file 18306's is: its first
 // 200 packets hold one of its sound, the picture's filling the 31.9 s it lasts. A file whose sound is
-// judged by the first packets is probed once.
+// judged by the first packets is probed once, besides the sampling of its picture's fields.
 func TestProbe_ASoundWhoseLongFirstPacketTheFirstPacketsCannotJudgeIsListedAlone(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -148,7 +148,7 @@ func TestProbe_ASoundWhoseLongFirstPacketTheFirstPacketsCannotJudgeIsListedAlone
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			calls := probeCalls(t, ffprobeOutputOfSound(t, test.packets))
+			calls := slices.DeleteFunc(probeCalls(t, ffprobeOutputOfSound(t, test.packets)), isFieldSampling)
 			if len(calls) != test.wantRuns {
 				t.Fatalf("ffprobe ran %d times, want %d", len(calls), test.wantRuns)
 			}

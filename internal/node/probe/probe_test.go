@@ -281,10 +281,11 @@ func TestProbe_RunsFFprobeOnTheFileProtocolOnly(t *testing.T) {
 	if len(record.Streams) != 4 {
 		t.Errorf("%d streams, want the recorded 4", len(record.Streams))
 	}
-	// The record's description, then its tail's packets, where its tracks end (D578).
+	// The record's description, then its tail's packets, where its tracks end (D578), then its
+	// picture's fields sampled along it.
 	calls := fake.Calls(t)
-	if len(calls) != 2 {
-		t.Errorf("ffprobe ran %d times; want twice, the file and its tail", len(calls))
+	if len(calls) != 3 {
+		t.Errorf("ffprobe ran %d times; want three times, the file, its tail and its picture's fields", len(calls))
 	}
 	for _, call := range calls {
 		if call.Tool != "ffprobe" || call.Arguments[len(call.Arguments)-1] != "file:/media/http:evil|concat.mkv" {

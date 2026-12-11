@@ -276,6 +276,10 @@ var wireShapeByVersion = map[int]string{
 	// 93 adds the changedWhileListed record, a directory that changed while a listing read it, under
 	// which the core removes nothing in that scan (D669 §3): a node of 92 names none.
 	93: "cd5cbeb7c7f0e242abfc9f63ccb9c52e1e578fb319d2b7ae9e672c2c45a84d42",
+	// 94 raises ProbeVersion to 5, a picture its stream says is progressive read as interlaced where a
+	// picture sampled along the film is coded so (the 12-13 batch's item 3): the messages' shape is
+	// 93's, but a node of 93 would read every file the same again.
+	94: "f3feb2b0376c2dabd8e930ffc72cb2dc846cb7872d4e07db3e6b85809075e94a",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -535,6 +539,15 @@ var routesByVersion = map[int][]string{
 	},
 	// 93 adds the changedWhileListed record (D669 §3); the routes are 92's.
 	93: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 94 raises ProbeVersion to 5 (the 12-13 batch's item 3); the routes are 93's.
+	94: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

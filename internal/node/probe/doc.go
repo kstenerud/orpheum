@@ -67,6 +67,15 @@
 //     a picture coded as interlaced fields says so and a progressive one's facts are as before
 //     (D645). TestParse_APicturesFieldOrderIsRead; with the pinned ffprobe,
 //     TestProbe_ReadsAPicturesFieldOrder (integration tier).
+//   - A picture whose stream says it is progressive is read as interlaced where any of the pictures
+//     decoded at five places along the film, the middle of each fifth, three packets of its own at
+//     each, by a further ffprobe call, is coded as interlaced fields: its field order that picture's,
+//     tt or bb. Only the first picture not an attached cover is sampled, and not where its stream says
+//     it is interlaced already, nor a disc's title; a sampling that fails leaves the record as it is
+//     (the 12-13 batch's item 3, design/research/interlaced-sampling-2026-12-11.md).
+//     TestProbe_APictureSaidProgressiveIsInterlacedWhereASampledPictureIsCodedSo,
+//     TestProbe_SamplesThePicturesFieldsAtFivePlacesAlongTheFilm; with the pinned ffprobe,
+//     TestProbe_FindsAPictureThatTurnsInterlacedPartWay (integration tier).
 //
 // # Read before changing
 //
@@ -79,7 +88,8 @@
 //
 //   - The ffprobe arguments and the output parser: probe.go runs ffprobe, bounded in what it may
 //     say; soundstart.go judges a sound's first packet (D534 §1), listing a track's first packets
-//     alone where it must; dataend.go measures where each track ends (D578); parse.go reads its
+//     alone where it must; dataend.go measures where each track ends (D578); fields.go samples a
+//     picture's fields along the film; parse.go reads its
 //     output into the record, refusing a file past the
 //     bounds on streams and chapters. disc.go: the record of a disc's main title.
 package probe

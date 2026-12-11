@@ -25,6 +25,9 @@ var probeShapeByVersion = map[int]string{
 	3: "08c3fab3ee9c8d3a888287b3ca6afdc7fac2f34ee7949c991e9c2570010a9678",
 	// 4 adds each picture's field order, whether it is coded as interlaced fields (D645).
 	4: "63aa3d25c520f42c0bdf8e4c6b2262c12161e0d7db76a4871cd786250d6ab49e",
+	// 5 reads a picture its stream says is progressive as interlaced where a picture sampled along the
+	// film is coded so (the 12-13 batch's item 3): the shape is 4's.
+	5: "63aa3d25c520f42c0bdf8e4c6b2262c12161e0d7db76a4871cd786250d6ab49e",
 }
 
 // TestProbeVersion_IsRaisedWithAnyChangeToTheProbe holds that the probe's shape is the one this

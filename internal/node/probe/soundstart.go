@@ -46,7 +46,7 @@ const mostSoundsListedAlone = 16
 // first soundPacketsRead packets of its stream streamIndex alone.
 func soundArguments(film execx.Film, streamIndex int) []string {
 	return slices.Concat(listingPackets("json"), []string{
-		"-select_streams", strconv.Itoa(streamIndex), "-read_intervals", "%+#" + strconv.Itoa(soundPacketsRead),
+		"-select_streams", strconv.Itoa(streamIndex), readIntervals, "%+#" + strconv.Itoa(soundPacketsRead),
 	}, film.Input())
 }
 

@@ -14,8 +14,10 @@ import "slices"
 // measures where each picture's and sound's data ends (ProbeStream.DataEndMs) and takes the film's
 // length from those ends, not from the container's (D578). 3 reads each picture's sample aspect
 // ratio, the shape of one of its pixels (ProbeVideo.SampleAspectWidth, D579). 4 reads each picture's
-// field order, whether it is coded as interlaced fields (ProbeVideo.FieldOrder, D645).
-const ProbeVersion = 4
+// field order, whether it is coded as interlaced fields (ProbeVideo.FieldOrder, D645). 5 also says a
+// picture whose stream says it is progressive is interlaced where a few of its pictures, decoded at
+// places along the film, are coded as interlaced fields (the 12-13 batch's item 3): the shape is 4's.
+const ProbeVersion = 5
 
 // TrackEndToleranceMs is how long before its film's end a picture's or a sound's data may end and still
 // be taken to last the film: a few frames' rounding of a container, never a track that ends early. A
