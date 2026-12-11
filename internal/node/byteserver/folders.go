@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/videofile"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // serveFolders answers nodeproto.PathBytesFolders: the folders in a folder, one of the node's roots or
@@ -104,13 +105,14 @@ func (server *Server) countFolders(
 	defer cancel()
 	budget := server.countClock.NewTimer(folderCountBudget)
 	defer budget.Stop()
-	go func() {
+	guard.GoCall(func() error {
 		select {
 		case <-budget.C():
 			cancel()
 		case <-ctx.Done():
 		}
-	}()
+		return nil
+	}, func(error) {})
 	var counts map[string]int64
 	for _, folder := range folders {
 		folderRelative := pathpkg.Join(relative, folder)

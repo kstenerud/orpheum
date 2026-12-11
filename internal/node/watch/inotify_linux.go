@@ -22,6 +22,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/pathtree"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // watchedEvents are what a folder's watch reports: an entry made, removed, moved, written or changed,
@@ -83,11 +84,21 @@ func watchKernel(ctx context.Context, watcher *Watcher) {
 		return
 	}
 	kernel.watcher = watcher
-	stop := context.AfterFunc(ctx, func() { _ = file.Close() }) //nolint:errcheck // ending the read is all it is for
+	logger := watcher.logger
+	stop := guard.AfterContext(ctx, logger, "watchKernelEnd", func() {
+		_ = file.Close() //nolint:errcheck // ending the read is all it is for
+	})
 	defer stop()
+	// A panic here, the read's or the following's, closes the file, so the watch ends and is opened
+	// afresh (Watcher.Run): the kernel's watches are not kept half followed.
+	defer func() { _ = file.Close() }() //nolint:errcheck // closed already, as a rule
 	followCtx, stopFollowing := context.WithCancel(ctx)
-	var following sync.WaitGroup
-	following.Go(func() { kernel.follow(followCtx) })
+	var following guard.Group
+	following.Go(followCtx, logger, "watchFollow", func() {
+		if guard.Run(followCtx, logger, "watchFollow", func() { kernel.follow(followCtx) }) {
+			_ = file.Close() //nolint:errcheck // ending the read is all it is for
+		}
+	})
 	readErr := kernel.read(ctx, file)
 	stopFollowing()
 	following.Wait()

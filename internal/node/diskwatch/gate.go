@@ -14,6 +14,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/pathtree"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // ErrStalled is an operation on a root its disk did not answer, or one not tried because an earlier
@@ -107,40 +108,50 @@ func Run[Value any](
 		err   error
 	}
 	done := make(chan returned, 1)
-	go func() {
-		value, err := operate()
+	// An operation that panics answers its panic, so whatever waits on it is answered and its place
+	// unstuck.
+	guard.GoCall(func() error {
+		var value Value
+		err := guard.Call(func() (err error) {
+			value, err = operate()
+			return err
+		})
 		done <- returned{value: value, err: err}
-	}()
+		return nil
+	}, func(error) {})
 	timer := gate.clock.NewTimer(window)
 	defer timer.Stop()
 	select {
 	case got := <-done:
 		return got.value, got.err
 	case <-ctx.Done():
-		go func() {
+		guard.GoCall(func() error {
 			if got := <-done; got.err == nil {
 				release(got.value)
 			}
-		}()
+			return nil
+		}, func(error) {})
 		return none, fmt.Errorf("waiting on %s: %w", path, ctx.Err())
 	case <-timer.C():
 	}
 	if !gate.markStuck(place, Stuck{Root: root, Path: path, Since: gate.clock.Now()}) {
 		// Another operation on the place got stuck first: this one is as good as behind it.
-		go func() {
+		guard.GoCall(func() error {
 			if got := <-done; got.err == nil {
 				release(got.value)
 			}
-		}()
+			return nil
+		}, func(error) {})
 		return none, &StalledError{Root: root, Path: path, Waited: window}
 	}
-	go func() {
+	guard.GoCall(func() error {
 		got := <-done
 		gate.unstick(place)
 		if got.err == nil {
 			release(got.value)
 		}
-	}()
+		return nil
+	}, func(error) {})
 	return none, &StalledError{Root: root, Path: path, Waited: window}
 }
 

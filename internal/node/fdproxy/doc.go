@@ -61,6 +61,8 @@
 //     TestDecodeDone_ReadsAFailureAndMakesItsMessageSafeToLog.
 //   - The data pipe is sized through SyscallConn, never Fd, which would make it blocking and keep
 //     Close from freeing a blocked writer (pipe_linux.go).
+//   - The reader and the writer run under pkg/guard: a panic in either fails the run, which is killed
+//     unless it has ended, before Finish judges it. TestChannel_APanicServingTheFilmFailsTheRun.
 //
 // # Read before changing
 //

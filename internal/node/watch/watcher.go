@@ -18,6 +18,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/pathtree"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // wholeRoot is a notice's folder for the whole root.
@@ -191,8 +192,11 @@ func (watcher *Watcher) refuseEvery(ctx context.Context, cause nodeproto.WatchCa
 func (watcher *Watcher) Run(ctx context.Context) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	var kernel sync.WaitGroup
-	kernel.Go(func() { watchKernel(ctx, watcher) })
+	// The kernel's watch is a loop the node needs: one that panics is opened afresh after a wait.
+	var kernel guard.Group
+	kernel.Loop(ctx, watcher.logger, watcher.clock, "watchKernel", func(ctx context.Context) {
+		watchKernel(ctx, watcher)
+	})
 	watcher.hold(ctx)
 	cancel()
 	kernel.Wait()

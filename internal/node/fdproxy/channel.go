@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Source is the film a channel serves: its size, and its bytes by offset, read through the node's
@@ -172,7 +174,20 @@ func (channel *Channel) Start(ctx context.Context, kill func()) {
 	_ = channel.childReading.Close() //nolint:errcheck // FFmpeg holds its own copy
 	_ = channel.childWriter.Close()  //nolint:errcheck // as above
 	ctx, channel.stopWriting = context.WithCancel(ctx)
-	go channel.read(ctx)
+	channel.serve(channel.readerDone, func() { channel.read(ctx) })
+}
+
+// serve runs part, the channel's reader or its writer, on a goroutine of its own, guarded: a panic in
+// it fails the run, which kills FFmpeg, before done closes, so Finish judges the run failed and the
+// node goes on.
+func (channel *Channel) serve(done chan struct{}, part func()) {
+	guard.GoCall(func() error {
+		defer close(done)
+		if err := guard.Call(func() error { part(); return nil }); err != nil {
+			channel.fail(err)
+		}
+		return nil
+	}, func(error) {})
 }
 
 // Abandon closes every end of a channel whose FFmpeg never started.
@@ -248,7 +263,6 @@ func (channel *Channel) failLocked(reason error) {
 // read reads FFmpeg's frames: the opening exchange, then its READs and its DONE, until the pipe
 // ends. It starts the writer once the terms are sent, and ends it as it ends.
 func (channel *Channel) read(ctx context.Context) {
-	defer close(channel.readerDone)
 	isWriting := false
 	defer func() {
 		if !isWriting {
@@ -266,7 +280,7 @@ func (channel *Channel) read(ctx context.Context) {
 		channel.config.OnOpened()
 	}
 	isWriting = true
-	go channel.write(ctx, terms)
+	channel.serve(channel.writerDone, func() { channel.write(ctx, terms) })
 	expected := int8(2)
 	for {
 		got, body, err := readFrame(channel.requests, expected)
@@ -378,7 +392,6 @@ func (channel *Channel) take(got header, body []byte, terms Terms) error {
 // write answers the READs in order: it reads the film into its own buffer, then writes DATA. Its
 // buffers are the channel's own, so no write waits on another channel (Serving).
 func (channel *Channel) write(ctx context.Context, terms Terms) {
-	defer close(channel.writerDone)
 	buffer := make([]byte, headerBytes+int(terms.LongestRead))
 	for {
 		read, isTaken := channel.next()

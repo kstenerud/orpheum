@@ -23,6 +23,8 @@
 //     Enforced by TestGate_ADiskStuckInsideARootHoldsUpOnlyWhatIsOnIt and, for the mount table,
 //     hardware's TestMountPointOf_IsTheDeepestMountHoldingThePath.
 //   - Imports nothing from internal/core. Enforced by the depguard rule node-boundary.
+//   - An operation that panics answers its caller with the panic (pkg/guard) and leaves its root
+//     open. TestGate_AnOperationThatPanicsAnswersItsPanicAndLeavesItsRootOpen.
 //
 // # Read before changing
 //

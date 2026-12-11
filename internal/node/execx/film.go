@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/disc"
 	"github.com/kstenerud/orpheum/internal/node/diskwatch"
 	"github.com/kstenerud/orpheum/internal/node/fdproxy"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Where a watched run's streamed film is: its channel's two pipes, after the progress pipe at 3, so
@@ -241,10 +242,11 @@ func endFilm(channel *fdproxy.Channel, tool Tool, film *fdproxy.Config, stderr *
 // finishFilmOnceExited ends the film of a run left running past its kill, once it does exit.
 func finishFilmOnceExited(channel *fdproxy.Channel, ending runEnding) {
 	if channel != nil {
-		go func() {
+		guard.GoCall(func() error {
 			<-ending.exited
 			channel.Finish()
-		}()
+			return nil
+		}, func(error) {})
 	}
 }
 

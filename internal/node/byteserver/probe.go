@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/node/diskwatch"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // sharedReads runs at most one read of each place at a time, every ask meanwhile sharing its answer:
@@ -28,6 +29,8 @@ type sharedReads[Answer any] struct {
 type sharedRead[Answer any] struct {
 	done   chan struct{}
 	answer Answer
+	// failed is the read's panic, set before done closes: its asks are answered 500.
+	failed error
 	// asks are how many asks share it; guarded by the sharedReads' mutex.
 	asks int
 }
@@ -45,13 +48,18 @@ func (running *sharedReads[Answer]) join(place string, read func() Answer) *shar
 	}
 	call := &sharedRead[Answer]{done: make(chan struct{}), asks: 1}
 	running.running[place] = call
-	go func() {
-		call.answer = read()
-		running.mutex.Lock()
-		delete(running.running, place)
-		running.mutex.Unlock()
-		close(call.done)
-	}()
+	// A read that panics ends as one that answers does, its asks told it failed, and the place is
+	// read afresh at the next ask.
+	guard.GoCall(func() error {
+		defer close(call.done)
+		defer func() {
+			running.mutex.Lock()
+			defer running.mutex.Unlock()
+			delete(running.running, place)
+		}()
+		call.failed = guard.Call(func() error { call.answer = read(); return nil })
+		return nil
+	}, func(error) {})
 	return call
 }
 
@@ -61,6 +69,10 @@ func answerShared[Answer any](writer http.ResponseWriter, request *http.Request,
 	select {
 	case <-call.done:
 	case <-request.Context().Done():
+		return
+	}
+	if call.failed != nil {
+		http.Error(writer, "the read failed", http.StatusInternalServerError)
 		return
 	}
 	encoded, err := json.Marshal(call.answer)

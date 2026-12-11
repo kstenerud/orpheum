@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Trace is told a run of chunks' milestones as they happen, so the node's log can say where the time
@@ -84,7 +85,7 @@ func lookAtRaw(trace Trace, rawPath string, ended <-chan struct{}) <-chan struct
 		close(stopped)
 		return stopped
 	}
-	go func() {
+	guard.GoCall(func() error {
 		defer close(stopped)
 		looks := rawLooks{trace: trace, rawPath: rawPath}
 		timer := trace.Clock.NewTimer(rawLookEvery)
@@ -92,12 +93,13 @@ func lookAtRaw(trace Trace, rawPath string, ended <-chan struct{}) <-chan struct
 		for !looks.look() {
 			select {
 			case <-ended:
-				return
+				return nil
 			case <-timer.C():
 				timer.Reset(rawLookEvery)
 			}
 		}
-	}()
+		return nil
+	}, func(error) {})
 	return stopped
 }
 

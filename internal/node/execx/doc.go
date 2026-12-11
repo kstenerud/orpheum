@@ -120,6 +120,10 @@
 //   - The chunks of a run of a film served cut down are the whole film's, byte for byte, by the
 //     pinned FFmpeg: a copied picture and sound, an encoded picture and sound.
 //     TestFilmOf_AFilmServedCutDownMakesTheChunksOfTheWholeFilm.
+//   - Every goroutine a run starts goes through pkg/guard: one that panics ends as it would have,
+//     its end told, so nothing waits on it for ever; a run's watch that panics ends the run. A start
+//     that panics on the idle thread fails its run alone, and the thread, which must never end, goes
+//     on. TestIdleThread_AStartThatPanicsFailsAloneAndTheThreadGoesOn.
 //
 // # Read before changing
 //

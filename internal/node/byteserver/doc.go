@@ -69,6 +69,8 @@
 //   - The recent log carries the node's lines from before it last started, from its recent log
 //     files in its instance folder, at most nodeproto.RecentLogEarlierMost (proposals-2026-12-02
 //     E4). Enforced by TestServeRecentLog_SaysTheLinesFromBeforeTheNodeLastStarted.
+//   - A shared read that panics answers each of its asks 500 and is read afresh at the next ask
+//     (pkg/guard). TestSharedReads_AReadThatPanicsAnswersItsAsksAndIsReadAfresh.
 //
 // # Read before changing
 //

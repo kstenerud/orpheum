@@ -22,6 +22,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Runner runs FFmpeg: execx.Runner, or a test's fake.
@@ -68,7 +69,7 @@ type Trials struct {
 	yielding *yielding
 	started  sync.Once
 	// running is the background run Start made, and stop ends it (Stop).
-	running sync.WaitGroup
+	running guard.Group
 	stop    context.CancelFunc
 
 	mutex   sync.Mutex
@@ -93,7 +94,7 @@ func (trials *Trials) Start(ctx context.Context) {
 		trials.mutex.Lock()
 		trials.stop = stop
 		trials.mutex.Unlock()
-		trials.running.Go(func() {
+		trials.running.Go(runCtx, trials.config.Logger, "speedTrials", func() {
 			defer stop()
 			if err := trials.Run(runCtx); err != nil && runCtx.Err() == nil {
 				trials.config.Logger.WarnContext(runCtx, "the speed trials stopped",

@@ -9,6 +9,8 @@ import (
 	"syscall"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // toolProcessAttributes start a tool in its own process group, which a stop kills whole, and have
@@ -39,7 +41,8 @@ func (thread *idleThread) start(start func() error) error {
 		return fmt.Errorf("enter the idle scheduling class: %w", thread.enterErr)
 	}
 	started := make(chan error, 1)
-	thread.starts <- func() { started <- start() }
+	// A start that panics answers its run with the panic, and the thread goes on for the next.
+	thread.starts <- func() { started <- guard.Call(start) }
 	return <-started
 }
 
@@ -48,18 +51,19 @@ func (thread *idleThread) start(start func() error) error {
 func (thread *idleThread) enter() {
 	thread.starts = make(chan func())
 	entered := make(chan error, 1)
-	go func() {
+	guard.GoCall(func() error {
 		runtime.LockOSThread()
 		// Thread 0 is the calling thread, this one alone.
 		if err := unix.SchedSetAttr(0, &unix.SchedAttr{Policy: unix.SCHED_IDLE}, 0); err != nil {
 			runtime.UnlockOSThread()
 			entered <- err
-			return
+			return fmt.Errorf("enter the idle scheduling class: %w", err)
 		}
 		entered <- nil
 		for start := range thread.starts { // never closed: the thread lives as long as the node
 			start()
 		}
-	}()
+		return nil
+	}, func(error) {})
 	thread.enterErr = <-entered
 }

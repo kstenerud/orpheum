@@ -24,6 +24,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/fdproxy"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Tool names one of the bundled FFmpeg binaries.
@@ -420,7 +421,7 @@ func (runner *Runner) runToExit(
 			defer streams.pausing.detach()
 		}
 		progress.startReading(dog)
-		go runner.watchUntil(ending.exited, watched{dog: dog, pid: command.Process.Pid, stdout: stdout}, tool, stopRun)
+		runner.watch(ending.exited, watched{dog: dog, pid: command.Process.Pid, stdout: stdout}, tool, stopRun)
 	}
 	if runner.onStarted != nil {
 		runner.onStarted()
@@ -440,16 +441,39 @@ func (runner *Runner) runToExit(
 	}
 }
 
+// watch watches run until exited closes. The watch is the run's: one that panics ends the run, its
+// panic the cause, so no run goes on unwatched.
+func (runner *Runner) watch(exited <-chan struct{}, run watched, tool Tool, stopRun context.CancelCauseFunc) {
+	guard.GoCall(func() error { runner.watchUntil(exited, run, tool, stopRun); return nil }, func(err error) {
+		if err != nil {
+			stopRun(err)
+		}
+	})
+}
+
 // waitInBackground waits for the started command's end apart from its caller, which may stop
 // waiting for one that outlives its kill: the answer comes when it ends, once its progress is read.
 func waitInBackground(command *exec.Cmd, ending runEnding, progress *progressPipe) <-chan error {
 	waited := make(chan error, 1)
-	go func() {
+	guard.GoCall(func() error {
+		// The exit is told however this ends, a panic too, so nothing waits on it for ever.
+		isExitTold := false
+		defer func() {
+			if !isExitTold {
+				close(ending.exited)
+			}
+		}()
 		err := command.Wait()
 		close(ending.exited)
+		isExitTold = true
 		progress.finishReading()
 		waited <- err
-	}()
+		return nil
+	}, func(panicked error) {
+		if panicked != nil {
+			waited <- panicked
+		}
+	})
 	return waited
 }
 
@@ -465,10 +489,11 @@ type runEnding struct {
 // A stalled run says it was left running; a cancelled one says it was cancelled.
 func (runner *Runner) leaveRunning(ctx, runCtx context.Context, left leftRun) error {
 	runner.stuck.add(StuckProcess{PID: left.pid, Tool: left.tool, Reading: left.reading, Since: runner.clock.Now()})
-	go func() {
+	guard.GoCall(func() error {
+		defer runner.stuck.remove(left.pid)
 		<-left.waited
-		runner.stuck.remove(left.pid)
-	}()
+		return nil
+	}, func(error) {})
 	stalled, isStalled := errors.AsType[*StalledError](context.Cause(runCtx))
 	if ctx.Err() != nil || !isStalled {
 		return &RunError{
@@ -517,7 +542,7 @@ func (runner *Runner) command(
 		// A cancel, or a stalled run that reads a streamed film, which keeps nothing it would write
 		// after a graceful quit (fdproxy's specification, Stopping): killed at once.
 		err := runner.signalRun(command.Process, syscall.SIGKILL)
-		go runner.leaveRunningUnlessExited(ending)
+		guard.GoCall(func() error { runner.leaveRunningUnlessExited(ending); return nil }, func(error) {})
 		return err
 	}
 	command.WaitDelay = waitDelay
@@ -594,15 +619,16 @@ func (runner *Runner) stopStalled(process *os.Process, ending runEnding) {
 		grace  time.Duration
 		signal syscall.Signal
 	}{{runner.quitGrace, syscall.SIGTERM}, {runner.termGrace, syscall.SIGKILL}}
-	go func() {
+	guard.GoCall(func() error {
 		for _, step := range escalation {
 			if !waitUnlessExited(ending.exited, step.grace) {
-				return
+				return nil
 			}
 			_ = runner.signalRun(process, step.signal) //nolint:errcheck // a run already gone needs no stopping
 		}
 		runner.leaveRunningUnlessExited(ending)
-	}()
+		return nil
+	}, func(error) {})
 }
 
 // leaveRunningUnlessExited says the run is left running once it has outlived its kill by killGrace.
@@ -654,10 +680,13 @@ func (pipe *progressPipe) abandon() {
 // the tool writes into dog until the tool's end closes.
 func (pipe *progressPipe) startReading(dog *watchdog) {
 	_ = pipe.writer.Close() //nolint:errcheck // a pipe closes without error
-	go func() {
+	// A reading that panics ends, its end told: the watchdog then hears no more movement and stops
+	// the run as stalled.
+	guard.GoCall(func() error {
 		defer close(pipe.isRead)
 		dog.readProgress(pipe.reader)
-	}()
+		return nil
+	}, func(error) {})
 }
 
 // finishReading waits for the last of the progress once the run has exited, and no longer than

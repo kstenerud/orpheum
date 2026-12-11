@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Device runs a Scheduler for one device in real time: a caller asks to read, waits for its turn,
@@ -121,11 +122,12 @@ func (device *Device) armWake(retryAt time.Time) {
 	}
 	device.isWakeArmed = true
 	timer := device.clock.NewTimer(retryAt.Sub(device.clock.Now()))
-	go func() {
+	guard.GoCall(func() error {
 		<-timer.C()
 		device.mutex.Lock()
 		defer device.mutex.Unlock()
 		device.isWakeArmed = false
 		device.pump()
-	}()
+		return nil
+	}, func(error) {})
 }
