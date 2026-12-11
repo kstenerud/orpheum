@@ -18,7 +18,6 @@ import { useTranslation } from "react-i18next";
 
 import { makeOrHold, type ChangePreview, type WarnedChange } from "./change-preview.ts";
 import { isAtOrInside } from "./folder-nesting.ts";
-import type { Library } from "./libraries.tsx";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import {
   useLibraryRequests,
@@ -31,6 +30,7 @@ import { useServices } from "./services.ts";
 import { useRequest } from "./use-request.ts";
 
 type Root = components["schemas"]["RootBody"];
+type Library = components["schemas"]["LibraryBody"];
 
 /**
  * An admin's answer about a root (D208): its withheld removals are real, the disk missing from

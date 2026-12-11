@@ -18,7 +18,7 @@ interface LibraryFolders {
 }
 
 /** A folder of a library, named with its library. */
-export interface NamedFolder {
+interface NamedFolder {
   readonly path: string;
   readonly library: string;
 }
