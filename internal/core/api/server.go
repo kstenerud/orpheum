@@ -511,18 +511,43 @@ var errGuestReceiver = newError(http.StatusForbidden, CodeForbidden,
 func (server *Server) requireSignedInOrGuest(
 	ctx context.Context, authorization string,
 ) (*Dependencies, auth.Principal, error) {
+	signedIn, err := server.signedInOrGuestUnsaid(ctx, authorization)
+	signedIn.sayRefused()
+	return signedIn.dependencies, signedIn.principal, err
+}
+
+// unsaidSignIn is who a request signed in as, or the saying of its session's refusal, left to its
+// route to call (sayRefused).
+type unsaidSignIn struct {
+	dependencies *Dependencies
+	principal    auth.Principal
+	refused      func()
+}
+
+// sayRefused says the request's session was refused, where it was.
+func (signIn unsaidSignIn) sayRefused() {
+	if signIn.refused != nil {
+		signIn.refused()
+	}
+}
+
+// signedInOrGuestUnsaid is requireSignedInOrGuest that leaves the refusal of a session unsaid, for a
+// route that also takes a Watch Together viewer's membership credential, which is no session, to say
+// only where the credential is no viewer's either. A guest's own requests were each said as a refused
+// session (the phase 3b walk, 2026-12-08).
+func (server *Server) signedInOrGuestUnsaid(ctx context.Context, authorization string) (unsaidSignIn, error) {
 	dependencies, err := server.readyDependencies()
 	if err != nil {
-		return nil, auth.Principal{}, err
+		return unsaidSignIn{}, err
 	}
 	token := bearerToken(authorization)
 	principal, err := dependencies.Auth.Authenticate(ctx, token)
 	if err != nil {
-		server.noteSessionRefused(ctx, token, err)
-		return nil, auth.Principal{}, server.authError(ctx, "authenticate", err)
+		refused := func() { server.noteSessionRefused(ctx, token, err) }
+		return unsaidSignIn{refused: refused}, server.authError(ctx, "authenticate", err)
 	}
 	rtcapi.NoteClient(ctx, principal.UserID, principal.DeviceID)
-	return dependencies, principal, nil
+	return unsaidSignIn{dependencies: dependencies, principal: principal}, nil
 }
 
 // The reasons a request is not signed in, in authRequired's detail, so a client can tell the

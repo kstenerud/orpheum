@@ -138,8 +138,10 @@
 //
 //   - A refused sign-in, and a presented session that is not accepted, are said at info with a
 //     closed outcome, never the name, password or token presented; a request presenting no session
-//     is not said. Enforced by
-//     TestRefusals_ARefusedSignInAndARefusedSessionAreSaidWithoutTheirSecrets.
+//     is not said, nor a Watch Together guest's membership credential where a route takes it, which
+//     is no session. Enforced by
+//     TestRefusals_ARefusedSignInAndARefusedSessionAreSaidWithoutTheirSecrets and
+//     TestRefusals_AGuestsOwnRequestsAreNoRefusedSession.
 //
 //   - An error's detail is typed by its code, and the document gives every code its form, so a
 //     client that narrows by code reads typed detail (cut-a §5.2). An error takes its code from its

@@ -3,6 +3,7 @@
 package api_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
@@ -49,5 +50,45 @@ func TestRefusals_ARefusedSignInAndARefusedSessionAreSaidWithoutTheirSecrets(t *
 		if strings.Contains(logged, secret) {
 			t.Errorf("the log says a secret presented, %q:\n%s", secret, logged)
 		}
+	}
+}
+
+// A Watch Together guest by link presents their membership credential, which is no session: their
+// reports and their reads of the film's bytes are not said as a refused session, as each was beside
+// their play state on the phase 3b walk (2026-12-08); a credential that is neither still is.
+func TestRefusals_AGuestsOwnRequestsAreNoRefusedSession(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	opened := harness.openTogether(t, admin)
+	membership := harness.joinByLink(t, admin, opened.Body.SessionID, "my partner", "Anna")
+	host := harness.dialTogether(t, opened.Body.MembershipCredential)
+	host.awaitWelcome()
+	viewer := harness.dialTogether(t, membership.Body.MembershipCredential)
+	viewer.awaitWelcome()
+	putOn(host, viewer, 1)
+	credential := membership.Body.MembershipCredential
+	started := harness.viewerPlayback(t, credential)
+	var playing decision
+	if err := json.Unmarshal([]byte(started.body), &playing); err != nil || started.status != http.StatusOK {
+		t.Fatalf("POST /together/playback = %d %s", started.status, started.body)
+	}
+	if answer := harness.report(t, credential, playing, reportBody(1, 0, 0)); answer.status != http.StatusOK {
+		t.Fatalf("the guest's report: %d %s", answer.status, answer.body)
+	}
+	if status := harness.viewerBytes(t, playing.URL, credential); status != http.StatusOK {
+		t.Fatalf("the guest's read of the film's bytes: %d", status)
+	}
+	if logged := harness.logs.String(); strings.Contains(logged, `"logEvent":"sessionRefused"`) {
+		t.Errorf("a guest's own requests were said as a refused session:\n%s", logged)
+	}
+	if answer := harness.report(t, "not-a-session-the-core-issued", playing, reportBody(2, 0, 0)); answer.status <
+		http.StatusBadRequest {
+		t.Fatalf("a report by a credential neither a session nor a viewer's: %d %s", answer.status, answer.body)
+	}
+	refusal := `"logEvent":"sessionRefused","outcome":"unknownSession"`
+	if logged := harness.logs.String(); !strings.Contains(logged, refusal) {
+		t.Errorf("a credential neither a session nor a viewer's was not said as refused:\n%s", logged)
 	}
 }

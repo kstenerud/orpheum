@@ -162,7 +162,9 @@ func (server *Server) mediaHolder(
 		return nil, playback.Holder{}, err
 	}
 	// A guest receiver holds the tokens of the playbacks it started, its cast's film alone (D465 §2).
-	_, principal, signInErr := server.requireSignedInOrGuest(ctx, credentials.asAuthorizationHeader())
+	// A viewer's membership credential is no session: its refusal as one is said only where none of
+	// the credentials is a viewer's either.
+	signedIn, signInErr := server.signedInOrGuestUnsaid(ctx, credentials.asAuthorizationHeader())
 	var viewer *playback.Holder
 	for _, credential := range []string{
 		bearerToken(credentials.Authorization), credentials.ViewerHeader, credentials.viewerCookie(),
@@ -174,12 +176,13 @@ func (server *Server) mediaHolder(
 	}
 	switch {
 	case signInErr == nil:
-		holder := playback.HolderOf(principal)
+		holder := playback.HolderOf(signedIn.principal)
 		holder.Viewer = viewer
 		return dependencies, holder, nil
 	case viewer != nil:
 		return dependencies, *viewer, nil
 	}
+	signedIn.sayRefused()
 	return nil, playback.Holder{}, signInErr
 }
 

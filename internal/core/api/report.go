@@ -762,10 +762,12 @@ func (reporter reporter) logAttributes() []any {
 // answered as anyone's (D247 §2).
 func (server *Server) reporterOf(ctx context.Context, authorization string) (reporter, error) {
 	// A guest receiver reports on the playbacks of its cast's film, the only ones it holds (D465 §2).
-	dependencies, principal, err := server.requireSignedInOrGuest(ctx, authorization)
+	// A viewer's membership credential is no session: its refusal as one is said only where it is
+	// no viewer's either.
+	signedIn, err := server.signedInOrGuestUnsaid(ctx, authorization)
 	if err == nil {
-		holder := playback.HolderOf(principal)
-		return reporter{dependencies: dependencies, holder: holder, deviceID: principal.DeviceID}, nil
+		holder := playback.HolderOf(signedIn.principal)
+		return reporter{dependencies: signedIn.dependencies, holder: holder, deviceID: signedIn.principal.DeviceID}, nil
 	}
 	ready, readyErr := server.readyDependencies()
 	if readyErr != nil {
@@ -774,5 +776,6 @@ func (server *Server) reporterOf(ctx context.Context, authorization string) (rep
 	if viewer, isViewer := server.viewerHolder(ctx, ready, bearerToken(authorization)); isViewer {
 		return reporter{dependencies: ready, holder: viewer}, nil
 	}
+	signedIn.sayRefused()
 	return reporter{}, err
 }
