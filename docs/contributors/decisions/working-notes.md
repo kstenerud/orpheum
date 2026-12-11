@@ -37213,9 +37213,36 @@ kinds over one place each gave it an item; one place now has one library, and on
 gives a second kind) and §10 (the day's grace and its record); D664 §4 (the library that files an
 item).
 
-**Status:** decided; not built.
+**Status:** built, 2026-12-11, but for two things: §10's record of what the upgrade did, which has
+nowhere to be kept and waits on the owner, and §11's saying of a folder its node never reported that
+it is not watched and why, for which the server gives no reason. §9's date is read by the artwork's
+eviction alone; the chunk stores and the scrub pictures learn it later, as §9 says. The Libraries
+page's sentences wait on the owner's review. Not yet walked on staging.
 
-**Proven by:** to be named as it is built.
+**Proven by:**
+- 1: `TestLibraryPlace_APlaceIsTheLibrarysWhoseFolderIsDeepestAboveIt` (internal/store)
+- 2: `TestAdmin_AFolderIsOneLibrarysAndWithinOneAFolderBeneathItsOwnAddsNothing`
+  (internal/core/library)
+- 3: `TestPass_ThePlaceIsTheInnerLibrarysAloneWhateverItsKind` (internal/core/identify)
+- 4: `TestPass_ThePlaceIsTheInnerLibrarysAloneWhateverItsKind` (internal/core/identify)
+- 5: `TestScanSchedule_AWatchersNoticeIsScannedOnlyWhereTheLibraryOwningTheChangeWatches`
+  (internal/core/library), `TestPass_ThePlaceIsReadByTheNFOSettingOfTheLibraryOwningIt`
+  (internal/core/identify)
+- 6: `TestPreview_EachFolderChangeSaysWhatItWouldDoAndDoesNothing` (internal/core/library),
+  `TestLibraries_AnAdminAsksWhatAFolderChangeWouldDoBeforeMakingIt` (internal/core/api),
+  retire.test.tsx, library-pages.test.tsx, welcome.test.tsx (web/apps/web)
+- 7: `TestPass_AVideoMovedBetweenLibrariesOfOneKindIsTheSameItem`,
+  `TestPass_AVideoMovedToALibraryOfAnotherKindCarriesWhatWasWatched` (internal/core/identify),
+  `TestMetadataJobs_ThePassCarriesWhatWasWatchedToAVideoFiledAsAnotherKind` (internal/core/assembly)
+- 8: `TestLibraries_AnAdminGivesALibrarysFolderToAnother` (internal/core/api),
+  `TestLibraryAdmin_AGiveOwesBothLibrariesTheirPasses`,
+  `TestLibraryAdmin_AGiveBetweenLibrariesOfOneKindKeepsTheSameItem` (internal/core/assembly),
+  library-pages.test.tsx (web/apps/web)
+- 9: `TestUnowned_AFileNoLibraryOwnsHasItsWorkCancelledAndADayRecorded` (internal/core/library),
+  `TestSweep_AnUnownedFilesImagesAreKeptUntilItsTimeThenEvictable` (internal/core/artwork)
+- 10: `TestMigrate_AFolderTwoLibrariesShareStaysWithTheOlderAfterStep0117` (internal/store), for the
+  upgrade itself; its record of what it did is not built
+- 11: library-pages.test.tsx (web/apps/web)
 
 ## D672 — A hello refused for a key is asked about before the page reloads, and a page of the client served says so and reloads nothing, amending D670 §3
 
