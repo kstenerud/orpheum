@@ -4,8 +4,9 @@
 
 # Interlaced Sampling and One Frame per Field (2026-12-11)
 
-- **Status:** the sampling is built (ProbeVersion 5, node protocol 94); woven fields, what a play
-  corrects and one frame per field on staging are proposals for the owner, none built.
+- **Status:** the sampling is built (ProbeVersion 5, node protocol 94); what a play corrects (§3)
+  is built as D676 (node protocol 95), with one report in place of a minute (the owner); woven
+  fields and one frame per field on staging are proposals for the owner, not built.
 - **Plan:** [the 12-13 batch](../plans/navigation-and-widgets-answers-2026-10-27.md#the-12-11-12-12-and-12-13-batches-what-was-filed-since-2026-12-07-and-is-still-open-the-owner-2026-12-10),
   items 3 and 4, and the sections they come from, "an interlaced picture its file does not say is
   one" and "one frame per field, tried and perhaps a setting" (the owner, 2026-12-08).
@@ -103,7 +104,7 @@ converts as interlaced does; telecined is the owner's to decide whether it is in
 deinterlaced like the rest. Questions for the owner: the place (background, or the play, as the
 plan proposed), the thresholds, and telecine's handling.
 
-## 3. What a play notices and corrects, proposed (not built)
+## 3. What a play notices and corrects (built as D676)
 
 **What there is.** Each player's report counts its dropped frames (`internal/core/playback`'s
 report); the film D645 was found on dropped a quarter of its frames and nothing acted on it.

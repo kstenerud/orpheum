@@ -37504,3 +37504,78 @@ receiver's code from its sender's core, as the loader does the client, so that t
 - 12: `TestSocketError_AnUnknownKeyAfterTheHelloIsARefusalThatDoesNotEnd`,
   `TestSocketError_ALiveHelloWithAnUnknownKeyEndsUnknownKey` (internal/core/api),
   newer-client-unknown-key.test.tsx (web/apps/web)
+
+## D676 — A play that copies a picture and drops frames with its buffer full has the film sampled for fields where it is, and moves to its twin if they are found, amending D645
+
+**Date:** 2026-12-11. **Status:** the owner's decision (2026-12-11), on the proposal of
+[interlaced-sampling-2026-12-11.md](../design/research/interlaced-sampling-2026-12-11.md) §3 and
+the plan's [section](../design/plans/navigation-and-widgets-answers-2026-10-27.md#a-play-notices-an-interlaced-picture-and-corrects-itself-the-owner-2026-12-11)
+("We can put all of these in for this release"); built 2026-12-11, not yet walked on a device
+(VQ484). **Amends** D645 §1: a picture's field order is read by the scan's sampling and,
+since this, by a play's sample too. The scan samples five places of each file (ProbeVersion 5); a
+film that turns interlaced between them was found by nobody, and a browser plays it copied with
+frames dropped and judder.
+
+1. **The play switches on its own** (the owner: "Yes, it switches on its own.").
+2. **One report decides, not a minute of them** (the owner: "I think a minute might be too long, as
+   someone would give up playing after 10 seconds of the choppiness I saw from interlaced video. If
+   we can't reliably check within that period, pick the lowest threshold where we'd expect few
+   false positives, then if the client sees choppiness followed by the user stopping the video
+   (frustration signal), proactively check for interlacing."). A player reports every 10 s and
+   once more as it stops, so one report asks for a sample where all of these hold:
+   - the play copies the picture: it plays the file's own bytes (delivery direct), or it is on the
+     ladder and its player last asked for the copied picture (`picture`);
+   - the report counted frames, and more than a tenth of them were dropped (dropped × 10 > total);
+   - its buffer was full: the report holds no stall, so the player never waited for bytes in its
+     window and a slow link is not what dropped them (the report carries no buffer level; a stall is
+     the one sign of an empty buffer it carries);
+   - it holds no jump (no `seeked` event): no sample at a jump's target, which would add a wait to
+     every seek; the report after it catches the case.
+   The report a stop sends counts the same, so a person who gives up inside the first 10 s, the
+   owner's frustration signal, still has the film checked for the next play. A wrong guess (a weak
+   device that drops frames of a progressive picture) costs one sample.
+3. **One sample a play.** A play asks once, whatever it finds; asks of several plays of one file
+   meet in one job (its target is the file).
+4. **The sample is the scan's, at one place:** the node's prober reads `interlaced_frame` of the
+   first pictures from where the person is (`probe.SampleFieldsAt`, the same run the scan makes at
+   each of its five places), as a job of its own (`sampleFields`, node protocol 94 → 95), at the
+   play's priority.
+5. **Fields found are kept as the scan keeps them, until the file changes** (the lead, 2026-12-11:
+   "the finding is kept"): the file's probe takes the field order (`ProbeVideo.FieldOrder`), and
+   what was made of its picture is thrown out as a probe read again throws it out (D392 §3, D645 §4).
+   None found changes nothing. A later scan whose sample places find no fields does not undo it: a
+   scan never lowers an unchanged file's picture from interlaced to progressive (its payload hash as
+   kept before the scan equals the one read now); a changed file (a new payload) takes what its probe
+   says. Chosen over a marker of the finding in the probe because the probe is the node's record,
+   whose every field raises ProbeVersion and so reads every file again; the cost is that a later
+   probe can no longer correct an unchanged file it once read as interlaced, which needs a changed
+   file or a rescan that discards.
+6. **A play still running moves to its twin at the same point,** a direct play as much as one on
+   the ladder (the lead, 2026-12-11: a direct play is the case D645 began with): every play of the
+   file that copies its picture is marked, and its next report is refused as `playbackGone`, as a
+   playback the core forgot is (`playback.ErrNoToken`). Its page already answers that refusal by
+   opening the playback again where its video stands (`PlaybackSession.refused`, within its
+   `reopenAtMostEveryMs` and its rules' `shouldReopenWhenGone`), and the new decision converts the
+   picture, now interlaced, deinterlaced (D645 §2). Until that report its byte and chunk requests go
+   on as before, so the move lands within a report's 10 s. No client wire changes.
+7. **Each ask and its finding are logged** at info, by the play and the file (`fieldSampleAsked`,
+   `fieldsFoundWhilePlaying`, `noFieldsFoundWhilePlaying`, `playMovedForFields`).
+
+**The lead's reading, for the owner to confirm:** "buffer full" is a report that holds no stall; the
+report carries no buffer level.
+
+**Proposed, not built (the plan's step 1, whether a deinterlace could always run):** it runs only for
+a picture marked interlaced (`IsPictureInterlaced`, `deint=all`), and trickplay and stills follow the
+same mark. An always-on deinterlace (`deint=interlaced`, which passes progressive frames through)
+would cost little CPU on a progressive film, but `bwdif` runs on the CPU, so the VAAPI and NVENC
+nodes would lose their GPU decode and scale (D663) for every film, and the GPU deinterlacers are not
+verified in the pinned FFmpeg; a copied play is never encoded at all, so it would not help the case
+here. Kept as it is: deinterlace marked films only.
+
+Proven by: `TestIsFieldsSuspected_APlayThatCopiesAndDropsMoreThanATenthWithItsBufferFull`,
+`TestAskFieldsWhereSuspected_APlayAsksOnce`,
+`TestMoveCopiesOf_APlayCopyingAPictureFoundInterlacedIsGoneAtItsNextReport` (core/playback);
+`TestReport_ADirectPlayDroppingFramesWithItsBufferFullAsksForAFieldSample` (core/api);
+`TestSampleFieldsAt_ReadsTheFieldsOfOnePlace` (node/probe);
+`TestAgent_SamplesAPicturesFieldsAtThePlaceAsked` (node/agent);
+`TestRecordFieldsFound_TheFindingIsKeptUntilTheFileChanges` (core/library).

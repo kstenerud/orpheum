@@ -7442,7 +7442,7 @@ sender's `ready` unheard on the Mac, which did not recur; and the stale Chrome s
 give-up, not seen again, its proposed cure (waiting on the leave, and leaving a held session before
 the next request) not built.
 
-## Next batch: a play notices an interlaced picture and corrects itself (the owner, 2026-12-11)
+## A play notices an interlaced picture and corrects itself (the owner, 2026-12-11)
 
 The scan samples each file for pictures coded as fields (the 12-13 batch's item 3), which finds the
 common case. A film that turns interlaced between the places sampled is found by nobody. The
@@ -7463,9 +7463,19 @@ the owner's answers to its questions:
 - **No sample at a jump's target:** it would add a wait to every seek; the report after it catches
   the case.
 
-Not built, and with no decision number yet: it takes one when the batch is scheduled. To check
-first: whether the node's deinterlace can run on every encode and act only on the frames that say
-they are interlaced, so that a play the node encodes needs no detection at all.
+Built in this release (the owner, 2026-12-11: "We can put all of these in for this release"), as
+[D676](../../decisions/working-notes.md#d676--a-play-that-copies-a-picture-and-drops-frames-with-its-buffer-full-has-the-film-sampled-for-fields-where-it-is-and-moves-to-its-twin-if-they-are-found-amending-d645),
+the lead's reading as above; its device check is VQ484.
+
+Checked first, as asked: the node's deinterlace does **not** run on every encode. It runs only for a
+picture the probe marked interlaced (`encode.Picture.IsInterlaced`, from the make-chunks command's
+flag, from `ProbeVideo.FieldOrder`; trickplay and frame stills follow the same flag), and as
+`deint=all`, which deinterlaces every frame. Running it always, as `deint=interlaced`, would pass a
+progressive frame through at little cost, but `bwdif` is a CPU filter: every encode would decode on
+the CPU, and the VAAPI and NVENC nodes would lose their GPU decode and scale (D663). The GPU
+deinterlacers (`deinterlace_vaapi` with `auto=1`, `bwdif_cuda`, `vpp_qsv`) are UNVERIFIED in the
+pinned FFmpeg. And it would help only a play the node encodes: a play that copies the picture is not
+encoded, so detection is needed for it all the same. Proposed for the owner, not built.
 
 ## Next batch: every node's picture on its GPU end to end (D663, found 2026-12-09)
 

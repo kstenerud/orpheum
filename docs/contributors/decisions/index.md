@@ -650,7 +650,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D642](working-notes.md#d642--a-test-does-not-reach-into-the-code-it-states-what-it-expects) A test does not reach into the code: it states what it expects
 - [D643](working-notes.md#d643--now-playing-is-removed-with-the-admins-stop-the-interface-gives-an-admin-no-way-to-watch-what-people-watch) Now playing is removed, with the admin's stop: the interface gives an admin no way to watch what people watch
 - [D644](working-notes.md#d644--a-play-page-a-watch-together-guests-page-and-both-of-a-receivers-parts-play-in-one-playback-session) A Play page, a Watch Together guest's page and both of a receiver's parts play in one playback session
-- [D645](working-notes.md#d645--a-picture-coded-as-interlaced-fields-is-deinterlaced-wherever-it-is-converted-and-never-copied) A picture coded as interlaced fields is deinterlaced wherever it is converted, and never copied
+- [D645](working-notes.md#d645--a-picture-coded-as-interlaced-fields-is-deinterlaced-wherever-it-is-converted-and-never-copied) A picture coded as interlaced fields is deinterlaced wherever it is converted, and never copied — *revisited by D676*
 - [D646](working-notes.md#d646--cachedb-is-kept-by-parts-and-a-release-discards-only-the-parts-it-changed) cache.db is kept by parts, and a release discards only the parts it changed — *revisited by D649*
 - [D647](working-notes.md#d647--a-web-component-is-a-view-behaviours-are-hooks-the-servers-state-is-tanstack-querys) A web component is a view; behaviours are hooks; the server's state is TanStack Query's — *revisited by D648*
 - [D648](working-notes.md#d648--the-servers-state-stays-in-the-apps-own-hooks-tanstack-query-is-not-taken-up) The server's state stays in the app's own hooks; TanStack Query is not taken up
@@ -681,6 +681,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D673](working-notes.md#d673--the-live-channel-refuses-a-message-with-a-key-the-core-does-not-know-naming-it-amending-d456-6) The live channel refuses a message with a key the core does not know, naming it, amending D456 §6
 - [D674](working-notes.md#d674--a-request-made-while-a-hidden-pages-transport-tries-no-more-is-refused-at-once-amending-d482) A request made while a hidden page's transport tries no more is refused at once, amending D482
 - [D675](working-notes.md#d675--a-client-says-the-protocol-version-it-speaks-and-who-it-is-wherever-it-speaks-to-the-core-and-an-error-has-one-shape-for-ever-amending-d670-3-and-d672-2) A client says the protocol version it speaks, and who it is, wherever it speaks to the core, and an error has one shape for ever, amending D670 §3 and D672 §2
+- [D676](working-notes.md#d676--a-play-that-copies-a-picture-and-drops-frames-with-its-buffer-full-has-the-film-sampled-for-fields-where-it-is-and-moves-to-its-twin-if-they-are-found-amending-d645) A play that copies a picture and drops frames with its buffer full has the film sampled for fields where it is, and moves to its twin if they are found, amending D645
 
 ## Archived
 
