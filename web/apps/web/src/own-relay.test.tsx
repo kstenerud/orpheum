@@ -175,7 +175,6 @@ describe("Your own relay", () => {
             code: "providerError",
             message: "the relay did not pair",
             detail: { reason: "unavailable" },
-            failedHop: "provider",
           },
         },
       ],

@@ -46,10 +46,8 @@ func (server *Server) nodeReadError(ctx context.Context, request relayRequest, e
 			attributes = append(attributes, "offset", offset)
 		}
 		server.logger.WarnContext(ctx, "a node did not answer a read of its bytes", attributes...)
-		failure := newError(http.StatusServiceUnavailable, CodeNodeSilent,
+		return newError(http.StatusServiceUnavailable, CodeNodeSilent,
 			"the node that holds this file is not answering")
-		failure.ErrorBody.Error.FailedHop = HopNode
-		return failure
 	}
 	return server.logInternalError(ctx, "read from the node", err)
 }

@@ -133,11 +133,11 @@
 //     TestProblemBody_TheDocumentNamesEveryCodeOnceAndTypesItsDetail and
 //     TestInvalidRequest_NamesEachProblemByWhereItIsInTheDetail.
 //
-//   - Every invalid_request names where each problem is: a field (body.rootPaths, query.cursor,
+//   - Every invalidRequest names where each problem is: a field (body.rootPaths, query.cursor,
 //     body.valuesByKey.<key>) or body for the request as a whole, so a form names the field in its
 //     own words (D188 §1). A handler builds one only with invalidRequestAt. Enforced by
 //     TestArch_EveryInvalidRequestSaysWhere and by the tests' wantError, which fails an
-//     invalid_request without a location.
+//     invalidRequest without a location.
 //
 //   - A credential is read from the Authorization header only, never the URL; the byte paths
 //     (under /bytes/, D216) also take the media cookie, HttpOnly and SameSite Strict, which the API
@@ -291,13 +291,14 @@
 //     TestSubtitleCandidates_SayWhyInTheProvidersTerms.
 //
 //   - A provider that is not answering (a refused connection, a timeout, a 502, 503 or 504) is 503
-//     providerError with detail.reason unavailable and failedHop provider, whichever provider,
-//     never internal (cut-a §5.2). TestSubtitleCandidates_SayWhyInTheProvidersTerms,
+//     providerError with detail.reason unavailable, whichever provider, never internal (cut-a
+//     §5.2); the code names the provider as the failing leg, as nodeSilent names the node's
+//     (D675 §8). TestSubtitleCandidates_SayWhyInTheProvidersTerms,
 //     TestIdentification_AMissingOrRefusedKeySaysWhyWithTheProviderAsTheFailingLeg.
 //
 //   - A provider's rate limit leaves the same way whichever provider it is and whatever asked it:
-//     rate_limited, naming the provider, with detail.retryAfterMs and failedHop provider (cut-a
-//     §5.2). TestIdentification_AProvidersRateLimitSaysWhichAndHowLongAsSubtitlesDo.
+//     rateLimited at 503, naming the provider, with detail.retryAfterMs (cut-a §5.2); a limit of the
+//     core's own answers 429. TestIdentification_AProvidersRateLimitSaysWhichAndHowLongAsSubtitlesDo.
 //
 //   - A person with editMetadata may refresh a title or series whenever they like (D213 §2).
 //     TestIdentification_APersonMayRefreshATitleWheneverTheyLike.
@@ -556,8 +557,8 @@
 //     provider's rate limit by providerRateLimited (errors_provider.go). A new refusal is a case
 //     there.
 //   - api/openapi.json is generated with `orpheum openapi`; regenerate it after any change here.
-//   - The error codes and hops live in errors.go, the one list of them. The OpenAPI document
-//     types code and failedHop as plain strings, so the SDK reads them as strings; it has no
+//   - The error codes live in errors.go, the one list of them. The OpenAPI document
+//     types code as plain strings, so the SDK reads them as strings; it has no
 //     generated copy of the list.
 //   - idempotency.go: a POST carrying an Idempotency-Key, done once (D244 §4); backups.go:
 //     listing and making backups (D242 §5); client_settings.go: the settings every client reads

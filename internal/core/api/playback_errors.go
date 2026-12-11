@@ -64,11 +64,9 @@ func (server *Server) playbackError(ctx context.Context, action string, err erro
 		return server.providerNotAnswering(ctx, jobs.DestinationOpenSubtitles,
 			"OpenSubtitles is not answering; try again later")
 	case isSpent:
-		failure := newDetailedError(http.StatusTooManyRequests,
+		return newDetailedError(http.StatusTooManyRequests,
 			"the OpenSubtitles account's downloads for today are spent",
 			QuotaExhaustedDetailBody{DownloadsResetAt: spent.ResetAt.UnixMilli()})
-		failure.ErrorBody.Error.FailedHop = HopProvider
-		return failure
 	case isLimited:
 		return providerRateLimited(limited)
 	}
@@ -114,10 +112,8 @@ func fetchRefusal(err error) error {
 		return providerRefusal(ReasonUnreadable,
 			"the subtitle OpenSubtitles sent could not be read, so it was not kept; choose another")
 	case errors.Is(err, nodes.ErrNodeSilent):
-		failure := newError(http.StatusServiceUnavailable, CodeNodeSilent,
+		return newError(http.StatusServiceUnavailable, CodeNodeSilent,
 			"the node that holds this file is not answering, so nothing was downloaded or kept")
-		failure.ErrorBody.Error.FailedHop = HopNode
-		return failure
 	}
 	return nil
 }

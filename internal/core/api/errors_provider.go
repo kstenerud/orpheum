@@ -12,14 +12,14 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/outbound"
 )
 
-// RateLimitedDetailBody is rate_limited's detail when a provider asks us to wait.
+// RateLimitedDetailBody is rateLimited's detail when a provider asks us to wait.
 type RateLimitedDetailBody struct {
 	RetryAfterMs int64 `doc:"How long the provider asks us to wait" json:"retryAfterMs"`
 }
 
 func (RateLimitedDetailBody) problemCode() Code { return CodeRateLimited }
 
-// QuotaExhaustedDetailBody is quota_exhausted's detail: when the provider's count starts again.
+// QuotaExhaustedDetailBody is quotaExhausted's detail: when the provider's count starts again.
 type QuotaExhaustedDetailBody struct {
 	DownloadsResetAt int64 `doc:"Unix milliseconds" json:"downloadsResetAt"`
 }
@@ -79,12 +79,11 @@ func (ProviderReason) Schema(huma.Registry) *huma.Schema {
 func (ProviderRefusalDetailBody) problemCode() Code { return CodeProviderError }
 
 // providerRateLimited is a provider asking us to wait, as every endpoint that calls one answers
-// it: rate_limited, the wait in detail.retryAfterMs, and the provider as the failing leg.
+// it: rateLimited, the wait in detail.retryAfterMs; the code says the provider is the failing leg
+// (D675 §8).
 func providerRateLimited(limited *outbound.RateLimitedError) *Error {
-	failure := newDetailedError(http.StatusServiceUnavailable, limited.Provider+" asks us to wait",
+	return newDetailedError(http.StatusServiceUnavailable, limited.Provider+" asks us to wait",
 		RateLimitedDetailBody{RetryAfterMs: limited.RetryAfter.Milliseconds()})
-	failure.ErrorBody.Error.FailedHop = HopProvider
-	return failure
 }
 
 // providerNotAnswering is an outside provider, at destination, not answering: since when, and when
@@ -104,16 +103,12 @@ func (server *Server) providerNotAnswering(ctx context.Context, destination jobs
 			}
 		}
 	}
-	failure := newDetailedError(http.StatusServiceUnavailable, message, detail)
-	failure.ErrorBody.Error.FailedHop = HopProvider
-	return failure
+	return newDetailedError(http.StatusServiceUnavailable, message, detail)
 }
 
 // providerRefusal is a provider's refusal as the API says it: providerError, why in
-// detail.reason in the provider's terms, and the provider as the failing leg (cut-a §5.2),
-// whichever provider.
+// detail.reason in the provider's terms, whichever provider: the code says the provider is the
+// failing leg (D675 §8).
 func providerRefusal(reason ProviderReason, message string) error {
-	failure := newDetailedError(http.StatusServiceUnavailable, message, ProviderRefusalDetailBody{Reason: reason})
-	failure.ErrorBody.Error.FailedHop = HopProvider
-	return failure
+	return newDetailedError(http.StatusServiceUnavailable, message, ProviderRefusalDetailBody{Reason: reason})
 }

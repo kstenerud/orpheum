@@ -420,10 +420,9 @@ func wantInvalidAt(t *testing.T, got response, status int, location string) {
 
 // decodedProblem is a ProblemBody as a client reads it, its detail left as JSON.
 type decodedProblem struct {
-	Code      api.Code        `json:"code"`
-	Message   string          `json:"message"`
-	Detail    json.RawMessage `json:"detail"`
-	FailedHop api.Hop         `json:"failedHop"`
+	Code    api.Code        `json:"code"`
+	Message string          `json:"message"`
+	Detail  json.RawMessage `json:"detail"`
 }
 
 // wantErrorSaying is wantError, and the message the error says.

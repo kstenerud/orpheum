@@ -4225,7 +4225,7 @@
             "type": "string"
           },
           "shouldLeaveOther": {
-            "description": "Leave the other session you are in, which a join is refused for otherwise (in_another_session)",
+            "description": "Leave the other session you are in, which a join is refused for otherwise (inAnotherSession)",
             "type": "boolean"
           }
         },
@@ -6302,14 +6302,6 @@
               "detail": {
                 "$ref": "#/components/schemas/SignedOutDetailBody"
               },
-              "failedHop": {
-                "description": "The leg of the request that failed, for reachability errors",
-                "enum": [
-                  "node",
-                  "provider"
-                ],
-                "type": "string"
-              },
               "message": {
                 "description": "For developers, in English",
                 "type": "string"
@@ -6334,14 +6326,6 @@
               },
               "detail": {
                 "$ref": "#/components/schemas/InvalidRequestDetailBody"
-              },
-              "failedHop": {
-                "description": "The leg of the request that failed, for reachability errors",
-                "enum": [
-                  "node",
-                  "provider"
-                ],
-                "type": "string"
               },
               "message": {
                 "description": "For developers, in English",
@@ -6368,14 +6352,6 @@
               "detail": {
                 "$ref": "#/components/schemas/RateLimitedDetailBody"
               },
-              "failedHop": {
-                "description": "The leg of the request that failed, for reachability errors",
-                "enum": [
-                  "node",
-                  "provider"
-                ],
-                "type": "string"
-              },
               "message": {
                 "description": "For developers, in English",
                 "type": "string"
@@ -6400,14 +6376,6 @@
               },
               "detail": {
                 "$ref": "#/components/schemas/QuotaExhaustedDetailBody"
-              },
-              "failedHop": {
-                "description": "The leg of the request that failed, for reachability errors",
-                "enum": [
-                  "node",
-                  "provider"
-                ],
-                "type": "string"
               },
               "message": {
                 "description": "For developers, in English",
@@ -6434,14 +6402,6 @@
               "detail": {
                 "$ref": "#/components/schemas/ProviderRefusalDetailBody"
               },
-              "failedHop": {
-                "description": "The leg of the request that failed, for reachability errors",
-                "enum": [
-                  "node",
-                  "provider"
-                ],
-                "type": "string"
-              },
               "message": {
                 "description": "For developers, in English",
                 "type": "string"
@@ -6466,14 +6426,6 @@
               },
               "detail": {
                 "$ref": "#/components/schemas/MediaUnreachableDetailBody"
-              },
-              "failedHop": {
-                "description": "The leg of the request that failed, for reachability errors",
-                "enum": [
-                  "node",
-                  "provider"
-                ],
-                "type": "string"
               },
               "message": {
                 "description": "For developers, in English",
@@ -6500,14 +6452,6 @@
               "detail": {
                 "$ref": "#/components/schemas/InAnotherSessionDetailBody"
               },
-              "failedHop": {
-                "description": "The leg of the request that failed, for reachability errors",
-                "enum": [
-                  "node",
-                  "provider"
-                ],
-                "type": "string"
-              },
               "message": {
                 "description": "For developers, in English",
                 "type": "string"
@@ -6565,14 +6509,6 @@
                   "linkUsed",
                   "internal"
                 ]
-              },
-              "failedHop": {
-                "description": "The leg of the request that failed, for reachability errors",
-                "enum": [
-                  "node",
-                  "provider"
-                ],
-                "type": "string"
               },
               "message": {
                 "description": "For developers, in English",
@@ -11758,7 +11694,7 @@
     }
   },
   "info": {
-    "description": "The Orpheum media server's client API (cut-a §5). Errors have one shape: an object whose error holds a code, a message, a detail and, for a reachability error, the failedHop. Responses are open: a client ignores a field it does not know, and a kind or an error code it does not know (an enumeration marked x-extensible-enum gains values without notice), skipping the item or treating it as the closest it knows. Requests are closed: a field the document does not name is refused.",
+    "description": "The Orpheum media server's client API (cut-a §5). Errors have one shape: an object whose error holds a code, a message and, where the code has one, a detail. Responses are open: a client ignores a field it does not know, and a kind or an error code it does not know (an enumeration marked x-extensible-enum gains values without notice), skipping the item or treating it as the closest it knows. Requests are closed: a field the document does not name is refused.",
     "title": "Orpheum",
     "version": "1"
   },

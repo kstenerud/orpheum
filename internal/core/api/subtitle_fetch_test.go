@@ -218,8 +218,7 @@ func TestSubtitleCandidates_SayWhyInTheProvidersTerms(t *testing.T) {
 		harness.subtitler.mutex.Unlock()
 		answer := harness.do(t, http.MethodPost, "/files/2/subtitles", user,
 			map[string]any{"providerFileId": 7, "language": "de"})
-		if answer.status < 400 || !strings.Contains(answer.body, want) ||
-			!strings.Contains(answer.body, `"failedHop":"provider"`) {
+		if answer.status < 400 || !strings.Contains(answer.body, want) || !saysTheProviderFailed(answer) {
 			t.Errorf("when OpenSubtitles says %v: %d %s, want %s (D224 §4)", failure, answer.status, answer.body, want)
 		}
 	}
@@ -477,4 +476,19 @@ func TestFetchSubtitle_OneItsNodeDidNotConvertInTimeIsKeptNowhere(t *testing.T) 
 	if kept, err := harness.database.Read().ListFetchedSubtitlesOfVideo(t.Context(), 2); err != nil || len(kept) != 0 {
 		t.Errorf("kept %+v, %v after a conversion that never came; want nothing kept", kept, err)
 	}
+}
+
+// saysTheProviderFailed is an answer whose code names a provider as the leg that failed (D675 §8):
+// providerError or quotaExhausted, or rateLimited at 503, since a limit of the core's own is 429.
+func saysTheProviderFailed(answer response) bool {
+	var body struct {
+		Error decodedProblem `json:"error"`
+	}
+	if err := json.Unmarshal([]byte(answer.body), &body); err != nil {
+		return false
+	}
+	if body.Error.Code == api.CodeRateLimited {
+		return answer.status == http.StatusServiceUnavailable
+	}
+	return body.Error.Code == api.CodeProviderError || body.Error.Code == api.CodeQuotaExhausted
 }

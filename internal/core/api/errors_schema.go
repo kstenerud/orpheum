@@ -54,10 +54,6 @@ func problemForm(formCodes []Code, detail *huma.Schema) *huma.Schema {
 			Extensions: map[string]any{extensibleEnum: names},
 		},
 		"message": {Type: huma.TypeString, Description: "For developers, in English"},
-		"failedHop": {
-			Type: huma.TypeString, Enum: []any{string(HopNode), string(HopProvider)},
-			Description: "The leg of the request that failed, for reachability errors",
-		},
 	}
 	if detail != nil {
 		properties["detail"] = detail

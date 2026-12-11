@@ -226,7 +226,6 @@ it("says each of Connect's refusals in its own words, and goes nowhere (D527 §4
           error: {
             code: "providerError",
             message: "a note for developers",
-            failedHop: "provider",
             detail: { reason: "unavailable" },
           },
         },

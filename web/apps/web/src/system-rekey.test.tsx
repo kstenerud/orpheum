@@ -37,7 +37,6 @@ function providerRefusal(status: number, reason: string): Answer {
         code: "providerError",
         message: "a note for developers",
         detail: { reason },
-        failedHop: "provider",
       },
     },
   ];

@@ -482,10 +482,8 @@ func (server *Server) askDiscoveryAgain(ctx context.Context, input *Authorizatio
 
 // failingLeg is a discovery that did not answer, or answered what does not hold, as the API refuses it.
 func failingLeg(err error) error {
-	failure := newDetailedError(http.StatusBadGateway, err.Error(),
+	return newDetailedError(http.StatusBadGateway, err.Error(),
 		ProviderRefusalDetailBody{Reason: ReasonUnavailable})
-	failure.ErrorBody.Error.FailedHop = HopProvider
-	return failure
 }
 
 // discoveryStatusBody is a status as the API sends it.

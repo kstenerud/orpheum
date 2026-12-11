@@ -82,31 +82,20 @@ func codes() []Code {
 	}
 }
 
-// Hop names the leg of a request that failed, for reachability errors (cut-a §5.2).
-type Hop string
-
-// The legs a request can fail on that the server names.
-const (
-	// HopNode names the node as the leg that failed.
-	HopNode Hop = "node"
-	// HopProvider is the failing leg when a provider, TMDB or OpenSubtitles, is (cut-a §5.2).
-	HopProvider Hop = "provider"
-)
-
 // ErrorBody is the one shape every error leaves in: {"error": {...}}.
 type ErrorBody struct {
 	Error ProblemBody `json:"error"`
 }
 
-// ProblemBody is the inside of an error: its code, a note for developers, the leg that failed,
-// and what the code carries in its detail. The API document gives it one form per code that has
+// ProblemBody is the inside of an error: its code, a note for developers, and what the code carries
+// in its detail. The code says which leg failed (nodeSilent, providerError, mediaUnreachable), so
+// there is no other field for it (D675 §8). The API document gives it one form per code that has
 // detail, and one for the codes that have none, so a client that narrows by code reads its detail
 // typed: numbers are numbers.
 type ProblemBody struct {
-	Code      Code          `json:"code"`
-	Message   string        `json:"message"`
-	Detail    problemDetail `json:"detail,omitempty"`
-	FailedHop Hop           `json:"failedHop,omitempty"`
+	Code    Code          `json:"code"`
+	Message string        `json:"message"`
+	Detail  problemDetail `json:"detail,omitempty"`
 }
 
 // Error is an API error with its HTTP status. Handlers return it; huma writes its body.
@@ -176,7 +165,7 @@ func newDetailedError(status int, message string, detail problemDetail) *Error {
 // invalidRequestAt is a refusal of what a request carries, naming where: a field such as
 // body.rootPaths, query.cursor or body.valuesByKey.<key>, or body when the request as a whole is
 // wrong. A client names the field in its own words from location (D188 §1), so every
-// invalid_request a handler sends is built here; TestArch_EveryInvalidRequestSaysWhere holds it.
+// invalidRequest a handler sends is built here; TestArch_EveryInvalidRequestSaysWhere holds it.
 func invalidRequestAt(status int, location, message string) *Error {
 	return newDetailedError(status, message, InvalidRequestDetailBody{
 		Problems: []RequestProblemBody{{Location: location, Message: message}},
@@ -261,7 +250,7 @@ func problemDetails() []problemDetail {
 	}
 }
 
-// InvalidRequestDetailBody is invalid_request's detail: each problem found in the request, by
+// InvalidRequestDetailBody is invalidRequest's detail: each problem found in the request, by
 // where it is, never by the value submitted (D194 §5).
 type InvalidRequestDetailBody struct {
 	Problems []RequestProblemBody `json:"problems"`

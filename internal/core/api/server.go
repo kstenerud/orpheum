@@ -256,7 +256,7 @@ func documentConfig(schemas huma.Registry) huma.Config {
 	config.DocsPath = "" // the docs page loads scripts from a CDN; the document itself is served
 	config.CreateHooks = nil
 	config.Info.Description = "The Orpheum media server's client API (cut-a §5). Errors have one shape: " +
-		"an object whose error holds a code, a message, a detail and, for a reachability error, the failedHop." +
+		"an object whose error holds a code, a message and, where the code has one, a detail." +
 		openDescription
 	declareCallers(&config)
 	config.Formats = strictJSONFormats()
@@ -512,7 +512,7 @@ func (server *Server) requireSignedInOrGuest(
 	return dependencies, principal, nil
 }
 
-// The reasons a request is not signed in, in auth_required's detail, so a client can tell the
+// The reasons a request is not signed in, in authRequired's detail, so a client can tell the
 // person why (cut-a §5.2): a session that was ended, one that lapsed, or none.
 const (
 	ReasonSessionEnded   = "sessionEnded"
@@ -520,7 +520,7 @@ const (
 	ReasonNoSession      = "noSession"
 )
 
-// notSignedInError is auth_required with why.
+// notSignedInError is authRequired with why.
 func notSignedInError(err error) *Error {
 	reason, message := ReasonNoSession, "sign in first"
 	switch {

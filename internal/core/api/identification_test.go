@@ -247,8 +247,9 @@ func TestIdentification_AProvidersRateLimitSaysWhichAndHowLongAsSubtitlesDo(t *t
 	answer := harness.do(t, http.MethodPost, "/items/10/match", admin,
 		map[string]string{"provider": "tmdb", "providerId": "2"})
 	wantErrorSaying(t, answer, http.StatusServiceUnavailable, api.CodeRateLimited, "TMDB asks us to wait")
-	if !strings.Contains(answer.body, `"retryAfterMs":3000`) ||
-		!strings.Contains(answer.body, `"failedHop":"provider"`) {
+	// The provider as the failing leg is the 503 its code comes with, which wantErrorSaying holds: a
+	// limit of the core's own answers 429 (D675 §8: the code and its answer say which leg failed).
+	if !strings.Contains(answer.body, `"retryAfterMs":3000`) {
 		t.Errorf("a rate limited choice: %s, want the wait and the provider as the failing leg (cut-a §5.2)",
 			answer.body)
 	}
@@ -269,8 +270,9 @@ func TestIdentification_AMissingOrRefusedKeySaysWhyWithTheProviderAsTheFailingLe
 		answer := harness.do(t, http.MethodPost, "/items/10/match", admin,
 			map[string]string{"provider": "tmdb", "providerId": "2"})
 		wantError(t, answer, http.StatusServiceUnavailable, api.CodeProviderError)
-		if !strings.Contains(answer.body, `"reason":"`+reason+`"`) ||
-			!strings.Contains(answer.body, `"failedHop":"provider"`) {
+		// providerError, which wantError holds, is the code that names the provider as the failing leg
+		// (D675 §8).
+		if !strings.Contains(answer.body, `"reason":"`+reason+`"`) {
 			t.Errorf("%v: %s, want reason %s and the provider as the failing leg", failure, answer.body, reason)
 		}
 	}

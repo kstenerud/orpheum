@@ -582,8 +582,10 @@ func TestPlayback_SaysWhichLegFailed(t *testing.T) {
 	silent := harness.getBytePath(t, decided.URL, user, false, "")
 	harness.nodes.isAway.Store(false)
 	if silent.status != http.StatusServiceUnavailable ||
-		!strings.Contains(silent.body, `"code":"nodeSilent"`) || !strings.Contains(silent.body, `"failedHop":"node"`) {
-		t.Errorf("a silent node: %d %s, want 503 node_silent at hop node", silent.status, silent.body)
+		!strings.Contains(silent.body, `"code":"nodeSilent"`) || strings.Contains(silent.body, `failedHop`) {
+		t.Errorf("a silent node: %d %s, want 503 nodeSilent, the code that names the node's leg, and "+
+			"no other field for it (D675 §8)",
+			silent.status, silent.body)
 	}
 	harness.nodeBytes.mutex.Lock()
 	harness.nodeBytes.isSilent, harness.nodeBytes.status = false, http.StatusConflict

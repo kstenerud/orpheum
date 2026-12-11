@@ -4526,7 +4526,7 @@ export interface components {
             /** @description How the others see you */
             name: string;
             secret: string;
-            /** @description Leave the other session you are in, which a join is refused for otherwise (in_another_session) */
+            /** @description Leave the other session you are in, which a join is refused for otherwise (inAnotherSession) */
             shouldLeaveOther?: boolean;
         };
         JoinTogetherOutputBody: {
@@ -5263,87 +5263,47 @@ export interface components {
             /** @enum {string} */
             code: "authRequired";
             detail?: components["schemas"]["SignedOutDetailBody"];
-            /**
-             * @description The leg of the request that failed, for reachability errors
-             * @enum {string}
-             */
-            failedHop?: "node" | "provider";
             /** @description For developers, in English */
             message: string;
         } | {
             /** @enum {string} */
             code: "invalidRequest";
             detail?: components["schemas"]["InvalidRequestDetailBody"];
-            /**
-             * @description The leg of the request that failed, for reachability errors
-             * @enum {string}
-             */
-            failedHop?: "node" | "provider";
             /** @description For developers, in English */
             message: string;
         } | {
             /** @enum {string} */
             code: "rateLimited";
             detail?: components["schemas"]["RateLimitedDetailBody"];
-            /**
-             * @description The leg of the request that failed, for reachability errors
-             * @enum {string}
-             */
-            failedHop?: "node" | "provider";
             /** @description For developers, in English */
             message: string;
         } | {
             /** @enum {string} */
             code: "quotaExhausted";
             detail?: components["schemas"]["QuotaExhaustedDetailBody"];
-            /**
-             * @description The leg of the request that failed, for reachability errors
-             * @enum {string}
-             */
-            failedHop?: "node" | "provider";
             /** @description For developers, in English */
             message: string;
         } | {
             /** @enum {string} */
             code: "providerError";
             detail?: components["schemas"]["ProviderRefusalDetailBody"];
-            /**
-             * @description The leg of the request that failed, for reachability errors
-             * @enum {string}
-             */
-            failedHop?: "node" | "provider";
             /** @description For developers, in English */
             message: string;
         } | {
             /** @enum {string} */
             code: "mediaUnreachable";
             detail?: components["schemas"]["MediaUnreachableDetailBody"];
-            /**
-             * @description The leg of the request that failed, for reachability errors
-             * @enum {string}
-             */
-            failedHop?: "node" | "provider";
             /** @description For developers, in English */
             message: string;
         } | {
             /** @enum {string} */
             code: "inAnotherSession";
             detail?: components["schemas"]["InAnotherSessionDetailBody"];
-            /**
-             * @description The leg of the request that failed, for reachability errors
-             * @enum {string}
-             */
-            failedHop?: "node" | "provider";
             /** @description For developers, in English */
             message: string;
         } | {
             /** @enum {string} */
             code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "receivingACast" | "castingHere" | "linkUsed" | "internal";
-            /**
-             * @description The leg of the request that failed, for reachability errors
-             * @enum {string}
-             */
-            failedHop?: "node" | "provider";
             /** @description For developers, in English */
             message: string;
         };
