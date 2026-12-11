@@ -16,7 +16,7 @@ import {
 
 import { fromCacheBy } from "./cache-hit.ts";
 import { FirstPieces } from "./first-piece.ts";
-import { recoverFromDecodingErrors } from "./decode-recovery.ts";
+import { giveUpWhatCannotBeDecoded, recoverFromDecodingErrors } from "./decode-recovery.ts";
 import { tooEarlyStatus, type PlaybackFailed } from "./failure.ts";
 import { ChunkErrorController, chunkLoadPolicy } from "./chunk-load-policy.ts";
 import { orpheumAbr, type OrpheumAbr } from "./abr-controller.ts";
@@ -644,11 +644,11 @@ export function choosingOptionsOf(
 }
 
 /**
- * Tells onFailed when the playback cannot go on (failOnFatal), what failed with it, and asks a load
- * that failed again instead (loadOnAfterFailures), recovers once from a fatal decoding error and
- * gives its quality up at a second (recoverFromDecodingErrors) or steps over a chunk the core cannot make (skipChunksNotMade), the
- * film's own picture given up there instead (D500 §2), each
- * heard first, so failOnFatal passes it by. Returns the stopping.
+ * Tells onFailed when the playback cannot go on (failOnFatal), what failed with it; asks a failed load
+ * again (loadOnAfterFailures); recovers once from a fatal decoding error, giving its quality up at a
+ * second (recoverFromDecodingErrors), the own picture at the video's (giveUpWhatCannotBeDecoded); and
+ * steps over a chunk the core cannot make (skipChunksNotMade), the film's own picture given up there
+ * instead (D500 §2): each heard first, so failOnFatal passes it by. Returns the stopping.
  */
 export function failOrLoadOn(
   hls: Hls,
@@ -667,6 +667,7 @@ export function failOrLoadOn(
     carrierOf: mediaCarrierOf,
     quality: abr.choosing,
   });
+  const stopUndecodable = giveUpWhatCannotBeDecoded(hls, video, abr.choosing);
   const stopSkipping = skipChunksNotMade(hls, video, {
     note: linkNoter(video),
     quality: abr.choosing,
@@ -675,6 +676,7 @@ export function failOrLoadOn(
   return () => {
     stopLoadingOn();
     stopRecoveringDecoding();
+    stopUndecodable();
     stopSkipping();
   };
 }

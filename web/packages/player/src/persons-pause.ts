@@ -9,7 +9,9 @@ import { ownSoundGivenUpOf, playerOwnSoundGivenUpEvent } from "./skip-unmade.ts"
 /**
  * Whether the person paused video, as against its never having played or having failed, emptied or
  * ended, none of which a person asks for: a pause of one holding media, until it plays again (D375
- * §2, a person's pause). isPausedAtFirst is a pause the person made before this video, carried to it:
+ * §2, a person's pause). A pause of a video in error is the browser's: Chrome on a Mac paused file
+ * 59121 as it errored decoding its own picture, and its playback, opened again, would have stood
+ * paused (staging, 2026-12-11; giveUpWhatCannotBeDecoded). isPausedAtFirst is a pause the person made before this video, carried to it:
  * a film opened paused where its cast's receiver had it paused (D564 §1), or the video before it of
  * the same playback; it holds until the video plays. A cast started from the film keeps this pause,
  * the caster's, and no other (the owner, 2026-11-08; the web's play.tsx useNotesWhereItPlays). A
@@ -29,7 +31,8 @@ export function watchPersonsPause(
     isPaused = false;
   };
   const paused = (): void => {
-    isPaused ||= hasMedia(video) && !video.ended && !startGateOf(video).isOwnPause();
+    isPaused ||=
+      hasMedia(video) && !video.ended && video.error === null && !startGateOf(video).isOwnPause();
   };
   video.addEventListener("play", played);
   video.addEventListener("pause", paused);

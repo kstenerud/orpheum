@@ -277,7 +277,14 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   every one above it, never chosen again in that playback (`isAppendRefused`, `appendRefused`), and
   is reported as a quality given up is, so a film's own picture refused is not offered that device
   again (D629): a Fire TV stick refused film 219's own picture and stepped back up to it 42 s later,
-  to be refused again (staging, 2026-12-06; `abr-refused.test.ts`).
+  to be refused again (staging, 2026-12-06; `abr-refused.test.ts`). The video's own decoding
+  error (a MediaError of code 3), which hls.js only logs, gives the film's own picture up at once
+  where the video stands, by the standstill's give-up, when it is the quality playing and loading
+  (`giveUpWhatCannotBeDecoded`, `giveUpLoading`); the browser's pause at the error is no
+  person's (`watchPersonsPause`), so the playback opened again plays on: Chrome on a Mac paused file
+  59121 at its picture coded as fields, nothing being appended, until a press and the standstill
+  gave it up 17 s later (staging, 2026-12-11; `abr-undecodable.test.ts`, VQ487). A ladder quality's
+  is left to the standstill.
 - **A chunked playback keeps its sound's place as its quality moves between audio groups**: the
   top of a film's ladder plays its own sound in a group of its own, every group in one order
   (D368 §3), and the rendition playing, or chosen, is set again in each new group before hls.js

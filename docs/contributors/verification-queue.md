@@ -5490,3 +5490,18 @@ item, and the owner is given only the steps that table says the lead cannot do (
   stayed portrait; the controls stayed under the film, went over it on its side and came back.
   Step 4 is open: the film walked offered no Tell the admin.
   (`web/apps/web/src/upright.test.tsx`)
+- [ ] **VQ487** — A video that errors decoding the film's own picture, nothing being appended,
+  gives the picture up at once and plays on without a press (built in "fix(web): a video that
+  errors decoding the film's own picture gives it up at once and plays on"). Before it, file 59121
+  (progressive, then coded as fields from 15 s) jumped to 14 s in Chrome on a Mac paused by itself,
+  and only a press of Play and 5 s of standing still gave its picture up (staging, 2026-12-11).
+  Only Chrome on a Mac errors so (idiosyncrasies.md); which of its pause and error events comes
+  first only it shows. On staging, in Chrome on the owner's Mac:
+  1. Play file 59121 on its copied picture, let it load to about 75 s, then jump to 14 s. Report
+     whether, within a second of the picture stopping, it plays on from about 14.6 s without a
+     press, and whether the core's log holds `qualityUnplayable` then `playbackStarted
+     cause=ownPictureGivenUp` within that second, with no `"a playing player's position stood
+     still"` before them.
+  2. Do it again, pressing Pause at 13 s, then jumping to 14 s. Report whether the playback
+     opened again stays paused.
+  (`web/packages/player/src/abr-undecodable.test.ts`)

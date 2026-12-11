@@ -18,6 +18,7 @@
 
 import Hls, { type ErrorData } from "hls.js";
 
+import { ownPictureLevel } from "./abr-choice.ts";
 import { isRecovered, loadAgainFrom, recoverFrom } from "./abr-controller.ts";
 import { hlsFailureText } from "./diagnosis.ts";
 import { resumePositionOf, type ResumingHls } from "./resume-position.ts";
@@ -47,6 +48,50 @@ export interface GivingUpQuality {
   readonly canGiveUpLoading: () => boolean;
   /** Gives the quality loading up as unplayable here, loading again from positionS below it. */
   readonly giveUpLoading: (positionS: number) => void;
+}
+
+/** MediaError.MEDIA_ERR_DECODE: the browser could not decode what it was given. */
+const mediaErrorDecode = 3;
+
+/** The quality the video's decoding error gives up, the film's own picture: the playback's Choosing (abr.ts). */
+export interface GivingUpOwnPicture extends GivingUpQuality {
+  /** The highest quality it may ever load, below any given up already. */
+  readonly topLevel: () => number;
+}
+
+/**
+ * Gives the film's own picture up at once when the video errors decoding it (a MediaError of code
+ * 3), where it is the quality both playing and loading and not given up already: the third way it is
+ * found unplayable, after a refused append (appendRefused) and a standstill (lookAtPlaying), through
+ * the standstill's give-up (giveUpLoading, from where the video stands, resumePositionOf). hls.js
+ * only logs the video's error (buffer-controller.ts, _onMediaError) and makes one of it only at the
+ * next append: with the buffer full, nothing was appended, the video paused by itself and stood
+ * 17 s, until a press and the standstill gave the picture up (file 59121, its picture coded as
+ * fields from 15 s, Chrome on a Mac; staging, 2026-12-11). A ladder quality's is left to the
+ * standstill. Returns the stopping.
+ */
+export function giveUpWhatCannotBeDecoded(
+  hls: Pick<Hls, "levels" | "currentLevel" | "loadLevel"> & ResumingHls,
+  video: Pick<HTMLMediaElement, "error" | "addEventListener" | "removeEventListener">,
+  quality: () => GivingUpOwnPicture | undefined,
+): () => void {
+  const onError = (): void => {
+    const giving = quality();
+    const own = ownPictureLevel(hls.levels);
+    if (
+      video.error?.code === mediaErrorDecode &&
+      giving?.canGiveUpLoading() === true &&
+      hls.currentLevel === own &&
+      hls.loadLevel === own && // the quality giveUpLoading gives up
+      own <= giving.topLevel()
+    ) {
+      giving.giveUpLoading(resumePositionOf(hls));
+    }
+  };
+  video.addEventListener("error", onError);
+  return () => {
+    video.removeEventListener("error", onError);
+  };
 }
 
 /**
