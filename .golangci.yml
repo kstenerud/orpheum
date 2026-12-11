@@ -609,6 +609,18 @@ linters:
           pkg: '^net/http$'
           msg: "[outbound] build the client with internal/platform/outbound.NewClient; Go's defaults read HTTP_PROXY (D204)"
 
+        # A goroutine starts through pkg/guard, which recovers a panic at its top (D678). The go
+        # statement itself is TestArch_NoBareGoStatement's; these are the starts it does not show.
+        - pattern: '^time\.AfterFunc$'
+          pkg: '^time$'
+          msg: "[guard] start it with guard.AfterFunc (pkg/guard): a panic on a timer's goroutine ends the process (D678)"
+        - pattern: '^context\.AfterFunc$'
+          pkg: '^context$'
+          msg: "[guard] start it with guard.AfterContext (pkg/guard): a panic on its goroutine ends the process (D678)"
+        - pattern: '^sync\.WaitGroup\.Go$'
+          pkg: '^sync$'
+          msg: "[guard] start it with a guard.Group's Go (pkg/guard): a panic on its goroutine ends the process (D678)"
+
         # A context is created at the top (cmd/orpheum) or by a test (t.Context), and passed down.
         - pattern: '^context\.(Background|TODO)$'
           pkg: '^context$'
@@ -705,6 +717,9 @@ linters:
       - path: ^internal/platform/outbound/
         linters: [forbidigo]
         text: '\[outbound\]'
+      - path: (^pkg/guard/|_test\.go$|test/[^/]+\.go$|^internal/testutil/)
+        linters: [forbidigo]
+        text: '\[guard\]'
       - path: _test\.go$
         linters: [forbidigo]
         text: '\[panic\]'

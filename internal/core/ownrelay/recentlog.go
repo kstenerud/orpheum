@@ -49,8 +49,9 @@ func (service *Service) RecentLog(ctx context.Context) (nodeproto.RecentLog, err
 	if err != nil {
 		return nodeproto.RecentLog{}, fmt.Errorf("reach the relay at %s: %w", paired.Address, err)
 	}
-	conn, _ := reached.(*tls.Conn)                              //nolint:errcheck // a tls.Dialer gives a *tls.Conn
-	defer func() { _ = conn.Close() }()                         //nolint:errcheck // the answer is read
+	conn, _ := reached.(*tls.Conn)      //nolint:errcheck // a tls.Dialer gives a *tls.Conn
+	defer func() { _ = conn.Close() }() //nolint:errcheck // the answer is read
+	//nolint:forbidigo // [guard] one standard-library Close, and no logger in reach (D678)
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() }) //nolint:errcheck // to end it
 	defer stop()
 	exporter, err := relaypair.Exporter(conn.ConnectionState())

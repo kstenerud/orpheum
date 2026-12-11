@@ -53,8 +53,9 @@ func Pair(ctx context.Context, address, typedCode, coreID string) (Paired, error
 	if err != nil {
 		return Paired{}, fmt.Errorf("reach the relay at %s: %w", address, err)
 	}
-	conn, _ := reached.(*tls.Conn)                              //nolint:errcheck // a tls.Dialer gives a *tls.Conn
-	defer func() { _ = conn.Close() }()                         //nolint:errcheck // the outcome is decided
+	conn, _ := reached.(*tls.Conn)      //nolint:errcheck // a tls.Dialer gives a *tls.Conn
+	defer func() { _ = conn.Close() }() //nolint:errcheck // the outcome is decided
+	//nolint:forbidigo // [guard] one standard-library Close, and no logger in reach (D678)
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() }) //nolint:errcheck // to end it
 	defer stop()
 	return pairOver(conn, code, relaypair.Household(coreID))

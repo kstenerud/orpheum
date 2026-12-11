@@ -265,6 +265,7 @@ func bind(ctx context.Context, connection net.Conn) error {
 	}
 	waiting, cancel := context.WithTimeout(ctx, stunWait)
 	defer cancel()
+	//nolint:forbidigo // [guard] one standard-library deadline, and no logger in reach (D678)
 	stopWaiting := context.AfterFunc(waiting, func() {
 		_ = connection.SetDeadline(time.Unix(1, 0)) //nolint:errcheck // a deadline in the past wakes the read
 	})

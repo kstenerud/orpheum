@@ -683,6 +683,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D675](working-notes.md#d675--a-client-says-the-protocol-version-it-speaks-and-who-it-is-wherever-it-speaks-to-the-core-and-an-error-has-one-shape-for-ever-amending-d670-3-and-d672-2) A client says the protocol version it speaks, and who it is, wherever it speaks to the core, and an error has one shape for ever, amending D670 §3 and D672 §2
 - [D676](working-notes.md#d676--a-play-that-copies-a-picture-and-drops-frames-with-its-buffer-full-has-the-film-sampled-for-fields-where-it-is-and-moves-to-its-twin-if-they-are-found-amending-d645) A play that copies a picture and drops frames with its buffer full has the film sampled for fields where it is, and moves to its twin if they are found, amending D645
 - [D677](working-notes.md#d677--a-viewing-is-at-trakt-once-and-here-once-unlinking-keeps-trakts-time-for-a-play-and-a-carried-play-is-sent-only-where-its-first-title-cannot-be-amending-d622) A viewing is at Trakt once and here once: unlinking keeps Trakt's time for a play, and a carried play is sent only where its first title cannot be, amending D622
+- [D678](working-notes.md#d678--a-stray-panic-never-ends-the-server-every-goroutine-starts-through-pkgguard-and-each-unit-of-work-fails-alone) A stray panic never ends the server: every goroutine starts through pkg/guard, and each unit of work fails alone
 
 ## Archived
 

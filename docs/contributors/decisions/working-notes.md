@@ -37659,3 +37659,47 @@ not been kept; the account's history grew by 3 and no title stood in it twice (i
 The privacy page says what §3 keeps (the owner, 2026-12-12: "Privacy sentence is fine"): an unlink
 leaves each viewing that was sent with the time Trakt holds for it, so that linking again sends
 none twice (`privacy.traktToken`; D622 §13).
+
+## D678 — A stray panic never ends the server: every goroutine starts through pkg/guard, and each unit of work fails alone
+
+**Date:** 2026-12-11. **Status:** the owner's decision (2026-12-11: "nothing can bring the server
+down except for a fundamental problem that makes continuing impossible. Stray panics anywhere need
+to be caught intelligently", and, on where to catch them, "guard at work edges, like at the job
+boundary or other things shaped like tasks"), built.
+
+**Why.** Production's v0.8.39 went down in a loop on one library's NFO file: a panic on a
+goroutine no one recovers ends a Go process, whatever the rest of it was doing, and the restart
+met the same file. Go recovers a panic only on the goroutine it happens on, so the guard has to
+stand at every goroutine's top, and a guard only there would still lose all of a pass, a sweep or
+a socket to one bad item.
+
+**Decision.**
+
+1. **One sanctioned start.** A goroutine of the program's starts through `pkg/guard` (`Go`,
+   `GoCall`, `Group`, `Loop`, `AfterFunc`, `AfterContext`), and a callback handed to pion is
+   wrapped in `guard.Callback`. A panic at a goroutine's top is counted (`guard.Recovered`) and
+   logged with its name, value and stack, and the process goes on.
+2. **A unit of work fails alone** (`guard.Call`, `guard.Run`): a job, a sweep, one library's
+   pass, a listener, a request, a socket's message, a node's task. It fails as it would on an
+   error, and the next unit runs. A request is answered 500 in D675 §8's shape.
+3. **A loop the program needs is started again** (`guard.Loop`), after a wait doubling from 1 s
+   to 1 min, building its state afresh.
+4. **Where going on would be unsound, the smallest thing that holds the state ends instead:** a
+   node's session whose task panicked is cancelled and the node says hello again; a run whose
+   watch or film server panicked is stopped.
+5. **Only a fundamental failure ends the process:** the database cannot be opened, a listener
+   cannot bind, the configuration is invalid. None is a panic.
+6. **What no recover catches is not claimed:** a fatal error of the runtime's (a concurrent map
+   write, memory exhausted, a stack overflow), a deadlock, and a panic in a library's own code on
+   a goroutine it started. The container's restart policy answers those.
+
+The inventory of every start and edge, the state a recovered panic may leave half changed, and
+what was not converted:
+[panic-inventory-2026-12-11.md](../design/research/panic-inventory-2026-12-11.md).
+
+Enforced by `TestArch_NoBareGoStatement` (no go statement, and no bare function given to a pion
+callback, outside pkg/guard, tests and test support) and forbidigo's `[guard]` entries
+(`time.AfterFunc`, `context.AfterFunc`, `sync.WaitGroup.Go`). Six `context.AfterFunc` calls stay
+as they are, each marked where it stands (the owner, 2026-12-11: "1,2: accepted"): the work of each
+is one standard-library `Close` or deadline, and no logger is in reach (ownrelay's two, portmap's
+two, reachability's, the TURN server's).

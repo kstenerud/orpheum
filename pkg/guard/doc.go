@@ -42,11 +42,17 @@
 //     is served; net/http's own abort is let through.
 //     TestHandler_ARequestThatPanicsIsAnsweredAndTheNextIsServed,
 //     TestHandler_LetsNetHTTPsOwnAbortThrough.
+//   - No goroutine of the program's starts anywhere else: no go statement, and no bare function
+//     given to a pion callback, outside this package, tests and test support (D678).
+//     TestArch_NoBareGoStatement, which TestArch_NoBareGoStatement_SeesAStartAndPassesAGuardedOne
+//     shows sees a start; forbidigo's [guard] entries refuse time.AfterFunc, context.AfterFunc
+//     and sync.WaitGroup.Go.
 //   - It imports nothing from the module. The depguard rule pkg-is-a-leaf and
 //     TestArch_PublicPackagesImportNothingInternal.
 //
 // # Read before changing
 //
+//   - D678: a stray panic never ends the server; what a guard does at each kind of start.
 //   - D233 §6: a job's handler that panics fails as the tool's failure.
 //   - D675 §8: the API's one error shape, which the core's server answers a panicked request in.
 //

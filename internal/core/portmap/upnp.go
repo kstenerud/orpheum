@@ -95,6 +95,7 @@ func (service *Service) searchRouter(ctx context.Context, gateway netip.Addr, se
 	}
 	waiting, cancel := context.WithTimeout(ctx, searchWait)
 	defer cancel()
+	//nolint:forbidigo // [guard] one standard-library deadline, and no logger in reach (D678)
 	stopWaiting := context.AfterFunc(waiting, func() {
 		_ = connection.SetReadDeadline(time.Unix(1, 0)) //nolint:errcheck // a deadline in the past wakes the read
 	})

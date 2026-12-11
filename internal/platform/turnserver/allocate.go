@@ -28,7 +28,8 @@ func Allocate(ctx context.Context, server string, credential Credential) error {
 	if err != nil {
 		return fmt.Errorf("the allocation's socket: %w", err)
 	}
-	defer func() { _ = packets.Close() }()                         //nolint:errcheck // the outcome is known
+	defer func() { _ = packets.Close() }() //nolint:errcheck // the outcome is known
+	//nolint:forbidigo // [guard] one standard-library Close, and no logger in reach (D678)
 	stop := context.AfterFunc(ctx, func() { _ = packets.Close() }) //nolint:errcheck // to end it
 	defer stop()
 	client, err := pionturn.NewClient(&pionturn.ClientConfig{

@@ -5470,4 +5470,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Turn the phone on its side, then back upright. Report whether the controls move over the
      picture on its side and back under it upright.
   4. On a film whose file has a sound offset, press the Sound menu's Tell the admin. Report whether its Report a problem stays open.
+  Steps 1–3 passed (the lead, the Pixel on staging, 2026-12-11): the dialog stayed open with the
+  keyboard up, the window 675 → 383 high and its orientation query landscape while the screen's
+  stayed portrait; the controls stayed under the film, went over it on its side and came back.
+  Step 4 is open: the film walked offered no Tell the admin.
   (`web/apps/web/src/upright.test.tsx`)
