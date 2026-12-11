@@ -37340,40 +37340,60 @@ key refused are a bug.
    gate says so: a test over the wire's types fails when they change and the version does not
    (principles §17). A key added without it is D670's case again, an old page and a new core that
    believe they agree.
-3. **A side says the range it speaks, lowest and highest, and the core picks.** The web client,
-   which the core serves, speaks one version. A native app cannot reload into the core's version: a
-   core updated before the app, or an app before the core, must still meet inside the range. How a
-   core speaks an older version than its newest (which keys it sends) is decided when the first
-   native client is built (D85's additive rule is where it starts); the wire's shape allows it from
-   now.
-4. **A connection says it once, in its hello; a request of the API says it each time, in a header.**
-   A WebSocket's version cannot change after its hello, so its later messages carry none (Watch
-   Together's `v` on every message goes). An API request has no hello.
-5. **What the browser fetches itself carries no version** and is asked for none: the client's own
-   code, pictures, media a `<video>` or a Cast device loads, and D586's message, which stays the one
-   question askable before anything else. The exempt routes are a list in the code, and a test
-   holds every other route to §4.
-6. **With its version a side says its name and its release:** in each hello and its answer, and in
-   headers on an API request. The name is the codebase's, ours beginning `orpheum-` (`orpheum-core`,
-   `orpheum-web`, `orpheum-android`, `orpheum-ios`, `orpheum-amazon`), another's whatever its makers
-   choose; the release is its official version, "0.8.34". Each side keeps the other's for the
+3. **A side says the range it speaks, lowest and highest, and the core picks, from now.** Clients of
+   another release than the core's speak to it already: a page opened through a discovery runs the
+   discovery's client, the discovery's loader calls the API itself, the Cast receiver a Chromecast
+   runs is the discovery's build (D467), and the Mac app asks the core's health. Each says the one
+   version it speaks; the core answers the range it speaks. How a core speaks an older version than
+   its newest starts from D85's additive rule.
+4. **The version is said in D586's message and in each connection's hello, and in no header.** The
+   core is called across origins, and a header a core does not yet allow fails the browser's
+   preflight, which a page sees as a dead network and no error (the owner, 2026-12-11, shown it:
+   "agreed"). D586's message is asked before a client's first call already, by the client at the
+   core's own origin and by the loader under a discovery. A WebSocket's version cannot change after
+   its hello, so its later messages carry none (Watch Together's `v` on every message goes), and the
+   live hello, which carried none (D673 §1), carries it and is answered. A single request of the API
+   is not checked: a page of the core's own client is told by `X-Orpheum-Client` on every answer
+   that it is out of date, as now.
+5. **So no route is exempt, and none is held to a header.** `/health` stays as it is for ever: compose
+   files on people's disks ask it with no headers.
+6. **With its version a side says its name and its release,** in D586's message and in each hello and
+   its answer, under keys of their own, `name` and `release`: a hello's `client` stays the built
+   script's name. The name is the codebase's, ours beginning `orpheum-` (`orpheum-core`,
+   `orpheum-web`, `orpheum-loader`, `orpheum-cast`, `orpheum-mac`, `orpheum-android`), another's
+   whatever its makers choose; the release is what the build knows, `git describe`'s, a `v` and
+   perhaps commits past a tag, and none on a development page. Each side keeps the other's for the
    connection, for its logs and reports. They are a claim: capped in length, escaped where logged,
    and nothing is decided by them.
-7. **A peer that does not speak a version says so in an error and ends the connection,** or refuses
-   the request.
-8. **An error has one shape for ever: a code and a text.** A receiver reads it whatever else is in
-   the message and whatever the versions, and treats a code it does not know as fatal. The code is
-   what a client acts on; the text is English, for logs, and never shown to a person: what a person
-   reads is the client's own sentence, chosen by the code and translated. The shape is the API's
-   as it stands, `{"error": {"code", "message"}}` (`ErrorBody`), used on the sockets too in place of
-   their `rejected` message, so that there is one shape (the owner, 2026-12-11, shown that it
-   exists: "If we already have an error shape, let's keep using it, and expand its use into the full
-   design we made"; the spelling `errorResponse` and `errorCode`, agreed the same day before that,
-   goes). Its `failedHop` goes at the same break: the core sets it and no client reads it, and the
-   codes say which leg failed (the owner: "Agreed on your recommendations").
-9. **A client that can mend it does:** the web client reloads, once, and not under a film until its
-   person leaves it, as now. Behind a loader a reload can bring the same client back, so refused
-   again it says so.
+7. **A peer that does not speak a version says so in an error and ends the connection.**
+8. **An error has one shape for ever: a code and a text, and a `detail` where the code has one.** A
+   receiver reads it whatever else is in the message and whatever the versions. The code is what a
+   client acts on; the text is English, for logs, and never shown to a person: what a person reads
+   is the client's own sentence, chosen by the code and translated. The shape is the API's as it
+   stands, `{"error": {"code", "message"}}` (`ErrorBody`), used on the sockets too in place of their
+   `rejected` message, so that there is one shape (the owner, 2026-12-11, shown that it exists: "If
+   we already have an error shape, let's keep using it, and expand its use into the full design we
+   made"; the spelling `errorResponse` and `errorCode`, agreed the same day before that, goes). Its
+   `failedHop` goes at the same break: the core sets it and no client reads it, and the codes say
+   which leg failed (the owner: "Agreed on your recommendations").
+   - **On a socket an error is one of two kinds, and says which:** one refuses a single command, and
+     the connection goes on (Watch Together's `forbidden`, `stale`, `invalidRequest`, `notFound`,
+     with the `basedOnSeq` and `key` they carry beside the error); one ends the connection. A code
+     not known is fatal in the second kind alone; of the API's, a client says its general sentence
+     and goes on, as now.
+   - **Every answer of an error under the API's prefix is in the shape:** an unknown path or
+     method, the LAN's host check, a socket asked for before the server is ready, the idempotency
+     fallback, which leave as plain text today. A socket's close reason is its error's code.
+9. **A client that can mend it does, once.** The web client reloads, under one mark in the tab for
+   every cause of a reload (three exist), and never under a film until its person leaves it, which
+   Watch Together's version reload does not look at today. A reload mends only a page of the core's
+   own client: a discovery's page gets the discovery's client again, and says §10's words at once.
+   **A Cast receiver refused for its version ends the cast and tells its sender why;** the television
+   goes back to idle, and the sender's page says "Casting stopped. Cast again.", which loads the
+   receiver afresh. Refused again on the next cast from that page, it says §10's words. The
+   discovery's pin moves before, or with, a core's release that stops speaking the receiver's
+   version, so that the receiver is never the older (the owner, 2026-12-11: "ok, go with your
+   recommendation").
 10. **Where it cannot, it says which of two things is true.** Nothing is broken and something is to
     be updated, the app or the server (a native app outside the range): it says which, in D586's
     words. Or the versions agree and it was refused all the same, a bug: a short sentence for what
@@ -37385,12 +37405,18 @@ key refused are a bug.
 12. **A key the core does not know is still refused** (D670 §1–2, D673): it is how a bug is seen.
     The asking goes: `/health` is asked nothing for it.
 
-**Amends** D670 §3 and D672 §2 (the asking), D672 §3 (its sentence becomes §10's), and D586 §6:
+**Amends** D670 §3 and D672 §2 (the asking), D672 §3 (its sentence becomes §10's), D673 §1 (the live
+hello says a version and is answered), and D586 §6:
 its `speaks` names this one boundary where it names `api` and `together`, the old names
 answered still for the askers that know them.
 
-**Status:** decided; not built, and to be amended before it is: checked against the code at the
-owner's word, six of its assumptions do not hold
-([d675-code-audit-2026-12-11.md](../design/research/d675-code-audit-2026-12-11.md)). It breaks the wire: every
-client reloads at the release that carries it, and that release's page meets an older core only
-through D586's message.
+**Out of its reach**, each with its own versioning or none: the WebRTC data channel's framing, the
+page and its service worker, the loader and its client (D308), a Cast sender and its receiver.
+
+**Status:** decided; not built. Amended the day it was decided, after it was checked against the
+code at the owner's word and six of its assumptions did not hold
+([d675-code-audit-2026-12-11.md](../design/research/d675-code-audit-2026-12-11.md)): §3–6 and §8–9 are
+as amended. It breaks the wire: every client reloads at the release that carries it, and that
+release's page meets an older core only through D586's message. To be researched before it is
+needed (the owner, 2026-12-11): whether the discovery's receiver could be a shell that loads the
+receiver's code from its sender's core, as the loader does the client, so that the two always agree.

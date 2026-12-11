@@ -7698,6 +7698,16 @@ with it: its sentence is D675 §10's, "You can close this page." is §11's, and 
 is scheduled (the owner, 2026-12-11). It breaks the wire; its build is scheduled by
 the owner.
 
+**Research scheduled (the owner, 2026-12-11, "schedule research to see if that other approach would
+make sense and be workable"), with D675's build:** whether the discovery's Cast receiver can be a
+shell that loads the receiver's code from its sender's core, as the loader does the web client, so
+that receiver and core are always of one release: what Google's receiver SDK and the page's content
+policy allow, how the code is reached over the paths a receiver has (the core's names, WebRTC), what
+a cast's start costs in time, and what a Chromecast keeps between casts. Its report goes under
+`design/research/`. Found on the way, for the same batch: a discovery's page is taken for a
+development page by D672's answer, and the `versionMismatch` sentence says the page is the older
+whichever is; both fall to D675 §9–10.
+
 **The D671 batch: a place belongs to one library (the owner, 2026-12-10, on where its build goes:
 "According to your recommendations").** After the 12-11 batch, whose watch work it builds on, and
 before the 12-12 batch. D671 whole: the view's one condition and the unique index, with the lists
