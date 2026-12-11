@@ -23,6 +23,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/platform/chars"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -135,10 +136,11 @@ func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *h
 	server.logger.InfoContext(ctx, "watch together: a device connected",
 		append(device, slogx.EventKey, "deviceConnected", slogx.UserAgent(request))...)
 	written := make(chan struct{})
-	go func() {
+	guard.Go(ctx, server.logger, "togetherWriter", func() {
 		defer close(written)
+		defer cancel() // a writer that panicked ends the connection, which nothing would be written to
 		writeOutbox(ctx, connection, outbox, cancel)
-	}()
+	})
 	ended := server.readInto(ctx, connection, dependencies.Together, attachment, send,
 		time.Duration(server.togetherSilence.Load()))
 	gone := together.GoneClosed
@@ -353,7 +355,9 @@ func (server *Server) readInto(
 			return err
 		}
 		if refusal == nil {
-			hub.Handle(ctx, attachment, message)
+			// One message is a unit of work of its own: one whose handling panics is dropped, logged,
+			// and the next is read. The hub holds its lock by a defer, so a panic leaves it free.
+			guard.Run(ctx, server.logger, "togetherMessage", func() { hub.Handle(ctx, attachment, message) })
 			continue
 		}
 		send(*refusal) // acting on nothing in it

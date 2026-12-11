@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"sync"
@@ -17,6 +18,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/live"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -110,10 +112,11 @@ func (server *Server) serveLiveSocket(
 	server.logger.DebugContext(ctx, "live: a device connected",
 		append([]any{slogx.EventKey, "liveDeviceConnected"}, append(device, slogx.UserAgent(request))...)...)
 	written := make(chan struct{})
-	go func() {
+	guard.Go(ctx, server.logger, "liveWriter", func() {
 		defer close(written)
+		defer cancel() // a writer that panicked ends the connection, which nothing would be written to
 		writeLive(ctx, connection, outbox, cancel)
-	}()
+	})
 	heard := liveHearing{
 		showFront: func(isInFront bool) { dependencies.Live.ShowFront(registered, isInFront) },
 		unknownType: func(kind live.MessageType) {
@@ -125,7 +128,7 @@ func (server *Server) serveLiveSocket(
 				append(device, slogx.EventKey, "liveUnknownKey", "err", "the key "+strconv.QuoteToASCII(key))...)
 		}),
 	}
-	ended := readLive(ctx, connection, send, heard, time.Duration(server.togetherSilence.Load()))
+	ended := readLive(ctx, connection, send, heard, time.Duration(server.togetherSilence.Load()), server.logger)
 	dependencies.Live.Disconnect(registered) // nothing is sent to it after this
 	server.logger.DebugContext(ctx, "live: a device disconnected",
 		append([]any{slogx.EventKey, "liveDeviceDisconnected"}, append(device, "why", ended.Error())...)...)
@@ -198,9 +201,11 @@ func onceFor(heard func(key string)) func(key string) {
 // or ctx ends or the device sends nothing for silence, and says why it ended. A message of a type it
 // does not know is only passed on: the live protocol refuses no type. One of a type it knows with a
 // key no live message has is answered rejected, unknownKey, naming the key, and nothing in it is acted
-// on (D673 §1). The server's own types, sent back, are ignored.
+// on (D673 §1). The server's own types, sent back, are ignored. Each message is a unit of work of its
+// own: one whose handling panics is logged to logger and dropped, and the next is read.
 func readLive(
 	ctx context.Context, connection togetherSocket, send live.Sender, heard liveHearing, silence time.Duration,
+	logger *slog.Logger,
 ) error {
 	for {
 		var raw json.RawMessage
@@ -218,20 +223,25 @@ func readLive(
 		if err != nil {
 			return err
 		}
-		switch {
-		case !message.Type.IsKnown():
-			heard.unknownType(message.Type)
-		case unknownKey != "":
-			send(live.UnknownKeyRefusal(unknownKey)) // acting on nothing in it
-			heard.unknownKey(unknownKey)
-		case message.Type == live.MessagePing:
-			send(live.Outbound{Type: live.MessagePong, TMono: message.TMono})
-		case message.Type == live.MessageFront:
-			heard.showFront(!message.IsBehind)
-		default:
-			// The server's own messages, never a page's: a cast's sending (D364; VQ90) and a removed
-			// device's signing out (VQ87) among them, and a Watch Together part's change.
-		}
+		guard.Run(ctx, logger, "liveMessage", func() { hearLive(message, unknownKey, send, heard) })
+	}
+}
+
+// hearLive acts on one of a device's live messages, as readLive says.
+func hearLive(message live.Inbound, unknownKey string, send live.Sender, heard liveHearing) {
+	switch {
+	case !message.Type.IsKnown():
+		heard.unknownType(message.Type)
+	case unknownKey != "":
+		send(live.UnknownKeyRefusal(unknownKey)) // acting on nothing in it
+		heard.unknownKey(unknownKey)
+	case message.Type == live.MessagePing:
+		send(live.Outbound{Type: live.MessagePong, TMono: message.TMono})
+	case message.Type == live.MessageFront:
+		heard.showFront(!message.IsBehind)
+	default:
+		// The server's own messages, never a page's: a cast's sending (D364; VQ90) and a removed
+		// device's signing out (VQ87) among them, and a Watch Together part's change.
 	}
 }
 

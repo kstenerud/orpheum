@@ -574,6 +574,11 @@
 //     its ceiling, the quality below (movedDown, D662 §2).
 //     TestChunks_AWaitForAChunkOfARunMeasuredTooSlowIsAnsweredAtOnceWithTheQualityBelow.
 //
+//   - A socket's message is a unit of work of its own (pkg/guard): one whose handling panics is
+//     dropped and logged, and the connection reads on; a socket's writer that panics ends its
+//     connection. TestReadLive_AMessageThatPanicsIsDroppedAndTheNextIsAnswered,
+//     TestReadInto_AMessageThatPanicsIsDroppedAndTheConnectionReadsOn.
+//
 // # Read before changing
 //
 //   - D85: the API has a compatibility contract covering three protocols.
