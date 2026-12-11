@@ -26,8 +26,9 @@ events, streams and `WebSocket`.
   again from, `ReopenAt`, with the wait before a load that failed again is asked again,
   `mediaBackAfterFailureMs`; playback-assembled-once.md phases 3a and 3c): every player's
   playback session, the Play page's too, says them by these. A pause a view says is its own
-  (`isNoPersonsPause`, the web's press kept for the start) is said of nobody.
-  `apps/web/src/interest.test.ts`, `apps/web/src/reopen.test.ts`,
+  (`isNoPersonsPause`, the web's press kept for the start) is said of nobody, and a pause made
+  with a seek (a following player's hold at its host's seek) is said once, by that seek's seeking.
+  `apps/web/src/interest.test.ts`, `src/together-follow-interest.test.ts`, `apps/web/src/reopen.test.ts`,
   `apps/cast-receiver/src/device-answers.test.ts`.
 
 - **Names no DOM type and imports nothing browser-only**: the browser's adapters live in

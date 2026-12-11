@@ -116,6 +116,8 @@ export class FakeMedia {
   /* eslint-enable @typescript-eslint/naming-convention -- the fake's own names follow */
   readyState = 4;
   networkState = 2; // NETWORK_LOADING
+  /** Its load's failure: none, unless a test says so. */
+  error: object | null = null;
   duration = 7200;
   /** What is loaded, as [start, end] in seconds: all of it unless a test says otherwise. */
   loaded: [number, number][] = [[0, 7200]];

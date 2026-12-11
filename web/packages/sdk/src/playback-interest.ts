@@ -63,7 +63,9 @@ export interface SaidInterest {
  * paused, so the core made it only the half minute ahead, and the run cut there paid FFmpeg's 5 to
  * 8 s open again (file 15497, production, 2026-11-17). Each step-down its player foresees is said
  * as it does, and with every word after while it stands (D532 §1). A pause isNoPersonsPause says
- * is the page's own (the web's press kept for the start) is said of nobody. Returns the stopping.
+ * is the page's own (the web's press kept for the start) is said of nobody, and a pause made while
+ * a seek's seeking is still to come is said by that seeking, the place and the pause in one. Returns
+ * the stopping.
  */
 export function sayInterestOf<Media extends MediaElement>(
   video: Media,
@@ -73,6 +75,8 @@ export function sayInterestOf<Media extends MediaElement>(
   const at = (): number => Math.round(video.currentTime * 1000);
   // Whether the film is paused, its start gate holding a seek, with the core told it plays.
   let isHeldSaidPlaying = false;
+  // Whether the seek under way was said, its seeking heard: until then its seeking is still to come.
+  let isSeekSaid = false;
   let foreseen: ForeseenStepDown | undefined;
   const sayWith = (said: SaidInterest): void => {
     say(withForeseen(said, foreseen));
@@ -80,8 +84,10 @@ export function sayInterestOf<Media extends MediaElement>(
   const listeners: Record<string, (event: Event) => void> = {
     pause: () => {
       // The end pauses the video too: nothing is left ahead to keep. The pause that keeps the
-      // press for the start is not the person's, nor the start gate's own, holding a seek.
-      if (isNoPersonsPause(video) || video.ended) {
+      // press for the start is not the person's, nor the start gate's own, holding a seek. One made
+      // with a seek, a follower's hold at its host's seek, is said by the seeking still to come:
+      // said here too, the core heard it twice in one instant (the phase 3b walk, 2026-12-08).
+      if (isNoPersonsPause(video) || video.ended || (video.seeking && !isSeekSaid)) {
         return;
       }
       if (startGateOf(video).isOwnPause()) {
@@ -95,9 +101,13 @@ export function sayInterestOf<Media extends MediaElement>(
       sayWith({ positionMs: at(), isPaused: false });
     },
     seeking: () => {
+      isSeekSaid = true;
       const isPaused = isPausedAsAsked(video);
       isHeldSaidPlaying = !isPaused && video.paused;
       sayWith({ positionMs: at(), isPaused });
+    },
+    seeked: () => {
+      isSeekSaid = false;
     },
     // A held seek's wait given up, the film left paused (a press of Pause while it waits), is the
     // person's pause, which no pause event tells: the gate had paused it already.
