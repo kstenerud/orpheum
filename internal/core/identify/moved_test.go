@@ -8,8 +8,11 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
+	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
@@ -109,5 +112,53 @@ func TestPass_AVideoMovedToALibraryOfAnotherKindCarriesWhatWasWatched(t *testing
 	}
 	if film := lib.keptOf(fileID, "movie"); len(film) != 1 {
 		t.Errorf("the film's item = %v; want it kept", film)
+	}
+}
+
+// D671 §7, D622 §8: a watched mark carried to a video filed anew is no play made here, so it queues
+// nothing for the person's Trakt, though they are linked and the film it lands on is one Trakt can be
+// told of.
+func TestPass_AWatchCarriedToAnotherKindQueuesNothingForTrakt(t *testing.T) {
+	t.Parallel()
+	lib := newTestLibrary(t, "other", "nfo")
+	personID, fileID := lib.watchedMoved()
+	storetest.ExecRaw(t, lib.database.Path(), fmt.Sprintf(
+		`INSERT INTO trakt_link (user_id, access_token, refresh_token, expires_at, account_name, linked_at)
+		 VALUES (%d, X'01', X'02', 1, 'someone', %d)`, personID, watchedAtMs+1))
+	// The NFO now names the film's id at TMDB, read by the films library alone.
+	lib.clock.Advance(time.Minute)
+	records := librarytest.Scan(nodeproto.ScanBegin{RootPath: lib.rootPath}, []nodeproto.ScanRecord{
+		nfoRecord(movedFolder+"/Metropolis (1927).nfo",
+			`<movie><title>Metropolis</title><year>1927</year><uniqueid type="tmdb">19</uniqueid></movie>`),
+		videoRecord(movedVideo),
+	}, true)
+	if err := lib.ingester.IngestScan(t.Context(), lib.nodeID, lib.rootPath, records); err != nil {
+		t.Fatal(err)
+	}
+	inner := lib.alsoOver("Metropolis alone", "movie", libraryRoot+"/"+movedFolder)
+	lib.passOf(inner)
+	film := lib.keptOf(fileID, "movie")
+	if len(film) != 1 {
+		t.Fatalf("the file's film = %v; want one", film)
+	}
+	filmID, err := strconv.ParseInt(strings.Split(film[0], "|")[0], 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plays := storetest.QueryRaw(t, lib.database.Path(), fmt.Sprintf(
+		"SELECT how FROM work_play WHERE user_id = %d AND work_id = %d", personID, filmID))
+	if !slices.Equal(plays, []string{"carried"}) {
+		t.Fatalf("the film's plays = %v; want the other video's watch carried", plays)
+	}
+	due, err := lib.database.Read().GetTraktWriteDue(t.Context(),
+		sqlcgen.GetTraktWriteDueParams{UserID: personID, WorkID: filmID})
+	if err != nil || due != 1 {
+		t.Fatalf("the film is due at the person's Trakt = %d, %v; want 1, or an empty queue proves nothing",
+			due, err)
+	}
+	queued := storetest.QueryRaw(t, lib.database.Path(), fmt.Sprintf(
+		"SELECT work_id || ':' || action FROM trakt_write WHERE user_id = %d", personID))
+	if len(queued) != 0 {
+		t.Errorf("the person's queue to Trakt = %v; want it empty: a carried mark sends nothing", queued)
 	}
 }
