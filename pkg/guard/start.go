@@ -25,7 +25,7 @@ type Clock interface {
 }
 
 // Go starts work, one-shot work, on a goroutine of its own, guarded as Run: a panic is logged and
-// counted, and the goroutine ends. It is the one way to start a goroutine (TestArch_NoBareGoStatement).
+// counted, and the goroutine ends. It is the sanctioned way to start a goroutine.
 func Go(ctx context.Context, logger *slog.Logger, name string, work func()) {
 	go Run(ctx, logger, name, work)
 }

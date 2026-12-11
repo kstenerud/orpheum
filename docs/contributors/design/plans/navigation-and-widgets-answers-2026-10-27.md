@@ -7925,6 +7925,28 @@ invariants and tests are in `internal/core/providers/trakt`'s doc.go.
 **The owner's call on a re-filed watch (2026-12-11):** after a film is filed anew as an episode, or
 the reverse, Trakt holds the title first watched, and nothing is removed at Trakt.
 
+**Panic guards at the work edges and the goroutine tops, as built so far (2026-12-11; the owner:
+"nothing can bring the server down except for a fundamental problem that makes continuing
+impossible"):** `jobqueue.Guard` moved to `pkg/guard`, which is public so the discovery packages
+can use it too. `guard.Call` and `guard.Run` guard a unit of work. `guard.Go`, `Group`,
+`AfterFunc` and `AfterContext` start a one-shot goroutine, which is logged and counted if it
+panics. `guard.Loop` restarts a loop the core needs after waits of 1 s doubling to 1 min, on an
+injected clock. `guard.HTTPServer` answers a request that panicked, the core's API in the D675 §8
+shape. Built:
+
+- each library's pass in `IdentifyAll` and `IdentifyOwed` fails alone, which closes the first
+  item left above;
+- an event listener's panic is logged with its stack;
+- every server in `cmd/orpheum` logs through the program's logger, which closes the second item;
+- every loop and goroutine `cmd/orpheum` starts is guarded, including the job runners, the node
+  lease watch, the sweeps and the upkeep loops, which closes the third item.
+
+The starts still bare in the core, the media node, the relay, the store, the dialler and the
+discovery packages are listed one by one in
+[panic-inventory-2026-12-11.md](../research/panic-inventory-2026-12-11.md). So are what no
+recover catches (runtime fatals, library goroutines; Docker's `restart: unless-stopped` covers
+them) and the gate proposed to keep every new start guarded.
+
 **Beside the batches, as documents for the owner to read (none a build):** scans when the disks spin
 anyway, as a setting (2026-12-08), after the 12-11 batch, whose watch work it rests on; the node's
 inventory of cards and processors with an admin's policies (2026-12-09 and 12-10), after the 12-13

@@ -38,8 +38,6 @@
 //     is served; net/http's own abort is let through.
 //     TestHandler_ARequestThatPanicsIsAnsweredAndTheNextIsServed,
 //     TestHandler_LetsNetHTTPsOwnAbortThrough.
-//   - No goroutine is started outside this package but by it: TestArch_NoBareGoStatement (to be
-//     added by the owner with the gate) and forbidigo's [guard] rule on the call-shaped starts.
 //   - It imports nothing from the module. The depguard rule pkg-is-a-leaf and
 //     TestArch_PublicPackagesImportNothingInternal.
 //
