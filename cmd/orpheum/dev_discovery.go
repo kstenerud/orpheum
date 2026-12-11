@@ -72,8 +72,11 @@ func commandDevDiscovery(ctx context.Context, call invocation) int {
 	if err != nil {
 		return call.fail(errors.Join(err, listener.Close()))
 	}
-	server := guard.HTTPServer(logger, "devDiscovery", &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}, nil)
-	stop := guard.AfterContext(ctx, logger, "devDiscoveryClose", func() { _ = server.Close() }) //nolint:errcheck // stopping
+	server := guard.HTTPServer(logger, "devDiscovery",
+		&http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}, nil)
+	stop := guard.AfterContext(ctx, logger, "devDiscoveryClose", func() {
+		_ = server.Close() //nolint:errcheck // stopping
+	})
 	defer stop()
 	// The browser tier's test reads the address it serves at from this line.
 	fmt.Fprintf(call.stdout, "serving the discovery at %s\n", base) //nolint:errcheck // as above
