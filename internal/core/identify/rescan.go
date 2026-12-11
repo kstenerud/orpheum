@@ -654,10 +654,26 @@ func (matcher *Matcher) endRescanIfDone(ctx context.Context, rescanID int64) err
 // endRescan ends a rescan that is done, or, given why it gave up, one that is not, and logs its
 // totals: a rescan given up as an error, with why.
 func (matcher *Matcher) endRescan(ctx context.Context, rescanID int64, givenUp error) error {
-	matcher.rescans.mutex.Lock()
-	if err := matcher.countRescansLocked(ctx); err != nil {
-		matcher.rescans.mutex.Unlock()
+	ended, isEnded, err := matcher.takeEndedRescan(ctx, rescanID, givenUp)
+	if err != nil {
 		return err
+	}
+	if isEnded {
+		matcher.logRescanEnded(ctx, ended, givenUp)
+	}
+	return nil
+}
+
+// takeEndedRescan deletes the rescan if it is ended, and counts it no more, holding the rescans'
+// count meanwhile: let go on every way out, a panic's too, which the rescans' sweep survives
+// (jobqueue.Guard), so its next round does not wait on the count for good.
+func (matcher *Matcher) takeEndedRescan(
+	ctx context.Context, rescanID int64, givenUp error,
+) (cachegen.Rescan, bool, error) {
+	matcher.rescans.mutex.Lock()
+	defer matcher.rescans.mutex.Unlock()
+	if err := matcher.countRescansLocked(ctx); err != nil {
+		return cachegen.Rescan{}, false, err
 	}
 	var ended cachegen.Rescan
 	isEnded := false
@@ -666,17 +682,13 @@ func (matcher *Matcher) endRescan(ctx context.Context, rescanID int64, givenUp e
 		ended, isEnded, err = matcher.deleteEndedRescan(ctx, queries, rescanID, givenUp)
 		return err
 	})
-	if err == nil && isEnded {
-		matcher.rescans.running--
-	}
-	matcher.rescans.mutex.Unlock()
 	if err != nil {
-		return fmt.Errorf("end rescan %d: %w", rescanID, err)
+		return cachegen.Rescan{}, false, fmt.Errorf("end rescan %d: %w", rescanID, err)
 	}
 	if isEnded {
-		matcher.logRescanEnded(ctx, ended, givenUp)
+		matcher.rescans.running--
 	}
-	return nil
+	return ended, isEnded, nil
 }
 
 // deleteEndedRescan deletes the rescan if it is ended, and answers it and true, or false while it still waits.

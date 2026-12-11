@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"runtime/debug"
 	"slices"
 	"time"
 
@@ -410,15 +409,13 @@ func (runner *Runner[T]) handle(
 	}
 	runner.queue.trackCancel(job.ID, stop)
 	defer runner.queue.untrackCancel(job.ID)
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			runner.queue.logger.ErrorContext(ctx, "a job's handler panicked",
-				slogx.EventKey, "jobPanicked", "kind", job.Kind, "target", job.Target,
-				"panicValue", fmt.Sprint(recovered), "stack", string(debug.Stack()))
-			answer = &toolError{err: &PanicError{Value: recovered}, isPanic: true}
-		}
-	}()
-	return false, runner.handler(jobCtx, job)
+	answer = Guard(func() error { return runner.handler(jobCtx, job) })
+	if panicked, isPanic := panicOf(answer); isPanic {
+		runner.queue.logger.ErrorContext(ctx, "a job's handler panicked",
+			panicked.LogFields(slogx.EventKey, "jobPanicked", "kind", job.Kind, "target", job.Target)...)
+		return false, &toolError{err: panicked, isPanic: true}
+	}
+	return false, answer
 }
 
 // errorText is an answer's words, or "" for none.

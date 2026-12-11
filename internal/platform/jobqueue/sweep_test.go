@@ -5,7 +5,9 @@ package jobqueue_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -181,5 +183,63 @@ func TestCancelWhere_CancelsTheOpenWorkOfWhatIsRetiredAndForgetDropsItsDestinati
 	jobs.queue.Forget("node:2")
 	if _, isParked := jobs.queue.DestinationState("node:2"); isParked {
 		t.Error("a forgotten destination is still parked")
+	}
+}
+
+// A sweep that panics fails as one that answers an error does, with its stack: the sweeps after it
+// in the round still run, the loop goes on, and the next round runs it again (2026-12-11: a pass's
+// nil map took the core down at every start).
+// Marks a library owed in a set: given nil, it panics, as a pass's did (2026-12-11).
+func markOwed(owed map[string]bool, library string) {
+	owed[library] = true
+}
+
+func TestSweeping_ASweepThatPanicsIsLoggedWithItsStackAndNeitherTheOthersNorTheNextRoundAreStopped(t *testing.T) {
+	t.Parallel()
+	var logged testutil.Log
+	jobs := newFixtureWith(t, jobqueue.Config{
+		Random: jobqueuetest.Unjittered(), Logger: slog.New(slog.NewTextHandler(&logged, nil)),
+	})
+	state := &derivedState{}
+	jobs.queue.AddSweep(state.sweep(jobs.queue, "before", time.Hour))
+	panicking := state.sweep(jobs.queue, "panics", time.Hour)
+	derive := panicking.Derive
+	panicking.Derive = func(ctx context.Context) (int, error) {
+		_, _ = derive(ctx)         //nolint:errcheck // recorded as run; it panics all the same
+		markOwed(nil, "a library") // the nil map of 2026-12-11
+		return 0, nil
+	}
+	jobs.queue.AddSweep(panicking)
+	jobs.queue.AddSweep(state.sweep(jobs.queue, "after", time.Hour))
+	ctx, cancel := context.WithCancel(t.Context())
+	tick := make(chan time.Time)
+	stopped := make(chan struct{})
+	go func() {
+		jobs.queue.Sweeping(ctx, tick)
+		close(stopped)
+	}()
+	defer func() { cancel(); testutil.Receive(t, stopped, "the sweeping to stop") }()
+	expect := func(when string, want ...string) {
+		t.Helper()
+		var runs []string
+		for range 1000 {
+			tick <- jobs.clock.Now()
+			if runs = append(runs, state.takeRuns()...); len(runs) >= len(want) {
+				break
+			}
+		}
+		if !slices.Equal(runs, want) {
+			t.Errorf("%s the sweeps ran %v, want %v", when, runs, want)
+		}
+	}
+	expect("at start", "before", "panics", "after")
+	line := logged.AwaitEvent(t, "sweepPanicked", "sweep=panics", "assignment to entry in nil map")
+	if !strings.Contains(line, "level=ERROR") || !strings.Contains(line, "sweep_test.go") {
+		t.Errorf("the panic was logged as %q, want an error with the stack down to the sweep", line)
+	}
+	jobs.clock.Advance(time.Hour)
+	expect("an hour on", "before", "panics", "after")
+	if count := len(testutil.LinesWith(logged.String(), "sweepPanicked")); count != 2 {
+		t.Errorf("the panic was logged %d times over two rounds, want 2", count)
 	}
 }

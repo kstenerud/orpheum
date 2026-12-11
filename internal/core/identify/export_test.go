@@ -45,6 +45,11 @@ var (
 	SpellingVariants = spellingVariants
 )
 
+// EndRescan ends the rescan if it is done, as its last rematch or the rescans' sweep does.
+func EndRescan(ctx context.Context, matcher *Matcher, rescanID int64) error {
+	return matcher.endRescanIfDone(ctx, rescanID)
+}
+
 // ReadAsItGoes has a pass read each row when it needs it rather than from its snapshot, as a
 // match's filer does, so a test can compare what the two passes write.
 func ReadAsItGoes(pass *Pass) { pass.readsAsItGoes = true }

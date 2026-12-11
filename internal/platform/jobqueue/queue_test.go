@@ -63,8 +63,8 @@ func newFixture(t *testing.T, random io.Reader, merges map[jobqueue.Kind]jobqueu
 	return newFixtureWith(t, jobqueue.Config{Random: random, ArgsMerges: merges})
 }
 
-// newFixtureWith is a fixture whose queue has config, with a logger, and the fixture's policy unless
-// config names one.
+// newFixtureWith is a fixture whose queue has config, with the test's logger and the fixture's
+// policy unless config names its own.
 func newFixtureWith(t *testing.T, config jobqueue.Config) fixture {
 	t.Helper()
 	storage := &jobqueuetest.Memory[target]{}
@@ -72,7 +72,9 @@ func newFixtureWith(t *testing.T, config jobqueue.Config) fixture {
 	if config.Policy == nil {
 		config.Policy = fixedPolicy{attemptLimit: attemptLimit, firstRetryDelay: firstRetryDelay}
 	}
-	config.Logger = slog.New(slog.NewTextHandler(t.Output(), nil))
+	if config.Logger == nil {
+		config.Logger = slog.New(slog.NewTextHandler(t.Output(), nil))
+	}
 	queue := jobqueue.New(storage, fakeClock, config)
 	return fixture{queue: queue, storage: storage, clock: fakeClock}
 }

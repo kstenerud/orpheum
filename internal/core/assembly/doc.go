@@ -56,6 +56,10 @@
 //     TestLoudness_AStartLogsHowManyFilesARaiseLeavesOwingAMeasurement (internal/core/api),
 //     TestCountFilesOwingAStill_CountsOnlyTheStillsARaiseOwes (internal/core/artwork),
 //     TestCountFilesOwingAMeasurement_CountsOnlyTheVideosARaiseOwes (internal/core/repeats).
+//   - The identification pass after a scan, run on the node's request that ended it, cannot end
+//     the core: one that panics fails as one that errs does (jobqueue.Guard), logged at error with
+//     the panic's value and stack, the scan's result still taken, and the next scan's pass runs
+//     (2026-12-11). TestNewIngester_APassThatPanicsAfterAScanIsLoggedAndTheNextScansPassRuns.
 //
 // # Read before changing
 //

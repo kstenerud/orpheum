@@ -161,6 +161,11 @@
 //     for, and every one when a destination that was down comes back, but none when a busy one has
 //     room again, whose work waited in the queue.
 //     TestSweeping_RunsEverySweepAtOnceThenEachOnItsTimerAndWhenAskedOrADestinationReturns.
+//   - A sweep that panics fails as one that errs does, logged at error with its name, the panic's
+//     value and its stack (Guard, the one recover the handlers share): the sweeps after it still
+//     run, the loop goes on, and it runs again when next due, so a sweep cannot end the program
+//     (2026-12-11).
+//     TestSweeping_ASweepThatPanicsIsLoggedWithItsStackAndNeitherTheOthersNorTheNextRoundAreStopped.
 //   - A request a sweep derived looks at no parked destination, whatever its priority.
 //     TestEnqueue_APersonsRequestLooksAtAParkedDestinationAtOnce.
 //   - A job that fails is recorded by its kind's FailureRecorder as its item's own failure: at its

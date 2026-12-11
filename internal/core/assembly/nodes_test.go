@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -22,6 +23,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // requestedSweeps records the sweeps asked for, as the job queue would run them.
@@ -241,5 +243,54 @@ func TestNewIngester_AScanPlacingAFileInALibraryForgetsAFileOwnedAgain(t *testin
 	if recorded, err := cache.Read().ListUnownedFileRecords(t.Context()); err != nil || len(recorded) != 0 {
 		t.Errorf("after a scan placed a file in Films, cache.db records %v (%v) as no library's; "+
 			"want file %d forgotten", recorded, err, owned)
+	}
+}
+
+// The pass after a scan runs on the node's request that ended it: one that panics is logged with
+// its stack and fails that pass alone, so the scan's result is still taken, and the next scan's pass
+// runs (2026-12-11: a pass's nil map took the core down).
+// Marks an item's watched mark carried in a set: given nil, it panics, as a pass's did
+// (2026-12-11).
+func markCarried(carried map[int64]bool, itemID int64) {
+	carried[itemID] = true
+}
+
+func TestNewIngester_APassThatPanicsAfterAScanIsLoggedAndTheNextScansPassRuns(t *testing.T) {
+	t.Parallel()
+	database := storetest.OpenMigrated(t)
+	cache := storetest.OpenCache(t)
+	nodeID, _ := librarytest.NodeWithLibrary(t, database,
+		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/media/films"})
+	fakeClock := clocktest.NewFake(time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC))
+	seeded := settingstest.Seeded(t, database)
+	var logged testutil.Log
+	logger := slog.New(slog.NewTextHandler(&logged, nil))
+	pass := identify.NewPass(database, fakeClock, logger, nil, seeded)
+	passes := 0
+	pass.CarryWatchedBy(func(context.Context, int64) error {
+		passes++
+		markCarried(nil, 1) // the nil map of 2026-12-11
+		return nil
+	})
+	ingester := newIngester(&Services{pass: pass}, Parts{
+		Database: database, Cache: cache, Clock: fakeClock, Settings: seeded, Logger: logger,
+	})
+	ingester.SetOnPathsFound(func(context.Context, int64, []string) {}) // no queue to unpark
+	scan := func(path, hash string) {
+		t.Helper()
+		batch := librarytest.Scan(nodeproto.ScanBegin{RootPath: "/media/films"},
+			[]nodeproto.ScanRecord{observedFilm(path, hash)}, true)
+		if err := ingester.IngestScan(t.Context(), nodeID, "/media/films", batch); err != nil {
+			t.Fatalf("a scan whose pass panicked was not taken: %v", err)
+		}
+	}
+	scan("A (2020)/A (2020).mkv", "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9")
+	line := testutil.LineWith(t, logged.String(), "identificationFailed")
+	if !strings.Contains(line, "assignment to entry in nil map") || !strings.Contains(line, "nodes_test.go") {
+		t.Errorf("the pass's panic was logged as %q, want its value and its stack", line)
+	}
+	scan("B (2021)/B (2021).mkv", "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b")
+	if passes != 2 {
+		t.Errorf("the passes after two scans ran %d times, want 2: a panic left the next one unrun", passes)
 	}
 }

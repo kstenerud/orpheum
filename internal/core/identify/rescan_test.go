@@ -5,6 +5,7 @@ package identify_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -12,10 +13,12 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/identify"
 	"github.com/kstenerud/orpheum/internal/core/identify/identifytest"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
@@ -758,5 +761,32 @@ func TestRescan_AFilmItsNameFindsNotIsMatchedAgainByItsFolder(t *testing.T) {
 	rescan.run()
 	if id, _ := lib.followed(file); id != "52" {
 		t.Errorf("after the rescan the film follows %q; want 52, found by its folder", id)
+	}
+}
+
+// panickingContext panics as anything reads a value from it: the store's first look, for its query
+// tally, inside the rescans' count.
+type panickingContext struct{}
+
+func (panickingContext) Deadline() (time.Time, bool) { return time.Time{}, false }
+func (panickingContext) Done() <-chan struct{}       { return nil }
+func (panickingContext) Err() error                  { return nil }
+func (panickingContext) Value(any) any               { panic("a read panicked") }
+
+// A rescan's end that panics, which the rescans' sweep survives (jobqueue.Guard), lets go of the
+// rescans' count, so the next end, and the sweep's next round, do not wait on it for good.
+func TestRescan_AnEndThatPanickedLeavesTheNextEndFreeToRun(t *testing.T) {
+	t.Parallel()
+	rescan := newTestLibrary(t, "movie", "nfo").rescanning()
+	err := jobqueue.Guard(func() error {
+		return identify.EndRescan(panickingContext{}, rescan.matcher, 1)
+	})
+	if panicked, isPanic := errors.AsType[*jobqueue.PanicError](err); !isPanic || len(panicked.Stack) == 0 {
+		t.Fatalf("the end in a panicking read answered %v, want its panic", err)
+	}
+	ended := make(chan error, 1)
+	go func() { ended <- identify.EndRescan(t.Context(), rescan.matcher, 1) }()
+	if err := testutil.Receive(t, ended, "the next end of a rescan"); err != nil {
+		t.Errorf("the next end of a rescan answered %v, want nil: none is kept", err)
 	}
 }

@@ -7882,6 +7882,22 @@ first watched; the other way needs a remove at Trakt), and a file purged since t
 filings go, which only a column naming the source would close. The invariant and its tests are in
 `internal/core/playback`'s doc.go.
 
+**The sweeps' panic guard, as built (2026-12-11; the owner: "let's make it solid"):** a pass's nil
+map took the core down at every start, from the sweep that runs every library's pass, on a goroutine
+nothing recovered. One recover, `jobqueue.Guard`, now serves the job runner, each sweep and the
+identification pass after a scan: a sweep that panics fails as one that errs does, logged at error
+(`sweepPanicked`) with its name, the panic's value and its stack, the sweeps after it still run and it
+runs again when next due; the pass after a scan, run on the node's request that ended it, logs
+`identificationFailed` with the panic and the scan's result is still taken. A rescan's end held the
+rescans' count across its write without a deferred unlock, so a caught panic there would have stopped
+every sweep's next round; it is let go on every way out now. A panic is seen by a person only through
+the log, and so the problem report's recent log: no count or health field of failed sweeps exists.
+Left for the owner, not built: a panicking library's pass ends its round of every library's passes
+(each round, so a library after it waits on the scan pass and the owed passes); the node channel's
+server recovers a panic per request but logs it through Go's default log, not slogx; the job runner's
+loop outside a handler, the node lease watch, the job-queue upkeep loops and the other upkeep
+goroutines recover nothing.
+
 **Beside the batches, as documents for the owner to read (none a build):** scans when the disks spin
 anyway, as a setting (2026-12-08), after the 12-11 batch, whose watch work it rests on; the node's
 inventory of cards and processors with an admin's policies (2026-12-09 and 12-10), after the 12-13

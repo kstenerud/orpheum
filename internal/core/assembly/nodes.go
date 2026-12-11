@@ -27,6 +27,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/systemvideos"
 	"github.com/kstenerud/orpheum/internal/core/waits"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/platform/localtime"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -167,12 +168,23 @@ func newIngester(services *Services, parts Parts) *library.Ingester {
 	logger, pass, queue := parts.Logger, services.pass, services.Queue
 	ingester := library.NewIngester(parts.Database, parts.Clock, parts.Settings, logger)
 	ingester.UseCache(parts.Cache)
+	// The pass runs on the node's request that ended the scan, after the scan is stored: one that
+	// panics fails as one that errs does, with its stack, so the node's result is still taken and the
+	// passes' sweep tries the library again (jobqueue.Guard, 2026-12-11).
 	ingester.SetOnScanEnded(func(ctx context.Context, libraryID int64) {
-		report, err := pass.IdentifyLibrary(ctx, libraryID)
+		var report identify.Report
+		err := jobqueue.Guard(func() error {
+			var passErr error
+			report, passErr = pass.IdentifyLibrary(ctx, libraryID)
+			return passErr
+		})
 		if err != nil {
+			fields := []any{slogx.EventKey, "identificationFailed", "libraryId", libraryID, "err", err}
+			if panicked, isPanic := errors.AsType[*jobqueue.PanicError](err); isPanic {
+				fields = panicked.LogFields(fields...)
+			}
 			logger.ErrorContext(ctx, "identification failed; the scan is stored and the next one tries again",
-				slogx.EventKey, "identificationFailed",
-				"libraryId", libraryID, "err", err)
+				fields...)
 			return
 		}
 		logger.InfoContext(ctx, "identified a library", slogx.EventKey, "libraryIdentified", "libraryId", libraryID,

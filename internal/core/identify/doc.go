@@ -402,6 +402,9 @@
 //     A fetch reads its item's rematch only while a rescan runs, counted in memory from cache.db at
 //     first need and then by the rescans' start and end, so a restart counts those it finds.
 //     TestRescan_AFetchReadsNoRematchWhileNoRescanRuns, TestRescan_ARescanFoundAtStartIsReadByItsFetches.
+//     The count's lock is let go on every way out, a panic's too, which the rescans' sweep survives
+//     (jobqueue.Guard), so its next round does not wait on it for good (2026-12-11).
+//     TestRescan_AnEndThatPanickedLeavesTheNextEndFreeToRun.
 //
 //   - Each match a rescan changes is logged with the item, its old match, its new one and the rule
 //     that settled it, and each rescan's totals when it ends (D357 §6).
