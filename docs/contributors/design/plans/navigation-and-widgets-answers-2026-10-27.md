@@ -7692,10 +7692,10 @@ address alone (the owner: "good enough").
 **D675, decided and not built (the owner, 2026-12-11):** on being asked D672's open points, the
 owner replaced the asking of D670 §3 and D672 §2 with a design of his own: one protocol version for
 all a client speaks to the core, said in each hello and on each API request with the client's name
-and release, and one error shape for ever (`errorResponse`, `errorCode`). D672's open points fall
+and release, and one error shape for ever (the API's own, used on the sockets too; `failedHop` goes). D672's open points fall
 with it: its sentence is D675 §10's, "You can close this page." is §11's, and the three askings of
-`/health` go (§12). Open for the owner: whether the API's own error body takes the new shape (§8),
-and D586's `speaks` naming the one boundary (Amends). It breaks the wire; its build is scheduled by
+`/health` go (§12). D586's `speaks` names the one boundary (the owner agreed). Being checked against the code before it
+is scheduled (the owner, 2026-12-11). It breaks the wire; its build is scheduled by
 the owner.
 
 **The D671 batch: a place belongs to one library (the owner, 2026-12-10, on where its build goes:

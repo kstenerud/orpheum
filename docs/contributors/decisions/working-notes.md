@@ -37331,8 +37331,7 @@ core refused ask the server which client it serves, to tell an older page from a
 one (the owner: "The 'ask the server which client is being served' part sounds weird. Let's do
 something like this so that no one has to ask"). Where both sides have said the version they speak,
 nothing is asked: versions that differ are an older or newer peer, and versions that agree with a
-key refused are a bug. Parts marked *proposed* are the lead's, on what the design met in the code,
-and wait on the owner's word.
+key refused are a bug.
 
 1. **One protocol version covers everything a client speaks to the core:** the API, Watch Together
    and the live connection. It is a whole number. The core and its nodes keep their own
@@ -37365,12 +37364,13 @@ and wait on the owner's word.
 8. **An error has one shape for ever: a code and a text.** A receiver reads it whatever else is in
    the message and whatever the versions, and treats a code it does not know as fatal. The code is
    what a client acts on; the text is English, for logs, and never shown to a person: what a person
-   reads is the client's own sentence, chosen by the code and translated. Its keys are
-   `errorResponse`, the text, and `errorCode` (the owner, 2026-12-11: "agreed on using errorResponse
-   and errorCode as the spelling"). *Proposed:* the API's error body, `{"error": {"code",
-   "message"}}` (`ErrorBody`), which the owner had not been shown when he chose, becomes this shape
-   at the same break, its `detail` and `failedHop` beside the two keys, and the sockets' `rejected`
-   message too, so that there is one shape and not three (rule 11).
+   reads is the client's own sentence, chosen by the code and translated. The shape is the API's
+   as it stands, `{"error": {"code", "message"}}` (`ErrorBody`), used on the sockets too in place of
+   their `rejected` message, so that there is one shape (the owner, 2026-12-11, shown that it
+   exists: "If we already have an error shape, let's keep using it, and expand its use into the full
+   design we made"; the spelling `errorResponse` and `errorCode`, agreed the same day before that,
+   goes). Its `failedHop` goes at the same break: the core sets it and no client reads it, and the
+   codes say which leg failed (the owner: "Agreed on your recommendations").
 9. **A client that can mend it does:** the web client reloads, once, and not under a film until its
    person leaves it, as now. Behind a loader a reload can bring the same client back, so refused
    again it says so.
@@ -37386,9 +37386,9 @@ and wait on the owner's word.
     The asking goes: `/health` is asked nothing for it.
 
 **Amends** D670 §3 and D672 §2 (the asking), D672 §3 (its sentence becomes §10's), and D586 §6:
-*proposed*, its `speaks` names this one boundary where it names `api` and `together`, the old names
+its `speaks` names this one boundary where it names `api` and `together`, the old names
 answered still for the askers that know them.
 
-**Status:** decided; not built. *Proposed* parts wait on the owner. It breaks the wire: every
+**Status:** decided; not built. It breaks the wire: every
 client reloads at the release that carries it, and that release's page meets an older core only
 through D586's message.
