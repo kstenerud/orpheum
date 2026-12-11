@@ -230,6 +230,11 @@ export type TogetherEndReason =
   | "declined"
   | "unanswered"
   | "sessionEnded"
+  /**
+   * A cast's end by its receiver as the core refused its hello for its version: it could not go on
+   * (D675 §9; the owner, 2026-12-11).
+   */
+  | "receiverRefusedForVersion"
   /** No end: a cast's own session let go as it moved into a Watch Together part (D555 §2). */
   | "castMoved"
   /**
@@ -282,6 +287,7 @@ const endReasons: readonly TogetherEndReason[] = [
   "declined",
   "unanswered",
   "sessionEnded",
+  "receiverRefusedForVersion",
   "castMoved",
 ];
 

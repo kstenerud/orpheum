@@ -512,6 +512,9 @@
 //     the grant that made it is in no log.
 //     TestGuestReceiver_ReachesItsCastAlone,
 //     TestGuestReceiver_EndsItsOwnCastAloneAsAReceiverDoes,
+//     TestCast_AReceiverRefusedForItsVersionEndsItsCastAtOnceAfterItsLastReport (refused for its
+//     version on both sockets, it still reports and ends its cast, receiverRefusedForVersion, its
+//     receiver's alone, as no single request is version-checked, D675 §4, §9),
 //     TestGuestReceiver_PlaysNothingInItsOwnCastAlone,
 //     TestGuestReceiver_IsSignedInByAGrantTradedOnceAndCastToByItsSenderAlone and
 //     TestClientProblems_ACastReceiversGuestSessionReportsItsFailures.

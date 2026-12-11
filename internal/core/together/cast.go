@@ -47,6 +47,11 @@ const (
 	// CastIdle is a cast to a guest receiver a device code made, ended after nothing played in it
 	// for its idle end (D469 §3).
 	CastIdle = "idle"
+	// CastReceiverRefusedForVersion is the receiver's own end as the core refused its hello for the
+	// protocol version it speaks (D675 §9): it cannot go on, and says so at once, after its last
+	// report, rather than fall silent for CastSilentAfter (the owner, 2026-12-11). Its receiver's
+	// alone: no sender may end a cast so.
+	CastReceiverRefusedForVersion = "receiverRefusedForVersion"
 )
 
 // CastMoved is no end of a cast but what the devices of its own session of one are told as the cast

@@ -3889,10 +3889,10 @@ export interface components {
         };
         EndCastInputBody: {
             /**
-             * @description takenBack on the receiver, stopped on the remote, declined or unanswered as the receiver was asked (D358); no receiver takes the cast over (D446 §4), and a castee unheard is the server's end alone, no sender's (D555 §3)
+             * @description takenBack on the receiver, stopped on the remote, declined or unanswered as the receiver was asked (D358), receiverRefusedForVersion by the receiver alone as the core refused its hello for its version (D675 §9); no receiver takes the cast over (D446 §4), and a castee unheard is the server's end alone, no sender's (D555 §3)
              * @enum {string}
              */
-            reason: "takenBack" | "stopped" | "declined" | "unanswered";
+            reason: "takenBack" | "stopped" | "declined" | "unanswered" | "receiverRefusedForVersion";
         };
         EndCastOutputBody: {
             isPlaying: boolean;

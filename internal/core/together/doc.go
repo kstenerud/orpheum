@@ -251,7 +251,9 @@
 //     by TestCast_AHelloJustAfterTheEndIsToldWhyForAMinute. A cast whose castee has said nothing
 //     for CastSilentAfter, from its first word or its taking the cast on, ends by its own deadline,
 //     receiverGone, the hub's end alone, no sender's (D555 §3), enforced by
-//     TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds; one its castee has not taken within
+//     TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds; a receiver the core refused for its version
+//     ends its cast itself at once, CastReceiverRefusedForVersion, on the same end path (D675 §9),
+//     enforced by TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn; one its castee has not taken within
 //     CastUnansweredAfter of its start ends by its deadline beside that one, unanswered, and one taken
 //     never does by this (D358 §4, principles §28), enforced by
 //     TestCast_ACastNeverAnsweredEndsAndOneAcceptedGoesOn. What a cast hands its castee, the film from

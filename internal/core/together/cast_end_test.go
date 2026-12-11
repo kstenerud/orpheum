@@ -13,7 +13,7 @@ import (
 // credentials admit nothing more (D555 §2).
 func TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn(t *testing.T) {
 	t.Parallel()
-	for _, reason := range []string{CastTakenBack, CastStopped, CastReceiverGone} {
+	for _, reason := range []string{CastTakenBack, CastStopped, CastReceiverGone, CastReceiverRefusedForVersion} {
 		stage := newStage(t)
 		cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
 		if err != nil {

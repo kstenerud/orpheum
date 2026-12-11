@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 
@@ -96,6 +97,67 @@ func TestCast_NoSenderEndsACastAsItsReceiverGone(t *testing.T) {
 	if stopped.status != http.StatusOK {
 		t.Errorf("the phone's Stop after the refused end = %d %s; want the cast on till then",
 			stopped.status, stopped.body)
+	}
+}
+
+// A receiver the core refuses for its version, its live and Watch Together hellos both refused
+// versionMismatch, can still report where its film stood and end its cast by its session, as no
+// single request of the API is checked for its version (D675 §4): the cast ends at once, its sender's
+// remote is told receiverRefusedForVersion, and the person's film resumes where the receiver last
+// reported it, not where the castee was last heard (D675 §9; the owner, 2026-12-11). A sender may not
+// end a cast so: it cannot know its receiver was refused.
+func TestCast_AReceiverRefusedForItsVersionEndsItsCastAtOnceAfterItsLastReport(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phoneToken := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	guest := tradedGuest(t, harness.tradeGuestGrant(t, harness.guestGranted(t, phoneToken))).Body
+	guestSocket := harness.dialLive(t, guest.Token)
+	guestSocket.awaitConnected()
+	phoneSocket := harness.dialLive(t, phoneToken)
+	phoneSocket.awaitDevices(harness.thisDevice(t, phoneToken))
+	started := startedCast(t, harness.startCast(t, phoneToken, guest.DeviceID, 0))
+	handed := guestSocket.await(live.MessageReceive, func(each live.Outbound) bool {
+		return each.Receive.CastID == started.CastID
+	})
+	remote := harness.dialCast(t, started.MembershipCredential, together.RolePanel)
+	remote.awaitWelcome()
+	decided := harness.play(t, guest.Token, chrome(1))
+	if reported := harness.report(t, guest.Token, decided, reportBody(1, 60_000, 0)); reported.status >= 300 {
+		t.Fatalf("the receiver's first report = %d %s", reported.status, reported.body)
+	}
+	refusedLive := harness.dialLiveSaying(t, map[string]any{
+		"type": "hello", "channel": live.ChannelLive, "sessionToken": guest.Token,
+		"protocolVersion": api.ProtocolVersion + 1,
+	})
+	wantEnded(t, refusedLive.connection, websocket.StatusPolicyViolation, api.CodeVersionMismatch)
+	refusedSession := harness.dialSocket(t)
+	refusedSession.send(together.Inbound{
+		ProtocolVersion: api.ProtocolVersion + 1, Type: together.MessageHello, Channel: "together",
+		Credential: handed.Receive.Credential, Role: together.RoleVideo,
+	})
+	if refused := refusedSession.awaitRejected(); refused.ErrorCode() != string(api.CodeVersionMismatch) {
+		t.Fatalf("the receiver's Watch Together hello was answered %+v; want refused versionMismatch", refused)
+	}
+	end := fmt.Sprintf("/me/casts/%d/end", started.CastID)
+	bySender := harness.do(t, http.MethodPost, end, phoneToken,
+		map[string]string{"reason": together.CastReceiverRefusedForVersion})
+	wantError(t, bySender, http.StatusUnprocessableEntity, api.CodeInvalidRequest)
+	harness.clock.Advance(30 * time.Second) // played on from its first report
+	if reported := harness.report(t, guest.Token, decided, reportBody(2, 90_000, 0)); reported.status >= 300 {
+		t.Fatalf("the refused receiver's last report = %d %s; want it taken", reported.status, reported.body)
+	}
+	ended := harness.do(t, http.MethodPost, end, guest.Token,
+		map[string]string{"reason": together.CastReceiverRefusedForVersion})
+	if ended.status != http.StatusOK {
+		t.Fatalf("the refused receiver's end of its cast = %d %s; want it taken", ended.status, ended.body)
+	}
+	if told := remote.awaitEnded(); told != together.CastReceiverRefusedForVersion {
+		t.Errorf("the sender's remote was told %q; want %s", told, together.CastReceiverRefusedForVersion)
+	}
+	if resumed := harness.play(t, phoneToken, chrome(1)); resumed.ResumePositionMs != 90_000 {
+		t.Errorf("the phone's film resumes at %d; want 90000, the receiver's last report",
+			resumed.ResumePositionMs)
 	}
 }
 

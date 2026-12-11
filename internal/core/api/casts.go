@@ -88,7 +88,7 @@ type EndCastInput struct {
 	AuthorizationHeader
 	CastID int64 `minimum:"1" path:"id"`
 	Body   struct {
-		Reason string `doc:"takenBack on the receiver, stopped on the remote, declined or unanswered as the receiver was asked (D358); no receiver takes the cast over (D446 §4), and a castee unheard is the server's end alone, no sender's (D555 §3)" enum:"takenBack,stopped,declined,unanswered" json:"reason"` //nolint:lll // one struct tag
+		Reason string `doc:"takenBack on the receiver, stopped on the remote, declined or unanswered as the receiver was asked (D358), receiverRefusedForVersion by the receiver alone as the core refused its hello for its version (D675 §9); no receiver takes the cast over (D446 §4), and a castee unheard is the server's end alone, no sender's (D555 §3)" enum:"takenBack,stopped,declined,unanswered,receiverRefusedForVersion" json:"reason"` //nolint:lll // one struct tag
 	}
 }
 
@@ -547,6 +547,13 @@ func (server *Server) endCast(ctx context.Context, input *EndCastInput) (*EndCas
 	dependencies, principal, err := server.requireSignedInOrGuest(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
+	}
+	// Its receiver's word alone: no sender can know the core refused its receiver (D675 §9).
+	held := dependencies.Live.CastsOf(principal.UserID, principal.DeviceID)
+	if input.Body.Reason == together.CastReceiverRefusedForVersion && sendsOrReceives(held, input.CastID) &&
+		!receives(held, principal.DeviceID, input.CastID) {
+		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.reason",
+			"only a cast's receiver ends it "+together.CastReceiverRefusedForVersion)
 	}
 	cast, err := dependencies.Live.End(principal.UserID, principal.DeviceID, input.CastID)
 	if err != nil {
