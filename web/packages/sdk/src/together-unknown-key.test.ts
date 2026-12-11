@@ -54,14 +54,16 @@ afterEach(() => {
 
 describe("a key the core refused (D670)", () => {
   it("is answered by the page, once per key, and the connection goes on", () => {
+    // The keys answered are kept for the page, which the SDK's test files share in one worker: these
+    // two are refused on this channel by no other file, so no file's order decides this test.
     const answered: string[] = [];
     answerUnknownKeysBy((key) => answered.push(key));
     const { connection, server } = opened();
     server.onMessage(JSON.stringify(welcome));
     server.onMessage(refused("tMonoo"));
     server.onMessage(refused("tMonoo"));
-    server.onMessage(refused("rat"));
-    expect(answered).toEqual(["tMonoo", "rat"]);
+    server.onMessage(refused("ratio"));
+    expect(answered).toEqual(["tMonoo", "ratio"]);
     expect(connection.snapshot()).toMatchObject({
       status: "connected",
       lastRejectionCode: "unknownKey",
