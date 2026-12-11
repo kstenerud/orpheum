@@ -119,34 +119,3 @@ func TestLibraryPlace_APlaceIsTheLibrarysWhoseFolderIsDeepestAboveIt(t *testing.
 		t.Errorf("version_library's (place, library) = %s; want %s", got, want)
 	}
 }
-
-// A library's retired folder that another live library has now, at the same node and path, is listed
-// for it with the library that has it: what the upgrade or a give took, which the Libraries page
-// offers to give back (D671 §8, §10). Its live folders, a retired folder no library has, one a
-// deleted library had, and the same path on another node are not.
-func TestLibraryFolders_ARetiredFolderAnotherLibraryHasNowIsListedWithThatLibrary(t *testing.T) {
-	t.Parallel()
-	database := openMigrated(t)
-	execRaw(t, database,
-		"INSERT INTO node (id, name, enrolled_at) VALUES (1, 'local', 1), (2, 'other', 1)",
-		`INSERT INTO library (id, name, kind, metadata_source, change_detection, check_every_hours, is_writable,
-		created_at, removed_at) VALUES (11, 'Older', 'movie', 'nfo', 'manual', 6, 0, 1, NULL),
-		(12, 'Younger', 'movie', 'nfo', 'manual', 6, 0, 2, NULL), (13, 'Gone', 'movie', 'nfo', 'manual', 6, 0, 3, 9)`,
-		`INSERT INTO library_root (library_id, node_id, root_path, retired_at) VALUES
-		(11, 1, '/media/films', NULL), (12, 1, '/media/films', 5),
-		(12, 1, '/media/old', 5), (12, 1, '/media/shows', NULL),
-		(13, 1, '/media/kept', 9), (12, 1, '/media/kept', 7),
-		(12, 2, '/media/films', NULL)`,
-	)
-	rows, err := database.Read().ListLibraryFoldersNowInAnotherLibrary(t.Context(), 12)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, want := fmt.Sprint(rows), "[{/media/films local 11}]"; got != want {
-		t.Errorf("Younger's folders another library has now = %s; want %s", got, want)
-	}
-	older, err := database.Read().ListLibraryFoldersNowInAnotherLibrary(t.Context(), 11)
-	if err != nil || len(older) != 0 {
-		t.Errorf("Older's folders another library has now = %v, %v; want none", older, err)
-	}
-}

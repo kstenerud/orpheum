@@ -427,50 +427,6 @@ func (q *Queries) ListLibraries(ctx context.Context) ([]ListLibrariesRow, error)
 	return items, nil
 }
 
-const listLibraryFoldersNowInAnotherLibrary = `-- name: ListLibraryFoldersNowInAnotherLibrary :many
-SELECT retired.root_path, node.name AS node_name, holder.library_id AS now_in_library_id
-FROM library_root AS retired
-JOIN library_root AS holder ON holder.node_id = retired.node_id AND holder.root_path = retired.root_path
-  AND holder.retired_at IS NULL
-JOIN library ON library.id = holder.library_id AND library.removed_at IS NULL
-JOIN node ON node.id = retired.node_id
-WHERE retired.library_id = ?1 AND retired.retired_at IS NOT NULL
-  AND holder.library_id <> retired.library_id
-ORDER BY node.name, retired.root_path
-`
-
-type ListLibraryFoldersNowInAnotherLibraryRow struct {
-	RootPath       string
-	NodeName       string
-	NowInLibraryID int64
-}
-
-// A library's retired folders that another live library has now, at the same node and path: what
-// the upgrade took from it, or a give did, which the Libraries page offers to give back (D671
-// sections 8 and 10). Read from the folders as they are, so nothing records it apart.
-func (q *Queries) ListLibraryFoldersNowInAnotherLibrary(ctx context.Context, libraryID int64) ([]ListLibraryFoldersNowInAnotherLibraryRow, error) {
-	rows, err := q.db.QueryContext(ctx, listLibraryFoldersNowInAnotherLibrary, libraryID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListLibraryFoldersNowInAnotherLibraryRow{}
-	for rows.Next() {
-		var i ListLibraryFoldersNowInAnotherLibraryRow
-		if err := rows.Scan(&i.RootPath, &i.NodeName, &i.NowInLibraryID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listLibraryRootStates = `-- name: ListLibraryRootStates :many
 SELECT library_root.root_path, library_root.node_id, node.name AS node_name,
   CAST(coalesce((

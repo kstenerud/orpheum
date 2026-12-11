@@ -195,9 +195,6 @@ export const enLibraries = {
     watchingWithAbove: "Watched for changes, with {{folder}} of {{library}} above it.",
     giveRoot: "Give this folder to another library",
     given: "Gave {{path}} to {{library}}.",
-    // A folder the library had, which another library has now (D671 §10), and giving it back.
-    folderNowInAnotherLibrary: "This library had the folder {{path}}, which {{library}} has now.",
-    giveBack: "Give it to this library",
     giveRefused: "Not given: {{library}} already reads {{path}} or a folder above it.",
     changeQuestion: "Go ahead with this change?",
     changeConsequence: "It changes which library lists some videos:",

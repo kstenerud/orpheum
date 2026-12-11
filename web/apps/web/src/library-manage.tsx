@@ -10,12 +10,7 @@ import { AddRoot } from "./add-root.tsx";
 import { BusyGroup } from "./busy-group.tsx";
 import { ChangeConfirm } from "./change-confirm.tsx";
 import { folderNesting, type FolderNesting } from "./folder-nesting.ts";
-import {
-  useLibraryActions,
-  type FolderGive,
-  type FolderNowInAnotherLibrary,
-  type RootAnswer,
-} from "./library-actions.ts";
+import { useLibraryActions, type FolderGive, type RootAnswer } from "./library-actions.ts";
 import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { FilingCounts, LibrarySummary, RescanProgress, type Library } from "./libraries.tsx";
@@ -437,43 +432,6 @@ function LibraryFolders(props: {
 }
 
 /**
- * Each folder the library had that another library has now, by the upgrade or a give (D671 §10): a
- * problem, so said before its folders, each with giving it back.
- */
-function FoldersNowInAnotherLibrary(props: {
-  readonly library: Library;
-  readonly libraries: readonly Library[];
-  readonly onGiveBack: (folder: FolderNowInAnotherLibrary) => void;
-}): JSX.Element | null {
-  const { t } = useTranslation();
-  const folders = props.library.foldersNowInAnotherLibrary ?? [];
-  if (folders.length === 0) {
-    return null;
-  }
-  return (
-    <>
-      {folders.map((folder) => (
-        <p key={`${folder.nodeName}:${folder.rootPath}`}>
-          {t("libraries.folderNowInAnotherLibrary", {
-            path: folder.rootPath,
-            library:
-              props.libraries.find((other) => other.id === folder.nowInLibraryId)?.name ?? "",
-          })}{" "}
-          <button
-            type="button"
-            onClick={() => {
-              props.onGiveBack(folder);
-            }}
-          >
-            {t("libraries.giveBack")}
-          </button>
-        </p>
-      ))}
-    </>
-  );
-}
-
-/**
  * Managing one library, its own page's content (D361 §2): its name and what it is, its folders with
  * their state and the answers about them, adding one, how it notices changes, its files by filing,
  * its scan — again once the scan running ends, while one does (D236 §3) — its rescan (D357), its note,
@@ -497,8 +455,6 @@ export function LibraryManagement(props: {
   readonly libraries?: readonly Library[];
   /** Giving one of its folders to another library (D671 §8). */
   readonly onGive?: FolderGive["onGive"];
-  /** Giving it back a folder another library has now (D671 §10). */
-  readonly onGiveBack?: (folder: FolderNowInAnotherLibrary) => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const { library } = props;
@@ -513,13 +469,6 @@ export function LibraryManagement(props: {
       />
       {props.note === "" ? null : <output>{props.note}</output>}
       <h2>{t("libraries.foldersHeading")}</h2>
-      {props.onGiveBack === undefined ? null : (
-        <FoldersNowInAnotherLibrary
-          library={library}
-          libraries={props.libraries ?? [library]}
-          onGiveBack={props.onGiveBack}
-        />
-      )}
       <LibraryFolders {...props} />
       {props.onAddRoot === undefined ? null : (
         <AddRoot places={props.places ?? []} onAdd={props.onAddRoot} />
@@ -634,9 +583,6 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
       onChangeDetection={actions.setChangeDetection}
       libraries={libraries.state === "loaded" ? libraries.value : [library]}
       onGive={actions.giveRoot}
-      onGiveBack={(folder) => {
-        actions.giveBack(folder, libraries.state === "loaded" ? libraries.value : [library]);
-      }}
     />
   );
   return (

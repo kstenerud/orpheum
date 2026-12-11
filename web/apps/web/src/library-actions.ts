@@ -20,7 +20,6 @@ import { makeOrHold, type ChangePreview, type WarnedChange } from "./change-prev
 import { isAtOrInside } from "./folder-nesting.ts";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import {
-  useEveryLibrarysRequests,
   useLibraryRequests,
   type ChangeDetection,
   type LibraryRequests,
@@ -32,8 +31,6 @@ import { useRequest } from "./use-request.ts";
 
 type Root = components["schemas"]["RootBody"];
 type Library = components["schemas"]["LibraryBody"];
-/** A folder a library had, which another library has now (D671 §10). */
-export type FolderNowInAnotherLibrary = components["schemas"]["FolderNowInAnotherLibraryBody"];
 
 /**
  * An admin's answer about a root (D208): its withheld removals are real, the disk missing from
@@ -99,11 +96,6 @@ export interface LibraryActions {
   readonly addRoot: (to: Place, libraries: readonly Library[]) => void;
   /** Gives one of its folders to another library (D671 §8). */
   readonly giveRoot: FolderGive["onGive"];
-  /**
-   * Gives the library back a folder it had, from the library that has it now (D671 §10); libraries
-   * are every library's.
-   */
-  readonly giveBack: (folder: FolderNowInAnotherLibrary, libraries: readonly Library[]) => void;
   readonly setChangeDetection: (choice: ChangeDetection) => Promise<void>;
   /** A change whose preview warned of something, held for the admin's answer (D671 §6). */
   readonly held: WarnedChange | undefined;
@@ -307,12 +299,10 @@ function addRefusal(
  * (D671 §6), goes back to the list, where it is no longer listed (D361 §2).
  */
 export function useLibraryActions(libraryId: number, reload: () => void): LibraryActions {
-  const { t } = useTranslation();
   const { navigation } = useServices();
   const { note, setNote, act, warned, held, dismiss, isActing } = useLibraryNote();
   const readLibrariesAgain = useReadLibrariesAgain();
   const requests = useLibraryRequests(libraryId);
-  const requestsOf = useEveryLibrarysRequests();
   return {
     note,
     isActing,
@@ -320,19 +310,6 @@ export function useLibraryActions(libraryId: number, reload: () => void): Librar
     dismiss,
     ...useScanActions({ act, setNote, reload, requests }),
     ...useFolderActions({ act, warned, setNote, reload, requests, libraryId }),
-    giveBack: (folder, libraries) => {
-      const give = { root: folder, toLibraryId: libraryId };
-      const from = requestsOf(folder.nowInLibraryId);
-      const here = libraries.find((library) => library.id === libraryId)?.name ?? "";
-      warned(
-        () => from.previewGive(give),
-        async (idempotencyKey) => {
-          await from.giveRoot(give, idempotencyKey);
-          setNote(t("libraries.given", { path: folder.rootPath, library: here }));
-          reload();
-        },
-      );
-    },
     setChangeDetection: async (choice) => {
       await requests.setChangeDetection(choice);
       reload();

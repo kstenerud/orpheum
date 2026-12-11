@@ -254,9 +254,6 @@ type Summary struct {
 	sqlcgen.ListLibrariesRow
 	Roots             []RootSummary
 	FileCountByFiling map[string]int64
-	// FoldersNowInAnotherLibrary are its retired folders another live library has now, at the same
-	// node and path: what the upgrade or a give took from it, which it can be given back (D671 §8, §10).
-	FoldersNowInAnotherLibrary []sqlcgen.ListLibraryFoldersNowInAnotherLibraryRow
 }
 
 // RootSummary is a root's last scan, the one in progress, if one is, and the mount points inside it
@@ -345,13 +342,7 @@ func (admin *Admin) List(ctx context.Context, reach auth.Reach) ([]Summary, erro
 		for _, count := range counts {
 			filings[count.Filing] = count.Files
 		}
-		taken, err := queries.ListLibraryFoldersNowInAnotherLibrary(ctx, library.ID)
-		if err != nil {
-			return nil, fmt.Errorf("list library %d's folders another library has now: %w", library.ID, err)
-		}
-		summaries = append(summaries, Summary{
-			ListLibrariesRow: library, Roots: roots, FileCountByFiling: filings, FoldersNowInAnotherLibrary: taken,
-		})
+		summaries = append(summaries, Summary{ListLibrariesRow: library, Roots: roots, FileCountByFiling: filings})
 	}
 	return summaries, nil
 }

@@ -84,18 +84,6 @@ type LibraryBody struct {
 	FileCountsByFiling map[string]int64 `doc:"Live files by filing (D163)" json:"fileCountsByFiling,omitempty"`
 	// Rescan is, for an admin, how far its rescans in progress are; absent when none is (D357 §5).
 	Rescan *LibraryRescanBody `json:"rescan,omitempty"`
-	// FoldersNowInAnotherLibrary are, for an admin, its retired folders another library has now:
-	// each can be given back from that library (D671 §8, §10).
-	FoldersNowInAnotherLibrary []FolderNowInAnotherLibraryBody `json:"foldersNowInAnotherLibrary,omitempty"`
-}
-
-// FolderNowInAnotherLibraryBody is a folder a library had, which the library nowInLibraryId has now,
-// at the same node and path: what the upgrade or a give took from it (D671 §10). POST
-// /libraries/{nowInLibraryId}/roots/give gives it back.
-type FolderNowInAnotherLibraryBody struct {
-	NodeName       string `json:"nodeName"`
-	RootPath       string `json:"rootPath"`
-	NowInLibraryID int64  `doc:"The live library that has the folder now" json:"nowInLibraryId"`
 }
 
 // LibrariesOutput lists libraries.
@@ -449,11 +437,6 @@ func (server *Server) librariesBody(
 		if administersHere(ctx, principal) {
 			body.FileCountsByFiling = summary.FileCountByFiling
 			body.Rescan = rescanBodyOf(rescans, summary.ID)
-			for _, taken := range summary.FoldersNowInAnotherLibrary {
-				body.FoldersNowInAnotherLibrary = append(body.FoldersNowInAnotherLibrary, FolderNowInAnotherLibraryBody{
-					NodeName: taken.NodeName, RootPath: taken.RootPath, NowInLibraryID: taken.NowInLibraryID,
-				})
-			}
 			for _, root := range summary.Roots {
 				body.Roots = append(body.Roots, RootBody{
 					NodeName: root.NodeName, RootPath: root.RootPath,

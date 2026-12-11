@@ -592,39 +592,6 @@ describe("the admin's Libraries pages (D361)", () => {
     expect(page.textContent).toContain("Gave /tank/media/more-films to Shows.");
   });
 
-  it("says of a folder another library has now that this one had, and gives it back from that one (D671 §10)", async () => {
-    const heard: Heard[] = [];
-    const taken = {
-      ...shows,
-      foldersNowInAnotherLibrary: [
-        { nodeName: "nas", rootPath: "/tank/media/more-films", nowInLibraryId: 3 },
-      ],
-    };
-    const services = servedBy(
-      {
-        "GET /libraries": [200, { libraries: [films, taken] }],
-        "GET /nodes": [200, { nodes: [] }],
-        "POST /libraries/3/roots/give/preview": [200, nothingMoves],
-        "POST /libraries/3/roots/give": [204, undefined],
-      },
-      heard,
-    );
-    mounted = await mount(withServices(<LibraryPage libraryId={5} />, services));
-    const page = mounted.container;
-    await settleAnswers();
-    expect(page.textContent).toContain(
-      "This library had the folder /tank/media/more-films, which Films has now.",
-    );
-    await click(buttonWithText(page, "Give it to this library"));
-    await settleAnswers();
-    const given = { nodeName: "nas", path: "/tank/media/more-films", toLibraryId: 5 };
-    expect(heard.filter((each) => each.methodAndPath.startsWith("POST"))).toEqual([
-      { methodAndPath: "POST /libraries/3/roots/give/preview", body: given },
-      { methodAndPath: "POST /libraries/3/roots/give", body: given },
-    ]);
-    expect(page.textContent).toContain("Gave /tank/media/more-films to Shows.");
-  });
-
   it("says of a folder inside another library's folder, and of the outer one, which lists what (D671 §11)", async () => {
     const outer = {
       ...films,

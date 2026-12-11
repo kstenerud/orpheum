@@ -4185,15 +4185,6 @@ export interface components {
             /** @enum {string} */
             verdict: "ok" | "warn" | "fail";
         };
-        FolderNowInAnotherLibraryBody: {
-            nodeName: string;
-            /**
-             * Format: int64
-             * @description The live library that has the folder now
-             */
-            nowInLibraryId: number;
-            rootPath: string;
-        };
         FolderOutputBody: {
             /** @description Its path below the library's folders; empty at their top */
             folder: string;
@@ -4699,7 +4690,6 @@ export interface components {
             fileCountsByFiling?: {
                 [key: string]: number;
             };
-            foldersNowInAnotherLibrary?: components["schemas"]["FolderNowInAnotherLibraryBody"][] | null;
             /** Format: int64 */
             id: number;
             isWritable: boolean;

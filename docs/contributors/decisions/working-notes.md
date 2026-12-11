@@ -37210,6 +37210,12 @@ empties one.
     comment, "no warning is stored, as nothing in the schema records one yet", is wrong in its
     "yet", as nothing ever will. So a folder a give took is said the same way, on the library that
     gave it.
+    *2026-12-11 (the owner), later:* the line and its action are taken out, and GET /libraries' field
+    with them (the owner: "Can we just remove it from the library that lost it? Then there's nothing
+    left to question. This is a one-time thing to bring existing databases into compliance."). A
+    library that lost a folder, to the upgrade or any other way, simply does not have it and shows
+    nothing of it; neither the Libraries page nor the warnings page says it. A folder moves from one
+    library to another by §8's give, on the library that has it.
 11. **The Libraries page says what the rule did.** A folder with another library's folder inside it
     names that folder and its library; a folder inside another library's says so. And of noticing
     changes, the lead's proposal that began this, agreed by the owner: every folder of a library says whether it is
@@ -37259,12 +37265,7 @@ page's sentences wait on the owner's review. Not yet walked on staging.
   library-pages.test.tsx (web/apps/web)
 - 9: `TestUnowned_AFileNoLibraryOwnsHasItsWorkCancelledAndADayRecorded` (internal/core/library),
   `TestSweep_AnUnownedFilesImagesAreKeptUntilItsTimeThenEvictable` (internal/core/artwork)
-- 10: `TestMigrate_AFolderTwoLibrariesShareStaysWithTheOlderAfterStep0117` (internal/store), for the
-  upgrade itself; for the page's line,
-  `TestLibraryFolders_ARetiredFolderAnotherLibraryHasNowIsListedWithThatLibrary` (internal/store),
-  `TestAdmin_AFolderAnotherLibraryHasNowIsListedOnTheLibraryThatHadIt` (internal/core/library),
-  `TestLibraries_ALibrarySaysEachFolderAnotherLibraryHasNow` (internal/core/api),
-  library-pages.test.tsx (web/apps/web)
+- 10: `TestMigrate_AFolderTwoLibrariesShareStaysWithTheOlderAfterStep0117` (internal/store)
 - 11: library-pages.test.tsx, libraries.test.tsx (web/apps/web),
   `TestLibraries_AWatchedFolderSaysTheFolderAboveItOrWhyItsNodeSaysNothing` (internal/core/api)
 
@@ -37456,6 +37457,11 @@ key refused are a bug.
      holder is the receiver or the remote. So a Watch Together guest's Chromecast, holding no session,
      and a browser receiver, which ends nothing at the core, are still ended by their 20 s of
      silence.
+   - The owner, 2026-12-11: those two, a guest-part receiver and a browser receiver refused for
+     their version, are left ending by their 20 s of silence. The way to close it, not built: a rule
+     that the credential's key keeps its name and meaning in every version, as the version's key
+     does, and says whether its holder is the receiver or the remote, so that the core may read it
+     from a hello it refuses and end that cast.
 10. **Where it cannot, it says which of two things is true.** Nothing is broken and something is to
     be updated, the app or the server (a native app outside the range): it says which, in D586's
     words. Or the versions agree and it was refused all the same, a bug: a short sentence for what
@@ -37556,7 +37562,7 @@ frames dropped and judder.
    each of its five places), as a job of its own (`sampleFields`, node protocol 94 → 95), at the
    play's priority.
 5. **Fields found are kept as the scan keeps them, until the file changes** (the lead, 2026-12-11:
-   "the finding is kept"): the file's probe takes the field order (`ProbeVideo.FieldOrder`), and
+   "the finding is kept"; confirmed by the owner, 2026-12-11): the file's probe takes the field order (`ProbeVideo.FieldOrder`), and
    what was made of its picture is thrown out as a probe read again throws it out (D392 §3, D645 §4).
    None found changes nothing. A later scan whose sample places find no fields does not undo it: a
    scan never lowers an unchanged file's picture from interlaced to progressive (its payload hash as
@@ -37576,8 +37582,8 @@ frames dropped and judder.
 7. **Each ask and its finding are logged** at info, by the play and the file (`fieldSampleAsked`,
    `fieldsFoundWhilePlaying`, `noFieldsFoundWhilePlaying`, `playMovedForFields`).
 
-**The lead's reading, for the owner to confirm:** "buffer full" is a report that holds no stall; the
-report carries no buffer level.
+**The lead's reading, confirmed by the owner (2026-12-11):** "buffer full" is a report that holds no
+stall; the report carries no buffer level.
 
 **Proposed, not built (the plan's step 1, whether a deinterlace could always run):** it runs only for
 a picture marked interlaced (`IsPictureInterlaced`, `deint=all`), and trickplay and stills follow the
