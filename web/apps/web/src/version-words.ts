@@ -15,7 +15,7 @@ import { refusingAnswer } from "./compat-asked.ts";
 import { askCompatOfPage } from "./newer-client.ts";
 
 /** The words for a refusal for the version, what failed saying what the page could not do. */
-export function wordsOfVersionRefusal(
+function wordsOfVersionRefusal(
   asked: CompatResult | undefined,
   failed: string,
   t: TFunction,
