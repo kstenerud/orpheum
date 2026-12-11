@@ -5460,6 +5460,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
      while the one on screen played on; "fix(web): a hand-over while playing seeks again until the
      next stands where the one on screen has got to"). Report whether an ask while playing replays
      no film: time never goes back more than 0.1 s (`handOverBehindS`).
+  Walked (the lead, staging, film 280, the ask being Sound → Dynamic range, 2026-12-11): steps 5–8
+  passed on the Pixel and the iPhone (step 8: 14 asks, the worst step back 0.092 s). Steps 1–3
+  passed in Playwright's Chromium (three runs) and Firefox (two): no moment without a picture, the
+  sound never doubled, paused and full screen kept; two of eight asks while playing stepped back
+  more than the bound (0.322 s in Chromium, 0.138 s in Firefox, each read every 50 ms). Step 4 asks
+  nothing again on film 280: another sound track and its subtitles switch in place. Open: in
+  Playwright's WebKit the player left for the film's page within a fifth of a second of the ask,
+  twice of twice (being diagnosed; that WebKit is not Safari); and Safari on a Mac, the owner's.
   (`web/apps/web/src/play-handover.test.ts`, `web/apps/web/src/sound.test.tsx`,
   `web/apps/web/src/film-fullscreen.test.ts`, `web/apps/web/src/video-pressed-for-play.test.tsx`,
   `web/packages/player/src/hidden.test.ts`)
