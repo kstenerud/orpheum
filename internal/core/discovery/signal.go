@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/coder/websocket"
@@ -21,6 +20,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/platform/backoff"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // signalCheckEvery is how often the signalling loop looks whether the core is claimed and so should
@@ -107,13 +107,13 @@ func (service *Service) waitToLookAgain(ctx context.Context, wait time.Duration,
 	if isClaimed {
 		sleeping, stop := context.WithCancel(ctx)
 		defer stop()
-		go func() {
+		guard.Go(sleeping, service.parts.Logger, "discoveryReachedAgain", func() {
 			select {
 			case <-service.reachedAgain:
 				stop()
 			case <-sleeping.Done():
 			}
-		}()
+		})
 		// Ending early is the point; ctx says whether to go on.
 		_ = service.parts.Clock.Sleep(sleeping, wait) //nolint:errcheck // as above
 		return ctx.Err() == nil
@@ -185,13 +185,23 @@ func (service *Service) holdSignalling(ctx context.Context, baseURL string, lost
 	// The pinging and the health watch end, their timers stopped, before the connection's holding
 	// does: one left running past it pinged a connection gone, and its timer was still armed as the
 	// next dial began (make check, 2026-11-12).
-	var watching sync.WaitGroup
+	var watching guard.Group
 	defer watching.Wait()
 	pinging, stopPinging := context.WithCancel(ctx)
 	defer stopPinging()
-	watching.Go(func() { service.keepAlive(pinging, connection) })
-	watching.Go(func() { service.watchHealth(pinging, connection) })
-	var answering sync.WaitGroup
+	// Either ending ends the connection, a panic too, so the loop dials again with both running: a
+	// connection kept without its pings or its health watch would be held unwatched. Each ends only
+	// once pinging does otherwise, as the connection's holding ends, which closes it anyway.
+	logger := service.parts.Logger
+	watching.Go(pinging, logger, "discoveryKeepAlive", func() {
+		defer func() { _ = connection.CloseNow() }() //nolint:errcheck // closing what may be closed
+		service.keepAlive(pinging, connection)
+	})
+	watching.Go(pinging, logger, "discoveryWatchHealth", func() {
+		defer func() { _ = connection.CloseNow() }() //nolint:errcheck // closing what may be closed
+		service.watchHealth(pinging, connection)
+	})
+	var answering guard.Group
 	defer answering.Wait()
 	slots := make(chan struct{}, answersAtOnce)
 	for {
@@ -211,7 +221,8 @@ func (service *Service) holdSignalling(ctx context.Context, baseURL string, lost
 		case <-ctx.Done():
 			return true, fmt.Errorf("wait to answer an offer: %w", ctx.Err())
 		}
-		answering.Go(func() {
+		// One offer's answer is a unit of work of its own: one that panics is logged, its slot freed.
+		answering.Go(ctx, logger, "discoveryAnswerOffer", func() {
 			defer func() { <-slots }()
 			service.answerSignal(ctx, connection, offer)
 		})
@@ -363,7 +374,7 @@ func (service *Service) pingAnswered(ctx context.Context, connection *websocket.
 	// Counted from before the pong's wait is armed until after it is stopped.
 	service.pingsUnanswered.Add(1)
 	defer service.pingsUnanswered.Add(-1)
-	go func() { answered <- connection.Ping(pinging) }()
+	guard.GoCall(func() error { return connection.Ping(pinging) }, func(err error) { answered <- err })
 	timer := service.parts.Clock.NewTimer(pongWait)
 	defer timer.Stop()
 	select {

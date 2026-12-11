@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
+	"github.com/kstenerud/orpheum/pkg/guard"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -122,7 +123,7 @@ type AddressAtHome struct {
 	reactions []func(netip.Addr)
 	looked    map[string]bool
 	// lookups are the lookups LearnNameInBackground started, which Wait waits for.
-	lookups sync.WaitGroup
+	lookups guard.Group
 }
 
 // NewAddressAtHome is the address at home as the settings keep it, the seed kept first when they
@@ -328,7 +329,7 @@ func (keeper *AddressAtHome) LearnNameInBackground(ctx context.Context, name, de
 	if keeper == nil {
 		return
 	}
-	keeper.lookups.Go(func() { keeper.LearnName(ctx, name, device) })
+	keeper.lookups.Go(ctx, keeper.parts.Logger, "learnNameAtHome", func() { keeper.LearnName(ctx, name, device) })
 }
 
 // Wait waits for the lookups LearnNameInBackground started: called once no request reaches the

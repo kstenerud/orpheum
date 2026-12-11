@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -21,6 +20,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
+	"github.com/kstenerud/orpheum/pkg/guard"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -249,9 +249,10 @@ func (keeper *Keeper) components(ctx context.Context, now time.Time) []gatheredC
 	}
 	asks = append(asks, keeper.ownAsks()...)
 	answers := make([][]gatheredComponent, len(asks))
-	var asked sync.WaitGroup
+	var asked guard.Group
 	for index, ask := range asks {
-		asked.Go(func() { answers[index] = ask(ctx) })
+		// An ask that panics gives no part: the report is made of the others.
+		asked.Go(ctx, keeper.parts.Logger, "problemReportAsk", func() { answers[index] = ask(ctx) })
 	}
 	asked.Wait()
 	components := cores
@@ -269,13 +270,13 @@ var errNoAnswerInTime = errors.New("no answer in time")
 func (keeper *Keeper) answerWithin(ctx context.Context) (context.Context, func()) {
 	asking, cancel := context.WithCancelCause(ctx)
 	limit := keeper.parts.Clock.NewTimer(NodeAnswerWithin)
-	go func() {
+	guard.Go(ctx, keeper.parts.Logger, "problemReportAnswerWithin", func() {
 		select {
 		case <-limit.C():
 			cancel(errNoAnswerInTime)
 		case <-asking.Done():
 		}
-	}()
+	})
 	return asking, func() {
 		limit.Stop()
 		cancel(nil)
