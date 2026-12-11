@@ -551,15 +551,13 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
       if (isWelcomed) {
         part.socket()?.onMessage(JSON.stringify(welcomeOfThePart));
       }
-      part
-        .socket()
-        ?.onMessage(
-          JSON.stringify({
-            type: "error",
-            error: { code: "versionMismatch", message: "m" },
-            ends: true,
-          }),
-        );
+      part.socket()?.onMessage(
+        JSON.stringify({
+          type: "error",
+          error: { code: "versionMismatch", message: "m" },
+          ends: true,
+        }),
+      );
       expect(part.answers.at(-1)).toMatchObject({ type: "failed", code: "versionMismatch" });
       expect(part.wentHome()).toBe(1);
       expect(part.isClosed()).toBe(true);
