@@ -5421,6 +5421,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
   5. Start a scan of the film's library (keeping what was made), then play the film from its start
      again. Report whether it still plays without judder from 15 s on: a scan does not undo the
      finding (D676 §5).
+  Step 4 passed (the lead, the Fire TV stick, 2026-12-11). Steps 1, 2, 3 and 5 could not be shown
+  in Chrome on the owner's Mac (the owner's walk, 2026-12-11, file 59121): Chrome there raises a
+  decode error on the part coded as fields instead of dropping frames, the player gives up the
+  film's own picture within a tenth of a second and plays the ladder's, and no report ever counts
+  a dropped frame, so D676 has nothing to ask about and keeps no finding. Still to find: a browser
+  that plays such a picture with frames dropped; headless Chromium drops none either.
   (`internal/core/playback/fields_test.go`, `internal/core/library/fields_kept_test.go`)
 - [ ] **VQ485** — A film asked for again mid-play (a sound range, another track, a subtitle burnt
   in) plays on with no black picture: the next is readied out of sight and takes over once it holds
