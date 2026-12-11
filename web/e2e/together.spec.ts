@@ -375,11 +375,14 @@ test(
     try {
       await signIn(host);
       await startSessionWithLink(host);
-      // Answered by the page (D670): it is the client the server serves, so the key is its bug, and
-      // it says why; the SDK's own answer could say only that nothing says the page is older.
+      // Answered by the page (D670): the core speaks its protocol version, so the key is its bug,
+      // asking the server nothing (D675 §12), and it says which build it runs; the SDK's own answer
+      // could say only that nothing says the page is older.
       await expect
         .poll(() => reported.join("\n"), { timeout: 30_000 })
-        .toMatch(/this page (?:runs the client the server serves|is a development page)/u);
+        .toMatch(
+          /the core speaks this page's protocol version, and this page (?:runs index-[\w-]+\.js|has no build of the core's own), so the key is a bug in this client/u,
+        );
       expect(reported.join("\n")).not.toContain("nothing says this page is older");
       await endSession(host);
     } finally {
