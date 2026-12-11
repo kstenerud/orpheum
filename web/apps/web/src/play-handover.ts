@@ -28,6 +28,7 @@
 import "./play-words.ts";
 
 import { isInItsOwnFullScreen } from "@orpheum/player";
+import { heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -97,7 +98,7 @@ export function handOver(
   done: () => void,
 ): () => void {
   const incoming = incomingVideo; // the one the hand-over plays, its own to set
-  incoming.volume = outgoing.volume;
+  setHeardVolume(incoming, heardVolumeOf(outgoing)); // the person's, not a levelling's lowering (D436)
   incoming.muted = outgoing.muted;
   incoming.playbackRate = outgoing.playbackRate;
   const seeking = { count: 0, askedAtS: 0 };

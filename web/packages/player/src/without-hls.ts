@@ -17,6 +17,7 @@ export {
   canSetVolume,
   heardVolumeOf,
   isWebAudioLate,
+  levelByVolume,
   longestSoundOffsetMs,
   setHeardVolume,
   webAudioLateAboveMs,

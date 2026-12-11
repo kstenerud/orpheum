@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { heardVolumeOf, levelByVolume } from "@orpheum/player/without-hls";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { handOver, handOverSeeks, isReadyToTakeOver } from "./play-handover.ts";
@@ -116,6 +117,18 @@ describe("the playback asked for again, readied out of sight (play-handover.ts)"
     expect(done).toHaveBeenCalledOnce();
     const [outgoingAt = 0, incomingAt = 0] = at;
     expect(outgoingAt - incomingAt).toBeCloseTo(0, 6);
+  });
+
+  // A device that levels by its video's own volume (D436): the volume of the one on screen holds its
+  // levelling's lowering, which is not the person's to carry to the next, levelled anew.
+  it("gives the next the volume the person set, not the lowering of the one on screen's levelling", () => {
+    const outgoing = videoAt({ currentTime: 300, readyState: 4 });
+    outgoing.volume = 0.8;
+    levelByVolume(outgoing, -6);
+    const incoming = videoAt({ currentTime: 290, readyState: 4 }, [[290, 310]]);
+    handOver(incoming, outgoing, vi.fn()); // the next's sound comes levelled: nothing to lower
+    expect(heardVolumeOf(incoming)).toBeCloseTo(0.8, 6);
+    expect(incoming.volume).toBeCloseTo(0.8, 6);
   });
 
   /** Holds each animation frame asked for, to be run by the test: the frames that pass. */
