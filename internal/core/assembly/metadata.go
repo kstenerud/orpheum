@@ -11,6 +11,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/backup"
 	"github.com/kstenerud/orpheum/internal/core/identify"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/core/playback"
 	coreproviders "github.com/kstenerud/orpheum/internal/core/providers"
 	"github.com/kstenerud/orpheum/internal/core/providers/opensubtitles"
 	"github.com/kstenerud/orpheum/internal/core/providers/tmdb"
@@ -67,6 +68,7 @@ func newMetadataJobs(parts metadataParts) metadataJobs {
 		}
 	}
 	pass := identify.NewPass(parts.database, parts.clock, parts.logger, providers, parts.settings)
+	pass.CarryWatchedBy(playback.WatchedCarrier(parts.database, parts.logger))
 	return metadataJobs{
 		queue: queue, hosts: hosts, pass: pass,
 		matcher:   identify.NewMatcher(parts.database, parts.cache, pass, parts.clock, parts.logger),

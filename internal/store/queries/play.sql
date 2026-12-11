@@ -422,3 +422,32 @@ SELECT play_position.file_id, play_position.position_ms, play_position.position_
     WHERE filed.file_id = play_position.file_id) AS INTEGER) AS is_title_watched
 FROM play_position
 WHERE play_position.position_ms > 0;
+
+-- name: ListWatchedToCarry :many
+-- What each person watched of a file whose item of one kind no library of that kind owns any more,
+-- carried to its item of the kind libraryID files it as, where the person has no mark of their own:
+-- a folder moved to a library of another kind files its videos anew, and what was watched comes with
+-- them on a best effort (D671 section 7). A copy still owned by a library of the old kind carries
+-- nothing (D671 section 4). Driven by the watched marks, a person's few hundred, each a look at its
+-- title's files.
+SELECT old_watched.user_id, new_version.work_id, CAST(max(old_watched.watched_at) AS INTEGER) AS watched_at
+FROM work_watched AS old_watched
+CROSS JOIN version AS old_version ON old_version.work_id = old_watched.work_id
+CROSS JOIN file_filing AS old_filing ON old_filing.version_id = old_version.id
+CROSS JOIN file_filing AS new_filing ON new_filing.file_id = old_filing.file_id
+  AND new_filing.library_kind <> old_filing.library_kind AND new_filing.version_id IS NOT NULL
+CROSS JOIN version AS new_version ON new_version.id = new_filing.version_id AND new_version.removed_at IS NULL
+CROSS JOIN work AS new_work ON new_work.id = new_version.work_id AND new_work.kind IN ('movie', 'episode', 'other')
+WHERE old_watched.watched_at IS NOT NULL
+  AND EXISTS (
+    SELECT 1 FROM version_library AS here
+    WHERE here.library_id = sqlc.arg(library_id) AND here.version_id = new_filing.version_id
+      AND here.file_id = new_filing.file_id)
+  AND NOT EXISTS (
+    SELECT 1 FROM version_library AS kept
+    WHERE kept.version_id = old_filing.version_id AND kept.file_id = old_filing.file_id)
+  AND NOT EXISTS (
+    SELECT 1 FROM work_watched AS already
+    WHERE already.user_id = old_watched.user_id AND already.work_id = new_version.work_id)
+GROUP BY old_watched.user_id, new_version.work_id
+ORDER BY old_watched.user_id, new_version.work_id;

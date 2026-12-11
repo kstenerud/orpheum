@@ -93,6 +93,12 @@
 //     TestStartAtMostKbps_IsAnEvenPartForAGroupsPlayers and
 //     TestKeepStartsNeed_ACeilingIsTheUploadsThoughTheNodeStartedItLower.
 //
+//   - A video filed anew by a library of another kind, its old kind's item owned by no library of
+//     that kind, gets each person's watched mark of that item with one carried play, unless they
+//     marked the new one themselves; the identification pass asks for it once a library is filed,
+//     and playback writes it (D671 §7). TestPass_AVideoMovedToALibraryOfAnotherKindCarriesWhatWasWatched,
+//     TestMetadataJobs_ThePassCarriesWhatWasWatchedToAVideoFiledAsAnotherKind.
+//
 //   - Imports nothing from internal/node, never os/exec, and no image or media parser. Enforced by
 //     the depguard rule core-boundary, and transitively by TestArch_CoreNeverImportsNode and
 //     TestArch_CoreNeverExecs.

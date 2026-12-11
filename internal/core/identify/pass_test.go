@@ -19,6 +19,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/identify/identifytest"
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
+	"github.com/kstenerud/orpheum/internal/core/playback"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -71,6 +72,7 @@ func newTestLibraryAt(t *testing.T, kind, source, rootPath string) *testLibrary 
 		pass:     identify.NewPass(database, now, logger, providers, config),
 	}
 	created.ingester.SetVersionRetirer(identify.RetireVersionInto)
+	created.pass.CarryWatchedBy(playback.WatchedCarrier(database, logger))
 	created.matcher = identify.NewMatcher(database, created.cache, created.pass, now, logger)
 	created.nodeID, created.libraryID = librarytest.NodeWithLibrary(t, database,
 		librarytest.Library{Name: "Library", Kind: kind, MetadataSource: source, Root: rootPath})

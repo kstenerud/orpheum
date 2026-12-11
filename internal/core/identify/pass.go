@@ -32,7 +32,10 @@ type Pass struct {
 	providers      Providers
 	settings       Settings
 	afterPassHooks []func(context.Context, Report)
-	owed           owedPasses
+	// carryWatched carries what people watched to the titles a library's pass filed anew as another
+	// kind's (CarryWatchedBy); nil carries nothing.
+	carryWatched func(ctx context.Context, libraryID int64) error
+	owed         owedPasses
 	// readsAsItGoes has the pass read each row when it needs it, as a match's filer does, rather
 	// than from the snapshot: a test's, comparing the two.
 	readsAsItGoes bool
@@ -46,6 +49,13 @@ type Pass struct {
 // owing, once it is stored. Set them before the pass runs.
 func (pass *Pass) AfterPass(follow func(context.Context, Report)) {
 	pass.afterPassHooks = append(pass.afterPassHooks, follow)
+}
+
+// CarryWatchedBy has each library's pass, once it has filed, call carry: playback's WatchedCarrier,
+// which writes the marks a video moved to a library of another kind keeps (D671 §7). Set it before
+// the pass runs.
+func (pass *Pass) CarryWatchedBy(carry func(ctx context.Context, libraryID int64) error) {
+	pass.carryWatched = carry
 }
 
 // runAfterPassHooks hands what a pass or a match left owing to the queues that follow it.
@@ -148,6 +158,11 @@ func (pass *Pass) IdentifyLibrary(ctx context.Context, libraryID int64) (Report,
 	}
 	if err := pass.deriveLibraryOrderings(ctx, libraryID); err != nil {
 		return Report{}, fmt.Errorf("identify library %d: %w", libraryID, err)
+	}
+	if pass.carryWatched != nil {
+		if err := pass.carryWatched(ctx, libraryID); err != nil {
+			return Report{}, fmt.Errorf("identify library %d: %w", libraryID, err)
+		}
 	}
 	if report.UnusedTitleCount > 0 {
 		pass.logger.WarnContext(ctx, "the pass made titles it gave no file, and merged them: a fault in filing",

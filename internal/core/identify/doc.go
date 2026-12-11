@@ -134,6 +134,15 @@
 //     TestPass_ADeletedLibrarysSeriesThatReappearsElsewhereComesBack,
 //     TestMatch_ADeletedLibrarysSeriesMatchedAgainElsewhereComesBack.
 //
+//   - A video moved between libraries of one kind, by a library made inside another, its folder
+//     retired or given to another, is the same item: its match, when it was added, each person's
+//     mark and position stay, and only its filing library changes (D671 §7). Moved to a library of
+//     another kind it is filed anew as that kind's, and each person's watched mark of the old kind's
+//     item, which no library of that kind owns any more, is carried to the new one, with one carried
+//     play, where they have no mark of their own; a position is the file's (D363 §10).
+//     TestPass_AVideoMovedBetweenLibrariesOfOneKindIsTheSameItem,
+//     TestPass_AVideoMovedToALibraryOfAnotherKindCarriesWhatWasWatched.
+//
 //   - A place is one library's, the one whose folder lies deepest above it (D671 §1): a file at
 //     places of two libraries of one kind is filed once, and each library owning a place of it lists
 //     that title; a library of another kind gives it its own item. The owning library's settings

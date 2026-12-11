@@ -253,6 +253,8 @@ func wholeReadsAllowed() map[string]string {
 		"ListWorksNoLibraryLists":              nested + "the libraries owning its places",
 		"ListWorksOfFileNoLibraryLists":        nested + "the libraries owning its places",
 		"ListWorksToAdopt":                     nested + "the libraries owning its places",
+		"ListWatchedToCarry": nested + "and every watched mark, a household's few hundred, once a pass, for " +
+			"what it carries to a title filed anew as another kind's (D671 §7)",
 		// Tables a household keeps small.
 		"ListProviderMatchedLibraryIDs": few + "libraries; the first-match sweep lists them",
 		"ListLiveLibraryIDs":            few + "libraries; the identification sweep lists them",
