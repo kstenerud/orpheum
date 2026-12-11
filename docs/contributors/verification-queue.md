@@ -5525,3 +5525,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Do the same in Chrome. Report the same.
   3. Pause, choose Night mode, then Full range. Report whether it stays paused at the same frame.
   (`web/apps/web/src/play-handover.test.ts`)
+  - 2026-12-11, the owner, Safari 26.6 on the Mac, staging, file 208, Night mode and Full range
+    chosen while it played: the step back is gone, "the video appears fine. The audio has a very
+    slight click." The click is open: the one on screen is paused and the next played from paused,
+    two sound tracks that differ by design meeting at a cut. Options are with the owner.
