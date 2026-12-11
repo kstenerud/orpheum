@@ -131,7 +131,12 @@ export function PlayerMenus(props: {
         ways={ways}
         reported={reportProblem.reported}
         suggested={reportProblem.suggested}
-        onClose={endFinding}
+        onClose={() => {
+          // Report a problem's close ends it too, not full screen's alone (endFinding): left open
+          // here, it was closed on screen only, and choosing it again changed nothing.
+          setOpen((now) => (now === "report" ? undefined : now));
+          endFinding();
+        }}
       />
     </>
   );

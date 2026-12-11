@@ -69,6 +69,28 @@ describe("a problem reported from the Play page's ⁝", () => {
     expect(sent).toBeDefined();
     expect(bodyField(sent!, "playback")).toMatchObject({ fileId: 2, playbackId: 31 });
   });
+
+  // The Pixel's walk, 2026-12-11: Settings → Report a problem opened no dialog. Its close left the
+  // menus holding it open, so a later choice of it changed nothing.
+  it("closes as it is cancelled, and opens again as it is chosen again", async () => {
+    mounted = await mount(
+      withServices(
+        <Play fileId={2} start={resumes} />,
+        servedBy({ "POST /playback": [200, directDecision({ playbackId: 31 })], ...answers }, []),
+      ),
+    );
+    const reportDialog = (): Element | null =>
+      mounted!.container.querySelector('dialog[aria-label="Report a problem"]');
+    const settings = mounted.container.querySelector('[aria-haspopup][aria-label="Settings"]');
+    await fire(settings, new MouseEvent("click", { bubbles: true }));
+    await choosing(mounted, "Report a problem");
+    expect(reportDialog()).not.toBeNull();
+    await click(buttonWithText(reportDialog() as HTMLElement, "Cancel"));
+    expect(reportDialog()).toBeNull();
+    await fire(settings, new MouseEvent("click", { bubbles: true }));
+    await choosing(mounted, "Report a problem");
+    expect(reportDialog()).not.toBeNull();
+  });
 });
 
 // A report made from elsewhere on the page, its ⁝ or the problem button, names the playback the
