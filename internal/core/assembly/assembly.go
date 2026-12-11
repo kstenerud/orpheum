@@ -237,10 +237,10 @@ func Build(ctx context.Context, parts Parts) (*Services, error) {
 	}
 	dependencies := &services.API
 	dependencies.Chooser, dependencies.Refresher = services.chooser, services.refresher
-	dependencies.Libraries = services.libraryAdmin(parts)
+	if err := services.openLibraries(ctx, parts); err != nil {
+		return nil, err
+	}
 	dependencies.PathScans, dependencies.ScanCalls = services.scanSchedule, auth.NewCallLimiter(parts.Clock)
-	services.systemVideos = openSystemVideos(services, parts, dependencies.Libraries)
-	dependencies.SystemVideos = services.systemVideos
 	services.rescans = identify.NewRescans(services.matcher, services.Queue, dependencies.Libraries)
 	services.rescans.OnRequested(func() { services.Queue.RequestSweeps(sweepRescans) })
 	dependencies.Rescans = services.rescans
@@ -601,6 +601,19 @@ func jitterOf(parts Parts) io.Reader {
 	return parts.Random
 }
 
+// openLibraries gives the API the library admin service and the system videos, which file through
+// it. Each file no library owns, left so while the core was down or by a cache discarded, keeps its
+// cached data a day from now (D671 §9).
+func (services *Services) openLibraries(ctx context.Context, parts Parts) error {
+	services.API.Libraries = services.libraryAdmin(parts)
+	if err := services.API.Libraries.RecordUnownedFiles(ctx); err != nil {
+		return err
+	}
+	services.systemVideos = openSystemVideos(services, parts, services.API.Libraries)
+	services.API.SystemVideos = services.systemVideos
+	return nil
+}
+
 // libraryAdmin is the library admin service, reading the server's settings.
 func (services *Services) libraryAdmin(parts Parts) *library.Admin {
 	scans := parts.ScanRequests
@@ -613,6 +626,7 @@ func (services *Services) libraryAdmin(parts Parts) *library.Admin {
 	admin.UseLogger(parts.Logger)
 	admin.UseRaises(parts.Raises)
 	admin.OwePassesBy(func(libraryID int64) { services.pass.OwePass(libraryID) })
+	admin.UseCache(parts.Cache)
 	return admin
 }
 

@@ -600,6 +600,7 @@ func forgetFolderState(ctx context.Context, queries *sqlcgen.Queries, nodeID int
 // it. The scan reads each moved file again and confirms it (D432 §6).
 func (admin *Admin) afterRepoint(ctx context.Context, plan *repointPlan, mounts []string) error {
 	admin.watchedFoldersChanged()
+	admin.unownedChanged(ctx)
 	var forgotten jobs.RetiredWork
 	for _, root := range plan.movedRoot {
 		forgotten.Destinations = append(forgotten.Destinations, jobs.RootDestination(plan.fromNode, root.Path))

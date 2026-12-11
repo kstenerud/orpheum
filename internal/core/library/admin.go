@@ -92,6 +92,9 @@ type Admin struct {
 	raises raises.Set
 	// owePass asks for a library's identification pass (OwePassesBy); nil asks for none.
 	owePass func(libraryID int64)
+	// cache is where it records when a file no library owns may lose its cached data (UseCache); nil
+	// records nothing.
+	cache *store.Cache
 }
 
 // NewAdmin returns the admin service; scans is how it asks for a scan, and retirement what a retire
@@ -166,6 +169,7 @@ func (admin *Admin) Create(ctx context.Context, request CreateRequest) (int64, e
 	}
 	admin.nestedLeftOut(ctx, nodeID, request.NodeName, request.Roots, library.Roots)
 	admin.watchedFoldersChanged()
+	admin.unownedChanged(ctx)
 	if len(forgotten) > 0 {
 		if _, err := admin.retirement.Work.CancelRetired(ctx, jobs.RetiredWork{Destinations: forgotten}); err != nil {
 			return id, fmt.Errorf("forget the folders now within the library's: %w", err)

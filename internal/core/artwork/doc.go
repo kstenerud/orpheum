@@ -66,7 +66,10 @@
 //     TestSweep_HighWaterWhenWhatIsNeverEvictedExceedsTheCeiling. A live item no library lists, its
 //     library deleted, keeps its images under the ceiling however long it waits, and over it they go
 //     next after a removed item's, every size (D363 §10).
-//     TestSweep_AnItemNoLibraryListsKeepsItsImagesUntilTheCeilingNeedsThem.
+//     TestSweep_AnItemNoLibraryListsKeepsItsImagesUntilTheCeilingNeedsThem. The images of a title
+//     whose file no library owns are kept as a listed item's until a day after it was last owned,
+//     and from then, no sooner, are evictable so (D671 §9).
+//     TestSweep_AnUnownedFilesImagesAreKeptUntilItsTimeThenEvictable.
 //
 //   - When an image was served is kept to the day, in memory, and written in a batch, never on
 //     the request path. TestFlush_WritesWhenImagesWereServedAndLoadHoldingsReadsItBack.

@@ -112,6 +112,7 @@ func (admin *Admin) AddRoot(ctx context.Context, libraryID int64, nodeName, path
 		"rootId", nodes.FolderID(ctx, admin.database, admin.log(), nodeID, path),
 		"replacedRootIds", nodes.FolderIDs(ctx, admin.database, admin.log(), nodeID, replaced))
 	admin.watchedFoldersChanged()
+	admin.unownedChanged(ctx)
 	if len(forgotten) > 0 {
 		// The work parked on a root that is no scan's any more waits on a destination that is no more;
 		// the sweeps derive it again under the root that holds it now.

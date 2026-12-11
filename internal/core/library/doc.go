@@ -337,6 +337,11 @@
 //     for it (D671 §6). TestPreview_EachFolderChangeSaysWhatItWouldDoAndDoesNothing,
 //     TestLibraries_AnAdminAsksWhatAFolderChangeWouldDoBeforeMakingIt (internal/core/api).
 //
+//   - A file no library owns keeps its rows and has its queued work cancelled at once; cache.db
+//     records it evictable a day after it was last owned, forgets it when a library owns it again,
+//     and a start gives each unrecorded one a fresh day (D671 §9).
+//     TestUnowned_AFileNoLibraryOwnsHasItsWorkCancelledAndADayRecorded.
+//
 //   - A sidecar is filed as attached to the video it belongs to, and an NFO's bytes are stored as
 //     identification's input (D182). TestIngest_ASidecarIsAttachedToTheVideoItBelongsTo.
 //

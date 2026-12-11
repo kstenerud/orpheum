@@ -265,5 +265,8 @@ func CacheTablesInADiscard() map[string]TableInADiscard {
 		"node_run_speed":  {OutsideADiscard, "", "a node's speed, of no video's own", ""},
 		"art_served":      {OutsideADiscard, "", "when an image was last served (D212 §6), for its eviction", ""},
 		"cache_part":      {OutsideADiscard, "", "the open's record of cache.db's parts (D646)", ""},
+		"file_unowned": {
+			OutsideADiscard, "", "when a file no library owns may lose its cached data (D671 §9), of no library's", "",
+		},
 	}
 }

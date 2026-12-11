@@ -5,6 +5,7 @@ package artwork
 import (
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -228,6 +229,9 @@ func (service *Service) Sweep(ctx context.Context) (Pressure, error) {
 		shownBySourceSha256[key] = shown{isLive: row.IsLive == 1, isListed: row.IsListed == 1}
 		goneAtBySourceSha256[key] = row.GoneAt
 	}
+	if err := service.keepUnownedUntilTheirTime(ctx, shownBySourceSha256); err != nil {
+		return Pressure{}, err
+	}
 	sorted := service.classify(shownBySourceSha256, goneAtBySourceSha256)
 	candidates, required, total := sorted.candidates, sorted.requiredBytes, sorted.totalBytes
 	graceEndsAt := service.parts.Clock.Now().Add(-grace).UnixMilli()
@@ -251,6 +255,37 @@ func (service *Service) Sweep(ctx context.Context) (Pressure, error) {
 	}
 	service.recordPressure(ctx, pressure)
 	return pressure, nil
+}
+
+// keepUnownedUntilTheirTime classes the images of the titles a file no library owns is filed under as
+// a listed item's until the file's time, a day after it was last owned (D671 §9): from then, and no
+// sooner, they are among what the ceiling may evict under pressure (classUncovered). Nothing is
+// evicted for the time alone.
+func (service *Service) keepUnownedUntilTheirTime(ctx context.Context, shownBySourceSha256 map[string]shown) error {
+	fileIDs, err := service.parts.Cache.Read().ListUnownedFilesNotYetEvictable(ctx,
+		service.parts.Clock.Now().UnixMilli())
+	if err != nil {
+		return fmt.Errorf("list the files no library owns, kept for now: %w", err)
+	}
+	if len(fileIDs) == 0 {
+		return nil
+	}
+	fileIDsJSON, err := json.Marshal(fileIDs)
+	if err != nil {
+		return fmt.Errorf("list the files no library owns, kept for now: %w", err)
+	}
+	sourceSha256s, err := service.parts.Database.Read().ListArtworkSourceSha256sOfFiles(ctx, string(fileIDsJSON))
+	if err != nil {
+		return fmt.Errorf("list the images of the files no library owns: %w", err)
+	}
+	for _, sourceSha256 := range sourceSha256s {
+		key := hex.EncodeToString(sourceSha256)
+		if shownBy := shownBySourceSha256[key]; shownBy.isLive {
+			shownBy.isListed = true
+			shownBySourceSha256[key] = shownBy
+		}
+	}
+	return nil
 }
 
 // classified is every held file a sweep may evict, soonest first, with the bytes never evicted

@@ -340,3 +340,16 @@ CREATE TABLE node_run_speed (                              -- start-quality-by-n
 -- A start's read of a node's runs of a kind (ListNodeRunSpeedsOfKind), and the trim to the last kept.
 CREATE INDEX node_run_speed_kind ON node_run_speed(node_id, codec, bit_depth, height, quality_kbps,
   quality_height);
+
+-- cache part unowned version 1
+-- What no library owns, and from when its cached data may go (D671 section 9).
+
+-- A file with a live place no library owns any more: its rows stay in persistent.db, its queued work
+-- is cancelled, and from evictable_from, a day after it was last owned, its artwork is among what
+-- the artwork ceiling may evict under pressure, and no sooner (D363 section 10). A library owning it
+-- again forgets the row; each start gives a fresh day to an unowned file with none. A discarded cache
+-- gives every unowned file a fresh day at the next start.
+CREATE TABLE file_unowned (                                -- D671 section 9
+  file_id        INTEGER PRIMARY KEY,    -- persistent.db's file
+  evictable_from INTEGER NOT NULL        -- unix ms, by the core's clock
+) STRICT;

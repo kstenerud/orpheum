@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/diskspace"
+	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
@@ -290,5 +291,41 @@ func TestHandle_AnEvictedSizeIsCutFromTheBaseWithoutFetching(t *testing.T) {
 	// recorded under, not the base's.
 	if cutFromBase && bench.node.sent[sent].SourceSha256 != sourceSha256Hex {
 		t.Errorf("the cut named source %q, want the source's %s", bench.node.sent[sent].SourceSha256, sourceSha256Hex)
+	}
+}
+
+// D671 §9: the images of a title whose file no library owns, its folder retired, are kept like a
+// listed item's until a day after the file was last owned; from then, and no sooner, the ceiling may
+// evict them under pressure.
+func TestSweep_AnUnownedFilesImagesAreKeptUntilItsTimeThenEvictable(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, fakeFetcher{})
+	bench.list(t)
+	storetest.ExecRaw(t, bench.database.Path(), "UPDATE library_root SET retired_at = 1")
+	settingstest.Set(t, bench.settings, settings.ArtworkCacheCeilingGiB, "1")
+	poster := sourceSha256HexOf("a")
+	bench.show(t, library.ArtPoster, poster, 0)
+	bench.hold(poster, map[string]float64{"portrait-m.webp": 1.2}) // past the ceiling alone
+	err := bench.service.parts.Cache.Write(t.Context(), func(queries *cachegen.Queries) error {
+		return queries.RecordUnownedFile(t.Context(), cachegen.RecordUnownedFileParams{
+			FileID: 1, EvictableFrom: bench.clock.Now().Add(24 * time.Hour).UnixMilli(),
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bench.clock.Advance(23 * time.Hour)
+	if _, err := bench.service.Sweep(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if !bench.isHeld(poster, "portrait-m.webp") {
+		t.Fatal("over the ceiling, an unowned file's image went before its day was out; want it kept")
+	}
+	bench.clock.Advance(2 * time.Hour)
+	if _, err := bench.service.Sweep(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if bench.isHeld(poster, "portrait-m.webp") {
+		t.Error("over the ceiling, an unowned file's image stayed past its day; want it evictable")
 	}
 }

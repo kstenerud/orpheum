@@ -203,14 +203,20 @@ func wholeReadsAllowed() map[string]string {
 	)
 	return map[string]string{
 		// Lists reading library_place, by version_library or directly: nested's read alone.
-		"CountFilmsListed":                     nested + "the libraries owning its places",
-		"CountLibraryFilings":                  nested + "the libraries owning its places",
-		"CountOrderingMembers":                 nested + "the libraries owning its places",
-		"CountOtherListed":                     nested + "the libraries owning its places",
-		"IsFileInSystemLibrary":                nested + "the libraries owning its places",
-		"IsFileReached":                        nested + "the libraries owning its places",
-		"ListOwnersOfFilesUnder":               nested + "the libraries owning the places a folder change previews (D671 section 6)",
-		"ListTitlesFiledUnder":                 nested + "the titles filed under a folder a change previews (D671 section 6)",
+		"CountFilmsListed":      nested + "the libraries owning its places",
+		"CountLibraryFilings":   nested + "the libraries owning its places",
+		"CountOrderingMembers":  nested + "the libraries owning its places",
+		"CountOtherListed":      nested + "the libraries owning its places",
+		"IsFileInSystemLibrary": nested + "the libraries owning its places",
+		"IsFileReached":         nested + "the libraries owning its places",
+		"cache.ListUnownedFileRecords": "the files no library owns, few but for a folder retired, read whole " +
+			"to bring the record up to persistent.db's after each folder change and at start (D671 section 9)",
+		"cache.ListUnownedFilesNotYetEvictable": "the files no library owns, few but for a folder retired, " +
+			"read whole by the artwork ceiling's sweep under pressure (D671 section 9)",
+		"ListOwnersOfFilesUnder": nested + "the libraries owning the places a folder change previews (D671 section 6)",
+		"ListTitlesFiledUnder":   nested + "the titles filed under a folder a change previews (D671 section 6)",
+		"ListUnownedFiles": nested + "every live place, after each folder change and at start, for those " +
+			"no library owns (D671 section 9)",
 		"ListEpisodesNotInOrdering":            nested + "the libraries owning its places",
 		"ListFileWorks":                        nested + "the libraries owning its places",
 		"ListFilesPage":                        nested + "the libraries owning its places",

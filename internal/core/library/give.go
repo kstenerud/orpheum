@@ -36,6 +36,7 @@ func (admin *Admin) GiveRoot(ctx context.Context, libraryID int64, nodeName, pat
 		"nodeName", nodeName, "rootId", nodes.FolderID(ctx, admin.database, admin.log(), give.nodeID, path),
 		"replacedRootIds", nodes.FolderIDs(ctx, admin.database, admin.log(), give.nodeID, give.replaced))
 	admin.watchedFoldersChanged()
+	admin.unownedChanged(ctx)
 	if admin.owePass != nil {
 		admin.owePass(libraryID)
 		admin.owePass(toLibraryID)

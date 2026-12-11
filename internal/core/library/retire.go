@@ -175,6 +175,7 @@ func (admin *Admin) retire(ctx context.Context, change func(retire *retiring) er
 		return Retired{}, err
 	}
 	admin.watchedFoldersChanged() // a retired folder is watched no more
+	admin.unownedChanged(ctx)
 	cancelled, err := admin.retirement.Work.CancelRetired(ctx, work)
 	if err != nil {
 		return Retired{}, fmt.Errorf("cancel the retired work: %w", err)

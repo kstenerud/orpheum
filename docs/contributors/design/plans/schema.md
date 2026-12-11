@@ -1775,6 +1775,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `whole_file_hash` | persistent.db | `internal/core/library` | the SHA-256 of a file's every byte, D116's whole-file comparison, for a likely copy and the file it may be a copy of (D363 §2) |
 | `art_served` | cache.db | `internal/core/artwork` | |
 | `chunk_store` | cache.db | `internal/core/chunks` | made on a store's first run; its make_chunks jobs target it (D247 §10) |
+| `file_unowned` | cache.db | `internal/core/library` | each file no library owns, and when its cached data may be evicted, a day after it was last owned; forgotten when a library owns it again (D671 §9) |
 | `job` | cache.db | `internal/store` | the job queue's storage, `JobStorage`, which `internal/platform/jobqueue` drives and `internal/core/jobs` uses (D231 §2) |
 | `job_holder` | cache.db | `internal/store` | who holds an assigned job's work, by its attempt token, written with the assignment by `JobStorage` alone (D234 §7; `TestArch_OnlyTheQueueWritesWhoHoldsAJob`) |
 | `match_candidate` | cache.db | `internal/core/identify` | |
