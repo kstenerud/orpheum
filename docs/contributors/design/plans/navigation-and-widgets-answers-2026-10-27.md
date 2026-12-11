@@ -7763,7 +7763,8 @@ Chromecast, the Pixel, the stick), so one round of walks.
    request), built, since neither fault can be made to recur at will.
 4. The Play page's content policy names the Cast sender's script.
 5. From the phase 3b walk, items 2 to 7: the half second of black at a new sound range; `delivery=ladder`
-   logged for a direct play; the interest said twice at a host's seek; a paused guest's interval
+   logged for a direct play (done, the owner's go 2026-12-11: the log's `delivery` is the answer's
+   word, and `isOnLadder` says the ladder); the interest said twice at a host's seek; a paused guest's interval
    reports; `sessionRefused` logged beside a guest's own requests; the walk's signed-in session left.
 6. Walks owed: a node's restart mid-film on a television; a playback lost and asked again (B5) on a
    signed-in receiver.

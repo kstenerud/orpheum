@@ -23911,7 +23911,9 @@ as it is (D226 §4); a start on such a track carries no gain. Not decided by the
 would then need a gain per quality). The player (`keepAudioRendition`, `web/packages/player/src/hls.ts`)
 keeps the sound's place as the level moves between groups, where hls.js matches by name and
 channels. The start's log line (`internal/core/api/playback.go`) says `delivery=ladder`,
-`decidedDelivery`, `ladderQuality` and `ladderSound`. The tracks note
+`decidedDelivery`, `ladderQuality` and `ladderSound` (the owner, 2026-12-11: `delivery` there is
+now the answer's own word and `isOnLadder` says the ladder, so one name has one meaning;
+`decidedDelivery` is gone). The tracks note
 (`web/apps/web/src/tracks-note.tsx`) names the top's own sound from the API's
 `pictures[].sounds`. Night mode (D336 §5) copies no own sound: every quality's is made at the
 device's range; the dialogue boost is the made mix at every quality. A device that cannot play a track's codec and channels gets the light stereo track at the

@@ -124,10 +124,7 @@ var reviewedShapeValues = map[string]reviewedShape{
 	"operation": {why: "the huma operation's ID, a literal in each registration", sites: []string{
 		"internal/core/api/errors.go: operationID",
 	}},
-	"delivery": {why: "ladder, or decide's Delivery, set only from its constants", sites: []string{
-		"internal/core/api/playback.go: deliveryOf(started)",
-	}},
-	"decidedDelivery": {why: "decide's Delivery, set only from its constants", sites: []string{
+	"delivery": {why: "decide's Delivery, set only from its constants", sites: []string{
 		"internal/core/api/playback.go: string(started.Decision.Delivery)",
 	}},
 	"profile": {why: "decide's Profile, set only from its constants", sites: []string{

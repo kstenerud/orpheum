@@ -40,7 +40,7 @@ func TestPlayback_TheOriginalChosenOnALinkShortOfItStartsOnTheLadderAndWaitsForT
 		t.Errorf("the original chosen after measuring 2 Mb/s started on %+v, waiting %v; want 1200k, waiting "+
 			"for the link", short.OnLadder, short.IsOriginalWaitingForTheLink)
 	}
-	harness.logs.AwaitEvent(t, "playbackStarted", `"cause":"originalChosen"`, `"delivery":"ladder"`,
+	harness.logs.AwaitEvent(t, "playbackStarted", `"cause":"originalChosen"`, `"isOnLadder":true`,
 		`"isOriginalWaitingForTheLink":true`)
 	carried := reportBody(1, 34_000, 0)
 	carried["linkKbps"] = 9636

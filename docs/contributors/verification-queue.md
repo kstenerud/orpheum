@@ -967,7 +967,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
 - [x] **VQ86** — D368, on the production NAS or staging, in Chrome on the Mac at home: play a 5.1 film (AAC or
   E-AC-3) and a stereo one. Passes when each starts at the top on its own sound (the tracks note says
   "E-AC-3 5.1 (original)" or "AAC stereo (original)", and the core's `a playback started` line says
-  `delivery=ladder`, `ladderQuality=picture`, `ladderSound=sound0-own`); a forced step down to a lower
+  `delivery=direct`, `isOnLadder=true`, `ladderQuality=picture`, `ladderSound=sound0-own`); a forced step down to a lower
   quality and back up (DevTools throttling; never "Bypass for network", which skips the service worker the app is loaded through: idiosyncrasies.md) switches the sound to
   the light stereo track and back, the same track and the same mix, with no jump in loudness; and the
   dialogue boost turned on at the top plays the boosted mix, kept as the quality steps. Note whether a

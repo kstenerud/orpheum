@@ -280,14 +280,14 @@ func TestRender_TheWordsThatSayWhatHappenedAreKept(t *testing.T) {
 	report := fixture()
 	report.Components = []problemreport.Component{{Name: "core", Version: "v0.9.0", Lines: []slogx.Line{
 		line(0, "a playback started", str("code", "mediaUnreachable"), str("operation", "startPlayback"),
-			str("delivery", "ladder"), str("decidedDelivery", "hls"), str("profile", "remux"),
+			str("delivery", "hls"), str("profile", "remux"),
 			str("notDirectReasons", "[audioCodec]"), str("networkKind", "wifi"), str("castState", "running"),
 			str("mediaSessionAction", "pause"), str("skippedBy", "hole"), str("soughtBy", "seekBack-media"),
 			str("aimedBy", "lastLoad"), str("fromWhy", "measured"), str("mediaSourceState", "stopped")),
 	}}}
 	whole := shareable(t, report).Whole
 	for _, kept := range []string{
-		"code=mediaUnreachable", "operation=startPlayback", "delivery=ladder", "decidedDelivery=hls",
+		"code=mediaUnreachable", "operation=startPlayback", "delivery=hls",
 		"profile=remux", "notDirectReasons=[audioCodec]", "networkKind=wifi", "castState=running",
 		"mediaSessionAction=pause", "skippedBy=hole", "soughtBy=seekBack-media", "aimedBy=lastLoad",
 		"fromWhy=measured", "mediaSourceState=stopped",

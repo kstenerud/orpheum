@@ -37,8 +37,7 @@ func shapeKey(key string) bool {
 		"commandType",        // a node command's type
 		"code",               // an API error's code, or a page's failure's, one word the API checks
 		"operation",          // an API operation's ID
-		"delivery",           // how a playback is delivered: direct, hls, ladder
-		"decidedDelivery",    // the decision's delivery: direct, hls
+		"delivery",           // how a playback is delivered, the decision's word: direct, hls
 		"profile",            // a converted film's profile: remux, h264
 		"notDirectReasons",   // why a file is not played directly: decide's reasons
 		"networkKind",        // a device's network as its browser says: wifi, mobile, unknown

@@ -470,6 +470,8 @@ func (server *Server) playsBody(
 }
 
 // logPlaybackStarted says a playback started: whose, which file, and how it is delivered and why,
+// its delivery the word its answer carries, and isOnLadder whether its bytes come from its film's
+// ladder of chunks, whatever that word (D368 §5; the owner, 2026-12-11: one name, one meaning),
 // so a film that will not play says what was chosen for it (staging, 2026-10-06). The playback's
 // token is a credential to its bytes, so it is never logged.
 func (server *Server) logPlaybackStarted(ctx context.Context, who []any, started playback.Started) {
@@ -479,7 +481,7 @@ func (server *Server) logPlaybackStarted(ctx context.Context, who []any, started
 	}
 	server.logger.InfoContext(ctx, "a playback started", append(append(who, slogx.EventKey, "playbackStarted",
 		logKeyPlaybackID, started.PlaybackID,
-		"delivery", deliveryOf(started), "decidedDelivery", string(started.Decision.Delivery),
+		"delivery", string(started.Decision.Delivery), "isOnLadder", started.OnLadder != nil,
 		"profile", string(started.Decision.Profile), "notDirectReasons", reasons),
 		append(ladderStart(started),
 			"resumePositionMs", started.ResumePositionMs, "isDialogueBoostOn", started.Preferences.IsDialogueBoostOn,
@@ -492,20 +494,6 @@ func (server *Server) logPlaybackStarted(ctx context.Context, who []any, started
 			"rememberedLinkSamples", started.RememberedLink.CountsAsSamples,
 			"notOnLadderBecause", started.NotOnLadderBecause,
 			"isOriginalWaitingForTheLink", started.IsOriginalWaitingForTheLink)...)...)
-}
-
-// ladderDelivery is how a playback started on its film's ladder is delivered, as its log line says
-// it: from its chunks, whatever its decision was (D368 §5).
-const ladderDelivery = "ladder"
-
-// deliveryOf is how a playback is delivered, as its log line says it: from its film's ladder when it
-// starts on it, a film its device plays as it is too, which its decision calls direct; else as its
-// decision says (D368 §5).
-func deliveryOf(started playback.Started) string {
-	if started.OnLadder != nil {
-		return ladderDelivery
-	}
-	return string(started.Decision.Delivery)
 }
 
 // logPlaybackRefused says a playback was refused, with why.

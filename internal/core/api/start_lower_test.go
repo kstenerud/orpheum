@@ -204,6 +204,6 @@ func TestPlayback_AChunkedPlayLogsItsLadderTheQualityAndTheSoundItStartsOn(t *te
 	if started := harness.play(t, user, chrome(1)); started.OnLadder == nil || started.Delivery != "direct" {
 		t.Fatalf("film 1 starts %+v; want it decided direct and started on its ladder", started)
 	}
-	harness.logs.AwaitEvent(t, "playbackStarted", `"fileId":1`, `"delivery":"ladder"`,
-		`"decidedDelivery":"direct"`, `"ladderQuality":"picture"`, `"ladderSound":"sound0-own"`)
+	harness.logs.AwaitEvent(t, "playbackStarted", `"fileId":1`, `"delivery":"direct"`,
+		`"isOnLadder":true`, `"ladderQuality":"picture"`, `"ladderSound":"sound0-own"`)
 }
