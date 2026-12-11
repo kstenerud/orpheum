@@ -549,3 +549,21 @@ func (service *Service) whyUnproven(ctx context.Context, offer discoveryproto.Si
 	}
 	return "its proof was not made under the key its hash has"
 }
+
+// Run keeps the core enrolled until ctx ends: it asks whether it is claimed while pending, sends its
+// addresses once it is, and holds the signalling connection beside.
+//
+// The signalling is a loop the core needs, restarted after a panic. Run's own end, a panic in a step
+// too, ends it before waiting for it, so the loop that runs Run again is not held by it.
+func (service *Service) Run(ctx context.Context) {
+	var signalling guard.Group
+	defer signalling.Wait()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	signalling.Loop(ctx, service.parts.Logger, service.parts.Clock, "discoverySignal", service.signal)
+	for {
+		if !service.waitForNextStep(ctx, service.step(ctx)) {
+			return
+		}
+	}
+}

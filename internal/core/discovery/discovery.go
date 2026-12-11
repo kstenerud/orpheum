@@ -29,7 +29,6 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/backoff"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
-	"github.com/kstenerud/orpheum/pkg/guard"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -506,24 +505,6 @@ func (service *Service) Leave(ctx context.Context) error {
 	service.parts.Logger.InfoContext(ctx, "discovery: left",
 		slogx.EventKey, "discoveryLeft", "issuer", status.Issuer)
 	return nil
-}
-
-// Run keeps the core enrolled until ctx ends: it asks whether it is claimed while pending, sends its
-// addresses once it is, and holds the signalling connection beside.
-//
-// The signalling is a loop the core needs, restarted after a panic. Run's own end, a panic in a step
-// too, ends it before waiting for it, so the loop that runs Run again is not held by it.
-func (service *Service) Run(ctx context.Context) {
-	var signalling guard.Group
-	defer signalling.Wait()
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	signalling.Loop(ctx, service.parts.Logger, service.parts.Clock, "discoverySignal", service.signal)
-	for {
-		if !service.waitForNextStep(ctx, service.step(ctx)) {
-			return
-		}
-	}
 }
 
 // nudge has the loop look again now.

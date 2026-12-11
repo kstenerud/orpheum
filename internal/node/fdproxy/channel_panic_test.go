@@ -16,7 +16,11 @@ func TestChannel_APanicServingTheFilmFailsTheRun(t *testing.T) {
 	config := testConfig(newFilm(1000))
 	proceed := make(chan struct{})
 	config.OnOpened = func() {
-		<-proceed // the open is answered before the panic, so the fake's read is not cut short
+		// The open is answered before the panic, so the fake's read is not cut short.
+		select {
+		case <-proceed:
+		case <-t.Context().Done():
+		}
 		panic("the node's own code serving the film")
 	}
 	channel, fake := startFake(t, config)
