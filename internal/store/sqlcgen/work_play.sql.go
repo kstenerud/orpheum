@@ -71,12 +71,13 @@ func (q *Queries) DeleteWorkPlaysOfUser(ctx context.Context, userID int64) error
 }
 
 const forgetTraktEntriesOfUser = `-- name: ForgetTraktEntriesOfUser :exec
-UPDATE work_play SET trakt_history_id = NULL, trakt_watched_at = NULL
-WHERE user_id = ?1 AND (trakt_history_id IS NOT NULL OR trakt_watched_at IS NOT NULL)
+UPDATE work_play SET trakt_history_id = NULL
+WHERE user_id = ?1 AND trakt_history_id IS NOT NULL
 `
 
 // Unlinking keeps a person's plays, live and retired, and forgets the entries at Trakt they
-// referenced (D622 section 12).
+// referenced (D622 section 12); each keeps Trakt's time of its entry, by which an entry read once
+// they link again is known as the viewing it already is (GetWorkPlayOfFormerTraktEntry).
 func (q *Queries) ForgetTraktEntriesOfUser(ctx context.Context, userID int64) error {
 	_, err := q.db.ExecContext(ctx, forgetTraktEntriesOfUser, userID)
 	return err
@@ -142,6 +143,31 @@ func (q *Queries) GetWorkPlayByTraktHistoryID(ctx context.Context, arg GetWorkPl
 		&i.TraktWatchedAt,
 	)
 	return i, err
+}
+
+const getWorkPlayOfFormerTraktEntry = `-- name: GetWorkPlayOfFormerTraktEntry :one
+SELECT id
+FROM live_work_play
+WHERE user_id = ?1 AND work_id = ?2 AND trakt_history_id IS NULL
+  AND trakt_watched_at = ?3
+ORDER BY id
+LIMIT 1
+`
+
+type GetWorkPlayOfFormerTraktEntryParams struct {
+	UserID         int64
+	WorkID         int64
+	TraktWatchedAt *int64
+}
+
+// The live play of a title that references no entry at Trakt and kept, from an entry it referenced
+// before its person unlinked, Trakt's time of that entry: an entry read at that time is that viewing,
+// not another (2026-12-11). Trakt's times alone are compared (D622 section 10).
+func (q *Queries) GetWorkPlayOfFormerTraktEntry(ctx context.Context, arg GetWorkPlayOfFormerTraktEntryParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getWorkPlayOfFormerTraktEntry, arg.UserID, arg.WorkID, arg.TraktWatchedAt)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }
 
 const insertHandPlays = `-- name: InsertHandPlays :exec

@@ -124,6 +124,18 @@ WHERE NOT EXISTS (
 
 -- name: ForgetTraktEntriesOfUser :exec
 -- Unlinking keeps a person's plays, live and retired, and forgets the entries at Trakt they
--- referenced (D622 section 12).
-UPDATE work_play SET trakt_history_id = NULL, trakt_watched_at = NULL
-WHERE user_id = sqlc.arg(user_id) AND (trakt_history_id IS NOT NULL OR trakt_watched_at IS NOT NULL);
+-- referenced (D622 section 12); each keeps Trakt's time of its entry, by which an entry read once
+-- they link again is known as the viewing it already is (GetWorkPlayOfFormerTraktEntry).
+UPDATE work_play SET trakt_history_id = NULL
+WHERE user_id = sqlc.arg(user_id) AND trakt_history_id IS NOT NULL;
+
+-- name: GetWorkPlayOfFormerTraktEntry :one
+-- The live play of a title that references no entry at Trakt and kept, from an entry it referenced
+-- before its person unlinked, Trakt's time of that entry: an entry read at that time is that viewing,
+-- not another (2026-12-11). Trakt's times alone are compared (D622 section 10).
+SELECT id
+FROM live_work_play
+WHERE user_id = sqlc.arg(user_id) AND work_id = sqlc.arg(work_id) AND trakt_history_id IS NULL
+  AND trakt_watched_at = sqlc.arg(trakt_watched_at)
+ORDER BY id
+LIMIT 1;

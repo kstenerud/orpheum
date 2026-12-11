@@ -155,6 +155,9 @@ func keepPlayFromTrakt(
 	if isBack, backErr := bringBackPlay(ctx, queries, userID, watch); isBack || backErr != nil {
 		return backErr
 	}
+	if isOwn, ownErr := referenceFormerEntry(ctx, queries, userID, watch); isOwn || ownErr != nil {
+		return ownErr
+	}
 	_, err = queries.InsertWorkPlay(ctx, sqlcgen.InsertWorkPlayParams{
 		UserID: userID, WorkID: watch.TitleID, PlayedAt: watch.WatchedAt, How: SourceTrakt,
 		TraktHistoryID: &watch.HistoryID, TraktWatchedAt: &watch.WatchedAt,
@@ -163,6 +166,32 @@ func keepPlayFromTrakt(
 		return fmt.Errorf("keep user %d's play of title %d from Trakt: %w", userID, watch.TitleID, err)
 	}
 	return nil
+}
+
+// referenceFormerEntry has the live play of watch's title that referenced, before its person
+// unlinked, an entry Trakt dated as it dates watch's, reference watch's entry, and is whether one
+// did: linked again, the viewing Trakt holds is the play here already, not another (2026-12-11).
+// Trakt's times alone are compared (D622 §10), so a different account's entry, at another time,
+// is another viewing.
+func referenceFormerEntry(ctx context.Context, queries *sqlcgen.Queries, userID int64, watch TraktWatch) (bool, error) {
+	former := sqlcgen.GetWorkPlayOfFormerTraktEntryParams{
+		UserID: userID, WorkID: watch.TitleID, TraktWatchedAt: &watch.WatchedAt,
+	}
+	playID, err := store.OrNotFound(queries.GetWorkPlayOfFormerTraktEntry(ctx, former))
+	if errors.Is(err, store.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("read user %d's play of title %d held before unlinking: %w", userID,
+			watch.TitleID, err)
+	}
+	err = queries.UpdateWorkPlayTraktEntry(ctx, sqlcgen.UpdateWorkPlayTraktEntryParams{
+		ID: playID, UserID: userID, TraktHistoryID: &watch.HistoryID, TraktWatchedAt: &watch.WatchedAt,
+	})
+	if err != nil {
+		return false, fmt.Errorf("reference user %d's play %d to its entry at Trakt again: %w", userID, playID, err)
+	}
+	return true, nil
 }
 
 // TraktResume is a resume point of a person's Trakt taken into a file here: the position, in

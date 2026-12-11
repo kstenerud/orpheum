@@ -297,7 +297,8 @@ func QueueTraktBackfill(ctx context.Context, queries *sqlcgen.Queries, userID in
 }
 
 // ForgetTraktEntriesOf keeps every play of userID, live and retired, and forgets the entries at
-// their Trakt the plays referenced: they unlinked (D622 §12).
+// their Trakt the plays referenced: they unlinked (D622 §12). Each keeps Trakt's time of its entry,
+// by which, linked again, the entry is known as the play's (referenceFormerEntry).
 func ForgetTraktEntriesOf(ctx context.Context, queries *sqlcgen.Queries, userID int64) error {
 	if err := queries.ForgetTraktEntriesOfUser(ctx, userID); err != nil {
 		return fmt.Errorf("forget the entries at Trakt of user %d's plays: %w", userID, err)

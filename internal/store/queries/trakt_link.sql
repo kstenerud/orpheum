@@ -79,7 +79,8 @@ SELECT version.work_id, file_filing.file_id,
   CAST((SELECT count(*) FROM file_filing AS part WHERE part.version_id = version.id) AS INTEGER) AS part_count,
   CAST(coalesce(play_position.position_read_at, 0) AS INTEGER) AS position_read_at,
   CAST(max(coalesce(trakt_work.sent_trakt_at, 0), coalesce((SELECT max(sent.trakt_watched_at) FROM work_play AS sent
-    WHERE sent.user_id = sqlc.arg(user_id) AND sent.work_id = version.work_id AND sent.how != 'trakt'), 0))
+    WHERE sent.user_id = sqlc.arg(user_id) AND sent.work_id = version.work_id AND sent.how != 'trakt'
+      AND sent.trakt_history_id IS NOT NULL), 0))
     AS INTEGER) AS sent_trakt_at
 FROM json_each(CAST(sqlc.arg(work_ids_json) AS TEXT)) AS listed
 CROSS JOIN version ON version.work_id = listed.value AND version.removed_at IS NULL

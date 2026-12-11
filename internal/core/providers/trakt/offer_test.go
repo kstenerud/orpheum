@@ -71,6 +71,7 @@ func TestOffer_YesQueuesEarlierPlaysAndEndsDone(t *testing.T) {
 	t.Parallel()
 	fixture := newOfferFixture(t, fakeSeveralPlays)
 	fixture.playedBeforeLinking(t, film, film, episodeTitle)
+	fixture.firstPassKept(t)
 	if offer := fixture.answerOffer(t, true).HistoryOffer; offer != OfferSend || fixture.waiting(t) != 3 {
 		t.Fatalf("answered yes, the offer is %q with %d waiting; want %q, the three plays", offer,
 			fixture.waiting(t), OfferSend)
@@ -132,7 +133,8 @@ func TestOffer_AfterASupersedeOnlyTheLastPlayOfATitleIsSent(t *testing.T) {
 }
 
 // Unlinking keeps every play, live and retired, and how often the title was watched, and forgets
-// the entries at Trakt they referenced; linking again starts from the offer.
+// the entries at Trakt they referenced, each keeping Trakt's time of its entry (2026-12-11); linking
+// again starts from the offer.
 func TestUnlink_KeepsThePlaysAndClearsTheirEntries(t *testing.T) {
 	t.Parallel()
 	fixture := newOfferFixture(t, fakeOnePlay)
@@ -143,23 +145,24 @@ func TestUnlink_KeepsThePlaysAndClearsTheirEntries(t *testing.T) {
 	fixture.watchedByPlay(t, film)
 	fixture.ticks(t, 3)
 	plays := fmt.Sprintf(`SELECT coalesce(removed_why, 'live'), coalesce(trakt_history_id, '-'),
-		  coalesce(trakt_watched_at, '-') FROM work_play WHERE user_id = %d ORDER BY id`, person)
+		  CASE WHEN trakt_watched_at IS NULL THEN '-' ELSE 'dated' END FROM work_play WHERE user_id = %d ORDER BY id`,
+		person)
 	before := storetest.QueryRaw(t, fixture.database.Path(), plays)
-	if len(before) != 2 || slices.Contains(before, "live|-|-") {
+	if len(before) != 2 || slices.Contains(before, "live|-|-") || slices.Contains(before, "live|-|dated") {
 		t.Fatalf("before unlinking the plays are %v; want two, one retired, each referencing its entry", before)
 	}
 	if _, err := fixture.links.Unlink(t.Context(), person); err != nil {
 		t.Fatal(err)
 	}
 	after := storetest.QueryRaw(t, fixture.database.Path(), plays)
-	if len(after) != 2 || after[1] != "live|-|-" || after[0] == "live|-|-" ||
+	if len(after) != 2 || after[1] != "live|-|dated" || after[0] == "live|-|dated" ||
 		storetest.QueryRaw(t, fixture.database.Path(), `SELECT watched_at IS NOT NULL FROM work_watched`)[0] != "1" {
 		t.Errorf("after unlinking the plays are %v; want both kept, live and retired, referencing nothing, "+
-			"the title still watched", after)
+			"dated by Trakt, the title still watched", after)
 	}
 	for _, play := range after {
-		if play != "live|-|-" && play != "superseded|-|-" {
-			t.Errorf("after unlinking a play is %q; want it referencing nothing", play)
+		if play != "live|-|dated" && play != "superseded|-|dated" {
+			t.Errorf("after unlinking a play is %q; want it referencing nothing, keeping Trakt's time", play)
 		}
 	}
 	fixture.link(t)
@@ -174,6 +177,7 @@ func TestUnlink_EmptiesThePersonsQueue(t *testing.T) {
 	t.Parallel()
 	fixture := newOfferFixture(t, fakeSeveralPlays)
 	fixture.playedBeforeLinking(t, film, episodeTitle)
+	fixture.firstPassKept(t)
 	fixture.answerOffer(t, true)
 	fixture.fake.answer("/sync/history", http.StatusServiceUnavailable)
 	fixture.watchedByPlay(t, film)

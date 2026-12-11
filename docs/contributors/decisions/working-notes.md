@@ -37608,3 +37608,45 @@ Proven by: `TestIsFieldsSuspected_APlayThatCopiesAndDropsMoreThanATenthWithItsBu
 `TestSampleFieldsAt_ReadsTheFieldsOfOnePlace` (node/probe);
 `TestAgent_SamplesAPicturesFieldsAtThePlaceAsked` (node/agent);
 `TestRecordFieldsFound_TheFindingIsKeptUntilTheFileChanges` (core/library).
+
+## D677 — A viewing is at Trakt once and here once: unlinking keeps Trakt's time for a play, and a carried play is sent only where its first title cannot be, amending D622
+
+**Date:** 2026-12-11. **Status:** the owner's decision (2026-12-11: "Agreed on 1-3", twice, on the
+lead's two reports), built. Amends D622 §12, and adds to D671 §7's carried watches.
+
+**Why.** Trakt does not deduplicate a history add
+([trakt-sync-research-2026-12-05.md](../design/research/trakt-sync-research-2026-12-05.md)), so
+whatever Orpheum sends twice Trakt holds twice. Two roads sent one viewing twice: a watch carried
+to a video filed again as another kind (D671 §7) was sent by the history offer beside the play it
+came from; and a play sent while linked was sent again after an unlink, a new link and a yes to the
+offer, because unlinking forgot everything that tied the play to Trakt's entry, and the new link's
+first read then added Trakt's entry as a second play here.
+
+1. **One viewing is at Trakt once, and in the history here once.**
+2. **A carried play is sent only where the title it was carried from cannot be** (not a film or an
+   episode, no id Trakt takes, or refused): otherwise that title's own play holds the viewing at
+   Trakt. So after a film is filed again as an episode, or the reverse, Trakt holds the title first
+   watched, and nothing is removed at Trakt. A carry itself queues nothing.
+3. **Unlinking drops a play's entry id and keeps Trakt's time for it** (amending D622 §12, which
+   dropped every reference). The time is the one exact thing a later link can match on: only
+   Trakt's times are compared with each other (D622 §10).
+4. **A new link's first read matches an entry at that time to the play here, and adds none;** a
+   yes to the history offer given before that read waits for it, and the earlier plays are queued
+   once it is kept. Linking to another account matches nothing, so its history is sent.
+5. **A time kept from before an unlink holds back no resume point** of the account linked now.
+6. **Accepted, not closed:** a viewing another app sent to Trakt before the first link is sent
+   again by the offer, because matching it would compare Orpheum's clock with Trakt's (D622 §10);
+   an account holding one play a title, watched again elsewhere while unlinked, has its entry's
+   time moved and so can double that title; and a file purged after a carry loses its filings, so
+   a later offer would send both plays (filed for the next batch: a column naming the title a play
+   was carried from).
+
+Proven by: `TestPass_AWatchCarriedToAnotherKindQueuesNothingForTrakt` (core/identify);
+`TestOffer_AWatchCarriedFromAFilmToAnEpisodeIsSentOnce`,
+`TestOffer_AWatchCarriedAfterItsFilmWasSentIsNotSentAgain`,
+`TestOffer_APlayTheUpgradeCarriedIsSent`,
+`TestOffer_LinkingAgainToTheSameAccountSendsNothingTwice`,
+`TestOffer_LinkingAgainToAnotherAccountSendsTheHistory`,
+`TestOffer_AFirstLinkSendsNothingTraktHeldAlready`,
+`TestResume_APlaySentBeforeUnlinkingHoldsBackNoPauseOfAnotherAccount` (core/providers/trakt).
+Not yet confirmed against Trakt itself.

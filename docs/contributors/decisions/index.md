@@ -627,7 +627,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D619](working-notes.md#d619--an-outside-tool-asks-for-a-scan-of-paths-from-the-home-network-with-no-credential) An outside tool asks for a scan of paths, from the home network, with no credential
 - [D620](working-notes.md#d620--no-page-of-a-persons-watching-history-what-a-person-watched-shows-on-the-title-itself) No page of a person's watching history; what a person watched shows on the title itself
 - [D621](working-notes.md#d621--one-way-to-tell-listeners-inside-the-server-a-typed-topic-per-fact) One way to tell listeners inside the server: a typed topic per fact
-- [D622](working-notes.md#d622--for-a-linked-person-trakt-is-the-truth-of-what-is-watched-orpheums-plays-reference-trakts-entries) For a linked person Trakt is the truth of what is watched; Orpheum's plays reference Trakt's entries
+- [D622](working-notes.md#d622--for-a-linked-person-trakt-is-the-truth-of-what-is-watched-orpheums-plays-reference-trakts-entries) For a linked person Trakt is the truth of what is watched; Orpheum's plays reference Trakt's entries — *revisited by D677*
 - [D623](working-notes.md#d623--a-chunk-being-made-is-asked-for-again-on-a-flat-quarter-second-taken-by-the-node-as-it-is-made-and-a-list-loads-plays-code-ahead) A chunk being made is asked for again on a flat quarter second, taken by the node as it is made, and a list loads Play's code ahead
 - [D624](working-notes.md#d624--a-start-makes-the-sound-its-player-starts-on-a-resume-stays-where-it-was-left-a-file-is-not-opened-on-focus) A start makes the sound its player starts on; a resume stays where it was left; a file is not opened on focus — *revisited by D626*
 - [D625](working-notes.md#d625--a-chunk-being-made-is-waited-for-not-asked-for-on-a-clock-the-cores-held-request-wakes-at-the-nodes-word) A chunk being made is waited for, not asked for on a clock: the core's held request wakes at the node's word — *revisited by D662*
@@ -682,6 +682,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D674](working-notes.md#d674--a-request-made-while-a-hidden-pages-transport-tries-no-more-is-refused-at-once-amending-d482) A request made while a hidden page's transport tries no more is refused at once, amending D482
 - [D675](working-notes.md#d675--a-client-says-the-protocol-version-it-speaks-and-who-it-is-wherever-it-speaks-to-the-core-and-an-error-has-one-shape-for-ever-amending-d670-3-and-d672-2) A client says the protocol version it speaks, and who it is, wherever it speaks to the core, and an error has one shape for ever, amending D670 §3 and D672 §2
 - [D676](working-notes.md#d676--a-play-that-copies-a-picture-and-drops-frames-with-its-buffer-full-has-the-film-sampled-for-fields-where-it-is-and-moves-to-its-twin-if-they-are-found-amending-d645) A play that copies a picture and drops frames with its buffer full has the film sampled for fields where it is, and moves to its twin if they are found, amending D645
+- [D677](working-notes.md#d677--a-viewing-is-at-trakt-once-and-here-once-unlinking-keeps-trakts-time-for-a-play-and-a-carried-play-is-sent-only-where-its-first-title-cannot-be-amending-d622) A viewing is at Trakt once and here once: unlinking keeps Trakt's time for a play, and a carried play is sent only where its first title cannot be, amending D622
 
 ## Archived
 

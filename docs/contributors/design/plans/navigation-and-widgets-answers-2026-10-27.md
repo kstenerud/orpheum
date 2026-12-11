@@ -7410,6 +7410,15 @@ job looks at the pixels (`idet` at five places, about 2.5 s for a 1080p film), a
 telecined is deinterlaced like the rest for now. The note's thresholds are the start; its record is
 a new decision when built.
 
+## Next batch: a carried watch's source lost to a purge (the owner, 2026-12-11)
+
+After a watch is carried from a film to an episode, or the reverse (D671 §7), the offer at linking
+finds the title it came from through the file's filings. If the file itself is purged, its filings
+go (`DeleteFilingsOfPurgedFiles`), and a later history backfill would send both plays: the old
+title's and the carried one. Closing it needs a nullable column on `work_play` naming the title a
+play was carried from, set by `CarryWatched`, in an appended migration (rule 8). Filed for later by
+the owner's word; nothing built.
+
 ## Next batch: a second person's cast to a Chromecast already casting never starts (found 2026-12-09)
 
 The owner's report, 2026-12-09: "I tried to cast to the chromecast that your device was already
@@ -7897,6 +7906,24 @@ Left for the owner, not built: a panicking library's pass ends its round of ever
 server recovers a panic per request but logs it through Go's default log, not slogx; the job runner's
 loop outside a handler, the node lease watch, the job-queue upkeep loops and the other upkeep
 goroutines recover nothing.
+
+**Linked again, a viewing sent before is not sent again (2026-12-11).** A play sent while linked, then
+an unlink and a link again answered yes, put the viewing at Trakt twice on an account holding every
+play, and here twice on any: unlinking forgot the play's entry, so the offer sent the play again,
+and the new link's first read held Trakt's entry as a second play. The rule built is that one
+viewing is at Trakt once and in the history here once. Unlinking forgets the entry's id but keeps
+Trakt's time of it (`work_play.trakt_watched_at`); the new link's first pass ties an entry Trakt
+dates at that time to the play rather than adding one, Trakt's times alone compared (D622 §10); and
+the offer's plays are queued only once that pass is kept, a yes before it waiting for it. Another
+account holds no entry at those times, so the history goes to it; Trakt's time a play keeps after
+unlinking counts as no play sent to it for resume points. No schema change. Open for the owner: a
+first link where another app scrobbled the same viewing still sends it (matching it would compare
+Orpheum's clock with Trakt's, which §10 forbids), and an entry whose time moved at Trakt while
+unlinked (an account holding one play a title, watched again elsewhere) is not matched. The
+invariants and tests are in `internal/core/providers/trakt`'s doc.go.
+
+**The owner's call on a re-filed watch (2026-12-11):** after a film is filed anew as an episode, or
+the reverse, Trakt holds the title first watched, and nothing is removed at Trakt.
 
 **Beside the batches, as documents for the owner to read (none a build):** scans when the disks spin
 anyway, as a setting (2026-12-08), after the 12-11 batch, whose watch work it rests on; the node's

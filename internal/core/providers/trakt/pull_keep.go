@@ -52,16 +52,30 @@ func (links *Links) keepPass(
 	if pass.isReadBack {
 		return kept, nil
 	}
+	return kept, keepStamps(ctx, queries, userID, pass)
+}
+
+// keepStamps keeps a whole pass's stamps of the person's Trakt. The first since linking, each of
+// their plays now referencing the entry their Trakt held of it, queues the plays from before linking
+// when they answered the offer yes: none is sent that Trakt holds (2026-12-11).
+func keepStamps(ctx context.Context, queries *sqlcgen.Queries, userID int64, pass *pullPass) error {
+	link, err := queries.GetTraktLink(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("read the link: %w", err)
+	}
 	stamp, err := pass.read.encoded()
 	if err != nil {
-		return passKept{}, err
+		return err
 	}
 	if err := queries.SetTraktWatchedStamp(ctx, sqlcgen.SetTraktWatchedStampParams{
 		WatchedStamp: &stamp, UserID: userID,
 	}); err != nil {
-		return passKept{}, fmt.Errorf("keep the last activities at Trakt: %w", err)
+		return fmt.Errorf("keep the last activities at Trakt: %w", err)
 	}
-	return kept, nil
+	if link.WatchedStamp != nil || link.HistoryOffer != OfferSend {
+		return nil
+	}
+	return queueOfferedPlays(ctx, queries, userID)
 }
 
 // keepTitle retires the plays of title's entries gone, keeps its line and the titles here it holds,

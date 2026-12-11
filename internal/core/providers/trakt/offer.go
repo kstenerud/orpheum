@@ -32,6 +32,8 @@ var ErrNotLinked = errors.New("trakt: the person is not linked")
 // AnswerHistoryOffer keeps a person's answer to the offer at linking and returns their link as their
 // card shows it. Yes queues, oldest first, each of their plays from before linking that their Trakt
 // holds no entry for, sent at the queue's pace, a write a second; the offer is done once none waits.
+// The plays are queued once the first pass since linking is kept, which ties each entry their Trakt
+// holds to the play here it is (keepStamps): a yes before it waits for it.
 // No sends nothing from before linking, and may be answered yes later. An offer already sent, or
 // being sent, is not sent again.
 func (links *Links) AnswerHistoryOffer(ctx context.Context, userID int64, isSend bool) (State, error) {
@@ -74,9 +76,17 @@ func answerHistoryOffer(ctx context.Context, queries *sqlcgen.Queries, userID in
 	if err != nil {
 		return fmt.Errorf("keep user %d's answer to the offer at linking: %w", userID, err)
 	}
-	if !isSend {
+	if !isSend || link.WatchedStamp == nil {
+		// Yes before the first pass since linking is kept: that pass queues the plays, once it has
+		// tied each to the entry their Trakt already holds of it (queueOfferedPlays).
 		return nil
 	}
+	return queueOfferedPlays(ctx, queries, userID)
+}
+
+// queueOfferedPlays queues a person's plays from before linking that their Trakt holds no entry for,
+// and ends their offer once none waits: answered yes, after the first pass since linking was kept.
+func queueOfferedPlays(ctx context.Context, queries *sqlcgen.Queries, userID int64) error {
 	if queueErr := playback.QueueTraktBackfill(ctx, queries, userID); queueErr != nil {
 		return fmt.Errorf("queue user %d's plays from before linking: %w", userID, queueErr)
 	}

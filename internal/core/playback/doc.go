@@ -251,9 +251,13 @@
 //     yes (QueueTraktBackfill, D622 §9), oldest first, each a history add; once a supersede shows
 //     their Trakt holds one entry a title, only the last waiting of each title stays queued.
 //     Unlinking keeps every play, live and retired, and forgets the entries they referenced
-//     (ForgetTraktEntriesOf, D622 §12). Enforced by TestOffer_YesQueuesEarlierPlaysAndEndsDone,
-//     TestOffer_AfterASupersedeOnlyTheLastPlayOfATitleIsSent and
-//     TestUnlink_KeepsThePlaysAndClearsTheirEntries (internal/core/providers/trakt).
+//     (ForgetTraktEntriesOf, D622 §12), each keeping Trakt's time of its entry; an entry read after
+//     linking again at that time is that play's, not another play (referenceFormerEntry,
+//     2026-12-11). Enforced by TestOffer_YesQueuesEarlierPlaysAndEndsDone,
+//     TestOffer_AfterASupersedeOnlyTheLastPlayOfATitleIsSent,
+//     TestUnlink_KeepsThePlaysAndClearsTheirEntries,
+//     TestOffer_LinkingAgainToTheSameAccountSendsNothingTwice and
+//     TestOffer_LinkingAgainToAnotherAccountSendsTheHistory (internal/core/providers/trakt).
 //
 //   - A resume point from Trakt (KeepResumeFromTrakt) moves a position only through the same guard
 //     as a play report, as of this server's taking it (Trakt's time is compared only with Trakt's,

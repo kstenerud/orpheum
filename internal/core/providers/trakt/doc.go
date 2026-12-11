@@ -34,14 +34,24 @@
 //     TestLinks_UnlinkRevokesAtTraktThenDeletesWhateverTraktAnswered.
 //   - Unlinking keeps the person's plays, live and retired, and how often each title was watched,
 //     and forgets the entries at Trakt they referenced, the writes waiting and what was kept of
-//     their titles there (D622 §12); linking again starts from the offer.
-//     TestUnlink_KeepsThePlaysAndClearsTheirEntries, TestUnlink_EmptiesThePersonsQueue.
+//     their titles there (D622 §12), each play keeping Trakt's time of its entry; linking again
+//     starts from the offer. That time is no play sent to the account linked since.
+//     TestUnlink_KeepsThePlaysAndClearsTheirEntries, TestUnlink_EmptiesThePersonsQueue,
+//     TestResume_APlaySentBeforeUnlinkingHoldsBackNoPauseOfAnotherAccount.
 //   - The offer at linking (D622 §9): until the person answers, the plays from before they linked
 //     wait; yes queues them, oldest first, sent a write a second, and the offer is done once none
 //     waits; no sends none of them, and may be answered yes later. Once Trakt is seen to hold one
 //     entry a title (a supersede), only the last waiting play of each title is sent.
 //     TestOffer_UntilAnsweredEarlierPlaysWait, TestOffer_YesQueuesEarlierPlaysAndEndsDone,
 //     TestOffer_NoSendsNothingEarlier, TestOffer_AfterASupersedeOnlyTheLastPlayOfATitleIsSent.
+//   - One viewing is at Trakt once and in the history here once, across an unlink and a link again
+//     (2026-12-11): the plays from before linking are queued only once the new link's first pass is
+//     kept (keepStamps), a yes before it waiting for it, and that pass ties each entry Trakt dates as
+//     a play here kept from its former entry to that play rather than adding one. Trakt's times alone
+//     are compared (D622 §10): another account's entries, and another app's, are other viewings.
+//     TestOffer_LinkingAgainToTheSameAccountSendsNothingTwice,
+//     TestOffer_LinkingAgainToAnotherAccountSendsTheHistory,
+//     TestOffer_AFirstLinkSendsNothingTraktHeldAlready.
 //   - The admin's shouldUseTrakt off keeps every link and sends Trakt nothing, a revoke included.
 //     TestLinks_TraktTurnedOffKeepsLinksAndSendsNothing.
 //   - A film's or an episode's play is sent as Trakt's start and pause, by the title's own ids
