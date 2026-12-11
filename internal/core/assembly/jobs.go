@@ -152,6 +152,12 @@ func (services *Services) runners(artworkRetrySchedule []time.Duration) jobRunne
 			[]string{sweepRepeats},
 			services.repeats.Assignee, keptByNothing,
 		},
+		{
+			// A sample that gave up keeps nothing: the play asked once, and the scan samples too (D676 §3).
+			jobs.KindSampleFields, services.fieldSamples.HandleSampleFields, nil, nil, 1,
+			derivedByAPlay(), services.fieldSamples.Assignee,
+			keptByNothing,
+		},
 	}, services.wholeServerRunners()...)
 }
 

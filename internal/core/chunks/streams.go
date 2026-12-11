@@ -49,6 +49,12 @@ type Stream struct {
 // pictureStreamName is the name of the stream that is the source's picture, copied.
 const pictureStreamName = "picture"
 
+// IsCopiedPicture is whether a stream named streamName is the source's picture, copied: what a play
+// on its ladder that drops frames has its film sampled for fields by (D676 §2).
+func IsCopiedPicture(streamName string) bool {
+	return streamName == pictureStreamName
+}
+
 // Name is the stream's name in its playlist's path and its store's directory: "picture";
 // "q<kbps>k<height>p" for a quality, such as q1200k480p; "sound<track>-<kbps>k" for a track's
 // standard mix and "sound<track>-boost-<kbps>k" for its boosted one, such as sound0-boost-96k, with

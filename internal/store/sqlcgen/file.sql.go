@@ -334,6 +334,20 @@ func (q *Queries) GetNFOBody(ctx context.Context, id int64) ([]byte, error) {
 	return nfo_body, err
 }
 
+const getPayloadHashAtPlace = `-- name: GetPayloadHashAtPlace :one
+SELECT file.payload_hash FROM file
+JOIN place ON place.file_id = file.id
+WHERE place.id = ?1
+`
+
+// The payload of the file a place holds, as kept before the place is observed again.
+func (q *Queries) GetPayloadHashAtPlace(ctx context.Context, placeID int64) ([]byte, error) {
+	row := q.db.QueryRowContext(ctx, getPayloadHashAtPlace, placeID)
+	var payload_hash []byte
+	err := row.Scan(&payload_hash)
+	return payload_hash, err
+}
+
 const getPlayableFile = `-- name: GetPlayableFile :one
 SELECT file.id, place.node_id, place.reported_path_raw, file.payload_hash, file_probe.probe_json,
   file.size_bytes

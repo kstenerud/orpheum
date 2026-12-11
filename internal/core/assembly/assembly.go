@@ -177,6 +177,8 @@ type Services struct {
 	scanSchedule *library.ScanSchedule
 	// copies confirms the files found at a second place that are copies of one found before (D363 §2).
 	copies *library.Copies
+	// fieldSamples samples a playing film for fields (D676).
+	fieldSamples *library.FieldSamples
 	// repeats finds the intro and credits a season's episodes share by their sound (D101, D115).
 	repeats *repeats.Detector
 	// systemVideos keeps the server's own videos in the hidden system library (D435).

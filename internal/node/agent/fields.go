@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package agent
+
+import (
+	"context"
+
+	"github.com/kstenerud/orpheum/internal/node/execx"
+	"github.com/kstenerud/orpheum/internal/nodeproto"
+)
+
+// FieldSampler samples a picture for interlaced fields at one place of its film: probe.Prober.
+type FieldSampler interface {
+	SampleFieldsAt(ctx context.Context, film execx.Film, streamIndex int, atMs int64) (string, error)
+}
+
+// sampleFieldsWork samples a video's picture for interlaced fields at the place a play that copies it
+// dropped its frames (D676): the film opened as a run's is (openFilm), the node's prober's sampling at
+// one place, and its finding or why there is none answered. A node with no sampler says so.
+func (agent *Agent) sampleFieldsWork(
+	ctx context.Context, nodeID int64, held attempt, command nodeproto.SampleFields,
+) heldWork {
+	return agent.answeringWork(ctx, nodeID, answeringJob{
+		attempt: held, jobKind: "a sample of a picture's fields", reading: agent.gateRootOf(command.Video.RootPath),
+		stalledAnswer: func(stall nodeproto.Stall) nodeproto.Result {
+			return nodeproto.Result{FieldsSampled: &nodeproto.FieldsSampled{Stall: &stall}}
+		},
+		makeAnswer: func(jobCtx context.Context) (nodeproto.Result, string) {
+			answer := agent.sampleFields(jobCtx, command)
+			return nodeproto.Result{FieldsSampled: &answer}, answer.Refusal + answer.Failure + stallDetail(answer.Stall)
+		},
+	})
+}
+
+// sampleFields opens the video named, checked to be the one the core named (D100), and samples its
+// picture's fields at the place asked.
+func (agent *Agent) sampleFields(ctx context.Context, command nodeproto.SampleFields) nodeproto.FieldsSampled {
+	if agent.workers.FieldSampler == nil {
+		return nodeproto.FieldsSampled{Failure: "this node does not sample pictures for fields"}
+	}
+	film, done, err := agent.openFilm(ctx, command.Video)
+	if stall := stallOf(err); stall != nil {
+		return nodeproto.FieldsSampled{Stall: stall}
+	}
+	if err != nil {
+		return nodeproto.FieldsSampled{Refusal: err.Error(), RefusalCode: refusalCodeOf(err)}
+	}
+	defer done()
+	fieldOrder, err := agent.workers.FieldSampler.SampleFieldsAt(ctx, film, command.StreamIndex, command.AtMs)
+	if err != nil {
+		return nodeproto.FieldsSampled{Failure: err.Error()}
+	}
+	return nodeproto.FieldsSampled{FieldOrder: fieldOrder}
+}

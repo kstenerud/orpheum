@@ -140,6 +140,11 @@ type tokenPlayback struct {
 	// hasDirectAnswered is a direct playback whose node has answered a read of its bytes with them
 	// (FirstDirectAnswer).
 	hasDirectAnswered bool
+	// isFieldSampleAsked is whether it has asked for a sample of its picture's fields, which it does
+	// once (D676 §3); isMovedForFields whether its picture was found interlaced while it copied it,
+	// so its next report finds it gone (D676 §6).
+	isFieldSampleAsked bool
+	isMovedForFields   bool
 	// ladder is every picture it is offered, lowest first, pictureStream the one its player last
 	// asked for, and ceilingKbps the highest rate the server lets it load, zero for none, since
 	// loweredAt (D286 §5).
@@ -317,9 +322,15 @@ func (all *tokens) takeReport(
 	token string, holder Holder, seq int64, now time.Time, idle time.Duration,
 ) (playback tokenPlayback, isNew, isFound bool) {
 	all.mutex.Lock()
-	defer all.mutex.Unlock()
+	defer all.unlock()
 	known, isFound := all.playbackByToken[token]
 	if !isFound || now.Sub(known.lastUsedAt) > idle || !known.isHeldBy(holder) {
+		return tokenPlayback{}, false, false
+	}
+	if known.isMovedForFields {
+		// Its picture was found interlaced while it copied it: gone, so its page asks again where it
+		// stands and is given the converted twin (D676 §6).
+		all.forget(token, known, time.Time{})
 		return tokenPlayback{}, false, false
 	}
 	known.lastUsedAt, known.lastReportAt = now, now

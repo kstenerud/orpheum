@@ -80,6 +80,7 @@ func TestWork_EveryCommandTypeAnswersItsSlotAndMediaFile(t *testing.T) {
 		},
 		CommandMakeTrickplay: {Work{MakeTrickplay: &MakeTrickplay{Video: video}}, SlotTrickplay, "a.mkv"},
 		CommandList:          {Work{List: &List{RootPath: "/media", Path: "a.mkv"}}, "", "a.mkv"},
+		CommandSampleFields:  {Work{SampleFields: &SampleFields{Video: video}}, "", "a.mkv"},
 		CommandExamine: {
 			Work{Examine: &Examine{RootPath: "/media", Files: []ExamineFile{{Path: Path{Text: "a.mkv"}}}}}, "", "a.mkv",
 		},

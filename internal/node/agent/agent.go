@@ -85,6 +85,9 @@ type Workers struct {
 	SoundFingerprinter SoundFingerprinter
 	// Trickplayer is nil on a node that does not make trickplay pictures, which refuses them.
 	Trickplayer Trickplayer
+	// FieldSampler samples a picture for fields at one place (D676); nil on a node that does not,
+	// which answers each ask with why.
+	FieldSampler FieldSampler
 	// SystemVideoMaker makes the server's own videos into the node's system folder (D435 §4); nil on
 	// a node that has no system folder, which answers each ask with why.
 	SystemVideoMaker SystemVideoMaker
@@ -697,6 +700,8 @@ func (agent *Agent) fileWorkFor(
 		return agent.findRepeatsWork(nodeCtx, nodeID, held, *command.FindRepeats), true
 	case command.Type == nodeproto.CommandMakeTrickplay && command.MakeTrickplay != nil:
 		return agent.trickplayWork(nodeCtx, nodeID, held, *command.MakeTrickplay), true
+	case command.Type == nodeproto.CommandSampleFields && command.SampleFields != nil:
+		return agent.sampleFieldsWork(nodeCtx, nodeID, held, *command.SampleFields), true
 	}
 	return heldWork{}, false
 }

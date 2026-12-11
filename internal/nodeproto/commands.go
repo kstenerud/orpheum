@@ -82,6 +82,8 @@ type Work struct {
 	FindRepeats *FindRepeats `json:"findRepeats,omitempty"`
 	// MakeTrickplay is set for CommandMakeTrickplay.
 	MakeTrickplay *MakeTrickplay `json:"makeTrickplay,omitempty"`
+	// SampleFields is set for CommandSampleFields.
+	SampleFields *SampleFields `json:"sampleFields,omitempty"`
 	// HoldBack is set for CommandHoldBack.
 	HoldBack *HoldBack `json:"holdBack,omitempty"`
 }
@@ -129,6 +131,8 @@ func (work Work) MediaFile() (BytesFile, bool) {
 		return work.FindRepeats.mediaFile()
 	case CommandMakeTrickplay:
 		return work.MakeTrickplay.mediaFile()
+	case CommandSampleFields:
+		return work.SampleFields.mediaFile()
 	case CommandList:
 		return work.List.mediaFile()
 	case CommandExamine:
@@ -272,6 +276,9 @@ func (work Work) Slot() Slot {
 	case CommandEncodeArtwork, CommandMakeSystemVideos:
 		// The system videos are a few seconds' small encodes, made once, as an image's are.
 		return SlotArtwork
+	case CommandSampleFields:
+		// A play waits on a sample of a few pictures at one place, as it does on its start: it holds
+		// no slot, as an index's read holds none (D676).
 	case CommandList, CommandExamine, CommandCancel, CommandReprioritize, CommandHoldBack:
 	}
 	return ""

@@ -72,6 +72,12 @@ UPDATE place SET
   is_unconfirmed = 0
 WHERE id = sqlc.arg(id);
 
+-- name: GetPayloadHashAtPlace :one
+-- The payload of the file a place holds, as kept before the place is observed again.
+SELECT file.payload_hash FROM file
+JOIN place ON place.file_id = file.id
+WHERE place.id = sqlc.arg(place_id);
+
 -- name: UpdateObservedFile :one
 -- The payload of the file at a place observed again, and that file's id.
 UPDATE file SET

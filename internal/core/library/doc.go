@@ -106,6 +106,12 @@
 //     so one made before they changed is never served, whoever read the file again.
 //     TestFactsKey_ChangesWithTheFactsAStreamsChunksAreMadeFromAlone.
 //
+//   - Fields a play's sample found in a file's picture (FieldSamples, D676) are kept as its probe's
+//     field order, throwing out what is made of its pixels as any probe read again does, and only
+//     while the file's payload is the one sampled. A scan never lowers an unchanged file's picture
+//     from interlaced to progressive, so the finding stands until the file changes (D676 §5).
+//     TestRecordFieldsFound_TheFindingIsKeptUntilTheFileChanges.
+//
 //   - A rescan that discards what was made throws out every whole read of its files, made or failed,
 //     as it starts (DiscardHashesOfFiles, through identify.MadeDiscarders), so the copies' sweep reads
 //     each whole again; a rescan that keeps what was made forgets only the failed ones

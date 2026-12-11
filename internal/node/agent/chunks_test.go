@@ -720,3 +720,9 @@ func TestChunksRunEnd_ARunTheCardRefusedASessionEndsBusyKeepingWhatItMade(t *tes
 			unfinishedRunLevel(failed))
 	}
 }
+
+func (stopWatchingChunkMaker) StretchOf(nodeproto.MakeChunks) execx.Stretch { return execx.Stretch{} }
+
+func (stopWatchingChunkMaker) DecodingOf(nodeproto.MakeChunks) encode.Decoding {
+	return encode.DecodedOnCPU
+}

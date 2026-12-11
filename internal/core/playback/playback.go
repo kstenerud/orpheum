@@ -3,6 +3,7 @@
 package playback
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -79,17 +80,9 @@ type Parts struct {
 	Logger *slog.Logger
 	// Groups are the Watch Together sessions, whose players share the upload (D286 §5); required.
 	Groups Groups
-}
-
-// RootProbes asks a root's node whether it can be read now, and brings it back when it can:
-// library.Scans.
-type RootProbes interface {
-	ProbeAndBringBack(ctx context.Context, nodeID int64, root string) (nodeproto.PlaceProbe, bool, error)
-}
-
-// FileReads has a file its listing stored unread read before what else waits: library.Scans.
-type FileReads interface {
-	ReadNow(ctx context.Context, nodeID int64, reportedPath []byte, priority int64) error
+	// FieldSamples has a playing film whose copied picture drops frames sampled for fields (D676);
+	// nil asks none.
+	FieldSamples FieldSamples
 }
 
 // Loudness says the gains that level each measured sound of a file's bytes: loudness.Service.
@@ -125,6 +118,10 @@ type Service struct {
 	crowdedShareKbps atomic.Int64
 	// timing is how long it holds what its players tell it, as last read (playbackTiming); nil before.
 	timing atomic.Pointer[playbackTiming]
+	// fieldSamples asks a field sample of a film a play suspects (D676); nil asks none. logger says
+	// each ask, and each play moved for a finding.
+	fieldSamples FieldSamples
+	logger       *slog.Logger
 }
 
 // NewService returns the playback service.
@@ -136,6 +133,7 @@ func NewService(parts Parts) *Service {
 		subtitles: parts.Subtitles, preferences: parts.Preferences, loudness: parts.Loudness,
 		chunks: parts.Chunks, offers: parts.Offers, reads: parts.Reads, roots: parts.Roots, absences: parts.Absences,
 		speeds: newLinkSpeeds(parts.Database), groups: parts.Groups,
+		fieldSamples: parts.FieldSamples, logger: cmp.Or(parts.Logger, slog.New(slog.DiscardHandler)),
 	}
 	if parts.Logger != nil {
 		service.tokens.onEnded = endedLogger(parts.Logger)

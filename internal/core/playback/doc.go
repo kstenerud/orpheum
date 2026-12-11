@@ -323,6 +323,16 @@
 //     TestTracks_AFilmOfPixelsNotSquareStatesEachPictureAtTheShapeItIsShown; that a chunk is shown
 //     at that size, internal/node/chunks' TestMake_AFilmOfPixelsNotSquareIsShownAtTheSizeItsAnswerStates.
 //
+//   - A play that copies its film's picture, as the file's own bytes or its ladder's copied
+//     picture, whose report dropped more than a tenth of its frames with no stall and no jump, asks
+//     once for a sample of its picture's fields where it stands (FieldSamples, D676 §2–§3); a picture
+//     found interlaced has every play copying it told it is gone at its next report, so its page asks
+//     again where it stands and is given the converted, deinterlaced twin (MoveCopiesOf, D676 §6).
+//     TestIsFieldsSuspected_APlayThatCopiesAndDropsMoreThanATenthWithItsBufferFull,
+//     TestAskFieldsWhereSuspected_APlayAsksOnce,
+//     TestMoveCopiesOf_APlayCopyingAPictureFoundInterlacedIsGoneAtItsNextReport; through the API,
+//     internal/core/api's TestReport_ADirectPlayDroppingFramesWithItsBufferFullAsksForAFieldSample.
+//
 // # Read before changing
 //
 //   - D217: the menu, the media token, and what M3 decided about playback.

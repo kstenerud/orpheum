@@ -4,9 +4,12 @@ package probe
 
 import (
 	"encoding/json"
+	"errors"
 	"slices"
 	"testing"
+	"time"
 
+	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -100,5 +103,49 @@ func TestProbe_SamplesThePicturesFieldsAtFivePlacesAlongTheFilm(t *testing.T) {
 	}
 	if got := record.Streams[1].Video.FieldOrder; got != "tt" {
 		t.Errorf("the picture's field order is %q; want its stream's, tt", got)
+	}
+}
+
+// D676 §4: a play's ask samples the picture's stream alone at the one place asked, in the film's own
+// time, and answers the field order of what it decoded there; nothing decoded there is said so.
+func TestSampleFieldsAt_ReadsTheFieldsOfOnePlace(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name    string
+		frames  []sampledFrame
+		want    string
+		wantErr error
+	}{
+		{"interlaced, top first", []sampledFrame{{0, 0}, {1, 1}}, "tt", nil},
+		{"interlaced, bottom first", []sampledFrame{{1, 0}}, "bb", nil},
+		{"progressive", []sampledFrame{{0, 0}, {0, 0}}, "", nil},
+		{"nothing decoded", nil, "", ErrNoPictureSampled},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			output := ffprobeOutputOfFields(t, "progressive", test.frames)
+			fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{Stdout: string(output)})
+			runner, err := execx.NewRunner(fake.Directory)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := NewProber(runner, time.Minute).SampleFieldsAt(
+				t.Context(), execx.Film{Path: "/media/film.mp4"}, 1, 30_000)
+			if !errors.Is(err, test.wantErr) || got != test.want {
+				t.Errorf("the place's field order is %q, %v; want %q, %v", got, err, test.want, test.wantErr)
+			}
+			calls := fake.Calls(t)
+			at := slices.IndexFunc(calls, isFieldSampling)
+			if at < 0 {
+				t.Fatalf("no run sampled the picture's fields: %+v", calls)
+			}
+			arguments := calls[at].Arguments
+			if index := slices.Index(arguments, "-select_streams"); index < 0 || arguments[index+1] != "1" {
+				t.Errorf("the sampling's arguments %q do not select the picture's stream alone", arguments)
+			}
+			if index := slices.Index(arguments, "-read_intervals"); index < 0 || arguments[index+1] != "32.000%+#3" {
+				t.Errorf("the sampling's arguments %q do not read 32.000%%+#3 alone", arguments)
+			}
+		})
 	}
 }

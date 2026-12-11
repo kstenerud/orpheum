@@ -106,6 +106,7 @@ func (services *Services) openNodeWork(parts Parts) {
 		parts.Database, services.Scans, parts.Settings, parts.Clock, parts.Logger)
 	services.nodes.SetChanges(services.scanSchedule)
 	services.copies = openCopies(services, parts)
+	services.fieldSamples = openFieldSamples(services, parts)
 	services.repeats = repeats.New(repeats.Parts{
 		Database: parts.Database, Jobs: services.Queue, Assigner: services.Exchanges, Nodes: services.nodes,
 		Clock: parts.Clock, Logger: parts.Logger, Settings: parts.Settings, Raises: parts.Raises,
@@ -129,6 +130,24 @@ func openCopies(services *Services, parts Parts) *library.Copies {
 	})
 	services.Exchanges.Record(nodeproto.CommandHashWhole, copies.Record)
 	return copies
+}
+
+// openFieldSamples samples the picture of a film a play that copies it dropped frames of, for fields
+// (D676): it records each sample whether or not a job still waits for it, and a picture found
+// interlaced moves the plays that copy it to its converted twin.
+func openFieldSamples(services *Services, parts Parts) *library.FieldSamples {
+	samples := library.NewFieldSamples(library.FieldSamplesParts{
+		Database: parts.Database, Jobs: services.Queue, Assigner: services.Exchanges, Nodes: services.nodes,
+		Ingester: services.ingester,
+		Found: func(ctx context.Context, fileID int64) {
+			if services.playback != nil {
+				services.playback.MoveCopiesOf(ctx, fileID)
+			}
+		},
+		Logger: parts.Logger,
+	})
+	services.Exchanges.Record(nodeproto.CommandSampleFields, samples.Record)
+	return samples
 }
 
 // openSystemVideos keeps the server's own videos in the hidden system library (D435), and scans what a

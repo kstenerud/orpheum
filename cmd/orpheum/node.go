@@ -286,7 +286,8 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 		HeldResults: heldResults, Hashes: hashes, Stuck: stuckOf(runner), SetStatusEvery: setStatusEvery,
 		Disks: disks, Films: runner, ReadSelfUse: selfuse.Read,
 		SystemVideoMaker: systemVideoMaker(runner, systemFolder), SetLogLevel: nodeLogLevelSetter(log),
-		Folders: folders,
+		Folders:      folders,
+		FieldSampler: probe.NewProber(runner, time.Duration(config.Node.ProbeTimeoutSeconds)*time.Second),
 	}
 	workers.EndedWorkKept, workers.ReadStallWindow = workPacing(config)
 	workers.ReadStallWindow = cmp.Or(seams.readStallWindow, workers.ReadStallWindow)

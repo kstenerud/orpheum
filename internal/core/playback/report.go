@@ -183,6 +183,7 @@ func (service *Service) Report(
 	}
 	answer.LinkNotes = service.tokens.sortLinkNotes(token, report.LinkNotes)
 	service.tokens.countFrames(token, report.Frames)
+	service.askFieldsWhereSuspected(ctx, token, playback, report)
 	answer.FramesNotCounted = service.tokens.framesNotCounted(
 		token, report.Frames, report.PositionMs > playback.positionMs)
 	// The speed it measured on real video, and the steadiness level it stands at, are the ones its

@@ -4593,7 +4593,7 @@ export interface components {
             /** Format: int64 */
             itemId?: number;
             /** @enum {string} */
-            kind: "fetchMetadata" | "makeArtworkSizes" | "extractSubtitle" | "convertFetchedSubtitle" | "readThrough" | "makeChunks" | "scan" | "examine" | "backup" | "renewCertificate" | "hashWholeFile" | "makeSystemVideos" | "findRepeats" | "trickplay";
+            kind: "fetchMetadata" | "makeArtworkSizes" | "extractSubtitle" | "convertFetchedSubtitle" | "readThrough" | "makeChunks" | "scan" | "examine" | "backup" | "renewCertificate" | "hashWholeFile" | "makeSystemVideos" | "findRepeats" | "trickplay" | "sampleFields";
             lastFailure?: string;
             /** @enum {string} */
             onNode?: "waiting" | "running" | "paused";

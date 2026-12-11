@@ -4149,7 +4149,8 @@
               "hashWholeFile",
               "makeSystemVideos",
               "findRepeats",
-              "trickplay"
+              "trickplay",
+              "sampleFields"
             ],
             "type": "string",
             "x-extensible-enum": [
@@ -4166,7 +4167,8 @@
               "hashWholeFile",
               "makeSystemVideos",
               "findRepeats",
-              "trickplay"
+              "trickplay",
+              "sampleFields"
             ]
           },
           "lastFailure": {

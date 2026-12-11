@@ -45,6 +45,7 @@ type fakeCore struct {
 	subtitles    chan nodeproto.Result
 	readThroughs chan nodeproto.Result
 	wholeHashes  chan nodeproto.Result
+	fieldSamples chan nodeproto.Result
 	systemVideos chan nodeproto.Result
 	repeats      chan nodeproto.Result
 	trickplays   chan nodeproto.Result
@@ -141,8 +142,9 @@ func startFakeCore(t *testing.T) (*fakeCore, string) {
 		artwork:  make(chan nodeproto.Result, 4),
 		progress: make(chan nodeproto.Progress, 64), refusedPosts: make(chan struct{}, 1),
 		subtitles: make(chan nodeproto.Result, 4), readThroughs: make(chan nodeproto.Result, 4),
-		wholeHashes: make(chan nodeproto.Result, 4), systemVideos: make(chan nodeproto.Result, 4),
-		repeats: make(chan nodeproto.Result, 4), trickplays: make(chan nodeproto.Result, 4),
+		wholeHashes: make(chan nodeproto.Result, 4), fieldSamples: make(chan nodeproto.Result, 4),
+		systemVideos: make(chan nodeproto.Result, 4),
+		repeats:      make(chan nodeproto.Result, 4), trickplays: make(chan nodeproto.Result, 4),
 		sheets:    make(chan nodeproto.TrickplaySheet, 16),
 		chunkRuns: make(chan nodeproto.Result, 16), crashes: make(chan nodeproto.Result, 4),
 		refusals: make(chan nodeproto.Result, 4), held: make(chan nodeproto.Result, 4),
@@ -280,6 +282,7 @@ const (
 	subtitleResult    resultKind = "subtitle"
 	readThroughResult resultKind = "read-through"
 	wholeHashResult   resultKind = "whole-hash"
+	fieldSampleResult resultKind = "field-sample"
 	systemVideoResult resultKind = "system-videos"
 	repeatsResult     resultKind = "repeats"
 	trickplayResult   resultKind = "trickplay"
@@ -301,8 +304,9 @@ func kindOf(result nodeproto.Result) (resultKind, bool) {
 	for kind, isSet := range map[resultKind]bool{
 		artworkResult:  result.Artwork != nil,
 		subtitleResult: result.Subtitle != nil, readThroughResult: result.ReadThrough != nil,
-		wholeHashResult: result.WholeHash != nil, systemVideoResult: result.SystemVideos != nil,
-		repeatsResult: result.Repeats != nil, trickplayResult: result.Trickplay != nil,
+		wholeHashResult: result.WholeHash != nil, fieldSampleResult: result.FieldsSampled != nil,
+		systemVideoResult: result.SystemVideos != nil,
+		repeatsResult:     result.Repeats != nil, trickplayResult: result.Trickplay != nil,
 		chunksResult:  result.MakeChunks != nil,
 		refusalResult: result.Refusal != "", heldResult: result.Held != nil, crashedResult: result.Crashed != "",
 		scanResult: result.Listing != nil || result.Examined != nil,
@@ -349,8 +353,9 @@ func (core *fakeCore) receiveResult(t *testing.T) http.HandlerFunc {
 		into := map[resultKind]chan nodeproto.Result{
 			artworkResult:  core.artwork,
 			subtitleResult: core.subtitles, readThroughResult: core.readThroughs, refusalResult: core.refusals,
-			wholeHashResult: core.wholeHashes, systemVideoResult: core.systemVideos,
-			repeatsResult: core.repeats, trickplayResult: core.trickplays,
+			wholeHashResult: core.wholeHashes, fieldSampleResult: core.fieldSamples,
+			systemVideoResult: core.systemVideos,
+			repeatsResult:     core.repeats, trickplayResult: core.trickplays,
 			chunksResult: core.chunkRuns, crashedResult: core.crashes,
 			heldResult: core.held, scanResult: core.scans,
 		}[kind]
@@ -790,10 +795,4 @@ func TestStatus_SaysNothingOfWhatTheNodeUsesWhenItCannotRead(t *testing.T) {
 	if got := node.status(t.Context()).SelfUse; got != nil {
 		t.Errorf("the status's use of the machine = %+v, want none", got)
 	}
-}
-
-func (stopWatchingChunkMaker) StretchOf(nodeproto.MakeChunks) execx.Stretch { return execx.Stretch{} }
-
-func (stopWatchingChunkMaker) DecodingOf(nodeproto.MakeChunks) encode.Decoding {
-	return encode.DecodedOnCPU
 }

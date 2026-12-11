@@ -5384,3 +5384,23 @@ item, and the owner is given only the steps that table says the lead cannot do (
      the page took them away; absent: the message never reached the page, and the receiver's
      going home straight after its answer (guest.ts's endForVersion) is the next suspect.
   (`web/apps/web/src/google-cast.test.tsx`)
+- [ ] **VQ484** — A play of a film whose stream says progressive but is coded as fields where it
+  plays moves itself to the film's twin (D676): only a real browser that copies the picture drops
+  its frames so. Needs a film the scan read as progressive that turns interlaced between its
+  sampled places (the lead makes one: progressive for its first fifth's middle and every sampled
+  place, coded as fields from 15 s to 45 s), on staging, in Chrome on a computer.
+  1. Play the film from its start and jump to 20 s. Report whether, within about 20 s of the jump,
+     the picture stops juddering, the play going on from about where it was without a press, and
+     whether the player's info said it played the file itself (direct) or its copied picture before
+     the move: either moves (D676 §6).
+  2. Report whether the core's log holds a `fieldSampleAsked` line for the play and a
+     `fieldsFoundWhilePlaying` line for the file, and no second ask from the same play.
+  3. Play the film again from its start. Report whether it plays without judder from 15 s on, its
+     first play's finding kept (the twin offered from the start).
+  4. Play a progressive film on the Fire TV stick for a minute. Report whether the log holds at
+     most one `fieldSampleAsked` for the play and a `noFieldsFoundWhilePlaying` after it, and the
+     play goes on unchanged.
+  5. Start a scan of the film's library (keeping what was made), then play the film from its start
+     again. Report whether it still plays without judder from 15 s on: a scan does not undo the
+     finding (D676 §5).
+  (`internal/core/playback/fields_test.go`, `internal/core/library/fields_kept_test.go`)

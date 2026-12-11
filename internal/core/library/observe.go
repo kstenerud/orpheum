@@ -243,7 +243,7 @@ func (batch *ingestBatch) insertFile(ctx context.Context, scan *scanState, seenF
 		return fmt.Errorf("insert %s: %w", seenFile.path, err)
 	}
 	batch.noteNewFile(scan)
-	if err := batch.keepProbe(ctx, scan, id, seenFile); err != nil {
+	if err := batch.keepProbe(ctx, scan, id, seenFile, false); err != nil {
 		return err
 	}
 	return batch.syncStreams(ctx, id, observed.Probe)
@@ -256,7 +256,11 @@ func (batch *ingestBatch) updateObservedFile(
 	ctx context.Context, scan *scanState, placeID int64, seenFile observation,
 ) error {
 	observed, reason := seenFile.observed, notIdentifiedYet
-	err := batch.queries.UpdateObservedPlace(ctx, sqlcgen.UpdateObservedPlaceParams{
+	keptHash, err := batch.queries.GetPayloadHashAtPlace(ctx, placeID)
+	if err != nil {
+		return fmt.Errorf("read the payload kept at %s: %w", seenFile.path, err)
+	}
+	err = batch.queries.UpdateObservedPlace(ctx, sqlcgen.UpdateObservedPlaceParams{
 		Path: seenFile.path, ReportedPathRaw: seenFile.reportedBytes, ModifiedAt: &observed.ModifiedAt,
 		UnidentifiedReason: &reason,
 		FilesystemDevice:   storedNumber(observed.FilesystemDevice), Inode: storedNumber(observed.Inode),
@@ -272,7 +276,7 @@ func (batch *ingestBatch) updateObservedFile(
 	if err != nil {
 		return fmt.Errorf("update %s: %w", seenFile.path, err)
 	}
-	if err := batch.keepProbe(ctx, scan, id, seenFile); err != nil {
+	if err := batch.keepProbe(ctx, scan, id, seenFile, bytes.Equal(keptHash, seenFile.hash)); err != nil {
 		return err
 	}
 	return batch.syncStreams(ctx, id, observed.Probe)
@@ -281,11 +285,28 @@ func (batch *ingestBatch) updateObservedFile(
 // keepProbe keeps a file's probe beside its row, with its duration, written only when either
 // changed (D303, M8), and the segments its chapters name (syncChapterSegments). A probe read again
 // is first compared with the one kept, and what its changed facts touch is thrown out (D392 §3,
-// correctProbe); the scan counts it.
-func (batch *ingestBatch) keepProbe(ctx context.Context, scan *scanState, id int64, seenFile observation) error {
+// correctProbe); the scan counts it. An unchanged file's (isSamePayload) picture is never lowered from
+// interlaced to progressive (keepFieldsFound, D676 §5).
+func (batch *ingestBatch) keepProbe(
+	ctx context.Context, scan *scanState, id int64, seenFile observation, isSamePayload bool,
+) error {
 	kept, err := store.OrNotFound(batch.queries.GetFileProbeJSON(ctx, id))
 	switch {
 	case err == nil:
+		isCarried := false
+		if isSamePayload {
+			var carryErr error
+			if isCarried, carryErr = keepFieldsFound(kept, &seenFile.observed.Probe); carryErr != nil {
+				return carryErr
+			}
+		}
+		if isCarried {
+			probeJSON, marshalErr := json.Marshal(seenFile.observed.Probe)
+			if marshalErr != nil {
+				return fmt.Errorf("write the probe of %s: %w", seenFile.path, marshalErr)
+			}
+			seenFile.probeJSON = string(probeJSON)
+		}
 		isDiscarding := scan != nil && scan.discarding[id]
 		correction, correctErr := batch.correctProbe(ctx, DerivedOf{FileID: id, PayloadHash: seenFile.hash}, kept,
 			seenFile.observed.Probe, isDiscarding)

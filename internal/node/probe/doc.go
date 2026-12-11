@@ -76,6 +76,10 @@
 //     TestProbe_APictureSaidProgressiveIsInterlacedWhereASampledPictureIsCodedSo,
 //     TestProbe_SamplesThePicturesFieldsAtFivePlacesAlongTheFilm; with the pinned ffprobe,
 //     TestProbe_FindsAPictureThatTurnsInterlacedPartWay (integration tier).
+//   - A play's field sample (SampleFieldsAt, D676 §4) decodes three packets of the one picture
+//     stream asked, at the place asked from the film's start, and says the field order of the first
+//     coded as fields, none for a progressive picture, ErrNoPictureSampled where none decoded.
+//     TestSampleFieldsAt_ReadsTheFieldsOfOnePlace.
 //
 // # Read before changing
 //

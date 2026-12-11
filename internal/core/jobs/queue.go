@@ -67,6 +67,9 @@ const (
 	// KindTrickplay makes a video's scrub-bar pictures, in sheets, on the node that holds it, at the
 	// idle scheduling class; its target is the file (trickplay.md section 4).
 	KindTrickplay Kind = "trickplay"
+	// KindSampleFields samples a video's picture for interlaced fields at the place a play that copies
+	// it dropped its frames; its target is the file, and its arguments the place (D676 §3, §4).
+	KindSampleFields Kind = "sample_fields"
 )
 
 // Kinds are every kind of job, as the job view documents them: the one list, which the API's
@@ -75,7 +78,7 @@ func Kinds() []Kind {
 	return []Kind{
 		KindFetchMetadata, KindMakeArtworkSizes, KindExtractSubtitle, KindConvertFetchedSubtitle,
 		KindReadThrough, KindMakeChunks, KindScan, KindExamine, KindBackup, KindRenewCertificate, KindHashWholeFile,
-		KindMakeSystemVideos, KindFindRepeats, KindTrickplay,
+		KindMakeSystemVideos, KindFindRepeats, KindTrickplay, KindSampleFields,
 	}
 }
 
