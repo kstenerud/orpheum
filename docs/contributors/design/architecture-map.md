@@ -265,6 +265,7 @@ package writes each table is schema.md's [owners table](plans/schema.md#who-writ
 | rescan_given_up | cache.db | T4 (a library whose rescan gave up, for Needs attention) | no | ⚑ lost with cache.db, the library's next rescan gives up again if it still never settles |
 | match_candidate | cache.db | T2 (a TMDB search) | no | ⚑ T2 in cache.db. Mitigated: the chooser searches again when the candidates are lost |
 | art_served | cache.db | T4 | no | — |
+| file_unowned (each file no library owns, and when its cached data may be evicted) | cache.db | T4 (from persistent.db's places and the clock) | no | D671 §9; lost with cache.db, the start records each unowned file again with a fresh day |
 | trickplay, trickplay_sheet (each video's scrub-bar pictures: a run's end, and each sheet kept, by payload hash and version) | cache.db | T3 (reads the whole file on a node) | no | ⚑ lost with cache.db: the sweep makes every video's pictures again in the background, and the images no row names are removed (trickplay.md) |
 | chunk_store (a stream of a film on a grid, the target of its runs) | cache.db | T4 | no | made again by the next run asked for; the chunks themselves are the node's |
 | full config (`config.toml`) | instance's persistent/ | T1 | yes | D242 §3 |
