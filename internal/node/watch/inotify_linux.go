@@ -14,6 +14,7 @@ import (
 	"path"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"unsafe"
 
 	"golang.org/x/sys/unix"
@@ -55,7 +56,8 @@ type givenFolder struct {
 // kernelWatch is the node's inotify instance and the folders it watches.
 type kernelWatch struct {
 	watcher *Watcher
-	fd      int
+	// fd is the inotify instance's number, -1 once it is closed (closeInstance). Guarded by mutex.
+	fd int
 
 	// mutex is held by each change of the folders given and each event taken, so neither sees the
 	// other half done.
@@ -76,8 +78,15 @@ type kernelWatch struct {
 
 // watchKernel watches each library folder it is given, not on a network filesystem, with inotify, and
 // reports each change to the watcher until ctx ends. A folder it cannot watch whole it does not watch
-// at all, and says why.
+// at all, and says why. It starts from the folders Watch last named, so a watch opened afresh watches
+// what the one before did.
+//
+// It runs on two goroutines, the read of the kernel's events here and the following of the folders
+// given (follow), and a panic on either ends both and leaves this as a panic, for Watcher.Run's loop
+// to open the watch afresh after its wait: the kernel's watches are never kept half followed, and no
+// following outlives its watch to take a set of folders meant for the next.
 func watchKernel(ctx context.Context, watcher *Watcher) {
+	watcher.offerFolders()
 	kernel, file, err := openKernel()
 	if err != nil {
 		watcher.refuseEvery(ctx, nodeproto.WatchCauseUnavailable, err.Error())
@@ -85,23 +94,32 @@ func watchKernel(ctx context.Context, watcher *Watcher) {
 	}
 	kernel.watcher = watcher
 	logger := watcher.logger
-	stop := guard.AfterContext(ctx, logger, "watchKernelEnd", func() {
-		_ = file.Close() //nolint:errcheck // ending the read is all it is for
-	})
+	stop := guard.AfterContext(ctx, logger, "watchKernelEnd", func() { kernel.closeInstance(file) })
 	defer stop()
-	// A panic here, the read's or the following's, closes the file, so the watch ends and is opened
-	// afresh (Watcher.Run): the kernel's watches are not kept half followed.
-	defer func() { _ = file.Close() }() //nolint:errcheck // closed already, as a rule
+	defer kernel.closeInstance(file) // closed already, as a rule
 	followCtx, stopFollowing := context.WithCancel(ctx)
 	var following guard.Group
+	// Deferred, so a panic in the read ends the following too, and closes what it opened.
+	defer func() {
+		stopFollowing()
+		following.Wait()
+		kernel.closeAll(ctx)
+	}()
+	var followingPanicked atomic.Bool
 	following.Go(followCtx, logger, "watchFollow", func() {
 		if guard.Run(followCtx, logger, "watchFollow", func() { kernel.follow(followCtx) }) {
-			_ = file.Close() //nolint:errcheck // ending the read is all it is for
+			followingPanicked.Store(true)
+			kernel.closeInstance(file) // ending the read
 		}
 	})
 	readErr := kernel.read(ctx, file)
 	stopFollowing()
 	following.Wait()
+	if followingPanicked.Load() {
+		// The following's panic, logged with its stack under watchFollow, handed to this goroutine: a
+		// panic is what has guard.Loop open the watch afresh, as one in the read does.
+		panic("the kernel watch's following panicked (watchFollow)") //nolint:forbidigo // handed to guard.Loop
+	}
 	kernel.closeAll(ctx)
 	if ctx.Err() == nil {
 		watcher.refuseEvery(ctx, nodeproto.WatchCauseUnreadable, readErr.Error())
@@ -120,6 +138,17 @@ func openKernel() (*kernelWatch, *os.File, error) {
 		fd: instance, folders: map[int32]watchedFolder{}, descriptors: map[watchedFolder]int32{},
 		given: map[string]*givenFolder{}, isWatching: map[string]bool{}, leftAlone: map[watchedFolder]bool{},
 	}, file, nil
+}
+
+// closeInstance closes the inotify instance, which ends a read of it, and retires its number under the
+// mutex, so no watch is added or removed by that number after: the kernel gives it to the next file
+// opened, another kernel watch's among them, whose watch a removal would end. Closing it again does
+// nothing.
+func (kernel *kernelWatch) closeInstance(file *os.File) {
+	kernel.mutex.Lock()
+	defer kernel.mutex.Unlock()
+	kernel.fd = -1
+	_ = file.Close() //nolint:errcheck // closed once, or already: ending the read is all it is for
 }
 
 // follow watches the folders the watcher is given, as they change, until ctx ends.
@@ -386,15 +415,21 @@ func (kernel *kernelWatch) read(ctx context.Context, file *os.File) error {
 		if err != nil {
 			err = fmt.Errorf("reading the kernel's events failed: %w", err)
 			if ctx.Err() == nil {
-				kernel.mutex.Lock()
-				for folder := range kernel.isWatching {
-					kernel.unwatchFolder(ctx, folder, err)
-				}
-				kernel.mutex.Unlock()
+				kernel.unwatchEvery(ctx, err)
 			}
 			return err
 		}
 		kernel.take(ctx, buffer[:count])
+	}
+}
+
+// unwatchEvery stops watching every library folder watched, for cause. Its mutex is released however
+// it ends, so a panic in it leaves the watch's end (watchKernel) able to close what it opened.
+func (kernel *kernelWatch) unwatchEvery(ctx context.Context, cause error) {
+	kernel.mutex.Lock()
+	defer kernel.mutex.Unlock()
+	for folder := range kernel.isWatching {
+		kernel.unwatchFolder(ctx, folder, cause)
 	}
 }
 

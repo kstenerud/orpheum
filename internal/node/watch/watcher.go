@@ -118,11 +118,28 @@ func (watcher *Watcher) Watch(folders []string) {
 		states[folder], isSaid[folder] = state, watcher.isSaid[folder]
 	}
 	watcher.folders, watcher.states, watcher.isSaid = folders, states, isSaid
+	watcher.offerFoldersLocked()
+}
+
+// offerFolders hands the kernel layer the folders to watch again, as Watch last named them: a kernel
+// watch opened afresh (Run, after a panic) starts from them, as the one before took the last set Watch
+// handed over. Before Watch first names any, it hands over nothing.
+func (watcher *Watcher) offerFolders() {
+	watcher.mutex.Lock()
+	defer watcher.mutex.Unlock()
+	if watcher.folders != nil {
+		watcher.offerFoldersLocked()
+	}
+}
+
+// offerFoldersLocked hands the kernel layer the folders to watch, replacing a set it has not taken.
+// Its mutex is held, so no other hand-over fills the one slot between the emptying and the send.
+func (watcher *Watcher) offerFoldersLocked() {
 	select {
 	case <-watcher.wanted: // the kernel layer has not taken the last set: this one replaces it
 	default:
 	}
-	watcher.wanted <- folders
+	watcher.wanted <- watcher.folders
 }
 
 // Changes are the watcher's notices, for the agent to post (nodeproto.PathChanged).
@@ -192,7 +209,8 @@ func (watcher *Watcher) refuseEvery(ctx context.Context, cause nodeproto.WatchCa
 func (watcher *Watcher) Run(ctx context.Context) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	// The kernel's watch is a loop the node needs: one that panics is opened afresh after a wait.
+	// The kernel's watch is a loop the node needs: one that panics, on either of its goroutines, is
+	// opened afresh after a wait, watching the folders Watch last named (watchKernel).
 	var kernel guard.Group
 	kernel.Loop(ctx, watcher.logger, watcher.clock, "watchKernel", func(ctx context.Context) {
 		watchKernel(ctx, watcher)

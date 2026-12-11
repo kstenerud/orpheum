@@ -440,3 +440,37 @@ func TestIsFoldersOwn_IsAFoldersRefusalOrAbsenceAlone(t *testing.T) {
 		}
 	}
 }
+
+// A kernel watch whose instance is closed adds and removes no watch by its number after, as its read's
+// failure stops its folders: the kernel gives the number to the next file opened, here another kernel
+// watch's, whose watch of the same folder a removal by the closed one's number would end unheard. Not
+// parallel, so the next instance the process opens is given the number closed.
+func TestKernel_AClosedWatchEndsNoWatchOfTheInstanceGivenItsNumberAfter(t *testing.T) {
+	library := t.TempDir()
+	watcher, _ := newWatcher(t, Options{}, library)
+	closed, closedFile, err := openKernel()
+	if err != nil {
+		testutil.Require(t, "inotify", err)
+	}
+	closed.watcher = watcher
+	closed.setFolders(t.Context(), []string{library})
+	number := closed.fd
+	closed.closeInstance(closedFile)
+	reopened, reopenedFile, err := openKernel()
+	if err != nil {
+		testutil.Require(t, "inotify", err)
+	}
+	defer reopened.closeInstance(reopenedFile)
+	if reopened.fd != number {
+		t.Fatalf("the kernel gave the next instance %d, not the number closed, %d", reopened.fd, number)
+	}
+	reopened.watcher = watcher
+	reopened.setFolders(t.Context(), []string{library})
+	// What the closed watch's read does as it ends, the read failing.
+	closed.unwatchEvery(t.Context(), errors.New("reading the kernel's events failed"))
+	descriptor := reopened.descriptors[watchedFolder{root: library, folder: wholeRoot}]
+	//nolint:gosec // a descriptor the kernel gave
+	if _, err := unix.InotifyRmWatch(reopened.fd, uint32(descriptor)); err != nil {
+		t.Errorf("the next instance's watch of the library was ended by the closed one: %v", err)
+	}
+}

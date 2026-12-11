@@ -49,6 +49,14 @@
 //     watch. TestKernel_AFolderMadeThatCannotBeReadIsLeftAloneUntilItCanBe,
 //     TestKernel_AFolderInsideThatCannotBeReadAtTheStartIsLeftAloneTheRestWatched,
 //     TestIsFoldersOwn_IsAFoldersRefusalOrAbsenceAlone.
+//   - A panic in the kernel's watch, in its read of the kernel's events or its following of the
+//     folders named, ends the whole watch, both goroutines, and it is opened afresh after a growing
+//     wait (D678), watching the folders already named with no word from the core; no following of the
+//     watch that panicked is left to take the next folders named. A closed inotify instance's number
+//     is never used after, since the kernel gives it to the next file opened.
+//     TestRun_AKernelWatchThatPanicsIsLoggedAndStartedAgainAfterAWait,
+//     TestRun_AKernelWatchWhoseFollowingPanicsIsLoggedAndTheWatcherStillEnds,
+//     TestKernel_AClosedWatchEndsNoWatchOfTheInstanceGivenItsNumberAfter.
 //   - A notice names a folder in UTF-8, the wire's text: one whose name is not is noticed by the
 //     nearest folder above it. TestCleanFolder_IsRelativeCleanAndUTF8.
 //   - Imports nothing from internal/core. Enforced by the depguard rule node-boundary.
