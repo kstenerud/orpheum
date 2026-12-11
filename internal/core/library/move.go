@@ -20,9 +20,12 @@ var (
 	ErrFileReadable = errors.New("the file can be read now, so it is not gone")
 	// ErrNoFile is a file that is not there to play: never seen, gone, not a video, or never probed.
 	ErrNoFile = errors.New("no such file")
-	// ErrRootCovered is a path the library already covers on the node, by a folder at or above it, or,
-	// for a moved folder, one with others of the library below it (D363 §1).
+	// ErrRootCovered is a path the library already covers on the node, by a folder of its own nearest
+	// at or above it (D671 §1).
 	ErrRootCovered = errors.New("the library already covers that path on the node")
+	// ErrFolderTaken is a path that is another library's folder on the node: no two libraries share a
+	// folder (D671 §2).
+	ErrFolderTaken = errors.New("another library has that folder")
 )
 
 // RetireFile is the admin saying one file that cannot be read now is gone for good (D241 §5): it

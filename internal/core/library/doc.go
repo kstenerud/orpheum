@@ -14,7 +14,7 @@
 //     library folders, refused, left out, added or repointed, and a file moved to its copy's place;
 //     a typed path that is no folder of its node has no id, and its warning names the node alone.
 //     Enforced by TestAdmin_ALibraryFolderIsAConfiguredRootOrAFolderInsideOneByACleanPath,
-//     TestAdmin_LibrariesMayOverlapAndWithinOneAFolderBeneathAnotherAddsNothing,
+//     TestAdmin_AFolderIsOneLibrarysAndWithinOneAFolderBeneathItsOwnAddsNothing,
 //     TestRepoint_MovesEveryPlaceLiveAndRemovedAndForgetsTheOldFoldersState,
 //     TestRemovePlace_AFilesFirstPlaceGoingLeavesItAtItsCopysPlace.
 //
@@ -392,9 +392,9 @@
 //     TestCopies_AFileWithTheSamePayloadAndOtherBytesStaysAFileOfItsOwn,
 //     TestRemovePlace_AFilesFirstPlaceGoingLeavesItAtItsCopysPlace.
 //
-//   - Libraries may overlap, and each place is scanned and watched once: a folder inside another
-//     library folder on its node is scanned within the outermost, of its scope, and a node watches the
-//     outermost of its watched folders (D363 §1, §2).
+//   - A library's folder may lie inside another's, and each place is scanned and watched once: a
+//     folder inside another library folder on its node is scanned within the outermost, of its
+//     scope, and a node watches the outermost of its watched folders (D363 §1, §2).
 //     TestScans_AFolderInsideAnotherLibrarysFolderIsScannedOnceWithinIt,
 //     TestScans_AnAskForAnInnerFolderIsItsScopeWithinTheOuter,
 //     TestScanSchedule_ANodeWatchesAFolderInsideAnotherOnlyThroughIt,
@@ -492,12 +492,13 @@
 //     can (D48). TestSearch_EveryRouteFindsWhatItShould.
 //
 //   - A library covers only roots its node configured, as the node's hello named them, or folders
-//     inside them by a clean path (D107, D359 §1); libraries may overlap, and within one library a
-//     folder beneath another of its own is refused as covered, one above them replacing them (D363
-//     §1); creating one, or adding a folder to one, scans it (D359 §3).
+//     inside them by a clean path (D107, D359 §1); a folder is one library's, another library's
+//     refused as taken, and a folder inside another library's is allowed and owns what lies under it;
+//     a folder whose nearest folder above is its library's own is refused as covered, one above them
+//     replacing them (D363 §1, D671 §1–2); creating one, or adding a folder to one, scans it (D359 §3).
 //     TestAdmin_CreatesALibraryOverTheNodesRootsAndScansIt,
 //     TestAdmin_ALibraryFolderIsAConfiguredRootOrAFolderInsideOneByACleanPath,
-//     TestAdmin_LibrariesMayOverlapAndWithinOneAFolderBeneathAnotherAddsNothing,
+//     TestAdmin_AFolderIsOneLibrarysAndWithinOneAFolderBeneathItsOwnAddsNothing,
 //     TestRepoint_MovesAFolderToAFolderInsideAConfiguredRoot. A folder inside a configured root is
 //     listed and told of its watcher's notices as the root's own was (D359 §4), and shown with its own
 //     watch, never its configured root's. TestAdmin_AFolderInsideAConfiguredRootIsListedWithItsOwnWatch,

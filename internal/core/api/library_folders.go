@@ -119,7 +119,8 @@ func (server *Server) addLibraryRoot(ctx context.Context, input *AddLibraryRootI
 		return nil, err
 	}
 	err = dependencies.Libraries.AddRoot(ctx, input.ID, input.Body.NodeName, input.Body.Path)
-	if errors.Is(err, library.ErrNotANodeRoot) || errors.Is(err, library.ErrRootCovered) {
+	if errors.Is(err, library.ErrNotANodeRoot) || errors.Is(err, library.ErrRootCovered) ||
+		errors.Is(err, library.ErrFolderTaken) {
 		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.path", err.Error())
 	}
 	if err != nil {

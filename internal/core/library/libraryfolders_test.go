@@ -72,25 +72,23 @@ func TestAdmin_AFolderInsideAConfiguredRootIsListedWithItsOwnWatch(t *testing.T)
 	}
 }
 
-// Libraries may overlap: a library's folder may be at, above or below another library's (D363 §1).
-// Within one library, a folder beneath another of its folders adds nothing, refused as covered and
-// logged, and one above some of its folders takes their place; a new library's folders beneath others
-// of its own are left out. A folder added is scanned (D359 §3).
-func TestAdmin_LibrariesMayOverlapAndWithinOneAFolderBeneathAnotherAddsNothing(t *testing.T) {
+// A library's folder may be inside or above another library's, and never at it (D671 §1, §2): a
+// library over a folder another has is refused as taken. Within one library, a folder whose nearest
+// folder above is the library's own adds nothing, refused as covered and logged, while one whose
+// nearest above is another library's is allowed; one above some of its folders takes the place of
+// those with no other library's folder between, and a new library's folders beneath others of its own
+// are left out. A folder added is scanned (D359 §3).
+func TestAdmin_AFolderIsOneLibrarysAndWithinOneAFolderBeneathItsOwnAddsNothing(t *testing.T) {
 	t.Parallel()
 	world := newHarness(t) // its library, Films, has /media/films
 	nodes := &fakeNodes{id: world.nodeID, roots: []string{"/media"}}
 	logged := &testutil.Log{}
 	admin := NewAdmin(world.database, world.clock, nodes, nodes, retirementOf(&fakeWork{}))
 	admin.UseLogger(slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug})))
-	for index, overlapping := range []string{"/media/films", "/media/films/Arkon", "/media"} {
-		request := showsRequest("local", overlapping)
-		request.Name = fmt.Sprintf("Shows %d", index)
-		if _, err := admin.Create(t.Context(), request); err != nil {
-			t.Errorf("a new library over %s, at, below or above Films' /media/films: %v, want it made",
-				overlapping, err)
-		}
-	}
+	requireCreating(t, admin, map[string]error{
+		// Below and above Films' /media/films, and at it.
+		"/media/films/Arkon": nil, "/media": nil, "/media/films": ErrFolderTaken,
+	})
 	nested := showsRequest("local", "/media/video/shows/Dark", "/media/video/shows")
 	shows, createErr := admin.Create(t.Context(), nested)
 	if createErr != nil {
@@ -109,16 +107,24 @@ func TestAdmin_LibrariesMayOverlapAndWithinOneAFolderBeneathAnotherAddsNothing(t
 	if err := admin.AddRoot(t.Context(), shows, "local", "/media/video/anime/Aegis"); err != nil {
 		t.Fatal(err)
 	}
-	for path, want := range map[string]error{
+	requireAdding(t, admin, shows, "Shows", map[string]error{
 		"/media/video/shows": ErrRootCovered, "/media/video/shows/Dark": ErrRootCovered, "/srv": ErrNotANodeRoot,
-	} {
-		if err := admin.AddRoot(t.Context(), shows, "local", path); !errors.Is(err, want) {
-			t.Errorf("adding %s: %v, want %v", path, err, want)
-		}
-	}
+		"/media/films/Arkon": ErrFolderTaken,
+	})
 	testutil.RequirePathOnlyAtDebug(t, logged.String(), "folderCovered", "/media/video/shows/Dark",
 		fmt.Sprintf("coveredByRootId=%d\n", showsID))
 	if err := admin.AddRoot(t.Context(), shows, "local", "/media/video/anime"); err != nil {
+		t.Fatal(err)
+	}
+	kids := showsRequest("local", "/media/video/shows/Kids")
+	kids.Name = "Kids"
+	if _, err := admin.Create(t.Context(), kids); err != nil {
+		t.Fatal(err)
+	}
+	if err := admin.AddRoot(t.Context(), shows, "local", "/media/video/shows/Kids/Old"); err != nil {
+		t.Errorf("Shows adding a folder inside Kids' inside its own: %v, want it added", err)
+	}
+	if err := admin.AddRoot(t.Context(), shows, "local", "/media/video"); err != nil {
 		t.Fatal(err)
 	}
 	roots, err := admin.libraryRoots(t.Context(), shows)
@@ -126,11 +132,41 @@ func TestAdmin_LibrariesMayOverlapAndWithinOneAFolderBeneathAnotherAddsNothing(t
 	for _, each := range roots {
 		paths = append(paths, each.RootPath)
 	}
-	if want := []string{"/media/video/anime", "/media/video/shows"}; err != nil || !slices.Equal(paths, want) {
-		t.Errorf("the library's folders are %v, %v; want %v: the parent took Aegis's place", paths, err, want)
+	if want := []string{"/media/video", "/media/video/shows/Kids/Old"}; err != nil || !slices.Equal(paths, want) {
+		t.Errorf("the library's folders are %v, %v; want %v: the parent took the place of its own folders but "+
+			"not of one inside Kids'", paths, err, want)
 	}
+	// Films' refusals come after Shows', whose log line is read above as the first: a folder inside
+	// another library's /media/films/Arkon, one inside its own, and another library's /media.
+	requireAdding(t, admin, world.libraryID, "Films", map[string]error{
+		"/media/films/Arkon/Extras": nil, "/media/films/Other": ErrRootCovered, "/media": ErrFolderTaken,
+	})
 	if err := admin.AddRoot(t.Context(), shows+100, "local", "/media/music"); !errors.Is(err, ErrNoLibrary) {
 		t.Errorf("adding to a library that does not exist: %v, want ErrNoLibrary", err)
+	}
+}
+
+// requireCreating fails the test unless a new library over each folder gives its error, nil for one
+// made.
+func requireCreating(t *testing.T, admin *Admin, wants map[string]error) {
+	t.Helper()
+	for path, want := range wants {
+		request := showsRequest("local", path)
+		request.Name = "Shows at " + path
+		if _, err := admin.Create(t.Context(), request); !errors.Is(err, want) {
+			t.Errorf("a new library over %s: %v, want %v", path, err, want)
+		}
+	}
+}
+
+// requireAdding fails the test unless adding each folder to the library gives its error, nil for one
+// added.
+func requireAdding(t *testing.T, admin *Admin, libraryID int64, name string, wants map[string]error) {
+	t.Helper()
+	for path, want := range wants {
+		if err := admin.AddRoot(t.Context(), libraryID, "local", path); !errors.Is(err, want) {
+			t.Errorf("%s adding %s: %v, want %v", name, path, err, want)
+		}
 	}
 }
 

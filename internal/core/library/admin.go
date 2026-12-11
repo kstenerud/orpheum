@@ -134,8 +134,9 @@ type CreateRequest struct {
 }
 
 // Create adds a library over folders of one node, each one of its configured roots or a folder inside
-// one (D107, D359 §1), then asks the node to scan them. Another library's folders may be at, above or
-// below them (D363 §1); one beneath another of its own adds nothing, and is left out.
+// one (D107, D359 §1), then asks the node to scan them. Another library's folders may be above or
+// below them, never at one (D363 §1, D671 §1–2); one beneath another of its own adds nothing, and is
+// left out.
 func (admin *Admin) Create(ctx context.Context, request CreateRequest) (int64, error) {
 	nodeID, _, connected := admin.nodes.ConnectedNodeRoots(ctx, request.NodeName)
 	if !connected {
@@ -145,14 +146,13 @@ func (admin *Admin) Create(ctx context.Context, request CreateRequest) (int64, e
 	if err := refuseTakenName(ctx, admin.database.Read(), textindex.Line(request.Name)); err != nil {
 		return 0, err
 	}
-	for _, root := range request.Roots {
-		if _, err := admin.libraryFolderOn(ctx, request.NodeName, root); err != nil {
-			return 0, err
-		}
-	}
 	library := request.NewLibrary
 	library.NodeID = nodeID
-	library.Roots = outermostFolders(request.Roots)
+	roots, err := admin.foldersToCreate(ctx, nodeID, request.NodeName, request.Roots)
+	if err != nil {
+		return 0, err
+	}
+	library.Roots = roots
 	hours, err := hoursToStart(ctx, admin.settings, library.CheckEveryHours)
 	if err != nil {
 		return 0, err
@@ -190,6 +190,19 @@ func (admin *Admin) Create(ctx context.Context, request CreateRequest) (int64, e
 		}
 	}
 	return id, nil
+}
+
+// foldersToCreate are the folders a new library over asked gets: each a folder the node may serve,
+// none another library's, and none beneath another asked (D359 §1, D671 §1–2).
+func (admin *Admin) foldersToCreate(
+	ctx context.Context, nodeID int64, nodeName string, asked []string,
+) ([]string, error) {
+	for _, root := range asked {
+		if _, err := admin.libraryFolderOn(ctx, nodeName, root); err != nil {
+			return nil, err
+		}
+	}
+	return admin.newLibraryFolders(ctx, nodeID, nodeName, asked)
 }
 
 // SetChangeDetection chooses again how a library notices changes: "watch", "interval" every

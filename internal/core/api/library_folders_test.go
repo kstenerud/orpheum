@@ -114,7 +114,8 @@ func TestLibraries_AnAdminBrowsesTheFoldersInsideANodesRoots(t *testing.T) {
 
 // A library is made over a folder inside a node's root, and a folder is added to it, which is
 // scanned; one beneath a folder of the same library, or outside every root, is refused (D359 §1,
-// §3); another library may cover the same folders (D363 §1).
+// §3); another library may have a folder above the first's (D671 §1), and none may have one the
+// first has, refused as taken, not as a database's error (D671 §2).
 func TestLibraries_AnAdminAddsAFolderInsideANodesRootToALibrary(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -150,6 +151,16 @@ func TestLibraries_AnAdminAddsAFolderInsideANodesRootToALibrary(t *testing.T) {
 		t.Errorf("POST /libraries over the folder the first library's are in = %d %s; want it made",
 			overlapping.status, overlapping.body)
 	}
+	taken := harness.do(t, http.MethodPost, "/libraries", admin, map[string]any{
+		"name": "More shows", "kind": "series", "metadataSource": "tmdb", "changeDetection": "manual",
+		"isWritable": false, "nodeName": "local", "rootPaths": []string{"/media/video/shows"},
+	})
+	wantInvalidAt(t, taken, http.StatusUnprocessableEntity, "body.rootPaths")
+	if want := "is another library's folder already"; !strings.Contains(taken.body, want) {
+		t.Errorf("POST /libraries over the first library's folder = %s; want it to say %q", taken.body, want)
+	}
+	wantInvalidAt(t, harness.do(t, http.MethodPost, "/libraries/2/roots", admin,
+		map[string]any{"nodeName": "local", "path": "/media/video/anime"}), http.StatusUnprocessableEntity, "body.path")
 	wantError(t, harness.do(t, http.MethodPost, "/libraries/9/roots", admin,
 		map[string]any{"nodeName": "local", "path": "/media/music"}), http.StatusNotFound, api.CodeNotFound)
 	listed := harness.do(t, http.MethodGet, "/libraries", admin, nil)

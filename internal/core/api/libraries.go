@@ -614,7 +614,8 @@ func (server *Server) libraryError(ctx context.Context, action string, err error
 	case errors.Is(err, library.ErrNodeNotConnected):
 		return newError(http.StatusServiceUnavailable, CodeNodeSilent,
 			"the node has not connected since the server started, so its roots are not known")
-	case errors.Is(err, library.ErrNotANodeRoot), errors.Is(err, library.ErrRootCovered): // a new library's
+	case errors.Is(err, library.ErrNotANodeRoot), errors.Is(err, library.ErrRootCovered),
+		errors.Is(err, library.ErrFolderTaken): // a new library's
 		return invalidRequestAt(http.StatusUnprocessableEntity, "body.rootPaths", err.Error())
 	case errors.Is(err, library.ErrNoSuchRoot): // a root's answer names it by path
 		return invalidRequestAt(http.StatusUnprocessableEntity, "body.path", err.Error())

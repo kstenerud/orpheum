@@ -186,11 +186,13 @@ func (admin *Admin) libraryFolderOn(ctx context.Context, nodeName, path string) 
 	return nodeID, nil
 }
 
-// refuseCovered refuses path on the node for a library one of whose folders there is at it or above it
-// (ErrRootCovered): within one library, a folder beneath another of its folders adds nothing (D363 §1).
-// It returns the library's folders below path, whose place path takes. Another library's folders are
-// no matter: libraries may overlap. The folder a repoint moves away from, except, does not count;
-// empty for none. A refusal is logged at warn.
+// refuseCovered refuses path on the node where it is another library's folder already (ErrFolderTaken:
+// no two libraries share a folder, D671 §2), and where the folder nearest at or above it is one of the
+// library's own (ErrRootCovered): there it adds nothing. A folder whose nearest above is another
+// library's is allowed, at any depth: what is under it is the library's from then on (D671 §1). It
+// returns the library's folders below path whose place path takes: those whose nearest folder above
+// would be path, and not another library's between them. The folder a repoint moves away from,
+// except, does not count; empty for none. A refusal is logged at warn.
 func (admin *Admin) refuseCovered(
 	ctx context.Context, libraryID, nodeID int64, nodeName, path, except string,
 ) ([]string, error) {
@@ -198,26 +200,82 @@ func (admin *Admin) refuseCovered(
 	if err != nil {
 		return nil, fmt.Errorf("read node %q's library folders: %w", nodeName, err)
 	}
-	var replaced []string
+	libraryOf := map[string]int64{}
+	var folders []string
 	for _, root := range roots {
-		if root.LibraryID != libraryID || root.RootPath == except {
+		if root.LibraryID == libraryID && root.RootPath == except {
 			continue
 		}
-		if pathtree.IsAtOrUnder(path, root.RootPath) {
+		libraryOf[root.RootPath] = root.LibraryID
+		folders = append(folders, root.RootPath)
+	}
+	if nearest, isHeld := pathtree.DeepestHolding(path, folders); isHeld {
+		if libraryOf[nearest] == libraryID {
 			admin.log().WarnContext(ctx, "refused a library folder its library covers already",
 				slogx.EventKey, "folderCovered",
-				"nodeName", nodeName, "libraryId", root.LibraryID,
-				"coveredByRootId", nodes.FolderID(ctx, admin.database, admin.log(), nodeID, root.RootPath))
+				"nodeName", nodeName, "libraryId", libraryID,
+				"coveredByRootId", nodes.FolderID(ctx, admin.database, admin.log(), nodeID, nearest))
 			admin.log().DebugContext(ctx, "the library folder refused as covered",
 				slogx.EventKey, "folderCovered", "nodeName", nodeName, "path", path)
-			return nil, fmt.Errorf("%s on node %q %s: %w", path, nodeName, coveredBy(path, root.RootPath),
+			return nil, fmt.Errorf("%s on node %q %s: %w", path, nodeName, coveredBy(path, nearest),
 				ErrRootCovered)
 		}
-		if pathtree.IsAtOrUnder(root.RootPath, path) {
-			replaced = append(replaced, root.RootPath)
+		if nearest == path {
+			return nil, admin.refuseTaken(ctx, nodeID, nodeName, path, libraryOf[nearest])
+		}
+	}
+	var replaced []string
+	for _, folder := range folders {
+		if libraryOf[folder] != libraryID || folder == path || !pathtree.IsAtOrUnder(folder, path) {
+			continue
+		}
+		above := slices.DeleteFunc(slices.Clone(folders), func(other string) bool { return other == folder })
+		above = append(above, path)
+		if nearest, _ := pathtree.DeepestHolding(folder, above); nearest == path {
+			replaced = append(replaced, folder)
 		}
 	}
 	return replaced, nil
+}
+
+// refuseTaken is the refusal of path on the node for a library, as the folder of another, takenBy
+// (ErrFolderTaken, D671 §2), logged at warn.
+func (admin *Admin) refuseTaken(ctx context.Context, nodeID int64, nodeName, path string, takenBy int64) error {
+	admin.log().WarnContext(ctx, "refused a library folder another library has",
+		slogx.EventKey, "folderTaken", "nodeName", nodeName, "takenByLibraryId", takenBy,
+		"rootId", nodes.FolderID(ctx, admin.database, admin.log(), nodeID, path))
+	return fmt.Errorf("%s on node %q is another library's folder already: %w", path, nodeName, ErrFolderTaken)
+}
+
+// newLibraryFolders are the folders of a new library on a node that it reads: each is refused where
+// another library has it (ErrFolderTaken, D671 §2), and one whose nearest folder above, of the others
+// asked for and the other libraries', is another of those asked for adds nothing and is left out
+// (D671 §1). Equal folders are one.
+func (admin *Admin) newLibraryFolders(
+	ctx context.Context, nodeID int64, nodeName string, asked []string,
+) ([]string, error) {
+	roots, err := admin.database.Read().ListLiveRootsOfNode(ctx, nodeID)
+	if err != nil {
+		return nil, fmt.Errorf("read node %q's library folders: %w", nodeName, err)
+	}
+	others := make([]string, 0, len(roots))
+	for _, root := range roots {
+		if slices.Contains(asked, root.RootPath) {
+			return nil, admin.refuseTaken(ctx, nodeID, nodeName, root.RootPath, root.LibraryID)
+		}
+		others = append(others, root.RootPath)
+	}
+	kept := []string{}
+	for _, folder := range asked {
+		if slices.Contains(kept, folder) {
+			continue
+		}
+		above := slices.DeleteFunc(slices.Concat(asked, others), func(other string) bool { return other == folder })
+		if nearest, isHeld := pathtree.DeepestHolding(folder, above); !isHeld || !slices.Contains(asked, nearest) {
+			kept = append(kept, folder)
+		}
+	}
+	return kept, nil
 }
 
 // coveredBy says how the library's folder at covers path, which is at or inside it, naming it: an
@@ -231,7 +289,7 @@ func coveredBy(path, at string) string {
 }
 
 // nestedLeftOut logs each of a new library's folders that adds nothing, beneath another of its own
-// which takes its place (D363 §1; kept, outermostFolders): said once the library is made, so the folder
+// which takes its place (D671 §1; kept, newLibraryFolders): said once the library is made, so the folder
 // that holds it is a library folder and named by its id; the one left out by its id where the core has
 // met it, a root or another library's folder, and its path at DEBUG alone (go.md §10).
 func (admin *Admin) nestedLeftOut(ctx context.Context, nodeID int64, nodeName string, folders, kept []string) {
