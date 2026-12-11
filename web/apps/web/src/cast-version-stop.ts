@@ -11,6 +11,8 @@
  * working.
  */
 
+import { noteForTheLog } from "@orpheum/sdk";
+
 import type { CastChannel } from "./cast-sdk.ts";
 import { i18n } from "./i18n.ts";
 import { showNotice } from "./notice.ts";
@@ -71,6 +73,9 @@ export function tellsOfVersionStop(
   const { stops = pageVersionStops, tell = showNotice } = told;
   channel.onMessage((message) => {
     if (isVersionStop(message)) {
+      // Said for a report, as a device walk cannot tell a message never heard from words not seen
+      // (VQ483).
+      noteForTheLog("the Cast receiver said the core refused it for its version: casting stopped");
       tell(castVersionStopWords(stops));
     }
   });

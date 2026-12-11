@@ -5369,3 +5369,18 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Without stopping it there, press Chromecast on the Mac's page again and pick the device.
      Report whether the cast starts.
   (`web/apps/web/src/cast-sdk.test.ts`)
+- [ ] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
+  "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
+  receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed
+  nothing after a mid-cast refusal, though it did at a refusal at the cast's start; the page's own
+  pieces keep the words in a test, so the walk tells whether the receiver's message reaches the
+  page at all. The lead's devices: the Pixel and the Chromecast, on staging.
+  1. On a fresh Pixel page (loaded anew, no cast refused on it yet), cast a film to the Chromecast
+     with its log shown, and once it plays make the core refuse the receiver for its version as the
+     walk of 2026-12-11 did. Keep the Pixel's screen on and the page in front.
+  2. Report whether the Pixel shows "Casting stopped. Cast again.", and the TV log's last lines.
+  3. File a problem report from the Pixel. Report whether its log holds "the Cast receiver said the
+     core refused it for its version: casting stopped". Present with no words seen: something on
+     the page took them away; absent: the message never reached the page, and the receiver's
+     going home straight after its answer (guest.ts's endForVersion) is the next suspect.
+  (`web/apps/web/src/google-cast.test.tsx`)

@@ -231,7 +231,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`src/version-words.ts`, D675 §10–11); a key the core refuses is always a bug, asking nothing of
   the server (D675 §12). `src/together-version-reload.test.tsx`,
   `src/reload-when-outdated.test.tsx`, `src/newer-client-unknown-key.test.tsx`,
-  `src/together-unknown-key-hello.test.tsx`, `src/app-update.test.ts`.
+  `src/together-unknown-key-hello.test.tsx`, `src/app-update.test.ts`. A Cast receiver refused for
+  its version once ready says so, and the page says "Casting stopped. Cast again." though the
+  session ends straight after, noting the receiver's word for the log (D675 §9, VQ483).
+  `src/google-cast.test.tsx`, `src/cast-version-stop.test.tsx`.
 - **A client that fails as it starts never leaves a black page** (`src/client-failed.tsx`, the
   owner's decision of 2026-11-29: whatever goes wrong, the person sees what is wrong and how to
   recover). Whatever throws as the client draws, above a screen's own boundary (the shell, the

@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { startAt } from "./router.ts";
 import { castSenderScript, type CastChannel } from "./cast-sdk.ts";
 import { isCastSessionLost } from "./cast-session-lost.ts";
+import { currentNotice } from "./notice.ts";
 import { CastTargets } from "./cast-to.tsx";
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { castReceiverAppIdOf } from "./discovery-page.ts";
@@ -345,6 +346,55 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
   // Staging, 2026-12-09: a second person cast to the Chromecast this phone cast to; the phone's cast
   // ended as the receiver took theirs, and the phone's endSession(true) stopped the receiver
   // application under the second person's film.
+  // Staging, 2026-12-11: a receiver refused for its version mid-cast went idle and the Pixel showed
+  // no "Casting stopped". The page's own pieces, the link and the session ending after the message,
+  // keep the words: what the device walk lost is outside them (VQ483).
+  it("says casting stopped as its receiver, ready, says the core refused it for its version and its session then ends (D675 §9)", async () => {
+    const heard: Heard[] = [];
+    const server = fakeTogetherServer();
+    const services = underTheLoader(
+      {
+        "GET /me/devices": [200, { devices: [thisLaptop] }],
+        "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
+      },
+      heard,
+      server,
+    );
+    givenHints(chromeHints);
+    const device = givenCastSdk(vi.stubGlobal);
+    const noted = vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
+        </LiveProvider>,
+        services,
+      ),
+    );
+    await server.accept();
+    await server.say({ type: "devices", deviceIds: [1] });
+    await settleUntil(
+      () => buttonWithText(mounted?.container ?? document.body, "Chromecast") !== undefined,
+    );
+    await click(buttonWithText(mounted.container, "Chromecast"));
+    await settleUntil(() => device.sent.length === 1);
+    await act(async () => {
+      device.say({ type: "ready", deviceId: 12 });
+      await Promise.resolve();
+    });
+    await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /me/casts"));
+    await act(async () => {
+      device.say({ type: "failed", reason: "r", code: "versionMismatch" });
+      device.vanish();
+      await Promise.resolve();
+    });
+    await settleUntil(() => isCastSessionLost(9));
+    expect(currentNotice()?.text).toBe("Casting stopped. Cast again.");
+    expect(noted.mock.calls.map((call) => call.join(" "))).toContain(
+      "Orpheum: the Cast receiver said the core refused it for its version: casting stopped",
+    );
+  });
+
   it("tells the receiver it is done with the device it cast to and leaves its Cast session as the cast is over, stopping no receiver application (D661)", async () => {
     const server = fakeTogetherServer();
     const services = underTheLoader(
