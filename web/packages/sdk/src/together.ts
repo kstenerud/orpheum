@@ -40,7 +40,7 @@ import {
  * The version of the session WebSocket's messages, every message's v (cut-a §5.1). The core refuses
  * a message of another, rejected with versionMismatchCode, and acts on nothing in it.
  */
-export const togetherProtocolVersion = 3;
+export const togetherProtocolVersion = 4;
 
 /**
  * The code the core rejects a message of another version than its own with: this page is older or
@@ -241,7 +241,32 @@ export type TogetherEndReason =
    * D672 §1). The page may be older than the core, which a reload mends, or the client the core
    * serves, whose hello has a bug no reload mends: only the page can ask which (D672 §2).
    */
-  | "unknownKey";
+  | "unknownKey"
+  /**
+   * Said by no server: the connection ended with an error of a code this page does not know (D675
+   * §8). Said to the person as "gone" is (overReason).
+   */
+  | "refused";
+
+/**
+ * The end reason whose sentence says reason to a person: "refused", an end no sentence of its own
+ * says, is said as "gone"; every other as itself.
+ */
+export function overReason(reason: TogetherEndReason): Exclude<TogetherEndReason, "refused"> {
+  return reason === "refused" ? "gone" : reason;
+}
+
+/** An error message's error, in the API's one shape (D675 §8): its code, and a message for the log. */
+export interface SocketError {
+  readonly code: string;
+  readonly message: string;
+}
+
+/** The schema of a socket's error (together.SocketError, live's alike). */
+export const socketErrorSchema: GenericSchema<unknown, SocketError> = object({
+  code: string(),
+  message: optional(string(), ""),
+});
 
 const endReasons: readonly TogetherEndReason[] = [
   "hostEnded",
@@ -337,10 +362,16 @@ export type TogetherServerMessage =
     }
   | { readonly type: "group"; readonly seq: number; readonly group: GroupView }
   | { readonly type: "roster"; readonly roster: readonly RosterMember[] }
+  /**
+   * An error in the API's one shape (D675 §8): a command refused, the connection going on, or, ends,
+   * the connection ended, its close next, whose reason is the code.
+   */
   | {
-      readonly type: "rejected";
+      readonly type: "error";
+      readonly error: SocketError;
+      /** The wire's ends: whether the connection ends, its close next. */
+      readonly isEnding: boolean;
       readonly basedOnSeq: number;
-      readonly code: string;
       /** The key the core did not know, for unknownKeyCode (D670); "" for any other code. */
       readonly key: string;
     }
@@ -497,13 +528,18 @@ const togetherSchemas: MessageSchemas<TogetherServerMessage> = new Map<
   ["group", object({ type: literal("group"), seq: optional(number(), 0), group: groupSchema })],
   ["roster", object({ type: literal("roster"), roster: optional(rosterSchema, () => []) })],
   [
-    "rejected",
-    object({
-      type: literal("rejected"),
-      basedOnSeq: optional(number(), 0),
-      code: optional(string(), ""),
-      key: optional(string(), ""),
-    }),
+    "error",
+    pipe(
+      object({
+        type: literal("error"),
+        error: socketErrorSchema,
+        ends: boolean(),
+        // together.Outbound omits a zero basedOnSeq and an empty key (omitempty).
+        basedOnSeq: optional(number(), 0),
+        key: optional(string(), ""),
+      }),
+      transform(({ ends: isEnding, ...rest }): TogetherServerMessage => ({ ...rest, isEnding })),
+    ),
   ],
   [
     "pong",

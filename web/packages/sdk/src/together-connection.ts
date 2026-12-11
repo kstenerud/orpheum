@@ -678,7 +678,7 @@ class SessionConnection
   #heardOfItself(message: TogetherServerMessage): void {
     if (message.type === "pong") {
       this.#shownCheck.heardPong(message.tMono);
-    } else if (message.type === "rejected" && message.code === unknownKeyCode) {
+    } else if (message.type === "error" && message.error.code === unknownKeyCode) {
       heardUnknownKey(message.key);
     }
   }

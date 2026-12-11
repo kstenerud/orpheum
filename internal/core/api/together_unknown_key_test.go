@@ -34,7 +34,7 @@ func (opened socket) awaitPong() {
 		if err := wsjson.Read(ctx, opened.connection, &message); err != nil {
 			opened.t.Fatalf("no pong: %v", err)
 		}
-		if message.Type == together.MessageRejected {
+		if message.Type == together.MessageError {
 			opened.t.Fatalf("refused %+v; want a pong", message)
 		}
 		if message.Type == together.MessagePong {
@@ -55,7 +55,7 @@ func TestTogether_AMessageWithAnUnknownKeyIsRefusedNamingItAndActedOnNot(t *test
 	host.awaitWelcome()
 	host.sendRaw(map[string]any{"v": together.ProtocolVersion, "type": "ping", "tMono": 1, "tMonoo": 2})
 	refused := host.awaitRejected()
-	if refused.Code != readTogetherClient(t).UnknownKeyCode || refused.Key != "tMonoo" ||
+	if refused.ErrorCode() != readTogetherClient(t).UnknownKeyCode || refused.Key != "tMonoo" ||
 		refused.V != together.ProtocolVersion {
 		t.Errorf("the ping with an unknown key was answered %+v; want rejected, unknownKey, naming tMonoo, in %d",
 			refused, together.ProtocolVersion)
@@ -75,7 +75,7 @@ func TestTogether_AnUnknownKeyOfAnotherVersionIsRefusedForTheVersion(t *testing.
 	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
 	host.awaitWelcome()
 	host.sendRaw(map[string]any{"v": together.ProtocolVersion + 1, "type": "ping", "tMono": 1, "addedLater": true})
-	if refused := host.awaitRejected(); refused.Code != "versionMismatch" {
+	if refused := host.awaitRejected(); refused.ErrorCode() != "versionMismatch" {
 		t.Errorf("answered %+v; want rejected, versionMismatch", refused)
 	}
 }
@@ -92,7 +92,7 @@ func TestTogether_AHelloWithAnUnknownKeyIsRefusedAndAttachesNothing(t *testing.T
 		"v": together.ProtocolVersion, "type": "hello", "channel": "together",
 		"credential": opened.Body.MembershipCredential, "role": "video", "canSetRat": true,
 	})
-	if refused := device.awaitRejected(); refused.Code != "unknownKey" || refused.Key != "canSetRat" {
+	if refused := device.awaitRejected(); refused.ErrorCode() != "unknownKey" || refused.Key != "canSetRat" {
 		t.Errorf("the hello was answered %+v; want rejected, unknownKey, naming canSetRat", refused)
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)

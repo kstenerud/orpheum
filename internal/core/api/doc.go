@@ -409,10 +409,11 @@
 //     TestLive_ADeviceIsListedWhileItsSocketIsOpenAndGoneAfterTheSilenceLimit.
 //
 //   - The presence socket acts on no message with a key no live message has: it is answered
-//     rejected, unknownKey, naming the key (live.UnknownKeyRefusal), the connection going on, and a
-//     hello with one registers nothing and is closed (1008); a message of a type it does not know is
-//     logged, not refused. A message is decoded by strictjson.UnmarshalKnownKeys over a WebSocket and
-//     a data channel alike; which channel a first message opens is read leniently (D673).
+//     refused in an error that does not end, unknownKey, naming the key (live.UnknownKeyRefusal),
+//     the connection going on, and a hello with one registers nothing and is closed (1008); a
+//     message of a type it does not know is logged, not refused. A message is decoded by
+//     strictjson.UnmarshalKnownKeys over a WebSocket and a data channel alike; which channel a first
+//     message opens is read leniently (D673).
 //     TestLive_AMessageWithAnUnknownKeyIsRefusedNamingItAndActedOnNot,
 //     TestLive_AHelloWithAnUnknownKeyIsRefusedAndRegistersNothing,
 //     TestLive_AMessageOfAnUnknownTypeIsNotRefusedForItsKeys.
@@ -457,14 +458,28 @@
 //     TestCredentials_EveryOperationAnswersAWrongCredentialNoBetterThanNone.
 //
 //   - The session socket acts on no message whose v is not together.ProtocolVersion: it is
-//     answered rejected, versionMismatch (together.VersionRefusal), and a hello of another version
-//     attaches the device to nothing (cut-a §5.1). The core's version is the web client's.
+//     answered with an ending error, versionMismatch (together.VersionRefusal), and closed 1008, the
+//     close's reason the code; a hello of another version attaches the device to nothing (cut-a §5.1,
+//     D675 §7). The core's version is the web client's.
 //     TestTogether_AHelloOfAnotherVersionIsRefusedAndAttachesNothing,
-//     TestTogether_AMessageOfAnotherVersionIsRefusedAndActedOnNot and
-//     TestTogether_TheCoreAndTheClientSpeakVersion3.
+//     TestTogether_AMessageOfAnotherVersionIsRefusedAndActedOnNot,
+//     TestSocketError_AMessageOfAnotherVersionEndsTheConnection and
+//     TestTogether_TheCoreAndTheClientSpeakOneVersion.
+//
+//   - Both sockets, Watch Together's and the live one, refuse in the API's one error shape, an
+//     error message saying whether it ends the connection (D675 §8): a refused command is an error
+//     that does not end, and every close the server makes is told first by an ending error, whose
+//     code is the close's reason. TestSocketError_NoHelloFirstEndsInvalidRequest,
+//     TestSocketError_AHelloOfNoSessionEndsNotFound,
+//     TestSocketError_AHelloOfAnotherVersionEndsVersionMismatch,
+//     TestSocketError_AnUnknownKeyAfterTheHelloIsARefusalThatDoesNotEnd,
+//     TestSocketError_ALiveHelloSignedInByNoOneEndsAuthRequired,
+//     TestSocketError_ALiveHelloWithAnUnknownKeyEndsUnknownKey,
+//     TestTogether_ADeviceWhoseSignInCannotBeCheckedIsClosed and
+//     TestSocketError_TheSocketsCodesAreTheAPIs.
 //
 //   - The session socket acts on no message with a key no message of its version has: it is
-//     answered rejected, unknownKey, naming the key, in the core's version
+//     refused in an error that does not end, unknownKey, naming the key, in the core's version
 //     (together.UnknownKeyRefusal), the device staying attached, and a hello with one attaches the
 //     device to nothing; another version is said first (D670). A message is decoded by
 //     strictjson.UnmarshalKnownKeys over a WebSocket and a data channel alike.

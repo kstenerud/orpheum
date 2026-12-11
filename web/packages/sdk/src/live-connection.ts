@@ -30,7 +30,13 @@ import {
 import { ShownCheck } from "./shown-check.ts";
 import { whenPageChanges, type PageOfConnection } from "./shown-page.ts";
 import { deadAfterUnansweredPings, nextReconnect, pingEveryMs } from "./together-connection.ts";
-import { unknownKeyCode, type OpenTogetherSocket, type TogetherSocket } from "./together.ts";
+import {
+  socketErrorSchema,
+  unknownKeyCode,
+  type OpenTogetherSocket,
+  type SocketError,
+  type TogetherSocket,
+} from "./together.ts";
 import { heardUnknownKey } from "./together-unknown-key.ts";
 
 /**
@@ -239,10 +245,15 @@ export type LiveMessage =
   /** The person's Watch Together part changed, here or on another device of theirs: read it again. */
   | { readonly type: "together" }
   /**
-   * A message of this page's refused, nothing in it acted on: for unknownKeyCode, its key the core
-   * does not know (D673), "" for any other code.
+   * An error in the API's one shape (D675 §8): a message of this page's refused, nothing in it acted
+   * on, or the connection ended, its close next, which decides what follows; for unknownKeyCode, the key the core does not
+   * know (D673), "" for any other code.
    */
-  | { readonly type: "rejected"; readonly code: string; readonly key: string };
+  | {
+      readonly type: "error";
+      readonly error: SocketError;
+      readonly key: string;
+    };
 
 /** A list of device ids, which the core's live.Outbound omits where empty (omitempty). */
 const idsSchema = optional(array(number()), () => []);
@@ -269,7 +280,14 @@ const liveSchemas: MessageSchemas<LiveMessage> = new Map<
   ["signedOut", object({ type: literal("signedOut") })],
   ["together", object({ type: literal("together") })],
   // live.Outbound omits an empty key (omitempty).
-  ["rejected", object({ type: literal("rejected"), code: string(), key: optional(string(), "") })],
+  [
+    "error",
+    object({
+      type: literal("error"),
+      error: socketErrorSchema,
+      key: optional(string(), ""),
+    }),
+  ],
 ]);
 
 /** Reads one message the server sent on a live connection (SocketRead). */
@@ -453,7 +471,7 @@ class PageLiveConnection implements LiveConnection {
    * A message's text as read, or undefined where it was refused (reported), of an unknown type, or
    * the core's refusal of a key, which is answered here (D673).
    */
-  #read(text: string): Exclude<LiveMessage, { readonly type: "rejected" }> | undefined {
+  #read(text: string): Exclude<LiveMessage, { readonly type: "error" }> | undefined {
     const read = readLiveMessage(text);
     if (read.outcome === "refused") {
       this.#reportRefusal(read.why);
@@ -467,8 +485,8 @@ class PageLiveConnection implements LiveConnection {
       );
       return undefined;
     }
-    if (read.message.type === "rejected") {
-      heardRejected(read.message.code, read.message.key);
+    if (read.message.type === "error") {
+      heardRejected(read.message.error.code, read.message.key);
       return undefined;
     }
     return read.message;

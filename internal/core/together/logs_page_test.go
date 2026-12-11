@@ -102,7 +102,7 @@ func TestHub_LogsAPageBackFromBeingLeft(t *testing.T) {
 	note := PlayerNote{Kind: NoteReconnected, OfflineMs: 60000, Why: "left"}
 	stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: &note})
 	if logged := stage.logs.String(); !strings.Contains(logged, "kind=reconnected offlineMs=60000 why=left") ||
-		box.last(MessageRejected).Code != "" {
+		box.last(MessageError).ErrorCode() != "" {
 		t.Errorf("the log does not say the page connected again on coming back:\n%s", logged)
 	}
 }
@@ -143,7 +143,7 @@ func TestHub_LogsAPageShownAgainItsSocketsAnswerAndAPlayRefused(t *testing.T) {
 		stage.logs.Reset()
 		stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: &unknown})
 		logged := stage.logs.String()
-		if box.last(MessageRejected).Code != codeInvalid || strings.Contains(logged, string(unknown.Kind)) {
+		if box.last(MessageError).ErrorCode() != codeInvalid || strings.Contains(logged, string(unknown.Kind)) {
 			t.Errorf("note %+v: logged or not refused:\n%s", unknown, stage.logs)
 		}
 	}
@@ -189,7 +189,7 @@ func TestHub_LogsVoiceTurningOffAndWhy(t *testing.T) {
 		t.Errorf("the log does not say voice turned off, and why:\n%s", stage.logs.String())
 	}
 	stage.hub.Handle(t.Context(), device, off("bored"))
-	if rejected := box.last(MessageRejected); rejected.Code != codeInvalid {
+	if rejected := box.last(MessageError); rejected.ErrorCode() != codeInvalid {
 		t.Errorf("an unknown why answered %+v; want rejected as invalid", rejected)
 	}
 }
@@ -211,7 +211,7 @@ func TestHub_LogsAPersonsMicrophoneChanging(t *testing.T) {
 		}
 	}
 	stage.hub.Handle(t.Context(), device, talk("shouting"))
-	if rejected := box.last(MessageRejected); rejected.Code != codeInvalid {
+	if rejected := box.last(MessageError); rejected.ErrorCode() != codeInvalid {
 		t.Errorf("an unknown why answered %+v; want rejected as invalid", rejected)
 	}
 }
@@ -241,7 +241,7 @@ func TestHub_LogsWhatAPlayerHoldsWhenItMovedItselfOrStalled(t *testing.T) {
 		{Kind: NoteDiagnosis, Why: "stalled", LastError: strings.Repeat("x", diagnosisTextMost+1)},
 	} {
 		stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: unknown})
-		if rejected := box.last(MessageRejected); rejected.Code != codeInvalid {
+		if rejected := box.last(MessageError); rejected.ErrorCode() != codeInvalid {
 			t.Errorf("note %+v answered %+v; want rejected as invalid", unknown, rejected)
 		}
 	}
@@ -267,7 +267,7 @@ func TestHub_LogsHowAPlayerPlacedItsFirstChunks(t *testing.T) {
 	stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: &PlayerNote{
 		Kind: NoteDiagnosis, Why: "bufferedFirst", MediaSourceState: "maybe",
 	}})
-	if rejected := box.last(MessageRejected); rejected.Code != codeInvalid {
+	if rejected := box.last(MessageError); rejected.ErrorCode() != codeInvalid {
 		t.Errorf("an unknown streaming state answered %+v; want rejected as invalid", rejected)
 	}
 }
@@ -289,7 +289,7 @@ func TestHub_LogsALeadingPlayersCommandWithItsEvents(t *testing.T) {
 	stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: &PlayerNote{
 		Kind: NoteLeaderCommand, Why: "dance",
 	}})
-	if rejected := box.last(MessageRejected); rejected.Code != codeInvalid {
+	if rejected := box.last(MessageError); rejected.ErrorCode() != codeInvalid {
 		t.Errorf("an unknown command answered %+v; want rejected as invalid", rejected)
 	}
 }
@@ -412,7 +412,7 @@ func TestHub_LogsADevicesMoveAndAPersonsMarkGivenUp(t *testing.T) {
 		stage.logs.Reset()
 		stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: &unknown})
 		logged := stage.logs.String()
-		if box.last(MessageRejected).Code != codeInvalid || strings.Contains(logged, string(unknown.Kind)) {
+		if box.last(MessageError).ErrorCode() != codeInvalid || strings.Contains(logged, string(unknown.Kind)) {
 			t.Errorf("note %+v: logged or not refused:\n%s", unknown, stage.logs)
 		}
 	}

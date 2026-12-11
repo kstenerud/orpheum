@@ -66,8 +66,8 @@ func TestTogether_AGuestWithTheRightSeesUpNextAndPutsItOn(t *testing.T) {
 	withheldDevice.send(together.Inbound{
 		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandNext,
 	})
-	if refused := withheldDevice.awaitRejected(); refused.Code != "forbidden" {
-		t.Errorf("the guest without canNext had their next refused %q; want forbidden", refused.Code)
+	if refused := withheldDevice.awaitRejected(); refused.ErrorCode() != "forbidden" {
+		t.Errorf("the guest without canNext had their next refused %q; want forbidden", refused.ErrorCode())
 	}
 	harness.setPositionReadAt(t, 3, 500, 9) // the host left the next one partway
 	givenDevice.send(together.Inbound{

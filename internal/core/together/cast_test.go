@@ -467,7 +467,7 @@ func TestCast_TheRemoteChoosesTheReceiversSound(t *testing.T) {
 	if count := playerBox.count(MessageSound); count != 7 {
 		t.Errorf("the player was told %d sound choices; want the 7 a remote may make", count)
 	}
-	if count := remoteBox.count(MessageRejected); count != len(refusedChoices) {
+	if count := remoteBox.count(MessageError); count != len(refusedChoices) {
 		t.Errorf("the remote's unknown choices were refused %d times; want %d", count, len(refusedChoices))
 	}
 }
@@ -735,9 +735,9 @@ func TestCast_TheCasteeSaysWhatStateTheCastIsIn(t *testing.T) {
 	}
 	stage.hub.Handle(t.Context(), castee, Inbound{Type: MessageCastState, CastState: "playing"})
 	stage.hub.Handle(t.Context(), partyDevice, Inbound{Type: MessageCastState, CastState: CastWaitingForOK})
-	if casteeBox.count(MessageRejected) != 1 || partyBox.count(MessageRejected) != 1 {
+	if casteeBox.count(MessageError) != 1 || partyBox.count(MessageError) != 1 {
 		t.Errorf("refused %d of the castee's and %d of the party's device's; want its unknown state and theirs",
-			casteeBox.count(MessageRejected), partyBox.count(MessageRejected))
+			casteeBox.count(MessageError), partyBox.count(MessageError))
 	}
 	if kept := stage.hub.CastStateOf(cast.CastID, alone.UserID); kept != CastRunning {
 		t.Errorf("the cast is %q after the refusals; want it running still", kept)

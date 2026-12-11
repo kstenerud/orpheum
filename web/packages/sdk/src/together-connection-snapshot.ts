@@ -312,8 +312,8 @@ export function afterMessage(
       };
     case "roster":
       return { ...current, roster: message.roster };
-    case "rejected":
-      return afterRejected(current, message.code);
+    case "error":
+      return afterError(current, message.error.code, message.isEnding);
     case "pong":
       return afterPong(current, message, nowMs);
     case "ended":
@@ -327,23 +327,40 @@ export function afterMessage(
 }
 
 /**
- * What is known after the server refused something, by its code: refused for its version, the page
- * speaks another protocol than the core, nothing it says is heard, and the connection is over; its
- * hello refused for a key, it cannot join, and the connection is over for the key (D672 §1).
+ * The codes of an ending error whose close says what comes next, as it did before the server told
+ * the error first (D675 §8): a refusal before the welcome ends as "gone", a failure of the server's
+ * or a hello too late connects again (#closed).
  */
-function afterRejected(current: TogetherSnapshot, code: string): TogetherSnapshot {
+const codesTheCloseDecides: ReadonlySet<string> = new Set([
+  "notFound",
+  "invalidRequest",
+  "internal",
+  "authRequired",
+  "forbidden",
+]);
+
+/**
+ * What is known after the server's error, by its code (D675 §8): a refused command is recorded and
+ * the connection goes on. An ending error refused for the version ends it, the page speaking another
+ * protocol than the core; one for a key in the hello ends it for the key (D672 §1); one whose close
+ * decides waits for the close; and one of a code this page does not know ends it as "refused".
+ */
+function afterError(current: TogetherSnapshot, code: string, isEnding: boolean): TogetherSnapshot {
   const answered = {
     ...current,
     lastRejectionCode: code,
     answersHeard: current.answersHeard + 1,
   };
+  if (!isEnding || codesTheCloseDecides.has(code)) {
+    return answered;
+  }
   if (code === versionMismatchCode) {
     return { ...answered, status: "ended", endReason: "versionMismatch" };
   }
-  if (code === unknownKeyCode && current.status !== "connected") {
+  if (code === unknownKeyCode) {
     return { ...answered, status: "ended", endReason: "unknownKey" };
   }
-  return answered;
+  return { ...answered, status: "ended", endReason: "refused" };
 }
 
 /** The seq of the group as a message tells it, or undefined when it tells none. */

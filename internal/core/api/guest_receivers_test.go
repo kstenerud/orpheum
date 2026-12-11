@@ -3,16 +3,13 @@
 package api_test
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/coder/websocket"
-	"github.com/coder/websocket/wsjson"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/live"
@@ -231,13 +228,8 @@ func TestGuestReceiver_EndedIsRefusedItsLiveConnection(t *testing.T) {
 		t.Fatalf("EndGuests = %+v; want the guest receiver %d", ended, guest.DeviceID)
 	}
 	refused := harness.dialLive(t, guest.Token)
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-	defer cancel()
-	var message live.Outbound
-	err := wsjson.Read(ctx, refused.connection, &message)
-	if websocket.CloseStatus(err) != websocket.StatusPolicyViolation {
-		t.Errorf("an ended guest receiver's live hello read %+v, %v; want closed for policy", message, err)
-	}
+	// Closed for policy, said first by an ending error, authRequired (D675 §8).
+	wantEnded(t, refused.connection, websocket.StatusPolicyViolation, api.CodeAuthRequired)
 }
 
 // A person who scanned a device's code casts to it instead of activating it (D469 §1, §2): the device

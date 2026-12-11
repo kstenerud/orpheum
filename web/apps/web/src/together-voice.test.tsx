@@ -220,7 +220,7 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     expect(mounted.container.textContent).toContain("Use headphones");
     await server.accept();
     expect(server.heard[0]).toEqual({
-      v: 3,
+      v: 4,
       type: "hello",
       channel: "together",
       credential: "viewer-credential",
@@ -614,7 +614,11 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
     const reload = vi.spyOn(window.location, "reload").mockImplementation(() => undefined);
     try {
       const { server } = await hostingOnAPlayPage();
-      await server.say({ type: "rejected", code: "versionMismatch" });
+      await server.say({
+        type: "error",
+        error: { code: "versionMismatch", message: "m" },
+        ends: true,
+      });
       expect(reload).toHaveBeenCalledTimes(1);
     } finally {
       reload.mockRestore();
@@ -630,7 +634,12 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
     watchForNewerClient(currentClient());
     try {
       const { services, server } = await hostingOnAPlayPage();
-      await server.say({ type: "rejected", code: "unknownKey", key: "canSetRat" });
+      await server.say({
+        type: "error",
+        error: { code: "unknownKey", message: "m" },
+        ends: true,
+        key: "canSetRat",
+      });
       await vi.waitFor(() => {
         expect(services.navigation.route()).toEqual({ screen: "home" });
       });

@@ -37,7 +37,7 @@ func (each *device) status(isPlaying, isLeader bool) DeviceStatus {
 // by a device of no cast, is refused.
 func (current *session) takeCastState(ctx context.Context, who *member, from *device, state CastState) {
 	if !state.isKnown() || from.cast == nil {
-		from.send(Outbound{V: ProtocolVersion, Type: MessageRejected, Code: codeInvalid})
+		from.send(Refusal(codeInvalid, "no cast state a castee says, or no cast", 0))
 		return
 	}
 	if state == from.cast.state && from.saysCastState {
@@ -63,7 +63,7 @@ func (each *device) castState() CastState {
 // standing no page says is refused.
 func (current *session) takeStanding(ctx context.Context, who *member, from *device, standing Standing) {
 	if !standing.isKnown() {
-		from.send(Outbound{V: ProtocolVersion, Type: MessageRejected, Code: codeInvalid})
+		from.send(Refusal(codeInvalid, "no standing a page says", 0))
 		return
 	}
 	if standing == from.standing {

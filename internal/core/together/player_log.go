@@ -80,7 +80,7 @@ func (current *session) logPlayer(ctx context.Context, now time.Time, who *membe
 // of no known kind is refused as invalid.
 func (current *session) logNote(ctx context.Context, now time.Time, who *member, from *device, note *PlayerNote) {
 	if note == nil || !note.isKnown() {
-		from.send(Outbound{V: ProtocolVersion, Type: MessageRejected, Code: codeInvalid})
+		from.send(Refusal(codeInvalid, "no note a player sends", 0))
 		return
 	}
 	if note.Kind == NoteGroupFollowed {

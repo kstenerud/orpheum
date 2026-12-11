@@ -11,7 +11,6 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
-	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/live"
 )
 
@@ -39,7 +38,7 @@ func (opened liveSocket) awaitRejected() live.Outbound {
 		if message.Type == live.MessagePong {
 			opened.t.Fatalf("answered %+v; want the message refused", message)
 		}
-		if message.Type == live.MessageRejected {
+		if message.Type == live.MessageError {
 			return message
 		}
 	}
@@ -57,7 +56,7 @@ func TestLive_AMessageWithAnUnknownKeyIsRefusedNamingItAndActedOnNot(t *testing.
 	socket.awaitConnected()
 	socket.sendRaw(map[string]any{"type": "ping", "tMono": 7, "tMonoo": 8})
 	refused := socket.awaitRejected()
-	if refused.Code != readTogetherClient(t).UnknownKeyCode || refused.Key != "tMonoo" {
+	if refused.ErrorCode() != readTogetherClient(t).UnknownKeyCode || refused.Key != "tMonoo" {
 		t.Errorf("the ping with an unknown key was answered %+v; want rejected, unknownKey, naming tMonoo", refused)
 	}
 	harness.logs.AwaitEvent(t, "liveUnknownKey", `"level":"INFO"`, `"userId":1`)
@@ -70,10 +69,10 @@ func TestLive_AHelloWithAnUnknownKeyIsRefusedAndRegistersNothing(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	token := harness.createAdminAndSignIn(t)
-	device := harness.dialLiveAt(t, api.SocketPath, map[string]any{
+	device := harness.dialLiveSaying(t, map[string]any{
 		"type": "hello", "channel": "live", "sessionToken": token, "isInFrontt": true,
 	})
-	if refused := device.awaitRejected(); refused.Code != "unknownKey" || refused.Key != "isInFrontt" {
+	if refused := device.awaitRejected(); refused.ErrorCode() != "unknownKey" || refused.Key != "isInFrontt" {
 		t.Errorf("the hello was answered %+v; want rejected, unknownKey, naming isInFrontt", refused)
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)

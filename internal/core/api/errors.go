@@ -68,7 +68,18 @@ const (
 	// authRequired, unknown, cancelled, replaced and expired alike.
 	CodeLinkUsed Code = "linkUsed"
 	CodeInternal Code = "internal"
+	// CodeVersionMismatch is a socket's message of another protocol version than the core's: the
+	// connection ends with it, the page older or newer than the core (together.VersionRefusal, D675 §8).
+	CodeVersionMismatch Code = "versionMismatch"
+	// CodeUnknownKey is a socket's message with a key no message of the core's protocol has (D670,
+	// D673): in a hello, the connection ends with it; after, the message alone is refused, naming the key.
+	CodeUnknownKey Code = "unknownKey"
 )
+
+// codeSocketOutOfTurn is the code a socket ends with when its first message is no hello, or none
+// comes in time (D675 §8): an invalid_request of a message's place in the exchange, which has no
+// field for a location to name, as an HTTP request's has (D188 §1).
+const codeSocketOutOfTurn = CodeInvalidRequest
 
 // codes are every Code, in the order above: the one list the API document's ProblemBody names.
 // TestProblemBody_TheDocumentNamesEveryCodeOnceAndTypesItsDetail keeps it in step with the consts.
@@ -79,7 +90,7 @@ func codes() []Code {
 		CodeMediaUnreachable, CodePreparing, CodePrepareFailed, CodeCannotConvert, CodeTooSlowToConvert,
 		CodeNoRoomToMake, CodeDiskFull,
 		CodePlaybackGone, CodeMigrating, CodeInAnotherSession, CodeReceivingACast, CodeCastingHere,
-		CodeLinkUsed, CodeInternal,
+		CodeLinkUsed, CodeInternal, CodeVersionMismatch, CodeUnknownKey,
 	}
 }
 

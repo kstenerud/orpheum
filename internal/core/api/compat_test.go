@@ -51,7 +51,7 @@ func askedCompatOfClient(
 func TestCompat_AnsweredWithoutSignIn(t *testing.T) {
 	t.Parallel()
 	status, header, answer := askedCompat(t, "v1.2.3",
-		"compat=1&role=web-client&release=v1.2.3&speaks=api:1-1,together:3-3")
+		"compat=1&role=web-client&release=v1.2.3&speaks=api:1-1,together:4-4")
 	if status != http.StatusOK || header.Get("Access-Control-Allow-Origin") != "*" ||
 		header.Get("Cache-Control") != "no-store" {
 		t.Errorf("the question was answered %d with %v, want 200, any origin and no store", status, header)

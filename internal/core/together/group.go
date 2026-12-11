@@ -19,7 +19,7 @@ const StartingSnapSeeksBeyond = 30 * time.Second
 // link allows (D271 §4); a seek based on a group another seek has changed since is refused as stale.
 func (current *session) command(now time.Time, sender *member, from *device, message Inbound) {
 	refuse := func(code string) {
-		from.send(Outbound{V: ProtocolVersion, Type: MessageRejected, BasedOnSeq: message.BasedOnSeq, Code: code})
+		from.send(Refusal(code, refusalWords(code), message.BasedOnSeq))
 	}
 	if !sender.may(message.Command) {
 		refuse(codeForbidden)

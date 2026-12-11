@@ -262,7 +262,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
       { methodAndPath: "PUT /me/devices/2", body: { soundRange: "night" } },
     ]);
     expect(session.heard.filter((each) => each["type"] === "sound")).toEqual([
-      { v: 3, type: "sound", sound: { kind: "soundRange", range: "night" } },
+      { v: 4, type: "sound", sound: { kind: "soundRange", range: "night" } },
     ]);
     mounted.unmount();
   });
@@ -316,7 +316,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
     await click(shown(page).find((each) => each.textContent === "French"));
     await settleUntil(() => session.heard.some((each) => each["type"] === "picture"));
     expect(session.heard.filter((each) => each["type"] === "picture")).toEqual([
-      { v: 3, type: "picture", picture: { kind: "subtitles", key: "s5" } },
+      { v: 4, type: "picture", picture: { kind: "subtitles", key: "s5" } },
     ]);
     expect(heard.filter((each) => each.methodAndPath.startsWith("PUT"))).toEqual([]);
     mounted.unmount();

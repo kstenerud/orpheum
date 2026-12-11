@@ -154,12 +154,8 @@ func TestTogether_ADeviceWhoseSignInCannotBeCheckedIsClosed(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	var message together.Outbound
-	err = wsjson.Read(ctx, connection, &message)
-	if status := websocket.CloseStatus(err); status != websocket.StatusInternalError {
-		t.Errorf("a device whose sign-in could not be checked read %+v, %v; want closed as the server's failure",
-			message, err)
-	}
+	// Closed as the server's failure, said first by an ending error, internal (D675 §8).
+	wantEnded(t, connection, websocket.StatusInternalError, api.CodeInternal)
 	harness.logs.AwaitEvent(t, "signInUncheckable")
 }
 

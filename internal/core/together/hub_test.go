@@ -154,7 +154,7 @@ func TestHub_AMessageOfAnUnknownTypeIsRefusedAndLogged(t *testing.T) {
 	stage := newStage(t)
 	device, box := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	stage.hub.Handle(t.Context(), device, Inbound{Type: "fromTheFuture"})
-	if rejected := box.last(MessageRejected); rejected.Code != codeInvalid {
+	if rejected := box.last(MessageError); rejected.ErrorCode() != codeInvalid {
 		t.Errorf("an unknown type was answered %+v, want a refusal %q", rejected, codeInvalid)
 	}
 	refusal := `level=DEBUG msg="watch together: a message of an unknown type is refused"`
@@ -286,7 +286,7 @@ func TestHub_OnlyTheHostControlsPlayback(t *testing.T) {
 	guestDevice, guestBox := stage.attach(t, guest.MembershipCredential, RoleVideo)
 	for _, command := range []CommandKind{CommandPlay, CommandPause, CommandSeek, CommandChangeItem, CommandStop} {
 		stage.command(t, guestDevice, command, 9)
-		if refused := guestBox.last(MessageRejected); refused.Code != codeForbidden {
+		if refused := guestBox.last(MessageError); refused.ErrorCode() != codeForbidden {
 			t.Errorf("the viewer's %s = %+v; want it refused as forbidden", command, refused)
 		}
 	}
@@ -325,7 +325,7 @@ func TestHub_AGuestDoesToPlaybackWhatTheirLinkAllows(t *testing.T) {
 				BasedOnSeq: stage.hub.sessions[stage.opened.SessionID].group.seq,
 			})
 			isRefused := slices.ContainsFunc(guestBox.messages[before:], func(message Outbound) bool {
-				return message.Type == MessageRejected && message.Code == codeForbidden
+				return message.Type == MessageError && message.ErrorCode() == codeForbidden
 			})
 			if isRefused == isAllowed {
 				t.Errorf("given %+v, the guest's %s was refused: %v; want refused: %v",
@@ -436,8 +436,8 @@ func (stage sessionStage) guestWith(t *testing.T, rights Rights) (Attachment, *i
 // refusalSince is the code of the first refusal box was sent after its first before messages, or "".
 func refusalSince(box *inbox, before int) string {
 	for _, message := range box.messages[before:] {
-		if message.Type == MessageRejected {
-			return message.Code
+		if message.Type == MessageError {
+			return message.ErrorCode()
 		}
 	}
 	return ""
@@ -501,7 +501,7 @@ func TestHub_ASeekAgainstAnotherSeekIsRefusedAsStale(t *testing.T) {
 	stage.hub.Handle(t.Context(), hostPhone, Inbound{
 		Type: MessageCommand, Command: CommandSeek, PositionMs: 90_000, BasedOnSeq: seq,
 	})
-	if refused := phoneBox.last(MessageRejected); refused.Code != codeStale {
+	if refused := phoneBox.last(MessageError); refused.ErrorCode() != codeStale {
 		t.Errorf("the second seek = %+v; want it refused as stale", refused)
 	}
 	if group := phoneBox.last(MessageGroup).Group; group.PositionMs != 60_000 {
@@ -541,7 +541,7 @@ func TestHub_ACommandAboutTheFilmBeforeIsRefusedAsStale(t *testing.T) {
 	} {
 		groupsBefore := hostBox.count(MessageGroup)
 		stage.hub.Handle(t.Context(), guest, command)
-		if refused := guestBox.last(MessageRejected); refused.Code != codeStale {
+		if refused := guestBox.last(MessageError); refused.ErrorCode() != codeStale {
 			t.Errorf("the guest's %s about film 7 = %+v; want it refused as stale", command.Command, refused)
 		}
 		if groups := hostBox.count(MessageGroup); groups != groupsBefore {

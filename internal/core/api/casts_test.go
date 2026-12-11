@@ -36,18 +36,13 @@ func (harness testHarness) dialLive(t *testing.T, token string) liveSocket {
 	})
 }
 
-// dialLiveSaying opens a page's live connection with hello.
-func (harness testHarness) dialLiveSaying(t *testing.T, hello live.Inbound) liveSocket {
-	t.Helper()
-	return harness.dialLiveAt(t, api.SocketPath, hello)
-}
-
-// dialLiveAt opens a page's live connection at path with hello.
-func (harness testHarness) dialLiveAt(t *testing.T, path string, hello any) liveSocket {
+// dialLiveSaying opens a page's live connection with hello: a live.Inbound, or a map of keys no
+// live.Inbound has.
+func (harness testHarness) dialLiveSaying(t *testing.T, hello any) liveSocket {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	address := "ws" + strings.TrimPrefix(harness.httpServer.URL, "http") + path
+	address := "ws" + strings.TrimPrefix(harness.httpServer.URL, "http") + api.SocketPath
 	connection, _, err := websocket.Dial(ctx, address, nil) //nolint:bodyclose // coder/websocket closes it
 	if err != nil {
 		t.Fatal(err)
@@ -200,13 +195,8 @@ func TestLive_ADeviceIsListedWhileItsSocketIsOpenAndGoneAfterTheSilenceLimit(t *
 	phoneSocket.awaitDevices(phone, tv)
 	phoneSocket.awaitDevices(phone)
 	refused := harness.dialLive(t, "not-a-session")
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-	defer cancel()
-	var message live.Outbound
-	err := wsjson.Read(ctx, refused.connection, &message)
-	if websocket.CloseStatus(err) != websocket.StatusPolicyViolation {
-		t.Errorf("a live hello of no sign-in read %+v, %v; want closed for policy", message, err)
-	}
+	// Closed for policy, said first by an ending error, authRequired (D675 §8).
+	wantEnded(t, refused.connection, websocket.StatusPolicyViolation, api.CodeAuthRequired)
 }
 
 // A device removed from another is told on its live socket that its sign-in ended, so its page goes

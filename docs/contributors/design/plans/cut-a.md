@@ -338,7 +338,7 @@ is **no clock synchronisation** ([D66](../../decisions/working-notes.md)): posit
 the sender's monotonic time, and round trips are measured with `ping`.
 
 `v` is the protocol's version, 3 (Go's `together.ProtocolVersion`, the SDK's
-`togetherProtocolVersion`, held equal by `TestTogether_TheCoreAndTheClientSpeakVersion3`); it
+`togetherProtocolVersion`, held equal by `TestTogether_TheCoreAndTheClientSpeakOneVersion`); it
 goes up with any change to what a message means, as 3 said a group's state in camelCase (D459).
 **The core checks it on every message**: one of another version is answered `rejected`, code
 `versionMismatch`, and nothing in it is acted on; a hello of another version attaches the device

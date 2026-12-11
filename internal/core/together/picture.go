@@ -111,7 +111,7 @@ func isSubtitleOffset(ms int64) bool {
 // refused.
 func (current *session) relayPicture(ctx context.Context, who *member, from *device, choice *PictureChoice) {
 	if !choice.isKnown() {
-		from.send(Outbound{V: ProtocolVersion, Type: MessageRejected, Code: codeInvalid})
+		from.send(Refusal(codeInvalid, "no picture a remote may choose", 0))
 		return
 	}
 	current.logger.InfoContext(ctx, "watch together: a remote chose its film's picture",

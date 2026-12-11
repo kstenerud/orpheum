@@ -249,7 +249,7 @@ func (current *session) takeAside(ctx context.Context, now time.Time, who *membe
 		from.takeState(message)
 		current.sendRosterIfChanged()
 	case MessageHello, MessagePing, MessageState, MessageCommand, MessageSuspend, MessageResume, MessageCastState,
-		MessageRTC, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageRejected, MessageEnded:
+		MessageRTC, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded:
 		// Handle takes these itself, never here.
 	}
 }
@@ -261,7 +261,7 @@ func (current *session) takeAside(ctx context.Context, now time.Time, who *membe
 // refused.
 func (current *session) relaySound(ctx context.Context, who *member, from *device, choice *SoundChoice) {
 	if !choice.isKnown() {
-		from.send(Outbound{V: ProtocolVersion, Type: MessageRejected, Code: codeInvalid})
+		from.send(Refusal(codeInvalid, "no sound a remote may choose", 0))
 		return
 	}
 	current.logger.InfoContext(ctx, "watch together: a remote chose its film's sound",

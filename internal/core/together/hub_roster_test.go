@@ -148,7 +148,7 @@ func TestHub_TheHostChangesWhatPlaysOnlyToAFilmTheyMayPlay(t *testing.T) {
 	stage := newStage(t)
 	host, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	stage.command(t, host, CommandChangeItem, 13)
-	if refused := hostBox.last(MessageRejected); refused.Code != codeNotFound {
+	if refused := hostBox.last(MessageError); refused.ErrorCode() != codeNotFound {
 		t.Errorf("a change to a film the host may not play = %+v; want it refused as not found", refused)
 	}
 	stage.hub.Handle(t.Context(), host, Inbound{
@@ -313,12 +313,12 @@ func TestHub_TheRosterSaysWhereEachPlayerStands(t *testing.T) {
 		t.Errorf("a follower buffering: %q; want catching up", got)
 	}
 	stage.hub.Handle(t.Context(), guestDevice, Inbound{Type: MessageStanding, Standing: "dancing"})
-	if got := guestBox.last(MessageRejected).Code; got != codeInvalid {
+	if got := guestBox.last(MessageError).ErrorCode(); got != codeInvalid {
 		t.Errorf("a standing no page says was answered %q; want it refused", got)
 	}
-	refusedBefore := guestBox.count(MessageRejected)
+	refusedBefore := guestBox.count(MessageError)
 	stage.hub.Handle(t.Context(), guestDevice, Inbound{Type: MessageStanding, Standing: "choosingSound"})
-	if guestBox.count(MessageRejected) != refusedBefore+1 {
+	if guestBox.count(MessageError) != refusedBefore+1 {
 		t.Error("a page still choosing its sound, which no page asks since D336, was not refused")
 	}
 	stage.hub.Handle(t.Context(), guestDevice, Inbound{Type: MessageStanding, Standing: StandingNeedsTap})

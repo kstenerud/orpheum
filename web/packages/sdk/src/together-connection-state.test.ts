@@ -36,7 +36,7 @@ const monotonicMs = (): number => 1000;
 
 /** A welcome of member 7's device 9, its session paused. */
 const welcome = {
-  v: 3,
+  v: 4,
   type: "welcome",
   rights: noRight,
   tuning: startingTuning,

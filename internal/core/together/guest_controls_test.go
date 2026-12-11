@@ -37,10 +37,10 @@ func TestHub_AGuestWhoseLinkGivesNoControlsChangesNothing(t *testing.T) {
 		device, box := stage.attach(t, credential, RoleVideo)
 		groupsBefore := hostBox.count(MessageGroup)
 		for _, command := range commands {
-			refusedBefore := box.count(MessageRejected)
+			refusedBefore := box.count(MessageError)
 			stage.hub.Handle(t.Context(), device, command)
-			if refused := box.last(MessageRejected); box.count(MessageRejected) != refusedBefore+1 ||
-				refused.Code != codeForbidden {
+			if refused := box.last(MessageError); box.count(MessageError) != refusedBefore+1 ||
+				refused.ErrorCode() != codeForbidden {
 				t.Errorf("%s's %s = %+v; want it refused as forbidden", name, command.Command, refused)
 			}
 		}

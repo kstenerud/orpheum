@@ -83,6 +83,10 @@ const enOwn = {
       "The server did not accept what was entered in {{fields, list}}. Correct what is there and try again.",
     conflict: "That clashes with something that already exists.",
     stale: "Someone changed this meanwhile. Reload and try again.",
+    versionMismatch:
+      "This page and the server are different versions. Reload the page to get the server's own.",
+    unknownKey:
+      "This page sent the server something it does not understand. Reload the page to get the server's own.",
     receivingACast: "That device is showing another cast. Cast to it once that cast ends.",
     castingHere:
       "That device is casting to this one, so this one cannot cast to it. Stop that cast on it first.",

@@ -69,23 +69,23 @@ func (server *Server) serveLiveSocket(
 	principal, err := dependencies.Auth.Authenticate(ctx, hello.SessionToken)
 	if err != nil {
 		server.noteSessionRefused(ctx, hello.SessionToken, err)
-		code, why := websocket.StatusPolicyViolation, "sign in first"
+		status, code, why := websocket.StatusPolicyViolation, CodeAuthRequired, "sign in first"
 		if !errors.Is(err, auth.ErrNotAuthenticated) {
 			server.logger.ErrorContext(ctx, "live: a device's sign-in could not be checked",
 				slogx.EventKey, "liveSignInCheckFailed", "err", err)
-			code, why = websocket.StatusInternalError, "try again"
+			status, code = websocket.StatusInternalError, CodeInternal
+			why = "the sign-in could not be checked; try again"
 		}
-		_ = connection.closeWith(code, why) //nolint:errcheck // closing
+		endLiveSocket(ctx, connection, status, code, why)
 		return
 	}
 	if principal.DeviceID == 0 {
-		const why = "this sign-in has no device"
-		_ = connection.closeWith(websocket.StatusPolicyViolation, why) //nolint:errcheck // closing
+		endLiveSocket(ctx, connection, websocket.StatusPolicyViolation, CodeForbidden, "this sign-in has no device")
 		return
 	}
 	if principal.IsGuestReceiver() && !dependencies.Live.IsGuest(principal.UserID, principal.DeviceID) {
 		// Its cast ended, or none started in time: it is no one's target (D465 §1).
-		_ = connection.closeWith(websocket.StatusPolicyViolation, "sign in first") //nolint:errcheck // closing
+		endLiveSocket(ctx, connection, websocket.StatusPolicyViolation, CodeAuthRequired, "sign in first")
 		return
 	}
 	ctx, cancel := context.WithCancel(ctx)
@@ -131,6 +131,13 @@ func (server *Server) serveLiveSocket(
 	<-written
 }
 
+// endLiveSocket ends a live connection with the error it ends for (D675 §8): the ending error first, then
+// the close of status, whose reason is the error's code.
+func endLiveSocket(ctx context.Context, connection togetherSocket, status websocket.StatusCode, code Code, why string) {
+	_ = connection.writeJSON(ctx, live.Ending(string(code), why)) //nolint:errcheck // closing after it either way
+	_ = connection.closeWith(status, string(code))                //nolint:errcheck // closing
+}
+
 // readLiveHello reads a device's hello knowing every key, or closes the connection and says it is
 // none: a hello with a key no live message has is refused naming it first, and so registered nowhere
 // (D673 §2).
@@ -142,12 +149,15 @@ func (server *Server) readLiveHello(
 	if unknown, isUnknown := errors.AsType[*strictjson.UnknownKeyError](err); isUnknown {
 		server.logger.InfoContext(ctx, "live: a device sent a key the live protocol does not have",
 			slogx.EventKey, "liveUnknownKey", "err", err)
-		_ = connection.writeJSON(ctx, live.UnknownKeyRefusal(unknown.Key))       //nolint:errcheck // closing after it
-		_ = connection.closeWith(websocket.StatusPolicyViolation, "unknown key") //nolint:errcheck // closing
+		ending := live.Ending(string(CodeUnknownKey), "the hello has a key the live protocol does not have")
+		ending.Key = unknown.Key
+		// Closing after it either way.
+		_ = connection.writeJSON(ctx, ending)                                             //nolint:errcheck // see above
+		_ = connection.closeWith(websocket.StatusPolicyViolation, string(CodeUnknownKey)) //nolint:errcheck // closing
 		return live.Inbound{}, false
 	}
 	if err != nil {
-		_ = connection.closeWith(websocket.StatusPolicyViolation, "say hello first") //nolint:errcheck // closing
+		endLiveSocket(ctx, connection, websocket.StatusPolicyViolation, codeSocketOutOfTurn, "say hello first")
 		return live.Inbound{}, false
 	}
 	return hello, true

@@ -25,7 +25,7 @@ func (opened socket) awaitRejected() together.Outbound {
 		if err := wsjson.Read(ctx, opened.connection, &message); err != nil {
 			opened.t.Fatalf("not refused: %v", err)
 		}
-		if message.Type == together.MessageRejected {
+		if message.Type == together.MessageError {
 			return message
 		}
 		if message.Type == together.MessagePong || message.Type == together.MessageWelcome {
@@ -48,7 +48,8 @@ func TestTogether_AHelloOfAnotherVersionIsRefusedAndAttachesNothing(t *testing.T
 		V: together.ProtocolVersion - 1, Type: together.MessageHello, Channel: "together",
 		Credential: opened.Body.MembershipCredential, Role: together.RoleVideo,
 	})
-	if refused := old.awaitRejected(); refused.Code != "versionMismatch" || refused.V != together.ProtocolVersion {
+	refused := old.awaitRejected()
+	if refused.ErrorCode() != "versionMismatch" || refused.V != together.ProtocolVersion {
 		t.Errorf("the hello was answered %+v; want rejected, versionMismatch, in version %d", refused,
 			together.ProtocolVersion)
 	}
@@ -75,18 +76,18 @@ func TestTogether_AMessageOfAnotherVersionIsRefusedAndActedOnNot(t *testing.T) {
 	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
 	host.awaitWelcome()
 	host.send(together.Inbound{V: together.ProtocolVersion - 1, Type: together.MessagePing, TMono: 1})
-	if refused := host.awaitRejected(); refused.Code != "versionMismatch" {
+	if refused := host.awaitRejected(); refused.ErrorCode() != "versionMismatch" {
 		t.Errorf("the ping of another version was answered %+v; want rejected, versionMismatch", refused)
 	}
 }
 
-// The core and the web client speak one version of the protocol, 3, the core's ProtocolVersion and
-// the SDK's togetherProtocolVersion: version 3 says a group's state in camelCase (D459). The SDK's is
+// The core and the web client speak one version of the protocol, 4, the core's ProtocolVersion and
+// the SDK's togetherProtocolVersion: version 4 refuses in the error shape (D675 §8). The SDK's is
 // the shared vectors' (testdata/together-client.json).
-func TestTogether_TheCoreAndTheClientSpeakVersion3(t *testing.T) {
+func TestTogether_TheCoreAndTheClientSpeakOneVersion(t *testing.T) {
 	t.Parallel()
 	web := readTogetherClient(t).TogetherProtocolVersion
-	if web != together.ProtocolVersion || together.ProtocolVersion != 3 {
-		t.Errorf("the client speaks version %d and the core %d; want both 3", web, together.ProtocolVersion)
+	if web != together.ProtocolVersion || together.ProtocolVersion != 4 {
+		t.Errorf("the client speaks version %d and the core %d; want both 4", web, together.ProtocolVersion)
 	}
 }

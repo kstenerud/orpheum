@@ -521,7 +521,12 @@ describe("a key the core refused in a live message (D673)", () => {
   });
 
   const refused = (key: string): string =>
-    JSON.stringify({ type: "rejected", code: unknownKeyCode, key });
+    JSON.stringify({
+      type: "error",
+      error: { code: unknownKeyCode, message: "m" },
+      ends: false,
+      key,
+    });
 
   it("is answered by the page as a live one, once per key, and the connection goes on", () => {
     const answered: string[] = [];

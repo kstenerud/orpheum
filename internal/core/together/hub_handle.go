@@ -70,15 +70,15 @@ func (hub *Hub) handleHeld(ctx context.Context, attachment Attachment, message I
 		handled.takeAside(ctx, now, sender, from, message)
 	case MessageCastState:
 		handled.takeCastState(ctx, sender, from, message.CastState)
-	case MessageHello, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageRejected, MessageEnded:
-		from.send(Outbound{V: ProtocolVersion, Type: MessageRejected, Code: codeInvalid})
+	case MessageHello, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded:
+		from.send(Refusal(codeInvalid, "a message only the server sends", 0))
 	default:
 		// A type this server does not know, from a page of another build: refused, so the sender is
 		// not left waiting on an answer that never comes, and logged, so a report says why.
 		handled.logger.DebugContext(ctx, "watch together: a message of an unknown type is refused",
 			append([]any{slogx.EventKey, "togetherMessageUnknown"},
 				append(handled.deviceAttributes(sender, from), "type", string(message.Type))...)...)
-		from.send(Outbound{V: ProtocolVersion, Type: MessageRejected, Code: codeInvalid})
+		from.send(Refusal(codeInvalid, "a message of a type this server does not know", 0))
 	}
 	return nil
 }

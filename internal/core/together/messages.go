@@ -47,38 +47,83 @@ const (
 
 // The messages the server sends.
 const (
-	MessageWelcome  MessageType = "welcome"
-	MessagePong     MessageType = "pong"
-	MessageGroup    MessageType = "group"
-	MessageRoster   MessageType = "roster"
-	MessageRejected MessageType = "rejected"
-	MessageEnded    MessageType = "ended"
+	MessageWelcome MessageType = "welcome"
+	MessagePong    MessageType = "pong"
+	MessageGroup   MessageType = "group"
+	MessageRoster  MessageType = "roster"
+	// MessageError is an error in the API's one shape (D675 §8): a command refused, the connection
+	// going on (Refusal), or the connection ended, its close next (Ending).
+	MessageError MessageType = "error"
+	MessageEnded MessageType = "ended"
 )
 
 // ProtocolVersion is the version of the messages, every message's v (cut-a §5.1). A device whose
 // message says another is refused it whole (VersionRefusal), its page older or newer than the core's.
-const ProtocolVersion = 3
+// 4: the rejected message became the error message (D675 §8).
+const ProtocolVersion = 4
 
 // VersionRefusal is what a device's message of version v is answered with when v is not
-// ProtocolVersion, and whether it is refused: a rejected message, code versionMismatch, and nothing
-// in it acted on, since a field may say another thing in another version (a group's state was
-// "Idle" in 2 and is "idle" in 3). A page left open across an update reloads on it, and comes back
-// with the client the core serves (cut-a §5.1).
+// ProtocolVersion, and whether it is refused: an ending error, code versionMismatch, the connection
+// closed after it, and nothing in it acted on, since a field may say another thing in another
+// version (a group's state was "Idle" in 2 and is "idle" in 3). A page left open across an update
+// reloads on it, and comes back with the client the core serves (cut-a §5.1).
 func VersionRefusal(v int) (Outbound, bool) {
 	if v == ProtocolVersion {
 		return Outbound{}, false
 	}
-	return Outbound{V: ProtocolVersion, Type: MessageRejected, Code: codeVersionMismatch}, true
+	return Ending(codeVersionMismatch, "this page speaks another version of the protocol than the server's"), true
 }
 
 // UnknownKeyRefusal is what a device's message is answered with when it has a key no message of
-// ProtocolVersion has (D670): a rejected message, code unknownKey, naming the key, in the version
+// ProtocolVersion has (D670): a refusal, code unknownKey, naming the key, the connection going on, in the version
 // the core speaks, and nothing in it acted on. The device sent something this core does not know:
 // a page older or newer than the core reloads for the client it serves, and a client that cannot
 // reload, a native app's, tells its person to update. A page of the core's own client so refused
 // is a bug in that client.
 func UnknownKeyRefusal(key string) Outbound {
-	return Outbound{V: ProtocolVersion, Type: MessageRejected, Code: codeUnknownKey, Key: key}
+	refusal := Refusal(codeUnknownKey, "a message has a key the protocol does not have", 0)
+	refusal.Key = key
+	return refusal
+}
+
+// SocketError is an error message's error, in the API's one shape (D675 §8): a code of the API's one
+// set, which a device acts on, and a message for its log. The live channel's error is the same.
+type SocketError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+// Refusal is a command refused, nothing in it acted on, the connection going on (D675 §8): an error
+// message that does not end, carrying the command's basedOnSeq.
+func Refusal(code, message string, basedOnSeq int64) Outbound {
+	isEnding := false
+	return Outbound{
+		V: ProtocolVersion, Type: MessageError, Error: &SocketError{Code: code, Message: message},
+		Ends: &isEnding, BasedOnSeq: basedOnSeq,
+	}
+}
+
+// Ending is the error a connection is ended with (D675 §8): the last message before its close, whose
+// reason is the error's code.
+func Ending(code, message string) Outbound {
+	isEnding := true
+	return Outbound{
+		V: ProtocolVersion, Type: MessageError, Error: &SocketError{Code: code, Message: message}, Ends: &isEnding,
+	}
+}
+
+// refusalWords is the message a command refused for code carries, for the device's log.
+func refusalWords(code string) string {
+	switch code {
+	case codeForbidden:
+		return "this member may not give this command"
+	case codeStale:
+		return "the group changed since the command's basedOnSeq"
+	case codeNotFound:
+		return "the command names nothing the session has"
+	default:
+		return "the command is not one the server takes"
+	}
 }
 
 // DeviceRole is the part of a member a device fulfils (D120, D338 §4): a member is the person, one
@@ -602,10 +647,12 @@ type Outbound struct {
 	Group  *GroupView   `json:"group,omitempty"`
 	Roster []MemberView `json:"roster,omitempty"`
 	TMono  int64        `json:"tMono,omitempty"`
-	// Rejected's: the command's basedOnSeq, and why; for an unknown key, the key (D670).
-	BasedOnSeq int64  `json:"basedOnSeq,omitempty"`
-	Code       string `json:"code,omitempty"`
-	Key        string `json:"key,omitempty"`
+	// An error's (D675 §8): the error, whether the connection ends with it, a refused command's
+	// basedOnSeq, and for an unknown key, the key (D670). Ends is said whether true or false.
+	Error      *SocketError `json:"error,omitempty"`
+	Ends       *bool        `json:"ends,omitempty"`
+	BasedOnSeq int64        `json:"basedOnSeq,omitempty"`
+	Key        string       `json:"key,omitempty"`
 	// Rtc's: the device it is from, and its signalling.
 	FromDeviceID int64  `json:"fromDeviceId,omitempty"`
 	SDP          string `json:"sdp,omitempty"`
@@ -622,6 +669,19 @@ type Outbound struct {
 	// roster went to every device, each encoding its own copy (the audit of 2026-10-25, R2). Nil for
 	// a message sent to one device.
 	encoded *sharedEncoding
+}
+
+// ErrorCode is an error message's code; "" for any other message.
+func (message Outbound) ErrorCode() string {
+	if message.Type != MessageError || message.Error == nil {
+		return ""
+	}
+	return message.Error.Code
+}
+
+// IsEnding is whether message is an ending error, after which the socket closes.
+func (message Outbound) IsEnding() bool {
+	return message.Type == MessageError && message.Ends != nil && *message.Ends
 }
 
 // sharedEncoding is one message's JSON, made once for every device it is sent to.

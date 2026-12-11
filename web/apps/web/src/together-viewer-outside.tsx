@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { TogetherEndReason } from "@orpheum/sdk";
+import { overReason, type TogetherEndReason } from "@orpheum/sdk";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -50,7 +50,7 @@ export function SessionOver(props: {
   const { t } = useTranslation();
   return (
     <ViewerPage className="together-viewer" inShellClassName="together-viewer--in-shell">
-      <output>{t(`together.over.${props.reason}`)}</output>
+      <output>{t(`together.over.${overReason(props.reason)}`)}</output>
       {props.reason === "uploadFull" ? (
         <button type="button" onClick={props.onAgain}>
           {t("together.over.joinAgain")}

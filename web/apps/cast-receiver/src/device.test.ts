@@ -312,7 +312,7 @@ describe("a Chromecast's castee says where it is each 5 s, its silence ending th
     castSession?.onOpen();
     castSession?.onMessage(
       JSON.stringify({
-        v: 3,
+        v: 4,
         type: "welcome",
         rights: noRight,
         tuning: startingTuning,
@@ -334,7 +334,7 @@ describe("a Chromecast's castee says where it is each 5 s, its silence ending th
     for (let report = 1; report <= 3; report += 1) {
       vi.advanceTimersByTime(castReportEveryMs);
       expect(states() - before).toBeGreaterThanOrEqual(report);
-      castSession?.onMessage(JSON.stringify({ v: 3, type: "pong", tMono: 0 }));
+      castSession?.onMessage(JSON.stringify({ v: 4, type: "pong", tMono: 0 }));
     }
     stop();
   });

@@ -6,14 +6,11 @@ package api_test
 // is told.
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/coder/websocket"
-	"github.com/coder/websocket/wsjson"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/live"
@@ -41,13 +38,8 @@ func TestCast_ARemoteSayingHelloJustAfterItsCastEndedIsToldWhy(t *testing.T) {
 	if reason := late.awaitEnded(); reason != together.CastTakenBack {
 		t.Errorf("the late remote was told %q, want %q", reason, together.CastTakenBack)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-	defer cancel()
-	var message together.Outbound
-	err := wsjson.Read(ctx, late.connection, &message)
-	if websocket.CloseStatus(err) != websocket.StatusPolicyViolation {
-		t.Errorf("after the end, the late remote read %+v, %v; want closed for policy", message, err)
-	}
+	// Closed for policy, said first by an ending error, notFound (D675 §8).
+	wantEnded(t, late.connection, websocket.StatusPolicyViolation, api.CodeNotFound)
 }
 
 // A receiver asks before it plays (D358): it is handed the film's name to ask with, and its Not now,

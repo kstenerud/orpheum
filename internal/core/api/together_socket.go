@@ -113,7 +113,8 @@ func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *h
 		server.logger.ErrorContext(ctx, "watch together: a device's sign-in could not be checked",
 			slogx.EventKey, "signInUncheckable",
 			"err", err)
-		_ = connection.closeWith(websocket.StatusInternalError, "try again") //nolint:errcheck // closing
+		endTogetherSocket(ctx, connection, websocket.StatusInternalError, CodeInternal,
+			"the sign-in could not be checked; try again")
 		return
 	}
 	outbox := make(chan together.Outbound, outboxSize)
@@ -158,8 +159,8 @@ func (server *Server) attachDevice(
 ) (together.Attachment, bool) {
 	tuning, err := server.togetherTuning(ctx, dependencies)
 	if err != nil {
-		const why = "the settings could not be read"
-		_ = connection.closeWith(websocket.StatusInternalError, why) //nolint:errcheck // closing
+		endTogetherSocket(ctx, connection, websocket.StatusInternalError, CodeInternal,
+			"the settings could not be read")
 		return together.Attachment{}, false
 	}
 	attachment, err := dependencies.Together.Attach(ctx, hello, signedIn, tuning, send)
@@ -175,7 +176,7 @@ func (server *Server) attachDevice(
 			}
 			_ = connection.writeJSON(ctx, ended) //nolint:errcheck // closing after it either way
 		}
-		_ = connection.closeWith(websocket.StatusPolicyViolation, "no such session") //nolint:errcheck // closing
+		endTogetherSocket(ctx, connection, websocket.StatusPolicyViolation, CodeNotFound, "no such session")
 		return together.Attachment{}, false
 	}
 	return attachment, true
@@ -235,7 +236,7 @@ func (server *Server) sessionHello(
 		// No hello within helloWait, or the connection failed: no refusal, which ends a device's page
 		// for good, but a close the device answers by connecting again (principles §28: a slow phone's
 		// late hello must not end its live connection or its session until a reload).
-		_ = connection.closeWith(websocket.StatusTryAgainLater, "no hello in time") //nolint:errcheck // closing
+		endTogetherSocket(ctx, connection, websocket.StatusTryAgainLater, codeSocketOutOfTurn, "no hello in time")
 		return together.Inbound{}, false
 	}
 	if isLiveHello(first) {
@@ -248,9 +249,11 @@ func (server *Server) sessionHello(
 			// things, and attached to nothing; its page reloads for the client the core serves.
 			server.logger.InfoContext(ctx, "watch together: a device spoke another version of the protocol",
 				slogx.EventKey, "versionMismatch", "v", v, "want", together.ProtocolVersion)
-			_ = connection.writeJSON(ctx, refusal) //nolint:errcheck // closing after it either way
-			// Closed as a first message that is no hello is (1008).
-			_ = connection.closeWith(websocket.StatusPolicyViolation, "version mismatch") //nolint:errcheck // closing
+			// Closed as a first message that is no hello is (1008), the reason its code; closing after
+			// the refusal either way.
+			_ = connection.writeJSON(ctx, refusal) //nolint:errcheck // see above
+			reason := string(CodeVersionMismatch)
+			_ = connection.closeWith(websocket.StatusPolicyViolation, reason) //nolint:errcheck // closing
 			return together.Inbound{}, false
 		}
 	}
@@ -259,13 +262,15 @@ func (server *Server) sessionHello(
 		// A hello with a key no message has: refused naming it, and attached to nothing (D670).
 		server.logger.InfoContext(ctx, "watch together: a device sent a key the protocol does not have",
 			slogx.EventKey, "unknownKey", "err", err)
-		refusal := together.UnknownKeyRefusal(unknown.Key)
-		_ = connection.writeJSON(ctx, refusal)                                   //nolint:errcheck // closing after it
-		_ = connection.closeWith(websocket.StatusPolicyViolation, "unknown key") //nolint:errcheck // closing
+		ending := together.Ending(string(CodeUnknownKey), "the hello has a key the protocol does not have")
+		ending.Key = unknown.Key
+		// Closing after it either way.
+		_ = connection.writeJSON(ctx, ending)                                             //nolint:errcheck // see above
+		_ = connection.closeWith(websocket.StatusPolicyViolation, string(CodeUnknownKey)) //nolint:errcheck // closing
 		return hello, false
 	}
 	if err != nil {
-		_ = connection.closeWith(websocket.StatusPolicyViolation, "say hello first") //nolint:errcheck // closing
+		endTogetherSocket(ctx, connection, websocket.StatusPolicyViolation, codeSocketOutOfTurn, "say hello first")
 		return hello, false
 	}
 	return hello, true
@@ -343,6 +348,9 @@ func (server *Server) readInto(
 			continue
 		}
 		send(*refusal) // acting on nothing in it
+		if refusal.IsEnding() {
+			return errors.New("its message was of another version than the core's")
+		}
 		if refusal.Key != "" && !isUnknownKeyLogged {
 			isUnknownKeyLogged = true
 			server.logger.InfoContext(ctx, "watch together: a device sent a key the protocol does not have",
@@ -383,8 +391,17 @@ func unknownKeyRefusalOf(raw json.RawMessage, key string) *together.Outbound {
 	return &refusal
 }
 
+// endTogetherSocket ends a device's socket with the error it ends for (D675 §8): the ending error first,
+// then the close of status, whose reason is the error's code.
+func endTogetherSocket(
+	ctx context.Context, connection togetherSocket, status websocket.StatusCode, code Code, why string,
+) {
+	_ = connection.writeJSON(ctx, together.Ending(string(code), why)) //nolint:errcheck // closing after it either way
+	_ = connection.closeWith(status, string(code))                    //nolint:errcheck // closing
+}
+
 // writeOutbox writes the hub's messages to the device until the outbox closes; an ended session's
-// last message closes the socket after it.
+// last message, or an ending error, closes the socket after it.
 func writeOutbox(
 	ctx context.Context, connection togetherSocket, outbox <-chan together.Outbound, cancel context.CancelFunc,
 ) {
@@ -395,6 +412,11 @@ func writeOutbox(
 		}
 		if message.Type == together.MessageEnded {
 			_ = connection.closeWith(websocket.StatusNormalClosure, message.Reason) //nolint:errcheck // closing
+			cancel()
+		}
+		if message.IsEnding() {
+			// Refused for its version mid-connection: ended, the close's reason the error's code (D675 §8).
+			_ = connection.closeWith(websocket.StatusPolicyViolation, message.ErrorCode()) //nolint:errcheck // closing
 			cancel()
 		}
 	}

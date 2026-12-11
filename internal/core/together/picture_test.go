@@ -52,7 +52,7 @@ func TestCast_TheRemoteChoosesTheReceiversPicture(t *testing.T) {
 	if count := receiverBox.count(MessagePicture); count != len(chosen) {
 		t.Errorf("the receiver was told %d picture choices; want the %d a remote may make", count, len(chosen))
 	}
-	if count := remoteBox.count(MessageRejected); count != len(refused) {
+	if count := remoteBox.count(MessageError); count != len(refused) {
 		t.Errorf("the remote's unknown choices were refused %d times; want %d", count, len(refused))
 	}
 	if count := remoteBox.count(MessagePicture) + otherBox.count(MessagePicture); count != 0 {

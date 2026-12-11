@@ -149,7 +149,7 @@ func TestHub_AGuestsLeadingPlayerCarriesTheClockOnly(t *testing.T) {
 			t.Fatal(err)
 		}
 		stage.command(t, attachment, command, 8)
-		if refused := box.last(MessageRejected); refused.Code != codeForbidden {
+		if refused := box.last(MessageError); refused.ErrorCode() != codeForbidden {
 			t.Errorf("the leading guest's %s: %+v; want refused, forbidden", command, refused)
 		}
 	}
@@ -453,7 +453,7 @@ func TestHub_LogsALeadingGuestsUndoneMove(t *testing.T) {
 	stage.hub.Handle(t.Context(), guest, Inbound{Type: MessageNote, Note: &PlayerNote{
 		Kind: NoteSought, PositionMs: 600_000, ToMs: 60_000, Why: "undone",
 	}})
-	if refused := guestBox.count(MessageRejected); refused != 0 {
+	if refused := guestBox.count(MessageError); refused != 0 {
 		t.Errorf("the undone move's note was refused %d times; want it logged", refused)
 	}
 	if line := logLineWith(stage.logs.String(), "why=undone"); line == "" {

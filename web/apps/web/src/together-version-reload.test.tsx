@@ -89,7 +89,7 @@ async function guestAnswered(
 // the page reloads, once, for the client the core serves; refused again, it says so and stops.
 describe("a page the core refuses for its Watch Together version", () => {
   it("reloads once, keeping the membership; refused again after it, says the page is older and reloads no more", async () => {
-    const refused = { type: "rejected", code: "versionMismatch" };
+    const refused = { type: "error", error: { code: "versionMismatch", message: "m" }, ends: true };
     const first = await guestAnswered(refused);
     expect(first.reloads()).toBe(1);
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBe(membership);

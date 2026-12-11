@@ -19,7 +19,12 @@ const olderPage = "This page is older than the server; reload it.";
 const faultHere =
   "Watch Together could not connect: a fault in this page, which has been reported.";
 
-const refused = { type: "rejected", code: "unknownKey", key: "canSetRat" };
+const refused = {
+  type: "error",
+  error: { code: "unknownKey", message: "m" },
+  ends: true,
+  key: "canSetRat",
+};
 
 beforeEach(() => {
   window.sessionStorage.clear();

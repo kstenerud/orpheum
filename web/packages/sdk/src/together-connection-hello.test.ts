@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { noRight, startingTuning } from "./together.ts";
+import { noRight, overReason, startingTuning } from "./together.ts";
 import { describe, expect, it, vi } from "vitest";
 
 import { createTogetherConnection, reconnectWaitMs } from "./together-connection.ts";
@@ -36,7 +36,7 @@ const monotonicMs = (): number => 1000;
 
 /** A welcome of member 7's device 9, its session paused. */
 const welcome = {
-  v: 3,
+  v: 4,
   type: "welcome",
   rights: noRight,
   tuning: startingTuning,
@@ -97,9 +97,14 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     });
     connection.open();
     sockets.opened[0]!.onOpen();
-    expect(sockets.sent[0]).toMatchObject({ v: 3, type: "hello" });
+    expect(sockets.sent[0]).toMatchObject({ v: 4, type: "hello" });
     sockets.opened[0]!.onMessage(
-      JSON.stringify({ v: 3, type: "rejected", code: "versionMismatch" }),
+      JSON.stringify({
+        v: 4,
+        type: "error",
+        error: { code: "versionMismatch", message: "m" },
+        ends: true,
+      }),
     );
     sockets.opened[0]!.onClose(1008);
     expect(connection.snapshot()).toMatchObject({ status: "ended", endReason: "versionMismatch" });
@@ -119,12 +124,90 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     sockets.opened[0]!.onOpen();
     sockets.opened[0]!.onMessage(JSON.stringify(welcome));
     sockets.opened[0]!.onMessage(
-      JSON.stringify({ v: 3, type: "rejected", basedOnSeq: 4, code: "invalidRequest" }),
+      JSON.stringify({
+        v: 4,
+        type: "error",
+        error: { code: "invalidRequest", message: "m" },
+        ends: false,
+        basedOnSeq: 4,
+      }),
     );
     expect(connection.snapshot()).toMatchObject({
       status: "connected",
       lastRejectionCode: "invalidRequest",
     });
+  });
+
+  it("leaves an ending error of a code it knows to the close, which connects again for the server's failure (D675 §8)", () => {
+    vi.useFakeTimers();
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "membership",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(
+      JSON.stringify({
+        v: 4,
+        type: "error",
+        error: { code: "internal", message: "m" },
+        ends: true,
+      }),
+    );
+    expect(connection.snapshot().status).not.toBe("ended");
+    sockets.opened[0]!.onClose(1011);
+    vi.advanceTimersByTime(reconnectWaitMs(5));
+    expect(sockets.opened).toHaveLength(2);
+    vi.useRealTimers();
+  });
+
+  it("ends as refused on an ending error of a code it does not know, said as gone (D675 §8)", () => {
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "membership",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    sockets.opened[0]!.onMessage(
+      JSON.stringify({
+        v: 4,
+        type: "error",
+        error: { code: "addedLater", message: "m" },
+        ends: true,
+      }),
+    );
+    expect(connection.snapshot()).toMatchObject({ status: "ended", endReason: "refused" });
+    expect(overReason("refused")).toBe("gone");
+    expect(overReason("hostEnded")).toBe("hostEnded");
+  });
+
+  it("goes on after a refusal of an unknown key once connected, and ends on one that ends (D670, D675 §8)", () => {
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "membership",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    const refusal = (isEnding: boolean): string =>
+      JSON.stringify({
+        v: 4,
+        type: "error",
+        error: { code: "unknownKey", message: "m" },
+        ends: isEnding,
+        key: "rat",
+      });
+    sockets.opened[0]!.onMessage(refusal(false));
+    expect(connection.snapshot().status).toBe("connected");
+    sockets.opened[0]!.onMessage(refusal(true));
+    expect(connection.snapshot()).toMatchObject({ status: "ended", endReason: "unknownKey" });
   });
 });
 
@@ -162,7 +245,7 @@ describe("what a device's page waits on (the owner's session, 2026-10-18)", () =
     expect(standings().at(-1)).toBe("");
     sockets.opened[1]!.onMessage(
       JSON.stringify({
-        v: 3,
+        v: 4,
         type: "roster",
         roster: [{ id: 7, name: "Gran", devices: [{ id: 9, role: "video", status: "dancing" }] }],
       }),

@@ -6485,7 +6485,9 @@
                   "receivingACast",
                   "castingHere",
                   "linkUsed",
-                  "internal"
+                  "internal",
+                  "versionMismatch",
+                  "unknownKey"
                 ],
                 "type": "string",
                 "x-extensible-enum": [
@@ -6507,7 +6509,9 @@
                   "receivingACast",
                   "castingHere",
                   "linkUsed",
-                  "internal"
+                  "internal",
+                  "versionMismatch",
+                  "unknownKey"
                 ]
               },
               "message": {

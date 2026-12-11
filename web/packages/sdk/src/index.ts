@@ -217,6 +217,7 @@ export {
   browserTogetherSocket,
   everyRight,
   noRight,
+  overReason,
   readTogetherMessage,
   startingTuning,
   togetherProtocolVersion,

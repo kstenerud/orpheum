@@ -27,7 +27,7 @@ function opened(): {
 }
 
 const welcome = {
-  v: 3,
+  v: 4,
   type: "welcome",
   rights: noRight,
   tuning: startingTuning,
@@ -39,8 +39,15 @@ const welcome = {
   roster: [{ id: 7, name: "Gran", devices: [{ id: 9, role: "video" }] }],
 };
 
-const refused = (key: string): string =>
-  JSON.stringify({ v: 3, type: "rejected", code: "unknownKey", key });
+/** The core's refusal of key: a message's, the connection going on; or, isEnding, a hello's, which ends it. */
+const refused = (key: string, isEnding = false): string =>
+  JSON.stringify({
+    v: 4,
+    type: "error",
+    error: { code: "unknownKey", message: "m" },
+    ends: isEnding,
+    key,
+  });
 
 afterEach(() => {
   answerUnknownKeysBy(undefined);
@@ -68,7 +75,7 @@ describe("a key the core refused (D670)", () => {
     const answered: string[] = [];
     answerUnknownKeysBy((key) => answered.push(key));
     const { connection, server } = opened();
-    server.onMessage(refused("canSetRat"));
+    server.onMessage(refused("canSetRat", true));
     expect(connection.snapshot()).toMatchObject({ status: "ended", endReason: "unknownKey" });
     expect(answered).toEqual(["canSetRat"]);
   });

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { TogetherEndReason } from "@orpheum/sdk";
+import { overReason, type TogetherEndReason } from "@orpheum/sdk";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -60,7 +60,7 @@ export function useSessionEnd(
       }
       forgetMembership(browserStorage(), "viewer");
       if (isSignedIn) {
-        homeTold(navigation, t(`together.overNotice.${reason}`));
+        homeTold(navigation, t(`together.overNotice.${overReason(reason)}`));
         return;
       }
       noteEndedHere(tabStorage());

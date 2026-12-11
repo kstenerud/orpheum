@@ -173,7 +173,13 @@ describe("a Chromecast letting go of its film's playback, as the Play page does 
     const castSession = receiver.castSession();
     castSession?.onOpen();
     castSession?.onMessage(
-      JSON.stringify({ v: 3, type: "rejected", code: "unknownKey", key: "castsRat" }),
+      JSON.stringify({
+        v: 4,
+        type: "error",
+        error: { code: "unknownKey", message: "m" },
+        ends: true,
+        key: "castsRat",
+      }),
     );
     await vi.waitFor(() => {
       expect(receiver.left).toEqual(["media-7 left"]);

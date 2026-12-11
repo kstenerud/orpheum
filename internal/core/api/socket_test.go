@@ -67,7 +67,7 @@ func TestSocket_AHelloNamingNoChannelItServesIsRefused(t *testing.T) {
 		},
 		"a live hello": map[string]any{"type": "live", "sessionToken": admin},
 	} {
-		status := harness.dialLiveAt(t, api.SocketPath, hello).closedWith()
+		status := harness.dialLiveSaying(t, hello).closedWith()
 		if status != websocket.StatusPolicyViolation {
 			t.Errorf("%s ended with %v; want a refusal", name, status)
 		}

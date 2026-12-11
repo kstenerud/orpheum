@@ -276,9 +276,9 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     ]);
     await click(tracks[1]);
     expect(server.heard.filter((each) => each["type"] === "sound")).toEqual([
-      { v: 3, type: "sound", sound: { kind: "boost", isOn: true } },
-      { v: 3, type: "sound", sound: { kind: "levelling", isOn: false } },
-      { v: 3, type: "sound", sound: { kind: "audioTrack", streamId: 2 } },
+      { v: 4, type: "sound", sound: { kind: "boost", isOn: true } },
+      { v: 4, type: "sound", sound: { kind: "levelling", isOn: false } },
+      { v: 4, type: "sound", sound: { kind: "audioTrack", streamId: 2 } },
     ]);
 
     // The receiver says how it sounds after; a film with no boosted mix offers no boost.
@@ -361,8 +361,8 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     expect(page.textContent).toContain("Sound plays in step with the picture on that device");
     await click(buttonNamed(page, "That device later"));
     expect(server.heard.filter((each) => each["type"] === "sound")).toEqual([
-      { v: 3, type: "sound", sound: { kind: "soundOffset", ms: -250 } },
-      { v: 3, type: "sound", sound: { kind: "soundOffset", ms: 50 } },
+      { v: 4, type: "sound", sound: { kind: "soundOffset", ms: -250 } },
+      { v: 4, type: "sound", sound: { kind: "soundOffset", ms: 50 } },
     ]);
   });
 
@@ -379,8 +379,8 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     await click(buttonNamed(page, "That device earlier"));
     expect(page.textContent).toContain("Sound plays 300 ms earlier on that device");
     expect(server.heard.filter((each) => each["type"] === "sound")).toEqual([
-      { v: 3, type: "sound", sound: { kind: "soundOffset", ms: -250 } },
-      { v: 3, type: "sound", sound: { kind: "soundOffset", ms: -300 } },
+      { v: 4, type: "sound", sound: { kind: "soundOffset", ms: -250 } },
+      { v: 4, type: "sound", sound: { kind: "soundOffset", ms: -300 } },
     ]);
   });
 
@@ -414,7 +414,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     expect(buttonNamed(page, "Mute")?.getAttribute("aria-pressed")).toBe("true");
     await click(buttonNamed(page, "Volume up"));
     const channel = (level: number, isMuted: boolean): Record<string, unknown> => ({
-      v: 3,
+      v: 4,
       type: "sound",
       sound: { kind: "channel", channel: "film", level, isMuted },
     });
