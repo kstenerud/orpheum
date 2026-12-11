@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   hasControlsBeyondThePage,
   isHandheld,
+  isInItsOwnFullScreen,
   pauseWhenHidden,
   type HiddenPage,
 } from "./hidden.ts";
@@ -128,6 +129,15 @@ describe("whether a film's controls are beyond its page (D630 §1)", () => {
     expect(hasControlsBeyondThePage({ webkitDisplayingFullscreen: false }, new FakePage())).toBe(
       false,
     );
+  });
+});
+
+describe("whether a film is in its own full screen, an iPhone's player (the owner, 2026-12-11)", () => {
+  it("is so where WebKit says the video displays its full screen, and not otherwise", () => {
+    expect(isInItsOwnFullScreen({ webkitDisplayingFullscreen: true })).toBe(true);
+    expect(isInItsOwnFullScreen({ webkitDisplayingFullscreen: false })).toBe(false);
+    expect(isInItsOwnFullScreen({ webkitPresentationMode: "picture-in-picture" })).toBe(false);
+    expect(isInItsOwnFullScreen(new FakeFilm())).toBe(false);
   });
 });
 

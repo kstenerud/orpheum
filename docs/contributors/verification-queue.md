@@ -5412,11 +5412,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
   in) plays on with no black picture: the next is readied out of sight and takes over once it holds
   the film where the one on screen stands (the 12-12 batch, item B2; built in "fix(web): an
   asked-again playback takes over from the one on screen once it holds the film there, except on an
-  iPhone"). Every browser but an iPhone's: there the swap to a second video dropped iOS's own full
-  screen and left the second paused (the test iPhone, 2026-12-11), so an iPhone asks again in its
-  one video as before, the black second kept (the owner, 2026-12-11: "Can we put it in but not for
-  iphone?"). The lead's devices, on staging: Chrome on a computer, Chrome on the Pixel 3a, the test
-  iPhone.
+  iPhone"; the iPhone exception removed in "fix(web): an iPhone hands over a playback asked for
+  again too, and keeps its own full screen across the ask", the owner, 2026-12-11: "Yes, build
+  both"). An iPhone inline hands over as every browser does; in iOS's own full screen it asks again
+  in its one video, kept in the document, so full screen holds (idiosyncrasies.md, "iOS ends a
+  video's full screen once it is out of the document across a task"), the black second kept there.
+  The lead's devices, on staging: Chrome on a computer, Chrome on the Pixel 3a, the test iPhone.
   1. In Chrome on the computer, play a film that plays on its ladder. Midway, choose Sound range →
      Night mode. Report whether the picture goes black at all, whether sound doubles or stops, and
      whether the film carries on from the same place.
@@ -5426,8 +5427,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
      report whether it stays full screen and paused at the same place.
   4. Choose another sound track, then a subtitle that is burnt in. Report the same as in step 1.
   5. On the Pixel, in Chrome, do steps 1–3.
-  6. On the iPhone, play the film, put it full screen (iOS's own player) and, while it plays there,
-     ask again as the walk of 2026-12-11 did (Sound range → Night mode). Report whether it stays
-     full screen and plays on from the same place, the black second there as before.
+  6. On the iPhone, opening the film from its Play button, play it in the page (not full screen).
+     Midway, choose Sound range → Night mode. Report whether the picture goes black at all and
+     whether it plays on from the same place.
+  7. Put it full screen (iOS's own player). A person cannot reach the menu there, so ask again
+     from the page by script, as the walk of 2026-12-11 did (Sound range → Night mode). Report
+     whether it stays full screen (`webkitPresentationMode` "fullscreen") and plays on from the
+     same place, a black second allowed.
   (`web/apps/web/src/play-handover.test.ts`, `web/apps/web/src/sound.test.tsx`,
-  `web/apps/web/src/film-fullscreen.test.ts`, `web/apps/web/src/video-pressed-for-play.test.tsx`)
+  `web/apps/web/src/film-fullscreen.test.ts`, `web/apps/web/src/video-pressed-for-play.test.tsx`,
+  `web/packages/player/src/hidden.test.ts`)

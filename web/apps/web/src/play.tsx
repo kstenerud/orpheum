@@ -34,7 +34,8 @@ import {
   useStageAsTheDeviceHasIt,
   useVideoHandedUp,
 } from "./play-video.ts";
-import { useHandingOver, useStageVideo } from "./play-handover.ts";
+import { useHandingOver, useStageVideo, videoKeptAcrossTheAsk } from "./play-handover.ts";
+import { useVideosPressedForPlay } from "./video-pressed-for-play.ts";
 import type { Resource } from "./use-resource.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { BarePlayer } from "./bare-player.tsx";
@@ -564,11 +565,14 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
   // Next, Previous and Up next draw the Play page again: the window stays covered meanwhile.
   const isOpenedOverAFilm = useIsOpenedOverAFilm();
   const { t } = useTranslation();
-  const played = usePlaySession(props.fileId, firstAskOf(receiving, props.from));
+  // An iPhone's or an iPad's, readied by the press that opened the page (video-pressed-for-play.ts).
+  const pressed = useVideosPressedForPlay();
+  const keptAtTheAsk = (): HTMLVideoElement | undefined => videoKeptAcrossTheAsk(pressed);
+  const played = usePlaySession(props.fileId, firstAskOf(receiving, props.from), keptAtTheAsk);
   const { session, opened, held, outgoing, refusal, decideAgain, reopenWhenBack } = played;
   // The film's one try at the original, across the decisions asked for as it plays (D501 §2).
   const [tries] = useState(() => new OriginalTries());
-  const handingOver = useHandingOver(opened, outgoing, played.handedOver);
+  const handingOver = useHandingOver(pressed, played);
   const render = ({ decision, isStartPaused }: Opened, isReadied: boolean): JSX.Element =>
     session === undefined ? (
       // a playback shown is its session's, opened before it: until then, the page loads

@@ -10,21 +10,20 @@
  * page is let play for good, and the Play page plays its film in that one (useVideoPressedForPlay):
  * every Play page after it too, Up next's among them, until the next such press readies another.
  *
- * Two are readied at each press on an iPad: the page readies a playback asked for again in the one
- * the film is not playing in, out of sight, while the film plays on in the other, and swaps them once
- * the next is ready (play-handover.ts). WebKit's leave to play is each video's own, so one readied
- * later, after the press, would be refused its play. An iPhone's press readies one: its page asks
- * again in its one video, as a second taking over drops iOS's own full screen
- * (isEveryFullScreenAVideosOwn; the owner, 2026-12-11).
+ * Two are readied at each press, on an iPhone as on an iPad: the page readies a playback asked for
+ * again in the one the film is not playing in, out of sight, while the film plays on in the other,
+ * and swaps them once the next is ready (play-handover.ts). WebKit's leave to play is each video's
+ * own, so one readied later, after the press, would be refused its play. (An ask made while the film
+ * shows in iOS's own full screen is asked in the one video on screen instead, play-handover.ts's
+ * videoKeptAcrossTheAsk; the owner, 2026-12-11: "Yes, build both".)
  */
 
 import { useState } from "react";
 
-import { isEveryFullScreenAVideosOwn } from "./film-fullscreen.ts";
 import { routeOfHref } from "./router.ts";
 
-/** The videos a press readies, the Play page's film playing in either: an iPhone's one, else two. */
-export type PressedVideos = readonly [HTMLVideoElement, HTMLVideoElement?];
+/** The videos a press readies, the Play page's film playing in either. */
+export type PressedVideos = readonly [HTMLVideoElement, HTMLVideoElement];
 
 /** The videos readied at the last press of a link to a Play page; undefined before the first. */
 let readied: PressedVideos | undefined = undefined;
@@ -60,8 +59,7 @@ export function isThisIos(userAgent: string): boolean {
 
 /**
  * Readies two videos during a press of a link to a Play page, before the link is followed, and keeps
- * them for the Play page (useVideosPressedForPlay); one where the only full screen is a video's own,
- * an iPhone's, whose page never readies a second (isEveryFullScreenAVideosOwn).
+ * them for the Play page (useVideosPressedForPlay).
  */
 function readyAtThePress(page: Document, event: Event): void {
   const link = event.target instanceof Element ? event.target.closest("a") : null;
@@ -69,9 +67,7 @@ function readyAtThePress(page: Document, event: Event): void {
   if (href === null || routeOfHref(href).screen !== "play") {
     return;
   }
-  readied = isEveryFullScreenAVideosOwn(page)
-    ? [readiedVideo(page)]
-    : [readiedVideo(page), readiedVideo(page)];
+  readied = [readiedVideo(page), readiedVideo(page)];
 }
 
 /**
@@ -98,14 +94,13 @@ export function useVideosPressedForPlay(): PressedVideos | undefined {
 
 /**
  * Which of the pressed videos a playback plays in: the first, unless the film plays in it now (inUse),
- * when the playback readied to take over from it plays in the other (play-handover.ts), if a press
- * readied two.
+ * when the playback readied to take over from it plays in the other (play-handover.ts).
  */
 export function pressedVideoBeside(
   videos: PressedVideos,
   inUse: HTMLVideoElement | undefined,
 ): HTMLVideoElement {
-  return videos[0] === inUse ? (videos[1] ?? videos[0]) : videos[0];
+  return videos[0] === inUse ? videos[1] : videos[0];
 }
 
 /** Test-only: forgets what was followed and readied, as a new page load would. */

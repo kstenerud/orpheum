@@ -17,7 +17,6 @@ import { reportFailure, type Api, type PlayableFormats } from "@orpheum/sdk";
 import { use, useCallback, useEffect, useState, type RefObject } from "react";
 
 import { OpenedAsContext } from "./around-file.ts";
-import { isEveryFullScreenAVideosOwn } from "./film-fullscreen.ts";
 import type { Receiving } from "./cast-receiver-moves.ts";
 import type { TellMediaBack } from "./playback-failure.ts";
 import { askPlayback, openedOf, type Opened, type PageAsk } from "./play-start-timing.ts";
@@ -148,6 +147,11 @@ export interface Seen {
    * out of sight (play-handover.ts), until the page says it has taken over (handedOver).
    */
   readonly outgoing: Opened | undefined;
+  /**
+   * The video the last ask again was asked in, the one on screen kept for the next playback
+   * (SeenOfPage's keptAtTheAsk); undefined where that ask handed over, or none was asked.
+   */
+  readonly keptAcrossTheAsk: HTMLVideoElement | undefined;
   /** Why the core refused the reports for good, once it has; undefined while it has not. */
   readonly refusal: unknown;
 }
@@ -181,25 +185,25 @@ function heldAsReopened(seen: Seen): Opened | undefined {
 }
 
 /**
- * How the Play page shows its session: whether a playback started paused, by its media token; and
- * whether it hands over from what plays on screen to one asked for again (play-handover.ts), which
- * an iPhone's page does not (isEveryFullScreenAVideosOwn).
+ * How the Play page shows its session: whether a playback started paused, by its media token; and,
+ * read at an ask, the video on screen where the ask is asked in it rather than handed over from it
+ * (play-handover.ts's videoKeptAcrossTheAsk: it is in its own full screen, an iPhone's player).
  */
 export interface SeenOfPage {
   readonly isStartPaused: (mediaToken: string) => boolean;
-  readonly isHandingOver: boolean;
+  readonly keptAtTheAsk: HTMLVideoElement | undefined;
 }
 
 /**
  * What the page shows after its session became state: asking anew keeps what plays on screen, as
  * outgoing, until what is asked for takes over from it (play-handover.ts), and the first ask shows
- * nothing; where isHandingOver is false, an iPhone's page (isEveryFullScreenAVideosOwn), asking anew
- * shows nothing until it plays, the one video taken down and loaded again; opening a lost one again
- * holds what played, or keeps what plays on screen while one is readied to take over from it; a
- * refusal keeps what plays, told.
+ * nothing; where the ask keeps the video on screen (keptAtTheAsk), asking anew shows nothing until
+ * it plays, the next loaded into that one video, which stays in the document (keepAcrossTheAsk);
+ * opening a lost one again holds what played, or keeps what plays on screen while one is readied to
+ * take over from it; a refusal keeps what plays, told.
  */
 export function seenAfter(seen: Seen, state: PlaybackState, page: SeenOfPage): Seen {
-  const { isStartPaused, isHandingOver } = page;
+  const { isStartPaused, keptAtTheAsk } = page;
   const nothingTold = { refusal: undefined };
   switch (state.phase) {
     case "asking":
@@ -208,7 +212,11 @@ export function seenAfter(seen: Seen, state: PlaybackState, page: SeenOfPage): S
         ...nothingTold,
         opened: { state: "loading" },
         held: undefined,
-        outgoing: isHandingOver ? (seen.outgoing ?? shownOf(seen.opened, seen.held)) : undefined,
+        outgoing:
+          keptAtTheAsk === undefined
+            ? (seen.outgoing ?? shownOf(seen.opened, seen.held))
+            : undefined,
+        keptAcrossTheAsk: keptAtTheAsk,
       };
     case "reopening":
       return { ...seen, ...nothingTold, opened: { state: "loading" }, held: heldAsReopened(seen) };
@@ -298,23 +306,28 @@ function openPlayPageSession(
  * server lost again where its video has got to as the core answers, at most every
  * reopenAtMostEveryMs, else tells the refusal; one whose player gave the film's own picture or sound
  * up from where it stood; and one whose film can be read again (reopenWhenBack). Each video the page
- * shows attaches to it (PlaybackSession.attach). It ends, letting go, as the page goes.
+ * shows attaches to it (PlaybackSession.attach). It ends, letting go, as the page goes. At each ask
+ * after its first, keptAtTheAsk says the video on screen the ask is asked in, if it is not handed
+ * over from (SeenOfPage).
  */
-export function usePlaySession(fileId: number, first: FirstAsk | undefined): PlaySession {
+export function usePlaySession(
+  fileId: number,
+  first: FirstAsk | undefined,
+  keptAtTheAsk: () => HTMLVideoElement | undefined,
+): PlaySession {
   const { api, playableFormats, pathMoves } = useServices();
   const itemId = use(OpenedAsContext); // the title it plays as (B0 question 20)
   // The formats the device plays, read at each ask.
   const formatsOf = useLatest(playableFormats);
+  const keptOf = useLatest(keptAtTheAsk); // the video an ask again keeps, read at each
   // The first ask, as the page opened; a later one is the session's.
   const [firstAsk] = useState(first);
-  // An iPhone's page asks again in its one video: a second taking over dropped iOS's own full screen
-  // and was refused its play (the test iPhone, 2026-12-11; the owner: "not for iphone").
-  const [isHandingOver] = useState(() => !isEveryFullScreenAVideosOwn(document));
   const [seen, setSeen] = useState<Seen>({
     session: undefined,
     opened: { state: "loading" },
     held: undefined,
     outgoing: undefined,
+    keptAcrossTheAsk: undefined,
     refusal: undefined,
   });
   useEffect(() => {
@@ -322,19 +335,20 @@ export function usePlaySession(fileId: number, first: FirstAsk | undefined): Pla
     const page = { api, pathMoves, fileId, itemId, firstAsk, formatsOf };
     const session = openPlayPageSession(page, isPausedAt);
     const isStartPaused = (mediaToken: string): boolean => isPausedAt.get(mediaToken) === true;
-    const shows = { isStartPaused, isHandingOver };
-    setSeen((seenNow) => seenAfter({ ...seenNow, session }, session.state, shows));
+    const opening = { isStartPaused, keptAtTheAsk: undefined }; // nothing on screen yet
+    setSeen((seenNow) => seenAfter({ ...seenNow, session }, session.state, opening));
     const stopHearing = session.subscribe((state) => {
       if (state.phase === "notStarted") {
         reportFailure(state.cause);
       }
-      setSeen((seenNow) => seenAfter(seenNow, state, shows));
+      const kept = state.phase === "asking" ? keptOf.current() : undefined; // as the ask is made
+      setSeen((seenNow) => seenAfter(seenNow, state, { isStartPaused, keptAtTheAsk: kept }));
     });
     return () => {
       stopHearing();
       session.end("left");
     };
-  }, [api, formatsOf, pathMoves, fileId, itemId, firstAsk, isHandingOver]);
+  }, [api, formatsOf, keptOf, pathMoves, fileId, itemId, firstAsk]);
   const { session } = seen;
   const decideAgain = useCallback<DecideAgain>(
     (cause, at) => {

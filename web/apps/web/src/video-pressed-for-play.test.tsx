@@ -83,16 +83,16 @@ describe("an iPhone's Play page, playing in the video its press readied", () => 
     expect(pressedLink("/play/2")).toEqual(["play", "pause", "play", "pause", "followed"]);
   });
 
-  // An iPhone's, whose only full screen is the video's own: its page asks again in its one video
-  // (the owner, 2026-12-11: "not for iphone").
-  it("plays and pauses a video in the press of a link to a Play page, before the link is followed", () => {
+  // An iPhone's, whose only full screen is the video's own: inline, its page hands over to a second
+  // video as every browser's does (the owner, 2026-12-11: "Yes, build both").
+  it("plays and pauses two videos on an iPhone's browser too, whose only full screen is a video's own", () => {
     Object.defineProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen", {
       value: () => undefined,
       configurable: true,
     });
     try {
       followPressesOfPlay(document, true);
-      expect(pressedLink("/play/2")).toEqual(["play", "pause", "followed"]);
+      expect(pressedLink("/play/2")).toEqual(["play", "pause", "play", "pause", "followed"]);
     } finally {
       Reflect.deleteProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen");
     }

@@ -194,16 +194,6 @@ function isFullScreenTheVideosOwn(
   );
 }
 
-/**
- * Whether the page's only full screen is a video's own, an iPhone's (isFullScreenTheVideosOwn):
- * there a video full screen is iOS's own player, which a second video taking over drops, the new
- * one left paused (the test iPhone, 2026-12-11), so its Play page asks again in its one video
- * (play-handover.ts).
- */
-export function isEveryFullScreenAVideosOwn(page: Document): boolean {
-  return isFullScreenTheVideosOwn(page.documentElement, page.createElement("video"));
-}
-
 /** The pages that asked for themselves full screen, until the browser answers (askPageFullScreen). */
 const pagesAskedFullScreen = new WeakSet<Document>();
 

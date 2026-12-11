@@ -15,21 +15,26 @@
  * screen is paused and the next played, in that order and in one task, so the sound never doubles;
  * paused, the next stays paused there (handOver).
  *
- * Not on an iPhone (isEveryFullScreenAVideosOwn), whose only full screen is iOS's own player of one
- * video: there the swap to a second dropped full screen, and the second, played with no press, was
- * refused (the test iPhone, 2026-12-11). Its page takes the one on screen down and asks again in its
- * one video, the black second kept (the owner, 2026-12-11: "Can we put it in but not for iphone?").
+ * Not while the video on screen shows in its own full screen, an iPhone's player of one video
+ * (isInItsOwnFullScreen): full screen there is the element's, granted only at a touch, and the swap
+ * to a second dropped it and left the second paused (the test iPhone, 2026-12-11). Such an ask is
+ * asked in that one video (videoKeptAcrossTheAsk), its view taken down and the next loaded into it,
+ * the black second kept; the video never leaves the document meanwhile, as iOS ends its full screen
+ * once it is out across a task (keepAcrossTheAsk). Inline, an iPhone hands over as every browser does
+ * (the owner, 2026-12-11: "Yes, build both").
  */
 
 import "./play-words.ts";
 
+import { isInItsOwnFullScreen } from "@orpheum/player";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { keepAcrossTheAsk, letGoOfTheParked } from "./film-stage-video.ts";
 import { useLatest } from "./latest.ts";
+import type { Seen } from "./play-opened.ts";
 import type { Opened } from "./play-start-timing.ts";
-import type { Resource } from "./use-resource.ts";
-import { pressedVideoBeside, useVideosPressedForPlay } from "./video-pressed-for-play.ts";
+import { pressedVideoBeside, type PressedVideos } from "./video-pressed-for-play.ts";
 
 /** How far past where the one on screen stands the next must hold the film to take over, in s. */
 const handOverLeadS = 1;
@@ -168,18 +173,40 @@ interface ReadiedFailed {
 }
 
 /**
+ * Of the videos a press readied, the one on screen as the page asks again, where it shows in its own
+ * full screen (isInItsOwnFullScreen): the ask is asked in it, not handed over from it, and it is kept
+ * in the document until the next playback is placed in it (keepAcrossTheAsk). Undefined otherwise,
+ * the ask handed over.
+ */
+export function videoKeptAcrossTheAsk(
+  pressed: PressedVideos | undefined,
+): HTMLVideoElement | undefined {
+  const kept = pressed?.find((video) => video.isConnected && isInItsOwnFullScreen(video));
+  if (kept !== undefined) {
+    keepAcrossTheAsk(kept);
+  }
+  return kept;
+}
+
+/** What of the Play page's session its hand-over follows (usePlaySession). */
+type HandedOverSession = Pick<Seen, "opened" | "outgoing" | "keptAcrossTheAsk"> & {
+  readonly handedOver: (mediaToken: string) => void;
+};
+
+/**
  * The Play page's hand-over: while outgoing plays on screen, the playback opened in its place is
- * readied out of sight, in the pressed video beside outgoing's on an iPad (pressedVideoBeside), and
- * takes over once ready (useHandedOverWhenReady), handedOver told its media token; one that fails is
- * dropped, outgoing playing on, and what failed is told. An iPhone's page hands nothing over: it has
- * no outgoing (play-opened.ts's seenAfter, isEveryFullScreenAVideosOwn).
+ * readied out of sight, in the pressed video beside outgoing's on an iPhone or an iPad
+ * (pressedVideoBeside), and takes over once ready (useHandedOverWhenReady), handedOver told its
+ * media token; one that fails is dropped, outgoing playing on, and what failed is told. An ask asked
+ * in the video on screen (keptAcrossTheAsk, videoKeptAcrossTheAsk) has no outgoing: the next plays
+ * in that video, which is let go of if the ask fails or the page goes (letGoOfTheParked).
  */
 export function useHandingOver(
-  opened: Resource<Opened>,
-  outgoing: Opened | undefined,
-  handedOver: (mediaToken: string) => void,
+  pressed: PressedVideos | undefined,
+  session: HandedOverSession,
 ): HandingOver {
-  const pressed = useVideosPressedForPlay();
+  const { opened, outgoing, keptAcrossTheAsk, handedOver } = session;
+  useParkedLetGo(pressed, opened.state === "failed");
   const { videos, onStageVideo } = useStageVideos();
   const next = outgoing !== undefined && opened.state === "loaded" ? opened.value : undefined;
   const nextToken = next?.decision.mediaToken;
@@ -196,15 +223,38 @@ export function useHandingOver(
     shownVideo,
     handedOver,
   );
-  // Of the two pressed: the one it plays in, or, new, the one beside what it takes over from.
+  // Of the two pressed: the one it plays in; new, the one the last ask was asked in, kept for it; or
+  // the one beside what it takes over from.
   const keptVideoOf = (mediaToken: string): HTMLVideoElement | undefined => {
     if (pressed === undefined) {
       return undefined;
     }
     const taken = mediaToken === nextToken ? shownVideo : null;
-    return videos.get(mediaToken) ?? pressedVideoBeside(pressed, taken ?? undefined);
+    return (
+      videos.get(mediaToken) ?? keptAcrossTheAsk ?? pressedVideoBeside(pressed, taken ?? undefined)
+    );
   };
   return { readied, failed, keptVideoOf, onStageVideo, onReadiedFailed };
+}
+
+/**
+ * Lets go of a pressed video kept across an ask that no playback will be placed in
+ * (letGoOfTheParked): as the ask fails (isFailed), and as the page goes.
+ */
+function useParkedLetGo(pressed: PressedVideos | undefined, isFailed: boolean): void {
+  useEffect(() => {
+    if (pressed !== undefined && isFailed) {
+      letGoOfTheParked(pressed);
+    }
+  }, [pressed, isFailed]);
+  useEffect(
+    () => () => {
+      if (pressed !== undefined) {
+        letGoOfTheParked(pressed);
+      }
+    },
+    [pressed],
+  );
 }
 
 /**

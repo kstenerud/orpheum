@@ -121,7 +121,8 @@ export interface KeptVideoPlacing {
 /**
  * Places the page's kept video in the slot in slotRef as the video the film plays in, held in its
  * videoRef, before any effect of the film's runs; with the player's own controls as composed, its
- * film's source, and its errors told to onError; and empties it as the film ends, for the next.
+ * film's source, and its errors told to onError; and empties it as the film ends, for the next,
+ * taking it from the document unless it is kept across an ask (keepAcrossTheAsk).
  */
 export function useKeptVideoPlaced(
   slotRef: RefObject<HTMLDivElement | null>,
@@ -137,7 +138,7 @@ export function useKeptVideoPlaced(
     videoRef.current = video;
     return () => {
       videoRef.current = null;
-      video.remove();
+      letGoOf(video);
       emptyVideo(video);
     };
   }, [slotRef, video, videoRef]);
@@ -171,7 +172,64 @@ function placeVideo(video: HTMLVideoElement, slot: HTMLElement): void {
   // A film the last one played muted (playedMutedEvent) starts asking for its sound again.
   video.muted = false;
   /* eslint-enable no-param-reassign -- the video is placed */
+  // From the park, where it waited across an ask (keepAcrossTheAsk), in one step: kept in the document.
   slot.append(video);
+  keptAcrossTheAsk.delete(video);
+}
+
+/**
+ * The kept videos an ask again plays its next playback in, each the one on screen at its ask, which
+ * must not leave the document until it is placed again (keepAcrossTheAsk).
+ */
+const keptAcrossTheAsk = new WeakSet<HTMLVideoElement>();
+
+/** Where a video kept across an ask waits between its playbacks, in the document; made as needed. */
+let park: HTMLElement | undefined = undefined;
+
+/**
+ * Keeps video, the one on screen as the Play page asks again in it, in the document from now until
+ * the next playback is placed in it (placeVideo): as its stage goes, it is moved to the park in the
+ * same task as it leaves its slot, and from there into the next slot in one step. iOS ends a video's
+ * own full screen once the video is out of the document across a task, and keeps it through a move
+ * within one (the test iPhone, iOS 18.5, 2026-12-11; idiosyncrasies.md, "iOS ends a video's full
+ * screen once it is out of the document across a task").
+ */
+export function keepAcrossTheAsk(video: HTMLVideoElement): void {
+  keptAcrossTheAsk.add(video);
+}
+
+/** Takes video from its slot as its stage goes: into the park where it is kept across an ask. */
+function letGoOf(video: HTMLVideoElement): void {
+  if (keptAcrossTheAsk.has(video) && video.isConnected) {
+    parkOf(video.ownerDocument).append(video);
+    return;
+  }
+  video.remove();
+}
+
+/**
+ * The park in page: out of the page's flow and unseen (film-player.css), as a video waits there only
+ * while it shows in its own full screen, or briefly once that ends.
+ */
+function parkOf(page: Document): HTMLElement {
+  if (park?.isConnected !== true || park.ownerDocument !== page) {
+    park = page.createElement("div");
+    park.className = "film-player__parked";
+    page.body.append(park);
+  }
+  return park;
+}
+
+/**
+ * Lets go of those of videos kept across an ask whose next playback will not be placed in them, as
+ * the ask failed or the page went: out of the park and the document, their full screen ended with it.
+ */
+export function letGoOfTheParked(videos: readonly HTMLVideoElement[]): void {
+  for (const video of videos) {
+    if (keptAcrossTheAsk.delete(video) && video.parentElement === park) {
+      video.remove();
+    }
+  }
 }
 
 /**

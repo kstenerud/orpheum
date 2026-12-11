@@ -7797,6 +7797,14 @@ video paused, its play refused with no press, so an iPhone (no element full scre
 film-fullscreen.ts's isEveryFullScreenAVideosOwn) asks again in its one video as before, the black
 second kept (the owner, 2026-12-11: "Can we put it in but not for iphone?").
 
+**B2's iPhone exception removed (2026-12-11, the owner: "Yes, build both"):** the cause was iOS
+ending a video's full screen once the video is out of the document across a task (idiosyncrasies.md,
+"iOS ends a video's full screen once it is out of the document across a task"), not the second video
+as such. Inline, an iPhone now hands over to a second video as every browser does, its Play press
+readying two again. In iOS's own full screen (`isInItsOwnFullScreen`), an ask-again asks in that one
+video, which is parked in the page in the same task as its view goes and placed in the next playback's
+view from there, never out of the document, so full screen is kept; the black second stays there.
+
 **The 12-13 batch: the node's picture.** All in the node and FFmpeg, tried on the GPU test machine and
 the owner's old PC; last, since nothing a person meets today waits on it.
 

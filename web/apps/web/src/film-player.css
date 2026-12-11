@@ -35,6 +35,20 @@
   display: contents;
 }
 
+/* Where a kept video in its own full screen waits across an ask again, in the document so iOS keeps
+   that full screen (film-stage-video.ts's keepAcrossTheAsk): out of the flow, unseen and reached by
+   no pointer, should its full screen end meanwhile. Opacity, not display: none, as for a readied
+   playback (play.css), so nothing stops rendering its frames. */
+.film-player__parked {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Its shape is the film's from the first frame, as its playback's answer says it (film-stage.tsx),
    until the video knows its own: without it a video is 300 × 150 until its metadata, and the stage
    and what is round it moved as the size arrived. */

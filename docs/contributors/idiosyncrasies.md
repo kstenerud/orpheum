@@ -127,6 +127,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Voice goes silent after getUserMedia. | [iOS suspends the AudioContext as the microphone opens](#ios-suspends-the-audiocontext-as-the-microphone-opens) |
 | Chrome on an Android phone drew the film black, one line of it left, as soon as a subtitle came up with the overlay hidden; the overlay brought it back. | [Chrome on Android draws a playing video black under a fully opaque canvas over it](#chrome-on-android-draws-a-playing-video-black-under-a-fully-opaque-canvas-over-it) |
 | Subtitles drawn by JASSUB over the video vanished in fullscreen ("they stop showing when I switch to full screen mode"). | [iPhone video fullscreen is not the Fullscreen API, and it leaves page overlays behind](#iphone-video-fullscreen-is-not-the-fullscreen-api-and-it-leaves-page-overlays-behind) |
+| An iPhone in iOS's own full screen dropped back into the page, paused, as the Play page asked again for its sound. | [iOS ends a video's full screen once it is out of the document across a task](#ios-ends-a-videos-full-screen-once-it-is-out-of-the-document-across-a-task) |
 | A Watch Together guest on Firefox for Android pressed full screen and got Android's own full screen, none of our controls. | [A video's own controls put the video itself full screen, and Firefox cannot hide that button](#a-videos-own-controls-put-the-video-itself-full-screen-and-firefox-cannot-hide-that-button) |
 | Safari's native HLS starts on the first variant listed, whatever start hint is given | [Safari's native HLS starts on the first variant listed, whatever start hint is given](#safaris-native-hls-starts-on-the-first-variant-listed-whatever-start-hint-is-given) |
 | The film page's hidden warm-up player loads nothing on iPhone. | [iPhone Safari loads nothing for a media element until the user has tapped it](#iphone-safari-loads-nothing-for-a-media-element-until-the-user-has-tapped-it) |
@@ -1057,6 +1058,32 @@ User-Agent (D263; the User-Agent is logged only).
   [WebKit bug 265438](https://bugs.webkit.org/show_bug.cgi?id=265438), "no fullscreen api functions available
   in iOS 17.2": NEW, where a WebKit engineer notes the iOS Fullscreen API was disabled again from Safari 17.2
   beta 3 (all checked 2026-10-08).
+
+### iOS ends a video's full screen once it is out of the document across a task
+
+- **Technology:** iOS Safari `<video>` in its own full screen (`webkitDisplayingFullscreen`,
+  `webkitPresentationMode` "fullscreen"); iOS 18.5.
+- **Symptom:** a sound-range change on the test iPhone, the film in iOS's player, dropped it back
+  into the page, paused; the next playback, readied in a second video, was refused its play there.
+- **Cause:** iOS's full screen belongs to the element. A video removed from the document and put
+  back in the same task keeps it and plays on; one out of the document across a task (put back
+  after a `setTimeout(0)`, or 300 ms later) loses it, its mode going to "inline", and pauses.
+  Pausing it keeps full screen, and so does emptying it in place (its `<source>`/`src` removed and
+  `load()` called while it stays in the document): hls.js attached again and played on. Why WebKit
+  ends it on a task boundary rather than at removal: unverified.
+- **What we do:** an ask-again while a press-readied video is in its own full screen
+  (`isInItsOwnFullScreen`, `web/packages/player/src/hidden.ts`) asks in that one video
+  (`videoKeptAcrossTheAsk`, `web/apps/web/src/play-handover.ts`): the old view's cleanup moves it,
+  in the same task, into a page-level park (`.film-player__parked`, `letGoOf` in
+  `web/apps/web/src/film-stage-video.ts`), empties it there, and the next playback's view appends it
+  from the park into its slot in one step (`placeVideo`). Inline, an iPhone hands over to a second
+  video as every browser does (the owner, 2026-12-11, "Yes, build both"). VQ485.
+- **Evidence:** **[staging]** the lead's measurements on the test iPhone, iOS 18.5,
+  2026-12-11, film 280 on staging, `webkitPresentationMode` "fullscreen": pause kept it; remove and
+  re-append in one task kept it and played on; remove, then re-append after `setTimeout(0)` or
+  300 ms, lost it (mode "inline", paused); emptying the source with `load()` in place kept it.
+  **[web]** searched, none found, 2026-12-11 (WebKit Bugzilla and Apple's developer forums show
+  full screen and DOM moves going out of step on other pages, not this rule).
 
 
 ### A video's own controls put the video itself full screen, and Firefox cannot hide that button

@@ -49,19 +49,24 @@ function isInPictureInPicture(
 }
 
 /**
+ * Whether media, any element, typed as WebKit's or not, is shown now in its own full screen, an
+ * iPhone's full-screen player (WebKit's webkitDisplayingFullscreen), not a page's element full screen.
+ */
+export function isInItsOwnFullScreen(media: object): boolean {
+  return "webkitDisplayingFullscreen" in media && media.webkitDisplayingFullscreen === true;
+}
+
+/**
  * Whether media, any element, is shown now where its page's controls are not, so a pause or a play
  * there is made by controls the page cannot mark (D630 §1): on a wireless receiver (AirPlay, D522
- * §2), in an iPhone's full-screen player (WebKit's webkitDisplayingFullscreen), or in picture in
- * picture.
+ * §2), in an iPhone's full-screen player (isInItsOwnFullScreen), or in picture in picture.
  */
 export function hasControlsBeyondThePage(
   media: object,
   page: Pick<HiddenPage, "pictureInPictureElement">,
 ): boolean {
   return (
-    isOnWirelessTarget(media) ||
-    ("webkitDisplayingFullscreen" in media && media.webkitDisplayingFullscreen === true) ||
-    isInPictureInPicture(media, page)
+    isOnWirelessTarget(media) || isInItsOwnFullScreen(media) || isInPictureInPicture(media, page)
   );
 }
 

@@ -108,10 +108,11 @@ describe("what the Play page shows as it asks again (play-opened.ts)", () => {
     opened: { state: "loaded", value: { decision: playing } },
     held: undefined,
     outgoing: undefined,
+    keptAcrossTheAsk: undefined,
     refusal: undefined,
   };
   const never = (): boolean => false;
-  const handing = { isStartPaused: never, isHandingOver: true };
+  const handing = { isStartPaused: never, keptAtTheAsk: undefined };
 
   it("keeps what plays on screen while the next is asked for, opened and readied, until it takes over", () => {
     const asking = seenAfter(seenPlaying, { phase: "asking" }, handing);
@@ -139,15 +140,19 @@ describe("what the Play page shows as it asks again (play-opened.ts)", () => {
     expect(seenAfter(first, { phase: "asking" }, handing).outgoing).toBeUndefined();
   });
 
-  // An iPhone's page (isEveryFullScreenAVideosOwn): the owner, 2026-12-11, "not for iphone".
-  it("takes what plays down as it asks again where it hands nothing over, as before", () => {
+  // The video on screen in iOS's own full screen (videoKeptAcrossTheAsk): the owner, 2026-12-11,
+  // "Yes, build both".
+  it("takes what plays down as it asks again in the video on screen, kept for the next", () => {
+    const video = document.createElement("video");
     const asking = seenAfter(
       seenPlaying,
       { phase: "asking" },
-      { isStartPaused: never, isHandingOver: false },
+      { isStartPaused: never, keptAtTheAsk: video },
     );
     expect(asking.outgoing).toBeUndefined();
     expect(asking.opened.state).toBe("loading");
     expect(asking.held).toBeUndefined();
+    expect(asking.keptAcrossTheAsk).toBe(video);
+    expect(seenAfter(asking, { phase: "asking" }, handing).keptAcrossTheAsk).toBeUndefined();
   });
 });

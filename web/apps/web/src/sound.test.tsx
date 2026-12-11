@@ -28,6 +28,7 @@ import {
 } from "./test-dom.tsx";
 import { directDecision, television, unmeasuredSound } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
+import { followPressesOfPlay, forgetVideoPressedForPlay } from "./video-pressed-for-play.ts";
 import { YourDevices } from "./your-devices.tsx";
 
 /** A decision to play the original, its sound 5.1 where isSurround. */
@@ -542,6 +543,48 @@ describe("another audio track, chosen mid-film (D230 §5)", () => {
   });
 });
 
+/** The routes of a page whose sound range is chosen once, asking again for "again"; heard kept. */
+function rangeRoutes(heard: Heard[] = []): ReturnType<typeof servedBy> {
+  return servedBy(
+    {
+      "POST /playback": [
+        [200, direct()],
+        [200, { ...direct(), mediaToken: "again" }],
+      ],
+      ...askedAgainRoutes,
+      "PUT /me/preferences": [204, undefined],
+      "GET /files/2/waits": [200, {}],
+      "GET /files/2/up-next": [200, {}],
+      "GET /files/2/trickplay": [404, {}],
+      "DELETE /playback/t": [204, null],
+    },
+    heard,
+  );
+}
+
+/** Runs test in an iPhone's browser (the video's own full screen), its videos press-readied. */
+async function asAnIphone(test: () => Promise<void>): Promise<void> {
+  Object.defineProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen", {
+    value: () => undefined,
+    configurable: true,
+  });
+  try {
+    followPressesOfPlay(document, true);
+    const link = document.createElement("a");
+    link.setAttribute("href", "/play/2");
+    link.addEventListener("click", (event) => {
+      event.preventDefault(); // the app's Link follows it; here nothing does
+    });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    await test();
+  } finally {
+    forgetVideoPressedForPlay();
+    Reflect.deleteProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen");
+  }
+}
+
 /** Chooses the range named text in the Sound menu's Dynamic range, as a person does. */
 async function rangeChosen(from: string, text: string): Promise<void> {
   if (mounted === undefined) {
@@ -662,45 +705,65 @@ describe("the dynamic range, kept for the device (D336 §2, §5)", () => {
     expect(readied).not.toBe(playing);
   });
 
-  // The test iPhone on staging, 2026-12-11: a second video taking over dropped iOS's own full screen
-  // and was refused its play; the owner: "Can we put it in but not for iphone?"
-  it("chosen on an iPhone, asks again in its one video, the one on screen taken down as before", async () => {
-    // An iPhone's browser: no element full screen, the video's own (film-fullscreen.ts).
-    Object.defineProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen", {
-      value: () => undefined,
-      configurable: true,
-    });
-    try {
-      mounted = await mount(
-        withServices(
-          <Play fileId={2} start={resumes} />,
-          servedBy({
-            "POST /playback": [
-              [200, direct()],
-              [200, { ...direct(), mediaToken: "again" }],
-            ],
-            ...askedAgainRoutes,
-            "PUT /me/preferences": [204, undefined],
-            "GET /files/2/waits": [200, {}],
-            "GET /files/2/up-next": [200, {}],
-            "GET /files/2/trickplay": [404, {}],
-            "DELETE /playback/t": [204, null],
-          }),
-        ),
-      );
-      const playing = mounted.container.querySelector("video");
+  // Inline, an iPhone hands over as every browser does: the owner, 2026-12-11, "Yes, build both".
+  it("chosen on an iPhone, its film not in its own full screen, readies what is asked for in the second video", async () => {
+    await asAnIphone(async () => {
+      mounted = await mount(withServices(<Play fileId={2} start={resumes} />, rangeRoutes()));
+      const playing = mounted.container.querySelector(".film-player__kept video");
       if (playing !== null) {
         Object.defineProperty(playing, "readyState", { value: 4, configurable: true });
       }
       await rangeChosen("Full range", "Night mode");
       await settleAnswers();
-      const videos = [...mounted.container.querySelectorAll("video")];
+      const shown = mounted.container.querySelector(".play-layer:not(.play-layer--readied) video");
+      const readied = mounted.container.querySelector(".play-layer--readied video");
+      expect(playing).toBeInstanceOf(HTMLVideoElement);
+      expect(shown).toBe(playing);
+      expect(readied).toBeInstanceOf(HTMLVideoElement);
+      expect(readied).not.toBe(playing);
+    });
+  });
+
+  // In iOS's own full screen, which is the element's and ends once it is out of the document across a
+  // task (the test iPhone, 2026-12-11): the ask is asked in that one video, kept in the document.
+  it("chosen on an iPhone in its own full screen, asks again in its one video, never out of the document", async () => {
+    await asAnIphone(async () => {
+      const heard: Heard[] = [];
+      mounted = await mount(withServices(<Play fileId={2} start={resumes} />, rangeRoutes(heard)));
+      const playing = mounted.container.querySelector(".film-player__kept video");
+      if (!(playing instanceof HTMLVideoElement)) {
+        throw new Error("the film plays in no kept video");
+      }
+      Object.defineProperty(playing, "readyState", { value: 4, configurable: true });
+      Object.defineProperty(playing, "webkitDisplayingFullscreen", {
+        value: true,
+        configurable: true,
+      });
+      const connected: boolean[] = [];
+      const placedIn: string[] = [];
+      const observer = new MutationObserver((records) => {
+        connected.push(playing.isConnected);
+        for (const record of records) {
+          if ([...record.addedNodes].includes(playing) && record.target instanceof Element) {
+            placedIn.push(record.target.className);
+          }
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      try {
+        await rangeChosen("Full range", "Night mode");
+        await settleUntil(() => playbackCauses(heard).length === 2);
+        await settleAnswers();
+        await settleUntil(() => placedIn.includes("film-player__kept"));
+      } finally {
+        observer.disconnect();
+      }
+      expect(placedIn).toEqual(["film-player__parked", "film-player__kept"]);
+      expect(connected.length).toBeGreaterThan(0);
+      expect(connected.every(Boolean)).toBe(true);
       expect(mounted.container.querySelector(".play-layer--readied")).toBeNull();
-      expect(videos).toHaveLength(1);
-      expect(videos[0]).not.toBe(playing);
-    } finally {
-      Reflect.deleteProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen");
-    }
+      expect([...mounted.container.querySelectorAll("video")]).toEqual([playing]);
+    });
   });
 
   it("chosen on the ladder, asks again for the sound made at it, the range shown as the server made it", async () => {
