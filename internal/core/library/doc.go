@@ -403,6 +403,10 @@
 //     TestScanSchedule_ANodeWatchesAFolderInsideAnotherOnlyThroughIt,
 //     TestScanRootOf_IsTheOutermostFolderAtOrAboveWithTheScopeWithinIt.
 //
+//   - A live folder is given to another library in one write, its row moving and nothing retired or
+//     scanned again; each library owes a pass. A give is refused where adding the folder to the other
+//     library would be (D671 §8). TestLibraries_AnAdminGivesALibrarysFolderToAnother.
+//
 //   - A person reaches an item when a library they reach covers a place of one of its files; lists
 //     show each item once; a detail names only the places they reach, an admin's every place; a play
 //     reads from a place they reach, the first before a copy, and falls back only among those; a

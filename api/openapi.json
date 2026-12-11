@@ -3084,6 +3084,32 @@
         ],
         "type": "object"
       },
+      "GiveLibraryRootInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "nodeName": {
+            "description": "The node's configured name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "path": {
+            "description": "One of the library's live folders",
+            "minLength": 1,
+            "type": "string"
+          },
+          "toLibraryId": {
+            "description": "The library it is given to",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nodeName",
+          "path",
+          "toLibraryId"
+        ],
+        "type": "object"
+      },
       "GroupBody": {
         "properties": {
           "hits": {
@@ -16661,6 +16687,57 @@
           }
         ],
         "summary": "Add a folder to a library, and scan it (D359)",
+        "tags": [
+          "Libraries"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/libraries/{id}/roots/give": {
+      "post": {
+        "operationId": "giveLibraryRoot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveLibraryRootInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Give a library's folder to another library, nothing retired and nothing scanned again (D671 §8)",
         "tags": [
           "Libraries"
         ],

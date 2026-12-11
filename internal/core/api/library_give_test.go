@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package api_test
+
+import (
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/kstenerud/orpheum/internal/core/api"
+)
+
+// D671 §8: an admin gives a library's live folder to another library: it is the other's at once, no
+// scan asked for, and what adding it there would refuse is refused.
+func TestLibraries_AnAdminGivesALibrarysFolderToAnother(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.connectNode(t, "/media")
+	for _, body := range []map[string]any{newShows("/media/video/shows"), {
+		"name": "Films", "kind": "film", "metadataSource": "tmdb", "changeDetection": "manual",
+		"isWritable": false, "nodeName": "local", "rootPaths": []string{"/media/films"},
+	}} {
+		if created := harness.do(t, http.MethodPost, "/libraries", admin, body); created.status != http.StatusCreated {
+			t.Fatalf("POST /libraries = %d %s", created.status, created.body)
+		}
+	}
+	scanned := slices.Clone(harness.nodes.scanned)
+	given := harness.do(t, http.MethodPost, "/libraries/1/roots/give", admin,
+		map[string]any{"nodeName": "local", "path": "/media/video/shows", "toLibraryId": 2})
+	if given.status != http.StatusAccepted {
+		t.Fatalf("POST /libraries/1/roots/give = %d %s", given.status, given.body)
+	}
+	if !slices.Equal(harness.nodes.scanned, scanned) {
+		t.Errorf("scans asked for after the give = %v; want none more than %v", harness.nodes.scanned, scanned)
+	}
+	listed := harness.do(t, http.MethodGet, "/libraries", admin, nil)
+	if at := strings.Index(listed.body, `"rootPath":"/media/video/shows"`); at < 0 ||
+		at < strings.Index(listed.body, `"name":"Films"`) {
+		t.Errorf("GET /libraries = %s; want the folder given among the films'", listed.body)
+	}
+	wantInvalidAt(t, harness.do(t, http.MethodPost, "/libraries/1/roots/give", admin,
+		map[string]any{"nodeName": "local", "path": "/media/video/shows", "toLibraryId": 2}),
+		http.StatusUnprocessableEntity, "body.path")
+	if added := harness.do(t, http.MethodPost, "/libraries/1/roots", admin,
+		map[string]any{"nodeName": "local", "path": "/media/films/inner"}); added.status != http.StatusAccepted {
+		t.Fatalf("POST /libraries/1/roots inside the films' folder = %d %s", added.status, added.body)
+	}
+	wantInvalidAt(t, harness.do(t, http.MethodPost, "/libraries/1/roots/give", admin,
+		map[string]any{"nodeName": "local", "path": "/media/films/inner", "toLibraryId": 2}),
+		http.StatusUnprocessableEntity, "body.path")
+	wantError(t, harness.do(t, http.MethodPost, "/libraries/2/roots/give", admin,
+		map[string]any{"nodeName": "local", "path": "/media/films", "toLibraryId": 9}),
+		http.StatusNotFound, api.CodeNotFound)
+}

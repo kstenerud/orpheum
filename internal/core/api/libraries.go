@@ -260,6 +260,7 @@ func (server *Server) registerLibraries() {
 	server.registerRescans()
 	server.registerLibraryFolders()
 	server.registerRepoints()
+	server.registerLibraryGive()
 }
 
 // registerLibraryRetirements registers what removes or moves a library's roots, files and nodes.

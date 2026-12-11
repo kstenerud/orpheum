@@ -90,6 +90,8 @@ type Admin struct {
 	// raises are the raises it reads the probe's versions from (UseRaises); the zero Set is the
 	// shipped ones.
 	raises raises.Set
+	// owePass asks for a library's identification pass (OwePassesBy); nil asks for none.
+	owePass func(libraryID int64)
 }
 
 // NewAdmin returns the admin service; scans is how it asks for a scan, and retirement what a retire

@@ -612,6 +612,7 @@ func (services *Services) libraryAdmin(parts Parts) *library.Admin {
 	admin.UseSettings(parts.Settings)
 	admin.UseLogger(parts.Logger)
 	admin.UseRaises(parts.Raises)
+	admin.OwePassesBy(func(libraryID int64) { services.pass.OwePass(libraryID) })
 	return admin
 }
 

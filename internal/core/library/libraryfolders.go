@@ -191,8 +191,9 @@ func (admin *Admin) libraryFolderOn(ctx context.Context, nodeName, path string) 
 // library's own (ErrRootCovered): there it adds nothing. A folder whose nearest above is another
 // library's is allowed, at any depth: what is under it is the library's from then on (D671 §1). It
 // returns the library's folders below path whose place path takes: those whose nearest folder above
-// would be path, and not another library's between them. The folder a repoint moves away from,
-// except, does not count; empty for none. A refusal is logged at warn.
+// would be path, and not another library's between them. The live folder at except, the one a repoint
+// moves away from or a give moves to the library, does not count, whichever library's it is; empty for
+// none. A refusal is logged at warn.
 func (admin *Admin) refuseCovered(
 	ctx context.Context, libraryID, nodeID int64, nodeName, path, except string,
 ) ([]string, error) {
@@ -203,7 +204,7 @@ func (admin *Admin) refuseCovered(
 	libraryOf := map[string]int64{}
 	var folders []string
 	for _, root := range roots {
-		if root.LibraryID == libraryID && root.RootPath == except {
+		if root.RootPath == except {
 			continue
 		}
 		libraryOf[root.RootPath] = root.LibraryID
