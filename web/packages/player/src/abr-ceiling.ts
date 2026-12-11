@@ -3,6 +3,7 @@
 import {
   commonStartForMs,
   commonStartLevel,
+  dataCapTop,
   giveUpFor,
   givenUpSample,
   givenUpText,
@@ -451,16 +452,21 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
 
   /** Gives level up, with every quality above it, and loads again from positionS below it (D266). */
   #giveUpUnplayable(level: number, positionS: number): void {
-    this.#dropFrom(level, positionS, "unplayable here");
-    this.#link.loadAgain(positionS);
+    if (this.#dropFrom(level, positionS, "unplayable here")) {
+      this.#link.loadAgain(positionS);
+    }
   }
 
   /**
    * Never chooses level, nor any quality above it, again, the ceiling lowered under it for why, and
-   * tells the core it proved unplayable on this device at positionS (D266 §4).
+   * tells the core it proved unplayable on this device at positionS (D266 §4); says whether it did.
+   * Every give-up passes here, and one of a quality given up already is refused, told and opened once.
    */
-  #dropFrom(level: number, positionS: number, why: string): void {
-    this.#unplayableFrom = Math.min(level, this.#unplayableFrom ?? level);
+  #dropFrom(level: number, positionS: number, why: string): boolean {
+    if (level >= (this.#unplayableFrom ?? Number.POSITIVE_INFINITY)) {
+      return false;
+    }
+    this.#unplayableFrom = level;
     if (this.#forced !== undefined && this.#forced >= this.#unplayableFrom) {
       this.#forced = undefined; // obeyed, it would load the quality given up
     }
@@ -474,6 +480,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
       positionMs: Math.round(positionS * 1000),
       isFilmsOwnPicture: level === ownPictureLevel(this.#hls.levels),
     });
+    return true;
   }
 
   /**
@@ -766,16 +773,9 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     );
   }
 
-  /**
-   * The highest quality the device's data cap lets it load (underDataCap, D488); every quality's
-   * with no cap, or before the levels are known.
-   */
+  /** The highest quality the device's data cap lets it load (dataCapTop, D488). */
   #dataCapTop(): number {
-    const { levels } = this.#hls;
-    const capKbps = this.#options.dataCapKbps?.();
-    return capKbps === undefined || levels.length === 0
-      ? Number.POSITIVE_INFINITY
-      : underDataCap(levels, levels.length - 1, capKbps);
+    return dataCapTop(this.#hls.levels, this.#options.dataCapKbps?.());
   }
 
   /**

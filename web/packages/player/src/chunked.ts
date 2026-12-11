@@ -16,7 +16,7 @@ import {
 
 import { fromCacheBy } from "./cache-hit.ts";
 import { FirstPieces } from "./first-piece.ts";
-import { giveUpWhatCannotBeDecoded, recoverFromDecodingErrors } from "./decode-recovery.ts";
+import { recoverFromDecodingErrors } from "./decode-recovery.ts";
 import { tooEarlyStatus, type PlaybackFailed } from "./failure.ts";
 import { ChunkErrorController, chunkLoadPolicy } from "./chunk-load-policy.ts";
 import { orpheumAbr, type OrpheumAbr } from "./abr-controller.ts";
@@ -645,8 +645,8 @@ export function choosingOptionsOf(
 
 /**
  * Tells onFailed when the playback cannot go on (failOnFatal), what failed with it; asks a failed load
- * again (loadOnAfterFailures); recovers once from a fatal decoding error, giving its quality up at a
- * second (recoverFromDecodingErrors), the own picture at the video's (giveUpWhatCannotBeDecoded); and
+ * again (loadOnAfterFailures); recovers once from a decoding error, hls.js's or the video's, giving its
+ * quality up at a second, the own picture at the video's first (recoverFromDecodingErrors); and
  * steps over a chunk the core cannot make (skipChunksNotMade), the film's own picture given up there
  * instead (D500 §2): each heard first, so failOnFatal passes it by. Returns the stopping.
  */
@@ -666,8 +666,8 @@ export function failOrLoadOn(
     note: linkNoter(video),
     carrierOf: mediaCarrierOf,
     quality: abr.choosing,
+    video,
   });
-  const stopUndecodable = giveUpWhatCannotBeDecoded(hls, video, abr.choosing);
   const stopSkipping = skipChunksNotMade(hls, video, {
     note: linkNoter(video),
     quality: abr.choosing,
@@ -676,7 +676,6 @@ export function failOrLoadOn(
   return () => {
     stopLoadingOn();
     stopRecoveringDecoding();
-    stopUndecodable();
     stopSkipping();
   };
 }

@@ -160,7 +160,8 @@ export type {
   ViewsPlayer,
 } from "./playback-session-parts.ts";
 export { LoadFailedAsks, loadFailedAsksAtMost } from "./load-failed-asks.ts";
-export { watchPersonsPause, whenCopyGivenUp, type CopyGivenUpCause } from "./persons-pause.ts";
+export { whenCopyGivenUp, type CopyGivenUpCause } from "./persons-pause.ts";
+export { watchPersonsPause } from "./watch-persons-pause.ts";
 export { PlayerSeen } from "./player-seen.ts";
 export type {
   AskedAgain,

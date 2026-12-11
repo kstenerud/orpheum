@@ -665,6 +665,16 @@ export function underDataCap(
 }
 
 /**
+ * The highest quality the device's data cap, capKbps, lets it load (underDataCap, D488); every
+ * quality's with no cap, or before the levels are known.
+ */
+export function dataCapTop(levels: readonly ChoiceLevel[], capKbps: number | undefined): number {
+  return capKbps === undefined || levels.length === 0
+    ? Number.POSITIVE_INFINITY
+    : underDataCap(levels, levels.length - 1, capKbps);
+}
+
+/**
  * The film's own picture, when a player in a Watch Together group keeps it: while its link carries
  * the picture's average rate, whatever share the controller keeps back for voice or a growing
  * buffer. Such a player stepped down to a quality the server made for it, adding an encode the

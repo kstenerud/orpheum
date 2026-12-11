@@ -120,6 +120,16 @@ describe("a quality whose chunk the browser refused to append (failing-files.md,
     hls.destroy();
   });
 
+  // hls.js tells one refusal again: at the media source's close (_onMediaSourceClose), and for each
+  // SourceBuffer a chunk of picture and sound is appended to.
+  it("is given up and told once, however often it is refused", () => {
+    const { hls, abr, unplayable } = playingTheTop();
+    hls.trigger(Events.ERROR, refusal(chunkOf(3), ErrorDetails.MEDIA_SOURCE_REQUIRES_RESET));
+    hls.trigger(Events.ERROR, refusal(chunkOf(3), ErrorDetails.MEDIA_SOURCE_REQUIRES_RESET));
+    expect([abr.choosing()?.topLevel(), unplayable.length]).toEqual([2, 1]);
+    hls.destroy();
+  });
+
   it("is never the lowest, which hls.js's own handling is left with", () => {
     const { hls, abr } = playingTheTop();
     hls.trigger(Events.ERROR, refusal(chunkOf(0), ErrorDetails.MEDIA_SOURCE_REQUIRES_RESET));

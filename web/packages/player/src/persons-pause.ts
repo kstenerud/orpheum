@@ -1,49 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { type OwnAskCause, type ReopenAt, startGateOf } from "@orpheum/sdk";
+import type { OwnAskCause, ReopenAt } from "@orpheum/sdk";
 
 import { playerFoundUnplayableEvent, unplayableOf } from "./chunked.ts";
-import { hasMedia } from "./play-video-events.ts";
 import { ownSoundGivenUpOf, playerOwnSoundGivenUpEvent } from "./skip-unmade.ts";
-
-/**
- * Whether the person paused video, as against its never having played or having failed, emptied or
- * ended, none of which a person asks for: a pause of one holding media, until it plays again (D375
- * §2, a person's pause). A pause of a video in error is the browser's: Chrome on a Mac paused file
- * 59121 as it errored decoding its own picture, and its playback, opened again, would have stood
- * paused (staging, 2026-12-11; giveUpWhatCannotBeDecoded). isPausedAtFirst is a pause the person made before this video, carried to it:
- * a film opened paused where its cast's receiver had it paused (D564 §1), or the video before it of
- * the same playback; it holds until the video plays. A cast started from the film keeps this pause,
- * the caster's, and no other (the owner, 2026-11-08; the web's play.tsx useNotesWhereItPlays). A
- * video its start gate holds, paused until enough is loaded where a seek took it, is paused by the
- * gate (isOwnPause) and by no person: its own picture given up while it was held, the film
- * opened again paused and never played (file 18553 on staging, 2026-12-10).
- */
-export function watchPersonsPause(
-  video: HTMLVideoElement,
-  isPausedAtFirst = false,
-): {
-  readonly isPaused: () => boolean;
-  readonly stop: () => void;
-} {
-  let isPaused = isPausedAtFirst;
-  const played = (): void => {
-    isPaused = false;
-  };
-  const paused = (): void => {
-    isPaused ||=
-      hasMedia(video) && !video.ended && video.error === null && !startGateOf(video).isOwnPause();
-  };
-  video.addEventListener("play", played);
-  video.addEventListener("pause", paused);
-  return {
-    isPaused: () => isPaused,
-    stop: () => {
-      video.removeEventListener("play", played);
-      video.removeEventListener("pause", paused);
-    },
-  };
-}
+import { watchPersonsPause } from "./watch-persons-pause.ts";
 
 /**
  * Why a playback is asked for again in place of the film's own picture or sound, copied, given up:

@@ -21,7 +21,8 @@ import {
 import { playChunked, type ChunkedPlayback } from "./chunked.ts";
 import type { PlaybackFailure } from "./failure.ts";
 import { LoadFailedAsks } from "./load-failed-asks.ts";
-import { watchPersonsPause, whenCopyGivenUp, type CopyGivenUpCause } from "./persons-pause.ts";
+import { whenCopyGivenUp, type CopyGivenUpCause } from "./persons-pause.ts";
+import { watchPersonsPause } from "./watch-persons-pause.ts";
 import { positionMs } from "./play-video-events.ts";
 import { startPlayReports, type PlayReports } from "./play-reports.ts";
 import {
