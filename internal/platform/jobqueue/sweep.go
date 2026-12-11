@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Sweep derives work from a program's durable state and queues it (D231 §3): the queue is a cache
@@ -62,7 +63,7 @@ func (queue *Queue[T]) RequestSweeps(names ...string) {
 
 // RunSweeps runs the named sweeps now, or all of them when none is named, in the order they were
 // added, and says how many jobs they added. A sweep that fails is logged, and the others still run;
-// one that panics fails, logged with its stack (Guard): it ran, and runs again when next due, so a
+// one that panics fails, logged with its stack (guard.Call): it ran, and runs again when next due, so a
 // panic ends neither the round nor the program (2026-12-11, the owner's call after a pass's panic
 // took the core down at every start).
 func (queue *Queue[T]) RunSweeps(ctx context.Context, names ...string) int {
@@ -77,7 +78,7 @@ func (queue *Queue[T]) RunSweeps(ctx context.Context, names ...string) int {
 			break
 		}
 		count := 0
-		err := Guard(func() error {
+		err := guard.Call(func() error {
 			var deriveErr error
 			count, deriveErr = sweep.Derive(ctx)
 			return deriveErr
@@ -88,7 +89,7 @@ func (queue *Queue[T]) RunSweeps(ctx context.Context, names ...string) int {
 		}
 		queue.sweeps.lastRunBy[sweep.Name] = queue.clock.Now()
 		queue.sweeps.mutex.Unlock()
-		if panicked, isPanic := panicOf(err); isPanic {
+		if panicked, isPanic := guard.PanicOf(err); isPanic {
 			queue.logger.ErrorContext(ctx, "a sweep panicked as it derived its work; the others still run",
 				panicked.LogFields(slogx.EventKey, "sweepPanicked", "sweep", sweep.Name)...)
 		} else if err != nil && ctx.Err() == nil {

@@ -187,6 +187,13 @@ func writeErrorAnswer(writer http.ResponseWriter, failure *Error) {
 	_, _ = writer.Write(encoded) //nolint:errcheck // the client went; nothing to tell
 }
 
+// AnswerPanicked answers a request whose handling panicked, which the server recovered and logged
+// with its stack (guard.HTTPServer), in the one shape: internal, 500, saying nothing of the panic
+// (D675 §8).
+func AnswerPanicked(writer http.ResponseWriter, _ *http.Request) {
+	writeErrorAnswer(writer, newError(http.StatusInternalServerError, CodeInternal, "internal error"))
+}
+
 // answerNoSuchRoute answers a path under the API's prefix that no route serves, or a method its route
 // does not take, in the one shape, as huma's own 404 and 405 are: notFound (codeForStatus). Without
 // it the request fell through to the web client's handler, which answered plain text (D675 §8).

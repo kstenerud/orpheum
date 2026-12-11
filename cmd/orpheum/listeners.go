@@ -3,9 +3,13 @@
 package main
 
 import (
+	"context"
 	"errors"
+	"log/slog"
 	"net"
 	"sync"
+
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // joinedListener accepts the connections of several listeners as one, so one HTTP server serves
@@ -26,10 +30,10 @@ type accepted struct {
 }
 
 // joinListeners is listeners accepted as one, the first's address its own.
-func joinListeners(listeners ...net.Listener) net.Listener {
+func joinListeners(ctx context.Context, logger *slog.Logger, listeners ...net.Listener) net.Listener {
 	joined := &joinedListener{listeners: listeners, accepted: make(chan accepted), closed: make(chan struct{})}
 	for _, listener := range listeners {
-		go func() {
+		guard.Go(ctx, logger, "acceptConnections", func() {
 			for {
 				connection, err := listener.Accept()
 				select {
@@ -44,7 +48,7 @@ func joinListeners(listeners ...net.Listener) net.Listener {
 					return
 				}
 			}
-		}()
+		})
 	}
 	return joined
 }

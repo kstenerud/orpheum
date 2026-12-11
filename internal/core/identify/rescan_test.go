@@ -5,7 +5,6 @@ package identify_test
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -18,13 +17,13 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/identify"
 	"github.com/kstenerud/orpheum/internal/core/identify/identifytest"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
-	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 	"github.com/kstenerud/orpheum/internal/testutil"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // rescanScans is the library admin as a rescan asks it: the scans it asked for, and whether a scan
@@ -773,15 +772,15 @@ func (panickingContext) Done() <-chan struct{}       { return nil }
 func (panickingContext) Err() error                  { return nil }
 func (panickingContext) Value(any) any               { panic("a read panicked") }
 
-// A rescan's end that panics, which the rescans' sweep survives (jobqueue.Guard), lets go of the
+// A rescan's end that panics, which the rescans' sweep survives (guard.Call), lets go of the
 // rescans' count, so the next end, and the sweep's next round, do not wait on it for good.
 func TestRescan_AnEndThatPanickedLeavesTheNextEndFreeToRun(t *testing.T) {
 	t.Parallel()
 	rescan := newTestLibrary(t, "movie", "nfo").rescanning()
-	err := jobqueue.Guard(func() error {
+	err := guard.Call(func() error {
 		return identify.EndRescan(panickingContext{}, rescan.matcher, 1)
 	})
-	if panicked, isPanic := errors.AsType[*jobqueue.PanicError](err); !isPanic || len(panicked.Stack) == 0 {
+	if panicked, isPanic := guard.PanicOf(err); !isPanic || len(panicked.Stack) == 0 {
 		t.Fatalf("the end in a panicking read answered %v, want its panic", err)
 	}
 	ended := make(chan error, 1)

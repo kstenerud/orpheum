@@ -5,8 +5,6 @@ package jobqueue
 import (
 	"context"
 	"errors"
-	"fmt"
-	"runtime/debug"
 	"time"
 )
 
@@ -176,41 +174,6 @@ func IsPermanent(err error) bool {
 
 func (failure *permanent) Error() string { return failure.err.Error() }
 func (failure *permanent) Unwrap() error { return failure.err }
-
-// PanicError is what a panic Guard recovered becomes: a handler's is the tool's failure, a sweep's
-// is its failure to derive. It holds the value it panicked with and the stack it panicked on.
-type PanicError struct {
-	Value any
-	Stack []byte
-}
-
-func (failure *PanicError) Error() string {
-	return fmt.Sprintf("the handler panicked: %v", failure.Value)
-}
-
-// LogFields are a log line's fields, those given and then the panic's value and stack: every
-// recovered panic is logged with both, under these keys.
-func (failure *PanicError) LogFields(fields ...any) []any {
-	return append(fields, "panicValue", fmt.Sprint(failure.Value), "stack", string(failure.Stack))
-}
-
-// Guard calls call and answers what it answers, a panic in it recovered and answered as a
-// *PanicError with its value and stack: so one job's handler, one sweep or one library's pass after
-// a scan cannot bring the program down (D233 §6). The caller logs it, with LogFields.
-func Guard(call func() error) (err error) {
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			err = &PanicError{Value: recovered, Stack: debug.Stack()}
-		}
-	}()
-	return call()
-}
-
-// panicOf is the panic Guard answered err for, if it did.
-func panicOf(err error) (*PanicError, bool) {
-	panicked, isPanic := err.(*PanicError) //nolint:errorlint // Guard's own answer, never wrapped
-	return panicked, isPanic
-}
 
 // ErrOverdue is an assigned job whose machine did not say how it ended by its time: the job's own
 // failure, retried after its back-off.

@@ -22,6 +22,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/pacing"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // propagationWaitOf is how long a DNS-01 challenge's record is given to reach the name's servers:
@@ -116,7 +117,7 @@ func listenForClients(ctx context.Context, server ServerConfig, logger *slog.Log
 	if err != nil {
 		return nil, errors.Join(err, listener.Close())
 	}
-	return joinListeners(listener, thisMachine), nil
+	return joinListeners(ctx, logger, listener, thisMachine), nil
 }
 
 // listenForHTTPS listens where HTTPS is served: https.listen, and the port meant for the internet alone
@@ -134,7 +135,7 @@ func listenForHTTPS(ctx context.Context, https HTTPSConfig, logger *slog.Logger)
 		return nil, errors.Join(fmt.Errorf("listen for HTTPS from away on %s: %w", https.AwayListen, err),
 			listener.Close())
 	}
-	return joinListeners(listener, away), nil
+	return joinListeners(ctx, logger, listener, away), nil
 }
 
 // listenAndServeHTTPS serves handler over HTTPS on https.listen, as serveHTTPS says: at once for a
@@ -209,17 +210,17 @@ func serveHTTPS(
 	ctx context.Context, config Config, listener net.Listener, certificates certificateSource,
 	handler http.Handler, logger *slog.Logger,
 ) func() error {
-	server := withFrontDoorErrorLog(&http.Server{
+	server := guard.HTTPServer(logger, "https", withFrontDoorErrorLog(&http.Server{
 		Handler: handler, ReadHeaderTimeout: config.readHeaderTimeout(), ConnContext: pacing.ConnContext,
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: certificates.GetCertificate},
-	}, logger)
+	}, logger), api.AnswerPanicked)
 	done := make(chan struct{})
-	go func() {
+	guard.Go(ctx, logger, "httpsServe", func() {
 		defer close(done)
 		if serveErr := server.ServeTLS(listener, "", ""); !errors.Is(serveErr, http.ErrServerClosed) {
 			logger.ErrorContext(ctx, "the HTTPS server stopped", slogx.EventKey, "httpsServerStopped", "err", serveErr)
 		}
-	}()
+	})
 	logger.InfoContext(ctx, "serving HTTPS",
 		slogx.EventKey, "httpsServing", "domain", config.HTTPS.Domain, "address", listener.Addr().String())
 	return func() error {

@@ -18,6 +18,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/atomics"
+	"github.com/kstenerud/orpheum/pkg/guard"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -241,10 +242,10 @@ func keepRunRecord(ctx context.Context, instance Instance, kind instanceKind, lo
 	mark := beginRun(ctx, instance.recentLogFolder(), version, string(kind), clock.System{}, logger)
 	aliveCtx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
-	go func() {
+	guard.Go(ctx, logger, "runRecord", func() {
 		defer close(done)
-		mark.keepAlive(aliveCtx)
-	}()
+		guard.Loop(aliveCtx, logger, clock.System{}, "runRecord", mark.keepAlive)
+	})
 	return func() {
 		cancel()
 		<-done

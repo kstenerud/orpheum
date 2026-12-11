@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Handler runs one job. Its answer says what happens next (answers.go): nil finishes it.
@@ -409,8 +410,8 @@ func (runner *Runner[T]) handle(
 	}
 	runner.queue.trackCancel(job.ID, stop)
 	defer runner.queue.untrackCancel(job.ID)
-	answer = Guard(func() error { return runner.handler(jobCtx, job) })
-	if panicked, isPanic := panicOf(answer); isPanic {
+	answer = guard.Call(func() error { return runner.handler(jobCtx, job) })
+	if panicked, isPanic := guard.PanicOf(answer); isPanic {
 		runner.queue.logger.ErrorContext(ctx, "a job's handler panicked",
 			panicked.LogFields(slogx.EventKey, "jobPanicked", "kind", job.Kind, "target", job.Target)...)
 		return false, &toolError{err: panicked, isPanic: true}

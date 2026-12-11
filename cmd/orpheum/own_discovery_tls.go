@@ -23,6 +23,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // discoveryCertificateLook is how often a household's own discovery looks whether its certificate
@@ -47,15 +48,15 @@ type discoveryServing struct {
 func serveOwnDiscovery(
 	ctx context.Context, config discoveryConfig, listener net.Listener, handler http.Handler, serving discoveryServing,
 ) error {
-	server := &http.Server{
+	server := guard.HTTPServer(serving.logger, "ownDiscovery", &http.Server{
 		Handler: handler, ReadHeaderTimeout: 10 * time.Second,
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
 		ErrorLog:  slog.NewLogLogger(serving.logger.Handler(), slog.LevelDebug),
-	}
-	go func() {
-		<-ctx.Done()
+	}, nil)
+	stop := guard.AfterContext(ctx, serving.logger, "ownDiscoveryClose", func() {
 		_ = server.Close() //nolint:errcheck // stopping
-	}()
+	})
+	defer stop()
 	var err error
 	switch config.certificate {
 	case certificateACME:
@@ -65,7 +66,11 @@ func serveOwnDiscovery(
 		}
 		server.TLSConfig.GetCertificate = service.GetCertificate
 		server.TLSConfig.NextProtos = []string{acme.ALPNProto}
-		go keepCertificateRenewed(ctx, service, serving)
+		guard.Go(ctx, serving.logger, "discoveryCertificate", func() {
+			guard.Loop(ctx, serving.logger, clock.System{}, "discoveryCertificate", func(ctx context.Context) {
+				keepCertificateRenewed(ctx, service, serving)
+			})
+		})
 		err = server.ServeTLS(listener, "", "")
 	case certificateFiles:
 		err = server.ServeTLS(listener, config.certificateFile, config.keyFile)

@@ -5,7 +5,6 @@ package main
 import (
 	"context"
 	"log/slog"
-	"sync"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/artwork"
@@ -13,7 +12,9 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/resourceuse"
 	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // raiseInterestEvery is how often the work of interest is raised and released: a bound on how late
@@ -49,60 +50,65 @@ func startBackgroundLoops(ctx context.Context, opened openedServices, logger *sl
 	}
 	joinQueueToExchanges(core.Queue, core.Exchanges)
 	loopsContext, cancel := context.WithCancel(ctx)
-	var loops sync.WaitGroup
+	loops := &neededLoops{ctx: loopsContext, logger: logger, clock: clock.System{}}
 	for _, running := range core.KindRunners(artworkRetrySchedule) {
-		loops.Go(func() {
-			// A runner looks for due jobs each second, and at once when the queue wakes it (a new
-			// job, an unparked destination), so the tick only catches a retry coming due.
-			ticker := time.NewTicker(time.Second)
-			defer ticker.Stop()
-			if err := running.Runner.Run(loopsContext, ticker.C); err != nil {
+		// A runner looks for due jobs each second, and at once when the queue wakes it (a new job, an
+		// unparked destination), so the tick only catches a retry coming due.
+		name := "jobRunner " + string(running.Kind)
+		loops.start(name, everyTick(time.Second, func(ctx context.Context, tick <-chan time.Time) {
+			if err := running.Runner.Run(ctx, tick); err != nil {
 				logger.ErrorContext(ctx, "a job queue stopped",
 					slogx.EventKey, "jobQueueStopped", "kind", string(running.Kind), "err", err)
 			}
-		})
+		}))
 	}
-	loops.Go(func() {
-		// A node lists the work it holds at each of its status ticks, renewing each attempt's lease;
-		// a lapsed lease is looked for every silenceCheckEvery.
-		ticker := time.NewTicker(silenceCheckEvery)
-		defer ticker.Stop()
-		core.Exchanges.Watch(loopsContext, ticker.C)
-	})
+	// A node lists the work it holds at each of its status ticks, renewing each attempt's lease; a
+	// lapsed lease is looked for every silenceCheckEvery.
+	loops.start("nodeLeases", everyTick(silenceCheckEvery, core.Exchanges.Watch))
 	core.AddSweeps(logger)
-	loops.Go(func() {
-		core.Queue.Sweeping(loopsContext)
-	})
-	loops.Go(func() {
-		ticker := time.NewTicker(demoteUnwantedEvery)
-		defer ticker.Stop()
-		demoteUnwanted(loopsContext, core.Queue, core.Exchanges, ticker.C, logger)
-	})
+	loops.start("sweeps", core.Queue.Sweeping)
+	loops.start("demoteUnwanted", everyTick(demoteUnwantedEvery, func(ctx context.Context, tick <-chan time.Time) {
+		demoteUnwanted(ctx, core.Queue, core.Exchanges, tick, logger)
+	}))
 	if core.Interest != nil {
-		loops.Go(func() {
-			ticker := time.NewTicker(raiseInterestEvery)
-			defer ticker.Stop()
-			core.Interest.Run(loopsContext, ticker.C)
-		})
+		loops.start("raiseInterest", everyTick(raiseInterestEvery, core.Interest.Run))
 	}
 	if core.API.Trakt != nil {
-		loops.Go(func() {
-			// A started Trakt link is polled at Trakt's interval and a link refreshed near its expiry;
-			// the tick only looks for what is due (D610).
-			ticker := time.NewTicker(time.Second)
-			defer ticker.Stop()
-			core.API.Trakt.Run(loopsContext, ticker.C)
-		})
+		// A started Trakt link is polled at Trakt's interval and a link refreshed near its expiry; the
+		// tick only looks for what is due (D610).
+		loops.start("trakt", everyTick(time.Second, core.API.Trakt.Run))
 	}
-	loops.Go(func() {
-		ticker := time.NewTicker(pruneFinishedEvery)
+	loops.start("pruneFinished", everyTick(pruneFinishedEvery, func(ctx context.Context, tick <-chan time.Time) {
+		pruneFinished(ctx, core.Queue, tick, logger)
+	}))
+	startUpkeep(opened, loops, logger)
+	loops.start("discovery", opened.discovery.Run)
+	loops.start("portMapping", opened.portMapping.Run)
+	return func() { cancel(); loops.group.Wait() }, nil
+}
+
+// neededLoops are the loops the core needs while it runs: each restarted after a panic, after a
+// growing wait, called afresh so its ticker and the state it builds are new (guard.Loop).
+type neededLoops struct {
+	ctx    context.Context //nolint:containedctx // the loops' one lifetime, which each loop is started in
+	logger *slog.Logger
+	clock  guard.Clock // the system's, or a test's
+	group  guard.Group
+}
+
+// start starts the loop named name, guarded.
+func (loops *neededLoops) start(name string, loop func(context.Context)) {
+	loops.group.Loop(loops.ctx, loops.logger, loops.clock, name, loop)
+}
+
+// everyTick is a loop given a ticker of its own at every, made each time the loop starts and stopped
+// as it returns, so a restarted loop never shares its ticker with the one that panicked.
+func everyTick(every time.Duration, loop func(context.Context, <-chan time.Time)) func(context.Context) {
+	return func(ctx context.Context) {
+		ticker := time.NewTicker(every)
 		defer ticker.Stop()
-		pruneFinished(loopsContext, core.Queue, ticker.C, logger)
-	})
-	startUpkeep(loopsContext, opened, &loops, logger)
-	loops.Go(func() { opened.discovery.Run(loopsContext) })
-	loops.Go(func() { opened.portMapping.Run(loopsContext) })
-	return func() { cancel(); loops.Wait() }, nil
+		loop(ctx, ticker.C)
+	}
 }
 
 // startUpkeep starts, on loops, the loops that keep things tidy until ctx ends: the artwork
@@ -112,40 +118,28 @@ func startBackgroundLoops(ctx context.Context, opened openedServices, logger *sl
 // record of what the core and each node use of their machines, each minute (internal/core/resourceuse;
 // a minute's ticker no test waits out, VQ257), and the problem reports past their 60 days, deleted as
 // the core starts and each hour after (D524 §4).
-func startUpkeep(ctx context.Context, opened openedServices, loops *sync.WaitGroup, logger *slog.Logger) {
+func startUpkeep(opened openedServices, loops *neededLoops, logger *slog.Logger) {
 	dependencies := opened.core.API
-	loops.Go(func() { maintainArtworkCache(ctx, dependencies.Artwork, opened.settings, logger) })
-	loops.Go(func() { writeSessionUses(ctx, dependencies.Auth, opened.settings, logger) })
-	loops.Go(func() {
-		ticker := time.NewTicker(uploadLogEvery)
-		defer ticker.Stop()
-		dependencies.Playback.WatchUpload(ctx, ticker.C, logger)
+	loops.start("artworkCacheUpkeep", func(ctx context.Context) {
+		maintainArtworkCache(ctx, dependencies.Artwork, opened.settings, logger)
 	})
-	loops.Go(func() {
-		ticker := time.NewTicker(uploadKeptEvery)
-		defer ticker.Stop()
-		dependencies.Playback.KeepUnderShare(ctx, ticker.C, logger)
+	loops.start("sessionUses", func(ctx context.Context) {
+		writeSessionUses(ctx, dependencies.Auth, opened.settings, logger)
 	})
-	loops.Go(func() {
-		ticker := time.NewTicker(togetherStaleEvery)
-		defer ticker.Stop()
-		endStaleTogether(ctx, dependencies.Together, opened.settings, ticker.C, logger)
-	})
-	loops.Go(func() {
-		ticker := time.NewTicker(castsGoneEvery)
-		defer ticker.Stop()
-		endGoneCasts(ctx, dependencies.Live, dependencies.Together, dependencies.Auth, ticker.C, logger)
-	})
-	loops.Go(func() {
-		ticker := time.NewTicker(resourceuse.Every)
-		defer ticker.Stop()
-		dependencies.ResourceUse.Run(ctx, ticker.C)
-	})
-	loops.Go(func() {
-		ticker := time.NewTicker(problemReportsExpireEvery)
-		defer ticker.Stop()
-		dependencies.ProblemReports.Expiring(ctx, ticker.C)
-	})
+	loops.start("uploadLog", everyTick(uploadLogEvery, func(ctx context.Context, tick <-chan time.Time) {
+		dependencies.Playback.WatchUpload(ctx, tick, logger)
+	}))
+	loops.start("uploadShare", everyTick(uploadKeptEvery, func(ctx context.Context, tick <-chan time.Time) {
+		dependencies.Playback.KeepUnderShare(ctx, tick, logger)
+	}))
+	loops.start("togetherLifetimes", everyTick(togetherStaleEvery, func(ctx context.Context, tick <-chan time.Time) {
+		endStaleTogether(ctx, dependencies.Together, opened.settings, tick, logger)
+	}))
+	loops.start("castsGone", everyTick(castsGoneEvery, func(ctx context.Context, tick <-chan time.Time) {
+		endGoneCasts(ctx, dependencies.Live, dependencies.Together, dependencies.Auth, tick, logger)
+	}))
+	loops.start("resourceUse", everyTick(resourceuse.Every, dependencies.ResourceUse.Run))
+	loops.start("problemReportsExpire", everyTick(problemReportsExpireEvery, dependencies.ProblemReports.Expiring))
 }
 
 // problemReportsExpireEvery is how often the problem reports past their 60 days are deleted

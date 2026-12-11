@@ -14,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/ownrelay"
 	"github.com/kstenerud/orpheum/internal/core/turn"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // openOwnRelay is the household's own relay, paired or not, its household named from the core's
@@ -30,7 +31,9 @@ func openOwnRelay(ctx context.Context, opened openedServices, logger *slog.Logge
 	if err != nil {
 		return nil, err
 	}
-	go service.Run(ctx)
+	guard.Go(ctx, logger, "ownRelay", func() {
+		guard.Loop(ctx, logger, clock.System{}, "ownRelay", service.Run)
+	})
 	return service, nil
 }
 

@@ -28,6 +28,7 @@ import (
 	"github.com/kstenerud/orpheum/discovery/trust"
 	"github.com/kstenerud/orpheum/internal/platform/build"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/pkg/guard"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -71,11 +72,9 @@ func commandDevDiscovery(ctx context.Context, call invocation) int {
 	if err != nil {
 		return call.fail(errors.Join(err, listener.Close()))
 	}
-	server := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}
-	go func() {
-		<-ctx.Done()
-		_ = server.Close() //nolint:errcheck // stopping
-	}()
+	server := guard.HTTPServer(logger, "devDiscovery", &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}, nil)
+	stop := guard.AfterContext(ctx, logger, "devDiscoveryClose", func() { _ = server.Close() }) //nolint:errcheck // stopping
+	defer stop()
 	// The browser tier's test reads the address it serves at from this line.
 	fmt.Fprintf(call.stdout, "serving the discovery at %s\n", base) //nolint:errcheck // as above
 	if err = server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {

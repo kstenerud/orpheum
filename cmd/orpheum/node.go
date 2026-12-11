@@ -17,7 +17,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/node/agent"
@@ -46,6 +45,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/selfuse"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/unixsocket"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // coreSocketName is the core's socket's name in its instance's run directory (cut-a §2, D242 §7).
@@ -355,9 +355,9 @@ func startWatching(
 		IsOnNetworkFilesystem: onNetworkFilesystem(ctx, findDevices, logger),
 		Folders:               folders,
 	}, clock.System{}, logger)
-	var watching sync.WaitGroup
+	var watching guard.Group
 	watchCtx, stop := context.WithCancel(ctx)
-	watching.Go(func() { watcher.Run(watchCtx) })
+	watching.Loop(watchCtx, logger, clock.System{}, "folderWatch", watcher.Run)
 	return watcher, func() {
 		stop()
 		watching.Wait()
@@ -475,13 +475,13 @@ func serveBytes(
 	if err != nil {
 		return nil, "", errors.Join(err, listener.Close())
 	}
-	httpServer := &http.Server{
+	httpServer := guard.HTTPServer(logger, "byteSocket", &http.Server{
 		Handler: handler, ReadHeaderTimeout: time.Duration(config.Node.ReadHeaderTimeoutSeconds) * time.Second,
-	}
+	}, nil)
 	logger.InfoContext(ctx, "serving the byte socket", slogx.EventKey, "byteSocketServing",
 		"socket", listener.Addr().String())
-	var serving sync.WaitGroup
-	serving.Go(func() {
+	var serving guard.Group
+	serving.Go(ctx, logger, "byteSocketServe", func() {
 		if serveErr := httpServer.Serve(listener); !errors.Is(serveErr, http.ErrServerClosed) {
 			logger.ErrorContext(ctx, "the byte socket stopped", slogx.EventKey, "byteSocketStopped", "err", serveErr)
 		}

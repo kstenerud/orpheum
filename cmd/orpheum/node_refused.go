@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 const (
@@ -120,8 +121,8 @@ func startTryingRefusedAgain(ctx context.Context, retaker *choiceRetaker, settin
 	ctx, cancel := context.WithCancel(ctx)
 	measure := speedtrial.MeasureForChoice(retaker.runner, settings.clipsDir, settings.clock)
 	kernelCache, _ := kernelCacheMade(settings.kernelCache) //nolint:errcheck // the start's choice warned of it
-	var going sync.WaitGroup
-	going.Go(func() {
+	var going guard.Group
+	going.Go(ctx, retaker.logger, "refusedEncoderRetry", func() {
 		trials := refusedTrials{runner: retaker.runner, kernelCache: kernelCache, measure: measure, speed: retaker}
 		tryRefusedAgain(ctx, trials, choice, settings.clock,
 			func(again encode.Choice) { retaker.take(ctx, again) })

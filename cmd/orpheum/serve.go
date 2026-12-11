@@ -15,7 +15,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/internal/core/api"
@@ -42,6 +41,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/pacing"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // composeFileOf is the compose file the System page is told of: the version that started the server,
@@ -104,12 +104,12 @@ func serveRun(
 	// Requests over WebRTC data channels reach the same handler as those over TCP (D273 §8).
 	rtc := webRTCOf(ctx, server, config, homeRule, logger)
 	defer func() { err = errors.Join(err, rtc.Close()) }()
-	httpServer := withFrontDoorErrorLog(&http.Server{
+	httpServer := guard.HTTPServer(logger, "http", withFrontDoorErrorLog(&http.Server{
 		Handler:           server.LANHandler(lanHostNames(config)),
 		ReadHeaderTimeout: config.readHeaderTimeout(), ConnContext: pacing.ConnContext,
-	}, logger)
-	var serving sync.WaitGroup
-	serving.Go(func() {
+	}, logger), api.AnswerPanicked)
+	var serving guard.Group
+	serving.Go(ctx, logger, "httpServe", func() {
 		if serveErr := httpServer.Serve(listener); !errors.Is(serveErr, http.ErrServerClosed) {
 			logger.ErrorContext(ctx, "the HTTP server stopped", slogx.EventKey, "httpServerStopped", "err", serveErr)
 		}

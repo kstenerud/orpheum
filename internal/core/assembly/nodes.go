@@ -27,9 +27,9 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/systemvideos"
 	"github.com/kstenerud/orpheum/internal/core/waits"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
-	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/platform/localtime"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Nodes are the node channel as the core's services ask it, nodes.Service or a test's fake: the work
@@ -170,17 +170,17 @@ func newIngester(services *Services, parts Parts) *library.Ingester {
 	ingester.UseCache(parts.Cache)
 	// The pass runs on the node's request that ended the scan, after the scan is stored: one that
 	// panics fails as one that errs does, with its stack, so the node's result is still taken and the
-	// passes' sweep tries the library again (jobqueue.Guard, 2026-12-11).
+	// passes' sweep tries the library again (guard.Call, 2026-12-11).
 	ingester.SetOnScanEnded(func(ctx context.Context, libraryID int64) {
 		var report identify.Report
-		err := jobqueue.Guard(func() error {
+		err := guard.Call(func() error {
 			var passErr error
 			report, passErr = pass.IdentifyLibrary(ctx, libraryID)
 			return passErr
 		})
 		if err != nil {
 			fields := []any{slogx.EventKey, "identificationFailed", "libraryId", libraryID, "err", err}
-			if panicked, isPanic := errors.AsType[*jobqueue.PanicError](err); isPanic {
+			if panicked, isPanic := guard.PanicOf(err); isPanic {
 				fields = panicked.LogFields(fields...)
 			}
 			logger.ErrorContext(ctx, "identification failed; the scan is stored and the next one tries again",

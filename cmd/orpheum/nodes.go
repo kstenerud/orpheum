@@ -7,10 +7,10 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"sync"
 
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/unixsocket"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // runNodeChannel serves the node channel on the core's socket, which each node dials; the returned
@@ -27,9 +27,10 @@ func runNodeChannel(
 	if err != nil {
 		return nil, errors.Join(err, listener.Close())
 	}
-	server := &http.Server{Handler: handler, ReadHeaderTimeout: config.readHeaderTimeout()}
-	var running sync.WaitGroup
-	running.Go(func() {
+	server := guard.HTTPServer(logger, "nodeChannel",
+		&http.Server{Handler: handler, ReadHeaderTimeout: config.readHeaderTimeout()}, nil)
+	var running guard.Group
+	running.Go(ctx, logger, "nodeChannelServe", func() {
 		if serveErr := server.Serve(listener); !errors.Is(serveErr, http.ErrServerClosed) {
 			logger.ErrorContext(ctx, "the node channel stopped", slogx.EventKey, "nodeChannelStopped", "err", serveErr)
 		}

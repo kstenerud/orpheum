@@ -4,6 +4,7 @@ package main
 
 import (
 	"errors"
+	"log/slog"
 	"net"
 	"testing"
 )
@@ -21,7 +22,7 @@ func TestJoinListeners_AcceptsFromEachAndClosesThemAll(t *testing.T) {
 		return listener
 	}
 	house, thisMachine := listen(), listen()
-	joined := joinListeners(house, thisMachine)
+	joined := joinListeners(t.Context(), slog.New(slog.DiscardHandler), house, thisMachine)
 	if joined.Addr().String() != house.Addr().String() {
 		t.Errorf("the joined address is %s; want the first's, %s", joined.Addr(), house.Addr())
 	}

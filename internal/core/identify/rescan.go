@@ -666,7 +666,7 @@ func (matcher *Matcher) endRescan(ctx context.Context, rescanID int64, givenUp e
 
 // takeEndedRescan deletes the rescan if it is ended, and counts it no more, holding the rescans'
 // count meanwhile: let go on every way out, a panic's too, which the rescans' sweep survives
-// (jobqueue.Guard), so its next round does not wait on the count for good.
+// (guard.Call), so its next round does not wait on the count for good.
 func (matcher *Matcher) takeEndedRescan(
 	ctx context.Context, rescanID int64, givenUp error,
 ) (cachegen.Rescan, bool, error) {
