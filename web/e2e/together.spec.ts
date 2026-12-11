@@ -340,14 +340,13 @@ async function addAKeyToTheFirstPing(page: Page, key: string): Promise<void> {
   let isAdded = false;
   await page.routeWebSocket(/\/api\/v1\/socket$/u, (socket) => {
     const core = socket.connectToServer();
+    // A Watch Together socket's hello names its channel (D675 §5); the live channel's pings are let be.
+    let isTogether = false;
     socket.onMessage((sent) => {
-      // A Watch Together ping says its version; the live channel's, which says none, is let be.
-      if (
-        !isAdded &&
-        typeof sent === "string" &&
-        sent.startsWith('{"v":') &&
-        sent.includes('"type":"ping"')
-      ) {
+      if (typeof sent === "string" && sent.includes('"type":"hello"')) {
+        isTogether = sent.includes('"channel":"together"');
+      }
+      if (!isAdded && isTogether && typeof sent === "string" && sent.includes('"type":"ping"')) {
         const message: unknown = JSON.parse(sent);
         if (typeof message === "object" && message !== null) {
           isAdded = true;

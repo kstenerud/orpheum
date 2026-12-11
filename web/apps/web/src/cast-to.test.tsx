@@ -30,8 +30,9 @@ import { forgetEveryAnswer, rememberAnswer } from "./use-resource.ts";
 import { fakeTogetherServer, liveAndSession, type FakeTogetherServer } from "./test-together.ts";
 import type { PlayedHereFrom } from "./play-opened.ts";
 
-/** The hello a signed-in page opens its live channel with (D416 §11). */
-const liveHello = { v: 5, type: "hello", channel: "live", sessionToken: "token" };
+/** The hello a signed-in page opens its live channel with (D416 §11), named (D675 §6), no build named. */
+const signedInHello = { v: 5, type: "hello", channel: "live", sessionToken: "token" };
+const liveHello = { ...signedInHello, name: "orpheum-web" };
 
 /** A cast's session of one welcoming a device, nothing on yet. */
 const castWelcome = {

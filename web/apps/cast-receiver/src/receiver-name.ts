@@ -3,7 +3,7 @@
 import { buildOfPage } from "@orpheum/sdk-web";
 
 /** The receiver's codebase's name, said in each hello beside its release (D675 §6). */
-export const receiverName = "orpheum-cast";
+const receiverName = "orpheum-cast";
 
 /**
  * What the receiver says of itself in each hello (D675 §6): its name, and its release, the build its
