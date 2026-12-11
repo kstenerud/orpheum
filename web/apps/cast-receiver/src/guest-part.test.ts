@@ -195,6 +195,27 @@ describe("a Chromecast taking a Watch Together guest's part (D518 §1)", () => {
     expect(guest.ended).toEqual([]);
   });
 
+  it("says the receiver's name and release, its build, in its session's hello (D675 §6)", () => {
+    const build = document.createElement("meta");
+    build.name = "orpheum-build";
+    build.content = "v0.9.1-3-gabc";
+    document.head.append(build);
+    try {
+      const guest = guestsPart();
+      const stop = guest.part.start();
+      guest.socket()?.onOpen();
+      expect(JSON.parse(guest.sent[0] ?? "{}")).toMatchObject({
+        type: "hello",
+        credential: "the-guests-membership",
+        name: "orpheum-cast",
+        release: "v0.9.1-3-gabc",
+      });
+      stop();
+    } finally {
+      build.remove();
+    }
+  });
+
   it("ends, its session let go of, as the guest is removed or the session ends (D518 §2)", () => {
     for (const reason of ["ejected", "hostEnded"] as const) {
       const guest = guestsPart();

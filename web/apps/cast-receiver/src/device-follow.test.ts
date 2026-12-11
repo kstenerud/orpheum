@@ -181,6 +181,31 @@ describe("a Chromecast plays its cast's film along with the session as every pla
     document.body.replaceChildren();
   });
 
+  it("says the receiver's name and release, its build, in the hello of its live connection and of its cast's session (D675 §6)", async () => {
+    const build = document.createElement("meta");
+    build.name = "orpheum-build";
+    build.content = "v0.9.1-3-gabc";
+    document.head.append(build);
+    try {
+      const { sent, stop } = await leadingFilm7();
+      const hellos = sent
+        .map((text) => JSON.parse(text) as { type?: string; channel?: string })
+        .filter((frame) => frame.type === "hello");
+      expect(hellos).toHaveLength(2);
+      expect(hellos).toEqual([
+        expect.objectContaining({ name: "orpheum-cast", release: "v0.9.1-3-gabc" }),
+        expect.objectContaining({
+          channel: "together",
+          name: "orpheum-cast",
+          release: "v0.9.1-3-gabc",
+        }),
+      ]);
+      stop();
+    } finally {
+      build.remove();
+    }
+  });
+
   it("pauses, plays and seeks as its remote has the group do, by the SDK's follower", async () => {
     const { session, asked, stop } = await leadingFilm7();
     asked.length = 0;
