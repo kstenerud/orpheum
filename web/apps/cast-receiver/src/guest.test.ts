@@ -272,6 +272,70 @@ describe("a Google Cast device casting under a grant (D465 §2)", () => {
     expect(overs).toBe(1);
   });
 
+  // D675 §9: no cast of this receiver's version can go on, so it says why and the TV goes idle.
+  it("refused for its version, before it was ready or after, tells its sender so and goes home", async () => {
+    for (const isWelcomed of [false, true]) {
+      const sockets: Parameters<OpenTogetherSocket>[0][] = [];
+      const answers: GuestAnswer[] = [];
+      let wentHome = 0;
+      await castAsGuest(
+        { grant: "a guest grant", reach, showsLog: false },
+        {
+          reach: () =>
+            Promise.resolve({
+              fetch: guestCore([]),
+              openSocket: (listeners) => {
+                sockets.push(listeners);
+                return { send: () => undefined, close: () => undefined };
+              },
+              close: () => undefined,
+            }),
+          video,
+          note: () => undefined,
+          answer: (answer) => answers.push(answer),
+          goHome: () => {
+            wentHome += 1;
+          },
+        },
+      );
+      sockets[0]?.onOpen();
+      if (isWelcomed) {
+        sockets[0]?.onMessage(welcomeText);
+      }
+      sockets[0]?.onClose(1008, "versionMismatch");
+      expect(answers.at(-1)).toMatchObject({ type: "failed", code: "versionMismatch" });
+      expect(answers).toHaveLength(isWelcomed ? 2 : 1);
+      expect(wentHome).toBe(1);
+    }
+  });
+
+  it("refused for another reason, says no version: a plain failure, as before", async () => {
+    const sockets: Parameters<OpenTogetherSocket>[0][] = [];
+    const answers: GuestAnswer[] = [];
+    await castAsGuest(
+      { grant: "a guest grant", reach, showsLog: false },
+      {
+        reach: () =>
+          Promise.resolve({
+            fetch: guestCore([]),
+            openSocket: (listeners) => {
+              sockets.push(listeners);
+              return { send: () => undefined, close: () => undefined };
+            },
+            close: () => undefined,
+          }),
+        video,
+        note: () => undefined,
+        answer: (answer) => answers.push(answer),
+        goHome: () => undefined,
+      },
+    );
+    sockets[0]?.onOpen();
+    sockets[0]?.onClose(1008, "signedOut");
+    expect(answers).toHaveLength(1);
+    expect(answers[0]).not.toHaveProperty("code");
+  });
+
   it("answers why where the trade is refused, and closes its way to the core", async () => {
     const answers: GuestAnswer[] = [];
     let isClosed = false;
@@ -476,6 +540,29 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
       expect(part.wentHome()).toBe(1);
       expect(part.isClosed()).toBe(true);
       expect(part.answers).toHaveLength(1);
+    }
+  });
+
+  // D675 §9: the guest's part refused for its version, before the welcome or after.
+  it("refused for its version, tells its sender so and goes home, welcomed or not", async () => {
+    for (const isWelcomed of [false, true]) {
+      const part = await castAsTheGuestsPart();
+      part.socket()?.onOpen();
+      if (isWelcomed) {
+        part.socket()?.onMessage(JSON.stringify(welcomeOfThePart));
+      }
+      part
+        .socket()
+        ?.onMessage(
+          JSON.stringify({
+            type: "error",
+            error: { code: "versionMismatch", message: "m" },
+            ends: true,
+          }),
+        );
+      expect(part.answers.at(-1)).toMatchObject({ type: "failed", code: "versionMismatch" });
+      expect(part.wentHome()).toBe(1);
+      expect(part.isClosed()).toBe(true);
     }
   });
 

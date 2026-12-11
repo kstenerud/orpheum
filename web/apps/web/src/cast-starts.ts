@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Device } from "./accounts.ts";
 import { endCastRetrying, startCast, type Cast, type CastFilm } from "./cast.ts";
+import { castFailedWords } from "./cast-version-stop.ts";
 import {
   castToAGoogleCastDevice,
   endCastSessionOf,
@@ -56,14 +57,16 @@ export function useStartsCasts(
   const services = useServices();
   const { api } = services;
   const chosenNameRef = useRef("");
-  const failedText = (cause: unknown): string =>
-    cause instanceof GuestCastFailure
-      ? t("cast.chromecastFailed")
-      : problemText(t, cause, {
-          conflict: t("cast.notInFront", { name: chosenNameRef.current }),
-          receivingACast: t("cast.receivingAnother", { name: chosenNameRef.current }),
-          castingHere: t("cast.castingHere", { name: chosenNameRef.current }),
-        });
+  const failedText = (failure: unknown): string =>
+    castFailedWords(failure, (cause) =>
+      cause instanceof GuestCastFailure
+        ? t("cast.chromecastFailed")
+        : problemText(t, cause, {
+            conflict: t("cast.notInFront", { name: chosenNameRef.current }),
+            receivingACast: t("cast.receivingAnother", { name: chosenNameRef.current }),
+            castingHere: t("cast.castingHere", { name: chosenNameRef.current }),
+          }),
+    );
   const { isBusy, problem, runRequest } = useRequest(failedText);
   const castTo = (device: Device): void => {
     chosenNameRef.current = device.name;

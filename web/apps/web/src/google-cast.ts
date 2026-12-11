@@ -34,6 +34,7 @@ import {
   type CastChannel,
 } from "./cast-sdk.ts";
 import { tellCastSessionLinked, tellCastSessionLost } from "./cast-session-lost.ts";
+import { CastRefusedForVersion, isVersionStop, tellsOfVersionStop } from "./cast-version-stop.ts";
 import { chromecastSendingNow } from "./google-cast-connecting.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";
@@ -468,6 +469,8 @@ function readyHeard(channel: CastChannel): {
     const id = at(message, "deviceId");
     if (said === "ready" && typeof id === "number") {
       finish(id);
+    } else if (isVersionStop(message)) {
+      finish(new CastRefusedForVersion("the core refused the Google Cast device for its version"));
     } else if (said === "failed") {
       const reason = at(message, "reason");
       finish(new GuestCastFailure(`the Google Cast device failed: ${String(reason)}`));
@@ -552,6 +555,7 @@ export function linkCastSession(api: Api, receiver: GuestReceiver, castId: numbe
   const { channel } = receiver;
   linked = { ...receiver, castId, isSent: sentCastId === castId };
   tellCastSessionLinked(castId);
+  tellsOfVersionStop(channel);
   channel.onEnded((isStoppedThere) => {
     if (linked?.channel !== channel) {
       return; // its cast ended first, and ended it, or its session was rejoined as a new one

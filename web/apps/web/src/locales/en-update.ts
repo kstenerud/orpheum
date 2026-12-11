@@ -77,6 +77,9 @@ export const enUpdate = {
     versionsDiffer:
       "This page and the server are different versions, and one of them needs updating.",
     refusedBug: "This is a bug, and has been logged.",
+    // A Cast receiver, refused for its version, ended the cast; casting again loads it afresh (D675
+    // §9). With the update words, as a cast can be refused on any page.
+    castStopped: "Casting stopped. Cast again.",
     liveCouldNotConnect: "This page could not connect to the server.",
     closeThisPage: "You can close this page.",
   },

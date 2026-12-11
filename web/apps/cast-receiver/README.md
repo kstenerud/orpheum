@@ -147,6 +147,13 @@ answered is gone (D555 §12).
   it notes so and stays; a `done` naming no device stays while it takes a cast. A cast the core
   ended with no `done` heard leaves it up until its idle close (`src/idle.ts`).
   `src/regular-cast.test.ts`.
+- **Refused for its version, ends its cast and says why** (D675 §9): the core refusing its device's
+  live connection, or a guest's part, for its version, before it answered `ready` or after, it
+  answers `{type: "failed", reason, code: "versionMismatch"}` and goes home (CAF's stop), the TV
+  idle. Its sender says "Casting stopped. Cast again.", and refused again on the page, that the
+  versions differ (the web app's `cast-version-stop.ts`); a sender that knows no code reads a plain
+  failure before `ready`, and nothing after, the session's end a plain end. `src/guest.test.ts`;
+  the sender's `cast-version-stop.test.tsx`.
 - **Takes a Watch Together guest's part by their membership** (D518): a grant a guest by link asked
   for trades for a credential of their membership, not a session. The receiver then joins their
   session as another device of theirs, answers `ready` once welcomed, follows the group and plays its

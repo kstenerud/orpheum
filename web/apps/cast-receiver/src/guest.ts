@@ -58,10 +58,31 @@ export function guestRequestOf(message: unknown): GuestRequest | undefined {
     : undefined;
 }
 
-/** What the receiver answers the sender: the device it is now, or why it could not become it. */
+/**
+ * What the receiver answers the sender: the device it is now, or why it could not become it, or,
+ * ready already, why its cast ended. code says the core refused the receiver for its version, before
+ * it was ready or after (D675 §9): the sender says casting stopped; a sender that knows no code reads
+ * a failure as before, and after ready nothing, the session's end being a plain end.
+ */
 export type GuestAnswer =
   | { readonly type: "ready"; readonly deviceId: number }
-  | { readonly type: "failed"; readonly reason: string };
+  | {
+      readonly type: "failed";
+      readonly reason: string;
+      readonly code?: typeof versionStopCode | undefined;
+    };
+
+/** A failed answer's code: the core refused the receiver for its version (D675 §9). */
+export const versionStopCode = "versionMismatch";
+
+/**
+ * Ends a cast the core refused for its version (D675 §9): tells the sender why, whether it answered
+ * ready or not, and sends the TV home, idle, as no cast of this receiver's version can go on.
+ */
+function endForVersion(steps: GuestSteps, reason: string): void {
+  steps.answer({ type: "failed", reason, code: versionStopCode });
+  steps.goHome();
+}
 
 /** What a cast under a grant needs. */
 export interface GuestSteps {
@@ -172,7 +193,13 @@ function takePersonsDevice(
     note: steps.note,
     // Refused once its cast ends: the guest's device is removed then (D465 §2); refused before
     // it was ever welcomed, the sender is told it failed.
-    onRefused: () => {
+    onRefused: (reason) => {
+      if (reason === versionStopCode) {
+        isAnswered = true;
+        stop();
+        endForVersion(steps, "the core refused the device's live connection for its version");
+        return;
+      }
       if (!isAnswered) {
         isAnswered = true;
         steps.answer({ type: "failed", reason: "the core refused the device's live connection" });
@@ -247,6 +274,11 @@ function takeGuestsPart(
     },
     onEnded: (reason) => {
       stop();
+      if (reason === versionStopCode) {
+        isAnswered = true;
+        endForVersion(steps, "the core refused the guest's part for its version");
+        return;
+      }
       if (isAnswered) {
         steps.goHome();
       } else {

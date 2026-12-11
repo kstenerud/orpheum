@@ -11,6 +11,7 @@ import type { AirPlayGrants } from "./airplay-types.ts";
 import { useAirPlayHere, useIsOnAirPlay } from "./airplay-here.ts";
 import { AirPlayEntry } from "./airplay-entry.tsx";
 import { ChromecastEntry } from "./chromecast-entry.tsx";
+import { castFailedWords, tellsOfVersionStop } from "./cast-version-stop.ts";
 import {
   useTogetherCastGrantAsking,
   useEndsTheGuestCastLetGo,
@@ -77,8 +78,10 @@ export function useGuestsCast(membership: Membership, isOffered: boolean): Guest
   const airPlayGrants = useMembershipAirPlayGrants(credential, isOffered);
   const [held, setHeld] = useState<GuestReceiver | undefined>(undefined);
   const [isChoosing, setIsChoosing] = useState(false);
-  const { isBusy, problem, runRequest } = useRequest((cause) =>
-    cause instanceof GuestCastFailure ? t("cast.chromecastFailed") : problemText(t, cause),
+  const { isBusy, problem, runRequest } = useRequest((failure) =>
+    castFailedWords(failure, (cause) =>
+      cause instanceof GuestCastFailure ? t("cast.chromecastFailed") : problemText(t, cause),
+    ),
   );
   // Each Cast session let go of, by Stop casting or the page's going, is finished with (D661).
   useEndsTheGuestCastLetGo(held);
@@ -93,7 +96,9 @@ export function useGuestsCast(membership: Membership, isOffered: boolean): Guest
       if (receiver === undefined) {
         return; // the guest picked no device
       }
-      // Ended from Chrome's own Cast control, or by the device as the guest's part ends.
+      // Ended from Chrome's own Cast control, or by the device as the guest's part ends; refused for
+      // its version, the device says so first (D675 §9).
+      tellsOfVersionStop(receiver.channel);
       receiver.channel.onEnded(() => {
         setHeld((now) => (now === receiver ? undefined : now));
       });
