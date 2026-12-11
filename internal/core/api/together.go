@@ -127,8 +127,8 @@ type JoinTogetherInput struct {
 		// HeldCredential and ShouldLeaveOther are a person's other session (D372 §8): one this
 		// browser keeps a membership of, by link alone, and their yes to leaving it, or the one they
 		// are in signed in, to join this one.
-		HeldCredential   string `doc:"A membership this browser keeps, of another session" json:"heldCredential,omitempty" maxLength:"100" required:"false"`                              //nolint:lll // one struct tag
-		ShouldLeaveOther bool   `doc:"Leave the other session you are in, which a join is refused for otherwise (in_another_session)" json:"shouldLeaveOther,omitempty" required:"false"` //nolint:lll // one struct tag
+		HeldCredential   string `doc:"A membership this browser keeps, of another session" json:"heldCredential,omitempty" maxLength:"100" required:"false"`                            //nolint:lll // one struct tag
+		ShouldLeaveOther bool   `doc:"Leave the other session you are in, which a join is refused for otherwise (inAnotherSession)" json:"shouldLeaveOther,omitempty" required:"false"` //nolint:lll // one struct tag
 	}
 }
 

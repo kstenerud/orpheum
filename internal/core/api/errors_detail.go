@@ -8,7 +8,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/library"
 )
 
-// InAnotherSessionDetailBody is in_another_session's detail: whose the other session is, for the
+// InAnotherSessionDetailBody is inAnotherSession's detail: whose the other session is, for the
 // question "Leave ‹session› to join this one?" (D372 §8).
 type InAnotherSessionDetailBody struct {
 	HostName string `doc:"The other session's host" json:"hostName"`
@@ -17,7 +17,7 @@ type InAnotherSessionDetailBody struct {
 
 func (InAnotherSessionDetailBody) problemCode() Code { return CodeInAnotherSession }
 
-// MediaUnreachableDetailBody is media_unreachable's detail: why the file cannot be read now, on
+// MediaUnreachableDetailBody is mediaUnreachable's detail: why the file cannot be read now, on
 // which machine, the folder or disk missing, and since when (D241 §4).
 type MediaUnreachableDetailBody struct {
 	Reason   string `enum:"nodeAway,rootMissing,diskMissing,stillReading" json:"reason"`
@@ -36,7 +36,7 @@ func mediaUnreachable(unreadable *library.UnreadableError, nodeName func(nodeID 
 	return newDetailedError(http.StatusServiceUnavailable, "this file cannot be read now: "+unreadable.Error(), detail)
 }
 
-// SignedOutDetailBody is auth_required's detail: why there is no session, so a client can tell
+// SignedOutDetailBody is authRequired's detail: why there is no session, so a client can tell
 // the person (cut-a §5.2).
 type SignedOutDetailBody struct {
 	Reason string `enum:"sessionEnded,sessionExpired,noSession" json:"reason"`
