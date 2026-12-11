@@ -7772,6 +7772,14 @@ writes the store's encoder in a file beside its `init.mp4` and reads it at each 
 a restart with no change to the wire, though the key names nothing. The lead recommends (iii): it
 ends the fault the item names (a memory lost at restart) at the least cost.
 
+**Items 3 and 4 (2026-12-11),** measured and proposed in
+[interlaced-sampling-2026-12-11.md](../research/interlaced-sampling-2026-12-11.md): the probe's
+sampling is built in the scan (five places, three pictures each; ProbeVersion 5, node protocol 94, so
+every file is read again once), at about three times a probe's cost, which the owner may judge too
+dear for the scan; woven fields and what a play corrects are proposals there, none built. One frame
+per field keeps the bytes (every rate is an average) and costs 1.4 to 3 times the encode; the smallest
+staging build for the owner to compare is proposed there, not built.
+
 **Beside the batches, as documents for the owner to read (none a build):** scans when the disks spin
 anyway, as a setting (2026-12-08), after the 12-11 batch, whose watch work it rests on; the node's
 inventory of cards and processors with an admin's policies (2026-12-09 and 12-10), after the 12-13
