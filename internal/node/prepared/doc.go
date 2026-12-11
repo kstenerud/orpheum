@@ -39,7 +39,8 @@
 //     restart (D238 §2); a chunk is put in it whole, and a run's raw files are discarded only inside
 //     its own raw directory. TestStore_IsMadeWithItsManifestAndTakesAChunkWhole,
 //     TestStore_DiscardsOnlyItsRunsRawFiles.
-//   - Each file a store holds but its manifest, its init and every chunk, has its record beside it,
+//   - Each file a store holds but its manifest, its init, every chunk and a quality's file naming its
+//     encoder (chunks.EncoderFileName), has its record beside it,
 //     <name>.sum, "size=<bytes> crc32c=<8 hex>": written as the file is put, after it, the store's lock
 //     held across both, and a check takes the same lock to read the record and open the file, so it
 //     never sees the one without the other. The manifest names the records' version (ChunkRecords).

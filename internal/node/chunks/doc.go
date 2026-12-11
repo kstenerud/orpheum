@@ -194,7 +194,8 @@
 //     no decode failure and marks nothing of its video, so its next run tries the card again (D663).
 //     Where it made no chunk and its store holds no init, it is made again at once by x264
 //     (encode.Software), decoded on the CPU, and that store's later runs encode so while it holds an
-//     init, which every chunk of a store follows: the chunks carry no parameter sets of their own
+//     init, after a restart too (EncoderFileName, below), which every chunk of a store follows: the
+//     chunks carry no parameter sets of their own
 //     (GLOBAL_HEADER), and x264's are not NVENC's. One that made a chunk, or whose store holds the
 //     card's init, keeps what it made and fails with the refusal, which the node tells the core as
 //     busy (nodeproto.RefusedBusy), tried again later and not counted as the film failing (D667).
@@ -213,6 +214,21 @@
 //     Enforced by TestTakeEncoding_NVENCNowOnItsCardIsTakenByEveryStoreBegunOrNot,
 //     TestTakeEncoding_AnotherEncoderLeavesTheStoresBegunAndGoingOnTheirs and
 //     TestTakeEncoding_AStoreBegunAgainAfterItsEvictionTakesTheNodesEncoder.
+//   - A quality's store names the encoder its init and chunks are made by in a file beside its init,
+//     EncoderFileName (encoder.json: {"encoder":"x264"}, or a card's encoder with its card where it
+//     names one), put whole with its record through the shelf as each run starts, the software
+//     fall-back's run too, and read at each run while the store holds an init, so a store the
+//     fall-back made is continued by x264 after the node starts again, not by the card (12-13 batch
+//     item 2, way iii; the owner, 2026-12-11). A store with no file, begun by a release before it, is
+//     continued by the node's encoder, as it was then, and named so from that run; a file unreadable,
+//     or naming an encoder this node cannot run now (another card, a retired encoder), is said at
+//     warn (storeEncoderUnknown) and treated as no file: the node neither stops nor guesses. A store
+//     with no file when the node's encoder changes (TakeEncoding) is named the encoder before. The
+//     file goes with its store, which the shelf removes whole. The core's store key and the wire are
+//     unchanged. Enforced by TestMake_AStoreWhoseRunFellBackToSoftwareRunsOnSoftwareAfterARestart,
+//     TestMake_AStoreWithNoFileNamingItsEncoderRunsOnTheNodesEncoderAndNamesIt,
+//     TestMake_AStoresFileUnreadableOrNamingAnEncoderNotTheNodesIsSaidAndTheNodesEncoderRuns and
+//     TestTakeEncoding_AStoreWithNoFileIsNamedTheEncoderBefore.
 //   - A quality of a picture coded as interlaced fields (nodeproto.MakeChunks.IsPictureInterlaced)
 //     weaves each frame's fields into one picture before all else (execx.Deinterlace), one picture out
 //     for each in, on every encoder, and is decoded on the CPU even on VAAPI and NVENC; its command line is a

@@ -7795,7 +7795,13 @@ core decides the fall-back: the node ends a refused run with no chunk as refused
 again with a key and command naming the software encoder, a change to the wire; (iii) the node
 writes the store's encoder in a file beside its `init.mp4` and reads it at each run, which survives
 a restart with no change to the wire, though the key names nothing. The lead recommends (iii): it
-ends the fault the item names (a memory lost at restart) at the least cost.
+ends the fault the item names (a memory lost at restart) at the least cost. **(iii) is built
+(2026-12-11; the owner chose it, 2026-12-11):** a quality's store names its encoder in `encoder.json`
+beside its `init.mp4` (`{"encoder":"x264"}`, or a card's encoder with its card), written through the
+shelf as each run starts, the fall-back's too, and read at each run while the store holds an init; a
+store with no file, begun before this release, is the node's encoder's as before, and a file
+unreadable or naming an encoder the node cannot run now is said at warn (`storeEncoderUnknown`) and
+taken as none; the file goes with its store. No wire or key change (internal/node/chunks doc.go).
 
 **Items 3 and 4 (2026-12-11),** measured and proposed in
 [interlaced-sampling-2026-12-11.md](../research/interlaced-sampling-2026-12-11.md): the probe's

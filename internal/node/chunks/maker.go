@@ -4,13 +4,16 @@ package chunks
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"math"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -20,6 +23,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
 // InitName is a store's initialisation segment, which every chunk of it follows.
@@ -27,6 +31,19 @@ const InitName = "init.mp4"
 
 // ChunkName is chunk n's file in its store.
 func ChunkName(n int) string { return fmt.Sprintf("%05d.m4s", n) }
+
+// EncoderFileName is the file beside a quality's store's init naming the encoder its chunks are made
+// by (storeEncoderFile), so a run after the node starts again continues the store with it: every chunk
+// of a store follows its one init, and the encoders' parameter sets differ (D663 note b). It is put
+// whole, with its record, as the init is, and goes with the store when the shelf removes it.
+const EncoderFileName = "encoder.json"
+
+// storeEncoderFile is EncoderFileName's content: the encoder, as the hello names it, and the card it
+// opens where it names one, as {"encoder":"x264"} or {"encoder":"h264_vaapi","card":"/dev/dri/renderD128"}.
+type storeEncoderFile struct {
+	Encoder encode.Encoder `json:"encoder"`
+	Card    string         `json:"card,omitempty"`
+}
 
 // TimelineOffsetMs is where the film's start is on every stream's timeline: every chunk's time is
 // its time in the film plus this. A sound's first frame, the encoder's priming, comes before the
@@ -85,20 +102,16 @@ type Maker struct {
 	logger           *slog.Logger
 
 	mutex sync.Mutex
-	// encoder is the node's encoder, which a run encodes with unless its store keeps another
-	// (storeEncodings): the one its start chose, or the one chosen again once the trials its card
-	// refused a session were tried again (TakeEncoding, D668). Guarded by mutex.
+	// encoder is the node's encoder, which a run encodes with unless its store keeps another (its
+	// EncoderFileName, keptEncodingOf): the one its start chose, or the one chosen again once the
+	// trials its card refused a session were tried again (TakeEncoding, D668). Guarded by mutex.
 	encoder encode.Encoding
+	// formerEncoders are the node's encoders before TakeEncoding changed it, this start's, so a store
+	// whose file names one is continued by it, with its card's kernel cache. Guarded by mutex.
+	formerEncoders []encode.Encoding
 	// decodedOnCPU are the videos, by root and path, a run decoding on the GPU failed on: every later
 	// run of them decodes on the CPU, for the node's life. Guarded by mutex.
 	decodedOnCPU map[string]bool
-	// storeEncodings are the stores, by directory, whose runs encode with an encoder other than the
-	// node's, while the store holds an init, for the node's life (keptEncodingOfLocked): every chunk of
-	// a store follows its one init, and the encoders' parameter sets differ (D663 note b). A store whose
-	// init a run made again by the software encoder put, the card having refused its encode session,
-	// keeps x264 (D663 note a); one that held an init, or whose run was going, when the node's encoder
-	// changed keeps the encoder its chunks were made by (TakeEncoding, D668). Guarded by mutex.
-	storeEncodings map[string]encode.Encoding
 }
 
 // CardCannotDecode is whether the node's card was found to decode no picture of videoCodec at all, as
@@ -116,7 +129,6 @@ func NewMaker(
 	return &Maker{
 		runner: runner, keeper: keeper, directory: directory, encoder: encoder,
 		cardCannotDecode: cardCannotDecode, logger: logger, decodedOnCPU: map[string]bool{},
-		storeEncodings: map[string]encode.Encoding{},
 	}
 }
 
@@ -183,7 +195,8 @@ func mayBeLedIn(kind nodeproto.ChunkStreamKind) bool {
 // a decode failure, and nothing is remembered of its video (D663). Where it made no chunk and its
 // store holds no init, so no chunk of the node's encoder, it is made again at once by the software
 // encoder (encode.Software), decoded on the CPU, and the store's later runs encode so while it holds
-// an init: every chunk of a store follows its one init, and the two encoders' parameter sets differ.
+// an init, after the node starts again too, as its EncoderFileName names it: every chunk of a store
+// follows its one init, and the two encoders' parameter sets differ.
 // Any other keeps what it made and returns the refusal, which the node tells the core as busy
 // (nodeproto.RefusedBusy, D667). Each refusal is logged (encodeSessionRefused), at INFO: the card is
 // busy, not broken (go.md §10).
@@ -199,7 +212,7 @@ func (maker *Maker) Make(
 	finishWriting := maker.keeper.MarkWriting(command.StoreDir)
 	defer finishWriting()
 	hasInit := maker.hasInit(command)
-	encoding, decoding := maker.encodingOf(command, hasInit)
+	encoding, decoding := maker.encodingOf(ctx, command, hasInit)
 	last, err := maker.makeRun(ctx, source, command, onChunk, encoding, decoding)
 	switch {
 	case ctx.Err() == nil && encode.IsSessionRefused(err):
@@ -209,7 +222,6 @@ func (maker *Maker) Make(
 			"encoder", string(encoding.Encoder), "isMadeAgain", isMadeAgain)
 		if isMadeAgain {
 			encoding, decoding = encode.Software(), encode.DecodedOnCPU
-			maker.keepEncoding(command, encoding)
 			last, err = maker.makeRun(ctx, source, command, onChunk, encoding, decoding)
 		}
 	case decoding == encode.DecodedOnGPU && IsDecodeFailure(ctx, err):
@@ -222,7 +234,6 @@ func (maker *Maker) Make(
 			last, err = maker.makeRun(ctx, source, command, onChunk, encoding, decoding)
 		}
 	}
-	maker.keepRunsEncoding(command, encoding, err == nil)
 	if command.Stream.Kind != nodeproto.StreamQuality {
 		decoding = ""
 	}
@@ -236,51 +247,87 @@ func (maker *Maker) hasInit(command nodeproto.MakeChunks) bool {
 }
 
 // encodingOf is the encoding a run of command encodes with, its store holding an init or not, and where
-// it decodes its picture: the encoding its store keeps (keptEncodingOfLocked), x264's on the CPU;
-// otherwise the node's, decoded as DecodingOf says.
-func (maker *Maker) encodingOf(command nodeproto.MakeChunks, hasInit bool) (encode.Encoding, encode.Decoding) {
+// it decodes its picture: the encoding its store keeps (keptEncodingOf), x264's on the CPU; otherwise
+// the node's, decoded as DecodingOf says. A store's file it cannot read, or naming an encoder this node
+// cannot run, is logged at warn (storeEncoderUnknown), and the run is the node's encoder's, as a store
+// begun before the file was written is.
+func (maker *Maker) encodingOf(
+	ctx context.Context, command nodeproto.MakeChunks, hasInit bool,
+) (encode.Encoding, encode.Decoding) {
+	encoding, isKept, unknown := maker.keptEncodingOf(command, hasInit)
+	if unknown != "" {
+		maker.logger.WarnContext(ctx, "a store's file naming its encoder is unreadable or names one this node "+
+			"cannot run; the run is the node's encoder's, as a store begun before the file was written",
+			slogx.EventKey, "storeEncoderUnknown", "storeDir", command.StoreDir,
+			"encoder", string(encoding.Encoder), "why", unknown)
+	}
+	return encoding, maker.decodingFor(command, encoding, isKept)
+}
+
+// keptEncodingOf is the encoding command's quality store keeps, as its EncoderFileName names it, and
+// true, while it holds an init; else the node's, and false: a store whose init has gone, evicted,
+// starts afresh. The file naming the node's encoder on its card is the node's encoding, false; x264,
+// the software encoder; another of the node's encoders before TakeEncoding changed it, that one. A
+// store with no file, begun before it was written, is the node's encoder's, as it was then; a file
+// unreadable, or naming an encoder this node cannot run now, the node's too, and unknown says why.
+func (maker *Maker) keptEncodingOf(
+	command nodeproto.MakeChunks, hasInit bool,
+) (encoding encode.Encoding, isKept bool, unknown string) {
 	maker.mutex.Lock()
-	encoding, isKept := maker.keptEncodingOfLocked(command, hasInit)
+	node, formers := maker.encoder, slices.Clone(maker.formerEncoders)
 	maker.mutex.Unlock()
-	if isKept && encoding.Encoder == encode.EncoderX264 {
-		return encoding, encode.DecodedOnCPU
+	if command.Stream.Kind != nodeproto.StreamQuality || !hasInit {
+		return node, false, ""
 	}
-	return encoding, maker.DecodingOf(command)
-}
-
-// keptEncodingOfLocked is the encoding command's store keeps (storeEncodings), and true, while it
-// holds an init; else the node's, and false: a store whose init has gone, evicted, starts afresh.
-// Called with mutex held.
-func (maker *Maker) keptEncodingOfLocked(command nodeproto.MakeChunks, hasInit bool) (encode.Encoding, bool) {
-	if kept, isKept := maker.storeEncodings[command.StoreDir]; isKept && hasInit {
-		return kept, true
-	}
-	return maker.encoder, false
-}
-
-// keepEncoding has the later runs of command's store encode with encoding while it holds an init.
-func (maker *Maker) keepEncoding(command nodeproto.MakeChunks, encoding encode.Encoding) {
-	maker.mutex.Lock()
-	defer maker.mutex.Unlock()
-	maker.storeEncodings[command.StoreDir] = encoding
-}
-
-// keepRunsEncoding has the later runs of command's store encode with encoding, an ended run's: kept
-// where it is another encoder than the node's now, the node's encoder having changed while the run
-// went (TakeEncoding, D668), and, the run made, its init written, forgotten where it is the node's, as
-// a store evicted and begun again by the node's encoder is.
-func (maker *Maker) keepRunsEncoding(command nodeproto.MakeChunks, encoding encode.Encoding, isMade bool) {
-	if !maker.hasInit(command) {
-		return
-	}
-	maker.mutex.Lock()
-	defer maker.mutex.Unlock()
+	named, err := maker.readStoreEncoder(command.StoreDir)
 	switch {
-	case !isSameEncoder(encoding, maker.encoder):
-		maker.storeEncodings[command.StoreDir] = encoding
-	case isMade:
-		delete(maker.storeEncodings, command.StoreDir)
+	case errors.Is(err, fs.ErrNotExist):
+		return node, false, ""
+	case err != nil:
+		return node, false, err.Error()
 	}
+	kept := encode.Encoding{Encoder: named.Encoder, Card: named.Card}
+	if isSameEncoder(kept, node) {
+		return node, false, ""
+	}
+	if isSameEncoder(kept, encode.Software()) {
+		return encode.Software(), true, ""
+	}
+	for _, former := range formers {
+		if isSameEncoder(kept, former) {
+			return former, true, ""
+		}
+	}
+	return node, false, fmt.Sprintf("%s names %q on card %q, not one of this node's encoders now", EncoderFileName,
+		named.Encoder, named.Card)
+}
+
+// readStoreEncoder reads storeDir's EncoderFileName.
+func (maker *Maker) readStoreEncoder(storeDir string) (storeEncoderFile, error) {
+	var named storeEncoderFile
+	path := filepath.Join(maker.directory, filepath.FromSlash(storeDir), EncoderFileName)
+	contents, err := os.ReadFile(path) //nolint:gosec // the node's own prepared directory, a store of its shape
+	if err != nil {
+		return named, fmt.Errorf("read %s's %s: %w", storeDir, EncoderFileName, err)
+	}
+	if err := strictjson.Unmarshal(contents, &named); err != nil {
+		return named, fmt.Errorf("read %s's %s: %w", storeDir, EncoderFileName, err)
+	}
+	return named, nil
+}
+
+// putStoreEncoder writes the encoding a quality's run makes its store by into the store's
+// EncoderFileName, as the run starts, so the store's later runs, after the node starts again too,
+// continue it by the encoder its init and chunks are made by.
+func (maker *Maker) putStoreEncoder(storeDir string, encoding encode.Encoding) error {
+	contents, err := json.Marshal(storeEncoderFile{Encoder: encoding.Encoder, Card: encoding.Card})
+	if err != nil {
+		return fmt.Errorf("encode %s's %s: %w", storeDir, EncoderFileName, err)
+	}
+	if err := maker.keeper.PutFile(storeDir, EncoderFileName, contents); err != nil {
+		return fmt.Errorf("write %s's %s: %w", storeDir, EncoderFileName, err)
+	}
+	return nil
 }
 
 // isSameEncoder is whether chunks of one and of other follow one init: the same encoder on the same
@@ -294,32 +341,37 @@ func isSameEncoder(one, other encode.Encoding) bool {
 // is the same encoder on the same card, NVENC now decoding on its card, every store takes it, as a
 // store's chunks follow its one init wherever each run decoded. Where it is another, every store
 // holding an init now, and every store whose run is going, keeps the encoder its chunks were made by
-// while it holds one (storeEncodings), and only a store begun from now is made by the new: every
-// chunk of a store follows its one init, and the encoders' parameter sets differ (D663 note b). A
-// run going keeps its own encoding to its end.
+// while it holds one (its EncoderFileName, which each quality's run writes as it starts, and which
+// is written here, naming the encoder before, for a store begun before the file was), and only a
+// store begun from now is made by the new: every chunk of a store follows its one init, and the
+// encoders' parameter sets differ (D663 note b). A run going keeps its own encoding to its end.
 func (maker *Maker) TakeEncoding(encoding encode.Encoding) error {
+	maker.mutex.Lock()
+	previous := maker.encoder
+	maker.encoder = encoding
+	if !isSameEncoder(previous, encoding) {
+		maker.formerEncoders = append(maker.formerEncoders, previous)
+	}
+	maker.mutex.Unlock()
+	if isSameEncoder(previous, encoding) {
+		return nil
+	}
 	inits, err := filepath.Glob(filepath.Join(maker.directory, "*", "chunks-*", "*", InitName))
 	if err != nil {
 		return fmt.Errorf("list the stores begun before the encoder changed: %w", err)
 	}
-	maker.mutex.Lock()
-	defer maker.mutex.Unlock()
-	previous := maker.encoder
-	maker.encoder = encoding
-	if isSameEncoder(previous, encoding) {
-		return nil
-	}
+	var errs []error
 	for _, init := range inits {
 		storeDir, relErr := filepath.Rel(maker.directory, filepath.Dir(init))
 		storeDir = filepath.ToSlash(storeDir)
 		if relErr != nil || !storeDirPattern.MatchString(storeDir) {
 			continue
 		}
-		if _, isKept := maker.storeEncodings[storeDir]; !isKept {
-			maker.storeEncodings[storeDir] = previous
+		if _, readErr := maker.readStoreEncoder(storeDir); errors.Is(readErr, fs.ErrNotExist) {
+			errs = append(errs, maker.putStoreEncoder(storeDir, previous))
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // videoKey names a run's video in decodedOnCPU: its root and its path.
@@ -328,17 +380,23 @@ func videoKey(command nodeproto.MakeChunks) string {
 }
 
 // DecodingOf is where a run's picture is decoded: on the GPU for a quality its store's encoder decodes
-// there (keptEncodingOfLocked), unless a run decoding the video there failed or, on the node's own
-// encoder, the speed trials found the card decodes none of its codec; otherwise on the CPU. A picture
-// coded as interlaced fields is decoded on the CPU, where its fields are woven into frames
-// (execx.Deinterlace, D645), and so is a quality whose store the software encoder makes.
+// there (keptEncodingOf), unless a run decoding the video there failed or, on the node's own encoder,
+// the speed trials found the card decodes none of its codec; otherwise on the CPU. A picture coded as
+// interlaced fields is decoded on the CPU, where its fields are woven into frames (execx.Deinterlace,
+// D645), and so is a quality whose store the software encoder makes.
 func (maker *Maker) DecodingOf(command nodeproto.MakeChunks) encode.Decoding {
+	encoding, isKept, _ := maker.keptEncodingOf(command, maker.hasInit(command))
+	return maker.decodingFor(command, encoding, isKept)
+}
+
+// decodingFor is DecodingOf for a run encoding with encoding, its store's own where isKept.
+func (maker *Maker) decodingFor(
+	command nodeproto.MakeChunks, encoding encode.Encoding, isKept bool,
+) encode.Decoding {
 	if command.Stream.Kind != nodeproto.StreamQuality || command.IsPictureInterlaced {
 		return encode.DecodedOnCPU
 	}
-	hasInit := maker.hasInit(command)
 	maker.mutex.Lock()
-	encoding, isKept := maker.keptEncodingOfLocked(command, hasInit)
 	isDecodedOnCPU := maker.decodedOnCPU[videoKey(command)]
 	maker.mutex.Unlock()
 	if isDecodedOnCPU || !encoding.DecodesOnGPU(command.VideoCodec) ||
@@ -386,6 +444,11 @@ func (maker *Maker) makeRun(
 		return -1, err
 	}
 	defer func() { _ = maker.keeper.CloseRun(rawPath) }() //nolint:errcheck // eviction takes what is left
+	if command.Stream.Kind == nodeproto.StreamQuality {
+		if putErr := maker.putStoreEncoder(command.StoreDir, encoding); putErr != nil {
+			return -1, fmt.Errorf("make chunks of %s: %w", command.StoreDir, putErr)
+		}
+	}
 	taker := &rawTaker{command: command, keeper: maker.keeper, rawPath: rawPath, onChunk: onChunk, lastChunk: -1}
 	storePath := filepath.Join(maker.directory, filepath.FromSlash(command.StoreDir))
 	isOnGPU := command.Stream.Kind == nodeproto.StreamQuality && encoding.UsesGPU()

@@ -431,7 +431,12 @@ func chunkTenFFmpeg() *fakeFFmpeg {
 // with FFmpeg faked, logging to logger.
 func nvencMakerOver(t *testing.T, runner Runner, logger *slog.Logger) *Maker {
 	t.Helper()
-	directory := t.TempDir()
+	return nvencMakerIn(t, t.TempDir(), runner, logger)
+}
+
+// nvencMakerIn is nvencMakerOver's maker over directory, a prepared directory as a node starting finds it.
+func nvencMakerIn(t *testing.T, directory string, runner Runner, logger *slog.Logger) *Maker {
+	t.Helper()
 	shelf := prepared.New(directory, prepared.Budget{MaxBytes: 1 << 30, DiskUsedLimitPercent: 100},
 		clocktest.NewFake(time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)), slog.New(slog.DiscardHandler))
 	nvenc := encode.Encoding{Encoder: encode.EncoderNVENC, KernelCache: t.TempDir()}
