@@ -666,6 +666,33 @@ describe("reading the server's messages", () => {
     });
   });
 
+  it("reads where a castee that ended its cast itself said its film stood, and keeps it with the end (D675 §9)", () => {
+    const said =
+      '{"type":"ended","reason":"receiverRefusedForVersion","place":{"positionMs":40500,"isPaused":true}}';
+    expect(readTogetherMessage(said)).toEqual({
+      outcome: "read",
+      message: {
+        type: "ended",
+        reason: "receiverRefusedForVersion",
+        place: { positionMs: 40_500, isPaused: true },
+      },
+    });
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "c",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]?.onOpen();
+    sockets.opened[0]?.onMessage(said);
+    expect(connection.snapshot()).toMatchObject({
+      status: "ended",
+      endReason: "receiverRefusedForVersion",
+      endPlace: { positionMs: 40_500, isPaused: true },
+    });
+  });
+
   it("refuses whole a message that does not fit, reporting each kind of failure once, naming no value in it, and acting on none (audit-web-2026-12-08 F5)", () => {
     const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const sockets = fakeSockets();

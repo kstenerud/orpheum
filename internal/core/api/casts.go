@@ -88,7 +88,9 @@ type EndCastInput struct {
 	AuthorizationHeader
 	CastID int64 `minimum:"1" path:"id"`
 	Body   struct {
-		Reason string `doc:"takenBack on the receiver, stopped on the remote, declined or unanswered as the receiver was asked (D358), receiverRefusedForVersion by the receiver alone as the core refused its hello for its version (D675 §9); no receiver takes the cast over (D446 §4), and a castee unheard is the server's end alone, no sender's (D555 §3)" enum:"takenBack,stopped,declined,unanswered,receiverRefusedForVersion" json:"reason"` //nolint:lll // one struct tag
+		Reason     string `doc:"takenBack on the receiver, stopped on the remote, declined or unanswered as the receiver was asked (D358), receiverRefusedForVersion by the receiver alone as the core refused its hello for its version (D675 §9); no receiver takes the cast over (D446 §4), and a castee unheard is the server's end alone, no sender's (D555 §3)" enum:"takenBack,stopped,declined,unanswered,receiverRefusedForVersion" json:"reason"` //nolint:lll // one struct tag
+		PositionMs *int64 `doc:"Where its film stood as the receiver ended the cast, in ms, told to the cast's remote with its end to take the film back from (D675 §9); its receiver's word alone" json:"positionMs,omitempty" minimum:"0" required:"false"`                                                                                                                                                                                               //nolint:lll // one struct tag
+		IsPaused   bool   `doc:"Whether its film stood paused there, with positionMs alone" json:"isPaused,omitempty" required:"false"`                                                                                                                                                                                                                                                                                                                     //nolint:lll // one struct tag
 	}
 }
 
@@ -555,6 +557,12 @@ func (server *Server) endCast(ctx context.Context, input *EndCastInput) (*EndCas
 		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.reason",
 			"only a cast's receiver ends it "+together.CastReceiverRefusedForVersion)
 	}
+	// Where the film stood is its receiver's word alone: its sender's own place is its own.
+	place := placeOf(input)
+	if place != nil && sendsOrReceives(held, input.CastID) && !receives(held, principal.DeviceID, input.CastID) {
+		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.positionMs",
+			"only a cast's receiver says where its film stood as it ended it")
+	}
 	cast, err := dependencies.Live.End(principal.UserID, principal.DeviceID, input.CastID)
 	if err != nil {
 		return nil, server.castRefused(ctx, principal, "end", err, "castId", input.CastID)
@@ -563,7 +571,7 @@ func (server *Server) endCast(ctx context.Context, input *EndCastInput) (*EndCas
 	positionMs, isPlaying, err := dependencies.Together.CastPosition(cast.ID, principal.UserID)
 	if err == nil {
 		output.Body.PositionMs, output.Body.IsPlaying = positionMs, isPlaying
-		err = dependencies.Together.EndCast(ctx, cast.ID, principal.UserID, input.Body.Reason)
+		err = dependencies.Together.EndCastAt(ctx, cast.ID, principal.UserID, input.Body.Reason, place)
 	}
 	if err != nil && !errors.Is(err, together.ErrNoSession) {
 		return nil, server.logInternalError(ctx, "end a cast", err)
@@ -572,6 +580,14 @@ func (server *Server) endCast(ctx context.Context, input *EndCastInput) (*EndCas
 		slogx.EventKey, "castEnded", "castId", cast.ID, logKeyUserID, cast.UserID,
 		"by", principal.DeviceID, "reason", input.Body.Reason)
 	return output, nil
+}
+
+// placeOf is where input says its cast's film stood as it ended, nil where it says not.
+func placeOf(input *EndCastInput) *together.CastPlace {
+	if input.Body.PositionMs == nil {
+		return nil
+	}
+	return &together.CastPlace{PositionMs: *input.Body.PositionMs, IsPaused: input.Body.IsPaused}
 }
 
 // castBodyFor is cast as the asking device sees it, with a credential for it: the one kept names for

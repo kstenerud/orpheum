@@ -144,10 +144,45 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
       await settleUntil(() => onPlayHere.mock.calls.length > 0);
       await sockets.session.say({ type: "ended", reason: "receiverRefusedForVersion" });
       expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(undefined, true);
-      expect(currentNotice()).toBeUndefined(); // the Cast channel's word alone says why (D675 §9)
+      // The core's end says why, the remote's Cast session let go of by then, so the receiver's
+      // word on the Cast channel is not heard (the device walk of 2026-12-11: no words at all).
+      expect(currentNotice()?.text).toBe("Casting stopped. Cast again.");
       expect(heard.filter((each) => each.methodAndPath.startsWith("POST /me/casts/"))).toEqual([]);
     } finally {
       vi.useRealTimers();
+      const notice = currentNotice();
+      if (notice !== undefined) {
+        dismissNotice(notice);
+      }
+    }
+  });
+
+  // The device walk of 2026-12-11: the phone took the film back at the core's resume place, 0:00 for
+  // an early place, or seconds behind the TV.
+  it("swaps back, the person alone, from where the receiver said its film stood as it ended the cast, carried by the core with the end", async () => {
+    vi.useFakeTimers({ toFake: ["performance", "setInterval", "clearInterval"] });
+    try {
+      const { sockets, onPlayHere } = await casting({});
+      const playing = { state: "playing", positionMs: 61_000, rate: 1, fileId: 4 };
+      await sockets.session.say({ type: "group", seq: 4, group: { ...playing, event: "played" } });
+      await sockets.session.say({ type: "roster", roster: receiverLeads });
+      act(() => {
+        vi.advanceTimersByTime(25_000);
+      });
+      await sockets.session.say({ type: "roster", roster: [] });
+      await sockets.session.say({
+        type: "ended",
+        reason: "receiverRefusedForVersion",
+        place: { positionMs: 86_500, isPaused: false },
+      });
+      await settleUntil(() => onPlayHere.mock.calls.length > 0);
+      expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(86_500, true);
+    } finally {
+      vi.useRealTimers();
+      const notice = currentNotice();
+      if (notice !== undefined) {
+        dismissNotice(notice);
+      }
     }
   });
 

@@ -167,7 +167,9 @@ describe("a Chromecast refused for its version (D675 §9; the owner, 2026-12-11)
     expect(receiver.asked).toEqual([
       "report 90000",
       "report answered",
-      'POST /api/v1/me/casts/1/end {"reason":"receiverRefusedForVersion"}',
+      // Where it stood goes with the end, for its sender to take the film back from (the device
+      // walk of 2026-12-11: the phone came back at the core's resume place, 0:00 or seconds behind).
+      'POST /api/v1/me/casts/1/end {"reason":"receiverRefusedForVersion","positionMs":90000,"isPaused":false}',
     ]);
   });
 

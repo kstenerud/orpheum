@@ -8,7 +8,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CastChannel } from "./cast-sdk.ts";
 import { CastTargets } from "./cast-to.tsx";
-import { createCastVersionStops, tellsOfVersionStop } from "./cast-version-stop.ts";
+import {
+  createCastVersionStops,
+  tellsOfCoreVersionStop,
+  tellsOfVersionStop,
+} from "./cast-version-stop.ts";
 import { LiveProvider } from "./live.tsx";
 import { startAt } from "./router.ts";
 import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
@@ -108,6 +112,23 @@ describe("a cast its receiver ends for its version once ready (D675 §9)", () =>
     const again = channelSaying();
     tellsOfVersionStop(again.channel, { stops, tell: (words) => told.push(words) });
     again.say({ type: "failed", reason: "r", code: "versionMismatch" });
+    expect(told).toEqual([castingStopped, versionsDiffer]);
+  });
+
+  // The device walk of 2026-12-11: the core's end and the receiver's word both tell of one stop.
+  it("says casting stopped once for a cast whose stop both the core and its receiver tell, whichever comes first", () => {
+    const told: string[] = [];
+    const stops = createCastVersionStops();
+    const tell = (words: string): number => told.push(words);
+    const first = channelSaying();
+    tellsOfVersionStop(first.channel, { stops, tell, castId: 1 });
+    tellsOfCoreVersionStop(1, { stops, tell });
+    first.say({ type: "failed", reason: "r", code: "versionMismatch" });
+    expect(told).toEqual([castingStopped]);
+    const again = channelSaying();
+    tellsOfVersionStop(again.channel, { stops, tell, castId: 2 });
+    again.say({ type: "failed", reason: "r", code: "versionMismatch" });
+    tellsOfCoreVersionStop(2, { stops, tell });
     expect(told).toEqual([castingStopped, versionsDiffer]);
   });
 

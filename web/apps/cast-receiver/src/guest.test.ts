@@ -57,6 +57,14 @@ const video = {
   readyState: 0,
 } as unknown as HTMLVideoElement;
 
+/**
+ * A receiver's waits: the short one after it answers its sender, before home, passed at once; the
+ * longer one for its cast's end to reach the core never, so the core's answer is what moves it on.
+ */
+function answersWaitPassesAtOnce(ms: number): Promise<void> {
+  return ms <= 1000 ? Promise.resolve() : new Promise(() => undefined);
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -296,6 +304,7 @@ describe("a Google Cast device casting under a grant (D465 §2)", () => {
           goHome: () => {
             wentHome += 1;
           },
+          waitMs: answersWaitPassesAtOnce,
         },
       );
       sockets[0]?.onOpen();
@@ -334,6 +343,7 @@ describe("a Google Cast device casting under a grant (D465 §2)", () => {
         goHome: () => {
           wentHome += 1;
         },
+        waitMs: answersWaitPassesAtOnce,
       },
     );
     sockets[0]?.onOpen();
@@ -353,6 +363,106 @@ describe("a Google Cast device casting under a grant (D465 §2)", () => {
       'POST /api/v1/me/casts/1/end Bearer the-guests-token {"reason":"receiverRefusedForVersion"}',
       "answer failed",
     ]);
+  });
+
+  it("refused for its version, its cast's end unanswered by the core, tells its sender after a bounded wait", async () => {
+    const asked: string[] = [];
+    const sockets: Parameters<OpenTogetherSocket>[0][] = [];
+    const core = guestCore(asked);
+    let passEndsWait: () => void = () => undefined;
+    let wentHome = 0;
+    await castAsGuest(
+      { grant: "a guest grant", reach, showsLog: false },
+      {
+        reach: () =>
+          Promise.resolve({
+            fetch: (request: Request) =>
+              new URL(request.url).pathname.endsWith("/end")
+                ? new Promise<Response>(() => undefined) // the core never answers the end
+                : core(request),
+            openSocket: (listeners) => {
+              sockets.push(listeners);
+              return { send: () => undefined, close: () => undefined };
+            },
+            close: () => undefined,
+          }),
+        video,
+        note: () => undefined,
+        answer: (answer) => asked.push(`answer ${answer.type}`),
+        goHome: () => {
+          wentHome += 1;
+        },
+        waitMs: (ms) =>
+          ms > 1000
+            ? new Promise((resolve) => {
+                passEndsWait = resolve;
+              })
+            : Promise.resolve(),
+      },
+    );
+    sockets[0]?.onOpen();
+    sockets[0]?.onMessage(welcomeText);
+    sockets[0]?.onMessage(receiveText(1));
+    await vi.waitFor(() => {
+      expect(asked).toContain("POST /api/v1/me/casts/1/accept Bearer the-guests-token ");
+    });
+    sockets[0]?.onClose(1008, "versionMismatch");
+    await Promise.resolve();
+    expect(asked).not.toContain("answer failed");
+    passEndsWait();
+    await vi.waitFor(() => {
+      expect(wentHome).toBe(1);
+    });
+    expect(asked.at(-1)).toBe("answer failed");
+  });
+
+  // The device walk of 2026-12-11: the phone heard no answer, the TV gone home at once after it, which
+  // ends the Cast channel the answer goes on, and CAF says nothing of a message's delivery.
+  it("refused for its version, stays a bounded wait after it answers its sender before it goes home", async () => {
+    const sockets: Parameters<OpenTogetherSocket>[0][] = [];
+    const answers: GuestAnswer[] = [];
+    const waits: number[] = [];
+    let passWait: () => void = () => undefined;
+    let wentHome = 0;
+    await castAsGuest(
+      { grant: "a guest grant", reach, showsLog: false },
+      {
+        reach: () =>
+          Promise.resolve({
+            fetch: guestCore([]),
+            openSocket: (listeners) => {
+              sockets.push(listeners);
+              return { send: () => undefined, close: () => undefined };
+            },
+            close: () => undefined,
+          }),
+        video,
+        note: () => undefined,
+        answer: (answer) => answers.push(answer),
+        goHome: () => {
+          wentHome += 1;
+        },
+        waitMs: (ms) => {
+          waits.push(ms);
+          return new Promise((resolve) => {
+            passWait = resolve;
+          });
+        },
+      },
+    );
+    sockets[0]?.onOpen();
+    sockets[0]?.onMessage(welcomeText);
+    sockets[0]?.onClose(1008, "versionMismatch");
+    await vi.waitFor(() => {
+      expect(answers.at(-1)).toMatchObject({ type: "failed", code: "versionMismatch" });
+    });
+    await Promise.resolve();
+    expect(wentHome).toBe(0); // its answer still on its way
+    expect(waits.at(-1)).toBe(1000);
+    passWait();
+    await vi.waitFor(() => {
+      expect(wentHome).toBe(1);
+    });
   });
 
   it("refused for another reason, says no version: a plain failure, as before", async () => {
@@ -542,6 +652,7 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
         goHome: () => {
           wentHome += 1;
         },
+        waitMs: answersWaitPassesAtOnce,
       },
     );
     return {
@@ -605,8 +716,10 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
         }),
       );
       expect(part.answers.at(-1)).toMatchObject({ type: "failed", code: "versionMismatch" });
-      expect(part.wentHome()).toBe(1);
       expect(part.isClosed()).toBe(true);
+      await vi.waitFor(() => {
+        expect(part.wentHome()).toBe(1);
+      });
     }
   });
 

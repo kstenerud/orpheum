@@ -388,6 +388,14 @@ export class PlaybackSession {
     await reports.reporter.settled();
   }
 
+  /**
+   * Where the video attached to the playback now last held media, in ms, as its reports say it;
+   * undefined where none reports (D675 §9's receiver tells its cast's remote so as it ends the cast).
+   */
+  lastPositionMs(): number | undefined {
+    return this.attachedNow()?.reports.lastPositionMs();
+  }
+
   /** Ends the session: its playbacks let go of for leftFor, and a decision still asked for too. */
   end(leftFor: LeftFor): void {
     if (this.endedFor !== undefined) {

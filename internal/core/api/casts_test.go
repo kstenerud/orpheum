@@ -149,6 +149,12 @@ func (harness testHarness) dialCast(t *testing.T, credential string, role togeth
 // awaitEnded reads until the device is told its session ended, and returns why.
 func (opened socket) awaitEnded() string {
 	opened.t.Helper()
+	return opened.awaitEndedMessage().Reason
+}
+
+// awaitEndedMessage reads until the session's ended message, and returns it.
+func (opened socket) awaitEndedMessage() together.Outbound {
+	opened.t.Helper()
 	ctx, cancel := context.WithTimeout(opened.t.Context(), 5*time.Second)
 	defer cancel()
 	for {
@@ -157,7 +163,7 @@ func (opened socket) awaitEnded() string {
 			opened.t.Fatalf("not told the session ended: %v", err)
 		}
 		if message.Type == together.MessageEnded {
-			return message.Reason
+			return message
 		}
 	}
 }

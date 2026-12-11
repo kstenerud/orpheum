@@ -555,7 +555,7 @@ export function linkCastSession(api: Api, receiver: GuestReceiver, castId: numbe
   const { channel } = receiver;
   linked = { ...receiver, castId, isSent: sentCastId === castId };
   tellCastSessionLinked(castId);
-  tellsOfVersionStop(channel);
+  tellsOfVersionStop(channel, { castId });
   channel.onEnded((isStoppedThere) => {
     if (linked?.channel !== channel) {
       return; // its cast ended first, and ended it, or its session was rejoined as a new one

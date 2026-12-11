@@ -3888,6 +3888,13 @@ export interface components {
             failure?: string;
         };
         EndCastInputBody: {
+            /** @description Whether its film stood paused there, with positionMs alone */
+            isPaused?: boolean;
+            /**
+             * Format: int64
+             * @description Where its film stood as the receiver ended the cast, in ms, told to the cast's remote with its end to take the film back from (D675 §9); its receiver's word alone
+             */
+            positionMs?: number;
             /**
              * @description takenBack on the receiver, stopped on the remote, declined or unanswered as the receiver was asked (D358), receiverRefusedForVersion by the receiver alone as the core refused its hello for its version (D675 §9); no receiver takes the cast over (D446 §4), and a castee unheard is the server's end alone, no sender's (D555 §3)
              * @enum {string}

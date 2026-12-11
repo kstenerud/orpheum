@@ -5378,16 +5378,23 @@ item, and the owner is given only the steps that table says the lead cannot do (
   1. On a fresh Pixel page (loaded anew, no cast refused on it yet), cast a film to the Chromecast
      with its log shown, and once it plays make the core refuse the receiver for its version as the
      walk of 2026-12-11 did. Keep the Pixel's screen on and the page in front.
-  2. Report whether the Pixel shows "Casting stopped. Cast again.", and the TV log's last lines.
-  3. File a problem report from the Pixel. Report whether its log holds "the Cast receiver said the
-     core refused it for its version: casting stopped". Present with no words seen: something on
-     the page took them away; absent: the message never reached the page, and the receiver's
-     going home straight after its answer (guest.ts's endForVersion) is the next suspect.
-  4. Report how long after the refusal the Pixel took the film back, and where: since "feat(cast):
-     a receiver refused for its version ends its cast at the core, after its last report", it should
-     be within about 2 s, paused at the place the TV showed (within a second or two), with the words
-     shown once and the film taken back once; before, it came 17–20 s late and about 11 s behind.
-  (`web/apps/web/src/google-cast.test.tsx`)
+  2. Report whether the Pixel shows "Casting stopped. Cast again." once, and whether the TV stays
+     about a second on its last screen before it goes home, and the TV log's last lines.
+  3. File a problem report from the Pixel. Report which of these its log holds: "the core said the
+     cast's receiver was refused for its version: casting stopped" (the core's end, the first road,
+     since "fix(cast): the core tells a cast's sender why and where its receiver ended it"), and
+     "the Cast receiver said the core refused it for its version: casting stopped" (the receiver's
+     own word, the second road, which may be absent: the page has usually left the Cast session by
+     then). Neither line: the play page never heard the core's end.
+  4. Report how long after the refusal the Pixel took the film back, and where: within about 2 s,
+     paused at the place the TV showed as it was refused (within a second), the receiver's own
+     place carried with the end, not the core's resume place (on the walk of 2026-12-11 it came at
+     0:00 or seconds behind); the film taken back once.
+  5. Note whether a "Script error." page failure is logged at the end, as on 2026-12-11: a
+     cross-origin error with no detail, most likely the Cast SDK's as its session ends, which stops
+     nothing.
+  (`web/apps/web/src/google-cast.test.tsx`, `web/apps/web/src/play-castee-ends.test.tsx`,
+  `web/apps/cast-receiver/src/guest.test.ts`)
 - [ ] **VQ484** — A play of a film whose stream says progressive but is coded as fields where it
   plays moves itself to the film's twin (D676): only a real browser that copies the picture drops
   its frames so. Needs a film the scan read as progressive that turns interlaced between its

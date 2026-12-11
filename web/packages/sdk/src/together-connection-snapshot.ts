@@ -10,6 +10,7 @@ import {
   coreProtocolVersion,
   unknownKeyCode,
   versionMismatchCode,
+  type CastEndPlace,
   type DeviceRole,
   type GroupView,
   type OpenTogetherSocket,
@@ -63,6 +64,11 @@ export interface TogetherSnapshot {
   readonly roster: readonly RosterMember[];
   /** Why it ended, when the server ended it; undefined while it goes on or when closed here. */
   readonly endReason: TogetherEndReason | undefined;
+  /**
+   * Where a castee that ended its cast itself said its film stood, told with the end; undefined
+   * where it said not, or the session goes on.
+   */
+  readonly endPlace?: CastEndPlace | undefined;
   /** The shortest round trip a ping has measured on this connection, in ms. */
   readonly minimumRttMs: number | undefined;
   /** The last command the server refused, by its code (cut-a §5.2). */
@@ -137,6 +143,7 @@ export const startingSnapshot: TogetherSnapshot = {
   groupPlacedByRttMs: undefined,
   roster: [],
   endReason: undefined,
+  endPlace: undefined,
   minimumRttMs: undefined,
   lastRejectionCode: undefined,
   answersHeard: 0,
@@ -321,7 +328,7 @@ export function afterMessage(
     case "pong":
       return afterPong(current, message, nowMs);
     case "ended":
-      return { ...current, status: "ended", endReason: message.reason };
+      return { ...current, status: "ended", endReason: message.reason, endPlace: message.place };
     case "rtc":
     case "sound":
     case "picture":

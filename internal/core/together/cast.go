@@ -477,19 +477,40 @@ func (hub *Hub) letMovedGo(alone *session, caster *member, now time.Time) {
 // one within endedCastKept is told why too (Attach's *CastEndedError). In a Watch Together session
 // the session goes on, with the caster's other devices in it (D555 §2).
 func (hub *Hub) EndCast(ctx context.Context, castID, userID int64, reason string) error {
+	return hub.EndCastAt(ctx, castID, userID, reason, nil)
+}
+
+// CastPlace is where a castee says its film stood as it ended its cast itself: its position, and
+// whether it stood paused there.
+type CastPlace struct {
+	PositionMs int64 `json:"positionMs"`
+	IsPaused   bool  `json:"isPaused"`
+}
+
+// EndCastAt ends the cast castID that userID cast as EndCast does, its devices told where its castee
+// said its film stood as it ended it (place; nil where it said not), so its remote takes the film
+// back from the television's own place, not from where it guesses a castee lost to it got to (D675
+// §9; the device walk of 2026-12-11).
+func (hub *Hub) EndCastAt(ctx context.Context, castID, userID int64, reason string, place *CastPlace) error {
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
 	ended, found := hub.casts[castID]
 	if !found || ended.userID != userID || ended.isGuests() {
 		return ErrNoSession
 	}
-	hub.endCast(ended, reason)
+	hub.endCastAt(ended, reason, place)
 	return nil
 }
 
 // endCast ends the cast ended for reason (EndCast), the one end a cast has (D555 §2): castEnded is
 // told it as the lock is let go (unlockTelling). The caller holds the mutex.
 func (hub *Hub) endCast(ended *casting, reason string) {
+	hub.endCastAt(ended, reason, nil)
+}
+
+// endCastAt ends the cast ended for reason as endCast does, its devices told place with its end, where
+// its castee said where its film stood (EndCastAt). The caller holds the mutex.
+func (hub *Hub) endCastAt(ended *casting, reason string, place *CastPlace) {
 	hub.forget(ended, reason)
 	where, caster := hub.castersPart(ended)
 	if where == nil {
@@ -502,7 +523,7 @@ func (hub *Hub) endCast(ended *casting, reason string) {
 			hub.endedCasts = append(hub.endedCasts, endedCast{hash: held.hash, reason: reason, endedAt: now})
 		}
 	}
-	told := Outbound{Type: MessageEnded, Reason: reason}
+	told := Outbound{Type: MessageEnded, Reason: reason, Place: place}
 	if ended.isOwn {
 		where.broadcast(told)
 		for _, moved := range ended.movedDevices {

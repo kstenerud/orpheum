@@ -607,8 +607,10 @@ type Outbound struct {
 	FromDeviceID int64  `json:"fromDeviceId,omitempty"`
 	SDP          string `json:"sdp,omitempty"`
 	Candidate    string `json:"candidate,omitempty"`
-	// Ended's reason.
-	Reason string `json:"reason,omitempty"`
+	// Ended's reason, and a cast's end's place: where its castee said its film stood as it ended the
+	// cast itself (EndCastAt), absent where it said not.
+	Reason string     `json:"reason,omitempty"`
+	Place  *CastPlace `json:"place,omitempty"`
 	// Sound is a sound message's choice, relayed from FromDeviceID.
 	Sound *SoundChoice `json:"sound,omitempty"`
 	// Picture is a picture message's choice, relayed from FromDeviceID.

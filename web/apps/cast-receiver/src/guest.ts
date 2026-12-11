@@ -10,6 +10,7 @@ import {
   type Api,
   type HeldSession,
   type PlayerSoundRange,
+  waitMs,
 } from "@orpheum/sdk";
 
 import { CastDevice } from "./device.ts";
@@ -76,12 +77,29 @@ export type GuestAnswer =
 const versionStopCode = "versionMismatch";
 
 /**
+ * How long the receiver waits for its cast's end to reach the core before it tells its sender anyway:
+ * its last report's wait and the end's own answer.
+ */
+const endDeliveredWithinMs = 5000;
+
+/**
+ * How long the receiver stays after it answers its sender that the core refused it, before the TV
+ * goes home: CAF says nothing of a message's delivery, and its stop ends the channel the answer goes
+ * on (the device walk of 2026-12-11: no answer reached the phone). A sender done with the device
+ * meanwhile sends it home sooner (regular-cast.ts).
+ */
+const answerHeardWithinMs = 1000;
+
+/**
  * Ends a cast the core refused for its version (D675 §9): tells the sender why, whether it answered
- * ready or not, and sends the TV home, idle, as no cast of this receiver's version can go on.
+ * ready or not, and, answerHeardWithinMs after, sends the TV home, idle, as no cast of this
+ * receiver's version can go on.
  */
 function endForVersion(steps: GuestSteps, reason: string): void {
   steps.answer({ type: "failed", reason, code: versionStopCode });
-  steps.goHome();
+  void (steps.waitMs ?? waitMs)(answerHeardWithinMs).then(() => {
+    steps.goHome();
+  });
 }
 
 /** What a cast under a grant needs. */
@@ -104,6 +122,8 @@ export interface GuestSteps {
    * and a sender's `done` naming no device sends it home (regular-cast.ts, D661).
    */
   readonly onOver?: (() => void) | undefined;
+  /** Waits ms: the clock's, or a test's. */
+  readonly waitMs?: ((ms: number) => Promise<void>) | undefined;
 }
 
 /**
@@ -201,13 +221,17 @@ function takePersonsDevice(
         }
         isEndingForVersion = true;
         isAnswered = true;
-        // Its cast ended at the core first, its film's place reported, so the sender is told by the
-        // core at once and takes the film back from there (the owner, 2026-12-11); then the sender
-        // is told why, as before, and the TV goes home.
-        void device.endRefusedForVersion().finally(() => {
-          stop();
-          endForVersion(steps, "the core refused the receiver for its version");
-        });
+        // Its cast ended at the core first, its film's place reported and told with the end, so the
+        // sender is told by the core at once, why and where, and takes the film back from there
+        // (the owner, 2026-12-11); then, the end delivered or given up after endDeliveredWithinMs,
+        // the sender is told why on the Cast channel too, and the TV goes home.
+        const wait = steps.waitMs ?? waitMs;
+        void Promise.race([device.endRefusedForVersion(), wait(endDeliveredWithinMs)]).finally(
+          () => {
+            stop();
+            endForVersion(steps, "the core refused the receiver for its version");
+          },
+        );
         return;
       }
       if (!isAnswered) {

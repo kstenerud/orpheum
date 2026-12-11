@@ -224,6 +224,7 @@ export {
 } from "./together.ts";
 export type {
   CannotKeepUp,
+  CastEndPlace,
   DeviceRole,
   DeviceStatus,
   GroupEvent,

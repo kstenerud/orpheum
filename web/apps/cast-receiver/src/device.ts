@@ -375,9 +375,9 @@ export class CastDevice {
   /**
    * Ends the cast taken at the core, as the core refused this receiver for its version and it cannot
    * go on (D675 §9; the owner, 2026-12-11): first a report of where its film stood, answered or
-   * given up after lastReportWithinMs, then the end, receiverRefusedForVersion, so its sender is told
-   * at once by the core and takes the film back from there, not after the castee's silence ends it
-   * (D555 §3). Neither is version-checked: a single request of the API is not (D675 §4). Answers
+   * given up after lastReportWithinMs, then the end, receiverRefusedForVersion, with where its film
+   * stood, so its sender is told at once by the core, why and where, and takes the film back from
+   * there, not after the castee's silence ends it (D555 §3). Neither is version-checked: a single request of the API is not (D675 §4). Answers
    * once both are answered, failed or not; at once where no cast is taken.
    */
   async endRefusedForVersion(): Promise<void> {
@@ -390,11 +390,18 @@ export class CastDevice {
     if (session !== undefined) {
       await Promise.race([session.reportedNow(), wait(lastReportWithinMs)]);
     }
+    // Where its film stood goes with the end, so the sender takes it back from the TV's own place
+    // (the device walk of 2026-12-11), not from the core's resume rule.
+    const positionMs = session?.lastPositionMs();
+    const place =
+      positionMs === undefined
+        ? {}
+        : { positionMs: Math.round(positionMs), isPaused: this.options.video.paused };
     try {
       dataOrThrow(
         await api.POST("/me/casts/{id}/end", {
           params: { path: { id: castId } },
-          body: { reason: "receiverRefusedForVersion" },
+          body: { reason: "receiverRefusedForVersion", ...place },
           headers: { "Idempotency-Key": crypto.getRandomValues(new Uint32Array(4)).join("-") },
         }),
       );

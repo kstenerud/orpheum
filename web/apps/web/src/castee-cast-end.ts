@@ -13,6 +13,7 @@ import {
 } from "@orpheum/sdk";
 import { useEffect, useRef, type RefObject } from "react";
 
+import { tellsOfCoreVersionStop } from "./cast-version-stop.ts";
 import { endAskedOf, takeEndAnswerOf, type Cast } from "./cast.ts";
 import { useLatest } from "./latest.ts";
 import { useMyCastsRead } from "./my-casts-read.ts";
@@ -84,11 +85,13 @@ export function useWhereItStood(
 
 /**
  * How a cast ended, as its remote says it: why, and where its video stood, and whether paused, where
- * its session said (stood).
+ * its session said (stood), and where its receiver, ending it, said its film stood (told: carried by
+ * the core with the end, the receiver's own place, not its session's guess).
  */
 export interface CastEnd {
   readonly reason: string;
   readonly stood: ReopenAt | undefined;
+  readonly told?: ReopenAt | undefined;
 }
 
 /**
@@ -127,28 +130,31 @@ export function useCastSession(castId: number): {
   }, [isMoved, readCastsAgain]);
   const endReason = isMoved ? undefined : told;
   const isGone = casts.state === "loaded" && own === undefined;
+  const place = endReason === undefined ? undefined : snapshot?.endPlace;
   return {
     connection,
     snapshot,
     casts,
-    over: endOf({ endReason, isGone, stood: () => standsNow(snapshot) }),
+    over: endOf({ endReason, isGone, stood: () => standsNow(snapshot), told: place }),
   };
 }
 
 /**
  * How a cast ended, from its session's end or its absence, and where it stood (stood, as its session
- * says it now, read only once it has ended); undefined while it lasts.
+ * says it now, read only once it has ended; told, as its receiver said ending it); undefined while
+ * it lasts.
  */
 function endOf(cast: {
   readonly endReason: string | undefined;
   readonly isGone: boolean;
   readonly stood: () => ReopenAt | undefined;
+  readonly told: ReopenAt | undefined;
 }): CastEnd | undefined {
-  const { endReason, isGone, stood } = cast;
+  const { endReason, isGone, stood, told } = cast;
   if (endReason === undefined && !isGone) {
     return undefined;
   }
-  return { reason: endReason ?? "gone", stood: stood() };
+  return { reason: endReason ?? "gone", stood: stood(), told };
 }
 
 /**
@@ -165,6 +171,21 @@ function standsNow(snapshot: TogetherSnapshot | undefined): ReopenAt | undefined
   return positionMs === undefined
     ? undefined
     : { positionMs, isPaused: snapshot.group.state === "paused" };
+}
+
+/**
+ * Tells the person, as the core ends the cast castId for its receiver refused for its version, that
+ * casting stopped (D675 §9): the core's end is the road the remote hears, its Cast session let go of
+ * by then, and the receiver's own word on the Cast channel, sent after it, the second (the device
+ * walk of 2026-12-11: no words, no log line).
+ */
+export function useTellsOfVersionStop(castId: number, over: CastEnd | undefined): void {
+  const isVersionStop = over?.reason === "receiverRefusedForVersion";
+  useEffect(() => {
+    if (isVersionStop) {
+      tellsOfCoreVersionStop(castId);
+    }
+  }, [castId, isVersionStop]);
 }
 
 /**
@@ -225,15 +246,27 @@ export function useSwapsBackAtTheEnd(
 }
 
 /**
- * Where a film the castee played comes back from: castee, where it was last known to stand; but
- * the cast ended by its receiver refused for its version, its film's place reported to the core
- * first (D675 §9; the owner, 2026-12-11), the person alone, from where the core keeps it
- * (undefined, where the person left it), which is exact, and not from where the castee likely got
- * to after its connection was lost (useWhereItStood), seconds behind. In a Watch Together session
- * it plays on from where the session stands, as at any end.
+ * Where a film the castee played comes back from: castee, where it was last known to stand; but the
+ * person alone and the cast ended by its receiver saying where its film stood (told, carried by the
+ * core with the end), from there, the TV's own place (the device walk of 2026-12-11: from the core's
+ * resume rule it came back at 0:00 or seconds behind); and ended by its receiver refused for its
+ * version with no place said, its film's place reported to the core first (D675 §9), from where the
+ * core keeps it (undefined, where the person left it), not from where the castee likely got to after
+ * its connection was lost (useWhereItStood), seconds behind. In a Watch Together session it plays on
+ * from where the session stands, as at any end.
  */
-function castedFrom<At>(over: CastEnd, isInASession: boolean, castee: At): At | undefined {
-  return over.reason === "receiverRefusedForVersion" && !isInASession ? undefined : castee;
+function castedFrom(
+  over: CastEnd,
+  isInASession: boolean,
+  castee: ReopenAt | undefined,
+): ReopenAt | undefined {
+  if (isInASession) {
+    return castee;
+  }
+  if (over.told !== undefined) {
+    return over.told;
+  }
+  return over.reason === "receiverRefusedForVersion" ? undefined : castee;
 }
 
 /**

@@ -33,18 +33,28 @@ export function isVersionStop(message: unknown): boolean {
   );
 }
 
-/** What a page says of casts stopped for a version: each time, the words for that time. */
+/**
+ * What a page says of casts stopped for a version: each time, the words for that time; and whether
+ * a cast's stop is yet to be told (isNew), marking it told, as two roads tell of one stop.
+ */
 export interface CastVersionStops {
   readonly words: () => string;
+  readonly isNew: (castId: number) => boolean;
 }
 
 /** A count of casts stopped for a version, from none. */
 export function createCastVersionStops(): CastVersionStops {
   let stops = 0;
+  const told = new Set<number>();
   return {
     words: () => {
       stops += 1;
       return stops === 1 ? i18n.t("update.castStopped") : i18n.t("update.versionsDiffer");
+    },
+    isNew: (castId) => {
+      const isNew = !told.has(castId);
+      told.add(castId);
+      return isNew;
     },
   };
 }
@@ -62,21 +72,46 @@ export function castFailedWords(cause: unknown, otherwise: (cause: unknown) => s
   return cause instanceof CastRefusedForVersion ? castVersionStopWords() : otherwise(cause);
 }
 
+/** How a page tells of a cast stopped for a version: its count, and its way of saying the words. */
+interface VersionStopTelling {
+  readonly stops?: CastVersionStops;
+  readonly tell?: (words: string) => void;
+}
+
 /**
  * Tells the person, as the receiver of channel's cast says after it was ready that the core refused
  * it for its version, that casting stopped (D675 §9); the receiver goes idle and ends the session.
+ * A cast castId whose stop the core told first (tellsOfCoreVersionStop) is not told again. The
+ * channel is the second road: the receiver answers on it only once its end reached the core or a
+ * bounded wait passed, and the sender may have left the Cast session by then (the device walk of
+ * 2026-12-11); a page that is not the cast's Play page hears the stop on it alone.
  */
 export function tellsOfVersionStop(
   channel: CastChannel,
-  told: { readonly stops?: CastVersionStops; readonly tell?: (words: string) => void } = {},
+  told: VersionStopTelling & { readonly castId?: number } = {},
 ): void {
-  const { stops = pageVersionStops, tell = showNotice } = told;
+  const { stops = pageVersionStops, tell = showNotice, castId } = told;
   channel.onMessage((message) => {
-    if (isVersionStop(message)) {
+    if (isVersionStop(message) && (castId === undefined || stops.isNew(castId))) {
       // Said for a report, as a device walk cannot tell a message never heard from words not seen
       // (VQ483).
       noteForTheLog("the Cast receiver said the core refused it for its version: casting stopped");
       tell(castVersionStopWords(stops));
     }
   });
+}
+
+/**
+ * Tells the person, as the core says the cast castId ended for its receiver refused for its version
+ * (the end's receiverRefusedForVersion), that casting stopped (D675 §9): the first road, the one the
+ * sender's Play page hears however its Cast session ends. Its stop told already on the Cast channel,
+ * it is not told again.
+ */
+export function tellsOfCoreVersionStop(castId: number, told: VersionStopTelling = {}): void {
+  const { stops = pageVersionStops, tell = showNotice } = told;
+  if (stops.isNew(castId)) {
+    // Said for a report, as the Cast channel's line is (VQ483).
+    noteForTheLog("the core said the cast's receiver was refused for its version: casting stopped");
+    tell(castVersionStopWords(stops));
+  }
 }

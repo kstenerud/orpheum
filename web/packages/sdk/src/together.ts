@@ -274,6 +274,15 @@ export const socketErrorSchema: GenericSchema<unknown, SocketError> = object({
   message: optional(string(), ""),
 });
 
+/**
+ * Where a castee said its film stood as it ended its cast itself (together.CastPlace): its position,
+ * and whether paused there (D675 §9; the device walk of 2026-12-11).
+ */
+export interface CastEndPlace {
+  readonly positionMs: number;
+  readonly isPaused: boolean;
+}
+
 const endReasons: readonly TogetherEndReason[] = [
   "hostEnded",
   "idle",
@@ -388,7 +397,12 @@ export type TogetherServerMessage =
       /** Where the group is as the server answers (D264); undefined from a server that says not. */
       readonly group?: GroupView | undefined;
     }
-  | { readonly type: "ended"; readonly reason: TogetherEndReason }
+  | {
+      readonly type: "ended";
+      readonly reason: TogetherEndReason;
+      /** Where a castee that ended its cast itself said its film stood; undefined where it said not. */
+      readonly place?: CastEndPlace | undefined;
+    }
   | { readonly type: "rtc"; readonly fromDeviceId: number; readonly signal: VoiceSignal }
   | { readonly type: "sound"; readonly fromDeviceId: number; readonly choice: SoundChoice }
   | { readonly type: "picture"; readonly fromDeviceId: number; readonly choice: PictureChoice };
@@ -563,6 +577,7 @@ const togetherSchemas: MessageSchemas<TogetherServerMessage> = new Map<
         optional(string(), ""),
         transform((reason) => endReasons.find((each) => each === reason) ?? "gone"),
       ),
+      place: optional(object({ positionMs: number(), isPaused: optional(boolean(), false) })),
     }),
   ],
   ["rtc", rtcSchema],

@@ -27,6 +27,7 @@ import {
 import {
   useCastSession,
   useSwapsBackAtTheEnd,
+  useTellsOfVersionStop,
   useWhereItStood,
   type PlaysHereFrom,
 } from "./castee-cast-end.ts";
@@ -124,6 +125,7 @@ function CasteePlayOf(props: {
   const worked = hosted?.snapshot ?? snapshot;
   const stoodRef = useWhereItStood(worked);
   const playHere = usePlaysHere(sent, pageFileId, props.onPlayHere);
+  useTellsOfVersionStop(sent.castId, over);
   useSwapsBackAtTheEnd(sent.castId, over, {
     stoodRef,
     isInASession: useIsInASession(),
