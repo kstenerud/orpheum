@@ -104,6 +104,35 @@ export async function loadCastSender(): Promise<boolean> {
   return await loading;
 }
 
+/** The name of the page's Trusted Types policy for the Cast sender's script. */
+const castSenderPolicyName = "castSender";
+
+/** The page's Trusted Types policy for the Cast sender's script, once made. */
+let castSenderPolicy: unknown;
+
+/**
+ * The Cast sender's script address as the page's script may be given it: through a Trusted Types
+ * policy that names castSenderScript and refuses any other address, so the content policy the
+ * client's pages report on (`require-trusted-types-for 'script'`, internal/core/webclient) notes
+ * nothing at each load; the address itself where the browser has no Trusted Types (Firefox,
+ * Safari).
+ */
+export function castSenderScriptAddress(): unknown {
+  const trustedTypes = at(globalThis, "trustedTypes");
+  if (typeof at(trustedTypes, "createPolicy") !== "function") {
+    return castSenderScript;
+  }
+  castSenderPolicy ??= call(trustedTypes, "createPolicy", castSenderPolicyName, {
+    createScriptURL: (address: string) => {
+      if (address !== castSenderScript) {
+        throw new TypeError(`${castSenderPolicyName} loads only the Cast sender's script`);
+      }
+      return address;
+    },
+  });
+  return call(castSenderPolicy, "createScriptURL", castSenderScript);
+}
+
 /** Adds the SDK's script to the page; answers what the SDK says of casting here. */
 async function scriptLoaded(): Promise<boolean> {
   return await new Promise<boolean>((resolve, reject) => {
@@ -115,7 +144,7 @@ async function scriptLoaded(): Promise<boolean> {
       resolve(isAvailable === true);
     });
     const script = document.createElement("script");
-    script.src = castSenderScript;
+    Reflect.set(script, "src", castSenderScriptAddress());
     script.addEventListener("error", () => {
       clearTimeout(timer);
       reject(new Error("the Cast SDK's script did not load"));

@@ -2,7 +2,13 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { isCancelledByThePerson, onCastSessionJoined, openCastSession } from "./cast-sdk.ts";
+import {
+  castSenderScript,
+  castSenderScriptAddress,
+  isCancelledByThePerson,
+  onCastSessionJoined,
+  openCastSession,
+} from "./cast-sdk.ts";
 
 /**
  * Puts a Cast context on the page's globals whose requestSession tells its listeners each of states,
@@ -46,6 +52,29 @@ function givenARequestFailing(code: string, states: readonly string[]): void {
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis, "cast");
+  Reflect.deleteProperty(globalThis, "trustedTypes");
+});
+
+describe("the Cast sender's script", () => {
+  it("is given to the page through a Trusted Types policy naming its address alone, so the page's content policy notes nothing at its load", () => {
+    // Staging, 2026-12-08: each load of a page that casts noted "the policy would refuse
+    // (require-trusted-types-for): HTMLScriptElement src|https://www.gstatic.com/cv/js/sender/v1/".
+    const policies: { name: string; rules: { createScriptURL: (address: string) => string } }[] =
+      [];
+    Reflect.set(globalThis, "trustedTypes", {
+      createPolicy: (name: string, rules: { createScriptURL: (address: string) => string }) => {
+        policies.push({ name, rules });
+        return {
+          createScriptURL: (address: string) => ({ trusted: rules.createScriptURL(address) }),
+        };
+      },
+    });
+    expect(castSenderScriptAddress()).toEqual({ trusted: castSenderScript });
+    expect(policies.map((policy) => policy.name)).toEqual(["castSender"]);
+    expect(() =>
+      policies[0]?.rules.createScriptURL("https://elsewhere.example/script.js"),
+    ).toThrow();
+  });
 });
 
 describe("a Cast session asked for", () => {
