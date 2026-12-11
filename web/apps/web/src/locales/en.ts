@@ -321,7 +321,7 @@ const enOwn = {
     traktSends:
       "Once linked, your server sends Trakt every film and episode that person finishes playing, as they play and when they finish, and every one they mark watched or unwatched by hand; marking one unwatched removes its plays from their Trakt history. What they watched before linking is sent only if they choose to send it. Your server reads from Trakt what that person has watched elsewhere and where they stopped partway. It goes directly from your server to Trakt; the project never sees it.",
     traktToken:
-      "The person's Trakt token is stored encrypted on your server and nowhere else. Unlinking deletes it, what was read from Trakt and what was not yet sent, and revokes the token at Trakt. What that person watched here stays on your server, and nothing at Trakt is removed.",
+      "The person's Trakt token is stored encrypted on your server and nowhere else. Unlinking deletes it, what was read from Trakt and what was not yet sent, and revokes the token at Trakt. What that person watched here stays on your server, each viewing that was sent with the time Trakt holds for it, so that linking again sends none of them twice. Nothing at Trakt is removed.",
     traktKept:
       "This is done so that what a person has watched, and where they stopped, is the same here and at Trakt, and for nothing else. What was read from Trakt is kept on your server until that person unlinks or their account on this server is removed; either deletes it. The project holds none of it, so there is nothing to ask the project to delete.",
     traktAdmin: "An administrator can turn Trakt off for the whole server.",

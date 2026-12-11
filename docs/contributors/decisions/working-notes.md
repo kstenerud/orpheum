@@ -37650,3 +37650,7 @@ Proven by: `TestPass_AWatchCarriedToAnotherKindQueuesNothingForTrakt` (core/iden
 `TestOffer_AFirstLinkSendsNothingTraktHeldAlready`,
 `TestResume_APlaySentBeforeUnlinkingHoldsBackNoPauseOfAnotherAccount` (core/providers/trakt).
 Not yet confirmed against Trakt itself.
+
+The privacy page says what §3 keeps (the owner, 2026-12-12: "Privacy sentence is fine"): an unlink
+leaves each viewing that was sent with the time Trakt holds for it, so that linking again sends
+none twice (`privacy.traktToken`; D622 §13).

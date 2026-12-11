@@ -5369,7 +5369,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Without stopping it there, press Chromecast on the Mac's page again and pick the device.
      Report whether the cast starts.
   (`web/apps/web/src/cast-sdk.test.ts`)
-- [ ] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
+- [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed
   nothing after a mid-cast refusal, though it did at a refusal at the cast's start; the page's own
@@ -5395,6 +5395,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
      nothing.
   (`web/apps/web/src/google-cast.test.tsx`, `web/apps/web/src/play-castee-ends.test.tsx`,
   `web/apps/cast-receiver/src/guest.test.ts`)
+  **Walked 2026-12-12 (the lead's agent, the Pixel and the Chromecast on staging, film 8), passed:**
+  the words once, 0.5 s after the core's refusal; the receiver's page up about 0.5 s more (read
+  from the page, the TV's screen not seen); the core's line in the sender's log, read from the
+  page's console and the core's `pageNoted` and not from a filed report, the receiver's own line
+  absent as allowed; the film back paused 0.75 s after the refusal, taken back once, 1.3 s behind
+  the TV's place, which the owner accepted (2026-12-12: "1.3 s gap: accept"); no "Script error.".
+  The player's Report a problem did not stay open on the Pixel, a fault of its own being fixed.
 - [ ] **VQ484** — A play of a film whose stream says progressive but is coded as fields where it
   plays moves itself to the film's twin (D676): only a real browser that copies the picture drops
   its frames so. Needs a film the scan read as progressive that turns interlaced between its

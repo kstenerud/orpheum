@@ -48,4 +48,11 @@ describe("Privacy", () => {
     );
     expect(text).toContain("nothing to ask the project to delete");
   });
+
+  it("says an unlink keeps, with each viewing sent, the time Trakt holds for it (D677 §3)", () => {
+    const text = privacyMarkdown(en.privacy);
+    expect(text).toContain(
+      "each viewing that was sent with the time Trakt holds for it, so that linking again sends none of them twice",
+    );
+  });
 });
