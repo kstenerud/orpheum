@@ -205,12 +205,20 @@ func detectCapabilities(
 
 // measureEncodeSpeed is how fast the chosen encoder makes the lowest quality here, in percent of
 // real time, for the core to judge whether this node can encode for a player at all (D457); zero,
-// logged, when its trial measured none.
+// logged, when its trial measured none. A measure the card refused an encode session, its sessions
+// all open (encode.IsSessionRefused), is a busy card, not a broken one, and said at INFO (go.md §10,
+// D663); any other failure is a warning.
 func measureEncodeSpeed(
 	ctx context.Context, runner *execx.Runner, chosen encode.Encoding, logger *slog.Logger,
 ) int {
 	percent, err := encode.MeasureSpeed(ctx, runner, chosen)
-	if err != nil {
+	switch {
+	case err != nil && encode.IsSessionRefused(err):
+		logger.InfoContext(ctx, "the card refused the speed measure an encode session, its sessions all open; "+
+			"this node's encode speed is not known",
+			slogx.EventKey, "encodeSpeedMeasureSessionRefused", "chosenEncoder", chosen.Encoder, "err", err)
+		return 0
+	case err != nil:
 		logger.WarnContext(ctx, "this node could not measure how fast it encodes",
 			slogx.EventKey, "encodeSpeedMeasureFailed", "chosenEncoder", chosen.Encoder,
 			"err", err)

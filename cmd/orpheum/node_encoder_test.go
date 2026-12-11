@@ -170,6 +170,46 @@ func TestChooseEncoder_ACardRefusingNVENCsTrialASessionIsChosenAndSaidAtInfo(t *
 	}
 }
 
+// A speed measure the card refused an encode session, its sessions all open, is a busy card, not a
+// broken one: said at INFO, no warning of it (go.md §10); seen on the GPU test machine's start with
+// its card's sessions all held (2026-12-10). A measure failing for a reason of its own still warns.
+func TestMeasureEncodeSpeed_ACardRefusingTheMeasureASessionIsSaidAtInfo(t *testing.T) {
+	t.Parallel()
+	nvenc := encode.Encoding{Encoder: encode.EncoderNVENC}
+	for _, test := range []struct {
+		name, stderr, wantLevel, wantEvent string
+	}{
+		{
+			name:      "refused",
+			stderr:    "[h264_nvenc @ 0x5] OpenEncodeSessionEx failed: incompatible client key (21): (no details)",
+			wantLevel: "level=INFO", wantEvent: "logEvent=encodeSpeedMeasureSessionRefused",
+		},
+		{
+			name: "failed", stderr: "no such device",
+			wantLevel: "level=WARN", wantEvent: "logEvent=encodeSpeedMeasureFailed",
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{ExitStatus: 234, Stderr: test.stderr})
+			runner, err := execx.NewRunner(fake.Directory)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var log bytes.Buffer
+			percent := measureEncodeSpeed(t.Context(), runner, nvenc, slog.New(slog.NewTextHandler(&log, nil)))
+			if percent != 0 || !strings.Contains(log.String(), test.wantLevel) ||
+				!strings.Contains(log.String(), test.wantEvent) {
+				t.Errorf("measured %d%%, logging %q; want none, said %s as %s", percent, log.String(),
+					test.wantLevel, test.wantEvent)
+			}
+			if test.wantLevel == "level=INFO" && strings.Contains(log.String(), "level=WARN") {
+				t.Errorf("logged %q; want no warning of a busy card", log.String())
+			}
+		})
+	}
+}
+
 // The speed trials hold for whether NVENC decodes on its card, which a start may change: a film
 // decoded there is made at another speed (D663 §3).
 func TestSpeedTrialKey_SaysWhetherNVENCDecodesOnItsCard(t *testing.T) {
