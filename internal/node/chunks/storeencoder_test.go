@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/node/encode"
@@ -108,10 +107,11 @@ func TestMake_AStoreWithNoFileNamingItsEncoderRunsOnTheNodesEncoderAndNamesIt(t 
 	}
 }
 
-// A store's file that cannot be read, or naming an encoder this node cannot run now, is said at warn,
-// and the store is continued by the node's encoder, as one with no file is, which the file then
-// names: the node neither stops nor guesses at another encoder.
-func TestMake_AStoresFileUnreadableOrNamingAnEncoderNotTheNodesIsSaidAndTheNodesEncoderRuns(t *testing.T) {
+// A store's file that cannot be read, or naming an encoder this node cannot run now, leaves the
+// encoder of its init and chunks unknown: it is said at warn, and the store is dropped whole and made
+// anew by the node's encoder, from a fresh init, which a new file names, so no chunk of another
+// encoder follows that init (the owner, 2026-12-11).
+func TestMake_AStoresFileUnreadableOrNamingAnEncoderNotTheNodesIsSaidAndTheStoreMadeAnew(t *testing.T) {
 	t.Parallel()
 	for name, contents := range map[string]string{
 		"unreadable":       "h264_nvenc",
@@ -125,16 +125,58 @@ func TestMake_AStoresFileUnreadableOrNamingAnEncoderNotTheNodesIsSaidAndTheNodes
 			maker := nvencMakerOver(t, ffmpeg, slog.New(slog.NewTextHandler(&log, nil)))
 			command := h264Quality("7/chunks-q1/0123456789abcdef")
 			storeBegunWith(t, maker, command, []byte(contents))
+			oldInit := []byte("an init of an encoder unknown")
+			for file, old := range map[string][]byte{InitName: oldInit, ChunkName(3): []byte("an old chunk")} {
+				if err := maker.keeper.PutFile(command.StoreDir, file, old); err != nil {
+					t.Fatal(err)
+				}
+			}
 			_, _, err := maker.Make(t.Context(), execx.Film{Path: "/films/a.mkv"}, command, nil)
 			if err != nil || encoderOf(ffmpeg.runs[0]) != "h264_nvenc" {
-				t.Errorf("the store was continued by %q, %v; want NVENC, the node's", ffmpeg.runs[0], err)
+				t.Errorf("the store was made by %q, %v; want NVENC, the node's", ffmpeg.runs[0], err)
 			}
 			wantLoggedOnce(t, log.String(), "level=WARN", "logEvent=storeEncoderUnknown",
 				"storeDir=7/chunks-q1/0123456789abcdef", "encoder=h264_nvenc", EncoderFileName)
-			if got := storeEncoderOf(t, maker, command); !strings.Contains(got, `"h264_nvenc"`) {
+			if got := storeEncoderOf(t, maker, command); got != `{"encoder":"h264_nvenc"}` {
 				t.Errorf("the store's %s then holds %q; want NVENC named", EncoderFileName, got)
 			}
+			wantStoreMadeAnew(t, filepath.Join(maker.directory, filepath.FromSlash(command.StoreDir)), oldInit)
 		})
+	}
+}
+
+// wantStoreMadeAnew fails t unless the store at storePath holds none of its old chunk 3, an init other
+// than oldInit, and the run's chunk 10.
+func wantStoreMadeAnew(t *testing.T, storePath string, oldInit []byte) {
+	t.Helper()
+	if _, err := os.Stat(filepath.Join(storePath, ChunkName(3))); !os.IsNotExist(err) {
+		t.Errorf("the store's old chunk 3 is still there (%v); want the store made anew", err)
+	}
+	madeInit, err := os.ReadFile(filepath.Join(storePath, InitName))
+	if err != nil || bytes.Equal(madeInit, oldInit) {
+		t.Errorf("the store's init is %q, %v; want a fresh one the run made", madeInit, err)
+	}
+	if _, err := os.Stat(filepath.Join(storePath, ChunkName(10))); err != nil {
+		t.Errorf("the run's chunk 10 is not in the store made anew: %v", err)
+	}
+}
+
+// A store whose file cannot be read is not dropped while another run writes it too: the run fails,
+// and neither the other run's store nor its init is taken from under it.
+func TestMake_AStoreOfAnEncoderUnknownIsNotDroppedWhileAnotherRunWritesIt(t *testing.T) {
+	t.Parallel()
+	ffmpeg := &sessionRefusingFFmpeg{fake: chunkTenFFmpeg()}
+	maker := nvencMakerOver(t, ffmpeg, slog.New(slog.DiscardHandler))
+	command := h264Quality("7/chunks-q1/0123456789abcdef")
+	storeBegunWith(t, maker, command, []byte("h264_nvenc"))
+	finishWriting := maker.keeper.MarkWriting(command.StoreDir)
+	defer finishWriting()
+	last, _, err := maker.Make(t.Context(), execx.Film{Path: "/films/a.mkv"}, command, nil)
+	if err == nil || last != -1 || len(ffmpeg.runs) != 0 {
+		t.Errorf("the run ended at %d, %v, running %q; want it failed before FFmpeg", last, err, ffmpeg.runs)
+	}
+	if !maker.hasInit(command) {
+		t.Error("the store another run writes lost its init")
 	}
 }
 

@@ -220,14 +220,19 @@
 //     fall-back's run too, and read at each run while the store holds an init, so a store the
 //     fall-back made is continued by x264 after the node starts again, not by the card (12-13 batch
 //     item 2, way iii; the owner, 2026-12-11). A store with no file, begun by a release before it, is
-//     continued by the node's encoder, as it was then, and named so from that run; a file unreadable,
-//     or naming an encoder this node cannot run now (another card, a retired encoder), is said at
-//     warn (storeEncoderUnknown) and treated as no file: the node neither stops nor guesses. A store
-//     with no file when the node's encoder changes (TakeEncoding) is named the encoder before. The
-//     file goes with its store, which the shelf removes whole. The core's store key and the wire are
-//     unchanged. Enforced by TestMake_AStoreWhoseRunFellBackToSoftwareRunsOnSoftwareAfterARestart,
+//     continued by the node's encoder, as it was then, and named so from that run. A file unreadable,
+//     or naming an encoder this node cannot run now (another card, a retired encoder), leaves the
+//     encoder of the store's init unknown: it is said at warn (storeEncoderUnknown), and the store is
+//     dropped whole through the shelf (prepared.Shelf.DropStore, as eviction removes one) and begun
+//     anew by the node's encoder, from a fresh init, with a new file, so no chunk of one encoder ever
+//     follows another's init (the owner, 2026-12-11); one another run writes too is not dropped, and
+//     the run fails. A store with no file when the node's encoder changes (TakeEncoding) is named the
+//     encoder before. The file goes with its store, which the shelf removes whole. The core's store
+//     key and the wire are unchanged. Enforced by
+//     TestMake_AStoreWhoseRunFellBackToSoftwareRunsOnSoftwareAfterARestart,
 //     TestMake_AStoreWithNoFileNamingItsEncoderRunsOnTheNodesEncoderAndNamesIt,
-//     TestMake_AStoresFileUnreadableOrNamingAnEncoderNotTheNodesIsSaidAndTheNodesEncoderRuns and
+//     TestMake_AStoresFileUnreadableOrNamingAnEncoderNotTheNodesIsSaidAndTheStoreMadeAnew,
+//     TestMake_AStoreOfAnEncoderUnknownIsNotDroppedWhileAnotherRunWritesIt and
 //     TestTakeEncoding_AStoreWithNoFileIsNamedTheEncoderBefore.
 //   - A quality of a picture coded as interlaced fields (nodeproto.MakeChunks.IsPictureInterlaced)
 //     weaves each frame's fields into one picture before all else (execx.Deinterlace), one picture out

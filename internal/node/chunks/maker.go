@@ -81,6 +81,14 @@ type Keeper interface {
 	OpenStore(ctx context.Context, manifest nodeproto.StoreManifest) (rawPath string, err error)
 	// PutFile writes name into the store whole, so no reader sees part of it.
 	PutFile(storeDir, name string, contents []byte) error
+	// DropStore removes a store whole for the one run writing it to begin it anew; it refuses while
+	// another run writes it too.
+	DropStore(storeDir string) error
+	RawKeeper
+}
+
+// RawKeeper keeps a run's raw directory, inside its store, where its FFmpeg writes.
+type RawKeeper interface {
 	// DiscardRaw removes one of a run's raw files once it is made into a chunk, or dropped.
 	DiscardRaw(rawPath, name string) error
 	// CloseRun removes the run's raw directory once it has ended.
@@ -211,8 +219,11 @@ func (maker *Maker) Make(
 	}
 	finishWriting := maker.keeper.MarkWriting(command.StoreDir)
 	defer finishWriting()
-	hasInit := maker.hasInit(command)
-	encoding, decoding := maker.encodingOf(ctx, command, hasInit)
+	hasInit, err := maker.continuesStore(ctx, command)
+	if err != nil {
+		return -1, "", err
+	}
+	encoding, decoding := maker.encodingOf(command, hasInit)
 	last, err := maker.makeRun(ctx, source, command, onChunk, encoding, decoding)
 	switch {
 	case ctx.Err() == nil && encode.IsSessionRefused(err):
@@ -246,21 +257,42 @@ func (maker *Maker) hasInit(command nodeproto.MakeChunks) bool {
 	return err == nil
 }
 
+// continuesStore is whether the run continues its store's init and chunks: true while the store holds
+// an init made by an encoder it knows (keptEncodingOf). A store whose EncoderFileName cannot be read,
+// or names an encoder this node cannot run now, is of an encoder unknown, which no run may continue
+// with another under its one init: it is logged at warn (storeEncoderUnknown) and dropped whole
+// through the shelf (Keeper.DropStore), and the run begins it anew with the node's encoder, which the
+// new file names. A store it cannot drop, another run writing it too, fails the run.
+func (maker *Maker) continuesStore(ctx context.Context, command nodeproto.MakeChunks) (bool, error) {
+	if !maker.hasInit(command) {
+		return false, nil
+	}
+	_, _, unknown := maker.keptEncodingOf(command, true)
+	if unknown == "" {
+		return true, nil
+	}
+	maker.logger.WarnContext(ctx, "a store's file naming its encoder is unreadable or names one this node "+
+		"cannot run; the store is dropped and made anew by the node's encoder",
+		slogx.EventKey, "storeEncoderUnknown", "storeDir", command.StoreDir,
+		"encoder", string(maker.nodeEncoding().Encoder), "why", unknown)
+	if err := maker.keeper.DropStore(command.StoreDir); err != nil {
+		return false, fmt.Errorf("make anew the store %s, its encoder unknown: %w", command.StoreDir, err)
+	}
+	return false, nil
+}
+
+// nodeEncoding is the node's encoder now.
+func (maker *Maker) nodeEncoding() encode.Encoding {
+	maker.mutex.Lock()
+	defer maker.mutex.Unlock()
+	return maker.encoder
+}
+
 // encodingOf is the encoding a run of command encodes with, its store holding an init or not, and where
 // it decodes its picture: the encoding its store keeps (keptEncodingOf), x264's on the CPU; otherwise
-// the node's, decoded as DecodingOf says. A store's file it cannot read, or naming an encoder this node
-// cannot run, is logged at warn (storeEncoderUnknown), and the run is the node's encoder's, as a store
-// begun before the file was written is.
-func (maker *Maker) encodingOf(
-	ctx context.Context, command nodeproto.MakeChunks, hasInit bool,
-) (encode.Encoding, encode.Decoding) {
-	encoding, isKept, unknown := maker.keptEncodingOf(command, hasInit)
-	if unknown != "" {
-		maker.logger.WarnContext(ctx, "a store's file naming its encoder is unreadable or names one this node "+
-			"cannot run; the run is the node's encoder's, as a store begun before the file was written",
-			slogx.EventKey, "storeEncoderUnknown", "storeDir", command.StoreDir,
-			"encoder", string(encoding.Encoder), "why", unknown)
-	}
+// the node's, decoded as DecodingOf says.
+func (maker *Maker) encodingOf(command nodeproto.MakeChunks, hasInit bool) (encode.Encoding, encode.Decoding) {
+	encoding, isKept, _ := maker.keptEncodingOf(command, hasInit)
 	return encoding, maker.decodingFor(command, encoding, isKept)
 }
 
@@ -269,7 +301,8 @@ func (maker *Maker) encodingOf(
 // starts afresh. The file naming the node's encoder on its card is the node's encoding, false; x264,
 // the software encoder; another of the node's encoders before TakeEncoding changed it, that one. A
 // store with no file, begun before it was written, is the node's encoder's, as it was then; a file
-// unreadable, or naming an encoder this node cannot run now, the node's too, and unknown says why.
+// unreadable, or naming an encoder this node cannot run now, the node's too, and unknown says why: a
+// run drops that store first (continuesStore), and DecodingOf answers for the store begun anew.
 func (maker *Maker) keptEncodingOf(
 	command nodeproto.MakeChunks, hasInit bool,
 ) (encoding encode.Encoding, isKept bool, unknown string) {

@@ -56,6 +56,9 @@
 //   - A store made before its files were recorded, its manifest naming no records' version, cannot be
 //     checked: it is dropped whole at its first use, a chunk asked for or a run opening it, never while
 //     a run writes it (D392 §4). TestOpenChecked_DropsAStoreMadeBeforeItsFilesWereRecordedAtItsFirstUse.
+//   - A store is dropped whole (DropStore) only for the one run writing it, to begin it anew (a
+//     quality's store whose encoder is unknown, chunks.EncoderFileName); while another run writes it
+//     too it is left. TestDropStore_RemovesTheStoreWholeUnlessAnotherRunWritesIt.
 //   - A full rescan's check of a file's stores (CheckStoresOf) checks every init and chunk of each as a
 //     serve does, drops what a serve would, and says how many it checked and each it dropped; no other
 //     file's store is touched (D392 §4).

@@ -7839,6 +7839,10 @@ shelf as each run starts, the fall-back's too, and read at each run while the st
 store with no file, begun before this release, is the node's encoder's as before, and a file
 unreadable or naming an encoder the node cannot run now is said at warn (`storeEncoderUnknown`) and
 taken as none; the file goes with its store. No wire or key change (internal/node/chunks doc.go).
+2026-12-11, the owner: an unreadable file's store is made anew. A store holding an init whose file
+cannot be read, or names an encoder the node cannot run now (the same risk: the node's encoder would
+continue another's init), is dropped whole through the shelf and begun again by the node's encoder
+from a fresh init, with a new file; a store with no file is still the node's encoder's.
 
 **Items 3 and 4 (2026-12-11),** measured and proposed in
 [interlaced-sampling-2026-12-11.md](../research/interlaced-sampling-2026-12-11.md): the probe's

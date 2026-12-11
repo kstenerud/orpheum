@@ -155,6 +155,25 @@ func (shelf *Shelf) DiscardRaw(rawPath, name string) error {
 	return nil
 }
 
+// errStoreWrittenByAnother is a store not dropped because a run other than the caller's writes it.
+var errStoreWrittenByAnother = errors.New("another run is writing the store")
+
+// DropStore removes a store whole, its manifest, init, chunks and their records, for the one run
+// writing it, the caller's, to begin it anew, as eviction removes a store (removeRun). A store another
+// run writes too is left, and the error says so; one that is not there is no fault.
+func (shelf *Shelf) DropStore(storeDir string) error {
+	lock := shelf.storeLock(storeDir)
+	lock.Lock()
+	defer lock.Unlock()
+	shelf.mutex.Lock()
+	writers := shelf.writersByRunDir[storeDir]
+	shelf.mutex.Unlock()
+	if writers > 1 {
+		return fmt.Errorf("drop the store %s: %w", storeDir, errStoreWrittenByAnother)
+	}
+	return shelf.removeRun(storeDir)
+}
+
 // CloseRun removes a run's raw directory and what is left in it, once the run has ended.
 func (shelf *Shelf) CloseRun(rawPath string) error {
 	dir, err := shelf.rawDirIn(rawPath)

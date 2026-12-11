@@ -82,3 +82,32 @@ func TestStore_DiscardsOnlyItsRunsRawFiles(t *testing.T) {
 		t.Errorf("closing the run left its raw directory (%v), or took the chunks", err)
 	}
 }
+
+// A store is dropped whole for the one run writing it to begin it anew, and left while another run
+// writes it too; one not there is no fault.
+func TestDropStore_RemovesTheStoreWholeUnlessAnotherRunWritesIt(t *testing.T) {
+	t.Parallel()
+	shelf, rawPath, _ := openTestStore(t)
+	if err := shelf.PutFile(testStore, "00003.m4s", []byte("chunk")); err != nil {
+		t.Fatal(err)
+	}
+	if err := shelf.CloseRun(rawPath); err != nil {
+		t.Fatal(err)
+	}
+	finishOne := shelf.MarkWriting(testStore)
+	defer finishOne()
+	finishOther := shelf.MarkWriting(testStore)
+	if err := shelf.DropStore(testStore); err == nil || !shelf.HasFile(testStore, "00003.m4s") {
+		t.Errorf("a store two runs write was dropped: %v", err)
+	}
+	finishOther()
+	if err := shelf.DropStore(testStore); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(shelf.directory, filepath.FromSlash(testStore))); !os.IsNotExist(err) {
+		t.Errorf("the dropped store is still there: %v", err)
+	}
+	if err := shelf.DropStore(testStore); err != nil {
+		t.Errorf("dropping a store not there failed: %v", err)
+	}
+}
