@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/bounded"
 	"github.com/kstenerud/orpheum/internal/platform/readonly"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Subtitler makes a subtitle's ASS and WebVTT; subtitle.Extractor is the real one.
@@ -116,10 +117,12 @@ func (agent *Agent) answerUnlessStalled(
 		refusalOrFailure string
 	}
 	answered := make(chan answer, 1)
-	go func() {
-		result, refusalOrFailure := job.makeAnswer(ctx)
-		answered <- answer{result, refusalOrFailure}
-	}()
+	guard.Go(ctx, agent.logger, "nodeMakeAnswer", func() {
+		// Handed over as it ends, a panic too, so neither the job nor the release waits for ever.
+		made := answer{refusalOrFailure: "the node's own code failed making the answer"}
+		defer func() { answered <- made }()
+		made.result, made.refusalOrFailure = job.makeAnswer(ctx)
+	})
 	select {
 	case made := <-answered:
 		return made.result, made.refusalOrFailure, false
@@ -132,11 +135,11 @@ func (agent *Agent) answerUnlessStalled(
 		})
 		// Its root holds no other reading until this one returns (diskwatch).
 		release, _ := agent.diskGate.Hold(job.reading, job.reading)
-		go func() {
+		guard.Go(ctx, agent.logger, "nodeReleaseStalled", func() {
+			defer release()
+			defer agent.stuckReads.remove(job.token)
 			<-answered
-			agent.stuckReads.remove(job.token)
-			release()
-		}()
+		})
 		detail := fmt.Sprintf("%s of %s did not move for %s: its disk is not answering", job.jobKind, job.reading,
 			stood.Round(time.Second))
 		agent.logger.WarnContext(ctx, "a job's reading stalled and is left to end",

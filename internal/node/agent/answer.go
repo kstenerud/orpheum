@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/backoff"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // answerRetry paces the tries of a result the core did not take: the first wait, and the longest one
@@ -160,7 +161,7 @@ func (ended *endedAttempts) saidHello() {
 // whose running work it would stop.
 func (agent *Agent) postResult(ctx context.Context, nodeID int64, jobKind string, result nodeproto.Result) {
 	agent.ended.awaitAcknowledgement(attempt{jobID: result.JobID, token: result.AttemptToken})
-	go agent.postUntilAcknowledged(ctx, nodeID, jobKind, result)
+	guard.Go(ctx, agent.logger, "nodePostResult", func() { agent.postUntilAcknowledged(ctx, nodeID, jobKind, result) })
 }
 
 func (agent *Agent) postUntilAcknowledged(ctx context.Context, nodeID int64, jobKind string, result nodeproto.Result) {

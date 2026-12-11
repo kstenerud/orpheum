@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"runtime/debug"
 	"slices"
 	"sync"
 	"time"
@@ -15,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // attempt is the core's attempt at a job that the node holds: the job's id, and the token the core
@@ -145,17 +145,17 @@ func (list *workList) hold(ctx context.Context, work heldWork) (isHeld, isWaitin
 	added.start = func() context.CancelFunc {
 		runCtx, stop := context.WithCancel(execx.WithMeasured(
 			execx.WithMoved(execx.WithPausing(ctx, added.pausing), added.movement.moved), added.movement.measured))
-		go func() {
+		// A job is a unit of work of its own: a panic in its work, the node's own code reading what
+		// FFmpeg said or wrote, ends that job, said to the core as crashed, and not the node, which held
+		// everyone else's (the owner, 2026-10-05). Its finish and its report run guarded too.
+		guard.GoCall(func() error {
 			defer list.finish(added)
-			// A panic in one job's work, the node's own code reading what FFmpeg said or wrote, ends
-			// that job and not the node, which held everyone else's (the owner, 2026-10-05).
-			defer func() {
-				if panicked := recover(); panicked != nil && added.crashed != nil {
-					added.crashed(fmt.Sprintf("%v\n%s", panicked, debug.Stack()))
-				}
-			}()
-			added.run(runCtx)
-		}()
+			ran := guard.Call(func() error { added.run(runCtx); return nil })
+			if panicked, isPanic := guard.PanicOf(ran); isPanic && added.crashed != nil {
+				added.crashed(fmt.Sprintf("%v\n%s", panicked.Value, panicked.Stack))
+			}
+			return nil
+		}, func(error) {})
 		return stop
 	}
 	list.held = append(list.held, added)
@@ -186,7 +186,7 @@ func (list *workList) holdBack(ctx context.Context, lasting time.Duration, below
 		return
 	}
 	timer := list.clock.NewTimer(lasting)
-	go func() {
+	guard.GoCall(func() error {
 		defer timer.Stop()
 		select {
 		case <-ctx.Done():
@@ -195,7 +195,8 @@ func (list *workList) holdBack(ctx context.Context, lasting time.Duration, below
 			defer list.mutex.Unlock()
 			list.startDue()
 		}
-	}()
+		return nil
+	}, func(error) {})
 }
 
 // mustGiveWay is whether work may not run now: held back, or its room taken by an attempt the node

@@ -32,6 +32,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/selfuse"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/unixsocket"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // nodeHeader names the node on every request after its hello; the core's nodes.NodeIDHeader.
@@ -252,6 +253,9 @@ type Agent struct {
 // errHelloChanged ends a session whose hello no longer says what the node has (TakeHardware).
 var errHelloChanged = errors.New("the node's hello changed")
 
+// errSessionTaskPanicked ends a session one of whose tasks panicked: the node says hello again.
+var errSessionTaskPanicked = errors.New("a task of the node's session panicked")
+
 // TakeHardware has the node say hello again at once with hardware and capabilities, what it found
 // for encoding once the trials its card refused an encode session at the start were tried again
 // (D668), so the core and the System page have the answer. The session ends for it, and the next
@@ -424,12 +428,22 @@ func (agent *Agent) session(ctx context.Context, tick <-chan time.Time) error {
 	}
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	var sessionTasks sync.WaitGroup
-	sessionTasks.Go(func() { cancel(agent.pollCommands(ctx, nodeCtx, reply.NodeID, chosenBy)) })
-	if agent.workers.Watcher != nil {
-		sessionTasks.Go(func() { agent.postChanges(ctx, reply.NodeID) })
+	// A session's task that panics ends the session, which the node then says hello for again: its
+	// tasks share the session's state (the commands held, the changes owed), which a task stopped part
+	// way may have left half written, and a new session builds it again.
+	var sessionTasks guard.Group
+	task := func(name string, work func()) {
+		sessionTasks.Go(ctx, agent.logger, name, func() {
+			if guard.Run(ctx, agent.logger, name, work) {
+				cancel(errSessionTaskPanicked)
+			}
+		})
 	}
-	sessionTasks.Go(func() {
+	task("nodePollCommands", func() { cancel(agent.pollCommands(ctx, nodeCtx, reply.NodeID, chosenBy)) })
+	if agent.workers.Watcher != nil {
+		task("nodePostChanges", func() { agent.postChanges(ctx, reply.NodeID) })
+	}
+	task("nodeSessionTick", func() {
 		for {
 			select {
 			case <-ctx.Done():
@@ -652,7 +666,8 @@ func (agent *Agent) holdCommand(ctx, nodeCtx context.Context, nodeID int64, comm
 		return
 	}
 	if isWaiting {
-		go agent.sayProgress(nodeCtx, nodeID, held.progress(nodeproto.ProgressWaiting))
+		waiting := held.progress(nodeproto.ProgressWaiting)
+		guard.Go(nodeCtx, agent.logger, "nodeSayWaiting", func() { agent.sayProgress(nodeCtx, nodeID, waiting) })
 	}
 }
 

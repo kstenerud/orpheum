@@ -254,6 +254,11 @@
 //     TestAgent_PostsTheWatchersNoticesAndSaysEachRootsWatchInItsStatus. The watcher watches the
 //     library folders the core names in the hello's reply and each poll's answer (D359's amendment of
 //     2026-10-27). TestAgent_HasTheWatcherWatchTheLibraryFoldersTheCoreNames.
+//   - Every goroutine starts through pkg/guard. A job is a unit of its own: one that panics ends
+//     alone and is said to the core as crashed. TestWorkList_AJobThatPanicsEndsAloneAndSaysWhy. A
+//     session's task that panics ends the session, whose shared state it may have left half written,
+//     and the node says hello again for a new one.
+//     TestAgent_ASessionTaskThatPanicsEndsTheSessionAndTheNodeSaysHelloAgain.
 //
 // # Read before changing
 //
