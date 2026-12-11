@@ -7756,6 +7756,22 @@ the owner's old PC; last, since nothing a person meets today waits on it.
 4. One frame per field (`bwdif`'s `send_field`) on staging for the owner to compare, its time and bytes
    measured; a setting only if the owner finds it worth it.
 
+**The 12-13 batch as built (2026-12-11):** item 1's two code parts are on main (a refused speed
+measure is said at INFO as `encodeSpeedMeasureSessionRefused`, the trial's name for the same thing,
+and is measured again by D668's loop, after a refused trial's answer where one is owed). Its walk is
+owed on the GPU test machine: hold the card's eight sessions until a store is given up
+(`chunkRunCardBusyGivenUp`), free them, and watch whether the player's next asks start the making
+again, that the wait starts from 2 s, whether the player plays on, and the time to the first chunk.
+**Item 2 waits on the owner:** the core builds a store's key and the node decides the software
+fall-back mid-run, into the same folder, so the core cannot name an encoder it never learns of. Three
+ways: (i) the key names the encoder the node's hello reports, which makes stores anew after a
+re-choice (amending D668 §2) and still leaves a fall-back's store under the card's key; (ii) the
+core decides the fall-back: the node ends a refused run with no chunk as refused, and the core asks
+again with a key and command naming the software encoder, a change to the wire; (iii) the node
+writes the store's encoder in a file beside its `init.mp4` and reads it at each run, which survives
+a restart with no change to the wire, though the key names nothing. The lead recommends (iii): it
+ends the fault the item names (a memory lost at restart) at the least cost.
+
 **Beside the batches, as documents for the owner to read (none a build):** scans when the disks spin
 anyway, as a setting (2026-12-08), after the 12-11 batch, whose watch work it rests on; the node's
 inventory of cards and processors with an admin's policies (2026-12-09 and 12-10), after the 12-13
