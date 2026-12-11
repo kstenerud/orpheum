@@ -273,7 +273,11 @@ events, streams and `WebSocket`.
   tab in front, and the cast handed to it until taken, pings, and connects again with a growing wait, but not after the server
   refused the sign-in. Once told the devices it pings once, and knows by the answer, which the server
   sends only after anything it hands a connection as it connects, that no cast was handed
-  (`isReceiveKnown`, D383 §2). `src/live-connection.test.ts`. A key the core refused in one of its
+  (`isReceiveKnown`, D383 §2). `src/live-connection.test.ts`. **The core's welcome, the hello's
+  answer, is read as it: connected** (D675 §4), the welcome given it exactly as the core sends it,
+  from the shared vectors `internal/core/api/testdata/live-welcome.json`, whose Go side
+  `TestLive_TheWelcomeIsTheFrameTheClientReads` holds the core to (D642).
+  `src/live-connection.test.ts`. A key the core refused in one of its
   messages (an `error` that does not end, `unknownKey`, D673, D675 §8) is answered as a Watch Together one is, once per key on
   the page (`heardUnknownKey` with the channel `live`, whose report names a live message); refused in
   the hello, the server closes the socket for policy and it connects no more, as it would be refused

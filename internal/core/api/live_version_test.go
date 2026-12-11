@@ -3,7 +3,12 @@
 package api_test
 
 import (
+	"context"
+	"encoding/json"
+	"os"
+	"reflect"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 
@@ -46,6 +51,47 @@ func TestLive_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore(t *testing.T) {
 		welcome.Release != "v0.9.1-3-gabc" {
 		t.Errorf("the welcome said %+v %q %q; want versions %d-%d, orpheum-core and v0.9.1-3-gabc",
 			welcome.Versions, welcome.Name, welcome.Release, api.OldestProtocolVersion, api.ProtocolVersion)
+	}
+}
+
+// The live welcome goes over the wire as the shared vectors' (testdata/live-welcome.json), which the
+// web client's live connection is tested reading as its welcome (D642): a welcome the client cannot
+// read, as every page's did on 2026-12-11, fails a test on one side or the other.
+func TestLive_TheWelcomeIsTheFrameTheClientReads(t *testing.T) {
+	t.Parallel()
+	data, err := os.ReadFile("testdata/live-welcome.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var shared struct {
+		Release string          `json:"release"`
+		Welcome json.RawMessage `json:"welcome"`
+	}
+	if err = json.Unmarshal(data, &shared); err != nil {
+		t.Fatal(err)
+	}
+	harness := newHarness(t)
+	dependencies, err := harness.server.ReadyDependencies()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dependencies.Installation.Version = shared.Release
+	socket := harness.dialLive(t, harness.createAdminAndSignIn(t))
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	_, frame, err := socket.connection.Read(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sent, want any
+	if err = json.Unmarshal(frame, &sent); err != nil {
+		t.Fatal(err)
+	}
+	if err = json.Unmarshal(shared.Welcome, &want); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(sent, want) {
+		t.Errorf("the core's first live frame was %s; want the shared welcome %s", frame, shared.Welcome)
 	}
 }
 

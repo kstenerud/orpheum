@@ -480,7 +480,9 @@
 //     TestTogether_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore,
 //     TestLive_AHelloOfAnotherVersionEndsVersionMismatch,
 //     TestLive_AVersionAfterTheHelloIsAnUnknownKey and
-//     TestLive_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore.
+//     TestLive_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore. The live welcome is the frame of
+//     the shared vectors testdata/live-welcome.json, which the web client's live connection is
+//     tested reading as its welcome (D642). TestLive_TheWelcomeIsTheFrameTheClientReads.
 //
 //   - Both sockets, Watch Together's and the live one, refuse in the API's one error shape, an
 //     error message saying whether it ends the connection (D675 §8): a refused command is an error

@@ -110,6 +110,34 @@ describe("a page's live connection (D337 §2)", () => {
     noted.mockRestore();
   });
 
+  it("reads the core's welcome, as the core sends it, as its hello welcomed: connected, nothing dropped (D675 §4)", async () => {
+    const noted = vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { readFileSync } = await vi.importActual<{
+      readonly readFileSync: (file: URL, encoding: "utf8") => string;
+    }>("node:fs");
+    const shared = JSON.parse(
+      readFileSync(
+        new URL("../../../../internal/core/api/testdata/live-welcome.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { readonly welcome: unknown };
+    const sockets = fakeSockets();
+    const connection = createLiveConnection({
+      sessionToken: "session",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(shared.welcome));
+    expect(noted).not.toHaveBeenCalled();
+    expect(reported).not.toHaveBeenCalled();
+    expect(connection.snapshot()).toMatchObject({ isConnected: true, isRefused: false });
+    noted.mockRestore();
+    reported.mockRestore();
+  });
+
   it("refuses whole a message that does not fit its schema, reporting each kind of failure once and no value in it (audit-web-2026-12-08 F5)", () => {
     const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const sockets = fakeSockets();

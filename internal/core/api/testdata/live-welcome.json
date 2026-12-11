@@ -1,0 +1,10 @@
+{
+  "about": "The live connection's welcome, the core's answer to a live hello (D675 §4, §6), exactly as it goes over the wire from a core whose release is the one below: internal/core/api's live_version_test.go holds the core's welcome to it, and web/packages/sdk/src/live-connection.test.ts gives it to the live connection, which must read it as its welcome, so a welcome the client cannot read fails a test on one side or the other (D642).",
+  "release": "v0.9.1-3-gabc",
+  "welcome": {
+    "type": "welcome",
+    "versions": { "from": 6, "to": 6 },
+    "name": "orpheum-core",
+    "release": "v0.9.1-3-gabc"
+  }
+}

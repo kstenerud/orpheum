@@ -103,7 +103,10 @@ export interface CastSending {
 
 /** What the live connection knows now. */
 export interface LiveSnapshot {
-  /** Whether it is connected now: told the devices once at least since it last opened a socket. */
+  /**
+   * Whether it is connected now: its hello welcomed (D675 §4), or told the devices, since it last
+   * opened a socket. The core registers the device before the welcome leaves it (live_socket.go).
+   */
   readonly isConnected: boolean;
   /** The person's devices connected now, this one among them, by id; empty until told. */
   readonly deviceIds: readonly number[];
@@ -235,6 +238,11 @@ const sendingSchema: GenericSchema<unknown, CastSending> = object({
 
 /** One message the server sends on a live connection, as its schema reads it (liveSchemas). */
 export type LiveMessage =
+  /**
+   * The core's answer to the hello (D675 §4, amending D673 §1), before anything else the connection
+   * says: the hello is welcomed. The versions, name and release it says are the core's log's.
+   */
+  | { readonly type: "welcome" }
   | {
       readonly type: "devices";
       readonly deviceIds: readonly number[];
@@ -268,6 +276,7 @@ const liveSchemas: MessageSchemas<LiveMessage> = new Map<
   string,
   GenericSchema<unknown, LiveMessage>
 >([
+  ["welcome", object({ type: literal("welcome") })],
   [
     "devices",
     object({
@@ -504,6 +513,11 @@ class PageLiveConnection implements LiveConnection {
       return;
     }
     switch (message.type) {
+      case "welcome":
+        // Its hello taken: connected, though the devices follow (live_socket.go sends them next).
+        this.#attempt = 0;
+        this.#change({ ...this.#snapshot, isConnected: true });
+        return;
       case "devices":
         this.#attempt = 0;
         this.#change({
@@ -527,10 +541,7 @@ class PageLiveConnection implements LiveConnection {
         });
         return;
       case "pong":
-        this.#shownCheck.heardPong(message.tMono);
-        if (message.tMono === this.#receiveKnownPing && !this.#snapshot.isReceiveKnown) {
-          this.#change({ ...this.#snapshot, isReceiveKnown: true });
-        }
+        this.#heardPong(message.tMono);
         return;
       case "signedOut":
         this.#refused();
@@ -538,6 +549,14 @@ class PageLiveConnection implements LiveConnection {
       case "together":
         this.#change({ ...this.#snapshot, togetherChanges: this.#snapshot.togetherChanges + 1 });
         return;
+    }
+  }
+
+  /** A ping answered: the shown check's, or the one whose answer says nothing was handed. */
+  #heardPong(tMono: number): void {
+    this.#shownCheck.heardPong(tMono);
+    if (tMono === this.#receiveKnownPing && !this.#snapshot.isReceiveKnown) {
+      this.#change({ ...this.#snapshot, isReceiveKnown: true });
     }
   }
 

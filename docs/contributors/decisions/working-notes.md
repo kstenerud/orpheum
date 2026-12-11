@@ -37453,7 +37453,9 @@ receiver's code from its sender's core, as the loader does the client, so that t
 - 1: `TestTogether_TheCoreAndTheClientSpeakOneVersion` (internal/core/api)
 - 2: `TestProtocol_TheWireChangesOnlyWithTheVersion` (internal/core/api)
 - 3: `TestLive_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore`,
-  `TestTogether_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore` (internal/core/api)
+  `TestTogether_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore`,
+  `TestLive_TheWelcomeIsTheFrameTheClientReads` (internal/core/api), live-connection.test.ts
+  (web/packages/sdk)
 - 4: `TestCompat_AnsweredWithoutSignIn`, `TestTogether_AHelloOfNoVersionIsRefusedVersionMismatch`,
   `TestTogether_AVersionAfterTheHelloIsRefusedAndActedOnNot`,
   `TestLive_AVersionAfterTheHelloIsAnUnknownKey` (internal/core/api)
