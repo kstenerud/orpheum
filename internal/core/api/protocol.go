@@ -11,9 +11,9 @@ import (
 // Together and the live connection (D675 §1), a whole number raised by any change to what goes over
 // that wire, a key added as much as one removed (D675 §2; TestProtocol_TheWireChangesOnlyWithTheVersion
 // holds it to testdata/protocol-surface.json). It is said in D586's message (compat.go) and in each
-// socket's hello, and in no header (D675 §4). 5 is one above the highest of the numbers it folds in:
+// socket's hello, and in no header (D675 §4). It began at 5, one above the highest of the numbers it folds in:
 // Watch Together's 4 and the API's major, 1.
-const ProtocolVersion = 5
+const ProtocolVersion = 6
 
 // OldestProtocolVersion is the oldest version the core speaks: a hello of a version from it to
 // ProtocolVersion is heard, and of any other refused (D675 §3). Speaking an older version than the

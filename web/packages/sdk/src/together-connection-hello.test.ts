@@ -116,7 +116,7 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     });
     connection.open();
     sockets.opened[0]!.onOpen();
-    expect(sockets.sent[0]).toMatchObject({ v: 5, type: "hello" });
+    expect(sockets.sent[0]).toMatchObject({ v: 6, type: "hello" });
     sockets.opened[0]!.onMessage(
       JSON.stringify({
         type: "error",

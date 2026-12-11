@@ -61,7 +61,7 @@ describe("a page's live connection (D337 §2)", () => {
     connection.open();
     sockets.opened[0]!.onOpen();
     expect(sockets.sent[0]).toEqual({
-      v: 5,
+      v: 6,
       type: "hello",
       channel: "live",
       sessionToken: "session",
@@ -339,7 +339,7 @@ describe("a page's live connection (D337 §2)", () => {
     expect(sockets.sent).toEqual([]);
     sockets.opened[0]!.onOpen();
     expect(sockets.sent[0]).toEqual({
-      v: 5,
+      v: 6,
       type: "hello",
       channel: "live",
       sessionToken: "session",
