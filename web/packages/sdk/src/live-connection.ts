@@ -170,6 +170,10 @@ export interface LiveConnectionOptions extends PageOfConnection {
   readonly sessionToken: string;
   /** The web client's script the page runs, said in the hello for the server's log. */
   readonly client?: string | undefined;
+  /** The client's codebase's name, said in the hello (D675 §6): "orpheum-web", "orpheum-cast". */
+  readonly name?: string | undefined;
+  /** The client's release, its build's git description, said in the hello (D675 §6). */
+  readonly release?: string | undefined;
   readonly openSocket: OpenTogetherSocket;
   readonly monotonicMs: () => number;
   /** Whether the page's tab is in front now, said in each hello (D338 §2); in front when not given. */
@@ -616,6 +620,8 @@ class PageLiveConnection implements LiveConnection {
             channel: "live",
             sessionToken: this.#options.sessionToken,
             ...(this.#options.client === undefined ? {} : { client: this.#options.client }),
+            ...(this.#options.name === undefined ? {} : { name: this.#options.name }),
+            ...(this.#options.release === undefined ? {} : { release: this.#options.release }),
             ...((this.#options.isInFront?.() ?? true) ? {} : { isBehind: true }),
           });
           this.#isGreeted = true;

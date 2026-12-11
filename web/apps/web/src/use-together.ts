@@ -24,6 +24,7 @@ import {
   reloadsForProtocolVersion,
 } from "./newer-client.ts";
 import { useServices } from "./services.ts";
+import { pageClaims } from "./page-build.ts";
 
 /**
  * The device's monotonic clock, in milliseconds: what a Watch Together player keeps time by, since
@@ -76,6 +77,7 @@ export function useTogether(device: TogetherDevice): {
             // The script the page runs, under a discovery's loader too, so the core's log ties what
             // a device did to its build (a guest's AirPlay grant, VQ364, was logged with client="").
             client: builtScriptOf(document),
+            ...pageClaims(document),
             sessionToken,
             role,
             stateEveryMs,

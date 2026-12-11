@@ -34,7 +34,9 @@
 //   - The one question that never changes, compat.Path, is answered from the server's start to
 //     anyone, signed in or not, any origin, in words naming which side is too old (D586 §3, §6); the
 //     API's major it says is the one Prefix names, and the loader interface beside it the one its
-//     built-in client's build names (D586 §9). TestCompat_AnsweredWithoutSignIn,
+//     built-in client's build names (D586 §9). The asker's name and release are logged at the debug
+//     level, capped as a hello's claims are (D675 §6). TestCompat_AnsweredWithoutSignIn,
+//     TestCompat_TheCoreLogsTheAskersClaimsCapped,
 //     TestCompat_TheCoreSaysWhichSideIsTooOldInWordsNamingItsRelease,
 //     TestCompat_TheCoreSpeaksTheAPIItsPrefixNames,
 //     TestCompat_TheCoreStatesTheLoaderInterfaceItsClientSpeaks.

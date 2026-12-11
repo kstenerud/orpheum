@@ -12,6 +12,7 @@ import (
 	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/internal/core/api"
+	"github.com/kstenerud/orpheum/internal/testutil"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -129,5 +130,29 @@ func TestCompat_TheCoreStatesTheLoaderInterfaceItsClientSpeaks(t *testing.T) {
 	_, _, answer := askedCompat(t, "v0.1.0", "role=loader&speaks=loader:1-1")
 	if answer.Verdict != compat.VerdictUnknown {
 		t.Errorf("a core built without its client judged a loader %q, want unknown", answer.Verdict)
+	}
+}
+
+func TestCompat_TheCoreLogsTheAskersClaimsCapped(t *testing.T) {
+	t.Parallel()
+	logs := &testutil.Log{}
+	server := api.NewServer(slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	server.ServeCompat("v1.2.3", nil)
+	served := httptest.NewServer(server.Handler())
+	t.Cleanup(served.Close)
+	long := strings.Repeat("r", 200)
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet,
+		served.URL+compat.Path+"?compat=1&role=loader&name=orpheum-loader&release="+long, http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := served.Client().Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = response.Body.Close() //nolint:errcheck // only the log is read
+	logged := logs.AwaitEvent(t, "compatAsked", `"role":"loader"`, `"name":"orpheum-loader"`)
+	if strings.Contains(logged, long) || !strings.Contains(logged, `"release":"`+strings.Repeat("r", 64)+`"`) {
+		t.Errorf("the asker's release was logged uncapped or not at all (D675 §6): %s", logged)
 	}
 }

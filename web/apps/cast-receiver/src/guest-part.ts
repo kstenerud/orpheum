@@ -32,6 +32,7 @@ import { receiverFormats } from "./device.ts";
 import { reportPlayerFailed } from "./failure-reports.ts";
 import { ReceiverPicturePanel, type PictureDecision } from "./picture-panel.ts";
 import type { Reached } from "./reach.ts";
+import { receiverClaims } from "./receiver-name.ts";
 
 /**
  * A Chromecast taking the part of a Watch Together guest who joined by their link, signed in to
@@ -145,6 +146,7 @@ export class GuestPart {
     const together = createTogetherConnection({
       credential,
       client: "cast-receiver",
+      ...receiverClaims(document),
       openSocket: reached.openSocket,
       monotonicMs: () => performance.now(),
       stateEveryMs: castReportEveryMs, // its silence ends the cast (D555 §3)

@@ -1,8 +1,36 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { defineConfig, type UserConfig } from "vite";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+import { buildMetaName, buildOf, describedCheckout } from "@orpheum/sdk-web/page-build";
+import { defineConfig, loadEnv, type Plugin, type UserConfig } from "vite";
+
+const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
+
+/**
+ * Names the build the receiver is from in its page, as the web client's page does (agentHelp in
+ * web/apps/web/vite.config.ts): the receiver says it as its release in each hello (D675 §6).
+ */
+function buildMeta(build: string | undefined): Plugin {
+  return {
+    name: "orpheum-build-meta",
+    apply: "build",
+    transformIndexHtml() {
+      return build === undefined
+        ? []
+        : [{ tag: "meta", attrs: { name: buildMetaName, content: build }, injectTo: "head" }];
+    },
+  };
+}
+
+// The build is named as the web client's is: ORPHEUM_BUILD, from the environment alone, else the checkout.
+const env = loadEnv("production", false, "ORPHEUM_");
 
 const config: UserConfig = defineConfig({
+  plugins: [
+    buildMeta(buildOf(env["ORPHEUM_BUILD"], () => describedCheckout(repoRoot, execFileSync))),
+  ],
   // Served from https://media.<domain>/cast/ (plans/cut-a.md §2).
   base: "/cast/",
   build: {

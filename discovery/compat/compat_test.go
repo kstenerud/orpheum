@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"testing"
 
@@ -110,6 +111,13 @@ func TestVerdict_NamesTheSideTooOld(t *testing.T) {
 		if got := compat.VerdictOf(test.asker, answerer); got != test.want {
 			t.Errorf("%s: %v answered by %v is %q, want %q", test.name, test.asker, answerer, got, test.want)
 		}
+	}
+}
+
+func TestQuestionOf_ReadsTheAskersName(t *testing.T) {
+	t.Parallel()
+	if question := compat.QuestionOf(url.Values{"name": {"orpheum-web"}}); question.Name != "orpheum-web" {
+		t.Errorf("the asker's name was read %q, want orpheum-web (D675 §6)", question.Name)
 	}
 }
 

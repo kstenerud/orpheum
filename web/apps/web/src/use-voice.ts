@@ -9,6 +9,7 @@ import { useServices } from "./services.ts";
 import { useIceServersFetch } from "./together-ice.ts";
 import type { Membership } from "./together-storage.ts";
 import { monotonicMs } from "./use-together.ts";
+import { pageClaims } from "./page-build.ts";
 
 // A person's voice in their Watch Together session (D281), made, heard and left by the page that
 // shows it: the behaviour together-voice.tsx's controls draw.
@@ -49,6 +50,7 @@ export function useVoice(
       createTogetherVoice({
         credential,
         client: builtScriptOf(document),
+        ...pageClaims(document),
         sessionToken,
         openSocket: openTogetherSocket,
         monotonicMs,

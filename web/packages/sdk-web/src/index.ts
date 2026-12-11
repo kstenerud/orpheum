@@ -24,6 +24,8 @@ export type {
   DeviceReport,
   LabFeature,
 } from "./device-report.ts";
+export { buildMetaName, buildOf, buildOfPage, describedCheckout } from "./page-build.ts";
+export type { RunProgram } from "./page-build.ts";
 export { openLoopback, receivedLevelOf, testLoopback, toneTrack } from "./rtc-loopback.ts";
 export type { Loopback, LoopbackResult } from "./rtc-loopback.ts";
 export {

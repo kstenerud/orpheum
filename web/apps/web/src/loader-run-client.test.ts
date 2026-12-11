@@ -166,6 +166,21 @@ describe("the core's client, as the loader runs it (D308 §6)", () => {
     expect(heard.told).toHaveLength(2);
   });
 
+  it("names itself orpheum-loader in its question, its own client (D675 §6)", async () => {
+    const served = await coreServing(clientPage);
+    const asked: URL[] = [];
+    const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
+    const send: FetchRequest = async (request) => {
+      const url = new URL(request.url);
+      if (url.pathname === compatPath) {
+        asked.push(url);
+      }
+      return await served.send(request);
+    };
+    await checkedClient(partsOf({ ...served, send }, heard));
+    expect(asked.map((url) => url.searchParams.get("name"))).toEqual(["orpheum-loader"]);
+  });
+
   it("asks the discovery's floor alongside the manifest, not once it has come (D486)", async () => {
     const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
     const served = await coreServing(clientPage);

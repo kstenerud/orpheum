@@ -48,6 +48,7 @@ import { ReceiverPicturePanel } from "./picture-panel.ts";
 import type { Reached } from "./reach.ts";
 import { ReceiverSoundPanel, type SoundAudio } from "./sound-panel.ts";
 import { UpNextCard, type NextShown } from "./up-next.ts";
+import { receiverClaims } from "./receiver-name.ts";
 
 /** What the core decides for a film the receiver plays. */
 type PlaybackDecision = components["schemas"]["StartPlaybackOutputBody"];
@@ -317,6 +318,7 @@ export class CastDevice {
     const live = createLiveConnection({
       sessionToken: token,
       client: "cast-receiver",
+      ...receiverClaims(document),
       openSocket: reached.openSocket,
       monotonicMs: () => performance.now(),
     });
@@ -419,6 +421,7 @@ export class CastDevice {
       credential: handed.membershipCredential,
       sessionToken: token,
       client: "cast-receiver",
+      ...receiverClaims(document),
       openSocket: reached.openSocket,
       monotonicMs: () => performance.now(),
       stateEveryMs: castReportEveryMs, // its silence ends the cast (D555 §3)

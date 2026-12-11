@@ -93,6 +93,18 @@ describe("asking the question", () => {
     });
   });
 
+  it("says the asker's name where the question gives one (D675 §6)", async () => {
+    const { send, asked } = answering(golden);
+    await askCompat("https://core.example/", { ...question, name: "orpheum-web" }, { fetch: send });
+    expect(new URL(asked[0] ?? "").searchParams.get("name")).toBe("orpheum-web");
+  });
+
+  it("reads the answerer's name, and none as absent (D675 §6)", () => {
+    const named = { ...(JSON.parse(golden) as Record<string, unknown>), name: "orpheum-core" };
+    expect(compatAnswerOf(named)).toMatchObject({ name: "orpheum-core" });
+    expect(compatAnswerOf(JSON.parse(golden))).not.toHaveProperty("name");
+  });
+
   it("could not ask when the fetch fails, never throwing", async () => {
     const failing: typeof fetch = () => Promise.reject(new TypeError("Failed to fetch"));
     const result = await askCompat("https://core.example", question, { fetch: failing });

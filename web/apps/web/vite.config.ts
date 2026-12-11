@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { describedCheckout } from "@orpheum/sdk-web/page-build";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin, type UserConfigFnObject } from "vite";
 
@@ -95,18 +96,6 @@ function loaderInterface(): Plugin {
   };
 }
 
-/** What git names the checkout the client is built from, or undefined where there is no git. */
-function describedCheckout(): string | undefined {
-  try {
-    return execFileSync("git", ["-C", repoRoot, "describe", "--tags", "--always"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-  } catch {
-    return undefined;
-  }
-}
-
 // The WebRTC path's service worker (src/sw.ts), built on its own into dist/sw.js beside the app: one
 // self-contained classic script, since a module worker is not run by every browser the client
 // supports (D271), and a script shared with the app would make it one.
@@ -142,7 +131,11 @@ const config: UserConfigFnObject = defineConfig(({ command, mode }) => {
       react({ compiler: true }),
       recordChunkModules(mapDirectory, "client"),
       // Built, the client names its build; the dev loop's names none, and runs no git for it.
-      agentHelp(command === "build" ? buildOf(env["ORPHEUM_BUILD"], describedCheckout) : undefined),
+      agentHelp(
+        command === "build"
+          ? buildOf(env["ORPHEUM_BUILD"], () => describedCheckout(repoRoot, execFileSync))
+          : undefined,
+      ),
       privacyText(),
       loaderInterface(),
     ],

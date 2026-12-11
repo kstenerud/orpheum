@@ -41,6 +41,7 @@ import { hasPageBeenPressed } from "./start-refused.ts";
 import { useHasBackMySessionsAsTheyChange } from "./together-mine.ts";
 import { monotonicMs } from "./use-together.ts";
 import { leaveFullScreen, type CastAnswer } from "./cast-start-press.ts";
+import { pageClaims } from "./page-build.ts";
 
 /** What every signed-in screen knows of the page's live connection (D337 §2). */
 export interface Live {
@@ -151,6 +152,7 @@ function usePageLiveConnection(): {
         : createLiveConnection({
             sessionToken: token,
             client: builtScriptOf(document),
+            ...pageClaims(document),
             openSocket: openTogetherSocket,
             monotonicMs,
             isInFront: isTabInFront,

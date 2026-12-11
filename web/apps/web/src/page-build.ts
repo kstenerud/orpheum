@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
 
-/**
- * The meta element naming the build the page is from, and /llms.txt's last line naming it too: an
- * agent whose fetch tool handed it a copy older than the site's can tell, and a check after a deploy
- * can see the new build is served (an agent's install, 2026-11-20). The page reads it back to name
- * its build in its service worker's address (serviceWorkerUrlOf). Kept apart from agent-help.ts, so
- * the page's bundle carries none of /llms.txt's words.
- */
-export const buildMetaName = "orpheum-build";
+// The build the page is from, read from its meta element: @orpheum/sdk-web's, which the cast receiver reads too.
+import { buildOfPage } from "@orpheum/sdk-web/page-build";
 
-/** The build the page is from, as its meta element names it; undefined where none does (the dev loop). */
-export function buildOfPage(page: Document): string | undefined {
-  const content = page.querySelector(`meta[name="${buildMetaName}"]`)?.getAttribute("content");
-  return content === null || content === undefined || content === "" ? undefined : content;
+export { buildMetaName, buildOfPage } from "@orpheum/sdk-web/page-build";
+
+/** The web client's codebase's name, said in each hello and in D586's question (D675 §6). */
+export const pageClientName = "orpheum-web";
+
+/**
+ * What the page says of itself in each hello (D675 §6): its name, and its release, the build its
+ * meta element names, none in the dev loop.
+ */
+export function pageClaims(page: Document): {
+  readonly name: string;
+  readonly release: string | undefined;
+} {
+  return { name: pageClientName, release: buildOfPage(page) };
 }

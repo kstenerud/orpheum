@@ -85,6 +85,10 @@ export interface TogetherConnectionOptions {
    * report says which client made it (agent-failures A28); undefined for a development page.
    */
   readonly client?: string | undefined;
+  /** The client's codebase's name, said in the hello (D675 §6): "orpheum-web", "orpheum-cast". */
+  readonly name?: string | undefined;
+  /** The client's release, its build's git description, said in the hello (D675 §6). */
+  readonly release?: string | undefined;
   /** A signed-in person's session token, which makes the membership theirs (D243 §2). */
   readonly sessionToken?: string | undefined;
   /**
@@ -382,6 +386,8 @@ export function helloText(options: TogetherConnectionOptions): string {
     ...(options.sessionToken === undefined ? {} : { sessionToken: options.sessionToken }),
     role,
     ...(options.client === undefined ? {} : { client: options.client }),
+    ...(options.name === undefined ? {} : { name: options.name }),
+    ...(options.release === undefined ? {} : { release: options.release }),
     ...(role === "panel" ? {} : { canSetRate: true }),
   });
 }

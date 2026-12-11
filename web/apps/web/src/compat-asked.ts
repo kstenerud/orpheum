@@ -16,11 +16,15 @@ import {
   type CompatResult,
   type CompatRole,
   type CompatSpeaks,
+  coreProtocolVersion,
   type FetchRequest,
 } from "@orpheum/sdk";
 
 import { loaderMajor } from "./loader-interface.ts";
 import { buildOfPage } from "./page-build.ts";
+
+/** The loader's name (D675 §6): its own client, though built from the web client's code. */
+export const loaderName = "orpheum-loader";
 
 /** The API's major this source speaks: the one its prefix names. */
 export const apiMajor: number = Number(apiPrefix.slice("/api/v".length));
@@ -35,11 +39,14 @@ export const loaderSpeaks: CompatSpeaks = {
 };
 
 /**
- * What the client on the core's own origin speaks of it: the API, without which nothing it draws
- * works. Watch Together's protocol is not named: a core of another refuses its socket, which says
- * so, and stopping the whole page for it would hide everything else.
+ * What the client on the core's own origin speaks of it: the API's prefix, without which nothing it
+ * draws works, and the protocol's one version (D675 §1, §4), the core's own client speaking the
+ * core's own.
  */
-export const ownOriginSpeaks: CompatSpeaks = { api: [apiMajor, apiMajor] };
+export const ownOriginSpeaks: CompatSpeaks = {
+  api: [apiMajor, apiMajor],
+  protocol: [coreProtocolVersion, coreProtocolVersion],
+};
 
 /**
  * How long a start waits for the answer before it goes on without one, as a core too old to answer
@@ -64,13 +71,15 @@ const pageTimers: CompatTimers = {
 
 /**
  * Asks the core over send, the loader's path, or, undefined, the page's own fetch, as role, the
- * page's build as its release; gives up after compatWaitMs, which comes back as could not ask.
+ * name and the page's build as its release; gives up after compatWaitMs, which comes back as could not ask.
  * Never throws.
  */
 export async function askCoreCompat(
   send: FetchRequest | undefined,
   asker: {
     readonly role: CompatRole;
+    /** The asker's name (D675 §6): pageClientName, or loaderName for the loader, its own client. */
+    readonly name: string;
     readonly speaks: CompatSpeaks;
     /** The page whose build names the asker's release. */
     readonly page: Document;
@@ -84,7 +93,12 @@ export async function askCoreCompat(
   try {
     return await askCompat(
       "",
-      { role: asker.role, release: buildOfPage(asker.page) ?? "unnamed", speaks: asker.speaks },
+      {
+        role: asker.role,
+        name: asker.name,
+        release: buildOfPage(asker.page) ?? "unnamed",
+        speaks: asker.speaks,
+      },
       send === undefined
         ? { signal: giveUp.signal }
         : {

@@ -4,9 +4,11 @@ package api
 
 import (
 	"maps"
+	"net/http"
 
 	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // ServeCompat answers the one question that never changes, "are we compatible?", at compat.Path
@@ -29,7 +31,24 @@ func (server *Server) ServeCompat(release string, client compat.Speaks) {
 		},
 	}
 	maps.Copy(statement.Speaks, client)
-	server.mux.Handle("GET "+compat.Path, compat.Handler(statement, coreWords(release)))
+	answer := compat.Handler(statement, coreWords(release))
+	server.mux.Handle("GET "+compat.Path, http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		server.logAsker(request)
+		answer.ServeHTTP(writer, request)
+	}))
+}
+
+// logAsker notes at the debug level who asked request's question, its role and what it claims of
+// itself, its name and its release, each capped as a hello's claims are (claimOf, D675 §6): a page
+// asks on every load, and a claim is the asker's word, never trusted.
+// TestCompat_TheCoreLogsTheAskersClaimsCapped.
+func (server *Server) logAsker(request *http.Request) {
+	question := compat.QuestionOf(request.URL.Query())
+	asker := []any{
+		slogx.EventKey, "compatAsked", "role", string(question.Role),
+		nameKey, claimOf(question.Name), releaseKey, claimOf(question.Release),
+	}
+	server.logger.DebugContext(request.Context(), "compat: asked", append(asker, slogx.UserAgent(request))...)
 }
 
 // coreWords is what a core of release tells a person of each verdict. It names no link to recover

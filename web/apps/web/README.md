@@ -688,8 +688,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   them. A built client names its build, in the page's `orpheum-build` meta and `/llms.txt`'s last
   line: `ORPHEUM_BUILD` where the build is given it (orpheum-connect's package, built without git's
   history), else `git describe --tags --always`; an agent handed an old copy can tell, and the
-  deploy's check sees the new build served.
-  `agent-help.test.ts`, `agent-help-page.test.tsx`.
+  deploy's check sees the new build served. The page says that build as its release, and
+  `orpheum-web` as its name, in each hello and in the compatibility question (D675 §6), as the cast
+  receiver does its own (`@orpheum/sdk-web`'s `page-build.ts` holds the one way for both).
+  `agent-help.test.ts`, `agent-help-page.test.tsx`, `page-build.test.ts`, `compat-asked.test.ts`.
 - **A loader whose path is lost waits it out; a refusal stays a refusal** (principles §28; the owner's
   train, 2026-11-13, where one channel lost mid-manifest ended the page for good): a try that fails
   for no known cause and is no refusal (`isLoaderPathLost`: not `ClientRefused`, `HandOffRefused` or

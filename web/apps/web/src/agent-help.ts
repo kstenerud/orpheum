@@ -10,6 +10,7 @@
 
 /** The page's build marker, which the build writes into index.html's head (vite.config.ts). */
 export { buildMetaName } from "./page-build.ts";
+export { buildOf } from "@orpheum/sdk-web/page-build";
 
 /** The help's one source, from the repository's root. */
 export const agentHelpSource = "docs/users/agent-setup.md";
@@ -97,31 +98,9 @@ reach an agent only as a summary.
   exact text: ${usersGuideRaw}setup-problems.md
 `;
 
-/** A build's name as the marker takes it: a version, a commit or both, never markup. */
-const buildName = /^[\w.+-]+$/u;
-
 /** /llms.txt, ending with the build it is from when the build is named. */
 export function llmsTxtOf(build: string | undefined): string {
   return build === undefined ? llmsTxt : `${llmsTxt}\nThis copy is from Orpheum build ${build}.\n`;
-}
-
-/**
- * The build the client is built as: ORPHEUM_BUILD where the build is given it (orpheum-connect's
- * package, built from a copy without git's history), else what describe names, the version tag
- * and any commits after it; undefined when neither names one.
- */
-export function buildOf(
-  given: string | undefined,
-  describe: () => string | undefined,
-): string | undefined {
-  const build = given === undefined || given === "" ? describe()?.trim() : given;
-  if (build === undefined || build === "") {
-    return undefined;
-  }
-  if (!buildName.test(build)) {
-    throw new Error(`the build's name ${JSON.stringify(build)} is not a version or a commit`);
-  }
-  return build;
 }
 
 /** One file the build writes beside the client's. */

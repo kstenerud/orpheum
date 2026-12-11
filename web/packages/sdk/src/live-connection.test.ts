@@ -71,6 +71,25 @@ describe("a page's live connection (D337 §2)", () => {
     expect(connection.snapshot()).toMatchObject({ isConnected: true, deviceIds: [3, 4] });
   });
 
+  it("says its name and release in the hello, beside its client (D675 §6)", () => {
+    const sockets = fakeSockets();
+    const connection = createLiveConnection({
+      sessionToken: "session",
+      client: "index-T3st.js",
+      name: "orpheum-cast",
+      release: "v0.9.1-3-gabc",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    expect(sockets.sent[0]).toMatchObject({
+      type: "hello",
+      name: "orpheum-cast",
+      release: "v0.9.1-3-gabc",
+    });
+  });
+
   it("notes at the debug level a message it cannot read, and goes on (the code audit of 2026-11-21, finding 3)", () => {
     const noted = vi.spyOn(console, "debug").mockImplementation(() => undefined);
     const sockets = fakeSockets();

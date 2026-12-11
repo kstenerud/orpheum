@@ -37,6 +37,7 @@ import {
   refusalHappened,
   startedUnlessRefused,
 } from "./compat-asked.ts";
+import { pageClientName } from "./page-build.ts";
 import { storageIfAllowed, tabStorage } from "./browser-storage.ts";
 import { sendFailuresToCore } from "./failure-reports.ts";
 import { askGuestCastGrantOf } from "./google-cast.ts";
@@ -312,6 +313,7 @@ function startOnOwnOrigin(mountedOn: HTMLElement, views: ClientViews): void {
   void startedUnlessRefused(
     askCoreCompat(undefined, {
       role: "web-client",
+      name: pageClientName,
       speaks: ownOriginSpeaks,
       page: document,
     }),

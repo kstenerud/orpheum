@@ -61,6 +61,26 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     expect(sockets.sent[0]).toMatchObject({ type: "hello", client: "index-T3st.js" });
   });
 
+  it("says its name and release in the hello, beside its client (D675 §6)", () => {
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "membership",
+      client: "index-T3st.js",
+      name: "orpheum-web",
+      release: "v0.9.1-3-gabc",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    expect(sockets.sent[0]).toMatchObject({
+      type: "hello",
+      client: "index-T3st.js",
+      name: "orpheum-web",
+      release: "v0.9.1-3-gabc",
+    });
+  });
+
   it("keeps the rights its welcome gives its member, and none where it says none (D271 §4)", () => {
     const sockets = fakeSockets();
     const connection = createTogetherConnection({
@@ -86,7 +106,7 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     });
   });
 
-  it("says version 3 in its hello, and ends, connecting no more, when the core refuses it for its version (cut-a §5.1)", () => {
+  it("says its version in its hello, and ends, connecting no more, when the core refuses it for its version (cut-a §5.1)", () => {
     vi.useFakeTimers();
     const sockets = fakeSockets();
     const connection = createTogetherConnection({

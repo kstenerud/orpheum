@@ -14,6 +14,10 @@ answered is gone (D555 §12).
   policy that allows CAF from www.gstatic.com and the Cast platform's socket on the device
   (`internal/core/webclient`, `TestHandler_ServesTheCastReceiverUnderCast`,
   `TestHandler_OnlyTheScreensAndTheReceiverMayLoadGooglesCastSDK`).
+- **Says its name and release in each hello** (D675 §6): `orpheum-cast`, and its build, which
+  `vite.config.ts` names in its page's `orpheum-build` meta as the web client's build names its own
+  (`ORPHEUM_BUILD`, else `git describe --tags --always`, by `@orpheum/sdk-web`'s `buildOf` and
+  `describedCheckout`). `src/receiver-name.test.ts`.
 - **Never closed by CAF for being idle, with CAF's players not loaded**: our player replaces CAF's,
   which would otherwise see a receiver playing nothing (casting-review-2026-10-25.md §4). `src/caf.ts`;
   only a device shows it: VQ58.

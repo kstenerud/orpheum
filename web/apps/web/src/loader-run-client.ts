@@ -25,7 +25,13 @@ import {
   type ClientFilesMessage,
   type ClientManifest,
 } from "./client-files.ts";
-import { askCoreCompat, loaderSpeaks, refusalHappened, refusingAnswer } from "./compat-asked.ts";
+import {
+  askCoreCompat,
+  loaderName,
+  loaderSpeaks,
+  refusalHappened,
+  refusingAnswer,
+} from "./compat-asked.ts";
 import { loaderProperty, type OrpheumLoader } from "./loader-interface.ts";
 
 /**
@@ -193,6 +199,7 @@ export async function checkedClient(parts: RunParts): Promise<(loader: OrpheumLo
   // link each is a round trip or more the page waits on (D486).
   const asked = askCoreCompat(parts.send, {
     role: "loader",
+    name: loaderName,
     speaks: loaderSpeaks,
     page: parts.inertPage,
   });

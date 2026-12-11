@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { apiPrefix, compatPath, type CompatResult, type FetchRequest } from "@orpheum/sdk";
+import {
+  apiPrefix,
+  compatPath,
+  coreProtocolVersion,
+  type CompatResult,
+  type FetchRequest,
+} from "@orpheum/sdk";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -57,7 +63,7 @@ function heldTimers(): CompatTimers & { readonly fire: () => void; readonly wait
 async function ownOriginAsks(send: FetchRequest): Promise<CompatResult> {
   return await askCoreCompat(
     send,
-    { role: "web-client", speaks: ownOriginSpeaks, page: document },
+    { role: "web-client", name: "orpheum-web", speaks: ownOriginSpeaks, page: document },
     heldTimers(),
   );
 }
@@ -66,16 +72,20 @@ describe("asking the core whether it works with this page (D586 §6)", () => {
   it("says what the loader and the core's own client speak of it, the API's major its prefix's", async () => {
     expect(apiPrefix).toBe(`/api/v${String(apiMajor)}`);
     expect(loaderSpeaks).toEqual({ loader: [loaderMajor, loaderMajor], api: [apiMajor, apiMajor] });
-    expect(ownOriginSpeaks).toEqual({ api: [apiMajor, apiMajor] });
+    expect(ownOriginSpeaks).toEqual({
+      api: [apiMajor, apiMajor],
+      protocol: [coreProtocolVersion, coreProtocolVersion],
+    });
     const asked: URL[] = [];
     const answer = await askCoreCompat(
       coreAnswering("ok", asked),
-      { role: "loader", speaks: loaderSpeaks, page: document },
+      { role: "loader", name: "orpheum-loader", speaks: loaderSpeaks, page: document },
       heldTimers(),
     );
     expect(answer.kind).toBe("answered");
     expect(asked.map((url) => url.pathname)).toEqual([compatPath]);
     expect(asked[0]?.searchParams.get("role")).toBe("loader");
+    expect(asked[0]?.searchParams.get("name")).toBe("orpheum-loader");
     expect(asked[0]?.searchParams.get("speaks")).toContain(
       `loader:${String(loaderMajor)}-${String(loaderMajor)}`,
     );
@@ -91,7 +101,7 @@ describe("asking the core whether it works with this page (D586 §6)", () => {
       });
     const asked = askCoreCompat(
       never,
-      { role: "web-client", speaks: ownOriginSpeaks, page: document },
+      { role: "web-client", name: "orpheum-web", speaks: ownOriginSpeaks, page: document },
       timers,
     );
     expect(timers.waits).toEqual([compatWaitMs]);

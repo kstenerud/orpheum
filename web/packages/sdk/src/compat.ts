@@ -30,6 +30,8 @@ export type CompatSpeaks = Readonly<Record<string, CompatRange>>;
 /** What the asker says of itself. */
 export interface CompatQuestion {
   readonly role: CompatRole;
+  /** The asker's codebase's name (D675 §6), "orpheum-web"; not said when not given. */
+  readonly name?: string | undefined;
   readonly release: string;
   readonly speaks: CompatSpeaks;
 }
@@ -41,6 +43,8 @@ export interface CompatAnswered {
   readonly compat: number;
   /** What the answerer is: "core" or "discovery", or one this reader does not know. */
   readonly role: string;
+  /** The answerer's codebase's name (D675 §6), "orpheum-core"; absent when it says none, as Go omits it. */
+  readonly name?: string;
   readonly release: string;
   readonly speaks: CompatSpeaks;
   readonly verdict: CompatVerdict;
@@ -81,6 +85,7 @@ function queryOf(question: CompatQuestion): string {
   return new URLSearchParams({
     compat: String(compatVersion),
     role: question.role,
+    ...(question.name === undefined ? {} : { name: question.name }),
     release: question.release,
     speaks,
   }).toString();
@@ -149,6 +154,7 @@ export function compatAnswerOf(body: unknown): CompatAnswered | undefined {
     kind: "answered",
     compat: isVersion(compat) ? compat : compatVersion,
     role: textOf(answer.get("role")),
+    ...(textOf(answer.get("name")) === "" ? {} : { name: textOf(answer.get("name")) }),
     release: textOf(answer.get("release")),
     speaks: speaksOf(answer.get("speaks")),
     verdict: verdictOf(answer.get("verdict")),
