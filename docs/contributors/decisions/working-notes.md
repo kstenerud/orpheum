@@ -37245,8 +37245,8 @@ eviction alone; the chunk stores and the scrub pictures learn it later, as §9 s
 page's sentences wait on the owner's review. Not yet walked on staging. *2026-12-11 (the owner):*
 a retire asks once, its preview being its confirm (§6); a repoint's preview says which folder moving
 with it is retired, as a repoint moves retired folders too; and the Libraries list names, under a
-folder inside another library's, the library around it (§11). The two new sentences wait on his
-review.
+folder inside another library's, the library around it (§11). The owner accepted the two new sentences
+the same day.
 
 **Proven by:**
 - 1: `TestLibraryPlace_APlaceIsTheLibrarysWhoseFolderIsDeepestAboveIt` (internal/store)
