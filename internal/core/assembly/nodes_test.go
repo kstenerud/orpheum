@@ -6,6 +6,7 @@ import (
 	"context"
 	"log/slog"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
+	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
@@ -180,5 +182,64 @@ func TestAskForSweepsWhenAScanEnds_AScansEndAsksForTheRescansAndTheFilesAnOlderP
 	scans.tell()
 	if !slices.Contains(sweeps.names, sweepRescans) || !slices.Contains(sweeps.names, sweepOlderProbes) {
 		t.Errorf("a scan's end asked for %v; want %q and %q", sweeps.names, sweepRescans, sweepOlderProbes)
+	}
+}
+
+// observedFilm is a scan's record of a film at path, whose payload hashes to hash.
+func observedFilm(path, hash string) nodeproto.ScanRecord {
+	return nodeproto.ScanRecord{Type: nodeproto.RecordObserved, Observed: &nodeproto.Observed{
+		Path: nodeproto.Path{Text: path}, SizeBytes: 1, ModifiedAt: 1,
+		Identity: nodeproto.Identity{Scheme: "payload-v1", Anchor: "whole-file", PayloadBytes: 1, PayloadHash: hash},
+		Probe:    nodeproto.Probe{Streams: []nodeproto.ProbeStream{{StreamIndex: 0, Kind: "video", Codec: "h264"}}},
+	}}
+}
+
+// D671 §9: the server's ingest is handed cache.db, so a scan that places a file in a library forgets
+// cache.db's stale record of a file a library owns again, as the library's own ingest does when given it.
+func TestNewIngester_AScanPlacingAFileInALibraryForgetsAFileOwnedAgain(t *testing.T) {
+	t.Parallel()
+	database := storetest.OpenMigrated(t)
+	cache := storetest.OpenCache(t)
+	nodeID, _ := librarytest.NodeWithLibrary(t, database,
+		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/media/films"})
+	fakeClock := clocktest.NewFake(time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC))
+	seeded := settingstest.Seeded(t, database)
+	logger := slog.New(slog.DiscardHandler)
+	services := &Services{pass: identify.NewPass(database, fakeClock, logger, nil, seeded)}
+	ingester := newIngester(services, Parts{
+		Database: database, Cache: cache, Clock: fakeClock, Settings: seeded, Logger: logger,
+	})
+	scan := func(path, hash string) {
+		t.Helper()
+		batch := librarytest.Scan(nodeproto.ScanBegin{RootPath: "/media/films"},
+			[]nodeproto.ScanRecord{observedFilm(path, hash)}, false)
+		if err := ingester.IngestScan(t.Context(), nodeID, "/media/films", batch); err != nil {
+			t.Fatal(err)
+		}
+	}
+	scan("A (2020)/A (2020).mkv", "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9")
+	placed, err := database.Read().ListUnownedFiles(t.Context())
+	if err != nil || len(placed) != 0 {
+		t.Fatalf("files no library owns = %v (%v); want none", placed, err)
+	}
+	ids := storetest.QueryRaw(t, database.Path(), "SELECT file_id FROM place")
+	if len(ids) != 1 {
+		t.Fatalf("places = %v; want the film's one", ids)
+	}
+	owned, err := strconv.ParseInt(ids[0], 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A record left stale, as by a folder change whose record failed, names a file Films owns.
+	stale := cachegen.RecordUnownedFileParams{FileID: owned, EvictableFrom: fakeClock.Now().UnixMilli()}
+	if err := cache.Write(t.Context(), func(queries *cachegen.Queries) error {
+		return queries.RecordUnownedFile(t.Context(), stale)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	scan("B (2021)/B (2021).mkv", "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b")
+	if recorded, err := cache.Read().ListUnownedFileRecords(t.Context()); err != nil || len(recorded) != 0 {
+		t.Errorf("after a scan placed a file in Films, cache.db records %v (%v) as no library's; "+
+			"want file %d forgotten", recorded, err, owned)
 	}
 }
