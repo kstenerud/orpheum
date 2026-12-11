@@ -101,6 +101,19 @@
 //     TestPass_AWatchCarriedToAnotherKindQueuesNothingForTrakt (internal/core/identify) and
 //     TestMetadataJobs_ThePassCarriesWhatWasWatchedToAVideoFiledAsAnotherKind (internal/core/assembly).
 //
+//   - One viewing reaches a person's Trakt at most once. A carried play is the viewing the person had
+//     of the film or episode its file was filed as before, so the offer at linking sends it only
+//     where that title's own plays cannot go (no film or episode, no id Trakt accepts, refused);
+//     otherwise they hold it there, whether sent before, waiting or sent by the same offer, and
+//     whether or not that title is still filed (QueueTraktBackfill, ListTraktBackfillPlays). A play
+//     migration 0110 made "carried" is a title's own and is sent. Enforced by
+//     TestOffer_AWatchCarriedFromAFilmToAnEpisodeIsSentOnce,
+//     TestOffer_AWatchCarriedAfterItsFilmWasSentIsNotSentAgain,
+//     TestOffer_AWatchCarriedFromAFilmRemovedSinceIsSentOnce,
+//     TestOffer_AWatchCarriedFromAFilmWithNoIDIsSentAsTheEpisode,
+//     TestOffer_AWatchCarriedFromAnOtherVideoToAFilmIsSentOnceAtItsTime and
+//     TestOffer_APlayTheUpgradeCarriedIsSent (internal/core/providers/trakt).
+//
 //   - Imports nothing from internal/node, never os/exec, and no image or media parser. Enforced by
 //     the depguard rule core-boundary, and transitively by TestArch_CoreNeverImportsNode and
 //     TestArch_CoreNeverExecs.

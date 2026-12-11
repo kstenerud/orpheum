@@ -393,7 +393,20 @@ func (q *Queries) KeepTraktWorkListed(ctx context.Context, arg KeepTraktWorkList
 }
 
 const listTraktBackfillPlays = `-- name: ListTraktBackfillPlays :many
-SELECT live_work_play.id, live_work_play.work_id, live_work_play.played_at
+SELECT live_work_play.id, live_work_play.work_id, live_work_play.played_at,
+  CAST(CASE WHEN live_work_play.how = 'carried' THEN coalesce((
+    SELECT min(viewed_before.work_id)
+    FROM version AS own_version
+    CROSS JOIN file_filing AS own_filing ON own_filing.version_id = own_version.id
+    CROSS JOIN file_filing AS other_filing ON other_filing.file_id = own_filing.file_id
+      AND other_filing.library_kind <> own_filing.library_kind
+    CROSS JOIN version AS other_version ON other_version.id = other_filing.version_id
+      AND other_version.work_id <> own_version.work_id
+    CROSS JOIN work AS other_work ON other_work.id = other_version.work_id AND other_work.kind IN ('movie', 'episode')
+    CROSS JOIN work_play AS viewed_before ON viewed_before.user_id = live_work_play.user_id
+      AND viewed_before.work_id = other_work.id AND viewed_before.id < live_work_play.id
+      AND viewed_before.removed_why IS NOT 'unwatched'
+    WHERE own_version.work_id = live_work_play.work_id), 0) ELSE 0 END AS INTEGER) AS carried_from_work_id
 FROM live_work_play
 CROSS JOIN trakt_link ON trakt_link.user_id = live_work_play.user_id
 WHERE live_work_play.user_id = ?1 AND live_work_play.trakt_history_id IS NULL
@@ -403,14 +416,20 @@ ORDER BY live_work_play.played_at, live_work_play.id
 `
 
 type ListTraktBackfillPlaysRow struct {
-	ID       int64
-	WorkID   int64
-	PlayedAt int64
+	ID                int64
+	WorkID            int64
+	PlayedAt          int64
+	CarriedFromWorkID int64
 }
 
 // A person's plays from before they linked that their Trakt holds no entry for and no write waits
 // to send, oldest first: what the offer at linking sends when they answer yes (D622 section 9). A
-// play read from Trakt is there already.
+// play read from Trakt is there already. A carried play is a viewing the person had of another title
+// before its file was filed anew as this one (D671 section 7): carried_from_work_id names that title,
+// a film or an episode a file of this title is filed as by another kind of library, of which the
+// person held a play before this one was made, live or retired by anything but a mark unwatched (its
+// viewing went to Trakt or was taken from there); 0 for none, as for every play not carried and for
+// migration 0110's, which are a title's own. Retired plays are read, the history this is about.
 func (q *Queries) ListTraktBackfillPlays(ctx context.Context, userID int64) ([]ListTraktBackfillPlaysRow, error) {
 	rows, err := q.db.QueryContext(ctx, listTraktBackfillPlays, userID)
 	if err != nil {
@@ -420,7 +439,12 @@ func (q *Queries) ListTraktBackfillPlays(ctx context.Context, userID int64) ([]L
 	items := []ListTraktBackfillPlaysRow{}
 	for rows.Next() {
 		var i ListTraktBackfillPlaysRow
-		if err := rows.Scan(&i.ID, &i.WorkID, &i.PlayedAt); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkID,
+			&i.PlayedAt,
+			&i.CarriedFromWorkID,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

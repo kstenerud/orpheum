@@ -263,12 +263,28 @@ func ForgetTraktWritesOf(ctx context.Context, queries *sqlcgen.Queries, userID i
 // their Trakt holds no entry for and no write waits to send, as a history add, where due: they
 // answered yes to the offer at linking (D622 §9). The queue sends them at its pace, a write a
 // second, after anything queued before.
+//
+// One viewing is sent once: a play carried to a title its file was filed anew as (CarryWatched,
+// D671 §7) is the viewing the person had of the title it came from, so it is sent only where that
+// title's own plays cannot be: the title is no film or episode, has no id Trakt accepts, or Trakt
+// refused it. Otherwise those plays hold it at Trakt, sent before, waiting, or sent by this same
+// offer, and a carried play sent besides would put the one viewing there twice, as a film and as an
+// episode.
 func QueueTraktBackfill(ctx context.Context, queries *sqlcgen.Queries, userID int64) error {
 	plays, err := queries.ListTraktBackfillPlays(ctx, userID)
 	if err != nil {
 		return fmt.Errorf("read user %d's plays from before linking to Trakt: %w", userID, err)
 	}
 	for _, play := range plays {
+		if play.CarriedFromWorkID != 0 {
+			isHeldThere, dueErr := isTraktWriteDue(ctx, queries, userID, play.CarriedFromWorkID)
+			if dueErr != nil {
+				return dueErr
+			}
+			if isHeldThere {
+				continue
+			}
+		}
 		queueErr := queueTraktWrite(ctx, queries, sqlcgen.InsertTraktWriteParams{
 			UserID: userID, WorkID: play.WorkID, Action: TraktAdd, PlayID: &play.ID, At: play.PlayedAt,
 			Via: TraktViaHistory, IsBackfill: 1,

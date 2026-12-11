@@ -7870,6 +7870,18 @@ library's setting scans a watcher's notice are accepted as built; W4 is skipped,
 what it needs and the signed-in receiver passed; W7 may run on the GPU test machine at a time the
 owner is not using its card.
 
+**A carried watch reaches Trakt once (2026-12-11).** D671 §7's carry queues nothing, but the offer at
+linking (D622 §9) sent every unsent play from before the link, the carried one among them, so a film
+filed anew as an episode put one viewing at Trakt twice: at a first link, and at a link made again
+after the film had been sent when played. The offer now sends a carried play only where the title it
+came from cannot hold the viewing (not a film or episode, no id Trakt takes, refused); the source is
+found through the file's filings, which outlive the title's removal, so no schema changes. A play
+migration 0110 made "carried" has no other filing to come from and is sent as before; other video to
+film is sent once, at its time. Open for the owner: which title Trakt should hold (built: the one
+first watched; the other way needs a remove at Trakt), and a file purged since the carry, whose
+filings go, which only a column naming the source would close. The invariant and its tests are in
+`internal/core/playback`'s doc.go.
+
 **Beside the batches, as documents for the owner to read (none a build):** scans when the disks spin
 anyway, as a setting (2026-12-08), after the 12-11 batch, whose watch work it rests on; the node's
 inventory of cards and processors with an admin's policies (2026-12-09 and 12-10), after the 12-13
