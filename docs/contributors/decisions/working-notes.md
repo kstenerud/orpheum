@@ -37441,6 +37441,15 @@ key refused are a bug.
    discovery's pin moves before, or with, a core's release that stops speaking the receiver's
    version, so that the receiver is never the older (the owner, 2026-12-11: "ok, go with your
    recommendation").
+   - The owner, 2026-12-11: a refused receiver ends its cast at the core, and the core ends the cast
+     of a hello it refuses. Built for the first: the receiver reports where its film stood, then ends
+     its cast by its session, `receiverRefusedForVersion`, a reason its receiver's alone; the sender
+     is told by the core at once and takes the film back from the core's place, its notice still the
+     Cast channel's. Not built for the second: the core would have to read a key of a hello whose
+     version it refused, which §4's order forbids, and a cast's credential does not say whether its
+     holder is the receiver or the remote. So a Watch Together guest's Chromecast, holding no session,
+     and a browser receiver, which ends nothing at the core, are still ended by their 20 s of
+     silence.
 10. **Where it cannot, it says which of two things is true.** Nothing is broken and something is to
     be updated, the app or the server (a native app outside the range): it says which, in D586's
     words. Or the versions agree and it was refused all the same, a bug: a short sentence for what

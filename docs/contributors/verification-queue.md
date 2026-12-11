@@ -5383,6 +5383,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
      core refused it for its version: casting stopped". Present with no words seen: something on
      the page took them away; absent: the message never reached the page, and the receiver's
      going home straight after its answer (guest.ts's endForVersion) is the next suspect.
+  4. Report how long after the refusal the Pixel took the film back, and where: since "feat(cast):
+     a receiver refused for its version ends its cast at the core, after its last report", it should
+     be within about 2 s, paused at the place the TV showed (within a second or two), with the words
+     shown once and the film taken back once; before, it came 17–20 s late and about 11 s behind.
   (`web/apps/web/src/google-cast.test.tsx`)
 - [ ] **VQ484** — A play of a film whose stream says progressive but is coded as fields where it
   plays moves itself to the film's twin (D676): only a real browser that copies the picture drops
