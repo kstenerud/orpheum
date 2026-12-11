@@ -37440,10 +37440,38 @@ answered still for the askers that know them.
 **Out of its reach**, each with its own versioning or none: the WebRTC data channel's framing, the
 page and its service worker, the loader and its client (D308), a Cast sender and its receiver.
 
-**Status:** decided; not built. Amended the day it was decided, after it was checked against the
+**Status:** built, 2026-12-11; the version stands at 6. Not yet walked on staging, and the Cast receiver's
+part not yet on a television. Amended the day it was decided, after it was checked against the
 code at the owner's word and six of its assumptions did not hold
 ([d675-code-audit-2026-12-11.md](../design/research/d675-code-audit-2026-12-11.md)): §3–6 and §8–9 are
 as amended. It breaks the wire: every client reloads at the release that carries it, and that
 release's page meets an older core only through D586's message. To be researched before it is
 needed (the owner, 2026-12-11): whether the discovery's receiver could be a shell that loads the
 receiver's code from its sender's core, as the loader does the client, so that the two always agree.
+
+**Proven by:**
+- 1: `TestTogether_TheCoreAndTheClientSpeakOneVersion` (internal/core/api)
+- 2: `TestProtocol_TheWireChangesOnlyWithTheVersion` (internal/core/api)
+- 3: `TestLive_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore`,
+  `TestTogether_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore` (internal/core/api)
+- 4: `TestCompat_AnsweredWithoutSignIn`, `TestTogether_AHelloOfNoVersionIsRefusedVersionMismatch`,
+  `TestTogether_AVersionAfterTheHelloIsRefusedAndActedOnNot`,
+  `TestLive_AVersionAfterTheHelloIsAnUnknownKey` (internal/core/api)
+- 5: `TestCompat_AnsweredWithoutSignIn` (internal/core/api)
+- 6: `TestCompat_TheCoreLogsTheAskersClaimsCapped`,
+  `TestLive_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore` (internal/core/api)
+- 7: `TestSocketError_AHelloOfAnotherVersionEndsVersionMismatch`,
+  `TestLive_AHelloOfAnotherVersionEndsVersionMismatch`,
+  `TestTogether_AHelloOfAnotherVersionIsRefusedAndAttachesNothing` (internal/core/api)
+- 8: `TestErrorShape_AnUnknownPathOrMethodUnderThePrefixIsNotFound`,
+  `TestErrorShape_AnErrorThatCannotBeEncodedIsStillInTheShape`,
+  `TestSocketError_TheSocketsCodesAreTheAPIs` (internal/core/api)
+- 9: together-version-reload.test.tsx, newer-client.test.tsx, reload-when-outdated.test.tsx,
+  live-version-refusal.test.tsx, cast-version-stop.test.tsx (web/apps/web), guest.test.ts
+  (web/apps/cast-receiver)
+- 10: `TestCompat_TheCoreSaysWhichSideIsTooOldInWordsNamingItsRelease` (internal/core/api),
+  together-version-reload.test.tsx, live-version-refusal.test.tsx (web/apps/web)
+- 11: together-version-reload.test.tsx (web/apps/web)
+- 12: `TestSocketError_AnUnknownKeyAfterTheHelloIsARefusalThatDoesNotEnd`,
+  `TestSocketError_ALiveHelloWithAnUnknownKeyEndsUnknownKey` (internal/core/api),
+  newer-client-unknown-key.test.tsx (web/apps/web)
