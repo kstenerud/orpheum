@@ -22,6 +22,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // MaxMessageBytes is the most a message on a channel holds, which every browser carries.
@@ -241,7 +242,9 @@ func (server *Server) AcceptsAnyRelayedAddress() bool {
 // New returns a server whose channels' requests handler serves, until ctx ends.
 func New(ctx context.Context, handler http.Handler, logger *slog.Logger) *Server {
 	paced := newPacer(ctx, clock.System{})
-	go paced.run()
+	guard.Go(ctx, logger, "rtcPacer", func() {
+		guard.Loop(ctx, logger, clock.System{}, "rtcPacer", func(context.Context) { paced.run() })
+	})
 	server := &Server{
 		ctx: ctx, handler: handler, logger: logger, clock: clock.System{}, pacer: paced,
 
@@ -485,15 +488,15 @@ func (server *Server) open(
 	server.held[connection] = held
 	var isConnected atomic.Bool
 	own := &heldNetworks{}
-	verdict := &verdictTeller{}
-	unconnected := time.AfterFunc(server.bounds.connectWithin, func() {
+	verdict := &verdictTeller{ctx: server.ctx, logger: server.logger}
+	unconnected := guard.AfterFunc(server.ctx, server.logger, "rtcUnconnected", server.bounds.connectWithin, func() {
 		if !isConnected.Load() {
 			server.logFailed(held, failedInTime, server.clock.Now().Sub(openedAt), connection.GetStats())
 			server.forget(connection)
 			_ = connection.Close() //nolint:errcheck // never connected
 		}
 	})
-	connection.OnConnectionStateChange(func(state webrtc.PeerConnectionState) {
+	connection.OnConnectionStateChange(onEach(server, "rtcConnectionState", func(state webrtc.PeerConnectionState) {
 		if state == webrtc.PeerConnectionStateConnected && isConnected.CompareAndSwap(false, true) {
 			unconnected.Stop()
 			report := connection.GetStats()
@@ -511,10 +514,10 @@ func (server *Server) open(
 			server.forget(connection)
 			_ = connection.Close() //nolint:errcheck // a failed or closed connection, gone either way
 		}
-	})
+	}))
 	server.endWithItsSCTP(connection, held)
 	inFlight := &atomic.Int32{}
-	connection.OnDataChannel(func(channel *webrtc.DataChannel) {
+	connection.OnDataChannel(onEach(server, "rtcDataChannel", func(channel *webrtc.DataChannel) {
 		if channel.Label() == NegotiationLabel {
 			verdict.heard(channel)
 			return
@@ -538,7 +541,7 @@ func (server *Server) open(
 			held:     held,
 			now:      server.clock.Now, answerLingers: server.bounds.answerLingers,
 		})
-	})
+	}))
 	return connection, asked, nil
 }
 
@@ -579,14 +582,17 @@ func (server *Server) answer(
 	gathered := webrtc.GatheringCompletePromise(connection)
 	reachedOut := make(chan struct{})
 	var reaching sync.Once
-	heard := &gathering{relayed: make(chan struct{})}
-	connection.OnICECandidate(func(candidate *webrtc.ICECandidate) {
+	heard := &gathering{ctx: server.ctx, logger: server.logger, relayed: make(chan struct{})}
+	connection.OnICECandidate(onEach(server, "rtcCandidate", func(candidate *webrtc.ICECandidate) {
 		heard.heard(candidate)
 		if candidate != nil &&
 			(candidate.Typ == webrtc.ICECandidateTypeSrflx || candidate.Typ == webrtc.ICECandidateTypeRelay) {
-			reaching.Do(func() { time.AfterFunc(gatherAfterReflexive, func() { close(reachedOut) }) })
+			reaching.Do(func() {
+				guard.AfterFunc(server.ctx, server.logger, "rtcReachedOut", gatherAfterReflexive,
+					func() { close(reachedOut) })
+			})
 		}
-	})
+	}))
 	if err = connection.SetLocalDescription(answer); err != nil {
 		return Description{}, fmt.Errorf("set the answer: %w", err)
 	}
@@ -638,15 +644,16 @@ func (server *Server) holdWithinItsSourcesShare(connection *webrtc.PeerConnectio
 		verdict.decide(Verdict{Refused: RefusedNetworkFull})
 		server.forget(connection)
 		closing := server.clock.NewTimer(turnedAwayClosesWithin)
-		go func() {
+		guard.Go(server.ctx, server.logger, "rtcTurnedAwayClose", func() {
+			// Closed whatever the line does, a panic in it too: refused, closed by its client first or now.
+			defer func() { _ = connection.Close() }() //nolint:errcheck // as above
 			select {
 			case <-closing.C():
 			case <-server.ctx.Done():
 				closing.Stop()
 			}
 			server.logEnded(connection, own, endCoreTurnedAway)
-			_ = connection.Close() //nolint:errcheck // refused, closed by its client first or now
-		}()
+		})
 		return
 	}
 	verdict.decide(Verdict{IsHeld: true})

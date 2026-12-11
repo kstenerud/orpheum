@@ -3,11 +3,15 @@
 package rtcapi
 
 import (
+	"context"
 	"encoding/json"
+	"log/slog"
 	"sync"
 	"time"
 
 	"github.com/pion/webrtc/v4"
+
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Verdict is what the core tells a client on its NegotiationLabel channel once the connection is up
@@ -35,6 +39,9 @@ const turnedAwayClosesWithin = 2 * time.Second
 // verdictTeller sends a connection's verdict on its negotiation channel once both are there: the
 // verdict, decided as the connection connects, and the channel, open once SCTP is.
 type verdictTeller struct {
+	// ctx and logger are the server's, which a panic in the channel's open is logged to.
+	ctx     context.Context //nolint:containedctx // the server's lifetime, for the channel's callback
+	logger  *slog.Logger
 	mutex   sync.Mutex
 	channel *webrtc.DataChannel
 	isOpen  bool
@@ -47,12 +54,12 @@ func (teller *verdictTeller) heard(channel *webrtc.DataChannel) {
 	teller.mutex.Lock()
 	teller.channel = channel
 	teller.mutex.Unlock()
-	channel.OnOpen(func() {
+	channel.OnOpen(guard.Callback(teller.ctx, teller.logger, "rtcVerdictChannelOpen", func() {
 		teller.mutex.Lock()
 		teller.isOpen = true
 		teller.mutex.Unlock()
 		teller.tell()
-	})
+	}))
 }
 
 // decide is the connection's verdict, told once the channel is open.

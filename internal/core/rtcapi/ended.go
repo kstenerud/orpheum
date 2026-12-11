@@ -9,6 +9,7 @@ import (
 	"github.com/pion/webrtc/v4"
 
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // endedMessage is the line each connection that connected logs as it ends, with its SCTP figures: so
@@ -100,8 +101,11 @@ func (server *Server) logEnded(connection *webrtc.PeerConnection, held *heldConn
 // read, and the connection, which carries nothing else, closed (settings' DisableCloseByDTLS). Every
 // close of the core's own says its end first, so an SCTP that closes before is the browser's.
 func (server *Server) endWithItsSCTP(connection *webrtc.PeerConnection, held *heldConnection) {
-	connection.SCTP().OnClose(func(error) {
+	connection.SCTP().OnClose(onEach(server, "rtcSCTPClosed", func(error) {
+		// Closed whatever the line does, a panic in it too: its SCTP is gone.
+		defer guard.Go(server.ctx, server.logger, "rtcClose", func() {
+			_ = connection.Close() //nolint:errcheck // its SCTP is gone, closed either way
+		})
 		server.logEnded(connection, held, endBrowserClosed)
-		go func() { _ = connection.Close() }() //nolint:errcheck // its SCTP is gone, closed either way
-	})
+	}))
 }

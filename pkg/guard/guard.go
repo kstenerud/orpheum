@@ -74,3 +74,14 @@ func Run(ctx context.Context, logger *slog.Logger, name string, work func()) (pa
 	}
 	return isPanic
 }
+
+// Callback is fn guarded as Run, for a library to call on a goroutine of its own (pion's event
+// handlers among them): a panic in it is logged and counted, and the library's goroutine goes on.
+func Callback(ctx context.Context, logger *slog.Logger, name string, fn func()) func() {
+	return func() { Run(ctx, logger, name, fn) }
+}
+
+// CallbackOf is Callback for a callback handed one value.
+func CallbackOf[T any](ctx context.Context, logger *slog.Logger, name string, fn func(T)) func(T) {
+	return func(value T) { Run(ctx, logger, name, func() { fn(value) }) }
+}

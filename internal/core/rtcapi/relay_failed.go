@@ -17,6 +17,7 @@ import (
 	"github.com/pion/webrtc/v4"
 
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // relayWait is the longest an answer through a relay waits for the core's relayed candidate: the
@@ -146,6 +147,9 @@ func (server *Server) markFailed(ctx context.Context, asked []string) {
 
 // gathering is what an answer through a relay has gathered so far.
 type gathering struct {
+	// ctx and logger are the server's, which the relayed wait's timer logs a panic to.
+	ctx        context.Context //nolint:containedctx // the server's lifetime, for the timer's work
+	logger     *slog.Logger
 	candidates atomic.Int64
 	// relayed is closed gatherAfterReflexive after the first relayed candidate.
 	relayed    chan struct{}
@@ -162,7 +166,8 @@ func (gathered *gathering) heard(candidate *webrtc.ICECandidate) {
 	if candidate.Typ == webrtc.ICECandidateTypeRelay {
 		gathered.isRelayed.Store(true)
 		gathered.relayingAt.Do(func() {
-			time.AfterFunc(gatherAfterReflexive, func() { close(gathered.relayed) })
+			guard.AfterFunc(gathered.ctx, gathered.logger, "rtcRelayedGathered", gatherAfterReflexive,
+				func() { close(gathered.relayed) })
 		})
 	}
 }

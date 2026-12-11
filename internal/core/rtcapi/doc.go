@@ -166,6 +166,12 @@
 //     it, a bearer credential (D194), put out, on every line, the panic's and the lingering channel's
 //     among them. TestLoggedPath_PutsOutTheCredentialAndKeepsTheFile,
 //     TestChannel_ALoggedPathHoldsNoToken.
+//   - Every callback the server registers with pion (a connection's state, data channel and
+//     candidate; a channel's open, message, close and drained buffer; SCTP's close) runs guarded
+//     (onEach, pkg/guard's Callback), since pion calls it on a goroutine of its own: a panic in it is
+//     logged by its name and counted, and the core goes on. Every goroutine and timer it starts goes
+//     through pkg/guard. A request's handler that panics is answered by serveGuarded, on guard.Call.
+//     TestPionCallbacks_APanicInAConnectionsStateChangeIsLoggedAndTheCoreGoesOn.
 //
 // # Read before changing
 //

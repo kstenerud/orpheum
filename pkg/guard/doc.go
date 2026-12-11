@@ -3,7 +3,8 @@
 // Package guard keeps a stray panic from bringing the program down (the owner, 2026-12-11: "nothing
 // can bring the server down except for a fundamental problem that makes continuing impossible"). It
 // guards at two layers. At a work edge, a unit of work (a job, a sweep, one library's pass, a
-// request, a socket's message, a callback) runs under Call or Run, so a panic in it fails that unit
+// request, a socket's message, a callback) runs under Call or Run (a library's callback under
+// Callback or CallbackOf), so a panic in it fails that unit
 // alone, as an error would, and the caller goes on to the next. At a goroutine's top, every goroutine
 // is started by Go, Group, Loop or AfterFunc, so a panic no edge caught still ends only its own
 // goroutine: one-shot work is logged and ends; a loop the program needs runs again after a growing
@@ -30,6 +31,9 @@
 //     TestAfterContext_AWorkThatPanicsOnceTheContextEndsIsLogged. GoCall hands a panic to the
 //     work's waiter as its failure, for a package with no logger:
 //     TestGoCall_HandsAPanicToItsWaiterAsItsFailure.
+//   - A callback a library calls on its own goroutine, wrapped by Callback or CallbackOf, that
+//     panics is logged and counted, and the library's next call is served:
+//     TestCallback_ALibrarysCallbackThatPanicsIsLoggedAndItsCallerGoesOn.
 //   - A loop that panics runs again, called afresh, after waits doubling from a second to a minute,
 //     which a run of a minute without a panic starts over; it ends with its context.
 //     TestLoop_APanickingLoopRunsAgainAfterGrowingWaitsEachTimeAfresh,

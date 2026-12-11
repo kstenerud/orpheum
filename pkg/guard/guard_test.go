@@ -95,6 +95,27 @@ func TestAfterFunc_AWorkThatPanicsWhenItsTimeComesIsLogged(t *testing.T) {
 	logged.AwaitEvent(t, "panicRecovered", "work=theTimer")
 }
 
+func TestCallback_ALibrarysCallbackThatPanicsIsLoggedAndItsCallerGoesOn(t *testing.T) {
+	t.Parallel()
+	var logged testutil.Log
+	logger := slog.New(slog.NewTextHandler(&logged, nil))
+	guard.Callback(t.Context(), logger, "theEvent", func() { panic("the value") })()
+	logged.AwaitEvent(t, "panicRecovered", "work=theEvent")
+	var heard []string
+	onEach := guard.CallbackOf(t.Context(), logger, "theMessage", func(message string) {
+		heard = append(heard, message)
+		if message == "first" {
+			panic("the value")
+		}
+	})
+	onEach("first")
+	onEach("second")
+	logged.AwaitEvent(t, "panicRecovered", "work=theMessage")
+	if strings.Join(heard, ",") != "first,second" {
+		t.Errorf("the callback was handed %v; want each value, the one after the panic too", heard)
+	}
+}
+
 // TestLoop_APanickingLoopRunsAgainAfterGrowingWaitsEachTimeAfresh checks that a loop the program
 // needs that panics is called again, from the start, after waits doubling from a second, and that
 // a run that lasted a minute without panicking starts the waits over.

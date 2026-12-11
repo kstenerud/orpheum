@@ -6,10 +6,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"sync"
 
 	"github.com/pion/webrtc/v4"
+
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // credit is how many more body messages a response may send, as its client grants them.
@@ -70,19 +73,19 @@ type channelWriter struct {
 }
 
 func newChannelWriter(
-	ctx context.Context, channel *webrtc.DataChannel, granted *credit, watch *answerWatch,
+	ctx context.Context, channel *webrtc.DataChannel, granted *credit, watch *answerWatch, logger *slog.Logger,
 ) *channelWriter {
 	writer := &channelWriter{
 		ctx: ctx, channel: channel, headers: http.Header{}, drained: make(chan struct{}, 1), credit: granted,
 		watch: watch,
 	}
 	channel.SetBufferedAmountLowThreshold(bufferedLowBytes)
-	channel.OnBufferedAmountLow(func() {
+	channel.OnBufferedAmountLow(guard.Callback(ctx, logger, "rtcBufferDrained", func() {
 		select {
 		case writer.drained <- struct{}{}:
 		default:
 		}
-	})
+	}))
 	return writer
 }
 

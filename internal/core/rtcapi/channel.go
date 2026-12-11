@@ -10,7 +10,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,6 +19,7 @@ import (
 	"github.com/pion/webrtc/v4"
 
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -110,17 +110,18 @@ func serveChannel(
 	conn := newMessageConn(channel)
 	watch := newAnswerWatch(channel, served, logger)
 	var endOnce sync.Once
-	channel.OnClose(func() {
+	channel.OnClose(guard.Callback(base, logger, "rtcChannelClosed", func() {
+		// Ended whatever the watch does, a panic in it too.
+		defer endOnce.Do(served.ended)
+		defer cancel()
 		// Before the context ends, which ends a wait for SCTP's buffer the watch may still report.
 		watch.closed()
 		conn.ended()
-		cancel()
-		endOnce.Do(served.ended)
-	})
+	}))
 	credit := newCredit(InitialCreditMessages)
 	reader := &requestReader{done: make(chan struct{}), credit: credit, conn: conn}
-	channel.OnMessage(reader.take)
-	go func() {
+	channel.OnMessage(guard.CallbackOf(base, logger, "rtcChannelMessage", reader.take))
+	guard.Go(ctx, logger, "rtcRequest", func() {
 		defer cancel()
 		defer endOnce.Do(served.ended)
 		late := time.NewTimer(served.deadline)
@@ -152,7 +153,7 @@ func serveChannel(
 		if reader.isUpgrade {
 			request = request.WithContext(context.WithValue(overWebRTC, messageConnKey{}, conn))
 		}
-		writer := newChannelWriter(ctx, channel, credit, watch)
+		writer := newChannelWriter(ctx, channel, credit, watch, logger)
 		writer.endsInText = reader.endsInText
 		if !serveGuarded(ctx, handler, writer, request, logger, served.held) {
 			_ = channel.Close() //nolint:errcheck // the response is cut short, and the client knows it so
@@ -167,7 +168,7 @@ func serveChannel(
 				append([]any{slogx.EventKey, "rtcResponseCut"},
 					append(served.held.fields(), "path", LoggedPath(request.URL.Path), "err", err)...)...)
 		}
-	}()
+	})
 }
 
 // requestReader gathers a request's messages until the empty one that ends it.
@@ -363,23 +364,22 @@ func serveGuarded(
 	ctx context.Context, handler http.Handler, writer *channelWriter, request *http.Request, logger *slog.Logger,
 	held *heldConnection,
 ) (isWhole bool) {
-	defer func() {
-		recovered := recover()
-		if recovered == nil {
-			return
-		}
-		if recovered != http.ErrAbortHandler { //nolint:errorlint,err113 // net/http's own sentinel, compared as it does
-			logger.ErrorContext(ctx, "a request over WebRTC panicked",
-				append([]any{slogx.EventKey, "rtcRequestPanicked"}, append(held.fields(), "path",
-					LoggedPath(request.URL.Path), "panic", fmt.Sprint(recovered), "stack",
-					string(debug.Stack()))...)...)
-		}
-		isWhole = !writer.isHeadSent
-		if isWhole {
-			writer.headers = http.Header{}
-			writer.status = http.StatusInternalServerError
-		}
-	}()
-	handler.ServeHTTP(writer, request)
-	return true
+	panicked, isPanic := guard.PanicOf(guard.Call(func() error {
+		handler.ServeHTTP(writer, request)
+		return nil
+	}))
+	if !isPanic {
+		return true
+	}
+	if panicked.Value != http.ErrAbortHandler { //nolint:errorlint,err113 // net/http's own sentinel, as it compares
+		logger.ErrorContext(ctx, "a request over WebRTC panicked",
+			panicked.LogFields(append([]any{slogx.EventKey, "rtcRequestPanicked"}, append(held.fields(), "path",
+				LoggedPath(request.URL.Path))...)...)...)
+	}
+	isWhole = !writer.isHeadSent
+	if isWhole {
+		writer.headers = http.Header{}
+		writer.status = http.StatusInternalServerError
+	}
+	return isWhole
 }
