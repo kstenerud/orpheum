@@ -84,6 +84,30 @@ func TestPass_AnOtherLibraryFilesEachVideoAsATitleOfItsOwnNeverMatched(t *testin
 	}
 }
 
+// An other video beside a film's NFO naming a provider's id is named by the NFO and keeps no id, so
+// nothing finds it at a provider or in another library by one (D349 §10). The pass once panicked
+// writing the NFO's ids into the other video's ids, which it holds as none.
+func TestPass_AnOtherVideosNFOWithAProviderIDNamesItAndKeepsNoID(t *testing.T) {
+	t.Parallel()
+	lib := newTestLibrary(t, "other", "nfo")
+	report := lib.scan(videoRecord("Holiday/beach.mp4"), nfoRecord("Holiday/beach.nfo",
+		`<movie><title>Beach day</title><uniqueid type="tmdb" default="true">9019</uniqueid>`+
+			`<uniqueid type="imdb">tt0234567</uniqueid></movie>`))
+	file := lib.titlesByPath()["Holiday/beach.mp4"]
+	if titleName(file) != "Beach day" || file.Kind != identify.KindOther || file.Filing != identify.FilingListed {
+		t.Errorf("a %s %s named %q; want an other video, listed, named by its NFO", file.Kind, file.Filing,
+			titleName(file))
+	}
+	ids, err := lib.database.Read().ListItemProviderIDs(t.Context(), file.WorkID)
+	if err != nil || len(ids) != 0 {
+		t.Errorf("ids %+v (%v); want none kept for an other video", ids, err)
+	}
+	if len(report.AwaitingMatch) != 0 || len(lib.provider.Calls) != 0 {
+		t.Errorf("awaiting a match %v, provider asked %v; want none: an other video is never matched online",
+			report.AwaitingMatch, lib.provider.Calls)
+	}
+}
+
 func msOf(year int, month time.Month, day, hour, minute, second int) string {
 	return strconv.FormatInt(time.Date(year, month, day, hour, minute, second, 0, time.UTC).UnixMilli(), 10)
 }

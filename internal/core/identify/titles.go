@@ -53,6 +53,9 @@ func (spec *titleSpec) fromNFO(nfo NFO) {
 	}
 	spec.overview, spec.tagline, spec.releaseDate = nfo.Plot, nfo.Tagline, nfo.ReleaseDate
 	merged := maps.Clone(spec.ids)
+	if merged == nil {
+		merged = map[string]string{} // an other video's spec holds no ids (D349 §10)
+	}
 	maps.Copy(merged, nfo.ProviderIDs)
 	spec.ids, spec.lockedFields = merged, nfo.LockedFields
 	spec.genres, spec.credits = nfo.Genres, nfo.Credits

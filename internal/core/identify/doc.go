@@ -276,6 +276,7 @@
 //     correction, each said as such; a move keeps its title, named and dated again, and a pass
 //     again writes nothing; a change of locale keys its file's name again (D349 §4).
 //     TestPass_AnOtherLibraryFilesEachVideoAsATitleOfItsOwnNeverMatched,
+//     TestPass_AnOtherVideosNFOWithAProviderIDNamesItAndKeepsNoID,
 //     TestPass_AnOtherVideoMovedStaysItsTitleAndAPassAgainWritesNothing,
 //     TestChooser_AnOtherVideosDateIsCorrectedAndItIsNeverMatched,
 //     TestOtherName_IsTheFilesNameWithoutItsDate,
