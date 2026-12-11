@@ -147,6 +147,7 @@ func openSystemVideos(services *Services, parts Parts, admin *library.Admin) *sy
 func newIngester(services *Services, parts Parts) *library.Ingester {
 	logger, pass, queue := parts.Logger, services.pass, services.Queue
 	ingester := library.NewIngester(parts.Database, parts.Clock, parts.Settings, logger)
+	ingester.UseCache(parts.Cache)
 	ingester.SetOnScanEnded(func(ctx context.Context, libraryID int64) {
 		report, err := pass.IdentifyLibrary(ctx, libraryID)
 		if err != nil {

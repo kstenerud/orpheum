@@ -48,6 +48,8 @@ type Ingester struct {
 	// arrivals are the videos never read that a listing found may still be being written, until one
 	// finds each settled (isSettled). Guarded by mutex.
 	arrivals map[arrivalKey]arrival
+	// cache is where a batch that places a file in a library forgets it as no library's (UseCache).
+	cache *store.Cache
 }
 
 // Absences are the places a read found its file not at, until a complete scan of them.
@@ -259,6 +261,9 @@ func (ingester *Ingester) write(ctx context.Context, key scanKey, ingest func(ba
 	nodeID := key.nodeID
 	for _, found := range foundPaths {
 		ingester.absences.forgetUnder(nodeID, found)
+	}
+	if len(newFilesLibraryIDs) > 0 {
+		ingester.placedInLibraries(ctx)
 	}
 	if ingester.onNewFiles != nil {
 		for _, libraryID := range newFilesLibraryIDs {

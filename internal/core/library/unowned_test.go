@@ -9,6 +9,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store"
+	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
@@ -131,4 +132,21 @@ func TestUnowned_AFileNoLibraryOwnsHasItsWorkCancelledAndADayRecorded(t *testing
 	// Owned again, it is forgotten.
 	requireDone(t, world.admin.AddRoot(t.Context(), 1, "local", root))
 	requireUnownedRecord(t, fresh, world.clock.Now(), nil, nil)
+}
+
+// D671 §9: a scan that places a file in a library, new, moved or brought back, brings cache.db's
+// record of the files no library owns up to date, as a folder change does: a file recorded and
+// owned again is forgotten. Here the record of a file Films owns is stale, as one left by a change
+// whose record failed, and a scan adding a file to Films clears it.
+func TestUnowned_AScanPlacingAFileInALibraryForgetsAFileOwnedAgain(t *testing.T) {
+	t.Parallel()
+	world := newUnownedWorld(t)
+	world.ingester.UseCache(world.cache)
+	stale := cachegen.RecordUnownedFileParams{FileID: world.outerFile, EvictableFrom: world.clock.Now().UnixMilli()}
+	requireDone(t, world.cache.Write(t.Context(), func(queries *cachegen.Queries) error {
+		return queries.RecordUnownedFile(t.Context(), stale)
+	}))
+	requireUnownedRecord(t, world.cache, world.clock.Now(), []int64{world.outerFile}, nil)
+	world.scan([]nodeproto.ScanRecord{observedRecord("n.mkv", "n")}, false)
+	requireUnownedRecord(t, world.cache, world.clock.Now(), nil, nil)
 }
