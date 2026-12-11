@@ -285,7 +285,7 @@ class OrpheumAbrController extends AbrController {
   /** The browser refused to append a chunk of picture: its quality is chosen no more (isAppendRefused). */
   #appendRefused(data: ErrorData): void {
     if (data.frag !== undefined && isAppendRefused(data)) {
-      this.choosing.appendRefused(data.frag.level, data.frag.start);
+      this.choosing.appendRefused(data.frag.level);
     }
   }
 

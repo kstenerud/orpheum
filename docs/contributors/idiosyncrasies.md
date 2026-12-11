@@ -41,6 +41,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Symptom | Entry |
 |---|---|
 | A copied H.264 picture played jittery, frames dropped, in Chrome or Firefox with plenty loaded ahead. | [A browser plays an H.264 picture coded as interlaced fields with frames dropped and judder, and never deinterlaces it](#a-browser-plays-an-h264-picture-coded-as-interlaced-fields-with-frames-dropped-and-judder-and-never-deinterlaces-it) |
+| Chrome on a Mac gave up a film's own picture at a seek: the video errored, hls.js said `mediaSourceRequiresReset`, "The HTMLMediaElement.error attribute is not null". | [Chrome on a Mac errors the video on an H.264 picture coded as fields, where elsewhere it plays it with judder](#chrome-on-a-mac-errors-the-video-on-an-h264-picture-coded-as-fields-where-elsewhere-it-plays-it-with-judder) |
 | A mouse's wheel over a list's rows scrolled nothing; over the scroll bar beside them it scrolled. | [A scroll container with nothing to scroll holds the wheel](#a-scroll-container-with-nothing-to-scroll-holds-the-wheel) |
 | On an iPhone, in Chrome too, the Cast menu offers no Chromecast. | [No browser on iOS has Google's Cast sender](#no-browser-on-ios-has-googles-cast-sender) |
 | On an NVENC node a run failed at once with exit status 234, "OpenEncodeSessionEx failed", while other runs played. | [A consumer NVIDIA card opens only a few NVENC sessions at once](#a-consumer-nvidia-card-opens-only-a-few-nvenc-sessions-at-once) |
@@ -2922,6 +2923,38 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   still of it is deinterlaced first with `bwdif=mode=send_frame:parity=auto:deint=all`, keeping
   the source frame rate (D645). A person's explicit choice of the original file still plays its
   bytes as they are.
+
+### Chrome on a Mac errors the video on an H.264 picture coded as fields, where elsewhere it plays it with judder
+
+- **Technology:** Chrome 158 on macOS, MSE through hls.js, the film's own H.264 picture copied into
+  fMP4 chunks as it is; file 59121, a made test film, progressive at first and coded as fields
+  (interlaced) from 15 s to 45 s (seen 2026-12-11, staging).
+- **Symptom (observed):** the person sought to 17 s, into the part coded as fields; 76 ms later the
+  player gave up the quality: hls.js reported `mediaSourceRequiresReset` with "Failed to execute
+  'appendBuffer' on 'SourceBuffer': The HTMLMediaElement.error attribute is not null", the video at
+  readyState 0, no frame counted. So the video element had errored before the next chunk was
+  appended. The interlaced picture of the entry above played, with judder, in Chrome 158 and
+  Firefox (file 3133, production; the machine's system not recorded); on this Mac it did not play
+  at all.
+- **Cause (inferred, unverified):** the element's error was not logged, so that it was a decode error
+  (`MEDIA_ERR_DECODE`) is inferred from its coming at the first field-coded picture. That macOS's
+  hardware decoder (VideoToolbox), which Chrome uses there, refuses field-coded H.264 that Chrome's
+  software decoder plays is a guess: a WebCodecs bug of Chrome's, hardware decoding failing on
+  interlaced content, fixed in Chrome 144, is the nearest report
+  ([Remotion's list of WebCodecs bugs](https://www.remotion.dev/docs/mediabunny/webcodecs-bugs)),
+  and Apple devices refusing PAFF streams is mentioned in passing in
+  [GNOME bug 704214](https://bugzilla.gnome.org/show_bug.cgi?id=704214). No Chromium bug for MSE was
+  found (one search, 2026-12-11).
+- **What we do:** a chunk of the picture the browser refuses to append gives that quality up for the
+  playback and tells the core (`appendRefused`, D629); for the film's own picture the Play page asks
+  for the playback again from where the video stands, at the twin (`ownPictureGivenUp`, D323 §2), and
+  the core offers the device the film's own picture no more (D493). The decision copies no picture
+  it knows interlaced (D645, the entry above); that it copied this one is inferred to be because the
+  file is progressive where the probe reads it. Until 2026-12-11 the give-up reported the refused
+  chunk's start, a chunk loaded ahead, as where the video stood, and playback 14 opened again at
+  65 s, not 17 s (`abr-ceiling.ts`'s `appendRefused`, now `resumePositionOf`).
+- **Evidence:** **[staging]** the core's log of playbacks 13 and 14 of file 59121, Chrome 158 on a
+  Mac, 2026-12-11. **[web]** as cited above.
 
 ## hls.js (pinned at 1.7.3)
 All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-controller.md`, tag e5ff3583,

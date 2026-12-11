@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 /** A playback at its top quality, 3, whose hls.js's own recovery is told to rebuild the media. */
-function playingTheTop(): {
+function playingTheTop(atS = 43): {
   readonly hls: Hls;
   readonly abr: OrpheumAbr;
   readonly unplayable: unknown[];
@@ -41,7 +41,8 @@ function playingTheTop(): {
     onUnplayable: (quality) => unplayable.push(quality),
   });
   const hls = new Hls({ abrController: abr.controller });
-  Object.defineProperty(hls, "media", { value: videoAt(43, { isPaused: false, readyState: 4 }) });
+  Object.defineProperty(hls, "media", { value: videoAt(atS, { isPaused: false, readyState: 4 }) });
+  Object.defineProperty(hls, "hasEnoughToStart", { value: true });
   Object.defineProperty(hls, "loadLevel", { value: 3, writable: true });
   Object.defineProperty(hls, "levels", { value: levels });
   Object.defineProperty(hls, "minAutoLevel", { value: 0 });
@@ -96,8 +97,19 @@ describe("a quality whose chunk the browser refused to append (failing-files.md,
     hls.nextAutoLevel = 3; // hls.js forcing it again, as after another error, is not obeyed
     expect(choosing?.forcedLevel()).not.toBe(3);
     expect(unplayable).toHaveLength(1);
-    expect(unplayable[0]).toMatchObject({ positionMs: 40800 });
+    expect(unplayable[0]).toMatchObject({ positionMs: 43000 }); // where the video stands
     expect(rebuilds).toEqual([3]);
+    hls.destroy();
+  });
+
+  // Playback 13 of file 59121, sought to 17 s, its chunk at 65.08 s, loaded ahead, refused: its own
+  // picture given up there, the page opened it again at 65 s (Chrome on a Mac, staging, 2026-12-11).
+  it("is told given up where the video stands, not where the chunk refused starts", () => {
+    const { hls, unplayable } = playingTheTop(17);
+    const ahead = chunkOf(3);
+    ahead.start = 65.08;
+    hls.trigger(Events.ERROR, refusal(ahead, ErrorDetails.MEDIA_SOURCE_REQUIRES_RESET));
+    expect(unplayable).toEqual([expect.objectContaining({ positionMs: 17000 })]);
     hls.destroy();
   });
 

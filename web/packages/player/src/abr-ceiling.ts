@@ -439,13 +439,13 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
   }
 
   /**
-   * A chunk of level the browser refused to append at positionS (isAppendRefused): level, with every
-   * quality above it, is never chosen again in this playback (D266), and the core is told (D629);
-   * hls.js's own recovery loads again. A Fire TV refused film 219's own picture so (2026-12-06).
+   * A chunk of level the browser refused to append (isAppendRefused): level and every quality above
+   * it are never chosen again (D266), the core told (D629) where the video stands, not the chunk's
+   * start, loaded ahead (file 59121 opened again at 65 s, sought to 17 s; staging, 2026-12-11).
    */
-  appendRefused(level: number, positionS: number): void {
+  appendRefused(level: number): void {
     if (level > this.#hls.minAutoLevel) {
-      this.#dropFrom(level, positionS, "refused by the browser");
+      this.#dropFrom(level, resumePositionOf(this.#hls), "refused by the browser");
     }
   }
 
