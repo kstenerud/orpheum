@@ -17,7 +17,8 @@ import {
 } from "./create-library.tsx";
 import type { Library } from "./libraries.tsx";
 import { blankLibrary, libraryToCreate } from "./library-draft.ts";
-import { LibraryManagement, RootLine, rootAnswerRequest } from "./library-manage.tsx";
+import { rootAnswerRequest } from "./library-actions.ts";
+import { LibraryManagement, RootLine } from "./library-manage.tsx";
 import { withServices } from "./test-services.tsx";
 
 type Root = components["schemas"]["RootBody"];

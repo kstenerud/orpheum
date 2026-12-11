@@ -4,14 +4,17 @@
  * What an admin asks the server about one library on its page (library-manage.tsx): a scan (POST
  * /libraries/{id}/scan) and a rescan (POST /libraries/{id}/rescan, D535 §5), an answer about one of
  * its folders (POST /libraries/{id}/roots/removals, mount-gone or retire, D208), a folder moved
- * (POST /repoints, D429 §2) or added (POST /libraries/{id}/roots, D359 §3), its change detection
- * (PUT /libraries/{id}/change-detection), and its deletion (DELETE /libraries/{id}).
+ * (POST /repoints, D429 §2), added (POST /libraries/{id}/roots, D359 §3) or given to another library
+ * (POST /libraries/{id}/roots/give, D671 §8), its change detection (PUT
+ * /libraries/{id}/change-detection), its deletion (DELETE /libraries/{id}), and what adding, retiring
+ * or giving a folder and deleting it would do, before it is done (each …/preview, D671 §6).
  */
 
 import type { Api, components } from "@orpheum/sdk";
 import { useMemo } from "react";
 
-import { idempotent } from "./idempotent.ts";
+import type { ChangePreview } from "./change-preview.ts";
+import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { type RootAnswerRequest, sendRootAnswer } from "./root-answers.ts";
 import { useServices } from "./services.ts";
@@ -42,6 +45,19 @@ export interface LibraryRequests {
     idempotencyKey: string,
   ) => Promise<number>;
   readonly addRoot: (to: Place, idempotencyKey: string) => Promise<void>;
+  /** Gives root to the library toLibraryId, nothing retired and nothing scanned again (D671 §8). */
+  readonly giveRoot: (
+    give: { readonly root: Root; readonly toLibraryId: number },
+    idempotencyKey: string,
+  ) => Promise<void>;
+  /** What adding to, retiring root, giving root and deleting the library would do (D671 §6). */
+  readonly previewAddRoot: (to: Place) => Promise<ChangePreview>;
+  readonly previewRetire: (root: Root) => Promise<ChangePreview>;
+  readonly previewGive: (give: {
+    readonly root: Root;
+    readonly toLibraryId: number;
+  }) => Promise<ChangePreview>;
+  readonly previewDelete: () => Promise<ChangePreview>;
   readonly setChangeDetection: (choice: ChangeDetection) => Promise<void>;
   readonly deleteLibrary: () => Promise<void>;
 }
@@ -50,6 +66,50 @@ export interface LibraryRequests {
 export function useLibraryRequests(libraryId: number): LibraryRequests {
   const { api } = useServices();
   return useMemo(() => libraryRequests(api, libraryId), [api, libraryId]);
+}
+
+/**
+ * What each change to the library's folders, or deleting it, would do (D671 §6). Each changes
+ * nothing; it is keyed as every request is (D244 §4).
+ */
+function previewRequests(
+  api: Api,
+  libraryId: number,
+): Pick<LibraryRequests, "previewAddRoot" | "previewRetire" | "previewGive" | "previewDelete"> {
+  const path = { path: { id: libraryId } };
+  return {
+    previewAddRoot: async (to) =>
+      dataOrThrow(
+        await api.POST("/libraries/{id}/roots/preview", {
+          params: path,
+          body: { nodeName: to.nodeName, path: to.path },
+          ...idempotent(newIdempotencyKey()),
+        }),
+      ),
+    previewRetire: async (root) =>
+      dataOrThrow(
+        await api.POST("/libraries/{id}/roots/retire/preview", {
+          params: path,
+          body: { nodeName: root.nodeName, path: root.rootPath },
+          ...idempotent(newIdempotencyKey()),
+        }),
+      ),
+    previewGive: async ({ root, toLibraryId }) =>
+      dataOrThrow(
+        await api.POST("/libraries/{id}/roots/give/preview", {
+          params: path,
+          body: { nodeName: root.nodeName, path: root.rootPath, toLibraryId },
+          ...idempotent(newIdempotencyKey()),
+        }),
+      ),
+    previewDelete: async () =>
+      dataOrThrow(
+        await api.POST("/libraries/{id}/removal/preview", {
+          params: path,
+          ...idempotent(newIdempotencyKey()),
+        }),
+      ),
+  };
 }
 
 /** The requests about the library libraryId, through api. */
@@ -90,6 +150,16 @@ function libraryRequests(api: Api, libraryId: number): LibraryRequests {
         }),
       );
     },
+    giveRoot: async ({ root, toLibraryId }, idempotencyKey) => {
+      throwIfRefused(
+        await api.POST("/libraries/{id}/roots/give", {
+          params: path,
+          body: { nodeName: root.nodeName, path: root.rootPath, toLibraryId },
+          ...idempotent(idempotencyKey),
+        }),
+      );
+    },
+    ...previewRequests(api, libraryId),
     setChangeDetection: async (choice) => {
       throwIfRefused(
         await api.PUT("/libraries/{id}/change-detection", { params: path, body: choice }),

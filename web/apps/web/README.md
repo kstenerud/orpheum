@@ -734,6 +734,17 @@ The web client: the browser and phone interface, served embedded by the core. MP
   up one folder, closing it only at its places (D539 §4). `src/library-pages.test.tsx`,
   `src/retire.test.tsx`, `src/file-browser.test.tsx`, `src/file-browser.browser.test.tsx`,
   `src/router.test.ts`.
+- **A change to which library lists what asks its preview first, and is never refused on a warning**
+  (D671 §6): making a library, adding, retiring or giving a folder and deleting a library each post
+  their preview before the change (`library-actions.ts`, `library-create.ts`), the offer of a library
+  for each folder one preview per library it would make; where nothing moves
+  the change is made with no other question, else the confirm (`change-confirm.tsx`) lists what
+  moves, a line on people gaining reach, videos changing kind or a folder inside one title's folder
+  in the irreversible red, and only Go ahead sends it. A folder is given from its "…" to a library
+  chosen among the others (D671 §8); a folder another library has is refused at its field, naming
+  that library (D671 §2); and each folder says whose folder it is inside, or which libraries' folders
+  inside it list what is under them (D671 §11, `folder-nesting.ts`). `src/retire.test.tsx`,
+  `src/library-pages.test.tsx`, `src/screen-refusals.test.tsx`, `src/welcome.test.tsx`.
 - **A modal dialog gives focus back to what had it once it closes** (D361 §3): the browser does not
   for a dialog the page removes (idiosyncrasies.md). `src/file-browser.browser.test.tsx`.
 - **The session token travels in the Authorization header**; images load through the media

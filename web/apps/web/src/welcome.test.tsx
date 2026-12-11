@@ -22,6 +22,7 @@ import {
   type Answers,
   type Heard,
 } from "./test-dom.tsx";
+import { leavesLibrary, nothingMoves } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { Welcome } from "./welcome.tsx";
 
@@ -32,6 +33,8 @@ function houseServing(folders: readonly string[], more: Answers = {}): Answers {
   return {
     "GET /nodes": [200, { nodes: [{ name: "local", isConnected: true, rootPaths: ["/media"] }] }],
     "GET /nodes/local/folders": [200, { path: "/media", state: "readable", folders }],
+    // Each library's preview (D671 §6): nothing moves.
+    "POST /libraries/preview": [200, nothingMoves],
     ...more,
   };
 }
@@ -143,6 +146,34 @@ describe("the offer of a library for each folder (D527 §3)", () => {
     expect(alert).toContain("“TV Shows” was not made");
     expect(mounted.container.textContent).toContain("Made");
     expect(made).toBe(0);
+    mounted.unmount();
+  });
+
+  it("asks each library's preview first, and makes none until Go ahead where one warns (D671 §6)", async () => {
+    const heard: Heard[] = [];
+    const mounted = await mount(
+      withServices(
+        <LibraryOffer onMade={ignore} />,
+        servedBy(
+          houseServing(["Movies"], {
+            "POST /libraries/preview": [200, leavesLibrary(2, "Everything", 12)],
+            "POST /libraries": [201, { id: 1, name: "Movies", kind: "film" }],
+          }),
+          heard,
+        ),
+      ),
+    );
+    const posted = (): string[] =>
+      heard
+        .filter((each) => each.methodAndPath.startsWith("POST"))
+        .map((each) => each.methodAndPath);
+    await click(buttonWithText(mounted.container, "Make a library of each ticked folder"));
+    expect(posted()).toEqual(["POST /libraries/preview"]);
+    expect(mounted.container.querySelector("dialog li")?.textContent).toBe(
+      "12 videos leave Everything.",
+    );
+    await click(buttonWithText(mounted.container, "Go ahead"));
+    expect(posted()).toEqual(["POST /libraries/preview", "POST /libraries"]);
     mounted.unmount();
   });
 });

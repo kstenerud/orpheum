@@ -16,6 +16,7 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
+import { leavesLibrary, nothingMoves } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 
 /** The backups section's answer when there are none (D242 §5). */
@@ -109,6 +110,7 @@ it("retires a root only once the admin confirms, and keeping it sends nothing (D
         [200, { libraries: [{ ...films, roots: [] }] }],
       ],
       "GET /nodes": [200, { nodes: [] }],
+      "POST /libraries/3/roots/retire/preview": [200, nothingMoves],
       "POST /libraries/3/roots/retire": [200, { tombstonedFileCount: 40, cancelledJobCount: 2 }],
     },
     heard,
@@ -137,7 +139,12 @@ it("retires a root only once the admin confirms, and keeping it sends nothing (D
   await click(repairs());
   await click(buttonWithText(container, "Remove this folder from the library…"));
   await click(buttonWithText(container, "Remove the folder"));
+  // Its preview asked first; nothing moves, so no other question (D671 §6).
   expect(heard.filter((each) => each.methodAndPath.startsWith("POST"))).toEqual([
+    {
+      methodAndPath: "POST /libraries/3/roots/retire/preview",
+      body: { nodeName: "local", path: "/media/films" },
+    },
     {
       methodAndPath: "POST /libraries/3/roots/retire",
       body: { nodeName: "local", path: "/media/films" },
@@ -171,6 +178,7 @@ it("deletes a library only once the admin confirms (D231 §7)", async () => {
         [200, { libraries: [] }],
       ],
       "GET /nodes": [200, { nodes: [] }],
+      "POST /libraries/3/removal/preview": [200, nothingMoves],
       "DELETE /libraries/3": [200, { tombstonedFileCount: 40, cancelledJobCount: 2 }],
     },
     heard,
@@ -184,6 +192,94 @@ it("deletes a library only once the admin confirms (D231 §7)", async () => {
   expect(heard.map((each) => each.methodAndPath)).toContain("DELETE /libraries/3");
   // Deleted from its own page, the admin is back at the list (D361 §2).
   expect(services.navigation.route()).toEqual({ screen: "libraries" });
+});
+
+/** A preview's library line in which the library "Everything" (id 5) gains count videos. */
+function joinsEverything(count: number, isReaching: boolean): typeof nothingMoves {
+  return {
+    ...nothingMoves,
+    gainsReach: isReaching,
+    libraries: [
+      { libraryId: 3, libraryName: "Films", losesCount: count, gainsCount: 0, gainsReach: false },
+      {
+        libraryId: 5,
+        libraryName: "Everything",
+        losesCount: 0,
+        gainsCount: count,
+        gainsReach: isReaching,
+      },
+    ],
+  };
+}
+
+it("retiring a folder whose videos would go to another library says so first, loudly where people gain reach, and Cancel sends nothing (D671 §6)", async () => {
+  const heard: Heard[] = [];
+  const services = servedBy(
+    {
+      "GET /libraries": [200, { libraries: [films] }],
+      "GET /nodes": [200, { nodes: [] }],
+      "POST /libraries/3/roots/retire/preview": [200, joinsEverything(40, true)],
+      "POST /libraries/3/roots/retire": [200, { tombstonedFileCount: 0, cancelledJobCount: 0 }],
+    },
+    heard,
+  );
+  mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
+  const container = mounted.container;
+  const retire = async (): Promise<void> => {
+    await click(buttonNamed(container, "More for local: /media/films"));
+    await click(buttonWithText(container, "Remove this folder from the library…"));
+    await click(buttonWithText(container, "Remove the folder"));
+  };
+  const retired = (): number =>
+    heard.filter((each) => each.methodAndPath === "POST /libraries/3/roots/retire").length;
+  await retire();
+  const dialog = container.querySelector("dialog");
+  expect(dialog?.textContent).toContain("Go ahead with this change?");
+  expect(
+    [...(dialog?.querySelectorAll("li") ?? [])].map((li) => [li.textContent, li.className]),
+  ).toEqual([
+    ["40 videos leave Films.", ""],
+    [
+      "40 videos join Everything, and everyone who has Everything can watch them.",
+      "irreversible-words",
+    ],
+  ]);
+  // A loud line makes the action the irreversible red; focus starts on Cancel (D538 §4).
+  expect(dialog?.querySelector("[data-dangerous-action]")?.className).toBe("irreversible");
+  expect(retired()).toBe(0);
+  await click(buttonWithText(container, "Cancel"));
+  expect(container.querySelector("dialog")).toBeNull();
+  expect(retired()).toBe(0);
+  await retire();
+  await click(buttonWithText(container, "Go ahead"));
+  expect(retired()).toBe(1);
+});
+
+it("deleting a library whose videos would join another says so plainly, and goes ahead when asked (D671 §6)", async () => {
+  const heard: Heard[] = [];
+  const services = servedBy(
+    {
+      "GET /libraries": [
+        [200, { libraries: [films] }],
+        [200, { libraries: [] }],
+      ],
+      "GET /nodes": [200, { nodes: [] }],
+      "POST /libraries/3/removal/preview": [200, leavesLibrary(3, "Films", 40)],
+      "DELETE /libraries/3": [200, { tombstonedFileCount: 40, cancelledJobCount: 2 }],
+    },
+    heard,
+  );
+  mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
+  const container = mounted.container;
+  await click(buttonWithText(container, "Delete the library…"));
+  await click(buttonWithText(container, "Delete it"));
+  expect(heard.map((each) => each.methodAndPath)).not.toContain("DELETE /libraries/3");
+  const dialog = container.querySelector("dialog");
+  expect(dialog?.querySelector("li")?.textContent).toBe("40 videos leave Films.");
+  // Nothing loud: said plainly and no louder.
+  expect(dialog?.querySelector("[data-dangerous-action]")?.className).toBe("");
+  await click(buttonWithText(container, "Go ahead"));
+  expect(heard.map((each) => each.methodAndPath)).toContain("DELETE /libraries/3");
 });
 
 it("the System page says since when each folder and disk is offline, and retires a machine once confirmed (D41, D231 §7)", async () => {

@@ -9,10 +9,17 @@
 
 import { reportFailure } from "@orpheum/sdk";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
+import {
+  changeWarnings,
+  makeOrHold,
+  type ChangeWarning,
+  type WarnedChange,
+} from "./change-preview.ts";
 import { blankLibrary, libraryToCreate, type NewLibrary } from "./library-draft.ts";
 import type { OfferRow } from "./library-offer-kinds.ts";
-import { idempotent } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import { listFolders } from "./node-folders.ts";
 import { dataOrThrow } from "./problem.ts";
@@ -59,21 +66,54 @@ export interface LibraryCreate {
   /** Asks the server to create body; onCreated is told the new library's id. */
   readonly create: (body: NewLibrary, onCreated: (libraryId: number) => void) => void;
   readonly requestState: RequestState;
+  /** A create whose preview warned of something, held for the admin's answer (D671 §6). */
+  readonly held: WarnedChange | undefined;
+  readonly dismiss: () => void;
 }
 
-/** The create-library form's create; describe says why the server refused it. */
+/**
+ * The create-library form's create; describe says why the server refused it. It asks what creating
+ * would do first (POST /libraries/preview, D671 §6): creates at once where nothing moves, else holds
+ * the create until the admin goes on. A refusal of the preview is the create's.
+ */
 export function useLibraryCreate(describe: (cause: unknown) => string): LibraryCreate {
   const { api } = useServices();
+  const { t } = useTranslation();
   const requestState = useRequest(describe);
+  const [held, setHeld] = useState<WarnedChange | undefined>(undefined);
   const create = (body: NewLibrary, onCreated: (libraryId: number) => void): void => {
-    requestState.runRequest(async (idempotencyKey) => {
+    const make = async (idempotencyKey: string): Promise<void> => {
       const created = dataOrThrow(
         await api.POST("/libraries", { body, ...idempotent(idempotencyKey) }),
       );
       onCreated(created.id);
+    };
+    requestState.runRequest(async (idempotencyKey) => {
+      await makeOrHold(t, {
+        preview: async () =>
+          dataOrThrow(
+            await api.POST("/libraries/preview", { body, ...idempotent(newIdempotencyKey()) }),
+          ),
+        make: () => make(idempotencyKey),
+        hold: (warnings) => {
+          setHeld({
+            warnings,
+            go: () => {
+              requestState.runRequest(make);
+            },
+          });
+        },
+      });
     });
   };
-  return { create, requestState };
+  return {
+    create,
+    requestState,
+    held,
+    dismiss: () => {
+      setHeld(undefined);
+    },
+  };
 }
 
 /** The folders of one media folder, as offered. */
@@ -125,7 +165,40 @@ export type OfferedLibrariesMade = Made & {
   readonly ticked: readonly OfferRow[];
   readonly make: () => void;
   readonly isBusy: boolean;
+  /** A press whose previews warned of something, held for the admin's answer (D671 §6). */
+  readonly held: WarnedChange | undefined;
+  readonly dismiss: () => void;
 };
+
+/**
+ * What making each of rows would do (POST /libraries/preview, D671 §6): every warning, and why the
+ * server refused a row's, by its path, in describe's words.
+ */
+async function previewOffered(
+  api: ReturnType<typeof useServices>["api"],
+  asked: {
+    readonly rows: readonly OfferRow[];
+    readonly t: ReturnType<typeof useTranslation>["t"];
+    readonly describe: (cause: unknown) => string;
+  },
+): Promise<{ warnings: ChangeWarning[]; problems: Map<string, string> }> {
+  const warnings: ChangeWarning[] = [];
+  const problems = new Map<string, string>();
+  for (const row of asked.rows) {
+    try {
+      const preview = dataOrThrow(
+        await api.POST("/libraries/preview", {
+          body: offeredLibrary(row),
+          ...idempotent(newIdempotencyKey()),
+        }),
+      );
+      warnings.push(...changeWarnings(asked.t, preview));
+    } catch (cause: unknown) {
+      problems.set(row.path, asked.describe(cause));
+    }
+  }
+  return { warnings, problems };
+}
 
 /** The library a ticked offered row is made as. */
 function offeredLibrary(row: OfferRow): NewLibrary {
@@ -143,43 +216,89 @@ function offeredLibrary(row: OfferRow): NewLibrary {
 
 /**
  * The press that makes each ticked row's library; one refused is named, in the words describe
- * gives, the others made. onMade is told once every ticked library was.
+ * gives, the others made. onMade is told once every ticked library was. Each row's preview is asked
+ * first (D671 §6): a row whose preview is refused is not made, and where any preview warns of
+ * something, the press is held until the admin goes on.
  */
 export function useOfferedLibrariesMade(
   rows: readonly OfferRow[],
   asked: { readonly onMade: () => void; readonly describe: (cause: unknown) => string },
 ): OfferedLibrariesMade {
   const { api } = useServices();
+  const { t } = useTranslation();
   const { onMade, describe } = asked;
   const readLibrariesAgain = useReadLibrariesAgain();
   const [result, setResult] = useState<Made>(() => ({ made: new Set(), problems: new Map() }));
+  const [held, setHeld] = useState<WarnedChange | undefined>(undefined);
   const request = useRequest(describe);
   const ticked = rows.filter((row) => row.isTicked && !result.made.has(row.path));
+  const makeRows = async (
+    toMake: readonly OfferRow[],
+    sent: { readonly idempotencyKey: string; readonly refused: ReadonlyMap<string, string> },
+  ): Promise<void> => {
+    const now = await makeOffered(api, { rows: toMake, made: result.made, describe, ...sent });
+    setResult(now);
+    if (now.made.size > result.made.size) {
+      readLibrariesAgain();
+    }
+    if (now.problems.size === 0) {
+      onMade();
+    }
+  };
   const make = (): void => {
     request.runRequest(async (idempotencyKey) => {
-      const nowMade = new Set(result.made);
-      const nowProblems = new Map<string, string>();
-      for (const row of ticked) {
-        try {
-          dataOrThrow(
-            await api.POST("/libraries", {
-              body: offeredLibrary(row),
-              ...idempotent(`${idempotencyKey}:${row.path}`),
-            }),
-          );
-          nowMade.add(row.path);
-        } catch (cause: unknown) {
-          nowProblems.set(row.path, describe(cause));
-        }
+      const { warnings, problems: refused } = await previewOffered(api, {
+        rows: ticked,
+        t,
+        describe,
+      });
+      const toMake = ticked.filter((row) => !refused.has(row.path));
+      if (warnings.length === 0 || toMake.length === 0) {
+        await makeRows(toMake, { idempotencyKey, refused });
+        return;
       }
-      setResult({ made: nowMade, problems: nowProblems });
-      if (nowMade.size > result.made.size) {
-        readLibrariesAgain();
-      }
-      if (nowProblems.size === 0) {
-        onMade();
-      }
+      setHeld({
+        warnings,
+        go: () => {
+          request.runRequest((key) => makeRows(toMake, { idempotencyKey: key, refused }));
+        },
+      });
     });
   };
-  return { ...result, ticked, make, isBusy: request.isBusy };
+  const dismiss = (): void => {
+    setHeld(undefined);
+  };
+  return { ...result, ticked, make, isBusy: request.isBusy, held, dismiss };
+}
+
+/**
+ * Makes each of rows' libraries, one after another, keyed under idempotencyKey: what is made with
+ * made, and why each refused was not, beside the rows whose previews were refused.
+ */
+async function makeOffered(
+  api: ReturnType<typeof useServices>["api"],
+  asked: {
+    readonly rows: readonly OfferRow[];
+    readonly made: ReadonlySet<string>;
+    readonly refused: ReadonlyMap<string, string>;
+    readonly idempotencyKey: string;
+    readonly describe: (cause: unknown) => string;
+  },
+): Promise<Made> {
+  const nowMade = new Set(asked.made);
+  const nowProblems = new Map(asked.refused);
+  for (const row of asked.rows) {
+    try {
+      dataOrThrow(
+        await api.POST("/libraries", {
+          body: offeredLibrary(row),
+          ...idempotent(`${asked.idempotencyKey}:${row.path}`),
+        }),
+      );
+      nowMade.add(row.path);
+    } catch (cause: unknown) {
+      nowProblems.set(row.path, asked.describe(cause));
+    }
+  }
+  return { made: nowMade, problems: nowProblems };
 }

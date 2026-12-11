@@ -28,6 +28,7 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
+import { leavesLibrary, nothingMoves } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
@@ -135,6 +136,7 @@ describe("the admin's Libraries pages (D361)", () => {
       // The offer of a library for each folder (D527 §3) finds none to offer.
       "GET /nodes/nas/folders": [200, { path: "/tank", state: "readable", folders: [] }],
       "GET /config": scanSetting,
+      "POST /libraries/preview": [200, nothingMoves],
       "POST /libraries": [201, { id: 7 }],
     });
     services.navigation.go({ screen: "new-library" });
@@ -209,6 +211,7 @@ describe("the admin's Libraries pages (D361)", () => {
         [200, { libraries: [] }],
       ],
       "GET /nodes": [200, { nodes: [] }],
+      "POST /libraries/3/removal/preview": [200, nothingMoves],
       "DELETE /libraries/3": [200, { tombstonedFileCount: 40, cancelledJobCount: 2 }],
     });
     mounted = await mount(
@@ -367,6 +370,7 @@ describe("the admin's Libraries pages (D361)", () => {
             ],
           },
         ],
+        "POST /libraries/preview": [200, nothingMoves],
         "POST /libraries": [201, { id: 7 }],
       },
       heard,
@@ -380,12 +384,57 @@ describe("the admin's Libraries pages (D361)", () => {
     await enter(page.querySelector("input:not([type])"), "Films");
     await click(page.querySelector('input[type="checkbox"]'));
     await submit(page.querySelector("form"));
-    expect(heard.filter((each) => each.methodAndPath === "POST /libraries")).toHaveLength(1);
+    // Its preview asked first; nothing moves, so it is made with no question (D671 §6).
+    expect(
+      heard
+        .filter((each) => each.methodAndPath.startsWith("POST"))
+        .map((each) => each.methodAndPath),
+    ).toEqual(["POST /libraries/preview", "POST /libraries"]);
     expect(services.navigation.route()).toEqual({ screen: "library", libraryId: 7 });
     // The form sent is replaced, so Back from the new library goes to the list.
     services.navigation.back();
     expect(services.navigation.route()).toEqual({ screen: "libraries" });
   });
+
+  it("creates a library whose preview warns only once the admin goes ahead (D671 §6)", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "GET /nodes": nodesOfOne,
+        // The offer of a library for each folder (D527 §3) finds none to offer.
+        "GET /nodes/nas/folders": [200, { path: "/tank", state: "readable", folders: [] }],
+        "GET /config": scanSetting,
+        "POST /libraries/preview": [200, leavesLibrary(3, "Films", 40)],
+        "POST /libraries": [201, { id: 7 }],
+      },
+      heard,
+    );
+    services.navigation.go({ screen: "new-library" });
+    mounted = await mount(withServices(<CreateLibraryPage />, services));
+    const page = mounted.container;
+    await settleAnswers();
+    await enter(page.querySelector("input:not([type])"), "Inner");
+    await click(page.querySelector('input[type="checkbox"]'));
+    await submit(page.querySelector("form"));
+    const created = (): number =>
+      heard.filter((each) => each.methodAndPath === "POST /libraries").length;
+    expect(page.querySelector("dialog li")?.textContent).toBe("40 videos leave Films.");
+    expect(created()).toBe(0);
+    await click(buttonWithText(page, "Go ahead"));
+    expect(created()).toBe(1);
+    expect(services.navigation.route()).toEqual({ screen: "library", libraryId: 7 });
+  });
+
+  const notAFolder = [
+    400,
+    {
+      error: {
+        code: "invalidRequest",
+        message: "the roots; not a folder",
+        detail: { problems: [{ location: "body.rootPaths[0]", message: "not a folder" }] },
+      },
+    },
+  ] as const;
 
   it("marks the folders invalid while the server's refusal of one shows, until the folders change", async () => {
     const services = servedBy({
@@ -410,16 +459,9 @@ describe("the admin's Libraries pages (D361)", () => {
           ],
         },
       ],
-      "POST /libraries": [
-        400,
-        {
-          error: {
-            code: "invalidRequest",
-            message: "the roots; not a folder",
-            detail: { problems: [{ location: "body.rootPaths[0]", message: "not a folder" }] },
-          },
-        },
-      ],
+      // The preview refuses what creating would (D671 §6), so the create is never sent.
+      "POST /libraries/preview": notAFolder,
+      "POST /libraries": notAFolder,
     });
     mounted = await mount(withServices(<CreateLibraryPage />, services));
     const page = mounted.container;
@@ -437,6 +479,18 @@ describe("the admin's Libraries pages (D361)", () => {
     expect(root?.hasAttribute("aria-invalid")).toBe(false);
   });
 
+  /** The server's refusal of a folder at body.path. */
+  const refusedAtPath = (message: string): readonly [number, unknown] => [
+    422,
+    {
+      error: {
+        code: "invalidRequest",
+        message,
+        detail: { problems: [{ location: "body.path", message }] },
+      },
+    },
+  ];
+
   // The first beta install, 2026-11-19, #17: a folder inside one the library reads was refused in
   // the general words, which named neither folder.
   it("names the library's folder a folder added is inside, when the server refuses it", async () => {
@@ -453,16 +507,9 @@ describe("the admin's Libraries pages (D361)", () => {
         listing("/tank/media/films", ["extras"]),
         listing("/tank/media/films/extras", []),
       ],
-      "POST /libraries/3/roots": [
-        422,
-        {
-          error: {
-            code: "invalidRequest",
-            message: "covered",
-            detail: { problems: [{ location: "body.path", message: "covered" }] },
-          },
-        },
-      ],
+      // The preview refuses what adding would (D671 §6).
+      "POST /libraries/3/roots/preview": refusedAtPath("covered"),
+      "POST /libraries/3/roots": refusedAtPath("covered"),
     });
     mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
     const page = mounted.container;
@@ -477,6 +524,96 @@ describe("the admin's Libraries pages (D361)", () => {
     await settleAnswers();
     expect(page.textContent).toContain(
       "Not added: /tank/media/films/extras is inside /tank/media/films, which this library already reads.",
+    );
+  });
+
+  /** A library of shows, whose one folder is /tank/media/shows on nas. */
+  const shows = {
+    ...films,
+    id: 5,
+    name: "Shows",
+    kind: "series",
+    roots: [{ nodeName: "nas", rootPath: "/tank/media/shows", lastScanOutcome: "complete" }],
+  } as const;
+
+  it("names the library that has a folder already, when the server refuses it there (D671 §2)", async () => {
+    const services = servedBy({
+      "GET /libraries": [200, { libraries: [films, shows] }],
+      "GET /nodes": nodesOfOne,
+      "GET /nodes/nas/folders": [
+        [200, { path: "/tank", state: "readable", folders: ["media"] }],
+        [200, { path: "/tank/media", state: "readable", folders: ["shows"] }],
+        [200, { path: "/tank/media/shows", state: "readable", folders: [] }],
+      ],
+      "POST /libraries/3/roots/preview": refusedAtPath("taken"),
+    });
+    mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
+    const page = mounted.container;
+    await settleAnswers();
+    await click(buttonWithText(page, "Add a folder…"));
+    for (const name of ["media", "shows"]) {
+      await click(buttonNamed(page, name));
+      await settleAnswers();
+    }
+    await click(buttonWithText(page, "Use shows"));
+    await settleAnswers();
+    expect(page.textContent).toContain(
+      "Not added: /tank/media/shows is already a folder of Shows.",
+    );
+  });
+
+  it('gives a folder to another library from its "…", through its preview (D671 §8)', async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "GET /libraries": [200, { libraries: [films, shows] }],
+        "GET /nodes": [200, { nodes: [] }],
+        "POST /libraries/3/roots/give/preview": [200, nothingMoves],
+        "POST /libraries/3/roots/give": [204, undefined],
+      },
+      heard,
+    );
+    mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
+    const page = mounted.container;
+    await settleAnswers();
+    await click(buttonNamed(page, "More for nas: /tank/media/more-films"));
+    // The submenu's opener names the library the folder is of now (D538 §3).
+    await click(page.querySelector(".list-box__submenu-entry"));
+    expect(page.querySelector(".list-box__submenu-entry")?.textContent).toContain(
+      "Give this folder to another library: Films",
+    );
+    await click(buttonWithText(page, "Shows"));
+    await settleAnswers();
+    const given = { nodeName: "nas", path: "/tank/media/more-films", toLibraryId: 5 };
+    expect(heard.filter((each) => each.methodAndPath.startsWith("POST"))).toEqual([
+      { methodAndPath: "POST /libraries/3/roots/give/preview", body: given },
+      { methodAndPath: "POST /libraries/3/roots/give", body: given },
+    ]);
+    expect(page.textContent).toContain("Gave /tank/media/more-films to Shows.");
+  });
+
+  it("says of a folder inside another library's folder, and of the outer one, which lists what (D671 §11)", async () => {
+    const outer = {
+      ...films,
+      id: 9,
+      name: "Everything",
+      changeDetection: "watch",
+      roots: [{ nodeName: "nas", rootPath: "/tank/media", lastScanOutcome: "complete" }],
+    } as const;
+    const services = servedBy({
+      "GET /libraries": [200, { libraries: [films, outer] }],
+      "GET /nodes": [200, { nodes: [] }],
+    });
+    mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
+    await settleAnswers();
+    expect(mounted.container.textContent).toContain(
+      "It is inside /tank/media, a folder of Everything.",
+    );
+    mounted.unmount();
+    mounted = await mount(withServices(<LibraryPage libraryId={9} />, services));
+    await settleAnswers();
+    expect(mounted.container.textContent).toContain(
+      "Inside it, /tank/media/films is a folder of Films, which lists what is under that.",
     );
   });
 });

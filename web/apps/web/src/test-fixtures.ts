@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { Device } from "./accounts.ts";
+import type { ChangePreview } from "./change-preview.ts";
 import type { PlaybackDecision } from "./watching.ts";
 
 /** One of a decision's sounds. */
@@ -76,5 +77,26 @@ export function television(changes: Partial<Device> = {}): Device {
     soundOffsetMs: 0,
     dataCaps: {},
     ...changes,
+  };
+}
+
+/**
+ * A change's preview (D671 §6) where nothing moves: no other library loses or gains a video, so the
+ * change is made with no question asked.
+ */
+export const nothingMoves: ChangePreview = {
+  libraries: null,
+  gainsReach: false,
+  changesKindCount: 0,
+  isInsideOneTitle: false,
+};
+
+/** A change's preview (D671 §6) in which the library libraryId, named name, loses count videos. */
+export function leavesLibrary(libraryId: number, name: string, count: number): ChangePreview {
+  return {
+    ...nothingMoves,
+    libraries: [
+      { libraryId, libraryName: name, losesCount: count, gainsCount: 0, gainsReach: false },
+    ],
   };
 }

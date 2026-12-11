@@ -69,6 +69,21 @@ export function ConfirmButton(
   );
 }
 
+/** A confirm's lines under its consequence, a loud one in the irreversible red (D671 §6). */
+function ConfirmLines(props: {
+  readonly lines: readonly { readonly text: string; readonly isLoud: boolean }[];
+}): JSX.Element {
+  return (
+    <ul>
+      {props.lines.map((line) => (
+        <li key={line.text} className={line.isLoud ? "irreversible-words" : undefined}>
+          {line.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * The confirm, the one way the app asks before an action (ui.md rule 8, D538 §4): the Dialog's
  * confirm (modal-dialog.tsx), the question its heading, what will happen, in the irreversible red
@@ -80,6 +95,11 @@ export function ConfirmButton(
  */
 export function ConfirmDialog(
   props: ConfirmWords & {
+    /**
+     * What the action would do, line by line, under its consequence; a loud line in the irreversible
+     * red, its own words saying why (D671 §6).
+     */
+    readonly lines?: readonly { readonly text: string; readonly isLoud: boolean }[];
     /** A choice to tick with the action, unticked as the dialog opens: the box's words. */
     readonly option?: string;
     /** The action, told whether the option was ticked. */
@@ -116,6 +136,7 @@ export function ConfirmDialog(
       }
     >
       <p className={isHarmless ? undefined : "irreversible-words"}>{props.consequence}</p>
+      {props.lines === undefined ? null : <ConfirmLines lines={props.lines} />}
       {props.option === undefined ? null : (
         <p>
           <label>

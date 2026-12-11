@@ -185,5 +185,23 @@ export const enLibraries = {
     noRootsYet:
       "{{name}} has not said which folders it offers yet. Reload this page in a moment; if none appear, its configuration lists none (node.root_paths).",
     create: "Create and scan",
+    rootTaken: "Not added: {{path}} is already a folder of {{library}}.",
+    rootWithin: "It is inside {{path}}, a folder of {{library}}.",
+    rootHolds: "Inside it, {{path}} is a folder of {{library}}, which lists what is under that.",
+    watchingWithAbove: "watched for changes with the folder it is inside",
+    giveRoot: "Give this folder to another library",
+    given: "Gave {{path}} to {{library}}.",
+    giveRefused: "Not given: {{library}} already reads {{path}} or a folder above it.",
+    changeQuestion: "Go ahead with this change?",
+    changeConsequence: "It changes which library lists some videos:",
+    changeConfirm: "Go ahead",
+    changeLeaves: "{{count}} videos leave {{library}}.",
+    changeJoins: "{{count}} videos join {{library}}.",
+    changeJoinsReached:
+      "{{count}} videos join {{library}}, and everyone who has {{library}} can watch them.",
+    changeKind:
+      "{{count}} videos go to a library of another kind: each is filed anew as that kind, so its match, a match made by hand and its artwork are made again. What was watched is carried over where it can be.",
+    changeInsideOneTitle:
+      "This folder is inside the folder of one film or series: that title is then in two libraries, each listing the part it holds.",
   },
 };

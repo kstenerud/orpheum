@@ -110,6 +110,7 @@ describe("a screen the server refuses tells the viewer in their words (cut-a §5
       "GET /libraries": [200, { libraries: [] }],
       "GET /nodes": [200, { nodes: [] }],
       "GET /config": [200, { settings: [libraryCheck] }],
+      "POST /libraries/preview": refusal(409, "conflict"),
       "POST /libraries": refusal(409, "conflict"),
     });
     mounted = await mount(withServices(<CreateLibraryPage />, services));
@@ -236,6 +237,7 @@ describe("a request that never reaches the server says so, rather than nothing",
       "GET /libraries": [200, { libraries: [] }],
       "GET /nodes": [200, { nodes: [] }],
       "GET /config": [200, { settings: [libraryCheck] }],
+      "POST /libraries/preview": unreachable,
       "POST /libraries": unreachable,
     });
     mounted = await mount(withServices(<CreateLibraryPage />, services));

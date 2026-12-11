@@ -5,6 +5,7 @@ import "./libraries-words.ts";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ChangeConfirm } from "./change-confirm.tsx";
 import { libraryWords } from "./library-draft.ts";
 import { useFolderOffers, useOfferedLibrariesMade, type Offer } from "./library-create.ts";
 import { holdsTwoKinds, offerRows, type OfferKind, type OfferRow } from "./library-offer-kinds.ts";
@@ -73,7 +74,7 @@ function OfferView(props: {
   const change = (path: string, changed: Partial<OfferRow>): void => {
     setRows((held) => held.map((row) => (row.path === path ? { ...row, ...changed } : row)));
   };
-  const { made, problems, ticked, make, isBusy } = useOfferedLibrariesMade(rows, {
+  const { made, problems, ticked, make, isBusy, held, dismiss } = useOfferedLibrariesMade(rows, {
     onMade: props.onMade,
     describe: (cause) => fieldProblemText(t, cause, libraryWords(t)),
   });
@@ -98,6 +99,7 @@ function OfferView(props: {
       <button type="button" disabled={ticked.length === 0 || isBusy} onClick={make}>
         {t("libraries.offerMake")}
       </button>
+      {held === undefined ? null : <ChangeConfirm change={held} onClose={dismiss} />}
     </section>
   );
 }

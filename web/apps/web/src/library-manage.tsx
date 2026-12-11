@@ -8,6 +8,9 @@ import { useTranslation } from "react-i18next";
 
 import { AddRoot } from "./add-root.tsx";
 import { BusyGroup } from "./busy-group.tsx";
+import { ChangeConfirm } from "./change-confirm.tsx";
+import { folderNesting, type FolderNesting } from "./folder-nesting.ts";
+import { useLibraryActions, type FolderGive, type RootAnswer } from "./library-actions.ts";
 import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { FilingCounts, LibrarySummary, RescanProgress, type Library } from "./libraries.tsx";
@@ -16,21 +19,14 @@ import { boundedHours } from "./library-draft.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useNodesRead, type LibraryNode } from "./nodes-read.ts";
-import { isRefusedAt, problemText } from "./problem.ts";
-import {
-  useLibraryRequests,
-  type ChangeDetection,
-  type LibraryRequests,
-} from "./library-requests.ts";
+import type { ChangeDetection } from "./library-requests.ts";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { RepointDialog } from "./repoint-root.tsx";
 import { RescanQuestion } from "./rescan-action.tsx";
 import { RootWarning } from "./root-warning.tsx";
-import { useLibrariesReachedRead, useReadLibrariesAgain } from "./libraries-reached.ts";
-import { useServices } from "./services.ts";
+import { useLibrariesReachedRead } from "./libraries-reached.ts";
 import { UpTrail } from "./up-trail.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
-import { useRequest } from "./use-request.ts";
 import { StatusNote, useSaveState, type SaveTold } from "./status-note.tsx";
 import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
 import type { Place } from "./node-folders.ts";
@@ -53,50 +49,6 @@ const watchCauseKeys = {
 } as const;
 
 /**
- * An admin's answer about a root (D208): its withheld removals are real, the disk missing from
- * one of the mount points inside it is gone for good, or the root itself is, and is retired
- * (D231 §7).
- */
-export type RootAnswer =
-  | { readonly kind: "approveRemovals" }
-  | { readonly kind: "diskGone"; readonly mountPath: string }
-  | { readonly kind: "retire" };
-
-/**
- * Where an answer goes and what it sends: removals and a retire name the root's own path; a disk
- * gone names the missing mount point's, one of those the root lists, which is what the server
- * looks up.
- */
-export function rootAnswerRequest(
-  root: Root,
-  answer: RootAnswer,
-): {
-  readonly endpoint:
-    | "/libraries/{id}/roots/removals"
-    | "/libraries/{id}/roots/mount-gone"
-    | "/libraries/{id}/roots/retire";
-  readonly body: { readonly nodeName: string; readonly path: string };
-} {
-  switch (answer.kind) {
-    case "approveRemovals":
-      return {
-        endpoint: "/libraries/{id}/roots/removals",
-        body: { nodeName: root.nodeName, path: root.rootPath },
-      };
-    case "diskGone":
-      return {
-        endpoint: "/libraries/{id}/roots/mount-gone",
-        body: { nodeName: root.nodeName, path: answer.mountPath },
-      };
-    case "retire":
-      return {
-        endpoint: "/libraries/{id}/roots/retire",
-        body: { nodeName: root.nodeName, path: root.rootPath },
-      };
-  }
-}
-
-/**
  * One root: where it is, how its last scan went, the admin's answer when its removals wait, for
  * each mount point inside it whose disk is missing, the answer that it is gone (D208), and
  * retiring it for good, confirmed first (D231 §7).
@@ -109,9 +61,14 @@ export function RootLine(props: {
   /** Where it can move to, and saying it did (D241 §6). */
   readonly places?: readonly Place[];
   readonly onRepoint?: (root: Root, to: Place) => void;
+  /** Where it sits among the other libraries' folders (D671 §11). */
+  readonly nesting?: FolderNesting;
+  /** Giving it to another library (D671 §8): the libraries it can go to, and its library now. */
+  readonly give?: FolderGive;
 }): JSX.Element {
   const { t } = useTranslation();
   const { root } = props;
+  const nesting = props.nesting ?? { holds: [] };
   return (
     <li className="library__folder">
       <div className="library__folder-line">
@@ -119,9 +76,10 @@ export function RootLine(props: {
         <code>{t("libraries.root", { node: root.nodeName, path: root.rootPath })}</code>{" "}
         {root.lastScanOutcome === "" ? null : <span>{t(outcomeKeys[root.lastScanOutcome])}</span>}
       </div>
+      <RootNesting nesting={nesting} />
       {root.scan === undefined ? null : <ScanProgress scan={root.scan} />}
       {props.isWatched === true && root.watch !== undefined ? (
-        <RootWatch watch={root.watch} />
+        <RootWatch watch={root.watch} isWithAbove={nesting.within !== undefined} />
       ) : null}
       <RootAnswers root={root} onAnswer={props.onAnswer} />
       <RootRepairs
@@ -131,8 +89,33 @@ export function RootLine(props: {
           props.onAnswer(root, { kind: "retire" });
         }}
         onRepoint={(to) => props.onRepoint?.(root, to)}
+        {...(props.give === undefined ? {} : { give: props.give })}
       />
     </li>
+  );
+}
+
+/**
+ * What a folder's place among the other libraries' folders means (D671 §11): the other library's
+ * folder it is inside, and each other library's folder inside it, whose videos are that library's.
+ */
+function RootNesting(props: { readonly nesting: FolderNesting }): JSX.Element | null {
+  const { t } = useTranslation();
+  const { within, holds } = props.nesting;
+  if (within === undefined && holds.length === 0) {
+    return null;
+  }
+  return (
+    <>
+      {within === undefined ? null : (
+        <p>{t("libraries.rootWithin", { path: within.path, library: within.library })}</p>
+      )}
+      {holds.map((inner) => (
+        <p key={inner.path}>
+          {t("libraries.rootHolds", { path: inner.path, library: inner.library })}
+        </p>
+      ))}
+    </>
   );
 }
 
@@ -147,9 +130,11 @@ function RootRepairs(props: {
   readonly places: readonly Place[];
   readonly onRetire: () => void;
   readonly onRepoint: (to: Place) => void;
+  readonly give?: FolderGive;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const from = { nodeName: props.root.nodeName, path: props.root.rootPath };
+  const { root, give } = props;
+  const from = { nodeName: root.nodeName, path: root.rootPath };
   const retire: MoreAction = {
     key: "retire",
     label: t("libraries.retireRoot"),
@@ -178,9 +163,36 @@ function RootRepairs(props: {
   return (
     <MoreActions
       label={t("libraries.folderMore", { node: from.nodeName, path: from.path })}
-      actions={props.places.length === 0 ? [retire] : [retire, repoint]}
+      actions={[
+        retire,
+        ...(props.places.length === 0 ? [] : [repoint]),
+        ...(give === undefined || give.to.length === 0
+          ? []
+          : [giveAction(t("libraries.giveRoot"), root, give)]),
+      ]}
     />
   );
+}
+
+/**
+ * Giving a folder to another library (D671 §8): a choice among the other libraries, listed in the
+ * "…"'s place (D538 §3), its value the library it is a folder of now.
+ */
+function giveAction(label: string, root: Root, give: FolderGive): MoreAction {
+  return {
+    key: "give",
+    label,
+    submenu: {
+      value: give.libraryName,
+      choices: give.to.map((library) => ({
+        key: String(library.id),
+        label: library.name,
+        onChoose: () => {
+          give.onGive(root, library);
+        },
+      })),
+    },
+  };
 }
 
 /**
@@ -230,11 +242,17 @@ function RootAnswers(props: {
  * Whether a watched library's root is watched by its node (D272 §9): if not, why, and that its
  * periodic scan finds what changes meanwhile.
  */
-function RootWatch(props: { readonly watch: NonNullable<Root["watch"]> }): JSX.Element {
+function RootWatch(props: {
+  readonly watch: NonNullable<Root["watch"]>;
+  /** Whether it is inside another library's folder, watched with it (D671 §5, §11). */
+  readonly isWithAbove: boolean;
+}): JSX.Element {
   const { t } = useTranslation();
   const { watch } = props;
   if (watch.isWatching || watch.cause === "") {
-    return <span>{t("libraries.watching")}</span>;
+    return (
+      <span>{t(props.isWithAbove ? "libraries.watchingWithAbove" : "libraries.watching")}</span>
+    );
   }
   return (
     <p>
@@ -365,6 +383,46 @@ function choiceKey(choice: ChangeDetection): string {
 }
 
 /**
+ * A library's folders, each with its state, its place among the other libraries' folders (D671 §11)
+ * and its actions, giving it to another library among them (D671 §8).
+ */
+function LibraryFolders(props: {
+  readonly library: Library;
+  readonly onAnswer: (root: Root, answer: RootAnswer) => void;
+  readonly places?: readonly Place[];
+  readonly onRepoint?: (root: Root, to: Place) => void;
+  readonly libraries?: readonly Library[];
+  readonly onGive?: FolderGive["onGive"];
+}): JSX.Element {
+  const { library, onGive } = props;
+  const libraries = props.libraries ?? [];
+  const give: FolderGive | undefined =
+    onGive === undefined
+      ? undefined
+      : {
+          libraryName: library.name,
+          to: libraries.filter((other) => other.id !== library.id),
+          onGive,
+        };
+  return (
+    <ul className="library__folders">
+      {(library.roots ?? []).map((root) => (
+        <RootLine
+          key={`${root.nodeName}:${root.rootPath}`}
+          root={root}
+          isWatched={library.changeDetection === "watch"}
+          onAnswer={props.onAnswer}
+          places={props.places ?? []}
+          {...(props.onRepoint === undefined ? {} : { onRepoint: props.onRepoint })}
+          nesting={folderNesting(root, library.id, libraries)}
+          {...(give === undefined ? {} : { give })}
+        />
+      ))}
+    </ul>
+  );
+}
+
+/**
  * Managing one library, its own page's content (D361 §2): its name and what it is, its folders with
  * their state and the answers about them, adding one, how it notices changes, its files by filing,
  * its scan — again once the scan running ends, while one does (D236 §3) — its rescan (D357), its note,
@@ -384,6 +442,10 @@ export function LibraryManagement(props: {
   /** Adding a folder to it, one of a node's configured roots or a folder inside one (D359 §3). */
   readonly onAddRoot?: (to: Place) => void;
   readonly onChangeDetection?: (choice: ChangeDetection) => Promise<void>;
+  /** Every library, its own among them: whose folders its folders lie in or hold (D671 §11). */
+  readonly libraries?: readonly Library[];
+  /** Giving one of its folders to another library (D671 §8). */
+  readonly onGive?: FolderGive["onGive"];
 }): JSX.Element {
   const { t } = useTranslation();
   const { library } = props;
@@ -398,18 +460,7 @@ export function LibraryManagement(props: {
       />
       {props.note === "" ? null : <output>{props.note}</output>}
       <h2>{t("libraries.foldersHeading")}</h2>
-      <ul className="library__folders">
-        {(library.roots ?? []).map((root) => (
-          <RootLine
-            key={`${root.nodeName}:${root.rootPath}`}
-            root={root}
-            isWatched={props.library.changeDetection === "watch"}
-            onAnswer={props.onAnswer}
-            places={props.places ?? []}
-            {...(props.onRepoint === undefined ? {} : { onRepoint: props.onRepoint })}
-          />
-        ))}
-      </ul>
+      <LibraryFolders {...props} />
       {props.onAddRoot === undefined ? null : (
         <AddRoot places={props.places ?? []} onAdd={props.onAddRoot} />
       )}
@@ -484,162 +535,6 @@ function LibraryButtons(props: {
   );
 }
 
-/** What an admin does with a library on its page, one request at a time (D244 §4), and its note. */
-interface LibraryActions {
-  readonly note: string;
-  readonly isActing: boolean;
-  readonly scan: () => void;
-  readonly rescan: (isDiscarding: boolean) => void;
-  readonly answerAboutRoot: (root: Root, answer: RootAnswer) => void;
-  readonly deleteLibrary: () => void;
-  readonly repoint: (root: Root, to: Place) => void;
-  /** Adds a folder to the library, whose folders are roots. */
-  readonly addRoot: (to: Place, roots: readonly Root[]) => void;
-  readonly setChangeDetection: (choice: ChangeDetection) => Promise<void>;
-}
-
-/**
- * The library's note, and its actions run one at a time: the note says what an action asked for,
- * or what went wrong with it.
- */
-function useLibraryNote(): {
-  readonly note: string;
-  readonly setNote: (note: string) => void;
-  readonly act: (action: (idempotencyKey: string) => Promise<void>) => void;
-  readonly isActing: boolean;
-} {
-  const { t } = useTranslation();
-  const [note, setNote] = useState("");
-  const acting = useRequest(() => "");
-  const act = (action: (idempotencyKey: string) => Promise<void>): void => {
-    acting.runRequest(async (idempotencyKey) => {
-      try {
-        await action(idempotencyKey);
-      } catch (cause: unknown) {
-        setNote(problemText(t, cause));
-      }
-    });
-  };
-  return { note, setNote, act, isActing: acting.isBusy };
-}
-
-/** The library's Scan now and its Rescan (D535 §5), each saying what it asked for in the note. */
-function useScanActions(
-  noted: Pick<ReturnType<typeof useLibraryNote>, "act" | "setNote"> & {
-    readonly reload: () => void;
-    readonly requests: LibraryRequests;
-  },
-): Pick<LibraryActions, "scan" | "rescan"> {
-  const { t } = useTranslation();
-  const { act, setNote, reload, requests } = noted;
-  return {
-    scan: () => {
-      act(async (idempotencyKey) => {
-        const scanAnswer = await requests.scan(idempotencyKey);
-        const notGiven =
-          scanAnswer.notGivenRootCount > 0
-            ? ` ${t("libraries.scanNotGiven", { count: scanAnswer.notGivenRootCount })}`
-            : "";
-        setNote(`${t("libraries.scanning", { count: scanAnswer.askedRootCount })}${notGiven}`);
-      });
-    },
-    rescan: (isDiscarding) => {
-      act(async (idempotencyKey) => {
-        const isStarted = await requests.rescan(isDiscarding, idempotencyKey);
-        setNote(isStarted ? t("libraries.rescanStarted") : t("libraries.rescanRunning"));
-        reload();
-      });
-    },
-  };
-}
-
-/** The library's folders: the answers about one, moving one and adding one. */
-function useFolderActions(
-  noted: Pick<ReturnType<typeof useLibraryNote>, "act" | "setNote"> & {
-    readonly reload: () => void;
-    readonly requests: LibraryRequests;
-  },
-): Pick<LibraryActions, "answerAboutRoot" | "repoint" | "addRoot"> {
-  const { t } = useTranslation();
-  const { act, setNote, reload, requests } = noted;
-  return {
-    answerAboutRoot: (root, answer) => {
-      act(async (idempotencyKey) => {
-        await requests.answerAboutRoot(rootAnswerRequest(root, answer), idempotencyKey);
-        reload();
-      });
-    },
-    repoint: (root, to) => {
-      act(async (idempotencyKey) => {
-        const movedFileCount = await requests.repoint({ root, to }, idempotencyKey);
-        setNote(t("libraries.repointed", { count: movedFileCount }));
-        reload();
-      });
-    },
-    addRoot: (to, roots) => {
-      act(async (idempotencyKey) => {
-        try {
-          await requests.addRoot(to, idempotencyKey);
-        } catch (cause: unknown) {
-          // The server refuses a folder at or inside one the library reads; the note names that one
-          // (the first beta install, 2026-11-19, #17), any other refusal problemText's words.
-          const covering = isRefusedAt(cause, "body.path") ? coveringRoot(roots, to) : undefined;
-          if (covering === undefined) {
-            throw cause;
-          }
-          setNote(
-            covering.rootPath === to.path
-              ? t("libraries.rootAlready", { path: to.path })
-              : t("libraries.rootInside", { path: to.path, covering: covering.rootPath }),
-          );
-          return;
-        }
-        setNote(t("libraries.rootAdded", { path: to.path }));
-        reload();
-      });
-    },
-  };
-}
-
-/**
- * What the admin does with the library on its page. Deleting it goes back to the list, where it is
- * no longer listed (D361 §2).
- */
-function useLibraryActions(libraryId: number, reload: () => void): LibraryActions {
-  const { navigation } = useServices();
-  const { note, setNote, act, isActing } = useLibraryNote();
-  const readLibrariesAgain = useReadLibrariesAgain();
-  const requests = useLibraryRequests(libraryId);
-  return {
-    note,
-    isActing,
-    ...useScanActions({ act, setNote, reload, requests }),
-    ...useFolderActions({ act, setNote, reload, requests }),
-    setChangeDetection: async (choice) => {
-      await requests.setChangeDetection(choice);
-      reload();
-    },
-    deleteLibrary: () => {
-      act(async () => {
-        await requests.deleteLibrary();
-        // The banner's Libraries menu would list it still.
-        readLibrariesAgain();
-        navigation.go({ screen: "libraries" });
-      });
-    },
-  };
-}
-
-/** The library's folder on place's node that place is at or inside; none when it is in none. */
-function coveringRoot(roots: readonly Root[], place: Place): Root | undefined {
-  return roots.find(
-    (root) =>
-      root.nodeName === place.nodeName &&
-      (place.path === root.rootPath ||
-        place.path.startsWith(root.rootPath === "/" ? "/" : `${root.rootPath}/`)),
-  );
-}
-
 /**
  * Every place a root can move to, or a folder be added from: each connected node's configured roots,
  * and the folders browsed to inside them (D359).
@@ -674,9 +569,11 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
       places={placeList}
       onRepoint={actions.repoint}
       onAddRoot={(to) => {
-        actions.addRoot(to, library.roots ?? []);
+        actions.addRoot(to, libraries.state === "loaded" ? libraries.value : [library]);
       }}
       onChangeDetection={actions.setChangeDetection}
+      libraries={libraries.state === "loaded" ? libraries.value : [library]}
+      onGive={actions.giveRoot}
     />
   );
   return (
@@ -699,6 +596,9 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
           }}
         />
       </BusyGroup>
+      {actions.held === undefined ? null : (
+        <ChangeConfirm change={actions.held} onClose={actions.dismiss} />
+      )}
     </section>
   );
 }

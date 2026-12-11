@@ -5,6 +5,7 @@ import "./libraries-words.ts";
 import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ChangeConfirm } from "./change-confirm.tsx";
 import { ChooseOpener } from "./file-browser-choose.tsx";
 import { LibraryOffer } from "./library-offer.tsx";
 import {
@@ -529,7 +530,11 @@ function choicesOf(
   return { state: "loaded", value: { nodes: nodes.value, checkEveryHoursToStart: hours.value } };
 }
 
-/** The create-library form, sent to the server; a created library is scanned at once. */
+/**
+ * The create-library form, sent to the server; a created library is scanned at once. Where its
+ * preview warns of something, as videos leaving a library whose folder it is inside, the confirm says
+ * so first (D671 §6).
+ */
 export function CreateLibrary(props: {
   /** Told the new library's id once the server made it. */
   readonly onCreated: (libraryId: number) => void;
@@ -538,9 +543,12 @@ export function CreateLibrary(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(blankLibrary);
-  const { create, requestState: creating } = useLibraryCreate((cause) =>
-    fieldProblemText(t, cause, libraryWords(t)),
-  );
+  const {
+    create,
+    requestState: creating,
+    held,
+    dismiss,
+  } = useLibraryCreate((cause) => fieldProblemText(t, cause, libraryWords(t)));
   const nodesRead = useNodesRead();
   const hoursRead = useNewLibraryHours(checkEveryHoursToStart);
   const choices = choicesOf(nodesRead, hoursRead);
@@ -557,21 +565,24 @@ export function CreateLibrary(props: {
     });
   };
   return (
-    <Loaded
-      resource={choices}
-      render={(value) => (
-        <CreateLibraryForm
-          draft={draft}
-          nodes={value.nodes}
-          checkEveryHoursToStart={value.checkEveryHoursToStart}
-          problem={creating.problem ?? ""}
-          failure={creating.failure}
-          isCreating={creating.isBusy}
-          onDraftChange={setDraft}
-          onSubmit={submit}
-          isNested={props.isNested === true}
-        />
-      )}
-    />
+    <>
+      <Loaded
+        resource={choices}
+        render={(value) => (
+          <CreateLibraryForm
+            draft={draft}
+            nodes={value.nodes}
+            checkEveryHoursToStart={value.checkEveryHoursToStart}
+            problem={creating.problem ?? ""}
+            failure={creating.failure}
+            isCreating={creating.isBusy}
+            onDraftChange={setDraft}
+            onSubmit={submit}
+            isNested={props.isNested === true}
+          />
+        )}
+      />
+      {held === undefined ? null : <ChangeConfirm change={held} onClose={dismiss} />}
+    </>
   );
 }
