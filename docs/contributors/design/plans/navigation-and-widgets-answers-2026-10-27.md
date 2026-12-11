@@ -7442,6 +7442,31 @@ sender's `ready` unheard on the Mac, which did not recur; and the stale Chrome s
 give-up, not seen again, its proposed cure (waiting on the leave, and leaving a held session before
 the next request) not built.
 
+## Next batch: a play notices an interlaced picture and corrects itself (the owner, 2026-12-11)
+
+The scan samples each file for pictures coded as fields (the 12-13 batch's item 3), which finds the
+common case. A film that turns interlaced between the places sampled is found by nobody. The
+proposal is [interlaced-sampling-2026-12-11.md](../research/interlaced-sampling-2026-12-11.md) §3;
+the owner's answers to its questions:
+
+- **The play switches on its own:** "Yes, it switches on its own."
+- **The window is short:** "I think a minute might be too long, as someone would give up playing
+  after 10 seconds of the choppiness I saw from interlaced video. If we can't reliably check within
+  that period, pick the lowest threshold where we'd expect few false positives, then if the client
+  sees choppiness followed by the user stopping the video (frustration signal), proactively check
+  for interlacing." A player reports every 10 s (`reportEveryMs`) and once more as it stops, so the
+  lead's reading, to confirm when it is built: one report of a play that copies the picture, with
+  more than a tenth of its frames dropped and its buffer full, asks the node for a sample where the
+  person is; a wrong guess costs one sample. The report a stop sends counts the same, so a person
+  who gives up inside the first 10 s still has the film checked for the next play.
+- **The finding is kept** for every later play.
+- **No sample at a jump's target:** it would add a wait to every seek; the report after it catches
+  the case.
+
+Not built, and with no decision number yet: it takes one when the batch is scheduled. To check
+first: whether the node's deinterlace can run on every encode and act only on the frames that say
+they are interlaced, so that a play the node encodes needs no detection at all.
+
 ## Next batch: every node's picture on its GPU end to end (D663, found 2026-12-09)
 
 Production decoded and scaled every picture on its processors because its node chose Quick Sync,
