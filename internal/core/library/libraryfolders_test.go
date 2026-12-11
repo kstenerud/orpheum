@@ -350,3 +350,44 @@ func TestScanSchedule_ANodeWatchesTheFoldersOfItsWatchedLibrariesAndEachChangeIs
 		watched(t, step.want...)
 	}
 }
+
+// A folder given to another library is listed on the library that gave it as one the other has now,
+// which can be given back; given back, it is listed on the library that gave it back, as the folders
+// are, and nothing records it apart (D671 §8, §10).
+func TestAdmin_AFolderAnotherLibraryHasNowIsListedOnTheLibraryThatHadIt(t *testing.T) {
+	t.Parallel()
+	world := newHarness(t) // its library, Films, has /media/films
+	nodes := &fakeNodes{id: world.nodeID, roots: []string{"/media"}}
+	admin := NewAdmin(world.database, world.clock, nodes, nodes, retirementOf(&fakeWork{}))
+	shows, err := admin.Create(t.Context(), showsRequest("local", "/media/shows"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := admin.GiveRoot(t.Context(), world.libraryID, "local", "/media/films", shows); err != nil {
+		t.Fatal(err)
+	}
+	taken := func() map[int64]string {
+		summaries, listErr := admin.List(t.Context(), auth.EveryLibrary())
+		if listErr != nil {
+			t.Fatal(listErr)
+		}
+		found := map[int64]string{}
+		for _, summary := range summaries {
+			if len(summary.FoldersNowInAnotherLibrary) > 0 {
+				found[summary.ID] = fmt.Sprint(summary.FoldersNowInAnotherLibrary)
+			}
+		}
+		return found
+	}
+	want := map[int64]string{world.libraryID: fmt.Sprintf("[{/media/films local %d}]", shows)}
+	if got := taken(); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("folders another library has now, by library = %v; want %v", got, want)
+	}
+	if err := admin.GiveRoot(t.Context(), shows, "local", "/media/films", world.libraryID); err != nil {
+		t.Fatal(err)
+	}
+	want = map[int64]string{shows: fmt.Sprintf("[{/media/films local %d}]", world.libraryID)}
+	if got := taken(); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("folders another library has now, once given back = %v; want %v", got, want)
+	}
+}

@@ -3,6 +3,8 @@
 package api_test
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -53,4 +55,45 @@ func TestLibraries_AnAdminGivesALibrarysFolderToAnother(t *testing.T) {
 	wantError(t, harness.do(t, http.MethodPost, "/libraries/2/roots/give", admin,
 		map[string]any{"nodeName": "local", "path": "/media/films", "toLibraryId": 9}),
 		http.StatusNotFound, api.CodeNotFound)
+}
+
+// D671 §10: GET /libraries says, of a library, each folder it had that another library has now, with
+// that library's id, which POST /libraries/{nowInLibraryId}/roots/give gives back; the library that
+// has it says nothing of it.
+func TestLibraries_ALibrarySaysEachFolderAnotherLibraryHasNow(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.connectNode(t, "/media")
+	for _, body := range []map[string]any{newShows("/media/video/shows"), {
+		"name": "Films", "kind": "film", "metadataSource": "tmdb", "changeDetection": "manual",
+		"isWritable": false, "nodeName": "local", "rootPaths": []string{"/media/films"},
+	}} {
+		if created := harness.do(t, http.MethodPost, "/libraries", admin, body); created.status != http.StatusCreated {
+			t.Fatalf("POST /libraries = %d %s", created.status, created.body)
+		}
+	}
+	given := harness.do(t, http.MethodPost, "/libraries/1/roots/give", admin,
+		map[string]any{"nodeName": "local", "path": "/media/video/shows", "toLibraryId": 2})
+	if given.status != http.StatusAccepted {
+		t.Fatalf("POST /libraries/1/roots/give = %d %s", given.status, given.body)
+	}
+	listed := harness.do(t, http.MethodGet, "/libraries", admin, nil)
+	var said struct {
+		Libraries []struct {
+			ID                         int64            `json:"id"`
+			FoldersNowInAnotherLibrary []map[string]any `json:"foldersNowInAnotherLibrary"`
+		} `json:"libraries"`
+	}
+	if err := json.Unmarshal([]byte(listed.body), &said); err != nil {
+		t.Fatalf("GET /libraries = %s: %v", listed.body, err)
+	}
+	got := map[int64]string{}
+	for _, each := range said.Libraries {
+		got[each.ID] = fmt.Sprint(each.FoldersNowInAnotherLibrary)
+	}
+	want := map[int64]string{1: "[map[nodeName:local nowInLibraryId:2 rootPath:/media/video/shows]]", 2: "[]"}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("each library's foldersNowInAnotherLibrary = %v; want %v", got, want)
+	}
 }

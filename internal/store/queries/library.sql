@@ -64,6 +64,20 @@ LEFT JOIN root_state ON root_state.node_id = library_root.node_id AND root_state
 WHERE library_root.library_id = sqlc.arg(library_id) AND library_root.retired_at IS NULL
 ORDER BY library_root.root_path;
 
+-- name: ListLibraryFoldersNowInAnotherLibrary :many
+-- A library's retired folders that another live library has now, at the same node and path: what
+-- the upgrade took from it, or a give did, which the Libraries page offers to give back (D671
+-- sections 8 and 10). Read from the folders as they are, so nothing records it apart.
+SELECT retired.root_path, node.name AS node_name, holder.library_id AS now_in_library_id
+FROM library_root AS retired
+JOIN library_root AS holder ON holder.node_id = retired.node_id AND holder.root_path = retired.root_path
+  AND holder.retired_at IS NULL
+JOIN library ON library.id = holder.library_id AND library.removed_at IS NULL
+JOIN node ON node.id = retired.node_id
+WHERE retired.library_id = sqlc.arg(library_id) AND retired.retired_at IS NOT NULL
+  AND holder.library_id <> retired.library_id
+ORDER BY node.name, retired.root_path;
+
 -- name: SetLibraryChangeDetection :execrows
 -- How a live library notices changes, chosen again by an admin: watching, checking every so many
 -- hours, or only when asked (D184; the owner, 2026-10-09); and its hours between checks, which it

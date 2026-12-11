@@ -24,6 +24,9 @@ import { discardQuery } from "./item-rescan.ts";
 /** One of a library's folders, as the server lists it. */
 type Root = components["schemas"]["RootBody"];
 
+/** A folder by its node and path: what a give names. */
+type FolderAt = Pick<Root, "nodeName" | "rootPath">;
+
 /** How a library notices changes, as the API takes it (D184). */
 export type ChangeDetection = Pick<
   components["schemas"]["LibraryBody"],
@@ -47,14 +50,14 @@ export interface LibraryRequests {
   readonly addRoot: (to: Place, idempotencyKey: string) => Promise<void>;
   /** Gives root to the library toLibraryId, nothing retired and nothing scanned again (D671 §8). */
   readonly giveRoot: (
-    give: { readonly root: Root; readonly toLibraryId: number },
+    give: { readonly root: FolderAt; readonly toLibraryId: number },
     idempotencyKey: string,
   ) => Promise<void>;
   /** What adding to, retiring root, giving root and deleting the library would do (D671 §6). */
   readonly previewAddRoot: (to: Place) => Promise<ChangePreview>;
   readonly previewRetire: (root: Root) => Promise<ChangePreview>;
   readonly previewGive: (give: {
-    readonly root: Root;
+    readonly root: FolderAt;
     readonly toLibraryId: number;
   }) => Promise<ChangePreview>;
   readonly previewDelete: () => Promise<ChangePreview>;
@@ -66,6 +69,15 @@ export interface LibraryRequests {
 export function useLibraryRequests(libraryId: number): LibraryRequests {
   const { api } = useServices();
   return useMemo(() => libraryRequests(api, libraryId), [api, libraryId]);
+}
+
+/**
+ * The requests about any library, by its id: a folder another library has now is given back by that
+ * library's give (D671 §10).
+ */
+export function useEveryLibrarysRequests(): (libraryId: number) => LibraryRequests {
+  const { api } = useServices();
+  return useMemo(() => (libraryId: number) => libraryRequests(api, libraryId), [api]);
 }
 
 /**

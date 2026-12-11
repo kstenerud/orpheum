@@ -37195,6 +37195,13 @@ empties one.
     and that §8's action gives it back (the owner: "I wonder if it might be easier to just remove
     the contested root from the runner-up, and warn about it?"). No person gains a video by it; one
     who had the other library alone loses those under the folder until the admin acts.
+    *2026-12-11 (the owner):* the Libraries page carries it, on the library that lost the folder:
+    "This library had the folder {path}, which {library} has now.", with §8's give as "Give it to
+    this library". It is computed from the folders as they are, a retired folder of the library that
+    another live library has at the same node and path, and no warning is stored: step 0117's
+    comment, "no warning is stored, as nothing in the schema records one yet", is wrong in its
+    "yet", as nothing ever will. So a folder a give took is said the same way, on the library that
+    gave it.
 11. **The Libraries page says what the rule did.** A folder with another library's folder inside it
     names that folder and its library; a folder inside another library's says so. And of noticing
     changes, the lead's proposal that began this, agreed by the owner: every folder of a library says whether it is
@@ -37213,8 +37220,7 @@ kinds over one place each gave it an item; one place now has one library, and on
 gives a second kind) and §10 (the day's grace and its record); D664 §4 (the library that files an
 item).
 
-**Status:** built, 2026-12-11, but for two things: §10's record of what the upgrade did, which has
-nowhere to be kept and waits on the owner, and §11's saying of a folder its node never reported that
+**Status:** built, 2026-12-11, but for §11's saying of a folder its node never reported that
 it is not watched and why, for which the server gives no reason. §9's date is read by the artwork's
 eviction alone; the chunk stores and the scrub pictures learn it later, as §9 says. The Libraries
 page's sentences wait on the owner's review. Not yet walked on staging.
@@ -37241,7 +37247,11 @@ page's sentences wait on the owner's review. Not yet walked on staging.
 - 9: `TestUnowned_AFileNoLibraryOwnsHasItsWorkCancelledAndADayRecorded` (internal/core/library),
   `TestSweep_AnUnownedFilesImagesAreKeptUntilItsTimeThenEvictable` (internal/core/artwork)
 - 10: `TestMigrate_AFolderTwoLibrariesShareStaysWithTheOlderAfterStep0117` (internal/store), for the
-  upgrade itself; its record of what it did is not built
+  upgrade itself; for the page's line,
+  `TestLibraryFolders_ARetiredFolderAnotherLibraryHasNowIsListedWithThatLibrary` (internal/store),
+  `TestAdmin_AFolderAnotherLibraryHasNowIsListedOnTheLibraryThatHadIt` (internal/core/library),
+  `TestLibraries_ALibrarySaysEachFolderAnotherLibraryHasNow` (internal/core/api),
+  library-pages.test.tsx (web/apps/web)
 - 11: library-pages.test.tsx (web/apps/web)
 
 ## D672 — A hello refused for a key is asked about before the page reloads, and a page of the client served says so and reloads nothing, amending D670 §3

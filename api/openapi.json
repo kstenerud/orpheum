@@ -2921,6 +2921,27 @@
         ],
         "type": "object"
       },
+      "FolderNowInAnotherLibraryBody": {
+        "properties": {
+          "nodeName": {
+            "type": "string"
+          },
+          "nowInLibraryId": {
+            "description": "The live library that has the folder now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "rootPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeName",
+          "rootPath",
+          "nowInLibraryId"
+        ],
+        "type": "object"
+      },
       "FolderOutputBody": {
         "properties": {
           "folder": {
@@ -4435,6 +4456,15 @@
             },
             "description": "Live files by filing (D163)",
             "type": "object"
+          },
+          "foldersNowInAnotherLibrary": {
+            "items": {
+              "$ref": "#/components/schemas/FolderNowInAnotherLibraryBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "id": {
             "format": "int64",
