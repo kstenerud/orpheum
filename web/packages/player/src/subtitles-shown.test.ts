@@ -8,11 +8,18 @@ import { drawSubtitles } from "./subtitles.ts";
 /** Each JASSUB the code under test made, by the options it was made with. */
 const made = vi.hoisted(() => [] as unknown[]);
 
+/** Each JASSUB's canvas, as JASSUB keeps it, in the order they were made. */
+const canvases = vi.hoisted(() => [] as HTMLCanvasElement[]);
+
 vi.mock("jassub", () => ({
   default: class {
     timeOffset = 0;
     constructor(options: unknown) {
       made.push(options);
+      const canvas = document.createElement("canvas");
+      // Where JASSUB keeps its canvas, which the code under test reads.
+      Reflect.set(this, "_canvas", canvas);
+      canvases.push(canvas);
     }
     resize(): Promise<void> {
       return Promise.resolve();
@@ -72,7 +79,10 @@ function withTextTrack(): EventTarget & {
 const pagesTrack = Object.getOwnPropertyDescriptor(HTMLTrackElement.prototype, "track");
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   made.length = 0;
+  canvases.length = 0;
   if (pagesTrack !== undefined) {
     Object.defineProperty(HTMLTrackElement.prototype, "track", pagesTrack);
   }
@@ -135,6 +145,43 @@ describe("a subtitle shown over the video (D611, D612)", () => {
     expect(made).toHaveLength(1);
     expect(track.mode).toBe("hidden");
     expect(document.querySelector(".test-caption")).toBeNull();
+  });
+
+  it("drawn by JASSUB, has its canvas standing off the picture noted for the log until it is taken down", async () => {
+    // The 12-12 batch, item E: a styled line was seen off the picture on the owner's Fire TV.
+    vi.useFakeTimers();
+    // A note for the core's log is said on the console first (noteForTheLog).
+    const noted = vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    withTextTrack();
+    const video = videoOnPage();
+    Object.defineProperty(video, "videoWidth", { value: 1920 });
+    Object.defineProperty(video, "videoHeight", { value: 800 });
+    video.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 1920, height: 1080 });
+    const layer = drawSubtitles(
+      video,
+      { assText: styled, captions, captionClass: "test-caption" },
+      0,
+    );
+    const [canvas] = canvases;
+    if (canvas === undefined) {
+      throw new Error("no JASSUB was made");
+    }
+    // The canvas covers the whole element, bars and all, not the picture inside it.
+    canvas.getBoundingClientRect = () =>
+      DOMRect.fromRect({ x: 0, y: 0, width: 1920, height: 1080 });
+    video.dispatchEvent(new Event("loadedmetadata"));
+    await vi.runAllTimersAsync();
+    expect(noted.mock.calls).toEqual([
+      [
+        "Orpheum:",
+        "the styled subtitles' canvas stands at 0,0 1920×1080, the picture at 0,140 1920×800",
+      ],
+    ]);
+    layer.destroy();
+    canvas.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 960, height: 540 });
+    video.dispatchEvent(new Event("resize"));
+    await vi.runAllTimersAsync();
+    expect(noted).toHaveBeenCalledTimes(1);
   });
 
   it("is drawn by JASSUB when plain where the browser cannot show a text track", () => {

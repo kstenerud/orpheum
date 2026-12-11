@@ -481,3 +481,28 @@ func TestRun_ATrialTheCardRefusedAnEncodeSessionIsNoDecodeFailure(t *testing.T) 
 		}
 	}
 }
+
+// panickingFFmpeg is the fake FFmpeg whose listing of encoders panics, as a bug in a trial's work.
+type panickingFFmpeg struct{ *fakeFFmpeg }
+
+func (panickingFFmpeg) Run(context.Context, execx.Tool, confine.Access, []string, int) ([]byte, error) {
+	panic("a stray panic in the speed trials")
+}
+
+// A panic in the speed trials' run is logged under the run's name and ends the trials alone, not the
+// node (D678; the owner, 2026-12-11: a stray panic must not bring the server down).
+func TestStart_APanicInTheTrialsIsLoggedAndEndsThemAloneNotTheNode(t *testing.T) {
+	t.Parallel()
+	var logged bytes.Buffer
+	trials := newTrials(t, newFake(), t.TempDir(), testKey(), encode.Software(), &logged)
+	trials.config.Runner = panickingFFmpeg{newFake()}
+	trials.Start(t.Context())
+	trials.Stop()
+	line := testutil.LineWith(t, logged.String(), "panicRecovered")
+	if !strings.Contains(line, "work=speedTrials") || !strings.Contains(line, "a stray panic in the speed trials") {
+		t.Errorf("the panic's line = %s; want it under speedTrials, with its value", line)
+	}
+	if results := trials.Results(); results != nil {
+		t.Errorf("the trials that panicked published %v; want none", results)
+	}
+}
