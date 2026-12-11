@@ -92,3 +92,41 @@ func TestRefusals_AGuestsOwnRequestsAreNoRefusedSession(t *testing.T) {
 		t.Errorf("a credential neither a session nor a viewer's was not said as refused:\n%s", logged)
 	}
 }
+
+// A guest's player on the discovery's origin, which no cookie reaches, presents their membership
+// credential in Authorization for the film's bytes: a viewer's, no session, so its read is not said
+// as a refused session (D465 §2), while a read whose credential is neither a session nor a viewer's
+// still is.
+func TestRefusals_AGuestsReadOfTheBytesByTheirHeaderIsNoRefusedSession(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	opened := harness.openTogether(t, admin)
+	membership := harness.joinByLink(t, admin, opened.Body.SessionID, "my partner", "Anna")
+	host := harness.dialTogether(t, opened.Body.MembershipCredential)
+	host.awaitWelcome()
+	viewer := harness.dialTogether(t, membership.Body.MembershipCredential)
+	viewer.awaitWelcome()
+	putOn(host, viewer, 1)
+	credential := membership.Body.MembershipCredential
+	started := harness.viewerPlayback(t, credential)
+	var playing decision
+	if err := json.Unmarshal([]byte(started.body), &playing); err != nil || started.status != http.StatusOK {
+		t.Fatalf("POST /together/playback = %d %s", started.status, started.body)
+	}
+	if status := harness.viewerBytesByHeader(t, playing.URL, credential, ""); status != http.StatusOK {
+		t.Fatalf("the guest's read of the film's bytes by their header: %d", status)
+	}
+	if logged := harness.logs.String(); strings.Contains(logged, `"logEvent":"sessionRefused"`) {
+		t.Errorf("a guest's read of the film's bytes was said as a refused session:\n%s", logged)
+	}
+	if status := harness.viewerBytesByHeader(t, playing.URL, "not-a-session-the-core-issued", ""); status <
+		http.StatusBadRequest {
+		t.Fatalf("a read of the film's bytes by a credential neither a session nor a viewer's: %d", status)
+	}
+	refusal := `"logEvent":"sessionRefused","outcome":"unknownSession"`
+	if logged := harness.logs.String(); !strings.Contains(logged, refusal) {
+		t.Errorf("a credential neither a session nor a viewer's was not said as refused:\n%s", logged)
+	}
+}
