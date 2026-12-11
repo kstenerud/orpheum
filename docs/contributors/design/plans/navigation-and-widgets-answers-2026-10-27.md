@@ -7862,6 +7862,14 @@ dear for the scan; woven fields and what a play corrects are proposals there, no
 per field keeps the bytes (every rate is an average) and costs 1.4 to 3 times the encode; the smallest
 staging build for the owner to compare is proposed there, not built.
 
+**The owner's small calls (2026-12-11),** each keeping what is built or settling a walk:
+`encodeSpeedMeasureSessionRefused` is kept as the refused speed measure's name; the Cast sender's
+Trusted Types policy is kept; the 250 ms look for a node's first hello and the 1 s wait to leave a
+held Cast session are kept; D671's best-effort carry of what was watched and its §5 rule for which
+library's setting scans a watcher's notice are accepted as built; W4 is skipped, as D465 forbids
+what it needs and the signed-in receiver passed; W7 may run on the GPU test machine at a time the
+owner is not using its card.
+
 **Beside the batches, as documents for the owner to read (none a build):** scans when the disks spin
 anyway, as a setting (2026-12-08), after the 12-11 batch, whose watch work it rests on; the node's
 inventory of cards and processors with an admin's policies (2026-12-09 and 12-10), after the 12-13

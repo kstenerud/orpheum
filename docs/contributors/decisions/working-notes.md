@@ -37242,7 +37242,11 @@ item).
 
 **Status:** built, 2026-12-11. §9's date is read by the artwork's
 eviction alone; the chunk stores and the scrub pictures learn it later, as §9 says. The Libraries
-page's sentences wait on the owner's review. Not yet walked on staging.
+page's sentences wait on the owner's review. Not yet walked on staging. *2026-12-11 (the owner):*
+a retire asks once, its preview being its confirm (§6); a repoint's preview says which folder moving
+with it is retired, as a repoint moves retired folders too; and the Libraries list names, under a
+folder inside another library's, the library around it (§11). The two new sentences wait on his
+review.
 
 **Proven by:**
 - 1: `TestLibraryPlace_APlaceIsTheLibrarysWhoseFolderIsDeepestAboveIt` (internal/store)
@@ -37438,6 +37442,10 @@ key refused are a bug.
    - **Every answer of an error under the API's prefix is in the shape:** an unknown path or
      method, the LAN's host check, a socket asked for before the server is ready, the idempotency
      fallback, which leave as plain text today. A socket's close reason is its error's code.
+   - *2026-12-11 (the owner):* the one stated exception. A WebSocket upgrade the library refuses
+     before the core's own protocol starts (a foreign origin, a malformed handshake;
+     `acceptTogetherSocket` in `internal/core/api/together_socket.go`) is answered in the library's
+     plain text, which the core's own pages never receive.
 9. **A client that can mend it does, once.** The web client reloads, under one mark in the tab for
    every cause of a reload (three exist), and never under a film until its person leaves it, which
    Watch Together's version reload does not look at today. A reload mends only a page of the core's
