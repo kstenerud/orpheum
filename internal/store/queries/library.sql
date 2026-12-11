@@ -64,6 +64,14 @@ LEFT JOIN root_state ON root_state.node_id = library_root.node_id AND root_state
 WHERE library_root.library_id = sqlc.arg(library_id) AND library_root.retired_at IS NULL
 ORDER BY library_root.root_path;
 
+-- name: GetLiveFolderLibraryName :one
+-- The name of the live library whose live folder is at a node's path: one at most (D671 section 2).
+SELECT library.name
+FROM library_root
+JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
+WHERE library_root.node_id = sqlc.arg(node_id) AND library_root.root_path = sqlc.arg(root_path)
+  AND library_root.retired_at IS NULL;
+
 -- name: ListLibraryFoldersNowInAnotherLibrary :many
 -- A library's retired folders that another live library has now, at the same node and path: what
 -- the upgrade took from it, or a give did, which the Libraries page offers to give back (D671

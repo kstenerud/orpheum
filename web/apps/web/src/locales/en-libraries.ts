@@ -86,6 +86,10 @@ export const enLibraries = {
       "Not watched: it has more folders than this machine lets one user watch (fs.inotify.max_user_watches).",
     watchCauseUnavailable: "Not watched: this machine gave the node no watcher.",
     watchCauseUnreadable: "Not watched: a folder in it could not be read.",
+    // The core's own causes, of a folder its node has said nothing of (D671 §11).
+    watchCauseNodeNotConnected: "Not watched: {{node}} is not connected.",
+    watchCauseNodeHasNotSaid:
+      "Not watched yet: {{node}} has not said whether it can watch this folder.",
     watchFallback: "Its periodic scan finds what changes.",
     approveRemovals: "Remove what the last scan did not find",
     approveRemovalsQuestion: "Remove what the last scan did not find?",
@@ -188,7 +192,7 @@ export const enLibraries = {
     rootTaken: "Not added: {{path}} is already a folder of {{library}}.",
     rootWithin: "It is inside {{path}}, a folder of {{library}}.",
     rootHolds: "Inside it, {{path}} is a folder of {{library}}, which lists what is under that.",
-    watchingWithAbove: "watched for changes with the folder it is inside",
+    watchingWithAbove: "Watched for changes, with {{folder}} of {{library}} above it.",
     giveRoot: "Give this folder to another library",
     given: "Gave {{path}} to {{library}}.",
     // A folder the library had, which another library has now (D671 §10), and giving it back.

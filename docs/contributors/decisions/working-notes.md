@@ -37207,6 +37207,12 @@ empties one.
     changes, the lead's proposal that began this, agreed by the owner: every folder of a library says whether it is
     watched, watched with the folder above it, or not watched and why, where today a folder its node
     was never told of says nothing.
+    *2026-12-11 (the owner), built:* a folder its node has said nothing of says the core's own cause,
+    "Not watched: {node} is not connected." or "Not watched yet: {node} has not said whether it can
+    watch this folder."; a folder watched by the watch of another library's folder above it says
+    "Watched for changes, with {folder} of {library} above it.", the server naming the folder and its
+    library; and the node's own words for why a folder is not watched are no longer printed after the
+    sentence, nor sent to the page: they are the node's log's (its `folderNotWatched` line).
 
 Not part of it: whether a household's children are better served by a library of their own or by
 access within one (a rating, a tag, a folder for each person, as the other servers do it); that is
@@ -37220,8 +37226,7 @@ kinds over one place each gave it an item; one place now has one library, and on
 gives a second kind) and §10 (the day's grace and its record); D664 §4 (the library that files an
 item).
 
-**Status:** built, 2026-12-11, but for §11's saying of a folder its node never reported that
-it is not watched and why, for which the server gives no reason. §9's date is read by the artwork's
+**Status:** built, 2026-12-11. §9's date is read by the artwork's
 eviction alone; the chunk stores and the scrub pictures learn it later, as §9 says. The Libraries
 page's sentences wait on the owner's review. Not yet walked on staging.
 
@@ -37252,7 +37257,8 @@ page's sentences wait on the owner's review. Not yet walked on staging.
   `TestAdmin_AFolderAnotherLibraryHasNowIsListedOnTheLibraryThatHadIt` (internal/core/library),
   `TestLibraries_ALibrarySaysEachFolderAnotherLibraryHasNow` (internal/core/api),
   library-pages.test.tsx (web/apps/web)
-- 11: library-pages.test.tsx (web/apps/web)
+- 11: library-pages.test.tsx, libraries.test.tsx (web/apps/web),
+  `TestLibraries_AWatchedFolderSaysTheFolderAboveItOrWhyItsNodeSaysNothing` (internal/core/api)
 
 ## D672 — A hello refused for a key is asked about before the page reloads, and a page of the client served says so and reloads nothing, amending D670 §3
 

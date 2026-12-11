@@ -8089,16 +8089,17 @@
               "watchLimit",
               "unavailable",
               "unreadable",
+              "nodeNotConnected",
+              "nodeHasNotSaid",
               ""
             ],
             "type": "string"
           },
+          "folderAbove": {
+            "$ref": "#/components/schemas/WatchFolderAboveBody"
+          },
           "isWatching": {
             "type": "boolean"
-          },
-          "reason": {
-            "description": "The cause in the node's own words",
-            "type": "string"
           }
         },
         "required": [
@@ -11691,6 +11692,21 @@
           "waitingAt",
           "fileCount",
           "firstPaths"
+        ],
+        "type": "object"
+      },
+      "WatchFolderAboveBody": {
+        "properties": {
+          "libraryName": {
+            "type": "string"
+          },
+          "rootPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rootPath",
+          "libraryName"
         ],
         "type": "object"
       },

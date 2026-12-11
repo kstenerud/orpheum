@@ -85,6 +85,27 @@ func (q *Queries) GetLibrary(ctx context.Context, id int64) (GetLibraryRow, erro
 	return i, err
 }
 
+const getLiveFolderLibraryName = `-- name: GetLiveFolderLibraryName :one
+SELECT library.name
+FROM library_root
+JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
+WHERE library_root.node_id = ?1 AND library_root.root_path = ?2
+  AND library_root.retired_at IS NULL
+`
+
+type GetLiveFolderLibraryNameParams struct {
+	NodeID   int64
+	RootPath string
+}
+
+// The name of the live library whose live folder is at a node's path: one at most (D671 section 2).
+func (q *Queries) GetLiveFolderLibraryName(ctx context.Context, arg GetLiveFolderLibraryNameParams) (string, error) {
+	row := q.db.QueryRowContext(ctx, getLiveFolderLibraryName, arg.NodeID, arg.RootPath)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
 const getLiveLibraryByName = `-- name: GetLiveLibraryByName :one
 SELECT id, name, kind
 FROM library

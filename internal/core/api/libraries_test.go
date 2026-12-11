@@ -107,7 +107,7 @@ func (nodes *fakeNodes) lastSentFor(job int64) nodeproto.Command {
 func (nodes *fakeNodes) RootWatches(int64) map[string]nodeproto.RootWatch {
 	return map[string]nodeproto.RootWatch{"/media/shows": {
 		RootPath: "/media/shows", Cause: nodeproto.WatchCauseWatchLimit, Reason: "too many folders",
-	}}
+	}, "/media/watched": {RootPath: "/media/watched", IsWatching: true}}
 }
 
 // WatchedFoldersChanged tells no node anything: the API's tests have none watching.
@@ -596,7 +596,8 @@ func TestLibraries_AnAdminCreatesOneOverTheNodesRoots(t *testing.T) {
 		http.StatusConflict, api.CodeConflict)
 	listed := harness.do(t, http.MethodGet, "/libraries", admin, nil)
 	if !strings.Contains(listed.body, `"roots":[{"nodeName":"local","rootPath":"/media/shows","lastScanOutcome":"",`+
-		`"missingMountPaths":[],"watch":{"isWatching":false,"cause":"watchLimit","reason":"too many folders"}}]`) {
+		`"missingMountPaths":[],"watch":{"isWatching":false,"cause":"watchLimit"}}]`) {
+		// The node's own words for why are its log's, not the page's (D671 §11).
 		t.Errorf("an admin's GET /libraries = %s", listed.body)
 	}
 	// From away, where the admin does not administer, no roots (the Plex-chain review's T2).

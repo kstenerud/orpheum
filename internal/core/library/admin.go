@@ -11,6 +11,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	corenodes "github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
@@ -271,7 +272,29 @@ type RootSummary struct {
 	// IsNotGivenToNode is a library folder its node was not given: no root its hello names holds it,
 	// so it is not scanned until one does (notGivenFolders).
 	IsNotGivenToNode bool
+	// WatchFolderAbove is, of a folder watched by the watch of another library's folder above it, that
+	// folder and its library (D671 §11); nil otherwise.
+	WatchFolderAbove *FolderOfLibrary
 }
+
+// FolderOfLibrary is a live library folder, by its path on its node, and its library's name.
+type FolderOfLibrary struct {
+	RootPath    string
+	LibraryName string
+}
+
+// The causes the core gives itself for a watched library's folder its node has said nothing of
+// (D671 §11), beside those the node gives (nodeproto.WatchCause).
+const (
+	// WatchCauseNodeNotConnected is a folder whose node is not connected.
+	WatchCauseNodeNotConnected nodeproto.WatchCause = "nodeNotConnected"
+	// WatchCauseNodeHasNotSaid is a folder whose node is connected and has not said whether it can
+	// watch it.
+	WatchCauseNodeHasNotSaid nodeproto.WatchCause = "nodeHasNotSaid"
+)
+
+// changeDetectionWatch is the change detection of a library its nodes watch for changes (D272 §9).
+const changeDetectionWatch = "watch"
 
 // Outcome is how the root's last scan ended: complete, partial, unreadable or withheld; empty before
 // its first. A partial scan is stored as a complete one marked partial (D669 §4).
@@ -309,6 +332,10 @@ func (admin *Admin) List(ctx context.Context, reach auth.Reach) ([]Summary, erro
 		}
 		for index := range roots {
 			admin.sayHowRootIs(&roots[index], scanning, notGiven)
+			isWatched := library.ChangeDetection == changeDetectionWatch
+			if watchErr := admin.sayHowRootIsWatched(ctx, &roots[index], isWatched); watchErr != nil {
+				return nil, watchErr
+			}
 		}
 		counts, err := queries.CountLibraryFilings(ctx, library.ID)
 		if err != nil {
@@ -336,13 +363,38 @@ func (admin *Admin) sayHowRootIs(root *RootSummary, scanning map[ScanRoot]ScanPr
 		root.Scan = &progress
 	}
 	root.IsNotGivenToNode = notGiven[ScanRoot{NodeID: root.NodeID, RootPath: root.RootPath}]
+}
+
+// sayHowRootIsWatched fills in whether a root's node watches it: as the node said of it, or of the
+// other library's folder above it, whose watch covers it (D363 §2), naming that folder (D671 §11);
+// and, of a watched library's folder its node has said nothing of, why, in the core's words: its node
+// not connected, or not yet saying.
+func (admin *Admin) sayHowRootIsWatched(ctx context.Context, root *RootSummary, isLibraryWatched bool) error {
 	watches := admin.nodes.RootWatches(root.NodeID)
 	if watch, isSaid := watchOf(watches, root.RootPath); isSaid {
 		root.Watch = &watch
-	} else if watch, isSaid := watchOf(watches, root.ScanRootPath); isSaid {
-		// Watched within a folder of another library's above it (D363 §2).
-		root.Watch = &watch
+		return nil
 	}
+	if watch, isSaid := watchOf(watches, root.ScanRootPath); isSaid {
+		root.Watch = &watch
+		name, err := admin.database.Read().GetLiveFolderLibraryName(ctx, sqlcgen.GetLiveFolderLibraryNameParams{
+			NodeID: root.NodeID, RootPath: root.ScanRootPath,
+		})
+		if err != nil {
+			return fmt.Errorf("read the library of the folder above %s: %w", root.RootPath, err)
+		}
+		root.WatchFolderAbove = &FolderOfLibrary{RootPath: root.ScanRootPath, LibraryName: name}
+		return nil
+	}
+	if !isLibraryWatched {
+		return nil
+	}
+	cause := WatchCauseNodeHasNotSaid
+	if connection, _ := admin.nodes.NodeConnection(ctx, root.NodeID); connection != corenodes.Connected {
+		cause = WatchCauseNodeNotConnected
+	}
+	root.Watch = &nodeproto.RootWatch{RootPath: root.RootPath, Cause: cause}
+	return nil
 }
 
 // rootSummaries are a library's roots, each with its missing mounts.

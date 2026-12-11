@@ -167,7 +167,8 @@ func (schedule *ScanSchedule) WatchedFolders(ctx context.Context, nodeID int64) 
 	}
 	folders := []string{}
 	for _, row := range rows {
-		if row.NodeID == nodeID && row.ChangeDetection == "watch" && !slices.Contains(folders, row.RootPath) {
+		isWatchedHere := row.NodeID == nodeID && row.ChangeDetection == changeDetectionWatch
+		if isWatchedHere && !slices.Contains(folders, row.RootPath) {
 			folders = append(folders, row.RootPath)
 		}
 	}
@@ -203,7 +204,8 @@ func (schedule *ScanSchedule) TakeChange(ctx context.Context, nodeID int64, root
 	}
 	var watched []libraryFolder
 	for _, row := range rows {
-		if row.NodeID == nodeID && row.ChangeDetection == "watch" && ownsTheChange(row.RootPath, changed, liveOnNode) {
+		isWatchedHere := row.NodeID == nodeID && row.ChangeDetection == changeDetectionWatch
+		if isWatchedHere && ownsTheChange(row.RootPath, changed, liveOnNode) {
 			watched = append(watched, libraryFolder{nodeID: nodeID, path: row.RootPath})
 		}
 	}

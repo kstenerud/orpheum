@@ -51,6 +51,8 @@ const watchCauseKeys = {
   watchLimit: "libraries.watchCauseWatchLimit",
   unavailable: "libraries.watchCauseUnavailable",
   unreadable: "libraries.watchCauseUnreadable",
+  nodeNotConnected: "libraries.watchCauseNodeNotConnected",
+  nodeHasNotSaid: "libraries.watchCauseNodeHasNotSaid",
 } as const;
 
 /**
@@ -84,7 +86,7 @@ export function RootLine(props: {
       <RootNesting nesting={nesting} />
       {root.scan === undefined ? null : <ScanProgress scan={root.scan} />}
       {props.isWatched === true && root.watch !== undefined ? (
-        <RootWatch watch={root.watch} isWithAbove={nesting.within !== undefined} />
+        <RootWatch watch={root.watch} nodeName={root.nodeName} />
       ) : null}
       <RootAnswers root={root} onAnswer={props.onAnswer} />
       <RootRepairs
@@ -244,25 +246,32 @@ function RootAnswers(props: {
 }
 
 /**
- * Whether a watched library's root is watched by its node (D272 §9): if not, why, and that its
- * periodic scan finds what changes meanwhile.
+ * Whether a watched library's root is watched by its node (D272 §9), by itself or with another
+ * library's folder above it, which the server names (D671 §11); if not, why, the node's cause or the
+ * core's of a node that says nothing of it, and that its periodic scan finds what changes meanwhile.
+ * The node's own words for why are its log's.
  */
 function RootWatch(props: {
   readonly watch: NonNullable<Root["watch"]>;
-  /** Whether it is inside another library's folder, watched with it (D671 §5, §11). */
-  readonly isWithAbove: boolean;
+  readonly nodeName: string;
 }): JSX.Element {
   const { t } = useTranslation();
   const { watch } = props;
   if (watch.isWatching || watch.cause === "") {
-    return (
-      <span>{t(props.isWithAbove ? "libraries.watchingWithAbove" : "libraries.watching")}</span>
+    return watch.folderAbove === undefined ? (
+      <span>{t("libraries.watching")}</span>
+    ) : (
+      <p>
+        {t("libraries.watchingWithAbove", {
+          folder: watch.folderAbove.rootPath,
+          library: watch.folderAbove.libraryName,
+        })}
+      </p>
     );
   }
   return (
     <p>
-      {t(watchCauseKeys[watch.cause])} {t("libraries.watchFallback")}
-      {watch.reason === undefined ? null : <small> {watch.reason}</small>}
+      {t(watchCauseKeys[watch.cause], { node: props.nodeName })} {t("libraries.watchFallback")}
     </p>
   );
 }

@@ -41,12 +41,21 @@ type RootBody struct {
 	IsNotGivenToNode bool `doc:"Whether the folder's node was not given it: no root the node names holds it, so it is not scanned until one does (D241 §2)" json:"isNotGivenToNode,omitempty"` //nolint:lll // one struct tag
 }
 
-// RootWatchBody is whether a node watches a root's folders for changes, and when it does not, why.
+// RootWatchBody is whether a node watches a root's folders for changes, and when it does not, why;
+// the node's own words for why are its log's (D671 §11).
 type RootWatchBody struct {
 	IsWatching bool `json:"isWatching"`
-	// Cause is why the root is not watched, empty while it is.
-	Cause  string `enum:"networkFilesystem,watchLimit,unavailable,unreadable," json:"cause"`
-	Reason string `doc:"The cause in the node's own words" json:"reason,omitempty"`
+	// Cause is why the root is not watched, empty while it is: the node's cause, or, of a watched
+	// library's folder its node has said nothing of, the core's: nodeNotConnected, nodeHasNotSaid.
+	Cause string `enum:"networkFilesystem,watchLimit,unavailable,unreadable,nodeNotConnected,nodeHasNotSaid," json:"cause"` //nolint:lll // one struct tag
+	// FolderAbove is, of a root watched by the watch of another library's folder above it, that folder.
+	FolderAbove *WatchFolderAboveBody `json:"folderAbove,omitempty"`
+}
+
+// WatchFolderAboveBody is another library's folder above a root, whose watch covers it (D671 §11).
+type WatchFolderAboveBody struct {
+	RootPath    string `json:"rootPath"`
+	LibraryName string `json:"libraryName"`
 }
 
 // RootScanBody is how far a root's scan in progress is (D236 §2): listing the root, then reading
@@ -451,7 +460,7 @@ func (server *Server) librariesBody(
 					LastScanOutcome: root.Outcome(),
 					LastScanAt:      ptr.ValueOrZero(root.LastScanAt),
 					WithheldReason:  ptr.ValueOrZero(root.WithheldReason), MissingMountPaths: root.MissingMountPaths,
-					Scan: scanBodyOf(root.Scan), Watch: watchBodyOf(root.Watch),
+					Scan: scanBodyOf(root.Scan), Watch: watchBodyOf(root.Watch, root.WatchFolderAbove),
 					IsNotGivenToNode: root.IsNotGivenToNode,
 				})
 			}
@@ -462,11 +471,15 @@ func (server *Server) librariesBody(
 }
 
 // watchBodyOf is a root's watch as the API says it, or nil before its node has said.
-func watchBodyOf(watch *nodeproto.RootWatch) *RootWatchBody {
+func watchBodyOf(watch *nodeproto.RootWatch, above *library.FolderOfLibrary) *RootWatchBody {
 	if watch == nil {
 		return nil
 	}
-	return &RootWatchBody{IsWatching: watch.IsWatching, Cause: string(watch.Cause), Reason: watch.Reason}
+	body := &RootWatchBody{IsWatching: watch.IsWatching, Cause: string(watch.Cause)}
+	if above != nil {
+		body.FolderAbove = &WatchFolderAboveBody{RootPath: above.RootPath, LibraryName: above.LibraryName}
+	}
+	return body
 }
 
 // scanBodyOf is a root's scan in progress as the API says it, or nil for none.

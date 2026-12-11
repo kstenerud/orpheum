@@ -5917,10 +5917,9 @@ export interface components {
         };
         RootWatchBody: {
             /** @enum {string} */
-            cause: "networkFilesystem" | "watchLimit" | "unavailable" | "unreadable" | "";
+            cause: "networkFilesystem" | "watchLimit" | "unavailable" | "unreadable" | "nodeNotConnected" | "nodeHasNotSaid" | "";
+            folderAbove?: components["schemas"]["WatchFolderAboveBody"];
             isWatching: boolean;
-            /** @description The cause in the node's own words */
-            reason?: string;
         };
         ScanOutputBody: {
             /** Format: int64 */
@@ -7225,6 +7224,10 @@ export interface components {
              * @description When it became watched, in Unix milliseconds; absent while it was not
              */
             watchedAt?: number;
+        };
+        WatchFolderAboveBody: {
+            libraryName: string;
+            rootPath: string;
         };
         WebRTCPathBody: {
             /** Format: int64 */

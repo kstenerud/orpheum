@@ -91,7 +91,7 @@ describe("libraries", () => {
     expect(line("complete")).toContain("scanned");
   });
 
-  it("says whether a watched library's roots are watched, and why not (D272 §9)", () => {
+  it("says whether a watched library's roots are watched, with which folder above, and why not (D272 §9, D671 §11)", () => {
     const library = (changeDetection: "watch" | "manual"): JSX.Element =>
       withServices(
         <LibraryManagement
@@ -121,7 +121,32 @@ describe("libraries", () => {
                 rootPath: "/mnt/share",
                 lastScanOutcome: "complete",
                 missingMountPaths: [],
-                watch: { isWatching: false, cause: "networkFilesystem", reason: "nfs4" },
+                watch: { isWatching: false, cause: "networkFilesystem" },
+              },
+              {
+                nodeName: "nas",
+                rootPath: "/tank/video/kids",
+                lastScanOutcome: "complete",
+                missingMountPaths: [],
+                watch: {
+                  isWatching: true,
+                  cause: "",
+                  folderAbove: { rootPath: "/tank/video", libraryName: "Everything" },
+                },
+              },
+              {
+                nodeName: "attic",
+                rootPath: "/srv/old",
+                lastScanOutcome: "",
+                missingMountPaths: [],
+                watch: { isWatching: false, cause: "nodeNotConnected" },
+              },
+              {
+                nodeName: "nas",
+                rootPath: "/tank/new",
+                lastScanOutcome: "",
+                missingMountPaths: [],
+                watch: { isWatching: false, cause: "nodeHasNotSaid" },
               },
             ],
           }}
@@ -132,7 +157,11 @@ describe("libraries", () => {
     expect(watched).toContain("Not watched: it is on a network share or a shared drive");
     expect(watched).toContain("Windows on a WSL drive");
     expect(watched).toContain("Its periodic scan finds what changes.");
-    expect(watched).toContain("nfs4");
+    expect(watched).toContain("Watched for changes, with /tank/video of Everything above it.");
+    expect(watched).toContain("Not watched: attic is not connected.");
+    expect(watched).toContain(
+      "Not watched yet: nas has not said whether it can watch this folder.",
+    );
     const manual = renderToStaticMarkup(library("manual"));
     expect(manual).not.toContain("watched for changes");
     expect(manual).not.toContain("Not watched");

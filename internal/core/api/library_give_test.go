@@ -97,3 +97,56 @@ func TestLibraries_ALibrarySaysEachFolderAnotherLibraryHasNow(t *testing.T) {
 		t.Errorf("each library's foldersNowInAnotherLibrary = %v; want %v", got, want)
 	}
 }
+
+// D671 §11: of a watched library's folders, GET /libraries says one watched by the watch of another
+// library's folder above it with that folder and library, and one its node has said nothing of with
+// the core's own cause: its node connected and not yet saying, or not connected.
+func TestLibraries_AWatchedFolderSaysTheFolderAboveItOrWhyItsNodeSaysNothing(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.connectNode(t, "/media")
+	for name, folder := range map[string]string{
+		"Outer": "/media/watched", "Inner": "/media/watched/inner", "Quiet": "/media/quiet",
+	} {
+		body := newShows(folder)
+		body["name"], body["changeDetection"] = name, "watch"
+		if created := harness.do(t, http.MethodPost, "/libraries", admin, body); created.status != http.StatusCreated {
+			t.Fatalf("POST /libraries %s = %d %s", name, created.status, created.body)
+		}
+	}
+	watchOf := func() map[string]string {
+		listed := harness.do(t, http.MethodGet, "/libraries", admin, nil)
+		var said struct {
+			Libraries []struct {
+				Roots []struct {
+					RootPath string         `json:"rootPath"`
+					Watch    map[string]any `json:"watch"`
+				} `json:"roots"`
+			} `json:"libraries"`
+		}
+		if err := json.Unmarshal([]byte(listed.body), &said); err != nil {
+			t.Fatalf("GET /libraries = %s: %v", listed.body, err)
+		}
+		watches := map[string]string{}
+		for _, each := range said.Libraries {
+			for _, root := range each.Roots {
+				watches[root.RootPath] = fmt.Sprint(root.Watch)
+			}
+		}
+		return watches
+	}
+	want := map[string]string{
+		"/media/watched": "map[cause: isWatching:true]",
+		"/media/watched/inner": "map[cause: " +
+			"folderAbove:map[libraryName:Outer rootPath:/media/watched] isWatching:true]",
+		"/media/quiet": "map[cause:nodeHasNotSaid isWatching:false]",
+	}
+	if got := watchOf(); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("each folder's watch = %v; want %v", got, want)
+	}
+	harness.nodes.isAway.Store(true)
+	if got := watchOf()["/media/quiet"]; got != "map[cause:nodeNotConnected isWatching:false]" {
+		t.Errorf("the folder's watch, its node away = %s; want nodeNotConnected", got)
+	}
+}
