@@ -66,6 +66,9 @@ func sweptFilms() []containerFilm {
 	digitalVideo := sweptFilm("dv", "dvvideo", "h264", everyAxis,
 		"-c:v", "dvvideo", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "-ac", "2", "-f", "dv")
 	digitalVideo.picture = "720x576" // DV is PAL's or NTSC's picture, nothing else
+	// DV's pictures are coded as two fields though its stream says progressive: the probe's sample
+	// reads them (D645), so it is deinterlaced too.
+	digitalVideo.reasons = []string{"container", "videoCodec", "interlaced", "audioCodec"}
 	threeG2 := sweptFilm("3g2", "h263", "h264", containerAndPicture, "-c:v", "h263", "-c:a", "aac", "-f", "3g2")
 	threeG2.picture = "176x144" // H.263's QCIF
 	return []containerFilm{
