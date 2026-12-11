@@ -225,6 +225,7 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
       type: "hello",
       channel: "together",
       credential: "viewer-credential",
+      name: "orpheum-web",
       role: "panel",
     });
     expect(devices.processedAsked).toEqual([]); // no microphone until Talk
@@ -242,6 +243,27 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     });
     expect(mounted.container.textContent).toContain("Voice: hearing Karl");
     mounted.unmount();
+  });
+
+  it("says the page's name and release, its build, in the voice connection's hello (D675 §6)", async () => {
+    const build = document.createElement("meta");
+    build.name = "orpheum-build";
+    build.content = "v0.9.1-3-gabc";
+    document.head.append(build);
+    try {
+      const { services, server } = voiceServices(fakeDevices());
+      const mounted = await mount(withServices(<Voice />, services));
+      await server.accept();
+      expect(server.heard[0]).toMatchObject({
+        type: "hello",
+        role: "panel",
+        name: "orpheum-web",
+        release: "v0.9.1-3-gabc",
+      });
+      mounted.unmount();
+    } finally {
+      build.remove();
+    }
   });
 
   it("talks on the call already up, the microphone processed as the session says", async () => {

@@ -193,7 +193,10 @@ let rigNowMs = 1000;
 /** What the rig's devices say of the microphone's levelling and the browser's processing. */
 let rigMicrophoneMeasured: MicrophoneMeasured = {};
 
-function rig(openMicrophone?: () => Promise<FakeMicrophone>): Rig {
+function rig(
+  openMicrophone?: () => Promise<FakeMicrophone>,
+  claims: { readonly name?: string; readonly release?: string } = {},
+): Rig {
   const server = fakeServer();
   const microphone = fakeMicrophone();
   const calls: FakeCall[] = [];
@@ -203,6 +206,7 @@ function rig(openMicrophone?: () => Promise<FakeMicrophone>): Rig {
   const processedAsked: MicrophoneProcessing[] = [];
   const voice = createTogetherVoice({
     credential: "membership",
+    ...claims,
     openSocket: server.open,
     monotonicMs: () => rigNowMs,
     fetchIceServers: () => {
@@ -328,6 +332,18 @@ describe("voice in a Watch Together session (watch-together.md, Voice)", () => {
       role: "panel",
     });
     expect(voice.snapshot()).toMatchObject({ status: "on", isConnected: false });
+  });
+
+  it("says its client's name and release in its hello, as each connection does (D675 §6)", () => {
+    const { voice, server } = rig(undefined, { name: "orpheum-web", release: "v0.9.1-3-gabc" });
+    voice.hear();
+    server.sockets[0]!.onOpen();
+    expect(server.sent[0]).toMatchObject({
+      type: "hello",
+      role: "panel",
+      name: "orpheum-web",
+      release: "v0.9.1-3-gabc",
+    });
   });
 
   it("hears everyone before it talks, sending nothing, and talks on the same calls, made no new (D281 §1, §2)", async () => {

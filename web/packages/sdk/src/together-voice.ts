@@ -101,7 +101,15 @@ export interface TogetherVoice {
  */
 export interface TogetherVoiceOptions<Microphone extends VoiceMicrophone> extends Pick<
   TogetherConnectionOptions,
-  "credential" | "client" | "sessionToken" | "openSocket" | "monotonicMs" | "page" | "leftPage"
+  | "credential"
+  | "client"
+  | "name"
+  | "release"
+  | "sessionToken"
+  | "openSocket"
+  | "monotonicMs"
+  | "page"
+  | "leftPage"
 > {
   /** The relay's ICE servers for this membership (GET /together/{id}/ice). */
   readonly fetchIceServers: () => Promise<readonly IceServer[]>;
@@ -325,6 +333,8 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     const connection = createTogetherConnection({
       credential: this.#options.credential,
       client: this.#options.client,
+      name: this.#options.name,
+      release: this.#options.release,
       sessionToken: this.#options.sessionToken,
       role: "panel",
       openSocket: this.#options.openSocket,
