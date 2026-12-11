@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { handOver, handOverBehindS, handOverSeeks, isReadyToTakeOver } from "./play-handover.ts";
+import { handOver, handOverSeeks, isReadyToTakeOver } from "./play-handover.ts";
 import { handedOverTo, seenAfter, type Seen } from "./play-opened.ts";
 import { directDecision } from "./test-fixtures.ts";
 
@@ -110,9 +110,77 @@ describe("the playback asked for again, readied out of sight (play-handover.ts)"
     expect(done).not.toHaveBeenCalled(); // 0.4 s behind: sought again, the one on screen shown
     outgoing.currentTime += 0.4;
     incoming.dispatchEvent(new Event("seeked"));
+    expect(done).not.toHaveBeenCalled(); // ahead: it waits for the one on screen to get there
+    outgoing.currentTime = incoming.currentTime;
+    outgoing.dispatchEvent(new Event("timeupdate"));
     expect(done).toHaveBeenCalledOnce();
     const [outgoingAt = 0, incomingAt = 0] = at;
-    expect(outgoingAt - incomingAt).toBeLessThanOrEqual(handOverBehindS);
+    expect(outgoingAt - incomingAt).toBeCloseTo(0, 6);
+  });
+
+  /** Holds each animation frame asked for, to be run by the test: the frames that pass. */
+  function heldFrames(): { run: () => void } {
+    const asked: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      asked.push(callback);
+      return asked.length;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
+    return {
+      run: () => {
+        for (const callback of asked.splice(0)) {
+          callback(0);
+        }
+      },
+    };
+  }
+
+  // Safari 26.6 on a Mac, the owner, 2026-12-11: every ask while playing stepped the film back about
+  // 0.2 s at the swap, the sound heard twice ("a blip in the sound").
+  it("never steps the film back: ahead as its seek ends, it waits out of sight for the one on screen", () => {
+    const frames = heldFrames();
+    const outgoing = videoAt({ currentTime: 1656, readyState: 4 });
+    const incoming = videoAt({ currentTime: 1650, readyState: 4 }, [[1650, 1670]]);
+    const at = placeTakenOver(incoming, outgoing);
+    const done = vi.fn();
+    handOver(incoming, outgoing, done);
+    outgoing.currentTime += 0.07; // the seek ends a little late: behind, sought again ahead
+    incoming.dispatchEvent(new Event("seeked"));
+    expect(done).not.toHaveBeenCalled();
+    expect(incoming.currentTime).toBeGreaterThan(outgoing.currentTime);
+    outgoing.currentTime += 0.05; // a quicker seek: it ends ahead
+    incoming.dispatchEvent(new Event("seeked"));
+    expect(done).not.toHaveBeenCalled(); // the one on screen not there yet: no step back
+    for (let frame = 0; frame < 20 && done.mock.calls.length === 0; frame += 1) {
+      outgoing.currentTime += 1 / 60;
+      frames.run();
+    }
+    expect(done).toHaveBeenCalledOnce();
+    const [outgoingAt = 0, incomingAt = 0] = at;
+    expect(outgoingAt).toBeGreaterThanOrEqual(incomingAt); // never replayed
+    expect(outgoingAt - incomingAt).toBeLessThan(1 / 60); // nor skipped more than a frame
+  });
+
+  it("is sought to where the one on screen stands as it is paused while the next waits", () => {
+    heldFrames();
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play");
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    const paused = { is: false };
+    const outgoing = videoAt({ currentTime: 700, readyState: 4 });
+    Object.defineProperty(outgoing, "paused", { get: () => paused.is, configurable: true });
+    const incoming = videoAt({ currentTime: 690, readyState: 4 }, [[690, 710]]);
+    const done = vi.fn();
+    handOver(incoming, outgoing, done);
+    outgoing.currentTime += 0.3;
+    incoming.dispatchEvent(new Event("seeked")); // behind: sought again ahead
+    incoming.dispatchEvent(new Event("seeked")); // ahead: waits
+    expect(done).not.toHaveBeenCalled();
+    paused.is = true;
+    outgoing.dispatchEvent(new Event("pause"));
+    expect(incoming.currentTime).toBe(outgoing.currentTime);
+    incoming.dispatchEvent(new Event("seeked"));
+    expect(play).not.toHaveBeenCalled();
+    expect(done).toHaveBeenCalledOnce();
   });
 
   it("takes over after its last seek however far behind, never seeking for ever", () => {

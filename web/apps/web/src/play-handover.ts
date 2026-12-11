@@ -11,10 +11,10 @@
  *
  * Ready is the same for hls.js and a browser's own HLS, both of which say what they hold in the
  * element's buffered ranges: the next holds from where the one on screen stands to handOverLeadS past
- * it (isReadyToTakeOver). The next is then sought to that place, again while the one on screen ran on
- * through the seek, and, as its seek ends within handOverBehindS of it, the one on screen is paused
- * and the next played, in that order and in one task, so the sound never doubles and the film never
- * replays more than that bound; paused, the next stays paused there (handOver).
+ * it (isReadyToTakeOver). The next is then sought to that place, again ahead while the one on screen
+ * ran on through the seek, and, as the one on screen reaches where the next stands, the one on screen
+ * is paused and the next played, in that order and in one task, so the sound never doubles and the
+ * film never replays; paused, the next stays paused there (handOver).
  *
  * Not while the video on screen shows in its own full screen, an iPhone's player of one video
  * (isInItsOwnFullScreen): full screen there is the element's, granted only at a touch, and the swap
@@ -64,28 +64,32 @@ export function isReadyToTakeOver(incoming: HTMLMediaElement, outgoing: HTMLMedi
 }
 
 /**
- * How far behind the one on screen the next may stand as it takes over, in s: the most of the film a
- * hand-over while playing replays (handOver).
+ * How far past where the one on screen will stand as its seek ends the next is sought again, beyond
+ * how far the one on screen ran during the seek before, in s: a seek a little slower than the last
+ * still ends ahead, to be waited for, not behind, to be sought once more (handOver).
  */
-export const handOverBehindS = 0.1;
+const handOverMarginS = 0.1;
 
 /** How many seeks a hand-over asks of the next before it takes over wherever it stands. */
 export const handOverSeeks = 3;
 
 /**
  * Hands the film over from outgoing to incoming: incoming at outgoing's volume, sought to where
- * outgoing stands; as the seek ends, outgoing paused, then incoming played where outgoing was
- * playing, and done told. Outgoing with no picture to keep hands over at once. Returns what stops a
- * hand-over not yet done.
+ * outgoing stands; paused, as the seek ends, outgoing paused, incoming left paused there, and done
+ * told. Outgoing with no picture to keep hands over at once. Returns what stops a hand-over not yet
+ * done.
  *
- * While outgoing plays, its clock runs on through the seek: a seek that took 0.4 s (the Pixel 3a on
- * staging, 2026-12-11) left the next 0.4 s behind and the film replayed that much as it took over. So
- * as each seek ends the two clocks are compared, and a next more than handOverBehindS behind is
- * sought again, outgoing still playing and shown, to where outgoing stands plus as far as outgoing
- * ran during the seek just ended: the lead is measured on this device, this seek, not guessed. At
- * most handOverSeeks seeks, then it takes over wherever it stands, so a seek that never keeps up
- * cannot hold the hand-over for ever. A lead that overshoots skips a little film forward rather than
- * replaying it. Paused, time stands and one seek suffices.
+ * While outgoing plays, its clock runs on through the seek, and the next never takes over standing
+ * behind it: that replayed the film and its sound, a step back of up to 0.3 s heard as a blip (the
+ * Pixel 3a, 2026-12-11: 0.4 s; Safari 26.6 on a Mac, the owner, 2026-12-11: about 0.2 s, every ask while
+ * playing). A next behind as its seek ends is sought again, outgoing still playing and shown, to where
+ * outgoing stands plus as far as outgoing ran during the seek just ended (measured on this device,
+ * this seek) plus handOverMarginS. A next at or ahead of outgoing waits, out of sight, while outgoing
+ * plays on to its place, looked at each animation frame and each timeupdate (which a hidden tab still
+ * has); as outgoing gets there, outgoing is paused and incoming played, in that order and in one task,
+ * so the film neither replays nor skips and the sound never doubles (takeOver). Outgoing paused
+ * meanwhile has incoming sought to where it stands. At most handOverSeeks seeks, then it takes over
+ * wherever it stands, so a seek that never keeps up cannot hold the hand-over for ever.
  */
 export function handOver(
   incomingVideo: HTMLMediaElement,
@@ -102,35 +106,99 @@ export function handOver(
     seeking.askedAtS = outgoing.currentTime;
     incoming.currentTime = placeS;
   };
-  const takeOver = (): void => {
-    const isPlaying = !outgoing.paused;
-    outgoing.pause();
-    if (isPlaying) {
-      // A refusal leaves it paused at the place, for the person's press.
-      incoming.play().catch(() => undefined);
-    }
-    done();
+  const handing: { readonly onSeeked: () => void } = {
+    onSeeked: () => {
+      const standsS = outgoing.currentTime;
+      if (!outgoing.paused && incoming.currentTime >= standsS) {
+        arrival.start();
+      } else if (!outgoing.paused && seeking.count < handOverSeeks) {
+        const ranS = Math.max(standsS - seeking.askedAtS, 0);
+        seekTo(standsS + Math.min(ranS + handOverMarginS, handOverLeadS));
+      } else {
+        stop();
+        takeOver(incoming, outgoing, done);
+      }
+    },
   };
-  const onSeeked = (): void => {
-    const standsS = outgoing.currentTime;
-    const isBehind = !outgoing.paused && standsS - incoming.currentTime > handOverBehindS;
-    if (isBehind && seeking.count < handOverSeeks) {
-      const leadS = Math.min(Math.max(standsS - seeking.askedAtS, 0), handOverLeadS / 2);
-      seekTo(standsS + leadS);
-      return;
-    }
-    incoming.removeEventListener("seeked", onSeeked);
-    takeOver();
-  };
+  const arrival = waitedArrival(incoming, outgoing, {
+    onArrived: () => {
+      stop();
+      takeOver(incoming, outgoing, done);
+    },
+    onPaused: () => {
+      seekTo(outgoing.currentTime);
+    },
+  });
+  function stop(): void {
+    incoming.removeEventListener("seeked", handing.onSeeked);
+    arrival.stop();
+  }
   if (outgoing.readyState < haveCurrentData) {
-    takeOver();
+    takeOver(incoming, outgoing, done);
     return () => undefined;
   }
-  incoming.addEventListener("seeked", onSeeked);
+  incoming.addEventListener("seeked", handing.onSeeked);
   seekTo(outgoing.currentTime);
-  return () => {
-    incoming.removeEventListener("seeked", onSeeked);
+  return stop;
+}
+
+/** Outgoing paused, then incoming played where outgoing was playing, and done told: the swap. */
+function takeOver(incoming: HTMLMediaElement, outgoing: HTMLMediaElement, done: () => void): void {
+  const isPlaying = !outgoing.paused;
+  outgoing.pause();
+  if (isPlaying) {
+    // A refusal leaves it paused at the place, for the person's press.
+    incoming.play().catch(() => undefined);
+  }
+  done();
+}
+
+/**
+ * The wait, once started, for playing outgoing to reach where incoming stands, looked at each
+ * animation frame and each timeupdate of outgoing: told onArrived as it gets there, onPaused if it is
+ * paused first, once either way.
+ */
+function waitedArrival(
+  incoming: HTMLMediaElement,
+  outgoing: HTMLMediaElement,
+  told: { readonly onArrived: () => void; readonly onPaused: () => void },
+): { readonly start: () => void; readonly stop: () => void } {
+  const view = outgoing.ownerDocument.defaultView;
+  const waiting: { isOn: boolean; frame: number | undefined } = { isOn: false, frame: undefined };
+  const stop = (): void => {
+    waiting.isOn = false;
+    if (waiting.frame !== undefined) {
+      view?.cancelAnimationFrame(waiting.frame);
+      waiting.frame = undefined;
+    }
+    outgoing.removeEventListener("timeupdate", look);
+    outgoing.removeEventListener("pause", look);
   };
+  const look = (): void => {
+    waiting.frame = undefined;
+    if (!waiting.isOn) {
+      return;
+    }
+    if (outgoing.paused) {
+      stop();
+      told.onPaused();
+    } else if (outgoing.currentTime >= incoming.currentTime) {
+      stop();
+      told.onArrived();
+    } else {
+      waiting.frame ??= view?.requestAnimationFrame(look);
+    }
+  };
+  const start = (): void => {
+    if (waiting.isOn) {
+      return;
+    }
+    waiting.isOn = true;
+    outgoing.addEventListener("timeupdate", look);
+    outgoing.addEventListener("pause", look);
+    look();
+  };
+  return { start, stop };
 }
 
 /** What, on incoming, may make it ready to take over; and on outgoing, what moves where it stands. */

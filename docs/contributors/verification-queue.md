@@ -5459,7 +5459,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
      walk of 2026-12-11 replayed 0.3–0.45 s in two of four asks: the next's seek ended 0.4 s late
      while the one on screen played on; "fix(web): a hand-over while playing seeks again until the
      next stands where the one on screen has got to"). Report whether an ask while playing replays
-     no film: time never goes back more than 0.1 s (`handOverBehindS`).
+     no film: time never goes back more than 0.1 s (the bound then; VQ488 takes over at no step back).
   Walked (the lead, staging, film 280, the ask being Sound → Dynamic range, 2026-12-11): steps 5–8
   passed on the Pixel and the iPhone (step 8: 14 asks, the worst step back 0.092 s). Steps 1–3
   passed in Playwright's Chromium (three runs) and Firefox (two): no moment without a picture, the
@@ -5505,3 +5505,19 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Do it again, pressing Pause at 13 s, then jumping to 14 s. Report whether the playback
      opened again stays paused.
   (`web/packages/player/src/abr-undecodable.test.ts`)
+
+- [ ] **VQ488** — A film asked for again while it plays takes over with no step back: the next,
+  readied out of sight, waits ahead of the one on screen until the one on screen reaches its place,
+  and only then is the one on screen paused and the next played ("fix(web): a hand-over while
+  playing waits for the one on screen to reach the next, so the film never steps back"). The owner,
+  Safari 26.6 on a Mac, staging, file 208, 2026-12-11: every change between Night mode and Full
+  range while playing stepped the film back by up to about 5 frames with a blip in the sound; never
+  while paused, never in Chrome on the same Mac. Playwright's WebKit and Chromium, film 280, read
+  each frame: the next stood 0.06–0.07 s (WebKit) and up to 0.125 s (Chromium) behind the last frame
+  the one on screen showed. On staging, on the Mac, film 208 or 280:
+  1. In Safari, play the film. Midway, choose Settings → Sound → Dynamic range → Night mode, then,
+     a few seconds later, Full range; four times each. Report whether the picture ever steps back or
+     shows black, and whether the sound repeats, stops or blips.
+  2. Do the same in Chrome. Report the same.
+  3. Pause, choose Night mode, then Full range. Report whether it stays paused at the same frame.
+  (`web/apps/web/src/play-handover.test.ts`)
