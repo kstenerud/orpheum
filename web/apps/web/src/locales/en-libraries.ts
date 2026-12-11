@@ -114,6 +114,8 @@ export const enLibraries = {
       "{{live}} files and folders move there, with the history of {{removed}} removed ones.",
     repointExample: "{{path}} becomes {{newPath}}",
     repointRootMoves: "{{library}}'s folder {{path}} becomes {{newPath}}",
+    repointRetiredRootMoves:
+      "{{library}}'s removed folder {{path}} becomes {{newPath}}, and stays removed",
     repointLibraryChange: "{{library}} lists {{gains}} more and {{loses}} fewer",
     repointCrossNode: "They move to another node, which reads each one again.",
     repointLookAlikes:

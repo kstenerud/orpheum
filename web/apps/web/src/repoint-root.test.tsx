@@ -114,6 +114,38 @@ describe("saying a folder moved (D429 §2)", () => {
     expect(moves).toEqual([{ nodeName: "attic", path: "/films" }]);
   });
 
+  it("says which of the library folders that move with it are removed from their library (D671)", async () => {
+    const withFolders = {
+      ...cleanReport,
+      roots: [
+        {
+          libraryId: 1,
+          libraryName: "Cinema",
+          path: "/media/films",
+          newPath: "/films",
+          isLive: true,
+        },
+        {
+          libraryId: 2,
+          libraryName: "Extra",
+          path: "/media/films/shorts",
+          newPath: "/films/shorts",
+          isLive: false,
+        },
+      ],
+    };
+    mounted = await mountDialog([withFolders], []);
+    await click(buttonWithText(mounted.container, "Check what moves"));
+    await settleAnswers();
+    const lines = [...mounted.container.querySelectorAll("output li")].map(
+      (line) => line.textContent,
+    );
+    expect(lines).toEqual([
+      "Cinema's folder /media/films becomes /films",
+      "Extra's removed folder /media/films/shorts becomes /films/shorts, and stays removed",
+    ]);
+  });
+
   it("offers no move when the dry run refuses it, and shows what is in the way", async () => {
     const moves: Place[] = [];
     const refused = {

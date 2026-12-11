@@ -149,7 +149,8 @@ function RepointChoice(props: {
 
 /**
  * What the move would do, from its dry run: how many places move, a few of them, the library folders
- * that go with it, what each library gains and loses, and each reason it is refused, with what is in
+ * that go with it (a folder removed from its library moves too, as removed, and says so), what each
+ * library gains and loses, and each reason it is refused, with what is in
  * the way at the new folder.
  */
 function RepointReportView(props: { readonly report: RepointReport }): JSX.Element {
@@ -171,7 +172,7 @@ function RepointReportView(props: { readonly report: RepointReport }): JSX.Eleme
         ))}
         {(report.roots ?? []).map((root) => (
           <li key={`${String(root.libraryId)}:${root.path}`}>
-            {t("libraries.repointRootMoves", {
+            {t(root.isLive ? "libraries.repointRootMoves" : "libraries.repointRetiredRootMoves", {
               library: root.libraryName,
               path: root.path,
               newPath: root.newPath,
