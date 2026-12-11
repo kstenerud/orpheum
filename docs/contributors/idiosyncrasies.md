@@ -6241,6 +6241,18 @@ miss was our own bug (Appendix B).*
   [Jellyfin forum thread](https://forum.jellyfin.org/t-jellyfin-can-not-download-poster-from-tmdb) has
   poster downloads from TMDB failing on a read of the image's type.
 
+### Trakt adds no second entry of a title at the same time
+
+- **Technology:** Trakt's history (`POST /sync/history`), 2026-12.
+- **Symptom:** a film sent again with the `watched_at` of the entry Trakt held was answered 201
+  with `added.movies` 0, and the history still held one entry. An offer on staging that sent 39
+  plays again raised the account's history by 3.
+- **Cause:** not documented by Trakt that we found; seen on the owner's test account, 2026-12-11.
+  A second entry at any other time is added.
+- **What we do:** nothing leans on it. D677 keeps Trakt's time across an unlink so that no play
+  is sent twice; this only explains why a play sent again with its own time, as a carried play
+  is, shows once. A scrobbled play holds Trakt's time, not ours, so sent again it would double.
+
 ### Trakt answers a revoke 200 at its API's host and revokes nothing
 
 - **Technology:** Trakt's OAuth routes (`auth.trakt.tv`), 2026-12.

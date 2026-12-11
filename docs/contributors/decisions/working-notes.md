@@ -37649,7 +37649,12 @@ Proven by: `TestPass_AWatchCarriedToAnotherKindQueuesNothingForTrakt` (core/iden
 `TestOffer_LinkingAgainToAnotherAccountSendsTheHistory`,
 `TestOffer_AFirstLinkSendsNothingTraktHeldAlready`,
 `TestResume_APlaySentBeforeUnlinkingHoldsBackNoPauseOfAnotherAccount` (core/providers/trakt).
-Not yet confirmed against Trakt itself.
+Confirmed against Trakt itself on staging (2026-12-11, the owner entering the codes): film 20,
+marked watched while linked, made one entry at Trakt; after an unlink, a new link to the same
+account and a yes to the offer, the yes waited 57 s for the first read, no write followed for the
+film, and it stood once at Trakt and once here. The same offer sent 39 older plays, whose times had
+not been kept; the account's history grew by 3 and no title stood in it twice (idiosyncrasies.md,
+"Trakt adds no second entry of a title at the same time").
 
 The privacy page says what §3 keeps (the owner, 2026-12-12: "Privacy sentence is fine"): an unlink
 leaves each viewing that was sent with the time Trakt holds for it, so that linking again sends
