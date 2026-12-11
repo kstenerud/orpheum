@@ -10,6 +10,8 @@ import (
 	"net/netip"
 	"slices"
 	"time"
+
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // ipv4Delay is how long an IPv6 connection is given before IPv4 is tried beside it: Go's own
@@ -61,15 +63,20 @@ func race(ctx context.Context, network, port string, first, second []netip.Addr,
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	results := make(chan dialled, 2)
+	// An attempt that panics is answered as one that failed, so the race always hears from both.
 	attempt := func(addresses []netip.Addr) {
-		results <- inTurn(ctx, network, port, addresses, dial)
+		var made dialled
+		guard.GoCall(func() error {
+			made = inTurn(ctx, network, port, addresses, dial)
+			return made.err
+		}, func(err error) { results <- dialled{connection: made.connection, err: err} })
 	}
-	go attempt(first)
+	attempt(first)
 	head := time.NewTimer(ipv4Delay)
 	defer head.Stop()
 	isSecondStarted := len(first) == 0
 	if isSecondStarted {
-		go attempt(second)
+		attempt(second)
 	}
 	var errs []error
 	for pending := 2; pending > 0; {
@@ -77,18 +84,18 @@ func race(ctx context.Context, network, port string, first, second []netip.Addr,
 		case <-head.C:
 			if !isSecondStarted {
 				isSecondStarted = true
-				go attempt(second)
+				attempt(second)
 			}
 		case result := <-results:
 			pending--
 			if result.err == nil {
-				go closeLater(results, pending)
+				guard.GoCall(func() error { closeLater(results, pending); return nil }, func(error) {})
 				return result.connection, nil
 			}
 			errs = append(errs, result.err)
 			if !isSecondStarted {
 				isSecondStarted = true
-				go attempt(second)
+				attempt(second)
 			}
 		}
 	}

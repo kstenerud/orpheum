@@ -9,11 +9,11 @@ import (
 	"net/http"
 	"net/netip"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/discovery/link"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // bootstrapLasts is how long a bootstrap token works, never renewed: long enough to sign in or
@@ -355,9 +355,11 @@ func (discovery *Discovery) offers(writer http.ResponseWriter, request *http.Req
 	defer cancel()
 	answers := make([]discoveryproto.OfferAnswer, len(asked.Offers))
 	clientNetwork := clientNetworkOf(request.RemoteAddr)
-	var waiting sync.WaitGroup
+	var waiting guard.Group
 	for index, offer := range asked.Offers {
-		waiting.Go(func() {
+		// An offer whose answer panics is answered refused, the others as they are.
+		answers[index].Refusal = "the offer could not be answered"
+		waiting.Go(ctx, discovery.parts.Logger, "discoveryOffer", func() {
 			answered, offerErr := discovery.Offer(ctx, offer, hash, clientNetwork)
 			answers[index] = discoveryproto.OfferAnswer{
 				OfferID: answered.OfferID, SDP: answered.SDP, Signature: answered.Signature,

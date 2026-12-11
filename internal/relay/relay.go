@@ -20,6 +20,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/turnserver"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Mode is whose relay this is: the hosted service's (D558), or one household's own (D604).
@@ -163,11 +164,11 @@ func Start(ctx context.Context, config Config, parts Parts) (*Relay, error) {
 		server: server, address: packets.LocalAddr(), tlsAddress: secured.Addr(), stopDays: stopDays,
 		daysStopped: make(chan struct{}), ledger: ledger, announced: make(chan struct{}),
 	}
-	go func() {
+	guard.Go(daysCtx, parts.Logger, "relayLedger", func() {
 		defer close(relay.daysStopped)
 		ledger.keep(daysCtx)
-	}()
-	go relay.announce(daysCtx, config, parts)
+	})
+	guard.Go(daysCtx, parts.Logger, "relayAnnounce", func() { relay.announce(daysCtx, config, parts) })
 	parts.Logger.InfoContext(ctx, "the relay is serving", slog.String(slogx.EventKey, "relayStarted"),
 		slog.String("name", config.Name), slog.String("listen", relay.address.String()),
 		slog.String("listenTls", relay.tlsAddress.String()), slog.String("mode", config.modeName()),

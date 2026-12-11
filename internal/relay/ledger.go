@@ -15,6 +15,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/relaycred"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 	"github.com/kstenerud/orpheum/pkg/tokenbucket"
 )
 
@@ -371,13 +372,13 @@ func (ledger *ledger) drop(reason string) {
 
 // keep ends the idle allocations and logs each household's day, until ctx ends.
 func (ledger *ledger) keep(ctx context.Context) {
-	idleStopped := make(chan struct{})
-	go func() {
-		defer close(idleStopped)
-		ledger.keepIdle(ctx)
-	}()
-	ledger.keepDays(ctx)
-	<-idleStopped
+	// Each is a loop the relay needs, restarted after a panic: an idle sweep stopped for good would
+	// leave idle allocations held, and the days unlogged.
+	logger, clock := ledger.parts.Logger, ledger.parts.Clock
+	var idle guard.Group
+	idle.Loop(ctx, logger, clock, "relayIdleSweep", ledger.keepIdle)
+	guard.Loop(ctx, logger, clock, "relayDays", ledger.keepDays)
+	idle.Wait()
 }
 
 // keepIdle ends, every idleSweepEvery until ctx ends, each allocation idle for allocationIdleFor.

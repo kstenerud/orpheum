@@ -21,6 +21,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/randbytes"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/relay/relaypair"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // pairingWithin bounds a connection on the household relay's TLS listener from its first byte to
@@ -198,9 +199,12 @@ func newPairingListener(
 		},
 	}
 	listener.group.Add(1)
-	go listener.acceptAll()
+	guard.Go(listening, listener.logger(), "relayPairingAccept", listener.acceptAll)
 	return listener
 }
+
+// logger is the relay's logger, the desk's.
+func (listener *pairingListener) logger() *slog.Logger { return listener.desk.parts.Logger }
 
 // acceptAll takes each connection until the listener closes.
 func (listener *pairingListener) acceptAll() {
@@ -211,7 +215,8 @@ func (listener *pairingListener) acceptAll() {
 			return
 		}
 		listener.group.Add(1)
-		go listener.route(listener.ctx, raw)
+		// One connection's routing is a unit of its own: one that panics ends alone.
+		guard.Go(listener.ctx, listener.logger(), "relayPairingRoute", func() { listener.route(listener.ctx, raw) })
 	}
 }
 
@@ -244,7 +249,9 @@ func (listener *pairingListener) route(ctx context.Context, raw net.Conn) {
 // answer answers conn by serve within pairingWithin, then closes it.
 func (listener *pairingListener) answer(ctx context.Context, conn *tls.Conn, serve func(context.Context, *tls.Conn)) {
 	answering, stop := context.WithTimeout(ctx, pairingWithin)
-	closeAtEnd := context.AfterFunc(answering, func() { _ = conn.Close() }) //nolint:errcheck // to end it
+	closeAtEnd := guard.AfterContext(answering, listener.logger(), "relayPairingClose", func() {
+		_ = conn.Close() //nolint:errcheck // to end it
+	})
 	serve(answering, conn)
 	closeAtEnd()
 	stop()

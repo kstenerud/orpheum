@@ -17,6 +17,7 @@ import (
 	"github.com/coder/websocket/wsjson"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Errors Offer returns.
@@ -112,7 +113,10 @@ func (signal *Signal) CloseAll(reason string) {
 	instanceID := signal.instance
 	signal.mutex.Unlock()
 	if connection := signal.take(instanceID); connection != nil {
-		go func() { _ = connection.Close(websocket.StatusPolicyViolation, reason) }() //nolint:errcheck // it is ended
+		guard.GoCall(func() error {
+			_ = connection.Close(websocket.StatusPolicyViolation, reason) //nolint:errcheck // it is ended
+			return nil
+		}, func(error) {})
 	}
 }
 

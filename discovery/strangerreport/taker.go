@@ -19,6 +19,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/kstenerud/orpheum/pkg/atomics"
+	"github.com/kstenerud/orpheum/pkg/guard"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 	"github.com/kstenerud/orpheum/pkg/tokenbucket"
 )
@@ -202,7 +203,8 @@ func (taker *Taker) Take(ctx context.Context, site string, body []byte) {
 		outcome.kept = 1
 	}
 	if taker.count(outcome) {
-		go taker.logCounts(context.WithoutCancel(ctx))
+		counting := context.WithoutCancel(ctx)
+		guard.Go(counting, taker.logger, "strangerReportCounts", func() { taker.logCounts(counting) })
 	}
 }
 

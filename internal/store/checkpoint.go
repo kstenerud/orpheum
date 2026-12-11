@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // sqliteAutocheckpointPages is SQLite's own wal_autocheckpoint, which a database without a
@@ -120,7 +121,9 @@ func startCheckpointer(
 		onCheckpoint: options.onCheckpoint, truncateAfterPages: truncateAfterPages, stop: stop,
 		done: make(chan struct{}),
 	}
-	go checkpoints.run(running)
+	// A checkpointer that panics ends, its done closed, and the store goes on: SQLite's own
+	// checkpoints at commit keep the log from growing without end.
+	guard.GoCall(func() error { checkpoints.run(running); return nil }, func(error) {})
 	return checkpoints, nil
 }
 

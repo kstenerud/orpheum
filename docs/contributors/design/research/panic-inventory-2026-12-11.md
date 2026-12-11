@@ -54,11 +54,13 @@ point.
 | `internal/core/events/events.go` `tellOne` | one listener | yes, without the stack and not counted | `guard.Call`, with the stack, counted |
 | HTTP: core API (`serve.go`, `https.go`) | one request | net/http's recover; no answer | `guard.HTTPServer` + `api.AnswerPanicked` (D675 §8) |
 | HTTP: node channel (`nodes.go`), byte socket (`node.go`), discovery dev (`dev_discovery.go`), own discovery (`own_discovery_tls.go`) | one request | net/http's recover | `guard.HTTPServer`, plain 500 |
-| `internal/core/rtcapi/channel.go` `serveGuarded` | one data-channel request | yes, its own recover | left: to move onto `guard.Call` |
-| `internal/core/api/live_socket.go:113`, `together_socket.go:138` | a socket's reader goroutine, each message | no | left |
+| `internal/core/rtcapi/channel.go` `serveGuarded` | one data-channel request | yes, its own recover | `guard.Call`; every pion callback through `guard.Callback` |
+| `internal/core/api/live_socket.go`, `together_socket.go` | one socket message | no | `guard.Run` per message (`liveMessage`, `togetherMessage`): dropped, logged, and the connection reads on |
 | `internal/core/nodes` node messages | one node message | inside the node channel's HTTP handler, so net/http's recover ended the whole channel | `guard.HTTPServer` on the channel; a per-message edge is left |
-| `internal/node/agent/working.go:153` | one command | yes, its own recover | left: to move onto `guard.Call` |
-| play session (core `playback`, node `execx`) | one session | no | left |
+| `internal/node/agent/working.go` | one job | yes, its own recover | `guard.Call` inside `guard.GoCall`: the job is reported crashed to the core with the panic and stack |
+| `internal/node/agent/agent.go` session tasks | a node session | no | judged unsound to continue (a half-posted change list): the panic cancels the session, and the node says hello again |
+| a run (node `execx`, `fdproxy`) | one FFmpeg run | no | a panic watching the run, or serving its film, fails and stops that run; the node goes on |
+| `internal/node/diskwatch` operation, `byteserver` shared read | one operation, one read | no | answered with the panic (diskwatch) or 500 (byteserver); the root or place is free for the next |
 | provider calls (`internal/core/metadata`) | one call | inside a job, so the job's guard | covered by the job's edge |
 | the repo's own `On…` subscriptions (`OnChange`, `OnPassOwed`, `OnCancel`, `OnOverdue`, …) | a callback | runs on the caller's goroutine | covered by the caller's edge; no own guard needed |
 
@@ -81,65 +83,31 @@ point.
 | `dev_discovery.go`, `own_discovery_tls.go` | close on context end | one-shot | no | `guard.AfterContext` |
 | `own_discovery_tls.go` | certificate renewal | needed loop | no | `guard.Go` + `guard.Loop` "discoveryCertificate" |
 
-### Goroutine tops left to convert
+### Goroutine tops elsewhere (converted)
 
-Each of these is a bare `go`, a `sync.WaitGroup.Go`, a `context.AfterFunc` or a `time.AfterFunc`.
-None was caught before. A panic in any of them still ends the process.
+Every bare `go`, `sync.WaitGroup.Go`, `context.AfterFunc` and `time.AfterFunc` in the core, the
+node, the relay, the store, `platform/outbound` and the public discovery now starts through
+`pkg/guard`, except the sites listed below. Where a logger is in reach, it uses `Go`, `Group.Go`
+or `AfterContext`. The needed loops use `Loop`: the relay's idle sweep and days, `watch`'s kernel
+watch, and the discovery's signalling. Where there is no logger, it uses `GoCall`: the store's
+checkpointer, the dialler's race, and the node's hand-overs in `execx`, `diskwatch`,
+`diskschedule`, `chunks`, `fdproxy` and `byteserver`. A `GoCall` hands a panic to its waiter as
+the failure, and closes or hands over in a `defer`, so no waiter waits for ever. pion's callbacks
+run through `guard.Callback` or `guard.CallbackOf`.
 
-- **Core:**
-  - `api/live_socket.go:113`
-  - `api/together_socket.go:138`
-  - `problemreport/keeper.go:254`, `:272`
-  - `home/address.go:331`
-  - `discovery/signal.go:110`, `:192`, `:193`, `:214`, `:366`
-  - `discovery/discovery.go:515`
-  - `ownrelay/pair.go:58`
-  - `ownrelay/recentlog.go:54`
-  - `portmap/upnp.go:98`
-  - `portmap/pcp.go:108`
-  - `reachability/reachability.go:268`
-  - `rtcapi/rtcapi.go:244` (`go paced.run()`), `:489`, `:587`, `:641`
-  - `rtcapi/channel.go:123`
-  - `rtcapi/ended.go:105`
-  - `rtcapi/relay_failed.go:165`
-- **pion callbacks** (run on pion's goroutines):
-  - `rtcapi/rtcapi.go:496` `OnConnectionStateChange`, `:517` `OnDataChannel`, `:583` `OnICECandidate`
-  - `rtcapi/channel.go:113` `OnClose`, `:122` `OnMessage`
-  - `rtcapi/ended.go:103` `OnClose`
-  - `rtcapi/verdict.go:50` `OnOpen`
-  - `rtcapi/writer.go:80` `OnBufferedAmountLow`
-- **Media node:**
-  - `agent/agent.go:428`, `:430`, `:432`, `:655`
-  - `agent/answer.go:163`
-  - `agent/subtitle.go:119`, `:135`
-  - `agent/working.go:148`, `:189`
-  - `byteserver/probe.go:48`
-  - `byteserver/folders.go:107`
-  - `chunks/trace.go:87`
-  - `diskschedule/device.go:124`
-  - `diskwatch/gate.go:110`, `:120`, `:130`, `:137`
-  - `execx/process_linux.go:51`
-  - `execx/execx.go:423`, `:447`, `:468`, `:520`, `:597`, `:657`
-  - `execx/film.go:244`
-  - `fdproxy/channel.go:175`, `:269`
-  - `speedtrial/trials.go:96`
-  - `watch/watcher.go:195`
-  - `watch/inotify_linux.go:86`, `:90`
-- **Shared:**
-  - `store/checkpoint.go:123` (no logger: `guard.GoCall`)
-  - `platform/outbound/dial.go:67`, `:72`, `:80`, `:85`, `:91` (no logger: `guard.GoCall`)
-  - `platform/turnserver/allocate.go:32`
-  - `relay/relay.go:166`, `:170`
-  - `relay/household.go:201`, `:214`, `:247`
-  - `relay/ledger.go:375`
-- **Public discovery:**
-  - `discovery/single/client.go:360`
-  - `discovery/single/signal.go:115`
-  - `discovery/strangerreport/taker.go:205`
-- **Test support** (exempt from the gate, as tests are):
-  - `core/nodes/nodestest/resolver.go:61`
-  - `core/rtcapi/rtcapitest/client.go:538`, `:560`, `:573`
-  - `testutil/fixturetree.go:194`
+### Not converted
+
+Each is a `context.AfterFunc` whose body is one standard-library `Close` or `SetDeadline`, in a
+function with no logger in reach. A panic there would be a library fault, which the restart
+policy covers.
+
+- `core/ownrelay/pair.go:58` and `core/ownrelay/recentlog.go:54` (`conn.Close`)
+- `core/portmap/pcp.go:108`, `core/portmap/upnp.go:98` and
+  `core/reachability/reachability.go:268` (a deadline in the past)
+- `platform/turnserver/allocate.go:32` (`packets.Close`)
+
+Test support is exempt, as tests are: `core/nodes/nodestest/resolver.go`,
+`core/rtcapi/rtcapitest/client.go` and `testutil/fixturetree.go`.
 
 ## State that may be unsound after a recovered panic
 
@@ -150,8 +118,13 @@ None was caught before. A panic in any of them still ends the process.
   be read for this before it is trusted. That reading is not done on this branch.
 - **A one-shot goroutine whose result a waiter needs** (the dialler's race, the checkpointer's
   done channel, the node's per-session readers) leaves its waiter waiting if it panics before the
-  hand-over. `guard.GoCall` hands a panic over as the failure, and is meant for these. Until they
-  are converted, such a panic kills the process instead.
+  hand-over. These now run through `guard.GoCall`, which hands a panic over as the failure, with
+  the hand-over or close in a `defer`. Two rely on something else. A checkpointer that panics
+  stops checkpointing, and SQLite's own checkpoint at commit keeps the log bounded. A progress
+  reading in `execx` that panics relies on the run's stall watchdog to stop the run.
+- **The together hub** releases its lock by `defer`. But a message whose handling panics part way
+  can leave its session's state half changed, and the session goes on with it. This is not fixed
+  here.
 - **Locks.** `identify/rescan.go`'s count lock is released by `defer`
   (`TestRescan_AnEndThatPanickedLeavesTheNextEndFreeToRun`). `IdentifyOwed` takes and drops
   `owed.mutex` around a loop without a `defer`. Nothing between its lock and unlock can panic
@@ -173,7 +146,7 @@ None was caught before. A panic in any of them still ends the process.
   - The only `panic(` in non-test code is `guard.Handler`'s re-panic of `http.ErrAbortHandler`,
     which net/http handles.
 - **Goroutines a library starts:** net/http's connection goroutines (net/http recovers handler
-  panics itself), pion's (its callbacks are left to convert, above), coder/websocket's, and
+  panics itself), pion's (our callbacks on them are guarded, above), coder/websocket's, and
   SQLite's (none: it is pure Go and synchronous). A panic in a library's own code on its own
   goroutine cannot be caught from outside. The restart policy covers it.
 - **cgo:** the module builds without cgo (`CGO_ENABLED=0` in the images), so there is no C crash
