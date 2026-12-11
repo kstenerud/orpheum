@@ -5356,3 +5356,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
   a machine with a card shows it. On staging, after `./staging up`, the node's start line
   `nodeEncoderChosen` says `chosenEncoder=h264_vaapi`, and no `nodeEncodesInSoftware` warning
   precedes it. Passed (the lead, staging's NUC7, 2026-12-10).
+- [ ] **VQ482** — A page that gave up on a cast leaves no Cast session behind in Chrome on a
+  computer (the 12-12 batch, item 3; built in "fix(cast): a page leaves a Cast session it gave up
+  on before it asks for the next"). Neither fault recurs at will, so the walk watches for them.
+  Only Chrome on a computer with a Chromecast shows it. On staging, with Chrome on the owner's Mac
+  and the Pixel as a second sender:
+  1. Cast a film from the Pixel. Then cast another from the Mac to the same Chromecast. Report
+     whether the Mac's cast starts, and if it does not, whether the Mac's page says "the Google
+     Cast device did not say it was ready in time".
+  2. If it failed, open Chrome's own Cast menu on the Mac. Report whether it still shows "Stop
+     casting" for the Chromecast.
+  3. Without stopping it there, press Chromecast on the Mac's page again and pick the device.
+     Report whether the cast starts.
+  (`web/apps/web/src/cast-sdk.test.ts`)

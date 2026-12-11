@@ -1993,6 +1993,27 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   (developers.google.com/cast/docs/reference/web_sender/cast.framework.CastSession,
   developers.google.com/cast/docs/design_checklist/sender), read 2026-11-26.
 
+### Chrome on a computer may keep a Cast session its page left, and casts again only once it is stopped
+
+- **Technology:** Chrome on the owner's Mac as a Cast sender, the Cast Web Sender SDK in the page,
+  casting to a third-generation Chromecast; 2026-12-09.
+- **Symptom:** after a cast whose receiver never said it was ready, the page gave up, yet Chrome's
+  own Cast menu still showed "Stop casting" for the device, and the page could not cast again until
+  the owner stopped it there (the owner, staging, 2026-12-09).
+- **Cause:** not known. The page's leave (`endSession(false)`) asks the SDK to leave the session
+  without stopping its receiver application and waits on no answer; where the application has gone
+  already, the leave seemingly does not take, and the context goes on holding the session as its
+  current one. It has not recurred at will.
+- **What we do:** the page keeps each session it left with its leave, answered once the SDK says
+  `SESSION_ENDED` or after a second. Before it asks for a session, a session it left that the
+  context still holds as current is waited on, and left again where it is still held
+  (`web/apps/web/src/cast-sdk.ts`'s `leaveHeldSession`; `cast-sdk.test.ts`, "a Cast session the
+  page left"). It still never stops the receiver application, which another sender may hold
+  (D661). VQ482 watches for it on the Mac.
+- **Evidence:** the owner's report on staging, 2026-12-09 (the plan
+  `navigation-and-widgets-answers-2026-10-27.md`, "a second person's cast to a Chromecast already
+  casting never starts", item 5).
+
 ### Chrome on Android keeps a Cast session that can no longer send once the phone's network has come back
 
 - **Technology:** Chrome on Android (a Pixel 3a) as a Cast sender, the Cast Web Sender SDK in the

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   castSenderScript,
   castSenderScriptAddress,
+  channelOf,
   isCancelledByThePerson,
   onCastSessionJoined,
   openCastSession,
@@ -18,6 +19,7 @@ function givenARequestFailing(code: string, states: readonly string[]): void {
   const listeners: ((event: unknown) => void)[] = [];
   const castContext = {
     setOptions: () => undefined,
+    getCurrentSession: () => null,
     addEventListener: (_type: unknown, listener: (event: unknown) => void) => {
       listeners.push(listener);
     },
@@ -157,5 +159,92 @@ describe("a Cast session the page has without the picker", () => {
     current = running;
     say("SESSION_RESUMED");
     expect(told).toEqual([running, resumed, startedLater]);
+  });
+});
+
+/**
+ * Puts a Cast context on the page's globals holding session as its current one, whose leave
+ * (endSession(false)) Chrome takes only at the takesAt'th asking, ending it with SESSION_ENDED; told
+ * is each call made of it, in order.
+ */
+function givenAHeldSession(takesAt: number): { session: object; told: string[] } {
+  const listeners: ((event: unknown) => void)[] = [];
+  const told: string[] = [];
+  let current: unknown;
+  let leaves = 0;
+  const session = {
+    getCastDevice: () => ({ friendlyName: "Living room" }),
+    sendMessage: async () => {
+      await Promise.resolve();
+    },
+    endSession: (isStopping: boolean) => {
+      told.push(`endSession(${String(isStopping)})`);
+      leaves += 1;
+      if (leaves === takesAt) {
+        current = null;
+        for (const listener of [...listeners]) {
+          listener({ sessionState: "SESSION_ENDED" });
+        }
+      }
+    },
+  };
+  current = session;
+  const castContext = {
+    setOptions: () => undefined,
+    getCurrentSession: () => current,
+    addEventListener: (_type: unknown, listener: (event: unknown) => void) => {
+      listeners.push(listener);
+    },
+    removeEventListener: (_type: unknown, listener: (event: unknown) => void) => {
+      listeners.splice(listeners.indexOf(listener), 1);
+    },
+    requestSession: async () => {
+      told.push("requestSession");
+      await Promise.resolve();
+      current = { name: "picked" };
+    },
+  };
+  Reflect.set(globalThis, "cast", {
+    framework: {
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the Cast SDK's own names
+      CastContext: { getInstance: () => castContext },
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the Cast SDK's own names
+      CastContextEventType: { SESSION_STATE_CHANGED: "sessionstatechanged" },
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the Cast SDK's own names
+      SessionState: {
+        // eslint-disable-next-line @typescript-eslint/naming-convention -- the Cast SDK's own names
+        SESSION_STARTING: "SESSION_STARTING",
+        // eslint-disable-next-line @typescript-eslint/naming-convention -- the Cast SDK's own names
+        SESSION_ENDING: "SESSION_ENDING",
+        // eslint-disable-next-line @typescript-eslint/naming-convention -- the Cast SDK's own names
+        SESSION_ENDED: "SESSION_ENDED",
+      },
+    },
+  });
+  return { session, told };
+}
+
+describe("a Cast session the page left", () => {
+  it("is left again before the next request where Chrome still holds it, without stopping its receiver", async () => {
+    // The owner's Mac, 2026-12-09: Chrome kept the session its page had given up on, and the page
+    // could cast again only once the owner stopped it in Chrome's own menu.
+    vi.useFakeTimers();
+    try {
+      const { session, told } = givenAHeldSession(2);
+      channelOf(session, "urn:x-cast:test").finish(undefined);
+      const opened = openCastSession("ABCD1234");
+      await vi.advanceTimersByTimeAsync(1000);
+      await opened;
+      expect(told).toEqual(["endSession(false)", "endSession(false)", "requestSession"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("is waited on to end before the next request, and not left twice where its leave took", async () => {
+    const { session, told } = givenAHeldSession(1);
+    channelOf(session, "urn:x-cast:test").finish(undefined);
+    await openCastSession("ABCD1234");
+    expect(told).toEqual(["endSession(false)", "requestSession"]);
   });
 });

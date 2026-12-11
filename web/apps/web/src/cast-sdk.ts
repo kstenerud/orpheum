@@ -221,6 +221,7 @@ export function onCastSessionJoined(
  */
 export async function openCastSession(appId: string): Promise<unknown> {
   const context = castContextFor(appId);
+  await leaveHeldSession(context);
   // A session starts only once a device is picked: none heard starting, the picker was closed.
   const changed = at(
     globalThis,
@@ -323,7 +324,8 @@ export function channelOf(session: unknown, namespace: string): CastChannel {
         // Not sent: the session is left all the same, the receiver's idle close its end (idle.ts).
       }
       // Left at once, the message sent first: the SDK sends in order, and leaving waits on no answer.
-      call(session, "endSession", false);
+      // The leave is kept for the next request to wait on (leaveHeldSession), not waited on here.
+      void leave(session);
     },
     stopOlderReceiver: () => {
       call(session, "endSession", true);
@@ -340,7 +342,7 @@ export function channelOf(session: unknown, namespace: string): CastChannel {
  * before SESSION_ENDED; a device switched off or lost ends the session with SESSION_ENDED alone
  * (D552 §5).
  */
-function onSessionEnded(session: unknown, listener: (isStoppedThere: boolean) => void): void {
+function onSessionEnded(session: unknown, listener: (isStoppedThere: boolean) => void): () => void {
   const context = castContext();
   const changed = at(
     globalThis,
@@ -371,4 +373,70 @@ function onSessionEnded(session: unknown, listener: (isStoppedThere: boolean) =>
     listener(isEnding);
   };
   call(context, "addEventListener", changed, heard);
+  return () => {
+    call(context, "removeEventListener", changed, heard);
+  };
+}
+
+/**
+ * How long a leave of a session may take to be heard, in milliseconds: the next request waits on it
+ * no longer, its two waits well within the five seconds Chrome keeps the person's press as theirs,
+ * which its picker needs.
+ */
+const leaveHeardWithinMs = 1000;
+
+/**
+ * Each session the page left (finish), with its leave: answered once the SDK says it ended, or at
+ * leaveHeardWithinMs where it says nothing.
+ */
+const leaves = new WeakMap<object, Promise<void>>();
+
+/**
+ * Leaves session without stopping its receiver application (D661), and keeps the leave: the session
+ * is the page's no longer, though Chrome may go on holding it (docs/contributors/idiosyncrasies.md).
+ */
+function leave(session: unknown): Promise<void> {
+  const left = new Promise<void>((resolve) => {
+    let stopHearing = (): void => undefined;
+    const timer = setTimeout(() => {
+      try {
+        stopHearing();
+      } finally {
+        resolve();
+      }
+    }, leaveHeardWithinMs);
+    try {
+      stopHearing = onSessionEnded(session, () => {
+        clearTimeout(timer);
+        resolve();
+      });
+    } catch {
+      // No context to hear the end from: the SDK is gone, and the session with it.
+      clearTimeout(timer);
+      resolve();
+    }
+  });
+  if (typeof session === "object" && session !== null) {
+    leaves.set(session, left);
+  }
+  call(session, "endSession", false);
+  return left;
+}
+
+/**
+ * Before the page asks for a session, a session it left that Chrome still holds as current is waited
+ * on to end, and left again where its leave did not take: the owner's Mac, 2026-12-09, kept a session
+ * its page had given up on, and could cast again only once the owner stopped it in Chrome's own menu.
+ */
+async function leaveHeldSession(context: unknown): Promise<void> {
+  const held = (): unknown => call(context, "getCurrentSession");
+  const session = held();
+  const leaving = typeof session === "object" && session !== null ? leaves.get(session) : undefined;
+  if (leaving === undefined) {
+    return;
+  }
+  await leaving;
+  if (held() === session) {
+    await leave(session);
+  }
 }
