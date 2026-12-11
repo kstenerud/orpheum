@@ -372,8 +372,20 @@ export class PlaybackSession {
 
   /** Sends a report now, of where the video attached to the playback now last held media. */
   reportNow(): void {
+    void this.reportedNow();
+  }
+
+  /**
+   * Sends a report now, as reportNow does, and answers once the core has answered it, taken or not:
+   * where the video stood is at the core then (D675 §9's receiver ends its cast after it).
+   */
+  async reportedNow(): Promise<void> {
     const reports = this.attachedNow()?.reports;
-    reports?.reporter.flush(reports.lastPositionMs());
+    if (reports === undefined) {
+      return;
+    }
+    reports.reporter.flush(reports.lastPositionMs());
+    await reports.reporter.settled();
   }
 
   /** Ends the session: its playbacks let go of for leftFor, and a decision still asked for too. */

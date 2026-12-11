@@ -111,6 +111,8 @@ export class PlayReporter {
   private framesSent: FramesShown | undefined;
   private openSpan: { fromPositionMs: number; startedMonoMs: number } | undefined;
   private isSending = false;
+  /** Those waiting for the reports in flight and asked after them to be answered (settled). */
+  private settledWaiters: (() => void)[] = [];
   private isRefused = false;
   /**
    * The report whose sending failed, sent again as it was, under its own reportSeq: if its answer
@@ -378,6 +380,32 @@ export class PlayReporter {
     this.flushAsked = { positionMs, isLeaving: isLeaving || (this.flushAsked?.isLeaving ?? false) };
   }
 
+  /**
+   * Answers once the report in flight, and any asked while it was, has been answered, taken or not:
+   * at once where none is in flight. What was flushed before it is at the core then, where it was
+   * taken (the core keeps a report's position before it answers).
+   */
+  async settled(): Promise<void> {
+    if (!this.isSending) {
+      return;
+    }
+    await new Promise<void>((resolve) => {
+      this.settledWaiters.push(resolve);
+    });
+  }
+
+  /** Answers those waiting for settled where nothing is in flight now. */
+  private tellSettled(): void {
+    if (this.isSending) {
+      return;
+    }
+    const waiters = this.settledWaiters;
+    this.settledWaiters = [];
+    for (const each of waiters) {
+      each();
+    }
+  }
+
   private transmit(report: PlayReport, isLeaving: boolean): void {
     this.isSending = true;
     this.send(report, { isLeaving }).then(
@@ -389,16 +417,18 @@ export class PlayReporter {
         if (asked !== undefined) {
           this.flush(asked.positionMs, asked.isLeaving);
         }
+        this.tellSettled();
       },
       (cause: unknown) => {
         this.isSending = false;
         if (cause instanceof ReportRefused) {
           this.isRefused = true;
-          return;
+        } else {
+          // Kept to go again as it was, under its own number: the server may have taken it.
+          this.unsent = report;
+          this.flushAsked = undefined;
         }
-        // Kept to go again as it was, under its own number: the server may have taken it.
-        this.unsent = report;
-        this.flushAsked = undefined;
+        this.tellSettled();
       },
     );
   }

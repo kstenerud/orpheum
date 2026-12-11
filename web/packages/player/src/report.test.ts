@@ -152,6 +152,43 @@ describe("reporting play state", () => {
     expect(sent[1]?.positionMs).toBe(7000);
   });
 
+  it("settles once the report in flight and the one asked after it are answered, taken or not (D675 §9)", async () => {
+    const answers: { readonly position: number; readonly answer: (isTaken: boolean) => void }[] =
+      [];
+    const reporter = new PlayReporter(
+      async (report) => {
+        await new Promise<void>((resolve, reject) => {
+          answers.push({
+            position: report.positionMs,
+            answer: (isTaken) => {
+              if (isTaken) {
+                resolve();
+              } else {
+                reject(new Error("offline"));
+              }
+            },
+          });
+        });
+      },
+      counter(),
+      () => 0,
+    );
+    await reporter.settled(); // nothing in flight: at once
+    reporter.flush(1000);
+    reporter.flush(2000);
+    let isSettled = false;
+    void reporter.settled().then(() => {
+      isSettled = true;
+    });
+    answers[0]?.answer(true);
+    await settled();
+    expect(answers.map((each) => each.position)).toEqual([1000, 2000]);
+    expect(isSettled).toBe(false);
+    answers[1]?.answer(false);
+    await settled();
+    expect(isSettled).toBe(true);
+  });
+
   it("sends the report a leaving page asks as one to survive it, even one asked while another is in flight (L1)", async () => {
     const kept: boolean[] = [];
     const reporter = new PlayReporter(
