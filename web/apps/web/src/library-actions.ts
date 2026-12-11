@@ -16,7 +16,12 @@ import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { makeOrHold, type ChangePreview, type WarnedChange } from "./change-preview.ts";
+import {
+  makeOrHold,
+  type AskedChange,
+  type ChangePreview,
+  type WarnedChange,
+} from "./change-preview.ts";
 import { isAtOrInside } from "./folder-nesting.ts";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import {
@@ -109,6 +114,15 @@ type Refused = (cause: unknown) => string | undefined;
 type Action = (idempotencyKey: string) => Promise<void>;
 
 /**
+ * How a change asked through its preview is made: the refusal's words where the page knows better,
+ * and the change whose own confirm asks it whatever the preview says (AskedChange).
+ */
+interface WarnedHow {
+  readonly refused?: Refused;
+  readonly asked?: AskedChange;
+}
+
+/**
  * The library's note, and its actions run one at a time: the note says what an action asked for,
  * or what went wrong with it. A change to its folders is asked through its preview first (D671 §6):
  * made at once where the preview warns of nothing, else held, and made only once the admin goes on.
@@ -117,7 +131,7 @@ function useLibraryNote(): {
   readonly note: string;
   readonly setNote: (note: string) => void;
   readonly act: (action: Action, refused?: Refused) => void;
-  readonly warned: (preview: () => Promise<ChangePreview>, make: Action, refused?: Refused) => void;
+  readonly warned: (preview: () => Promise<ChangePreview>, make: Action, how?: WarnedHow) => void;
   readonly held: WarnedChange | undefined;
   readonly dismiss: () => void;
   readonly isActing: boolean;
@@ -135,19 +149,19 @@ function useLibraryNote(): {
       }
     });
   };
-  const warned = (preview: () => Promise<ChangePreview>, make: Action, refused?: Refused): void => {
+  const warned = (preview: () => Promise<ChangePreview>, make: Action, how?: WarnedHow): void => {
+    const { refused, asked } = how ?? {};
     act(async (idempotencyKey) => {
       await makeOrHold(t, {
         preview,
         make: () => make(idempotencyKey),
         hold: (warnings) => {
-          setHeld({
-            warnings,
-            go: () => {
-              act(make, refused);
-            },
-          });
+          const go = (): void => {
+            act(make, refused);
+          };
+          setHeld(asked === undefined ? { warnings, go } : { warnings, go, asked });
         },
+        isAlwaysHeld: asked !== undefined,
       });
     }, refused);
   };
@@ -216,7 +230,8 @@ function useFolderActions(
         reload();
       };
       if (answer.kind === "retire") {
-        warned(() => requests.previewRetire(root), answered);
+        // The preview is the confirm: held, and so asked, even where nothing moves elsewhere.
+        warned(() => requests.previewRetire(root), answered, { asked: "retire" });
       } else {
         act(answered);
       }
@@ -239,8 +254,12 @@ function useFolderActions(
         // The server refuses a folder at or inside one the library reads, and one another library
         // has; the note names that folder (the first beta install, 2026-11-19, #17; D671 §2), any
         // other refusal problemText's words.
-        (cause) =>
-          isRefusedAt(cause, "body.path") ? addRefusal(t, { to, libraryId, libraries }) : undefined,
+        {
+          refused: (cause) =>
+            isRefusedAt(cause, "body.path")
+              ? addRefusal(t, { to, libraryId, libraries })
+              : undefined,
+        },
       );
     },
     giveRoot: (root, to) => {
@@ -253,10 +272,12 @@ function useFolderActions(
           reload();
         },
         // Refused where the other library reads the folder already, or one above it.
-        (cause) =>
-          isRefusedAt(cause, "body.path")
-            ? t("libraries.giveRefused", { path: root.rootPath, library: to.name })
-            : undefined,
+        {
+          refused: (cause) =>
+            isRefusedAt(cause, "body.path")
+              ? t("libraries.giveRefused", { path: root.rootPath, library: to.name })
+              : undefined,
+        },
       );
     },
   };

@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { AddRoot } from "./add-root.tsx";
 import { BusyGroup } from "./busy-group.tsx";
 import { ChangeConfirm } from "./change-confirm.tsx";
+import type { WarnedChange } from "./change-preview.ts";
 import { folderNesting, type FolderNesting } from "./folder-nesting.ts";
 import { useLibraryActions, type FolderGive, type RootAnswer } from "./library-actions.ts";
 import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
@@ -122,10 +123,48 @@ function RootNesting(props: { readonly nesting: FolderNesting }): JSX.Element | 
 }
 
 /**
+ * Removing a folder from its library, asked once (the owner, 2026-12-11: the preview is the
+ * confirmation): what it loses, then what its preview says moves (D671 §6), and Cancel, focused as it
+ * opens, beside the irreversible action, as it cannot be undone (ui.md rule 8).
+ */
+function RetireConfirm(props: {
+  readonly change: WarnedChange;
+  readonly onClose: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <ConfirmDialog
+      question={t("libraries.retireRootHeading")}
+      consequence={t("libraries.retireRootConsequence")}
+      confirmLabel={t("libraries.retireRootConfirm")}
+      lines={props.change.warnings}
+      onConfirm={props.change.go}
+      onClose={props.onClose}
+    />
+  );
+}
+
+/** The confirm of a change held for the admin's answer: a retire's own, any other the change's. */
+function HeldConfirm(props: {
+  readonly held: WarnedChange | undefined;
+  readonly onClose: () => void;
+}): JSX.Element | null {
+  const { held, onClose } = props;
+  if (held === undefined) {
+    return null;
+  }
+  return held.asked === "retire" ? (
+    <RetireConfirm change={held} onClose={onClose} />
+  ) : (
+    <ChangeConfirm change={held} onClose={onClose} />
+  );
+}
+
+/**
  * A folder's two actions, rarely used, under its own "…" (ui-audit-2026-11-04.md §3, A library):
  * removing it from the library (retiring it, D231 §7), and moving it where it now is, where there is
  * a place to move it to. Each opens a dialog whose least harmful choice, keeping it, is focused as it
- * opens.
+ * opens: removing it, once its preview has answered (RetireConfirm).
  */
 function RootRepairs(props: {
   readonly root: Root;
@@ -137,18 +176,11 @@ function RootRepairs(props: {
   const { t } = useTranslation();
   const { root, give } = props;
   const from = { nodeName: root.nodeName, path: root.rootPath };
+  // Its preview is asked first and is its confirm (RetireConfirm), the one question asked.
   const retire: MoreAction = {
     key: "retire",
     label: t("libraries.retireRoot"),
-    dialog: (close) => (
-      <ConfirmDialog
-        question={t("libraries.retireRootHeading")}
-        consequence={t("libraries.retireRootConsequence")}
-        confirmLabel={t("libraries.retireRootConfirm")}
-        onConfirm={props.onRetire}
-        onClose={close}
-      />
-    ),
+    onChoose: props.onRetire,
   };
   const repoint: MoreAction = {
     key: "repoint",
@@ -605,9 +637,7 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
           }}
         />
       </BusyGroup>
-      {actions.held === undefined ? null : (
-        <ChangeConfirm change={actions.held} onClose={actions.dismiss} />
-      )}
+      <HeldConfirm held={actions.held} onClose={actions.dismiss} />
     </section>
   );
 }

@@ -30,10 +30,19 @@ export interface ChangeWarning {
   readonly isLoud: boolean;
 }
 
+/**
+ * A change whose preview is its own confirm, held whatever the preview says: a folder's retiring,
+ * which cannot be undone, so asks first even where nothing moves to another library (ui.md rule 8;
+ * the owner, 2026-12-11: the preview is the confirmation, the second dialog is dropped).
+ */
+export type AskedChange = "retire";
+
 /** A change held for the admin's answer: what it would do, and making it. */
 export interface WarnedChange {
   readonly warnings: readonly ChangeWarning[];
   readonly go: () => void;
+  /** The change whose own confirm asks it; absent where the change confirm asks. */
+  readonly asked?: AskedChange;
 }
 
 /**
@@ -96,7 +105,8 @@ export function changeWarnings(t: TFunction, preview: ChangePreview): readonly C
 
 /**
  * A change asked through its preview: made at once where the preview warns of nothing, else held,
- * with what it would do, for the admin's answer. The preview's failure is the change's.
+ * with what it would do, for the admin's answer; a change that is always asked (isAlwaysHeld) is
+ * held either way. The preview's failure is the change's.
  */
 export async function makeOrHold(
   t: TFunction,
@@ -104,10 +114,11 @@ export async function makeOrHold(
     readonly preview: () => Promise<ChangePreview>;
     readonly make: () => Promise<void>;
     readonly hold: (warnings: readonly ChangeWarning[]) => void;
+    readonly isAlwaysHeld?: boolean;
   },
 ): Promise<void> {
   const warnings = changeWarnings(t, await change.preview());
-  if (warnings.length === 0) {
+  if (warnings.length === 0 && change.isAlwaysHeld !== true) {
     await change.make();
     return;
   }

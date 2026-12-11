@@ -13,6 +13,7 @@ import {
   click,
   mount,
   servedBy,
+  settleAnswers,
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
@@ -101,7 +102,7 @@ const report: SystemReport = {
   unread: [],
 };
 
-it("retires a root only once the admin confirms, and keeping it sends nothing (D231 §7)", async () => {
+it("retires a root only once the admin confirms its preview, asked once, and Cancel sends nothing (D231 §7)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(
     {
@@ -122,8 +123,14 @@ it("retires a root only once the admin confirms, and keeping it sends nothing (D
   // focus arrives on Cancel (D421, D538 §4; dangerous-choices.browser.test.tsx).
   const repairs = (): HTMLElement | undefined =>
     buttonNamed(container, "More for local: /media/films");
+  const retires = (): Heard[] =>
+    heard.filter((each) => each.methodAndPath === "POST /libraries/3/roots/retire");
   await click(repairs());
   await click(buttonWithText(container, "Remove this folder from the library…"));
+  await settleAnswers();
+  // Its preview is asked first and is the one question, even where nothing moves to another library
+  // (the owner, 2026-12-11: the preview is the confirmation).
+  expect(container.querySelectorAll("dialog")).toHaveLength(1);
   expect(container.querySelector("dialog")?.textContent).toContain(
     "it is never scanned again; what was watched is kept. If the folder only moved, say where it is now instead.",
   );
@@ -136,15 +143,21 @@ it("retires a root only once the admin confirms, and keeping it sends nothing (D
   );
   await click(buttonWithText(container, "Cancel"));
   expect(container.querySelector("dialog")).toBeNull();
+  expect(retires()).toEqual([]);
   await click(repairs());
   await click(buttonWithText(container, "Remove this folder from the library…"));
+  await settleAnswers();
   await click(buttonWithText(container, "Remove the folder"));
-  // Its preview asked first; nothing moves, so no other question (D671 §6).
+  await settleAnswers();
+  // The confirm's own button retires it: no other question follows.
+  expect(container.querySelector("dialog")).toBeNull();
+  const preview = {
+    methodAndPath: "POST /libraries/3/roots/retire/preview",
+    body: { nodeName: "local", path: "/media/films" },
+  };
   expect(heard.filter((each) => each.methodAndPath.startsWith("POST"))).toEqual([
-    {
-      methodAndPath: "POST /libraries/3/roots/retire/preview",
-      body: { nodeName: "local", path: "/media/films" },
-    },
+    preview,
+    preview,
     {
       methodAndPath: "POST /libraries/3/roots/retire",
       body: { nodeName: "local", path: "/media/films" },
@@ -212,7 +225,7 @@ function joinsEverything(count: number, isReaching: boolean): typeof nothingMove
   };
 }
 
-it("retiring a folder whose videos would go to another library says so first, loudly where people gain reach, and Cancel sends nothing (D671 §6)", async () => {
+it("retiring a folder whose videos would go to another library says so in its one question, loudly where people gain reach, and Cancel sends nothing (D671 §6)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(
     {
@@ -228,13 +241,14 @@ it("retiring a folder whose videos would go to another library says so first, lo
   const retire = async (): Promise<void> => {
     await click(buttonNamed(container, "More for local: /media/films"));
     await click(buttonWithText(container, "Remove this folder from the library…"));
-    await click(buttonWithText(container, "Remove the folder"));
+    await settleAnswers();
   };
   const retired = (): number =>
     heard.filter((each) => each.methodAndPath === "POST /libraries/3/roots/retire").length;
   await retire();
   const dialog = container.querySelector("dialog");
-  expect(dialog?.textContent).toContain("Go ahead with this change?");
+  expect(container.querySelectorAll("dialog")).toHaveLength(1);
+  expect(dialog?.textContent).toContain("Remove this folder from the library?");
   expect(
     [...(dialog?.querySelectorAll("li") ?? [])].map((li) => [li.textContent, li.className]),
   ).toEqual([
@@ -251,7 +265,8 @@ it("retiring a folder whose videos would go to another library says so first, lo
   expect(container.querySelector("dialog")).toBeNull();
   expect(retired()).toBe(0);
   await retire();
-  await click(buttonWithText(container, "Go ahead"));
+  await click(buttonWithText(container, "Remove the folder"));
+  await settleAnswers();
   expect(retired()).toBe(1);
 });
 

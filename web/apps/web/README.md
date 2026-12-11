@@ -757,7 +757,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   for each folder one preview per library it would make; where nothing moves
   the change is made with no other question, else the confirm (`change-confirm.tsx`) lists what
   moves, a line on people gaining reach, videos changing kind or a folder inside one title's folder
-  in the irreversible red, and only Go ahead sends it. A folder is given from its "…" to a library
+  in the irreversible red, and only Go ahead sends it. Retiring a folder, which cannot be undone, is
+  asked once, by its preview always: its own confirm says what it loses and lists what moves, and
+  its Remove the folder retires it (the owner, 2026-12-11). A folder is given from its "…" to a library
   chosen among the others (D671 §8); a folder another library has is refused at its field, naming
   that library (D671 §2); and each folder says whose folder it is inside, or which libraries' folders
   inside it list what is under them (D671 §11, `folder-nesting.ts`). `src/retire.test.tsx`,
