@@ -62,6 +62,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Firefox on a Linux laptop never signed in to the production core ("can't reach the server from this network"); Chromium on it did. | [pion's UDP mux on every address gives several host candidates one socket, and a connection never chooses a pair](#pions-udp-mux-on-every-address-gives-several-host-candidates-one-socket-and-a-connection-never-chooses-a-pair) |
 | A dialog closed on Escape left focus on the page's start, not on the button that opened it. | [A modal dialog removed from the page while open gives focus back to nothing](#a-modal-dialog-removed-from-the-page-while-open-gives-focus-back-to-nothing) |
 | A name typed in a list's Sort and filter, then Escape, left the pop-up open and the name cleared. | [Escape in a search field with text clears it, and does not close the dialog around it](#escape-in-a-search-field-with-text-clears-it-and-does-not-close-the-dialog-around-it) |
+| On a phone held upright, the player's Report a problem showed for a moment and went, with the Settings menu it came from. | [A phone's keyboard turns the page's orientation to landscape](#a-phones-keyboard-turns-the-pages-orientation-to-landscape) |
 | Opening a drop-down mid-page scrolled the page up to its top first; closing it scrolled back to the button, not to where the page was. | [A modal dialog given position relative is laid out at the page's top, not the screen's](#a-modal-dialog-given-position-relative-is-laid-out-at-the-pages-top-not-the-screens) |
 | In Firefox a click on a control drawn over the film opened no menu; the film popped out, its place saying "This video is playing in Picture-in-Picture mode". | [Firefox's picture-in-picture toggle takes a click through the page's own controls over a video](#firefoxs-picture-in-picture-toggle-takes-a-click-through-the-pages-own-controls-over-a-video) |
 | On a Fire TV in Silk, Left and Right in an open drop-down left it open, focus on a place, where Chromium and Firefox close it. | [Silk on Fire TV: Left and Right in an open drop-down did not close it (unexplained)](#silk-on-fire-tv-left-and-right-in-an-open-drop-down-did-not-close-it-unexplained) |
@@ -2688,6 +2689,31 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   `position` is not `absolute` or `fixed` behaves as `absolute`, its containing block the initial
   containing block unless fixed. **[web]** no search: the session's search budget was spent
   (2026-10-28).
+
+
+### A phone's keyboard turns the page's orientation to landscape
+
+- **Technology:** the CSS `orientation` media feature (and `matchMedia`), with
+  `interactive-widget=resizes-content` in the viewport (D566), in Chrome on Android; Firefox on
+  Android resizes the page for its keyboard by default, so it does the same.
+- **Symptom:** on the test Pixel 3a, held upright, the player's ⁝ → Report a problem showed its
+  dialog for some 160 ms, then the dialog and the Settings button went: the controls had moved from
+  under the film to over it and back, drawn anew each time.
+- **Cause:** `orientation` compares the viewport's width and height, not the screen's. Focusing the
+  dialog's field brought up the keyboard, which with `resizes-content` shrank the window from 392×675
+  to 392×383: wider than tall, so `(orientation: portrait)` stopped matching while the phone stayed
+  upright. The layout keyed on it unmounted what the dialog was opened from.
+- **What we do:** whether the device is held upright is read from the screen
+  (`screen.orientation.type`, the Screen Orientation API), on a finger's pointer; the window's query
+  only where the browser has no `screen.orientation` (Safari before 16.4)
+  (`web/apps/web/src/input-mode.ts`, `isUpright`).
+- **Evidence:** **[measured]** the Pixel 3a's Chrome 159 through its DevTools (2026-12-11): the
+  textarea focused, `resize` to 392×383, then React removed the dialog and the Settings button was a
+  new element; no `cancel`, no Back; `upright.test.tsx` fails on the window's query alone. **[web]**
+  [csswg-drafts #3587](https://github.com/w3c/csswg-drafts/issues/3587), "Orientation does not
+  respect soft keyboard on mobile devices"; Chrome's
+  [viewport resize behaviour](https://developer.chrome.com/blog/viewport-resize-behavior) (Chrome 108
+  stopped resizing the layout viewport unless the page asks with `resizes-content`).
 
 ### Silk lays the page out each time a key focuses a button
 

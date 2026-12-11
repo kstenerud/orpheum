@@ -5457,3 +5457,17 @@ item, and the owner is given only the steps that table says the lead cannot do (
   (`web/apps/web/src/play-handover.test.ts`, `web/apps/web/src/sound.test.tsx`,
   `web/apps/web/src/film-fullscreen.test.ts`, `web/apps/web/src/video-pressed-for-play.test.tsx`,
   `web/packages/player/src/hidden.test.ts`)
+- [ ] **VQ486** — A phone's keyboard, opened by a dialog's field in the player, leaves the player's
+  controls where they are and the dialog open (built in "fix(web): a phone held upright stays
+  upright as its keyboard opens"). Before it, on the Pixel held upright, ⁝ → Report a problem
+  showed for some 160 ms and went, with the Settings button: the keyboard made the window wider
+  than tall (idiosyncrasies.md, a phone's keyboard turns the page's orientation). Only a phone's
+  keyboard shows it. On staging, on the Pixel in Chrome, held upright, out of full screen:
+  1. Play a film; press Settings (⁝) → Report a problem. Report whether the dialog stays open with
+     the keyboard up, and whether the controls under the film stay under it.
+  2. Type a few words, then Cancel. Report whether the controls are still under the film and ⁝
+     opens again.
+  3. Turn the phone on its side, then back upright. Report whether the controls move over the
+     picture on its side and back under it upright.
+  4. On a film whose file has a sound offset, press the Sound menu's Tell the admin. Report whether its Report a problem stays open.
+  (`web/apps/web/src/upright.test.tsx`)

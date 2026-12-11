@@ -97,20 +97,49 @@ export function useIsMousePointer(): boolean {
 }
 
 /**
- * A phone or a tablet held upright: taller than wide, pressed by a finger (D555 §8). A computer's
- * window narrowed upright is no phone: its mouse keeps the overlay. A justified constant, a media
- * query.
+ * A phone or a tablet held upright, by its window: taller than wide, pressed by a finger (D555 §8).
+ * A computer's window narrowed upright is no phone: its mouse keeps the overlay. Asked only where
+ * the browser does not say how its screen is turned (screenOrientationOf): the window's shape is
+ * not the device's while a phone's keyboard is up (isUpright). A justified constant, a media query.
  */
 export const uprightQuery = "(orientation: portrait) and (pointer: coarse)";
 
-/** Whether the device is held upright now (uprightQuery). */
-function isUpright(): boolean {
-  return matches(uprightQuery);
+/** How the browser says its screen is turned (the Screen Orientation API), where it says. */
+function screenOrientationOf(): ScreenOrientation | undefined {
+  // Undefined in Safari before 16.4 and in a test's document, whatever its types say.
+  const screen: { readonly orientation?: ScreenOrientation } = globalThis.screen;
+  return screen.orientation;
 }
 
-/** Tells changed as the device turns upright or on its side. */
+/**
+ * Whether the device is held upright now: its screen turned upright, pressed by a finger, or, where
+ * the browser does not say how its screen is turned, its window upright (uprightQuery). Not the
+ * window's shape where the screen's is known: a phone's keyboard shrinks the window (D566), and an
+ * upright phone's window under its keyboard is wider than tall, so the window's orientation turned
+ * the player's controls over the film and back as the keyboard opened, and the dialog a field had
+ * opened went with the menus it was drawn from (idiosyncrasies.md: a phone's keyboard turns the
+ * page's orientation).
+ */
+function isUpright(): boolean {
+  const orientation = screenOrientationOf();
+  if (orientation === undefined) {
+    return matches(uprightQuery);
+  }
+  return isTouchPointer() && orientation.type.startsWith("portrait");
+}
+
+/** Tells changed as the device turns upright or on its side, or its pointer changes. */
 function watchUpright(changed: () => void): () => void {
-  return watchQuery(uprightQuery, changed);
+  const orientation = screenOrientationOf();
+  if (orientation === undefined) {
+    return watchQuery(uprightQuery, changed);
+  }
+  const stopPointer = watchTouchPointer(changed);
+  orientation.addEventListener("change", changed);
+  return () => {
+    stopPointer();
+    orientation.removeEventListener("change", changed);
+  };
 }
 
 /** Whether the device is held upright (uprightQuery), kept as it turns; false where it cannot ask. */

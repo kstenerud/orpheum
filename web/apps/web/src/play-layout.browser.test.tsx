@@ -48,8 +48,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Makes the device a finger's, as a phone's is: upright wherever the window is taller than wide. */
+/**
+ * Makes the device a finger's, as a phone's is: upright wherever the window is taller than wide. Its
+ * screen says nothing of how it is turned, so the window's shape is asked (input-mode.ts isUpright):
+ * a test's screen is a computer's, on its side.
+ */
 function heldByAFinger(): void {
+  vi.spyOn(Screen.prototype, "orientation", "get").mockReturnValue(
+    undefined as unknown as ScreenOrientation,
+  );
   const own = window.matchMedia.bind(window);
   vi.spyOn(window, "matchMedia").mockImplementation((query) => {
     const list = own(query);
