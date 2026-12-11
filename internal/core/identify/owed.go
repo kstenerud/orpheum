@@ -54,13 +54,13 @@ func (pass *Pass) IdentifyOwed(ctx context.Context) (int, error) {
 	slices.Sort(libraryIDs)
 	passed := 0
 	for index, libraryID := range libraryIDs {
-		if _, err := pass.IdentifyLibrary(ctx, libraryID); err != nil {
+		if err := pass.identifyLibraryAlone(ctx, libraryID); err != nil {
 			if ctx.Err() != nil {
 				pass.oweAgain(libraryIDs[index:])
 				return passed, fmt.Errorf("identify library %d: %w", libraryID, ctx.Err())
 			}
 			pass.logger.ErrorContext(ctx, "a library's owed pass failed",
-				slogx.EventKey, "owedPassFailed", "libraryId", libraryID, "err", err)
+				withPanic(err, slogx.EventKey, "owedPassFailed", "libraryId", libraryID, "err", err)...)
 			continue
 		}
 		passed++

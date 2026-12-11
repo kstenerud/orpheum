@@ -152,8 +152,9 @@ func TestTopic_APanickingListenerDoesNotStopTheOthers(t *testing.T) {
 				t.Errorf("told %q; want both listeners that did not panic told", told)
 			}
 			line := testutil.LineWith(t, logged.String(), "eventListenerPanicked")
-			if !strings.Contains(line, "the listener broke") || !strings.Contains(line, "SessionsEnded") {
-				t.Errorf("the panic was logged as %q; want its value and its topic", line)
+			if !strings.Contains(line, "the listener broke") || !strings.Contains(line, "SessionsEnded") ||
+				!strings.Contains(line, "stack=") {
+				t.Errorf("the panic was logged as %q; want its value, its topic and its stack", line)
 			}
 		})
 	}

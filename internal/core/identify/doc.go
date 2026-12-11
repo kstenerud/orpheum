@@ -403,8 +403,12 @@
 //     first need and then by the rescans' start and end, so a restart counts those it finds.
 //     TestRescan_AFetchReadsNoRematchWhileNoRescanRuns, TestRescan_ARescanFoundAtStartIsReadByItsFetches.
 //     The count's lock is let go on every way out, a panic's too, which the rescans' sweep survives
-//     (jobqueue.Guard), so its next round does not wait on it for good (2026-12-11).
+//     (guard.Call), so its next round does not wait on it for good (2026-12-11).
 //     TestRescan_AnEndThatPanickedLeavesTheNextEndFreeToRun.
+//
+//   - A library whose pass panics, in IdentifyAll or IdentifyOwed, fails alone, logged with its stack
+//     as a failed pass is, and the libraries after it are identified (guard.Call, 2026-12-11).
+//     TestIdentifyOwed_ALibraryWhosePassPanicsFailsAloneAndTheNextIsIdentified.
 //
 //   - Each match a rescan changes is logged with the item, its old match, its new one and the rule
 //     that settled it, and each rescan's totals when it ends (D357 §6).

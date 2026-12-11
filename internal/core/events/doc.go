@@ -21,8 +21,9 @@
 //     one under way, never nested within it (§6). TestTopic_APublishFromAListenerIsToldAfterNotWithin.
 //   - No listener depends on the order listeners are told in: InReverseOrder tells them backwards,
 //     and a test tells them in both orders (§6). TestTopic_EveryListenerIsToldInEitherOrder.
-//   - A listener that panics is its own failure: it is logged through the logger the bus was made
-//     with, and the others are told all the same (§6). TestTopic_APanickingListenerDoesNotStopTheOthers.
+//   - A listener that panics is its own failure: it is logged, with its stack (guard.Call), through
+//     the logger the bus was made with, and the others are told all the same (§6).
+//     TestTopic_APanickingListenerDoesNotStopTheOthers.
 //   - A topic with no listener, and a nil topic (a service made without a bus), is legal and tells no
 //     one. TestTopic_ATopicWithNoListenerAndANilTopicTellNoOne.
 //   - One package publishes each topic (§4): sessions ended, internal/core/auth; a cast ended,

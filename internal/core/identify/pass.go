@@ -20,6 +20,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Pass turns a library's stored observations into titles (identification.md). It reads only
@@ -132,17 +133,36 @@ func (pass *Pass) IdentifyAll(ctx context.Context) (int, error) {
 	}
 	passed := 0
 	for _, libraryID := range libraryIDs {
-		if _, err := pass.IdentifyLibrary(ctx, libraryID); err != nil {
+		if err := pass.identifyLibraryAlone(ctx, libraryID); err != nil {
 			if ctx.Err() != nil {
 				return passed, fmt.Errorf("identify library %d: %w", libraryID, ctx.Err())
 			}
 			pass.logger.ErrorContext(ctx, "a library's pass failed",
-				slogx.EventKey, "libraryPassFailed", "libraryId", libraryID, "err", err)
+				withPanic(err, slogx.EventKey, "libraryPassFailed", "libraryId", libraryID, "err", err)...)
 			continue
 		}
 		passed++
 	}
 	return passed, nil
+}
+
+// identifyLibraryAlone runs one library's pass, a panic in it failing that library alone, as an
+// error does, so the libraries after it are still identified (the owner, 2026-12-11: a stray panic
+// fails the unit of work it is in, and no more).
+func (pass *Pass) identifyLibraryAlone(ctx context.Context, libraryID int64) error {
+	return guard.Call(func() error { //nolint:wrapcheck // the pass's own error, wrapped there, or the panic's
+		_, err := pass.IdentifyLibrary(ctx, libraryID)
+		return err
+	})
+}
+
+// withPanic is fields with a panic's value and stack added when err is one, for a library's failure
+// logged in one line, panic or error.
+func withPanic(err error, fields ...any) []any {
+	if panicked, isPanic := guard.PanicOf(err); isPanic {
+		return panicked.LogFields(fields...)
+	}
+	return fields
 }
 
 // IdentifyLibrary identifies every video in a library: in a read alone when nothing would change,

@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // Order is the order a topic's listeners are told a value in. No listener may depend on it (D621
@@ -124,17 +125,14 @@ func (topic *Topic[T]) tell(ctx context.Context, value T) {
 	}
 }
 
-// tellOne tells one listener value, logging its panic as its own failure.
+// tellOne tells one listener value, logging its panic, with its stack, as its own failure.
 func (topic *Topic[T]) tellOne(ctx context.Context, listen func(context.Context, T), value T) {
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			topic.shared.logger.ErrorContext(ctx,
-				"a listener failed as it was told what happened; the others were told all the same",
-				slogx.EventKey, "eventListenerPanicked", "topic", fmt.Sprintf("%T", value),
-				"panic", fmt.Sprint(recovered))
-		}
-	}()
-	listen(ctx, value)
+	err := guard.Call(func() error { listen(ctx, value); return nil })
+	if panicked, isPanic := guard.PanicOf(err); isPanic {
+		topic.shared.logger.ErrorContext(ctx,
+			"a listener failed as it was told what happened; the others were told all the same",
+			panicked.LogFields(slogx.EventKey, "eventListenerPanicked", "topic", fmt.Sprintf("%T", value))...)
+	}
 }
 
 // deliveryKey is the context key of the delivery under way, which a listener's own publishing joins.
