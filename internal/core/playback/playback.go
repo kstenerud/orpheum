@@ -99,10 +99,12 @@ type Loudness interface {
 
 // Service starts playbacks and says where their bytes are.
 type Service struct {
-	database    *store.Database
-	nodes       Nodes
-	settings    Settings
-	clock       clock.Clock
+	database *store.Database
+	nodes    Nodes
+	settings Settings
+	clock    clock.Clock
+	// startedAt is when the core started, by clock: a start waits for a node not heard since then.
+	startedAt   time.Time
 	random      io.Reader
 	tokens      *tokens
 	subtitles   *subtitles.Service
@@ -129,7 +131,7 @@ type Service struct {
 func NewService(parts Parts) *Service {
 	service := &Service{
 		database: parts.Database, nodes: parts.Nodes, settings: parts.Settings,
-		clock: parts.Clock, random: parts.Random,
+		clock: parts.Clock, random: parts.Random, startedAt: parts.Clock.Now(),
 		tokens:    newTokens(),
 		subtitles: parts.Subtitles, preferences: parts.Preferences, loudness: parts.Loudness,
 		chunks: parts.Chunks, offers: parts.Offers, reads: parts.Reads, roots: parts.Roots, absences: parts.Absences,
@@ -270,14 +272,9 @@ func (service *Service) Start(ctx context.Context, holder Holder, request Reques
 	}
 	// It plays from a place the person reaches, the first that can be read now (D363 §8); nothing is
 	// queued for a file that cannot be read now at any: the person is told why at once (D241 §4).
-	place, err := library.PlaceToRead(ctx, service.database.Read(), service.nodes, service.absences, holder.Reach, file)
+	place, err := service.placeAwaitingItsNode(ctx, holder, file)
 	if err != nil {
 		return Started{}, err
-	}
-	refused := library.RefuseUnreadable(ctx, service.database.Read(), service.nodes, place.NodeID,
-		place.ReportedPathRaw)
-	if refused != nil {
-		return Started{}, refused
 	}
 	probe, err := library.ProbeOf(file.ProbeJSON)
 	if err != nil {

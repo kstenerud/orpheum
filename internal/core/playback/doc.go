@@ -261,6 +261,9 @@
 //     missing, is refused before anything is queued (library.RefuseUnreadable, D241 §4).
 //     TestScenario_S29_APlayWhoseNodeIsAwayIsRefusedAtOnceAndQueuesNothing,
 //     TestPlayback_APlayOfAFileUnderAMissingRootIsRefusedAtOnceAndQueuesNothing (internal/core/api).
+//     Alone among them, a node that has not said hello since the core started is waited for while
+//     the core is younger than nodeSilentAfterSeconds, so a play asked for at a core's restart plays
+//     once its node is back. TestPlaceAwaitingItsNode_WaitsForANodesFirstHelloAfterTheCoresStartAlone.
 //
 //   - Levelling is the person's, in every file, on until they turn it off (D226 §5). Enforced by
 //     TestLoudness_LevellingIsOnUntilThePersonTurnsItOff.
