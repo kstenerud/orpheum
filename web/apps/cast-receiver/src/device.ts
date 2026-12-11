@@ -25,6 +25,7 @@ import {
   leavePlayback,
   NextWarmUp,
   tellsNoFilmHere,
+  waitMs,
   workedByTheRemote,
   type Api,
   type CarriesPictureChoices,
@@ -232,7 +233,8 @@ export interface CastDeviceOptions {
   readonly note: (line: string) => void;
   /**
    * Called when the server refuses the receiver's session (its device was removed, or the sign-in was
-   * not one it takes), with the server's words where it said any.
+   * not one it takes), with the server's words where it said any; and with versionMismatch where it
+   * refused the hello of its cast's session for its version, as no cast can go on then (D675 §9).
    */
   readonly onRefused: (reason?: string) => void;
   /**
@@ -246,9 +248,18 @@ export interface CastDeviceOptions {
   readonly audio?: SoundAudio | undefined;
   /** The clock a warmed next episode's age is read by: performance.now, a test's where given. */
   readonly nowMs?: (() => number) | undefined;
-  /** The waits of a lost playback's asking again: the real clock's, a test's where given. */
+  /**
+   * The waits of a lost playback's asking again and of a last report's answer: the real clock's, a
+   * test's where given.
+   */
   readonly waitMs?: ((ms: number) => Promise<void>) | undefined;
 }
+
+/**
+ * How long a receiver refused for its version waits for its last report's answer before it ends its
+ * cast all the same: its sender takes the film back within about 2 s of the refusal (VQ483).
+ */
+const lastReportWithinMs = 1000;
 
 /** The receiver as a device of its person's: its live connection, and the cast it plays. */
 export class CastDevice {
@@ -359,6 +370,38 @@ export class CastDevice {
       live.close();
       this.endCast("left");
     };
+  }
+
+  /**
+   * Ends the cast taken at the core, as the core refused this receiver for its version and it cannot
+   * go on (D675 §9; the owner, 2026-12-11): first a report of where its film stood, answered or
+   * given up after lastReportWithinMs, then the end, receiverRefusedForVersion, so its sender is told
+   * at once by the core and takes the film back from there, not after the castee's silence ends it
+   * (D555 §3). Neither is version-checked: a single request of the API is not (D675 §4). Answers
+   * once both are answered, failed or not; at once where no cast is taken.
+   */
+  async endRefusedForVersion(): Promise<void> {
+    const { castId, session } = this;
+    if (castId === undefined) {
+      return;
+    }
+    const { api, note } = this.options;
+    const wait = this.options.waitMs ?? waitMs;
+    if (session !== undefined) {
+      await Promise.race([session.reportedNow(), wait(lastReportWithinMs)]);
+    }
+    try {
+      dataOrThrow(
+        await api.POST("/me/casts/{id}/end", {
+          params: { path: { id: castId } },
+          body: { reason: "receiverRefusedForVersion" },
+          headers: { "Idempotency-Key": crypto.getRandomValues(new Uint32Array(4)).join("-") },
+        }),
+      );
+      note(`ended cast ${String(castId)} at the core: refused for its version`);
+    } catch (cause) {
+      note(`could not end the cast at the core: ${failureText(cause)}`);
+    }
   }
 
   /** Does what a cast handed on the live connection asks of the receiver (handedWhat). */
@@ -483,6 +526,13 @@ export class CastDevice {
     if (snapshot.endReason === "castMoved") {
       // No end: the cast moved into its person's part elsewhere, and is handed again there (join).
       this.options.note("the cast's own session was let go as it moved");
+      return;
+    }
+    if (snapshot.endReason === "versionMismatch") {
+      // Not the cast's end but its session's refusal: the cast is ended at the core by onRefused's
+      // endRefusedForVersion, its film still on to report where it stood.
+      this.options.note("the server refused the cast's session for its version");
+      this.options.onRefused(snapshot.endReason);
       return;
     }
     if (snapshot.endReason !== undefined) {

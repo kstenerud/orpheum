@@ -303,10 +303,56 @@ describe("a Google Cast device casting under a grant (D465 §2)", () => {
         sockets[0]?.onMessage(welcomeText);
       }
       sockets[0]?.onClose(1008, "versionMismatch");
-      expect(answers.at(-1)).toMatchObject({ type: "failed", code: "versionMismatch" });
-      expect(answers).toHaveLength(isWelcomed ? 2 : 1);
-      expect(wentHome).toBe(1);
+      await vi.waitFor(() => {
+        expect(answers.at(-1)).toMatchObject({ type: "failed", code: "versionMismatch" });
+        expect(answers).toHaveLength(isWelcomed ? 2 : 1);
+        expect(wentHome).toBe(1);
+      });
     }
+  });
+
+  // The owner, 2026-12-11: its sender is told by the core at once, not after the cast's 20 s of silence.
+  it("refused for its version with a cast taken, ends that cast at the core before it tells its sender", async () => {
+    const asked: string[] = [];
+    const sockets: Parameters<OpenTogetherSocket>[0][] = [];
+    let wentHome = 0;
+    await castAsGuest(
+      { grant: "a guest grant", reach, showsLog: false },
+      {
+        reach: () =>
+          Promise.resolve({
+            fetch: guestCore(asked),
+            openSocket: (listeners) => {
+              sockets.push(listeners);
+              return { send: () => undefined, close: () => undefined };
+            },
+            close: () => undefined,
+          }),
+        video,
+        note: () => undefined,
+        answer: (answer) => asked.push(`answer ${answer.type}`),
+        goHome: () => {
+          wentHome += 1;
+        },
+      },
+    );
+    sockets[0]?.onOpen();
+    sockets[0]?.onMessage(welcomeText);
+    sockets[0]?.onMessage(receiveText(1));
+    await vi.waitFor(() => {
+      expect(asked).toContain("POST /api/v1/me/casts/1/accept Bearer the-guests-token ");
+    });
+    sockets[0]?.onClose(1008, "versionMismatch");
+    await vi.waitFor(() => {
+      expect(wentHome).toBe(1);
+    });
+    const ending = asked.filter(
+      (each) => each.includes("/end") || each.startsWith("answer failed"),
+    );
+    expect(ending).toEqual([
+      'POST /api/v1/me/casts/1/end Bearer the-guests-token {"reason":"receiverRefusedForVersion"}',
+      "answer failed",
+    ]);
   });
 
   it("refused for another reason, says no version: a plain failure, as before", async () => {

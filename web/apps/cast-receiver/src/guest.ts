@@ -185,6 +185,7 @@ function takePersonsDevice(
   steps.note(`traded the grant: device ${String(deviceId)}`);
   let isStopped = false;
   let isAnswered = false;
+  let isEndingForVersion = false;
   const device = new CastDevice({
     api: way.api,
     token: way.token,
@@ -195,9 +196,18 @@ function takePersonsDevice(
     // it was ever welcomed, the sender is told it failed.
     onRefused: (reason) => {
       if (reason === versionStopCode) {
+        if (isEndingForVersion) {
+          return;
+        }
+        isEndingForVersion = true;
         isAnswered = true;
-        stop();
-        endForVersion(steps, "the core refused the device's live connection for its version");
+        // Its cast ended at the core first, its film's place reported, so the sender is told by the
+        // core at once and takes the film back from there (the owner, 2026-12-11); then the sender
+        // is told why, as before, and the TV goes home.
+        void device.endRefusedForVersion().finally(() => {
+          stop();
+          endForVersion(steps, "the core refused the receiver for its version");
+        });
         return;
       }
       if (!isAnswered) {
