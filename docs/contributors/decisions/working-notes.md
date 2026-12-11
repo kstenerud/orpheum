@@ -37321,3 +37321,74 @@ refreshes while hidden, would rest them on a direct connection too, where they w
   ask with no answer in its minute (web/apps/web/src/polling.ts), which this no longer is
 - 3: the first test's second half, and "has a request wait, long hidden, while its app needs its
   connection (D674)"
+
+## D675 — A client says the protocol version it speaks, and who it is, wherever it speaks to the core, and an error has one shape for ever, amending D670 §3 and D672 §2
+
+**Decided** (2026-12-11), by the project owner, who wrote the design; the lead named its holes and
+the owner agreed to the mends (the owner: "yes, one version. The core logs its own refusal. Agreed on
+your other points that fix the holes in the design."). D670 §3 and D672 §2 have a page whose key the
+core refused ask the server which client it serves, to tell an older page from a bug in a current
+one (the owner: "The 'ask the server which client is being served' part sounds weird. Let's do
+something like this so that no one has to ask"). Where both sides have said the version they speak,
+nothing is asked: versions that differ are an older or newer peer, and versions that agree with a
+key refused are a bug. Parts marked *proposed* are the lead's, on what the design met in the code,
+and wait on the owner's word.
+
+1. **One protocol version covers everything a client speaks to the core:** the API, Watch Together
+   and the live connection. It is a whole number. The core and its nodes keep their own
+   (`nodeproto.ProtocolVersion`), as the discovery keeps its.
+2. **Any change to what goes over that wire raises it,** a key added as much as one removed, and a
+   gate says so: a test over the wire's types fails when they change and the version does not
+   (principles §17). A key added without it is D670's case again, an old page and a new core that
+   believe they agree.
+3. **A side says the range it speaks, lowest and highest, and the core picks.** The web client,
+   which the core serves, speaks one version. A native app cannot reload into the core's version: a
+   core updated before the app, or an app before the core, must still meet inside the range. How a
+   core speaks an older version than its newest (which keys it sends) is decided when the first
+   native client is built (D85's additive rule is where it starts); the wire's shape allows it from
+   now.
+4. **A connection says it once, in its hello; a request of the API says it each time, in a header.**
+   A WebSocket's version cannot change after its hello, so its later messages carry none (Watch
+   Together's `v` on every message goes). An API request has no hello.
+5. **What the browser fetches itself carries no version** and is asked for none: the client's own
+   code, pictures, media a `<video>` or a Cast device loads, and D586's message, which stays the one
+   question askable before anything else. The exempt routes are a list in the code, and a test
+   holds every other route to §4.
+6. **With its version a side says its name and its release:** in each hello and its answer, and in
+   headers on an API request. The name is the codebase's, ours beginning `orpheum-` (`orpheum-core`,
+   `orpheum-web`, `orpheum-android`, `orpheum-ios`, `orpheum-amazon`), another's whatever its makers
+   choose; the release is its official version, "0.8.34". Each side keeps the other's for the
+   connection, for its logs and reports. They are a claim: capped in length, escaped where logged,
+   and nothing is decided by them.
+7. **A peer that does not speak a version says so in an error and ends the connection,** or refuses
+   the request.
+8. **An error has one shape for ever: a code and a text.** A receiver reads it whatever else is in
+   the message and whatever the versions, and treats a code it does not know as fatal. The code is
+   what a client acts on; the text is English, for logs, and never shown to a person: what a person
+   reads is the client's own sentence, chosen by the code and translated. Its keys are
+   `errorResponse`, the text, and `errorCode` (the owner, 2026-12-11: "agreed on using errorResponse
+   and errorCode as the spelling"). *Proposed:* the API's error body, `{"error": {"code",
+   "message"}}` (`ErrorBody`), which the owner had not been shown when he chose, becomes this shape
+   at the same break, its `detail` and `failedHop` beside the two keys, and the sockets' `rejected`
+   message too, so that there is one shape and not three (rule 11).
+9. **A client that can mend it does:** the web client reloads, once, and not under a film until its
+   person leaves it, as now. Behind a loader a reload can bring the same client back, so refused
+   again it says so.
+10. **Where it cannot, it says which of two things is true.** Nothing is broken and something is to
+    be updated, the app or the server (a native app outside the range): it says which, in D586's
+    words. Or the versions agree and it was refused all the same, a bug: a short sentence for what
+    failed ("Watch Together could not connect.") and "This is a bug, and has been logged." The core
+    logs its own refusal, with the client's name and release, so that holds though the client's
+    report never arrives.
+11. **Where there is nowhere to go, not even home, the page adds "You can close this page."**: the
+    session gone, or a fatal error on a page that has nothing else.
+12. **A key the core does not know is still refused** (D670 §1–2, D673): it is how a bug is seen.
+    The asking goes: `/health` is asked nothing for it.
+
+**Amends** D670 §3 and D672 §2 (the asking), D672 §3 (its sentence becomes §10's), and D586 §6:
+*proposed*, its `speaks` names this one boundary where it names `api` and `together`, the old names
+answered still for the askers that know them.
+
+**Status:** decided; not built. *Proposed* parts wait on the owner. It breaks the wire: every
+client reloads at the release that carries it, and that release's page meets an older core only
+through D586's message.
