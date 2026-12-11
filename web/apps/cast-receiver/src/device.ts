@@ -317,7 +317,7 @@ export class CastDevice {
     const { token, reached, note } = this.options;
     const live = createLiveConnection({
       sessionToken: token,
-      client: "cast-receiver",
+      clientScript: "cast-receiver",
       ...receiverClaims(document),
       openSocket: reached.openSocket,
       monotonicMs: () => performance.now(),
@@ -420,7 +420,7 @@ export class CastDevice {
     const together = createTogetherConnection({
       credential: handed.membershipCredential,
       sessionToken: token,
-      client: "cast-receiver",
+      clientScript: "cast-receiver",
       ...receiverClaims(document),
       openSocket: reached.openSocket,
       monotonicMs: () => performance.now(),

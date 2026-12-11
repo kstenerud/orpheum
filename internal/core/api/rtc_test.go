@@ -151,7 +151,7 @@ func TestRTCOffer_AWatchTogetherDeviceConnectsOverADataChannel(t *testing.T) {
 	}
 	//nolint:gosec // G117: a test's hello, with no session token in it
 	hello, err := json.Marshal(together.Inbound{
-		V: api.ProtocolVersion, Type: together.MessageHello, Channel: "together",
+		ProtocolVersion: api.ProtocolVersion, Type: together.MessageHello, Channel: "together",
 		Credential: opened.Body.MembershipCredential, Role: together.RoleVideo,
 	})
 	if err != nil {

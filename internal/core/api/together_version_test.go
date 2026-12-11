@@ -46,7 +46,7 @@ func TestTogether_AHelloOfAnotherVersionIsRefusedAndAttachesNothing(t *testing.T
 	opened := harness.openTogether(t, admin)
 	old := harness.dialSocket(t)
 	old.send(together.Inbound{
-		V: api.OldestProtocolVersion - 1, Type: together.MessageHello, Channel: "together",
+		ProtocolVersion: api.OldestProtocolVersion - 1, Type: together.MessageHello, Channel: "together",
 		Credential: opened.Body.MembershipCredential, Role: together.RoleVideo,
 	})
 	refused := old.awaitRejected()
@@ -83,8 +83,27 @@ func TestTogether_AHelloOfNoVersionIsRefusedVersionMismatch(t *testing.T) {
 	}
 }
 
+// A page from before version 7 says its version as "v" (D675, renamed 2026-12-11): its hello is
+// refused for its version, versionMismatch, not as a hello with a key the protocol lacks, so the page
+// reloads for the client the core serves.
+func TestTogether_AnOldPagesHelloSayingVIsRefusedForItsVersion(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	opened := harness.openTogether(t, admin)
+	old := harness.dialSocket(t)
+	old.sendRaw(map[string]any{
+		"v": 4, "type": "hello", "channel": "together",
+		"credential": opened.Body.MembershipCredential, "role": string(together.RoleVideo),
+	})
+	if refused := old.awaitRejected(); refused.ErrorCode() != "versionMismatch" || !refused.IsEnding() {
+		t.Errorf("the old page's hello was answered %+v; want rejected, versionMismatch, the connection ending",
+			refused)
+	}
+}
+
 // A message after the hello that says a version is refused for the key, and nothing in it is acted
-// on: a ping saying v gets no pong (D675 §4: the hello alone says the version).
+// on: a ping saying protocolVersion gets no pong (D675 §4: the hello alone says the version).
 func TestTogether_AVersionAfterTheHelloIsRefusedAndActedOnNot(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -92,9 +111,10 @@ func TestTogether_AVersionAfterTheHelloIsRefusedAndActedOnNot(t *testing.T) {
 	opened := harness.openTogether(t, admin)
 	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
 	host.awaitWelcome()
-	host.send(together.Inbound{V: api.OldestProtocolVersion - 1, Type: together.MessagePing, TMono: 1})
-	if refused := host.awaitRejected(); refused.ErrorCode() != "unknownKey" || refused.Key != "v" {
-		t.Errorf("the ping saying a version was answered %+v; want rejected, unknownKey, naming v", refused)
+	host.send(together.Inbound{ProtocolVersion: api.OldestProtocolVersion - 1, Type: together.MessagePing, TMono: 1})
+	if refused := host.awaitRejected(); refused.ErrorCode() != "unknownKey" || refused.Key != "protocolVersion" {
+		t.Errorf("the ping saying a version was answered %+v; want rejected, unknownKey, naming protocolVersion",
+			refused)
 	}
 }
 
@@ -112,21 +132,21 @@ func TestTogether_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore(t *testing.T)
 	opened := harness.openTogether(t, admin)
 	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
 	welcome := host.awaitWelcome()
-	if welcome.Versions == nil || welcome.Versions.From != api.OldestProtocolVersion ||
-		welcome.Versions.To != api.ProtocolVersion || welcome.Name != "orpheum-core" ||
+	if welcome.ProtocolVersions == nil || welcome.ProtocolVersions.From != api.OldestProtocolVersion ||
+		welcome.ProtocolVersions.To != api.ProtocolVersion || welcome.Name != "orpheum-core" ||
 		welcome.Release != "v0.9.1-3-gabc" {
 		t.Errorf("the welcome said %+v %q %q; want versions %d-%d, orpheum-core and v0.9.1-3-gabc",
-			welcome.Versions, welcome.Name, welcome.Release, api.OldestProtocolVersion, api.ProtocolVersion)
+			welcome.ProtocolVersions, welcome.Name, welcome.Release, api.OldestProtocolVersion, api.ProtocolVersion)
 	}
 }
 
-// The core and the web client speak one version of the protocol, 6, the core's ProtocolVersion and
+// The core and the web client speak one version of the protocol, 7, the core's ProtocolVersion and
 // the SDK's coreProtocolVersion (D675 §1). The SDK's is the shared vectors'
 // (testdata/together-client.json).
 func TestTogether_TheCoreAndTheClientSpeakOneVersion(t *testing.T) {
 	t.Parallel()
 	web := readTogetherClient(t).CoreProtocolVersion
-	if web != api.ProtocolVersion || api.ProtocolVersion != 6 {
-		t.Errorf("the client speaks version %d and the core %d; want both 6", web, api.ProtocolVersion)
+	if web != api.ProtocolVersion || api.ProtocolVersion != 7 {
+		t.Errorf("the client speaks version %d and the core %d; want both 7", web, api.ProtocolVersion)
 	}
 }

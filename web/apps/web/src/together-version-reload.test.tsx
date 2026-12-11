@@ -35,7 +35,11 @@ const welcome = {
 
 const membership = JSON.stringify({ sessionId: 1, credential: "viewer-credential" });
 
-const refused = { type: "error", error: { code: "versionMismatch", message: "m" }, ends: true };
+const refused = {
+  type: "error",
+  error: { code: "versionMismatch", message: "m" },
+  endsConnection: true,
+};
 
 /** D586's answer of a core that says the page is too old, in its own words. */
 const pageTooOld: CompatResult = {

@@ -102,7 +102,7 @@ export interface TogetherVoice {
 export interface TogetherVoiceOptions<Microphone extends VoiceMicrophone> extends Pick<
   TogetherConnectionOptions,
   | "credential"
-  | "client"
+  | "clientScript"
   | "name"
   | "release"
   | "sessionToken"
@@ -332,7 +332,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   #attach(): void {
     const connection = createTogetherConnection({
       credential: this.#options.credential,
-      client: this.#options.client,
+      clientScript: this.#options.clientScript,
       name: this.#options.name,
       release: this.#options.release,
       sessionToken: this.#options.sessionToken,

@@ -72,7 +72,7 @@ export function useTogether(device: TogetherDevice): {
             credential,
             // The script the page runs, under a discovery's loader too, so the core's log ties what
             // a device did to its build (a guest's AirPlay grant, VQ364, was logged with client="").
-            client: builtScriptOf(document),
+            clientScript: builtScriptOf(document),
             ...pageClaims(document),
             sessionToken,
             role,

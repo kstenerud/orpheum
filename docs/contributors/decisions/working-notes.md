@@ -37379,14 +37379,15 @@ key refused are a bug.
    "agreed"). D586's message is asked before a client's first call already, by the client at the
    core's own origin and by the loader under a discovery. A WebSocket's version cannot change after
    its hello, so its later messages carry none (Watch Together's `v` on every message goes), and the
-   live hello, which carried none (D673 §1), carries it and is answered. A single request of the API
+   live hello, which carried none (D673 §1), carries it and is answered. A hello says it as
+   `protocolVersion`, and the welcome answers the range as `protocolVersions` (`from`, `to`). A single request of the API
    is not checked: a page of the core's own client is told by `X-Orpheum-Client` on every answer
    that it is out of date, as now.
 5. **So no route is exempt, and none is held to a header.** `/health` stays as it is for ever: compose
    files on people's disks ask it with no headers.
 6. **With its version a side says its name and its release,** in D586's message and in each hello and
-   its answer, under keys of their own, `name` and `release`: a hello's `client` stays the built
-   script's name. The name is the codebase's, ours beginning `orpheum-` (`orpheum-core`,
+   its answer, under keys of their own, `name` and `release`: a hello's `clientScript` stays the
+   built script's name. The name is the codebase's, ours beginning `orpheum-` (`orpheum-core`,
    `orpheum-web`, `orpheum-loader`, `orpheum-cast`, `orpheum-mac`, `orpheum-android`), another's
    whatever its makers choose; the release is what the build knows, `git describe`'s, a `v` and
    perhaps commits past a tag, and none on a development page. Each side keeps the other's for the
@@ -37405,7 +37406,8 @@ key refused are a bug.
    which leg failed (the owner: "Agreed on your recommendations").
    - **On a socket an error is one of two kinds, and says which:** one refuses a single command, and
      the connection goes on (Watch Together's `forbidden`, `stale`, `invalidRequest`, `notFound`,
-     with the `basedOnSeq` and `key` they carry beside the error); one ends the connection. A code
+     with the `basedOnSeq` and `key` they carry beside the error); one ends the connection. Which,
+     is said beside the error as `endsConnection`, true or false. A code
      not known is fatal in the second kind alone; of the API's, a client says its general sentence
      and goes on, as now.
    - **Every answer of an error under the API's prefix is in the shape:** an unknown path or
@@ -37440,7 +37442,12 @@ answered still for the askers that know them.
 **Out of its reach**, each with its own versioning or none: the WebRTC data channel's framing, the
 page and its service worker, the loader and its client (D308), a Cast sender and its receiver.
 
-**Status:** built, 2026-12-11; the version stands at 6. Not yet walked on staging, and the Cast receiver's
+**Status:** built, 2026-12-11; the version stands at 7. Renamed at the owner's word, 2026-12-11
+(names must read without their context), before version 6 shipped, so with no compatibility, as
+version 7: a hello's `v` is `protocolVersion` and its `client` `clientScript`, the welcome's
+`versions` is `protocolVersions`, and a socket error's `ends` is `endsConnection`. A page from before
+says `v`, which the core does not read, so its hello says no version and is refused for its version,
+and the page reloads. Not yet walked on staging, and the Cast receiver's
 part not yet on a television. Amended the day it was decided, after it was checked against the
 code at the owner's word and six of its assumptions did not hold
 ([d675-code-audit-2026-12-11.md](../design/research/d675-code-audit-2026-12-11.md)): §3–6 and §8–9 are
@@ -37457,6 +37464,8 @@ receiver's code from its sender's core, as the loader does the client, so that t
   `TestLive_TheWelcomeIsTheFrameTheClientReads` (internal/core/api), live-connection.test.ts
   (web/packages/sdk)
 - 4: `TestCompat_AnsweredWithoutSignIn`, `TestTogether_AHelloOfNoVersionIsRefusedVersionMismatch`,
+  `TestTogether_AnOldPagesHelloSayingVIsRefusedForItsVersion`,
+  `TestLive_AnOldPagesHelloSayingVIsRefusedForItsVersion`,
   `TestTogether_AVersionAfterTheHelloIsRefusedAndActedOnNot`,
   `TestLive_AVersionAfterTheHelloIsAnUnknownKey` (internal/core/api)
 - 5: `TestCompat_AnsweredWithoutSignIn` (internal/core/api)

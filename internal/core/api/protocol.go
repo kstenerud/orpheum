@@ -13,7 +13,7 @@ import (
 // holds it to testdata/protocol-surface.json). It is said in D586's message (compat.go) and in each
 // socket's hello, and in no header (D675 §4). It began at 5, one above the highest of the numbers it folds in:
 // Watch Together's 4 and the API's major, 1.
-const ProtocolVersion = 6
+const ProtocolVersion = 7
 
 // OldestProtocolVersion is the oldest version the core speaks: a hello of a version from it to
 // ProtocolVersion is heard, and of any other refused (D675 §3). Speaking an older version than the
@@ -47,7 +47,7 @@ func speaksProtocol(v int) bool {
 func togetherWelcomed(message together.Outbound, release string) together.Outbound {
 	if message.Type == together.MessageWelcome {
 		versions := protocolVersions()
-		message.Versions, message.Name, message.Release = &versions, coreName, release
+		message.ProtocolVersions, message.Name, message.Release = &versions, coreName, release
 	}
 	return message
 }
@@ -56,7 +56,7 @@ func togetherWelcomed(message together.Outbound, release string) together.Outbou
 // versions the core speaks, its name and its release.
 func liveWelcome(release string) live.Outbound {
 	versions := protocolVersions()
-	return live.Outbound{Type: live.MessageWelcome, Versions: &versions, Name: coreName, Release: release}
+	return live.Outbound{Type: live.MessageWelcome, ProtocolVersions: &versions, Name: coreName, Release: release}
 }
 
 // versionMismatchMessage is the text of the error a hello of a version the core does not speak is
@@ -70,4 +70,4 @@ const (
 )
 
 // laterVersionKey is the key a message after the hello may not say: the version, said once.
-const laterVersionKey = "v"
+const laterVersionKey = "protocolVersion"

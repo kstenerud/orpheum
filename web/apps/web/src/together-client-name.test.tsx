@@ -48,7 +48,7 @@ describe("the client a Watch Together device names in its hello, for the core's 
       withServices(<Device />, { ...servedBy({}), openTogetherSocket: server.openSocket }),
     );
     await server.accept();
-    expect(server.heard[0]).toMatchObject({ type: "hello", client: "index-C0re22.js" });
+    expect(server.heard[0]).toMatchObject({ type: "hello", clientScript: "index-C0re22.js" });
     mounted.unmount();
   });
 
@@ -59,7 +59,7 @@ describe("the client a Watch Together device names in its hello, for the core's 
       withServices(<Voice />, { ...servedBy({}), openTogetherSocket: server.openSocket }),
     );
     await server.accept();
-    expect(server.heard[0]).toMatchObject({ type: "hello", client: "index-C0re22.js" });
+    expect(server.heard[0]).toMatchObject({ type: "hello", clientScript: "index-C0re22.js" });
     mounted.unmount();
   });
 });
@@ -77,7 +77,7 @@ describe("the client the page's live connection names in its hello, for the core
       ),
     );
     await server.accept();
-    expect(server.heard[0]).toMatchObject({ type: "hello", client: "index-C0re22.js" });
+    expect(server.heard[0]).toMatchObject({ type: "hello", clientScript: "index-C0re22.js" });
     mounted.unmount();
   });
 });

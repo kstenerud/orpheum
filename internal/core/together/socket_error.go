@@ -30,7 +30,7 @@ func Refusal(code, message string, basedOnSeq int64) Outbound {
 	isEnding := false
 	return Outbound{
 		Type: MessageError, Error: &SocketError{Code: code, Message: message},
-		Ends: &isEnding, BasedOnSeq: basedOnSeq,
+		EndsConnection: &isEnding, BasedOnSeq: basedOnSeq,
 	}
 }
 
@@ -39,7 +39,7 @@ func Refusal(code, message string, basedOnSeq int64) Outbound {
 func Ending(code, message string) Outbound {
 	isEnding := true
 	return Outbound{
-		Type: MessageError, Error: &SocketError{Code: code, Message: message}, Ends: &isEnding,
+		Type: MessageError, Error: &SocketError{Code: code, Message: message}, EndsConnection: &isEnding,
 	}
 }
 
@@ -67,5 +67,5 @@ func (message Outbound) ErrorCode() string {
 
 // IsEnding is whether message is an ending error, after which the socket closes.
 func (message Outbound) IsEnding() bool {
-	return message.Type == MessageError && message.Ends != nil && *message.Ends
+	return message.Type == MessageError && message.EndsConnection != nil && *message.EndsConnection
 }

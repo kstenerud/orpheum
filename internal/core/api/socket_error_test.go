@@ -55,7 +55,7 @@ func TestSocketError_AHelloOfNoSessionEndsNotFound(t *testing.T) {
 	harness := newHarness(t)
 	device := harness.dialSocket(t)
 	device.sendRaw(map[string]any{
-		"v": api.ProtocolVersion, "type": "hello", "channel": "together",
+		"protocolVersion": api.ProtocolVersion, "type": "hello", "channel": "together",
 		"credential": "none", "role": "video",
 	})
 	wantEnded(t, device.connection, websocket.StatusPolicyViolation, api.CodeNotFound)
@@ -67,13 +67,13 @@ func TestSocketError_AHelloOfAnotherVersionEndsVersionMismatch(t *testing.T) {
 	harness := newHarness(t)
 	device := harness.dialSocket(t)
 	device.sendRaw(map[string]any{
-		"v": api.OldestProtocolVersion - 1, "type": "hello", "channel": "together",
+		"protocolVersion": api.OldestProtocolVersion - 1, "type": "hello", "channel": "together",
 		"credential": "any", "role": "video",
 	})
 	wantEnded(t, device.connection, websocket.StatusPolicyViolation, api.CodeVersionMismatch)
 }
 
-// A message after the hello that says a version is refused for the key, unknownKey naming v, and the
+// A message after the hello that says a version is refused for the key, unknownKey naming protocolVersion, and the
 // connection goes on: a socket's version is its hello's, and no later message says one (D675 §4).
 func TestSocketError_AVersionAfterTheHelloIsAnUnknownKeyThatDoesNotEnd(t *testing.T) {
 	t.Parallel()
@@ -82,7 +82,7 @@ func TestSocketError_AVersionAfterTheHelloIsAnUnknownKeyThatDoesNotEnd(t *testin
 	opened := harness.openTogether(t, admin)
 	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
 	host.awaitWelcome()
-	host.send(together.Inbound{V: api.ProtocolVersion, Type: together.MessagePing, TMono: 1})
+	host.send(together.Inbound{ProtocolVersion: api.ProtocolVersion, Type: together.MessagePing, TMono: 1})
 	for {
 		var message together.Outbound
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
@@ -92,8 +92,9 @@ func TestSocketError_AVersionAfterTheHelloIsAnUnknownKeyThatDoesNotEnd(t *testin
 			t.Fatalf("closed before its refusal: %v", err)
 		}
 		if message.Type == together.MessageError {
-			if message.IsEnding() || message.ErrorCode() != string(api.CodeUnknownKey) || message.Key != "v" {
-				t.Fatalf("answered %+v; want an error that does not end, unknownKey, naming v", message)
+			if message.IsEnding() || message.ErrorCode() != string(api.CodeUnknownKey) ||
+				message.Key != "protocolVersion" {
+				t.Fatalf("answered %+v; want an error that does not end, unknownKey, naming protocolVersion", message)
 			}
 			break
 		}
@@ -116,7 +117,7 @@ func TestSocketError_AnUnknownKeyAfterTheHelloIsARefusalThatDoesNotEnd(t *testin
 	host.awaitWelcome()
 	host.sendRaw(map[string]any{"type": "ping", "tMono": 1, "tMonoo": 2})
 	refused := host.awaitRejected()
-	if refused.Ends == nil || *refused.Ends || refused.Error == nil || refused.Error.Message == "" {
+	if refused.EndsConnection == nil || *refused.EndsConnection || refused.Error == nil || refused.Error.Message == "" {
 		t.Errorf("answered %+v; want an error saying it does not end, with a message", refused)
 	}
 }
@@ -126,7 +127,8 @@ func TestSocketError_ALiveHelloSignedInByNoOneEndsAuthRequired(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	device := harness.dialLiveSaying(t, map[string]any{
-		"v": api.ProtocolVersion, "type": "hello", "channel": live.ChannelLive, "sessionToken": "no-such-token",
+		"protocolVersion": api.ProtocolVersion, "type": "hello", "channel": live.ChannelLive,
+		"sessionToken": "no-such-token",
 	})
 	wantEnded(t, device.connection, websocket.StatusPolicyViolation, api.CodeAuthRequired)
 }
@@ -138,7 +140,7 @@ func TestSocketError_ALiveHelloWithAnUnknownKeyEndsUnknownKey(t *testing.T) {
 	harness := newHarness(t)
 	token := harness.createAdminAndSignIn(t)
 	device := harness.dialLiveSaying(t, map[string]any{
-		"v": api.ProtocolVersion, "type": "hello", "channel": live.ChannelLive, "sessionToken": token,
+		"protocolVersion": api.ProtocolVersion, "type": "hello", "channel": live.ChannelLive, "sessionToken": token,
 		"isInFrontt": true,
 	})
 	wantEnded(t, device.connection, websocket.StatusPolicyViolation, api.CodeUnknownKey)

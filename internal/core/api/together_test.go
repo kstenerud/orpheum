@@ -40,8 +40,8 @@ func (harness testHarness) dialTogetherSignedIn(t *testing.T, credential, sessio
 	t.Helper()
 	opened := harness.dialSocket(t)
 	opened.send(together.Inbound{
-		V: api.ProtocolVersion, Type: together.MessageHello, Channel: "together", Credential: credential,
-		Role: together.RoleVideo, Client: "index-T3st.js", SessionToken: sessionToken,
+		ProtocolVersion: api.ProtocolVersion, Type: together.MessageHello, Channel: "together", Credential: credential,
+		Role: together.RoleVideo, ClientScript: "index-T3st.js", SessionToken: sessionToken,
 	})
 	return opened
 }
@@ -453,7 +453,7 @@ func TestTogether_LogsADeviceConnecting(t *testing.T) {
 	for line := range strings.Lines(harness.logs.String()) {
 		if len(testutil.LinesWith(line, "deviceConnected")) != 0 && strings.Contains(line, ids) &&
 			strings.Contains(line, `"userAgent":"Go-http-client/1.1"`) &&
-			strings.Contains(line, `"client":"index-T3st.js"`) {
+			strings.Contains(line, `"clientScript":"index-T3st.js"`) {
 			return
 		}
 	}

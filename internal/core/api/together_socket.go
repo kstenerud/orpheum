@@ -128,7 +128,7 @@ func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *h
 	}
 	device := append([]any{
 		logKeySessionID, attachment.SessionID, logKeyMemberID, attachment.MemberID,
-		"memberDeviceId", attachment.DeviceID, "role", string(hello.Role), "client", claimOf(hello.Client),
+		"memberDeviceId", attachment.DeviceID, "role", string(hello.Role), "clientScript", claimOf(hello.ClientScript),
 		nameKey, claimOf(hello.Name), releaseKey, claimOf(hello.Release), "isGuestReceiver", isGuestReceiver,
 	}, signedInAttributes(signedIn)...)
 	whose.Store(&device)
@@ -280,16 +280,18 @@ func (server *Server) sessionHello(
 // that is no hello, a JSON object or not, is refused as no hello.
 func versionOutside(hello json.RawMessage) ([]any, bool) {
 	var said struct {
-		Type    string `json:"type"`
-		V       int    `json:"v"`
-		Name    string `json:"name"`
-		Release string `json:"release"`
+		Type            string `json:"type"`
+		ProtocolVersion int    `json:"protocolVersion"`
+		Name            string `json:"name"`
+		Release         string `json:"release"`
 	}
-	if err := strictjson.Unmarshal(hello, &said); err != nil || said.Type != "hello" || speaksProtocol(said.V) {
+	err := strictjson.Unmarshal(hello, &said)
+	if err != nil || said.Type != "hello" || speaksProtocol(said.ProtocolVersion) {
 		return nil, false
 	}
 	return []any{
-		"v", said.V, "from", OldestProtocolVersion, "to", ProtocolVersion,
+		"protocolVersion", said.ProtocolVersion, "oldestSpoken", OldestProtocolVersion,
+		"newestSpoken", ProtocolVersion,
 		nameKey, claimOf(said.Name), releaseKey, claimOf(said.Release),
 	}, true
 }
@@ -379,7 +381,7 @@ func inboundOf(raw json.RawMessage) (together.Inbound, *together.Outbound, error
 	if err != nil {
 		return message, nil, fmt.Errorf("a message that is no message of the protocol: %w", err)
 	}
-	if message.V != 0 {
+	if message.ProtocolVersion != 0 {
 		refusal := together.UnknownKeyRefusal(laterVersionKey)
 		return message, &refusal, nil
 	}

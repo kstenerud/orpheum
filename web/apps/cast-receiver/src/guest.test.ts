@@ -555,7 +555,7 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
         JSON.stringify({
           type: "error",
           error: { code: "versionMismatch", message: "m" },
-          ends: true,
+          endsConnection: true,
         }),
       );
       expect(part.answers.at(-1)).toMatchObject({ type: "failed", code: "versionMismatch" });

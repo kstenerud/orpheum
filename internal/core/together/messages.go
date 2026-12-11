@@ -480,10 +480,10 @@ const (
 
 // Inbound is one message a client sends, its fields by its type.
 type Inbound struct {
-	// V, in a hello alone, is the version of the protocol the device speaks (D675 §4): a socket's
-	// version cannot change after its hello, so no later message says one.
-	V    int         `json:"v,omitempty"`
-	Type MessageType `json:"type"`
+	// ProtocolVersion, in a hello alone, is the version of the protocol the device speaks (D675 §4):
+	// a socket's version cannot change after its hello, so no later message says one.
+	ProtocolVersion int         `json:"protocolVersion,omitempty"`
+	Type            MessageType `json:"type"`
 	// Channel, in a hello, is "together", the socket's channel a session's messages take (D416 §11).
 	Channel string `json:"channel,omitempty"`
 	// Credential, in a hello, is the membership's (D243 §2); SessionToken, in a hello, a signed-in
@@ -493,10 +493,10 @@ type Inbound struct {
 	SessionToken string     `json:"sessionToken,omitempty"`
 	Role         DeviceRole `json:"role,omitempty"`
 	CanSetRate   bool       `json:"canSetRate,omitempty"`
-	// Client, in a hello, is the web client's script the page runs, "index-DCLi77_b.js", logged so
+	// ClientScript, in a hello, is the web client's script the page runs, "index-DCLi77_b.js", logged so
 	// a device's report says which client made it: an iPhone's tab ran an old one through a day of
 	// updates, and nothing said so (agent-failures A28).
-	Client string `json:"client,omitempty"`
+	ClientScript string `json:"clientScript,omitempty"`
 	// Name and Release, in a hello, are what the device says it is (D675 §6): its codebase's name,
 	// "orpheum-web", and the release its build names, none on a development page. A claim, logged
 	// capped and escaped, and nothing decided by it.
@@ -582,9 +582,9 @@ type Outbound struct {
 	Seq  int64       `json:"seq,omitempty"`
 	// Welcome's answer to the hello (D675 §3, §6): the versions the core speaks, its name and its
 	// release, which the socket says (the hub knows none of them).
-	Versions *Versions `json:"versions,omitempty"`
-	Name     string    `json:"name,omitempty"`
-	Release  string    `json:"release,omitempty"`
+	ProtocolVersions *Versions `json:"protocolVersions,omitempty"`
+	Name             string    `json:"name,omitempty"`
+	Release          string    `json:"release,omitempty"`
 	// Welcome's: the session, the device's own member, whether it is the host's, who alone
 	// controls playback (D246 §8), and the roster; every group message's group; and each pong's,
 	// where the group is as the server answers (D264).
@@ -598,11 +598,11 @@ type Outbound struct {
 	Roster []MemberView `json:"roster,omitempty"`
 	TMono  int64        `json:"tMono,omitempty"`
 	// An error's (D675 §8): the error, whether the connection ends with it, a refused command's
-	// basedOnSeq, and for an unknown key, the key (D670). Ends is said whether true or false.
-	Error      *SocketError `json:"error,omitempty"`
-	Ends       *bool        `json:"ends,omitempty"`
-	BasedOnSeq int64        `json:"basedOnSeq,omitempty"`
-	Key        string       `json:"key,omitempty"`
+	// basedOnSeq, and for an unknown key, the key (D670). EndsConnection is said whether true or false.
+	Error          *SocketError `json:"error,omitempty"`
+	EndsConnection *bool        `json:"endsConnection,omitempty"`
+	BasedOnSeq     int64        `json:"basedOnSeq,omitempty"`
+	Key            string       `json:"key,omitempty"`
 	// Rtc's: the device it is from, and its signalling.
 	FromDeviceID int64  `json:"fromDeviceId,omitempty"`
 	SDP          string `json:"sdp,omitempty"`

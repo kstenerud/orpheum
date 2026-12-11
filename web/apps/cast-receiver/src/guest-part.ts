@@ -145,7 +145,7 @@ export class GuestPart {
     const { credential, reached } = this.options;
     const together = createTogetherConnection({
       credential,
-      client: "cast-receiver",
+      clientScript: "cast-receiver",
       ...receiverClaims(document),
       openSocket: reached.openSocket,
       monotonicMs: () => performance.now(),

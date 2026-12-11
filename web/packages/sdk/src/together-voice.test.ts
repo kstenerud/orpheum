@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { noRight, startingTuning } from "./together.ts";
+import { coreProtocolVersion, noRight, startingTuning } from "./together.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { TogetherSocketListeners } from "./together.ts";
@@ -75,7 +75,9 @@ function fakeServer(): FakeServer {
     signalsSent: () =>
       sent
         .filter((each) => each["type"] === "rtc")
-        .map((each) => Object.fromEntries(Object.entries(each).filter(([key]) => key !== "v"))),
+        .map((each) =>
+          Object.fromEntries(Object.entries(each).filter(([key]) => key !== "protocolVersion")),
+        ),
   };
 }
 
@@ -325,7 +327,7 @@ describe("voice in a Watch Together session (watch-together.md, Voice)", () => {
     expect(server.sockets).toHaveLength(1); // Talk makes no second device
     server.sockets[0]!.onOpen();
     expect(server.sent[0]).toEqual({
-      v: 6,
+      protocolVersion: coreProtocolVersion,
       type: "hello",
       channel: "together",
       credential: "membership",

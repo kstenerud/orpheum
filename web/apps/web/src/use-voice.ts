@@ -49,7 +49,7 @@ export function useVoice(
     () =>
       createTogetherVoice({
         credential,
-        client: builtScriptOf(document),
+        clientScript: builtScriptOf(document),
         ...pageClaims(document),
         sessionToken,
         openSocket: openTogetherSocket,

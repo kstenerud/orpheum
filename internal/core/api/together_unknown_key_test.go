@@ -57,7 +57,7 @@ func TestTogether_AMessageWithAnUnknownKeyIsRefusedNamingItAndActedOnNot(t *test
 	host.sendRaw(map[string]any{"type": "ping", "tMono": 1, "tMonoo": 2})
 	refused := host.awaitRejected()
 	if refused.ErrorCode() != readTogetherClient(t).UnknownKeyCode || refused.Key != "tMonoo" ||
-		refused.Ends == nil || *refused.Ends {
+		refused.EndsConnection == nil || *refused.EndsConnection {
 		t.Errorf("the ping with an unknown key was answered %+v; want rejected, unknownKey, naming tMonoo, %s",
 			refused, "the connection going on")
 	}
@@ -75,7 +75,9 @@ func TestTogether_AnUnknownKeyBesideALaterVersionIsRefusedForAKey(t *testing.T) 
 	opened := harness.openTogether(t, admin)
 	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
 	host.awaitWelcome()
-	host.sendRaw(map[string]any{"v": api.ProtocolVersion + 1, "type": "ping", "tMono": 1, "addedLater": true})
+	host.sendRaw(map[string]any{
+		"protocolVersion": api.ProtocolVersion + 1, "type": "ping", "tMono": 1, "addedLater": true,
+	})
 	if refused := host.awaitRejected(); refused.ErrorCode() != "unknownKey" {
 		t.Errorf("answered %+v; want rejected, unknownKey", refused)
 	}
@@ -90,7 +92,7 @@ func TestTogether_AHelloWithAnUnknownKeyIsRefusedAndAttachesNothing(t *testing.T
 	opened := harness.openTogether(t, admin)
 	device := harness.dialSocket(t)
 	device.sendRaw(map[string]any{
-		"v": api.ProtocolVersion, "type": "hello", "channel": "together",
+		"protocolVersion": api.ProtocolVersion, "type": "hello", "channel": "together",
 		"credential": opened.Body.MembershipCredential, "role": "video", "canSetRat": true,
 	})
 	if refused := device.awaitRejected(); refused.ErrorCode() != "unknownKey" || refused.Key != "canSetRat" {

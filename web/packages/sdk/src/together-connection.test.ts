@@ -13,6 +13,7 @@ import {
   youngPings,
 } from "./together-connection.ts";
 import {
+  coreProtocolVersion,
   readTogetherMessage,
   startingTuning,
   type TogetherSocketListeners,
@@ -90,7 +91,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     connection.open();
     sockets.opened[0]!.onOpen();
     expect(sockets.sent[0]).toEqual({
-      v: 6,
+      protocolVersion: coreProtocolVersion,
       type: "hello",
       channel: "together",
       credential: "membership",
@@ -717,7 +718,7 @@ describe("voice signalling on the session socket (D193 §4)", () => {
   it("says hello in the role it was given, a voice device claiming no player's rate", () => {
     const { sockets, connection } = welcomed("panel");
     expect(sockets.sent[0]).toEqual({
-      v: 6,
+      protocolVersion: coreProtocolVersion,
       type: "hello",
       channel: "together",
       credential: "c",

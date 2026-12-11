@@ -176,7 +176,7 @@ describe("a Chromecast letting go of its film's playback, as the Play page does 
       JSON.stringify({
         type: "error",
         error: { code: "unknownKey", message: "m" },
-        ends: true,
+        endsConnection: true,
         key: "castsRat",
       }),
     );

@@ -153,7 +153,7 @@ function usePageLiveConnection(): {
         ? undefined
         : createLiveConnection({
             sessionToken: token,
-            client: builtScriptOf(document),
+            clientScript: builtScriptOf(document),
             ...pageClaims(document),
             openSocket: openTogetherSocket,
             monotonicMs,

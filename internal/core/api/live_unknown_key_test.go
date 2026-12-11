@@ -71,7 +71,8 @@ func TestLive_AHelloWithAnUnknownKeyIsRefusedAndRegistersNothing(t *testing.T) {
 	harness := newHarness(t)
 	token := harness.createAdminAndSignIn(t)
 	device := harness.dialLiveSaying(t, map[string]any{
-		"v": api.ProtocolVersion, "type": "hello", "channel": "live", "sessionToken": token, "isInFrontt": true,
+		"protocolVersion": api.ProtocolVersion, "type": "hello", "channel": "live", "sessionToken": token,
+		"isInFrontt": true,
 	})
 	if refused := device.awaitRejected(); refused.ErrorCode() != "unknownKey" || refused.Key != "isInFrontt" {
 		t.Errorf("the hello was answered %+v; want rejected, unknownKey, naming isInFrontt", refused)

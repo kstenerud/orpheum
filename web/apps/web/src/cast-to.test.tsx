@@ -31,7 +31,7 @@ import { fakeTogetherServer, liveAndSession, type FakeTogetherServer } from "./t
 import type { PlayedHereFrom } from "./play-opened.ts";
 
 /** The hello a signed-in page opens its live channel with (D416 §11), named (D675 §6), no build named. */
-const signedInHello = { v: 6, type: "hello", channel: "live", sessionToken: "token" };
+const signedInHello = { protocolVersion: 7, type: "hello", channel: "live", sessionToken: "token" };
 const liveHello = { ...signedInHello, name: "orpheum-web" };
 
 /** A cast's session of one welcoming a device, nothing on yet. */

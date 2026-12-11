@@ -104,7 +104,7 @@ func (server *Server) serveLiveSocket(
 		principal.UserID, principal.DeviceID, principal.SessionKey, !hello.IsBehind, send,
 	)
 	device := []any{
-		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "client", claimOf(hello.Client),
+		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "clientScript", claimOf(hello.ClientScript),
 		nameKey, claimOf(hello.Name), releaseKey, claimOf(hello.Release),
 	}
 	server.logger.DebugContext(ctx, "live: a device connected",
@@ -247,7 +247,7 @@ func liveInboundOf(raw json.RawMessage) (live.Inbound, string, error) {
 		if err != nil {
 			return message, "", fmt.Errorf("a message that is no live message: %w", err)
 		}
-		if message.V != 0 {
+		if message.ProtocolVersion != 0 {
 			return message, laterVersionKey, nil // the hello alone says the version (D675 §4)
 		}
 		return message, "", nil

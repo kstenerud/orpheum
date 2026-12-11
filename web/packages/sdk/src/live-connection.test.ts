@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createLiveConnection, readLiveMessage } from "./live-connection.ts";
 import { pingEveryMs, reconnectWaitMs } from "./together-connection.ts";
-import { unknownKeyCode, type TogetherSocketListeners } from "./together.ts";
+import { coreProtocolVersion, unknownKeyCode, type TogetherSocketListeners } from "./together.ts";
 import { answerUnknownKeysBy } from "./together-unknown-key.ts";
 
 /** A stand-in for the server's end of each socket: what was opened, and every message sent. */
@@ -54,18 +54,18 @@ describe("a page's live connection (D337 §2)", () => {
     const sockets = fakeSockets();
     const connection = createLiveConnection({
       sessionToken: "session",
-      client: "index-T3st.js",
+      clientScript: "index-T3st.js",
       openSocket: sockets.open,
       monotonicMs,
     });
     connection.open();
     sockets.opened[0]!.onOpen();
     expect(sockets.sent[0]).toEqual({
-      v: 6,
+      protocolVersion: coreProtocolVersion,
       type: "hello",
       channel: "live",
       sessionToken: "session",
-      client: "index-T3st.js",
+      clientScript: "index-T3st.js",
     });
     sockets.opened[0]!.onMessage(JSON.stringify({ type: "devices", deviceIds: [3, 4] }));
     expect(connection.snapshot()).toMatchObject({ isConnected: true, deviceIds: [3, 4] });
@@ -75,7 +75,7 @@ describe("a page's live connection (D337 §2)", () => {
     const sockets = fakeSockets();
     const connection = createLiveConnection({
       sessionToken: "session",
-      client: "index-T3st.js",
+      clientScript: "index-T3st.js",
       name: "orpheum-cast",
       release: "v0.9.1-3-gabc",
       openSocket: sockets.open,
@@ -95,7 +95,7 @@ describe("a page's live connection (D337 §2)", () => {
     const sockets = fakeSockets();
     const connection = createLiveConnection({
       sessionToken: "session",
-      client: "index-T3st.js",
+      clientScript: "index-T3st.js",
       openSocket: sockets.open,
       monotonicMs,
     });
@@ -367,7 +367,7 @@ describe("a page's live connection (D337 §2)", () => {
     expect(sockets.sent).toEqual([]);
     sockets.opened[0]!.onOpen();
     expect(sockets.sent[0]).toEqual({
-      v: 6,
+      protocolVersion: coreProtocolVersion,
       type: "hello",
       channel: "live",
       sessionToken: "session",
@@ -573,7 +573,7 @@ describe("a key the core refused in a live message (D673)", () => {
     JSON.stringify({
       type: "error",
       error: { code: unknownKeyCode, message: "m" },
-      ends: false,
+      endsConnection: false,
       key,
     });
 

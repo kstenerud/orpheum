@@ -84,7 +84,7 @@ export interface TogetherConnectionOptions {
    * The web client's script the page runs, said in the hello for the server's log, so a device's
    * report says which client made it (agent-failures A28); undefined for a development page.
    */
-  readonly client?: string | undefined;
+  readonly clientScript?: string | undefined;
   /** The client's codebase's name, said in the hello (D675 §6): "orpheum-web", "orpheum-cast". */
   readonly name?: string | undefined;
   /** The client's release, its build's git description, said in the hello (D675 §6). */
@@ -379,13 +379,13 @@ export function seqOf(message: TogetherServerMessage): number | undefined {
 export function helloText(options: TogetherConnectionOptions): string {
   const role = options.role ?? "video";
   return JSON.stringify({
-    v: coreProtocolVersion,
+    protocolVersion: coreProtocolVersion,
     type: "hello",
     channel: "together",
     credential: options.credential,
     ...(options.sessionToken === undefined ? {} : { sessionToken: options.sessionToken }),
     role,
-    ...(options.client === undefined ? {} : { client: options.client }),
+    ...(options.clientScript === undefined ? {} : { clientScript: options.clientScript }),
     ...(options.name === undefined ? {} : { name: options.name }),
     ...(options.release === undefined ? {} : { release: options.release }),
     ...(role === "panel" ? {} : { canSetRate: true }),

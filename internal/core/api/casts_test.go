@@ -32,7 +32,7 @@ type liveSocket struct {
 func (harness testHarness) dialLive(t *testing.T, token string) liveSocket {
 	t.Helper()
 	return harness.dialLiveSaying(t, live.Inbound{
-		V: api.ProtocolVersion, Type: live.MessageHello, Channel: live.ChannelLive, SessionToken: token,
+		ProtocolVersion: api.ProtocolVersion, Type: live.MessageHello, Channel: live.ChannelLive, SessionToken: token,
 	})
 }
 
@@ -140,7 +140,7 @@ func (harness testHarness) dialCast(t *testing.T, credential string, role togeth
 	t.Cleanup(func() { _ = connection.CloseNow() }) //nolint:errcheck // closing what may be closed
 	opened := socket{t: t, connection: connection}
 	opened.send(together.Inbound{
-		V: api.ProtocolVersion, Type: together.MessageHello, Channel: "together", Credential: credential,
+		ProtocolVersion: api.ProtocolVersion, Type: together.MessageHello, Channel: "together", Credential: credential,
 		Role: role,
 	})
 	return opened
@@ -324,7 +324,7 @@ func TestCast_GoesOnlyToADeviceWithATabInFront(t *testing.T) {
 	phone, television := harness.thisDevice(t, phoneToken), harness.thisDevice(t, tvToken)
 	phoneSocket := harness.dialLive(t, phoneToken)
 	tvSocket := harness.dialLiveSaying(t, live.Inbound{
-		V: api.ProtocolVersion, Type: live.MessageHello,
+		ProtocolVersion: api.ProtocolVersion, Type: live.MessageHello,
 		Channel: live.ChannelLive, SessionToken: tvToken, IsBehind: true,
 	})
 	phoneSocket.await(live.MessageDevices, func(message live.Outbound) bool {

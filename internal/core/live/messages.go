@@ -77,7 +77,7 @@ func UnknownKeyRefusal(key string) Outbound {
 		Type: MessageError, Error: &together.SocketError{
 			Code: CodeUnknownKey, Message: "a message has a key the live protocol does not have",
 		},
-		Ends: &isEnding, Key: key,
+		EndsConnection: &isEnding, Key: key,
 	}
 }
 
@@ -86,21 +86,21 @@ func UnknownKeyRefusal(key string) Outbound {
 func Ending(code, message string) Outbound {
 	isEnding := true
 	return Outbound{
-		Type: MessageError, Error: &together.SocketError{Code: code, Message: message}, Ends: &isEnding,
+		Type: MessageError, Error: &together.SocketError{Code: code, Message: message}, EndsConnection: &isEnding,
 	}
 }
 
 // Inbound is one message a device sends.
 type Inbound struct {
-	// V, in the hello alone, is the version of the protocol the device speaks (D675 §4).
-	V    int         `json:"v,omitempty"`
-	Type MessageType `json:"type"`
+	// ProtocolVersion, in the hello alone, is the version of the protocol the device speaks (D675 §4).
+	ProtocolVersion int         `json:"protocolVersion,omitempty"`
+	Type            MessageType `json:"type"`
 	// Channel, in a hello, is ChannelLive.
 	Channel string `json:"channel,omitempty"`
 	// SessionToken, in a hello, is the device's sign-in.
 	SessionToken string `json:"sessionToken,omitempty"`
-	// Client, in a hello, is the web client's script the page runs, for the log (agent-failures A28).
-	Client string `json:"client,omitempty"`
+	// ClientScript, in a hello, is the web client's script the page runs, for the log (agent-failures A28).
+	ClientScript string `json:"clientScript,omitempty"`
 	// Name and Release, in the hello, are what the device says it is (D675 §6), as a Watch Together
 	// hello's are (together.Inbound).
 	Name    string `json:"name,omitempty"`
@@ -116,9 +116,9 @@ type Inbound struct {
 type Outbound struct {
 	Type MessageType `json:"type"`
 	// The welcome's (D675 §3, §6): the versions the core speaks, its name and its release.
-	Versions *together.Versions `json:"versions,omitempty"`
-	Name     string             `json:"name,omitempty"`
-	Release  string             `json:"release,omitempty"`
+	ProtocolVersions *together.Versions `json:"protocolVersions,omitempty"`
+	Name             string             `json:"name,omitempty"`
+	Release          string             `json:"release,omitempty"`
 	// DeviceIDs are a devices message's: the person's devices connected now, this one among them.
 	DeviceIDs []int64 `json:"deviceIds,omitempty"`
 	// InFrontDeviceIDs are a devices message's: those of DeviceIDs with an Orpheum tab in front,
@@ -135,9 +135,9 @@ type Outbound struct {
 	TMono int64 `json:"tMono,omitempty"`
 	// An error's (D675 §8), in the Watch Together socket's shape: the error, whether the connection
 	// ends with it, said whether true or false, and for an unknown key, the key (D673).
-	Error *together.SocketError `json:"error,omitempty"`
-	Ends  *bool                 `json:"ends,omitempty"`
-	Key   string                `json:"key,omitempty"`
+	Error          *together.SocketError `json:"error,omitempty"`
+	EndsConnection *bool                 `json:"endsConnection,omitempty"`
+	Key            string                `json:"key,omitempty"`
 }
 
 // ErrorCode is an error message's code; "" for any other message.

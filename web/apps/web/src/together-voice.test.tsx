@@ -4,6 +4,7 @@
 import "./i18n.ts";
 
 import {
+  coreProtocolVersion,
   startingTuning,
   type MicrophoneProcessing,
   type SyncTuning,
@@ -221,7 +222,7 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     expect(mounted.container.textContent).toContain("Use headphones");
     await server.accept();
     expect(server.heard[0]).toEqual({
-      v: 6,
+      protocolVersion: coreProtocolVersion,
       type: "hello",
       channel: "together",
       credential: "viewer-credential",
@@ -641,7 +642,7 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
       await server.say({
         type: "error",
         error: { code: "versionMismatch", message: "m" },
-        ends: true,
+        endsConnection: true,
       });
       // Out of date, the page reloads as ReloadWhenOutdated does (D675 §9), and goes home at once.
       expect(watch.isOutdated()).toBe(true);
@@ -663,7 +664,7 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
       await server.say({
         type: "error",
         error: { code: "unknownKey", message: "m" },
-        ends: true,
+        endsConnection: true,
         key: "canSetRat",
       });
       await vi.waitFor(() => {

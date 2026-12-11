@@ -21,7 +21,7 @@ const faultHere =
 const refused = {
   type: "error",
   error: { code: "unknownKey", message: "m" },
-  ends: true,
+  endsConnection: true,
   key: "canSetRat",
 };
 

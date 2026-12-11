@@ -172,7 +172,7 @@ export interface LiveConnectionOptions extends PageOfConnection {
   /** The page's session token, sent in the hello, never in the address (D154). */
   readonly sessionToken: string;
   /** The web client's script the page runs, said in the hello for the server's log. */
-  readonly client?: string | undefined;
+  readonly clientScript?: string | undefined;
   /** The client's codebase's name, said in the hello (D675 §6): "orpheum-web", "orpheum-cast". */
   readonly name?: string | undefined;
   /** The client's release, its build's git description, said in the hello (D675 §6). */
@@ -634,11 +634,13 @@ class PageLiveConnection implements LiveConnection {
         if (isCurrent()) {
           wasOpened = true;
           this.#send({
-            v: coreProtocolVersion,
+            protocolVersion: coreProtocolVersion,
             type: "hello",
             channel: "live",
             sessionToken: this.#options.sessionToken,
-            ...(this.#options.client === undefined ? {} : { client: this.#options.client }),
+            ...(this.#options.clientScript === undefined
+              ? {}
+              : { clientScript: this.#options.clientScript }),
             ...(this.#options.name === undefined ? {} : { name: this.#options.name }),
             ...(this.#options.release === undefined ? {} : { release: this.#options.release }),
             ...((this.#options.isInFront?.() ?? true) ? {} : { isBehind: true }),

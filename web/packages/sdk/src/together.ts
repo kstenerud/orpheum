@@ -41,7 +41,7 @@ import {
  * connection (D675 §1), said as v in each socket's hello and in no later message (§4). The core
  * ends a hello of a version it does not speak, versionMismatchCode.
  */
-export const coreProtocolVersion = 6;
+export const coreProtocolVersion = 7;
 
 /**
  * The code the core rejects a message of another version than its own with: this page is older or
@@ -370,7 +370,7 @@ export type TogetherServerMessage =
   | {
       readonly type: "error";
       readonly error: SocketError;
-      /** The wire's ends: whether the connection ends, its close next. */
+      /** The wire's endsConnection: whether the connection ends, its close next. */
       readonly isEnding: boolean;
       readonly basedOnSeq: number;
       /** The key the core did not know, for unknownKeyCode (D670); "" for any other code. */
@@ -534,12 +534,15 @@ const togetherSchemas: MessageSchemas<TogetherServerMessage> = new Map<
       object({
         type: literal("error"),
         error: socketErrorSchema,
-        ends: boolean(),
+        endsConnection: boolean(),
         // together.Outbound omits a zero basedOnSeq and an empty key (omitempty).
         basedOnSeq: optional(number(), 0),
         key: optional(string(), ""),
       }),
-      transform(({ ends: isEnding, ...rest }): TogetherServerMessage => ({ ...rest, isEnding })),
+      transform(({ endsConnection: isEnding, ...rest }): TogetherServerMessage => ({
+        ...rest,
+        isEnding,
+      })),
     ),
   ],
   [

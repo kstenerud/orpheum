@@ -43,7 +43,7 @@ const refused = (key: string, isEnding = false): string =>
   JSON.stringify({
     type: "error",
     error: { code: "unknownKey", message: "m" },
-    ends: isEnding,
+    endsConnection: isEnding,
     key,
   });
 

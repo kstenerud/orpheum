@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { noRight, overReason, startingTuning } from "./together.ts";
+import { coreProtocolVersion, noRight, overReason, startingTuning } from "./together.ts";
 import { describe, expect, it, vi } from "vitest";
 
 import { createTogetherConnection, reconnectWaitMs } from "./together-connection.ts";
@@ -52,20 +52,20 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     const sockets = fakeSockets();
     const connection = createTogetherConnection({
       credential: "membership",
-      client: "index-T3st.js",
+      clientScript: "index-T3st.js",
       openSocket: sockets.open,
       monotonicMs,
     });
     connection.open();
     sockets.opened[0]!.onOpen();
-    expect(sockets.sent[0]).toMatchObject({ type: "hello", client: "index-T3st.js" });
+    expect(sockets.sent[0]).toMatchObject({ type: "hello", clientScript: "index-T3st.js" });
   });
 
   it("says its name and release in the hello, beside its client (D675 §6)", () => {
     const sockets = fakeSockets();
     const connection = createTogetherConnection({
       credential: "membership",
-      client: "index-T3st.js",
+      clientScript: "index-T3st.js",
       name: "orpheum-web",
       release: "v0.9.1-3-gabc",
       openSocket: sockets.open,
@@ -75,7 +75,7 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     sockets.opened[0]!.onOpen();
     expect(sockets.sent[0]).toMatchObject({
       type: "hello",
-      client: "index-T3st.js",
+      clientScript: "index-T3st.js",
       name: "orpheum-web",
       release: "v0.9.1-3-gabc",
     });
@@ -116,12 +116,12 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     });
     connection.open();
     sockets.opened[0]!.onOpen();
-    expect(sockets.sent[0]).toMatchObject({ v: 6, type: "hello" });
+    expect(sockets.sent[0]).toMatchObject({ protocolVersion: coreProtocolVersion, type: "hello" });
     sockets.opened[0]!.onMessage(
       JSON.stringify({
         type: "error",
         error: { code: "versionMismatch", message: "m" },
-        ends: true,
+        endsConnection: true,
       }),
     );
     sockets.opened[0]!.onClose(1008);
@@ -145,7 +145,7 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
       JSON.stringify({
         type: "error",
         error: { code: "invalidRequest", message: "m" },
-        ends: false,
+        endsConnection: false,
         basedOnSeq: 4,
       }),
     );
@@ -169,7 +169,7 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
       JSON.stringify({
         type: "error",
         error: { code: "internal", message: "m" },
-        ends: true,
+        endsConnection: true,
       }),
     );
     expect(connection.snapshot().status).not.toBe("ended");
@@ -193,7 +193,7 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
       JSON.stringify({
         type: "error",
         error: { code: "addedLater", message: "m" },
-        ends: true,
+        endsConnection: true,
       }),
     );
     expect(connection.snapshot()).toMatchObject({ status: "ended", endReason: "refused" });
@@ -215,7 +215,7 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
       JSON.stringify({
         type: "error",
         error: { code: "unknownKey", message: "m" },
-        ends: isEnding,
+        endsConnection: isEnding,
         key: "rat",
       });
     sockets.opened[0]!.onMessage(refusal(false));
