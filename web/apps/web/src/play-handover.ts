@@ -11,9 +11,10 @@
  *
  * Ready is the same for hls.js and a browser's own HLS, both of which say what they hold in the
  * element's buffered ranges: the next holds from where the one on screen stands to handOverLeadS past
- * it (isReadyToTakeOver). The next is then sought to that place, and, as its seek ends, the one on
- * screen is paused and the next played, in that order and in one task, so the sound never doubles;
- * paused, the next stays paused there (handOver).
+ * it (isReadyToTakeOver). The next is then sought to that place, again while the one on screen ran on
+ * through the seek, and, as its seek ends within handOverBehindS of it, the one on screen is paused
+ * and the next played, in that order and in one task, so the sound never doubles and the film never
+ * replays more than that bound; paused, the next stays paused there (handOver).
  *
  * Not while the video on screen shows in its own full screen, an iPhone's player of one video
  * (isInItsOwnFullScreen): full screen there is the element's, granted only at a touch, and the swap
@@ -63,10 +64,28 @@ export function isReadyToTakeOver(incoming: HTMLMediaElement, outgoing: HTMLMedi
 }
 
 /**
+ * How far behind the one on screen the next may stand as it takes over, in s: the most of the film a
+ * hand-over while playing replays (handOver).
+ */
+export const handOverBehindS = 0.1;
+
+/** How many seeks a hand-over asks of the next before it takes over wherever it stands. */
+export const handOverSeeks = 3;
+
+/**
  * Hands the film over from outgoing to incoming: incoming at outgoing's volume, sought to where
  * outgoing stands; as the seek ends, outgoing paused, then incoming played where outgoing was
  * playing, and done told. Outgoing with no picture to keep hands over at once. Returns what stops a
  * hand-over not yet done.
+ *
+ * While outgoing plays, its clock runs on through the seek: a seek that took 0.4 s (the Pixel 3a on
+ * staging, 2026-12-11) left the next 0.4 s behind and the film replayed that much as it took over. So
+ * as each seek ends the two clocks are compared, and a next more than handOverBehindS behind is
+ * sought again, outgoing still playing and shown, to where outgoing stands plus as far as outgoing
+ * ran during the seek just ended: the lead is measured on this device, this seek, not guessed. At
+ * most handOverSeeks seeks, then it takes over wherever it stands, so a seek that never keeps up
+ * cannot hold the hand-over for ever. A lead that overshoots skips a little film forward rather than
+ * replaying it. Paused, time stands and one seek suffices.
  */
 export function handOver(
   incomingVideo: HTMLMediaElement,
@@ -77,8 +96,13 @@ export function handOver(
   incoming.volume = outgoing.volume;
   incoming.muted = outgoing.muted;
   incoming.playbackRate = outgoing.playbackRate;
+  const seeking = { count: 0, askedAtS: 0 };
+  const seekTo = (placeS: number): void => {
+    seeking.count += 1;
+    seeking.askedAtS = outgoing.currentTime;
+    incoming.currentTime = placeS;
+  };
   const takeOver = (): void => {
-    incoming.removeEventListener("seeked", takeOver);
     const isPlaying = !outgoing.paused;
     outgoing.pause();
     if (isPlaying) {
@@ -87,14 +111,25 @@ export function handOver(
     }
     done();
   };
+  const onSeeked = (): void => {
+    const standsS = outgoing.currentTime;
+    const isBehind = !outgoing.paused && standsS - incoming.currentTime > handOverBehindS;
+    if (isBehind && seeking.count < handOverSeeks) {
+      const leadS = Math.min(Math.max(standsS - seeking.askedAtS, 0), handOverLeadS / 2);
+      seekTo(standsS + leadS);
+      return;
+    }
+    incoming.removeEventListener("seeked", onSeeked);
+    takeOver();
+  };
   if (outgoing.readyState < haveCurrentData) {
     takeOver();
     return () => undefined;
   }
-  incoming.addEventListener("seeked", takeOver);
-  incoming.currentTime = outgoing.currentTime;
+  incoming.addEventListener("seeked", onSeeked);
+  seekTo(outgoing.currentTime);
   return () => {
-    incoming.removeEventListener("seeked", takeOver);
+    incoming.removeEventListener("seeked", onSeeked);
   };
 }
 

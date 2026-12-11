@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { handOver, isReadyToTakeOver } from "./play-handover.ts";
+import { handOver, handOverBehindS, handOverSeeks, isReadyToTakeOver } from "./play-handover.ts";
 import { handedOverTo, seenAfter, type Seen } from "./play-opened.ts";
 import { directDecision } from "./test-fixtures.ts";
 
@@ -85,6 +85,48 @@ describe("the playback asked for again, readied out of sight (play-handover.ts)"
     expect(steps).toEqual([]); // the one on screen plays on until the seek ends
     incoming.dispatchEvent(new Event("seeked"));
     expect(steps).toEqual(["pause outgoing", "play incoming", "done"]);
+  });
+
+  /** Records, as the one on screen is paused, where each clock stands: the place taken over at. */
+  function placeTakenOver(incoming: HTMLMediaElement, outgoing: HTMLMediaElement): number[] {
+    const at: number[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {
+      at.push(outgoing.currentTime, incoming.currentTime);
+    });
+    return at;
+  }
+
+  // The Pixel 3a on staging, 2026-12-11: the seek ended 0.4 s on, the one on screen playing on, and
+  // the film replayed 384.69 → 384.29 s.
+  it("replays no more than the bound while playing, its seek ending late as the one on screen runs on", () => {
+    const outgoing = videoAt({ currentTime: 384.69, readyState: 4 });
+    const incoming = videoAt({ currentTime: 380, readyState: 4 }, [[380, 390]]);
+    const at = placeTakenOver(incoming, outgoing);
+    const done = vi.fn();
+    handOver(incoming, outgoing, done);
+    outgoing.currentTime += 0.4; // the seek takes 0.4 s, the one on screen playing
+    incoming.dispatchEvent(new Event("seeked"));
+    expect(done).not.toHaveBeenCalled(); // 0.4 s behind: sought again, the one on screen shown
+    outgoing.currentTime += 0.4;
+    incoming.dispatchEvent(new Event("seeked"));
+    expect(done).toHaveBeenCalledOnce();
+    const [outgoingAt = 0, incomingAt = 0] = at;
+    expect(outgoingAt - incomingAt).toBeLessThanOrEqual(handOverBehindS);
+  });
+
+  it("takes over after its last seek however far behind, never seeking for ever", () => {
+    const outgoing = videoAt({ currentTime: 455.92, readyState: 4 });
+    const incoming = videoAt({ currentTime: 450, readyState: 4 }, [[450, 470]]);
+    placeTakenOver(incoming, outgoing);
+    const done = vi.fn();
+    handOver(incoming, outgoing, done);
+    for (let seek = 1; seek <= handOverSeeks; seek += 1) {
+      expect(done).not.toHaveBeenCalled();
+      outgoing.currentTime += 0.4 * seek; // each seek slower than the last
+      incoming.dispatchEvent(new Event("seeked"));
+    }
+    expect(done).toHaveBeenCalledOnce();
   });
 
   it("stays paused where the one on screen was paused", () => {

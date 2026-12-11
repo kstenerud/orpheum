@@ -5434,6 +5434,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
      from the page by script, as the walk of 2026-12-11 did (Sound range → Night mode). Report
      whether it stays full screen (`webkitPresentationMode` "fullscreen") and plays on from the
      same place, a black second allowed.
+  8. On the Pixel, in Chrome, play the film and, while it plays, choose Sound range → Dynamic range
+     four times, reading the video's `currentTime` just before and just after each hand-over (the
+     walk of 2026-12-11 replayed 0.3–0.45 s in two of four asks: the next's seek ended 0.4 s late
+     while the one on screen played on; "fix(web): a hand-over while playing seeks again until the
+     next stands where the one on screen has got to"). Report whether an ask while playing replays
+     no film: time never goes back more than 0.1 s (`handOverBehindS`).
   (`web/apps/web/src/play-handover.test.ts`, `web/apps/web/src/sound.test.tsx`,
   `web/apps/web/src/film-fullscreen.test.ts`, `web/apps/web/src/video-pressed-for-play.test.tsx`,
   `web/packages/player/src/hidden.test.ts`)
