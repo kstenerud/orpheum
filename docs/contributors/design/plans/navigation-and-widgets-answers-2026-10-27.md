@@ -7400,6 +7400,16 @@ which devices play 50 or 60 pictures a second well, and the speed trial and the 
 (D250 §6) measured on the double-rate run if it becomes a setting. A new decision if the owner
 chooses it.
 
+## Next batch: woven fields found by a background look at the picture (the owner, 2026-12-11)
+
+A film whose pictures are really interlaced but coded as progressive plays with comb lines on
+movement, and nothing finds it today: the probe says progressive, and D676's look at a play sees no
+dropped frames. The owner's yes (2026-12-11) to the lead's recommendation in
+[interlaced-sampling-2026-12-11.md](../research/interlaced-sampling-2026-12-11.md) §2: a background
+job looks at the pixels (`idet` at five places, about 2.5 s for a 1080p film), and a film found
+telecined is deinterlaced like the rest for now. The note's thresholds are the start; its record is
+a new decision when built.
+
 ## Next batch: a second person's cast to a Chromecast already casting never starts (found 2026-12-09)
 
 The owner's report, 2026-12-09: "I tried to cast to the chromecast that your device was already
