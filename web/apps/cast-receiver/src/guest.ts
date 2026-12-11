@@ -73,7 +73,7 @@ export type GuestAnswer =
     };
 
 /** A failed answer's code: the core refused the receiver for its version (D675 §9). */
-export const versionStopCode = "versionMismatch";
+const versionStopCode = "versionMismatch";
 
 /**
  * Ends a cast the core refused for its version (D675 §9): tells the sender why, whether it answered
