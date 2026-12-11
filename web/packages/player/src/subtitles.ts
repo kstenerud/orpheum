@@ -8,6 +8,7 @@ import {
   type CaptionSource,
 } from "./fullscreen-captions.ts";
 import { drawPageCaption } from "./page-caption.ts";
+import { noteCanvasOffThePicture } from "./subtitle-canvas-box.ts";
 import { doesStylingMatter, simpleLinesOf } from "./subtitle-styling.ts";
 
 /** A subtitle track shown over a video: drawn as its author styled it, or as the page's caption. */
@@ -101,6 +102,10 @@ export function drawSubtitles(
     timeOffset: jassubTimeOffset(offsetMs),
     queryFonts: false,
   });
+  // Its canvas standing off the picture is noted for the log, once per box (12-12 batch, item E).
+  const canvas: unknown = Reflect.get(renderer, "_canvas");
+  const stopNoting =
+    canvas instanceof HTMLCanvasElement ? noteCanvasOffThePicture(video, canvas) : undefined;
   // A browser that shows no text track has none to show in its fullscreen either.
   const fullscreen = isCaptionable
     ? addFullscreenCaptions(video, track.captions, offsetMs)
@@ -115,6 +120,7 @@ export function drawSubtitles(
     // Its captions show in the video's own fullscreen alone, where the page draws no controls.
     setCoveredShare: () => undefined,
     destroy: () => {
+      stopNoting?.();
       void renderer.destroy();
       fullscreen?.remove();
     },
