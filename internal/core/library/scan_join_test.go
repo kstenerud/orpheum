@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
-	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
 )
 
 // listingsSent is how many listings the bench's scans handed to the node.
@@ -170,16 +169,14 @@ func TestScans_AHellosAskJoinsTheListingWithItsNodeAndOtherAsksFollowIt(t *testi
 	}
 }
 
-// Two libraries over one root path, as staging's "Series" and "series" are (made before an admin was
-// refused one, ErrRootCovered), share its scan: their asks make one listing and one reading of each
-// file, which has one row, of one library.
-func TestScans_TwoLibrariesOverOneRootPathMakeOneListingAndReadEachFileOnce(t *testing.T) {
+// Two asks to scan one root path share its scan: they make one listing and one reading of each file,
+// which has one row. (Two libraries over one root path, as staging's "Series" and "series" were, are
+// no more: the upgrade retired the younger's folder, D671 §2, §10.)
+func TestScans_TwoAsksOverOneRootPathMakeOneListingAndReadEachFileOnce(t *testing.T) {
 	t.Parallel()
 	bench := newScanBench(t)
 	ctx := t.Context()
-	librarytest.LibraryOn(t, bench.database, bench.nodeID,
-		librarytest.Library{Name: "Series", Kind: "series", MetadataSource: "nfo", Root: root})
-	for range 2 { // each library's ask: one by the schedule, one by a person's Scan button
+	for range 2 { // one by the schedule, one by a person's Scan button
 		if err := bench.scans.Request(ctx, bench.nodeID, root, jobs.PriorityBackground); err != nil {
 			t.Fatal(err)
 		}
@@ -187,7 +184,7 @@ func TestScans_TwoLibrariesOverOneRootPathMakeOneListingAndReadEachFileOnce(t *t
 	bench.list(listedFile("Metropolis.mkv", int64(len("metropolis")), 1))
 	job, files := bench.examine()
 	if len(files) != 1 || bench.listingsSent() != 1 {
-		t.Fatalf("two libraries' asks made %d listings, the batch reads %d files; want one listing reading one",
+		t.Fatalf("two asks made %d listings, the batch reads %d files; want one listing reading one",
 			bench.listingsSent(), len(files))
 	}
 	err := bench.deliverExamined(job,
@@ -205,6 +202,6 @@ func TestScans_TwoLibrariesOverOneRootPathMakeOneListingAndReadEachFileOnce(t *t
 		t.Fatal(err)
 	}
 	if len(rows) != 1 || rows[0].Path != root+"/Metropolis.mkv" {
-		t.Errorf("the live files are %+v; want Metropolis.mkv once, of one library", rows)
+		t.Errorf("the live files are %+v; want Metropolis.mkv once", rows)
 	}
 }

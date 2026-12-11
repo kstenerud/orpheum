@@ -88,10 +88,15 @@ func TestHome_ALibraryLeftOutOfHomeAddsNothingToItsRows(t *testing.T) {
 		t.Errorf("GET /items with home=true and library 1 left out of Home = %v; want Films' Metropolis", names)
 	}
 
-	// A second library over Metropolis's folder reaches Metropolis too, and is left in.
+	// A second library, over a folder with a copy of Metropolis, reaches Metropolis too (D671 §4), and
+	// is left in.
 	librarytest.LibraryOn(t, harness.database, 1,
-		librarytest.Library{Name: "More films", Kind: "movie", MetadataSource: "nfo", Root: "/m"})
-	if got, want := harness.homeRows(t, admin), everyLibrarys; got != want {
+		librarytest.Library{Name: "More films", Kind: "movie", MetadataSource: "nfo", Root: "/more"})
+	librarytest.File(t, harness.database, librarytest.FileSpec{
+		LibraryID: 3, NodeID: 1, Path: "/more/Metropolis (1927).mkv", Filing: "copy", CopyOf: 1, FirstSeenAt: 2,
+	})
+	// Brass Arena, which library 3 has no place of, stays off.
+	if got, want := harness.homeRows(t, admin), "watching [40 10], films [Metropolis], series []"; got != want {
 		t.Errorf("Home with Metropolis reached by a library left in = %s; want %s", got, want)
 	}
 	harness.leaveOut(t, admin, "leftOutOfHomeLibraryIds", 1, 3)

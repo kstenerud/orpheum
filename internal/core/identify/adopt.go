@@ -16,10 +16,10 @@ import (
 
 // adopt has a library's pass file, from now on, the titles of the videos it files whose filing
 // library files none of their files any more, and their series: a library deleted, another of its
-// kind that now covers them from a folder above, or a place of theirs in its folder that now speaks
-// for them (D363 §5, §10; D664 §4). They keep their ids and their history, so a library that covers
-// what another did finds it as it was. Read first, it takes the writer only when there is one to
-// adopt, and logs each.
+// kind whose folder inside the filer's now owns their places (D671 §1), or a place of theirs in its
+// folder that now speaks for them (D363 §5, §10; D664 §4). They keep their ids and their history,
+// so a library that covers what another did finds it as it was. Read first, it takes the writer
+// only when there is one to adopt, and logs each.
 func (pass *Pass) adopt(ctx context.Context, libraryID int64) error {
 	queries := pass.database.Read()
 	titleIDs, err := titlesToAdopt(ctx, queries, libraryID)

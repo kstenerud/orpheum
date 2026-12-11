@@ -134,15 +134,16 @@
 //     TestPass_ADeletedLibrarysSeriesThatReappearsElsewhereComesBack,
 //     TestMatch_ADeletedLibrarysSeriesMatchedAgainElsewhereComesBack.
 //
-//   - Libraries may overlap (D363 §5): a file two libraries of one kind cover is filed once, and every
-//     library covering a place of it lists that title; a library of another kind gives it its own
-//     item. Of a file's places, the one that says most about it on disk speaks for it (D664 §1–2,
-//     §5): its NFO, name, folder and images scored, a tie going to the shortest path, then byte
-//     order, then the lower node. The library covering that place files it, the outermost (then the
-//     oldest) where several of the kind do (§4), and adopts its title when that moves; the speaker
+//   - A place is one library's, the one whose folder lies deepest above it (D671 §1): a file at
+//     places of two libraries of one kind is filed once, and each library owning a place of it lists
+//     that title; a library of another kind gives it its own item. Of a file's places, the one that
+//     says most about it on disk speaks for it (D664 §1–2, §5): its NFO, name, folder and images
+//     scored, a tie going to the shortest path, then byte order, then the lower node. The library
+//     owning that place files it, D664 §4's tie-break gone with places of one library alone (D671
+//     §4), and adopts its title when that moves; the speaker
 //     names it, and takes what it lacks, an NFO or an image of a kind, from its other places (§3).
 //     The doctor names a file at several places and warns when their NFO files disagree (D363 §9).
-//     TestPass_OneKindOfLibraryFilesAFileOnceAndAnotherKindGivesItsOwnItem,
+//     TestPass_ThePlaceIsTheInnerLibrarysAloneWhateverItsKind,
 //     TestPass_OfTwoPlacesScoringAlikeThePathFirstInByteOrderSpeaks,
 //     TestPass_TheLibraryCoveringThePlaceThatSpeaksFilesTheFile,
 //     TestPass_AnNFOAddedBesideTheOtherPlaceMovesTheFilingToItsLibrary,

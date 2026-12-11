@@ -14,10 +14,9 @@ SELECT id, kind, metadata_source FROM library WHERE id = ? AND removed_at IS NUL
 -- name: ListIdentifyFiles :many
 -- What a library's pass files and reads (D363 sections 3, 5; D664): each video at a place of it the
 -- library would file, as the library's kind filed it; and each sidecar and other file at a place it
--- covers, a sidecar of a copy attached to the copy's file. A place is the library's to file when its
--- folder is the outermost of the kind's covering it, the oldest of two (D664 section 4); of a video
--- found at more than one place (has_copies), the pass files only the place that speaks for it
--- (ListPlacesOfFilesForKind).
+-- covers, a sidecar of a copy attached to the copy's file. A place is one library's, the one whose
+-- folder is deepest above it (library_place, D671 sections 1, 4); of a video found at more than one
+-- place (has_copies), the pass files only the place that speaks for it (ListPlacesOfFilesForKind).
 SELECT file.id, library_place.place_id, library_place.node_id, library_place.path,
   library_place.reported_path_raw,
   CAST(CASE WHEN library_place.filing <> 'read' THEN library_place.filing
@@ -39,19 +38,13 @@ LEFT JOIN file_filing ON file_filing.file_id = file.id AND file_filing.library_k
 LEFT JOIN file_probe ON file_probe.file_id = file.id
 LEFT JOIN place AS owner ON owner.id = place.attached_to_place
 WHERE library_place.library_id = sqlc.arg(library_id)
-  AND (library_place.filing <> 'read' OR file.sidecar_kind IS NOT NULL OR NOT EXISTS (
-    SELECT 1 FROM library_place AS outer_place
-    WHERE outer_place.place_id = library_place.place_id
-      AND outer_place.library_kind = library_place.library_kind
-      AND (length(outer_place.root_path), outer_place.library_id)
-        < (length(library_place.root_path), library_place.library_id)))
 ORDER BY library_place.path;
 
 -- name: ListPlacesOfFilesForKind :many
--- Every live place, read, of the files named (a JSON array of ids) that a library of the kind covers,
--- each with the library that would file it there: the kind's whose folder covering it is outermost,
--- the oldest of two, with that folder and where that library takes its metadata. Of these the place
--- that says most on disk speaks for its file, and its library files it (D664 sections 1, 4).
+-- Every live place, read, of the files named (a JSON array of ids) that a library of the kind owns,
+-- each with that library, the one whose folder is deepest above it (library_place, D671 sections 1,
+-- 4), its folder and where it takes its metadata. Of these the place that says most on disk speaks
+-- for its file, and its library files it (D664 sections 1, 4).
 SELECT CAST(place.file_id AS INTEGER) AS file_id, place.id AS place_id, place.node_id, place.path,
   place.reported_path_raw,
   governing.library_id AS governing_library_id, governing.root_path AS governing_root_path,
@@ -62,11 +55,6 @@ CROSS JOIN library_place AS governing ON governing.place_id = place.id
 CROSS JOIN library ON library.id = governing.library_id
 WHERE place.file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)))
   AND place.removed_at IS NULL AND place.filing = 'read'
-  AND NOT EXISTS (
-    SELECT 1 FROM library_place AS outer_place
-    WHERE outer_place.place_id = place.id AND outer_place.library_kind = governing.library_kind
-      AND (length(outer_place.root_path), outer_place.library_id)
-        < (length(governing.root_path), governing.library_id))
 ORDER BY place.file_id, place.id;
 
 -- name: ListSidecarsBesidePlaces :many

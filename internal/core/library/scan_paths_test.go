@@ -17,7 +17,7 @@ import (
 // library, or one not absolute, scans nothing; the paths reach the log at debug alone (D619).
 func TestScanSchedule_AnOutsideToolsPathsScanTheLibraryFoldersHoldingThem(t *testing.T) {
 	t.Parallel()
-	world := newHarness(t)
+	world := newHarnessAt(t, "/srv/films") // the harness's library has a folder elsewhere (D671 §2)
 	for _, made := range []NewLibrary{
 		{Name: "Kept", ChangeDetection: "manual", Roots: []string{"/media/films"}},
 		{Name: "Watched", ChangeDetection: "watch", Roots: []string{"/media/shows"}},

@@ -584,6 +584,34 @@ func pageOfIDs(t *testing.T, database *Database, query string) string {
 // seconds here while the dev library showed nothing (audit-2026-09-25).
 func checkPageBudgets(t *testing.T, database *Database) {
 	t.Helper()
+	for name, page := range referencePages(t, database) {
+		best := bestOf(t, name, 5, page)
+		t.Logf("%s: %v", name, best)
+		if best > pageBudget {
+			t.Errorf("%s took %v at the reference scale; a page's budget is %v (performance-targets.md)", name, best,
+				pageBudget)
+		}
+	}
+}
+
+// bestOf is the shortest of times runs of page, on the wall clock.
+func bestOf(t *testing.T, name string, times int, page func() error) time.Duration {
+	t.Helper()
+	wall := clock.System{}
+	best := time.Hour
+	for range times {
+		started := wall.Now()
+		if err := page(); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		best = min(best, wall.Now().Sub(started))
+	}
+	return best
+}
+
+// referencePages are the first page of each browse list at the reference scale, by name.
+func referencePages(t *testing.T, database *Database) map[string]func() error {
+	t.Helper()
 	filmIDs := pageOfIDs(t, database, "SELECT id FROM work WHERE kind = 'movie' ORDER BY id LIMIT 60")
 	var named []string
 	for _, row := range queryRows(t, database, "SELECT id FROM sequence ORDER BY id LIMIT 60", 1) {
@@ -667,20 +695,5 @@ func checkPageBudgets(t *testing.T, database *Database) {
 			return err //nolint:wrapcheck // a test
 		},
 	}
-	wall := clock.System{}
-	for name, page := range pages {
-		best := time.Hour
-		for range 5 {
-			started := wall.Now()
-			if err := page(); err != nil {
-				t.Fatalf("%s: %v", name, err)
-			}
-			best = min(best, wall.Now().Sub(started))
-		}
-		t.Logf("%s: %v", name, best)
-		if best > pageBudget {
-			t.Errorf("%s took %v at the reference scale; a page's budget is %v (performance-targets.md)", name, best,
-				pageBudget)
-		}
-	}
+	return pages
 }

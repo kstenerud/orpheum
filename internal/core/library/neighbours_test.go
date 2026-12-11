@@ -110,23 +110,29 @@ func TestNeighboursOf_AreTheMembersEitherSideInTheSequence(t *testing.T) {
 	}
 }
 
-// One file's bytes filed both as a film and as an episode (the same copy in a films library and a
-// series library) play as the title they were opened from (B0 question 20): opened from the series,
+// One file's bytes filed both as a film and as an episode (a copy in a films library's folder and
+// one in a series library's, D671 §4) play as the title they were opened from (B0 question 20): opened from the series,
 // the episode has its neighbours, so its Up next plays and a Watch Together group plays on; opened
 // as the film, or as no title in particular, the film it is filed as first, which has none.
 func TestNeighboursOf_AFileFiledAsAFilmAndAnEpisodePlaysAsTheTitleItWasOpenedFrom(t *testing.T) {
 	t.Parallel()
 	world := newShelf(t)
+	// The films library moves to a folder of its own, as no two libraries share one (D671 §2).
+	storetest.ExecRaw(t, world.database.Path(),
+		"UPDATE library_root SET root_path = '/media/film copies' WHERE library_id = 1")
 	shows := librarytest.LibraryOn(t, world.database, world.nodeID,
 		librarytest.Library{Name: "Shows", Kind: "series", MetadataSource: "nfo", Root: world.rootPath})
 	files, titles := seriesWithAnExtraIn(t, world, shows)
 	film := librarytest.Title(t, world.database, librarytest.TitleSpec{Library: 1, Kind: "movie"})
 	filmVersion := librarytest.Version(t, world.database, librarytest.VersionSpec{TitleID: film})
 	both := files["S1E1"]
-	// The series library files the episode, and the films library over the same folder the same
+	// The series library files the episode, and the films library, by a copy in its folder, the same
 	// bytes as the film.
 	storetest.ExecRaw(t, world.database.Path(), fmt.Sprintf("INSERT INTO file_filing (file_id, library_kind, "+
-		"filing, version_id) VALUES (%d, 'movie', 'listed', %d)", both, filmVersion))
+		"filing, version_id) VALUES (%d, 'movie', 'listed', %d)", both, filmVersion),
+		fmt.Sprintf("INSERT INTO place (file_id, node_id, path, reported_path_raw, filing, first_seen_at, "+
+			"last_seen_at) VALUES (%d, %d, '/media/film copies/S1E1.mkv', CAST('/media/film copies/S1E1.mkv' "+
+			"AS BLOB), 'read', 0, 0)", both, world.nodeID))
 	for _, each := range []struct {
 		openedAs, wantTitle, wantNext int64
 	}{

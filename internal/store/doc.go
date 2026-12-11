@@ -35,6 +35,12 @@
 //     anything drawn from them, and its name is outside the libraries' name space; the server finds
 //     it by its kind alone (D435 §1–3). Enforced by TestArch_TheSystemLibraryIsInNoListing and
 //     TestSchema_TheSystemLibraryIsLeftOutOfVersionLibrary.
+//   - A place is one library's: library_place, and version_library over it, give a place to the
+//     library whose live folder lies deepest above it on its node, a folder inside another taking
+//     its places from the outer (D671 §1, §3); a node's path is one live folder's, held by a unique
+//     index, and a live folder is a live library's, a library's delete retiring its folders (§2,
+//     §10). Enforced by TestLibraryPlace_APlaceIsTheLibrarysWhoseFolderIsDeepestAboveIt and
+//     TestMigrate_AFolderTwoLibrariesShareStaysWithTheOlderAfterStep0117.
 //   - Rows are closed and their errors checked. Enforced by sqlclosecheck and rowserrcheck.
 //   - Generated code in sqlcgen is never edited by hand. Enforced by make check-generated and the
 //     pre-edit hook.

@@ -46,31 +46,33 @@ func (lib *testLibrary) filings() []string {
 
 const metropolisNFO = `<movie><title>Metropolis</title><year>1927</year></movie>`
 
-// D363 §5: a file two libraries of the same kind cover is filed once, by the library whose folder is
-// outermost, and both list that one title; a library of another kind over it files it as its own
-// item, so a film is also an other video.
-func TestPass_OneKindOfLibraryFilesAFileOnceAndAnotherKindGivesItsOwnItem(t *testing.T) {
+// D671 §1, §4: a place is the library's whose folder is deepest above it, of any kind. A film inside
+// a films library's folder made another films library's is filed once, by the inner library, which
+// lists it, and the outer lists it no more; a library of another kind over the folder above both
+// gives it no item of its own (a copy elsewhere would, D671 §4).
+func TestPass_ThePlaceIsTheInnerLibrarysAloneWhateverItsKind(t *testing.T) {
 	t.Parallel()
 	lib := newTestLibrary(t, "movie", "nfo")
 	inner := lib.alsoOver("Metropolis alone", "movie", libraryRoot+"/Metropolis (1927)")
-	other := lib.alsoOver("Everything", "other", libraryRoot)
+	other := lib.alsoOver("Everything", "other", "/media")
 	lib.scan(nfoRecord("Metropolis (1927)/Metropolis (1927).nfo", metropolisNFO),
 		videoRecord("Metropolis (1927)/Metropolis (1927).mkv"))
+	lib.passOf(lib.libraryID)
 	lib.passOf(inner)
 	lib.passOf(other)
-	want := []string{"movie|listed|movie|Metropolis", "other|listed|other|Metropolis"}
+	want := []string{"movie|listed|movie|Metropolis"}
 	if got := lib.filings(); !slices.Equal(got, want) {
-		t.Errorf("the filings = %v; want the film once and the other video once: %v", got, want)
+		t.Errorf("the filings = %v; want the film once, and no other video: %v", got, want)
 	}
 	titles := storetest.QueryRaw(t, lib.database.Path(),
 		"SELECT count(*) FROM work WHERE kind = 'movie'")
 	if !slices.Equal(titles, []string{"1"}) {
-		t.Errorf("films = %v; want one, which both films libraries list", titles)
+		t.Errorf("films = %v; want one, which the inner library lists", titles)
 	}
-	for _, libraryID := range []int64{lib.libraryID, inner} {
+	for libraryID, wantListed := range map[int64]int{lib.libraryID: 0, inner: 1, other: 0} {
 		rows, err := lib.database.Read().ListFileWorks(t.Context(), libraryID)
-		if err != nil || len(rows) != 1 || titleName(rows[0]) != "Metropolis" {
-			t.Errorf("library %d lists %+v, %v; want Metropolis", libraryID, rows, err)
+		if err != nil || len(rows) != wantListed || wantListed == 1 && titleName(rows[0]) != "Metropolis" {
+			t.Errorf("library %d lists %+v, %v; want %d, Metropolis if one", libraryID, rows, err, wantListed)
 		}
 	}
 }
