@@ -69,6 +69,7 @@ function playingTheOwnPicture(
     },
   });
   Object.defineProperty(hls, "recoverMediaError", {
+    writable: true, // as hls.js's own method is, which playOnAfterEachRebuild wraps
     value: () => {
       rebuilds.push(hls.loadLevel);
       for (const listener of attached.splice(0)) {

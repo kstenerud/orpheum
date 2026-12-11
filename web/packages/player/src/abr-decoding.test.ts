@@ -40,6 +40,7 @@ describe("a decoding error a rebuild did not mend (D266; the owner's TCL TV, 202
     Object.defineProperty(hls, "startLoad", { value: () => undefined });
     const rebuilds: string[] = [];
     Object.defineProperty(hls, "recoverMediaError", {
+      writable: true, // as hls.js's own method is, which playOnAfterEachRebuild wraps
       value: () => rebuilds.push(`at ${String(hls.loadLevel)}`),
     });
     const failures: string[] = [];
@@ -110,7 +111,7 @@ describe("a chunk of the film's own picture the core cannot make (D500 §2)", ()
     Object.defineProperty(hls, "minAutoLevel", { value: 0 });
     Object.defineProperty(hls, "startLoad", { value: () => undefined });
     Object.defineProperty(hls, "stopLoad", { value: () => undefined });
-    Object.defineProperty(hls, "recoverMediaError", { value: () => undefined });
+    Object.defineProperty(hls, "recoverMediaError", { value: () => undefined, writable: true });
     const failures: string[] = [];
     failOrLoadOn(hls, video as unknown as HTMLVideoElement, {
       abr,

@@ -25,13 +25,11 @@
 
 import Hls, { type ErrorData } from "hls.js";
 
-import { startGateOf } from "@orpheum/sdk";
-
 import { ownPictureLevel } from "./abr-choice.ts";
 import { isRecovered, loadAgainFrom, recoverFrom } from "./abr-controller.ts";
 import { hlsFailureText } from "./diagnosis.ts";
+import { playOnAfterEachRebuild } from "./play-on-rebuilt.ts";
 import { resumePositionOf, type ResumingHls } from "./resume-position.ts";
-import { watchPersonsPause } from "./watch-persons-pause.ts";
 
 /**
  * How long after recovering from a decoding error the playback must go on before another is
@@ -79,8 +77,9 @@ export interface RecoveringBy {
   /** The page's clock, ms; performance.now's, as the recovery window is timed by it. */
   readonly nowMs?: () => number;
   /**
-   * The video, a chunked playback's: its own decoding error is heard too, and it plays on after a
-   * rebuild where the person had it playing. None for a prepared copy's.
+   * The video, a chunked playback's: its own decoding error is heard too, and each rebuild of its
+   * media, whatever made it, plays it on where the person had it playing (playOnAfterEachRebuild).
+   * None for a prepared copy's.
    */
   readonly video?: HTMLVideoElement;
 }
@@ -100,7 +99,6 @@ const mediaErrorDecode = 3;
 class DecodingRecovery {
   readonly #hls: RecoveringFromDecoding;
   readonly #by: RecoveringBy;
-  readonly #pause: ReturnType<typeof watchPersonsPause> | undefined;
   #recoveredAtMs: number | undefined;
   /** The video's error the last fault taken was, so the other source's telling of it counts once. */
   #taken: MediaError | null = null;
@@ -108,8 +106,6 @@ class DecodingRecovery {
   constructor(hls: RecoveringFromDecoding, by: RecoveringBy) {
     this.#hls = hls;
     this.#by = by;
-    // Paused at first: a video that never played is not played on.
-    this.#pause = by.video === undefined ? undefined : watchPersonsPause(by.video, true);
   }
 
   /**
@@ -164,10 +160,6 @@ class DecodingRecovery {
     return hls.currentLevel === own && hls.loadLevel === own;
   }
 
-  stop(): void {
-    this.#pause?.stop();
-  }
-
   /** Recovers a decoding error, or gives its quality up at a second in the window; mark when taken. */
   #take(what: string, mark: () => void): void {
     const now = (this.#by.nowMs ?? (() => performance.now()))();
@@ -189,7 +181,6 @@ class DecodingRecovery {
           ` its quality up as unplayable here, loading again below it from` +
           ` ${positionS.toFixed(1)} s: ${what}`,
       );
-      this.#playOnOnceRebuilt();
       quality.giveUpLoading(positionS);
       return;
     }
@@ -199,35 +190,15 @@ class DecodingRecovery {
     this.#by.note(
       `a decoding error is recovered, loading again from ${positionS.toFixed(1)} s: ${what}`,
     );
-    this.#playOnOnceRebuilt();
     loadAgainFrom(this.#hls, positionS);
-  }
-
-  /**
-   * Plays the video on, through its start gate, once its rebuilt media is attached, where the person
-   * had it playing: a rebuild's new media source leaves it paused (the load algorithm, in Chrome and
-   * Firefox alike, with no pause event), and the browser paused it at its own error besides.
-   */
-  #playOnOnceRebuilt(): void {
-    const video = this.#by.video;
-    const pause = this.#pause;
-    if (video === undefined || pause === undefined) {
-      return;
-    }
-    this.#hls.once(Hls.Events.MEDIA_ATTACHED, () => {
-      if (!pause.isPaused() && !video.ended) {
-        startGateOf(video).play(() => {
-          video.play().catch(() => undefined);
-        });
-      }
-    });
   }
 }
 
 /**
  * Recovers once from a decoding error, hls.js's fatal MEDIA_ERROR or, where by.video is given, the
- * video's own, giving its quality up at a second within the window (DecodingRecovery). Returns the
- * stopping.
+ * video's own, giving its quality up at a second within the window (DecodingRecovery); where by.video
+ * is given, every rebuild of the media in place, this recovery's or any other's, plays it on where
+ * the person had it playing (playOnAfterEachRebuild). Returns the stopping.
  */
 export function recoverFromDecodingErrors(
   hls: RecoveringFromDecoding,
@@ -236,9 +207,10 @@ export function recoverFromDecodingErrors(
   const recovery = new DecodingRecovery(hls, by);
   hls.on(Hls.Events.ERROR, recovery.hlsError);
   by.video?.addEventListener("error", recovery.videoError);
+  const stopPlayingOn = by.video === undefined ? undefined : playOnAfterEachRebuild(hls, by.video);
   return () => {
     hls.off(Hls.Events.ERROR, recovery.hlsError);
     by.video?.removeEventListener("error", recovery.videoError);
-    recovery.stop();
+    stopPlayingOn?.();
   };
 }
