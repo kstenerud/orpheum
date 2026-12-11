@@ -100,24 +100,9 @@ func (admin *Admin) AddRoot(ctx context.Context, libraryID int64, nodeName, path
 	}
 	var forgotten []jobs.Destination
 	err = admin.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		nowMs := admin.clock.Now().UnixMilli()
-		for _, child := range replaced {
-			_, retireErr := queries.RetireLibraryRoot(ctx, sqlcgen.RetireLibraryRootParams{
-				RetiredAt: &nowMs, LibraryID: libraryID, NodeID: nodeID, RootPath: child,
-			})
-			if retireErr != nil {
-				return fmt.Errorf("retire %s, which %s takes the place of: %w", child, path, retireErr)
-			}
-		}
-		insertErr := queries.InsertLibraryRoot(ctx, sqlcgen.InsertLibraryRootParams{
-			LibraryID: libraryID, NodeID: nodeID, Path: path,
-		})
-		if insertErr != nil {
-			return insertErr
-		}
-		var forgetErr error
-		forgotten, forgetErr = forgetRootsNowWithin(ctx, queries, nodeID, path)
-		return forgetErr
+		var addErr error
+		forgotten, addErr = admin.writeAddedRoot(ctx, queries, libraryID, nodeID, path, replaced)
+		return addErr
 	})
 	if err != nil {
 		return fmt.Errorf("add %s on node %q to library %d: %w", path, nodeName, libraryID, err)
@@ -135,6 +120,30 @@ func (admin *Admin) AddRoot(ctx context.Context, libraryID int64, nodeName, path
 		}
 	}
 	return admin.scans.Request(ctx, nodeID, path, jobs.PriorityPersonsRequest)
+}
+
+// writeAddedRoot writes a folder added to a library: the library's folders it takes the place of are
+// retired, it is inserted, and the folders now within it are no scan's root, whose destinations it
+// returns.
+func (admin *Admin) writeAddedRoot(
+	ctx context.Context, queries *sqlcgen.Queries, libraryID, nodeID int64, path string, replaced []string,
+) ([]jobs.Destination, error) {
+	nowMs := admin.clock.Now().UnixMilli()
+	for _, child := range replaced {
+		_, retireErr := queries.RetireLibraryRoot(ctx, sqlcgen.RetireLibraryRootParams{
+			RetiredAt: &nowMs, LibraryID: libraryID, NodeID: nodeID, RootPath: child,
+		})
+		if retireErr != nil {
+			return nil, fmt.Errorf("retire %s, which %s takes the place of: %w", child, path, retireErr)
+		}
+	}
+	insertErr := queries.InsertLibraryRoot(ctx, sqlcgen.InsertLibraryRootParams{
+		LibraryID: libraryID, NodeID: nodeID, Path: path,
+	})
+	if insertErr != nil {
+		return nil, insertErr
+	}
+	return forgetRootsNowWithin(ctx, queries, nodeID, path)
 }
 
 // forgetRootsNowWithin forgets the scan state of each live library folder on a node below folder,

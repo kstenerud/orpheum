@@ -140,26 +140,11 @@ type CreateRequest struct {
 // below them, never at one (D363 §1, D671 §1–2); one beneath another of its own adds nothing, and is
 // left out.
 func (admin *Admin) Create(ctx context.Context, request CreateRequest) (int64, error) {
-	nodeID, _, connected := admin.nodes.ConnectedNodeRoots(ctx, request.NodeName)
-	if !connected {
-		return 0, fmt.Errorf("node %q: %w", request.NodeName, ErrNodeNotConnected)
-	}
-	// A name taken is said before the folders are judged; Create asks again as it writes.
-	if err := refuseTakenName(ctx, admin.database.Read(), textindex.Line(request.Name)); err != nil {
-		return 0, err
-	}
-	library := request.NewLibrary
-	library.NodeID = nodeID
-	roots, err := admin.foldersToCreate(ctx, nodeID, request.NodeName, request.Roots)
+	library, err := admin.libraryToCreate(ctx, request)
 	if err != nil {
 		return 0, err
 	}
-	library.Roots = roots
-	hours, err := hoursToStart(ctx, admin.settings, library.CheckEveryHours)
-	if err != nil {
-		return 0, err
-	}
-	library.CheckEveryHours = &hours
+	nodeID := library.NodeID
 	var id int64
 	var forgotten []jobs.Destination
 	err = admin.database.Write(ctx, func(queries *sqlcgen.Queries) error {
@@ -192,6 +177,32 @@ func (admin *Admin) Create(ctx context.Context, request CreateRequest) (int64, e
 		}
 	}
 	return id, nil
+}
+
+// libraryToCreate is the library a request asks for, as Create writes it: on a connected node, its
+// name not taken, its folders those it reads, and its hours between checks.
+func (admin *Admin) libraryToCreate(ctx context.Context, request CreateRequest) (NewLibrary, error) {
+	nodeID, _, connected := admin.nodes.ConnectedNodeRoots(ctx, request.NodeName)
+	if !connected {
+		return NewLibrary{}, fmt.Errorf("node %q: %w", request.NodeName, ErrNodeNotConnected)
+	}
+	// A name taken is said before the folders are judged; Create asks again as it writes.
+	if err := refuseTakenName(ctx, admin.database.Read(), textindex.Line(request.Name)); err != nil {
+		return NewLibrary{}, err
+	}
+	library := request.NewLibrary
+	library.NodeID = nodeID
+	roots, err := admin.foldersToCreate(ctx, nodeID, request.NodeName, request.Roots)
+	if err != nil {
+		return NewLibrary{}, err
+	}
+	library.Roots = roots
+	hours, err := hoursToStart(ctx, admin.settings, library.CheckEveryHours)
+	if err != nil {
+		return NewLibrary{}, err
+	}
+	library.CheckEveryHours = &hours
+	return library, nil
 }
 
 // foldersToCreate are the folders a new library over asked gets: each a folder the node may serve,

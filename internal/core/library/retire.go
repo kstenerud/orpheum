@@ -67,12 +67,17 @@ func (admin *Admin) RetireRoot(ctx context.Context, libraryID int64, nodeName, p
 	if err != nil {
 		return Retired{}, err
 	}
-	return admin.retire(ctx, func(retire *retiring) error {
-		if rootErr := retire.root(ctx, libraryID, root.NodeID, path); rootErr != nil {
+	return admin.retire(ctx, retiringRoot(ctx, libraryID, root.NodeID, path))
+}
+
+// retiringRoot is RetireRoot's change, inside its transaction.
+func retiringRoot(ctx context.Context, libraryID, nodeID int64, path string) func(retire *retiring) error {
+	return func(retire *retiring) error {
+		if rootErr := retire.root(ctx, libraryID, nodeID, path); rootErr != nil {
 			return rootErr
 		}
 		return retire.titlesNoLibraryLists(ctx)
-	})
+	}
 }
 
 // RetireNode is the admin saying a node is gone for good (D231 §7, S23): its folders, in every
@@ -121,7 +126,12 @@ func (admin *Admin) Delete(ctx context.Context, libraryID int64) (Retired, error
 	if _, err := admin.libraryRoots(ctx, libraryID); err != nil {
 		return Retired{}, err
 	}
-	return admin.retire(ctx, func(retire *retiring) error {
+	return admin.retire(ctx, deleting(ctx, libraryID))
+}
+
+// deleting is Delete's change, inside its transaction.
+func deleting(ctx context.Context, libraryID int64) func(retire *retiring) error {
+	return func(retire *retiring) error {
 		removed, removeErr := retire.queries.RemoveLibrary(ctx, sqlcgen.RemoveLibraryParams{
 			RemovedAt: &retire.nowMs, ID: libraryID,
 		})
@@ -144,7 +154,7 @@ func (admin *Admin) Delete(ctx context.Context, libraryID int64) (Retired, error
 		}
 		retire.libraryIDs = append(retire.libraryIDs, libraryID)
 		return retire.titlesNoLibraryLists(ctx)
-	})
+	}
 }
 
 // retire runs a retire's changes in one transaction, then cancels the work of what it took out.

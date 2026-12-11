@@ -209,6 +209,8 @@ func wholeReadsAllowed() map[string]string {
 		"CountOtherListed":                     nested + "the libraries owning its places",
 		"IsFileInSystemLibrary":                nested + "the libraries owning its places",
 		"IsFileReached":                        nested + "the libraries owning its places",
+		"ListOwnersOfFilesUnder":               nested + "the libraries owning the places a folder change previews (D671 section 6)",
+		"ListTitlesFiledUnder":                 nested + "the titles filed under a folder a change previews (D671 section 6)",
 		"ListEpisodesNotInOrdering":            nested + "the libraries owning its places",
 		"ListFileWorks":                        nested + "the libraries owning its places",
 		"ListFilesPage":                        nested + "the libraries owning its places",
@@ -516,6 +518,8 @@ func weakSearchesAllowed() map[string]string {
 	return map[string]string{
 		"ListTraktBackfillPlays": person + "the plays from before they linked, which the offer at linking " +
 			"sends (D622 section 9)",
+		"ListOwnersOfFilesUnder": node + "a folder change's preview reads every place under the folder " +
+			"(D671 section 6)",
 		"DeleteWorkPlaysOfUser":    person + "a person's removal takes every play of theirs (D173 section 4.6)",
 		"ForgetTraktEntriesOfUser": person + "unlinking forgets the entry of every play of theirs (D622 section 12)",
 		"GetWorkPlayByTraktHistoryID": "the reference library links no one to Trakt, so every play's entry " +

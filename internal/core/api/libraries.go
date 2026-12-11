@@ -261,6 +261,7 @@ func (server *Server) registerLibraries() {
 	server.registerLibraryFolders()
 	server.registerRepoints()
 	server.registerLibraryGive()
+	server.registerLibraryChangePreviews()
 }
 
 // registerLibraryRetirements registers what removes or moves a library's roots, files and nodes.
@@ -304,25 +305,34 @@ func (server *Server) createLibrary(ctx context.Context, input *CreateLibraryInp
 	if err != nil {
 		return nil, err
 	}
-	body := input.Body
-	body.Kind = keptKind(body.Kind)
-	metadataSource, err := metadataSourceOf(body.Kind, keptValue(body.MetadataSource))
+	request, err := createRequestOf(input)
 	if err != nil {
 		return nil, err
 	}
-	id, err := dependencies.Libraries.Create(ctx, library.CreateRequest{
-		NodeName: body.NodeName, NewLibrary: library.NewLibrary{
-			Name: body.Name, Kind: body.Kind, MetadataSource: metadataSource,
-			ChangeDetection: body.ChangeDetection, CheckEveryHours: body.CheckEveryHours, IsWritable: body.IsWritable,
-			Roots: body.RootPaths,
-		},
-	})
+	id, err := dependencies.Libraries.Create(ctx, request)
 	if err != nil {
 		return nil, server.libraryError(ctx, "create a library", err)
 	}
 	output := &CreatedOutput{}
 	output.Body.ID = id
 	return output, nil
+}
+
+// createRequestOf is the library a create asks for, as the library service takes it.
+func createRequestOf(input *CreateLibraryInput) (library.CreateRequest, error) {
+	body := input.Body
+	body.Kind = keptKind(body.Kind)
+	metadataSource, err := metadataSourceOf(body.Kind, keptValue(body.MetadataSource))
+	if err != nil {
+		return library.CreateRequest{}, err
+	}
+	return library.CreateRequest{
+		NodeName: body.NodeName, NewLibrary: library.NewLibrary{
+			Name: body.Name, Kind: body.Kind, MetadataSource: metadataSource,
+			ChangeDetection: body.ChangeDetection, CheckEveryHours: body.CheckEveryHours, IsWritable: body.IsWritable,
+			Roots: body.RootPaths,
+		},
+	}, nil
 }
 
 // metadataSourceOf is a new library's metadata source: the one asked of it (D184), or for an other

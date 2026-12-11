@@ -1128,6 +1128,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/libraries/{id}/removal/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What removing a library would do, changing nothing (D671 §6) */
+        post: operations["previewRemoveLibrary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/libraries/{id}/rescan": {
         parameters: {
             query?: never;
@@ -1179,6 +1196,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/libraries/{id}/roots/give/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What giving a library's folder to another would do, changing nothing (D671 §6) */
+        post: operations["previewGiveLibraryRoot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/libraries/{id}/roots/mount-gone": {
         parameters: {
             query?: never;
@@ -1190,6 +1224,23 @@ export interface paths {
         put?: never;
         /** Say a disk missing from a mount point in a root is gone; its files are removed (D208) */
         post: operations["markLibraryMountGone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/libraries/{id}/roots/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What adding a folder to a library would do, changing nothing (D671 §6) */
+        post: operations["previewAddLibraryRoot"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1230,6 +1281,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/libraries/{id}/roots/retire/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What retiring a library's folder would do, changing nothing (D671 §6) */
+        post: operations["previewRetireLibraryRoot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/libraries/{id}/scan": {
         parameters: {
             query?: never;
@@ -1241,6 +1309,23 @@ export interface paths {
         put?: never;
         /** Ask a library's nodes to scan it */
         post: operations["scanLibrary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/libraries/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What creating a library would do, changing nothing (D671 §6) */
+        post: operations["previewCreateLibrary"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3345,6 +3430,19 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        ChangePreviewOutputBody: {
+            /**
+             * Format: int64
+             * @description Videos a library of another kind would list, filed anew as its kind with what was watched carried (D671 §7)
+             */
+            changesKindCount: number;
+            /** @description A library people already reach would gain videos */
+            gainsReach: boolean;
+            /** @description The folder lies inside a single film's or series' folder */
+            isInsideOneTitle: boolean;
+            /** @description Each library that would list videos it does not now, or stop listing some */
+            libraries: components["schemas"]["LibraryChangeBody"][] | null;
+        };
         CheckTogetherLinkInputBody: {
             secret: string;
         };
@@ -4602,6 +4700,17 @@ export interface components {
             name: string;
             rescan?: components["schemas"]["LibraryRescanBody"];
             roots?: components["schemas"]["RootBody"][] | null;
+        };
+        LibraryChangeBody: {
+            /** Format: int64 */
+            gainsCount: number;
+            /** @description It gains videos and a role reaches it already; never for a library the change makes */
+            gainsReach: boolean;
+            /** Format: int64 */
+            libraryId: number;
+            libraryName: string;
+            /** Format: int64 */
+            losesCount: number;
         };
         LibraryNameBody: {
             /** Format: int64 */
@@ -9857,6 +9966,37 @@ export interface operations {
             };
         };
     };
+    previewRemoveLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     rescanLibrary: {
         parameters: {
             query?: {
@@ -9957,6 +10097,41 @@ export interface operations {
             };
         };
     };
+    previewGiveLibraryRoot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiveLibraryRootInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     markLibraryMountGone: {
         parameters: {
             query?: never;
@@ -9979,6 +10154,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RescanOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    previewAddLibraryRoot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddLibraryRootInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewOutputBody"];
                 };
             };
             /** @description Error */
@@ -10062,6 +10272,41 @@ export interface operations {
             };
         };
     };
+    previewRetireLibraryRoot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RootActionInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     scanLibrary: {
         parameters: {
             query?: never;
@@ -10080,6 +10325,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScanOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    previewCreateLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLibraryInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewOutputBody"];
                 };
             };
             /** @description Error */

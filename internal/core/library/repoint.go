@@ -84,13 +84,18 @@ type MovedRoot struct {
 	IsLive      bool
 }
 
-// RepointedLibrary is how many live files a library lists now and would not after the move (Loses), and
-// the reverse (Gains). Roles reach libraries (D243), so it is also who can see them.
-type RepointedLibrary struct {
+// FolderChange is how many live files a library lists now and would not after a change (Loses), and
+// the reverse (Gains): a repoint, or a change to the libraries' folders (D671 §6). Roles reach
+// libraries (D243), so it is also who can see them.
+type FolderChange struct {
 	LibraryID   int64
 	LibraryName string
 	LosesCount  int
 	GainsCount  int
+	// GainsReach: the library gains files and a role reaches it already, so people who have it see
+	// videos they did not (D671 §6). A repoint, which moves what a library lists with it, leaves it
+	// false.
+	GainsReach bool
 }
 
 // repointExampleCount is how many examples a dry run shows of what moves and of what conflicts.
@@ -103,7 +108,7 @@ type RepointPreview struct {
 	RemovedPlaceCount int
 	Examples          []MovedPath
 	Roots             []MovedRoot
-	Libraries         []RepointedLibrary
+	Libraries         []FolderChange
 	IsCrossNode       bool
 	// Target is the new folder as its node lists it.
 	Target           nodeproto.FolderListing
@@ -429,10 +434,10 @@ func (plan *repointPlan) placeRoots(
 // countLibraryChanges counts, for each library, the moved live files it lists before and not after,
 // and the reverse.
 func (plan *repointPlan) countLibraryChanges(beforeRoots, afterRoots []placedRoot) {
-	changes := map[int64]*RepointedLibrary{}
-	change := func(root placedRoot) *RepointedLibrary {
+	changes := map[int64]*FolderChange{}
+	change := func(root placedRoot) *FolderChange {
 		if changes[root.libraryID] == nil {
-			changes[root.libraryID] = &RepointedLibrary{LibraryID: root.libraryID, LibraryName: root.libraryName}
+			changes[root.libraryID] = &FolderChange{LibraryID: root.libraryID, LibraryName: root.libraryName}
 		}
 		return changes[root.libraryID]
 	}
@@ -456,7 +461,7 @@ func (plan *repointPlan) countLibraryChanges(beforeRoots, afterRoots []placedRoo
 	for _, each := range changes {
 		plan.preview.Libraries = append(plan.preview.Libraries, *each)
 	}
-	slices.SortFunc(plan.preview.Libraries, func(a, b RepointedLibrary) int { return int(a.LibraryID - b.LibraryID) })
+	slices.SortFunc(plan.preview.Libraries, func(a, b FolderChange) int { return int(a.LibraryID - b.LibraryID) })
 }
 
 // refuseNesting refuses a move after which a library would have a moved folder at, inside or above

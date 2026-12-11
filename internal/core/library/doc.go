@@ -330,6 +330,13 @@
 //     TestRepoint_RefusesANewFolderWhereFilesAreAlreadyKnown,
 //     TestRepoint_RefusesWhatTheDryRunSaysIsRefused.
 //
+//   - Before a change to the libraries' folders (a library made or removed, a folder added, retired
+//     or given) an admin is told, per library, how many videos leave and join it and whether a
+//     library people reach gains any, how many change kind, and whether the folder lies inside one
+//     title's; the answer is the change's own write, rolled back, and the change is never refused
+//     for it (D671 §6). TestPreview_EachFolderChangeSaysWhatItWouldDoAndDoesNothing,
+//     TestLibraries_AnAdminAsksWhatAFolderChangeWouldDoBeforeMakingIt (internal/core/api).
+//
 //   - A sidecar is filed as attached to the video it belongs to, and an NFO's bytes are stored as
 //     identification's input (D182). TestIngest_ASidecarIsAttachedToTheVideoItBelongsTo.
 //
