@@ -19,9 +19,17 @@ import (
 )
 
 // recordProtocol rewrites testdata/protocol-surface.json from the wire as it is, once
-// api.ProtocolVersion has been raised above the version recorded there.
+// api.ProtocolVersion has been raised above the version the newest release speaks. A version no
+// release carries yet is recorded again as often as its wire changes: no client holds it (the owner,
+// 2026-12-12).
 var recordProtocol = flag.Bool("record-protocol", false,
-	"record the protocol's surface in testdata/protocol-surface.json, once ProtocolVersion is raised")
+	"record the protocol's surface in testdata/protocol-surface.json (make record-protocol)")
+
+// releasedProtocol is the version the newest release's record holds, 0 when it holds none. The
+// recording needs it and make record-protocol reads it from the release's tag, because the core's
+// tests run no process; the test itself reads the record alone.
+var releasedProtocol = flag.Int("released-protocol", -1,
+	"the protocol version of the newest release, which a recording must be above")
 
 // protocolSurfacePath is the protocol's wire as last recorded, beside the version it was recorded in.
 const protocolSurfacePath = "testdata/protocol-surface.json"
@@ -112,9 +120,10 @@ func protocolDigest(t *testing.T) string {
 
 // The protocol's wire, the API's document and the sockets' messages, changes only with its version
 // raised (D675 §2): its digest is recorded beside the version it was recorded in, and a wire that is
-// not the one recorded fails until api.ProtocolVersion is raised and the wire recorded again, by
+// not the one recorded fails until api.ProtocolVersion is raised and the wire recorded again (a
+// version no release carries yet is recorded again without a raise), by
 //
-//	go test ./internal/core/api/ -run TestProtocol_TheWireChangesOnlyWithTheVersion -record-protocol
+//	make record-protocol
 //
 // The digest takes the document's keys and the messages' keys and kinds, not its words; a new value
 // of a message's type or of an enum the document names is a wire change too.
@@ -130,8 +139,11 @@ func TestProtocol_TheWireChangesOnlyWithTheVersion(t *testing.T) {
 	}
 	digest := protocolDigest(t)
 	if *recordProtocol {
-		if api.ProtocolVersion <= recorded.Version {
-			t.Fatalf("version %d is recorded already; raise api.ProtocolVersion first", recorded.Version)
+		if *releasedProtocol < 0 {
+			t.Fatal("the newest release's version is not given: record with make record-protocol")
+		}
+		if api.ProtocolVersion <= *releasedProtocol {
+			t.Fatalf("version %d is in a release already; raise api.ProtocolVersion first", *releasedProtocol)
 		}
 		recorded.Version, recorded.Digest = api.ProtocolVersion, digest
 		written, marshalErr := json.MarshalIndent(recorded, "", "  ")
@@ -144,12 +156,11 @@ func TestProtocol_TheWireChangesOnlyWithTheVersion(t *testing.T) {
 		return
 	}
 	if recorded.Version != api.ProtocolVersion {
-		t.Errorf("the wire is recorded at version %d and the core speaks %d; record it again with -record-protocol",
+		t.Errorf("the wire is recorded at version %d and the core speaks %d; record it again with make record-protocol",
 			recorded.Version, api.ProtocolVersion)
 	}
 	if recorded.Digest != digest {
 		t.Errorf("the protocol's wire changed with its version still %d (D675 §2): raise api.ProtocolVersion, "+
-			"then run go test ./internal/core/api/ -run TestProtocol_TheWireChangesOnlyWithTheVersion "+
-			"-record-protocol", recorded.Version)
+			"unless no release carries it yet, then run make record-protocol", recorded.Version)
 	}
 }

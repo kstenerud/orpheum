@@ -1,5 +1,5 @@
 {
-  "about": "The protocol's wire (D675 §2) as last recorded: the digest of api/openapi.json without its words and of the sockets' message types, and the api.ProtocolVersion it was recorded in. TestProtocol_TheWireChangesOnlyWithTheVersion fails when the wire is not this one; raise the version and record it again with: go test ./internal/core/api/ -run TestProtocol_TheWireChangesOnlyWithTheVersion -record-protocol",
+  "about": "The protocol's wire (D675 §2) as last recorded: the digest of api/openapi.json without its words and of the sockets' message types, and the api.ProtocolVersion it was recorded in. TestProtocol_TheWireChangesOnlyWithTheVersion fails when the wire is not this one; raise the version, unless no release carries it yet, and record it again with: make record-protocol",
   "version": 7,
   "digest": "f510a72f7b7240fe9e501f5f263028dce6f0f63ba63a7ae7f4fcbdacc5173810"
 }

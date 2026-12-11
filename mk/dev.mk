@@ -117,3 +117,12 @@ cover: ## Go coverage for PKG, as an HTML report at .dev/coverage.html
 	@$(HERMETIC) go test -count=1 -coverprofile=$(DEV_DIR)/coverage.out $(PKG)
 	@go tool cover -html=$(DEV_DIR)/coverage.out -o $(DEV_DIR)/coverage.html
 	@echo "cover: $(DEV_DIR)/coverage.html"
+
+.PHONY: record-protocol
+record-protocol: ## The protocol's wire recorded again (D675 §2): refused when the newest release already carries api.ProtocolVersion, so a released version's wire never changes and an unreleased one's may
+	@tag=$$(git describe --tags --abbrev=0 --match 'v*') || exit 1; \
+	released=$$(git show "$$tag:internal/core/api/testdata/protocol-surface.json" 2>/dev/null \
+		| $(PYTHON) -c 'import json,sys; print(json.load(sys.stdin)["version"])' 2>/dev/null || echo 0); \
+	echo "record-protocol: $$tag speaks protocol $${released:-0}"; \
+	go test ./internal/core/api/ -run TestProtocol_TheWireChangesOnlyWithTheVersion -count=1 \
+		-record-protocol -released-protocol "$${released:-0}"
