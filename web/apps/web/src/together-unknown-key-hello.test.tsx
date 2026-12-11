@@ -15,9 +15,8 @@ import { TogetherViewer } from "./together-viewer.tsx";
 
 const membership = JSON.stringify({ sessionId: 1, credential: "viewer-credential" });
 
-const olderPage = "This page is older than the server; reload it.";
 const faultHere =
-  "Watch Together could not connect: a fault in this page, which has been reported.";
+  "Watch Together could not connect. This is a bug, and has been logged. You can close this page.";
 
 const refused = {
   type: "error",
@@ -75,50 +74,41 @@ async function guestRefusedAKey(): Promise<{
   return { mounted, reloads: () => reload.mock.calls.length };
 }
 
-// D672: a hello refused for a key is asked about before the page reloads, and a page of the client
-// served says so and reloads nothing.
-describe("a page whose Watch Together hello the core refuses for a key (D672)", () => {
-  it("older than the client served, reloads once as for another version; refused again, says the page is older", async () => {
-    watchForNewerClient(pageAsked(true));
-    const first = await guestRefusedAKey();
-    await vi.waitFor(() => {
-      expect(first.reloads()).toBe(1);
+// D675 §12: the core heard the hello, so it speaks the page's protocol version; a key it does not
+// know is a bug in the page, whatever the client served, and nothing is asked of the server.
+describe("a page whose Watch Together hello the core refuses for a key (D675 §12)", () => {
+  it("even older than the client served, reloads nothing, asks nothing and says the bug, logged", async () => {
+    let asked = 0;
+    watchForNewerClient({
+      ...pageAsked(true),
+      isServed: () => {
+        asked += 1;
+        return Promise.resolve(true);
+      },
     });
-    expect(window.localStorage.getItem("orpheum.together.viewer")).toBe(membership);
-    first.mounted.unmount();
-    vi.restoreAllMocks();
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const again = await guestRefusedAKey(); // the page after the reload, in the same tab
-    await vi.waitFor(() => {
-      expect(again.mounted.container.textContent).toContain(olderPage);
-    });
-    expect(again.reloads()).toBe(0);
-    again.mounted.unmount();
-  });
-
-  it("where the server could not be asked which client it serves, reloads once as for another version", async () => {
-    watchForNewerClient(pageAsked(undefined));
     const { mounted, reloads } = await guestRefusedAKey();
     await vi.waitFor(() => {
-      expect(reloads()).toBe(1);
+      expect(mounted.container.textContent).toContain(faultHere);
     });
+    expect(reloads()).toBe(0);
+    expect(asked).toBe(0);
+    expect(window.sessionStorage.getItem("orpheum.reloadedFrom")).toBeNull();
+    expect(window.localStorage.getItem("orpheum.together.viewer")).toBe(membership);
     mounted.unmount();
   });
 
-  it("on the page of the client served, reloads nothing and says a fault in the page, reported", async () => {
+  it("on the page of the client served, reloads nothing and says the bug, logged", async () => {
     watchForNewerClient(pageAsked(false));
     const { mounted, reloads } = await guestRefusedAKey();
     await vi.waitFor(() => {
       expect(mounted.container.textContent).toContain(faultHere);
     });
-    expect(mounted.container.textContent).not.toContain(olderPage);
     expect(reloads()).toBe(0);
-    expect(window.sessionStorage.getItem("orpheum.together.reloadedForVersion")).toBeNull();
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBe(membership);
     mounted.unmount();
   });
 
-  it("on a development page, which never reloads, says a fault in the page, reported", async () => {
+  it("on a development page, which never reloads, says the bug, logged", async () => {
     watchForNewerClient(undefined);
     const { mounted, reloads } = await guestRefusedAKey();
     await vi.waitFor(() => {

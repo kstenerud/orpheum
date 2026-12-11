@@ -13,6 +13,7 @@ import {
   noRight,
 } from "@orpheum/sdk";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
+import { createUpdateWatch } from "./app-update.ts";
 import { act, useEffect, useLayoutEffect, useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -611,18 +612,21 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
   // On a page that is not Watch Together's, the host's voice is the tab's one connection to the
   // session: the core refusing it for its protocol version reloads the page, once (cut-a §5.1).
   it("reloads once as the core refuses its connection for the protocol's version", async () => {
-    const reload = vi.spyOn(window.location, "reload").mockImplementation(() => undefined);
+    const watch = createUpdateWatch(() => window.sessionStorage);
+    watchForNewerClient(currentClient(), watch);
     try {
-      const { server } = await hostingOnAPlayPage();
+      const { services, server } = await hostingOnAPlayPage();
       await server.say({
         type: "error",
         error: { code: "versionMismatch", message: "m" },
         ends: true,
       });
-      expect(reload).toHaveBeenCalledTimes(1);
+      // Out of date, the page reloads as ReloadWhenOutdated does (D675 §9), and goes home at once.
+      expect(watch.isOutdated()).toBe(true);
+      expect(services.navigation.route()).toEqual({ screen: "home" });
     } finally {
-      reload.mockRestore();
-      window.sessionStorage.removeItem("orpheum.together.reloadedForVersion");
+      watchForNewerClient(undefined);
+      window.sessionStorage.removeItem("orpheum.reloadedFrom");
     }
   });
 
@@ -644,7 +648,7 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
         expect(services.navigation.route()).toEqual({ screen: "home" });
       });
       expect(noticeShown()).toBe(
-        "Watch Together could not connect: a fault in this page, which has been reported.",
+        "Watch Together could not connect. This is a bug, and has been logged.",
       );
       expect(reload).not.toHaveBeenCalled();
       expect(window.sessionStorage.getItem("orpheum.together.host")).toBe(
@@ -653,7 +657,7 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
     } finally {
       watchForNewerClient(undefined);
       reload.mockRestore();
-      window.sessionStorage.removeItem("orpheum.together.reloadedForVersion");
+      window.sessionStorage.removeItem("orpheum.reloadedFrom");
     }
   });
 });

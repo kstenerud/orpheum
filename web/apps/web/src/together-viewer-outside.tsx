@@ -41,16 +41,19 @@ export function NoSessionHere(props: {
 
 /**
  * Why the session is over for this viewer, and that the page has nothing more to show; or, sent away
- * because the host's connection could not carry everyone, a way back in (D286 §5).
+ * because the host's connection could not carry everyone, a way back in (D286 §5). Words, where
+ * given, say why in place of the reason's own sentence (D675 §10).
  */
 export function SessionOver(props: {
   readonly reason: TogetherEndReason;
+  readonly words?: string | undefined;
   readonly onAgain: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   return (
     <ViewerPage className="together-viewer" inShellClassName="together-viewer--in-shell">
-      <output>{t(`together.over.${overReason(props.reason)}`)}</output>
+      <output>{props.words ?? t(`together.over.${overReason(props.reason)}`)}</output>
+
       {props.reason === "uploadFull" ? (
         <button type="button" onClick={props.onAgain}>
           {t("together.over.joinAgain")}

@@ -31,6 +31,7 @@ import { builtScriptOf } from "./app-update.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { forgetReceiving, markReceiving, wasReceiving } from "./cast-receiving-mark.ts";
 import { useCastAccepting } from "./cast-receiver-moves.ts";
+import { useAnswersLiveVersionRefusal } from "./live-version-refusal.ts";
 import type { Navigation } from "./navigation.ts";
 import { showNotice } from "./notice.ts";
 import { problemText } from "./problem.ts";
@@ -127,6 +128,7 @@ export function usePageLive(): {
   const { navigation } = useServices();
   const { connection, snapshot } = usePageLiveConnection();
   useChecksTheSessionWhenRefused(snapshot?.isRefused === true);
+  useAnswersLiveVersionRefusal(snapshot?.isConnected === true, snapshot?.refusalReason);
   useHasBackMySessionsAsTheyChange(snapshot?.togetherChanges ?? 0);
   useMarksTheLiveOpen(snapshot?.isConnected === true);
   const received = useReceiving(connection, navigation);

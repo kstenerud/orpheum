@@ -27,13 +27,23 @@ function memoryStorage(): StringStorage {
   };
 }
 
-/** A page running ownScript, whose server serves the client served, and the page's update watch. */
+/**
+ * A page running ownScript, whose server serves the client served: the page, its update watch, its
+ * reload and how many times the server was asked anything.
+ */
 function pageServed(
   ownScript: string | undefined,
   served: string,
-): { readonly client: NewerClient; readonly watch: UpdateWatch; readonly reload: () => void } {
+): {
+  readonly client: NewerClient;
+  readonly watch: UpdateWatch;
+  readonly reload: () => void;
+  readonly asked: () => number;
+} {
   const watch = createUpdateWatch(memoryStorage);
+  let asked = 0;
   const services = testServices(undefined, "/together", async () => {
+    asked += 1;
     await Promise.resolve();
     return new Response(JSON.stringify({ status: "ready", reasons: [] }), {
       status: 200,
@@ -42,7 +52,12 @@ function pageServed(
   });
   services.api.use(watch.middleware(ownScript));
   const reload = vi.fn<() => void>();
-  return { client: { ...newerClientOver(services.api, ownScript, watch), reload }, watch, reload };
+  return {
+    client: { ...newerClientOver(services.api, ownScript, { watch }), reload },
+    watch,
+    reload,
+    asked: () => asked,
+  };
 }
 
 /** The failures a run sends to the core's log. */
@@ -53,54 +68,41 @@ function failuresSent(): string[] {
   return sent;
 }
 
-// The owner, 2026-12-10: "The client should either do a reload on its own, or tell the user to reload if
-// it can't."
+// D675 §12: the core heard the page's hello, so it speaks the page's version, and a key it does not
+// know is how a bug is seen; the server is asked nothing for it.
 describe("a key the core refused in a Watch Together message (D670)", () => {
-  it("on a page older than the client served, has the page load that client as an out-of-date page does", async () => {
+  it("is a bug in this client, reported, even on a page older than the client served, and asks the server nothing", async () => {
     const sent = failuresSent();
-    const { client, watch, reload } = pageServed("index-OLD.js", "index-NEW.js");
-    await answerUnknownKey("tMonoo", "together", client);
-    expect(watch.isOutdated()).toBe(true);
-    expect(reload).not.toHaveBeenCalled(); // the update watch's, at the first safe moment
-    expect(sent).toEqual([]);
+    const { client, watch, reload, asked } = pageServed("index-OLD.js", "index-NEW.js");
+    answerUnknownKey("tMonoo", "together", client);
+    await Promise.resolve();
+    expect(asked()).toBe(0);
+    expect(watch.isOutdated()).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    expect(sent.join("\n")).toMatch(/"tMonoo".*index-OLD\.js.*a bug in this client \(D670\)/u);
   });
 
-  it("on the page of the client served, reports a bug in this client and reloads nothing", async () => {
+  it("on the page of the client served, reports a bug in this client and reloads nothing", () => {
     const sent = failuresSent();
     const { client, watch, reload } = pageServed("index-NOW.js", "index-NOW.js");
-    await answerUnknownKey("tMonoo", "together", client);
+    answerUnknownKey("tMonoo", "together", client);
     expect(watch.isOutdated()).toBe(false);
     expect(reload).not.toHaveBeenCalled();
     expect(sent.join("\n")).toMatch(/"tMonoo".*index-NOW\.js.*a bug in this client/u);
   });
 
-  it("where the server cannot be asked which client it serves, reports the key and calls it no bug", async () => {
+  it("on a page with no build of the core's own, a discovery's or a development page, reports a bug", () => {
     const sent = failuresSent();
-    const watch = createUpdateWatch(memoryStorage);
-    const services = testServices(undefined, "/together", async () => {
-      await Promise.resolve();
-      throw new TypeError("the server is not reached");
-    });
-    services.api.use(watch.middleware("index-OLD.js"));
-    const client = newerClientOver(services.api, "index-OLD.js", watch);
-    expect(await client.isServed()).toBeUndefined();
-    await answerUnknownKey("tMonoo", "together", client);
-    expect(sent.join("\n")).toMatch(/"tMonoo".*could not be asked.*not known/u);
-    expect(sent.join("\n")).not.toContain("a bug in this client");
-  });
-
-  it("on a development page, which never reloads, reports a bug", async () => {
-    const sent = failuresSent();
-    await answerUnknownKey("rat", "together", undefined);
-    expect(sent.join("\n")).toMatch(/"rat".*development page.*a bug in this client/u);
+    answerUnknownKey("rat", "together", undefined);
+    expect(sent.join("\n")).toMatch(/"rat".*no build of the core's own.*a bug in this client/u);
   });
 });
 
 describe("a key the core refused in a live message (D673)", () => {
-  it("on the page of the client served, reports a bug in this client's live message", async () => {
+  it("on the page of the client served, reports a bug in this client's live message", () => {
     const sent = failuresSent();
     const { client, reload } = pageServed("index-NOW.js", "index-NOW.js");
-    await answerUnknownKey("isBehindd", "live", client);
+    answerUnknownKey("isBehindd", "live", client);
     expect(reload).not.toHaveBeenCalled();
     expect(sent.join("\n")).toMatch(
       /a live connection's message .*"isBehindd".*index-NOW\.js.*a bug in this client \(D673\)/u,
@@ -108,11 +110,13 @@ describe("a key the core refused in a live message (D673)", () => {
     expect(sent.join("\n")).not.toContain("Watch Together");
   });
 
-  it("on a page older than the client served, has the page load that client as an out-of-date page does", async () => {
+  it("on a page older than the client served, is a bug all the same, and asks the server nothing", async () => {
     const sent = failuresSent();
-    const { client, watch } = pageServed("index-OLD.js", "index-NEW.js");
-    await answerUnknownKey("isBehindd", "live", client);
-    expect(watch.isOutdated()).toBe(true);
-    expect(sent).toEqual([]);
+    const { client, watch, asked } = pageServed("index-OLD.js", "index-NEW.js");
+    answerUnknownKey("isBehindd", "live", client);
+    await Promise.resolve();
+    expect(asked()).toBe(0);
+    expect(watch.isOutdated()).toBe(false);
+    expect(sent.join("\n")).toMatch(/"isBehindd".*a bug in this client \(D673\)/u);
   });
 });

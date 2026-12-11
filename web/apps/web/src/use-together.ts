@@ -18,11 +18,7 @@ import {
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { builtScriptOf } from "./app-update.ts";
-import {
-  endForRefusedKey,
-  forgetProtocolVersionReload,
-  reloadsForProtocolVersion,
-} from "./newer-client.ts";
+import { forgetRefusedHello, reloadsForRefusedHello } from "./newer-client.ts";
 import { useServices } from "./services.ts";
 import { pageClaims } from "./page-build.ts";
 
@@ -111,13 +107,12 @@ export function useTogether(device: TogetherDevice): {
 }
 
 /**
- * Reloads the page, once in the tab, as the core refuses a Watch Together connection's messages for
- * their version (endReason versionMismatch), for the client that speaks the core's (cut-a §5.1);
- * forgets that it did once a connection is welcomed (newer-client.ts reloadsForProtocolVersion).
- * Refused again after that reload, the end goes where every other end goes, which says the page is
- * older than the server. Its hello refused for a key (unknownKey), it first asks which client the
- * server serves, and reloads so only where this page is the older or could not ask (D672 §2): the
- * page of the client served reloads nothing (§3).
+ * Reloads the page, once in the tab's one mark, as the core refuses a Watch Together connection's
+ * hello for its version (endReason versionMismatch), as an out-of-date page reloads: at once where
+ * nothing plays, and as its person leaves the film where one does (D675 §9; newer-client.ts
+ * reloadsForRefusedHello); forgets the mark once a connection is welcomed. Where no reload mends it,
+ * the end goes where every other end goes, which says why (together-session-end.ts). A hello refused
+ * for a key (unknownKey) is a bug no reload mends, and reloads nothing (D675 §12).
  */
 export function useReloadsForProtocolVersion(
   isConnected: boolean,
@@ -125,15 +120,9 @@ export function useReloadsForProtocolVersion(
 ): void {
   useEffect(() => {
     if (isConnected) {
-      forgetProtocolVersionReload();
+      forgetRefusedHello();
     } else if (endReason === "versionMismatch") {
-      reloadsForProtocolVersion();
-    } else if (endReason === "unknownKey") {
-      void endForRefusedKey().then((asked) => {
-        if (asked === "versionMismatch") {
-          reloadsForProtocolVersion();
-        }
-      });
+      reloadsForRefusedHello("the core refused its Watch Together hello for its protocol version");
     }
   }, [isConnected, endReason]);
 }

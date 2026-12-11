@@ -72,5 +72,12 @@ export const enUpdate = {
     settingsHeading: "Updates",
     checkingHeading: "Checking",
     checkingSwitch: "Check for updates by itself",
+    // A page the core refused for its version where no reload mends it (D675 §10–11): which side to
+    // update is said in D586's words where the core gives them; these say the rest.
+    versionsDiffer:
+      "This page and the server are different versions, and one of them needs updating.",
+    refusedBug: "This is a bug, and has been logged.",
+    liveCouldNotConnect: "This page could not connect to the server.",
+    closeThisPage: "You can close this page.",
   },
 };

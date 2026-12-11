@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { overReason, type TogetherEndReason } from "@orpheum/sdk";
+import type { TFunction } from "i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
-import { endForRefusedKey } from "./newer-client.ts";
+import type { Navigation } from "./navigation.ts";
+import { reloadsForRefusedHello } from "./newer-client.ts";
 import { homeTold } from "./notice.ts";
 import { useServices } from "./services.ts";
 import { haveBackMySessions, noteHostedElsewhere } from "./together-mine.ts";
@@ -16,6 +18,10 @@ import {
   noteEndedHere,
   readMembership,
 } from "./together-storage.ts";
+import { versionRefusalWords, withNowhereToGo } from "./version-words.ts";
+
+/** Why the page reloads, for the core's log, as the core refuses its Watch Together hello's version. */
+const helloRefused = "the core refused its Watch Together hello for its protocol version";
 
 /** How a guest's session ends for their page, and how it starts again (useSessionEnd). */
 export interface SessionEndWays {
@@ -31,28 +37,41 @@ export interface SessionEndWays {
  * and may come back (D286 §5). A signed-in guest has the app to go back to: ended, they are taken
  * home, told why there, as a page that said only "You can close this page" stopped their app in
  * its tracks (the owner, 2026-10-29); a guest by link alone has nowhere else, and is told here, and
- * again on the page loaded again, unless a link is in its address.
+ * again on the page loaded again, unless a link is in its address. Refused for its hello's version,
+ * the page reloads once, as an out-of-date page does (D675 §9), going home with no word where its
+ * person has one, and is not over; where no reload mends it, it says why in endWords (D675 §10–11).
  */
 export function useSessionEnd(
   isSignedIn: boolean,
   secret: string | undefined,
-): { readonly endReason: TogetherEndReason | undefined; readonly over: SessionEndWays } {
+): {
+  readonly endReason: TogetherEndReason | undefined;
+  readonly endWords: string | undefined;
+  readonly over: SessionEndWays;
+} {
   const { t } = useTranslation();
   const { navigation } = useServices();
   const [endReason, setEndReason] = useState<TogetherEndReason | undefined>(() =>
     !isSignedIn && secret === undefined && isEndedHere(tabStorage()) ? "gone" : undefined,
   );
+  const [endWords, setEndWords] = useState<string | undefined>(undefined);
   const over = useMemo(() => {
     const endAsked = (reason: TogetherEndReason): void => {
       if (reason === "uploadFull") {
         setEndReason(reason);
         return;
       }
-      if (reason === "versionMismatch" || reason === "unknownKey") {
-        // Not over: this page is older than the server, and a reload comes back to the session; or
-        // its hello has a bug no reload mends, said as a fault already reported (D672 §3).
+      if (reason === "versionMismatch") {
+        endForVersion({ isSignedIn, navigation, t }, (words) => {
+          setEndWords(words);
+          setEndReason(reason);
+        });
+        return;
+      }
+      if (reason === "unknownKey") {
+        // A bug in its hello, which no reload mends, reported already (D675 §10, §12).
         if (isSignedIn) {
-          homeTold(navigation, t(`together.overNotice.${reason}`));
+          homeTold(navigation, t("together.overNotice.unknownKey"));
           return;
         }
         setEndReason(reason);
@@ -67,24 +86,47 @@ export function useSessionEnd(
       setEndReason(reason);
     };
     return {
-      end: (reason: TogetherEndReason) => {
-        if (reason === "unknownKey") {
-          // Its hello refused for a key: asked whether this page is the older first (D672 §2).
-          void endForRefusedKey().then(endAsked);
-          return;
-        }
-        endAsked(reason);
-      },
+      end: endAsked,
       goneFromUnder: () => {
         homeTold(navigation, t("together.overNotice.notThere"));
       },
       again: () => {
         forgetEndedHere(tabStorage());
+        setEndWords(undefined);
         setEndReason(undefined);
       },
     };
   }, [isSignedIn, navigation, t]);
-  return { endReason, over };
+  return { endReason, endWords, over };
+}
+
+/**
+ * Answers a hello refused for its version. Not over: a reload comes back to the session, going home
+ * first where the person has one; where none mends it, the page says why, at home where there is
+ * one, and to a guest by link alone through endHere, with nowhere to go (D675 §9–11).
+ */
+function endForVersion(
+  page: {
+    readonly isSignedIn: boolean;
+    readonly navigation: Navigation;
+    readonly t: TFunction;
+  },
+  endHere: (words: string) => void,
+): void {
+  const { isSignedIn, navigation, t } = page;
+  if (reloadsForRefusedHello(helloRefused)) {
+    if (isSignedIn) {
+      navigation.replace({ screen: "home" });
+    }
+    return;
+  }
+  void versionRefusalWords(t("together.couldNotConnect"), t).then((words) => {
+    if (isSignedIn) {
+      homeTold(navigation, words);
+      return;
+    }
+    endHere(withNowhereToGo(words, t));
+  });
 }
 
 /** The sessions this tab's host is ending itself, whose end goes home with no word (useHostsSessionOver). */
@@ -119,16 +161,20 @@ export function useHostsSessionOver(): (sessionId: number, reason: TogetherEndRe
       if (readMembership(tabStorage(), "host")?.sessionId !== sessionId) {
         return;
       }
-      if (reason === "unknownKey") {
-        // Its hello refused for a key: asked whether this page is the older first (D672 §2).
-        void endForRefusedKey().then((asked) => {
-          homeTold(navigation, t(hostsOverNotice(asked)));
+      if (reason === "versionMismatch") {
+        // Not over: a reload comes back to the session, or, where none mends it, the page says why
+        // (D675 §9–10).
+        if (reloadsForRefusedHello(helloRefused)) {
+          navigation.replace({ screen: "home" });
+          return;
+        }
+        void versionRefusalWords(t("together.couldNotConnect"), t).then((words) => {
+          homeTold(navigation, words);
         });
         return;
       }
-      if (reason === "versionMismatch") {
-        // Not over: this page is older than the server, and a reload comes back to the session.
-        homeTold(navigation, t(hostsOverNotice(reason)));
+      if (reason === "unknownKey") {
+        homeTold(navigation, t(hostsOverNotice(reason))); // a bug in its hello (D675 §10, §12)
         return;
       }
       forgetMembership(tabStorage(), "host");
@@ -153,12 +199,10 @@ function hostsOverNotice(reason: TogetherEndReason): string {
   if (reason === "movedAway") {
     return "together.overNotice.movedElsewhere"; // to another of their devices (D442 §2)
   }
-  if (reason === "versionMismatch") {
-    return "together.overNotice.versionMismatch"; // refused again after a reload (cut-a §5.1)
-  }
   if (reason === "unknownKey") {
-    return "together.overNotice.unknownKey"; // a bug in this page's hello, reported (D672 §3)
+    return "together.overNotice.unknownKey"; // a bug in this page's hello, reported (D675 §10)
   }
+
   return reason === "idle" ? "together.overNotice.idle" : "together.overNotice.gone";
 }
 

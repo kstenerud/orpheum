@@ -242,7 +242,6 @@ export type {
 export {
   answerUnknownKeysBy,
   reportUnknownKey,
-  reportUnknownKeyOfUnknownAge,
   type UnknownKeyChannel,
 } from "./together-unknown-key.ts";
 export {

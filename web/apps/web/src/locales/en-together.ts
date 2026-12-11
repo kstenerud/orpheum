@@ -91,6 +91,9 @@ export const enTogether = {
         failed: "Your microphone could not start. Press Talk to try again.",
       },
     },
+    // What failed, said before "This is a bug, and has been logged." where the core refused a
+    // hello whose version it speaks (D675 §10).
+    couldNotConnect: "Watch Together could not connect.",
     over: {
       hostEnded: "The host ended the session. You can close this page.",
       idle: "The session was closed because nothing had happened in it for hours. You can close this page.",
@@ -100,11 +103,13 @@ export const enTogether = {
       left: "You left the session. You can close this page.",
       gone: "This session is over. You can close this page.",
       uploadFull: "The host's connection can't carry everyone right now.",
-      // Refused for its protocol version again after reloading for it once (cut-a §5.1).
-      versionMismatch: "This page is older than the server; reload it.",
-      // Its hello refused for a key on the page of the client served: a bug, reported (D672 §3).
+      // Refused for its protocol version where no reload mends it, and D586's message gave no
+      // words of its own to say which side to update (D675 §10–11).
+      versionMismatch:
+        "This page and the server are different versions, and one of them needs updating. You can close this page.",
+      // Its hello refused for a key: a bug, reported (D675 §10, §12).
       unknownKey:
-        "Watch Together could not connect: a fault in this page, which has been reported.",
+        "Watch Together could not connect. This is a bug, and has been logged. You can close this page.",
       takenBack: "Control was taken back. You can close this page.",
       replaced: "Another device took over. You can close this page.",
       stopped: "Casting stopped. You can close this page.",
@@ -120,9 +125,9 @@ export const enTogether = {
       movedAway: "You joined the Watch Together session on another device, so it ended here.",
       left: "You left the Watch Together session.",
       gone: "The Watch Together session is over.",
-      versionMismatch: "This page is older than the server; reload it.",
-      unknownKey:
-        "Watch Together could not connect: a fault in this page, which has been reported.",
+      versionMismatch:
+        "This page and the server are different versions, and one of them needs updating.",
+      unknownKey: "Watch Together could not connect. This is a bug, and has been logged.",
       // A signed-in guest's session gone without a word to their page: a restart of the server.
       notThere: "The Watch Together session is no longer there.",
       // Said to the host's other pages as they end the session on one (D389 §1).

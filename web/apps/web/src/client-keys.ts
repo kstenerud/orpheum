@@ -28,16 +28,14 @@ const clientKeys = new Set([
   "orpheum.together.endedHere",
   // A guest by link's sound range and dialogue boost (together-sound.ts, D598 §2).
   "orpheum.together.sound",
-  // That the tab reloaded once as the core refused its Watch Together version (newer-client.ts).
-  "orpheum.together.reloadedForVersion",
   // A device being activated by a code (pairing.ts).
   "orpheum.pairing",
-  // The tab's path choice (transport-wanted.ts) and the script it last reloaded for (app-update.ts).
+  // The tab's path choice (transport-wanted.ts).
   "orpheum.transport",
-  "orpheum.reloadedForClient",
-  // The build the tab reloaded from for a screen's code no longer served (newer-client.ts), and why
-  // the page before reloaded, for the page that follows to tell the core's log (reload-note.ts).
-  "orpheum.screenCode.reloadedFrom",
+  // The tab's one mark of a reload for a version, the build it reloaded from and why
+  // (reload-mark.ts, D675 §9), and why the page before reloaded, for the page that follows to tell
+  // the core's log (reload-note.ts).
+  "orpheum.reloadedFrom",
   "orpheum.screenCode.reloadNote",
   // That the tab reloaded once for its part's code that did not load (part-load.ts).
   "orpheum.main.reloadedForPart",

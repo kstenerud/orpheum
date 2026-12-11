@@ -77,4 +77,16 @@ describe("a page that reloaded for a client", () => {
     after.noteServed("index-connect.js", "index-core-newer.js");
     expect(after.isOutdated()).toBe(true);
   });
+
+  it("is never out of date where the tab keeps nothing, which would find no mark and reload for ever (D675 §9)", () => {
+    const keepsNothing = () => ({
+      getItem: () => null,
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    });
+    const watch = createUpdateWatch(keepsNothing);
+    watch.noteServed("index-old.js", "index-new.js");
+    expect(watch.noteHelloRefused("index-old.js", "refused")).toBe(false);
+    expect(watch.isOutdated()).toBe(false);
+  });
 });

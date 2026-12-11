@@ -51,7 +51,9 @@ import { isFilmPlayingOn, reportPageFreezes } from "./page-freezes.ts";
 import { notePolicyViolations } from "./policy-violations.ts";
 import {
   answerUnknownKey,
+  forgetRefusedCompat,
   newerClientOver,
+  reloadsForRefusedCompat,
   reportReloadNote,
   watchForNewerClient,
 } from "./newer-client.ts";
@@ -137,6 +139,25 @@ function pagePartsOn(mountedOn: HTMLElement, views: ClientViews): PageParts {
 }
 
 /**
+ * Watches for a newer client over api: a screen's code gone with an update reloads the page into
+ * it, once; a hello refused for its version asks D586's message for the words that say why
+ * (D675 §10).
+ */
+function watchForNewerClientOf(api: Api, reaches: Reaches): void {
+  watchForNewerClient(
+    newerClientOver(api, reaches.ownScript, {
+      askCompat: async () =>
+        await askCoreCompat(reaches.fetch, {
+          role: "web-client",
+          name: pageClientName,
+          speaks: ownOriginSpeaks,
+          page: document,
+        }),
+    }),
+  );
+}
+
+/**
  * Mounts the app over session on parts' root, its requests sent as reaches says, shaped by the
  * page's linkDebug; whatever fails as it draws is said by ClientBoundary.
  */
@@ -164,12 +185,10 @@ function mountApp(parts: PageParts, sessionGiven: Session, given: Reaches): Api 
   followPressesForRefusals();
   // An iPhone's Play page plays in a video readied by the press that opened it (VQ297).
   followPressesOfPlay(document);
-  // A screen's code gone with an update reloads the page into the newer client, once, said here.
-  watchForNewerClient(newerClientOver(api, reaches.ownScript));
-  // A key the core refused in a Watch Together message (D670) or a live one (D673): the newer client
-  // loads, or it is a bug.
+  watchForNewerClientOf(api, reaches);
+  // A key the core refused in a Watch Together message (D670) or a live one (D673): a bug, reported.
   answerUnknownKeysBy((key, channel) => {
-    void answerUnknownKey(key, channel);
+    answerUnknownKey(key, channel);
   });
   reportReloadNote();
   if ("serviceWorker" in navigator) {
@@ -319,9 +338,14 @@ function startOnOwnOrigin(mountedOn: HTMLElement, views: ClientViews): void {
     }),
     {
       start: () => {
+        forgetRefusedCompat();
         mountOnOwnOrigin(parts);
       },
       refused: (answer) => {
+        // A page too old for its core reloads into the core's own client, once (D675 §9).
+        if (reloadsForRefusedCompat(answer, ownScriptOf(document))) {
+          return;
+        }
         drawStartRefused(parts.root, views, {
           refusal: answer,
           happened: refusalHappened("web-client", answer),

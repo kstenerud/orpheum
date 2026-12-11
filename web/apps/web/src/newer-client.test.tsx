@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { sendFailuresTo } from "@orpheum/sdk";
+import { sendFailuresTo, type CompatAnswered } from "@orpheum/sdk";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 
@@ -12,8 +12,10 @@ import type { StringStorage } from "./browser-storage.ts";
 import { sendFailuresToCore } from "./failure-reports.ts";
 import {
   assetNamedBy,
+  forgetRefusedCompat,
   newerClientOver,
   reloadsForNewerClient,
+  reloadsForRefusedCompat,
   reportReloadNote,
   watchForNewerClient,
   type NewerClient,
@@ -205,8 +207,32 @@ describe("a screen's code no longer served, as a newer client is", () => {
       });
     });
     services.api.use(watch.middleware("index-OLD.js"));
-    const client = newerClientOver(services.api, "index-OLD.js", watch);
+    const client = newerClientOver(services.api, "index-OLD.js", { watch });
     expect(await client.isServed()).toBe(true);
+  });
+
+  it("keeps its reload in the tab's one mark, with the client served's, and does not repeat it (D675 §9)", async () => {
+    const storage = memoryStorage();
+    const watch = createUpdateWatch(() => storage);
+    watch.noteServed("index-OLD.js", "index-NEW.js");
+    watch.beforeReload(); // reloaded for the client served
+    const client = clientOf(storage, { isServed: true });
+    expect(
+      await reloadsForNewerClient({ screen: "title", reason: goneChunk.message }, page, client),
+    ).toBe(true);
+    expect(storage.getItem("orpheum.reloadedFrom")).toContain("screenCode");
+    expect(storage.getItem("orpheum.reloadedFrom")).toContain("clientServed index-NEW.js");
+    const again = clientOf(storage, { isServed: true });
+    expect(
+      await reloadsForNewerClient({ screen: "title", reason: goneChunk.message }, page, again),
+    ).toBe(false);
+    expect(again.reload).not.toHaveBeenCalled();
+
+    // A page of another build, the reload having brought it, is not held by the mark.
+    const newer = { ...clientOf(storage, { isServed: true }), ownScript: "index-NEW.js" };
+    expect(
+      await reloadsForNewerClient({ screen: "title", reason: goneChunk.message }, page, newer),
+    ).toBe(true);
   });
 
   it("finds the client's file a failed import names", () => {
@@ -217,5 +243,37 @@ describe("a screen's code no longer served, as a newer client is", () => {
       ),
     ).toBe("assets/play-BOY.js");
     expect(assetNamedBy("Importing a module script failed.")).toBeUndefined();
+  });
+});
+
+describe("a page D586's message, asked as it starts, answers is too old (D675 §9)", () => {
+  const pageTooOld: CompatAnswered = {
+    kind: "answered",
+    compat: 1,
+    role: "core",
+    release: "v0.9.0",
+    speaks: { api: [1, 1], protocol: [7, 7] },
+    verdict: "askerTooOld",
+    words: "This page is older than the server. Reload it, or update the app.",
+    recover: "",
+  };
+
+  it("reloads once per build in the tab's one mark, and again once a start was agreed to", () => {
+    const storage = memoryStorage();
+    const reload = vi.fn();
+    expect(reloadsForRefusedCompat(pageTooOld, "index-OLD.js", { storage, reload })).toBe(true);
+    expect(reloadsForRefusedCompat(pageTooOld, "index-OLD.js", { storage, reload })).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(1);
+    forgetRefusedCompat(storage);
+    expect(reloadsForRefusedCompat(pageTooOld, "index-OLD.js", { storage, reload })).toBe(true);
+  });
+
+  it("never reloads for a core too old, which no reload mends, nor on a page with no build of the core's own", () => {
+    const storage = memoryStorage();
+    const reload = vi.fn();
+    const coreTooOld: CompatAnswered = { ...pageTooOld, verdict: "answererTooOld" };
+    expect(reloadsForRefusedCompat(coreTooOld, "index-OLD.js", { storage, reload })).toBe(false);
+    expect(reloadsForRefusedCompat(pageTooOld, undefined, { storage, reload })).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
   });
 });

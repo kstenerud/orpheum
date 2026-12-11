@@ -221,6 +221,17 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`workerAnswerOf`, a best effort): a tab open across a deploy clicked a Continue-watching tile and
   showed "Loading…" for near a minute with nothing told the core's log at all (VQ137, 2026-10-29).
   `src/screen-load.test.tsx`, `src/newer-client.test.tsx`; on a device, VQ123 and VQ137.
+- **A page reloads for a version under the tab's one mark** (`src/reload-mark.ts`, D675 §9): a
+  newer client served, a screen's code gone, a hello refused for its version on either socket, or
+  D586's answer that the page is too old. Once per build and cause in a tab; never on a page with
+  no build of the core's own (a discovery's or a development page), nor where the tab keeps
+  nothing; never under a film, where the page says so and reloads as its person leaves it. A
+  welcome forgets a refused hello's mark, and a start D586 agreed to forgets its own. A page that
+  does not reload says D586's words, or "<what failed> This is a bug, and has been logged."
+  (`src/version-words.ts`, D675 §10–11); a key the core refuses is always a bug, asking nothing of
+  the server (D675 §12). `src/together-version-reload.test.tsx`,
+  `src/reload-when-outdated.test.tsx`, `src/newer-client-unknown-key.test.tsx`,
+  `src/together-unknown-key-hello.test.tsx`, `src/app-update.test.ts`.
 - **A client that fails as it starts never leaves a black page** (`src/client-failed.tsx`, the
   owner's decision of 2026-11-29: whatever goes wrong, the person sees what is wrong and how to
   recover). Whatever throws as the client draws, above a screen's own boundary (the shell, the

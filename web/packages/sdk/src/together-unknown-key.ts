@@ -41,20 +41,6 @@ export function reportUnknownKey(
   );
 }
 
-/**
- * Reports a refused key of a page that could not learn which client the server serves: it may be
- * the older, left open across an update, so the key is not said to be a bug.
- */
-export function reportUnknownKeyOfUnknownAge(
-  key: string,
-  channel: UnknownKeyChannel = "together",
-): void {
-  reportFailure(
-    `the core refused ${messageOf[channel]} for its key ${JSON.stringify(key.slice(0, keyMost))}, which it does not know, and acted on nothing in it; the server could not be asked which client it serves, so whether this page is older than the core is not known (${decisionOf[channel]})`,
-    "Orpheum:",
-  );
-}
-
 /** The default answer: a report of the key as this client's bug. */
 const reportsUnknownKey: AnswersUnknownKey = (key, channel) => {
   reportUnknownKey(key, undefined, channel);

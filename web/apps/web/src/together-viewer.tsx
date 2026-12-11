@@ -124,7 +124,7 @@ export function TogetherViewer(): JSX.Element {
   // the same link opened again comes back as the same member (D267 §1).
   const membership = secret === undefined || kept?.link === secret ? kept : undefined;
   const isSignedIn = token !== undefined;
-  const { endReason, over } = useSessionEnd(isSignedIn, secret);
+  const { endReason, endWords, over } = useSessionEnd(isSignedIn, secret);
   // Made before the Join, so its tap, and any tap after, lets the film and the voices play with
   // sound: one tap gives a guest both, whichever starts first (the owner, 2026-10-13).
   const keptVideo = useKeptVideo();
@@ -136,7 +136,7 @@ export function TogetherViewer(): JSX.Element {
   useJoinedLinkLeavesTheAddress(membership, secret);
   usePastedLinks(setSecret, over.again);
   if (endReason !== undefined) {
-    return <SessionOver reason={endReason} onAgain={over.again} />;
+    return <SessionOver reason={endReason} words={endWords} onAgain={over.again} />;
   }
   if (membership === undefined) {
     if (secret === undefined) {
@@ -195,7 +195,7 @@ export function TogetherViewer(): JSX.Element {
  */
 export function GroupFilmPage(props: { readonly membership: Membership }): JSX.Element {
   const { navigation } = useServices();
-  const { endReason, over } = useSessionEnd(true, undefined);
+  const { endReason, endWords, over } = useSessionEnd(true, undefined);
   const keptVideo = useKeptVideo(hasBeenPressed());
   useNotesTheGroupsFilmShown(); // a cast from over it follows the group (D371 §4)
   const hasHolder = useHasGuestSessionHolder();
@@ -215,8 +215,9 @@ export function GroupFilmPage(props: { readonly membership: Membership }): JSX.E
     [navigation],
   );
   if (endReason !== undefined) {
-    return <SessionOver reason={endReason} onAgain={over.again} />;
+    return <SessionOver reason={endReason} words={endWords} onAgain={over.again} />;
   }
+
   const session = (
     <ViewerSession
       membership={props.membership}

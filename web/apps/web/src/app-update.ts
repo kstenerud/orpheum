@@ -5,7 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { tabStorage, type StringStorage } from "./browser-storage.ts";
 import { discoveryClientApiOf } from "./discovery-page.ts";
-import { leaveReloadNote } from "./reload-note.ts";
+import { markReload, mayReloadFrom, type ReloadReason } from "./reload-mark.ts";
 
 /** A watcher of every request and answer the API makes. */
 type Middleware = Parameters<Api["use"]>[0];
@@ -55,41 +55,58 @@ export interface UpdateWatch {
    */
   readonly middleware: (ownScript: string | undefined) => Middleware;
   /**
-   * Notes that the page reloads for the script that made it out of date, so the page that loads
-   * next is not out of date for that script again: where a reload cannot bring it, as on a
-   * discovery's page, whose client the discovery serves and not the core, the page would otherwise
-   * reload forever (2026-10-14). Leaves the page that loads next a note of why, for the core's log
-   * (reload-note.ts): a reload for an update was told nowhere.
+   * Notes that the core refused a hello of the page running ownScript for its version (D675 §9): the
+   * page is out of date as for a newer client served, and reloads as such a page does, never under a
+   * film. Whether it will reload: not where the tab's one mark holds it (reload-mark.ts), a page that
+   * reloaded from this build already, a page with no build of the core's own or a tab that keeps
+   * nothing; there the page says why it cannot connect instead.
+   */
+  readonly noteHelloRefused: (ownScript: string | undefined, why: string) => boolean;
+  /**
+   * Marks, in the tab's one mark (reload-mark.ts), that the page reloads for what made it out of
+   * date, so the page that loads next, the same build where a reload cannot bring another, as on a
+   * page a stale cache serves, reloads no more (2026-10-14). Leaves the page that loads next a note
+   * of why, for the core's log (reload-note.ts): a reload for an update was told nowhere.
    */
   readonly beforeReload: () => void;
 }
 
-/** The tab's key for the script the page last reloaded for. */
-const reloadedForKey = "orpheum.reloadedForClient";
+/** What made a page out of date: the build it runs, and why, for the mark and the core's log. */
+interface OutdatedBy {
+  readonly own: string;
+  readonly reason: ReloadReason;
+  readonly note: string;
+}
 
-/** A watch of whether a page is out of date; storage is the tab's, where it keeps what it reloaded for. */
+/** A watch of whether a page is out of date; storage is the tab's, where it keeps its one reload mark. */
 export function createUpdateWatch(storage: () => StringStorage = tabStorage): UpdateWatch {
-  let isOutdated = false;
-  let outdatedBy: { readonly served: string; readonly own: string } | undefined;
+  let outdatedBy: OutdatedBy | undefined;
   const listeners = new Set<() => void>();
-  const noteServed = (ownScript: string | undefined, served: string | null): void => {
-    if (
-      ownScript === undefined ||
-      served === null ||
-      served === ownScript ||
-      isOutdated ||
-      storage().getItem(reloadedForKey) === served
-    ) {
-      return;
+  const outdate = (by: OutdatedBy): boolean => {
+    if (outdatedBy !== undefined) {
+      return true;
     }
-    isOutdated = true;
-    outdatedBy = { served, own: ownScript };
+    if (!mayReloadFrom(storage(), by.own, by.reason)) {
+      return false;
+    }
+    outdatedBy = by;
     for (const listener of listeners) {
       listener();
     }
+    return true;
+  };
+  const noteServed = (ownScript: string | undefined, served: string | null): void => {
+    if (ownScript === undefined || served === null || served === ownScript) {
+      return;
+    }
+    outdate({
+      own: ownScript,
+      reason: `clientServed ${served}`,
+      note: `the page reloaded, once: the core serves a newer client, ${served}, than the page's own, ${ownScript}`,
+    });
   };
   return {
-    isOutdated: () => isOutdated,
+    isOutdated: () => outdatedBy !== undefined,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {
@@ -103,13 +120,21 @@ export function createUpdateWatch(storage: () => StringStorage = tabStorage): Up
         return undefined;
       },
     }),
+    noteHelloRefused: (ownScript, why) =>
+      ownScript !== undefined &&
+      outdate({
+        own: ownScript,
+        reason: "refusedHello",
+        note: `the page reloaded, once: ${why}; the page ran ${ownScript}`,
+      }),
     beforeReload: () => {
       if (outdatedBy !== undefined) {
-        storage().setItem(reloadedForKey, outdatedBy.served);
-        leaveReloadNote(
-          storage(),
-          `the page reloaded, once: the core serves a newer client, ${outdatedBy.served}, than the page's own, ${outdatedBy.own}`,
-        );
+        markReload(storage(), {
+          build: outdatedBy.own,
+          reason: outdatedBy.reason,
+
+          note: outdatedBy.note,
+        });
       }
     },
   };

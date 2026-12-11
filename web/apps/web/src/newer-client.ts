@@ -5,30 +5,36 @@
  * yet is no longer served: the newer client's files have other names, and the old page asked for
  * "/assets/title-D5G0YPLU.js" and said "This page could not load" (the owner's Mac, staging,
  * 2026-10-29). A reload brings the newer client, at the same address. It happens only when the cause
- * is a newer client being served, and once per build of the page in a tab, so a reload that did not
- * help shows the page that says so, as does any other cause.
+ * is a newer client being served, and once per build of the page in a tab's one reload mark
+ * (reload-mark.ts), so a reload that did not help shows the page that says so, as does any other
+ * cause. Whether a newer client is served is asked of the server's health check, whose answer names
+ * it (`X-Orpheum-Client`): D675 leaves that header, and this cause, as they were (§4, §5). A hello
+ * refused for its key or its version asks nothing of the server (D675 §12).
  */
 
 import {
   reportFailure,
   reportUnknownKey,
-  reportUnknownKeyOfUnknownAge,
   type Api,
+  type CompatAnswered,
+  type CompatResult,
   type UnknownKeyChannel,
 } from "@orpheum/sdk";
 
 import { clientScriptHeader, pageUpdateWatch, type UpdateWatch } from "./app-update.ts";
 import { tabStorage, type StringStorage } from "./browser-storage.ts";
 import { keptClientFiles } from "./client-files.ts";
-import { leaveReloadNote, takeReloadNote } from "./reload-note.ts";
+import { forgetReloadFor, markReload, mayReloadFrom } from "./reload-mark.ts";
+import { takeReloadNote } from "./reload-note.ts";
 
-/** What a page knows of the client the server serves, for a screen whose code did not load. */
+/** What a page knows of the client the server serves, and how it asks the core of its version. */
 export interface NewerClient {
-  /** The script of the client this page runs; none for a development page, which never reloads. */
+  /** The script of the client this page runs; none for a page with no build of the core's own. */
   readonly ownScript: string | undefined;
   /**
-   * Whether the server serves a client other than this page's, asked of it now when not yet known;
-   * undefined where the asking had no answer naming the client served, so nothing is known.
+   * Whether the server serves a client other than this page's, asked of it now when not yet known,
+   * for a screen whose code did not load; undefined where the asking had no answer naming the
+   * client served, so nothing is known.
    */
   readonly isServed: () => Promise<boolean | undefined>;
   /**
@@ -36,30 +42,47 @@ export interface NewerClient {
    * path: the client that names it is not the one served there any more.
    */
   readonly isLeftOutByWorker: (path: string) => Promise<boolean>;
-  /** The tab's storage, where the build the page last reloaded from is kept. */
+  /** The tab's storage, where its one reload mark is kept (reload-mark.ts). */
   readonly storage: () => StringStorage;
   readonly reload: () => void;
+  /** Asks the core D586's message as this page (compat-asked.ts); none where it cannot. */
+  readonly askCompat?: (() => Promise<CompatResult>) | undefined;
 }
-
-/** The tab's key for the build of the client the page last reloaded from for a screen's code. */
-const reloadedFromKey = "orpheum.screenCode.reloadedFrom";
 
 /** The client this page asks of, set as the app mounts; none in a test that sets none. */
 let pageNewerClient: NewerClient | undefined;
 
-/** Sets what this page asks of the client served, for a screen whose code does not load. */
-export function watchForNewerClient(client: NewerClient | undefined): void {
+/** The update watch a hello refused for its version outdates the page by. */
+let pageWatch: UpdateWatch = pageUpdateWatch;
+
+/**
+ * Sets what this page asks of the client served, for a screen whose code does not load, and the
+ * update watch a refused hello outdates it by: the page's own, but in a test.
+ */
+export function watchForNewerClient(
+  client: NewerClient | undefined,
+  watch: UpdateWatch = pageUpdateWatch,
+): void {
   pageNewerClient = client;
+  pageWatch = watch;
 }
 
-/** The newer client a page reaches by api, running ownScript, as the update watch learns it. */
+/**
+ * The newer client a page reaches by api, running ownScript, as by.watch (the page's own by
+ * default) learns it; by.askCompat asks the core D586's message as this page.
+ */
 export function newerClientOver(
   api: Api,
   ownScript: string | undefined,
-  watch: UpdateWatch = pageUpdateWatch,
+  by: {
+    readonly askCompat?: () => Promise<CompatResult>;
+    readonly watch?: UpdateWatch;
+  } = {},
 ): NewerClient {
+  const { askCompat, watch = pageUpdateWatch } = by;
   return {
     ownScript,
+    askCompat,
     isServed: async () => {
       if (watch.isOutdated()) {
         return true;
@@ -104,8 +127,8 @@ export function assetNamedBy(reason: string): string | undefined {
 
 /**
  * Reloads the page for a screen's code that did not load, for reason, when a newer client is served
- * and this tab has not reloaded from this page's build for it yet; whether it did. Never under a
- * loader whose page no worker controls: there the worker, not the client, is missing.
+ * and the tab's one mark (reload-mark.ts) does not hold this page's build; whether it did. Never under
+ * a loader whose page no worker controls: there the worker, not the client, is missing.
  */
 export async function reloadsForNewerClient(
   failed: { readonly screen: string; readonly reason: string },
@@ -119,19 +142,18 @@ export async function reloadsForNewerClient(
   if (worker.isUnderLoader && !worker.isControlled) {
     return false;
   }
-  const storage = client.storage();
-  if (storage.getItem(reloadedFromKey) === ownScript) {
+  if (!mayReloadFrom(client.storage(), ownScript, "screenCode")) {
     return false;
   }
   const why = await newerClientWhy(client, failed.reason);
   if (why === undefined) {
     return false;
   }
-  storage.setItem(reloadedFromKey, ownScript);
-  leaveReloadNote(
-    storage,
-    `the page reloaded for a newer client, once: the code of the ${failed.screen} screen did not load (${failed.reason}); ${why}; the page ran ${ownScript}`,
-  );
+  markReload(client.storage(), {
+    build: ownScript,
+    reason: "screenCode",
+    note: `the page reloaded for a newer client, once: the code of the ${failed.screen} screen did not load (${failed.reason}); ${why}; the page ran ${ownScript}`,
+  });
   client.reload();
   return true;
 }
@@ -151,94 +173,86 @@ async function newerClientWhy(client: NewerClient, reason: string): Promise<stri
 /**
  * Answers a key the core refused in a Watch Together message, unknownKey (D670), or in a live
  * connection's (D673), channel saying which, once per key on the page (the SDK's heardUnknownKey):
- * where a newer client is served, asked of the server now, the page
- * update watch knows it, and the page loads that client as every out-of-date page does, at once
- * where nothing plays and as its person leaves the film where one does, saying so meanwhile
- * (reload-when-outdated.tsx); never more than that watch reloads. Where this page is the client the
- * server serves, or a development page, the key is a bug in this client, and reported as one. Where
- * the server could not be asked (its health check failed), the key is reported with that said, and
- * as no bug: the page may be the older.
+ * the core heard the page's hello, so it speaks the page's protocol version, and a key it does not
+ * know is a bug in this client, reported as one; nothing is asked of the server (D675 §12).
  */
-export async function answerUnknownKey(
+export function answerUnknownKey(
   key: string,
   channel: UnknownKeyChannel,
   client: NewerClient | undefined = pageNewerClient,
-): Promise<void> {
-  const isNewerServed = client?.ownScript === undefined ? false : await client.isServed();
-  if (isNewerServed === true) {
-    return;
-  }
-  if (isNewerServed === undefined) {
-    // Not known to be this client's bug: a page left open across an update may be the older.
-    reportUnknownKeyOfUnknownAge(key, channel);
-    return;
-  }
-  reportUnknownKey(
-    key,
+): void {
+  const page =
     client?.ownScript === undefined
-      ? "this page is a development page"
-      : `this page runs the client the server serves, ${client.ownScript}`,
-    channel,
-  );
+      ? "this page has no build of the core's own"
+      : `this page runs ${client.ownScript}`;
+  reportUnknownKey(key, `the core speaks this page's protocol version, and ${page}`, channel);
 }
 
 /**
- * How a Watch Together connection whose hello the core refused for a key (endReason unknownKey) ends
- * for this page, asked of the server which client it serves (D672 §2): a page older than the client
- * served, or one that could not ask, ends as a page of another version does ("versionMismatch"),
- * reloading once in the tab; the page of the client served, or a development page, ends for the key
- * ("unknownKey"), a bug in this client that no reload mends, said as such and reloading nothing
- * (D672 §3). The key itself is reported once on the page, by answerUnknownKey.
+ * Reloads the page, once in the tab's one mark (reload-mark.ts), as the core refuses a hello of its
+ * own for its version, on the Watch Together socket or the live one (D675 §9), why saying which: at
+ * once where nothing plays, and as its person leaves the film where one does, as a page out of date
+ * does (reload-when-outdated.tsx). Whether it will: not on a page with no build of the core's own to
+ * reload into (a discovery's page, whose reload brings the discovery's client again, or a development
+ * page), nor in a page that reloaded from this build already, nor where the tab keeps nothing; there
+ * the page says why it cannot connect (version-words.ts).
  */
-export async function endForRefusedKey(
+export function reloadsForRefusedHello(
+  why: string,
   client: NewerClient | undefined = pageNewerClient,
-): Promise<"versionMismatch" | "unknownKey"> {
-  if (client?.ownScript === undefined) {
-    return "unknownKey";
-  }
-  return (await client.isServed()) === false ? "unknownKey" : "versionMismatch";
+  watch: UpdateWatch = pageWatch,
+): boolean {
+  return watch.noteHelloRefused(client?.ownScript, why);
 }
 
-/** The tab's key marking that the page reloaded once for the core refusing its Watch Together version. */
-const reloadedForVersionKey = "orpheum.together.reloadedForVersion";
+/** Forgets that the page reloaded for a refused hello, a hello of it welcomed (D675 §9). */
+export function forgetRefusedHello(storage: StringStorage = tabStorage()): void {
+  forgetReloadFor(storage, "refusedHello");
+}
 
 /**
- * Reloads the page, once in the tab, as the core refuses its Watch Together messages for their
- * version (versionMismatch, cut-a §5.1): the page is older than the core it talks to, left open
- * across an update, and a reload fetches the client that speaks the core's version. Whether it did:
- * refused again after that reload, or where the tab keeps nothing (a private window, which would
- * reload for ever), it does not, and the page says it is older than the server where the
- * connection's other ends are said. A connection welcomed clears the mark (forgetProtocolVersionReload),
- * so a later update reloads again.
+ * Reloads the page, once in the tab's one mark, as the core answers D586's message at its start that
+ * the page is too old (askerTooOld): a page left open, or cached, across an update, which a reload
+ * brings into the core's own client (D675 §9). Whether it did: not for a core too old, which no
+ * reload of the page mends, nor where the mark holds this build or the page has none.
  */
-export function reloadsForProtocolVersion(
-  storage: StringStorage = tabStorage(),
-  reload: () => void = reloadForNewerClient,
+export function reloadsForRefusedCompat(
+  answer: CompatAnswered,
+  ownScript: string | undefined,
+  tab: { readonly storage: StringStorage; readonly reload: () => void } = {
+    storage: tabStorage(),
+    reload: () => {
+      window.location.reload();
+    },
+  },
 ): boolean {
-  if (storage.getItem(reloadedForVersionKey) !== null) {
+  const { storage, reload } = tab;
+  if (answer.verdict !== "askerTooOld" || !mayReloadFrom(storage, ownScript, "refusedCompat")) {
     return false;
   }
-  storage.setItem(reloadedForVersionKey, "1");
-  if (storage.getItem(reloadedForVersionKey) === null) {
-    return false; // kept nothing: a reload would find no mark, and reload again
-  }
-  leaveReloadNote(
-    storage,
-    "the page reloaded, once: the core refused its Watch Together messages for their protocol version",
-  );
+  markReload(storage, {
+    build: ownScript,
+    reason: "refusedCompat",
+
+    note: `the page reloaded, once: the core answered D586's message that the page is too old; the page ran ${ownScript}`,
+  });
   reload();
   return true;
 }
 
-/** Forgets that the page reloaded for its Watch Together version, its connection welcomed. */
-export function forgetProtocolVersionReload(storage: StringStorage = tabStorage()): void {
-  storage.removeItem(reloadedForVersionKey);
+/** Forgets that the page reloaded for D586's answer, the page started (D675 §9). */
+export function forgetRefusedCompat(storage: StringStorage = tabStorage()): void {
+  forgetReloadFor(storage, "refusedCompat");
 }
 
-/** Loads the page again, for the client the core serves now. */
-function reloadForNewerClient(): void {
-  pageUpdateWatch.beforeReload();
-  window.location.reload();
+/**
+ * Asks the core D586's message now, as this page, for the words that say which side is to be
+ * updated (D675 §10); undefined where the page has no way to ask it.
+ */
+export async function askCompatOfPage(
+  client: NewerClient | undefined = pageNewerClient,
+): Promise<CompatResult | undefined> {
+  return await client?.askCompat?.();
 }
 
 /**

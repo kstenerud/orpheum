@@ -21,6 +21,8 @@ export const enCast = {
     playingOnAirPlay: "Playing on AirPlay",
     airPlayControls: "AirPlay controls",
     chromecastFailed: "The Chromecast could not take the cast. Try again.",
+    // The receiver, refused for its version, ended the cast; casting again loads it afresh (D675 §9).
+    versionStopped: "Casting stopped. Cast again.",
     showCastLog: "Show cast log",
     none: "None of your other devices can take a cast now. Open Orpheum on the device you want to watch on, signed in as you, with its tab in front, and it shows here.",
     controlledFrom: "Controlled from {{name}}",
