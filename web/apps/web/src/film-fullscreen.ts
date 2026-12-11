@@ -167,7 +167,7 @@ export function toggleFullScreen(stage: Element | null | undefined, page: Docume
   // An iPhone has no element full screen (WebKit bug 206854): its film goes into iOS's own player,
   // which the press allows, rather than filling the window under Safari's bars (the owner, 2026-11-01).
   const video = stage.querySelector("video");
-  if (typeof stage.requestFullscreen !== "function" && video !== null && hasOwnFullScreen(video)) {
+  if (video !== null && isFullScreenTheVideosOwn(stage, video)) {
     video.webkitEnterFullscreen();
     return;
   }
@@ -179,9 +179,29 @@ interface WebKitVideo {
   readonly webkitEnterFullscreen: () => void;
 }
 
-/** Whether the video has the iPhone's own full screen. */
-function hasOwnFullScreen(video: HTMLVideoElement): video is HTMLVideoElement & WebKitVideo {
-  return "webkitEnterFullscreen" in video && typeof video.webkitEnterFullscreen === "function";
+/**
+ * Whether the only full screen there is is the video's own, an iPhone's: element has no
+ * requestFullscreen (WebKit bug 206854) and the video has iOS's own player (webkitEnterFullscreen).
+ */
+function isFullScreenTheVideosOwn(
+  element: Element,
+  video: HTMLVideoElement,
+): video is HTMLVideoElement & WebKitVideo {
+  return (
+    typeof element.requestFullscreen !== "function" &&
+    "webkitEnterFullscreen" in video &&
+    typeof video.webkitEnterFullscreen === "function"
+  );
+}
+
+/**
+ * Whether the page's only full screen is a video's own, an iPhone's (isFullScreenTheVideosOwn):
+ * there a video full screen is iOS's own player, which a second video taking over drops, the new
+ * one left paused (the test iPhone, 2026-12-11), so its Play page asks again in its one video
+ * (play-handover.ts).
+ */
+export function isEveryFullScreenAVideosOwn(page: Document): boolean {
+  return isFullScreenTheVideosOwn(page.documentElement, page.createElement("video"));
 }
 
 /** The pages that asked for themselves full screen, until the browser answers (askPageFullScreen). */

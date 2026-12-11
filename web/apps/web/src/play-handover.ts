@@ -1,0 +1,317 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * The Play page's hand-over from the playback on screen to the one asked for again in its place (a
+ * sound range, another track, a fetched subtitle, the original chosen; play-opened.ts's
+ * DecideAgainCause): the one on screen plays on while the next is readied out of sight, paused,
+ * and is swapped for it only once the next holds the film where the one on screen has got to. Taking
+ * the one on screen down first showed a black picture for about a second while the next loaded from
+ * nothing (the test iPhone on staging, 2026-12-11: no video on the page for 0.1 s, then the next at
+ * readyState 0 for 1 s before its first frame).
+ *
+ * Ready is the same for hls.js and a browser's own HLS, both of which say what they hold in the
+ * element's buffered ranges: the next holds from where the one on screen stands to handOverLeadS past
+ * it (isReadyToTakeOver). The next is then sought to that place, and, as its seek ends, the one on
+ * screen is paused and the next played, in that order and in one task, so the sound never doubles;
+ * paused, the next stays paused there (handOver).
+ *
+ * Not on an iPhone (isEveryFullScreenAVideosOwn), whose only full screen is iOS's own player of one
+ * video: there the swap to a second dropped full screen, and the second, played with no press, was
+ * refused (the test iPhone, 2026-12-11). Its page takes the one on screen down and asks again in its
+ * one video, the black second kept (the owner, 2026-12-11: "Can we put it in but not for iphone?").
+ */
+
+import "./play-words.ts";
+
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { useLatest } from "./latest.ts";
+import type { Opened } from "./play-start-timing.ts";
+import type { Resource } from "./use-resource.ts";
+import { pressedVideoBeside, useVideosPressedForPlay } from "./video-pressed-for-play.ts";
+
+/** How far past where the one on screen stands the next must hold the film to take over, in s. */
+const handOverLeadS = 1;
+
+/** HTMLMediaElement.HAVE_CURRENT_DATA, which a plain page may not define: a picture to show. */
+const haveCurrentData = 2;
+
+/**
+ * Whether incoming holds the film from where outgoing stands to handOverLeadS past it, or to its end;
+ * or outgoing shows no picture to keep, having none yet, when there is nothing to wait for.
+ */
+export function isReadyToTakeOver(incoming: HTMLMediaElement, outgoing: HTMLMediaElement): boolean {
+  if (outgoing.readyState < haveCurrentData) {
+    return true;
+  }
+  const from = outgoing.currentTime;
+  const endS = Number.isFinite(incoming.duration) ? incoming.duration : Number.POSITIVE_INFINITY;
+  const to = Math.min(from + handOverLeadS, endS);
+  const { buffered } = incoming;
+  for (let index = 0; index < buffered.length; index += 1) {
+    if (buffered.start(index) <= from && buffered.end(index) >= to) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Hands the film over from outgoing to incoming: incoming at outgoing's volume, sought to where
+ * outgoing stands; as the seek ends, outgoing paused, then incoming played where outgoing was
+ * playing, and done told. Outgoing with no picture to keep hands over at once. Returns what stops a
+ * hand-over not yet done.
+ */
+export function handOver(
+  incomingVideo: HTMLMediaElement,
+  outgoing: HTMLMediaElement,
+  done: () => void,
+): () => void {
+  const incoming = incomingVideo; // the one the hand-over plays, its own to set
+  incoming.volume = outgoing.volume;
+  incoming.muted = outgoing.muted;
+  incoming.playbackRate = outgoing.playbackRate;
+  const takeOver = (): void => {
+    incoming.removeEventListener("seeked", takeOver);
+    const isPlaying = !outgoing.paused;
+    outgoing.pause();
+    if (isPlaying) {
+      // A refusal leaves it paused at the place, for the person's press.
+      incoming.play().catch(() => undefined);
+    }
+    done();
+  };
+  if (outgoing.readyState < haveCurrentData) {
+    takeOver();
+    return () => undefined;
+  }
+  incoming.addEventListener("seeked", takeOver);
+  incoming.currentTime = outgoing.currentTime;
+  return () => {
+    incoming.removeEventListener("seeked", takeOver);
+  };
+}
+
+/** What, on incoming, may make it ready to take over; and on outgoing, what moves where it stands. */
+const incomingEvents = ["loadedmetadata", "loadeddata", "progress", "canplay", "canplaythrough"];
+const outgoingEvents = ["timeupdate", "seeked", "emptied"];
+
+/** Has video load all it can ahead, as one readied to take over must. */
+function loadedAhead(video: HTMLMediaElement): void {
+  const readied = video; // the readied video, its own to set
+  readied.preload = "auto";
+}
+
+/**
+ * Hands the film over from outgoing to incoming (handOver) once incoming is ready to take over
+ * (isReadyToTakeOver), loading it meanwhile, and tells onHandedOver; none while either is null.
+ */
+function useHandedOverWhenReady(
+  incoming: HTMLMediaElement | null,
+  outgoing: HTMLMediaElement | null,
+  onHandedOver: () => void,
+): void {
+  const handedOver = useLatest(onHandedOver);
+  useEffect(() => {
+    if (incoming === null || outgoing === null) {
+      return undefined;
+    }
+    const next: HTMLMediaElement = incoming;
+    const shown: HTMLMediaElement = outgoing;
+    loadedAhead(next);
+    const handing: { stop: (() => void) | undefined } = { stop: undefined };
+    const check = (): void => {
+      if (handing.stop !== undefined || !isReadyToTakeOver(next, shown)) {
+        return;
+      }
+      listen("removeEventListener");
+      handing.stop = handOver(next, shown, () => {
+        handedOver.current();
+      });
+    };
+    const listen = (how: "addEventListener" | "removeEventListener"): void => {
+      for (const name of incomingEvents) {
+        next[how](name, check);
+      }
+      for (const name of outgoingEvents) {
+        shown[how](name, check);
+      }
+    };
+    listen("addEventListener");
+    check();
+    return () => {
+      listen("removeEventListener");
+      handing.stop?.();
+    };
+  }, [incoming, outgoing, handedOver]);
+}
+
+/** What the Play page's hand-over gives the page (useHandingOver). */
+export interface HandingOver {
+  /** The playback readied out of sight to take over from the one on screen; undefined when none. */
+  readonly readied: Opened | undefined;
+  /** What failed of the last one readied, told while the one on screen plays on. */
+  readonly failed: string | undefined;
+  /** The video the playback with this media token plays in, of the two a press readied, if any. */
+  readonly keptVideoOf: (mediaToken: string) => HTMLVideoElement | undefined;
+  /** Told the video each playback plays in by its media token, and null as it goes. */
+  readonly onStageVideo: (mediaToken: string, video: HTMLVideoElement | null) => void;
+  /** Told what failed of the playback with this media token, which is readied: it is dropped. */
+  readonly onReadiedFailed: (mediaToken: string, told: string) => void;
+}
+
+/** What failed of a playback readied to take over, by its media token. */
+interface ReadiedFailed {
+  readonly mediaToken: string;
+  readonly told: string;
+}
+
+/**
+ * The Play page's hand-over: while outgoing plays on screen, the playback opened in its place is
+ * readied out of sight, in the pressed video beside outgoing's on an iPad (pressedVideoBeside), and
+ * takes over once ready (useHandedOverWhenReady), handedOver told its media token; one that fails is
+ * dropped, outgoing playing on, and what failed is told. An iPhone's page hands nothing over: it has
+ * no outgoing (play-opened.ts's seenAfter, isEveryFullScreenAVideosOwn).
+ */
+export function useHandingOver(
+  opened: Resource<Opened>,
+  outgoing: Opened | undefined,
+  handedOver: (mediaToken: string) => void,
+): HandingOver {
+  const pressed = useVideosPressedForPlay();
+  const { videos, onStageVideo } = useStageVideos();
+  const next = outgoing !== undefined && opened.state === "loaded" ? opened.value : undefined;
+  const nextToken = next?.decision.mediaToken;
+  const { failed, onReadiedFailed } = useReadiedFailed(nextToken);
+  const readied = failed === undefined ? next : undefined;
+  const shownVideo = videoOf(videos, outgoing?.decision.mediaToken);
+  useHandedOverWhenReady(videoOf(videos, readied?.decision.mediaToken), shownVideo, () => {
+    if (nextToken !== undefined) {
+      handedOver(nextToken);
+    }
+  });
+  useFailedShownWhereNothingToKeep(
+    failed === undefined ? undefined : nextToken,
+    shownVideo,
+    handedOver,
+  );
+  // Of the two pressed: the one it plays in, or, new, the one beside what it takes over from.
+  const keptVideoOf = (mediaToken: string): HTMLVideoElement | undefined => {
+    if (pressed === undefined) {
+      return undefined;
+    }
+    const taken = mediaToken === nextToken ? shownVideo : null;
+    return videos.get(mediaToken) ?? pressedVideoBeside(pressed, taken ?? undefined);
+  };
+  return { readied, failed, keptVideoOf, onStageVideo, onReadiedFailed };
+}
+
+/**
+ * Tells handedOver the failed playback's media token where the one on screen, in shownVideo, shows
+ * no picture to keep: it is shown as it fails, as before the hand-over.
+ */
+function useFailedShownWhereNothingToKeep(
+  failedToken: string | undefined,
+  shownVideo: HTMLVideoElement | null,
+  handedOver: (mediaToken: string) => void,
+): void {
+  const isNothingToKeep = shownVideo === null || shownVideo.readyState < haveCurrentData;
+  useEffect(() => {
+    if (failedToken !== undefined && isNothingToKeep) {
+      handedOver(failedToken);
+    }
+  }, [failedToken, isNothingToKeep, handedOver]);
+}
+
+/** The video the playback with this media token plays in, of those videos knows; null if none. */
+function videoOf(
+  videos: ReadonlyMap<string, HTMLVideoElement>,
+  mediaToken: string | undefined,
+): HTMLVideoElement | null {
+  return mediaToken === undefined ? null : (videos.get(mediaToken) ?? null);
+}
+
+/** The video each playback on the page plays in, by its media token, told by onStageVideo. */
+function useStageVideos(): Pick<HandingOver, "onStageVideo"> & {
+  readonly videos: ReadonlyMap<string, HTMLVideoElement>;
+} {
+  const [videos, setVideos] = useState<ReadonlyMap<string, HTMLVideoElement>>(() => new Map());
+  const onStageVideo = useCallback((mediaToken: string, video: HTMLVideoElement | null) => {
+    setVideos((now) => {
+      if (video === null ? !now.has(mediaToken) : now.get(mediaToken) === video) {
+        return now;
+      }
+      const after = new Map(now);
+      if (video === null) {
+        after.delete(mediaToken);
+      } else {
+        after.set(mediaToken, video);
+      }
+      return after;
+    });
+  }, []);
+  return { videos, onStageVideo };
+}
+
+/** What failed of the playback readied next, of nextToken, told by onReadiedFailed. */
+function useReadiedFailed(
+  nextToken: string | undefined,
+): Pick<HandingOver, "onReadiedFailed" | "failed"> {
+  const [readiedFailed, setReadiedFailed] = useState<ReadiedFailed | undefined>(undefined);
+  const onReadiedFailed = useCallback((mediaToken: string, told: string) => {
+    setReadiedFailed((now) =>
+      now?.mediaToken === mediaToken && now.told === told ? now : { mediaToken, told },
+    );
+  }, []);
+  const isNext = nextToken !== undefined && readiedFailed?.mediaToken === nextToken;
+  return { failed: isNext ? readiedFailed.told : undefined, onReadiedFailed };
+}
+
+/**
+ * The video a Play page's film plays in, told to onStageVideo by its media token; null, as nothing
+ * follows it, while its playback is readied out of sight; and whether the hand-over plays it, as
+ * one readied is, then and after.
+ */
+export function useStageVideo(props: {
+  readonly isReadiedToTakeOver?: boolean | undefined;
+  readonly onStageVideo?:
+    ((mediaToken: string, video: HTMLVideoElement | null) => void) | undefined;
+  readonly decision: { readonly mediaToken: string };
+}): {
+  readonly video: HTMLVideoElement | null;
+  readonly setVideo: (video: HTMLVideoElement | null) => void;
+  readonly isPlayedByHandOver: boolean;
+} {
+  const [stageVideo, setStageVideo] = useState<HTMLVideoElement | null>(null);
+  const [isPlayedByHandOver] = useState(props.isReadiedToTakeOver === true);
+  const { onStageVideo } = props;
+  const { mediaToken } = props.decision;
+  useEffect(() => {
+    onStageVideo?.(mediaToken, stageVideo);
+  }, [onStageVideo, mediaToken, stageVideo]);
+  return {
+    video: props.isReadiedToTakeOver === true ? null : stageVideo,
+    setVideo: setStageVideo,
+    isPlayedByHandOver,
+  };
+}
+
+/**
+ * What a film's player tells of failure, in the words of key, its reason the failure; told to
+ * onFailed each time it comes to fail, as a readied playback's is, to be dropped.
+ */
+export function useFailureTold(
+  key: "play.directFailed" | "play.ladderFailed",
+  failure: string | undefined,
+  onFailed: ((told: string) => void) | undefined,
+): string | undefined {
+  const { t } = useTranslation();
+  const told = failure === undefined ? undefined : t(key, { reason: failure });
+  useEffect(() => {
+    if (told !== undefined) {
+      onFailed?.(told);
+    }
+  }, [told, onFailed]);
+  return told;
+}

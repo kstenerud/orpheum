@@ -1,0 +1,153 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { handOver, isReadyToTakeOver } from "./play-handover.ts";
+import { handedOverTo, seenAfter, type Seen } from "./play-opened.ts";
+import { directDecision } from "./test-fixtures.ts";
+
+/** A video standing at currentTime, holding the buffered ranges, with readyState, playing or not. */
+function videoAt(
+  at: { currentTime: number; readyState: number; isPaused?: boolean },
+  buffered: readonly (readonly [number, number])[] = [],
+): HTMLVideoElement {
+  const video = document.createElement("video");
+  let currentTime = at.currentTime;
+  Object.defineProperty(video, "currentTime", {
+    get: () => currentTime,
+    set: (to: number) => {
+      currentTime = to;
+    },
+    configurable: true,
+  });
+  Object.defineProperty(video, "readyState", { value: at.readyState, configurable: true });
+  Object.defineProperty(video, "paused", { value: at.isPaused ?? false, configurable: true });
+  Object.defineProperty(video, "duration", { value: 7200, configurable: true });
+  Object.defineProperty(video, "buffered", {
+    value: {
+      length: buffered.length,
+      start: (index: number) => buffered[index]?.[0] ?? 0,
+      end: (index: number) => buffered[index]?.[1] ?? 0,
+    },
+    configurable: true,
+  });
+  return video;
+}
+
+describe("the playback asked for again, readied out of sight (play-handover.ts)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // The test iPhone on staging, 2026-12-11: the next loaded from nothing, a black picture for 1.1 s.
+  it("takes over only once it holds the film from where the one on screen stands, a second on", () => {
+    const outgoing = videoAt({ currentTime: 1976.2, readyState: 4 });
+    expect(isReadyToTakeOver(videoAt({ currentTime: 1974, readyState: 1 }), outgoing)).toBe(false);
+    const short = videoAt({ currentTime: 1974, readyState: 4 }, [[1974, 1976.9]]);
+    expect(isReadyToTakeOver(short, outgoing)).toBe(false);
+    const behind = videoAt({ currentTime: 1977, readyState: 4 }, [[1977, 1990]]);
+    expect(isReadyToTakeOver(behind, outgoing)).toBe(false);
+    const holding = videoAt({ currentTime: 1974, readyState: 4 }, [[1974, 1980]]);
+    expect(isReadyToTakeOver(holding, outgoing)).toBe(true);
+  });
+
+  it("takes over at once from one that shows no picture to keep", () => {
+    const outgoing = videoAt({ currentTime: 0, readyState: 0, isPaused: true });
+    expect(isReadyToTakeOver(videoAt({ currentTime: 0, readyState: 0 }), outgoing)).toBe(true);
+  });
+
+  it("is sought to where the one on screen stands, which is paused before it plays: never two sounds", () => {
+    const steps: string[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(function (
+      this: HTMLMediaElement,
+    ) {
+      steps.push(`play ${this.dataset["name"] ?? ""}`);
+      return Promise.resolve();
+    });
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (
+      this: HTMLMediaElement,
+    ) {
+      steps.push(`pause ${this.dataset["name"] ?? ""}`);
+    });
+    const outgoing = videoAt({ currentTime: 1976.2, readyState: 4 });
+    outgoing.dataset["name"] = "outgoing";
+    outgoing.volume = 0.4;
+    const incoming = videoAt({ currentTime: 1974, readyState: 4 }, [[1974, 1980]]);
+    incoming.dataset["name"] = "incoming";
+    const done = vi.fn();
+    handOver(incoming, outgoing, () => {
+      steps.push("done");
+      done();
+    });
+    expect(incoming.currentTime).toBe(1976.2);
+    expect(incoming.volume).toBe(0.4);
+    expect(steps).toEqual([]); // the one on screen plays on until the seek ends
+    incoming.dispatchEvent(new Event("seeked"));
+    expect(steps).toEqual(["pause outgoing", "play incoming", "done"]);
+  });
+
+  it("stays paused where the one on screen was paused", () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play");
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    const outgoing = videoAt({ currentTime: 600, readyState: 4, isPaused: true });
+    const incoming = videoAt({ currentTime: 598, readyState: 4 }, [[598, 610]]);
+    const done = vi.fn();
+    handOver(incoming, outgoing, done);
+    incoming.dispatchEvent(new Event("seeked"));
+    expect(incoming.currentTime).toBe(600);
+    expect(play).not.toHaveBeenCalled();
+    expect(done).toHaveBeenCalledOnce();
+  });
+});
+
+describe("what the Play page shows as it asks again (play-opened.ts)", () => {
+  const playing = directDecision({ mediaToken: "old" });
+  const seenPlaying: Seen = {
+    session: undefined,
+    opened: { state: "loaded", value: { decision: playing } },
+    held: undefined,
+    outgoing: undefined,
+    refusal: undefined,
+  };
+  const never = (): boolean => false;
+  const handing = { isStartPaused: never, isHandingOver: true };
+
+  it("keeps what plays on screen while the next is asked for, opened and readied, until it takes over", () => {
+    const asking = seenAfter(seenPlaying, { phase: "asking" }, handing);
+    expect(asking.outgoing?.decision.mediaToken).toBe("old");
+    const next = directDecision({ mediaToken: "new" });
+    const opened = seenAfter(
+      asking,
+      { phase: "playing", decision: next, startPositionMs: 0 } as never,
+      handing,
+    );
+    expect(opened.outgoing?.decision.mediaToken).toBe("old");
+    expect(handedOverTo(opened, "other").outgoing?.decision.mediaToken).toBe("old");
+    expect(handedOverTo(opened, "new").outgoing).toBeUndefined();
+  });
+
+  it("keeps it on screen when the ask fails, the failure told", () => {
+    const asking = seenAfter(seenPlaying, { phase: "asking" }, handing);
+    const failed = seenAfter(asking, { phase: "notStarted", cause: new Error("no") }, handing);
+    expect(failed.opened.state).toBe("failed");
+    expect(failed.outgoing?.decision.mediaToken).toBe("old");
+  });
+
+  it("shows nothing while the first is asked for", () => {
+    const first = { ...seenPlaying, opened: { state: "loading" } } as const;
+    expect(seenAfter(first, { phase: "asking" }, handing).outgoing).toBeUndefined();
+  });
+
+  // An iPhone's page (isEveryFullScreenAVideosOwn): the owner, 2026-12-11, "not for iphone".
+  it("takes what plays down as it asks again where it hands nothing over, as before", () => {
+    const asking = seenAfter(
+      seenPlaying,
+      { phase: "asking" },
+      { isStartPaused: never, isHandingOver: false },
+    );
+    expect(asking.outgoing).toBeUndefined();
+    expect(asking.opened.state).toBe("loading");
+    expect(asking.held).toBeUndefined();
+  });
+});

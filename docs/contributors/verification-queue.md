@@ -5408,3 +5408,26 @@ item, and the owner is given only the steps that table says the lead cannot do (
      again. Report whether it still plays without judder from 15 s on: a scan does not undo the
      finding (D676 §5).
   (`internal/core/playback/fields_test.go`, `internal/core/library/fields_kept_test.go`)
+- [ ] **VQ485** — A film asked for again mid-play (a sound range, another track, a subtitle burnt
+  in) plays on with no black picture: the next is readied out of sight and takes over once it holds
+  the film where the one on screen stands (the 12-12 batch, item B2; built in "fix(web): an
+  asked-again playback takes over from the one on screen once it holds the film there, except on an
+  iPhone"). Every browser but an iPhone's: there the swap to a second video dropped iOS's own full
+  screen and left the second paused (the test iPhone, 2026-12-11), so an iPhone asks again in its
+  one video as before, the black second kept (the owner, 2026-12-11: "Can we put it in but not for
+  iphone?"). The lead's devices, on staging: Chrome on a computer, Chrome on the Pixel 3a, the test
+  iPhone.
+  1. In Chrome on the computer, play a film that plays on its ladder. Midway, choose Sound range →
+     Night mode. Report whether the picture goes black at all, whether sound doubles or stops, and
+     whether the film carries on from the same place.
+  2. Pause it, then choose Full range again. Report whether it stays paused at the same place.
+  3. Put it full screen and play it. Choose Night mode again. Report whether it stays full screen,
+     with no black picture, playing on from the same place; then pause it, choose Full range, and
+     report whether it stays full screen and paused at the same place.
+  4. Choose another sound track, then a subtitle that is burnt in. Report the same as in step 1.
+  5. On the Pixel, in Chrome, do steps 1–3.
+  6. On the iPhone, play the film, put it full screen (iOS's own player) and, while it plays there,
+     ask again as the walk of 2026-12-11 did (Sound range → Night mode). Report whether it stays
+     full screen and plays on from the same place, the black second there as before.
+  (`web/apps/web/src/play-handover.test.ts`, `web/apps/web/src/sound.test.tsx`,
+  `web/apps/web/src/film-fullscreen.test.ts`, `web/apps/web/src/video-pressed-for-play.test.tsx`)

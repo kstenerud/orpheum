@@ -7,6 +7,26 @@
   gap: var(--space-4);
 }
 
+/* One playback's place on the Play page (play.tsx's PlayLayer): no box of its own in the flow. */
+.play-layer {
+  display: contents;
+}
+
+/* A playback readied to take over from the one on screen (play-handover.ts): laid out, painted and
+   loading, so its video buffers and decodes its picture, but unseen (opacity 0), unheard (paused),
+   reached by no pointer (and inert, play.tsx), out of the page's flow, until the hand-over swaps it
+   in. Opacity, not display: none or visibility: hidden, under which WebKit may stop rendering the
+   video's frames, and not clip-path, whose empty clip a browser may treat as nothing to paint; an
+   element at opacity 0 is still composited, so the first frame is ready at the swap. */
+.play-layer--readied {
+  display: block;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* The Play page's film fills the window in full screen (play.tsx's useWholeWindow), the page under
    it hidden (player-overlay.css). What the page tells beside the film, a failure or a refusal, is
    drawn over the picture at its top, a card on the film, not lost in the hidden page. */
@@ -135,7 +155,9 @@
   flex: none;
 }
 
-.app-shell__main > .play:has(> .film-player__stage + .page-controls) {
+/* Through its playback's place (.play-layer, display: contents), which leaves .play the flex item. */
+.app-shell__main > .play:has(> .film-player__stage + .page-controls),
+.app-shell__main > .play-layer > .play:has(> .film-player__stage + .page-controls) {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;

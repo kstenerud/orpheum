@@ -7789,6 +7789,14 @@ Chromecast, the Pixel, the stick), so one round of walks.
 6. Walks owed: a node's restart mid-film on a television; a playback lost and asked again (B5) on a
    signed-in receiver.
 
+**Item 5's black at a new sound range (B2), as built (2026-12-11):** a playback asked for again
+mid-film is readied in a second, hidden video and takes over once it holds the film where the one on
+screen stands (play-handover.ts; VQ485), on every browser but an iPhone's. On the test iPhone the swap
+to a second video dropped iOS's own full screen (the only full screen an iPhone has) and left the new
+video paused, its play refused with no press, so an iPhone (no element full screen, the video's own:
+film-fullscreen.ts's isEveryFullScreenAVideosOwn) asks again in its one video as before, the black
+second kept (the owner, 2026-12-11: "Can we put it in but not for iphone?").
+
 **The 12-13 batch: the node's picture.** All in the node and FFmpeg, tried on the GPU test machine and
 the owner's old PC; last, since nothing a person meets today waits on it.
 

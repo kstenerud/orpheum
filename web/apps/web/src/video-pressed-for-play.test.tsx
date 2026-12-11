@@ -14,6 +14,7 @@ import {
   followPressesOfPlay,
   forgetVideoPressedForPlay,
   isThisIos,
+  pressedVideoBeside,
 } from "./video-pressed-for-play.ts";
 
 /** Presses a link to href on the page, as a finger's tap does; returns the steps of each video's. */
@@ -77,9 +78,33 @@ describe("an iPhone's Play page, playing in the video its press readied", () => 
 
   // Chrome on an iPhone refused a start asked 0.58 s after the press (the owner, staging,
   // 2026-11-11): a video played in the press is let play later.
-  it("plays and pauses a video in the press of a link to a Play page, before the link is followed", () => {
+  it("plays and pauses two videos in the press of a link to a Play page, before the link is followed", () => {
     followPressesOfPlay(document, true);
-    expect(pressedLink("/play/2")).toEqual(["play", "pause", "followed"]);
+    expect(pressedLink("/play/2")).toEqual(["play", "pause", "play", "pause", "followed"]);
+  });
+
+  // An iPhone's, whose only full screen is the video's own: its page asks again in its one video
+  // (the owner, 2026-12-11: "not for iphone").
+  it("plays and pauses a video in the press of a link to a Play page, before the link is followed", () => {
+    Object.defineProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen", {
+      value: () => undefined,
+      configurable: true,
+    });
+    try {
+      followPressesOfPlay(document, true);
+      expect(pressedLink("/play/2")).toEqual(["play", "pause", "followed"]);
+    } finally {
+      Reflect.deleteProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen");
+    }
+  });
+
+  // The next playback asked for is readied in the other while the film plays on (play-handover.ts).
+  it("plays a playback in the first, and the one readied beside it in the second", () => {
+    const first = document.createElement("video");
+    const second = document.createElement("video");
+    expect(pressedVideoBeside([first, second], undefined)).toBe(first);
+    expect(pressedVideoBeside([first, second], first)).toBe(second);
+    expect(pressedVideoBeside([first, second], second)).toBe(first);
   });
 
   it("plays its film in that video, not one of its own", async () => {

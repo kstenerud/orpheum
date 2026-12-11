@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { FilmAsAnswered, FilmStage } from "./film-stage.tsx";
 import { FilmWaitsSpinner } from "./film-waits.tsx";
 import { ForTesters } from "./for-testers.tsx";
+import { useFailureTold } from "./play-handover.ts";
 import type { LadderOffer } from "./moving-down.ts";
 import { rateText } from "./rate-text.ts";
 import { usePlaybackFailure, type FailedPlayback, type TellMediaBack } from "./playback-failure.ts";
@@ -81,6 +82,12 @@ export interface FilmComposition extends FailedPlayback {
   readonly keptVideo?: HTMLVideoElement | undefined;
   /** Whether what fails is kept from the viewer, as while the page opens a lost playback again. */
   readonly isFailureHidden?: boolean;
+  /**
+   * Told what failed, in the viewer's words as its note says it, whether or not the note shows: a
+   * playback the Play page readies out of sight to take over from the one playing is dropped on it,
+   * the one playing carrying on (play-handover.ts).
+   */
+  readonly onFailed?: ((told: string) => void) | undefined;
   /**
    * Whether the film is offered to AirPlay (D473) whatever its controls: a Watch Together guest by
    * link's player, which shows controls only where their link's rights give them (D519 §1).
@@ -279,6 +286,7 @@ function DirectFilm(props: {
     videoRef,
   });
   const readLinkKbps = useBufferMeter(videoRef, props.decision.fileBitRateKbps);
+  const told = useFailureTold("play.directFailed", failure, props.composition.onFailed);
   return (
     <>
       <Stage
@@ -293,8 +301,8 @@ function DirectFilm(props: {
           setFailure(playbackFailureText(t, seen), seen, said === "" ? undefined : said);
         }}
       />
-      {failure === undefined || props.composition.isFailureHidden === true ? null : (
-        <StatusNote told={{ kind: "problem", text: t("play.directFailed", { reason: failure }) }} />
+      {told === undefined || props.composition.isFailureHidden === true ? null : (
+        <StatusNote told={{ kind: "problem", text: told }} />
       )}
     </>
   );
@@ -350,7 +358,6 @@ function ChunkedFilm(props: {
    */
   readonly playedTrack?: number | undefined;
 }): JSX.Element {
-  const { t } = useTranslation();
   const { offer, positionMs, tracks, playedTrack } = props;
   const videoRef = useRef<HTMLVideoElement>(null);
   const { failure, onFailed } = useLadderFailure(props.composition, videoRef);
@@ -366,6 +373,7 @@ function ChunkedFilm(props: {
   const height = playing?.height ?? offer.height;
   // Its tracks are named while the level playing is one of the pictures they list.
   const hasTracks = tracks !== undefined && playingPicture(tracks, height) !== undefined;
+  const told = useFailureTold("play.ladderFailed", failure, props.composition.onFailed);
   return (
     <>
       <Stage
@@ -396,8 +404,8 @@ function ChunkedFilm(props: {
         hasTracks={hasTracks}
       />
       {/* Its qualities are cut as it plays, no copy prepared (the owner's test, 2026-10-18). */}
-      {failure === undefined || props.composition.isFailureHidden === true ? null : (
-        <StatusNote told={{ kind: "problem", text: t("play.ladderFailed", { reason: failure }) }} />
+      {told === undefined || props.composition.isFailureHidden === true ? null : (
+        <StatusNote told={{ kind: "problem", text: told }} />
       )}
     </>
   );

@@ -8,6 +8,7 @@ import {
   fillsWindowClass,
   fillTheScreen,
   fullscreenAnswerWithinMs,
+  isEveryFullScreenAVideosOwn,
   toggleFullScreen,
 } from "./film-fullscreen.ts";
 
@@ -152,5 +153,23 @@ describe("a film full screen on an iPhone, which has no element full screen (Web
     // Its Full screen, as the Play page's, asks for the stage its video is in.
     toggleFullScreen(stage.querySelector("video")?.closest("div"), document);
     expect(entered()).toBe(1);
+  });
+});
+
+describe("a page whose only full screen is a video's own (the test iPhone, 2026-12-11)", () => {
+  it("is an iPhone's browser's: no element full screen, the video's own", () => {
+    expect(isEveryFullScreenAVideosOwn(document)).toBe(false);
+    Object.defineProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen", {
+      value: () => undefined,
+      configurable: true,
+    });
+    try {
+      expect(isEveryFullScreenAVideosOwn(document)).toBe(true);
+      document.documentElement.requestFullscreen = (): Promise<void> => Promise.resolve();
+      expect(isEveryFullScreenAVideosOwn(document)).toBe(false);
+    } finally {
+      Reflect.deleteProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen");
+      Reflect.deleteProperty(document.documentElement, "requestFullscreen");
+    }
   });
 });

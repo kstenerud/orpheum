@@ -34,7 +34,8 @@ import {
   useStageAsTheDeviceHasIt,
   useVideoHandedUp,
 } from "./play-video.ts";
-import { useVideoPressedForPlay } from "./video-pressed-for-play.ts";
+import { useHandingOver, useStageVideo } from "./play-handover.ts";
+import type { Resource } from "./use-resource.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { BarePlayer } from "./bare-player.tsx";
 import { useWhenTheCapFallsUnder } from "./quality-choices.ts";
@@ -109,6 +110,18 @@ interface PlayViewProps {
    * and its player's failures, its media gone with the playback, are not told.
    */
   readonly isReconnecting?: boolean;
+  /** The video the film plays in, kept by the page; undefined, the player makes its own. */
+  readonly keptVideo?: HTMLVideoElement | undefined;
+  /**
+   * Whether the playback is readied out of sight to take over from the one on screen
+   * (play-handover.ts): it loads paused, and nothing follows its video until it shows. One readied so
+   * waits to be played by the hand-over, not at once, from then on.
+   */
+  readonly isReadiedToTakeOver?: boolean;
+  /** Told the video the film plays in by its media token, and null as it goes. */
+  readonly onStageVideo?: (mediaToken: string, video: HTMLVideoElement | null) => void;
+  /** Told what failed of its playback, in the viewer's words (FilmComposition's onFailed). */
+  readonly onFailed?: ((told: string) => void) | undefined;
 }
 
 /**
@@ -157,13 +170,12 @@ function PlayerView(
   // The video playing now, which the host's Watch Together session follows: kept here, above the
   // way of playing, so a move to a lower quality is no film stopped and put on again for everyone
   // (the owner's test, 2026-10-05).
-  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
+  const { video, setVideo, isPlayedByHandOver } = useStageVideo(props);
   // Whether its lowest quality cannot keep up, which a host's session tells everyone (D247 §8).
   const [cannotKeepUp, setCannotKeepUp] = useState<CannotKeepUp | undefined>(undefined);
   const { fileId, decision, receiving, onBare, isStartPaused } = props;
   const { onDecideAgain, session, refusal } = props;
   const moved = useMovedToLowerQuality(decision, session, video);
-  const pressedVideo = useVideoPressedForPlay();
   const offered = useUpNextOffered(fileId, video, { ...decision.preferences, receiving });
   const tracks = useSequenceCommands(offered);
   const isNothingNext = useIsNothingNext(offered);
@@ -182,7 +194,7 @@ function PlayerView(
       onCannotKeepUp: setCannotKeepUp,
       onBare,
     }),
-    [fileId, decision, onDecideAgain, session, refusal, onBare],
+    [fileId, decision, onDecideAgain, session, refusal, onBare, setVideo],
   );
   const { titleName, resumePositionMs } = props.decision;
   // A cast's receiver shows the film and nothing else (D337 §3).
@@ -198,7 +210,7 @@ function PlayerView(
               decision={props.decision}
               moved={moved}
               ladderStartMs={resumePositionMs}
-              composition={pageComposition(props, pressedVideo)}
+              composition={pageComposition(props, isPlayedByHandOver)}
             />
             <ForTesters>
               <FrameTimingNote video={video} />
@@ -268,10 +280,12 @@ function UnderThePlayer(props: { readonly onBare: (() => void) | undefined }): J
  * autoplay off (837747a5) a Fire TV's cast started worse, jumping back and stalling, and flashed black
  * (the owner, 2026-10-28: "It's much worse now. It jittered a bunch, and on [a film] it
  * started flashing black when I first played"), so it was put back until the start is understood.
+ * A playback readied to take over from the one on screen waits, the hand-over playing it where the
+ * one on screen was playing (isPlayedByHandOver; play-handover.ts).
  */
 function pageComposition(
   props: Parameters<typeof PlayView>[0],
-  keptVideo: HTMLVideoElement | undefined,
+  isPlayedByHandOver: boolean,
 ): FilmComposition {
   // On a television the player's overlay, which a remote reaches, and full screen at once; on a
   // computer or a phone the player's bar, which the arrows and Tab reach as well as a mouse or a
@@ -285,15 +299,16 @@ function pageComposition(
     // another device's Cast menu drives.
     isOfferedToAirPlay: props.receiving === undefined,
     over: overTheFilm(hasTelevisionControls),
-    isAutoPlay: props.isStartPaused !== true,
+    isAutoPlay: props.isStartPaused !== true && !isPlayedByHandOver,
     isFailureHidden: props.isReconnecting === true,
+    onFailed: props.onFailed,
     askAbout: props.fileId,
     playbackId: props.decision.playbackId,
     onMediaBack: props.onMediaBack,
     under: PlayUnderOfPage,
     around: PlayTracksOfPage,
     // An iPhone's, readied by the press that opened the page (video-pressed-for-play.ts).
-    keptVideo,
+    keptVideo: props.keptVideo,
   };
 }
 
@@ -549,19 +564,17 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
   // Next, Previous and Up next draw the Play page again: the window stays covered meanwhile.
   const isOpenedOverAFilm = useIsOpenedOverAFilm();
   const { t } = useTranslation();
-  const { session, opened, held, refusal, decideAgain, reopenWhenBack } = usePlaySession(
-    props.fileId,
-    firstAskOf(receiving, props.from),
-  );
+  const played = usePlaySession(props.fileId, firstAskOf(receiving, props.from));
+  const { session, opened, held, outgoing, refusal, decideAgain, reopenWhenBack } = played;
   // The film's one try at the original, across the decisions asked for as it plays (D501 §2).
   const [tries] = useState(() => new OriginalTries());
-  const render = ({ decision, isStartPaused }: Opened): JSX.Element =>
+  const handingOver = useHandingOver(opened, outgoing, played.handedOver);
+  const render = ({ decision, isStartPaused }: Opened, isReadied: boolean): JSX.Element =>
     session === undefined ? (
       // a playback shown is its session's, opened before it: until then, the page loads
       <StatusNote told={{ kind: "loading", text: t("common.loading") }} />
     ) : (
       <PlayView
-        key={decision.mediaToken}
         fileId={props.fileId}
         decision={decision}
         session={session}
@@ -569,27 +582,85 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
         onDecideAgain={decideAgain}
         onMediaBack={reopenWhenBack}
         isStartPaused={isStartPaused === true}
-        isReconnecting={opened.state !== "loaded"}
+        isReconnecting={outgoing === undefined && opened.state !== "loaded"}
         receiving={receiving}
+        keptVideo={handingOver.keptVideoOf(decision.mediaToken)}
+        isReadiedToTakeOver={isReadied}
+        onStageVideo={handingOver.onStageVideo}
+        onFailed={
+          isReadied
+            ? (told) => {
+                handingOver.onReadiedFailed(decision.mediaToken, told);
+              }
+            : undefined
+        }
       />
     );
   // While a lost playback is opened again, the one lost stays on screen, playing what it holds (the
   // owner's test, 2026-10-18: "the page should hold the video open if it can while it tries to
-  // reconnect").
-  const shown = shownOf(opened, held);
+  // reconnect"); while one asked for again is readied, the one on screen plays on (play-handover.ts).
+  const shown = outgoing ?? shownOf(opened, held);
   return (
     <OriginalTriesContext value={tries}>
       {isOpenedOverAFilm ? <WindowHeldForTheFilm isFailed={opened.state === "failed"} /> : null}
       {shown === undefined ? (
         <OpeningTop isOwn={receiving === undefined && opened.state === "loading"}>
-          <Loaded resource={opened} render={render} />
+          <Loaded resource={opened} render={(value) => render(value, false)} />
         </OpeningTop>
       ) : (
         <>
-          {opened.state === "loaded" ? null : <ReopeningNote />}
-          {render(shown)}
+          <ShownNote opened={opened} outgoing={outgoing} failed={handingOver.failed} />
+          {/* Each playback keyed by its token, so the one readied out of sight is the one shown. */}
+          {[shown, handingOver.readied].map((each) =>
+            each === undefined ? null : (
+              <PlayLayer key={each.decision.mediaToken} isReadied={each === handingOver.readied}>
+                {render(each, each === handingOver.readied)}
+              </PlayLayer>
+            ),
+          )}
         </>
       )}
     </OriginalTriesContext>
+  );
+}
+
+/**
+ * What the Play page says over what it shows: while what plays on screen is asked for again
+ * (outgoing), why what was asked for failed, the ask's or the readied player's (failed), as the page
+ * says it when nothing plays; else, while a lost playback is opened again, that it is.
+ */
+function ShownNote(props: {
+  readonly opened: Resource<Opened>;
+  readonly outgoing: Opened | undefined;
+  readonly failed: string | undefined;
+}): JSX.Element | null {
+  const { t } = useTranslation();
+  const { opened, outgoing, failed } = props;
+  if (outgoing === undefined) {
+    return opened.state === "loaded" ? null : <ReopeningNote />;
+  }
+  if (opened.state === "failed") {
+    // As Loaded says it, the page's own ask not being asked again by itself.
+    return <StatusNote told={{ kind: "problem", text: problemText(t, opened.cause) }} />;
+  }
+  return failed === undefined ? null : <StatusNote told={{ kind: "problem", text: failed }} />;
+}
+
+/**
+ * One playback's place on the Play page: in the page's flow, or, readied to take over from the one
+ * on screen (play-handover.ts), out of sight behind it, reached by nothing, its video loading.
+ */
+function PlayLayer(props: {
+  readonly isReadied: boolean;
+  readonly children: ReactNode;
+}): JSX.Element {
+  return (
+    <div
+      className={props.isReadied ? "play-layer play-layer--readied" : "play-layer"}
+      inert={props.isReadied}
+      aria-hidden={props.isReadied ? true : undefined}
+    >
+      {props.children}
+    </div>
   );
 }
