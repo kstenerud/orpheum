@@ -234,7 +234,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/together-unknown-key-hello.test.tsx`, `src/app-update.test.ts`. A Cast receiver refused for
   its version once ready says so, and the page says "Casting stopped. Cast again." though the
   session ends straight after, noting the receiver's word for the log (D675 §9, VQ483).
-  `src/google-cast.test.tsx`, `src/cast-version-stop.test.tsx`.
+  `src/google-cast.test.tsx`, `src/cast-version-stop.test.tsx`. That end is the core's, the
+  receiver's `receiverRefusedForVersion` after its last report, and the film comes back once, from
+  where the core keeps it, not where the lost receiver likely got to (`castee-cast-end.ts`
+  castedFrom). `src/play-castee-ends.test.tsx`.
 - **A client that fails as it starts never leaves a black page** (`src/client-failed.tsx`, the
   owner's decision of 2026-11-29: whatever goes wrong, the person sees what is wrong and how to
   recover). Whatever throws as the client draws, above a screen's own boundary (the shell, the

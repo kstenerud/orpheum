@@ -171,7 +171,8 @@ function standsNow(snapshot: TogetherSnapshot | undefined): ReopenAt | undefined
  * Swaps the target back to the video here, once, as the cast castId ends, however it ends (D555 §5):
  * at the castee's last place, the server's answer to this tab's own Stop first, then where the castee
  * last stood (stoodRef), then where the cast's session stood as it ended, and none known, the film's
- * own start (D549 §3); playing on in a Watch Together session. The person alone, it comes back as the
+ * own start (D549 §3); a receiver refused for its version, from where the core keeps the film
+ * (castedFrom); playing on in a Watch Together session. The person alone, it comes back as the
  * castee had it where this tab's Stop ended the cast (D564 §1: the pad's, the panel's or Chrome's own
  * Stop for a Chromecast), playing where it played and paused where it was paused, and paused at every
  * other end. A cast ended before its castee put the film on in its session (holdsNoFilmIn), as
@@ -209,8 +210,10 @@ export function useSwapsBackAtTheEnd(
     const isStoppedHere = endAskedOf(castId) === "stopped";
     const answered = takeEndAnswerOf(castId) ?? Promise.resolve(undefined);
     void answered.then((ended) => {
-      const { isFilmless, fileId } = waysRef.current;
-      const from = isFilmless ? stoodHereOf(fileId) : (ended ?? stoodRef.current ?? over.stood);
+      const { isFilmless, fileId, isInASession } = waysRef.current;
+      const from = isFilmless
+        ? stoodHereOf(fileId)
+        : castedFrom(over, isInASession, ended ?? stoodRef.current ?? over.stood);
       const isPausedAlone = isStoppedHere ? (from?.isPaused ?? true) : true;
       // This tab's Stop of a film the castee played takes it back: its person was watching it there
       // until now, and plays on as a restart in the middle of play (the owner, 2026-12-07, D633).
@@ -219,6 +222,18 @@ export function useSwapsBackAtTheEnd(
       waysRef.current.playHere(...playedHereAt(from, { isPaused, isTakenBack }));
     });
   }, [castId, over, stoodRef, waysRef]);
+}
+
+/**
+ * Where a film the castee played comes back from: castee, where it was last known to stand; but
+ * the cast ended by its receiver refused for its version, its film's place reported to the core
+ * first (D675 §9; the owner, 2026-12-11), the person alone, from where the core keeps it
+ * (undefined, where the person left it), which is exact, and not from where the castee likely got
+ * to after its connection was lost (useWhereItStood), seconds behind. In a Watch Together session
+ * it plays on from where the session stands, as at any end.
+ */
+function castedFrom<At>(over: CastEnd, isInASession: boolean, castee: At): At | undefined {
+  return over.reason === "receiverRefusedForVersion" && !isInASession ? undefined : castee;
 }
 
 /**

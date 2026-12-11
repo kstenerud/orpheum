@@ -125,6 +125,32 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
     }
   });
 
+  // The owner, 2026-12-11: a Chromecast refused for its version left the phone to take the film
+  // back 20 s late and some 11 s behind; it reports where it stood and ends its cast at the core.
+  it("swaps back once, at the core's end, as its receiver refused for its version ends the cast, from where the core keeps the film, not where the lost receiver likely got to (D675 §9)", async () => {
+    vi.useFakeTimers({ toFake: ["performance", "setInterval", "clearInterval"] });
+    try {
+      const heard: Heard[] = [];
+      const { sockets, onPlayHere } = await casting({}, heard);
+      const playing = { state: "playing", positionMs: 61_000, rate: 1, fileId: 4 };
+      await sockets.session.say({ type: "group", seq: 4, group: { ...playing, event: "played" } });
+      await sockets.session.say({ type: "roster", roster: receiverLeads });
+      act(() => {
+        vi.advanceTimersByTime(25_000);
+      });
+      // Its connection lost, the receiver is refused for its version as it says hello again.
+      await sockets.session.say({ type: "roster", roster: [] });
+      await sockets.session.say({ type: "ended", reason: "receiverRefusedForVersion" });
+      await settleUntil(() => onPlayHere.mock.calls.length > 0);
+      await sockets.session.say({ type: "ended", reason: "receiverRefusedForVersion" });
+      expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(undefined, true);
+      expect(currentNotice()).toBeUndefined(); // the Cast channel's word alone says why (D675 §9)
+      expect(heard.filter((each) => each.methodAndPath.startsWith("POST /me/casts/"))).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   /** This tab's Stop asked and its answer failed: where the film resumes is the receiver's. */
   const failedEnd = { "POST /me/casts/9/end": [500, {}] } as const;
 
