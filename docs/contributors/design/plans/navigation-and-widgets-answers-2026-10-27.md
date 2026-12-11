@@ -7708,6 +7708,15 @@ a cast's start costs in time, and what a Chromecast keeps between casts. Its rep
 development page by D672's answer, and the `versionMismatch` sentence says the page is the older
 whichever is; both fall to D675 §9–10.
 
+**The order of what is left, and one release at its end (the owner, 2026-12-11: "we'll do all of D675's
+build with the receiver research, D671's build, 12-12 and 12-13, in whatever ordering and batching makes
+the most sense. Once all of that is done, we release").** (1) D671's build, with the receiver research
+beside it, which reads and builds nothing; (2) D675's build, which breaks the wire of Watch Together,
+the live connection and casting, taking the research's answer if it changes the receiver's part;
+(3) the 12-12 batch, so that its casting walks are made once, on the new wire; (4) the 12-13 batch.
+Each ends with `make check` and staging; one full check-pr and one release close the four, so D671
+has no release of its own.
+
 **The D671 batch: a place belongs to one library (the owner, 2026-12-10, on where its build goes:
 "According to your recommendations").** After the 12-11 batch, whose watch work it builds on, and
 before the 12-12 batch. D671 whole: the view's one condition and the unique index, with the lists
