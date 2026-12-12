@@ -5386,6 +5386,18 @@ item, and the owner is given only the steps that table says the lead cannot do (
   And the Mac page's failure (`pageFailed`) carries in `whatFailed` its own Cast events, in ms from
   the ask: the session held before, the request, each session state with its session as `s<n>`,
   the session listened on, the message sent and each message type heard: grep `cast events`.
+  **Round 2, 2026-12-12 (the same two, staging at "docs(web): the page ceilings say who raises one
+  during the beta, and when a jump is looked into"): both faults showed again, and the cause of the
+  first is narrowed to Chrome.** The Pixel's cast ran from 18:51:11 UTC. The Mac's sender connected
+  to the receiver at 18:51:42, the receiver signed in for the Mac's page and answered ready at
+  18:51:43 "to every sender: 3 connected", the Mac's among them. The Mac page's events: "+1 held
+  none; +1 request; +1662 SESSION_STARTING none; +1663 SESSION_STARTED s1; +1663 current s1; +1664
+  listen s1; +1724 sent guest s1; +61665 leave s1": one session, listened on and sent on, and no
+  message heard in a minute. So the receiver sent its word to the Mac's sender and the page listened
+  on the right session; Chrome on the Mac, having joined a receiver application already running for
+  the Pixel, did not hand the page the receiver's message. After the page gave up, Chrome's own Cast
+  menu still showed the device as casting with "Stop". Staging's log: the lead's cache,
+  `vq482/round2.log`.
 - [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed
