@@ -209,13 +209,27 @@ function noteStatesOf(context: unknown): void {
  */
 function castContextFor(appId: string): unknown {
   const context = castContext();
-  call(context, "setOptions", {
-    receiverApplicationId: appId,
-    autoJoinPolicy: at(globalThis, "chrome", "cast", "AutoJoinPolicy", "ORIGIN_SCOPED"),
-  });
+  const isSet = typeof context === "object" && context !== null && appIdsSet.get(context) === appId;
+  if (!isSet) {
+    call(context, "setOptions", {
+      receiverApplicationId: appId,
+      autoJoinPolicy: at(globalThis, "chrome", "cast", "AutoJoinPolicy", "ORIGIN_SCOPED"),
+    });
+    if (typeof context === "object" && context !== null) {
+      appIdsSet.set(context, appId);
+    }
+  }
   noteStatesOf(context);
   return context;
 }
+
+/**
+ * The receiver app each Cast context was last set to. Its options are set once an app, never again:
+ * at each setting the SDK starts over and joins the page's own running session anew, as a second
+ * session object (SESSION_RESUMED), and from then no message of the page's reaches the receiver on
+ * either (a Pixel's Chrome, 2026-12-12: each send failed with "timeout" while the cast ran).
+ */
+const appIdsSet = new WeakMap<object, string>();
 
 /** How many of openCastSession's pickers are open now: a session starting meanwhile is theirs. */
 let picking = 0;

@@ -2092,6 +2092,25 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   casting never starts", item 5); VQ482's rounds 2 and 3 (2026-12-12), with Chrome's
   `chrome://media-router-internals` log and its source read against it.
 
+### The Cast sender SDK, its options set again while a session runs, joins that session anew and can no longer send on it
+
+- **Technology:** the Cast Web Sender SDK (`cast.framework.CastContext.setOptions`) in Chrome on
+  Android (a Pixel 3a), casting to a third-generation Chromecast; 2026-12-12.
+- **Symptom:** a cast started and played, yet every message the page sent its receiver after the
+  first moments failed with "timeout": the `done` at a stop never arrived, and after the stop
+  Chrome's Cast state stayed CONNECTED to a session whose receiver was gone.
+- **Cause:** each call of `setOptions` has the SDK start over, and with ORIGIN_SCOPED it joins the
+  page's own running session as a second session object, saying SESSION_RESUMED. From then a send
+  on either object is never acknowledged. The page set its options each time a part of it asked
+  for the context, one of them 100 ms after the receiver's `ready`.
+- **What we do:** the options are set once a receiver app (`castContextFor` in
+  `web/apps/web/src/cast-sdk.ts`).
+- **Evidence:** the session hooked by hand in the Pixel's Chrome, 2026-12-12: `setOptions` at
+  +11891 ms, a second object SESSION_RESUMED at +11912 ms, each `done` after it failing with
+  "timeout"; with the second call suppressed, no second object, the `done` acknowledged, the
+  receiver's `stopMe` heard 400 ms later and Chrome's state NOT_CONNECTED after the stop. Whether
+  Chrome on a computer does the same is not known.
+
 ### Chrome on Android keeps a Cast session that can no longer send once the phone's network has come back
 
 - **Technology:** Chrome on Android (a Pixel 3a) as a Cast sender, the Cast Web Sender SDK in the

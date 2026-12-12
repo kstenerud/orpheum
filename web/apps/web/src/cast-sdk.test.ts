@@ -310,6 +310,23 @@ describe("a Cast session whose receiver asks the page to stop it (D685)", () => 
     expect(castAttemptEventsText()).not.toMatch(/leave s\d+/u);
   });
 
+  it("sets the Cast context's options once a receiver app, however often the context is asked for", () => {
+    givenAHeldSession(1);
+    const sdk = Reflect.get(globalThis, "cast") as {
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the Cast SDK's own name
+      framework: { CastContext: { getInstance: () => object } };
+    };
+    const context = sdk.framework.CastContext.getInstance();
+    const appsSet: unknown[] = [];
+    Reflect.set(context, "setOptions", (options: { receiverApplicationId: unknown }) => {
+      appsSet.push(options.receiverApplicationId);
+    });
+    onCastSessionJoined("ABCD1234", () => undefined)();
+    onCastSessionJoined("ABCD1234", () => undefined)();
+    onCastSessionJoined("WXYZ9876", () => undefined)();
+    expect(appsSet).toEqual(["ABCD1234", "WXYZ9876"]);
+  });
+
   it("notes for the core's log whether its done went and what the receiver answered", async () => {
     vi.useFakeTimers();
     const noted = vi.spyOn(console, "debug").mockImplementation(() => undefined);
