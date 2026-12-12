@@ -10,7 +10,9 @@ tests 18 s together where the store's integration tests took about 150 s. With t
 two tests keep a fill each. A1, A2, B4 and B6 are built as D679 and D680. CI's jobs first ran on
 the push of "build(deps): Go 1.26.12, for five standard-library advisories our code reaches": every
 job passed, 19 minutes from push to end, the slowest job the lints and Go tests (749 s of its 884 s,
-on a new toolchain's empty caches), and each job's setup 90 to 240 s. A3 is built (the owner,
+on a new toolchain's empty caches), and each job's setup 90 to 240 s. The push of v0.8.42's batch
+passed in 14 min 23 s, and its tag's push, which tests nothing again, took 5 min 13 s (the owner,
+2026-12-12): the first release under D680, with no red run. A3 is built (the owner,
 2026-12-12): a failed run's record names the steps that failed and the first five tests that did,
 and `make gate-times` lists those that failed most. The runs before it name neither. §5 D's turn row is
 decided as D681 (the owner, 2026-12-12). Every other change to a gate or a test's assertion waits for the
@@ -161,6 +163,11 @@ Each is the owner's to accept, change or refuse.
    (a CPU set, so nothing else can load them); the integration tier, the full lint and revert-red's
    code part share the rest. By my estimate check-pr falls from about 920 s to under 400 s after 7
    and 8; it is not measured.
+   **Waits for a measurement (the owner, 2026-12-12: "We'll wait and measure").** After T1 and T2
+   check-pr took 198 to 225 s on v0.8.42's batch, which held no server or web code: the browser tier
+   150 s, the integration tier 40 s, the full lint 16 s, so side by side saves 55 s at most there.
+   The next batch with product code shows what revert-red's code part adds: under the 420 s budget
+   this is dropped, over it only that part goes beside the browser tier.
 
 ### D. The right test at the right level
 
