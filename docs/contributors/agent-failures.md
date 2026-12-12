@@ -49,6 +49,21 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A121 — Called a CI failure that repeated to the millisecond measurement noise (2026-12-12)
+
+- **What happened:** v0.8.40's CI failed on
+  `TestReferenceScale_ListsStayAsFastWithTheDeepestFolderOwningAPlace`: the series' progress page
+  took 21.9 ms before step 0117 and 29.1 ms after. The lead ran the test on the development
+  machine, saw 2% there, and told the owner the red was "measurement noise" and that "the release
+  itself is sound", then built a way for CI to skip timings. The owner re-ran the job: 22.6 ms and
+  28.9 ms, and the commit's own run the night before had failed the same way. Three runs agreeing
+  within a millisecond are a measurement. A mean of 100 runs on the development machine then
+  showed the step costs that page about 2.5 ms there (8%), which the test's best of nine had hidden.
+- **Caught by:** the owner's re-run, and their word that the earlier run had failed too.
+- **Gate:** none (A8). The rule: a failure on another machine is noise only once it has been seen
+  to vary there; one run not reproduced here is reported as not reproduced, and the first step is
+  a second run on the machine that failed, not a reading from a different one.
+
 ### A120 — Read subtitles cut off at a television's foot as the television's overscan (2026-12-09)
 
 - **What happened:** the owner's photo showed a dialogue line's second row half below the screen's
