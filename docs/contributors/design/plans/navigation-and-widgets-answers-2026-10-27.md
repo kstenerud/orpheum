@@ -7410,6 +7410,17 @@ job looks at the pixels (`idet` at five places, about 2.5 s for a 1080p film), a
 telecined is deinterlaced like the rest for now. The note's thresholds are the start; its record is
 a new decision when built.
 
+## Next batch: the reference scale judged by SQLite's steps, not the wall clock (found 2026-12-12)
+
+`TestReferenceScale_ListsStayAsFastWithTheDeepestFolderOwningAPlace` compares two wall-clock timings,
+best of nine. Step 0117's view was 8% slower on the development machine and 29% slower on CI's, so
+the test passed here and failed there three times (agent-failures A121); step 0118 fixed the view.
+The measure itself is still the machine's. Proposed, not started: count the virtual machine's steps
+SQLite reports for each page (`sqlite3_stmt_status`, where the driver gives it) and compare those,
+which are the same on every machine, keeping the wall clock as a log line. To find out first: whether
+modernc's driver exposes the counter, and whether steps follow the cost that hurt here, which was
+string work inside one step. If they do not, the alternative is a mean of many interleaved runs.
+
 ## Next batch: a carried watch's source lost to a purge (the owner, 2026-12-11)
 
 After a watch is carried from a film to an episode, or the reverse (D671 §7), the offer at linking
