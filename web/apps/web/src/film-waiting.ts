@@ -10,11 +10,11 @@ import { useEffect, useState, type RefObject } from "react";
 
 /**
  * How long a film meant to play waits for data before its spinner shows, in ms, so a quick start or
- * seek shows none. The lead's proposal, awaiting the owner (2026-11-15): half a second, a quarter of
- * the 2 s a page's part waits before its loading note (partNoteAfterMs in part-load.ts), since a film
- * waiting is watched for its picture, where a page's part waiting is read past.
+ * seek shows none. One second (the owner, 2026-12-12: "We shouldn't show the spinner until it's
+ * taken more than a second to start. Otherwise it looks like noise as it appears for 100ms and
+ * disappears again", and of the half second it was: "even 500ms is too quick").
  */
-export const spinnerAfterMs = 500;
+export const spinnerAfterMs = 1000;
 
 /** HTMLMediaElement.HAVE_FUTURE_DATA, which a plain page may not define: it can play on. */
 const haveFutureData = 3;

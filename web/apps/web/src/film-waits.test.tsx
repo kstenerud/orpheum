@@ -233,6 +233,34 @@ describe("a film getting ready to play shows it (the owner, 2026-11-15)", () => 
     expect(await shownPlayLabel()).toBe("Pause");
   });
 
+  it("getting ready for under a second shows no spinner; past a second it shows one", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let mountedMs = 0;
+      let opened: HTMLVideoElement | undefined;
+      void openedFromTheFilmsPage("waited").then((shown) => (opened = shown));
+      while (opened === undefined) {
+        await vi.advanceTimersByTimeAsync(5);
+        mountedMs += 5;
+      }
+      const video = opened;
+      act(() => {
+        video.dispatchEvent(new Event("loadstart"));
+      });
+      expect(mountedMs).toBeLessThan(900);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(900 - mountedMs); // 0.9 s since the page opened
+      });
+      expect(isSpinnerShown()).toBe(false);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(150);
+      });
+      expect(isSpinnerShown()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("paused by a press while it gets ready, stays paused once enough is loaded, showing ▶ and no spinner", async () => {
     const video = await openedFromTheFilmsPage("pressed");
     const film = fakeFilm(video);

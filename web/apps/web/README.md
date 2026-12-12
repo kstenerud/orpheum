@@ -272,7 +272,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   page sets from its client settings; its start's and its seeks' reports say what it waited for
   (`src/seek-timing.ts`). `src/start-gate-play.test.ts`, `src/app.test.tsx`.
 - **A film meant to play that cannot yet shows Pause, and a spinner over it after
-  `spinnerAfterMs`** (the owner, 2026-11-15): from the Play page's opening until its first frame
+  `spinnerAfterMs`**, one second (the owner, 2026-11-15 and 2026-12-12): from the Play page's opening until its first frame
   plays, while a seek's hold waits, and in a stall. Its start gate tells its waiting by an event
   (`startGateWaitChangedEvent`, the SDK's), never guessed by the page; a press of Pause or OK then
   gives the gate's play up, the film staying paused once enough is loaded. A pause asked for and a

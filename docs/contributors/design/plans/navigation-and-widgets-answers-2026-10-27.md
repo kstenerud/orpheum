@@ -7429,7 +7429,9 @@ For later; not built. What the code says now: a film waiting for data shows its 
 (`spinnerAfterMs`, web/apps/web/src/film-waiting.ts). Which path showed it for 100 ms on a jump (a
 seek's or a start's own spinner, not that wait) is to find first, then every path takes the one
 second. The owner, told of the 500 ms (2026-12-12): "I think even 500ms is too quick. Let's make it 1s all
-around." So the waiting film's 500 ms becomes one second too.
+around." So the waiting film's 500 ms becomes one second too. **Built (2026-12-12; the owner: "If it's a small change, just put it in
+now"):** the player has the one spinner, the waiting film's, and `spinnerAfterMs` is one second. A
+wait that ends just past the second still shows it briefly; a least time on screen is not built.
 
 ## Next batch: posters drawn too big on some screens (the owner, 2026-12-12)
 
