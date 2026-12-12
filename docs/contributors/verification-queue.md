@@ -5428,7 +5428,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   a dropped frame, so D676 has nothing to ask about and keeps no finding. Still to find: a browser
   that plays such a picture with frames dropped; headless Chromium drops none either.
   (`internal/core/playback/fields_test.go`, `internal/core/library/fields_kept_test.go`)
-- [ ] **VQ485** — A film asked for again mid-play (a sound range, another track, a subtitle burnt
+- [x] **VQ485** — A film asked for again mid-play (a sound range, another track, a subtitle burnt
   in) plays on with no black picture: the next is readied out of sight and takes over once it holds
   the film where the one on screen stands (the 12-12 batch, item B2; built in "fix(web): an
   asked-again playback takes over from the one on screen once it holds the film there, except on an
@@ -5477,6 +5477,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   (`web/apps/web/src/play-handover.test.ts`, `web/apps/web/src/sound.test.tsx`,
   `web/apps/web/src/film-fullscreen.test.ts`, `web/apps/web/src/video-pressed-for-play.test.tsx`,
   `web/packages/player/src/hidden.test.ts`)
+  - 2026-12-12, the owner: closed, Safari's paused and full-screen steps unwalked. "We can just
+    close those. Even if they ended up 10 frames back I wouldn't care." (VQ488 has what Safari and
+    Chrome on the Mac showed of a change while playing.)
 - [x] **VQ486** — A phone's keyboard, opened by a dialog's field in the player, leaves the player's
   controls where they are and the dialog open (built in "fix(web): a phone held upright stays
   upright as its keyboard opens"). Before it, on the Pixel held upright, ⁝ → Report a problem
