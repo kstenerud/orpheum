@@ -610,18 +610,18 @@ test-e2e-reached: ## The end-to-end specs a change to the web client reaches sin
 #
 # Within check-pr, a change of the client's sources alone since the map's commit runs only the tests
 # that loaded a chunk holding one (scripts/impact.py; the owner, 2026-10-17: "check-pr only checks
-# what is actually possible to break"), and records no map, so the last complete one stays. The
+# what is actually possible to break"), and records no map, as a run the caller narrowed does not. The
 # integration tier and the full lint narrow the same way; check-everything runs each whole nightly.
 test-browser: browsers ## The browser tier: Chrome and Firefox against a server of its own, with the built client (D217 §4); given BASE, only when what it builds changed, and only the tests that loaded a changed client source (scripts/impact.py)
 	@if [ -z '$(BASE)' ] || $(PYTHON) scripts/browser_tier_needed.py --base '$(BASE)'; then \
-	  only=all; if [ -n '$(BASE)' ] && [ -z '$(E2E_ARGS)$(ORPHEUM_E2E_ONLY)' ] && \
-	    [ '$(E2E_CONFIG)' = web/e2e/playwright.config.ts ]; then only="$$($(PYTHON) scripts/impact.py browser)" || only=all; fi; \
+	  only=all; if [ -n '$(E2E_ARGS)$(ORPHEUM_E2E_ONLY)' ] || [ '$(E2E_CONFIG)' != web/e2e/playwright.config.ts ]; then only=asked; \
+	  elif [ -n '$(BASE)' ]; then only="$$($(PYTHON) scripts/impact.py browser)" || only=all; fi; \
 	  case "$$only" in \
 	  none) echo "test-browser: skipped; no browser test loaded what changed since the browser map's commit";; \
 	  all) mkdir -p $(BROWSER_MAP_DIR) && find $(BROWSER_MAP_DIR)/ -mindepth 1 -delete && \
 	    ORPHEUM_BROWSER_MAP_DIR="$(CURDIR)/$(BROWSER_MAP_DIR)" $(MAKE) --no-print-directory browser-tier && \
-	    if [ -z '$(E2E_ARGS)$(ORPHEUM_E2E_ONLY)' ] && [ '$(E2E_CONFIG)' = web/e2e/playwright.config.ts ] && \
-	      [ -z "$$(git status --porcelain)" ]; then git rev-parse HEAD > $(BROWSER_MAP_DIR)/complete; fi;; \
+	    if [ -z "$$(git status --porcelain)" ]; then git rev-parse HEAD > $(BROWSER_MAP_DIR)/complete; fi;; \
+	  asked) $(MAKE) --no-print-directory browser-tier;; \
 	  *) ORPHEUM_E2E_ONLY="$$only" $(MAKE) --no-print-directory browser-tier;; esac; fi
 
 # The browsers Playwright drives are fetched by Playwright itself, for its own version: the one

@@ -59,6 +59,26 @@ def run_the_tiers(makefile: str, failing: str) -> tuple[list[str], str]:
     return steps, lines[-1] if lines else ""
 
 
+def run_the_browser_tier(makefile: str, arguments: str, base: str, config: str = "web/e2e/playwright.config.ts") -> tuple[bool, bool]:
+    """test-browser's recipe run by bash in a folder holding a complete browser map, with a make that
+    records whether it was given a map to write: whether the kept map is still there, and whether
+    the run was given one."""
+    recipe = re.search(r"^test-browser:.*\n((?:\t.*\n)+)", makefile, re.M)
+    assert recipe is not None, "no test-browser recipe"
+    script = recipe.group(1).replace("\\\n", " ").replace("\t@", "", 1).replace("$$", "$")
+    for name, value in (("BASE", base), ("E2E_ARGS", arguments), ("ORPHEUM_E2E_ONLY", ""), ("E2E_CONFIG", config),
+                        ("BROWSER_MAP_DIR", "map"), ("CURDIR", "."), ("MAKE", "fake_make"), ("PYTHON", "fake_python")):
+        script = script.replace(f"$({name})", value)
+    stub = ('fake_make() { [ -n "${ORPHEUM_BROWSER_MAP_DIR:-}" ] && touch given; true; }\n'
+            'fake_python() { case "$1" in *impact.py) echo all;; esac; }\ngit() { true; }\n')
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "map").mkdir()
+        (Path(tmp) / "map/complete").write_text("abc\n")
+        subprocess.run(["bash", "-c", stub + script], cwd=tmp, env={"PATH": "/usr/bin:/bin"}, check=True)
+        kept = Path(tmp) / "map/complete"
+        return kept.exists() and kept.read_text() == "abc\n", (Path(tmp) / "given").exists()
+
+
 class CheckPrWiring(unittest.TestCase):
     MAKEFILE = (REPO / "Makefile").read_text()
 
@@ -104,6 +124,16 @@ class CheckPrWiring(unittest.TestCase):
             self.assertIn("$(RESOLVE_BASE)", recipe.group(1), target)
         self.assertRegex(self.MAKEFILE, r"(?m)^RESOLVE_BASE = .*scripts/branch_base\.py")
         self.assertRegex(self.MAKEFILE, r"(?m)^mark-applied:.*\n\t.*branch_base\.py --mark")
+
+
+    def test_a_browser_run_the_caller_narrowed_leaves_the_kept_browser_map_alone(self) -> None:
+        # A loop on one failing test emptied the map and could make none, so the next check-pr ran
+        # every browser test for want of one (2026-12-12).
+        for base in ("", "v1"):
+            self.assertEqual(run_the_browser_tier(self.MAKEFILE, "--grep one", base), (True, False), base)
+            self.assertEqual(run_the_browser_tier(self.MAKEFILE, "", base, "web/e2e/other.config.ts"), (True, False), base)
+            # The whole tier makes the map anew.
+            self.assertEqual(run_the_browser_tier(self.MAKEFILE, "", base), (False, True), base)
 
 
 if __name__ == "__main__":
