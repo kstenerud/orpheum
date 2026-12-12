@@ -213,6 +213,8 @@ func (watcher *Watcher) Run(ctx context.Context) {
 	// opened afresh after a wait, watching the folders Watch last named (watchKernel).
 	var kernel guard.Group
 	kernel.Loop(ctx, watcher.logger, watcher.clock, "watchKernel", func(ctx context.Context) {
+		// On every system: the watch, or its refusal, starts from the folders already given.
+		watcher.offerFolders()
 		watchKernel(ctx, watcher)
 	})
 	watcher.hold(ctx)

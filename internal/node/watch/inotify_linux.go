@@ -78,15 +78,14 @@ type kernelWatch struct {
 
 // watchKernel watches each library folder it is given, not on a network filesystem, with inotify, and
 // reports each change to the watcher until ctx ends. A folder it cannot watch whole it does not watch
-// at all, and says why. It starts from the folders Watch last named, so a watch opened afresh watches
-// what the one before did.
+// at all, and says why. Watcher.Run offers it the folders Watch last named at each start, so a watch
+// opened afresh watches what the one before did.
 //
 // It runs on two goroutines, the read of the kernel's events here and the following of the folders
 // given (follow), and a panic on either ends both and leaves this as a panic, for Watcher.Run's loop
 // to open the watch afresh after its wait: the kernel's watches are never kept half followed, and no
 // following outlives its watch to take a set of folders meant for the next.
 func watchKernel(ctx context.Context, watcher *Watcher) {
-	watcher.offerFolders()
 	kernel, file, err := openKernel()
 	if err != nil {
 		watcher.refuseEvery(ctx, nodeproto.WatchCauseUnavailable, err.Error())
