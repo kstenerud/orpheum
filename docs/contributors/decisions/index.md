@@ -470,7 +470,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D462](working-notes.md#d462--a-thin-compose-file-dockers-part-alone-the-settings-in-the-app-the-file-handed-over-filled-in) A thin compose file: Docker's part alone, the settings in the app, the file handed over filled in — *revisited by D463*
 - [D463](working-notes.md#d463--more-install-routes-least-work-first-each-ours-to-keep-each-tested-in-a-vm) More install routes, least work first, each ours to keep, each tested in a VM
 - [D464](working-notes.md#d464--a-heavy-chunk-steps-down-alone-each-chunks-bytes-in-the-playlist-the-devices-buffer-learnt) A heavy chunk steps down alone: each chunk's bytes in the playlist, the device's buffer learnt — *revisited by D651*
-- [D465](working-notes.md#d465--any-google-cast-device-on-the-network-receives-a-cast-under-a-grant-for-that-cast-alone-beside-the-persons-own-devices) Any Google Cast device on the network receives a cast, under a grant for that cast alone, beside the person's own devices
+- [D465](working-notes.md#d465--any-google-cast-device-on-the-network-receives-a-cast-under-a-grant-for-that-cast-alone-beside-the-persons-own-devices) Any Google Cast device on the network receives a cast, under a grant for that cast alone, beside the person's own devices — *revisited by D684*
 - [D466](working-notes.md#d466--a-persons-password-is-reset-by-a-link-the-admin-makes-on-their-page-one-at-a-time-live-for-a-set-time-cancellable) A person's password is reset by a link the admin makes on their page: one at a time, live for a set time, cancellable
 - [D467](working-notes.md#d467--a-cast-receiver-at-the-loaders-origin-calls-its-cores-api-on-the-cores-own-names-as-it-does-over-webrtc) A Cast receiver at the loader's origin calls its core's API on the core's own names, as it does over WebRTC
 - [D468](working-notes.md#d468--a-cast-to-ones-own-device-asks-nothing-there-a-browser-receiver-with-no-press-yet-waits-for-one-press-to-start) A cast to one's own device asks nothing there; a browser receiver with no press yet waits for one press to start
@@ -689,6 +689,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D681](working-notes.md#d681--a-turns-end-blocks-on-make-checks-quick-part-its-browser-steps-run-after-it-in-the-background) A turn's end blocks on make check's quick part; its browser steps run after it in the background
 - [D682](working-notes.md#d682--a-card-that-stays-busy-gives-its-quality-up-after-about-6-s-and-the-quality-is-offered-again-a-minute-later-amending-d667-3) A card that stays busy gives its quality up after about 6 s, and the quality is offered again a minute later, amending D667 §3 — *revisited by D683*
 - [D683](working-notes.md#d683--a-busy-cards-tries-are-2-s-apart-and-its-quality-is-given-up-after-4-s-of-refusals-amending-d682-1) A busy card's tries are 2 s apart and its quality is given up after 4 s of refusals, amending D682 §1
+- [D684](working-notes.md#d684--the-core-tells-a-senders-page-that-its-guest-receiver-is-ready-over-the-pages-own-live-connection-amending-d465) The core tells a sender's page that its guest receiver is ready, over the page's own live connection, amending D465
 
 ## Archived
 

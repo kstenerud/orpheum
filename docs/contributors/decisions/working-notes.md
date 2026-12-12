@@ -37882,3 +37882,30 @@ recommendations".
   `TestHandleMakeChunks_ARunTheCardRefusedWaitsAndIsNeverGivenUpAsFailing` (internal/core/chunks)
 
 **Status:** Decided 2026-12-12.
+
+## D684 — The core tells a sender's page that its guest receiver is ready, over the page's own live connection, amending D465
+
+**Decided** (2026-12-12), by the project owner. Under D465 a page that casts to a Google Cast
+device hands it a grant over the Cast session and waits for the receiver's "ready" word, with the
+device the core made of it, on the same session. Walked twice with the owner (VQ482, 2026-12-12):
+Chrome on a Mac, casting to a Chromecast whose receiver application was already running for
+another person's cast, joined it, sent the grant, and never handed the page the receiver's answer,
+though the receiver signed in and its notes show the ready sent to every sender, the Mac's among
+them; the page gave up after a minute. The cause inside Chrome is not known. Offered (1) the core
+telling the page, or (2) instrumenting first; the owner chose 2, and with its evidence: "yes go
+with option 1".
+
+1. **When a guest receiver's live connection opens, the core tells the page that asked for it**:
+   the sender device of the receiver's grant (D465 §1) is sent, over its own live connection, that
+   its guest receiver is ready, with the receiver's device. The core knows both at that moment; no
+   word passes through Chrome.
+2. **The page takes whichever comes first**, the core's word or the receiver's over the Cast
+   session, and goes on as it did on the receiver's: it starts the cast to that device. The
+   receiver's "ready" and "failed" over the Cast session stay as they are; a failure is still the
+   receiver's to say, and where Chrome withholds it the page's minute still ends the wait.
+3. **Not covered:** Chrome keeping an entry for a device after the page left its session (VQ482's
+   second fault, idiosyncrasies.md) stays open.
+
+**Proven by:** written with the build.
+
+**Status:** Decided 2026-12-12.
