@@ -117,7 +117,8 @@ export class RegularCasts {
 
   /**
    * Has the application stop by goHome stopsItselfAfterMs from now, once however many senders were
-   * asked to stop it: a sender's stop first ends the receiver, and with it the wait (D685 §1).
+   * asked to stop it: a sender's stop first ends the receiver, and with it the wait (D685 §1). A
+   * receiver that takes a cast by then stays (D661 §2).
    */
   private stopItselfLater(goHome: () => void): void {
     if (this.isStoppingItself) {
@@ -125,6 +126,12 @@ export class RegularCasts {
     }
     this.isStoppingItself = true;
     setTimeout(() => {
+      this.isStoppingItself = false;
+      if (this.taking !== undefined) {
+        // A cast came meanwhile: stopping now would end it, and it stays as for any cast it takes.
+        this.log.note("no sender stopped the receiver, which takes a cast now: staying");
+        return;
+      }
       this.log.note("no sender stopped the receiver: going home");
       goHome();
     }, stopsItselfAfterMs);
