@@ -7874,6 +7874,39 @@ and is measured again by D668's loop, after a refused trial's answer where one i
 owed on the GPU test machine: hold the card's eight sessions until a store is given up
 (`chunkRunCardBusyGivenUp`), free them, and watch whether the player's next asks start the making
 again, that the wait starts from 2 s, whether the player plays on, and the time to the first chunk.
+
+**Item 1's walk, walked (an agent, the GPU test machine, Playwright's Chromium, the hardware test's
+scratch deployment at main's "docs(vq): VQ486's last step passed on the Pixel", 2026-12-12; its logs
+in the sandbox's cache, `gpu-walk/`):** two generated 40-minute films played at 720p on `h264_nvenc`,
+the card's eight sessions held by eight encodes of the image's FFmpeg.
+
+- **The waits are as D667 says.** A held card's first refusal waits 2 s, then 4, 8, 16 and 16 after
+  (`chunkRunCardBusy`), given up at 133 s (`chunkRunCardBusyGivenUp`, 11 refusals). A second hold
+  of the same store, after it had recovered, started again from 2 s.
+- **Freed before the give-up, the player plays on by itself** at the core's next try: the first
+  chunk 5.2 s and 3.6 s after the sessions were freed, the picture moving within a second of it.
+  The wait is the try's, up to 16 s; a player's asks do not bring it forward.
+- **While it waits the player says "Getting ready to play"** over the last frame, paused, with no
+  error, for the whole two minutes.
+- **At the give-up the person is told nothing.** The player's asks were answered 429 twice and
+  hls.js stepped down to 540p, which the node made on the processors with x264 while the card was
+  still held (`encodeSessionRefused isMadeAgain=true`, `decodedOn=cpu`), 150 chunks in 15 s. The
+  "too busy" message never showed and the player never left.
+- **Then it stood 30 s more.** It played one chunk and stalled: its ask for the 540p chunk before
+  its place (599, the run made from 600) queued a run of that one chunk, stopped 24 ms later as
+  unwanted (`unwantedChunkRunStopped`), and the ask was held its full 30 s before being told to ask
+  again. It played from there, on 540p. The same fault as file 18554's resume (failing-files.md).
+- **720p never came back.** With the card free the player asked for 720p twice and was answered 429
+  both times; no 720p run was queued for the rest of the walk, and a later seek was made at 540p on
+  the processors.
+- **Seen on the way:** a film just scanned answered `stillReading` for 40–60 s, where a play is
+  said to ask for the read at once (D304 §4), and the hardware test's own run passed 4 of 8 for it
+  (8 of 8 on 2026-12-10). Not looked into.
+
+Not built, for the owner: whether a store given up is tried on the card again once a player asks
+(now it answers 429 for the rest of the playback), and whether a give-up that ends on a lower
+quality should say anything.
+
 **Item 2 waits on the owner:** the core builds a store's key and the node decides the software
 fall-back mid-run, into the same folder, so the core cannot name an encoder it never learns of. Three
 ways: (i) the key names the encoder the node's hello reports, which makes stores anew after a
