@@ -7939,6 +7939,32 @@ proposal as first put cannot be built as worded: x264's chunks do not follow a c
 note b), so a store already holding the card's chunks cannot take the processors' at the same
 quality. What can be done within the window is put to the owner as a decision amending D667 §3.
 
+**D682's walk (an agent, the GPU test machine, Playwright's Chromium, a scratch deployment at main's
+"fix(web): the player's spinner shows after a second of waiting, where it was half a second",
+2026-12-12; its logs in the sandbox's cache, `gpu-walk/out3/`):** two generated 40-minute films at
+720p on `h264_nvenc`, the card's eight sessions held; walk A freed them after the minute, walk B
+held them about three minutes.
+
+- **The give-up comes at 7.1 s, not 6.** Each refused try takes about 0.55 s of its own on top of
+  the 2 s and 4 s waits: tries at 0, 2.58 and 7.14 s, then `chunkRunCardBusyGivenUp` (3 refusals,
+  `offeredAgainAt` a minute on), the same in both walks.
+- **The picture moves 9.0 s after the first refusal, 9.5 s after the jump** into the held card: the
+  player's 720p ask is held 7.9 s and answered 429, hls.js steps to 540p, the node makes it with
+  x264 and the picture moves about 1.6 s later. Inside the owner's 10 s, over the 6 s called good.
+- **No stall followed.** The one-chunk run stopped as unwanted (`unwantedChunkRunStopped`) happened
+  again, and was queued again 13 ms later and done in 0.4 s. A jump after the give-up, the card
+  still held, took 2.0 s at 540p with no 720p ask.
+- **720p comes back by itself.** Walk A: the player asked 8.7 s after the sessions were freed, a
+  720p run was made on the card and the picture stayed there. Walk B: with the card still held past
+  the minute, each of the player's asks after it started a new round and a new give-up (7.4 s, the
+  ask held 8.1 s) while playback ran on from the 540p buffer unseen; asks inside a minute are
+  answered 429 at once, so after the sessions were freed the climb waited for the last give-up's
+  minute to end, 56 s.
+- **Seen again:** a film just scanned answered `stillReading` for 26–39 s, and the hardware test's
+  own run passed 4 of 8 for it.
+- **Not measured:** whether a spinner showed during the 9 s, and a jump made just as the quality is
+  offered again with the card still held.
+
 **Item 2 waits on the owner:** the core builds a store's key and the node decides the software
 fall-back mid-run, into the same folder, so the core cannot name an encoder it never learns of. Three
 ways: (i) the key names the encoder the node's hello reports, which makes stores anew after a
