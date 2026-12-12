@@ -37965,6 +37965,36 @@ page's own stayed for good. A leave never removes an entry; only a stop the page
   page named no device"; "is left, not stopped, at a stopMe for another device, or at none within the
   second"); `web/apps/web/src/google-cast.test.tsx` (the page whose cast another took leaves, D661)
 
-**Status:** Decided 2026-12-12. It has code: `RegularCasts.done` in
+**Status:** Decided 2026-12-12; D686 replaces its asking. It has code: `RegularCasts.done` in
 `web/apps/cast-receiver/src/regular-cast.ts`, and `CastChannel.finish` (`receiverAnswerToDone`) in
 `web/apps/web/src/cast-sdk.ts`.
+
+## D686 — The core says whether a stopped cast's receiver was still its own, and the page stops the Cast session on that word, replacing D685's asking and amending D661
+
+**Decided** (2026-12-12), by the project owner. D685 had the receiver ask the page to stop it
+(`stopMe`). VQ482's fifth round (2026-12-12): the owner's Mac, having taken a Chromecast's cast over
+from a phone, sent its `done`, the receiver asked and waited its two seconds, and the page heard
+nothing; Chrome kept its entry. Chrome's source gives the cause, the same two entries for one
+device as D685's: a message from the receiver is handed to the first entry Chrome finds for the
+device (`OnAppMessage`, `FindActivityByChannelId` in `cast_activity_manager.cc`), the phone's, which
+has no page, and is dropped. It is why the `ready` of a cast taken over was lost too (D684). So a
+page that joined a running application can say things to the receiver and hear none, and no asking
+by the receiver can reach it. Offered (1) the core telling the page, or (2) the asking kept with
+the core as its second way: the owner, "go with your recommendation", which was (1).
+
+1. **The core says it.** Where a cast to a Google Cast device ends by a person's stop (`stopped`)
+   while the cast's guest receiver holds its live connection, the core tells the sender's pages,
+   with the cast's end, that the receiver was still that cast's. A receiver another sender took
+   has closed that connection by then (it does at the takeover), so a cast taken over, one whose
+   receiver is gone and one that ended any other way are never said so.
+2. **The page stops the session on that word alone**: finished with the Cast session of a cast the
+   core said so of, it ends it with `endSession(true)`, which removes Chrome's entry; finished with
+   any other (a cast taken over, failed or abandoned, a session no cast's, a guest's part let go),
+   it says `done` and leaves, as D661. It waits on no answer of the receiver's.
+3. **The receiver asks nothing**: D685's `stopMe` and its two seconds go; it stops at a `done` or at
+   its part's end as D661 §2 and D518 §2 had it.
+4. **Not covered:** the entry Chrome keeps for a page that left a session it had joined beside
+   another sender's (a cast that failed after joining, a session no cast's); a cast stopped in the
+   moment its receiver's connection was down.
+
+**Status:** Decided 2026-12-12.
