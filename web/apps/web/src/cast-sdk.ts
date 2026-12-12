@@ -8,6 +8,8 @@
  * it. Chromium only; HTTPS or localhost only.
  */
 
+import { noteForTheLog } from "@orpheum/sdk";
+
 import { castSessionMark, noteCastEvent } from "./cast-attempt-events.ts";
 
 /** Where the sender SDK loads from, its framework with it. */
@@ -362,11 +364,17 @@ export function channelOf(session: unknown, namespace: string): CastChannel {
       noteCastEvent(`done ${mark}`);
       // Listened for before the done is sent, so an answer however quick is heard (D685 §2).
       const answered = receiverAnswerToDone(session, namespace, deviceId);
+      let sent: Promise<string>;
       try {
-        answerOf(call(session, "sendMessage", namespace, done)).catch(() => undefined);
+        sent = answerOf(call(session, "sendMessage", namespace, done)).then(
+          () => "went",
+          (cause: unknown) => `failed (${String(cause).slice(0, 40)})`,
+        );
       } catch {
         // Not sent: the session is left all the same, the receiver's idle close its end (idle.ts).
+        sent = Promise.resolve("could not be sent");
       }
+      noteFinishForTheLog(mark, sent, answered);
       // Stopped where the receiver asks it, left otherwise (D685 §2); the end is kept for the next
       // request to wait on (leaveHeldSession), not waited on here.
       keepEnding(
@@ -436,6 +444,41 @@ const stopMeHeardWithinMs = 1000;
  * five seconds Chrome keeps the person's press as theirs, which its picker needs.
  */
 const leaveHeardWithinMs = 1000;
+
+/**
+ * How long a done's send may take to say how it went before the finish's note says it did not, in
+ * milliseconds: Chrome's own limit on a message is shorter.
+ */
+const doneSendNotedWithinMs = 5000;
+
+/**
+ * Notes for the core's log how the page's finish with session mark went: whether its done went, what
+ * the receiver answered, and so whether the session was stopped or left. A stop that left Chrome
+ * holding the session (VQ482) could not be told from the core's log: nothing there said whether the
+ * receiver's stopMe reached the page.
+ */
+function noteFinishForTheLog(
+  mark: string,
+  sent: Promise<string>,
+  answered: Promise<AnswerToDone>,
+): void {
+  const sentInTime = Promise.race([
+    sent,
+    new Promise<string>((resolve) => {
+      setTimeout(() => {
+        resolve("did not say how it went");
+      }, doneSendNotedWithinMs);
+    }),
+  ]);
+  const outcomes: Record<AnswerToDone, string> = {
+    stopMe: "the receiver asked to be stopped: the session stopped",
+    none: "the receiver asked nothing in time: the session left",
+    ended: "the session ended first",
+  };
+  void Promise.all([sentInTime, answered]).then(([send, answer]) => {
+    noteForTheLog(`Cast: finished with session ${mark}: its done ${send}; ${outcomes[answer]}`);
+  });
+}
 
 /** What the receiver answered a page's done with (D685 §2): stopMe, nothing, or the session ended. */
 type AnswerToDone = "stopMe" | "none" | "ended";

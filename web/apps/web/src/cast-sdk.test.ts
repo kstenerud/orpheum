@@ -310,6 +310,18 @@ describe("a Cast session whose receiver asks the page to stop it (D685)", () => 
     expect(castAttemptEventsText()).not.toMatch(/leave s\d+/u);
   });
 
+  it("notes for the core's log whether its done went and what the receiver answered", async () => {
+    vi.useFakeTimers();
+    const noted = vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    const { session, say } = givenAHeldSession(1);
+    channelOf(session, "urn:x-cast:test").finish(12);
+    say(JSON.stringify({ type: "stopMe", deviceId: 12 }));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(noted.mock.calls.map((call) => String(call[1])).join("\n")).toMatch(
+      /Cast: finished with session s\d+: its done .*; the receiver asked to be stopped: the session stopped/u,
+    );
+  });
+
   it("is stopped at any stopMe where the page named no device", async () => {
     vi.useFakeTimers();
     const { session, told, say } = givenAHeldSession(1);
