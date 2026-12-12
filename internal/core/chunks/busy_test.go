@@ -74,11 +74,11 @@ func (stage *busyStage) wantSnoozed(t *testing.T, ending error, wait time.Durati
 }
 
 // A run its node's card refused an encode session, its sessions all open, waits and is tried again,
-// at no cost of an attempt, each wait doubled, 2 s then 4 s: never counted as FFmpeg failing at its
+// at no cost of an attempt, 2 s after each refusal (D683): never counted as FFmpeg failing at its
 // chunk, so a busy card gives no chunk up for good, however often its runs are refused at it (D667,
 // amending D663 note a; D682 §1). A run that ends otherwise starts the waits afresh. Each refusal is
 // logged at info.
-func TestHandleMakeChunks_ARunTheCardRefusedWaitsLongerEachTimeAndIsNeverGivenUpAsFailing(t *testing.T) {
+func TestHandleMakeChunks_ARunTheCardRefusedWaitsAndIsNeverGivenUpAsFailing(t *testing.T) {
 	t.Parallel()
 	stage := newBusyStage(t)
 	stage.wantSnoozed(t, stage.ends(t, busyReport), 2*time.Second, "the first refusal")
@@ -87,7 +87,7 @@ func TestHandleMakeChunks_ARunTheCardRefusedWaitsLongerEachTimeAndIsNeverGivenUp
 		if ending := stage.ends(t, nodeproto.MakeChunksReport{State: nodeproto.RunDone, LastChunk: 0}); ending != nil {
 			t.Fatalf("a run done ended its job %v", ending)
 		}
-		for refusal, wait := range []time.Duration{2 * time.Second, 4 * time.Second} {
+		for refusal, wait := range []time.Duration{2 * time.Second, 2 * time.Second} {
 			what := fmt.Sprintf("refusal %d after run done %d", refusal+1, round+1)
 			stage.wantSnoozed(t, stage.ends(t, busyReport), wait, what)
 			stage.clock.Advance(wait)
@@ -104,20 +104,20 @@ func TestHandleMakeChunks_ARunTheCardRefusedWaitsLongerEachTimeAndIsNeverGivenUp
 	}
 }
 
-// A store whose runs the card refused for 6 s, the tries at 0, 2 and 6 s, is given up as too busy: its
+// A store whose runs the card refused for 4 s, the tries at 0, 2 and 4 s, is given up as too busy: its
 // job ends, and its players are told at their next ask that the server has no room to make it while
 // it makes others (ErrNoRoomToMake, D250 §6), not that the film cannot be made; the giving up is
-// warned of once. A stall's new ask starts the waits afresh (D667, D682 §1).
+// warned of once. A stall's new ask starts the refusals afresh (D667, D682 §1, D683).
 func TestHandleMakeChunks_ARunTheCardRefusedPastTheBoundIsGivenUpAsTooBusyNotAsFailing(t *testing.T) {
 	t.Parallel()
 	stage := newBusyStage(t)
 	picture := Stream{Kind: nodeproto.StreamPicture}
 	stage.wantSnoozed(t, stage.ends(t, busyReport), 2*time.Second, "the first refusal, at 0 s")
 	stage.clock.Advance(2 * time.Second)
-	stage.wantSnoozed(t, stage.ends(t, busyReport), 4*time.Second, "the second refusal, at 2 s")
-	stage.clock.Advance(4 * time.Second)
+	stage.wantSnoozed(t, stage.ends(t, busyReport), 2*time.Second, "the second refusal, at 2 s")
+	stage.clock.Advance(2 * time.Second)
 	if ending := stage.ends(t, busyReport); !jobs.IsMarkedPermanent(ending) {
-		t.Fatalf("the third refusal, at 6 s, ended the job %v; want it ended for good", ending)
+		t.Fatalf("the third refusal, at 4 s, ended the job %v; want it ended for good", ending)
 	}
 	err := stage.service.Ensure(t.Context(), 1, OnKeyframes, picture, 0)
 	if !errors.Is(err, ErrNoRoomToMake) || errors.Is(err, ErrCannotBeMade) {
@@ -129,12 +129,12 @@ func TestHandleMakeChunks_ARunTheCardRefusedPastTheBoundIsGivenUpAsTooBusyNotAsF
 	}
 	stage.service.runs.unevict(testStoreDir(t, stage.service, picture, mustGrid(t, stage.service).ID())) // a stall
 	ensured(t, stage.service, picture, 0)
-	stage.wantSnoozed(t, stage.ends(t, busyReport), busyCardFirstWait, "a refusal after a stall's new ask")
+	stage.wantSnoozed(t, stage.ends(t, busyReport), busyCardWait, "a refusal after a stall's new ask")
 }
 
 // A store its busy card gave up is offered again a minute after it was, by the service's clock, with
 // no stall to ask for it: until then a player's ask is refused (ErrNoRoomToMake); from then an ask
-// queues a run as any ask does, and a refusal of it waits afresh from 2 s (D682 §2). A player that
+// queues a run as any ask does, and a refusal of it is its store's first again (D682 §2). A player that
 // stepped down a quality never stalls on the one given up, and found it refused for the rest of its
 // playback, the card free (the GPU test machine, 2026-12-12).
 func TestHandleMakeChunks_AStoreTheBusyCardGaveUpIsOfferedAgainAMinuteLater(t *testing.T) {
@@ -143,8 +143,8 @@ func TestHandleMakeChunks_AStoreTheBusyCardGaveUpIsOfferedAgainAMinuteLater(t *t
 	picture := Stream{Kind: nodeproto.StreamPicture}
 	stage.wantSnoozed(t, stage.ends(t, busyReport), 2*time.Second, "the first refusal")
 	stage.clock.Advance(2 * time.Second)
-	stage.wantSnoozed(t, stage.ends(t, busyReport), 4*time.Second, "the second refusal")
-	stage.clock.Advance(4 * time.Second)
+	stage.wantSnoozed(t, stage.ends(t, busyReport), 2*time.Second, "the second refusal")
+	stage.clock.Advance(2 * time.Second)
 	if ending := stage.ends(t, busyReport); !jobs.IsMarkedPermanent(ending) {
 		t.Fatalf("the third refusal ended the job %v; want the store given up", ending)
 	}

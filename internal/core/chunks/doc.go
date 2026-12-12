@@ -397,12 +397,12 @@
 //     once. Enforced by TestEnsure_AChunkWhoseRunsFailedTwiceIsNotMadeAgain; through the API, the
 //     refusal is a 422 by TestChunks_AChunkThatCannotBeMadeIsRefusedForGood (internal/core/api). A
 //     run its node's card refused an encode session, its sessions all open (nodeproto.RefusedBusy),
-//     never counts toward that: its job waits, at no cost of an attempt, 2 s doubled for each
-//     refusal of its store in a row, which its players' asks do not bring forward; refused for 6 s,
-//     the tries at 0, 2 and 6 s, its store is given up, its players refused ErrNoRoomToMake until it
+//     never counts toward that: its job waits, at no cost of an attempt, 2 s after each
+//     refusal of its store in a row, which its players' asks do not bring forward; refused for 4 s,
+//     the tries at 0, 2 and 4 s, its store is given up, its players refused ErrNoRoomToMake until it
 //     is offered again a minute later, by the service's clock, or a stall asks for it sooner (busy.go,
-//     D667, D682). Enforced by
-//     TestHandleMakeChunks_ARunTheCardRefusedWaitsLongerEachTimeAndIsNeverGivenUpAsFailing,
+//     D667, D682, D683). Enforced by
+//     TestHandleMakeChunks_ARunTheCardRefusedWaitsAndIsNeverGivenUpAsFailing,
 //     TestHandleMakeChunks_ARunTheCardRefusedPastTheBoundIsGivenUpAsTooBusyNotAsFailing and
 //     TestHandleMakeChunks_AStoreTheBusyCardGaveUpIsOfferedAgainAMinuteLater. Its
 //     init, the same from any run of the store, is never refused for it: asked for from a chunk given

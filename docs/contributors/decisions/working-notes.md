@@ -36961,7 +36961,7 @@ saying busy and the core waiting it out, the owner: "Go with b."
 **Proven by:**
 - 1: `TestChunksRunEnd_ARunTheCardRefusedASessionEndsBusyKeepingWhatItMade` (internal/node/agent);
   `TestProtocolVersion_IsRaisedWithAnyChangeToTheWire` (internal/nodeproto) records 92
-- 2: `TestHandleMakeChunks_ARunTheCardRefusedWaitsLongerEachTimeAndIsNeverGivenUpAsFailing`
+- 2: `TestHandleMakeChunks_ARunTheCardRefusedWaitsAndIsNeverGivenUpAsFailing`
   (internal/core/chunks)
 - 3: `TestHandleMakeChunks_ARunTheCardRefusedPastTheBoundIsGivenUpAsTooBusyNotAsFailing`
   (internal/core/chunks)
@@ -37855,8 +37855,30 @@ processors, the owner: "yes go ahead on option 1".
 
 **Proven by:**
 - 1: `TestHandleMakeChunks_ARunTheCardRefusedPastTheBoundIsGivenUpAsTooBusyNotAsFailing`,
-  `TestHandleMakeChunks_ARunTheCardRefusedWaitsLongerEachTimeAndIsNeverGivenUpAsFailing`
+  `TestHandleMakeChunks_ARunTheCardRefusedWaitsAndIsNeverGivenUpAsFailing`
   (internal/core/chunks)
 - 2: `TestHandleMakeChunks_AStoreTheBusyCardGaveUpIsOfferedAgainAMinuteLater` (internal/core/chunks)
+
+**Status:** Decided 2026-12-12. §1's 6 s and its waits are amended by D683.
+
+## D683 — A busy card's tries are 2 s apart and its quality is given up after 4 s of refusals, amending D682 §1
+
+**Decided** (2026-12-12), by the project owner. D682 §1 gave a store up once its runs had been
+refused for 6 s, the tries at 0, 2 and 6 s. Walked on the GPU test machine (2026-12-12, the plan
+file's "D682's walk"): each refused try took about 0.55 s of its own, so the tries came at 0, 2.58
+and 7.14 s, the store was given up 7.1 s after the first refusal, and the picture moved at another
+quality 9.0 s after it, 9.5 s after the jump: inside the 10 s the owner allows, over the 6 s the
+owner called good. The lead recommended the second wait be 2 s, where it was 4 s, at the price that
+a card busy for only 5 to 7 s loses its quality for a minute; the owner: "yes go with your
+recommendations".
+
+1. **A run its card refused waits 2 s after each refusal**, never doubled, and **its store is given
+   up once its runs have been refused for 4 s**: the tries at 0, 2 and 4 s by the clock, the third
+   refusal giving it up, about 5 s after the first on the card walked. The rest of D682 stands: what
+   giving up does, the offer again a minute later, and the resources design replacing the figures.
+
+**Proven by:**
+- 1: `TestHandleMakeChunks_ARunTheCardRefusedPastTheBoundIsGivenUpAsTooBusyNotAsFailing`,
+  `TestHandleMakeChunks_ARunTheCardRefusedWaitsAndIsNeverGivenUpAsFailing` (internal/core/chunks)
 
 **Status:** Decided 2026-12-12.

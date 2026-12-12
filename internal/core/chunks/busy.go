@@ -12,18 +12,20 @@ import (
 )
 
 // How a run its node's card refused an encode session, its sessions all open, is tried again
-// (nodeproto.RefusedBusy, D667): its job waits, at no cost of an attempt, busyCardFirstWait after the
-// first refusal of its store in a row, doubled for each after it, so a card busy with other encodes
-// is not asked again and again while its players wait; and once its store's runs have been refused
-// for busyCardGivingUp, the tries at 0, 2 and 6 s, the store is given up: its players are told the
+// (nodeproto.RefusedBusy, D667): its job waits busyCardWait, at no cost of an attempt, after each
+// refusal of its store in a row, so a card busy with other encodes is not asked again and again
+// while its players wait; and once its store's runs have been refused for busyCardGivingUp, the
+// tries at 0, 2 and 4 s, the store is given up: its players are told the
 // server has no room to make it while it makes others, as a store too slow for its node's other runs
 // is (D250 §6), and step to another quality, which a busy card's node makes on its processors (D663
-// note a). The person waits 6 s, not two minutes (D682 §1). The store is offered again
-// busyCardOfferedAgainAfter later, or sooner when a stall asks for it, its waits afresh (D682 §2): a
-// card's sessions free as its other runs end.
+// note a). The waits are not doubled: on a real card each refused try took about half a second of
+// its own, and waits of 2 s and 4 s gave the store up at 7.1 s and the picture at 9.5 s, where the
+// person is owed another result well within 10 s (D682 §1, D683). The store is offered again
+// busyCardOfferedAgainAfter later, or sooner when a stall asks for it, its refusals counted afresh
+// (D682 §2): a card's sessions free as its other runs end.
 const (
-	busyCardFirstWait         = 2 * time.Second
-	busyCardGivingUp          = 6 * time.Second
+	busyCardWait              = 2 * time.Second
+	busyCardGivingUp          = 4 * time.Second
 	busyCardOfferedAgainAfter = time.Minute
 )
 
@@ -38,17 +40,6 @@ const (
 type busyCard struct {
 	since    time.Time
 	refusals int
-}
-
-// wait is how long a run of a store whose runs the card refused this often in a row waits before its
-// next try: busyCardFirstWait doubled for each refusal after the first. Giving up at busyCardGivingUp
-// bounds it: 2 s, then 4 s, the third refusal giving the store up.
-func (busy busyCard) wait() time.Duration {
-	wait := busyCardFirstWait
-	for range busy.refusals - 1 {
-		wait *= 2
-	}
-	return wait
 }
 
 // refusedBusy records that a run of the store at dir was refused at now by its node's busy card, and
@@ -67,7 +58,7 @@ func (tracker *runTracker) refusedBusy(dir string, now time.Time) busyCard {
 // giveUpBusy forgets the run of the store at dir from first, its node's card having refused its runs
 // for busyCardGivingUp at now, and refuses the store's players (isEvicted) until it is offered again
 // busyCardOfferedAgainAfter from now (D682 §2). Its refusals in a row end, so a try once it is offered
-// again waits afresh from busyCardFirstWait.
+// again is its store's first refusal.
 func (tracker *runTracker) giveUpBusy(dir string, first int, now time.Time) {
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
@@ -87,8 +78,8 @@ func (tracker *runTracker) notBusy(dir string) {
 
 // waitOutBusyCard answers a run its node refused because its card's encode sessions are all open
 // (nodeproto.RefusedBusy): never counted as FFmpeg failing at its chunk (recordFailure), so a busy
-// card gives nothing up for good. Its job waits, at no cost of an attempt, the store's next wait
-// (busyCard.wait), which its players' asks do not bring forward; at busyCardGivingUp its store is
+// card gives nothing up for good. Its job waits, at no cost of an attempt, busyCardWait,
+// which its players' asks do not bring forward; at busyCardGivingUp its store is
 // given up (giveUpBusy) and the job ends, its players told at their next ask (ErrNoRoomToMake) until
 // the store is offered again. Each refusal is logged at info, the card being busy, not broken; the
 // giving up is warned of, a player having been stopped (go.md §10).
@@ -110,9 +101,8 @@ func (service *Service) waitOutBusyCard(
 				"offeredAgainAt", now.Add(busyCardOfferedAgainAfter))...)
 		return jobs.MarkPermanent(refused)
 	}
-	wait := busy.wait()
 	service.logger.InfoContext(ctx, "a node's card refused a run of chunks an encode session, its sessions "+
 		"all open; the run is tried again after a wait",
-		append(attributes, slogx.EventKey, "chunkRunCardBusy", "waitMs", wait.Milliseconds())...)
-	return jobs.Snooze(refused, now.Add(wait))
+		append(attributes, slogx.EventKey, "chunkRunCardBusy", "waitMs", busyCardWait.Milliseconds())...)
+	return jobs.Snooze(refused, now.Add(busyCardWait))
 }

@@ -687,7 +687,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D679](working-notes.md#d679--check-pr-runs-every-tier-to-its-end-and-each-part-of-revert-red-waits-only-for-the-tier-its-probes-run) check-pr runs every tier to its end, and each part of revert-red waits only for the tier its probes run
 - [D680](working-notes.md#d680--ci-runs-each-part-as-a-job-of-its-own-a-releases-commit-is-tested-before-its-tag-and-a-tags-push-tests-nothing-again) CI runs each part as a job of its own, a release's commit is tested before its tag, and a tag's push tests nothing again
 - [D681](working-notes.md#d681--a-turns-end-blocks-on-make-checks-quick-part-its-browser-steps-run-after-it-in-the-background) A turn's end blocks on make check's quick part; its browser steps run after it in the background
-- [D682](working-notes.md#d682--a-card-that-stays-busy-gives-its-quality-up-after-about-6-s-and-the-quality-is-offered-again-a-minute-later-amending-d667-3) A card that stays busy gives its quality up after about 6 s, and the quality is offered again a minute later, amending D667 §3
+- [D682](working-notes.md#d682--a-card-that-stays-busy-gives-its-quality-up-after-about-6-s-and-the-quality-is-offered-again-a-minute-later-amending-d667-3) A card that stays busy gives its quality up after about 6 s, and the quality is offered again a minute later, amending D667 §3 — *revisited by D683*
+- [D683](working-notes.md#d683--a-busy-cards-tries-are-2-s-apart-and-its-quality-is-given-up-after-4-s-of-refusals-amending-d682-1) A busy card's tries are 2 s apart and its quality is given up after 4 s of refusals, amending D682 §1
 
 ## Archived
 
