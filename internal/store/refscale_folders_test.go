@@ -12,15 +12,14 @@ import (
 // D671 §3: a place's library is read from the folders alone, so every list asks, of each place, for
 // no live folder deeper above it. The build measures that at production's size before taking it as
 // cheap enough: the reference library, with six libraries over eleven folders, some inside others',
-// times each list's first page, best of nine, before step 0117 and after every step. A list slower
-// by more than a fifth and by more than slowerAllowed fails, which would ask the owner for a stored
-// column instead (D671 §3); below slowerAllowed the wall clock's noise is larger than the
-// difference. Step 0117's own view failed it on CI's machine alone, the series' progress page 29%
-// slower there and 8% here; step 0118's, which keeps the folders' bounds in an index, runs that page
-// faster than before either.
+// counts the database pages each list's first page reads (pagesRead) before step 0117 and after
+// every step. A list reading over a fifth more fails, which would ask the owner for a stored column
+// instead (D671 §3). The comparison was of the wall clock's times until step 0117's own view failed
+// it on CI's machine alone, the series' progress page 29% slower there and 8% here: pages read are
+// the same on every machine, and the times are logged beside them (the owner, 2026-12-12). Step
+// 0118, which keeps the folders' bounds in an index, runs that page faster than before either.
 func TestReferenceScale_ListsStayAsFastWithTheDeepestFolderOwningAPlace(t *testing.T) {
 	t.Parallel()
-	const slowerAllowed = 5 * time.Millisecond
 	steps, err := Steps()
 	if err != nil {
 		t.Fatal(err)
@@ -52,24 +51,38 @@ func TestReferenceScale_ListsStayAsFastWithTheDeepestFolderOwningAPlace(t *testi
 	if got[0][0] != "11" || got[0][1] != "6" {
 		t.Fatalf("the folders and their libraries are %v; want 11 of 6", got)
 	}
-	timed := func() map[string]time.Duration {
-		best := map[string]time.Duration{}
-		for name, page := range referencePages(t, database, database.readers) {
-			best[name] = bestOf(t, name, 9, page)
-		}
-		return best
+	type cost struct {
+		pagesRead int
+		best      time.Duration
 	}
-	without := timed()
+	// On a reading connection of its own, closed before the next steps run.
+	measured := func() map[string]cost {
+		reader, connErr := database.readers.Conn(t.Context())
+		if connErr != nil {
+			t.Fatal(connErr)
+		}
+		defer func() {
+			if closeErr := reader.Close(); closeErr != nil {
+				t.Errorf("closing the reading connection: %v", closeErr)
+			}
+		}()
+		costs := map[string]cost{}
+		for name, page := range referencePages(t, database, reader) {
+			costs[name] = cost{pagesRead: pagesRead(t, reader, name, page), best: bestOf(t, name, 3, page)}
+		}
+		return costs
+	}
+	without := measured()
 	if err = database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
 		t.Fatal(err)
 	}
-	with := timed()
-	for name, after := range with {
+	for name, after := range measured() {
 		was := without[name]
-		t.Logf("%s: %v before step 0117, %v after every step", name, was, after)
-		if after > was+was/5 && after > was+slowerAllowed {
-			t.Errorf("%s took %v after every step, %v before step 0117: slower by more than a fifth and %v "+
-				"(D671 §3)", name, after, was, slowerAllowed)
+		t.Logf("%s: %d pages read (%v) before step 0117, %d (%v) after every step", name, was.pagesRead, was.best,
+			after.pagesRead, after.best)
+		if after.pagesRead > was.pagesRead+was.pagesRead/5 {
+			t.Errorf("%s read %d database pages after every step, %d before step 0117: over a fifth more "+
+				"(D671 §3)", name, after.pagesRead, was.pagesRead)
 		}
 	}
 }
