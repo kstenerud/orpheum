@@ -375,6 +375,9 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // And 2026-12-12, 675 to 676 kB: the Cast events a failed cast reports to the core's log (VQ482;
 // cast-attempt-events.ts) brought it to 675.2. The owner, the same day: the ceilings were set by
 // what the apps weighed then and have no other basis, and the beta's features will grow them.
+// During the beta a small, meant growth is raised by whoever makes it, with its reason here; a big
+// jump is looked into first for a cause that can be removed (a dependency nobody meant to pull in,
+// code that belongs behind an `import()`), and goes to the owner only when none is found.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
