@@ -151,6 +151,7 @@ All of it was gathered **2026-09-17** unless a document says otherwise.
 | [refused-roots-2026-12-07.md](refused-roots-2026-12-07.md) | (2026-12-07) A library folder its media node refuses: the Libraries page already says so, a person's scan still asks the node, and the log proposal E1's two leftovers (a path in an error's text, `foldersListRefused` at WARN). Inventory R24 and R31. |
 | [flaky-tests-2026-12-07.md](flaky-tests-2026-12-07.md) | (2026-12-07) R23's four flaky tests: the discovery holder's test and portBinds' test diagnosed and mended in the tests (a log line matched early, a UDP port never checked), rtcapi's share test not reproduced, Firefox's Up next click reproduced under load but not settled, with what would settle each |
 | [compiler-stale-reads-2026-12-09.md](compiler-stale-reads-2026-12-09.md) | (2026-12-09) An audit for values read as a page draws that the React Compiler (D650) keeps stale: four fixed (a paused film's "Ends at", a page loading again, notes off the film's stage, the frame-timing sample), eight lesser ones left and listed. |
+| [test-audit-2026-12-12.md](test-audit-2026-12-12.md) | (2026-12-12) The test audit after v0.8.41's three hours of CI cycles: where the gates' time goes here and on CI, why failures arrive late and one at a time, and the changes proposed, merged from [its Go half](test-audit-go-2026-12-12.md), [its web half](test-audit-web-2026-12-12.md) and [what others do](test-audit-practice-2026-12-12.md). Nothing built. |
 
 ## Method and its limits
 
