@@ -26,6 +26,14 @@ import { promisify } from "node:util";
 /** How long a film no run has used is kept, in days: a changed film's old copy goes after this. */
 const keptForDays = 14;
 
+/**
+ * How old a film put in a library says it is, in milliseconds. The core leaves a video whose
+ * modified time is under half a minute old for a later scan, as one still being copied (D669 §1),
+ * so a film put with the time of its copy kept each worker's first film test waiting about a
+ * minute: the half minute, then the title page's next poll.
+ */
+const putFilmAgeMs = 60 * 60 * 1000;
+
 const run = promisify(execFile);
 
 /** FFmpeg's version line, read once a run: another FFmpeg may make another film. */
@@ -78,7 +86,7 @@ export class FilmCache {
 
   /**
    * Puts at target the film FFmpeg makes from ffmpegArguments: the kept one when there is one,
-   * else made, kept, and then put there.
+   * else made, kept, and then put there. The film put says it was written putFilmAgeMs ago.
    */
   async put(ffmpeg: string, ffmpegArguments: readonly string[], target: string): Promise<void> {
     const kept = path.join(
@@ -101,6 +109,8 @@ export class FilmCache {
       await making;
     }
     copyFileSync(kept, target, constants.COPYFILE_FICLONE);
+    const written = new Date(Date.now() - putFilmAgeMs);
+    utimesSync(target, written, written);
   }
 
   /** Makes at kept the film FFmpeg makes from ffmpegArguments. */

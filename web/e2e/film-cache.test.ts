@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -50,5 +58,20 @@ describe("FilmCache", () => {
     await cache.put(ffmpeg, ["-i", "same"], path.join(scratch, "b.mp4"));
     expect(readFileSync(path.join(scratch, "runs"), "utf8")).toBe("run\n");
     expect(readFileSync(path.join(scratch, "b.mp4"), "utf8")).toBe("film\n");
+  });
+
+  it("puts a film as one written long before the one it keeps, made or kept", async () => {
+    const { scratch, ffmpeg, cache } = scratchWithFakeFfmpeg();
+    const targets = [path.join(scratch, "a.mp4"), path.join(scratch, "b.mp4")];
+    for (const target of targets) {
+      await cache.put(ffmpeg, ["-i", "same"], target);
+    }
+    const [keptName] = readdirSync(path.join(scratch, "kept"));
+    const keptAtMs = statSync(path.join(scratch, "kept", keptName ?? "")).mtimeMs;
+    // The core takes a video as settled once its modified time is half a minute old (D669 §1).
+    const settledAfterMs = 30_000;
+    for (const target of targets) {
+      expect(keptAtMs - statSync(target).mtimeMs).toBeGreaterThan(settledAfterMs);
+    }
   });
 });
