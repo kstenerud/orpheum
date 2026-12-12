@@ -52,7 +52,10 @@ STORE_SCHEMA = "internal/store/cache/schema.sql"
 # suffix in Python is a borrowed idiom that only ever matched the wrong file.
 PY_TEST = re.compile(r"(^|/)tests/")
 
-TS_TEST = re.compile(r"\.test\.tsx?$")
+# A web test is `*.test.ts(x)`, and its helpers `test-*.ts(x)`: the name vitest's coverage and
+# dependency-cruiser already take for test support (web/vitest.config.ts, web/.dependency-cruiser.cjs).
+# A helper added for browser-mode tests alone had no plain test to run (check-pr, 2026-12-12).
+TS_TEST = re.compile(r"(\.test\.tsx?|(^|/)test-[^/]*\.tsx?)$")
 
 # A shell script is run by the Python tests that name it, as the install script and build.sh are;
 # with no such kind, a fix to one alone was a blind spot (01827a66, 2026-10-18).

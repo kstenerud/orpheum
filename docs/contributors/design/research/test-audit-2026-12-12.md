@@ -153,6 +153,11 @@ Each is the owner's to accept, change or refuse.
 5. **A slow-machine pass here, at a batch's close:** the test tiers once inside a container held to
    CI's four cores. It would have shown the cast test; it would not have shown the reference
    scale's red, which was the machine's memory, not its core count. T5 covers that one.
+   **Not built (the owner, 2026-12-12: "go with your recommendations").** Held to four cores
+   (`taskset -c 0-3`), the browser-mode tests all pass, 1588 of them, in 316 s where twelve cores
+   take about 150 s; the end-to-end tier was not run so. T6's lint closes the class in browser
+   mode and CI runs before the tag (B4), so a red there costs a round trip, never a release. A CI
+   red that looks like the machine's speed is reproduced by hand with the same hold.
 6. **CI stops repeating itself:** no branch gates on a tag, and the end-to-end tier once per job.
 
 ### C. Make the runs shorter
@@ -176,7 +181,7 @@ Each is the owner's to accept, change or refuse.
 | A commit (`make spot`) | tests of what changed, 23 s | unchanged |
 | A turn's end (`make check`) | everything quick, then browser mode, then the end-to-end specs reached; 122 s median, often 4 min | the quick part alone blocks the turn; the two browser steps run after it in the background and their failure blocks the next turn's end |
 | A batch (`make check-pr`) | tiers in order, stopping at a red one | every tier to its end, side by side (A2, C9) |
-| A batch's close | check-pr | check-pr, then the slow-machine pass (B5) |
+| A batch's close | check-pr | unchanged (B5 is not built) |
 | A release | CI runs everything again, serially, after the tag | CI runs once, before the tag, as separate jobs (A1, B4) |
 | Nightly | CI on GitHub's `main`, which is the last release | of use only if `main` is pushed between releases; the owner's choice |
 

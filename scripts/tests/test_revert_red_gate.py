@@ -30,6 +30,10 @@ class RevertRed(unittest.TestCase):
         self.assertFalse(rr.is_test_file("internal/core/testutility.go"))
         self.assertTrue(rr.is_test_file("web/packages/sdk/src/pick.test.ts"))
         self.assertFalse(rr.is_test_file("web/packages/sdk/src/pick.ts"))
+        # The web's test helpers, by the name its other tools take for them.
+        self.assertTrue(rr.is_test_file("web/apps/web/src/test-at-rest.ts"))
+        self.assertTrue(rr.is_test_file("web/apps/web/src/test-walk.tsx"))
+        self.assertFalse(rr.is_test_file("web/apps/web/src/latest-pick.ts"))
         self.assertEqual(rr.scope_for("internal/core/api/x.go"), ["go", "test", "-failfast", "./internal/core/api/..."])
         self.assertEqual(rr.scope_for("web/apps/web/src/App.tsx"),
                          ["npx", "--prefix", "web", "vitest", "related", "--run", "--passWithNoTests", "--root", "web",
