@@ -13,6 +13,7 @@ import "./film-player.css";
 import { describe, expect, it } from "vitest";
 
 import { FilmShapeContext, FilmStage } from "./film-stage.tsx";
+import { measuredAtRest } from "./test-at-rest.ts";
 import { mount } from "./test-dom.tsx";
 
 /** A picture four times as tall as it is wide: a video takes its shape from its poster, unplayed. */
@@ -107,10 +108,15 @@ describe("the player's stage, laid out by a real browser", () => {
       </div>,
     );
     try {
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      const [told, known, untold] = [
-        ...mounted.container.querySelectorAll<HTMLElement>(".film-player__stage"),
-      ].map((stage) => stage.getBoundingClientRect());
+      const stages = (): DOMRect[] =>
+        [...mounted.container.querySelectorAll<HTMLElement>(".film-player__stage")].map((stage) =>
+          stage.getBoundingClientRect(),
+        );
+      // Once the video with a poster has read its shape from it, however long the poster takes, and
+      // the stages stand still: not after a guess of 200 ms.
+      await expect.poll(() => stages()[1]?.height ?? 0).toBeGreaterThan(480);
+      await measuredAtRest(expect, () => stages().map(({ width, height }) => ({ width, height })));
+      const [told, known, untold] = stages();
       expect(told?.width).toBe(640);
       expect(told?.height).toBe(480);
       expect(known?.height).toBeGreaterThan(480);

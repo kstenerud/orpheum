@@ -18,6 +18,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { createNavigation } from "./navigation.ts";
 import type { Services } from "./services.ts";
+import { measuredAtRest } from "./test-at-rest.ts";
 import { fakePlace, testServices } from "./test-services.tsx";
 import {
   filmDetail,
@@ -144,10 +145,13 @@ describe.each(screens)("the app by a remote's keys, on $name", ({ width, height 
     await expect.poll(() => isDrawn(".poster-grid .poster-card__link")).toBe(true);
     const tileOf65 = (): HTMLElement | null =>
       document.querySelector<HTMLElement>('.poster-grid a[href="/series/265"]');
-    for (let tries = 0; tries < 20 && tileOf65() === null; tries += 1) {
-      window.scrollTo({ top: document.documentElement.scrollHeight });
-      await new Promise((settled) => setTimeout(settled, 50));
-    }
+    // Down the list until its tile is drawn, however long the pages take to come.
+    await expect
+      .poll(() => {
+        window.scrollTo({ top: document.documentElement.scrollHeight });
+        return tileOf65() !== null;
+      })
+      .toBe(true);
     tileOf65()?.focus();
     await expect.poll(focusedTile).toBe("Series 65");
     await userEvent.keyboard("{Enter}");
@@ -157,7 +161,12 @@ describe.each(screens)("the app by a remote's keys, on $name", ({ width, height 
     // In view once the rows around it, laid out at an estimate until near (browse.css), took their
     // own height: in Firefox the tile first scrolled to then moved some 90 pixels below the screen.
     await expect.poll(isFocusInView).toBe(true);
-    await new Promise((settled) => requestAnimationFrame(settled));
+    // At rest, not a frame on: the rows near it may take their height in any later frame.
+    await measuredAtRest(expect, () => ({
+      tileTop: document.activeElement?.getBoundingClientRect().top,
+      top: window.scrollY,
+      height: document.documentElement.scrollHeight,
+    }));
     expect(isFocusInView()).toBe(true);
   });
 });
