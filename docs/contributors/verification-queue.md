@@ -5405,6 +5405,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
   **D684 is built** (the core tells the sender's page its guest receiver is ready, over the page's
   live connection, and the page takes that or the Cast session's word, whichever comes first): the
   next round on the Mac checks it, its page's Cast events then saying `heard ready (core)`.
+  **Round 3, 2026-12-12, with D684 on staging: the Mac's cast started.** The Pixel cast file 213 from
+  19:27:55 UTC; the owner cast from the Mac at 19:28:18: the guest receiver signed in for the Mac's
+  page, the core told one page of the Mac's (`guestReadyTold`, `pagesTold=1`), and the cast started
+  48 ms after (`castStarted`), the owner's film playing on the television. The receiver answered
+  ready over Cast in the same second, to three senders; a cast that starts reports no Cast events,
+  so the log does not say which word the page took. The Pixel's cast ended as the receiver went to
+  the Mac's (`receiverGone`), as it should. The first fault did not recur; the second (Chrome
+  keeping an entry after a page gives up) was not met, no cast having failed. Staging's log: the
+  lead's cache, `vq482/round3.log`.
 - [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed
