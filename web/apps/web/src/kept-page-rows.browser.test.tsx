@@ -138,4 +138,23 @@ describe("Home's rows, laid out only near the screen (D637)", () => {
     });
     expect(card?.getBoundingClientRect().top).toBe(left.cardTop);
   });
+
+  // Firefox takes a skipped scroll container's own padding out of the height it remembers
+  // (idiosyncrasies.md): the row's room for the focus ring is its cards' margin, so the row skipped
+  // is as tall as the row drawn, and the page above a window's place keeps its length.
+  it("keeps a row as tall skipped as it was drawn", async () => {
+    await page.viewport(960, 480);
+    walking = await mountApp(walkServices(answers, "/"));
+    await expect.poll(() => isDrawn(`${LAST_ROW} a`)).toBe(true);
+    const rowHeight = (): number | undefined =>
+      document.querySelector(`${LAST_ROW} .poster-row`)?.getBoundingClientRect().height;
+    window.scrollTo({ top: document.documentElement.scrollHeight, left: 0 });
+    await expect.poll(() => isRowLaidOut(LAST_ROW)).toBe(true);
+    const drawn = await measuredAtRest(expect, rowHeight);
+    expect(drawn).toBeGreaterThan(0);
+    window.scrollTo({ top: 0, left: 0 });
+    await expect.poll(() => isRowLaidOut(LAST_ROW)).toBe(false);
+    // To the pixel: the row is measured against itself.
+    expect(await measuredAtRest(expect, rowHeight)).toBe(drawn);
+  });
 });
