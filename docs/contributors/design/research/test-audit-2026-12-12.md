@@ -7,8 +7,10 @@
 **Status:** findings and proposals. T1 and T2 are built (the owner, 2026-12-12), measured on the
 development machine: the end-to-end tier 144 s where it took about 370 s, the two reference-scale
 tests 18 s together where the store's integration tests took about 150 s. With the fill at 11 s the
-two tests keep a fill each. A1, A2, B4 and B6 are built as D679 and D680; CI's jobs first run at
-the next push. Every other change to a gate or a test's assertion waits for the
+two tests keep a fill each. A1, A2, B4 and B6 are built as D679 and D680. CI's jobs first ran on
+the push of "build(deps): Go 1.26.12, for five standard-library advisories our code reaches": every
+job passed, 19 minutes from push to end, the slowest job the lints and Go tests (749 s of its 884 s,
+on a new toolchain's empty caches), and each job's setup 90 to 240 s. Every other change to a gate or a test's assertion waits for the
 owner's word.
 **Read from:** `main` at "test(web): the skipped row's test presses until a card has focus, not the
 row's See all".
