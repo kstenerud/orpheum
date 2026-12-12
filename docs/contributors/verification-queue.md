@@ -5519,7 +5519,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
     instant, the playback opened again 0.06 s later and played from 14.671 s half a second after the
     error, nothing pressed: "It hiccuped at 15s but continued playing."
 
-- [ ] **VQ488** — A film asked for again while it plays takes over with no step back: the next,
+- [x] **VQ488** — A film asked for again while it plays takes over with no step back: the next,
   readied out of sight, waits ahead of the one on screen until the one on screen reaches its place,
   and only then is the one on screen paused and the next played ("fix(web): a hand-over while
   playing waits for the one on screen to reach the next, so the film never steps back"). The owner,
@@ -5544,3 +5544,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
     on the Mac; what the code allows is that the next starts from paused as the one on screen is
     paused, so it stands a start's length behind, and that it waits at opacity 0, which a browser
     may not keep a frame painted for.
+  - 2026-12-12, the owner, on that: accepted as it is. "The slight glitching when changing sound
+    modes isn't really a huge deal. People generally expect that on this sort of thing. I'd rather
+    not do things that could hurt performance on weaker hardware. I'm happy with us doing a
+    best-effort solution." So the hand-over stays as built: no second video playing beside the
+    first, no further tuning. Closed.
