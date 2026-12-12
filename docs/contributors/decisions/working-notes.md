@@ -37273,6 +37273,14 @@ the same day.
 - 11: library-pages.test.tsx, libraries.test.tsx (web/apps/web),
   `TestLibraries_AWatchedFolderSaysTheFolderAboveItOrWhyItsNodeSaysNothing` (internal/core/api)
 
+**Note on §3 (the owner, 2026-12-12: "ok go ahead").** Step 0117's view built each folder's two
+path bounds anew for every place and folder, and the page of series' progress was 29% slower on CI's
+machine, which §3's measure refused. Step 0118 keeps the bounds in an index over the live folders
+(`library_root_bounds`) and the view takes the deepest folder above a place in one seek; that page
+is faster than before step 0117. The index holds only what a folder's row says and the database
+keeps it, so §3 stands: a library's folders are still the only record of what it covers, and there
+is no derived table to rebuild or to drift.
+
 ## D672 — A hello refused for a key is asked about before the page reloads, and a page of the client served says so and reloads nothing, amending D670 §3
 
 **Decided** (2026-12-10), by the project owner, on the lead's proposal (the owner: "yes"). Under
