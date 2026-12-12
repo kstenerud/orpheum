@@ -7428,7 +7428,8 @@ than a second to start. Otherwise it looks like noise as it appears for 100ms an
 For later; not built. What the code says now: a film waiting for data shows its spinner after 500 ms
 (`spinnerAfterMs`, web/apps/web/src/film-waiting.ts). Which path showed it for 100 ms on a jump (a
 seek's or a start's own spinner, not that wait) is to find first, then every path takes the one
-second.
+second. The owner, told of the 500 ms (2026-12-12): "I think even 500ms is too quick. Let's make it 1s all
+around." So the waiting film's 500 ms becomes one second too.
 
 ## Next batch: posters drawn too big on some screens (the owner, 2026-12-12)
 
