@@ -37915,3 +37915,39 @@ with option 1".
   was handed, starts nothing)
 
 **Status:** Decided 2026-12-12.
+
+## D685 — A receiver that would stop asks its sender to stop it, so Chrome removes the entry it holds, amending D661
+
+**Decided** (2026-12-12), by the project owner. Under D661 a page finished with a Cast session
+sends `done` and leaves, and the receiver stops itself. VQ482's third round (2026-12-12): the owner
+took a Chromecast's cast over from another person's phone in Chrome on a Mac, stopped it from the
+page, the TV went home at once, and Chrome still offered "Stop casting" for the device and would
+not cast to it again. Chrome's own log (`chrome://media-router-internals`) and its source
+(`cast_activity_manager.cc`) give the cause: Chrome held an entry for the phone's cast ("Adding
+non-local route"), made a second for the page's launch, and, taking a launch to replace what ran,
+kept the first as the one the receiver's next "session removed" removes. The application was the
+same and nothing was removed then; when the receiver later stopped, the first entry went and the
+page's own stayed for good. A leave never removes an entry; only a stop the page asks for does
+(idiosyncrasies.md). Offered (1) the page stopping the session where its own cast is stopped, or
+(2) leaving it: the owner, "option 1".
+
+1. **The receiver still decides, and where it would stop it first asks to be stopped.** At a
+   `done` at which D661 §2 has it stop, it stops its cast as before and answers
+   `{"type": "stopMe", "deviceId": N}` on the Cast namespace, N the device the `done` named, if any;
+   it stops the application itself two seconds later if it still runs then. At a `done` at which
+   it stays, it answers nothing, as before.
+2. **The page that sent the `done` stops the session at that word**: hearing `stopMe` for the
+   device it named (or naming none, any) within a second of its `done`, it ends the Cast session
+   with `endSession(true)`; hearing none, it leaves with `endSession(false)` as before. So a page
+   whose cast another sender took over still cannot stop the other's cast: the receiver, serving
+   another device, never asks it to.
+3. **Version skew is accepted**, as D661 §5: a page from before this leaves, and the receiver
+   stops itself two seconds after its `done`; a receiver from before this stops at once and says
+   nothing, and the page leaves.
+4. **Not covered:** the entry Chrome keeps for a page that left while the receiver stayed for
+   another sender, and for a cast that failed after joining; the older receiver of D661 §4 is
+   stopped as before.
+
+**Proven by:** written with the build.
+
+**Status:** Decided 2026-12-12.

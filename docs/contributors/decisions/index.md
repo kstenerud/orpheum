@@ -666,7 +666,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D658](working-notes.md#d658--a-subtitle-style-is-chosen-for-a-film-or-a-series-with-a-default-for-each-device-amending-d616) A subtitle style is chosen for a film or a series, with a default for each device, amending D616
 - [D659](working-notes.md#d659--simple-stands-a-line-where-its-alignment-puts-it-amending-d653-and-d654s-placed-lines) Simple stands a line where its alignment puts it, amending D653 and D654's placed lines — *revisited by D660*
 - [D660](working-notes.md#d660--simple-moves-a-placed-line-clear-of-one-it-would-overlap-best-effort-amending-d659) Simple moves a placed line clear of one it would overlap, best effort, amending D659
-- [D661](working-notes.md#d661--a-sender-tells-the-receiver-it-is-done-and-the-receiver-alone-stops-amending-d634-and-d552d554) A sender tells the receiver it is done, and the receiver alone stops, amending D634 and D552–D554
+- [D661](working-notes.md#d661--a-sender-tells-the-receiver-it-is-done-and-the-receiver-alone-stops-amending-d634-and-d552d554) A sender tells the receiver it is done, and the receiver alone stops, amending D634 and D552–D554 — *revisited by D685*
 - [D662](working-notes.md#d662--a-run-measured-too-slow-is-the-one-cut-and-a-player-asking-its-chunk-is-moved-down-at-once-amending-d250-6-and-d625-2) A run measured too slow is the one cut, and a player asking its chunk is moved down at once, amending D250 §6 and D625 §2
 - [D663](working-notes.md#d663--a-nodes-picture-is-decoded-scaled-and-encoded-on-its-gpu-wherever-it-has-one-vaapi-before-quick-sync-amending-d332-1) A node's picture is decoded, scaled and encoded on its GPU wherever it has one: VAAPI before Quick Sync, amending D332 §1 — *revisited by D667, D668*
 - [D664](working-notes.md#d664--of-a-files-places-the-one-that-says-most-about-it-speaks-for-it-and-decides-the-library-that-files-it-amending-d363-5-and-9) Of a file's places, the one that says most about it speaks for it and decides the library that files it, amending D363 §5 and §9
@@ -690,6 +690,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D682](working-notes.md#d682--a-card-that-stays-busy-gives-its-quality-up-after-about-6-s-and-the-quality-is-offered-again-a-minute-later-amending-d667-3) A card that stays busy gives its quality up after about 6 s, and the quality is offered again a minute later, amending D667 §3 — *revisited by D683*
 - [D683](working-notes.md#d683--a-busy-cards-tries-are-2-s-apart-and-its-quality-is-given-up-after-4-s-of-refusals-amending-d682-1) A busy card's tries are 2 s apart and its quality is given up after 4 s of refusals, amending D682 §1
 - [D684](working-notes.md#d684--the-core-tells-a-senders-page-that-its-guest-receiver-is-ready-over-the-pages-own-live-connection-amending-d465) The core tells a sender's page that its guest receiver is ready, over the page's own live connection, amending D465
+- [D685](working-notes.md#d685--a-receiver-that-would-stop-asks-its-sender-to-stop-it-so-chrome-removes-the-entry-it-holds-amending-d661) A receiver that would stop asks its sender to stop it, so Chrome removes the entry it holds, amending D661
 
 ## Archived
 
