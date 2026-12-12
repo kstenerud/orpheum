@@ -17,6 +17,12 @@ endif
 .DEFAULT_GOAL := help
 MAKEFLAGS += --no-print-directory
 .DELETE_ON_ERROR:
+# No dry run, touch or question run: under -n, -t or -q make still runs every recipe line that names
+# $(MAKE), and those here record passes (area_stamp.py, check_pr_steps.py) and empty the browser map,
+# so `make -n check` recorded the gate scripts' tests as passed, unrun (the owner, 2026-12-12).
+ifneq ($(findstring n,$(filter-out -%,$(firstword $(MAKEFLAGS))))$(findstring t,$(filter-out -%,$(firstword $(MAKEFLAGS))))$(findstring q,$(filter-out -%,$(firstword $(MAKEFLAGS)))),)
+$(error make -n, -t and -q are refused here: recipe lines that name make run for real under them and record passes of steps that never ran. Read the recipe instead)
+endif
 
 # Tests run hermetically (D190): the same clock zone, locale and git configuration on every
 # machine, so a test cannot pass on the developer's box and fail in CI for reasons of taste.

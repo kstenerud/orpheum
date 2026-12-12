@@ -565,6 +565,22 @@ def mock_argv(argv: list[str]):
         sys.argv = saved
 
 
+
+class NoDryRun(unittest.TestCase):
+    def test_make_refuses_a_dry_touch_or_question_run_which_would_record_passes_of_steps_never_run(self):
+        # Under -n make still runs each recipe line naming $(MAKE): area_stamp.py then recorded the
+        # gate scripts' tests as passed on a tree they never ran on (the owner, 2026-12-12).
+        env = {name: value for name, value in os.environ.items()
+               if name not in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES")}
+        for flag in ("-n", "-t", "-q", "-kn"):
+            done = subprocess.run(["make", flag, "help"], cwd=ROOT, env=env, capture_output=True, text=True, check=False)
+            self.assertNotEqual(done.returncode, 0, flag)
+            self.assertIn("refused here", done.stderr, flag)
+        for flags in ([], ["-k", "-j2", "--output-sync=target", "BASE=nqt"]):
+            done = subprocess.run(["make", *flags, "help"], cwd=ROOT, env=env, capture_output=True, text=True, check=False)
+            self.assertEqual(done.returncode, 0, (flags, done.stderr))
+
+
 if __name__ == "__main__":
     unittest.main()
 

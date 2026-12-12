@@ -77,6 +77,10 @@ runs it.
 
 ## 4. The `make check` contract
 
+**No dry run.** `make -n`, `-t` and `-q` are refused: make runs every recipe line that names
+`$(MAKE)` under them, and such lines here record a step's pass, so a dry run of the gate recorded
+the gate scripts' tests as passed, unrun (the owner, 2026-12-12). Read the recipe instead.
+
 `make check` is the fast gate. CI runs it, as jobs of its own (D680), and the Stop hook runs it in
 two parts: `make check-turn`, everything but its two browser steps, blocks the turn, and `make
 check-browser` runs those after it in the background, their failure blocking the next turn's end
