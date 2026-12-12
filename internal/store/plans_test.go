@@ -195,74 +195,20 @@ func wholeReadsAllowed() map[string]string {
 		// library_place: the library folders on its node, a handful, read whole (D363).
 		folders = "a household has a handful of library folders, those on a place's node read whole for " +
 			"whether they cover it (D363): "
-		// nested is library_place's read of which live folders lie inside another, every library
-		// folder read whole once for the statement, a handful, so that a place pays one look among its
-		// own folder's (D671 §3; refscale_folders_test.go measured a look for each place a fifth slower).
-		nested = "a household has a handful of library folders, read whole once for which lie inside " +
-			"another (D671): "
 	)
 	return map[string]string{
-		// Lists reading library_place, by version_library or directly: nested's read alone.
-		"CountFilmsListed":      nested + "the libraries owning its places",
-		"CountLibraryFilings":   nested + "the libraries owning its places",
-		"CountOrderingMembers":  nested + "the libraries owning its places",
-		"CountOtherListed":      nested + "the libraries owning its places",
-		"IsFileInSystemLibrary": nested + "the libraries owning its places",
-		"IsFileReached":         nested + "the libraries owning its places",
+		// The folder changes' reads (D671): library_place itself reads no table whole since step 0118.
+		"GetLiveFolderLibraryName": few + "its library folders, read whole for the one at a node's path",
 		"cache.ListUnownedFileRecords": "the files no library owns, few but for a folder retired, read whole " +
 			"to bring the record up to persistent.db's after each folder change and at start (D671 section 9)",
 		"cache.ListUnownedFilesNotYetEvictable": "the files no library owns, few but for a folder retired, " +
 			"read whole by the artwork ceiling's sweep under pressure (D671 section 9)",
-		"ListOwnersOfFilesUnder": nested + "the libraries owning the places a folder change previews (D671 section 6)",
-		"ListTitlesFiledUnder":   nested + "the titles filed under a folder a change previews (D671 section 6)",
-		"ListUnownedFiles": nested + "every live place, after each folder change and at start, for those " +
-			"no library owns (D671 section 9)",
-		"ListEpisodesNotInOrdering":            nested + "the libraries owning its places",
-		"ListFileWorks":                        nested + "the libraries owning its places",
-		"ListFilesPage":                        nested + "the libraries owning its places",
-		"ListFilesToReadThrough":               nested + "the libraries owning its places",
-		"ListFilmsByAdded":                     nested + "the libraries owning its places",
-		"ListFilmsByAddedAscending":            nested + "the libraries owning its places",
-		"ListFilmsByName":                      nested + "the libraries owning its places",
-		"ListFilmsByNameDescending":            nested + "the libraries owning its places",
-		"ListFilmsByReleased":                  nested + "the libraries owning its places",
-		"ListFilmsByReleasedAscending":         nested + "the libraries owning its places",
-		"ListFilmsUndated":                     nested + "the libraries owning its places",
-		"ListFirstEpisodes":                    nested + "the libraries owning its places",
-		"ListLibrariesOfFile":                  nested + "the libraries owning its places",
-		"ListLibraryNFOBodies":                 nested + "the libraries owning its places",
-		"ListLibraryRecordedTimes":             nested + "the libraries owning its places",
-		"ListLibraryVersionWorks":              nested + "the libraries owning its places",
-		"ListLiveFileIDsOfLibrary":             nested + "the libraries owning its places",
-		"ListLiveFileLocationsOfSeries":        nested + "the libraries owning its places",
-		"ListLiveFileLocationsOfWorks":         nested + "the libraries owning its places",
-		"ListOrderingMemberFilesWithPositions": nested + "the libraries owning its places",
-		"ListOtherByAdded":                     nested + "the libraries owning its places",
-		"ListOtherByAddedAscending":            nested + "the libraries owning its places",
-		"ListOtherByFileName":                  nested + "the libraries owning its places",
-		"ListOtherByFileNameDescending":        nested + "the libraries owning its places",
-		"ListOtherByName":                      nested + "the libraries owning its places",
-		"ListOtherByNameDescending":            nested + "the libraries owning its places",
-		"ListOtherByRecorded":                  nested + "the libraries owning its places",
-		"ListOtherByRecordedAscending":         nested + "the libraries owning its places",
-		"ListOtherVideosOfLibrary":             nested + "the libraries owning its places",
-		"ListRecentPlayPositions":              nested + "the libraries owning its places",
-		"ListSeasonEpisodeDetails":             nested + "the libraries owning its places",
-		"ListSeriesByProviderID":               nested + "the libraries owning its places",
-		"ListSeriesEpisodeDetails":             nested + "the libraries owning its places",
-		"ListSubtitleTracksOfVideo":            nested + "the libraries owning its places",
-		"ListSystemVideos":                     nested + "the libraries owning its places",
-		"ListUncoveredFilesUnder":              nested + "the libraries owning its places",
-		"ListVideoFilesOfLibrary":              nested + "the libraries owning its places",
-		"ListVideosForTrickplay":               nested + "the libraries owning its places",
-		"ListWorkExtras":                       nested + "the libraries owning its places",
-		"ListWorksByIdentification":            nested + "the libraries owning its places",
-		"ListWorksByProviderID":                nested + "the libraries owning its places",
-		"ListWorksNoLibraryLists":              nested + "the libraries owning its places",
-		"ListWorksOfFileNoLibraryLists":        nested + "the libraries owning its places",
-		"ListWorksToAdopt":                     nested + "the libraries owning its places",
-		"ListWatchedToCarry": nested + "and every watched mark, a household's few hundred, once a pass, for " +
-			"what it carries to a title filed anew as another kind's (D671 §7)",
+		"ListOwnersOfFilesUnder": few + "its library folders, read whole for those owning the places a folder " +
+			"change previews (D671 section 6)",
+		"ListUnownedFiles": "every live place, after each folder change and at start, for those no library " +
+			"owns, and the handful of libraries (D671 section 9)",
+		"ListWatchedToCarry": "every watched mark, a household's few hundred, once a pass, for what it " +
+			"carries to a title filed anew as another kind's (D671 §7)",
 		// Tables a household keeps small.
 		"ListProviderMatchedLibraryIDs": few + "libraries; the first-match sweep lists them",
 		"ListLiveLibraryIDs":            few + "libraries; the identification sweep lists them",

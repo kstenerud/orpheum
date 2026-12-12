@@ -539,9 +539,6 @@ func fullScansAllowed() map[string]string {
 			"each again (D511 section 4)",
 		"ListPlayerFailures": "an admin's list of the files that failed reads every player's failure kept as its " +
 			"file's fault, a row each file and code that failed so (D590 section 1)",
-		"ListTitlesFiledUnder": "a household has a handful of library folders, read whole once for which lie " +
-			"inside another (library_place's nested, D671 section 3), as a folder change is previewed " +
-			"(D671 section 6)",
 		"ListWatchedToCarry": "a folder moved to a library of another kind carries what was watched, once " +
 			"at that change and driven from every watched mark, each a look at its title's files (D671 " +
 			"section 7)",

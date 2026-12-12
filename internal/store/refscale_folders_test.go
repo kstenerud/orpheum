@@ -12,9 +12,12 @@ import (
 // D671 §3: a place's library is read from the folders alone, so every list asks, of each place, for
 // no live folder deeper above it. The build measures that at production's size before taking it as
 // cheap enough: the reference library, with six libraries over eleven folders, some inside others',
-// times each list's first page, best of nine, before step 0117 and after it. A list slower by more
-// than a fifth and by more than slowerAllowed fails, which would ask the owner for a stored column
-// instead (D671 §3); below slowerAllowed the wall clock's noise is larger than the difference.
+// times each list's first page, best of nine, before step 0117 and after every step. A list slower
+// by more than a fifth and by more than slowerAllowed fails, which would ask the owner for a stored
+// column instead (D671 §3); below slowerAllowed the wall clock's noise is larger than the
+// difference. Step 0117's own view failed it on CI's machine alone, the series' progress page 29%
+// slower there and 8% here; step 0118's, which keeps the folders' bounds in an index, runs that page
+// faster than before either.
 func TestReferenceScale_ListsStayAsFastWithTheDeepestFolderOwningAPlace(t *testing.T) {
 	t.Parallel()
 	const slowerAllowed = 5 * time.Millisecond
@@ -63,10 +66,10 @@ func TestReferenceScale_ListsStayAsFastWithTheDeepestFolderOwningAPlace(t *testi
 	with := timed()
 	for name, after := range with {
 		was := without[name]
-		t.Logf("%s: %v before step 0117, %v after", name, was, after)
+		t.Logf("%s: %v before step 0117, %v after every step", name, was, after)
 		if after > was+was/5 && after > was+slowerAllowed {
-			t.Errorf("%s took %v after step 0117, %v before: slower by more than a fifth and %v (D671 §3)", name,
-				after, was, slowerAllowed)
+			t.Errorf("%s took %v after every step, %v before step 0117: slower by more than a fifth and %v "+
+				"(D671 §3)", name, after, was, slowerAllowed)
 		}
 	}
 }
