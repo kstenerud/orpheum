@@ -49,6 +49,15 @@ type playerInterest struct {
 	// there is one: the chunk after it, asked for so too, is the same seek's (D665).
 	seekFilledTo   int
 	isFillingASeek bool
+	// awaiting are the chunks its player waits for now, a request for each held (Awaits): one behind
+	// where its stream is wanted from is wanted beside it while the wait lasts (awaitedBehind).
+	awaiting []awaitedChunk
+}
+
+// awaitedChunk is a chunk of a stream its player waits for: where it starts in the film.
+type awaitedChunk struct {
+	stream  string
+	startMs int64
 }
 
 // foreseenPicture is a picture a player said it will step down to, from fromMs (D532 §1): wanted as
@@ -217,6 +226,7 @@ func (service *Service) InterestsIn(fileID int64) []chunks.Interest {
 			}
 		}
 		interests = append(interests, interest.besidePicture(now)...)
+		interests = append(interests, interest.awaitedBehind()...)
 		if offer := playback.offer; offer != nil && interest.disposition != Left {
 			for _, stream := range []string{offer.StreamName, offer.SoundStreamName} {
 				if stream != "" {
@@ -226,6 +236,77 @@ func (service *Service) InterestsIn(fileID int64) []chunks.Interest {
 		}
 	}
 	return interests
+}
+
+// Awaits records that a token's player waits for a chunk of its film, file, its GET or its HEAD held
+// (internal/core/api): until the returned end is called, the chunk is wanted, where it is behind where
+// its stream is wanted from (awaitedBehind). An init, or a token not known, records nothing. A chunk a
+// playing player asks for just behind its place is made (the owner, 2026-12-12): hls.js, resumed on
+// chunk 189's start, asked for the sound's chunk 188, whose own sound begins a moment before the
+// sound in 189 does; the player's word of where it plays, said with the same seek, and its asks for
+// chunks ahead moved the sound's interest past 188, and its wait for 188, a HEAD, moved nothing, so
+// no run of 188 was planned and the film started after 31 s (file 18554 on staging, 2026-12-12).
+func (service *Service) Awaits(token string, file chunks.StoreFile) (end func()) {
+	return service.awaits(token, askedFileOf(file))
+}
+
+// awaits is Awaits of asked.
+func (service *Service) awaits(token string, asked askedFile) (end func()) {
+	if !asked.isChunk {
+		return func() {}
+	}
+	awaited := awaitedChunk{stream: asked.stream, startMs: asked.startMs}
+	service.tokens.mutex.Lock()
+	defer service.tokens.mutex.Unlock()
+	known, found := service.tokens.playbackByToken[token]
+	if !found {
+		return func() {}
+	}
+	known.interest.awaiting = append(known.interest.awaiting, awaited)
+	return func() {
+		service.tokens.mutex.Lock()
+		defer service.tokens.mutex.Unlock()
+		known.interest.stopAwaiting(awaited)
+	}
+}
+
+// stopAwaiting forgets one wait for awaited.
+func (interest *playerInterest) stopAwaiting(awaited awaitedChunk) {
+	for index, each := range interest.awaiting {
+		if each == awaited {
+			interest.awaiting = append(interest.awaiting[:index], interest.awaiting[index+1:]...)
+			return
+		}
+	}
+}
+
+// awaitedBehind is what the player wants of the chunks it waits for that are behind where their
+// stream, its picture or its sound, is wanted from: each from its start, stopped as its player is. A
+// chunk at or ahead of that place is wanted, or not, by the stream's own interest, as before.
+func (interest *playerInterest) awaitedBehind() []chunks.Interest {
+	var behind []chunks.Interest
+	for _, awaited := range interest.awaiting {
+		positionMs, isWanted := interest.positionOf(awaited.stream)
+		if isWanted && awaited.startMs < positionMs {
+			behind = append(behind, chunks.Interest{
+				StreamName: awaited.stream, PositionMs: awaited.startMs, IsStopped: interest.disposition != Playing,
+			})
+		}
+	}
+	return behind
+}
+
+// positionOf is where stream is wanted from, and whether it is the player's picture or sound.
+func (interest *playerInterest) positionOf(stream string) (int64, bool) {
+	switch stream {
+	case "":
+		return 0, false
+	case interest.picture:
+		return interest.picturePositionMs, true
+	case interest.sound:
+		return interest.soundPositionMs, true
+	}
+	return 0, false
 }
 
 // askedFile is a file of its film's chunks a player asked for, as its playback's interest reads it

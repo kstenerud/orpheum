@@ -54,6 +54,11 @@
 //     A paused player's ask not sought, for a chunk behind where its stream is wanted from, moves
 //     that stream back to it; one at or ahead of it moves nothing (D632).
 //     TestInterest_APausedPlayersAskBehindWhereItPausedStartsARunThere (internal/core/api).
+//     A chunk its player waits for, its GET or its HEAD held, behind where its stream is wanted from,
+//     is wanted from its start beside the stream for as long as the request is held, whatever moves
+//     the stream meanwhile (Awaits; file 18554 on staging, 2026-12-12).
+//     TestInterestsIn_AChunkItsPlayerWaitsForBehindItsStreamIsWantedWhileItWaits;
+//     TestInterest_APlayingPlayersWaitForTheChunkBehindItsPlaceStartsARunThere (internal/core/api).
 //
 //   - Each chunk store a player asked for is kept at the highest tier any playback gives it, by
 //     where its player stands and how long since it was heard (D309 §8), and every answer to a node's

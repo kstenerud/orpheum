@@ -292,6 +292,66 @@ func TestInterestsIn_EachStreamIsWhereItsOwnAsksPutItAndASeekMovesBoth(t *testin
 	}
 }
 
+// A chunk its player waits for behind where its stream is wanted from is wanted from its start, beside
+// the stream, for as long as the player waits, though the player's word and its asks for chunks ahead
+// move the stream past it; a wait for a chunk ahead adds nothing, and a paused player's is stopped as
+// it is. Hls.js, resumed on chunk 189's start, waited 30 s for the sound's chunk 188 as the sound's
+// interest stood at 189 and then 190, and no run of 188 was planned (file 18554 on staging, 2026-12-12).
+func TestInterestsIn_AChunkItsPlayerWaitsForBehindItsStreamIsWantedWhileItWaits(t *testing.T) {
+	t.Parallel()
+	clock := clocktest.NewFake(time.Date(2026, 12, 12, 17, 27, 40, 0, time.UTC))
+	holder := Holder{UserID: 1, SessionKey: "s", Reach: auth.EveryLibrary()}
+	playing := &tokenPlayback{userID: 1, sessionKey: "s", fileID: 1, lastUsedAt: clock.Now()}
+	service := uploadService(clock, 0, map[string]*tokenPlayback{"mac": playing})
+	service.chunks = &stoppingChunks{}
+	resumed := &chunks.Offer{StreamName: "q1200k480p", SoundStreamName: "sound0-96k", FromMs: 1_069_777}
+	service.keepStart(playing, resumed)
+	sound := askedFile{stream: "sound0-96k", dir: "1/chunks-sound0-96k/g", isSound: true, isChunk: true}
+	chunkAt := func(chunk int, startMs int64) askedFile {
+		asked := sound
+		asked.chunk, asked.startMs = chunk, startMs
+		return asked
+	}
+	soundsWanted := func() []chunks.Interest {
+		var wanted []chunks.Interest
+		for _, each := range service.InterestsIn(1) {
+			if each.StreamName == "sound0-96k" {
+				wanted = append(wanted, each)
+			}
+		}
+		return wanted
+	}
+	behind := chunkAt(188, 1_059_350)
+	endGet := service.awaits("mac", behind)
+	playing.wantFetched(behind, clock.Now())
+	// The player's word of where it plays, said with the same seek, lands after the ask.
+	if err := service.SayInterest(t.Context(), "mac", holder, Interest{PositionMs: 1_069_797}); err != nil {
+		t.Fatal(err)
+	}
+	endGet()
+	endWait := service.awaits("mac", behind)
+	playing.wantFetched(chunkAt(190, 1_080_204), clock.Now())
+	endAhead := service.awaits("mac", chunkAt(191, 1_090_000))
+	want := []chunks.Interest{
+		{StreamName: "sound0-96k", PositionMs: 1_080_204}, {StreamName: "sound0-96k", PositionMs: 1_059_350},
+	}
+	if got := soundsWanted(); !slices.Equal(got, want) {
+		t.Errorf("waiting for chunk 188 behind its sound at 190, and for 191 ahead: %+v; want %+v", got, want)
+	}
+	paused := Interest{PositionMs: 1_080_204, IsPaused: true}
+	if err := service.SayInterest(t.Context(), "mac", holder, paused); err != nil {
+		t.Fatal(err)
+	}
+	if got := soundsWanted(); len(got) != 2 || !got[1].IsStopped || got[1].PositionMs != 1_059_350 {
+		t.Errorf("paused while it waits for chunk 188: %+v; want 188 wanted, stopped", got)
+	}
+	endWait()
+	endAhead()
+	if got := soundsWanted(); len(got) != 1 || got[0].PositionMs != 1_080_204 {
+		t.Errorf("its waits over: %+v; want the sound alone, from 190", got)
+	}
+}
+
 // A player's word replaces what it wanted, a stream it leaves empty kept, and the film's unwanted
 // runs stop at once; a stall's offer is wanted beside it (D247 §2). Leaving its page, it wants what it
 // keeps ahead, its offer no more; gone to another film, nothing (D309 §1, §2, §7).

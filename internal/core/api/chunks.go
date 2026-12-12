@@ -241,6 +241,10 @@ func (server *Server) chunkFileOf(
 	if asked.isSought {
 		file = file.AsSought()
 	}
+	// Its player waits for it, by its GET or its HEAD, as long as this request is held: a chunk behind
+	// where its stream is wanted from is wanted while it does (playback.Service.Awaits).
+	endWait := dependencies.Playback.Awaits(token, file)
+	defer endWait()
 	// A head is no fetch of it: the GET that follows its wait is (playback.Service.Fetched).
 	isFirstOfPlayback := !asked.isHead && dependencies.Playback.Fetched(token, file)
 	if sound, hasSound := dependencies.Playback.SoundOf(token); hasSound && !file.IsSound() {

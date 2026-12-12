@@ -203,3 +203,51 @@ func TestInterest_APausedPlayersAskBehindWhereItPausedStartsARunThere(t *testing
 		t.Errorf("the runs queued: %+v; want one of chunk 1 alone:\n%s", runs, harness.logs.String())
 	}
 }
+
+// A playing player's wait for the chunk just behind its place, its HEAD held, starts that chunk's run,
+// though its word of where it plays stands past it: a chunk a playing player asks for just behind its
+// place is made (the owner, 2026-12-12). Resumed on chunk 189's start, hls.js asked for the sound's
+// chunk 188 as the player said, with the same seek, that it played a moment into 189; no run of 188
+// was planned for its GET nor its wait, and the film started after 31 s (file 18554 on staging,
+// 2026-12-12).
+func TestInterest_APlayingPlayersWaitForTheChunkBehindItsPlaceStartsARunThere(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	token := harness.play(t, user, chrome(1)).MediaToken
+	harness.keepFilmOnesTimeline(t)
+	grid, _, err := harness.chunks.Grid(t.Context(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Chunk 2, where it resumes, is made, and the player loaded it.
+	harness.nodeBytes.mutex.Lock()
+	storeKey := harness.filmOnesStoreKey(t, "q700k432p", grid.ID())
+	harness.nodeBytes.files[nodeproto.PathBytesChunks+"1/chunks-q700k432p/"+storeKey+"/00002.m4s"] = "chunk two"
+	harness.nodeBytes.mutex.Unlock()
+	base := api.Prefix + "/bytes/media/chunks/" + token + "/q700k432p/"
+	if made := harness.getBytePath(t, base+"00002.m4s", user, false, "").status; made != http.StatusOK {
+		t.Fatalf("the resume's chunk, made: %d; want 200", made)
+	}
+	if before := harness.getBytePath(t, base+"00001.m4s", user, false, "").status; before != http.StatusTooEarly {
+		t.Fatalf("the chunk behind, not made yet: %d; want 425", before)
+	}
+	// Its word of where it plays, a moment into chunk 2, lands after that ask.
+	said := map[string]any{"pictureStream": "q700k432p", "positionMs": grid.StartsMs[2] + 20, "isPaused": false}
+	if answer := harness.do(t, http.MethodPut, "/playback/"+token+"/wants", user, said); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("the player's word, playing: %d %s; want 204", answer.status, answer.body)
+	}
+	if waited := harness.askBytePath(t, http.MethodHead, base+"00001.m4s", user, false, ""); waited.status !=
+		http.StatusTooEarly {
+		t.Fatalf("the wait for the chunk behind, never made here: %d; want 425", waited.status)
+	}
+	runs := harness.openJobs(t, jobs.KindMakeChunks)
+	if len(runs) != 1 || runs[0].ArgsJSON != `{"firstChunk":1,"lastChunk":1}` {
+		t.Errorf("the runs queued: %+v; want one of chunk 1 alone:\n%s", runs, harness.logs.String())
+	}
+	if logged := harness.logs.String(); strings.Contains(logged, `"logEvent":"chunkWaitNeverCovered"`) {
+		t.Errorf("the wait ended with no run of its chunk planned:\n%s", logged)
+	}
+}
