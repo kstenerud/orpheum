@@ -40,6 +40,7 @@ User-Agent (D263; the User-Agent is logged only).
 
 | Symptom | Entry |
 |---|---|
+| Back from a film in Firefox, Home stood 14 px lower in its window than it was left; its page was 14 px shorter while the rows above the window were skipped. | [Firefox drops a skipped scroll container's own padding from its height](#firefox-drops-a-skipped-scroll-containers-own-padding-from-its-height) |
 | A copied H.264 picture played jittery, frames dropped, in Chrome or Firefox with plenty loaded ahead. | [A browser plays an H.264 picture coded as interlaced fields with frames dropped and judder, and never deinterlaces it](#a-browser-plays-an-h264-picture-coded-as-interlaced-fields-with-frames-dropped-and-judder-and-never-deinterlaces-it) |
 | Chrome on a Mac gave up a film's own picture at a seek: the video errored, hls.js said `mediaSourceRequiresReset`, "The HTMLMediaElement.error attribute is not null". | [Chrome on a Mac errors the video on an H.264 picture coded as fields, where elsewhere it plays it with judder](#chrome-on-a-mac-errors-the-video-on-an-h264-picture-coded-as-fields-where-elsewhere-it-plays-it-with-judder) |
 | A mouse's wheel over a list's rows scrolled nothing; over the scroll bar beside them it scrolled. | [A scroll container with nothing to scroll holds the wheel](#a-scroll-container-with-nothing-to-scroll-holds-the-wheel) |
@@ -330,6 +331,36 @@ User-Agent (D263; the User-Agent is logged only).
   the focused control into view again as the list's size changes; never later, where it would undo
   the reader's own scroll. `focus-engine-skipped.browser.test.tsx`'s "is kept in view as the rows the
   scroll brings into view are laid out taller than guessed" fails without it.
+
+
+### Firefox drops a skipped scroll container's own padding from its height
+
+- **Symptom:** Home, left scrolled down for a film and come back to with Back, stood 14 px lower in
+  its window than it was left, in Firefox alone (2026-12-12; `kept-page-rows.browser.test.tsx`'s "finds
+  Home as tall as it left it on Back, the window where it was", once it compared the places exactly). The
+  page was shorter by 14 px for each poster row above the window that Firefox was skipping: a row
+  242.8 px tall drawn stood 228.8 px skipped.
+- **Cause:** each row was `content-visibility: auto` with `contain-intrinsic-block-size: auto <guess>`,
+  and was itself the box that scrolls sideways (`overflow-x: auto`). Firefox gives a skipped box that
+  is also a scroll container its remembered content height without its own padding; a box that does
+  not scroll keeps it. A probe page, 300 px of content in a box with 6 px and 8 px of padding, its
+  height never drawn (the guess of 100 px), drawn, then skipped: not a scroll container, 114, 314, 314
+  in both engines; a scroll container, 114, 314, 314 in Chromium and 100, 314, 300 in Firefox 155.
+  Block or flex, and `box-sizing`, made no difference. The remembered size is kept through
+  `display: none` in both. A search found no report of it (Bugzilla 1979805 is the nearest, another
+  symptom).
+- **What we do:** the skipped row has no padding above or below of its own. `.poster-row`
+  (`web/apps/web/src/poster-row.css`) keeps `content-visibility: auto`; the room above for a focused
+  poster's ring and the gap below are its posters' margins, which are content, and Firefox keeps
+  them (a second probe, a masked row of posters 250 px tall: with 6 and 8 px of padding, 264 px drawn
+  and 250 skipped; with those as the posters' margins, 264 and 264). The test above fails in Firefox
+  with the padding back on the row.
+- **Not done, and why:** skipping the row's frame, which does not scroll, in place of the row.
+  Chromium lays out a `content-visibility: auto` box up to one and a half windows from the screen
+  (Firefox half a window), but only one at the screen itself when the box has a `mask-image`, as
+  the row has for its edge fades (the probe at 960 by 480: frames at 524, 848 and 1172 px all laid
+  out; masked rows at 524 px and below all skipped). The frame has no mask, so a television would
+  lay out several rows more as Home is shown again, the cost D637 took away.
 
 
 ### Firefox's picture-in-picture toggle takes a click through the page's own controls over a video

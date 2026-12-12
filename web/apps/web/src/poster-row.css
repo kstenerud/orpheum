@@ -29,15 +29,21 @@
  * screen. The row's box clips what leaves it already, so skipping clips nothing more. Skipped, it
  * keeps the height it last had, through the time its page is hidden too, so the page keeps its
  * height and the window its place; a row not yet drawn, a poster and two lines of its name.
+ *
+ * The row has no padding above or below of its own: the room for a focused poster's ring above and
+ * the gap below are its posters' margins. Firefox leaves a skipped box that scrolls its own padding
+ * out of the height it keeps, so a padded row stood that much shorter skipped than drawn, and the
+ * page moved under the window (idiosyncrasies.md).
  */
 .poster-row {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto calc(var(--size-poster-min) * 1.5 + 3rem);
+  contain-intrinsic-block-size: auto
+    calc(var(--size-poster-min) * 1.5 + 3rem + var(--focus-ring-room) + var(--space-2));
   --poster-row-fade: var(--space-6);
   display: flex;
   gap: var(--space-3);
   margin: calc(-1 * var(--focus-ring-room)) calc(-1 * var(--focus-ring-room)) 0;
-  padding: var(--focus-ring-room) var(--focus-ring-room) var(--space-2);
+  padding: 0 var(--focus-ring-room);
   overflow-x: auto;
   scroll-padding-inline: calc(var(--focus-ring-room) + var(--poster-row-fade));
   list-style: none;
@@ -59,6 +65,10 @@
 
 .poster-row--more-on {
   --poster-row-fade-on: var(--poster-row-fade);
+}
+
+.poster-row > li {
+  margin-block: var(--focus-ring-room) var(--space-2);
 }
 
 .poster-row > .poster-card {

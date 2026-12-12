@@ -15,6 +15,7 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { measuredAtRest } from "./test-at-rest.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
   films,
@@ -67,15 +68,17 @@ const NEXT_UP_CARD = 'a[href^="/play/4"]';
 /** Next up's row. */
 const NEXT_UP_ROW = '[aria-labelledby="next-up-heading"]';
 
-/** Once two frames have been drawn: what nears the view in one is laid out by the next. */
-function settled(): Promise<void> {
-  return new Promise((resolve) => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        resolve();
-      });
-    });
-  });
+/** Home's height, the window's place in it and where Next up's card stands in the window. */
+function placeOf(card: HTMLElement | null): {
+  height: number;
+  top: number;
+  cardTop: number | undefined;
+} {
+  return {
+    height: document.documentElement.scrollHeight,
+    top: window.scrollY,
+    cardTop: card?.getBoundingClientRect().top,
+  };
 }
 
 /** Whether the browser lays out and paints the cards of the row selector names now. */
@@ -120,15 +123,19 @@ describe("Home's rows, laid out only near the screen (D637)", () => {
     await expect.poll(() => isRowLaidOut(LAST_ROW)).toBe(true);
     card?.scrollIntoView({ block: "center" });
     await expect.poll(() => isRowLaidOut(NEXT_UP_ROW)).toBe(true);
-    await settled();
-    expect(window.scrollY).toBeGreaterThan(0);
-    const left = { height: document.documentElement.scrollHeight, top: window.scrollY };
-    const cardTop = card?.getBoundingClientRect().top;
+    // At rest, not after a count of frames: what nears the view in one frame is laid out by a later.
+    const left = await measuredAtRest(expect, () => placeOf(card));
+    expect(left.top).toBeGreaterThan(0);
     await userEvent.keyboard("{Enter}");
     await expect.poll(() => isDrawn("video")).toBe(true);
     await userEvent.keyboard("{Escape}");
     await expect.poll(() => document.activeElement).toBe(card);
-    expect({ height: document.documentElement.scrollHeight, top: window.scrollY }).toEqual(left);
-    expect(card?.getBoundingClientRect().top).toBe(cardTop);
+    // To the pixel: the page is measured against itself, on one machine's fonts.
+    await expect.poll(() => JSON.stringify(placeOf(card))).toBe(JSON.stringify(left));
+    expect({ height: document.documentElement.scrollHeight, top: window.scrollY }).toEqual({
+      height: left.height,
+      top: left.top,
+    });
+    expect(card?.getBoundingClientRect().top).toBe(left.cardTop);
   });
 });
