@@ -38,19 +38,30 @@ const (
 // the baseline's schema (D228), so every later step migrates real volumes. A fold that moves the
 // baseline up moves the filler's names with it.
 type referenceScaleFiller struct {
-	tb      testing.TB
-	ctx     context.Context //nolint:containedctx // the test's, for the statements it runs
-	tx      *sql.Tx
-	random  *rand.Rand
-	nextID  int64
-	fileID  int64
-	streams int64
-	now     int64
+	tb  testing.TB
+	ctx context.Context //nolint:containedctx // the test's, for the statements it runs
+	tx  *sql.Tx
+	// prepared is each statement the fill has run, by its text: nearly every row repeats one, and a
+	// statement compiled anew for each row was nine tenths of the fill's time.
+	prepared map[string]*sql.Stmt
+	random   *rand.Rand
+	nextID   int64
+	fileID   int64
+	streams  int64
+	now      int64
 }
 
 func (filler *referenceScaleFiller) exec(query string, args ...any) {
 	filler.tb.Helper()
-	if _, err := filler.tx.ExecContext(filler.ctx, query, args...); err != nil {
+	statement, isPrepared := filler.prepared[query]
+	if !isPrepared {
+		var err error
+		if statement, err = filler.tx.PrepareContext(filler.ctx, query); err != nil {
+			filler.tb.Fatalf("%s: %v", strings.Fields(query)[:3], err)
+		}
+		filler.prepared[query] = statement
+	}
+	if _, err := statement.ExecContext(filler.ctx, args...); err != nil {
 		filler.tb.Fatalf("%s: %v", strings.Fields(query)[:3], err)
 	}
 }
@@ -238,7 +249,7 @@ func fillReferenceScale(t *testing.T, database *Database) {
 	}
 	random := rand.New(rand.NewPCG(1, 2)) //nolint:gosec // a fixture, the same every run
 	filler := &referenceScaleFiller{
-		tb: t, ctx: t.Context(), tx: transaction, random: random,
+		tb: t, ctx: t.Context(), tx: transaction, prepared: map[string]*sql.Stmt{}, random: random,
 		now: time.Date(2026, 9, 25, 0, 0, 0, 0, time.UTC).UnixMilli(),
 	}
 	filler.exec("INSERT INTO node (id, name, enrolled_at) VALUES (1, 'local', 1)")
