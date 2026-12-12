@@ -37822,3 +37822,35 @@ under it, from which the saving is measured over the first days.
 **Status:** Decided 2026-12-12. Built the same day. Its first afternoon, from the Stop hook's record: the turn's
 wait a median 46 s over 22 runs (its slowest tenth 79 s), where the whole `make check` took a median 108 s
 over the week before (173 runs, slowest tenth 434 s); the background browser part failed no turn.
+
+## D682 — A card that stays busy gives its quality up after about 6 s, and the quality is offered again a minute later, amending D667 §3
+
+**Decided** (2026-12-12), by the project owner. Under D667 §3 a store whose runs its node's card
+refused was given up after two minutes of refusals, and its players were told 429 from then on. Walked
+on the GPU test machine (2026-12-12, the plan file's "Item 1's walk, walked"): the player stood two
+minutes on "Getting ready to play", then stepped down a quality by itself, which the node made on
+the processors within a second; and the given-up quality was answered 429 for the rest of the
+playback, the card free. The owner: "Ideally, the user should not be kept waiting for longer than 5
+seconds, 10 at the most. By that point, most people get impatient and start fiddling with things",
+and: "It's ok to leave the client waiting if there's nothing we can do. But if there is something we
+can do to give them a result (even if it's a lower quality), we should take that decision and have
+the result presented to them well within the 10s window (6s as you mentioned before would be good)."
+A store holding the card's chunks cannot take the processors' at the same quality (D663 note b), so
+the result that can be given is another quality. Offered (1) giving the quality up after about 6 s
+and offering it again after a pause, or (2) a second store of the same quality made on the
+processors, the owner: "yes go ahead on option 1".
+
+1. **The store is given up once its runs have been refused for 6 s**, where D667 §3 said two minutes:
+   the tries at 0, 2 and 6 s (D667 §2's waits of 2 s and 4 s), the third refusal giving it up. What
+   giving up does is D667 §3's: the job ends, the store is evicted, its players are told 429 at
+   their next ask, and the player steps to another quality, which a busy card's node makes on the
+   processors (D663 note a). Warned of once (`chunkRunCardBusyGivenUp`).
+2. **A quality so given up is offered again 60 s after it was**: from then a player's ask for it
+   starts a run as any ask does, the waits afresh from 2 s, and a card still busy gives it up again
+   by 1. Until then its asks are answered 429. Where no other quality can be made the player waits,
+   as the owner allows.
+3. **The resources design replaces both figures** (the owner, 2026-12-12: "GPUs under contention
+   will also be a part of the encoder decoder inventory system"): a node that counts its card's
+   sessions routes a run before it is refused.
+
+**Status:** Decided 2026-12-12.
