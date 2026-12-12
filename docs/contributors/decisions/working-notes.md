@@ -37853,4 +37853,10 @@ processors, the owner: "yes go ahead on option 1".
    will also be a part of the encoder decoder inventory system"): a node that counts its card's
    sessions routes a run before it is refused.
 
+**Proven by:**
+- 1: `TestHandleMakeChunks_ARunTheCardRefusedPastTheBoundIsGivenUpAsTooBusyNotAsFailing`,
+  `TestHandleMakeChunks_ARunTheCardRefusedWaitsLongerEachTimeAndIsNeverGivenUpAsFailing`
+  (internal/core/chunks)
+- 2: `TestHandleMakeChunks_AStoreTheBusyCardGaveUpIsOfferedAgainAMinuteLater` (internal/core/chunks)
+
 **Status:** Decided 2026-12-12.

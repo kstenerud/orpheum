@@ -86,7 +86,7 @@ func (service *Service) ensure(ctx context.Context, asked ensuring) error {
 	if askErr != nil {
 		return askErr
 	}
-	planned, isPlanned := service.runs.planCuttingAhead(dir, film.grid, wanted, wants)
+	planned, isPlanned := service.runs.planCuttingAhead(dir, film.grid, wanted, wants, service.clock.Now())
 	if !isPlanned {
 		return service.plannedNone(ctx, asked, film, dir, jumps)
 	}
@@ -141,7 +141,8 @@ func (service *Service) ensure(ctx context.Context, asked ensuring) error {
 func (service *Service) plannedNone(
 	ctx context.Context, asked ensuring, film cutFilm, dir string, jumps []jumpJudgement,
 ) error {
-	if asked.isAsked && !service.runs.isEvicted(dir) && !service.runs.isCovered(dir, asked.wanted) {
+	isEvicted := service.runs.isEvicted(dir, service.clock.Now())
+	if asked.isAsked && !isEvicted && !service.runs.isCovered(dir, asked.wanted) {
 		planned := service.noRunPlannedOf(ctx, dir, film.grid, asked.stream, asked.wanted, jumps)
 		service.logUnwantedAsk(ctx, dir, planned)
 	}
@@ -199,7 +200,8 @@ func (service *Service) requeue(ctx context.Context, film cutFilm, stream Stream
 }
 
 // ask is a player's ask for chunk wanted of the store: an evicted store refuses it when it is neither
-// made nor on its way (ErrNoRoomToMake, D250 §6), a node whose disk has no room when no run on it
+// made nor on its way (ErrNoRoomToMake, D250 §6), one its busy card gave up only until it is offered
+// again (D682 §2), a node whose disk has no room when no run on it
 // is making it (ErrDiskFull, D543), and plans no run (runTracker.plan): only a player
 // its eviction left without its chunks is told why it stops. Refusing every ask, a chunk made and
 // served was answered 500, and a player whose quality another run was making at 2.5x playback asked
@@ -212,7 +214,7 @@ func (service *Service) ask(
 ) (wantedness, error) {
 	dir := film.storeDir(stream)
 	service.runs.knowGrid(dir, film.grid)
-	if service.runs.isEvicted(dir) && !service.runs.isCovered(dir, wanted) {
+	if service.runs.isEvicted(dir, service.clock.Now()) && !service.runs.isCovered(dir, wanted) {
 		return nil, fmt.Errorf("%s: %w", dir, ErrNoRoomToMake)
 	}
 	if service.isDiskFull(film.file.NodeID) && !service.runs.isOnItsNode(dir, wanted) {

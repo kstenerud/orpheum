@@ -47,6 +47,16 @@ type storeRuns struct {
 	// busy is its runs its node's card refused an encode session in a row (busy.go, D667); zero
 	// unless one was.
 	busy busyCard
+	// busyCardOffersAgainAt is when it is offered again to its players after its node's card stayed too
+	// busy to make it (giveUpBusy, D682 §2): until then it refuses them as an evicted store does; zero
+	// unless its runs were so given up.
+	busyCardOffersAgainAt time.Time
+}
+
+// isEvictedAt is whether it refuses its players at now: a run of it was evicted, or its node's card
+// gave it up and it is not offered again yet.
+func (known *storeRuns) isEvictedAt(now time.Time) bool {
+	return !known.evictedAt.IsZero() || now.Before(known.busyCardOffersAgainAt)
 }
 
 // run is one run of a store's chunks, first through last, made in order.
@@ -147,8 +157,9 @@ type plannedRun struct {
 // records it on its way: the first chunk of those that start within the timing's lookaheadMs of
 // film from wanted's start that is neither made nor to be made by a run, through the earliest of
 // its runSpanMs of film, the chunk before the next that is made or to be made, and the grid's
-// last. It reports false when every chunk in the look-ahead is made or on its way; for an
-// evicted store, which starts no run until a stall asks for it again (D250 §6); and for a run
+// last. It reports false when every chunk in the look-ahead is made or on its way; for a store
+// evicted at now (isEvictedAt), which starts no run until a stall asks for it again (D250 §6) or,
+// given up by its busy card, until it is offered again (D682 §2); and for a run
 // wants says no player wants (D309). The caller queues the run, and forgets it if it was not
 // queued.
 //
@@ -158,13 +169,13 @@ type plannedRun struct {
 // run no player wanted cut the run ahead all the same, and left nothing on its way for the
 // player waiting on it (the queue audit, 2026-11-23).
 func (tracker *runTracker) planCuttingAhead(
-	dir string, grid Grid, wanted int, wants wantedness,
+	dir string, grid Grid, wanted int, wants wantedness, now time.Time,
 ) (plannedRun, bool) {
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
 	known := tracker.storeLocked(dir)
 	queued, isCut := tracker.cutQueuedAheadLocked(known, grid, wanted)
-	first, last, isPlanned := known.planLocked(tracker.timing, grid, wanted, wants)
+	first, last, isPlanned := known.planLocked(tracker.timing, grid, wanted, wants, now)
 	if isCut && !isPlanned {
 		known.runByFirst[queued.first] = queued
 	}
@@ -192,9 +203,9 @@ func (tracker *runTracker) uncut(ahead stoppedRun) {
 
 // planLocked is planCuttingAhead's plan, its tracker locked.
 func (known *storeRuns) planLocked(
-	timing chunkTiming, grid Grid, wanted int, wants wantedness,
+	timing chunkTiming, grid Grid, wanted int, wants wantedness, now time.Time,
 ) (first, last int, isPlanned bool) {
-	if !known.evictedAt.IsZero() {
+	if known.isEvictedAt(now) {
 		return 0, 0, false
 	}
 	lookUntilMs := grid.StartsMs[wanted] + timing.lookaheadMs

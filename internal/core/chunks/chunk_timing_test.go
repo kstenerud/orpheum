@@ -49,7 +49,7 @@ func TestRefreshChunkTiming_IsTheSettingsAndARunIsPlannedByThem(t *testing.T) {
 		starts[index] = int64(index) * 6000
 	}
 	grid := Grid{StartsMs: starts, FilmDurationMs: 360_000}
-	planned, isPlanned := service.runs.planCuttingAhead("store", grid, 0, wantsEvery)
+	planned, isPlanned := service.runs.planCuttingAhead("store", grid, 0, wantsEvery, time.Time{})
 	if !isPlanned || planned.first != 0 || planned.last != 3 {
 		t.Errorf("a run planned from the start at a 20 s span = %d to %d (%t); want chunks 0 to 3, "+
 			"those starting within 20 s", planned.first, planned.last, isPlanned)

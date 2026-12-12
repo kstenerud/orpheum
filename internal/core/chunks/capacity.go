@@ -20,8 +20,9 @@ import (
 // have been sampled over half of it to be judged.
 
 // ErrNoRoomToMake is a store whose run was evicted to keep its node's other runs faster than
-// playback (D250 §6): its players are told why their playback stops, until a stall asks for it
-// again.
+// playback (D250 §6), or whose runs its node's card stayed too busy to make (D682): its players are
+// told why their playback stops, until a stall asks for it again or, given up by a busy card, until
+// it is offered again a minute later.
 var ErrNoRoomToMake = errors.New("its node has no room to make it as fast as it plays")
 
 // speedSample is how much of the film a run had made at a moment: the end of its last chunk made.
@@ -134,20 +135,22 @@ func (tracker *runTracker) drop(dir string, first int) {
 	tracker.cancelLocked(tracker.storeLocked(dir), first)
 }
 
-// isEvicted is whether a run of the store was evicted, and not asked for again by a stall since.
-func (tracker *runTracker) isEvicted(dir string) bool {
+// isEvicted is whether the store refuses its players at now: a run of it was evicted, and not asked
+// for again by a stall since, or its node's card gave it up and it is not offered again yet
+// (storeRuns.isEvictedAt).
+func (tracker *runTracker) isEvicted(dir string, now time.Time) bool {
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
-	return !tracker.storeLocked(dir).evictedAt.IsZero()
+	return tracker.storeLocked(dir).isEvictedAt(now)
 }
 
-// unevict clears the store's eviction: a player's stall asks for it again, a new try, which a busy
-// card is given its whole wait again for (busy.go).
+// unevict clears the store's eviction, and a busy card's giving it up: a player's stall asks for it
+// again, a new try, which a busy card is given its whole wait again for (busy.go).
 func (tracker *runTracker) unevict(dir string) {
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
 	known := tracker.storeLocked(dir)
-	known.evictedAt, known.busy = time.Time{}, busyCard{}
+	known.evictedAt, known.busyCardOffersAgainAt, known.busy = time.Time{}, time.Time{}, busyCard{}
 }
 
 // keepRunsFast keeps the runs nodeID is making faster than playback (D250 §6): when one of two or

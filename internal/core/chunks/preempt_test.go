@@ -33,9 +33,10 @@ func TestKeepRunsFast_ARunWhoseCutIsRefusedIsLeftRunning(t *testing.T) {
 	if !slices.Equal(cuts.asked, []int64{12}) {
 		t.Fatalf("the cuts asked = %v; want the newest run's, 12", cuts.asked)
 	}
-	if stage.service.runs.isEvicted(stage.newer) || !stage.service.runs.hasRun(stage.newer) {
+	isEvicted := stage.service.runs.isEvicted(stage.newer, stage.service.clock.Now())
+	if isEvicted || !stage.service.runs.hasRun(stage.newer) {
 		t.Errorf("a run whose cut was refused was evicted (%v) or forgotten (%v); want it running",
-			stage.service.runs.isEvicted(stage.newer), !stage.service.runs.hasRun(stage.newer))
+			isEvicted, !stage.service.runs.hasRun(stage.newer))
 	}
 	if len(stage.queue.cancelledJobs) != 0 {
 		t.Errorf("the jobs cancelled = %v; want none", stage.queue.cancelledJobs)

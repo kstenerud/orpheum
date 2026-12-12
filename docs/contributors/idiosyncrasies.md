@@ -4622,8 +4622,9 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   as working, decoding on the processors, not ruled out until a restart, and logs
   `nvencTrialSessionRefused` at INFO. A run refused into a store already holding the card's chunks
   ends busy (`nodeproto.RefusedBusy`), which the core never counts as the film failing: it tries the
-  run again after a wait doubling from 2 s to 16 s, and after two minutes of refusals tells its
-  players the server has no room to make it while it makes others (D667).
+  run again after a wait doubling from 2 s, and after 6 s of refusals, the tries at 0, 2 and 6 s,
+  tells its players the server has no room to make it while it makes others, so they step to another
+  quality, and offers it again a minute later (D667, D682).
   The start's refused trial is tried again after a minute, the wait doubling to a quarter of an hour,
   until the card answers, and the node takes the answer without starting again: NVENC on its card,
   or the failure, said to the core in a fresh hello (D668).
