@@ -391,6 +391,7 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
       await expect.poll(() => isDrawn(".series__episode")).toBe(true);
       await expect.poll(focusedEpisode).toBe("Episode 3");
       // And stays there, the arrival given no second time as the page's reads come in.
+      // eslint-disable-next-line no-restricted-syntax -- proves focus stays where it is
       await new Promise((resolve) => setTimeout(resolve, 300));
       expect(focusedEpisode()).toBe("Episode 3");
     },

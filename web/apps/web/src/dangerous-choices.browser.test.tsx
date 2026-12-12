@@ -41,6 +41,7 @@ function choicesShown(): (string | null)[] {
 
 /** Waits a frame, past the dialog's first look for its arrival. */
 async function aFrame(): Promise<void> {
+  // eslint-disable-next-line no-restricted-syntax -- proves focus is still there a frame later
   await new Promise((resolve) => requestAnimationFrame(resolve));
 }
 

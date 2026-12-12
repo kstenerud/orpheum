@@ -303,6 +303,7 @@ describe("where a dialog's focus arrives as it opens (D421)", () => {
       withServices(<DialogOf choices={["Erase", "Keep it", "Other"]} dangerous={["Erase"]} />),
     );
     await expect.poll(() => document.activeElement?.textContent).toBe("Keep it");
+    // eslint-disable-next-line no-restricted-syntax -- proves focus is still there a frame later
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(document.activeElement?.textContent).toBe("Keep it");
     mounted.unmount();
@@ -321,6 +322,7 @@ describe("where a dialog's focus arrives as it opens (D421)", () => {
     );
     const dialog = document.querySelector("dialog[open]");
     await expect.poll(() => document.activeElement).toBe(dialog);
+    // eslint-disable-next-line no-restricted-syntax -- proves focus is still there a frame later
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(document.activeElement).toBe(dialog);
     await userEvent.keyboard("{Enter}");
@@ -337,6 +339,7 @@ describe("where a dialog's focus arrives as it opens (D421)", () => {
     const bare = await mount(withServices(<DialogOf choices={[]} />));
     const dialog = document.querySelector("dialog[open]");
     await expect.poll(() => document.activeElement).toBe(dialog);
+    // eslint-disable-next-line no-restricted-syntax -- proves focus is still there a frame later
     await new Promise((resolve) => requestAnimationFrame(resolve));
     bare.unmount();
   });

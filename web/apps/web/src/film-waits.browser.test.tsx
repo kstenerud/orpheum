@@ -66,6 +66,7 @@ async function stalledFilm(wait?: LinkWait, stage: StageSize = tallStage): Promi
   Object.defineProperty(video, "readyState", { value: 0 });
   await act(async () => {
     video.dispatchEvent(new Event("waiting"));
+    // eslint-disable-next-line no-restricted-syntax -- waits out the spinner's own delay, the product's timer
     await new Promise((resolve) => setTimeout(resolve, spinnerAfterMs + 100));
   });
   // The sign shows with its words, "Getting ready to play", a Pill under it (D538 §1).
@@ -196,6 +197,7 @@ describe("the bar under the sign, a chunk held up on the link (the owner, 2026-1
 
   it("is not there while the wait says nothing, a chunk the server is still making", async () => {
     mounted = await stalledFilm();
+    // eslint-disable-next-line no-restricted-syntax -- proves the bar is still not there after two of its reads
     await new Promise((resolve) => setTimeout(resolve, 500)); // two of its reads
     expect(mounted.container.querySelector(".film-waits__bar")).toBeNull();
   });

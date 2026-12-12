@@ -54,6 +54,7 @@ async function frameDrawn(): Promise<void> {
   for (const frame of drawing) {
     frame(0);
   }
+  // eslint-disable-next-line no-restricted-syntax -- the task after the mocked frames have run: an order, not a speed
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 

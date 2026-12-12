@@ -120,6 +120,7 @@ describe("a grid's posters still to come", () => {
         />,
       ),
     );
+    // eslint-disable-next-line no-restricted-syntax -- proves nothing is asked for while a page loads
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(asked).not.toHaveBeenCalled();
     mounted.unmount();

@@ -73,6 +73,7 @@ function watchTheWayBack(card: Element): Promise<WayBack> {
       }
       watching.disconnect();
       const atCommit = window.scrollY;
+      // eslint-disable-next-line no-restricted-syntax -- measures the first frame after the commit, on purpose
       requestAnimationFrame(() => {
         resolve({ atCommit, inFirstFrame: window.scrollY });
       });

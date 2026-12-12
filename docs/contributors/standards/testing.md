@@ -295,6 +295,13 @@ run against the fake (`internal/node/execx/execx_test.go`).
   What a test depends on beyond that it sets itself, a clone's git config included (the hook tests
   install the hooks by `GIT_CONFIG_COUNT` rather than trusting the clone's `core.hooksPath`, which
   CI's fresh clone lacks).
+- **A browser-mode test waits on a condition, never on a guess at the machine's speed** (the owner,
+  2026-12-12; test audit T6). It polls for what it then asserts (`expect.poll`), or for the page's
+  measures to stand still (`measuredAtRest`, `web/apps/web/src/test-at-rest.ts`); it does not count
+  animation frames or sleep a fixed time, which pass on a fast machine and fail on a slow one. A
+  comparison of pixels the page makes against itself stays exact. A frame or a sleep that is not
+  such a guess (it proves that nothing happens, or waits out the product's own timer) says why in
+  the description of the comment that disables the rule on its line.
 - **A flaky test is fixed or deleted.** It is not retried in CI. Device runs are the exception,
   and every retry is recorded ([D190](../decisions/working-notes.md) §6).
 
@@ -303,7 +310,7 @@ outside `internal/platform/clock`, and its `[ambient]` rule bans environment, wo
 and stdio reads outside `cmd/orpheum`; `usetesting` flags `os.MkdirTemp`, `os.Setenv` and
 `context.Background` in tests. The hermetic exports are the Makefile's `HERMETIC`, set on every
 test target; the Python tests' environment is `py_tests.py`'s, enforced by
-`test_a_module_sees_only_the_environment_the_runner_names`. The network rule, sleeps and `io.Discard` are **review-only**; running the unit tier
+`test_a_module_sees_only_the_environment_the_runner_names`. A browser-mode test's frames and sleeps are refused by `noGuessedWait` in `web/eslint.config.js`. The network rule, the other tiers' sleeps and `io.Discard` are **review-only**; running the unit tier
 in an empty network namespace is the mechanical form if the network rule is ever broken.
 
 ## 13. Go specifics that touch tests

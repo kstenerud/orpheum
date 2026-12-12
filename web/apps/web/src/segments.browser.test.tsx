@@ -138,6 +138,7 @@ function heldByAFinger(): void {
 
 /** Waits ms of the real clock, as a finger's lift and a browser's click take. */
 async function after(ms: number): Promise<void> {
+  // eslint-disable-next-line no-restricted-syntax -- a real finger's timing and the product's timers waited out, never a guess at the machine
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
@@ -157,6 +158,7 @@ async function tapAt(x: number, y: number): Promise<void> {
   document.elementFromPoint(x, y)?.dispatchEvent(new PointerEvent("pointerdown", tap));
   await after(50);
   document.elementFromPoint(x, y)?.dispatchEvent(new PointerEvent("pointerup", tap));
+  // eslint-disable-next-line no-restricted-syntax -- the frame a browser takes between a touch's lift and its click
   await new Promise((resolve) => requestAnimationFrame(resolve));
   await after(20);
   document.elementFromPoint(x, y)?.dispatchEvent(new MouseEvent("click", { ...tap, detail: 1 }));

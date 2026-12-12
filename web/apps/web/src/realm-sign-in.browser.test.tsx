@@ -65,6 +65,7 @@ describe("the realm's pages, laid out by a real browser", () => {
       const box = mounted.container.querySelector<HTMLInputElement>('input[type="checkbox"]');
       box?.focus();
       await userEvent.keyboard("{Enter}");
+      // eslint-disable-next-line no-restricted-syntax -- proves nothing is submitted
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(box?.checked).toBe(true);
       expect(submitted).toEqual([]);

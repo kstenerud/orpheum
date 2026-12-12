@@ -152,6 +152,7 @@ async function shown(): Promise<void> {
     });
   }
   await expect.poll(() => overlay().getAttribute("data-shown")).toBe("full");
+  // eslint-disable-next-line no-restricted-syntax -- waits out the shield's hold, the product's timer
   await new Promise((done) => setTimeout(done, 600));
 }
 

@@ -116,6 +116,22 @@ const noDirectFocus = {
   message:
     "Give focus through focus-navigation.ts (focusWithTheBrowsersRing, focusAfterNoPress, focusAndShow), never by .focus() directly.",
 };
+// Fakes over mocks (standards/testing.md §5): our own modules are never vi.mock'ed; the code under
+// test takes its dependency as a parameter instead.
+const noMockOfOwnModules = {
+  selector: String.raw`CallExpression[callee.object.name="vi"][callee.property.name=/^(mock|doMock)$/] > Literal.arguments:first-child[value=/^(\.|@orpheum\/)/]`,
+  message: "Pass a hand-written fake as a parameter; never vi.mock our own modules.",
+};
+// A browser-mode test waits on a condition, never on a guess at the machine's speed (test audit
+// 2026-12-12, T6; standards/testing.md): a count of frames or a fixed sleep passes on a fast machine
+// and fails on a slow one. One that is not a guess (it proves nothing happens, or waits out the
+// product's own timer) says so in its disable comment's description.
+const noGuessedWait = {
+  selector:
+    "CallExpression:matches([callee.name=/^(requestAnimationFrame|setTimeout)$/], [callee.property.name=/^(requestAnimationFrame|setTimeout)$/])",
+  message:
+    "Wait on a condition (expect.poll, measuredAtRest in test-at-rest.ts), not on a frame or a sleep; if this one is not a guess at the machine's speed, disable the rule on its line and say why.",
+};
 // Until react-i18next lands (D51), user-visible text may not be written inline in JSX.
 const noInlineUserText = {
   selector: String.raw`JSXText[value=/\p{L}/u]`,
@@ -443,17 +459,12 @@ export default tseslint.config(
           })),
         ),
       ],
-      // Fakes over mocks (standards/testing.md §5): our own modules are never vi.mock'ed; the
-      // code under test takes its dependency as a parameter instead.
       "no-restricted-syntax": [
         "error",
         noDefaultExport,
         noEnum,
         noImportMetaEnv,
-        {
-          selector: String.raw`CallExpression[callee.object.name="vi"][callee.property.name=/^(mock|doMock)$/] > Literal.arguments:first-child[value=/^(\.|@orpheum\/)/]`,
-          message: "Pass a hand-written fake as a parameter; never vi.mock our own modules.",
-        },
+        noMockOfOwnModules,
       ],
       "max-lines-per-function": "off",
       "max-nested-callbacks": ["error", 4],
@@ -462,6 +473,21 @@ export default tseslint.config(
         { assertionStyle: "as", objectLiteralTypeAssertions: "allow-as-parameter" },
       ],
       "@typescript-eslint/no-non-null-assertion": "off",
+    },
+  },
+
+  // Browser-mode tests: the tests' rules, and no wait that guesses at the machine's speed.
+  {
+    files: ["**/*.browser.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        noDefaultExport,
+        noEnum,
+        noImportMetaEnv,
+        noMockOfOwnModules,
+        noGuessedWait,
+      ],
     },
   },
 

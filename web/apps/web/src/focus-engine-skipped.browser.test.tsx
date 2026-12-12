@@ -38,6 +38,7 @@ function gridOf(rows: number): HTMLElement {
 /** Two animation frames: the browser has decided which items it skips. */
 async function framesPassed(): Promise<void> {
   for (let frame = 0; frame < 2; frame += 1) {
+    // eslint-disable-next-line no-restricted-syntax -- no condition is known for the browser having decided what it skips (test audit 2026-12-12, T6)
     await new Promise((resolve) => requestAnimationFrame(resolve));
   }
 }

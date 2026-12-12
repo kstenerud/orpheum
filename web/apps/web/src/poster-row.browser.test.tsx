@@ -99,7 +99,9 @@ describe("a poster row's arrows, for a mouse", () => {
     mounted = await rowOf(2);
     await userEvent.hover(drawnAt(".poster-row"));
     // Given the row's observers their time to measure, as the next test waits for them to.
+    // eslint-disable-next-line no-restricted-syntax -- proves no arrow or fade appears in the frames after
     await new Promise((resolve) => requestAnimationFrame(resolve));
+    // eslint-disable-next-line no-restricted-syntax -- proves no arrow or fade appears in the frames after
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(arrowsShown()).toEqual([]);
   });
@@ -164,7 +166,9 @@ describe("a poster row on a device with no mouse (web architecture audit, 2026-1
     const mouse = handMouseQuery();
     mounted = await rowOf(20);
     // Given the row its time to measure, as a mouse's row is.
+    // eslint-disable-next-line no-restricted-syntax -- proves no arrow or fade appears in the frames after
     await new Promise((resolve) => requestAnimationFrame(resolve));
+    // eslint-disable-next-line no-restricted-syntax -- proves no arrow or fade appears in the frames after
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(document.querySelector('button[aria-label="Scroll right"]')).toBeNull();
     mouse.attach();
@@ -235,7 +239,9 @@ describe("a poster row's edge fades (the owner, 2026-11-11)", () => {
 
   it("fades no end of a row that fits", async () => {
     mounted = await rowOf(2);
+    // eslint-disable-next-line no-restricted-syntax -- proves no arrow or fade appears in the frames after
     await new Promise((resolve) => requestAnimationFrame(resolve));
+    // eslint-disable-next-line no-restricted-syntax -- proves no arrow or fade appears in the frames after
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(fadedEnds(drawnAt(".poster-row"))).toEqual([]);
   });

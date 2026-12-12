@@ -150,6 +150,7 @@ async function shown(): Promise<void> {
     });
   }
   await expect.poll(() => overlay().getAttribute("data-shown")).toBe("full");
+  // eslint-disable-next-line no-restricted-syntax -- waits out the shield's hold, the product's timer
   await new Promise((done) => setTimeout(done, 600));
 }
 
@@ -236,6 +237,7 @@ describe("the player's overlay on a touch phone (D538 §6, player-spec)", () => 
       await expect.poll(() => film.moved).toEqual(["next"]);
       tapped(button("Previous episode"));
       tapped(button("Previous episode"));
+      // eslint-disable-next-line no-restricted-syntax -- waits out the double-tap window, the product's timer, to prove nothing more happens
       await new Promise((done) => setTimeout(done, doubleTapWaitMs * 2));
       expect(film.moved).toEqual(["next"]);
       expect(film.atS()).toBe(90);
@@ -275,6 +277,7 @@ describe("the player's overlay on a television whose browser says a finger point
     const left: boolean[] = [];
     const heard = (event: KeyboardEvent): void => {
       // Read once every listener has run.
+      // eslint-disable-next-line no-restricted-syntax -- reads once every listener has run: an order, not a speed
       setTimeout(() => left.push(!event.defaultPrevented), 0);
     };
     window.addEventListener("keydown", heard, true);

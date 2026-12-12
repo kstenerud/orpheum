@@ -45,7 +45,9 @@ const listPage = (
  * where it was drawn, with what ran before the drawing (its ResizeObservers) applied.
  */
 async function drawn(): Promise<void> {
+  // eslint-disable-next-line no-restricted-syntax -- the page is sampled as each frame is drawn, on purpose
   await new Promise((resolve) => requestAnimationFrame(resolve));
+  // eslint-disable-next-line no-restricted-syntax -- the task after the frame, where its ResizeObservers have run: an order, not a speed
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 

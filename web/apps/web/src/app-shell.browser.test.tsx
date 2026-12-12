@@ -129,6 +129,7 @@ describe("the shell, laid out by a real browser", () => {
       writes.mock.calls.filter(([name]) => name === "--banner-height").length;
     const frames = async (): Promise<void> => {
       for (let each = 0; each < 3; each += 1) {
+        // eslint-disable-next-line no-restricted-syntax -- proves no height is written in the frames after
         await new Promise((resolve) => requestAnimationFrame(resolve));
       }
     };

@@ -147,6 +147,7 @@ async function loadedBy(page: Window): Promise<{ response: Response; body: Uint8
   });
   const moved = (what: string): void => {
     clearTimeout(stall);
+    // eslint-disable-next-line no-restricted-syntax -- a watchdog that fails the test when a load hangs, not a wait
     stall = setTimeout(() => {
       hang(
         new Error(`the relayed load hung: nothing came in ${String(hungAfterMs)} ms after ${what}`),

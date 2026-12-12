@@ -756,6 +756,7 @@ describe("A finger's taps on the full-screen picture, as a real browser lays it 
         tapAt(0.1);
         tapAt(0.1);
         expect(atS).toBe(100);
+        // eslint-disable-next-line no-restricted-syntax -- waits out the double-tap window, the product's timer, to prove nothing more happens
         await new Promise((done) => setTimeout(done, doubleTapWaitMs * 2));
         expect(overlay.getAttribute("data-shown")).toBe("full");
         // The indicator stands in the stage's left third (a full-screen film fills it), catching no tap.
