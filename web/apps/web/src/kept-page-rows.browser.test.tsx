@@ -99,7 +99,10 @@ describe("Home's rows, laid out only near the screen (D637)", () => {
     await expect.poll(() => isRowLaidOut(LAST_ROW)).toBe(false);
     document.querySelector<HTMLElement>(FIRST_CARD)?.focus();
     const pressUntil = pressesUntil((keys) => userEvent.keyboard(keys), 6);
-    expect(await pressUntil("{ArrowDown}", () => isFocusIn(LAST_ROW))).toBe(true);
+    // Until a card, not the row's "See all" above them: on that link the cards may still lie a few
+    // pixels below the window and stay skipped, as on CI's fonts (2026-12-12), where here 7 px of
+    // them showed.
+    expect(await pressUntil("{ArrowDown}", () => isFocusIn(`${LAST_ROW} .poster-row`))).toBe(true);
     await expect.poll(() => isRowLaidOut(LAST_ROW)).toBe(true);
   });
 
