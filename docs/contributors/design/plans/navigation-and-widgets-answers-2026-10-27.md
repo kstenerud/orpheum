@@ -7421,6 +7421,15 @@ which are the same on every machine, keeping the wall clock as a log line. To fi
 modernc's driver exposes the counter, and whether steps follow the cost that hurt here, which was
 string work inside one step. If they do not, the alternative is a mean of many interleaved runs.
 
+## Next batch: posters drawn too big on some screens (the owner, 2026-12-12)
+
+The owner, 2026-12-12: "The posters are drawn too big on some screens (such as TVs) and so not
+enough posters are visible within the horizontal space. We'll need to do a design cycle for this."
+
+Not started. It is a look, so it goes through a design cycle with the owner
+(standards/design-cycle.md): the poster's width comes from `--size-poster-min` (tokens.css, with a
+step per screen width, and browse.css's own), which the rows and the grid share.
+
 ## Next batch: a carried watch's source lost to a purge (the owner, 2026-12-11)
 
 After a watch is carried from a film to an episode, or the reverse (D671 §7), the offer at linking
