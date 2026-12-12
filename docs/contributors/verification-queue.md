@@ -5468,11 +5468,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
   nothing again on film 280: another sound track and its subtitles switch in place. In Playwright's
   WebKit the ask hands over as elsewhere, one video left after about 2 s and the player kept; the
   walk's first two runs there left the player by their own Escape, pressed with the controls
-  hidden, which is Back. Open: Safari on a Mac, the owner's.
+  hidden, which is Back. Step 4 again (the lead, staging, file 441, three sound tracks and picture
+  subtitles alone, Playwright's Chromium, 2026-12-12): another sound track switches in place there
+  too, one video throughout, no dark picture, no step back and the sound never doubled, to the
+  track and back; the Subtitles menu offers none of the file's picture subtitles, and nothing in
+  the server or the web burns a subtitle in, so step 4 has no ask to walk. Open: Safari on a Mac,
+  the owner's.
   (`web/apps/web/src/play-handover.test.ts`, `web/apps/web/src/sound.test.tsx`,
   `web/apps/web/src/film-fullscreen.test.ts`, `web/apps/web/src/video-pressed-for-play.test.tsx`,
   `web/packages/player/src/hidden.test.ts`)
-- [ ] **VQ486** — A phone's keyboard, opened by a dialog's field in the player, leaves the player's
+- [x] **VQ486** — A phone's keyboard, opened by a dialog's field in the player, leaves the player's
   controls where they are and the dialog open (built in "fix(web): a phone held upright stays
   upright as its keyboard opens"). Before it, on the Pixel held upright, ⁝ → Report a problem
   showed for some 160 ms and went, with the Settings button: the keyboard made the window wider
@@ -5488,7 +5493,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Steps 1–3 passed (the lead, the Pixel on staging, 2026-12-11): the dialog stayed open with the
   keyboard up, the window 675 → 383 high and its orientation query landscape while the screen's
   stayed portrait; the controls stayed under the film, went over it on its side and came back.
-  Step 4 is open: the film walked offered no Tell the admin.
+  Step 4 passed (the lead, the Pixel on staging, 2026-12-12): Tell the admin is offered once a
+  person's own timing for the file differs from everyone's, so This file was stepped later once
+  first; its Report a problem stayed open over six seconds with the keyboard up (the window 675 →
+  383 high, its orientation query landscape, the screen's portrait), the controls under the film;
+  Cancel closed it and nothing was sent; the file's timing was put back.
   (`web/apps/web/src/upright.test.tsx`)
 - [x] **VQ487** — A video that errors decoding the film's own picture, nothing being appended,
   gives the picture up at once and plays on without a press (built in "fix(web): a video that
