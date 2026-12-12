@@ -19,7 +19,7 @@
    **The 12-11, 12-12 and 12-13 batches (owner 2026-12-10, "Schedule them and allocate to batches in
    whatever way makes the most sense"):** the plan file's section of that name: 12-11 watches, scanning's
    leftovers and D670's edges; then D671's build (owner 2026-12-10); 12-12 casting's and the playback session's leftovers; 12-13 the node's
-   picture. Production runs v0.8.39 (2026-12-10). The 12-11 batch and D672–D674 are on main.
+   picture. Production runs v0.8.41 (the owner, 2026-12-12). The 12-11 batch and D672–D674 are on main.
    **The owner's go for the rest (2026-12-11):** D671's build with the Cast receiver research beside it,
    then D675's build, then 12-12, then 12-13 (the plan file's "The order of what is left"); one full
    check-pr and one release when all four are done, and none before.
