@@ -16,10 +16,14 @@ export async function measuredAtRest<Measures>(
   read: () => Measures,
 ): Promise<Measures> {
   let last = read();
+  // The poll reads once at once, of the same moment as the reading above, no frame drawn between:
+  // that one is not compared. Each later reading is the poll's interval after the one before.
+  let isFirst = true;
   await expect
     .poll(() => {
       const now = read();
-      const isUnchanged = JSON.stringify(now) === JSON.stringify(last);
+      const isUnchanged = !isFirst && JSON.stringify(now) === JSON.stringify(last);
+      isFirst = false;
       last = now;
       return isUnchanged;
     })

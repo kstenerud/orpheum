@@ -18,6 +18,7 @@ import { page, userEvent } from "vitest/browser";
 import { AppShell } from "./app-shell.tsx";
 import { ShellReadContext } from "./shell-read.ts";
 import { PosterGrid } from "./browse.tsx";
+import { measuredAtRest } from "./test-at-rest.ts";
 import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { UiGallery } from "./ui-gallery.tsx";
@@ -134,9 +135,12 @@ describe("the shell, laid out by a real browser", () => {
     try {
       await drawn(shell, async ({ container }) => {
         await expect.poll(() => root.getPropertyValue("--banner-height")).not.toBe("");
-        await frames();
         const banner = container.querySelector("header");
-        const [before, height] = [heightWrites(), boxOf(banner).height];
+        // At rest, not after a count of frames: the banner's first heights are written as it lays out.
+        const { before, height } = await measuredAtRest(expect, () => ({
+          before: heightWrites(),
+          height: boxOf(banner).height,
+        }));
         await page.viewport(1200, 800);
         await frames();
         expect(boxOf(banner).height).toBe(height);
@@ -585,8 +589,9 @@ describe("the shell, laid out by a real browser", () => {
         throw new Error("the shell's menu does not open");
       }
       // Laid out open before a place is focused: Firefox scrolls a focused place into view in the
-      // layout it has, which the opening has not reached yet in the same task.
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      // layout it has, which the opening has not reached yet in the same task. Its box at rest, not a
+      // frame on: however many frames the opening takes here.
+      await measuredAtRest(expect, () => [boxOf(menu).top, boxOf(menu).height]);
       const places = [...menu.querySelectorAll<HTMLElement>('ul a, ul button, ul [role="button"]')];
       expect(places.at(-1)?.textContent).toBe("Sign out");
       // A pop-up, no Close of its own (the owner, 2026-11-02; D408 §2).
@@ -626,9 +631,14 @@ describe("the shell, laid out by a real browser", () => {
             .not.toBe("");
           await userEvent.click(page.getByRole("button", { name: "Menu" }));
           const menu = container.querySelector("dialog");
-          await new Promise((resolve) => requestAnimationFrame(resolve));
           const places = menu?.querySelector<HTMLElement>(".list-box");
           const first = menu?.querySelector<HTMLElement>('ul a, ul button, ul [role="button"]');
+          // Focus arrived and the list at rest, not a frame on: however many frames this takes.
+          await expect.poll(() => document.activeElement).toBe(first);
+          await measuredAtRest(expect, () => ({
+            scrollTop: places?.scrollTop,
+            menu: [boxOf(menu).top, boxOf(menu).height],
+          }));
           expect(places?.scrollTop).toBe(0);
           expect(document.activeElement).toBe(first);
           expect(boxOf(menu).top).toBeGreaterThanOrEqual(0);

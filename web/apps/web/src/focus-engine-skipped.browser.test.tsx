@@ -13,6 +13,7 @@ import { page } from "vitest/browser";
 
 import { focusContainerAttribute, geometricFocus, nextInContainers } from "./focus-engine.ts";
 import { arrivalMark, focusAndShow, startIn } from "./focus-navigation.ts";
+import { measuredAtRest } from "./test-at-rest.ts";
 
 /** A grid of rows of four links, each in an item the browser skips while it is off screen. */
 function gridOf(rows: number): HTMLElement {
@@ -99,8 +100,12 @@ describe("a control focused far down a list whose items the browser skips (conte
       throw new Error("no skipped tile far down");
     }
     focusAndShow(far, true);
-    await framesPassed();
-    await framesPassed();
+    // At rest, not after a count of frames: the rows the scroll brings near are laid out a frame or
+    // more after it, each moving the tile.
+    await measuredAtRest(expect, () => ({
+      bottom: far.getBoundingClientRect().bottom,
+      top: window.scrollY,
+    }));
     expect(far.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight + 1);
   });
 });
