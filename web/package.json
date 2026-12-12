@@ -13,7 +13,7 @@
   "scripts": {
     "typecheck": "tsc -b",
     "lint": "eslint --max-warnings 0 --cache --cache-strategy content --cache-location node_modules/.cache/eslint/ .",
-    "lint:full": "eslint --max-warnings 0 .",
+    "lint:full": "eslint --max-warnings 0 --concurrency 4 .",
     "format:check": "prettier --check --cache .",
     "format": "prettier --write .",
     "deps:check": "depcruise --config .dependency-cruiser.cjs packages apps",

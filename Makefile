@@ -473,7 +473,7 @@ web-lint-full: web-deps ## eslint without its cache: make check's cached lint ca
 	  else files="$$($(PYTHON) scripts/impact.py web-lint --base '$(BASE)')" || files=.; case "$$files" in \
 	    "") echo "web-lint-full: skipped; nothing eslint reads changed since $(BASE)";; \
 	    .) npm --prefix web run --silent lint:full;; \
-	    *) cd web && npx --no-install eslint --max-warnings 0 --no-warn-ignored $$files;; esac; fi
+	    *) cd web && npx --no-install eslint --max-warnings 0 --concurrency 4 --no-warn-ignored $$files;; esac; fi
 
 .PHONY: check-revert-red
 check-revert-red: ## Every behaviour change can turn a test red when reverted (D190); ONLY="a b" probes only those paths
