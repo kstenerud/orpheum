@@ -7622,7 +7622,9 @@ be one more term in that transform, set once as the line appears and worked out 
 while it shows, so it should cost a weak device no more than the placement does; unmeasured. To
 settle with the owner then: the point a line turns about (`\org`, else its alignment point), and
 whether `\frx` and `\fry`, which tilt a line out of the screen and need a perspective to match
-other players, are in or left level.
+other players, are in or left level. The owner's case to build and check against (2026-12-12): file
+18551 on staging, 12:17 to 12:22, where rotated text fades in and switches with text in black; "the
+way we currently render it in simple mode looks weird because there's no rotation."
 
 ### The owner's rulings of 2026-12-10 on what waited
 
