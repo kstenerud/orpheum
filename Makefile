@@ -338,11 +338,11 @@ RESOLVE_BASE = $(PYTHON) scripts/branch_base.py $(if $(BASE),--base '$(BASE)')
 # it: beside the browser tier it saved nothing and slowed that tier (D607 §1, tried 2026-12-01). check-pr is the last run of a block of work, which is expected to pass, its
 # pieces' tests having run already: every tier runs to its end, a failed one too, so one run shows
 # every failure (the owner, 2026-10-17: "fail fast on piecework… run to completion on the final
-# test run"), except that a failed fast or medium tier stops it before the slow tiers, minutes spent
-# behind a lint error found in one (D424, 2026-11-05), and revert-red runs only once every other tier
-# has passed: it took an hour, and a red browser test waited the hour behind it (the owner,
-# 2026-11-24: "a lint issue shouldn't cause check-pr to fail after an hour of runtime"; the test-time
-# stock-take's item 6). The piecework re-run,
+# test run"). A failed quick tier stopped it before the slow ones from 2026-11-05 (D424), and a failed
+# browser tier before revert-red from 2026-11-24, when revert-red took an hour; a failing run then
+# named one tier's failures, and a batch took five runs to pass (D679, 2026-12-12). Revert-red's two
+# parts each still wait for the tier their probes run (PR_CODE_RED_NEEDS, PR_LAST_NEEDS): a test
+# already red would be counted as a revert's red. The piecework re-run,
 # check-pr-failed, still stops at a failed tier. Each
 # step runs through pr-step-<step>, which records whether it passed and on what commit
 # (scripts/check_pr_steps.py), so `make check-pr-failed` can re-run only what failed.
@@ -364,6 +364,10 @@ PR_DOCUMENTATION_STEPS := check-documentation $(PR_FAST_STEPS)
 # notices was found in minutes, until it took an hour (2026-11-24).
 PR_CODE_RED_STEP := check-revert-red-code
 PR_LAST_STEP := check-revert-red-browser
+# The tier each part's probes run, which must have passed for the part to run (D679 §2): a test
+# already red would be counted as a revert's red.
+PR_CODE_RED_NEEDS := test-integration
+PR_LAST_NEEDS := test-browser
 # M4's acceptance under home, a few minutes (D252 §2, D261 §2): after the tiers and before
 # revert-red, alone, as it shapes the container's loopback, which every tier's tests cross.
 # check-pr-failed does not re-run it: `make test-acceptance-home BASE=...` does.
@@ -390,7 +394,7 @@ check-pr-locked: browsers
 CHECK_PR_IN_ITS_TREE = if [ -z "$${ORPHEUM_CHECK_PR_TREE:-}" ]; then exec $(PYTHON) scripts/check_pr_snapshot.py
 
 .PHONY: check-pr-verbose
-check-pr-verbose: ## Branch gates against BASE (default: where the last pass ended, or the owner's mark), its tiers from the quickest, every one run to its end once the quick ones pass (D424), revert-red last, once every other tier has passed, in check-pr's own tree; a pass marks HEAD as checked
+check-pr-verbose: ## Branch gates against BASE (default: where the last pass ended, or the owner's mark), its tiers from the quickest, every one run to its end, a failed one too (D679), revert-red last, each part once the tier its probes run has passed, in check-pr's own tree; a pass marks HEAD as checked
 	@base="$$($(RESOLVE_BASE))"; $(CHECK_PR_IN_ITS_TREE) check-pr-verbose BASE="$$base"; fi; \
 	  started="$$(date +%s)"; head="$$(git rev-parse HEAD)"; \
 	  if $(PYTHON) scripts/documentation_only.py --base "$$base"; then \
@@ -406,21 +410,19 @@ check-pr-verbose: ## Branch gates against BASE (default: where the last pass end
 	      $(PR_FAST_STEPS:%=pr-step-%) || failed=1; \
 	    $(MAKE) --no-print-directory -j$(CHECK_JOBS) -k --output-sync=target BASE="$$base" \
 	      $(PR_MEDIUM_STEPS:%=pr-step-%) || failed=1; \
-	    if [ "$$failed" -eq 0 ]; then \
 	    $(MAKE) --no-print-directory BASE="$$base" $(PR_SERIAL_STEP:%=pr-step-%) || failed=1; \
 	    $(MAKE) --no-print-directory BASE="$$base" $(PR_SLOW_STEPS:%=pr-step-%) || failed=1; \
-	    else quick_failed=1; fi; \
-	    if [ "$$failed" -eq 0 ]; then \
+	    if $(PYTHON) scripts/check_pr_steps.py passed $(PR_CODE_RED_NEEDS); then \
 	    $(MAKE) --no-print-directory BASE="$$base" $(PR_CODE_RED_STEP:%=pr-step-%) || failed=1; \
+	    else held="$(PR_CODE_RED_STEP), whose probes run the red $(PR_CODE_RED_NEEDS)"; fi; \
+	    if $(PYTHON) scripts/check_pr_steps.py passed $(PR_LAST_NEEDS); then \
 	    $(MAKE) --no-print-directory BASE="$$base" $(PR_LAST_STEP:%=pr-step-%) || failed=1; \
-	    elif [ -z "$${quick_failed:-}" ]; then tests_failed=1; fi; \
+	    else held="$${held:+$$held; }$(PR_LAST_STEP), whose probes run the red $(PR_LAST_NEEDS)"; fi; \
 	    [ "$$failed" -eq 0 ]; } || { \
 	    $(PYTHON) scripts/check_pr_steps.py durations $(PR_STEPS) $(PR_CODE_RED_STEP) $(PR_SERIAL_STEP) $(PR_LAST_STEP); \
-	    if [ -n "$${quick_failed:-}" ]; then \
-	      echo "make check-pr: a quick tier failed, so the acceptance and browser tiers and revert-red did not run (D424): fix it, then run the whole check-pr"; \
-	    elif [ -n "$${tests_failed:-}" ]; then \
-	      echo "make check-pr: the acceptance or browser tier failed, so revert-red did not run: fix it, then run the whole check-pr"; \
-	    else echo "make check-pr: a tier failed, revert-red, every other tier having passed before it"; fi; exit 1; }; \
+	    if [ -n "$${held:-}" ]; then \
+	      echo "make check-pr: FAILED; every failure is above (D679), but for what did not run: $$held"; \
+	    else echo "make check-pr: FAILED; every tier ran to its end, so every failure is above (D679)"; fi; exit 1; }; \
 	  $(PYTHON) scripts/check_pr_steps.py durations $(PR_STEPS) $(PR_CODE_RED_STEP) $(PR_SERIAL_STEP) $(PR_LAST_STEP); \
 	  $(PYTHON) scripts/tree_state.py --check "$$state"; \
 	  $(PYTHON) scripts/branch_base.py --checked "$$head" --base "$$base" && $(PYTHON) scripts/check_pr_debt.py paid && { \

@@ -429,7 +429,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D421](working-notes.md#d421--a-dialogs-safe-choice-comes-first-and-is-where-focus-arrives-where-every-choice-is-dangerous-none-is) A dialog's safe choice comes first and is where focus arrives; where every choice is dangerous, none is — *revisited by D538*
 - [D422](working-notes.md#d422--casts-sign-shows-over-the-playing-film-too-watch-together-stays-in-the-tray) Cast's sign shows over the playing film too; Watch Together stays in the tray — *revisited by D423, D440, D538*
 - [D423](working-notes.md#d423--watch-togethers-sign-shows-over-the-playing-film-and-opens-its-sessions-panel-there) Watch Together's sign shows over the playing film, and opens its session's panel there — *revisited by D433*
-- [D424](working-notes.md#d424--a-failed-quick-tier-stops-check-pr-before-its-long-ones) A failed quick tier stops check-pr before its long ones
+- [D424](working-notes.md#d424--a-failed-quick-tier-stops-check-pr-before-its-long-ones) A failed quick tier stops check-pr before its long ones — *revisited by D679*
 - [D425](working-notes.md#d425--d416s-rename-corrected-by-review-two-interests-one-release-of-aliases-the-loader-frozen-no-mixed-callers-declared-as-security) D416's rename, corrected by review: two interests, one release of aliases, the loader frozen, no `mixed`, callers declared as security — *revisited by D432*
 - [D426](working-notes.md#d426--the-schema-is-rebuilt-greenfield-in-d416s-batch-the-kind-on-item-file-split-from-place-groups-as-rows-work-and-sequence) The schema is rebuilt greenfield in D416's batch: the kind on `item`, `file` split from `place`, groups as rows, `work` and `sequence` — *revisited by D427, D430*
 - [D427](working-notes.md#d427--a-players-measured-link-stays-in-persistentdb-only-resource_use-moves-to-cachedb) A player's measured link stays in `persistent.db`; only `resource_use` moves to `cache.db`
@@ -684,6 +684,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D676](working-notes.md#d676--a-play-that-copies-a-picture-and-drops-frames-with-its-buffer-full-has-the-film-sampled-for-fields-where-it-is-and-moves-to-its-twin-if-they-are-found-amending-d645) A play that copies a picture and drops frames with its buffer full has the film sampled for fields where it is, and moves to its twin if they are found, amending D645
 - [D677](working-notes.md#d677--a-viewing-is-at-trakt-once-and-here-once-unlinking-keeps-trakts-time-for-a-play-and-a-carried-play-is-sent-only-where-its-first-title-cannot-be-amending-d622) A viewing is at Trakt once and here once: unlinking keeps Trakt's time for a play, and a carried play is sent only where its first title cannot be, amending D622
 - [D678](working-notes.md#d678--a-stray-panic-never-ends-the-server-every-goroutine-starts-through-pkgguard-and-each-unit-of-work-fails-alone) A stray panic never ends the server: every goroutine starts through pkg/guard, and each unit of work fails alone
+- [D679](working-notes.md#d679--check-pr-runs-every-tier-to-its-end-and-each-part-of-revert-red-waits-only-for-the-tier-its-probes-run) check-pr runs every tier to its end, and each part of revert-red waits only for the tier its probes run
 
 ## Archived
 

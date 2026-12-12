@@ -256,7 +256,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(places, sorted(places), "check-pr runs its tiers out of order")
         # A tier that fails fails check-pr: a pass reported over a failed revert-red, the chain's
         # `|| echo` having swallowed it, was the first run of the tiers (2026-10-15).
-        self.assertRegex(self.MAKEFILE, r"\|\| \{ \\\n(?:\t.*\\\n)*\t.*a tier failed.*exit 1; \}")
+        self.assertRegex(self.MAKEFILE, r"\|\| \{ \\\n(?:\t.*\\\n)*\t.*make check-pr: FAILED.*exit 1; \}")
         # The last run of a block runs every tier to its end, a failed one too, and fails at the end
         # (the owner, 2026-10-17): no tier is chained behind another's pass.
         for tier in tiers:

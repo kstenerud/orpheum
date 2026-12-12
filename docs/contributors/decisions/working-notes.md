@@ -26403,7 +26403,8 @@ Amends the owner's rule of 2026-10-17 that check-pr runs every tier to its end
 - 1, 2: `test_a_failed_quick_tier_stops_check_pr_before_the_long_ones_and_a_long_one_does_not` in
   scripts/tests/test_check_pr_wiring.py
 
-**Status:** Decided 2026-11-05.
+**Status:** Decided 2026-11-05; amended by D679, under which a failed tier stops nothing but the
+part of revert-red whose probes run it.
 
 
 ## D425 — D416's rename, corrected by review: two interests, one release of aliases, the loader frozen, no `mixed`, callers declared as security
@@ -37711,3 +37712,34 @@ callback, outside pkg/guard, tests and test support) and forbidigo's `[guard]` e
 as they are, each marked where it stands (the owner, 2026-12-11: "1,2: accepted"): the work of each
 is one standard-library `Close` or deadline, and no logger is in reach (ownrelay's two, portmap's
 two, reachability's, the TURN server's).
+
+## D679 — check-pr runs every tier to its end, and each part of revert-red waits only for the tier its probes run
+
+**Decided** (2026-12-12), by the project owner ("b sounds good"), from the test audit after
+v0.8.41's release
+([test-audit-2026-12-12.md](../design/research/test-audit-2026-12-12.md) §5 A2). Amends D424 and
+the owner's rule of 2026-11-24 that revert-red runs only once every other tier has passed.
+
+Under D424 a failing check-pr named one tier's failures: a failed quick tier stopped it before
+the browser tiers, and a failed browser tier before revert-red. Since 2026-12-01 its failed runs
+took 10.8 hours against 9.1 for its passes, and the batch of 12-11 took five failed runs and 156
+minutes to pass, each run finding what the one before had not reached. What D424 saved has
+shrunk since: revert-red's code part took an hour then and takes about 150 s now, and the browser
+tier about 145 s.
+
+1. **Every tier of check-pr runs to its end, whatever failed before it:** the commits' checks,
+   the integration tier, the full web lint, the acceptance under `home` and the browser tier. One
+   run names every failure, and check-pr fails at its end.
+2. **Each part of revert-red runs once the tier its probes run has passed**, and only that: the
+   code part after the integration tier (`PR_CODE_RED_NEEDS`), the browser part after the browser
+   tier (`PR_LAST_NEEDS`). A probe counts a red test as proof that a revert is noticed, so a test
+   already red would prove nothing. A failed lint, commit check or acceptance run holds neither.
+3. **A part held back is named in check-pr's last line**, with the tier that held it.
+4. **`make check-pr-failed` is unchanged:** piecework, it stops at a failed step
+   ([principles §24](../principles/24-cheap-checks-first.md)).
+
+**Proven by:**
+- 1, 2, 3: `test_check_pr_runs_every_tier_to_its_end_and_revert_red_waits_only_for_the_tier_it_probes_with`
+  in scripts/tests/test_check_pr_wiring.py
+
+**Status:** Decided 2026-12-12.

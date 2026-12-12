@@ -14,6 +14,9 @@
   times it started and ended, so a run over check-pr's budget names the step that grew (D279) and
   the log can be read against the clock (the owner, 2026-11-03: "make the testing process more
   observable"; an overrun's timeline was found from files' modification times).
+* `passed STEP` exits 0 when STEP passed in the recorded run, 1 when it failed or did not run:
+  check-pr asks it before each part of revert-red, which runs only once the tier its probes run
+  has passed (D679 §2).
 * `rerun --base B --last LAST STEP...` is `make check-pr-failed`. The Makefile names the steps
   (PR_STEPS, and PR_LAST_STEP, which runs alone after them). It re-runs, the same way, each step
   that failed or has no result (it never ran: the last step runs only after the others pass), and
@@ -172,6 +175,12 @@ def durations(steps: list[str]) -> str:
     return "\n".join(lines)
 
 
+def passed(step: str) -> bool:
+    """Whether step passed in the recorded run."""
+    results = (last_run.read(GATE, NAME) or {}).get("results", {})
+    return bool(results.get(step, {}).get("passed"))
+
+
 def span(result: dict[str, Any]) -> str:
     """When a recorded step ran, by the clock, or nothing for a record older than its clock times."""
     if "started" not in result or "ended" not in result:
@@ -256,6 +265,8 @@ def main() -> int:
     one.add_argument("command", nargs=argparse.REMAINDER)
     timing = sub.add_parser("durations")
     timing.add_argument("steps", nargs="+")
+    asked = sub.add_parser("passed")
+    asked.add_argument("step")
     again = sub.add_parser("rerun")
     again.add_argument("--base", required=True)
     again.add_argument("--last", required=True, action="append", help="a revert-red step, run alone after "
@@ -272,6 +283,8 @@ def main() -> int:
     if args.action == "durations":
         print(durations(args.steps))
         return 0
+    if args.action == "passed":
+        return 0 if passed(args.step) else 1
     if args.action == "record":
         command = args.command[1:] if args.command[:1] == ["--"] else args.command
         return record(args.step, command)
