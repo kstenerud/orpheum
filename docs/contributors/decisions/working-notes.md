@@ -37743,3 +37743,33 @@ tier about 145 s.
   in scripts/tests/test_check_pr_wiring.py
 
 **Status:** Decided 2026-12-12.
+
+## D680 — CI runs each part as a job of its own, a release's commit is tested before its tag, and a tag's push tests nothing again
+
+**Decided** (2026-12-12), by the project owner ("a, and yes release-tag should refuse a red commit,
+with the escape hatch"), from the test audit after v0.8.41's release
+([test-audit-2026-12-12.md](../design/research/test-audit-2026-12-12.md) §5 A1, B4, B6).
+
+CI ran as one job of steps, after the tag. It ended at its first red step, so v0.8.40's and
+v0.8.41's three failures each cost a run of 36 minutes, and a tag was held or published red. The
+tag's run also ran the branch gates, which compared the commit with itself and played the browser
+tier a second time, 414 s, where a test that had passed seven minutes earlier failed.
+
+1. **Each part of a push's run is a job of its own that runs to its end:** `make check`'s lints
+   and Go tests (`make check-quick`), the web client's checks (`make check-web-parallel`), the
+   browser-mode tests, the integration tier, and on `main` the browser tier. Each waits for the
+   development image's job and for no other. Every job is a make target a developer runs here
+   (D235 §2).
+2. **A release's commit is tested before it is tagged.** The batch is pushed to `main`, CI runs
+   it, and the tag is published only on a commit whose run passed; the owner's
+   `ACCEPT_RED_CI=<tag>` stays the one way past a red run. Where the refusal sits is settled with
+   the owner and recorded here when built: the sandbox's `make release-tag` cannot see CI, since
+   a commit's name differs there (agent-failures A105).
+3. **A tag's push runs no test.** Its commit ran as `main`'s. A branch's and a pull request's
+   browser tier runs once, in their branch gates.
+
+**Proven by:**
+- 1, 3: `test_ci_runs_each_part_as_a_job_of_its_own_and_nothing_on_a_tag` in
+  scripts/tests/test_gate_reruns.py
+
+**Status:** Decided 2026-12-12.

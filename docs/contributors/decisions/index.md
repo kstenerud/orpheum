@@ -685,6 +685,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D677](working-notes.md#d677--a-viewing-is-at-trakt-once-and-here-once-unlinking-keeps-trakts-time-for-a-play-and-a-carried-play-is-sent-only-where-its-first-title-cannot-be-amending-d622) A viewing is at Trakt once and here once: unlinking keeps Trakt's time for a play, and a carried play is sent only where its first title cannot be, amending D622
 - [D678](working-notes.md#d678--a-stray-panic-never-ends-the-server-every-goroutine-starts-through-pkgguard-and-each-unit-of-work-fails-alone) A stray panic never ends the server: every goroutine starts through pkg/guard, and each unit of work fails alone
 - [D679](working-notes.md#d679--check-pr-runs-every-tier-to-its-end-and-each-part-of-revert-red-waits-only-for-the-tier-its-probes-run) check-pr runs every tier to its end, and each part of revert-red waits only for the tier its probes run
+- [D680](working-notes.md#d680--ci-runs-each-part-as-a-job-of-its-own-a-releases-commit-is-tested-before-its-tag-and-a-tags-push-tests-nothing-again) CI runs each part as a job of its own, a release's commit is tested before its tag, and a tag's push tests nothing again
 
 ## Archived
 

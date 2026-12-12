@@ -124,7 +124,7 @@ check-verbose: check-tools web-deps go-warm ## The gate with every step's output
 .PHONY: check-parallel
 # check-generated runs beside the rest: nothing reads what it generates, which goes to a temporary
 # directory, and as a prerequisite it held every other step back by 7.6 s (2026-10-01).
-check-parallel: check-generated check-docs check-scripts check-source check-deps check-claims check-media-names check-e2e-strings check-tests-read-code check-architecture check-go check-web-parallel
+check-parallel: check-quick-steps check-web-parallel
 
 .PHONY: check-tools
 check-tools: ## Fetch the pinned golangci-lint and sqlc if missing; fail if another pinned tool is missing or at the wrong version
@@ -770,7 +770,7 @@ fmt: ## Format Go and web sources in place
 	@npm --prefix web run --silent format
 
 # Development and debugging: mk/dev.mk, here so its variables are set where they always were.
-include $(dir $(lastword $(MAKEFILE_LIST)))mk/dev.mk
+include $(dir $(lastword $(MAKEFILE_LIST)))mk/dev.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/ci.mk
 
 # ---------------------------------------------------------------------------------------------
 # Setting up a machine

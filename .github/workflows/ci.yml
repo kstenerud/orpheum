@@ -1,14 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# CI runs exactly what a developer runs, in the same development image (D235 §2): `./dev make check`
-# on every push and pull request, the branch gates (`./dev make check-pr`) on a pull request and a
-# branch, and every night `./dev make check-everything` on main, the backstop to check-pr's narrowing
-# (the owner, 2026-10-17). No job exists only in CI — a gate that cannot be run locally is one
-# people learn about too late (yoloAI DF226) — and no tool is installed on the runner but Docker,
-# which it has.
+# CI runs exactly what a developer runs, in the same development image (D235 §2): on every push to
+# a branch and every pull request, `make check`'s parts and the test tiers, each a job of its own
+# that runs to its end whatever another found, so one push shows every failure (D680: as one job of
+# steps, v0.8.41's three failures cost three runs of 36 minutes); the branch gates
+# (`./dev make check-pr`) on a pull request and a branch; and every night
+# `./dev make check-everything` on main, the backstop to check-pr's narrowing (the owner,
+# 2026-10-17). A tag's push runs nothing here: its commit ran as main's, and the tag is pushed once
+# that passed (D680 §2). No job exists only in CI — a gate that cannot be run locally is one people
+# learn about too late (yoloAI DF226) — and no tool is installed on the runner but Docker, which it
+# has.
 name: ci
 
 on:
   push:
+    branches: ["**"]
   pull_request:
   # Nightly, at 02:17 UTC, and by hand from the Actions tab.
   schedule:
@@ -24,87 +29,135 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  # The development image, built once per change to its inputs and kept in the cache, before the
+  # jobs that run in it start beside each other: without it each would build its own.
+  image:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      # The runner arrives with about 14 GiB free, under the 12 GiB the disk guard keeps for a gate
-      # once the image and caches are in (6.8 GiB free, the owner's run, 2026-10-30). The toolchains
-      # it carries that nothing here uses (.NET, Android, Haskell, Swift, CodeQL) hold over 20 GiB.
-      - name: Free the runner's disk
-        run: |
-          df -h /
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
-            /usr/share/swift /opt/hostedtoolcache/CodeQL
-          df -h /
-      # ./dev keeps Go's, npm's and Playwright's caches here, which the cache step below saves. It is
-      # set by a step because a job's env cannot read the runner context.
-      - name: The development caches' directory
-        run: echo "ORPHEUM_DEV_CACHE_DIR=$RUNNER_TEMP/dev-cache" >> "$GITHUB_ENV"
-      # The image is built once per change to its inputs: its tag hashes them (./dev --image-tag),
-      # and a run with that tag cached loads it rather than building (the jobs rebuild's step 4a′).
-      - name: The development image's tag
-        id: image
-        run: echo "tag=$(./dev --image-tag)" >> "$GITHUB_OUTPUT"
-      # v2: the v1 entries could hold an empty archive, saved by a nightly run before anything had
-      # built the image (2026-10-19), and a cache entry is never replaced.
-      - name: Restore the development image
-        id: restore-image
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/setup
+
+  # make check's parts, each a job (mk/ci.mk): its lints, generators' checks and Go tests.
+  quick:
+    needs: image
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: ${{ runner.temp }}/dev-image.tar.zst
-          key: dev-image-v2-${{ steps.image.outputs.tag }}
-      - name: Load the development image
-        if: steps.restore-image.outputs.cache-hit == 'true'
-        run: |
-          set -o pipefail
-          zstd -d -c "$RUNNER_TEMP/dev-image.tar.zst" | docker load
-          # Loaded, the archive is a second copy of the image; only a miss saves one.
-          rm "$RUNNER_TEMP/dev-image.tar.zst"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Lints and Go tests
+        run: ./dev make check-quick
+
+  # The web client's type check, lints and vitest.
+  web:
+    needs: image
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: ${{ runner.temp }}/dev-cache
-          key: dev-cache-${{ runner.os }}-${{ hashFiles('go.sum', 'web/package-lock.json') }}
-          restore-keys: dev-cache-${{ runner.os }}-
-      - name: make check
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
-        run: ./dev make check VERBOSE=1
-      # A run that skipped make check (the nightly one) has not built the image yet: ./dev true builds
-      # it. pipefail keeps a failed docker save from leaving an empty archive to be cached.
-      - name: Save the development image
-        if: steps.restore-image.outputs.cache-hit != 'true'
-        run: |
-          set -o pipefail
-          ./dev true
-          docker save "${{ steps.image.outputs.tag }}" | zstd -T0 -3 > "$RUNNER_TEMP/dev-image.tar.zst"
-      - if: steps.restore-image.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: The web client's checks
+        run: ./dev make check-web-parallel
+
+  # The browser-mode tests, in Chromium and Firefox.
+  browser-mode:
+    needs: image
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: ${{ runner.temp }}/dev-image.tar.zst
-          key: dev-image-v2-${{ steps.image.outputs.tag }}
-      # The integration tier runs the pinned FFmpeg and MKVToolNix, which the image holds.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Browser-mode tests
+        run: ./dev make web-test-browser
+      # A failed browser test leaves a screenshot of its page (web/vitest.browser.config.ts): kept a
+      # week, so a failure that does not reproduce locally can still be read (a Firefox test of a
+      # page's arrival failed once here on the v0.8.16 commit and never again, 2026-11-28). The
+      # pages are the tests' own fixtures, nothing of a library.
+      - name: Keep the failed browser tests' screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-screenshots
+          path: .dev/browser-mode-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The integration tier runs the pinned FFmpeg and MKVToolNix, which the image holds.
+  integration:
+    needs: image
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       - name: Integration tier
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
         run: ./dev make test-integration
+
+  # The browser tier, whole, on main: a branch's and a pull request's runs in its branch gates
+  # below, so no run plays it twice (the v0.8.41 tag's did, 414 s, and its second failed).
+  end-to-end:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: End-to-end tier
+        run: ./dev make test-browser
+
+  # Every branch that is not main runs the branch gates on every push, not only once a pull
+  # request exists: yoloAI once had a release branch reach 63 commits with no CI (DF226).
+  branch-gates:
+    needs: image
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       # The browser tier's browsers, fetched by the pinned Playwright into the cache directory; the
       # image holds the system libraries they need.
       - name: Playwright's browsers
-        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
         run: ./dev make browsers
-      # Every branch that is not main runs the branch gates on every push, not only once a pull
-      # request exists: yoloAI once had a release branch reach 63 commits with no CI (DF226).
       - name: Branch gates (pull request)
         if: github.event_name == 'pull_request'
         run: ./dev make check-pr VERBOSE=1 BASE=origin/${{ github.base_ref }}
       - name: Branch gates (branch push)
-        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        if: github.event_name == 'push'
         run: ./dev make check-pr VERBOSE=1 BASE=origin/main
-      # The nightly run: everything, trusting no stamp, cache or map, each step to its end.
+
+  # The nightly run: everything, trusting no stamp, cache or map, each step to its end.
+  everything:
+    needs: image
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       - name: Everything (nightly)
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: ./dev make check-everything VERBOSE=1
       # A failed browser test leaves a screenshot of its page (web/vitest.browser.config.ts): kept a
       # week, so a failure that does not reproduce locally can still be read (a Firefox test of a

@@ -302,12 +302,34 @@ class Wiring(unittest.TestCase):
         self.assertIn('go test -race -count=1 -p "$$(( ($$(nproc) + 1) / 2 ))" -timeout 30m ./...', body)
         ci = (REPO / ".github" / "workflows" / "ci.yml").read_text()
         self.assertRegex(ci, r'(?m)^  schedule:\n    - cron: "\d+ \d+ \* \* \*"$')
-        self.assertRegex(ci, r"(?m)^        if: github\.event_name == 'schedule' \|\| github\.event_name == "
-                             r"'workflow_dispatch'\n        run: \./dev make check-everything")
+        # The nightly run is a job of its own (D680), run on the schedule and by hand alone.
+        self.assertRegex(ci, r"(?ms)^  everything:\n    needs: image\n    if: github\.event_name == 'schedule' \|\| "
+                             r"github\.event_name == 'workflow_dispatch'\n(?:    .*\n)*?"
+                             r"        run: \./dev make check-everything")
         self.assertIn("group: ci-${{ github.event_name }}-${{ github.ref }}", ci)
-        for step in ("make check", "Integration tier"):
-            self.assertRegex(ci, rf"(?m)^      - name: {step}\n        if: github\.event_name == 'push' \|\| "
-                                 r"github\.event_name == 'pull_request'$")
+
+    def test_ci_runs_each_part_as_a_job_of_its_own_and_nothing_on_a_tag(self):
+        # As one job of steps, a push showed its first failure alone: v0.8.41's three cost three runs
+        # of 36 minutes (D680 §1). Each part is a job that waits for the image's and for no other, so
+        # each runs to its end whatever another found.
+        ci = (REPO / ".github" / "workflows" / "ci.yml").read_text()
+        tested = "github.event_name == 'push' || github.event_name == 'pull_request'"
+        on_main = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+        for job, when, target in (("quick", tested, "check-quick"), ("web", tested, "check-web-parallel"),
+                                  ("browser-mode", tested, "web-test-browser"),
+                                  ("integration", tested, "test-integration"),
+                                  ("end-to-end", on_main, "test-browser")):
+            body = re.search(rf"(?ms)^  {job}:\n(.*?)(?=^  [a-z-]+:\n|\Z)", ci)
+            self.assertIsNotNone(body, job)
+            self.assertIn(f"    needs: image\n    if: {when}\n", body.group(1), job)
+            self.assertRegex(body.group(1), rf"(?m)^        run: \./dev make {target}$", job)
+        self.assertEqual(re.findall(r"(?m)^    needs: (.*)$", ci).count("image"), len(re.findall(r"(?m)^    needs:", ci)))
+        # The parts are make check's own: its quick steps and the web client's, and nothing else.
+        self.assertRegex(self.MAKEFILE, r"(?m)^check-parallel: check-quick-steps check-web-parallel$")
+        # A tag's commit ran as main's; run again for the tag, it compared the commit with itself and
+        # played the browser tier a second time, 414 s, which failed (v0.8.41; D680 §3).
+        self.assertRegex(ci, r'(?m)^on:\n  push:\n    branches: \["\*\*"\]\n  pull_request:$')
+        self.assertNotIn("run: ./dev make check VERBOSE=1", ci)
 
     def test_a_branch_of_documentation_alone_takes_the_documentation_gate_instead(self):
         # check-pr and its re-run hand a branch of documentation alone to check-pr-documentation,
