@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { beginCastAttempt, castAttemptEventsText } from "./cast-attempt-events.ts";
 import {
   castSenderScript,
   castSenderScriptAddress,
@@ -87,6 +88,15 @@ describe("a Cast session asked for", () => {
     givenARequestFailing("session_error", []);
     const failure: unknown = await openCastSession("ABCD1234").catch((cause: unknown) => cause);
     expect(isCancelledByThePerson(failure)).toBe(true);
+  });
+
+  it("notes in the attempt's Cast events what Chrome held, the request, and each state Chrome says (VQ482)", async () => {
+    givenARequestFailing("session_error", ["SESSION_STARTING", "SESSION_START_FAILED"]);
+    beginCastAttempt();
+    await openCastSession("ABCD1234").catch(() => undefined);
+    expect(castAttemptEventsText()).toMatch(
+      /\+\d+ held none; \+\d+ request; \+\d+ SESSION_STARTING none; \+\d+ SESSION_START_FAILED none$/u,
+    );
   });
 
   it("is a failure, not the person's choice, where a device was picked and its session could not start", async () => {

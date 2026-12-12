@@ -371,6 +371,10 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // The page that plays raised again 2026-12-09, 670 to 675 kB: Simple's subtitle drawing, meant, grew
 // it to 671 by the day's work on it (D653 to D660: fades, colours, karaoke, places by alignment, lines
 // kept apart), all of it the player's own drawing of a line, which runs as the film's page opens.
+//
+// And 2026-12-12, 675 to 676 kB: the Cast events a failed cast reports to the core's log (VQ482;
+// cast-attempt-events.ts) brought it to 675.2. The owner, the same day: the ceilings were set by
+// what the apps weighed then and have no other basis, and the beta's features will grow them.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
@@ -379,7 +383,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 355,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 675,
+  playing: 676,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

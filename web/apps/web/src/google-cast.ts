@@ -11,11 +11,12 @@
  * sender's cast may hold it now.
  */
 
-import { waitMs, type Api, type PlayerSoundRange } from "@orpheum/sdk";
+import { attachLogDetail, waitMs, type Api, type PlayerSoundRange } from "@orpheum/sdk";
 import { useEffect, useMemo } from "react";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { endCastRetrying, startCast, type Cast, type CastFilm } from "./cast.ts";
+import { beginCastAttempt, castAttemptEventsText } from "./cast-attempt-events.ts";
 import {
   receiverDiscoveryOf,
   receiverReachOf,
@@ -247,7 +248,7 @@ interface Abandonable {
  * Opens the Google Cast device the person picks in Chrome's picker by ways, as openGuestReceiver
  * does, reaching the core by locator from away: a cast's device, or a Watch Together guest's whose
  * part it takes (D518 §1), whose grant askGrant asks for by their membership. Undefined where the
- * person picked none.
+ * person picked none. A failure carries the attempt's Cast events to the core's log (VQ482).
  */
 export async function openGuestReceiverBy(
   ways: GuestCastWays,
@@ -257,18 +258,25 @@ export async function openGuestReceiverBy(
     readonly soundRangeFor?: GrantHandOver["soundRangeFor"];
   } & Abandonable,
 ): Promise<GuestReceiver | undefined> {
-  const reach = receiverReachOf(ways.discovery, how.locator);
-  if (reach === undefined || !(await loadCastSender())) {
-    throw new GuestCastFailure("this page cannot cast to a Google Cast device");
+  beginCastAttempt();
+  try {
+    const reach = receiverReachOf(ways.discovery, how.locator);
+    if (reach === undefined || !(await loadCastSender())) {
+      throw new GuestCastFailure("this page cannot cast to a Google Cast device");
+    }
+    return await openGuestReceiver(ways.appId, {
+      askGrant: ways.askGrant,
+      reach,
+      showsLog: how.showsLog,
+      soundRangeFor: how.soundRangeFor,
+      onPicked: how.onPicked,
+      abandon: how.abandon,
+    });
+  } catch (cause) {
+    // Its report (reportFailure) carries the attempt's Cast events to the core's log (VQ482).
+    attachLogDetail(cause, castAttemptEventsText());
+    throw cause;
   }
-  return await openGuestReceiver(ways.appId, {
-    askGrant: ways.askGrant,
-    reach,
-    showsLog: how.showsLog,
-    soundRangeFor: how.soundRangeFor,
-    onPicked: how.onPicked,
-    abandon: how.abandon,
-  });
 }
 
 /**

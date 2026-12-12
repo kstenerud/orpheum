@@ -186,6 +186,7 @@ export type { CarrierSeen } from "./rtc-transport.ts";
 export { candidatePairsOf, pairsReportedMost, type CandidatePairSeen } from "./rtc-pairs.ts";
 export {
   ApiProblem,
+  attachLogDetail,
   clientProblemOf,
   dataOrThrow,
   failureText,

@@ -170,10 +170,29 @@ export function reportFailure(
   // eslint-disable-next-line no-console -- this is the reporter the console is for (standards/typescript.md)
   console.error(consoleLead, cause);
   const text = failureText(cause);
-  const { bound = "failures", ...given } = reported ?? {};
+  const { bound = "failures", ...said } = reported ?? {};
+  const detail = typeof cause === "object" && cause !== null ? logDetails.get(cause) : undefined;
+  const given =
+    said.whatFailed === undefined && detail !== undefined ? { ...said, whatFailed: detail } : said;
   const facts = Object.keys(given).length === 0 ? undefined : given;
   keepRecent(text, facts);
   sendOn({ text, level: "failure", bound, facts: withCause(facts, cause) });
+}
+
+/** The detail each failure given attachLogDetail carries to the core's log. */
+const logDetails = new WeakMap<object, string>();
+
+/**
+ * Has cause carry detail to the core's log as what failed (FailureFacts' whatFailed) once it is
+ * reported (reportFailure), where the report gives none: what the code that met the failure saw on
+ * its way to it, which the code reporting it, further up, cannot see (a cast to a Google Cast
+ * device's events, VQ482). A cause that is no object carries none; the detail is for the log alone,
+ * never a person's words, and never holds a secret.
+ */
+export function attachLogDetail(cause: unknown, detail: string): void {
+  if (typeof cause === "object" && cause !== null) {
+    logDetails.set(cause, detail);
+  }
 }
 
 /** A failure's facts as reportFailure is given them, with the bound it is sent within. */

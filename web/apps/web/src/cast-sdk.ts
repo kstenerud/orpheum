@@ -8,6 +8,8 @@
  * it. Chromium only; HTTPS or localhost only.
  */
 
+import { castSessionMark, noteCastEvent } from "./cast-attempt-events.ts";
+
 /** Where the sender SDK loads from, its framework with it. */
 export const castSenderScript =
   "https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1";
@@ -158,6 +160,47 @@ function castContext(): unknown {
   return call(at(globalThis, "cast", "framework", "CastContext"), "getInstance");
 }
 
+/** The SDK's event type of its context's session state changing. */
+function stateChangedType(): unknown {
+  return at(globalThis, "cast", "framework", "CastContextEventType", "SESSION_STATE_CHANGED");
+}
+
+/**
+ * A message's type as the cast's events name it, the message an object or its JSON text: its type
+ * alone, never what else it holds (a grant); "?" where it names none.
+ */
+function typeNamed(message: unknown): unknown {
+  return (
+    (typeof message === "string"
+      ? /"type":"(\w{1,20})"/u.exec(message)?.[1]
+      : at(message, "type")) ?? "?"
+  );
+}
+
+/** The contexts whose every change of session state the cast's events note. */
+const contextsNoted = new WeakSet<object>();
+
+/**
+ * Has the cast's events note each change of session state context says, once a context: the state,
+ * and the session it concerns (the event's own, else the context's current one) (VQ482). The noting
+ * never fails a cast: it is for the log alone.
+ */
+function noteStatesOf(context: unknown): void {
+  if (typeof context !== "object" || context === null || contextsNoted.has(context)) {
+    return;
+  }
+  contextsNoted.add(context);
+  const noted = (event: unknown): void => {
+    try {
+      const session = at(event, "session") ?? call(context, "getCurrentSession");
+      noteCastEvent(`${String(at(event, "sessionState"))} ${castSessionMark(session)}`);
+    } catch {
+      // Not noted: the events are for the log alone.
+    }
+  };
+  call(context, "addEventListener", stateChangedType(), noted);
+}
+
 /**
  * The page's Cast context, set to the receiver app appId: a session of it that a page of this origin
  * left running is joined by the SDK itself (ORIGIN_SCOPED), which says it SESSION_RESUMED.
@@ -168,6 +211,7 @@ function castContextFor(appId: string): unknown {
     receiverApplicationId: appId,
     autoJoinPolicy: at(globalThis, "chrome", "cast", "AutoJoinPolicy", "ORIGIN_SCOPED"),
   });
+  noteStatesOf(context);
   return context;
 }
 
@@ -186,13 +230,7 @@ export function onCastSessionJoined(
   listener: (session: unknown) => void,
 ): () => void {
   const context = castContextFor(appId);
-  const changed = at(
-    globalThis,
-    "cast",
-    "framework",
-    "CastContextEventType",
-    "SESSION_STATE_CHANGED",
-  );
+  const changed = stateChangedType();
   const resumed = at(globalThis, "cast", "framework", "SessionState", "SESSION_RESUMED");
   const started = at(globalThis, "cast", "framework", "SessionState", "SESSION_STARTED");
   const tellCurrent = (): void => {
@@ -223,13 +261,7 @@ export async function openCastSession(appId: string): Promise<unknown> {
   const context = castContextFor(appId);
   await leaveHeldSession(context);
   // A session starts only once a device is picked: none heard starting, the picker was closed.
-  const changed = at(
-    globalThis,
-    "cast",
-    "framework",
-    "CastContextEventType",
-    "SESSION_STATE_CHANGED",
-  );
+  const changed = stateChangedType();
   const starting = at(globalThis, "cast", "framework", "SessionState", "SESSION_STARTING");
   let isPicked = false;
   const heard = (event: unknown): void => {
@@ -238,6 +270,7 @@ export async function openCastSession(appId: string): Promise<unknown> {
   call(context, "addEventListener", changed, heard);
   let failure: unknown;
   picking += 1;
+  noteCastEvent("request");
   try {
     failure = await answerOf(call(context, "requestSession"));
   } catch (cause) {
@@ -251,6 +284,7 @@ export async function openCastSession(appId: string): Promise<unknown> {
     throw new CastSdkFailure(failure, isPicked);
   }
   const session = call(context, "getCurrentSession");
+  noteCastEvent(`current ${castSessionMark(session)}`);
   if (session === null || session === undefined) {
     throw new Error("no session");
   }
@@ -299,19 +333,23 @@ export interface CastChannel {
 /** session, the SDK's, spoken to on namespace. */
 export function channelOf(session: unknown, namespace: string): CastChannel {
   const name = at(call(session, "getCastDevice"), "friendlyName");
+  const mark = castSessionMark(session);
   return {
     receiverName: typeof name === "string" ? name : "",
     send: async (message) => {
       await answerOf(call(session, "sendMessage", namespace, message));
+      noteCastEvent(`sent ${String(typeNamed(message))} ${mark}`);
     },
     onMessage: (listener) => {
       call(session, "addMessageListener", namespace, (_namespace: unknown, text: unknown) => {
+        noteCastEvent(`heard ${String(typeNamed(text))} ${mark}`);
         try {
           listener(typeof text === "string" ? JSON.parse(text) : text);
         } catch {
           listener(text);
         }
       });
+      noteCastEvent(`listen ${mark}`);
     },
     onEnded: (listener) => {
       onSessionEnded(session, listener);
@@ -344,13 +382,7 @@ export function channelOf(session: unknown, namespace: string): CastChannel {
  */
 function onSessionEnded(session: unknown, listener: (isStoppedThere: boolean) => void): () => void {
   const context = castContext();
-  const changed = at(
-    globalThis,
-    "cast",
-    "framework",
-    "CastContextEventType",
-    "SESSION_STATE_CHANGED",
-  );
+  const changed = stateChangedType();
   const ending = at(globalThis, "cast", "framework", "SessionState", "SESSION_ENDING");
   const ended = at(globalThis, "cast", "framework", "SessionState", "SESSION_ENDED");
   let isTold = false;
@@ -396,6 +428,8 @@ const leaves = new WeakMap<object, Promise<void>>();
  * is the page's no longer, though Chrome may go on holding it (docs/contributors/idiosyncrasies.md).
  */
 function leave(session: unknown): Promise<void> {
+  // Its end, or none, is in the next attempt's events, as Chrome's state and what it held.
+  noteCastEvent(`leave ${castSessionMark(session)}`);
   const left = new Promise<void>((resolve) => {
     let stopHearing = (): void => undefined;
     const timer = setTimeout(() => {
@@ -432,6 +466,8 @@ async function leaveHeldSession(context: unknown): Promise<void> {
   const held = (): unknown => call(context, "getCurrentSession");
   const session = held();
   const leaving = typeof session === "object" && session !== null ? leaves.get(session) : undefined;
+  // The cast's events say what Chrome held, and whether a session the page left it held still.
+  noteCastEvent(`held ${castSessionMark(session)}`);
   if (leaving === undefined) {
     return;
   }

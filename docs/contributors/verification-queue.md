@@ -5383,6 +5383,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   "the receiver answered ready|failed at <UTC time> to every sender: N connected (<id's last 6
   characters> (<Mac|Android|…>), …); senders' comings and goings: <time> SENDER_CONNECTED …", which
   says whether the Mac's sender was connected as the ready went out: grep `the receiver answered`.
+  And the Mac page's failure (`pageFailed`) carries in `whatFailed` its own Cast events, in ms from
+  the ask: the session held before, the request, each session state with its session as `s<n>`,
+  the session listened on, the message sent and each message type heard: grep `cast events`.
 - [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed

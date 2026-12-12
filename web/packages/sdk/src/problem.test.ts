@@ -70,6 +70,21 @@ describe("reportFailure", () => {
     ]);
   });
 
+  // VQ482: a cast's failure reached the log as its words alone, the events that led to it lost.
+  it("sends the detail attached to a failure as what failed, where its report gives none", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.resetModules();
+    const fresh = await import("./problem.ts");
+    const sent: unknown[] = [];
+    fresh.sendFailuresTo((_text, _level, facts) => sent.push(facts?.whatFailed));
+    const cause = new Error("the device did not say it was ready in time");
+    fresh.attachLogDetail(cause, "+0 request; +40 STARTED s1");
+    fresh.reportFailure(cause);
+    fresh.reportFailure(cause, "Orpheum:", { whatFailed: "the report's own" });
+    fresh.reportFailure(new Error("no detail"));
+    expect(sent).toEqual(["+0 request; +40 STARTED s1", "the report's own", undefined]);
+  });
+
   it("makes the core's body of a line with its facts, each within the core's bound", () => {
     expect(clientProblemOf({ text: "Error: a request failed", level: "failure" }, "/")).toEqual({
       message: "Error: a request failed",
