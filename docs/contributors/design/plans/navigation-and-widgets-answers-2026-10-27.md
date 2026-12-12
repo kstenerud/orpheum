@@ -7917,6 +7917,16 @@ tried again up to 16 s later; a film just scanned is refused 40–60 s. Proposed
 decided, not built: a refused card's run is made on the processors after about 6 s (the 2 s and 4 s
 tries) instead of at the give-up, and the card is tried again for the next run.
 
+**The owner, refining it (2026-12-12):** "It's ok to leave the client waiting if there's nothing we
+can do. But if there is something we can do to give them a result (even if it's a lower quality), we
+should take that decision and have the result presented to them well within the 10s window (6s as
+you mentioned before would be good). GPUs under contention will also be a part of the encoder
+decoder inventory system I was mentioning earlier." So the limit binds where another result can be
+made, and a held card is one input of the node's inventory (the owner, 2026-12-10, above). The
+proposal as first put cannot be built as worded: x264's chunks do not follow a card's init (D663
+note b), so a store already holding the card's chunks cannot take the processors' at the same
+quality. What can be done within the window is put to the owner as a decision amending D667 §3.
+
 **Item 2 waits on the owner:** the core builds a store's key and the node decides the software
 fall-back mid-run, into the same folder, so the core cannot name an encoder it never learns of. Three
 ways: (i) the key names the encoder the node's hello reports, which makes stores anew after a
