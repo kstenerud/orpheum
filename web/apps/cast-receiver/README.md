@@ -146,7 +146,9 @@ answered is gone (D555 §12).
   cast, it stops its cast at once and answers `{type: "stopMe", deviceId}` (the device the `done`
   named; no `deviceId` where it named none), asking the sender to stop the application, as only a
   stop a page asks for removes the entry Chrome on a computer keeps for its session (D685); it goes
-  home (CAF's stop) itself `stopsItselfAfterMs` (2 s) later if it still runs. Where it takes another
+  home (CAF's stop) itself `stopsItselfAfterMs` (2 s) later if it still runs and took no cast
+  meanwhile. It asks the same way where the core ended the guest's part of its cast, which a
+  stopped cast's core does sooner than the sender's page can stop it. Where it takes another
   device's cast (a second person cast to it since) it notes so, answers nothing and stays; a `done`
   naming no device stays while it takes a cast. A cast the core ended with no `done` heard leaves it
   up until its idle close (`src/idle.ts`). `src/regular-cast.test.ts`.

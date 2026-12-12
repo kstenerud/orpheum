@@ -5423,6 +5423,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
   D685 is built: a receiver that would stop asks its sender to stop it (`stopMe`), and the page
   stops the session with `endSession(true)`. The next round checks that a stop after a takeover
   leaves no entry in Chrome's Cast menu or its chooser, and that the page can cast again at once.
+  **Round 4, 2026-12-12, with D685 on staging: Chrome kept the entry still.** The Mac took the
+  Pixel's cast over (cast 5, 20:08:14 UTC) and the owner stopped it from Orpheum at 20:08:27.586;
+  the receiver's connection closed 280 ms later, not the two seconds a receiver asking to be
+  stopped waits. The receiver has a second way home, the end of its guest's part, which the core
+  brings about as it ends the cast, and that way stopped the application at once; which of the two
+  came first the log cannot say. That way now asks its sender too ("fix(cast-receiver): a receiver
+  whose guest's part ended asks its sender to stop it"); the next round checks the same.
 - [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed

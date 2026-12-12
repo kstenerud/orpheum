@@ -37937,7 +37937,10 @@ page's own stayed for good. A leave never removes an entry; only a stop the page
    `{"type": "stopMe", "deviceId": N}` on the Cast namespace, N the device the `done` named, if any;
    it stops the application itself two seconds later if it still runs then and has taken no cast
    meanwhile (it stays for a cast it takes, D661 §2). At a `done` at which it stays, it answers
-   nothing, as before.
+   nothing, as before. The same asking goes for a cast whose part the core ended (D518 §2), as the
+   core ends the part of a cast its sender stopped sooner than that sender's page can stop the
+   receiver (VQ482's fourth round): the receiver answers `stopMe` naming the device it served and
+   stops itself two seconds later, unless it has taken a cast meanwhile.
 2. **The page that sent the `done` stops the session at that word**: hearing `stopMe` for the
    device it named (or naming none, any) within a second of its `done`, it ends the Cast session
    with `endSession(true)`; hearing none, it leaves with `endSession(false)` as before. So a page
@@ -37954,7 +37957,8 @@ page's own stayed for good. A leave never removes an entry; only a stop the page
 - 1: `web/apps/cast-receiver/src/regular-cast.test.ts` ("answers stopMe for the device it serves,
   its cast stopped at once, and stops itself only 2 s later"; "answers stopMe naming no device at a
   done naming none while it takes no cast"; "asks each sender done in the 2 s but stops itself
-  once"; "stays where a cast came in the 2 s after it asked to be stopped"; "stays where it serves
+  once"; "stays where a cast came in the 2 s after it asked to be stopped"; "asks the sender of a cast whose guest's part
+  ended to stop it, and stops itself only 2 s later"; "stays where it serves
   another device", which answers nothing)
 - 2: `web/apps/web/src/cast-sdk.test.ts` ("is stopped as the receiver asks within the second for the
   device the page named, and waited on before the next request"; "is stopped at any stopMe where the

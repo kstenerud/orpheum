@@ -64,6 +64,22 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   that program's code, and checked against the log already in hand, before it is told to the owner;
   and a proposal is not made on a cause not yet confirmed.
 
+
+### A123 — Built a receiver's asking to be stopped on one of its two ways home, the other unread (2026-12-12)
+
+- **What happened:** D685 has a receiver that would stop ask its sender to stop it, so that Chrome
+  removes the entry it holds. The lead wrote it for the `done` a page sends and briefed the build
+  with "a guest's part going home for other reasons is unchanged", without reading when that other
+  way runs. It runs at every stop: the page tells the core the cast is over, the core ends the
+  guest's part, and the receiver stopped the application at once
+  (`web/apps/cast-receiver/src/regular-cast.ts`), sooner than the page could stop it. The owner
+  walked a round that could not pass.
+- **Caught by:** the owner's fourth round of VQ482: "Same as before".
+- **Gate:** none (A8). The rule: a change to when a program stops lists every place that stops it
+  (here, each caller of the receiver's `stop`) and says of each whether it changes, before it is
+  built; and the lead walks what it can of a fix (the Pixel, the core's log) before asking the
+  owner for a round.
+
 ### A121 — Called a CI failure that repeated to the millisecond measurement noise (2026-12-12)
 
 - **What happened:** v0.8.40's CI failed on

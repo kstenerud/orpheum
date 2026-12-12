@@ -215,6 +215,29 @@ describe("a receiver that would stop asks its sender to stop it (D685)", () => {
     expect(homes).toBe(1);
   });
 
+  it("asks the sender of a cast whose guest's part ended to stop it, and stops itself only 2 s later", async () => {
+    const receiver = receiverOf();
+    const answers: ReceiverAnswer[] = [];
+    let homes = 0;
+    receiver.casts.heard(
+      launch,
+      (said) => answers.push(said),
+      () => {
+        homes += 1;
+      },
+    );
+    await vi.waitFor(() => {
+      expect(receiver.taken.length).toBeGreaterThan(0);
+    });
+    receiver.taken.at(-1)?.answer({ type: "ready", deviceId: 12 });
+    vi.useFakeTimers();
+    receiver.taken.at(-1)?.goHome();
+    expect(answers.at(-1)).toStrictEqual({ type: "stopMe", deviceId: 12 });
+    expect(homes).toBe(0);
+    vi.advanceTimersByTime(stopsItselfAfterMs);
+    expect(homes).toBe(1);
+  });
+
   it("stays where a cast came in the 2 s after it asked to be stopped", async () => {
     const receiver = receiverOf();
     await takenAs(receiver, 12);

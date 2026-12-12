@@ -69,8 +69,15 @@ export class RegularCasts {
         answer(said);
       },
       goHome: () => {
-        log.note("the guest's part ended: going home");
-        goHome();
+        // Asked of its sender first, as at a done (D685 §1): the core ends the part of a cast its
+        // sender stopped sooner than that sender's page can stop the receiver, and a receiver
+        // stopping itself leaves Chrome holding the page's session.
+        log.note("the guest's part ended: asking its sender to stop the receiver");
+        this.over(taking);
+        if (taking.deviceId !== undefined) {
+          answer({ type: "stopMe", deviceId: taking.deviceId });
+        }
+        this.stopItselfLater(goHome);
       },
       onOver: () => {
         this.over(taking);
