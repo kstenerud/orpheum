@@ -7909,6 +7909,14 @@ Not built, for the owner: whether a store given up is tried on the card again on
 (now it answers 429 for the rest of the playback), and whether a give-up that ends on a lower
 quality should say anything.
 
+**The owner on these waits (2026-12-12):** "Ideally, the user should not be kept waiting for longer
+than 5 seconds, 10 at the most. By that point, most people get impatient and start fiddling with
+things." Against it, what the walk and file 18554 showed: a held card keeps a person 133 s before
+anything else is tried; an ask no run covers is held 30 s (`chunkHoldLongest`); a card freed is
+tried again up to 16 s later; a film just scanned is refused 40–60 s. Proposed to the owner, not
+decided, not built: a refused card's run is made on the processors after about 6 s (the 2 s and 4 s
+tries) instead of at the give-up, and the card is tried again for the next run.
+
 **Item 2 waits on the owner:** the core builds a store's key and the node decides the software
 fall-back mid-run, into the same folder, so the core cannot name an encoder it never learns of. Three
 ways: (i) the key names the encoder the node's hello reports, which makes stores anew after a
