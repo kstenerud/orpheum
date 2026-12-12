@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: Stop hook: removes stopped agents' merged worktrees, then, if the turn changed files, runs the
-# ABOUTME: gate (`make check`, or `make check-documentation` after docs alone) where the tools are; blocks on failure.
+# ABOUTME: gate (make check's quick part, its browser steps after it in the background; `make
+# ABOUTME: check-documentation` after docs alone) where the tools are; blocks on failure.
 from __future__ import annotations
 
 import contextlib
@@ -35,6 +36,20 @@ RUNNING = "gate-running.json"
 # leaves its output there ({"target", "exit", "output", "ended"}) for the next turn's end to block with.
 PUT_OFF = "gate-put-off.json"
 WHEN_FREE = "--when-free"
+# The turn's gate is make check's quick part (`make check-turn`), which blocks the turn; its two
+# browser steps (`make check-browser`) run after it in the background, by this hook started with
+# BROWSER_FLAG, and count for the tree the quick part passed on alone (D681: they were two to four
+# minutes of a turn's end). While that run goes, BROWSER_PART names it ({"pid", "since"}); a failure
+# on that tree leaves its output there ({"target", "exit", "output", "ended"}) for the next turn's
+# end to block with. A run whose tree changed under it tested no one tree: it leaves {"moved": true},
+# and the next turn's end runs the whole of make check before the turn ends, so no turn's work goes
+# two turns without its browser steps.
+TURN = "check-turn"
+BROWSER = "check-browser"
+BROWSER_PART = "browser-part.json"
+BROWSER_FLAG = "--browser-part"
+# How long a background run that the turn has told to end is given to let the test lock go.
+BROWSER_END_SECONDS = 20
 PUT_OFF_POLL_SECONDS = 15
 # A waiter gives up after this: a check-pr is an hour or two, and the next turn's end puts off another.
 PUT_OFF_GIVE_UP_SECONDS = 6 * 3600
@@ -43,6 +58,9 @@ PUT_OFF_GIVE_UP_SECONDS = 6 * 3600
 def main() -> None:
     if sys.argv[1:2] == [WHEN_FREE]:
         when_free()
+        return
+    if sys.argv[1:2] == [BROWSER_FLAG]:
+        browser_part()
         return
     event = hooklib.read_event()
     # Claude Code sets it when the turn is ending again after this hook blocked it.
@@ -67,6 +85,17 @@ def main() -> None:
             block(str(put_off.get("target")), f"(It ran at {ended} UTC, put off by the test lock until it "
                   f"freed, after the turn that owed it had ended.)\n\n{put_off.get('output', '')}")
             return
+    late = last_browser_part() or {}
+    if late.get("running"):
+        return  # the last turn's browser steps still run, on this very tree: nothing more is owed yet
+    if late.get("exit") and not already_passed():
+        ended = time.strftime("%H:%M", time.gmtime(float(late.get("ended") or 0)))
+        block(BROWSER, f"(make check's browser steps, run in the background at {ended} UTC on the tree "
+              f"the last turn's quick part passed on.)\n\n{late.get('output', '')}")
+        return
+    # A tree that changed under the last turn's browser steps has had none: this turn's end runs the
+    # whole of make check, as every turn's did before D681.
+    whole = late.get("moved") is True
     target = owed_target()
     if target is None:
         return
@@ -75,6 +104,9 @@ def main() -> None:
         # mark stays, and a waiter runs the gate as the lock frees (PUT_OFF).
         start_when_free()
         return
+    if target == "check" and not whole:
+        # The quick part alone blocks the turn; the browser steps follow in the background (D681).
+        target = TURN
     try:
         # Here, or in the development image through ./dev, wherever the tools are.
         command = run_gate.gate_command(target, os.environ)
@@ -83,6 +115,8 @@ def main() -> None:
         return
     done = run_target(command, target)
     if done.returncode == 0:
+        if target == TURN:
+            start_in_background(BROWSER_FLAG)
         return
     # make check prints only failures and the log's path (scripts/quiet_gate.py); cap it anyway.
     output = (done.stdout + done.stderr)[-6000:]
@@ -122,46 +156,54 @@ def owed_target() -> str | None:
     return target
 
 
-def run_target(command: list[str], target: str) -> subprocess.CompletedProcess[str]:
-    """Runs the gate's command, marked running for the status line and recorded in RUNS; a pass clears
-    the marks."""
+def run_target(command: list[str], target: str, turns_own: bool = True) -> subprocess.CompletedProcess[str]:
+    """Runs the gate's command, recorded in RUNS. The turn's own run is marked running for the status
+    line and its pass clears the marks; the background's browser steps do neither (the marks by then
+    are of edits made after their tree), and their record says whether the tree moved under them."""
     # Never build the image here: a build takes minutes past the hook's limit (./dev says to run it).
     env = {**os.environ, "ORPHEUM_DEV_NO_BUILD": "1"}
     started, load, transcodes = time.time(), os.getloadavg()[0], ffmpeg_jobs()
     running = PENDING / RUNNING
     with contextlib.suppress(OSError):
         PENDING.mkdir(parents=True, exist_ok=True)
-        running.write_text(json.dumps({"target": target, "start": started, "pid": os.getpid()}))
+        if turns_own:
+            running.write_text(json.dumps({"target": target, "start": started, "pid": os.getpid()}))
     try:
         done = subprocess.run(command, cwd=hooklib.ROOT, capture_output=True, text=True, check=False, env=env)
     finally:
-        running.unlink(missing_ok=True)
+        if turns_own:
+            running.unlink(missing_ok=True)
     with contextlib.suppress(OSError):
         record_run({"start": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)), "target": target,
                     "seconds": round(time.time() - started), "exit": done.returncode,
                     "loadBefore": round(load, 1), "loadAfter": round(os.getloadavg()[0], 1),
-                    "ffmpegJobs": transcodes})
-    if done.returncode == 0:
+                    "ffmpegJobs": transcodes, **({} if turns_own else {"treeMoved": not turn_passed()})})
+    if done.returncode == 0 and turns_own:
         (PENDING / "check-pending-code").unlink(missing_ok=True)
         (PENDING / "check-pending-docs").unlink(missing_ok=True)
     return done
 
 
 def read_put_off() -> dict | None:
+    return read_note(PUT_OFF)
+
+
+def read_note(name: str) -> dict | None:
     try:
-        said = json.loads((PENDING / PUT_OFF).read_text())
+        said = json.loads((PENDING / name).read_text())
     except (OSError, ValueError):
         return None
     return said if isinstance(said, dict) else None
 
 
-def waiter_running(put_off: dict) -> bool:
-    """Whether the put-off gate's waiter still waits or runs: its process lives and is the waiter."""
+def waiter_running(put_off: dict, flag: str = WHEN_FREE) -> bool:
+    """Whether the run a note names still waits or runs: its process lives and was started with flag
+    (the put-off gate's waiter, or the browser steps' background run)."""
     pid = put_off.get("pid")
     if not isinstance(pid, int):
         return False
     try:
-        return WHEN_FREE in Path(f"/proc/{pid}/cmdline").read_bytes().decode(errors="replace").split("\0")
+        return flag in Path(f"/proc/{pid}/cmdline").read_bytes().decode(errors="replace").split("\0")
     except OSError:
         return False
 
@@ -171,11 +213,71 @@ def start_when_free() -> None:
     put_off = read_put_off()
     if put_off is not None and waiter_running(put_off):
         return
+    start_in_background(WHEN_FREE)
+
+
+def start_in_background(flag: str) -> None:
+    """Starts this hook again as a process of its own, to do what flag names after the turn has ended."""
     with contextlib.suppress(OSError):
         PENDING.mkdir(parents=True, exist_ok=True)
-        subprocess.Popen([sys.executable, str(Path(__file__).resolve()), WHEN_FREE], cwd=hooklib.ROOT,
+        subprocess.Popen([sys.executable, str(Path(__file__).resolve()), flag], cwd=hooklib.ROOT,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
+
+
+def browser_part() -> None:
+    """The background run: make check's browser steps, whose pass make records for the tree while it
+    is still the one the quick part passed on. A failure on that tree is left in BROWSER_PART for the
+    next turn's end; a run whose tree changed under it leaves {"moved": true}, pass or fail."""
+    note = PENDING / BROWSER_PART
+    PENDING.mkdir(parents=True, exist_ok=True)
+    note.write_text(json.dumps({"pid": os.getpid(), "since": time.time()}))
+    left = None
+    try:
+        try:
+            command = run_gate.gate_command(BROWSER, os.environ)
+        except run_gate.NoWayToRun:
+            return  # the next turn's end says what is missing
+        done = run_target(command, BROWSER, turns_own=False)
+        if not turn_passed():
+            left = {"moved": True}
+        elif done.returncode not in (0, run_gate.load_launcher().NEEDS_BUILD):
+            left = {"target": BROWSER, "exit": done.returncode, "ended": time.time(),
+                    "output": (done.stdout + done.stderr)[-6000:]}
+    finally:
+        if left is None:
+            note.unlink(missing_ok=True)
+        else:
+            note.write_text(json.dumps(left))
+
+
+def last_browser_part(sleep=time.sleep) -> dict | None:
+    """What the last turn's browser steps say to this turn's end, the note taken: {"running": True}
+    while they run on the tree as it is now, which they gate; their failure on that tree; {"moved":
+    True} when the tree changed under them, a run still going then ended, since it tests no one tree
+    and holds the test lock the turn's gate needs; None when they passed or never ran."""
+    note = read_note(BROWSER_PART)
+    if note is None:
+        return None
+    if waiter_running(note, BROWSER_FLAG):
+        if turn_passed():
+            return {"running": True}
+        end_browser_part(note["pid"], sleep)
+        note = {"moved": True}
+    (PENDING / BROWSER_PART).unlink(missing_ok=True)
+    return note
+
+
+def end_browser_part(pid: int, sleep=time.sleep) -> None:
+    """Ends the background run and all it started (it leads a session of its own), waiting
+    BROWSER_END_SECONDS at most for it to go."""
+    import signal  # noqa: PLC0415
+
+    with contextlib.suppress(OSError):
+        os.killpg(pid, signal.SIGTERM)
+    waited_until = time.monotonic() + BROWSER_END_SECONDS
+    while waiter_running({"pid": pid}, BROWSER_FLAG) and time.monotonic() < waited_until:
+        sleep(0.5)
 
 
 def when_free(sleep=time.sleep) -> None:
@@ -258,6 +360,13 @@ def gate_held() -> bool:
 def already_passed() -> bool:
     """Whether `make check` passed on exactly the working tree as it is now (scripts/check_stamp.py)."""
     done = subprocess.run([sys.executable, str(hooklib.ROOT / "scripts" / "check_stamp.py"), "matches"],
+                          cwd=hooklib.ROOT, capture_output=True, check=False)
+    return done.returncode == 0
+
+
+def turn_passed() -> bool:
+    """Whether make check's quick part passed on exactly the working tree as it is now."""
+    done = subprocess.run([sys.executable, str(hooklib.ROOT / "scripts" / "check_stamp.py"), "matches-turn"],
                           cwd=hooklib.ROOT, capture_output=True, check=False)
     return done.returncode == 0
 

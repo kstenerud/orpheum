@@ -35,12 +35,13 @@ class StopWithoutMarks(unittest.TestCase):
                 mock.patch.object(on_stop, "changed_since_pass", lambda: ["internal/core/x.go", "docs/x.md"]), \
                 mock.patch.object(on_stop, "gate_held", lambda: False), \
                 mock.patch.object(on_stop.worktrees, "clean", lambda root: ([], [])), \
+                mock.patch.object(on_stop, "start_in_background", lambda flag: None), \
                 mock.patch.object(on_stop.run_gate, "gate_command", command):
             on_stop.main()
-            self.assertEqual(targets, ["check"])
+            self.assertEqual(targets, ["check-turn"])
             passed["value"] = True
             on_stop.main()
-        self.assertEqual(targets, ["check"], "a tree the gate passed is not gated again")
+        self.assertEqual(targets, ["check-turn"], "a tree the gate passed is not gated again")
 
     def test_a_tree_changed_only_in_documentation_behind_the_hooks_back_gets_the_documentation_check(self):
         # A docs commit made by a shell command left no mark and ran the whole make check (the owner,
@@ -64,6 +65,7 @@ class StopWithoutMarks(unittest.TestCase):
                 mock.patch.object(on_stop, "changed_since_pass", lambda: ["docs/contributors/lead.md", "AGENTS.md"]), \
                 mock.patch.object(on_stop, "gate_held", lambda: False), \
                 mock.patch.object(on_stop.worktrees, "clean", lambda root: ([], [])), \
+                mock.patch.object(on_stop, "start_in_background", lambda flag: None), \
                 mock.patch.object(on_stop.run_gate, "gate_command", command):
             on_stop.main()
         self.assertEqual(targets, ["check-documentation"])
@@ -90,6 +92,7 @@ class StopCannotRun(unittest.TestCase):
                 mock.patch.object(on_stop, "changed_since_pass", lambda: ["internal/core/x.go"]), \
                 mock.patch.object(on_stop, "gate_held", lambda: False), \
                 mock.patch.object(on_stop.worktrees, "clean", lambda root: ([], [])), \
+                mock.patch.object(on_stop, "start_in_background", lambda flag: None), \
                 mock.patch.object(on_stop.run_gate, "gate_command",
                                   lambda target, env: [sys.executable, "-c", f"raise SystemExit({exit_code})"]), \
                 contextlib.redirect_stdout(said):
@@ -124,12 +127,13 @@ class StopCannotRun(unittest.TestCase):
                 mock.patch.object(on_stop, "ffmpeg_jobs", lambda: 2), \
                 mock.patch.object(on_stop, "RUNS_KEPT", 2), \
                 mock.patch.object(on_stop.worktrees, "clean", lambda root: ([], [])), \
+                mock.patch.object(on_stop, "start_in_background", lambda flag: None), \
                 mock.patch.object(on_stop.run_gate, "gate_command", lambda target, env: ["true"]):
             for _ in range(3):
                 on_stop.main()
         runs = [json.loads(line) for line in (pending / on_stop.RUNS).read_text().splitlines()]
         self.assertEqual(len(runs), 2, "only the newest RUNS_KEPT runs are kept")
-        self.assertEqual(runs[-1]["target"], "check")
+        self.assertEqual(runs[-1]["target"], "check-turn")
         self.assertEqual(runs[-1]["exit"], 0)
         self.assertEqual(runs[-1]["ffmpegJobs"], 2)
         for field in ("start", "seconds", "loadBefore", "loadAfter"):
@@ -154,11 +158,12 @@ class StopCannotRun(unittest.TestCase):
                 mock.patch.object(on_stop, "gate_held", lambda: False), \
                 mock.patch.object(on_stop, "ffmpeg_jobs", lambda: 0), \
                 mock.patch.object(on_stop.worktrees, "clean", lambda root: ([], [])), \
+                mock.patch.object(on_stop, "start_in_background", lambda flag: None), \
                 mock.patch.object(on_stop.run_gate, "gate_command",
                                   lambda target, env: ["cp", str(mark), str(seen)]):
             on_stop.main()
         during = json.loads(seen.read_text())
-        self.assertEqual(during["target"], "check")
+        self.assertEqual(during["target"], "check-turn")
         self.assertIn("start", during)
         self.assertFalse(mark.exists(), "the mark goes once the gate ends")
 
@@ -209,6 +214,7 @@ class StopDeferred(unittest.TestCase):
                 mock.patch.object(on_stop, "already_passed", lambda: False), \
                 mock.patch.object(on_stop, "gate_held", lambda: False), \
                 mock.patch.object(on_stop.worktrees, "clean", lambda root: ([], [])), \
+                mock.patch.object(on_stop, "start_in_background", lambda flag: None), \
                 mock.patch.object(on_stop.run_gate, "gate_command", command):
             (pending / "check-pending-code").touch()
             (pending / on_stop.DEFERRED).touch()
@@ -217,11 +223,11 @@ class StopDeferred(unittest.TestCase):
             self.assertTrue((pending / "check-pending-code").exists())
             (pending / on_stop.DEFERRED).unlink()
             on_stop.main()
-        self.assertEqual(targets, ["check"])
+        self.assertEqual(targets, ["check-turn"])
 
 
 class StopRunsTheGateForWhatChanged(unittest.TestCase):
-    def test_a_documentation_only_turn_runs_the_documentation_gate_and_code_the_whole(self):
+    def test_a_documentation_only_turn_runs_the_documentation_gate_and_code_the_quick_part(self):
         import tempfile
         from unittest import mock
 
@@ -241,6 +247,7 @@ class StopRunsTheGateForWhatChanged(unittest.TestCase):
                 mock.patch.object(on_stop, "already_passed", lambda: False), \
                 mock.patch.object(on_stop, "gate_held", lambda: False), \
                 mock.patch.object(on_stop.worktrees, "clean", lambda root: ([], [])), \
+                mock.patch.object(on_stop, "start_in_background", lambda flag: None), \
                 mock.patch.object(on_stop.run_gate, "gate_command", command):
             (pending / "check-pending-docs").touch()
             on_stop.main()
@@ -248,7 +255,7 @@ class StopRunsTheGateForWhatChanged(unittest.TestCase):
             (pending / "check-pending-code").touch()
             on_stop.main()
         # Documentation alone runs no test of the code (the owner, 2026-10-08).
-        self.assertEqual(targets, ["check-documentation", "check"])
+        self.assertEqual(targets, ["check-documentation", "check-turn"])
 
     def test_a_tree_the_gate_already_passed_on_is_not_gated_again(self):
         """A turn that committed a checked tree owes nothing more (gate-throughput G2)."""
@@ -265,6 +272,7 @@ class StopRunsTheGateForWhatChanged(unittest.TestCase):
                 mock.patch.object(on_stop.hooklib, "check_pr_running", lambda: None), \
                 mock.patch.object(on_stop, "already_passed", lambda: True), \
                 mock.patch.object(on_stop, "gate_held", lambda: False), \
+                mock.patch.object(on_stop, "start_in_background", lambda flag: None), \
                 mock.patch.object(on_stop.run_gate, "gate_command", lambda target, env: targets.append(target) or ["true"]):
             (pending / "check-pending-code").touch()
             on_stop.main()
@@ -287,6 +295,7 @@ class StopRunsTheGateForWhatChanged(unittest.TestCase):
                 mock.patch.object(on_stop, "already_passed", lambda: False), \
                 mock.patch.object(on_stop, "gate_held", lambda: True), \
                 mock.patch.object(on_stop, "start_when_free", lambda: waiters.append(1)), \
+                mock.patch.object(on_stop, "start_in_background", lambda flag: None), \
                 mock.patch.object(on_stop.run_gate, "gate_command", lambda target, env: targets.append(target) or ["true"]):
             (pending / "check-pending-code").touch()
             on_stop.main()
@@ -334,6 +343,134 @@ class StopRunsTheGateForWhatChanged(unittest.TestCase):
         self.assertIn("lint: a long line", printed[0][1])
         self.assertIn("put off by the test lock", printed[0][1])
         self.assertFalse((pending / on_stop.PUT_OFF).exists(), "blocked once, then gone")
+
+
+class StopLeavesTheBrowserStepsToTheBackground(unittest.TestCase):
+    """The turn blocks on make check's quick part; its browser steps run after it and speak at the
+    next turn's end (D681)."""
+
+    def ended(self, on_stop, pending, command, late=None, quick=True, passed=False):
+        """One turn's end: the targets it ran, the background runs it started and what it blocked with."""
+        from unittest import mock
+
+        targets, started, blocked = [], [], []
+
+        def gate(target, env):
+            targets.append(target)
+            return command
+
+        with mock.patch.object(on_stop, "PENDING", pending), \
+                mock.patch.object(on_stop.hooklib, "read_event", lambda: {}), \
+                mock.patch.object(on_stop.hooklib, "check_pr_running", lambda: None), \
+                mock.patch.object(on_stop, "already_passed", lambda: passed), \
+                mock.patch.object(on_stop, "turn_passed", lambda: quick), \
+                mock.patch.object(on_stop, "changed_since_pass", lambda: ["web/apps/web/src/x.tsx"]), \
+                mock.patch.object(on_stop, "gate_held", lambda: False), \
+                mock.patch.object(on_stop, "ffmpeg_jobs", lambda: 0), \
+                mock.patch.object(on_stop.worktrees, "clean", lambda root: ([], [])), \
+                mock.patch.object(on_stop, "start_in_background", started.append), \
+                mock.patch.object(on_stop, "block", lambda target, output: blocked.append((target, output))), \
+                mock.patch.object(on_stop.run_gate, "gate_command", gate):
+            if late is not None:
+                late()
+            on_stop.main()
+        return targets, started, blocked
+
+    def hook(self):
+        import tempfile
+
+        sys.path.insert(0, str(HOOKS))
+        import on_stop  # noqa: PLC0415
+
+        return on_stop, Path(tempfile.mkdtemp())
+
+    def test_a_passed_quick_part_ends_the_turn_and_starts_the_browser_steps_and_a_failed_one_starts_none(self):
+        on_stop, pending = self.hook()
+        (pending / "check-pending-code").touch()
+        failing = [sys.executable, "-c", "print('lint: a long line'); raise SystemExit(2)"]
+        targets, started, blocked = self.ended(on_stop, pending, failing)
+        self.assertEqual((targets, started), (["check-turn"], []))
+        self.assertEqual(blocked[0][0], "check-turn")
+        targets, started, blocked = self.ended(on_stop, pending, ["true"])
+        self.assertEqual((targets, started, blocked), (["check-turn"], [on_stop.BROWSER_FLAG], []))
+
+    def test_the_browser_steps_failure_on_the_quick_parts_tree_blocks_the_next_turns_end_once(self):
+        from unittest import mock
+
+        on_stop, pending = self.hook()
+        failing = [sys.executable, "-c", "print('1) [firefox] › home.spec.ts'); raise SystemExit(1)"]
+        with mock.patch.object(on_stop, "PENDING", pending), mock.patch.object(on_stop, "ffmpeg_jobs", lambda: 0), \
+                mock.patch.object(on_stop, "turn_passed", lambda: True), \
+                mock.patch.object(on_stop.run_gate, "gate_command", lambda target, env: failing):
+            (pending / "check-pending-code").touch()  # an edit made since, which the run must leave owed
+            on_stop.browser_part()
+        self.assertTrue((pending / "check-pending-code").exists())
+        runs = [json.loads(line) for line in (pending / on_stop.RUNS).read_text().splitlines()]
+        self.assertEqual((runs[-1]["target"], runs[-1]["exit"], runs[-1]["treeMoved"]), ("check-browser", 1, False))
+        (pending / "check-pending-code").unlink()
+        targets, started, blocked = self.ended(on_stop, pending, ["true"])
+        self.assertEqual((targets, started), ([], []), "the turn is blocked before any gate runs")
+        self.assertEqual(blocked[0][0], "check-browser")
+        self.assertIn("[firefox] › home.spec.ts", blocked[0][1])
+        self.assertIn("in the background", blocked[0][1])
+        self.assertFalse((pending / on_stop.BROWSER_PART).exists(), "said once, then gone")
+
+    def test_browser_steps_that_passed_leave_nothing(self):
+        from unittest import mock
+
+        on_stop, pending = self.hook()
+        with mock.patch.object(on_stop, "PENDING", pending), mock.patch.object(on_stop, "ffmpeg_jobs", lambda: 0), \
+                mock.patch.object(on_stop, "turn_passed", lambda: True), \
+                mock.patch.object(on_stop.run_gate, "gate_command", lambda target, env: ["true"]):
+            on_stop.browser_part()
+        self.assertFalse((pending / on_stop.BROWSER_PART).exists())
+
+    def test_a_tree_changed_under_the_browser_steps_gets_the_whole_gate_at_the_next_turns_end(self):
+        # Their result, pass or fail, is of no one tree; without this a turn's work could go on for
+        # turns with no browser step run on it.
+        from unittest import mock
+
+        on_stop, pending = self.hook()
+        for command in (["true"], ["false"]):
+            with mock.patch.object(on_stop, "PENDING", pending), mock.patch.object(on_stop, "ffmpeg_jobs", lambda: 0), \
+                    mock.patch.object(on_stop, "turn_passed", lambda: False), \
+                    mock.patch.object(on_stop.run_gate, "gate_command", lambda target, env, command=command: command):
+                on_stop.browser_part()
+            self.assertEqual(json.loads((pending / on_stop.BROWSER_PART).read_text()), {"moved": True})
+            (pending / "check-pending-code").touch()
+            targets, started, blocked = self.ended(on_stop, pending, ["true"], quick=False)
+            self.assertEqual((targets, started, blocked), (["check"], [], []), "the whole gate, and no second run after it")
+            self.assertFalse((pending / on_stop.BROWSER_PART).exists())
+
+    def test_while_the_browser_steps_run_on_the_tree_as_it_is_the_turn_ends_with_nothing_more_owed(self):
+        from unittest import mock
+
+        on_stop, pending = self.hook()
+        (pending / on_stop.BROWSER_PART).write_text(json.dumps({"pid": 4242, "since": 1.0}))
+        with mock.patch.object(on_stop, "waiter_running", lambda note, flag=None: True):
+            targets, started, blocked = self.ended(on_stop, pending, ["true"])
+        self.assertEqual((targets, started, blocked), ([], [], []))
+        self.assertTrue((pending / on_stop.BROWSER_PART).exists(), "their result is still to come")
+
+    def test_browser_steps_still_running_on_a_tree_since_changed_are_ended_and_the_whole_gate_runs(self):
+        from unittest import mock
+
+        on_stop, pending = self.hook()
+        (pending / on_stop.BROWSER_PART).write_text(json.dumps({"pid": 4242, "since": 1.0}))
+        (pending / "check-pending-code").touch()
+        ended = []
+        with mock.patch.object(on_stop, "waiter_running", lambda note, flag=None: not ended), \
+                mock.patch.object(on_stop.os, "killpg", lambda pid, signal: ended.append(pid)):
+            targets, started, blocked = self.ended(on_stop, pending, ["true"], quick=False)
+        self.assertEqual(ended, [4242], "the run and all it started")
+        self.assertEqual((targets, started, blocked), (["check"], [], []))
+
+    def test_a_note_whose_process_is_gone_or_is_not_the_browser_run_counts_as_no_run(self):
+        import os
+
+        on_stop, _ = self.hook()
+        self.assertFalse(on_stop.waiter_running({"pid": os.getpid()}, on_stop.BROWSER_FLAG))
+        self.assertFalse(on_stop.waiter_running({}, on_stop.BROWSER_FLAG))
 
 
 class StopBehindTheTestLock(unittest.TestCase):

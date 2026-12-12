@@ -74,7 +74,9 @@ optimal dev cycle cadence is 30 seconds. It can still be acceptable up to 5 minu
 protection really is worth it."
 
 - **While working:** the change's own narrow tests. **A commit** runs `make spot`. **The turn's end**
-  runs `make check` (the Stop hook). **One `make check-pr` per batch**, before the owner applies,
+  runs `make check` (the Stop hook): its quick part blocks the turn, its browser steps run after it in
+  the background and their failure blocks the next turn's end; never close a batch or propose a
+  release on a background run still going, check-pr runs those tests itself (D681). **One `make check-pr` per batch**, before the owner applies,
   never per item (2026-10-01, again 2026-10-11).
 - **check-pr's budget is 5 minutes.** Measure every run's wall time and report an overrun; omit
   `BASE=` (an old base re-probes every commit since). While it runs it works in its own tree under a

@@ -93,9 +93,13 @@ class E2EReached(unittest.TestCase):
 class Wiring(unittest.TestCase):
     def test_make_check_runs_it_after_the_browser_mode_tests(self) -> None:
         makefile = (REPO / "Makefile").read_text()
+        # make check is its quick part, then its browser steps (mk/turn.mk, D681).
         check = re.search(r"(?ms)^check-verbose:.*?\n\n", makefile)
         assert check is not None
-        self.assertRegex(check.group(0), r"web-test-browser\n(?:.*\n)*?.*test-e2e-reached\n(?:.*\n)*?.*check_stamp.py write")
+        self.assertRegex(check.group(0), r"check-turn-steps\n(?:.*\n)*?.*check-browser-steps\n")
+        browser = re.search(r"(?ms)^check-browser-steps:.*?\n\n", (REPO / "mk" / "turn.mk").read_text())
+        assert browser is not None
+        self.assertRegex(browser.group(0), r"web-test-browser\n(?:.*\n)*?.*test-e2e-reached\n(?:.*\n)*?.*check_stamp.py write\n")
         self.assertRegex(makefile, r"(?m)^test-e2e-reached:.*\n\t@\$\(PYTHON\) scripts/e2e_reached.py$")
         tier = re.search(r"(?ms)^browser-tier:.*?\n\n", makefile)
         assert tier is not None

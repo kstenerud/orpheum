@@ -113,7 +113,9 @@ class Guard(unittest.TestCase):
 class Wiring(unittest.TestCase):
     def test_make_check_check_pr_and_staging_call_it(self):
         makefile = (SCRIPTS.parent / "Makefile").read_text()
-        check = makefile.split("\ncheck-verbose: ", 1)[1].split("\n\n", 1)[0]
+        # make check's quick part, which both make check and the turn's gate begin with (mk/turn.mk).
+        self.assertIn("check-turn-steps", makefile.split("\ncheck-verbose: ", 1)[1].split("\n\n", 1)[0])
+        check = (SCRIPTS.parent / "mk" / "turn.mk").read_text().split("\ncheck-turn-steps:", 1)[1].split("\n\n", 1)[0]
         self.assertIn("scripts/disk_guard.py", check)
         check_pr = makefile.split("\ncheck-pr-verbose: ", 1)[1].split("\n\n", 1)[0]
         self.assertIn("scripts/disk_guard.py", check_pr)

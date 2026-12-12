@@ -686,6 +686,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D678](working-notes.md#d678--a-stray-panic-never-ends-the-server-every-goroutine-starts-through-pkgguard-and-each-unit-of-work-fails-alone) A stray panic never ends the server: every goroutine starts through pkg/guard, and each unit of work fails alone
 - [D679](working-notes.md#d679--check-pr-runs-every-tier-to-its-end-and-each-part-of-revert-red-waits-only-for-the-tier-its-probes-run) check-pr runs every tier to its end, and each part of revert-red waits only for the tier its probes run
 - [D680](working-notes.md#d680--ci-runs-each-part-as-a-job-of-its-own-a-releases-commit-is-tested-before-its-tag-and-a-tags-push-tests-nothing-again) CI runs each part as a job of its own, a release's commit is tested before its tag, and a tag's push tests nothing again
+- [D681](working-notes.md#d681--a-turns-end-blocks-on-make-checks-quick-part-its-browser-steps-run-after-it-in-the-background) A turn's end blocks on make check's quick part; its browser steps run after it in the background
 
 ## Archived
 

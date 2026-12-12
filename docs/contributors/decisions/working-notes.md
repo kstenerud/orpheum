@@ -37777,3 +37777,46 @@ tier a second time, 414 s, where a test that had passed seven minutes earlier fa
   commit on main, or by the owner's ACCEPT_RED_CI"
 
 **Status:** Decided 2026-12-12.
+
+## D681 — A turn's end blocks on make check's quick part; its browser steps run after it in the background
+
+**Decided** (2026-12-12), by the project owner ("go with your recommendation"), from the test audit
+([test-audit-2026-12-12.md](../design/research/test-audit-2026-12-12.md) §5 D). It amends the
+owner's choice of 2026-11-24, which put the browser-mode tests and the end-to-end specs a change
+reaches into the turn's gate so that a design cycle's stale specs are seen before check-pr.
+
+Those two steps are the slowest of `make check`: 124 s and 145 s a median when they run, 453 and
+717 minutes of twelve days. With them a turn's end took two to four minutes where the rest takes
+about one, and two runs of five were over the gate's 90 s budget.
+
+1. **The turn blocks on the quick part alone.** The Stop hook runs `make check-turn`: everything
+   of `make check` but the two browser steps. A failure blocks the turn as before.
+2. **The browser steps run after it, in the background** (`make check-browser`), on the working
+   tree the quick part passed on. Their pass on that tree, unchanged, is `make check`'s pass
+   (`scripts/check_stamp.py`). **Their failure blocks the next turn's end**, with its output.
+3. **A tree that changed under them has had no browser step.** The run then tested no one tree,
+   so its result is dropped, a run still going is ended, and the next turn's end runs the whole of
+   `make check` before the turn ends. No change goes two turns' ends without its browser steps.
+4. **`make check` itself is unchanged:** both parts, one after the other. A person, an agent, CI's
+   jobs and the waiter behind a long gate's lock run it whole.
+5. **A batch's close and a release proposal never rest on a background run still going.** Closing
+   a batch runs `make check-pr`, whose browser tier is the same tests and more, and a release is
+   made only from a closed batch (lead.md).
+
+**Not chosen:** leaving the steps in the turn (the cost above); moving them to check-pr alone (a
+stale spec would again be found only at a batch's end, what the 11-24 choice ended); running them
+in a copy of the tree, which would let a result stand while the tree moves on, but needs the web
+client's installed packages and build in a second tree for every turn.
+
+**Consequences:** a browser failure is told one turn later than before. The Stop hook's record
+(`.claude/.cache/gate-runs.jsonl`) holds each `check-browser` run with whether the tree moved
+under it, from which the saving is measured over the first days.
+
+**Tests that hold it:**
+
+- 1, 2, 3: `scripts/tests/test_stop_hook.py`, class `StopLeavesTheBrowserStepsToTheBackground`
+- 2: `scripts/tests/test_gates.py`, "the quick part's pass is recorded for its tree and the
+  browser steps' pass is the gate's"
+- 4: `scripts/tests/test_e2e_reached.py`, "make check runs it after the browser-mode tests"
+
+**Status:** Decided 2026-12-12.

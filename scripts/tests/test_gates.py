@@ -501,6 +501,39 @@ class CheckStamp(unittest.TestCase):
         finally:
             os.chdir(cwd)
 
+    def test_the_quick_parts_pass_is_recorded_for_its_tree_and_the_browser_steps_pass_is_the_gates(self):
+        """D681: the turn's gate is the quick part; the browser steps after it count for that tree alone."""
+        root = git_repo({"a.go": "package a\n"})
+        cwd = Path.cwd()
+        try:
+            os.chdir(root)
+            with mock_argv(["check_stamp.py", "matches-turn"]):
+                self.assertEqual(stamp.main(), 1, "no quick part has passed yet")
+            with mock_argv(["check_stamp.py", "begin"]):
+                stamp.main()
+            with mock_argv(["check_stamp.py", "write-turn"]):
+                self.assertEqual(stamp.main(), 0)
+            with mock_argv(["check_stamp.py", "matches-turn"]):
+                self.assertEqual(stamp.main(), 0)
+            with mock_argv(["check_stamp.py", "matches"]):
+                self.assertEqual(stamp.main(), 1, "the quick part alone is not the gate's pass")
+            with mock_argv(["check_stamp.py", "write"]):  # the browser steps' end
+                stamp.main()
+            with mock_argv(["check_stamp.py", "matches"]):
+                self.assertEqual(stamp.main(), 0)
+            (root / "a.go").write_text("package a\n\nvar edited = 1\n")
+            with mock_argv(["check_stamp.py", "matches-turn"]):
+                self.assertEqual(stamp.main(), 1, "an edited tree is not the one the quick part passed on")
+            with mock_argv(["check_stamp.py", "begin"]):
+                stamp.main()
+            (root / "a.go").write_text("package a\n\nvar edited = 2\n")  # an edit while the quick part runs
+            with mock_argv(["check_stamp.py", "write-turn"]):
+                self.assertEqual(stamp.main(), 0)
+            with mock_argv(["check_stamp.py", "matches-turn"]):
+                self.assertEqual(stamp.main(), 1, "the edited tree's quick part never ran")
+        finally:
+            os.chdir(cwd)
+
     def test_a_tree_edited_while_the_gate_ran_is_not_recorded_as_passed(self):
         """The stamp race (gate-throughput A, 2026-10-26): only the tree the gate began on, unchanged."""
         root = git_repo({"a.go": "package a\n"})

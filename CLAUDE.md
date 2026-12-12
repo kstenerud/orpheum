@@ -19,7 +19,10 @@ the `AGENTS.md` convention read the same rules. Only Claude-specific mechanics b
   (`scripts/format_files.py`) and records that the tree changed: `docs` for documentation (`docs/`
   and any Markdown file, `scripts/documentation_only.py`), `code` for the rest. The pre-commit hook
   formats what is staged too, so an edit made by a shell command is formatted before the gate looks.
-- **At the end of a turn**, `.claude/hooks/on_stop.py` runs `make check` (also when no edit marked the
+- **At the end of a turn**, `.claude/hooks/on_stop.py` runs `make check` in two parts (D681): `make
+  check-turn`, everything but its two browser steps, blocks the turn; `make check-browser` runs those
+  after it in the background, and their failure blocks the next turn's end. A tree that changed under
+  them gets the whole `make check` at the next turn's end instead. It runs (also when no edit marked the
   tree but it is not the one the gate last passed: a shell write, a picked commit). While the owner iterates on a
   design, `touch .claude/.cache/check-deferred` defers it until the owner is happy, and `make check`
   refuses to run until the file is gone (docs/contributors/standards/design-cycle.md) (or only

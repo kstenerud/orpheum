@@ -60,6 +60,12 @@ def stamp_path() -> Path:
     return Path(_git("rev-parse", "--git-path", "orpheum-check-passed"))
 
 
+def turn_path() -> Path:
+    """The tree make check's quick part last passed on (`write-turn`): the turn's gate runs that part
+    alone and the browser steps after it in the background, which count only for that tree (D681)."""
+    return Path(_git("rev-parse", "--git-path", "orpheum-check-turn-passed"))
+
+
 def begun_path() -> Path:
     return Path(_git("rev-parse", "--git-path", "orpheum-check-begun"))
 
@@ -78,6 +84,19 @@ def main() -> int:
             return 1
         begun_path().write_text(working_tree_id() + "\n")
         return 0
+    if action == "write-turn":
+        # The quick part ended: the tree it began on, unchanged, is the one it passed on. The begun
+        # mark stays for `write`, which the browser steps end with.
+        begun = begun_path()
+        started = begun.read_text().strip() if begun.exists() else None
+        if started != working_tree_id():
+            turn_path().unlink(missing_ok=True)
+            return 0
+        turn_path().write_text(started + "\n")
+        return 0
+    if action == "matches-turn":
+        quick = turn_path()
+        return 0 if quick.exists() and quick.read_text().strip() == working_tree_id() else 1
     if action == "write":
         begun = begun_path()
         started = begun.read_text().strip() if begun.exists() else None
@@ -104,7 +123,7 @@ def main() -> int:
     if action == "matches":
         passed = passed_tree()
         return 0 if passed is not None and passed == working_tree_id() else 1
-    print("usage: check_stamp.py begin|write|fresh|matches|changed", file=sys.stderr)
+    print("usage: check_stamp.py begin|write-turn|write|fresh|matches|matches-turn|changed", file=sys.stderr)
     return 2
 
 

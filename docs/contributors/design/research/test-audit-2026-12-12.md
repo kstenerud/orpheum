@@ -12,7 +12,8 @@ the push of "build(deps): Go 1.26.12, for five standard-library advisories our c
 job passed, 19 minutes from push to end, the slowest job the lints and Go tests (749 s of its 884 s,
 on a new toolchain's empty caches), and each job's setup 90 to 240 s. A3 is built (the owner,
 2026-12-12): a failed run's record names the steps that failed and the first five tests that did,
-and `make gate-times` lists those that failed most. The runs before it name neither. Every other change to a gate or a test's assertion waits for the
+and `make gate-times` lists those that failed most. The runs before it name neither. §5 D's turn row is
+decided as D681 (the owner, 2026-12-12). Every other change to a gate or a test's assertion waits for the
 owner's word.
 **Read from:** `main` at "test(web): the skipped row's test presses until a card has focus, not the
 row's See all".

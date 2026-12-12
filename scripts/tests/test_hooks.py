@@ -689,6 +689,7 @@ class NothingTestsBesideCheckPr(unittest.TestCase):
                 mock.patch.object(on_stop, "gate_held", lambda: False), \
                 mock.patch.object(on_stop, "start_when_free", lambda: waiters.append(1)), \
                 mock.patch.object(on_stop.worktrees, "clean", lambda root: ([], [])), \
+                mock.patch.object(on_stop, "start_in_background", lambda flag: None), \
                 mock.patch.object(on_stop.run_gate, "gate_command", command):
             (pending / "check-pending-code").touch()
             on_stop.main()
@@ -697,7 +698,7 @@ class NothingTestsBesideCheckPr(unittest.TestCase):
             self.assertEqual(waiters, [1], "a waiter runs it once check-pr ends")
             running.clear()
             on_stop.main()
-        self.assertEqual(targets, ["check"])
+        self.assertEqual(targets, ["check-turn"])
         self.assertFalse((pending / "check-pending-code").exists())
 
 

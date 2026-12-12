@@ -105,19 +105,10 @@ gate-times: ## How long make check, check-pr and spot took over the last DAYS (d
 # web-deps runs before the parallel steps: check-generated and check-web both need it, and two
 # installs at once raced each other (2026-10-01). It does nothing when the install is current.
 check-verbose: check-tools web-deps go-warm ## The gate with every step's output
-	@# Room on the disk first, the caches trimmed to their caps (the disk-full review, 2026-10-28).
-	@$(PYTHON) scripts/disk_guard.py
-	@# A new worktree's type builds from the main checkout's, so its first type check is warm.
-	@$(PYTHON) scripts/seed_worktree.py
-	@# The tree as the gate starts: only that tree, unchanged at the end, is recorded as passed.
-	@$(PYTHON) scripts/check_stamp.py begin
-	@$(MAKE) --no-print-directory -j$(CHECK_JOBS) --output-sync=target check-parallel
-	@# The browser-mode tests after the rest, never beside it: beside a cold Go build their Firefox
-	@# failed to connect in vitest's 60 s twice, and they took 65 s for 10 s of tests (2026-10-20).
-	@$(MAKE) --no-print-directory web-test-browser
-	@# Then the end-to-end specs a change to the web client reaches, both passes, alone as well.
-	@$(MAKE) --no-print-directory test-e2e-reached
-	@$(PYTHON) scripts/check_stamp.py write
+	@# Its quick part, then its browser steps, never beside it (mk/turn.mk, where a turn's end runs
+	@# the first alone and the second after it in the background, D681).
+	@$(MAKE) --no-print-directory check-turn-steps
+	@$(MAKE) --no-print-directory check-browser-steps
 	@# Named for itself: under make check the quiet gate says the pass, with its time (scripts/quiet_gate.py).
 	@echo "check-verbose: all gates passed"
 
@@ -770,7 +761,7 @@ fmt: ## Format Go and web sources in place
 	@npm --prefix web run --silent format
 
 # Development and debugging: mk/dev.mk, here so its variables are set where they always were.
-include $(dir $(lastword $(MAKEFILE_LIST)))mk/dev.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/ci.mk
+include $(dir $(lastword $(MAKEFILE_LIST)))mk/dev.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/ci.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/turn.mk
 
 # ---------------------------------------------------------------------------------------------
 # Setting up a machine

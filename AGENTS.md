@@ -32,7 +32,8 @@ pointers.
 ## The gate
 
 **`make check` must pass before you finish.** The Stop hook runs it at the end of every turn
-that changed a file and blocks the turn with the failures; CI runs it too. The pre-commit hook runs
+that changed a file and blocks the turn with the failures: at once for all but its two browser steps,
+which run after the turn and block the next one's end (D681). CI runs it too. The pre-commit hook runs
 `make spot` (the owner, 2026-10-30).
 A branch also passes `make check-pr` (the integration tier, revert-red, test weakening, commit
 lint) before it merges.

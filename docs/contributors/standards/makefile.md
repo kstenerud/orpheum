@@ -77,7 +77,10 @@ runs it.
 
 ## 4. The `make check` contract
 
-`make check` is the fast gate. The Stop hook and CI run it. The pre-commit hook runs `make spot`
+`make check` is the fast gate. CI runs it, as jobs of its own (D680), and the Stop hook runs it in
+two parts: `make check-turn`, everything but its two browser steps, blocks the turn, and `make
+check-browser` runs those after it in the background, their failure blocking the next turn's end
+(D681). The pre-commit hook runs `make spot`
 instead, the tests of what changed and its importers (the owner, 2026-10-30: a full gate at each
 commit cost three to ten minutes), and skips a commit of exactly the tree the gate last passed on
 (`scripts/check_stamp.py`), since the Stop hook has just run it. Within it, the web tests, the
