@@ -692,6 +692,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D684](working-notes.md#d684--the-core-tells-a-senders-page-that-its-guest-receiver-is-ready-over-the-pages-own-live-connection-amending-d465) The core tells a sender's page that its guest receiver is ready, over the page's own live connection, amending D465
 - [D685](working-notes.md#d685--a-receiver-that-would-stop-asks-its-sender-to-stop-it-so-chrome-removes-the-entry-it-holds-amending-d661) A receiver that would stop asks its sender to stop it, so Chrome removes the entry it holds, amending D661 — *revisited by D686*
 - [D686](working-notes.md#d686--the-core-says-whether-a-stopped-casts-receiver-was-still-its-own-and-the-page-stops-the-cast-session-on-that-word-replacing-d685s-asking-and-amending-d661) The core says whether a stopped cast's receiver was still its own, and the page stops the Cast session on that word, replacing D685's asking and amending D661
+- [D687](working-notes.md#d687--simple-turns-a-subtitle-line-by-its-files-rotation-about-the-screens-axis-once-as-the-line-is-drawn) Simple turns a subtitle line by its file's rotation about the screen's axis, once, as the line is drawn
+- [D688](working-notes.md#d688--a-devices-magnification-sets-the-size-of-everything-it-draws-but-the-film-kept-in-its-browser-with-a-default-by-the-kind-of-device) A device's magnification sets the size of everything it draws but the film, kept in its browser, with a default by the kind of device
 
 ## Archived
 

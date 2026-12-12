@@ -5437,6 +5437,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   page after a takeover leaves no entry in Chrome's Cast menu or its chooser, that the page can cast
   again at once, and that the core's log has the page's note "the core said its receiver was still this
   cast's: the session stopped".
+  **The lead's walk, 2026-12-12, the Pixel alone (no takeover):** a cast stopped from the Pixel's
+  page had the core log `castStoppedWithItsReceiver`, the page note those words, and Chrome on the
+  Pixel end `NOT_CONNECTED`. A second note followed three seconds later, "its done failed (Error:
+  the Cast SDK answered timeout): the session left": a second finish with the session already
+  stopped, which changed nothing. The takeover on the Mac is the owner's round 6.
 - [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed

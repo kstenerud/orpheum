@@ -7442,6 +7442,9 @@ Not started. It is a look, so it goes through a design cycle with the owner
 (standards/design-cycle.md): the poster's width comes from `--size-poster-min` (tokens.css, with a
 step per screen width, and browse.css's own), which the rows and the grid share.
 
+**A first proposal is built, 2026-12-12, as D688** (the owner's idea of a magnification with a
+default per kind of device): on staging for the owner's look, the design cycle still to come.
+
 ## Next batch: a carried watch's source lost to a purge (the owner, 2026-12-11)
 
 After a watch is carried from a film to an episode, or the reverse (D671 §7), the offer at linking
@@ -7637,6 +7640,9 @@ whether `\frx` and `\fry`, which tilt a line out of the screen and need a perspe
 other players, are in or left level. The owner's case to build and check against (2026-12-12): file
 18551 on staging, 12:17 to 12:22, where rotated text fades in and switches with text in black; "the
 way we currently render it in simple mode looks weird because there's no rotation."
+
+**Built 2026-12-12 as D687** for the owner's look: a turn about the screen's axis alone, about
+`\org` else the line's own point; `\frx`, `\fry` and a changing rotation stay level.
 
 ### The owner's rulings of 2026-12-10 on what waited
 

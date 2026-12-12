@@ -38015,3 +38015,68 @@ the core as its second way: the owner, "go with your recommendation", which was 
 `endLinked` in `web/apps/web/src/google-cast.ts`, `CastChannel.stopWithItsCast` in
 `web/apps/web/src/cast-sdk.ts`; and the receiver's `RegularCasts` in
 `web/apps/cast-receiver/src/regular-cast.ts` (`leavesItsStopToItsSenderMs`).
+
+## D687 — Simple turns a subtitle line by its file's rotation about the screen's axis, once, as the line is drawn
+
+**Decided** (2026-12-12), built by the lead for the owner's look. The owner, 2026-12-12: "Can we
+support rotated subtitles on the simple path (not animated)? Would it hurt performance?", with the
+case of file 18551 on staging, 12:17 to 12:22, where a rotated sign was drawn level; then "See what
+you can do on your own and I'll take a look tomorrow." The choices below are the lead's, each the
+owner's to change at that look.
+
+1. **What turns a line:** the last `\frz` (or its alias `\fr`) before the line's first words, else
+   its style's `Angle`. A whole turn is level.
+2. **What it turns about:** the line's `\org`, else its own point, the one its alignment names and
+   `\pos` or the alignment places. A line at the foot, which has no place of its own, turns about
+   its bottom's middle and takes no `\org`.
+3. **Left level:** `\frx` and `\fry`, which tilt a line out of the screen and need a perspective to
+   match other players; a rotation that changes over the line (`\t`); a rotation set after the
+   line's first words.
+4. **Its cost:** one more term in the transform that places the line, set once as the line is drawn
+   and worked out again by nothing while it shows. A level line's transform is the same text as
+   before. Unmeasured on a weak device.
+5. **A file whose lines turn is one whose styling matters** (`doesStylingMatter`, D611), as a file
+   that places its lines is.
+
+**Proven by:**
+- 1, 3, 5: `web/packages/player/src/subtitle-styling.test.ts` (the style's Angle, the `\frz` and
+  `\fr` override, `\frx` and `\fry` ignored, `\t` ignored, `doesStylingMatter`)
+- 2, 4: `web/packages/player/src/page-caption-turn.test.ts` (the transform and its origin with and
+  without `\org`, a level line unchanged, a line at the foot, a turned line kept on the picture)
+
+**Status:** Decided 2026-12-12. It has code: `web/packages/player/src/line-turn.ts`, `simpleLinesOf`
+in `subtitle-styling.ts`, and `placedLineIn` in `page-caption.ts`. The owner has not looked yet.
+
+## D688 — A device's magnification sets the size of everything it draws but the film, kept in its browser, with a default by the kind of device
+
+**Decided** (2026-12-12), built by the lead for the owner's look. The owner, 2026-12-12: "The
+posters are drawn too big on some screens (such as TVs)"; then "I'm wondering if maybe having a
+'magnification' setting might help, and then we tweak it per device type? My friend complained that
+on his 65 inch tv, the 1.5 rows that show on the film and series lists is huge and awkward for
+navigation. See what you can do on your own here as well." The numbers and the wording are the
+owner's to settle at that look.
+
+1. **One factor for the whole interface:** every size of the interface is in rem, so the
+   magnification is the root element's font size, a percentage, and posters, text and controls
+   scale together; the person's own browser text size still counts. The film's picture and its
+   subtitles are sized from the picture and do not follow it.
+2. **Offered:** Automatic, 70%, 80%, 90%, 100%, 110%, 125%, 150%, on the This device page; a choice
+   takes effect at once.
+3. **Automatic is by the kind of device:** a television 80%, any other 100%, in one table
+   (`automaticMagnificationOf`). The kinds known are those `isOnTelevision` tells apart. Measured
+   by the lead on a 960 by 540 page with a Fire TV's user agent, the Films list: 100% six posters
+   across, 90% seven, 80% eight, 70% nine with a third row begun and its smallest text under 10 px.
+4. **Kept in this browser,** not on the server: it is the screen's, and it applies before sign-in
+   and before either the client or the loader draws, so no page jumps. Under a discovery loader
+   the loader's own origin keeps none, so its pages draw at Automatic.
+
+**Proven by:**
+- 1, 2: `web/apps/web/src/this-device.test.tsx` (the chooser, a choice changing the root's size at
+  once, back to Automatic)
+- 3: `web/apps/web/src/magnification.test.ts` (the choices, 100% off a television, 80% on a Fire
+  TV, a value no longer offered read as Automatic)
+- 4: `web/apps/web/src/client-start-magnification.test.tsx`, `web/apps/web/src/loader-main.test.tsx`
+
+**Status:** Decided 2026-12-12. It has code: `web/apps/web/src/magnification.ts`,
+`applyMagnificationHere` at the start of `client-start.ts` and `loader-start.ts`, and the control in
+`this-device.tsx`. The owner has not looked yet.
