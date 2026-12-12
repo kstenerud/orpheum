@@ -34,6 +34,16 @@ async function isPaused(page: Page): Promise<boolean> {
 }
 
 /**
+ * Whether the page's video is held paused with film left to play: a film that played to its end
+ * reads as paused too, so a short film would pass a paused claim by ending.
+ */
+async function isPausedBeforeItsEnd(page: Page): Promise<boolean> {
+  return await playerVideo(page).evaluate(
+    (video: HTMLVideoElement) => video.paused && !video.ended,
+  );
+}
+
+/**
  * How soon a receiver pauses after its remote's Pause, at most, in ms: a LAN's push takes tens of
  * milliseconds, and a receiver behind its remote's window took seven seconds (the owner, 2026-10-28).
  */
@@ -256,7 +266,9 @@ test(
       // The sender's page swaps the film back to the video here, paused, the person alone, with no
       // note of the end and nothing to press (D555 §5, amending D552 §4).
       await expect(playerVideo(sender)).toHaveCount(1, { timeout: 30_000 });
-      await expect.poll(async () => await isPaused(sender), { timeout: 10_000 }).toBe(true);
+      await expect
+        .poll(async () => await isPausedBeforeItsEnd(sender), { timeout: 10_000 })
+        .toBe(true);
       await expect(sender.getByText(/took control/u)).toHaveCount(0);
       await expect(sender.getByRole("button", { name: "Play here", exact: true })).toHaveCount(0);
       expect(sender.url()).toBe(playAddress);
