@@ -5538,3 +5538,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
     chosen while it played: the step back is gone, "the video appears fine. The audio has a very
     slight click." The click is open: the one on screen is paused and the next played from paused,
     two sound tracks that differ by design meeting at a cut. Options are with the owner.
+  - 2026-12-12, the owner, Safari and Chrome on the Mac, staging, film 280, Night mode and Full
+    range chosen while it played: **failed.** Safari: a click and what looked like a black frame on
+    every change. Chrome: the film looked to jump back about 2 frames each time. Not yet measured
+    on the Mac; what the code allows is that the next starts from paused as the one on screen is
+    paused, so it stands a start's length behind, and that it waits at opacity 0, which a browser
+    may not keep a frame painted for.
