@@ -5397,7 +5397,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   on the right session; Chrome on the Mac, having joined a receiver application already running for
   the Pixel, did not hand the page the receiver's message. After the page gave up, Chrome's own Cast
   menu still showed the device as casting with "Stop". Staging's log: the lead's cache,
-  `vq482/round2.log`.
+  `vq482/round2.log`. The owner then pressed "Stop" in Chrome's menu: the cast on the television
+  stopped, yet the menu still showed "Stop" for the device, and a second press cleared it; the page's
+  next ask showed no "Stop casting" in Chrome's chooser. In round 1 it was the same in two places
+  (the menu's stop, then the chooser's). So Chrome seemingly held two entries for the device after
+  the failed cast, one stopping the receiver and one left over.
 - [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed
