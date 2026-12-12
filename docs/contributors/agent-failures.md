@@ -49,6 +49,21 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A122 — Told the owner a stopped cast's receiver idles for five minutes, without reading what it does (2026-12-12)
+
+- **What happened:** after a cast stopped from Orpheum's page, Chrome on the owner's Mac still
+  offered "Stop casting" for the Chromecast. The lead read the page's side alone (it leaves the Cast
+  session, never stopping the receiver application), saw the receiver's five-minute idle close, and
+  told the owner the application was still open on the television and that this was why, then
+  proposed a design change so that the receiver would close at once. The receiver already closes at
+  once: the page's `done` reaches it and it stops (`web/apps/cast-receiver/src/main.ts`, D661), and
+  the core's log of that very stop showed the receiver disconnecting within 200 ms.
+- **Caught by:** the owner: "The chromecast went back to its home screen as soon as I stopped the
+  cast".
+- **Gate:** none (A8). The rule: a cause that rests on what another program of ours does is read in
+  that program's code, and checked against the log already in hand, before it is told to the owner;
+  and a proposal is not made on a cause not yet confirmed.
+
 ### A121 — Called a CI failure that repeated to the millisecond measurement noise (2026-12-12)
 
 - **What happened:** v0.8.40's CI failed on
