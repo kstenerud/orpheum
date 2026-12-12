@@ -37762,14 +37762,18 @@ tier a second time, 414 s, where a test that had passed seven minutes earlier fa
    (D235 §2).
 2. **A release's commit is tested before it is tagged.** The batch is pushed to `main`, CI runs
    it, and the tag is published only on a commit whose run passed; the owner's
-   `ACCEPT_RED_CI=<tag>` stays the one way past a red run. Where the refusal sits is settled with
-   the owner and recorded here when built: the sandbox's `make release-tag` cannot see CI, since
-   a commit's name differs there (agent-failures A105).
+   `ACCEPT_RED_CI=<tag>` stays the one way past a red run. The refusal sits where the tag is
+   pushed, in orpheum-ops' `make release` (the owner, 2026-12-12: "go"): it pushes a tag origin
+   lacks only when CI passed for its commit on `main`, and nobody pushes a tag by hand. The
+   sandbox's `make release-tag` cannot see CI, since a commit's name differs there
+   (agent-failures A105).
 3. **A tag's push runs no test.** Its commit ran as `main`'s. A branch's and a pull request's
    browser tier runs once, in their branch gates.
 
 **Proven by:**
 - 1, 3: `test_ci_runs_each_part_as_a_job_of_its_own_and_nothing_on_a_tag` in
   scripts/tests/test_gate_reruns.py
+- 2: orpheum-ops' test/run.sh, "release pushes a tag origin lacks only once ci passed for its
+  commit on main, or by the owner's ACCEPT_RED_CI"
 
 **Status:** Decided 2026-12-12.

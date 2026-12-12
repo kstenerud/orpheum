@@ -213,16 +213,22 @@ nothing outside the sandbox need enforce it):
 3. **The batch is on staging and walked**, on the lead's own devices first, as its closing left it.
 4. **Propose the version**, saying what the batch holds, whether the node protocol's number changed
    (nodes then update with the core) and whether the discovery must be deployed first (D586 §4).
-5. **At the owner's go, an annotated tag** on that commit, its message the batch's summary, made by
+5. **The owner pushes the batch to `main` without a tag, and CI passes there** (D680 §2):
+   `yoloai apply`, then `git push origin main`. CI's machine is slower than this one and has shown
+   reds this one did not (v0.8.40, v0.8.41). A red there reopens the batch: fix it, close the batch
+   again, and the owner pushes again. The lead cannot read CI from the sandbox; the owner says when
+   it is green, and `make release` checks it again before the tag leaves their machine.
+6. **At the owner's go, an annotated tag** on that commit, its message the batch's summary, made by
    `make release-tag VERSION=v<x.y.z> MESSAGE=<file>` and no other way: it refuses unless check-pr
    last passed at this commit, the cross-release test passed on its tree and orpheum-connect's
    committed pin names its `discovery/` tree (`make pin` there, and commit it, when it refuses: the
    owner's `make release` packages the discovery from that pin), so steps 1 and 2 are checked, not remembered (principles §17; the owner, 2026-11-29), and the shell guard refuses a
    `git tag` that makes one. No other tag is ever made.
-6. **Tell the owner what is theirs**, and build nothing more: `yoloai apply --tags` and push, of
+7. **Tell the owner what is theirs**, and build nothing more: `yoloai apply --tags`, with no push of the tag by hand, and a push of
    orpheum-connect as of this repository (the tag's last line names orpheum-connect's commit by
    its tree, and `make release` refuses first, naming the step, until its origin holds it), then
-   `make release` in orpheum-ops, which looks once whether CI passed (run again when it has; nothing cycles on GitHub's API, which answers an address 60 requests an hour, the lead's reads from the sandbox counted with the owner's), packages and deploys the discovery when its
+   `make release` in orpheum-ops, which pushes the tag itself, only when CI passed for its commit
+   (`ACCEPT_RED_CI=<tag>` is the owner's one way past a red run), and ends there. Run again once the image is built, it looks once whether the workflows passed (nothing cycles on GitHub's API, which answers an address 60 requests an hour, the lead's reads from the sandbox counted with the owner's), packages and deploys the discovery when its
    loader is not the tag's, and signs. Where no security key is seen it ends before the signing, so
    it may be run on a machine with Docker first and again on the one with the key. Then their own
    core, `make prod-deploy`; and which verification queue items wait on the release.

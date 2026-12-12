@@ -7,7 +7,8 @@
 **Status:** findings and proposals. T1 and T2 are built (the owner, 2026-12-12), measured on the
 development machine: the end-to-end tier 144 s where it took about 370 s, the two reference-scale
 tests 18 s together where the store's integration tests took about 150 s. With the fill at 11 s the
-two tests keep a fill each. Every other change to a gate or a test's assertion waits for the
+two tests keep a fill each. A1, A2, B4 and B6 are built as D679 and D680; CI's jobs first run at
+the next push. Every other change to a gate or a test's assertion waits for the
 owner's word.
 **Read from:** `main` at "test(web): the skipped row's test presses until a card has focus, not the
 row's See all".
