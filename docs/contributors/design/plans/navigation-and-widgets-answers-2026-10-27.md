@@ -7613,6 +7613,17 @@ master rate, such as one update each 100 ms, in place of every frame. Still owed
 karaoke lighting and file colours have not been seen on a device, which needs a file with karaoke
 timing.
 
+**Rotation in Simple (the owner, 2026-12-12, for later, "possibly after the poster thing"):** "Can
+we support rotated subtitles on the simple path (not animated)? Would it hurt performance?" Not
+built, not decided. What is known from the code: Simple draws each line as an element of the page
+placed by a CSS `transform` (`page-caption.ts`), and a line's rotation is read nowhere, so a rotated
+sign is drawn level. A rotation that does not change over the line (a style's Angle, `\frz`) would
+be one more term in that transform, set once as the line appears and worked out again by nothing
+while it shows, so it should cost a weak device no more than the placement does; unmeasured. To
+settle with the owner then: the point a line turns about (`\org`, else its alignment point), and
+whether `\frx` and `\fry`, which tilt a line out of the screen and need a perspective to match
+other players, are in or left level.
+
 ### The owner's rulings of 2026-12-10 on what waited
 
 - **A Fire TV stick joining a Watch Together session, after the socket's messages moved to schemas:** "Do the
