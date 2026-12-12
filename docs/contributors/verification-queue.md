@@ -5369,6 +5369,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Without stopping it there, press Chromecast on the Mac's page again and pick the device.
      Report whether the cast starts.
   (`web/apps/web/src/cast-sdk.test.ts`)
+  **Walked 2026-12-12 (the owner on the Mac, the lead on the Pixel), round 1: both faults showed, so
+  the item stays open.** The Pixel cast file 213; the Mac's page then asked for the same Chromecast.
+  The receiver left the Pixel's cast, signed in for the Mac and connected to the core within a second
+  (`guestReceiverSignedIn`, `liveDeviceConnected`), yet the Mac's page stayed on "Connecting to …"
+  and 60 s later reported "the Google Cast device did not say it was ready in time"; the receiver
+  disconnected 10 s after that. Chrome's own menu still showed the Chromecast as casting; the owner
+  stopped it there, and at the page's next ask Chrome's device chooser again showed a red "Stop
+  casting" beside the device, which the owner pressed before the cast would start. So the page's
+  leaving did not end the session as Chrome sees it, and the receiver's ready word never reached the
+  page though the receiver was up. Staging's log of the round: the lead's cache, `vq482/`.
 - [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed
