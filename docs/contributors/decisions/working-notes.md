@@ -37819,4 +37819,6 @@ under it, from which the saving is measured over the first days.
   browser steps' pass is the gate's"
 - 4: `scripts/tests/test_e2e_reached.py`, "make check runs it after the browser-mode tests"
 
-**Status:** Decided 2026-12-12.
+**Status:** Decided 2026-12-12. Built the same day. Its first afternoon, from the Stop hook's record: the turn's
+wait a median 46 s over 22 runs (its slowest tenth 79 s), where the whole `make check` took a median 108 s
+over the week before (173 runs, slowest tenth 434 s); the background browser part failed no turn.

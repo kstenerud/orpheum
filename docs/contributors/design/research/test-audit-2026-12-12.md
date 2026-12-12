@@ -173,6 +173,11 @@ Each is the owner's to accept, change or refuse.
    150 s, the integration tier 40 s, the full lint 16 s, so side by side saves 55 s at most there.
    The next batch with product code shows what revert-red's code part adds: under the 420 s budget
    this is dropped, over it only that part goes beside the browser tier.
+   **Measured and dropped (2026-12-12).** The next batch, with a product stylesheet and its tests,
+   passed check-pr in 210 s, half the 420 s budget: the full lint 150 s (16 s where no web file
+   changed), the integration tier 51 s, revert-red's code part 32 s, the browser tier 14 s (its
+   second run of the batch; 154 s in the first, which failed at 644 s on revert-red). The tiers
+   stay in order.
 
 ### D. The right test at the right level
 
