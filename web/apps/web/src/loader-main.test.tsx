@@ -16,6 +16,8 @@ const { asked } = vi.hoisted(() => {
   meta("orpheum-discovery-client-api", "https://api.discovery.example/client/v1");
   meta("orpheum-client-origins", "https://{core}.client.example");
   meta("orpheum-loader-origin", "https://loader.example");
+  // The magnification this device's person chose (magnification.ts, the owner, 2026-12-12).
+  localStorage.setItem("orpheum.magnification", "125");
   const root = document.createElement("div");
   root.id = "root";
   document.body.append(root);
@@ -47,4 +49,10 @@ it("sends the loader's failures to Connect's client API, as a stranger's (D591 Â
       "POST https://api.discovery.example/client/v1/client-problems/stranger",
     );
   });
+});
+
+it("draws its pages at the magnification chosen on this device, and keeps the choice (the owner, 2026-12-12)", () => {
+  expect(document.documentElement.style.fontSize).toBe("125%");
+  // The page at the loader's own origin has removed every key it does not own by now.
+  expect(localStorage.getItem("orpheum.magnification")).toBe("125");
 });

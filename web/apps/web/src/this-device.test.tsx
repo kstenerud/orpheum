@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { chooseOk, chosenOkButton, okChoiceKey } from "./controller-choice.ts";
+import { chooseMagnification, magnificationKey } from "./magnification.ts";
 import {
   buttonWithText,
   click,
@@ -158,6 +159,26 @@ describe("the This device page", () => {
     await click(choice("automatic"));
     expect(localStorage.getItem(okChoiceKey)).toBeNull();
     expect(chosenOkButton()).toBeUndefined();
+  });
+
+  it("draws the whole page at the magnification chosen at once, automatic's shown until chosen (the owner, 2026-12-12)", async () => {
+    chooseMagnification("automatic");
+    const services = servedBy({ ...me, "GET /me/devices": [200, { devices: [laptop] }] });
+    services.session.signIn("token");
+    mounted = await mount(withServices(<ThisDevice />, services));
+    const chooser = (): HTMLElement | null =>
+      mounted?.container.querySelector<HTMLElement>(".route-chooser__button") ?? null;
+    expect(mounted.container.textContent).toContain("Magnification");
+    expect(chooser()?.textContent).toBe("Automatic: 100%");
+    await click(chooser());
+    await click(buttonWithText(mounted.container, "80%"));
+    expect(document.documentElement.style.fontSize).toBe("80%");
+    expect(localStorage.getItem(magnificationKey)).toBe("80");
+    expect(chooser()?.textContent).toBe("80%");
+    await click(chooser());
+    await click(buttonWithText(mounted.container, "Automatic: 100%"));
+    expect(document.documentElement.style.fontSize).toBe("100%");
+    expect(localStorage.getItem(magnificationKey)).toBeNull();
   });
 
   it("keeps this device's own subtitle style, the built-in one shown until chosen (D658 §2, §3)", async () => {

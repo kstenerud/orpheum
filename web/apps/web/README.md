@@ -1154,6 +1154,16 @@ The web client: the browser and phone interface, served embedded by the core. MP
   Together guest, who keeps no choice and sees it drawn all the same. The device's default is chosen
   on the This device page (`src/this-device.tsx`). `src/subtitle-style.test.tsx`,
   `src/this-device.test.tsx`.
+- **A device draws the whole interface at its magnification** (the owner, 2026-12-12, `src/magnification.ts`): the
+  root element's font size, a percentage of the browser's own, so every size in rem (posters, text,
+  controls) scales together and more fits on a big screen. Unless chosen, it is the device kind's
+  (`automaticMagnificationOf`: a television 80%, any other 100%); a choice of 70% to 150%
+  (`magnificationChoices`) is kept in this browser (`orpheum.magnification`), not on the server,
+  and applied at the start of the client and of the loader, before either draws, so the sign-in's
+  pages too and no page jumps. Chosen on This device, it takes effect at once. The film's picture
+  and subtitles are sized from the picture, never from the root. `src/magnification.test.ts`,
+  `src/client-start-magnification.test.tsx`, `src/loader-main.test.tsx`,
+  `src/this-device.test.tsx`.
 - **A list nests another only as a submenu** (`ListSubmenu` in `src/list-box.tsx`, D490): its
   entry names it and its current value, "Quality: 0.6 GB per hour ›"; OK, Right, a tap or a click
   puts its list in the list's place, a back row first, focused on its current choice; the back
@@ -1562,7 +1572,8 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   connection), `together-voice.tsx` (voice's controls), `volume-range.tsx` (every volume slider, which a touch anywhere moves), `together-storage.ts` (the memberships this tab keeps, its casts' too),
   `subtitles.tsx` (the subtitle menu and offset) and `subtitle-search.tsx` (finding and fetching a
   subtitle a file lacks, from OpenSubtitles, D224), `this-device.tsx` (the This device page: its
-  name),
+  name, magnification, controller and subtitle style), `magnification.ts` (the device's magnification,
+  the owner, 2026-12-12),
   `people.tsx` (the People page, D399: three buttons, three sections), `people-dialogs.tsx` (the
   dialogs that make an account or an invitation), `invitations-section.tsx` (the invitations and
   their dialog), `roles-section.tsx` (the roles' rows),

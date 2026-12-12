@@ -378,6 +378,9 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // During the beta a small, meant growth is raised by whoever makes it, with its reason here; a big
 // jump is looked into first for a cause that can be removed (a dependency nobody meant to pull in,
 // code that belongs behind an `import()`), and goes to the owner only when none is found.
+//
+// And 2026-12-12 again, 676 to 677 kB: the device's magnification (magnification.ts), applied at the
+// client's start before it draws, so it loads with every page.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
@@ -386,7 +389,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 355,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 676,
+  playing: 677,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

@@ -12,6 +12,15 @@ import { Link } from "./link.tsx";
 import { useMyDeviceChanges, useMyDevices } from "./my-devices.ts";
 import { problemText } from "./problem.ts";
 import { Loaded } from "./loaded.tsx";
+import {
+  automaticMagnification,
+  automaticMagnificationOf,
+  chooseMagnification,
+  magnificationChoices,
+  useMagnificationChoice,
+  type MagnificationChoice,
+} from "./magnification.ts";
+import { ValueChooser } from "./route-chooser.tsx";
 import { useRequest } from "./use-request.ts";
 import { DeviceName } from "./your-devices.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -45,6 +54,44 @@ function ControllerChoice(): JSX.Element {
           </label>
         ))}
       </fieldset>
+    </>
+  );
+}
+
+/**
+ * How large this device draws everything but the film (magnification.ts, the owner, 2026-12-12): automatic, by the
+ * kind of device, unless the person chose; kept in the browser, and drawn at once as it is chosen. A
+ * pop-up chooser, its choices too many for radio rows (ui.md, forms).
+ */
+function MagnificationSetting(): JSX.Element {
+  const { t } = useTranslation();
+  const chosen = useMagnificationChoice();
+  const percentText = (percent: number): string =>
+    t("thisDevice.magnification.percent", { percent });
+  const choices: readonly { readonly value: MagnificationChoice; readonly label: string }[] = [
+    {
+      value: "automatic",
+      label: t("thisDevice.magnification.automatic", { percent: automaticMagnification() }),
+    },
+    ...magnificationChoices.map((percent) => ({ value: percent, label: percentText(percent) })),
+  ];
+  return (
+    <>
+      <h2>{t("thisDevice.magnification.heading")}</h2>
+      <p>
+        {t("thisDevice.magnification.explain", {
+          television: automaticMagnificationOf.television,
+          other: automaticMagnificationOf.other,
+        })}
+      </p>
+      <ValueChooser
+        fieldLabel={t("thisDevice.magnification.legend")}
+        choices={choices}
+        current={chosen}
+        onChoose={(choice) => {
+          chooseMagnification(choice);
+        }}
+      />
     </>
   );
 }
@@ -108,7 +155,7 @@ function SoundTimingLink(): JSX.Element {
 /**
  * The settings of the device the person is using, in one place, each kept at once with no Save
  * (ui-audit-2026-11-04.md Q5): its name, kept on Enter or on leaving its field and then said Saved,
- * its default subtitle style (D658 §2) and which button of a game controller is OK, each kept as it is
+ * how large it draws everything (the owner, 2026-12-12), its default subtitle style (D658 §2) and which button of a game controller is OK, each kept as it is
  * chosen. How it makes sound is asked of
  * no one (D336 §4); its sound offset is set under the video. The person's other devices are on their account page.
  */
@@ -154,6 +201,7 @@ export function ThisDevice(): JSX.Element {
           );
         }}
       />
+      <MagnificationSetting />
       <ControllerChoice />
       <SubtitleStyleChoice />
       <SoundTimingLink />

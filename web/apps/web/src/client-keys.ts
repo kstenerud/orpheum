@@ -53,6 +53,8 @@ const clientKeys = new Set([
   "orpheum.controller.ok",
   // Whether Settings' section pages show the advanced settings too (settings.tsx advancedShownKey).
   "orpheum.settings.advancedShown",
+  // The factor this device draws the whole interface by (magnification.ts, the owner, 2026-12-12).
+  "orpheum.magnification",
   // This device's data caps, by kind of network (data-cap.ts, D488).
   "orpheum.dataCaps",
   // Whether the tab sends a cast, so a film it plays goes on to its receiver (cast.ts).
