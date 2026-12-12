@@ -59,6 +59,40 @@ class Record(unittest.TestCase):
                          gate_runs.BUDGET_S["check-pr"])
 
 
+class Failures(unittest.TestCase):
+    def test_each_runners_failing_test_is_named_once_in_the_order_the_output_says_so(self):
+        output = "\n".join([
+            "ok  \texample.com/m/internal/a\t0.2s",
+            "--- FAIL: TestPlays (0.01s)",
+            "    --- FAIL: TestPlays/from_a_pause (0.00s)",
+            "FAIL\texample.com/m/internal/b\t0.1s",
+            "FAIL: test_a_tag_runs_nothing (scripts.tests.test_gate_reruns.Wiring.test_a_tag_runs_nothing)",
+            " \x1b[31mFAIL\x1b[0m  |chromium| src/kept-page-rows.test.tsx > the rows > keep their place",
+            "  1) [firefox] › cast.spec.ts:196:3 › a stop on the receiver pauses the sender ─────",
+            "--- FAIL: TestPlays (0.01s)",
+        ])
+        self.assertEqual(gate_runs.failing_tests(output), [
+            "TestPlays",
+            "scripts.tests.test_gate_reruns.Wiring.test_a_tag_runs_nothing",
+            "|chromium| src/kept-page-rows.test.tsx > the rows > keep their place",
+            "[firefox] › cast.spec.ts:196:3 › a stop on the receiver pauses the sender",
+        ])
+
+    def test_no_more_than_the_first_few_failing_tests_are_kept(self):
+        output = "\n".join(f"--- FAIL: Test{n} (0.00s)" for n in range(9))
+        self.assertEqual(gate_runs.failing_tests(output), [f"Test{n}" for n in range(gate_runs.FAILED_TESTS_KEPT)])
+
+    def test_the_report_names_the_steps_and_tests_that_failed_most(self):
+        def red(steps, tests):
+            return {**run("check", 30, exit_code=2), "failedSteps": steps, "failedTests": tests}
+        runs = [red(["go-test"], ["TestPlays"]), red(["go-test", "web-test"], ["TestPlays", "a.test.ts > b"]),
+                red(["go-lint"], []), run("check", 30, exit_code=2), run("check", 40)]
+        report = gate_runs.report(runs, "2026-11-20T00:00:00Z")
+        self.assertIn("the steps that failed most: go-test 2, web-test 1, go-lint 1", report)
+        self.assertIn("the tests that failed most: TestPlays 2, a.test.ts > b 1", report)
+        self.assertNotIn("failed most", gate_runs.report([run("check", 40)], "2026-11-20T00:00:00Z"))
+
+
 class Cpu(unittest.TestCase):
     def write(self, text: str) -> Path:
         path = Path(tempfile.mkdtemp()) / "stat"

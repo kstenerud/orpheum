@@ -372,6 +372,16 @@ def execute(run: Run) -> tuple[Run, int, float, str]:
     return run, done.returncode, time.monotonic() - started, done.stdout + done.stderr
 
 
+def what_failed(results: list[tuple[Run, int, float, str]]) -> dict[str, list[str]]:
+    """For the run's record: the runs that failed and the first tests their output says failed;
+    nothing when every run passed."""
+    red = [(run, output) for run, status, _, output in results if status != 0]
+    if not red:
+        return {}
+    return {"failedSteps": [run.label for run, _ in red],
+            "failedTests": gate_runs.failing_tests("\n".join(output for _, output in red))}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="HEAD", help="compare against this commit (default: HEAD, so the "
@@ -401,7 +411,8 @@ def main() -> int:
                       "exit": 1 if failed else 0, "worktree": gate_runs.worktree(), "loadBefore": load_before,
                       "loadAfter": gate_runs.load(), "cpu": gate_runs.cpu_used(cpu_before), "paths": len(paths),
                       "steps": [[run.label, round(seconds, 1)] for run, _, seconds, _ in
-                                sorted(results, key=lambda done: -done[2])][:gate_runs.STEPS_KEPT]})
+                                sorted(results, key=lambda done: -done[2])][:gate_runs.STEPS_KEPT],
+                      **what_failed(results)})
     over = f", over its {BUDGET_S} s budget (D279)" if took > BUDGET_S else ""
     print(f"spot: {len(paths)} changed path(s), {'FAILED' if failed else 'passed'} in {took:.0f} s{over}. "
           "Not make check: run it before the commit.")

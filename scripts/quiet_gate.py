@@ -185,6 +185,23 @@ def leaf_steps(spans: list[Span], ran_others: set[str] | None = None) -> list[tu
     return [(span[0], span[2]) for span in spans if not any(runs_within(span, other) for other in spans)]
 
 
+def failed_steps(clock: str) -> list[str]:
+    """The steps a line of whose recipe failed, in the order they ended, each once, without those
+    that ran a sub-make: such a step fails because a step under it did. A step stopped by
+    --fail-fast writes no line, so it is not among them."""
+    ran_others = parents(clock)
+    ended: list[tuple[float, str]] = []
+    for line in clock.splitlines():
+        fields = line.split("\t")
+        if len(fields) < 4 or fields[3] == "0" or fields[0] in ran_others:
+            continue
+        try:
+            ended.append((float(fields[2]), fields[0]))
+        except ValueError:
+            continue
+    return list(dict.fromkeys(target for _, target in sorted(ended)))
+
+
 def pass_line(label: str, seconds: float, leaves: list[tuple[str, float]]) -> str:
     """A pass's one line: its time, and over its budget, the three longest steps."""
     over = gate_runs.over_budget(label.removeprefix("make "), seconds)
@@ -313,11 +330,14 @@ def main(argv: list[str]) -> int:
     clocked = clock.read_text(encoding="utf-8")
     log.with_name(f"{make_args[0]}.steps").write_text(steps_report(label, clocked), encoding="utf-8")
     leaves = leaf_steps(step_spans(clocked), parents(clocked))
+    failure = {} if code == 0 else {"failedSteps": failed_steps(clocked),
+                                    "failedTests": gate_runs.failing_tests(read)}
     gate_runs.record({"start": gate_runs.started_at(started), "target": label.removeprefix("make "),
                       "seconds": round(seconds), "exit": code, "worktree": gate_runs.worktree(),
                       "loadBefore": load_before, "loadAfter": gate_runs.load(),
                       "cpu": gate_runs.cpu_used(cpu_before),
-                      "steps": [[target, round(took, 1)] for target, took in leaves[:gate_runs.STEPS_KEPT]]})
+                      "steps": [[target, round(took, 1)] for target, took in leaves[:gate_runs.STEPS_KEPT]],
+                      **failure})
     if code == 0:
         last = next((line for line in reversed(output.splitlines()) if line.strip()), "")
         for line in shown_on_a_pass(output):

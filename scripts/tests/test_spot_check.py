@@ -205,6 +205,17 @@ class Wiring(unittest.TestCase):
         self.assertEqual(spot_check.DEFAULT_JOBS, 2, "two runs at once by default, beside staging")
 
 
+class Record(unittest.TestCase):
+    def test_a_failed_runs_record_names_the_runs_and_the_tests_that_failed(self):
+        go = spot_check.Run("go test, 1 package(s)", ["go", "test"])
+        lint = spot_check.Run("go lint", ["lint"])
+        results = [(go, 1, 2.0, "--- FAIL: TestPlays (0.01s)\nFAIL\texample.com/m/internal/a\t0.1s\n"),
+                   (lint, 0, 1.0, "0 issues.\n")]
+        self.assertEqual(spot_check.what_failed(results),
+                         {"failedSteps": ["go test, 1 package(s)"], "failedTests": ["TestPlays"]})
+        self.assertEqual(spot_check.what_failed([(lint, 0, 1.0, "")]), {}, "a pass records nothing failed")
+
+
 if __name__ == "__main__":
     unittest.main()
 

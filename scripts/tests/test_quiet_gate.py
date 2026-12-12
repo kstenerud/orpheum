@@ -271,6 +271,39 @@ class Running(unittest.TestCase):
         self.assertEqual([(r["target"], r["exit"], [step for step, _ in r["steps"]]) for r in recorded],
                          [("gate", 0, ["slow"])])
 
+    def test_a_failed_runs_record_names_the_step_and_the_test_that_failed(self):
+        """A record of times alone could not say what fails most (the test audit of 2026-12-12, A3)."""
+        makefile = (f"SHELL := {STEP_CLOCK_SH}\n.SHELLFLAGS = $@ -eu -o pipefail -c\n"
+                    "gate:\n\t@$(MAKE) --no-print-directory -k tests lint fine\n"
+                    "tests:\n\t@echo '--- FAIL: TestPlays (0.01s)'\n\t@false\n"
+                    "lint:\n\t@sleep 0.2\n\t@false\nfine:\n\t@true\n")
+        code, _, log = self.run_gate(makefile)
+        self.assertNotEqual(code, 0)
+        recorded = [json.loads(line) for line in log.with_name("runs.jsonl").read_text().splitlines()]
+        self.assertEqual([(r["failedSteps"], r["failedTests"]) for r in recorded],
+                         [(["tests", "lint"], ["TestPlays"])], "the step that ran them is not named: its steps are")
+
+    def test_fail_fast_records_the_step_that_failed_and_not_the_ones_it_stopped(self):
+        makefile = (f"SHELL := {STEP_CLOCK_SH}\n.SHELLFLAGS = $@ -eu -o pipefail -c\n"
+                    "gate:\n\t@$(MAKE) --no-print-directory -j2 fast slow\n"
+                    "fast:\n\t@sleep 0.3\n\t@false\nslow:\n\t@sleep 30\n")
+        _, _, log = self.run_gate(makefile, fail_fast=True)
+        recorded = [json.loads(line) for line in log.with_name("runs.jsonl").read_text().splitlines()]
+        self.assertEqual([r["failedSteps"] for r in recorded], [["fast"]])
+        # A clocked step's shell can outlive its make by a moment, and the gate then keeps its killer
+        # for the grace: it is ended here, so the next test finds no timer of this one's.
+        for thread in threading.enumerate():
+            if isinstance(thread, threading.Timer):
+                thread.cancel()
+                thread.join()
+
+    def test_a_passing_runs_record_names_nothing_failed(self):
+        code, _, log = self.run_gate("gate:\n\t@true\n")
+        self.assertEqual(code, 0)
+        recorded = json.loads(log.with_name("runs.jsonl").read_text().splitlines()[0])
+        self.assertNotIn("failedSteps", recorded)
+        self.assertNotIn("failedTests", recorded)
+
     def test_a_runs_record_says_the_cpu_its_own_steps_used(self):
         # The step works until its own CPU clock says 0.2 s, as gate_runs' own test of it does: a sum
         # finishes at once on a fast machine. One line, for make: it asks the clock until it says 0.2.

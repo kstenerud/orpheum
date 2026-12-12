@@ -10,11 +10,14 @@ Each run of `make check` and `make check-pr` (scripts/quiet_gate.py) and of `mak
 every worktree's runs and every way of starting one (the Stop hook, the pre-commit hook, an agent, the
 owner's terminal) land in one record: when it started, its seconds and exit, the worktree, the load
 before and after, the CPU seconds the gate, the sandbox's other work and the host's other work used
-over it (cpu_used), and its longest steps. The Stop hook's `.claude/.cache/gate-runs.jsonl` measures the
+over it (cpu_used), its longest steps, and when it failed, the steps that failed and the first tests
+that did (failedSteps, failedTests): a record of times alone could not say which test fails most, so
+the order of a gate's steps could not follow it (the test audit of 2026-12-12, proposal A3). The Stop hook's `.claude/.cache/gate-runs.jsonl` measures the
 turn's wait instead, the lock and the image's start included.
 
 `python3 scripts/gate_runs.py` (`make gate-times`) reports each target's runs over the last days:
-the median, the slowest tenth, how many went over the budget, and the steps that led the runs over it.
+the median, the slowest tenth, how many went over the budget, the steps that led the runs over it, and
+the steps and tests that failed most.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import resource
 import subprocess
 import sys
@@ -38,6 +42,42 @@ KEPT = 5000
 # The longest steps a run's line keeps.
 STEPS_KEPT = 6
 RECORD = "runs.jsonl"
+# The failing tests a failed run's line keeps, and the steps and tests the report names for a target.
+FAILED_TESTS_KEPT = 5
+FAILED_MOST_SHOWN = 5
+
+COLOUR = re.compile(r"\x1b\[[0-9;]*m")
+# The line each test runner prints for a test that failed, its name the first group.
+FAILING_TEST = (
+    re.compile(r"^\s*--- FAIL: (\S+)"),                          # go test
+    re.compile(r"^(?:FAIL|ERROR): \S+ \(([\w.]+)\)"),             # unittest: the qualified name
+    re.compile(r"^\s*FAIL\s+(\S.* > .+?)\s*$"),                   # vitest: file > suite > test
+    re.compile(r"^\s+\d+\) (\[[\w-]+\] › .+?)[\s─]*$"),           # Playwright: [browser] › file › test
+)
+
+
+def failing_tests(output: str) -> list[str]:
+    """The tests a run's output says failed, in the order it says so, each once, the first
+    FAILED_TESTS_KEPT: a Go subtest is left to the test that holds it, which fails with it."""
+    found: list[str] = []
+    for line in COLOUR.sub("", output).splitlines():
+        for pattern in FAILING_TEST:
+            match = pattern.search(line)
+            if match is None:
+                continue
+            name = match.group(1)
+            if name not in found and not any(name.startswith(kept + "/") for kept in found):
+                found.append(name)
+            break
+        if len(found) == FAILED_TESTS_KEPT:
+            break
+    return found
+
+
+def failed_most(runs: list[dict], key: str) -> str:
+    """The names the failed runs recorded under key, the most frequent first, each with its count."""
+    counted = Counter(name for run in runs for name in run.get(key) or [])
+    return ", ".join(f"{name} {count}" for name, count in counted.most_common(FAILED_MOST_SHOWN))
 
 
 def record_path() -> Path:
@@ -164,7 +204,8 @@ def tenth_slowest(values: list[float]) -> float:
 
 def report(runs: list[dict], since: str) -> str:
     """Each target's runs that started at or after `since` (an ISO time): runs, failures, the median and
-    slowest tenth of the passing runs, how many went over budget, and the steps that led those."""
+    slowest tenth of the passing runs, how many went over budget, the steps that led those, and the
+    steps and tests that failed most."""
     by_target: dict[str, list[dict]] = defaultdict(list)
     for run in runs:
         if run.get("start", "") >= since:
@@ -189,6 +230,11 @@ def report(runs: list[dict], since: str) -> str:
                 lines.append(f"    the longest step of the runs over it: {led}")
         else:
             lines.append(line)
+        failed = [run for run in all_runs if run.get("exit") != 0]
+        for key, named in (("failedSteps", "steps"), ("failedTests", "tests")):
+            most = failed_most(failed, key)
+            if most:
+                lines.append(f"    the {named} that failed most: {most}")
         shares = cpu_shares(all_runs)
         if shares:
             lines.append(f"    {shares}")
