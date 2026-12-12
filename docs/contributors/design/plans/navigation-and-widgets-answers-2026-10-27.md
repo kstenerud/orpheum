@@ -7421,6 +7421,15 @@ which are the same on every machine, keeping the wall clock as a log line. To fi
 modernc's driver exposes the counter, and whether steps follow the cost that hurt here, which was
 string work inside one step. If they do not, the alternative is a mean of many interleaved runs.
 
+## Next batch: the player's spinner shows only after a second (the owner, 2026-12-12)
+
+The owner, after jumping about a film on staging: "We shouldn't show the spinner until it's taken more
+than a second to start. Otherwise it looks like noise as it appears for 100ms and disappears again."
+For later; not built. What the code says now: a film waiting for data shows its spinner after 500 ms
+(`spinnerAfterMs`, web/apps/web/src/film-waiting.ts). Which path showed it for 100 ms on a jump (a
+seek's or a start's own spinner, not that wait) is to find first, then every path takes the one
+second.
+
 ## Next batch: posters drawn too big on some screens (the owner, 2026-12-12)
 
 The owner, 2026-12-12: "The posters are drawn too big on some screens (such as TVs) and so not
