@@ -258,6 +258,7 @@ export { scrubPauseWindowMs } from "./together-lead.ts";
 export type {
   CastSending,
   CastToReceive,
+  GuestReady,
   LiveConnection,
   LiveSnapshot,
 } from "./live-connection.ts";

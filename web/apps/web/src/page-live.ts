@@ -10,6 +10,7 @@ import {
   createLiveConnection,
   type CastSending,
   type CastToReceive,
+  type GuestReady,
   type LiveConnection,
   type LiveSnapshot,
 } from "@orpheum/sdk";
@@ -90,7 +91,16 @@ export interface Live {
    * not is left for home (D384 §1, useLeavesACastNoOneControls).
    */
   readonly isReceivingInDoubt: boolean;
+  /**
+   * Calls listener with each guest receiver the core says is ready from now on, a guest receiver this
+   * device asked a grant for (D684 §1); returns the unsubscribing. With no live connection, it hears
+   * nothing.
+   */
+  readonly hearGuestReady: (listener: (ready: GuestReady) => void) => () => void;
 }
+
+/** Hears nothing: no live connection says a guest receiver is ready. */
+const hearNoGuestReady = (): (() => void) => () => undefined;
 
 const nothingLive: Live = {
   isConnected: true,
@@ -104,6 +114,7 @@ const nothingLive: Live = {
   answer: undefined,
   leaveReceiving: () => undefined,
   isReceivingInDoubt: false,
+  hearGuestReady: hearNoGuestReady,
 };
 
 export const LiveContext: Context<Live> = createContext<Live>(nothingLive);
@@ -133,7 +144,9 @@ export function usePageLive(): {
   useMarksTheLiveOpen(snapshot?.isConnected === true);
   const received = useReceiving(connection, navigation);
   const isInDoubt = useLeavesACastNoOneControls(snapshot?.isReceiveKnown === true, received);
-  const live = useLiveOf(snapshot, received, isInDoubt);
+  const listed = useLiveOf(snapshot, received, isInDoubt);
+  const hearGuestReady = connection?.hearGuestReady ?? hearNoGuestReady;
+  const live = useMemo((): Live => ({ ...listed, hearGuestReady }), [listed, hearGuestReady]);
   return { live, received };
 }
 
@@ -189,12 +202,12 @@ function useLiveOf(
   snapshot: LiveSnapshot | undefined,
   received: Received,
   isReceivingInDoubt: boolean,
-): Live {
+): Omit<Live, "hearGuestReady"> {
   const { receiving, answer, leaveReceiving } = received;
   const isConnected = snapshot?.isConnected ?? true;
   const isSendingToldNow = snapshot?.isConnected === true && snapshot.isSendingToldOnSocket;
   return useMemo(
-    (): Live => ({
+    (): Omit<Live, "hearGuestReady"> => ({
       isConnected,
       connectedDeviceIds: snapshot?.deviceIds ?? noDevices,
       inFrontDeviceIds: snapshot?.inFrontDeviceIds ?? noDevices,

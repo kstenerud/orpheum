@@ -16,13 +16,9 @@ import { useTranslation } from "react-i18next";
 import type { Device } from "./accounts.ts";
 import { endCastRetrying, startCast, type Cast, type CastFilm } from "./cast.ts";
 import { castFailedWords } from "./cast-version-stop.ts";
-import {
-  castToAGoogleCastDevice,
-  endCastSessionOf,
-  GuestCastFailure,
-  type GuestCastWays,
-} from "./google-cast.ts";
+import { castToAGoogleCastDevice, endCastSessionOf, type GuestCastWays } from "./google-cast.ts";
 import { startChromecastConnecting, type ConnectingTold } from "./google-cast-connecting.ts";
+import { GuestCastFailure } from "./google-cast-ready.ts";
 import { showNotice } from "./notice.ts";
 import { problemText } from "./problem.ts";
 import { useServices } from "./services.ts";

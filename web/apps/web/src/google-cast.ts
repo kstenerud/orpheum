@@ -35,8 +35,9 @@ import {
   type CastChannel,
 } from "./cast-sdk.ts";
 import { tellCastSessionLinked, tellCastSessionLost } from "./cast-session-lost.ts";
-import { CastRefusedForVersion, isVersionStop, tellsOfVersionStop } from "./cast-version-stop.ts";
+import { tellsOfVersionStop } from "./cast-version-stop.ts";
 import { chromecastSendingNow } from "./google-cast-connecting.ts";
+import { GuestCastFailure, readyHeard, type HearGuestReady } from "./google-cast-ready.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices, type AskGuestCastGrant, type Services } from "./services.ts";
@@ -125,11 +126,15 @@ export function useTogetherCastGrantAsking(
   );
 }
 
-/** What a page casts to a Google Cast device with: the loader's application, the grant, the reach. */
+/**
+ * What a page casts to a Google Cast device with: the loader's application, the grant, the reach,
+ * and where the page has a live connection, the core's word that its receiver is ready (D684 §2).
+ */
 export interface GuestCastWays {
   readonly appId: string;
   readonly askGrant: AskGuestCastGrant;
   readonly discovery: ReceiverDiscovery;
+  readonly hearGuestReady?: HearGuestReady | undefined;
 }
 
 /**
@@ -266,6 +271,7 @@ export async function openGuestReceiverBy(
     }
     return await openGuestReceiver(ways.appId, {
       askGrant: ways.askGrant,
+      hearGuestReady: ways.hearGuestReady,
       reach,
       showsLog: how.showsLog,
       soundRangeFor: how.soundRangeFor,
@@ -278,18 +284,6 @@ export async function openGuestReceiverBy(
     throw cause;
   }
 }
-
-/**
- * How long a Google Cast device may take, its grant handed, to say it is ready, in milliseconds: the
- * grant's life (D465 §2), after which it could trade it no longer. A justified constant.
- */
-const guestReadyWithinMs = 60_000;
-
-/**
- * A Google Cast device that could not take the cast: it said it failed, the Cast session ended, or it
- * did not say it was ready in time. Its message never holds the grant.
- */
-export class GuestCastFailure extends Error {}
 
 /** A Google Cast device ready for its cast: its Cast session, and the device the core made of it. */
 export interface GuestReceiver {
@@ -384,6 +378,12 @@ async function openSessionWith(appId: string): Promise<CastChannel | undefined> 
  */
 interface GrantHandOver extends Abandonable {
   readonly askGrant: AskGuestCastGrant;
+  /**
+   * The core's word that a guest receiver is ready (D684 §2), taken for this hand-over's receiver
+   * alone, or none where the page has no live connection: the receiver's word over the Cast session
+   * then is its only one.
+   */
+  readonly hearGuestReady?: HearGuestReady | undefined;
   readonly reach: ReceiverReach;
   readonly showsLog: boolean;
   /**
@@ -397,10 +397,13 @@ interface GrantHandOver extends Abandonable {
  * Hands channel's device its grant; answers it once it is ready, the page finished with its session
  * where it fails, and as ways' abandon is aborted, at once, or here where it was before the session
  * existed. A receiver older than the page, which does not hear the grant, is stopped instead, to be
- * launched again (openGuestReceiver).
+ * launched again (openGuestReceiver). Ready is the receiver's word over the Cast session or the
+ * core's on the live connection, whichever comes first (D684 §2): the core's is taken only from its
+ * grant's sending until this wait ends, and only for a receiver of channel's name, so a word for an
+ * earlier attempt's receiver, or another tab's of another name, starts nothing.
  */
 async function handGrant(channel: CastChannel, ways: GrantHandOver): Promise<GuestReceiver> {
-  const ready = readyHeard(channel);
+  const ready = readyHeard(channel, ways.hearGuestReady);
   const { abandon } = ways;
   abandon?.addEventListener(
     "abort",
@@ -418,6 +421,7 @@ async function handGrant(channel: CastChannel, ways: GrantHandOver): Promise<Gue
     const log = ways.showsLog ? { showsLog: true } : {};
     const soundRange = ways.soundRangeFor?.(channel.receiverName);
     const range = soundRange === undefined ? {} : { soundRange };
+    ready.hearCore();
     await channel.send({ type: "guest", grant, reach: ways.reach, ...log, ...range });
     return { channel, deviceId: await ready.deviceId };
   } catch (cause) {
@@ -438,62 +442,6 @@ async function endedOf(channel: CastChannel): Promise<void> {
       resolve();
     });
   });
-}
-
-/**
- * What the device says of its grant: the device the core made of it once it is ready, or a
- * GuestCastFailure; stop gives up on it; heardDeviceId, the device it said it is ready as, if it did.
- */
-function readyHeard(channel: CastChannel): {
-  readonly deviceId: Promise<number>;
-  readonly stop: () => void;
-  readonly heardDeviceId: () => number | undefined;
-} {
-  let finish: (outcome: number | Error) => void = () => undefined;
-  let heard: number | undefined;
-  const deviceId = new Promise<number>((resolve, reject) => {
-    let isOver = false;
-    const timer = setTimeout(() => {
-      finish(new GuestCastFailure("the Google Cast device did not say it was ready in time"));
-    }, guestReadyWithinMs);
-    finish = (outcome) => {
-      if (isOver) {
-        return;
-      }
-      isOver = true;
-      clearTimeout(timer);
-      if (typeof outcome === "number") {
-        heard = outcome;
-        resolve(outcome);
-      } else {
-        reject(outcome);
-      }
-    };
-  });
-  // Given up on before anyone waits on it, its failure is no one's to hear.
-  deviceId.catch(() => undefined);
-  channel.onMessage((message) => {
-    const said = at(message, "type");
-    const id = at(message, "deviceId");
-    if (said === "ready" && typeof id === "number") {
-      finish(id);
-    } else if (isVersionStop(message)) {
-      finish(new CastRefusedForVersion("the core refused the Google Cast device for its version"));
-    } else if (said === "failed") {
-      const reason = at(message, "reason");
-      finish(new GuestCastFailure(`the Google Cast device failed: ${String(reason)}`));
-    }
-  });
-  channel.onEnded(() => {
-    finish(new GuestCastFailure("the Cast session ended before the device was ready"));
-  });
-  return {
-    deviceId,
-    stop: () => {
-      finish(new GuestCastFailure("given up on"));
-    },
-    heardDeviceId: () => heard,
-  };
 }
 
 /**
@@ -757,10 +705,12 @@ export function useGuestCastAskingBy(
   askGrant: AskGuestCastGrant | undefined,
 ): GuestCastWays | undefined {
   const services = useServices();
-  const guest = guestCastOf(
+  const { hearGuestReady } = useLive();
+  const offered = guestCastOf(
     { ...services, askGuestCastGrant: askGrant },
     globalThis.location.origin,
   );
+  const guest = offered === undefined ? undefined : { ...offered, hearGuestReady };
   const isOffered = guest !== undefined;
   useEffect(() => {
     if (isOffered) {

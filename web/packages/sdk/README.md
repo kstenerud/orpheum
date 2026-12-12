@@ -281,7 +281,9 @@ events, streams and `WebSocket`.
   messages (an `error` that does not end, `unknownKey`, D673, D675 §8) is answered as a Watch Together one is, once per key on
   the page (`heardUnknownKey` with the channel `live`, whose report names a live message); refused in
   the hello, the server closes the socket for policy and it connects no more, as it would be refused
-  for ever. `src/live-connection.test.ts`. **It hears its page as the session connection
+  for ever. `src/live-connection.test.ts`. The core's word that a guest receiver this device
+  asked a grant for is ready (`guestReady`, D684 §1) is handed to those hearing it then
+  (`hearGuestReady`) and kept nowhere. `src/live-connection.test.ts`. **It hears its page as the session connection
   does, by the same mechanism** (`whenPageChanges`, `src/shown-page.ts`; `ShownCheck`): shown again,
   or the way to the core back, it pings at once and drops a socket that does not answer within
   `shownAnswerWithinMs`, and one waiting to connect again connects then; its own pings waited out

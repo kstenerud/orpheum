@@ -37906,6 +37906,12 @@ with option 1".
 3. **Not covered:** Chrome keeping an entry for a device after the page left its session (VQ482's
    second fault, idiosyncrasies.md) stays open.
 
-**Proven by:** written with the build.
+**Proven by:**
+- 1: `TestRegistry_AGuestReceiverConnectingTellsItsSenderItIsReady`,
+  `TestRegistry_OnlyAGrantsGuestReceiverNotYetCastToIsToldReady` (internal/core/live); the page's
+  live connection hands the word on, kept nowhere (`web/packages/sdk/src/live-connection.test.ts`)
+- 2: `web/apps/web/src/google-cast-core-ready.test.tsx` (the core's word alone starts the cast; the
+  Cast session's `ready` alone still does; a word for another receiver, or said before the grant
+  was handed, starts nothing)
 
 **Status:** Decided 2026-12-12.

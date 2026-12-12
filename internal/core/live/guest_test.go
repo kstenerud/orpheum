@@ -239,3 +239,64 @@ func TestRegistry_GrantedGuestNameNamesAGuestReceiverAGrantMadeAlone(t *testing.
 		t.Error("GrantedGuestName names another person's device")
 	}
 }
+
+// A guest receiver's connection opening tells each page of the device that sent its grant that it is
+// ready, with the device the core made of it and its name (D684 §1); no other device of the person's
+// and no other person is told, and a sender with no page connected makes nothing fail.
+func TestRegistry_AGuestReceiverConnectingTellsItsSenderItIsReady(t *testing.T) {
+	t.Parallel()
+	registry := NewRegistry(handedNothing, minted(), newClock(), quietLogger())
+	phoneBox, secondPhoneTab, laptopBox, partnerBox, tvBox := &inbox{}, &inbox{}, &inbox{}, &inbox{}, &inbox{}
+	registry.Connect(owner, phone, anySession, inFront, phoneBox.send)
+	registry.Connect(owner, phone, anySession, behind, secondPhoneTab.send)
+	registry.Connect(owner, laptop, anySession, inFront, laptopBox.send)
+	registry.Connect(partner, 20, anySession, inFront, partnerBox.send)
+	registry.ExpectGuest(owner, television, phone, "TV")
+	if _, isTold := phoneBox.last(MessageGuestReady); isTold {
+		t.Fatal("the phone was told its guest receiver is ready before its connection opened")
+	}
+	registry.Connect(owner, television, anySession, inFront, tvBox.send)
+	for _, box := range []*inbox{phoneBox, secondPhoneTab} {
+		ready, isTold := box.last(MessageGuestReady)
+		if !isTold || ready.GuestReady == nil ||
+			*ready.GuestReady != (GuestReady{ReceiverDeviceID: television, ReceiverName: "TV"}) {
+			t.Errorf("a page of the sender was told %+v; want the television ready, named TV", ready.GuestReady)
+		}
+	}
+	for name, box := range map[string]*inbox{"laptop": laptopBox, "partner": partnerBox, "receiver": tvBox} {
+		if box.count(MessageGuestReady) != 0 {
+			t.Errorf("the %s was told a guest receiver is ready", name)
+		}
+	}
+
+	// A sender with no page connected is told nothing, and its receiver is cast to all the same once
+	// the sender connects.
+	const chromecast, tablet = int64(13), int64(14)
+	registry.ExpectGuest(owner, chromecast, tablet, "Chromecast")
+	registry.Connect(owner, chromecast, anySession, inFront, (&inbox{}).send)
+	if told := phoneBox.count(MessageGuestReady); told != 1 {
+		t.Errorf("the phone was told of %d guest receivers ready; want its own alone", told)
+	}
+	registry.Connect(owner, tablet, anySession, inFront, (&inbox{}).send)
+	if _, _, err := registry.Cast(Cast{ID: 3, UserID: owner, SenderDeviceID: tablet, ReceiverDeviceID: chromecast},
+		opened(3, "secret")); err != nil {
+		t.Errorf("the cast to the guest receiver of a sender connected after it failed: %v", err)
+	}
+}
+
+// A guest receiver a device code made, and one already cast to, tells its sender nothing as it
+// connects (D684 §1): the word is for the page waiting on a grant's receiver alone.
+func TestRegistry_OnlyAGrantsGuestReceiverNotYetCastToIsToldReady(t *testing.T) {
+	t.Parallel()
+	registry, phoneBox := guestOfThePhone()
+	if _, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
+		opened(2, "secret")); err != nil {
+		t.Fatal(err)
+	}
+	registry.Connect(owner, television, anySession, inFront, (&inbox{}).send) // loaded again, cast to
+	registry.ExpectGuestByCode(owner, laptop, phone, "Laptop")
+	registry.Connect(owner, laptop, anySession, inFront, (&inbox{}).send)
+	if told := phoneBox.count(MessageGuestReady); told != 1 {
+		t.Errorf("the phone was told %d times a guest receiver is ready; want once, its grant's first connecting", told)
+	}
+}

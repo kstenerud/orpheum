@@ -122,6 +122,11 @@
 //   - GrantedGuestName names a guest receiver a traded grant made, a Google Cast device, by its name
 //     as its sender's Cast menu showed it, and no other device, so its sound range is kept by that
 //     name (D602 §1). Enforced by TestRegistry_GrantedGuestNameNamesAGuestReceiverAGrantMadeAlone.
+//   - A guest receiver a traded grant made, not yet cast to, tells the device that sent its grant,
+//     on each of that device's live connections alone, that it is ready, with the device it is and
+//     its name, as a connection of it opens (D684 §1); a sender with no page connected is told nothing
+//     and nothing fails. Enforced by TestRegistry_AGuestReceiverConnectingTellsItsSenderItIsReady and
+//     TestRegistry_OnlyAGrantsGuestReceiverNotYetCastToIsToldReady.
 //   - Starts no goroutine, and a Sender never blocks (the api's outbox). Review-only.
 //   - Imports nothing from internal/node, never os/exec, and no database/sql. Enforced by the
 //     depguard rules core-boundary and sql-only-in-store.
@@ -137,6 +142,7 @@
 //     at a film's end, the next episode as the sender would play it (plans/up-next.md).
 //   - D88: a cast is Watch Together with a group of one, so control is the hub's.
 //   - D465: casting to any Google Cast device, signed in as a guest receiver for one cast.
+//   - D684: the core tells a guest receiver's sender that it is ready, beside the Cast session's word.
 //   - D469: a device's code signs it in as a guest receiver for one cast, ended idle after 30 minutes.
 //   - D154: no credential in a URL; the hello carries the session token.
 //   - D165: an offline device must not rewind a person, so the sender leaves its playback.

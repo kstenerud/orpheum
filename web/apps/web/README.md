@@ -572,6 +572,13 @@ The web client: the browser and phone interface, served embedded by the core. MP
   first person's end. The one `endSession(true)` left is an older receiver not listening on the
   namespace, stopped so it launches again (`stopOlderReceiver`). `src/google-cast.test.tsx`,
   `src/google-cast-rejoin.test.tsx`.
+- **A Google Cast device is ready on the first word of two** (D684 §2): the receiver's `ready` over
+  the Cast session, or the core's `guestReady` on the page's live connection (`useLive().hearGuestReady`,
+  handed to the cast in `GuestCastWays`), which Chrome on a Mac joined to a receiver already running
+  withheld (VQ482). The core's word is heard only from the grant's sending until the wait ends, and
+  only for a receiver of the name the grant was asked under, so a word for an earlier attempt or
+  another tab's receiver starts nothing; the receiver's `failed`, the version stop, the session's end
+  and the minute stay the Cast session's. `src/google-cast-core-ready.test.tsx`.
 - **AirPlay is Cast's menu's last entry, where Safari offers it** (D473). It is offered only while
   the person's own player plays a film on its ladder (`useOffersAirPlay`, `src/airplay.ts`), and
   only where the page reaches the core at a name a receiver can reach too (`grantOriginOf`), never

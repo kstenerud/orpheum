@@ -177,7 +177,8 @@ func (registry *Registry) handed(held *heldCast) Handed {
 // Connect registers a connection of userID's device deviceID, signed in by the session sessionKey
 // names, its tab in front or behind (isInFront), sending to send: it is told the person's devices
 // connected now and those in front, and so is every other connection of theirs when that changes; a
-// cast to the device that no connection holds is handed to it if it is in front (D338 §2).
+// cast to the device that no connection holds is handed to it if it is in front (D338 §2). A guest
+// receiver's connection tells its sender that it is ready (D684 §1, tellGuestReady).
 func (registry *Registry) Connect(userID, deviceID int64, sessionKey string, isInFront bool, send Sender) Connection {
 	registry.mutex.Lock()
 	defer registry.mutex.Unlock()
@@ -201,6 +202,7 @@ func (registry *Registry) Connect(userID, deviceID int64, sessionKey string, isI
 		owner.tellDevices()
 	}
 	registry.handOffWaiting(owner, deviceID)
+	registry.tellGuestReady(userID, owner, deviceID)
 	return Connection{ID: opened.id, UserID: userID, DeviceID: deviceID}
 }
 

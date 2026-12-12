@@ -6,6 +6,8 @@ import (
 	"cmp"
 	"slices"
 	"time"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // GuestByCodeWaitsAfter is how long a guest receiver a device code made waits to be cast to (D469 §2):
@@ -92,6 +94,30 @@ func (registry *Registry) expect(userID, deviceID int64, expected *guest) {
 	}
 	expected.since = registry.clock.Now()
 	owner.guests[deviceID] = expected
+}
+
+// tellGuestReady tells every page of the device that sent userID's guest receiver deviceID its grant
+// that the receiver is ready, as a connection of the receiver opens (D684 §1): the page takes the
+// core's word or the receiver's over the Cast session, whichever comes first. Only a guest receiver a
+// traded grant made and not yet cast to is told of, its sender's pages alone; a sender with no page
+// connected is told nothing, the receiver's own word still its way. The caller holds the mutex.
+func (registry *Registry) tellGuestReady(userID int64, owner *person, deviceID int64) {
+	each := owner.guests[deviceID]
+	if each == nil || each.isByCode || each.hasReceived {
+		return
+	}
+	told := 0
+	for _, open := range owner.connections {
+		if open.deviceID == each.senderDeviceID {
+			open.send(Outbound{
+				Type: MessageGuestReady, GuestReady: &GuestReady{ReceiverDeviceID: deviceID, ReceiverName: each.name},
+			})
+			told++
+		}
+	}
+	registry.logger.Info("live: a guest receiver connected, its sender's pages told it is ready",
+		slogx.EventKey, "guestReadyTold", "userId", userID, "deviceId", deviceID,
+		"sender", each.senderDeviceID, "pagesTold", told)
 }
 
 // GuestCastsEndingIdle is the casts to guest receivers a device code made, which end after

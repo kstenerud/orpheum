@@ -148,11 +148,26 @@ export interface LiveSnapshot {
   readonly togetherChanges: number;
 }
 
+/**
+ * A guest receiver ready for its cast, as the core tells the device that sent its grant (D684 §1): the
+ * device the core made of it, which the cast goes to, and its name as the Cast menu showed it, the
+ * one its grant was asked under.
+ */
+export interface GuestReady {
+  readonly receiverDeviceId: number;
+  readonly receiverName: string;
+}
+
 /** A page's live connection. */
 export interface LiveConnection {
   readonly snapshot: () => LiveSnapshot;
   /** Calls listener whenever the snapshot changes; returns the unsubscribing. */
   readonly subscribe: (listener: () => void) => () => void;
+  /**
+   * Calls listener with each guest receiver the core says is ready from now on (D684 §1), a word heard
+   * once and kept nowhere; returns the unsubscribing.
+   */
+  readonly hearGuestReady: (listener: (ready: GuestReady) => void) => () => void;
   /** Says the cast handed over has been taken, so it is not taken again. */
   readonly takeReceive: () => void;
   /** Tells the server the page's tab came to the front, or went behind (D338 §2). */
@@ -257,6 +272,8 @@ export type LiveMessage =
   | { readonly type: "signedOut" }
   /** The person's Watch Together part changed, here or on another device of theirs: read it again. */
   | { readonly type: "together" }
+  /** A guest receiver this device asked a grant for is ready (D684 §1). */
+  | { readonly type: "guestReady"; readonly guestReady: GuestReady }
   /**
    * An error in the API's one shape (D675 §8): a message of this page's refused, nothing in it acted
    * on, or the connection ended, its close next, which decides what follows; for unknownKeyCode, the key the core does not
@@ -293,6 +310,13 @@ const liveSchemas: MessageSchemas<LiveMessage> = new Map<
   ["pong", object({ type: literal("pong"), tMono: optional(number(), 0) })],
   ["signedOut", object({ type: literal("signedOut") })],
   ["together", object({ type: literal("together") })],
+  [
+    "guestReady",
+    object({
+      type: literal("guestReady"),
+      guestReady: object({ receiverDeviceId: number(), receiverName: string() }),
+    }),
+  ],
   // live.Outbound omits an empty key (omitempty).
   [
     "error",
@@ -323,6 +347,7 @@ function heardRejected(code: string, key: string): void {
 class PageLiveConnection implements LiveConnection {
   readonly #options: LiveConnectionOptions;
   readonly #listeners = new Set<() => void>();
+  readonly #guestReadyListeners = new Set<(ready: GuestReady) => void>();
   #snapshot = startingSnapshot;
   #socket: TogetherSocket | undefined;
   #generation = 0;
@@ -366,6 +391,11 @@ class PageLiveConnection implements LiveConnection {
   readonly subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
+  };
+
+  readonly hearGuestReady = (listener: (ready: GuestReady) => void): (() => void) => {
+    this.#guestReadyListeners.add(listener);
+    return () => this.#guestReadyListeners.delete(listener);
   };
 
   readonly takeReceive = (): void => {
@@ -540,15 +570,25 @@ class PageLiveConnection implements LiveConnection {
           isSendingToldOnSocket: true,
         });
         return;
+      case "together":
+        this.#change({ ...this.#snapshot, togetherChanges: this.#snapshot.togetherChanges + 1 });
+        return;
       case "pong":
         this.#heardPong(message.tMono);
         return;
       case "signedOut":
         this.#refused();
         return;
-      case "together":
-        this.#change({ ...this.#snapshot, togetherChanges: this.#snapshot.togetherChanges + 1 });
+      case "guestReady":
+        this.#tellGuestReady(message.guestReady);
         return;
+    }
+  }
+
+  /** Hands the core's word that a guest receiver is ready to those hearing now (D684 §1). */
+  #tellGuestReady(ready: GuestReady): void {
+    for (const listener of [...this.#guestReadyListeners]) {
+      listener(ready);
     }
   }
 

@@ -250,6 +250,27 @@ describe("a page's live connection (D337 §2)", () => {
     expect(connection.snapshot().togetherChanges).toBe(2);
   });
 
+  it("hands each guest receiver the core says is ready to those hearing then, and keeps none of it (D684 §1)", () => {
+    const sockets = fakeSockets();
+    const connection = createLiveConnection({
+      sessionToken: "session",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    const ready = { receiverDeviceId: 12, receiverName: "Living room TV" };
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "guestReady", guestReady: ready }));
+    const heard: unknown[] = [];
+    const stopHearing = connection.hearGuestReady((each) => heard.push(each));
+    expect(heard).toEqual([]); // said before anyone heard: kept nowhere
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "guestReady", guestReady: ready }));
+    expect(heard).toEqual([ready]);
+    stopHearing();
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "guestReady", guestReady: ready }));
+    expect(heard).toEqual([ready]);
+  });
+
   it("keeps a cast handed to it until it is taken", () => {
     const sockets = fakeSockets();
     const connection = createLiveConnection({

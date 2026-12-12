@@ -15,11 +15,11 @@ import { castFailedWords, tellsOfVersionStop } from "./cast-version-stop.ts";
 import {
   useTogetherCastGrantAsking,
   useEndsTheGuestCastLetGo,
-  GuestCastFailure,
   type GuestReceiver,
   openGuestReceiverBy,
   useGuestCastAskingBy,
 } from "./google-cast.ts";
+import { GuestCastFailure } from "./google-cast-ready.ts";
 import { useMembershipAirPlayGrants } from "./membership-airplay-grants.ts";
 import { Popover } from "./popover.tsx";
 import { problemText } from "./problem.ts";

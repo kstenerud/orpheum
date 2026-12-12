@@ -5402,6 +5402,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   next ask showed no "Stop casting" in Chrome's chooser. In round 1 it was the same in two places
   (the menu's stop, then the chooser's). So Chrome seemingly held two entries for the device after
   the failed cast, one stopping the receiver and one left over.
+  **D684 is built** (the core tells the sender's page its guest receiver is ready, over the page's
+  live connection, and the page takes that or the Cast session's word, whichever comes first): the
+  next round on the Mac checks it, its page's Cast events then saying `heard ready (core)`.
 - [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed

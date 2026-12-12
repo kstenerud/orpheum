@@ -48,6 +48,11 @@ const (
 	// MessageWelcome answers the hello (D675 §4, amending D673 §1): the versions the core speaks, its
 	// name and its release, before anything else the connection says.
 	MessageWelcome MessageType = "welcome"
+	// MessageGuestReady tells the device that sent a guest receiver its grant that the receiver is
+	// ready, its live connection open (D684 §1): the page casting to a Google Cast device takes it or
+	// the receiver's own word over the Cast session, whichever comes first, since Chrome on a Mac
+	// joined to a receiver already running withheld the receiver's (VQ482).
+	MessageGuestReady MessageType = "guestReady"
 )
 
 // IsKnown is whether the core knows a message of kind, a device's or its own: a message of a kind
@@ -56,7 +61,7 @@ func (kind MessageType) IsKnown() bool {
 	switch kind {
 	case MessageHello, MessagePing, MessageFront,
 		MessageDevices, MessageReceive, MessageSending, MessagePong, MessageSignedOut, MessageTogether,
-		MessageError, MessageWelcome:
+		MessageError, MessageWelcome, MessageGuestReady:
 		return true
 	default:
 		return false
@@ -133,6 +138,8 @@ type Outbound struct {
 	Sending *Sending `json:"sending,omitempty"`
 	// TMono is a pong's: its ping's.
 	TMono int64 `json:"tMono,omitempty"`
+	// GuestReady is a guestReady message's guest receiver.
+	GuestReady *GuestReady `json:"guestReady,omitempty"`
 	// An error's (D675 §8), in the Watch Together socket's shape: the error, whether the connection
 	// ends with it, said whether true or false, and for an unknown key, the key (D673).
 	Error          *together.SocketError `json:"error,omitempty"`
@@ -198,6 +205,14 @@ type Sending struct {
 	// IsGuestReceiver says the receiver is a guest receiver (D465 §1), in no devices message: its
 	// sender hears it by its session alone (D550 §2, amended 2026-11-25).
 	IsGuestReceiver bool `json:"isGuestReceiver,omitempty"`
+}
+
+// GuestReady is a guest receiver ready for its cast (D684 §1), as its sender is told it: the device
+// the core made of it, which the sender casts to, and its name as the sender's Cast menu showed it,
+// the name the sender asked its grant under, by which the page knows the receiver it waits for.
+type GuestReady struct {
+	ReceiverDeviceID int64  `json:"receiverDeviceId"`
+	ReceiverName     string `json:"receiverName"`
 }
 
 // ChannelLive is the channel a live connection's hello names on the socket (D416 §11).
