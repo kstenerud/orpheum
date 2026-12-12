@@ -2074,19 +2074,25 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   later, as the receiver application stops, takes the non-local route and leaves the page's
   launched one for good. A leave (`endSession(false)`, `HandleLeaveSession` in `cast_activity.cc`)
   only detaches the page's client and never removes a route. A plain launch with nothing running
-  before is cleaned up correctly when the receiver stops.
-- **What we do:** a receiver that would stop asks the page that sent its `done` to stop it
-  (`stopMe`), and the page, hearing it within a second, ends the session with `endSession(true)`,
-  a stop Chrome removes the page's route for; the receiver stops itself two seconds later if no page
-  did (D685; `web/apps/cast-receiver/src/regular-cast.ts`, `web/apps/web/src/cast-sdk.ts`'s
-  `CastChannel.finish`; their tests `regular-cast.test.ts` and `cast-sdk.test.ts`, "a Cast session
-  whose receiver asks the page to stop it"). Where the receiver stays for another sender the page
-  still leaves, never stopping another's cast (D661). The page also keeps each session it finished
-  with, answered once the SDK says `SESSION_ENDED` or after its waits; before it asks for a session,
-  a session it finished with that the context still holds as current is waited on, and left again
+  before is cleaned up correctly when the receiver stops. Nor can the receiver ask the page to
+  stop: a message from the receiver is handed to the first entry Chrome finds for the device
+  (`OnAppMessage` → `FindActivityByChannelId` in `cast_activity_manager.cc`), the other sender's,
+  which has no page, so a page that joined a running application hears nothing from the receiver
+  (VQ482's fifth round, 2026-12-12; D684's lost `ready` too).
+- **What we do:** the core says, in the live `sending` message that ends a cast, that a person
+  stopped it while its guest receiver was still connected, which only a receiver still that cast's
+  is (D686 §1); the page, on that word, ends the session with `endSession(true)`, a stop Chrome
+  removes the page's route for (D686 §2; `internal/core/live/registry.go`'s `Registry.End`,
+  `web/apps/web/src/google-cast.ts`'s `endLinked`, `web/apps/web/src/cast-sdk.ts`'s
+  `CastChannel.stopWithItsCast`; their tests `guest_test.go`, `google-cast.test.tsx` and
+  `cast-sdk.test.ts`, "a Cast session finished with"). At any other end the page sends `done` and
+  leaves, never stopping another's cast (D661). The page also keeps each session it finished with,
+  answered once the SDK says `SESSION_ENDED` or after its wait; before it asks for a session, a
+  session it finished with that the context still holds as current is waited on, and left again
   where it is still held (`leaveHeldSession`; `cast-sdk.test.ts`, "a Cast session the page left").
-  Not covered: the entry Chrome keeps for a page that left while the receiver stayed for another
-  sender, and for a cast that failed after joining (D685 §4).
+  Not covered: the entry Chrome keeps for a page that left a session it had joined beside another
+  sender's (a cast that failed after joining, a session no cast's), and for a cast stopped in the
+  moment its receiver's connection was down (D686 §4).
 - **Evidence:** the owner's report on staging, 2026-12-09 (the plan
   `navigation-and-widgets-answers-2026-10-27.md`, "a second person's cast to a Chromecast already
   casting never starts", item 5); VQ482's rounds 2 and 3 (2026-12-12), with Chrome's

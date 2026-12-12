@@ -4,6 +4,8 @@ package live
 
 import (
 	"testing"
+
+	"github.com/kstenerud/orpheum/internal/core/together"
 )
 
 // handStage is a cast alone, 5, from the phone to the TV, opened with credential "a", over a fake
@@ -111,7 +113,7 @@ func TestRegistry_AReceiverIsHandedANewCredentialOnceTheHubNoLongerAdmitsItsOwn(
 func TestRegistry_ANewCastToTheSameReceiverIsHandedItsOwnCredential(t *testing.T) {
 	t.Parallel()
 	stage := newHandStage(t)
-	if _, err := stage.registry.End(owner, phone, 5); err != nil {
+	if _, err := stage.registry.End(owner, phone, 5, together.CastStopped); err != nil {
 		t.Fatal(err)
 	}
 	cast := Cast{ID: 6, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}

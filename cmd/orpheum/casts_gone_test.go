@@ -32,7 +32,7 @@ func (gone *goneOnce) GuestCastsEndingIdle() []live.Cast {
 	return gone.idleable
 }
 
-func (gone *goneOnce) End(_, _, castID int64) (live.Cast, error) {
+func (gone *goneOnce) End(_, _, castID int64, _ string) (live.Cast, error) {
 	gone.endedIdle = append(gone.endedIdle, castID)
 	return live.Cast{ID: castID}, nil
 }

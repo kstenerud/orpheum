@@ -118,6 +118,12 @@ export interface LiveSnapshot {
   readonly receive: CastToReceive | undefined;
   /** The cast this device sends, as last told; undefined for none, or until told. */
   readonly sending: CastSending | undefined;
+  /**
+   * The cast that the sending message which ended it said a person stopped with its receiver, a
+   * Google Cast device's, still its own (D686 §1), until the next sending message; undefined for any
+   * other. Told in the same change as sending's end, so the page reads both together.
+   */
+  readonly castStoppedWithItsReceiver: number | undefined;
   /** Whether the server has said, since the page loaded, what this device sends: none, or a cast. */
   readonly isSendingKnown: boolean;
   /**
@@ -208,6 +214,7 @@ const startingSnapshot: LiveSnapshot = {
   receivingDeviceIds: [],
   receive: undefined,
   sending: undefined,
+  castStoppedWithItsReceiver: undefined,
   isSendingKnown: false,
   isSendingToldOnSocket: false,
   isReceiveKnown: false,
@@ -265,8 +272,15 @@ export type LiveMessage =
       readonly receivingDeviceIds: readonly number[];
     }
   | { readonly type: "receive"; readonly receive: CastToReceive }
-  /** The cast this device sends now, undefined for none (D364 §6). */
-  | { readonly type: "sending"; readonly sending?: CastSending | undefined }
+  /**
+   * The cast this device sends now, undefined for none (D364 §6); in the one that ends a cast a person
+   * stopped with its receiver still its own, that cast (D686 §1).
+   */
+  | {
+      readonly type: "sending";
+      readonly sending?: CastSending | undefined;
+      readonly stoppedWithItsReceiver?: { readonly castId: number } | undefined;
+    }
   /** The answer to a ping, carrying back its tMono. */
   | { readonly type: "pong"; readonly tMono: number }
   | { readonly type: "signedOut" }
@@ -304,8 +318,16 @@ const liveSchemas: MessageSchemas<LiveMessage> = new Map<
     }),
   ],
   ["receive", object({ type: literal("receive"), receive: receiveSchema })],
-  // No cast sent is said by sending's absence (live.Outbound's Sending, omitempty).
-  ["sending", object({ type: literal("sending"), sending: optional(sendingSchema) })],
+  // No cast sent is said by sending's absence (live.Outbound's Sending, omitempty), and any other end
+  // than a stop with its receiver still its own by stoppedWithItsReceiver's (D686 §1).
+  [
+    "sending",
+    object({
+      type: literal("sending"),
+      sending: optional(sendingSchema),
+      stoppedWithItsReceiver: optional(object({ castId: number() })),
+    }),
+  ],
   // live.Outbound omits a zero tMono (omitempty).
   ["pong", object({ type: literal("pong"), tMono: optional(number(), 0) })],
   ["signedOut", object({ type: literal("signedOut") })],
@@ -536,6 +558,20 @@ class PageLiveConnection implements LiveConnection {
     return read.message;
   }
 
+  /**
+   * Keeps what this device sends now, as message says, and in the same change the cast it says a
+   * person stopped with its receiver still its own (D686 §1), so the page reads the two together.
+   */
+  #heardSending(message: Extract<LiveMessage, { type: "sending" }>): void {
+    this.#change({
+      ...this.#snapshot,
+      sending: message.sending,
+      castStoppedWithItsReceiver: message.stoppedWithItsReceiver?.castId,
+      isSendingKnown: true,
+      isSendingToldOnSocket: true,
+    });
+  }
+
   #hear(text: string): void {
     this.#unansweredPings = 0;
     const message = this.#read(text);
@@ -563,12 +599,7 @@ class PageLiveConnection implements LiveConnection {
         this.#change({ ...this.#snapshot, receive: message.receive, isReceiveKnown: true });
         return;
       case "sending":
-        this.#change({
-          ...this.#snapshot,
-          sending: message.sending,
-          isSendingKnown: true,
-          isSendingToldOnSocket: true,
-        });
+        this.#heardSending(message);
         return;
       case "together":
         this.#change({ ...this.#snapshot, togetherChanges: this.#snapshot.togetherChanges + 1 });

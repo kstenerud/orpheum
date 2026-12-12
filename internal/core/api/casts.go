@@ -563,7 +563,7 @@ func (server *Server) endCast(ctx context.Context, input *EndCastInput) (*EndCas
 		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.positionMs",
 			"only a cast's receiver says where its film stood as it ended it")
 	}
-	cast, err := dependencies.Live.End(principal.UserID, principal.DeviceID, input.CastID)
+	cast, err := dependencies.Live.End(principal.UserID, principal.DeviceID, input.CastID, input.Body.Reason)
 	if err != nil {
 		return nil, server.castRefused(ctx, principal, "end", err, "castId", input.CastID)
 	}

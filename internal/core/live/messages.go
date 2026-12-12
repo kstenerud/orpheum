@@ -136,6 +136,10 @@ type Outbound struct {
 	Receive *Receive `json:"receive,omitempty"`
 	// Sending is a sending message's cast; absent, the device sends none.
 	Sending *Sending `json:"sending,omitempty"`
+	// StoppedWithItsReceiver, in the sending message that ends a cast, says a person stopped it while
+	// its receiver, a Google Cast device's guest receiver, was still its own, its live connection open
+	// (D686 §1): the page stops the Cast session rather than leave it. Absent for any other end.
+	StoppedWithItsReceiver *StoppedCast `json:"stoppedWithItsReceiver,omitempty"`
 	// TMono is a pong's: its ping's.
 	TMono int64 `json:"tMono,omitempty"`
 	// GuestReady is a guestReady message's guest receiver.
@@ -205,6 +209,12 @@ type Sending struct {
 	// IsGuestReceiver says the receiver is a guest receiver (D465 §1), in no devices message: its
 	// sender hears it by its session alone (D550 §2, amended 2026-11-25).
 	IsGuestReceiver bool `json:"isGuestReceiver,omitempty"`
+}
+
+// StoppedCast is a cast a person stopped with its receiver still its own (D686 §1), as its sender's
+// pages are told it: the cast, which the page matches to the Cast session it linked to it.
+type StoppedCast struct {
+	CastID int64 `json:"castId"`
 }
 
 // GuestReady is a guest receiver ready for its cast (D684 §1), as its sender is told it: the device

@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 )
 
@@ -262,13 +263,13 @@ func TestRegistry_ACastGoesOnlyToAnotherConnectedDeviceOfTheSamePerson(t *testin
 	if casts := registry.CastsOf(owner, phone); len(casts) != 1 || casts[0].ID != 7 {
 		t.Errorf("the phone's casts are %+v, want 7", casts)
 	}
-	if _, err := registry.End(partner, 20, 7); !errors.Is(err, ErrNoCast) {
+	if _, err := registry.End(partner, 20, 7, together.CastStopped); !errors.Is(err, ErrNoCast) {
 		t.Errorf("another person ended the cast: %v", err)
 	}
-	if _, err := registry.End(owner, laptop, 7); !errors.Is(err, ErrNoCast) {
+	if _, err := registry.End(owner, laptop, 7, together.CastStopped); !errors.Is(err, ErrNoCast) {
 		t.Errorf("a device neither sending nor receiving ended the cast: %v", err)
 	}
-	if ended, err := registry.End(owner, television, 7); err != nil || ended.ID != 7 {
+	if ended, err := registry.End(owner, television, 7, together.CastStopped); err != nil || ended.ID != 7 {
 		t.Errorf("the receiver ended %+v, %v; want cast 7", ended, err)
 	}
 	if casts := registry.CastsOf(owner, phone); len(casts) != 0 {
@@ -304,7 +305,7 @@ func TestRegistry_ADeviceReceivingACastIsNoOnesTargetUntilItEnds(t *testing.T) {
 	if handed := tvBox.count(MessageReceive); handed != 1 {
 		t.Errorf("the TV was handed %d casts; want the first alone", handed)
 	}
-	if _, err := registry.End(owner, phone, 1); err != nil {
+	if _, err := registry.End(owner, phone, 1, together.CastStopped); err != nil {
 		t.Fatal(err)
 	}
 	if told, _ := laptopBox.last(MessageDevices); len(told.ReceivingDeviceIDs) != 0 {
@@ -578,7 +579,7 @@ func TestRegistry_ACastIsASessionTheSenderIsToldOf(t *testing.T) {
 		t.Errorf("a page of the phone opened later was first told %+v; want the cast it sends, before its devices",
 			first)
 	}
-	if _, err := registry.End(owner, phone, 5); err != nil {
+	if _, err := registry.End(owner, phone, 5, together.CastStopped); err != nil {
 		t.Fatal(err)
 	}
 	if told, _ := sender.last(MessageSending); told.Sending != nil {

@@ -37953,21 +37953,11 @@ page's own stayed for good. A leave never removes an entry; only a stop the page
    another sender, and for a cast that failed after joining; the older receiver of D661 §4 is
    stopped as before.
 
-**Proven by:**
-- 1: `web/apps/cast-receiver/src/regular-cast.test.ts` ("answers stopMe for the device it serves,
-  its cast stopped at once, and stops itself only 2 s later"; "answers stopMe naming no device at a
-  done naming none while it takes no cast"; "asks each sender done in the 2 s but stops itself
-  once"; "stays where a cast came in the 2 s after it asked to be stopped"; "asks the sender of a cast whose guest's part
-  ended to stop it, and stops itself only 2 s later"; "stays where it serves
-  another device", which answers nothing)
-- 2: `web/apps/web/src/cast-sdk.test.ts` ("is stopped as the receiver asks within the second for the
-  device the page named, and waited on before the next request"; "is stopped at any stopMe where the
-  page named no device"; "is left, not stopped, at a stopMe for another device, or at none within the
-  second"); `web/apps/web/src/google-cast.test.tsx` (the page whose cast another took leaves, D661)
+**Proven by:** its tests went with its code, which D686 removed ("feat(cast): the core says
+whether a stopped cast's receiver was still its own, and the page stops on that word").
 
-**Status:** Decided 2026-12-12; D686 replaces its asking. It has code: `RegularCasts.done` in
-`web/apps/cast-receiver/src/regular-cast.ts`, and `CastChannel.finish` (`receiverAnswerToDone`) in
-`web/apps/web/src/cast-sdk.ts`.
+**Status:** Decided 2026-12-12; replaced by D686, whose build removed its code (`stopMe`, the
+receiver's two-second wait and the page's listening for it).
 
 ## D686 — The core says whether a stopped cast's receiver was still its own, and the page stops the Cast session on that word, replacing D685's asking and amending D661
 
@@ -37991,10 +37981,37 @@ the core as its second way: the owner, "go with your recommendation", which was 
    core said so of, it ends it with `endSession(true)`, which removes Chrome's entry; finished with
    any other (a cast taken over, failed or abandoned, a session no cast's, a guest's part let go),
    it says `done` and leaves, as D661. It waits on no answer of the receiver's.
-3. **The receiver asks nothing**: D685's `stopMe` and its two seconds go; it stops at a `done` or at
-   its part's end as D661 §2 and D518 §2 had it.
+3. **The receiver asks nothing, and leaves a stopped cast's stop to the page**: D685's `stopMe`
+   goes; it stops at once at a `done` (D661 §2). Its part ended by the core (D518 §2), it stops
+   itself only two seconds later, unless it takes a cast by then: the core tells the receiver its
+   part ended and the page to stop it in the same moment, and Chrome removes its entry only when
+   the page's stop is answered, which a receiver already gone does not (`HandleStopSessionResponse`
+   in `cast_activity_manager.cc` keeps the route at any answer but OK). The lead's reading of the
+   source at the build, 2026-12-12; no device showed the lost race.
 4. **Not covered:** the entry Chrome keeps for a page that left a session it had joined beside
    another sender's (a cast that failed after joining, a session no cast's); a cast stopped in the
    moment its receiver's connection was down.
 
-**Status:** Decided 2026-12-12.
+**Proven by:**
+- 1: `internal/core/live/guest_test.go`
+  (`TestRegistry_ACastStoppedWithItsGuestReceiverConnectedIsSaidSoToItsSender`;
+  `TestRegistry_ACastIsNotSaidStoppedWithItsReceiverWhereItEndedOtherwise`: its receiver gone, a
+  stop with its receiver's connection closed, the hub's end, a cast to a device of the person's own
+  and to a guest made by code); `web/packages/sdk/src/live-connection.test.ts` ("keeps the cast said
+  stopped with its receiver in the change that ends it, until the next sending message")
+- 2: `web/apps/web/src/google-cast.test.tsx` ("at $end, stops its Cast session: $stops; leaves it
+  otherwise, telling its receiver it is done": this cast said so stops, a cast taken over and the
+  word for another cast leave); `web/apps/web/src/cast-sdk.test.ts` ("a Cast session finished
+  with": left at once after its done; stopped and waited on before the next request; the note for
+  the core's log)
+- 3: `web/apps/cast-receiver/src/regular-cast.test.ts` ("answers a done nothing, going home at once";
+  "leaves its stopping to its sender's page for two seconds, then goes home"; "goes home at once at
+  a done in those two seconds"; "stays where a cast came in those two seconds"; "stays where it
+  serves another device")
+
+**Status:** Decided 2026-12-12. It has code: `Registry.End` and `endHeld` (`StoppedCast`, the
+`sending` message's `stoppedWithItsReceiver`) in `internal/core/live/registry.go`;
+`castStoppedWithItsReceiver` in `web/packages/sdk/src/live-connection.ts`; `castSentNow` and
+`endLinked` in `web/apps/web/src/google-cast.ts`, `CastChannel.stopWithItsCast` in
+`web/apps/web/src/cast-sdk.ts`; and the receiver's `RegularCasts` in
+`web/apps/cast-receiver/src/regular-cast.ts` (`leavesItsStopToItsSenderMs`).

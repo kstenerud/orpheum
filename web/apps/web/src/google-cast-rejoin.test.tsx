@@ -203,8 +203,8 @@ describe("the Cast session of a cast this device sends, rejoined (the owner, 202
   }
 
   /**
-   * Ends the linked session as a cast its device did not take does: the linked one is ended, once
-   * the second the page listens for its receiver's stopMe has passed with none (D685 §2).
+   * Ends the linked session as a cast its device did not take does: the linked one is left, its
+   * receiver told it is done (D686 §2).
    */
   async function endTheLinked(): Promise<void> {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

@@ -5430,6 +5430,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
   brings about as it ends the cast, and that way stopped the application at once; which of the two
   came first the log cannot say. That way now asks its sender too ("fix(cast-receiver): a receiver
   whose guest's part ended asks its sender to stop it"); the next round checks the same.
+  **D686 is built** (round 5 showed the receiver's asking never reaches a page that joined a
+  running application): the core says, in the message that ends a cast stopped while its guest
+  receiver was connected, that the receiver was still its own, and the page then stops the session
+  with `endSession(true)`; the receiver asks nothing. The next round checks that a stop from the
+  page after a takeover leaves no entry in Chrome's Cast menu or its chooser, that the page can cast
+  again at once, and that the core's log has the page's note "the core said its receiver was still this
+  cast's: the session stopped".
 - [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed

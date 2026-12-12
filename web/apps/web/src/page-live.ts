@@ -63,6 +63,11 @@ export interface Live {
   /** The cast this device sends now, as the server last said (D364 §6); undefined for none. */
   readonly sending: CastSending | undefined;
   /**
+   * The cast the server, ending it, said a person stopped with its receiver, a Google Cast device's,
+   * still its own (D686 §1): read with sending's end, in the same render; undefined for any other end.
+   */
+  readonly castStoppedWithItsReceiver: number | undefined;
+  /**
    * Whether the server has said what this device sends since the page loaded, so a Play may go by
    * sending (PlayOrSendOn); true with no live connection, which sends nothing.
    */
@@ -109,6 +114,7 @@ const nothingLive: Live = {
   receivingDeviceIds: [],
   receiving: undefined,
   sending: undefined,
+  castStoppedWithItsReceiver: undefined,
   isSendingKnown: true,
   isSendingToldNow: false,
   answer: undefined,
@@ -206,6 +212,7 @@ function useLiveOf(
   const { receiving, answer, leaveReceiving } = received;
   const isConnected = snapshot?.isConnected ?? true;
   const isSendingToldNow = snapshot?.isConnected === true && snapshot.isSendingToldOnSocket;
+  const castStoppedWithItsReceiver = castStoppedWithItsReceiverOf(snapshot);
   return useMemo(
     (): Omit<Live, "hearGuestReady"> => ({
       isConnected,
@@ -214,6 +221,7 @@ function useLiveOf(
       receivingDeviceIds: snapshot?.receivingDeviceIds ?? noDevices,
       receiving,
       sending: snapshot?.sending,
+      castStoppedWithItsReceiver,
       isSendingKnown: snapshot?.isSendingKnown ?? true,
       isSendingToldNow,
       answer,
@@ -226,6 +234,7 @@ function useLiveOf(
       snapshot?.inFrontDeviceIds,
       snapshot?.receivingDeviceIds,
       snapshot?.sending,
+      castStoppedWithItsReceiver,
       snapshot?.isSendingKnown,
       isSendingToldNow,
       receiving,
@@ -515,3 +524,8 @@ function receivedRoute(handed: CastToReceive): Route {
 
 const subscribeToNothing = (): (() => void) => () => undefined;
 const noSnapshot = (): undefined => undefined;
+
+/** The cast snapshot's sending message said a person stopped with its receiver still its own (D686 §1). */
+function castStoppedWithItsReceiverOf(snapshot: LiveSnapshot | undefined): number | undefined {
+  return snapshot?.castStoppedWithItsReceiver;
+}

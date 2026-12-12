@@ -24,7 +24,7 @@ type goneReceivers interface {
 	EndGuests() []live.Guest
 	IsGuest(userID, deviceID int64) bool
 	GuestCastsEndingIdle() []live.Cast
-	End(userID, deviceID, castID int64) (live.Cast, error)
+	End(userID, deviceID, castID int64, reason string) (live.Cast, error)
 }
 
 // guestRemover removes a guest receiver's device, its sign-in with it: auth.Service.
@@ -104,7 +104,7 @@ func endIdleGuestCasts(ctx context.Context, casts goneReceivers, hub castEnder, 
 		if err != nil || idle < live.GuestIdleAfter {
 			continue
 		}
-		if _, err = casts.End(each.UserID, each.ReceiverDeviceID, each.ID); err != nil {
+		if _, err = casts.End(each.UserID, each.ReceiverDeviceID, each.ID, together.CastIdle); err != nil {
 			continue // ended meanwhile
 		}
 		_ = hub.EndCast(ctx, each.ID, each.UserID, together.CastIdle) //nolint:errcheck // each is ended

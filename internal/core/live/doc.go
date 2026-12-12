@@ -127,6 +127,13 @@
 //     its name, as a connection of it opens (D684 §1); a sender with no page connected is told nothing
 //     and nothing fails. Enforced by TestRegistry_AGuestReceiverConnectingTellsItsSenderItIsReady and
 //     TestRegistry_OnlyAGrantsGuestReceiverNotYetCastToIsToldReady.
+//   - A cast to a guest receiver a traded grant made, a Google Cast device's, that a person stopped
+//     (together's CastStopped) while the receiver's live connection is open is said to its sender's
+//     pages, in the one sending message that ends it, to have been stopped with its receiver still its
+//     own (StoppedWithItsReceiver, D686 §1), the page stopping its Cast session on that word alone; a
+//     cast that ended any other way, or whose receiver's connection was closed, is never said so.
+//     Enforced by TestRegistry_ACastStoppedWithItsGuestReceiverConnectedIsSaidSoToItsSender and
+//     TestRegistry_ACastIsNotSaidStoppedWithItsReceiverWhereItEndedOtherwise.
 //   - Starts no goroutine, and a Sender never blocks (the api's outbox). Review-only.
 //   - Imports nothing from internal/node, never os/exec, and no database/sql. Enforced by the
 //     depguard rules core-boundary and sql-only-in-store.
@@ -143,6 +150,7 @@
 //   - D88: a cast is Watch Together with a group of one, so control is the hub's.
 //   - D465: casting to any Google Cast device, signed in as a guest receiver for one cast.
 //   - D684: the core tells a guest receiver's sender that it is ready, beside the Cast session's word.
+//   - D686: the core tells a sender whether a stopped cast's receiver was still its own.
 //   - D469: a device's code signs it in as a guest receiver for one cast, ended idle after 30 minutes.
 //   - D154: no credential in a URL; the hello carries the session token.
 //   - D165: an offline device must not rewind a person, so the sender leaves its playback.

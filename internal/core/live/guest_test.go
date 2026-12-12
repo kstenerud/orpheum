@@ -7,6 +7,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/kstenerud/orpheum/internal/core/together"
 )
 
 // guestOfThePhone is a registry with the owner's phone and laptop connected, and a guest receiver of
@@ -75,7 +77,7 @@ func TestRegistry_AGuestReceiverTakesOneCastFromItsSenderAlone(t *testing.T) {
 		opened(2, "secret")); err != nil {
 		t.Fatalf("its sender's cast to the guest receiver: %v", err)
 	}
-	if _, err := registry.End(owner, phone, 2); err != nil {
+	if _, err := registry.End(owner, phone, 2, together.CastStopped); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := registry.Cast(Cast{ID: 3, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
@@ -119,7 +121,7 @@ func TestRegistry_AGuestReceiverEndsWithItsCastOrUnusedAfterUnansweredAfter(t *t
 	if ended := registry.EndGuests(); len(ended) != 0 {
 		t.Fatalf("a guest receiving its cast was ended: %+v", ended)
 	}
-	if _, err := registry.End(owner, phone, 2); err != nil {
+	if _, err := registry.End(owner, phone, 2, together.CastStopped); err != nil {
 		t.Fatal(err)
 	}
 	fake.Advance(GuestLeavesWithin - time.Millisecond)
@@ -153,7 +155,7 @@ func TestRegistry_AGuestReceiverThatLeftEndsAtOnceAndAReplacedOneSaysGoodbye(t *
 		opened(2, "secret")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := registry.End(owner, television, 2); err != nil {
+	if _, err := registry.End(owner, television, 2, together.CastStopped); err != nil {
 		t.Fatal(err)
 	}
 	registry.Disconnect(page)
@@ -298,5 +300,95 @@ func TestRegistry_OnlyAGrantsGuestReceiverNotYetCastToIsToldReady(t *testing.T) 
 	registry.Connect(owner, laptop, anySession, inFront, (&inbox{}).send)
 	if told := phoneBox.count(MessageGuestReady); told != 1 {
 		t.Errorf("the phone was told %d times a guest receiver is ready; want once, its grant's first connecting", told)
+	}
+}
+
+// A cast to a Google Cast device that a person stops while its guest receiver's live connection is
+// open is said, in the sending message that ends it, to every page of its sender alone, to have been
+// stopped with its receiver still its own (D686 §1): the page stops the Cast session on that word.
+func TestRegistry_ACastStoppedWithItsGuestReceiverConnectedIsSaidSoToItsSender(t *testing.T) {
+	t.Parallel()
+	registry, phoneBox := guestOfThePhone()
+	secondPhoneTab := &inbox{}
+	registry.Connect(owner, phone, anySession, behind, secondPhoneTab.send)
+	if _, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
+		opened(2, "secret")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := registry.End(owner, phone, 2, together.CastStopped); err != nil {
+		t.Fatal(err)
+	}
+	for _, box := range []*inbox{phoneBox, secondPhoneTab} {
+		ended, isTold := box.last(MessageSending)
+		if !isTold || ended.Sending != nil || ended.StoppedWithItsReceiver == nil ||
+			*ended.StoppedWithItsReceiver != (StoppedCast{CastID: 2}) {
+			t.Errorf("a page of the sender was told %+v as its cast stopped; want no cast sent, cast 2 stopped "+
+				"with its receiver", ended)
+		}
+	}
+}
+
+// A cast is not said to have been stopped with its receiver where it ended any other way, its
+// receiver gone (D555 §3) among them, nor where a person stopped it while its guest receiver's live
+// connection was closed, as a receiver another sender took has closed it, nor where its receiver is
+// no Google Cast device's (D686 §1).
+func TestRegistry_ACastIsNotSaidStoppedWithItsReceiverWhereItEndedOtherwise(t *testing.T) {
+	t.Parallel()
+	ends := map[string]func(registry *Registry) error{
+		"ended as its receiver was gone": func(registry *Registry) error {
+			_, err := registry.EndHubEnded(owner, 2)
+			return err
+		},
+		"ended for its receiver gone by a device": func(registry *Registry) error {
+			_, err := registry.End(owner, phone, 2, together.CastReceiverGone)
+			return err
+		},
+		"stopped with its receiver's connection closed": func(registry *Registry) error {
+			for _, each := range registry.people[owner].connections {
+				if each.deviceID == television {
+					registry.Disconnect(Connection{ID: each.id, UserID: owner, DeviceID: television})
+				}
+			}
+			_, err := registry.End(owner, phone, 2, together.CastStopped)
+			return err
+		},
+	}
+	for name, end := range ends {
+		registry, phoneBox := guestOfThePhone()
+		if _, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
+			opened(2, "secret")); err != nil {
+			t.Fatal(err)
+		}
+		if err := end(registry); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if ended, _ := phoneBox.last(MessageSending); ended.Sending != nil || ended.StoppedWithItsReceiver != nil {
+			t.Errorf("%s: the sender was told %+v; want no cast sent, and no word of its receiver", name, ended)
+		}
+	}
+
+	// A receiver that is a device of the person's own, or a guest a device code made, is no Google
+	// Cast device's.
+	for name, expect := range map[string]func(registry *Registry){
+		"a device of the person's own": func(*Registry) {},
+		"a guest a device code made": func(registry *Registry) {
+			registry.ExpectGuestByCode(owner, television, phone, "TV")
+		},
+	} {
+		registry := NewRegistry(handedNothing, minted(), newClock(), quietLogger())
+		phoneBox := &inbox{}
+		registry.Connect(owner, phone, anySession, inFront, phoneBox.send)
+		expect(registry)
+		registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
+		if _, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
+			opened(2, "secret")); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := registry.End(owner, phone, 2, together.CastStopped); err != nil {
+			t.Fatal(err)
+		}
+		if ended, _ := phoneBox.last(MessageSending); ended.StoppedWithItsReceiver != nil {
+			t.Errorf("a cast to %s, stopped: the sender was told %+v; want no word of its receiver", name, ended)
+		}
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/events"
+	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -373,14 +374,20 @@ func (registry *Registry) CastsOf(userID, deviceID int64) []Cast {
 }
 
 // End ends the cast castID, at the asking of userID's device deviceID, its sender or its receiver,
-// and returns it for its session to be ended. Of two devices ending it at once, the first ends it and
-// the second is told ErrNoCast, the cast gone: the registry's lock orders them; the hub's end told
-// after (EndsCastsToldBy) finds it ended already.
-func (registry *Registry) End(userID, deviceID, castID int64) (Cast, error) {
+// for reason (together's CastStopped and the rest), and returns it for its session to be ended. Of
+// two devices ending it at once, the first ends it and the second is told ErrNoCast, the cast gone:
+// the registry's lock orders them; the hub's end told after (EndsCastsToldBy) finds it ended already.
+// A cast to a Google Cast device that a person stopped while its guest receiver's live connection is
+// open is said, to its sender's pages, to have been stopped with its receiver (D686 §1).
+func (registry *Registry) End(userID, deviceID, castID int64, reason string) (Cast, error) {
 	registry.mutex.Lock()
 	defer registry.mutex.Unlock()
 	owner := registry.people[userID]
-	return registry.endHeld(userID, owner.castByEither(castID, deviceID))
+	held := owner.castByEither(castID, deviceID)
+	if held != nil && reason == together.CastStopped && owner.isGrantedGuestConnected(held.ReceiverDeviceID) {
+		return registry.endHeld(userID, held, &StoppedCast{CastID: held.ID})
+	}
+	return registry.endHeld(userID, held, nil)
 }
 
 // EndsCastsToldBy has each cast castEnded tells of ended here, its sender's pages told it sends no
@@ -409,18 +416,27 @@ func (registry *Registry) EndHubEnded(userID, castID int64) (Cast, error) {
 			}
 		}
 	}
-	return registry.endHeld(userID, silent)
+	return registry.endHeld(userID, silent, nil)
 }
 
-// endHeld ends held, a cast of userID's, its sender and their devices told; ErrNoCast for none. The
-// caller holds the mutex.
-func (registry *Registry) endHeld(userID int64, held *heldCast) (Cast, error) {
+// endHeld ends held, a cast of userID's, its sender and their devices told; ErrNoCast for none. Its
+// sender's pages are told it was stopped with its receiver where stopped says so (D686 §1), in the
+// one sending message that ends it, so no page hears the end without the word. The caller holds the
+// mutex.
+func (registry *Registry) endHeld(userID int64, held *heldCast, stopped *StoppedCast) (Cast, error) {
 	if held == nil {
 		return Cast{}, ErrNoCast
 	}
 	owner := registry.people[userID]
 	owner.endCastTo(held.ReceiverDeviceID, registry.clock.Now())
-	registry.tellSending(owner, held.SenderDeviceID)
+	ended := registry.sendingMessage(owner, held.SenderDeviceID)
+	ended.StoppedWithItsReceiver = stopped
+	registry.tellDevice(owner, held.SenderDeviceID, ended)
+	if stopped != nil {
+		registry.logger.Info("live: a cast stopped with its receiver still its own, its sender's pages told",
+			slogx.EventKey, "castStoppedWithItsReceiver", "castId", held.ID, "userId", userID,
+			"sender", held.SenderDeviceID, "receiver", held.ReceiverDeviceID)
+	}
 	owner.tellDevices()
 	if owner.isEmpty() {
 		delete(registry.people, userID)
@@ -602,7 +618,12 @@ func (registry *Registry) sendingMessage(owner *person, deviceID int64) Outbound
 // tellSending tells every connection of owner's device deviceID the cast it sends now, or that it
 // sends none. The caller holds the mutex.
 func (registry *Registry) tellSending(owner *person, deviceID int64) {
-	message := registry.sendingMessage(owner, deviceID)
+	registry.tellDevice(owner, deviceID, registry.sendingMessage(owner, deviceID))
+}
+
+// tellDevice sends message to every connection of owner's device deviceID. The caller holds the
+// mutex.
+func (registry *Registry) tellDevice(owner *person, deviceID int64, message Outbound) {
 	for _, each := range owner.connections {
 		if each.deviceID == deviceID {
 			each.send(message)
@@ -659,6 +680,14 @@ func (owner *person) endCastTo(receiverID int64, now time.Time) {
 	if receiving := owner.guests[receiverID]; receiving != nil {
 		receiving.castEndedAt = now
 	}
+}
+
+// isGrantedGuestConnected is whether deviceID is a guest receiver a traded grant made, a Google Cast
+// device's receiver (D465 §1), with a live connection open: one another sender took has closed its
+// connection at the takeover (D686 §1).
+func (owner *person) isGrantedGuestConnected(deviceID int64) bool {
+	receiving := owner.guests[deviceID]
+	return receiving != nil && !receiving.isByCode && owner.isConnected(deviceID)
 }
 
 // isConnected is whether any connection of deviceID is open.

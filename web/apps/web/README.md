@@ -563,18 +563,22 @@ The web client: the browser and phone interface, served embedded by the core. MP
   or reconnecting during a live cast leaves it be; never while a cast is being opened or a session
   is linked to one, whose session exists before the server knows the cast; never one of another
   application. `src/google-cast-rejoin.test.tsx`.
-- **The page stops the receiver application only when the receiver asks; otherwise it tells the
-  receiver it is done and leaves** (D661, D685): wherever it is finished with a Cast session (its
-  cast over, given up, an orphan, a guest's part let go of), it sends `{type: "done", deviceId}` on
-  the cast namespace, naming the device the receiver answered `ready` as (none where it knows none),
-  and listens a second for the receiver's `{type: "stopMe", deviceId}` for that device (any, where
-  it named none): heard, it ends the session with `endSession(true)`, as only a stop the page asks
-  for removes the entry Chrome on a computer keeps for its session (idiosyncrasies.md); not heard,
-  `endSession(false)` (`CastChannel.finish`, `src/cast-sdk.ts`). The receiver asks only where it
-  serves that device or takes no cast, so a second person's cast taken on the same Chromecast
-  outlives the first person's end. The next request waits on either end (`leaveHeldSession`). The
-  only other `endSession(true)` is an older receiver not listening on the namespace, stopped so it
-  launches again (`stopOlderReceiver`). `src/cast-sdk.test.ts`, `src/google-cast.test.tsx`,
+- **The page stops the receiver application only on the core's word; otherwise it tells the
+  receiver it is done and leaves** (D661, D686): the live connection's `sending` message that ends a
+  cast a person stopped while its guest receiver was still connected says so,
+  `stoppedWithItsReceiver: {castId}` (`useLive().castStoppedWithItsReceiver`); the linked cast's end
+  carrying it for that cast ends its session with `endSession(true)` (`CastChannel.stopWithItsCast`),
+  as only a stop the page asks for removes the entry Chrome on a computer keeps for its session
+  (idiosyncrasies.md). The word and the end come in the one message, so the page reads them in the
+  one render and the word cannot come late. Wherever else it is finished with a Cast session (its
+  cast's other ends, given up, an orphan, a guest's part let go of), it sends
+  `{type: "done", deviceId}` on the cast namespace, naming the device the receiver answered `ready`
+  as (none where it knows none), and leaves at once with `endSession(false)`, waiting on no answer
+  (`CastChannel.finish`, `src/cast-sdk.ts`); the receiver stops only where it serves that device or
+  takes no cast, so a second person's cast taken on the same Chromecast outlives the first person's
+  end. The next request waits on either end (`leaveHeldSession`). The only other `endSession(true)`
+  is an older receiver not listening on the namespace, stopped so it launches again
+  (`stopOlderReceiver`). `src/cast-sdk.test.ts`, `src/google-cast.test.tsx`,
   `src/google-cast-rejoin.test.tsx`.
 - **A Google Cast device is ready on the first word of two** (D684 §2): the receiver's `ready` over
   the Cast session, or the core's `guestReady` on the page's live connection (`useLive().hearGuestReady`,

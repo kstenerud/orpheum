@@ -272,8 +272,8 @@ describe("a Cast session the page left", () => {
     const { session, told } = givenAHeldSession(2);
     channelOf(session, "urn:x-cast:test").finish(undefined);
     const opened = openCastSession("ABCD1234");
-    // A second for the receiver's stopMe, none heard (D685 §2), then a second for the leave.
-    await vi.advanceTimersByTimeAsync(2000);
+    // A second for the leave, which did not take.
+    await vi.advanceTimersByTimeAsync(1000);
     await opened;
     expect(told).toEqual(["endSession(false)", "endSession(false)", "requestSession"]);
   });
@@ -289,27 +289,49 @@ describe("a Cast session the page left", () => {
   });
 });
 
-describe("a Cast session whose receiver asks the page to stop it (D685)", () => {
+describe("a Cast session finished with", () => {
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it("is stopped as the receiver asks within the second for the device the page named, and waited on before the next request", async () => {
+  it("is left at once after its done, waiting on no answer of its receiver's (D686 §2)", () => {
     vi.useFakeTimers();
     beginCastAttempt();
-    const { session, told, say } = givenAHeldSession(1);
+    const { session, told } = givenAHeldSession(1);
     channelOf(session, "urn:x-cast:test").finish(12);
-    const opened = openCastSession("ABCD1234");
-    await vi.advanceTimersByTimeAsync(999);
-    expect(told).toEqual([]);
-    say(JSON.stringify({ type: "stopMe", deviceId: 12 }));
-    await vi.advanceTimersByTimeAsync(0);
-    await opened;
-    expect(told).toEqual(["endSession(true)", "requestSession"]);
-    expect(castAttemptEventsText()).toMatch(/done s\d+; .*stop s\d+/u);
-    expect(castAttemptEventsText()).not.toMatch(/leave s\d+/u);
+    expect(told).toEqual(["endSession(false)"]);
+    expect(castAttemptEventsText()).toMatch(/done s\d+; .*leave s\d+/u);
   });
 
+  it("is stopped, its cast stopped with its receiver still its own, and waited on before the next request (D686 §2)", async () => {
+    vi.useFakeTimers();
+    beginCastAttempt();
+    const { session, told } = givenAHeldSession(1);
+    channelOf(session, "urn:x-cast:test").stopWithItsCast();
+    expect(told).toEqual(["endSession(true)"]);
+    const opened = openCastSession("ABCD1234");
+    await vi.advanceTimersByTimeAsync(1000);
+    await opened;
+    expect(told).toEqual(["endSession(true)", "requestSession"]);
+    expect(castAttemptEventsText()).toMatch(/stop s\d+/u);
+    expect(castAttemptEventsText()).not.toMatch(/done s\d+|leave s\d+/u);
+  });
+
+  it("notes for the core's log whether it was stopped on the core's word, or how its done went and that it left", async () => {
+    vi.useFakeTimers();
+    const noted = vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    channelOf(givenAHeldSession(1).session, "urn:x-cast:test").finish(12);
+    channelOf(givenAHeldSession(1).session, "urn:x-cast:test").stopWithItsCast();
+    await vi.advanceTimersByTimeAsync(5000);
+    const notes = noted.mock.calls.map((call) => String(call[1])).join("\n");
+    expect(notes).toMatch(/Cast: finished with session s\d+: its done went: the session left/u);
+    expect(notes).toMatch(
+      /Cast: finished with session s\d+: the core said its receiver was still this cast's: the session stopped/u,
+    );
+  });
+});
+
+describe("the Cast context", () => {
   it("sets the Cast context's options once a receiver app, however often the context is asked for", () => {
     givenAHeldSession(1);
     const sdk = Reflect.get(globalThis, "cast") as {
@@ -325,43 +347,5 @@ describe("a Cast session whose receiver asks the page to stop it (D685)", () => 
     onCastSessionJoined("ABCD1234", () => undefined)();
     onCastSessionJoined("WXYZ9876", () => undefined)();
     expect(appsSet).toEqual(["ABCD1234", "WXYZ9876"]);
-  });
-
-  it("notes for the core's log whether its done went and what the receiver answered", async () => {
-    vi.useFakeTimers();
-    const noted = vi.spyOn(console, "debug").mockImplementation(() => undefined);
-    const { session, say } = givenAHeldSession(1);
-    channelOf(session, "urn:x-cast:test").finish(12);
-    say(JSON.stringify({ type: "stopMe", deviceId: 12 }));
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(noted.mock.calls.map((call) => String(call[1])).join("\n")).toMatch(
-      /Cast: finished with session s\d+: its done .*; the receiver asked to be stopped: the session stopped/u,
-    );
-  });
-
-  it("is stopped at any stopMe where the page named no device", async () => {
-    vi.useFakeTimers();
-    const { session, told, say } = givenAHeldSession(1);
-    channelOf(session, "urn:x-cast:test").finish(undefined);
-    say(JSON.stringify({ type: "stopMe", deviceId: 14 }));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(told).toEqual(["endSession(true)"]);
-  });
-
-  it("is left, not stopped, at a stopMe for another device, or at none within the second", async () => {
-    vi.useFakeTimers();
-    beginCastAttempt();
-    const { session, told, say } = givenAHeldSession(1);
-    channelOf(session, "urn:x-cast:test").finish(12);
-    say(JSON.stringify({ type: "stopMe", deviceId: 14 }));
-    await vi.advanceTimersByTimeAsync(999);
-    expect(told).toEqual([]);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(told).toEqual(["endSession(false)"]);
-    // A stopMe heard after the second stops nothing.
-    say(JSON.stringify({ type: "stopMe", deviceId: 12 }));
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(told).toEqual(["endSession(false)"]);
-    expect(castAttemptEventsText()).toMatch(/leave s\d+/u);
   });
 });

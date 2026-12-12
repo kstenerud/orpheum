@@ -463,6 +463,29 @@ describe("a page's live connection (D337 §2)", () => {
     expect(connection.snapshot()).toMatchObject({ sending: undefined, isSendingKnown: true });
   });
 
+  // The core's word that a person stopped a cast with its receiver still its own comes in the very
+  // sending message that ends it (D686 §1), so the page reads the end and the word in one change.
+  it("keeps the cast said stopped with its receiver in the change that ends it, until the next sending message", () => {
+    const sockets = fakeSockets();
+    const connection = createLiveConnection({
+      sessionToken: "session",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    expect(connection.snapshot().castStoppedWithItsReceiver).toBeUndefined();
+    sockets.opened[0]!.onMessage(
+      JSON.stringify({ type: "sending", stoppedWithItsReceiver: { castId: 7 } }),
+    );
+    expect(connection.snapshot()).toMatchObject({
+      sending: undefined,
+      castStoppedWithItsReceiver: 7,
+    });
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "sending" }));
+    expect(connection.snapshot().castStoppedWithItsReceiver).toBeUndefined();
+  });
+
   // The tray's Cast sign and the ending of a Cast session no cast holds (D634) take sending as the
   // server's word now only once the socket open now has said it: a reconnected socket says the devices
   // a moment before it says what this device sends, and the cast kept from the lost one may be over.

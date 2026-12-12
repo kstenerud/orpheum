@@ -3,7 +3,7 @@
 import { noteForTheLog } from "@orpheum/sdk";
 
 import type { SenderSeen } from "./caf.ts";
-import type { ReceiverAnswer } from "./regular-cast.ts";
+import type { GuestAnswer } from "./guest.ts";
 
 /**
  * What the receiver saw of its senders as it answered one, for the core's log: how many senders CAF
@@ -64,7 +64,7 @@ export class SenderNotes {
    * Notes for the core's log (noteForTheLog) the receiver answering said to every sender: how many
    * CAF says are connected and which, and their last comings and goings. Answers the line.
    */
-  answered(said: ReceiverAnswer): string {
+  answered(said: GuestAnswer): string {
     let senders: readonly SenderSeen[];
     try {
       senders = this.connected();

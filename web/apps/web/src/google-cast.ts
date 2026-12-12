@@ -458,6 +458,18 @@ function finishQuietly(channel: CastChannel, deviceId: number | undefined): void
   }
 }
 
+/**
+ * Stops channel's Cast session, one perhaps ended already, its cast stopped with its receiver still
+ * its own (stopWithItsCast, D686 §2).
+ */
+function stopQuietly(channel: CastChannel): void {
+  try {
+    channel.stopWithItsCast();
+  } catch {
+    // The session is gone already: nothing is left to stop.
+  }
+}
+
 /** Stops the older receiver channel's session runs (stopOlderReceiver), one perhaps ended already. */
 function stopOlderQuietly(channel: CastChannel): void {
   try {
@@ -506,7 +518,7 @@ let sentCastId: number | undefined;
  */
 export function linkCastSession(api: Api, receiver: GuestReceiver, castId: number): void {
   if (linked !== undefined && linked.castId !== castId) {
-    endLinked();
+    endLinked("leave");
   }
   const { channel } = receiver;
   linked = { ...receiver, castId, isSent: sentCastId === castId };
@@ -528,10 +540,13 @@ export function linkCastSession(api: Api, receiver: GuestReceiver, castId: numbe
 
 /**
  * Tells the link which cast the live connection says this device sends now, castId, or undefined for
- * none: the linked cast said sent and then no longer is over (Stop casting, its receiver's end, the
- * server's), and the page is finished with its Cast session (endLinked).
+ * none, and which cast it said, ending it, a person stopped with its receiver still its own,
+ * stoppedCastId (D686 §1): the linked cast said sent and then no longer is over (Stop casting, its
+ * receiver's end, the server's), and the page is finished with its Cast session (endLinked), stopping
+ * it where it is the cast the server said so of (D686 §2). Both are read from the one live message
+ * that ends the cast, so the word is never heard after the end it goes with.
  */
-function castSentNow(castId: number | undefined): void {
+function castSentNow(castId: number | undefined, stoppedCastId: number | undefined): void {
   sentCastId = castId;
   if (linked === undefined) {
     return;
@@ -539,7 +554,7 @@ function castSentNow(castId: number | undefined): void {
   if (castId === linked.castId) {
     linked = { ...linked, isSent: true };
   } else if (linked.isSent) {
-    endLinked();
+    endLinked(stoppedCastId === linked.castId ? "stop" : "leave");
   }
 }
 
@@ -612,20 +627,26 @@ function hearJoinedCastSessions(appId: string, heard: (session: unknown) => void
 /** Finishes with the Cast session linked to castId, a cast its device did not take, if it is the one linked (D661). */
 export function endCastSessionOf(castId: number): void {
   if (linked?.castId === castId) {
-    endLinked();
+    endLinked("leave");
   }
 }
 
 /**
- * Finishes with the linked Cast session and forgets it (D661): its receiver told the page is done
- * with the device it cast to, which stops it unless it serves another sender's cast now.
+ * Finishes with the linked Cast session and forgets it. Its cast stopped with its receiver still its
+ * own, by the server's word (D686 §2), it stops the session; otherwise it leaves it (D661), its
+ * receiver told the page is done with the device it cast to, which stops it unless it serves another
+ * sender's cast now.
  */
-function endLinked(): void {
+function endLinked(how: "stop" | "leave"): void {
   if (linked === undefined) {
     return;
   }
   const { channel, deviceId } = linked;
   linked = undefined;
+  if (how === "stop") {
+    stopQuietly(channel);
+    return;
+  }
   finishQuietly(channel, deviceId);
 }
 
@@ -641,11 +662,11 @@ function endLinked(): void {
  */
 export function useEndsTheCastSessionWithItsCast(): void {
   const { castReceiverAppId: appId } = useServices();
-  const { sending, isSendingToldNow } = useLive();
+  const { sending, isSendingToldNow, castStoppedWithItsReceiver } = useLive();
   const castId = sending?.castId;
   useEffect(() => {
-    castSentNow(castId);
-  }, [castId]);
+    castSentNow(castId, castStoppedWithItsReceiver);
+  }, [castId, castStoppedWithItsReceiver]);
   const isToldNoneSent = isSendingToldNow && sending === undefined;
   useEffect(() => {
     if (!isToldNoneSent || appId === undefined) {

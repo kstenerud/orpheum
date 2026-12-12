@@ -60,10 +60,15 @@ describe("a cast to a Google Cast device that fails (VQ482)", () => {
     }).catch((cause: unknown) => cause);
     await vi.advanceTimersByTimeAsync(60_000);
     reportFailure(await failure);
-    expect(sent).toHaveLength(1);
-    const [line, whatFailed] = sent[0] ?? ["", undefined];
+    // The page's finish with the session is noted at once, as it leaves without waiting (D686 §2),
+    // and the failure after it.
+    expect(sent).toHaveLength(2);
+    expect(sent[0]?.[0]).toMatch(
+      /^Cast: finished with session s\d+: its done went: the session left$/u,
+    );
+    const [line, whatFailed] = sent[1] ?? ["", undefined];
     expect(line).toContain("did not say it was ready in time");
-    // The page's done is noted at once, its leave only once no stopMe came within a second (D685).
+    // The page's done is noted at once, its leave after it (D686 §2).
     expect(whatFailed).toMatch(
       /^cast events, ms from the ask: .*\+0 request; .*\+0 current s\d+; .*listen s\d+; .*sent guest s\d+; .*done s\d+/u,
     );
@@ -84,7 +89,7 @@ describe("a cast to a Google Cast device that fails (VQ482)", () => {
     vi.useFakeTimers();
     device.say({ type: "failed", reason: "the core refused the device's live connection" });
     reportFailure(await failure);
-    // The page's done is noted at once, its leave only once no stopMe came within a second (D685).
+    // The page's done is noted at once, its leave after it (D686 §2).
     expect(sent[0]?.[1]).toMatch(/heard failed s\d+; .*done s\d+/u);
     expect(sent[0]?.[1]).not.toContain("refused");
   });
