@@ -82,6 +82,9 @@ MAX_LINES = 200
 STEP_FAILED = re.compile(r"^make(\[\d+\])?: \*\*\* \[[^\]]*\] Error \d+")
 # How long the stopped steps have to end on SIGTERM before they are killed.
 STOP_GRACE_SECONDS = 10
+# How long a stopped run's steps are given to end after make itself has: a step's shell can outlive
+# make by a moment, and the killer kept for it held the failed gate's process for the whole grace.
+STEPS_END_SECONDS = 1.0
 STOPPED_NOTE = "quiet_gate: a step failed, so the steps still running were stopped (--fail-fast)"
 
 
@@ -299,6 +302,9 @@ def run_make(make_args: list[str], fail_fast: bool, env: dict[str, str] | None =
     code = process.wait()
     # The killer is for steps that outlive the asking; when none did, it would only keep this process
     # alive for the whole grace, which held every failed make check 10 s after it said so (2026-11-20).
+    ended_by = time.monotonic() + STEPS_END_SECONDS
+    while killer and _group_alive(process.pid) and time.monotonic() < ended_by:
+        time.sleep(0.02)
     if killer and not _group_alive(process.pid):
         killer[0].cancel()
         killer[0].join()

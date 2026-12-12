@@ -191,6 +191,19 @@ class Running(unittest.TestCase):
         # which held every failed make check 10 s after it had said so (2026-11-20).
         self.assertEqual([t for t in threading.enumerate() if isinstance(t, threading.Timer) and t.is_alive()], [])
 
+    def test_a_stopped_step_that_ends_a_moment_after_make_leaves_no_killer_either(self):
+        # make waits for its own steps, not for what a step started, which can end a moment after it; the
+        # killer kept for that held the failed gate's process for the whole grace (the owner, 2026-12-12).
+        makefile = ("gate:\n\t@$(MAKE) --no-print-directory -j2 fast slow\n"
+                    "fast:\n\t@sleep 0.5\n\t@echo 'lint: broken'\n\t@false\n"
+                    "slow:\n\t@(trap 'sleep 0.1; exit 0' TERM; sleep 30 & wait) >/dev/null 2>&1 & sleep 30\n")
+        started = time.monotonic()
+        code, printed, _ = self.run_gate(makefile, fail_fast=True)
+        self.assertEqual(code, 2)
+        self.assertIn(qg.STOPPED_NOTE, printed)
+        self.assertLess(time.monotonic() - started, qg.STOP_GRACE_SECONDS - 2)
+        self.assertEqual([t for t in threading.enumerate() if isinstance(t, threading.Timer) and t.is_alive()], [])
+
     def test_a_gate_stopped_from_outside_stops_its_steps_too(self):
         # Shown as it runs too (VERBOSE=1, CI's way), where a gate stopped by its process id alone had
         # left its make running (the owner, 2026-11-27).
