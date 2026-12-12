@@ -32,6 +32,12 @@ export const warmUpFilm = "Warm Up Film";
 export const secondFilm = "Second Film";
 
 /**
+ * A film a minute long, for a test that must see a film still playing some seconds on: the warm-up's
+ * ten seconds end inside a wait, and a film at its end reads as paused.
+ */
+export const minuteFilm = "Minute Film";
+
+/**
  * A film no browser plays from its ladder, which is prepared instead (D260 §1): an MPEG-2 picture no
  * browser decodes, smaller than the lowest quality its chunks offer.
  */
@@ -167,6 +173,13 @@ const preparedFilmArguments = [
 const secondFilmArguments = [
   ...["-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24:duration=20,hue=h=180"],
   ...["-f", "lavfi", "-i", "sine=frequency=330:sample_rate=48000:duration=20"],
+  ...["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "2"],
+  ...["-movflags", "+faststart"],
+];
+
+const minuteFilmArguments = [
+  ...["-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24:duration=60,hue=h=90"],
+  ...["-f", "lavfi", "-i", "sine=frequency=550:sample_rate=48000:duration=60"],
   ...["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "2"],
   ...["-movflags", "+faststart"],
 ];
@@ -421,6 +434,12 @@ function specFilms(root: string): Film[] {
       year: 2022,
       extension: "mp4",
       ffmpegInputArguments: secondFilmArguments,
+    },
+    {
+      title: minuteFilm,
+      year: 2025,
+      extension: "mp4",
+      ffmpegInputArguments: minuteFilmArguments,
     },
     {
       title: preparedFilm,

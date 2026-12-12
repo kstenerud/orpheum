@@ -26,7 +26,12 @@ import {
   signIn,
   shownOverTheCastee,
 } from "./pages.ts";
-import { secondFilm, warmUpFilm } from "./server.ts";
+import { minuteFilm, secondFilm, warmUpFilm } from "./server.ts";
+
+/** Where the page's video is in its film, in seconds. */
+async function secondsIntoTheFilm(page: Page): Promise<number> {
+  return await playerVideo(page).evaluate((video: HTMLVideoElement) => video.currentTime);
+}
 
 /** Whether the page's video is paused. */
 async function isPaused(page: Page): Promise<boolean> {
@@ -87,19 +92,24 @@ function castRemoteFilm(sender: Page, film: string): ReturnType<Page["getByRole"
 }
 
 /**
- * Signs two devices in, plays the film on the first and casts to the second from the tray's Cast,
+ * Signs two devices in, plays the film (the warm-up's unless named) on the first and casts to the second from the tray's Cast,
  * the film moving with it: the second takes it as it is handed and plays it; then runs what
  * the test does with them, and closes both, so a device of one test is never another's to cast to.
  */
 async function castBetweenTwo(
   browser: Browser,
   then: (devices: { sender: Page; receiver: Page }) => Promise<void>,
+  film: string = warmUpFilm,
 ): Promise<void> {
   const senderContext = await browser.newContext();
   const receiverContext = await browser.newContext();
   try {
     await then(
-      await castFromOneToTheOther(await senderContext.newPage(), await receiverContext.newPage()),
+      await castFromOneToTheOther(
+        await senderContext.newPage(),
+        await receiverContext.newPage(),
+        film,
+      ),
     );
   } finally {
     await senderContext.close();
@@ -111,10 +121,11 @@ async function castBetweenTwo(
 async function castFromOneToTheOther(
   sender: Page,
   receiver: Page,
+  film: string,
 ): Promise<{ sender: Page; receiver: Page }> {
   await signIn(sender);
   await signIn(receiver); // open on its home page, as a TV left on would be
-  await openFilm(sender, warmUpFilm);
+  await openFilm(sender, film);
   await playFromTheStart(sender).click();
   await expect.poll(async () => await isPlaying(sender), { timeout: 30_000 }).toBe(true);
   // Out of full screen the Play page shows its top bar, Cast's sign in it, which opens its dialog
@@ -209,40 +220,54 @@ test(
   async ({ browser }) => {
     const thirdContext = await browser.newContext();
     try {
-      await castBetweenTwo(browser, async ({ sender, receiver }) => {
-        // A third device's Cast dialog lists only what can take a cast now: the sender, its tab in
-        // front, and not the receiver while it receives (D386 §1; the owner, 2026-11-23: "Just show
-        // the name and type of anything currently reachable").
-        const third = await thirdContext.newPage();
-        await signIn(third);
-        await castSign(third).click();
-        const listed = third.getByRole("dialog", { name: "Cast" }).locator(".cast-to__devices li");
-        await expect(listed).toHaveCount(1, { timeout: 10_000 });
-        await expect(listed.getByRole("button")).toBeEnabled();
+      await castBetweenTwo(
+        browser,
+        async ({ sender, receiver }) => {
+          // A third device's Cast dialog lists only what can take a cast now: the sender, its tab in
+          // front, and not the receiver while it receives (D386 §1; the owner, 2026-11-23: "Just show
+          // the name and type of anything currently reachable").
+          const third = await thirdContext.newPage();
+          await signIn(third);
+          await castSign(third).click();
+          const listed = third
+            .getByRole("dialog", { name: "Cast" })
+            .locator(".cast-to__devices li");
+          await expect(listed).toHaveCount(1, { timeout: 10_000 });
+          await expect(listed.getByRole("button")).toBeEnabled();
 
-        // The remote brings the film back by Stop casting alone (D388), in its Cast sign's dialog
-        // (D444).
-        await expect(
-          sender.getByRole("button", { name: "Play on this device instead" }),
-        ).toHaveCount(0);
-        const playAddress = sender.url();
-        await castSign(sender).click();
-        const stop = sender
-          .getByRole("dialog", { name: "Cast" })
-          .getByRole("button", { name: "Stop casting" });
-        await expect(stop).toBeVisible();
-        await stop.click();
-        await expect(castSign(sender)).not.toHaveClass(/icon-button--running/u, {
-          timeout: 10_000,
-        });
-        await expect.poll(() => new URL(receiver.url()).pathname, { timeout: 10_000 }).toBe("/");
-        // The film swaps back to the video here, paused, the person alone (D555 §5).
-        await expect(playerVideo(sender)).toHaveCount(1, { timeout: 30_000 });
-        await expect.poll(async () => await isPaused(sender), { timeout: 10_000 }).toBe(true);
-        expect(sender.url()).toBe(playAddress);
-        // Its cast over, the receiver is a target again (D386 §1), listed beside the sender.
-        await expect(listed).toHaveCount(2, { timeout: 10_000 });
-      });
+          // The remote brings the film back by Stop casting alone (D388), in its Cast sign's dialog
+          // (D444).
+          await expect(
+            sender.getByRole("button", { name: "Play on this device instead" }),
+          ).toHaveCount(0);
+          const playAddress = sender.url();
+          await castSign(sender).click();
+          const stop = sender
+            .getByRole("dialog", { name: "Cast" })
+            .getByRole("button", { name: "Stop casting" });
+          await expect(stop).toBeVisible();
+          // Far enough in that a film back at its start would show.
+          await expect
+            .poll(async () => await secondsIntoTheFilm(receiver), { timeout: 30_000 })
+            .toBeGreaterThan(4);
+          const receiverWasAt = await secondsIntoTheFilm(receiver);
+          await stop.click();
+          await expect(castSign(sender)).not.toHaveClass(/icon-button--running/u, {
+            timeout: 10_000,
+          });
+          await expect.poll(() => new URL(receiver.url()).pathname, { timeout: 10_000 }).toBe("/");
+          // The film swaps back to the video here as the receiver had it, playing: this tab's own Stop
+          // (D564 §1, amending D555 §5). A minute long, it cannot reach its end inside the wait.
+          await expect(playerVideo(sender)).toHaveCount(1, { timeout: 30_000 });
+          await expect.poll(async () => await isPlaying(sender), { timeout: 10_000 }).toBe(true);
+          // From where the receiver had it, not the film's start: two seconds allow for its last report.
+          expect(await secondsIntoTheFilm(sender)).toBeGreaterThan(receiverWasAt - 2);
+          expect(sender.url()).toBe(playAddress);
+          // Its cast over, the receiver is a target again (D386 §1), listed beside the sender.
+          await expect(listed).toHaveCount(2, { timeout: 10_000 });
+        },
+        minuteFilm,
+      );
     } finally {
       await thirdContext.close();
     }
