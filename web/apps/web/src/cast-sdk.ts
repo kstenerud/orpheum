@@ -318,7 +318,9 @@ export interface CastChannel {
    * deviceId, the one the receiver answered ready as (`{ type: "done", deviceId }`; `{ type: "done" }`
    * where it answered none), and leaves the session without stopping the receiver application, which
    * may serve another sender now: the receiver decides whether it stops. The telling is best effort,
-   * the session left whether or not it is heard.
+   * the session left whether or not it is heard. Where the receiver, stopping, answers `stopMe` for
+   * that device (any, where it named none) within a second, the page stops the session instead, as
+   * only a stop the page asks for removes the entry Chrome keeps for it (D685 §2).
    */
   readonly finish: (deviceId: number | undefined) => void;
   /**
@@ -356,14 +358,25 @@ export function channelOf(session: unknown, namespace: string): CastChannel {
     },
     finish: (deviceId) => {
       const done = deviceId === undefined ? { type: "done" } : { type: "done", deviceId };
+      // Noted at once, as a failure's report carries the events so far; its stop or leave follows.
+      noteCastEvent(`done ${mark}`);
+      // Listened for before the done is sent, so an answer however quick is heard (D685 §2).
+      const answered = receiverAnswerToDone(session, namespace, deviceId);
       try {
         answerOf(call(session, "sendMessage", namespace, done)).catch(() => undefined);
       } catch {
         // Not sent: the session is left all the same, the receiver's idle close its end (idle.ts).
       }
-      // Left at once, the message sent first: the SDK sends in order, and leaving waits on no answer.
-      // The leave is kept for the next request to wait on (leaveHeldSession), not waited on here.
-      void leave(session);
+      // Stopped where the receiver asks it, left otherwise (D685 §2); the end is kept for the next
+      // request to wait on (leaveHeldSession), not waited on here.
+      keepEnding(
+        session,
+        answered.then(async (answer) => {
+          if (answer !== "ended") {
+            await endSessionHeard(session, answer === "stopMe");
+          }
+        }),
+      );
     },
     stopOlderReceiver: () => {
       call(session, "endSession", true);
@@ -411,26 +424,115 @@ function onSessionEnded(session: unknown, listener: (isStoppedThere: boolean) =>
 }
 
 /**
- * How long a leave of a session may take to be heard, in milliseconds: the next request waits on it
- * no longer, its two waits well within the five seconds Chrome keeps the person's press as theirs,
- * which its picker needs.
+ * How long the page listens, once it sent its done, for the receiver to ask it to stop the session
+ * (`stopMe`, D685 §2), in milliseconds; the receiver stops itself a second after that (its
+ * `stopsItselfAfterMs`).
+ */
+const stopMeHeardWithinMs = 1000;
+
+/**
+ * How long a leave or stop of a session may take to be heard, in milliseconds: the next request waits
+ * on it no longer, its waits (stopMeHeardWithinMs, then a leave and a second leave) well within the
+ * five seconds Chrome keeps the person's press as theirs, which its picker needs.
  */
 const leaveHeardWithinMs = 1000;
 
-/**
- * Each session the page left (finish), with its leave: answered once the SDK says it ended, or at
- * leaveHeardWithinMs where it says nothing.
- */
-const leaves = new WeakMap<object, Promise<void>>();
+/** What the receiver answered a page's done with (D685 §2): stopMe, nothing, or the session ended. */
+type AnswerToDone = "stopMe" | "none" | "ended";
 
 /**
- * Leaves session without stopping its receiver application (D661), and keeps the leave: the session
- * is the page's no longer, though Chrome may go on holding it (docs/contributors/idiosyncrasies.md).
+ * What session's receiver, told on namespace that the page is done with deviceId, answers within
+ * stopMeHeardWithinMs: `stopMe` naming deviceId (any `stopMe`, where the page named none); the
+ * session's end, as a receiver from before D685 stops at once (§3); or nothing.
  */
-function leave(session: unknown): Promise<void> {
+function receiverAnswerToDone(
+  session: unknown,
+  namespace: string,
+  deviceId: number | undefined,
+): Promise<AnswerToDone> {
+  return new Promise((resolve) => {
+    let isAnswered = false;
+    let stopHearingEnd = (): void => undefined;
+    let stopHearingMessages = (): void => undefined;
+    const answer = (said: AnswerToDone): void => {
+      if (isAnswered) {
+        return;
+      }
+      isAnswered = true;
+      clearTimeout(timer);
+      try {
+        stopHearingEnd();
+        stopHearingMessages();
+      } catch {
+        // The session or its SDK is gone: nothing is left to hear from.
+      }
+      resolve(said);
+    };
+    const timer = setTimeout(() => {
+      answer("none");
+    }, stopMeHeardWithinMs);
+    try {
+      const heard = (_namespace: unknown, text: unknown): void => {
+        if (isStopMeFor(text, deviceId)) {
+          answer("stopMe");
+        }
+      };
+      call(session, "addMessageListener", namespace, heard);
+      stopHearingMessages = () => {
+        call(session, "removeMessageListener", namespace, heard);
+      };
+      stopHearingEnd = onSessionEnded(session, () => {
+        answer("ended");
+      });
+    } catch {
+      // No session or context to hear from: the SDK's session is gone, and nothing asks a stop.
+      answer("none");
+    }
+  });
+}
+
+/** Whether text, a receiver's message, is its `stopMe` for deviceId, or any where deviceId is none. */
+function isStopMeFor(text: unknown, deviceId: number | undefined): boolean {
+  let message: unknown = text;
+  if (typeof text === "string") {
+    try {
+      message = JSON.parse(text);
+    } catch {
+      return false;
+    }
+  }
+  return (
+    at(message, "type") === "stopMe" &&
+    (deviceId === undefined || at(message, "deviceId") === deviceId)
+  );
+}
+
+/**
+ * Each session the page finished with (finish), with its end: answered once the SDK says it ended,
+ * or once its waits passed where it says nothing.
+ */
+const endings = new WeakMap<object, Promise<void>>();
+
+/** Keeps ending, session's end, for the next request to wait on (leaveHeldSession); it never fails. */
+function keepEnding(session: unknown, ending: Promise<void>): void {
+  if (typeof session === "object" && session !== null) {
+    endings.set(
+      session,
+      ending.catch(() => undefined),
+    );
+  }
+}
+
+/**
+ * Ends session, the page's hold on it alone (a leave, D661) or, isStopping, its receiver application
+ * too, as the receiver asked (D685 §2): answered once the SDK says it ended, or at leaveHeardWithinMs.
+ * A leave leaves the session the page's no longer, though Chrome may go on holding it
+ * (docs/contributors/idiosyncrasies.md).
+ */
+function endSessionHeard(session: unknown, isStopping: boolean): Promise<void> {
   // Its end, or none, is in the next attempt's events, as Chrome's state and what it held.
-  noteCastEvent(`leave ${castSessionMark(session)}`);
-  const left = new Promise<void>((resolve) => {
+  noteCastEvent(`${isStopping ? "stop" : "leave"} ${castSessionMark(session)}`);
+  const ended = new Promise<void>((resolve) => {
     let stopHearing = (): void => undefined;
     const timer = setTimeout(() => {
       try {
@@ -450,11 +552,8 @@ function leave(session: unknown): Promise<void> {
       resolve();
     }
   });
-  if (typeof session === "object" && session !== null) {
-    leaves.set(session, left);
-  }
-  call(session, "endSession", false);
-  return left;
+  call(session, "endSession", isStopping);
+  return ended;
 }
 
 /**
@@ -465,14 +564,14 @@ function leave(session: unknown): Promise<void> {
 async function leaveHeldSession(context: unknown): Promise<void> {
   const held = (): unknown => call(context, "getCurrentSession");
   const session = held();
-  const leaving = typeof session === "object" && session !== null ? leaves.get(session) : undefined;
+  const ending = typeof session === "object" && session !== null ? endings.get(session) : undefined;
   // The cast's events say what Chrome held, and whether a session the page left it held still.
   noteCastEvent(`held ${castSessionMark(session)}`);
-  if (leaving === undefined) {
+  if (ending === undefined) {
     return;
   }
-  await leaving;
+  await ending;
   if (held() === session) {
-    await leave(session);
+    await endSessionHeard(session, false);
   }
 }

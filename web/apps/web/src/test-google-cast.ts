@@ -141,6 +141,15 @@ function fakeSession(sdk: FakeSdk, isOlderFirst: boolean): unknown {
     ) => {
       sdk.listeners.push(listener);
     },
+    removeMessageListener: (
+      _namespace: unknown,
+      listener: (namespace: unknown, text: unknown) => void,
+    ) => {
+      const at = sdk.listeners.indexOf(listener);
+      if (at >= 0) {
+        sdk.listeners.splice(at, 1);
+      }
+    },
     endSession: (stopCasting: unknown) => {
       sdk.ends(isOlderFirst, stopCasting);
     },

@@ -142,11 +142,14 @@ answered is gone (D555 §12).
   `src/guest.test.ts`; only a device shows the whole: VQ302.
 - **Stops only for the sender it serves** (D661): a sender finished with its Cast session sends
   `{type: "done", deviceId}`, naming the device the receiver answered `ready` as, and leaves the
-  session without stopping the application. The receiver goes home (CAF's stop) where it serves that
-  device or takes no cast; where it takes another device's cast (a second person cast to it since)
-  it notes so and stays; a `done` naming no device stays while it takes a cast. A cast the core
-  ended with no `done` heard leaves it up until its idle close (`src/idle.ts`).
-  `src/regular-cast.test.ts`.
+  session without stopping the application. Where the receiver serves that device or takes no
+  cast, it stops its cast at once and answers `{type: "stopMe", deviceId}` (the device the `done`
+  named; no `deviceId` where it named none), asking the sender to stop the application, as only a
+  stop a page asks for removes the entry Chrome on a computer keeps for its session (D685); it goes
+  home (CAF's stop) itself `stopsItselfAfterMs` (2 s) later if it still runs. Where it takes another
+  device's cast (a second person cast to it since) it notes so, answers nothing and stays; a `done`
+  naming no device stays while it takes a cast. A cast the core ended with no `done` heard leaves it
+  up until its idle close (`src/idle.ts`). `src/regular-cast.test.ts`.
 - **Refused for its version, ends its cast and says why** (D675 §9): the core refusing its device's
   live connection, or a guest's part, for its version, before it answered `ready` or after, it
   answers `{type: "failed", reason, code: "versionMismatch"}` and goes home (CAF's stop), the TV

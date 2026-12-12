@@ -440,10 +440,17 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     };
     await server.say({ type: "sending", sending });
     expect(device.endings()).toBe(0);
-    await server.say({ type: "sending" }); // the core ended it: its receiver took another's cast
-    await settleUntil(() => device.sent.length === 2);
-    expect(device.sent[1]).toEqual([guestCastNamespace, { type: "done", deviceId: 12 }]);
-    expect(device.endedWith()).toEqual([false]);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+    try {
+      await server.say({ type: "sending" }); // the core ended it: its receiver took another's cast
+      await settleUntil(() => device.sent.length === 2);
+      expect(device.sent[1]).toEqual([guestCastNamespace, { type: "done", deviceId: 12 }]);
+      // The receiver, serving another's cast, asks no stop: the page leaves after its second (D685).
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(device.endedWith()).toEqual([false]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("stops a receiver older than the page, left running on the device, and launches it again for the grant (the owner, 2026-11-12)", async () => {

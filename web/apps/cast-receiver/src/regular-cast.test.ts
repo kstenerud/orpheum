@@ -3,9 +3,9 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { GuestAnswer, GuestSteps } from "./guest.ts";
+import type { GuestSteps } from "./guest.ts";
 import { ReceiverLog } from "./log.ts";
-import { RegularCasts } from "./regular-cast.ts";
+import { RegularCasts, stopsItselfAfterMs, type ReceiverAnswer } from "./regular-cast.ts";
 
 /** A sender's launch under a grant, as the page sends it. */
 const launch = {
@@ -51,8 +51,8 @@ function receiverOf(): Receiver {
 }
 
 /** Takes the launch, answered ready as device deviceId. */
-async function takenAs(receiver: Receiver, deviceId: number): Promise<GuestAnswer[]> {
-  const answers: GuestAnswer[] = [];
+async function takenAs(receiver: Receiver, deviceId: number): Promise<ReceiverAnswer[]> {
+  const answers: ReceiverAnswer[] = [];
   receiver.casts.heard(
     launch,
     (said) => answers.push(said),
@@ -67,20 +67,38 @@ async function takenAs(receiver: Receiver, deviceId: number): Promise<GuestAnswe
   return answers;
 }
 
-/** Hears message, counting the homes it goes. */
-function homesAt(receiver: Receiver, message: unknown): number {
+/** What the receiver did at a message: what it answered, and how many homes it went so far. */
+interface Heard {
+  readonly answers: ReceiverAnswer[];
+  readonly homes: () => number;
+}
+
+/** Hears message, keeping its answers and counting the homes it goes. */
+function heardAt(receiver: Receiver, message: unknown): Heard {
+  const answers: ReceiverAnswer[] = [];
   let homes = 0;
   receiver.casts.heard(
     message,
-    () => undefined,
+    (said) => answers.push(said),
     () => {
       homes += 1;
     },
   );
-  return homes;
+  return { answers, homes: () => homes };
+}
+
+/**
+ * Hears message on the fake clock, counting the homes it goes by the time the receiver's own stop
+ * would be due (D685 §1).
+ */
+function homesAt(receiver: Receiver, message: unknown): number {
+  const heard = heardAt(receiver, message);
+  vi.advanceTimersByTime(stopsItselfAfterMs);
+  return heard.homes();
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -89,7 +107,12 @@ describe("a sender done with its device (D661)", () => {
     const receiver = receiverOf();
     await takenAs(receiver, 12);
     await takenAs(receiver, 14);
-    expect(homesAt(receiver, { type: "done", deviceId: 12 })).toBe(0);
+    vi.useFakeTimers();
+    const heard = heardAt(receiver, { type: "done", deviceId: 12 });
+    vi.advanceTimersByTime(stopsItselfAfterMs);
+    expect(heard.homes()).toBe(0);
+    // Asking no sender to stop it (D685 §1).
+    expect(heard.answers).toStrictEqual([]);
     // The first cast was stopped as the second came, the second's never.
     expect(receiver.stops()).toBe(1);
     expect(receiver.notes).toContain(
@@ -100,30 +123,39 @@ describe("a sender done with its device (D661)", () => {
   it("stops its cast and goes home where it serves the device named", async () => {
     const receiver = receiverOf();
     await takenAs(receiver, 12);
+    vi.useFakeTimers();
     expect(homesAt(receiver, { type: "done", deviceId: 12 })).toBe(1);
     expect(receiver.stops()).toBe(1);
     expect(receiver.notes).toContain(
-      "a sender is done with device 12: the device it serves, going home",
+      "a sender is done with device 12: the device it serves, asking it to stop the receiver",
     );
   });
 
   it("goes home where it takes no cast, a device named or not", () => {
+    vi.useFakeTimers();
     expect(homesAt(receiverOf(), { type: "done", deviceId: 12 })).toBe(1);
     const unnamed = receiverOf();
     expect(homesAt(unnamed, { type: "done" })).toBe(1);
-    expect(unnamed.notes).toContain("a sender is done: it takes no cast, going home");
+    expect(unnamed.notes).toContain(
+      "a sender is done: it takes no cast, asking it to stop the receiver",
+    );
   });
 
   it("stays where a sender names no device while it takes a cast", async () => {
     const receiver = receiverOf();
     await takenAs(receiver, 14);
-    expect(homesAt(receiver, { type: "done" })).toBe(0);
+    vi.useFakeTimers();
+    const heard = heardAt(receiver, { type: "done" });
+    vi.advanceTimersByTime(stopsItselfAfterMs);
+    expect(heard.homes()).toBe(0);
+    expect(heard.answers).toStrictEqual([]);
     expect(receiver.stops()).toBe(0);
   });
 
   it("goes home at a done naming no device once the core ended the cast it took, or it failed", async () => {
     const ended = receiverOf();
     await takenAs(ended, 14);
+    vi.useFakeTimers();
     ended.taken[0]?.onOver?.();
     expect(homesAt(ended, { type: "done" })).toBe(1);
     const failed = receiverOf();
@@ -134,5 +166,52 @@ describe("a sender done with its device (D661)", () => {
     );
     failed.taken[0]?.answer({ type: "failed", reason: "refused" });
     expect(homesAt(failed, { type: "done" })).toBe(1);
+  });
+});
+
+describe("a receiver that would stop asks its sender to stop it (D685)", () => {
+  it("answers stopMe for the device it serves, its cast stopped at once, and stops itself only 2 s later", async () => {
+    const receiver = receiverOf();
+    await takenAs(receiver, 12);
+    vi.useFakeTimers();
+    const heard = heardAt(receiver, { type: "done", deviceId: 12 });
+    expect(heard.answers).toStrictEqual([{ type: "stopMe", deviceId: 12 }]);
+    expect(receiver.stops()).toBe(1);
+    vi.advanceTimersByTime(stopsItselfAfterMs - 1);
+    expect(heard.homes()).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(heard.homes()).toBe(1);
+    expect(receiver.notes).toContain("no sender stopped the receiver: going home");
+  });
+
+  it("answers stopMe naming no device at a done naming none while it takes no cast", () => {
+    vi.useFakeTimers();
+    const heard = heardAt(receiverOf(), { type: "done" });
+    expect(heard.answers).toStrictEqual([{ type: "stopMe" }]);
+    expect(heard.answers[0]).not.toHaveProperty("deviceId");
+    expect(heard.homes()).toBe(0);
+    vi.advanceTimersByTime(stopsItselfAfterMs);
+    expect(heard.homes()).toBe(1);
+  });
+
+  it("asks each sender done in the 2 s but stops itself once", async () => {
+    const receiver = receiverOf();
+    await takenAs(receiver, 12);
+    vi.useFakeTimers();
+    let homes = 0;
+    const answers: ReceiverAnswer[] = [];
+    for (const done of [{ type: "done", deviceId: 12 }, { type: "done" }]) {
+      receiver.casts.heard(
+        done,
+        (said) => answers.push(said),
+        () => {
+          homes += 1;
+        },
+      );
+      vi.advanceTimersByTime(stopsItselfAfterMs / 2);
+    }
+    expect(answers).toStrictEqual([{ type: "stopMe", deviceId: 12 }, { type: "stopMe" }]);
+    vi.advanceTimersByTime(stopsItselfAfterMs * 2);
+    expect(homes).toBe(1);
   });
 });

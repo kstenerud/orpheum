@@ -197,7 +197,11 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
     const mountsBefore = filmMounts.count;
     await click(cancel());
     expect(page().querySelector(".chromecast-connecting")).toBeNull();
-    expect(device.endings()).toBeGreaterThan(endingsBefore); // at once, not at the receiver's ready
+    // Within the second the page listens for its receiver's stopMe (D685 §2), not at its ready.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(device.endings()).toBeGreaterThan(endingsBefore);
     await act(async () => {
       device.say({ type: "ready", deviceId: 12 });
       await vi.advanceTimersByTimeAsync(1_000);

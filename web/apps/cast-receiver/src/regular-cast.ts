@@ -9,12 +9,17 @@ import type { ReceiverLog } from "./log.ts";
  * takes now, its log shown where the sender says so. A sender finished with its Cast session says
  * `done`, naming the device it was answered ready as, and leaves without stopping the application:
  * the receiver alone knows whom it serves, so it alone decides whether the application stops (D661).
+ * Where it would stop, it asks that sender to stop it (`stopMe`), since only a stop a page asks for
+ * removes the entry Chrome keeps for the page's session, and stops itself if no sender did within
+ * stopsItselfAfterMs (D685).
  */
 export class RegularCasts {
   /** The cast it takes now, while it takes one: its stopping. */
   private stopCast: (() => void) | undefined;
   /** The cast it takes now, while it takes one: the device it serves, once it answered ready as one. */
   private taking: Taking | undefined;
+  /** Whether its own stop is already timed, a sender asked to stop it at a `done` (D685 §1). */
+  private isStoppingItself = false;
 
   constructor(
     private readonly video: HTMLVideoElement,
@@ -25,14 +30,15 @@ export class RegularCasts {
 
   /**
    * Takes the cast a sender's launch message asks for, in place of any it takes now, answering the
-   * sender by answer; or hears a sender done with its device (done). goHome stops the application,
-   * the TV back on its own screen: a Watch Together guest's part it took ended (D518 §2), or the
-   * sender of the cast it takes is done with it.
+   * sender by answer; or hears a sender done with its device (done), answering it `stopMe` where it
+   * would stop. goHome stops the application, the TV back on its own screen: a Watch Together
+   * guest's part it took ended (D518 §2), or the sender of the cast it takes is done with it and did
+   * not stop it within stopsItselfAfterMs of being asked (D685).
    */
-  heard(message: unknown, answer: (message: GuestAnswer) => void, goHome: () => void): void {
+  heard(message: unknown, answer: (message: ReceiverAnswer) => void, goHome: () => void): void {
     const { log } = this;
     if (isDone(message)) {
-      this.done(message, goHome);
+      this.done(message, answer, goHome);
       return;
     }
     const request = guestRequestOf(message);
@@ -75,11 +81,17 @@ export class RegularCasts {
   }
 
   /**
-   * A sender is done with the device message names (D661): the application stops where that is the
-   * device it serves, or it takes no cast; it stays where it takes another's cast, or the sender, not
-   * knowing whom it stops, names none.
+   * A sender is done with the device message names (D661): where that is the device it serves, or it
+   * takes no cast, its cast stops at once, it answers `stopMe` naming that device (none, where the
+   * sender named none), and the application stops stopsItselfAfterMs later unless a sender stopped
+   * it first (D685 §1). It stays, answering nothing, where it takes another's cast, or where the
+   * sender, not knowing whom it stops, names none.
    */
-  private done(message: object, goHome: () => void): void {
+  private done(
+    message: object,
+    answer: (message: ReceiverAnswer) => void,
+    goHome: () => void,
+  ): void {
     const named: unknown = Reflect.get(message, "deviceId");
     const deviceId = typeof named === "number" ? named : undefined;
     const said =
@@ -89,17 +101,33 @@ export class RegularCasts {
     const { taking } = this;
     if (taking === undefined || (deviceId !== undefined && taking.deviceId === deviceId)) {
       this.log.note(
-        `${said}: ${taking === undefined ? "it takes no cast" : "the device it serves"}, going home`,
+        `${said}: ${taking === undefined ? "it takes no cast" : "the device it serves"}, asking it to stop the receiver`,
       );
       this.stopCast?.();
       this.stopCast = undefined;
       this.taking = undefined;
-      goHome();
+      answer(deviceId === undefined ? { type: "stopMe" } : { type: "stopMe", deviceId });
+      this.stopItselfLater(goHome);
       return;
     }
     const serves =
       taking.deviceId === undefined ? "a cast not ready yet" : `device ${String(taking.deviceId)}`;
     this.log.note(`${said}: it serves ${serves}, staying`);
+  }
+
+  /**
+   * Has the application stop by goHome stopsItselfAfterMs from now, once however many senders were
+   * asked to stop it: a sender's stop first ends the receiver, and with it the wait (D685 §1).
+   */
+  private stopItselfLater(goHome: () => void): void {
+    if (this.isStoppingItself) {
+      return;
+    }
+    this.isStoppingItself = true;
+    setTimeout(() => {
+      this.log.note("no sender stopped the receiver: going home");
+      goHome();
+    }, stopsItselfAfterMs);
   }
 
   /** The cast taking is over (it failed, or the core ended it): no cast is taken, unless a newer one. */
@@ -109,6 +137,19 @@ export class RegularCasts {
     }
   }
 }
+
+/**
+ * How long the receiver waits, having asked a sender done with it to stop it, before it stops itself
+ * (D685 §1): the sender's own stop is what removes the entry Chrome keeps for its session, and a
+ * sender from before D685 never stops it (§3).
+ */
+export const stopsItselfAfterMs = 2000;
+
+/**
+ * What the receiver says to its senders on the cast's namespace: a cast's answer, or `stopMe`, asking
+ * the sender done with deviceId (or, naming none, any sender done) to stop it (D685).
+ */
+export type ReceiverAnswer = GuestAnswer | { readonly type: "stopMe"; readonly deviceId?: number };
 
 /** A cast the receiver takes: the device it serves, once it answered the sender ready as one. */
 interface Taking {

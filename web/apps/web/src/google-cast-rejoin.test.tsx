@@ -202,11 +202,20 @@ describe("the Cast session of a cast this device sends, rejoined (the owner, 202
     await server.say({ type: "sending", sending: sentToTheChromecast });
   }
 
-  /** Ends the linked session as a cast its device did not take does: the linked one is ended. */
-  function endTheLinked(): void {
-    act(() => {
-      endCastSessionOf(9);
-    });
+  /**
+   * Ends the linked session as a cast its device did not take does: the linked one is ended, once
+   * the second the page listens for its receiver's stopMe has passed with none (D685 §2).
+   */
+  async function endTheLinked(): Promise<void> {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      act(() => {
+        endCastSessionOf(9);
+      });
+      await vi.advanceTimersByTimeAsync(1_000);
+    } finally {
+      vi.useRealTimers();
+    }
   }
 
   it("links the Chromecast's session again on a page loaded again, opening no picker", async () => {
@@ -216,7 +225,7 @@ describe("the Cast session of a cast this device sends, rejoined (the owner, 202
     await settleUntil(first.isLinked);
     expect(sdk.appIds).toEqual(["ABCD1234"]);
     expect(sdk.requests()).toBe(0);
-    endTheLinked();
+    await endTheLinked();
     expect(first.ends()).toBe(1);
   });
 
@@ -234,7 +243,7 @@ describe("the Cast session of a cast this device sends, rejoined (the owner, 202
     await settleUntil(second.isLinked);
     expect(isCastSessionLost(9)).toBe(false);
     expect(heard.some((each) => each.methodAndPath === "POST /me/casts/9/end")).toBe(false);
-    endTheLinked();
+    await endTheLinked();
     expect(second.ends()).toBe(1);
     expect(first.ends()).toBe(0);
   });
@@ -258,7 +267,7 @@ describe("the Cast session of a cast this device sends, rejoined (the owner, 202
     await settleUntil(second.isLinked);
     expect(isCastSessionLost(9)).toBe(false);
     expect(heard.some((each) => each.methodAndPath === "POST /me/casts/9/end")).toBe(false);
-    endTheLinked();
+    await endTheLinked();
     expect(second.ends()).toBe(1);
   });
 

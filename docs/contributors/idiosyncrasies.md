@@ -2059,20 +2059,38 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   casting to a third-generation Chromecast; 2026-12-09.
 - **Symptom:** after a cast whose receiver never said it was ready, the page gave up, yet Chrome's
   own Cast menu still showed "Stop casting" for the device, and the page could not cast again until
-  the owner stopped it there (the owner, staging, 2026-12-09).
-- **Cause:** not known. The page's leave (`endSession(false)`) asks the SDK to leave the session
-  without stopping its receiver application and waits on no answer; where the application has gone
-  already, the leave seemingly does not take, and the context goes on holding the session as its
-  current one. It has not recurred at will.
-- **What we do:** the page keeps each session it left with its leave, answered once the SDK says
-  `SESSION_ENDED` or after a second. Before it asks for a session, a session it left that the
-  context still holds as current is waited on, and left again where it is still held
-  (`web/apps/web/src/cast-sdk.ts`'s `leaveHeldSession`; `cast-sdk.test.ts`, "a Cast session the
-  page left"). It still never stops the receiver application, which another sender may hold
-  (D661). VQ482 watches for it on the Mac.
+  the owner stopped it there (the owner, staging, 2026-12-09). Again on 2026-12-12 (VQ482, rounds 2
+  and 3): the page took over a cast another person's phone had started on the Chromecast, the page
+  stopped its cast, the TV went home at once, and Chrome still offered "Stop casting" for the device
+  and would not cast to it again.
+- **Cause:** Chrome's media router keeps one route per Cast session it knows, and removes a route
+  only when the receiver says the session was removed or when a page asks for a stop. Its log
+  (`chrome://media-router-internals`) showed "Adding non-local route" for the other sender's cast,
+  then the page's launch as a second route, then "Session removed by the receiver" for the non-local
+  one only. Chrome's source says why: in `chrome/browser/media/router/providers/cast/cast_activity_manager.cc`,
+  `LaunchSession` sets `pending_activity_removal_` to the activity already on the device, assuming
+  the receiver's next `OnSessionRemoved` is for it, as a launch of another application replaces the
+  one running. Joining the same running application removes nothing, so the removal that comes
+  later, as the receiver application stops, takes the non-local route and leaves the page's
+  launched one for good. A leave (`endSession(false)`, `HandleLeaveSession` in `cast_activity.cc`)
+  only detaches the page's client and never removes a route. A plain launch with nothing running
+  before is cleaned up correctly when the receiver stops.
+- **What we do:** a receiver that would stop asks the page that sent its `done` to stop it
+  (`stopMe`), and the page, hearing it within a second, ends the session with `endSession(true)`,
+  a stop Chrome removes the page's route for; the receiver stops itself two seconds later if no page
+  did (D685; `web/apps/cast-receiver/src/regular-cast.ts`, `web/apps/web/src/cast-sdk.ts`'s
+  `CastChannel.finish`; their tests `regular-cast.test.ts` and `cast-sdk.test.ts`, "a Cast session
+  whose receiver asks the page to stop it"). Where the receiver stays for another sender the page
+  still leaves, never stopping another's cast (D661). The page also keeps each session it finished
+  with, answered once the SDK says `SESSION_ENDED` or after its waits; before it asks for a session,
+  a session it finished with that the context still holds as current is waited on, and left again
+  where it is still held (`leaveHeldSession`; `cast-sdk.test.ts`, "a Cast session the page left").
+  Not covered: the entry Chrome keeps for a page that left while the receiver stayed for another
+  sender, and for a cast that failed after joining (D685 §4).
 - **Evidence:** the owner's report on staging, 2026-12-09 (the plan
   `navigation-and-widgets-answers-2026-10-27.md`, "a second person's cast to a Chromecast already
-  casting never starts", item 5).
+  casting never starts", item 5); VQ482's rounds 2 and 3 (2026-12-12), with Chrome's
+  `chrome://media-router-internals` log and its source read against it.
 
 ### Chrome on Android keeps a Cast session that can no longer send once the phone's network has come back
 

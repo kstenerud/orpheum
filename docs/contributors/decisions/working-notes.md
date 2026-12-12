@@ -36628,7 +36628,8 @@ it, but stopping the application ends every sender's.
 
 **Status:** decided. It has code: `CastChannel.finish` in `web/apps/web/src/cast-sdk.ts`,
 `finishQuietly` and its callers in `web/apps/web/src/google-cast.ts`, and `RegularCasts` in
-`web/apps/cast-receiver/src/regular-cast.ts`.
+`web/apps/cast-receiver/src/regular-cast.ts`. §1's leave and §2's stop are amended by D685: where
+the receiver would stop, it asks its sender to stop it, and stops itself two seconds later.
 
 1. **The page never stops the receiver application at a cast's end.** Wherever it was finished
    with a Cast session (its cast over by the server's word, a cast given up or failed while it was
@@ -37948,6 +37949,16 @@ page's own stayed for good. A leave never removes an entry; only a stop the page
    another sender, and for a cast that failed after joining; the older receiver of D661 §4 is
    stopped as before.
 
-**Proven by:** written with the build.
+**Proven by:**
+- 1: `web/apps/cast-receiver/src/regular-cast.test.ts` ("answers stopMe for the device it serves,
+  its cast stopped at once, and stops itself only 2 s later"; "answers stopMe naming no device at a
+  done naming none while it takes no cast"; "asks each sender done in the 2 s but stops itself
+  once"; "stays where it serves another device", which answers nothing)
+- 2: `web/apps/web/src/cast-sdk.test.ts` ("is stopped as the receiver asks within the second for the
+  device the page named, and waited on before the next request"; "is stopped at any stopMe where the
+  page named no device"; "is left, not stopped, at a stopMe for another device, or at none within the
+  second"); `web/apps/web/src/google-cast.test.tsx` (the page whose cast another took leaves, D661)
 
-**Status:** Decided 2026-12-12.
+**Status:** Decided 2026-12-12. It has code: `RegularCasts.done` in
+`web/apps/cast-receiver/src/regular-cast.ts`, and `CastChannel.finish` (`receiverAnswerToDone`) in
+`web/apps/web/src/cast-sdk.ts`.

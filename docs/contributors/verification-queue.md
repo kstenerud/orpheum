@@ -5414,6 +5414,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
   the Mac's (`receiverGone`), as it should. The first fault did not recur; the second (Chrome
   keeping an entry after a page gives up) was not met, no cast having failed. Staging's log: the
   lead's cache, `vq482/round3.log`.
+  **After round 3: Chrome kept the page's entry after its stop.** The owner stopped the Mac's cast
+  from the page; the television went home at once, yet Chrome still offered "Stop casting" for the
+  device and would not cast to it again. Chrome's `chrome://media-router-internals` log and its
+  source give the cause: a launch that joins an application another sender started leaves the
+  page's route to be removed by nothing but a stop the page asks for (idiosyncrasies.md, "Chrome on
+  a computer may keep a Cast session its page left, and casts again only once it is stopped").
+  D685 is built: a receiver that would stop asks its sender to stop it (`stopMe`), and the page
+  stops the session with `endSession(true)`. The next round checks that a stop after a takeover
+  leaves no entry in Chrome's Cast menu or its chooser, and that the page can cast again at once.
 - [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed

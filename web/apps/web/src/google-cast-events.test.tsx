@@ -63,8 +63,9 @@ describe("a cast to a Google Cast device that fails (VQ482)", () => {
     expect(sent).toHaveLength(1);
     const [line, whatFailed] = sent[0] ?? ["", undefined];
     expect(line).toContain("did not say it was ready in time");
+    // The page's done is noted at once, its leave only once no stopMe came within a second (D685).
     expect(whatFailed).toMatch(
-      /^cast events, ms from the ask: .*\+0 request; .*\+0 current s\d+; .*listen s\d+; .*sent guest s\d+; .*leave s\d+/u,
+      /^cast events, ms from the ask: .*\+0 request; .*\+0 current s\d+; .*listen s\d+; .*sent guest s\d+; .*done s\d+/u,
     );
     expect(whatFailed).not.toContain(grant);
   });
@@ -80,9 +81,11 @@ describe("a cast to a Google Cast device that fails (VQ482)", () => {
     await vi.waitFor(() => {
       expect(device.sent).toHaveLength(1);
     });
+    vi.useFakeTimers();
     device.say({ type: "failed", reason: "the core refused the device's live connection" });
     reportFailure(await failure);
-    expect(sent[0]?.[1]).toMatch(/heard failed s\d+; .*leave s\d+/u);
+    // The page's done is noted at once, its leave only once no stopMe came within a second (D685).
+    expect(sent[0]?.[1]).toMatch(/heard failed s\d+; .*done s\d+/u);
     expect(sent[0]?.[1]).not.toContain("refused");
   });
 });

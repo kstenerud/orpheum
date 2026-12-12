@@ -174,11 +174,17 @@ describe("a Cast session the page has without the picker", () => {
 
 /**
  * Puts a Cast context on the page's globals holding session as its current one, whose leave
- * (endSession(false)) Chrome takes only at the takesAt'th asking, ending it with SESSION_ENDED; told
- * is each call made of it, in order.
+ * (endSession(false)) Chrome takes only at the takesAt'th asking, and whose stop (endSession(true))
+ * at once, ending it with SESSION_ENDED; told is each call made of it, in order; say has its
+ * receiver send text on its namespace.
  */
-function givenAHeldSession(takesAt: number): { session: object; told: string[] } {
+function givenAHeldSession(takesAt: number): {
+  session: object;
+  told: string[];
+  say: (text: string) => void;
+} {
   const listeners: ((event: unknown) => void)[] = [];
+  const messageListeners: ((namespace: unknown, text: unknown) => void)[] = [];
   const told: string[] = [];
   let current: unknown;
   let leaves = 0;
@@ -187,10 +193,22 @@ function givenAHeldSession(takesAt: number): { session: object; told: string[] }
     sendMessage: async () => {
       await Promise.resolve();
     },
+    addMessageListener: (
+      _namespace: unknown,
+      listener: (namespace: unknown, text: unknown) => void,
+    ) => {
+      messageListeners.push(listener);
+    },
+    removeMessageListener: (
+      _namespace: unknown,
+      listener: (namespace: unknown, text: unknown) => void,
+    ) => {
+      messageListeners.splice(messageListeners.indexOf(listener), 1);
+    },
     endSession: (isStopping: boolean) => {
       told.push(`endSession(${String(isStopping)})`);
-      leaves += 1;
-      if (leaves === takesAt) {
+      leaves += isStopping ? 0 : 1;
+      if (isStopping || leaves === takesAt) {
         current = null;
         for (const listener of [...listeners]) {
           listener({ sessionState: "SESSION_ENDED" });
@@ -231,30 +249,90 @@ function givenAHeldSession(takesAt: number): { session: object; told: string[] }
       },
     },
   });
-  return { session, told };
+  return {
+    session,
+    told,
+    say: (text) => {
+      for (const listener of [...messageListeners]) {
+        listener("urn:x-cast:test", text);
+      }
+    },
+  };
 }
 
 describe("a Cast session the page left", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("is left again before the next request where Chrome still holds it, without stopping its receiver", async () => {
     // The owner's Mac, 2026-12-09: Chrome kept the session its page had given up on, and the page
     // could cast again only once the owner stopped it in Chrome's own menu.
     vi.useFakeTimers();
-    try {
-      const { session, told } = givenAHeldSession(2);
-      channelOf(session, "urn:x-cast:test").finish(undefined);
-      const opened = openCastSession("ABCD1234");
-      await vi.advanceTimersByTimeAsync(1000);
-      await opened;
-      expect(told).toEqual(["endSession(false)", "endSession(false)", "requestSession"]);
-    } finally {
-      vi.useRealTimers();
-    }
+    const { session, told } = givenAHeldSession(2);
+    channelOf(session, "urn:x-cast:test").finish(undefined);
+    const opened = openCastSession("ABCD1234");
+    // A second for the receiver's stopMe, none heard (D685 §2), then a second for the leave.
+    await vi.advanceTimersByTimeAsync(2000);
+    await opened;
+    expect(told).toEqual(["endSession(false)", "endSession(false)", "requestSession"]);
   });
 
   it("is waited on to end before the next request, and not left twice where its leave took", async () => {
+    vi.useFakeTimers();
     const { session, told } = givenAHeldSession(1);
     channelOf(session, "urn:x-cast:test").finish(undefined);
-    await openCastSession("ABCD1234");
+    const opened = openCastSession("ABCD1234");
+    await vi.advanceTimersByTimeAsync(1000);
+    await opened;
     expect(told).toEqual(["endSession(false)", "requestSession"]);
+  });
+});
+
+describe("a Cast session whose receiver asks the page to stop it (D685)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is stopped as the receiver asks within the second for the device the page named, and waited on before the next request", async () => {
+    vi.useFakeTimers();
+    beginCastAttempt();
+    const { session, told, say } = givenAHeldSession(1);
+    channelOf(session, "urn:x-cast:test").finish(12);
+    const opened = openCastSession("ABCD1234");
+    await vi.advanceTimersByTimeAsync(999);
+    expect(told).toEqual([]);
+    say(JSON.stringify({ type: "stopMe", deviceId: 12 }));
+    await vi.advanceTimersByTimeAsync(0);
+    await opened;
+    expect(told).toEqual(["endSession(true)", "requestSession"]);
+    expect(castAttemptEventsText()).toMatch(/done s\d+; .*stop s\d+/u);
+    expect(castAttemptEventsText()).not.toMatch(/leave s\d+/u);
+  });
+
+  it("is stopped at any stopMe where the page named no device", async () => {
+    vi.useFakeTimers();
+    const { session, told, say } = givenAHeldSession(1);
+    channelOf(session, "urn:x-cast:test").finish(undefined);
+    say(JSON.stringify({ type: "stopMe", deviceId: 14 }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(told).toEqual(["endSession(true)"]);
+  });
+
+  it("is left, not stopped, at a stopMe for another device, or at none within the second", async () => {
+    vi.useFakeTimers();
+    beginCastAttempt();
+    const { session, told, say } = givenAHeldSession(1);
+    channelOf(session, "urn:x-cast:test").finish(12);
+    say(JSON.stringify({ type: "stopMe", deviceId: 14 }));
+    await vi.advanceTimersByTimeAsync(999);
+    expect(told).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(told).toEqual(["endSession(false)"]);
+    // A stopMe heard after the second stops nothing.
+    say(JSON.stringify({ type: "stopMe", deviceId: 12 }));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(told).toEqual(["endSession(false)"]);
+    expect(castAttemptEventsText()).toMatch(/leave s\d+/u);
   });
 });
