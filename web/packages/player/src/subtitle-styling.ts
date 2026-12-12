@@ -8,6 +8,7 @@ import {
   sectionLines,
   transformTag,
 } from "./ass-text.ts";
+import { isLevel, pivotOf, rotationOf, type LineTurn } from "./line-turn.ts";
 import {
   lineLookOf,
   marginOf,
@@ -54,13 +55,16 @@ function formatOf(line: string): string[] | undefined {
  * it; when it does not, the browser's own captions show it (D611). This is the one place the rule
  * lives. It matters when any Dialogue carries an override tag other than plain emphasis
  * (`plainTag`), when the Dialogues use more than one style, or when one has margins of its own or an
- * effect. The styles' own definitions are not read. A subtitle FFmpeg converted from SubRip or WebVTT
+ * effect, or uses a style whose Angle turns it; the styles' other fields are not read. A subtitle FFmpeg converted from SubRip or WebVTT
  * is plain unless its source placed (`{\an8}`) or coloured (`<font color>`) a line. Text this cannot
  * read matters, so JASSUB keeps it.
  */
 export function doesStylingMatter(assText: string): boolean {
   let format: string[] | undefined;
   const styles = new Set<string>();
+  const turnedStyles = new Set(
+    [...stylesOf(assText)].filter(([, style]) => !isLevel(style.angle)).map(([name]) => name),
+  );
   for (const line of sectionLines(assText, "[events]")) {
     const kind = kindOf(line);
     if (kind === "format") {
@@ -70,7 +74,7 @@ export function doesStylingMatter(assText: string): boolean {
       }
     } else if (kind === "dialogue") {
       const fields = format === undefined ? undefined : fieldsOf(line, format);
-      if (fields === undefined || isStyledEvent(fields, styles)) {
+      if (fields === undefined || isStyledEvent(fields, { styles, turnedStyles })) {
         return true;
       }
     }
@@ -79,12 +83,22 @@ export function doesStylingMatter(assText: string): boolean {
 }
 
 /**
- * Whether one Dialogue's styling matters, styles holding those the Dialogues before it used: it adds
- * its own.
+ * Whether one Dialogue's styling matters, track.styles holding those the Dialogues before it used: it
+ * adds its own. A style in track.turnedStyles turns its lines, so it matters alone. A `\frz`
+ * or `\org` tag is not plain emphasis, so `hasStyledTag` already counts it.
  */
-function isStyledEvent(fields: ReadonlyMap<string, string>, styles: Set<string>): boolean {
-  styles.add((fields.get("style") ?? "").replace(/^\*/, ""));
-  return styles.size > 1 || hasPlacement(fields) || hasStyledTag(fields.get("text") ?? "");
+function isStyledEvent(
+  fields: ReadonlyMap<string, string>,
+  track: { readonly styles: Set<string>; readonly turnedStyles: ReadonlySet<string> },
+): boolean {
+  const style = (fields.get("style") ?? "").replace(/^\*/, "");
+  track.styles.add(style);
+  return (
+    track.styles.size > 1 ||
+    track.turnedStyles.has(style) ||
+    hasPlacement(fields) ||
+    hasStyledTag(fields.get("text") ?? "")
+  );
 }
 
 /** Where a placed line stands, by `\pos` or by its alignment (D659), and which of its points is there. */
@@ -113,7 +127,7 @@ interface ShownWindow {
  * How Simple draws a line (D616 §3): left out, or drawn otherwise than every line is. A drawn line is
  * at its place (`at`) or, undefined, at the foot; and it shows only within its window (`shown`, D653)
  * or, undefined, for its whole time; in its file's colours (`look`, D656) or, with none, the
- * caption's own. A line in no SimpleLines is drawn as the page's caption draws every line, at the
+ * caption's own; and turned about the screen's axis by `turn` or, undefined, level. A line in no SimpleLines is drawn as the page's caption draws every line, at the
  * foot of the picture for its whole time, in the caption's colours.
  */
 export type SimpleLine =
@@ -123,6 +137,7 @@ export type SimpleLine =
       readonly at: PlacedLine | undefined;
       readonly shown: ShownWindow | undefined;
       readonly look?: LineLook;
+      readonly turn?: LineTurn;
     };
 
 /**
@@ -288,7 +303,8 @@ function tagsOf(text: string): string[] {
  * scroll; at its place when placed by `\pos` or `\move`, its first, as libass takes it; where its
  * alignment puts it when that is not the bottom's middle (`alignedPlaceOf`, D659); and shown only
  * while its first fade and its alpha's transforms say it is seen (D653, D654), left out when that is
- * never; and in its style's colours as its tags change them, when track has read its style (D656).
+ * never; in its style's colours as its tags change them, when track has read its style (D656); and
+ * turned by its rotation about the screen's axis.
  */
 function simpleLineOf(
   fields: ReadonlyMap<string, string>,
@@ -304,27 +320,50 @@ function simpleLineOf(
   if (shown === "never") {
     return { kind: "leftOut" };
   }
-  const { at, look } = placeAndLookOf(fields, read, track);
-  if (at === undefined && shown === undefined && look === undefined) {
+  return drawnLineOf({ ...placeAndLookOf(fields, read, track), shown });
+}
+
+/** A line drawn so, or undefined for one drawn as at the foot, plain, for its whole time. */
+function drawnLineOf(line: {
+  readonly at: PlacedLine | undefined;
+  readonly shown: ShownWindow | undefined;
+  readonly look: LineLook | undefined;
+  readonly turn: LineTurn | undefined;
+}): SimpleLine | undefined {
+  const { at, shown, look, turn } = line;
+  if (at === undefined && shown === undefined && look === undefined && turn === undefined) {
     return undefined;
   }
-  return { kind: "drawn", at, shown, ...(look === undefined ? {} : { look }) };
+  return {
+    kind: "drawn",
+    at,
+    shown,
+    ...(look === undefined ? {} : { look }),
+    ...(turn === undefined ? {} : { turn }),
+  };
 }
 
 /**
  * Where a Dialogue stands, its tags read, and how it looks, by its style in track: at its `\pos` or
  * `\move` as a share of the frame, else where its alignment puts it (D659), its first `\an`, else its
  * style's, else 2, undefined for at the foot; in its style's colours as its tags change them (D656),
- * undefined for a style whose colours are not read.
+ * undefined for a style whose colours are not read; turned by its `\frz` or `\fr`, else its style's
+ * Angle, about its `\org` as a share of the frame, undefined for level.
  */
 function placeAndLookOf(
   fields: ReadonlyMap<string, string>,
   read: {
     readonly place: { readonly x: number; readonly y: number } | undefined;
     readonly alignment: number | undefined;
+    readonly rotation: number | undefined;
+    readonly pivot: { readonly x: number; readonly y: number } | undefined;
   },
   track: ReadTrack,
-): { readonly at: PlacedLine | undefined; readonly look: LineLook | undefined } {
+): {
+  readonly at: PlacedLine | undefined;
+  readonly look: LineLook | undefined;
+  readonly turn: LineTurn | undefined;
+} {
   const style = styleOf(fields, track.styles);
   const look =
     style?.colours === undefined ? undefined : lineLookOf(fields.get("text") ?? "", style.colours);
@@ -334,7 +373,31 @@ function placeAndLookOf(
     read.place === undefined
       ? alignedPlaceOf(alignment, marginsOf(fields, style), frame)
       : { x: read.place.x / frame.width, y: read.place.y / frame.height, alignment };
-  return { at, look };
+  return { at, look, turn: turnOf(read, style?.angle ?? 0, frame) };
+}
+
+/**
+ * How a Dialogue turns, its tags read: by its `\frz` or `\fr`, else its style's angle, about its
+ * `\org` as a share of frame; undefined for level.
+ */
+function turnOf(
+  read: {
+    readonly rotation: number | undefined;
+    readonly pivot: { readonly x: number; readonly y: number } | undefined;
+  },
+  angle: number,
+  frame: { readonly width: number; readonly height: number },
+): LineTurn | undefined {
+  const degrees = read.rotation ?? angle;
+  if (isLevel(degrees)) {
+    return undefined;
+  }
+  const { pivot } = read;
+  return {
+    degrees,
+    pivot:
+      pivot === undefined ? undefined : { x: pivot.x / frame.width, y: pivot.y / frame.height },
+  };
 }
 
 /**
@@ -408,8 +471,10 @@ function alignmentOf(tag: string): number | undefined {
  * What a Dialogue's tags say Simple does with it (D616 §3, D653), the line durationSeconds long:
  * "leftOut" for a tag that leaves it out; otherwise its first `\pos` or `\move` place, in the script's
  * frame, its first `\an` or `\a` alignment, undefined where it names none, so its style's holds (D659), and
- * when it is seen: within its first fade's window, and while its alpha's transforms show it (D654).
- * Tags inside a transform are read only for its alpha.
+ * when it is seen: within its first fade's window, and while its alpha's transforms show it (D654);
+ * and how it turns about the screen's axis: its first `\org`, as libass takes it, and the last
+ * `\frz` or `\fr` of the blocks before its first words (`rotationBeforeWordsOf`). Tags inside a
+ * transform are read only for its alpha, so an animated rotation is not drawn.
  */
 function tagsReadOf(
   fields: ReadonlyMap<string, string>,
@@ -419,20 +484,25 @@ function tagsReadOf(
   | {
       readonly place: { readonly x: number; readonly y: number } | undefined;
       readonly alignment: number | undefined;
+      readonly rotation: number | undefined;
+      readonly pivot: { readonly x: number; readonly y: number } | undefined;
       readonly seen: ShownWindow;
     } {
   const text = fields.get("text") ?? "";
   let place: { x: number; y: number } | undefined;
   let alignment: number | undefined;
+  let pivot: { readonly x: number; readonly y: number } | undefined;
   // The first fade's window, its whole time for a `\fad`, so a later fade changes nothing.
   let faded: ShownWindow | undefined;
   let isTransparent = false;
-  for (const tag of tagsOf(text.replace(transformTag, ""))) {
+  const untransformed = text.replace(transformTag, "");
+  for (const tag of tagsOf(untransformed)) {
     if (leftOutTag.test(tag)) {
       return "leftOut";
     }
     place ??= placeOf(tag);
     alignment ??= alignmentOf(tag);
+    pivot ??= pivotOf(tag);
     faded ??= fadeWindowOf(tag, durationSeconds);
     isTransparent = isTransparentBy(tag) ?? isTransparent;
   }
@@ -440,7 +510,20 @@ function tagsReadOf(
     faded ?? { from: 0, until: durationSeconds },
     revealedOf(text, isTransparent, durationSeconds),
   );
-  return { place, alignment, seen };
+  return { place, alignment, rotation: rotationBeforeWordsOf(untransformed), pivot, seen };
+}
+
+/**
+ * A line's rotation about the screen's axis, its transforms taken out: the last `\frz` or `\fr`
+ * in the override blocks before its first words, undefined for none. libass applies a rotation to
+ * the run of words after it, so a line could turn part by part; Simple draws a line as one element,
+ * turned one way, the way its first words are.
+ */
+function rotationBeforeWordsOf(text: string): number | undefined {
+  const blocksBeforeWords = /^(?:\{[^}]*\})*/.exec(text)?.[0] ?? "";
+  return tagsOf(blocksBeforeWords)
+    .map(rotationOf)
+    .findLast((rotation) => rotation !== undefined);
 }
 
 /** The place a `\pos` or `\move` tag puts a line at, its first point, or undefined for another tag. */
@@ -512,7 +595,8 @@ function frameOf(assText: string): Frame {
  * that fades by `\fade`, or is revealed or hidden by a transform of its alpha, shown only from the
  * start of its fade-in or reveal until the end of its fade-out or hide (D653, D654); and each that
  * is a drawing left out; and each of a style whose colours are read, drawn in them as its tags
- * before its words change them (D656). Every other line is drawn as the page's caption draws a
+ * before its words change them (D656); and each turned about the screen's axis by its rotation or
+ * its style's Angle. Every other line is drawn as the page's caption draws a
  * plain track's, as is a line this cannot read.
  */
 export function simpleLinesOf(assText: string): SimpleLines {

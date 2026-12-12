@@ -524,8 +524,8 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
 - **A track whose styling does not matter is drawn by the page as text, never by JASSUB, wherever
   the browser has text tracks** (`src/subtitle-styling.ts`, `src/subtitles.ts`,
   `src/page-caption.ts`, D611, D612): one rule, `doesStylingMatter`, reads the ASS text: an
-  override tag other than plain emphasis, more than one style, an event's own margins or effect, or
-  text it cannot read keep JASSUB; anything else (SubRip and WebVTT as FFmpeg converts them, unless
+  override tag other than plain emphasis, more than one style, a style whose `Angle` turns its
+  lines, an event's own margins or effect, or text it cannot read keep JASSUB; anything else (SubRip and WebVTT as FFmpeg converts them, unless
   placed or coloured) is a small element beside the video showing the active cues of its WebVTT
   `<track>`, which stays `hidden`, with the offset applied; never the cue's text as markup. It
   stands against the picture's own rectangle, a margin above its foot, and above the page's
@@ -591,6 +591,17 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   colour. The fading lines' timer waits for the next syllable too, and a seek, pause, play or change
   of rate lights the right ones at once from `currentTime`; none waits while paused.
   `subtitle-styling.test.ts`, `page-caption.test.ts`.
+- **Simple turns a line about the screen's axis by its file's rotation, once, as it is drawn** (D687)
+  (`SimpleLine`'s `turn`, `src/line-turn.ts`, `placedLineIn` in `src/page-caption.ts`): its
+  degrees are the last `\frz` or `\fr` in the blocks before its first words, else its style's
+  `Angle`, counter-clockwise as ASS has them (CSS's `rotate()` negated); `\frx` and `\fry`, which
+  tilt it out of the screen, and any rotation inside a `\t(` are not drawn. A placed line turns
+  about its own point (`transform: rotate(…) translate(…)`, `transform-origin` that point, the
+  element's top left corner) or its first `\org`'s, and is kept on the picture and clear of others
+  by the upright box it takes turned; a line at the foot turns about its bottom's middle and stacks
+  by its level box. A level line's transform is as before, with no origin of its own. A track whose
+  only styling is a turned style counts as styled (`doesStylingMatter`). `subtitle-styling.test.ts`,
+  `page-caption-turn.test.ts`.
 
 ## Read before changing
 

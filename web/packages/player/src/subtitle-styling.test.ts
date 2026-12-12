@@ -703,3 +703,69 @@ describe("where Simple stands a line by its alignment (D659)", () => {
     expect(atOf(track, "Put")).toEqual({ x: 0.5, y: 0.5, alignment: 8 });
   });
 });
+
+describe("how Simple turns a line about the screen's axis", () => {
+  /** A track whose Default style turns by angle degrees, with these events. */
+  const turnedWith = (angle: number, ...events: string[]): string =>
+    convertedWith(...events).replace(
+      "100,100,0,0,1,1,0,2,10,10,10,1",
+      `100,100,0,${String(angle)},1,1,0,2,10,10,10,1`,
+    );
+  /** How Simple turns the line of words, 1.5 s long: undefined for level. */
+  const turnOf = (track: string, words: string): unknown => {
+    const line = simpleLinesOf(track).get(simpleLineKey(150, words));
+    return line?.kind === "drawn" ? line.turn : line;
+  };
+
+  it("turns a line by its style's Angle, about its own point, though nothing else draws it apart", () => {
+    const track = turnedWith(90, said("{\\pos(192,144)}A sign"), said("Spoken aside"));
+    expect(turnOf(track, "A sign")).toEqual({ degrees: 90, pivot: undefined });
+    // At the foot, its whole time: listed for its turn.
+    const aside = simpleLinesOf(track).get(simpleLineKey(150, "Spoken aside"));
+    expect(whereAndWhen(aside)).toBeUndefined();
+    expect(turnOf(track, "Spoken aside")).toEqual({ degrees: 90, pivot: undefined });
+  });
+
+  it("takes a line's \\frz or \\fr over its style's Angle, the last before its first words", () => {
+    const track = turnedWith(
+      30,
+      said("{\\pos(192,144)\\frz-45}A sign"),
+      said("{\\fr15}{\\an8\\frz90}Second sign"),
+      said("{\\frz0}Level sign"),
+      said("{\\frz20}Early{\\frz60} late"),
+    );
+    expect(turnOf(track, "A sign")).toEqual({ degrees: -45, pivot: undefined });
+    expect(turnOf(track, "Second sign")).toEqual({ degrees: 90, pivot: undefined });
+    expect(turnOf(track, "Level sign")).toBeUndefined();
+    expect(turnOf(track, "Early late")).toEqual({ degrees: 20, pivot: undefined });
+  });
+
+  it("turns a line about its \\org, a share of the script's frame", () => {
+    const track = convertedWith(said("{\\pos(192,144)\\org(96,72)\\frz90}A sign"));
+    expect(turnOf(track, "A sign")).toEqual({ degrees: 90, pivot: { x: 0.25, y: 0.25 } });
+  });
+
+  it("leaves a line tilted out of the screen by \\frx or \\fry as without them", () => {
+    const track = convertedWith(
+      said("{\\pos(192,144)\\frx40\\fry30}A sign"),
+      said("{\\frx40\\fry30}Spoken"),
+    );
+    expect(turnOf(track, "A sign")).toBeUndefined();
+    expect(whereAndWhen(simpleLinesOf(track).get(simpleLineKey(150, "Spoken")))).toBeUndefined();
+  });
+
+  it("does not draw a rotation that changes as the line shows: it keeps the one outside its transform", () => {
+    const track = convertedWith(
+      said("{\\pos(192,144)\\t(0,500,\\frz90)}A sign"),
+      said("{\\pos(192,144)\\frz10\\t(0,500,\\frz90)}Second sign"),
+    );
+    expect(turnOf(track, "A sign")).toBeUndefined();
+    expect(turnOf(track, "Second sign")).toEqual({ degrees: 10, pivot: undefined });
+  });
+
+  it("counts a turned style as styling that matters, alone", () => {
+    expect(doesStylingMatter(turnedWith(90, said("Plain words")))).toBe(true);
+    expect(doesStylingMatter(turnedWith(360, said("Plain words")))).toBe(false);
+    expect(doesStylingMatter(convertedWith(said("{\\frz90}Plain words")))).toBe(true);
+  });
+});

@@ -28,13 +28,15 @@ interface Margins {
 }
 
 /**
- * What Simple draws a style's lines by: its colours (D656), undefined where they cannot be read; and
- * its alignment, by `\an`'s numbering, a numeric keypad's, and its margins (D659).
+ * What Simple draws a style's lines by: its colours (D656), undefined where they cannot be read; its
+ * alignment, by `\an`'s numbering, a numeric keypad's, and its margins (D659); and its Angle, the
+ * degrees its lines turn about the screen's axis, counter-clockwise, 0 where it names none.
  */
 export interface TrackStyle {
   readonly colours: StyleColours | undefined;
   readonly alignment: number;
   readonly margins: Margins;
+  readonly angle: number;
 }
 
 /** A track's styles, by each style's name. */
@@ -145,10 +147,16 @@ function alignmentOf(value: string | undefined, isSsa: boolean): number {
   return Number.isInteger(named) && named >= 1 && named <= 9 ? named : 2;
 }
 
+/** A style's Angle, in degrees counter-clockwise; 0 where it names none or one that is not. */
+function angleOf(value: string | undefined): number {
+  const angle = Number((value ?? "").trim());
+  return Number.isFinite(angle) ? angle : 0;
+}
+
 /**
  * A track's styles (D656 §1, D659), read from its [V4+ Styles] section (or an SSA script's
  * [V4 Styles]) by its Format line, as the Events are read: each one's colours, undefined where they
- * cannot be read, its alignment and its margins; of two of one name the later stands, as libass
+ * cannot be read, its alignment, its margins and its angle; of two of one name the later stands, as libass
  * takes it.
  */
 export function stylesOf(assText: string): Styles {
@@ -170,6 +178,7 @@ export function stylesOf(assText: string): Styles {
             right: marginOf(fields.get("marginr")),
             vertical: marginOf(fields.get("marginv")),
           },
+          angle: angleOf(fields.get("angle")),
         });
       }
     }

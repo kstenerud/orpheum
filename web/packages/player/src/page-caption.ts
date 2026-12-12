@@ -8,6 +8,7 @@ import {
   type SimpleLines,
 } from "./subtitle-styling.ts";
 import { karaokeLineOf, lightKaraokeAt, type KaraokeLine } from "./karaoke-caption.ts";
+import { cssRotationOf, turnedBoxOf, type LineTurn } from "./line-turn.ts";
 
 /** A width and a height, in CSS px. */
 export interface Size {
@@ -128,6 +129,8 @@ const mostPlacedLines = 8;
 interface PlacedCaptionLine {
   readonly element: HTMLElement;
   readonly at: PlacedLine;
+  /** How it turns about the screen's axis; undefined for level. */
+  readonly turn: LineTurn | undefined;
 }
 
 /**
@@ -276,6 +279,12 @@ function lineOf(
     line.style.color = colours.text;
     line.style.textShadow = edgeIn(colours.outline);
   }
+  if (drawn?.kind === "drawn" && drawn.at === undefined && drawn.turn !== undefined) {
+    // At the foot, turned about its bottom's middle once, as it is made, and stacked with the other
+    // lines there by its level box, as before: the simplest, and a turned line at the foot is rare.
+    line.style.transform = cssRotationOf(drawn.turn.degrees);
+    line.style.transformOrigin = "50% 100%";
+  }
   return line;
 }
 
@@ -296,10 +305,10 @@ function addLine(lines: CueLines, line: HTMLElement, cue: SimpleCue | undefined)
     lines.karaoke.push(lit);
   }
   if (drawn?.kind === "drawn" && drawn.at !== undefined) {
-    lines.placed.push({ element: line, at: drawn.at });
-  } else {
-    lines.atFoot.push(line);
+    lines.placed.push({ element: line, at: drawn.at, turn: drawn.turn });
+    return;
   }
+  lines.atFoot.push(line);
 }
 
 /**
@@ -309,17 +318,53 @@ function addLine(lines: CueLines, line: HTMLElement, cue: SimpleCue | undefined)
  * property, which the Chromecast's Chrome 90 has not: there a placed line kept its class's move and
  * stood a line's height above its point, its top line off the screen (the lead's Chromecast,
  * 2026-12-09).
+ *
+ * A line with turn turns about the screen's axis, once, as it is placed: a `rotate()` before
+ * the move, so the move stands its point at the element's top left corner first and the turn then
+ * turns the box about its transform origin, which is that corner, the point, or with `\org` that
+ * point, from the corner. A level line's transform is the move alone, and it has no origin of its own.
  */
 export function placedLineIn(
   shown: Rectangle,
   at: PlacedLine,
-): { readonly left: number; readonly top: number; readonly transform: string } {
+  turn?: LineTurn,
+): {
+  readonly left: number;
+  readonly top: number;
+  readonly transform: string;
+  readonly transformOrigin?: string;
+} {
   const moved = movedFromPoint(at.alignment);
+  const left = shown.left + at.x * shown.width;
+  const top = shown.top + at.y * shown.height;
+  const move = `translate(${String(moved.across * 100)}%, ${String(moved.down * 100)}%)`;
+  if (turn === undefined) {
+    return { left, top, transform: move };
+  }
+  const pivot = pivotIn(shown, { left, top }, turn);
   return {
-    left: shown.left + at.x * shown.width,
-    top: shown.top + at.y * shown.height,
-    transform: `translate(${String(moved.across * 100)}%, ${String(moved.down * 100)}%)`,
+    left,
+    top,
+    transform: `${cssRotationOf(turn.degrees)} ${move}`,
+    transformOrigin: `${String(pivot.left - left)}px ${String(pivot.top - top)}px`,
   };
+}
+
+/**
+ * The point a placed line turns about, in CSS px in the video's box: its `\org`'s on the
+ * picture shown, else its own point.
+ */
+function pivotIn(
+  shown: Rectangle,
+  point: { readonly left: number; readonly top: number },
+  turn: LineTurn,
+): { readonly left: number; readonly top: number } {
+  return turn.pivot === undefined
+    ? point
+    : {
+        left: shown.left + turn.pivot.x * shown.width,
+        top: shown.top + turn.pivot.y * shown.height,
+      };
 }
 
 /**
@@ -422,10 +467,13 @@ function placeLines(
 ): void {
   const putSoFar: Rectangle[] = shown.foot === undefined ? [] : [shown.foot];
   for (const line of placed) {
-    const point = placedLineIn(shown, line.at);
+    const point = placedLineIn(shown, line.at, line.turn);
     // The class's own move, either property's, gives way to the line's.
     line.element.style.translate = "none";
     line.element.style.transform = point.transform;
+    if (point.transformOrigin !== undefined) {
+      line.element.style.transformOrigin = point.transformOrigin;
+    }
     line.element.style.width = "max-content";
     line.element.style.maxWidth = `${String(shown.width)}px`;
     line.element.style.fontSize = `${String(shown.fontSize)}px`;
@@ -433,12 +481,18 @@ function placeLines(
     const width = line.element.offsetWidth;
     const height = line.element.offsetHeight;
     const moved = movedFromPoint(line.at.alignment);
-    const byPoint = {
+    const level = {
       left: point.left + moved.across * width,
       top: point.top + moved.down * height,
       width,
       height,
     };
+    // A turned line is kept on the picture and clear by the upright box it takes turned; its
+    // moves carry its pivot with it.
+    const byPoint =
+      line.turn === undefined
+        ? level
+        : turnedBoxOf(level, pivotIn(shown, point, line.turn), line.turn.degrees);
     const onto = movedOntoPicture(shown, byPoint);
     const box = { ...byPoint, left: byPoint.left + onto.across, top: byPoint.top + onto.down };
     const down = onto.down + clearedOf({ box, isUpward: line.at.alignment <= 3 }, putSoFar, shown);
@@ -468,7 +522,7 @@ function drawLines(
     own.className = `${caption.className} ${caption.className}--placed`;
     own.setAttribute("aria-hidden", "true");
     own.append(line.element);
-    return { element: own, at: line.at };
+    return { element: own, at: line.at, turn: line.turn };
   });
   caption.after(...placed.map((line) => line.element));
   return placed;
