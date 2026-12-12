@@ -201,6 +201,9 @@ Each is the owner's to accept, change or refuse.
     `kept-page-rows`' second test.
 13. **A changed or new browser test runs five times, once under a slowed CPU, before its commit
     is taken** (in revert-red's browser part, which already runs it).
+    **Not built (the owner, 2026-12-12: "go with your recommendations").** None of the three reds
+    of 2026-12-12 varies between repeats on this machine, and T6's lint refuses the commonest
+    cause of a browser-mode test that varies. It is taken up again when one is seen to vary here.
 
 ## 6. What I would not do
 
