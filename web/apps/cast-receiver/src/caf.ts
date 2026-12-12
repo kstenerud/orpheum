@@ -35,17 +35,35 @@ function call(holder: unknown, name: string, ...methodArguments: readonly unknow
 export interface Receiver {
   readonly broadcast: (namespace: string, message: Readonly<Record<string, unknown>>) => void;
   readonly stop: () => void;
+  /** The senders CAF says are connected now (its getSenders), none where it says none. */
+  readonly senders: () => readonly SenderSeen[];
+}
+
+/** A sender as CAF names it: its id on the device's channel, and its browser's user agent. */
+export interface SenderSeen {
+  readonly id: string;
+  readonly userAgent: string;
+}
+
+/** A sender as CAF gives it, in its list (id) or an event (senderId); undefined where it names none. */
+function senderSeenOf(sender: unknown): SenderSeen | undefined {
+  const id = at(sender, "id") ?? at(sender, "senderId");
+  const userAgent = at(sender, "userAgent");
+  return typeof id === "string"
+    ? { id, userAgent: typeof userAgent === "string" ? userAgent : "" }
+    : undefined;
 }
 
 /**
  * Starts CAF's receiver on each namespace heard names: never closed by CAF for being idle, since our
  * own player replaces CAF's and CAF would see a receiver playing nothing (casting-review-2026-10-25.md
  * §4), with CAF's players not loaded; the receiver times its idle close itself (idle.ts). Tells each namespace's listener the messages on it, and
- * onEvent the senders' coming and going. Undefined where the page is not on a Cast device.
+ * onEvent the senders' coming and going, with the sender where CAF names one. Undefined where the
+ * page is not on a Cast device.
  */
 export function startReceiver(
   heard: Readonly<Record<string, (message: unknown) => void>>,
-  onEvent: (what: string) => void,
+  onEvent: (what: string, sender: SenderSeen | undefined) => void,
 ): Receiver | undefined {
   const framework = at(globalThis, "cast", "framework");
   const Options = at(framework, "CastReceiverOptions");
@@ -73,8 +91,8 @@ export function startReceiver(
   for (const type of ["SENDER_CONNECTED", "SENDER_DISCONNECTED", "SHUTDOWN"]) {
     const eventType = at(framework, "system", "EventType", type);
     if (eventType !== undefined) {
-      call(context, "addEventListener", eventType, () => {
-        onEvent(type);
+      call(context, "addEventListener", eventType, (event: unknown) => {
+        onEvent(type, senderSeenOf(event));
       });
     }
   }
@@ -85,6 +103,13 @@ export function startReceiver(
     },
     stop: () => {
       call(context, "stop");
+    },
+    senders: () => {
+      const senders =
+        typeof at(context, "getSenders") === "function" ? call(context, "getSenders") : [];
+      return Array.isArray(senders)
+        ? senders.flatMap((sender: unknown) => senderSeenOf(sender) ?? [])
+        : [];
     },
   };
 }

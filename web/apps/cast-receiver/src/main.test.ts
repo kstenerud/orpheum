@@ -81,4 +81,61 @@ describe("the receiver's entry point", () => {
       consoleError.mockRestore();
     }
   });
+
+  it("notes for the core's log, as it answers a sender, the senders CAF has connected and their comings (VQ482)", async () => {
+    vi.resetModules();
+    document.body.replaceChildren();
+    // A test reaches no core: the cast under a grant fails, answered as such.
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("no network in a test")));
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const messages: ((event: unknown) => void)[] = [];
+    const events: ((event: unknown) => void)[] = [];
+    const context = {
+      addCustomMessageListener: (_namespace: unknown, listener: (event: unknown) => void) => {
+        messages.push(listener);
+      },
+      addEventListener: (_type: unknown, listener: (event: unknown) => void) => {
+        events.push(listener);
+      },
+      start: () => undefined,
+      sendCustomMessage: () => undefined,
+      stop: () => undefined,
+      getSenders: () => [{ id: "sender-0c9e8f", userAgent: "Mozilla/5.0 (Macintosh)" }],
+    };
+    // CAF's own names, which are not this tree's camelCase: the options an object, as CAF's are.
+    const system = Object.fromEntries<unknown>([
+      ["MessageType", Object.fromEntries([["JSON", "JSON"]])],
+      ["EventType", Object.fromEntries([["SENDER_CONNECTED", "senderconnected"]])],
+    ]);
+    const framework = Object.fromEntries<unknown>([
+      ["CastReceiverOptions", Object],
+      ["CastReceiverContext", { getInstance: () => context }],
+      ["system", system],
+    ]);
+    vi.stubGlobal("cast", { framework });
+    await import("./main.ts");
+    events[0]?.({ senderId: "sender-0c9e8f", userAgent: "Mozilla/5.0 (Macintosh)" });
+    messages[0]?.({
+      data: {
+        type: "guest",
+        grant: "a grant",
+        reach: {
+          clientApi: "https://discovery.example/client/v1",
+          coreId: "k7xq2",
+          fingerprint: "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw",
+          clientOrigin: "https://client.example",
+          locator: "the-senders-locator",
+        },
+      },
+    });
+    await vi.waitFor(() => {
+      expect(debug).toHaveBeenCalledWith(
+        "Orpheum:",
+        expect.stringMatching(
+          /^the receiver answered failed at .* 1 connected \(0c9e8f \(Mac\)\); .* SENDER_CONNECTED 0c9e8f \(Mac\)$/u,
+        ),
+      );
+    });
+  });
 });

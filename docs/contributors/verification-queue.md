@@ -5378,7 +5378,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   stopped it there, and at the page's next ask Chrome's device chooser again showed a red "Stop
   casting" beside the device, which the owner pressed before the cast would start. So the page's
   leaving did not end the session as Chrome sees it, and the receiver's ready word never reached the
-  page though the receiver was up. Staging's log of the round: the lead's cache, `vq482/`.
+  page though the receiver was up. Staging's log of the round: the lead's cache, `vq482/`. On the
+  next walk each answer of the receiver's is a `pageNoted` line (DEBUG) in the core's log reading
+  "the receiver answered ready|failed at <UTC time> to every sender: N connected (<id's last 6
+  characters> (<Mac|Android|…>), …); senders' comings and goings: <time> SENDER_CONNECTED …", which
+  says whether the Mac's sender was connected as the ready went out: grep `the receiver answered`.
 - [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed

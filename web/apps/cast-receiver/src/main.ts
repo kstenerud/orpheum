@@ -10,6 +10,7 @@ import { castNamespace } from "./guest.ts";
 import { closesWhenIdle } from "./idle.ts";
 import { memoryEveryMs, ReceiverLog } from "./log.ts";
 import { RegularCasts } from "./regular-cast.ts";
+import { SenderNotes } from "./sender-notes.ts";
 
 /**
  * The cast receiver's entry point: CAF's receiver, started never to close for being idle by CAF,
@@ -26,6 +27,8 @@ function start(): void {
   const log = new ReceiverLog(screen, video);
   const casts = new RegularCasts(video, log);
   let receiver: ReturnType<typeof startReceiver>;
+  // Each answer notes for the core's log the senders it could reach (VQ482).
+  const senderNotes = new SenderNotes(() => receiver?.senders() ?? []);
   try {
     receiver = startReceiver(
       {
@@ -33,6 +36,7 @@ function start(): void {
           casts.heard(
             message,
             (answer) => {
+              senderNotes.answered(answer);
               receiver?.broadcast(castNamespace, answer);
             },
             // A Watch Together guest's part ended (D518 §2), or the sender of its cast is done
@@ -43,8 +47,9 @@ function start(): void {
           );
         },
       },
-      (what) => {
+      (what, sender) => {
         log.note(what);
+        senderNotes.heard(what, sender);
       },
     );
     log.note(receiver === undefined ? "not on a Cast device: CAF did not load" : "CAF started");
