@@ -54,7 +54,7 @@ func TestReferenceScale_ListsStayAsFastWithTheDeepestFolderOwningAPlace(t *testi
 	}
 	timed := func() map[string]time.Duration {
 		best := map[string]time.Duration{}
-		for name, page := range referencePages(t, database) {
+		for name, page := range referencePages(t, database, database.readers) {
 			best[name] = bestOf(t, name, 9, page)
 		}
 		return best
