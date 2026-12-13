@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { drawPageCaption } from "./page-caption.ts";
+import type { LineEdge, LineLook } from "./subtitle-colours.ts";
 import {
   simpleLineKey,
   simpleLinesOf,
@@ -17,10 +18,15 @@ afterEach(() => {
 });
 
 /**
- * A script of one line of text, 1.5 s long, in a style of 20 points whose edge is outline wide,
- * drawn as borderStyle says (1 an edge round the letters, 3 a box behind them).
+ * A script of one line of text, 1.5 s long, in a style of 20 points whose edge is outline wide and
+ * whose shadow falls shadow far, half-clear black, drawn as borderStyle says (1 an edge round the
+ * letters, 3 a box behind them).
  */
-function scriptOf(text: string, style: { outline: string; borderStyle?: string }): string {
+function scriptOf(
+  text: string,
+  style: { outline: string; shadow?: string; borderStyle?: string },
+): string {
+  const { outline, shadow = "0", borderStyle = "1" } = style;
   return [
     "[Script Info]",
     "ScriptType: v4.00+",
@@ -28,9 +34,9 @@ function scriptOf(text: string, style: { outline: string; borderStyle?: string }
     "PlayResY: 288",
     "",
     "[V4+ Styles]",
-    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, BorderStyle, Outline",
-    `Style: Default,Arial,20,&H00FFFFFF,&H00FFFFFF,&H0,&H0,${style.borderStyle ?? "1"},${style.outline}`,
-    "Style: Thick,Arial,20,&H00FFFFFF,&H00FFFFFF,&H0,&H0,1,6",
+    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, BorderStyle, Outline, Shadow",
+    `Style: Default,Arial,20,&H00FFFFFF,&H00FFFFFF,&H0,&H80000000,${borderStyle},${outline},${shadow}`,
+    "Style: Thick,Arial,20,&H00FFFFFF,&H00FFFFFF,&H0,&H80000000,1,6,0",
     "",
     "[Events]",
     "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
@@ -39,10 +45,15 @@ function scriptOf(text: string, style: { outline: string; borderStyle?: string }
   ].join("\n");
 }
 
+/** How Simple read the line of words in script. */
+function lookOf(script: string, words: string): LineLook | undefined {
+  const line = simpleLinesOf(script).get(simpleLineKey(150, words));
+  return line?.kind === "drawn" ? line.look : undefined;
+}
+
 /** The width of the edge Simple read for the line of words in script, a share of its letters' size. */
 function edgeReadOf(script: string, words: string): number | undefined {
-  const line = simpleLinesOf(script).get(simpleLineKey(150, words));
-  return line?.kind === "drawn" ? line.look?.outlineWidth : undefined;
+  return lookOf(script, words)?.edge?.width;
 }
 
 describe("the width of a line's edge as its file gives it (D703 §1)", () => {
@@ -61,34 +72,95 @@ describe("the width of a line's edge as its file gives it (D703 §1)", () => {
     expect(read("\\bord4\\bord")).toBe(0.1);
   });
 
-  it("returns to the Outline of the style \\r names, and keeps its first words' edge whatever comes after them", () => {
-    const script = (text: string): string => scriptOf(text, { outline: "2" });
-    expect(edgeReadOf(script("{\\pos(10,10)\\bord0\\rThick}A sign"), "A sign")).toBe(0.3);
-    expect(edgeReadOf(script("{\\pos(10,10)}A {\\bord8}sign"), "A sign")).toBe(0.1);
+  it("returns to the Outline of the style \\r names", () => {
+    const script = scriptOf("{\\pos(10,10)\\bord0\\rThick}A sign", { outline: "2" });
+    expect(edgeReadOf(script, "A sign")).toBe(0.3);
   });
 
-  it("reads no width from a style that draws a box behind its lines, nor from one that names no Outline", () => {
-    const boxed = scriptOf("{\\pos(10,10)\\bord4}A sign", { outline: "2", borderStyle: "3" });
-    expect(edgeReadOf(boxed, "A sign")).toBeUndefined();
-    expect(edgeReadOf(scriptOf("{\\pos(10,10)}A sign", { outline: "" }), "A sign")).toBeUndefined();
+  it("reads no edge from a style that names no Outline", () => {
+    expect(
+      lookOf(scriptOf("{\\pos(10,10)}A sign", { outline: "" }), "A sign")?.edge,
+    ).toBeUndefined();
+  });
+});
+
+describe("a line's shadow, its box and the edge of a part of it, as its file gives them (D705)", () => {
+  it("takes its style's Shadow and \\shad before its first words as a share of the Fontsize, in its BackColour as \\4c and \\4a change it", () => {
+    const read = (tags: string): unknown =>
+      lookOf(scriptOf(`{${tags}}Spoken`, { outline: "2", shadow: "1" }), "Spoken")?.edge;
+    expect(read("\\b0")).toMatchObject({ shadow: 0.05, shadowColour: "rgb(0 0 0 / 0.498)" });
+    expect(read("\\shad4")).toMatchObject({ shadow: 0.2 });
+    expect(read("\\shad-2")).toMatchObject({ shadow: 0 });
+    expect(read("\\shad4\\shad")).toMatchObject({ shadow: 0.05 });
+    expect(read("\\4c&H0000FF&\\4a&H00&")).toMatchObject({ shadowColour: "rgb(255 0 0)" });
+  });
+
+  it("marks the edge of a style that draws a box behind its lines as one, its Outline the box's padding", () => {
+    const boxed = scriptOf("Spoken", { outline: "2", shadow: "1", borderStyle: "3" });
+    expect(lookOf(boxed, "Spoken")?.edge).toEqual({
+      colour: "rgb(0 0 0)",
+      width: 0.1,
+      shadow: 0.05,
+      shadowColour: "rgb(0 0 0 / 0.498)",
+      isBox: true,
+    });
+  });
+
+  it("gives a part the edge its tags set after the line's first words, in shares of the part's own size, and none to a part drawn as the first", () => {
+    const script = scriptOf("{\\bord4\\3c&H0000FF&}Red edged{\\r} and {\\shad6\\fs40}a shadow.", {
+      outline: "2",
+    });
+    const look = lookOf(script, "Red edged and a shadow.");
+    expect(look?.edge).toMatchObject({ colour: "rgb(255 0 0)", width: 0.2, shadow: 0 });
+    expect(look?.parts?.parts).toEqual([
+      { start: 0, colour: undefined, size: undefined, edge: undefined },
+      {
+        start: 9,
+        colour: undefined,
+        size: undefined,
+        edge: {
+          colour: "rgb(0 0 0)",
+          width: 0.1,
+          shadow: 0,
+          shadowColour: "rgb(0 0 0 / 0.498)",
+          isBox: false,
+        },
+      },
+      {
+        start: 14,
+        colour: undefined,
+        size: 2,
+        edge: {
+          colour: "rgb(0 0 0)",
+          width: 0.05,
+          shadow: 0.15,
+          shadowColour: "rgb(0 0 0 / 0.498)",
+          isBox: false,
+        },
+      },
+    ]);
   });
 });
 
 describe("Simple draws a line's edge as wide as its file says at the file's point, and no thinner than its own elsewhere (D703 §2, §3)", () => {
   const words = "A sign";
   const atItsPoint: PlacedLine = { x: 0.5, y: 0.5, alignment: 2 };
-  /** The edge drawn round the words of a line standing at, its file's edge outlineWidth wide. */
-  const edgeDrawn = (at: PlacedLine | undefined, outlineWidth: number | undefined): string => {
+  /** The style of the words of a line standing at, drawn in look's edge and parts. */
+  const styleDrawn = (
+    at: PlacedLine | undefined,
+    look: Pick<LineLook, "edge" | "parts">,
+  ): CSSStyleDeclaration | undefined => {
     const line: SimpleLine = {
       kind: "drawn",
       at,
       shown: undefined,
       look: {
         colours: { text: "rgb(255 255 255)", outline: "rgb(0 0 128)" },
-        outlineWidth,
         karaoke: undefined,
+        ...look,
       },
     };
+    document.body.replaceChildren();
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, {
@@ -96,11 +168,17 @@ describe("Simple draws a line's edge as wide as its file says at the file's poin
       simple: new Map([[simpleLineKey(400, words), line]]),
     });
     track.set([{ ...cueOf(words), text: words }]);
-    const drawn = [...document.querySelectorAll<HTMLElement>("span")].find(
+    return [...document.querySelectorAll<HTMLElement>("span")].find(
       (span) => span.style.color !== "",
-    );
-    return drawn?.style.textShadow ?? "not drawn";
+    )?.style;
   };
+  const edgeOf = (width: number | undefined, shadow = 0, isBox = false): LineEdge | undefined =>
+    width === undefined
+      ? undefined
+      : { colour: "rgb(0 0 128)", width, shadow, shadowColour: "rgb(9 9 9)", isBox };
+  /** The edge drawn round the words of a line standing at, its file's edge width wide. */
+  const edgeDrawn = (at: PlacedLine | undefined, width: number | undefined, shadow = 0): string =>
+    styleDrawn(at, { edge: edgeOf(width, shadow) })?.textShadow ?? "not drawn";
   const ownEdge = [
     "0.06em 0 0 rgb(0 0 128)",
     "-0.06em 0 0 rgb(0 0 128)",
@@ -149,5 +227,54 @@ describe("Simple draws a line's edge as wide as its file says at the file's poin
 
   it("draws the caption's own edge where the file's width cannot be read", () => {
     expect(edgeDrawn(atItsPoint, undefined)).toBe(ownEdge);
+  });
+
+  it("draws the file's shadow under the edge, the letters and their edge again that far down and right in its colour (D705 §1)", () => {
+    expect(edgeDrawn(atItsPoint, 0, 0.1)).toBe("0.1em 0.1em 0 rgb(9 9 9)");
+    expect(edgeDrawn(undefined, 0.06, 0.1)).toBe(
+      [
+        ownEdge,
+        "0.1em 0.1em 0 rgb(9 9 9)",
+        "0.16em 0.1em 0 rgb(9 9 9)",
+        "0.04em 0.1em 0 rgb(9 9 9)",
+        "0.1em 0.16em 0 rgb(9 9 9)",
+        "0.1em 0.04em 0 rgb(9 9 9)",
+      ].join(", "),
+    );
+  });
+
+  it("draws a box behind the words in the edge's colour, the width its padding and the shadow the box's, with no edge round the letters, at the foot too (D705 §2)", () => {
+    const style = styleDrawn(undefined, { edge: edgeOf(0.02, 0.1, true) });
+    expect([style?.textShadow, style?.backgroundColor, style?.padding, style?.boxShadow]).toEqual([
+      "none",
+      "rgb(0 0 128)",
+      "0.02em",
+      "0.1em 0.1em 0 rgb(9 9 9)",
+    ]);
+  });
+
+  it("draws a part's own edge on the part, by the line's rule (D705 §3)", () => {
+    const part = (start: number, edge: LineEdge | undefined) => ({
+      start,
+      colour: undefined,
+      size: undefined,
+      edge,
+    });
+    const parts = { parts: [part(0, undefined), part(2, edgeOf(0))], length: 6 };
+    const drawnAt = (at: PlacedLine | undefined): (string | null)[][] => {
+      styleDrawn(at, { edge: edgeOf(0.1), parts });
+      return [...document.querySelectorAll<HTMLElement>("span span")].map((piece) => [
+        piece.textContent,
+        piece.style.textShadow,
+      ]);
+    };
+    expect(drawnAt(atItsPoint)).toEqual([
+      ["A ", ""],
+      ["sign", "none"],
+    ]);
+    expect(drawnAt(undefined)).toEqual([
+      ["A ", ""],
+      ["sign", ownEdge],
+    ]);
   });
 });

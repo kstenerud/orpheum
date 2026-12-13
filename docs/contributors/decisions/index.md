@@ -708,8 +708,9 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D700](working-notes.md#d700--simple-draws-a-placed-line-where-its-file-says-moved-clear-of-nothing-amending-d660-and-d691) Simple draws a placed line where its file says, moved clear of nothing, amending D660 and D691
 - [D701](working-notes.md#d701--a-pause-only-pauses-it-shows-no-overlay-the-overlay-hides-when-idle-paused-or-playing-and-nothing-moves-a-subtitle-for-it-amending-d411-d652-d655-and-d657) A pause only pauses: it shows no overlay, the overlay hides when idle paused or playing, and nothing moves a subtitle for it, amending D411, D652, D655 and D657
 - [D702](working-notes.md#d702--simple-draws-a-colour-and-a-size-set-inside-a-line-amending-d656) Simple draws a colour and a size set inside a line, amending D656
-- [D703](working-notes.md#d703--simple-draws-a-placed-lines-edge-as-wide-as-its-file-says-and-a-regular-lines-no-thinner-than-its-own-amending-d656) Simple draws a placed line's edge as wide as its file says, and a regular line's no thinner than its own, amending D656
+- [D703](working-notes.md#d703--simple-draws-a-placed-lines-edge-as-wide-as-its-file-says-and-a-regular-lines-no-thinner-than-its-own-amending-d656) Simple draws a placed line's edge as wide as its file says, and a regular line's no thinner than its own, amending D656 — *revisited by D705*
 - [D704](working-notes.md#d704--simple-joins-a-run-of-back-to-back-lines-of-the-same-words-into-one-the-browser-animates) Simple joins a run of back-to-back lines of the same words into one the browser animates
+- [D705](working-notes.md#d705--simple-draws-a-lines-shadow-a-boxed-styles-box-and-an-edge-set-inside-a-line-amending-d703-4) Simple draws a line's shadow, a boxed style's box, and an edge set inside a line, amending D703 §4
 
 ## Archived
 

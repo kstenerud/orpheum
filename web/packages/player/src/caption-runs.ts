@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { drawEdge } from "./caption-edge.ts";
 import { normalisedIndexes, type LineParts } from "./subtitle-colours.ts";
 
 /** A piece of a line's words on the page, and which of the line's runs it is in. */
@@ -83,10 +84,12 @@ export function splitIntoRuns(
 }
 
 /**
- * Draws each of line's parts (D702) in its colour and its size, a share of the line's own, as em, so
- * it scales with the line as the picture does; line left whole where its words do not match the parts.
+ * Draws each of line's parts (D702, D705) in its colour, its size, a share of the line's own, as em,
+ * so it scales with the line as the picture does, and its edge (`drawEdge`), isAtItsPoint whether
+ * the line stands at the point its file gives it; line left whole where its words do not match the
+ * parts.
  */
-export function drawLineParts(line: HTMLElement, parts: LineParts): void {
+export function drawLineParts(line: HTMLElement, parts: LineParts, isAtItsPoint: boolean): void {
   const pieces = splitIntoRuns(
     line,
     parts.parts.map((part) => part.start),
@@ -99,6 +102,9 @@ export function drawLineParts(line: HTMLElement, parts: LineParts): void {
     }
     if (part?.size !== undefined) {
       piece.element.style.fontSize = `${String(part.size)}em`;
+    }
+    if (part?.edge !== undefined) {
+      drawEdge(piece.element, part.edge, isAtItsPoint);
     }
   }
 }

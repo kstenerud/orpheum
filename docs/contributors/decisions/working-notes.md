@@ -38630,12 +38630,13 @@ edge, a 16th of a letter, in that colour.
 - 3: `web/packages/player/src/line-edge.test.ts` (keeps the caption's own edge round a line at the
   foot, and one placed by its alignment alone; a wider edge than the caption's own as wide as the
   file says)
-- 4: `web/packages/player/src/line-edge.test.ts` (reads no width from a style that draws a box
-  behind its lines; the caption's own edge where the file's width cannot be read)
+- 4: `web/packages/player/src/line-edge.test.ts` (reads no edge from a style that names no
+  Outline; the caption's own edge where the file's width cannot be read)
 
 **Status:** Decided 2026-12-13. It has code: `outlineWidthOf` and `lineLookOf` in
-`web/packages/player/src/subtitle-colours.ts`, `edgeWidthOf` and `edgeIn` in
-`web/packages/player/src/page-caption-lines.ts`. The owner has not looked yet.
+`web/packages/player/src/subtitle-colours.ts`, `drawEdge` in
+`web/packages/player/src/caption-edge.ts`. §4's box, later widths and shadow are amended by D705.
+The owner has not looked yet.
 
 ## D704 — Simple joins a run of back-to-back lines of the same words into one the browser animates
 
@@ -38651,3 +38652,43 @@ the lead's options: "ok option 1".
    join, at the trial's 24 frames a second, before the join is kept.
 
 **Status:** Decided 2026-12-13; not built.
+
+## D705 — Simple draws a line's shadow, a boxed style's box, and an edge set inside a line, amending D703 §4
+
+The owner, 2026-12-13, of what D703 §4 left out: "Regardless of whether the feature was on before,
+if it's not heavy to implement, I'd like to have it." And of the subtitle trial's line whose first
+words have a thick red edge and whose last a shadow, which Simple drew red-edged throughout and
+with no shadow: "there's a problem with the drop shadow." And of what Simple is for: "The point of
+simple was not to have a simple subset of features, but rather to implement the features that
+don't tax the GPU much. That being said, we don't need to implement absolutely everything; just
+what's easy to implement and actually sees use in the wild."
+
+1. **A line's shadow is drawn as its file gives it**: its style's Shadow, or the `\shad` before
+   its first words, as deep as a share of the letters' size, down and to the right, in its
+   BackColour as `\4c` and `\4a` change it: the letters and their edge again, under them. It
+   follows the file wherever the line stands; D703 §3's floor is the edge's alone.
+2. **A style that draws a box behind its lines (BorderStyle 3) gets one**: a background in the
+   outline's colour, the Outline its padding, the shadow the box's, and no edge round the letters,
+   at the foot too (the owner, 2026-12-13, of a regular line there: "Yes that's fine"): the box
+   keeps the words readable.
+3. **An edge set after a line's first words is drawn on its part**: `\bord`, `\shad`, `\3c`,
+   `\4c`, their alphas, and `\r`, from there on, by the rule of its line (D703 §2, §3), set once
+   as the line is drawn, as a part's colour and size are (D702).
+4. **What Simple draws is what costs the picture little and is met in real files**, not a small
+   set for its own sake (the owner's words above). Still not followed: a width or a shadow over a
+   line's time (D702 §2's measure), one for each direction (`\xbord`, `\ybord`, `\xshad`,
+   `\yshad`), and a script whose widths are the screen's (`ScaledBorderAndShadow: no`).
+
+**Proven by:**
+- 1: `web/packages/player/src/line-edge.test.ts` (its style's Shadow and \shad before its first
+  words; the file's shadow under the edge)
+- 2: `web/packages/player/src/line-edge.test.ts` (marks the edge of a style that draws a box; a box
+  behind the words in the edge's colour)
+- 3: `web/packages/player/src/line-edge.test.ts` (gives a part the edge its tags set after the
+  line's first words; a part's own edge on the part)
+
+**Status:** Decided 2026-12-13. It has code: `edgeOf` and `partsOf` in
+`web/packages/player/src/subtitle-colours.ts`, `drawEdge` in
+`web/packages/player/src/caption-edge.ts`, `drawLineParts` in
+`web/packages/player/src/caption-runs.ts`. §4 is a direction and not built as code. The owner has
+not looked yet.

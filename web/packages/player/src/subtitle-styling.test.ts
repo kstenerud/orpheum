@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { describe, expect, it } from "vitest";
+import type { LineEdge } from "./subtitle-colours.ts";
 
 import {
   cueWords,
@@ -42,6 +43,11 @@ function convertedWith(...events: string[]): string {
     ...events,
     "",
   ].join("\r\n");
+}
+
+/** The Default style's edge, a 16th of its letters wide with no shadow, in colour and its shadow's. */
+function thinEdgeIn(colour: string, shadowColour: string): LineEdge {
+  return { colour, width: 0.0625, shadow: 0, shadowColour, isBox: false };
 }
 
 /** A Dialogue line in the Default style at one second, with this text. */
@@ -432,7 +438,7 @@ describe("the colours Simple draws a line in (D656 §1)", () => {
     const track = convertedWith(said("{\\pos(192,144)}Placed"), said("Spoken"));
     const white = {
       colours: { text: "rgb(255 255 255)", outline: "rgb(0 0 0)" },
-      outlineWidth: 0.0625,
+      edge: thinEdgeIn("rgb(0 0 0)", "rgb(0 0 0)"),
     };
     expect(simpleLinesOf(track).get(simpleLineKey(150, "Placed"))).toEqual({
       kind: "drawn",
@@ -451,15 +457,15 @@ describe("the colours Simple draws a line in (D656 §1)", () => {
     );
     expect(lookOf(track, "Tagged")).toEqual({
       colours: { text: "rgb(0 255 0)", outline: "rgb(0 0 255 / 0.498)" },
-      outlineWidth: 0.0625,
+      edge: thinEdgeIn("rgb(0 0 255 / 0.498)", "rgb(0 0 0)"),
     });
     expect(lookOf(track, "Faint")).toEqual({
       colours: { text: "rgb(255 0 0 / 0.749)", outline: "rgb(0 0 0 / 0.749)" },
-      outlineWidth: 0.0625,
+      edge: thinEdgeIn("rgb(0 0 0 / 0.749)", "rgb(0 0 0 / 0.749)"),
     });
     expect(lookOf(track, "Half")).toEqual({
       colours: { text: "rgb(255 255 255 / 0.498)", outline: "rgb(0 0 0 / 0)" },
-      outlineWidth: 0.0625,
+      edge: thinEdgeIn("rgb(0 0 0 / 0)", "rgb(0 0 0)"),
     });
   });
 

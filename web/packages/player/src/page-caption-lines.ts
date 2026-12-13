@@ -2,6 +2,7 @@
 
 import type { PlacedLine, SimpleLine, SimpleLines } from "./subtitle-styling.ts";
 import { simpleLineOfCue, type SimpleCue, type TrackCues } from "./simple-cue.ts";
+import { drawEdge, ownEdgeIn } from "./caption-edge.ts";
 import { drawLineParts } from "./caption-runs.ts";
 import type { LineLook } from "./subtitle-colours.ts";
 import { karaokeLineOf, lightKaraokeAt, type KaraokeLine } from "./karaoke-caption.ts";
@@ -150,70 +151,21 @@ export function shownCuesOf(
   return { cues, nextChange };
 }
 
-/** The width of the pages' stylesheets' own edge round a caption's letters, in em: a 16th of a letter. */
-const ownEdgeWidth = 0.06;
-
 /**
- * The width, in em, of the edge round the letters of a line of look (D703): a line standing at the
- * point its file gives it (isAtItsPoint) takes its file's, nothing where the file says none; any
- * other its file's, and never under the caption's own, so that what is read from across a room
- * stays readable; the caption's own where the file's cannot be read.
- */
-function edgeWidthOf(look: LineLook, isAtItsPoint: boolean): number {
-  const named = look.outlineWidth;
-  if (named === undefined) {
-    return ownEdgeWidth;
-  }
-  return isAtItsPoint ? named : Math.max(named, ownEdgeWidth);
-}
-
-/** A length of so many em as CSS writes it, to a thousandth. */
-function em(length: number): string {
-  return length === 0 ? "0" : `${String(Math.round(length * 1000) / 1000)}em`;
-}
-
-/**
- * The edge round a caption's letters drawn in colour, width em wide (D656 §1, D703): the pages'
- * stylesheets' own edge, four shadows that far out and one soft one of twice it, in a line's outline
- * colour, which replaces their dark one; four more between them for an edge wider than the
- * caption's own, which four would leave notched at its corners; none for no width.
- */
-function edgeIn(colour: string, width: number): string {
-  if (width <= 0) {
-    return "none";
-  }
-  const out = em(width);
-  const across = em(width * Math.SQRT1_2);
-  const corners =
-    width > ownEdgeWidth
-      ? [
-          `${across} ${across} 0 ${colour}`,
-          `-${across} ${across} 0 ${colour}`,
-          `${across} -${across} 0 ${colour}`,
-          `-${across} -${across} 0 ${colour}`,
-        ]
-      : [];
-  return [
-    `${out} 0 0 ${colour}`,
-    `-${out} 0 0 ${colour}`,
-    `0 ${out} 0 ${colour}`,
-    `0 -${out} 0 ${colour}`,
-    ...corners,
-    `0 0 ${em(width * 2)} ${colour}`,
-  ].join(", ");
-}
-
-/**
- * Draws line in look's colours (D656 §1), its edge as wide as its file says where it stands at its
- * file's point (isAtItsPoint) and no thinner than the caption's own elsewhere (D703), and its parts
- * in their own colours and sizes, set once (D702); a karaoke line's syllables split them after.
+ * Draws line in look's colours (D656 §1), its edge as its file gives it (D703, D705; `drawEdge`),
+ * the caption's own in its outline's colour where the file's cannot be read, and its parts in their
+ * own colours, sizes and edges, set once (D702); a karaoke line's syllables split them after.
  */
 function drawLook(line: HTMLElement, look: LineLook, isAtItsPoint: boolean): void {
   const { style } = line;
   style.color = look.colours.text;
-  style.textShadow = edgeIn(look.colours.outline, edgeWidthOf(look, isAtItsPoint));
+  if (look.edge === undefined) {
+    style.textShadow = ownEdgeIn(look.colours.outline);
+  } else {
+    drawEdge(line, look.edge, isAtItsPoint);
+  }
   if (look.parts !== undefined) {
-    drawLineParts(line, look.parts);
+    drawLineParts(line, look.parts, isAtItsPoint);
   }
 }
 
