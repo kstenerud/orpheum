@@ -595,6 +595,14 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   line's to its syllables, by `splitIntoRuns`, the one way of matching; a line whose words differ is
   drawn whole, and a karaoke line's lit and unlit colours stand over its parts' colours.
   `line-parts.test.ts`, `subtitle-styling.test.ts`.
+- **Simple draws a line's edge as wide as its file says at the file's point, and no thinner than
+  its own elsewhere** (D703; `LineLook`'s `outlineWidth`, `outlineWidthOf` in
+  `src/subtitle-colours.ts`, `edgeWidthOf` and `edgeIn` in `src/page-caption-lines.ts`): the
+  style's Outline, or the `\bord` before the line's first words, as a share of the style's
+  Fontsize in em. A line the file gives a point (`\pos`, `\move`) is drawn with that width, none
+  for none; a line at the foot or placed by its alignment alone keeps at least the caption's own
+  edge. A style that draws a box (BorderStyle 3), and a width that cannot be read, keep the
+  caption's own. `line-edge.test.ts`.
 - **Simple lights a karaoke line syllable by syllable, each whole at its start** (`LineLook`'s
   `karaoke` in `src/subtitle-colours.ts`, `src/karaoke-caption.ts`, D656 §2–3): `\k`, `\K`, `\kf`
   and `\ko` each start a syllable at the clock and add their centiseconds to it, `\kt` sets it, and

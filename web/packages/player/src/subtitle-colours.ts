@@ -30,13 +30,16 @@ interface Margins {
 /**
  * What Simple draws a style's lines by: its colours (D656), undefined where they cannot be read; its
  * Fontsize, in the script's points, undefined where it names none, by which a size set inside a line
- * is scaled (D702); its alignment, by `\an`'s numbering, a numeric keypad's, and its margins (D659);
+ * is scaled (D702); its Outline, the width of the edge round its letters in the script's points,
+ * undefined where it names none or draws a box behind its lines instead (BorderStyle 3), which Simple
+ * does not (D703); its alignment, by `\an`'s numbering, a numeric keypad's, and its margins (D659);
  * and its Angle, the degrees its lines turn about the screen's axis, counter-clockwise, 0 where it
  * names none.
  */
 export interface TrackStyle {
   readonly colours: StyleColours | undefined;
   readonly fontSize: number | undefined;
+  readonly outlineWidth: number | undefined;
   readonly alignment: number;
   readonly margins: Margins;
   readonly angle: number;
@@ -96,11 +99,14 @@ export interface LineParts {
 }
 
 /**
- * How a line looks in Simple (D656): its colours as it starts; for a karaoke line, its syllables; and
- * for a line whose tags change its colour or size inside it, its parts (D702), undefined for none.
+ * How a line looks in Simple (D656): its colours as it starts; the width of the edge round its
+ * letters as its file gives it (D703), a share of their size (em), undefined where the file's cannot
+ * be read; for a karaoke line, its syllables; and for a line whose tags change its colour or size
+ * inside it, its parts (D702), undefined for none.
  */
 export interface LineLook {
   readonly colours: LineColours;
+  readonly outlineWidth?: number | undefined;
   readonly karaoke: Karaoke | undefined;
   readonly parts?: LineParts | undefined;
 }
@@ -139,6 +145,18 @@ function styleColoursOf(fields: ReadonlyMap<string, string>): StyleColours | und
 function fontSizeOf(value: string | undefined): number | undefined {
   const size = Number((value ?? "").trim());
   return Number.isFinite(size) && size > 0 ? size : undefined;
+}
+
+/**
+ * A style's Outline (D703), in the script's points, nothing for a width under nothing; undefined
+ * where it names none or one that is not, or its BorderStyle is not 1, letters with an edge: 3 and 4
+ * draw a box behind the line, its Outline the box's padding.
+ */
+function outlineWidthOf(fields: ReadonlyMap<string, string>): number | undefined {
+  const written = (fields.get("outline") ?? "").trim();
+  const width = written === "" ? Number.NaN : Number(written);
+  const borderStyle = (fields.get("borderstyle") ?? "1").trim();
+  return Number.isFinite(width) && borderStyle === "1" ? Math.max(width, 0) : undefined;
 }
 
 /** A margin as a style or a Dialogue gives one, in the track's frame; 0 where it gives none. */
@@ -207,6 +225,7 @@ export function stylesOf(assText: string): Styles {
         styles.set((fields.get("name") ?? "").replace(/^\*/, ""), {
           colours: styleColoursOf(fields),
           fontSize: fontSizeOf(fields.get("fontsize")),
+          outlineWidth: outlineWidthOf(fields),
           alignment: alignmentOf(fields.get("alignment"), section === "[v4 styles]"),
           margins: {
             left: marginOf(fields.get("marginl")),
@@ -313,21 +332,39 @@ function sizeBy(
 /** `\r`, back to the line's own style, or to the style it names. */
 const resetTag = /^r(.*)$/;
 
-/** A line's own style, as Simple draws its words by it: its colours and its Fontsize. */
+/** `\bord`: the width of the edge round the letters, in the script's points, or, with none, the style's. */
+const outlineTag = /^bord\s*(-?\d*\.?\d+)?$/;
+
+/**
+ * The edge's width after `\bord` (D703), by the full renderer's rule (libass, `ass_parse.c`): the
+ * width it names, nothing for one under nothing, the style's own for none named. A style whose edge
+ * Simple does not read (undefined) keeps it so.
+ */
+function outlineWidthBy(named: string | undefined, own: number | undefined): number | undefined {
+  return named === undefined || own === undefined ? own : Math.max(Number(named), 0);
+}
+
+/** A line's own style, as Simple draws its words by it: its colours, its Fontsize and its Outline. */
 interface OwnStyle {
   readonly colours: StyleColours;
   readonly fontSize: number | undefined;
+  readonly outlineWidth: number | undefined;
 }
 
-/** How the words after a line's tags so far are drawn: their colours and their size in points. */
+/**
+ * How the words after a line's tags so far are drawn: their colours, their size and their edge's
+ * width in points.
+ */
 interface PartLook {
   readonly colours: StyleColours;
   readonly size: number | undefined;
+  readonly outlineWidth: number | undefined;
 }
 
 /**
  * look after one more tag, own the line's style, styles the track's (D702): `\r` returns it to own,
- * or to the style it names where the track has that one's colours; `\fs` sets its size (sizeBy); a colour or alpha tag its colours.
+ * or to the style it names where the track has that one's colours; `\fs` sets its size (sizeBy);
+ * `\bord` its edge's width (outlineWidthBy); a colour or alpha tag its colours.
  */
 function partLookBy(
   look: PartLook,
@@ -338,7 +375,11 @@ function partLookBy(
   if (reset !== null) {
     const named = of.styles.get((reset[1] ?? "").trim().replace(/^\*/, ""));
     const to = named?.colours === undefined ? of.own : { ...named, colours: named.colours };
-    return { colours: to.colours, size: to.fontSize };
+    return { colours: to.colours, size: to.fontSize, outlineWidth: to.outlineWidth };
+  }
+  const outline = outlineTag.exec(tag);
+  if (outline !== null) {
+    return { ...look, outlineWidth: outlineWidthBy(outline[1], of.own.outlineWidth) };
   }
   const size = sizeTag.exec(tag);
   if (size !== null) {
@@ -358,8 +399,8 @@ function partLookBy(
 interface LineReading {
   /** How the words after the tags read so far are drawn. */
   part: PartLook;
-  /** The colours of its first words: the line's; undefined until they come. */
-  colours: StyleColours | undefined;
+  /** How its first words are drawn: the line's colours and edge; undefined until they come. */
+  first: PartLook | undefined;
   /** Each run of words and how it is drawn (D702). */
   readonly parts: { words: string; readonly look: PartLook }[];
   hasKaraoke: boolean;
@@ -403,7 +444,7 @@ function readWords(reading: LineReading, words: string): LineReading {
   } else {
     reading.parts.push({ words, look: reading.part });
   }
-  return { ...reading, colours: reading.colours ?? reading.part.colours };
+  return { ...reading, first: reading.first ?? reading.part };
 }
 
 /**
@@ -509,12 +550,13 @@ function partsOf(
  * (`revealedColoursOf`); when it has karaoke tags, its syllables, lit in its text's colour and unlit
  * in its secondary one, words before the first karaoke tag lit from the line's start; and its parts
  * whose colour (`\c`, `\1c`) or size (`\fs`) its tags change from there on, `\r` returning them to
- * the style's (D702), read once: no colour or size over time.
+ * the style's (D702), read once: no colour or size over time; and the width of its edge, its
+ * style's Outline or the `\bord` before its first words, as a share of its style's Fontsize (D703).
  */
 export function lineLookOf(text: string, own: OwnStyle, styles: Styles): LineLook {
   let reading: LineReading = {
-    part: { colours: own.colours, size: own.fontSize },
-    colours: undefined,
+    part: { colours: own.colours, size: own.fontSize, outlineWidth: own.outlineWidth },
+    first: undefined,
     parts: [],
     hasKaraoke: false,
     runs: [{ words: "", at: 0 }],
@@ -533,14 +575,19 @@ export function lineLookOf(text: string, own: OwnStyle, styles: Styles): LineLoo
       }
       reading = readWords(reading, piece.replace(/\\[Nnh]/g, " "));
     });
-  const colours = revealedColoursOf(reading.colours ?? reading.part.colours, text);
+  const first = reading.first ?? reading.part;
+  const colours = revealedColoursOf(first.colours, text);
   const textColour = cssOf(colours.primary);
   return {
     colours: { text: textColour, outline: cssOf(colours.outline) },
+    outlineWidth:
+      first.outlineWidth === undefined || own.fontSize === undefined
+        ? undefined
+        : first.outlineWidth / own.fontSize,
     karaoke: reading.hasKaraoke
       ? karaokeOf(reading.runs, { lit: textColour, unlit: cssOf(colours.secondary) })
       : undefined,
-    parts: partsOf(reading.parts, { colours, fontSize: own.fontSize }),
+    parts: partsOf(reading.parts, { ...own, colours }),
   };
 }
 

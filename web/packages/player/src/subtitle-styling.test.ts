@@ -430,7 +430,10 @@ describe("the colours Simple draws a line in (D656 §1)", () => {
 
   it("draws a placed line and one at the foot alike in their colours", () => {
     const track = convertedWith(said("{\\pos(192,144)}Placed"), said("Spoken"));
-    const white = { colours: { text: "rgb(255 255 255)", outline: "rgb(0 0 0)" } };
+    const white = {
+      colours: { text: "rgb(255 255 255)", outline: "rgb(0 0 0)" },
+      outlineWidth: 0.0625,
+    };
     expect(simpleLinesOf(track).get(simpleLineKey(150, "Placed"))).toEqual({
       kind: "drawn",
       at: { x: 0.5, y: 0.5, alignment: 2 },
@@ -448,12 +451,15 @@ describe("the colours Simple draws a line in (D656 §1)", () => {
     );
     expect(lookOf(track, "Tagged")).toEqual({
       colours: { text: "rgb(0 255 0)", outline: "rgb(0 0 255 / 0.498)" },
+      outlineWidth: 0.0625,
     });
     expect(lookOf(track, "Faint")).toEqual({
       colours: { text: "rgb(255 0 0 / 0.749)", outline: "rgb(0 0 0 / 0.749)" },
+      outlineWidth: 0.0625,
     });
     expect(lookOf(track, "Half")).toEqual({
       colours: { text: "rgb(255 255 255 / 0.498)", outline: "rgb(0 0 0 / 0)" },
+      outlineWidth: 0.0625,
     });
   });
 

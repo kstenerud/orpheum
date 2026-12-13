@@ -38592,3 +38592,62 @@ all red, and its line of three sizes, drawn in one: "Go ahead with your drawing 
 `web/packages/player/src/caption-runs.ts`. §2 is not built: a colour or a size over a line's time
 waits on a Fire TV stick's measure (D699 §5), and a line in layers is still drawn once. The owner
 has not looked yet.
+
+## D703 — Simple draws a placed line's edge as wide as its file says, and a regular line's no thinner than its own, amending D656
+
+The owner, 2026-12-13, of two sign lines of file 18551 whose style gives them no outline, drawn
+without one by the Full style and with Simple's dark edge by Simple: "Can we tell the difference
+between "regular" subtitles that just show at the bottom vs specially placed ones? If so, we could
+put a floor on the outline width for the "regular" ones, and follow faithfully for specially placed
+ones."
+
+Simple read an outline's colour (D656 §1) and never its width: every line got the caption's own
+edge, a 16th of a letter, in that colour.
+
+1. **A line's edge has the width its file gives it**: its style's Outline, or the `\bord` before
+   its first words, by the full renderer's rule (libass, `ass_parse.c`): nothing for a width under
+   nothing, the style's for a `\bord` that names none. It is drawn as a share of the letters'
+   size, the width over the style's Fontsize, so it keeps its proportion at the size Simple draws.
+2. **A specially placed line follows its file faithfully**: a line the file gives a point (`\pos`,
+   `\move`) is drawn with that width, and with no edge where the file says none.
+3. **A regular line's edge is never thinner than Simple's own.** A line at the foot takes its
+   file's width where that is wider and the caption's own where it is thinner or none, so that
+   what is read from across a room stays readable. The lead's reading, told to the owner: a line
+   placed by its alignment alone (the top of the picture, no point given) counts as regular.
+4. **Not in this:** a style that draws a box behind its lines (BorderStyle 3) keeps the caption's
+   own edge; a width set after a line's first words, one for each direction (`\xbord`, `\ybord`)
+   or one that changes over the line's time is not followed; a script that says its widths are
+   in the screen's points, not its own (`ScaledBorderAndShadow: no`), is read as if in its own;
+   and the shadow's depth (Shadow,
+   `\shad`) is not read, left for the survey of what the full renderer does that Simple can do
+   cheaply (D702 §1's direction).
+
+**Proven by:**
+- 1: `web/packages/player/src/line-edge.test.ts` (its style's Outline as a share of the style's
+  Fontsize; \bord before its first words; the Outline of the style \r names)
+- 2: `web/packages/player/src/line-edge.test.ts` (no edge round a line at its file's point whose
+  file gives it none; an edge thinner than the caption's own where its file says so)
+- 3: `web/packages/player/src/line-edge.test.ts` (keeps the caption's own edge round a line at the
+  foot, and one placed by its alignment alone; a wider edge than the caption's own as wide as the
+  file says)
+- 4: `web/packages/player/src/line-edge.test.ts` (reads no width from a style that draws a box
+  behind its lines; the caption's own edge where the file's width cannot be read)
+
+**Status:** Decided 2026-12-13. It has code: `outlineWidthOf` and `lineLookOf` in
+`web/packages/player/src/subtitle-colours.ts`, `edgeWidthOf` and `edgeIn` in
+`web/packages/player/src/page-caption-lines.ts`. The owner has not looked yet.
+
+## D704 — Simple joins a run of back-to-back lines of the same words into one the browser animates
+
+The owner, 2026-12-13, of a sign animated frame by frame (one line a frame of the film, each at
+the next point), which Simple drew choppily where the Full style drew it smoothly, choosing among
+the lead's options: "ok option 1".
+
+1. **A run of lines that follow each other with no gap, of the same words and the same style,
+   each at its own point, is drawn as one line** whose place the browser steps along the run's
+   points by the film's time (D699's mechanism), in place of an element made and removed for each
+   frame of the film.
+2. **Measured first**: how many of such a run's points a Fire TV stick draws today and with the
+   join, at the trial's 24 frames a second, before the join is kept.
+
+**Status:** Decided 2026-12-13; not built.

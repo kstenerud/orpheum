@@ -400,11 +400,7 @@ function placeAndLookOf(
   const look =
     style?.colours === undefined
       ? undefined
-      : lineLookOf(
-          fields.get("text") ?? "",
-          { colours: style.colours, fontSize: style.fontSize },
-          track.styles,
-        );
+      : lineLookOf(fields.get("text") ?? "", { ...style, colours: style.colours }, track.styles);
   const alignment = read.alignment ?? style?.alignment ?? 2;
   const { frame } = track;
   const at =

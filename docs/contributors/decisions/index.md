@@ -661,7 +661,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D653](working-notes.md#d653--simple-draws-each-line-once-still-between-one-blink-on-and-one-blink-off-amending-d616-3) Simple draws each line once, still, between one blink on and one blink off, amending D616 §3 — *revisited by D654, D656, D659, D690*
 - [D654](working-notes.md#d654--simple-shows-a-line-from-its-reveals-start-to-its-hidings-end-amending-d653-1-2-and-6) Simple shows a line from its reveal's start to its hiding's end, amending D653 §1, §2 and §6 — *revisited by D689*
 - [D655](working-notes.md#d655--a-paused-film-has-one-overlay-the-whole-one-amending-d407-4-and-6-and-d410) A paused film has one overlay, the whole one, amending D407 §4 and §6 and D410 — *revisited by D701*
-- [D656](working-notes.md#d656--simple-takes-a-lines-colours-from-its-file-and-lights-karaoke-syllable-by-syllable-amending-d653-8-and-9) Simple takes a line's colours from its file, and lights karaoke syllable by syllable, amending D653 §8 and §9 — *revisited by D702*
+- [D656](working-notes.md#d656--simple-takes-a-lines-colours-from-its-file-and-lights-karaoke-syllable-by-syllable-amending-d653-8-and-9) Simple takes a line's colours from its file, and lights karaoke syllable by syllable, amending D653 §8 and §9 — *revisited by D702, D703*
 - [D657](working-notes.md#d657--over-the-whole-overlay-jassubs-subtitles-are-drawn-smaller-from-the-stages-top-not-lifted-amending-d407-8) Over the whole overlay, JASSUB's subtitles are drawn smaller from the stage's top, not lifted, amending D407 §8 — *revisited by D701*
 - [D658](working-notes.md#d658--a-subtitle-style-is-chosen-for-a-film-or-a-series-with-a-default-for-each-device-amending-d616) A subtitle style is chosen for a film or a series, with a default for each device, amending D616
 - [D659](working-notes.md#d659--simple-stands-a-line-where-its-alignment-puts-it-amending-d653-and-d654s-placed-lines) Simple stands a line where its alignment puts it, amending D653 and D654's placed lines — *revisited by D660, D700*
@@ -708,6 +708,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D700](working-notes.md#d700--simple-draws-a-placed-line-where-its-file-says-moved-clear-of-nothing-amending-d660-and-d691) Simple draws a placed line where its file says, moved clear of nothing, amending D660 and D691
 - [D701](working-notes.md#d701--a-pause-only-pauses-it-shows-no-overlay-the-overlay-hides-when-idle-paused-or-playing-and-nothing-moves-a-subtitle-for-it-amending-d411-d652-d655-and-d657) A pause only pauses: it shows no overlay, the overlay hides when idle paused or playing, and nothing moves a subtitle for it, amending D411, D652, D655 and D657
 - [D702](working-notes.md#d702--simple-draws-a-colour-and-a-size-set-inside-a-line-amending-d656) Simple draws a colour and a size set inside a line, amending D656
+- [D703](working-notes.md#d703--simple-draws-a-placed-lines-edge-as-wide-as-its-file-says-and-a-regular-lines-no-thinner-than-its-own-amending-d656) Simple draws a placed line's edge as wide as its file says, and a regular line's no thinner than its own, amending D656
+- [D704](working-notes.md#d704--simple-joins-a-run-of-back-to-back-lines-of-the-same-words-into-one-the-browser-animates) Simple joins a run of back-to-back lines of the same words into one the browser animates
 
 ## Archived
 
