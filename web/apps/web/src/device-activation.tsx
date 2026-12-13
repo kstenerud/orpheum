@@ -13,6 +13,7 @@ import { FormRow } from "./form-row.tsx";
 import { Field, TextField } from "./field.tsx";
 import { missingText, useFormFields, type FormFields } from "./form-fields.ts";
 import { WarningIcon } from "./icons.tsx";
+import { Cluster } from "./layout.tsx";
 import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import type { Scanned } from "./router.ts";
 import { useServices } from "./services.ts";
@@ -229,7 +230,7 @@ function CheckCode(props: {
           <p>{t("activate.warning")}</p>
         </div>
       </div>
-      <div className="device-activation__answers">
+      <Cluster space="3">
         <button
           type="button"
           className="device-activation__match"
@@ -249,7 +250,7 @@ function CheckCode(props: {
         >
           {t("activate.noMatch")}
         </button>
-      </div>
+      </Cluster>
     </div>
   );
 }
@@ -337,7 +338,7 @@ function ScannedConfirm(props: {
         <WarningIcon />
         <p>{t("activate.scannedWarning")}</p>
       </div>
-      <div className="device-activation__answers">
+      <Cluster space="3">
         <button
           type="button"
           className="device-activation__match"
@@ -360,7 +361,7 @@ function ScannedConfirm(props: {
         >
           {t("activate.scannedCancel")}
         </button>
-      </div>
+      </Cluster>
     </div>
   );
 }
