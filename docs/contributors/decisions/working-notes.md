@@ -38177,3 +38177,41 @@ would look every 100ms and updating the display."
 in `drawPageCaption` in `web/packages/player/src/page-caption.ts`, `stepAtOrAfter` in
 `animation-clock.ts`.
 
+## D692 — A television's page margin is a share of its screen's width, amending D688
+
+**Decided** (2026-12-13), the owner's. On the owner's television the Films and Home pages ran off
+the left edge: the focus ring around the logo and the first poster were cut. The page's side margin
+is in rem, so a television's magnification of 80% (D688) made it 19 of Silk's 960 px, 2% of the
+width, and a panel that trims its picture's edges trimmed all of it. On the lead's stick, read by
+screenshot, the page was whole with nothing scrolled sideways, so the panel's trimming is inferred
+from the owner's photograph, not seen. The lead proposed a margin the magnification does not scale,
+3% of the width, 5% being broadcast's convention at the cost of most of a column of posters; the
+owner: "Agreed".
+
+1. On a television the page's side margin (`--space-page`) is 3% of the screen's width, whatever
+   the magnification. Any other device keeps its margin in rem.
+2. No setting for it. If a panel trims more, the owner decides again.
+
+**Proven by:**
+- 1: `web/apps/web/src/magnification.test.ts`
+
+**Status:** Decided 2026-12-13. It has code: `televisionPageMargin` and `applyMagnificationHere`
+in `web/apps/web/src/magnification.ts`.
+
+## D693 — Simple's clock steps twenty times a second, amending D689
+
+**Decided** (2026-12-13), the owner's. With D691 on staging the owner watched file 18551's title on
+a Fire TV: "At 100ms the subtitle animation doesn't cause issues on the fire tv. We could probably
+increase the frame rate safely". The lead proposed 50 ms, for the owner to judge on the Fire TV; the
+owner: "Agreed".
+
+1. The clock's step (D689) is a twentieth of a second, where it was a tenth. Everything else of
+   D689 to D691 stands: one clock for the whole caption, a change drawn at the step at or after it
+   is due.
+2. A step for each device (D691 §4) stays open.
+
+**Proven by:**
+- 1: `web/packages/player/src/animation-clock.test.ts`
+
+**Status:** Decided 2026-12-13, a trial: the owner judges it on the Fire TV. It has code:
+`animationStepSeconds` in `web/packages/player/src/animation-clock.ts`.

@@ -693,10 +693,12 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D685](working-notes.md#d685--a-receiver-that-would-stop-asks-its-sender-to-stop-it-so-chrome-removes-the-entry-it-holds-amending-d661) A receiver that would stop asks its sender to stop it, so Chrome removes the entry it holds, amending D661 — *revisited by D686*
 - [D686](working-notes.md#d686--the-core-says-whether-a-stopped-casts-receiver-was-still-its-own-and-the-page-stops-the-cast-session-on-that-word-replacing-d685s-asking-and-amending-d661) The core says whether a stopped cast's receiver was still its own, and the page stops the Cast session on that word, replacing D685's asking and amending D661
 - [D687](working-notes.md#d687--simple-turns-a-subtitle-line-by-its-files-rotation-about-the-screens-axis-once-as-the-line-is-drawn) Simple turns a subtitle line by its file's rotation about the screen's axis, once, as the line is drawn
-- [D688](working-notes.md#d688--a-devices-magnification-sets-the-size-of-everything-it-draws-but-the-film-kept-in-its-browser-with-a-default-by-the-kind-of-device) A device's magnification sets the size of everything it draws but the film, kept in its browser, with a default by the kind of device
-- [D689](working-notes.md#d689--simple-fades-a-line-in-steps-on-one-clock-of-a-tenth-of-a-second-amending-d654s-line-shown-with-no-fading) Simple fades a line in steps on one clock of a tenth of a second, amending D654's line shown with no fading
+- [D688](working-notes.md#d688--a-devices-magnification-sets-the-size-of-everything-it-draws-but-the-film-kept-in-its-browser-with-a-default-by-the-kind-of-device) A device's magnification sets the size of everything it draws but the film, kept in its browser, with a default by the kind of device — *revisited by D692*
+- [D689](working-notes.md#d689--simple-fades-a-line-in-steps-on-one-clock-of-a-tenth-of-a-second-amending-d654s-line-shown-with-no-fading) Simple fades a line in steps on one clock of a tenth of a second, amending D654's line shown with no fading — *revisited by D693*
 - [D690](working-notes.md#d690--simple-moves-a-line-in-jumps-on-the-clock-of-a-tenth-of-a-second-amending-d653s-moving-line-stood-still) Simple moves a line in jumps on the clock of a tenth of a second, amending D653's moving line stood still
 - [D691](working-notes.md#d691--simple-draws-its-caption-as-a-whole-on-the-clock-and-lets-a-line-lie-over-itself-drawn-again-at-its-point-amending-d660-d689-and-d690) Simple draws its caption as a whole on the clock, and lets a line lie over itself drawn again at its point, amending D660, D689 and D690
+- [D692](working-notes.md#d692--a-televisions-page-margin-is-a-share-of-its-screens-width-amending-d688) A television's page margin is a share of its screen's width, amending D688
+- [D693](working-notes.md#d693--simples-clock-steps-twenty-times-a-second-amending-d689) Simple's clock steps twenty times a second, amending D689
 
 ## Archived
 
