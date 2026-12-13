@@ -109,10 +109,3 @@
 .together-plays h2 {
   margin: 0;
 }
-
-.together-plays__buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}

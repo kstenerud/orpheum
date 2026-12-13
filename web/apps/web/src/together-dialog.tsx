@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 
 import { resumes } from "./router.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { Cluster } from "./layout.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { problemText } from "./problem.ts";
 import { useServices, useToken } from "./services.ts";
@@ -129,7 +130,7 @@ function GuestsSession(props: {
     );
   }
   return (
-    <div className="together-plays__buttons">
+    <Cluster space="3">
       <button
         type="button"
         className="title__play"
@@ -140,7 +141,7 @@ function GuestsSession(props: {
         {t("watchTogether.backToTheFilm")}
       </button>
       {leave}
-    </div>
+    </Cluster>
   );
 }
 

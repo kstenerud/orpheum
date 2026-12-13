@@ -6,6 +6,7 @@ import type { TogetherSnapshot } from "@orpheum/sdk";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Cluster } from "./layout.tsx";
 import { resumes } from "./router.ts";
 import { useCastRequests } from "./cast-requests.ts";
 import { useReadAgainWhenNamedElse, type SessionDetails } from "./hosted-details.ts";
@@ -72,7 +73,7 @@ function FilmPlaying(props: {
   return (
     <>
       {heading}
-      <div className="together-plays__buttons">
+      <Cluster space="3">
         {/* The page's one primary action, styled as the title page's Play: the host and guests come
             back to watching here by it (the owner missed it as a plain link, 2026-10-29). */}
         <Link to={{ screen: "play", fileId: props.fileId, start: resumes }} className="title__play">
@@ -91,7 +92,7 @@ function FilmPlaying(props: {
         {status === "connecting" || status === "reconnecting" ? (
           <output>{t(`together.${status}`)}</output>
         ) : null}
-      </div>
+      </Cluster>
     </>
   );
 }
