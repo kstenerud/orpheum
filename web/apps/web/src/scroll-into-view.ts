@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * Scrolling the element focus moved to into view (focus-navigation.ts): no further than it must be,
+ * clear of the banner over the page's top and of the window's bottom edge, and to the page's top
+ * where it shows there.
+ */
+
+import { coversTopAttribute } from "./focus-engine.ts";
+
+/**
+ * The room kept between a focused element and the banner over it, or the window's bottom edge under
+ * it, in CSS pixels: the focus ring's two widths and a little air (tokens.css). A justified
+ * constant, the ring's geometry.
+ */
+const roomAroundFocusPx = 12;
+
+/**
+ * How far down the view a focused element's top must be to show clear of the banner over the page's
+ * top, cover, the banner itself where the caller has it: the room kept below it; below nothing where
+ * no banner covers the page.
+ */
+export function clearOfTheBannerPx(
+  cover: Element | null = document.querySelector(`[${coversTopAttribute}]`),
+): number {
+  return (cover?.getBoundingClientRect().bottom ?? 0) + roomAroundFocusPx;
+}
+
+/**
+ * Scrolls element into view no further than it must be, across as in a row of tiles and down as on a
+ * page, and clear of a banner over the page's top where it is on the page: an open dialog's control,
+ * over the banner, moves no page under it (a drop-down's Close, the owner on a Fire TV, 2026-10-28).
+ */
+export function scrollIntoViewGently(element: HTMLElement, isMovedTo = false): void {
+  // A test's DOM may have no scrolling at all.
+  if (typeof element.scrollIntoView !== "function") {
+    return;
+  }
+  if (fillsTheViewAlready(element.getBoundingClientRect())) {
+    return;
+  }
+  scrollClear(element, isMovedTo);
+  keepClearAsItsListIsLaidOut(element, isMovedTo);
+}
+
+/** Ends the watch keepClearAsItsListIsLaidOut keeps for the element last scrolled to, if one is kept. */
+let endWatch: (() => void) | undefined;
+
+/** How many frames after a scroll its list's rows are watched being laid out. */
+const settlingFrames = 3;
+
+/**
+ * In a list whose items the browser skips laying out while they are off screen
+ * (content-visibility: auto, the films' grid), a scroll goes by the skipped rows' guessed size, and
+ * the rows it brings into view are laid out at their own size a frame later, moving element: on a
+ * slow machine, past the window's edge (a desktop's window, 43 px, the v0.8.2 tag's CI, 2026-11-17).
+ * As the list is laid out over the next few frames, element is scrolled into view again while it has
+ * focus; never after, where a scroll of the reader's own would be undone.
+ */
+function keepClearAsItsListIsLaidOut(element: HTMLElement, isMovedTo: boolean): void {
+  endWatch?.();
+  const list = skippedItemAround(element)?.parentElement;
+  if (list === null || list === undefined || typeof ResizeObserver === "undefined") {
+    return;
+  }
+  let frame = 0;
+  const watching = new ResizeObserver(() => {
+    if (document.activeElement === element) {
+      scrollClear(element, isMovedTo);
+    }
+  });
+  const end = (): void => {
+    watching.disconnect();
+    cancelAnimationFrame(frame);
+    if (endWatch === end) {
+      endWatch = undefined;
+    }
+  };
+  let framesLeft = settlingFrames;
+  const countFrame = (): void => {
+    framesLeft -= 1;
+    if (framesLeft <= 0) {
+      end();
+    } else {
+      frame = requestAnimationFrame(countFrame);
+    }
+  };
+  endWatch = end;
+  watching.observe(list);
+  frame = requestAnimationFrame(countFrame);
+}
+
+/** The nearest of element's containers the browser may skip laying out (content-visibility: auto). */
+function skippedItemAround(element: Element): Element | undefined {
+  for (let at = element.parentElement; at !== null; at = at.parentElement) {
+    if (getComputedStyle(at).contentVisibility === "auto") {
+      return at;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Whether an element too tall to show whole under the banner already has most of that room: its top
+ * clear of the banner and in the room's upper half, the rest running off the bottom. No scroll shows
+ * it whole, so none is made: a film's video on a phone held sideways, given focus back as the cast's
+ * picker closed, moved the whole page up for a frame as the cast began (the owner, 2026-11-28).
+ */
+function fillsTheViewAlready(box: DOMRect): boolean {
+  const height = document.documentElement.clientHeight;
+  const hiddenBy = clearOfTheBannerPx();
+  return (
+    box.height > height - hiddenBy && box.top >= hiddenBy && box.top <= (hiddenBy + height) / 2
+  );
+}
+
+/**
+ * Scrolls element into view no further than it must be, and clear of a banner (scrollIntoViewGently).
+ * Where focus was moved to it (isMovedTo), as by an arrow or given back to a dialog's opener (the
+ * owner, 2026-11-18), and it was not already in view whole, its
+ * focus ring is brought whole above the window's bottom edge too: the ring is drawn outside the
+ * element's box, which "nearest" alone brings only to the edge, so moving down the ring's bottom was
+ * off the screen (the owner, Firefox and a Fire TV, 2026-11-17).
+ */
+function scrollClear(element: HTMLElement, isMovedTo: boolean): void {
+  const height = document.documentElement.clientHeight;
+  const wasBelow = element.getBoundingClientRect().bottom > height;
+  element.scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (element.closest("dialog[open]") !== null) {
+    return;
+  }
+  const cover = document.querySelector(`[${coversTopAttribute}]`);
+  if (cover?.contains(element) === true) {
+    return;
+  }
+  const bottom = element.getBoundingClientRect().bottom;
+  const shownTo = height - roomAroundFocusPx;
+  if (isMovedTo && wasBelow && bottom > shownTo && bottom <= height) {
+    window.scrollBy({ top: bottom - shownTo });
+  }
+  toThePagesTopWhereItShowsThere(element, shownTo);
+  if (cover === null) {
+    return;
+  }
+  const hiddenBy = clearOfTheBannerPx(cover);
+  const top = element.getBoundingClientRect().top;
+  if (top < hiddenBy) {
+    window.scrollBy({ top: top - hiddenBy });
+  }
+}
+
+/**
+ * Scrolls the page to its top where element shows whole there, above shownTo, too: a scroll no
+ * further than element needs left the page a little down, its heading under the banner, with
+ * nothing gained by it (Home's first row, come back up to, the lead's Fire TV, 2026-12-13).
+ */
+function toThePagesTopWhereItShowsThere(element: HTMLElement, shownTo: number): void {
+  if (window.scrollY > 0 && element.getBoundingClientRect().bottom + window.scrollY <= shownTo) {
+    window.scrollTo({ top: 0 });
+  }
+}

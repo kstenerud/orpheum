@@ -1594,8 +1594,8 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   screen: Back's target, focus kept on history entries, `useCommands` for a component),
   `input-pads.ts` (a controller's layout and stick), `input-pad-poll.ts` (the pads polled once for
   every listener, 15 times a second, and the polls' cost), `controller-choice.ts` (the OK chosen on This device), `focus-engine.ts` (where an
-  arrow moves focus, within containers), `focus-navigation.ts` (moving, starting, scrolling,
-  pressing) and `focus-memory.ts` (what each container and history entry remembers).
+  arrow moves focus, within containers), `focus-navigation.ts` (moving, starting,
+  pressing), `scroll-into-view.ts` (scrolling what focus moved to into view) and `focus-memory.ts` (what each container and history entry remembers).
 - The sound timing test: `sound-timing.tsx`, This device's page (D555 §12); `tone-wav.ts`, a
   tone as a WAV, for a test's sound.
 - The look of plain elements everywhere: `src/base.css`; the skin's tokens: `src/tokens.css`

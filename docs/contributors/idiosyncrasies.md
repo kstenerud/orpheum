@@ -327,7 +327,7 @@ User-Agent (D263; the User-Agent is logged only).
   brings into view are laid out at their own size at the next rendering update, which moves what
   is below them, the focused film among them. A fast machine lays them out in time; under load the
   scroll and the layout land in different frames. Chromium kept the film in view in the same test.
-- **What we do:** `scrollIntoViewGently` (`web/apps/web/src/focus-navigation.ts`) watches the list
+- **What we do:** `scrollIntoViewGently` (`web/apps/web/src/scroll-into-view.ts`) watches the list
   around the skipped item with a `ResizeObserver` for three frames after it scrolls, and scrolls
   the focused control into view again as the list's size changes; never later, where it would undo
   the reader's own scroll. `focus-engine-skipped.browser.test.tsx`'s "is kept in view as the rows the
@@ -2775,7 +2775,7 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
 - **What we do:** the drop-down keeps the browser's `position: fixed`, which is also the containing
   block its Close is placed against (`web/apps/web/src/drop-down.css`); focus moves inside a dialog,
   and the focus `ModalDialog` gives back, never scroll the page beyond bringing a control into view
-  as far as it must (`focus-navigation.ts`'s `scrollIntoViewGently`, `modal-dialog.tsx`'s
+  as far as it must (`scroll-into-view.ts`'s `scrollIntoViewGently`, `modal-dialog.tsx`'s
   `giveFocusBack`).
 - **Evidence:** **[measured]** `web/apps/web/src/input-pages.browser.test.tsx` (a season picker
   opened mid-page) and `modal-dialog.browser.test.tsx` failed in Chromium and Firefox without each

@@ -23,12 +23,12 @@ import {
   focusAfterNoPress,
   focusAndShow,
   openingArrivalIn,
-  scrollIntoViewGently,
 } from "./focus-navigation.ts";
 import { startInput, type Input } from "./input-commands.ts";
 import type { InputTold } from "./input-told.ts";
 import type { Navigation } from "./navigation.ts";
 import { routeHref, type Route } from "./router.ts";
+import { scrollIntoViewGently } from "./scroll-into-view.ts";
 
 /**
  * How many frames a focus found again is kept in view while the rows around it settle: a few

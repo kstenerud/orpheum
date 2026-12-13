@@ -7,10 +7,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
-import { clearOfTheBannerPx, focusAndShow } from "./focus-navigation.ts";
+import { focusAndShow } from "./focus-navigation.ts";
 import { useLatest } from "./latest.ts";
 import { placeOfLetter, type LetterJump, type StandRailAt } from "./rail-letters.ts";
 import { standTabStopAt } from "./roving-tab-stop.ts";
+import { clearOfTheBannerPx } from "./scroll-into-view.ts";
 import type { Pages } from "./use-pages.ts";
 
 /**

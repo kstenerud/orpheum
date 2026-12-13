@@ -4,13 +4,9 @@ import "./modal-layer.css";
 
 import { use, useEffect, useLayoutEffect, useState, type RefObject } from "react";
 
-import {
-  arriveWhenDrawn,
-  choiceArrivalIn,
-  focusWithTheBrowsersRing,
-  scrollIntoViewGently,
-} from "./focus-navigation.ts";
+import { arriveWhenDrawn, choiceArrivalIn, focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import { useCommands } from "./input-told.ts";
+import { scrollIntoViewGently } from "./scroll-into-view.ts";
 import { ServicesContext } from "./services.ts";
 
 /** Whether a press at event's point falls outside dialog's own box, on its backdrop. */

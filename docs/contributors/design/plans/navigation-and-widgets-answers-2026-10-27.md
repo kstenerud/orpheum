@@ -7572,6 +7572,11 @@ nothing built. Each was seen on the lead's Fire TV stick, on staging.
 - **Home's heading ends under the top bar.** After Down and then Up through Home's rows, the
   "Home" heading is hidden under the banner: the scroll that brings the focused control into
   view does not leave the banner's height above it.
+  **Fixed 2026-12-14:** measured headless at the stick's size, Up to Home's first row left the page
+  100 px down, the row clear of the banner and the heading 22 px above the window's top. The scroll
+  now goes to the page's top where the focused control shows whole there (`scroll-into-view.ts`).
+  Seen on the same walk and not changed: going Up, each row's own heading ends under the banner
+  too (24 px above the row, the banner's room being 12 px); a proposal is in the morning's note.
 
 ## This batch: what the Chromecast draws of quick subtitle lines (the owner, 2026-12-13)
 

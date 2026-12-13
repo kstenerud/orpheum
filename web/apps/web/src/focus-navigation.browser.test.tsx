@@ -14,12 +14,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { growsAttribute } from "./focus-engine.ts";
-import {
-  arrivalMark,
-  beforeArrivalMark,
-  readThroughMark,
-  scrollIntoViewGently,
-} from "./focus-navigation.ts";
+import { arrivalMark, beforeArrivalMark, readThroughMark } from "./focus-navigation.ts";
+import { scrollIntoViewGently } from "./scroll-into-view.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
@@ -403,6 +399,56 @@ describe("Down to a poster below the window's bottom edge (the owner, 2026-11-17
     // The ring is drawn outside the poster's box, two widths of it (tokens.css).
     const ringBottom = (lower?.getBoundingClientRect().bottom ?? Infinity) + 2 * ringWidth;
     expect(ringBottom).toBeLessThanOrEqual(document.documentElement.clientHeight);
+  });
+});
+
+describe("Up to a row the page's top shows whole (the lead's Fire TV, 2026-12-13)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+    window.scrollTo(0, 0);
+  });
+
+  it("scrolls to the page's top, its heading clear of the banner, not only as far as the row needs", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(
+      withServices(
+        <main style={{ height: "1600px" }}>
+          <div data-focus-covers-top="" style={{ position: "fixed", top: 0, height: "60px" }} />
+          <h1 style={{ margin: "80px 0 0", height: "40px" }}>Heading</h1>
+          <button type="button" style={{ display: "block", height: "200px" }}>
+            first
+          </button>
+        </main>,
+      ),
+    );
+    const first = page.getByRole("button", { name: "first" }).element() as HTMLElement;
+    const heading = page.getByRole("heading").element();
+    // Left where a walk down the page and back up leaves it: the row's top above the banner's edge.
+    window.scrollTo(0, 100);
+    scrollIntoViewGently(first, true);
+    expect(window.scrollY).toBe(0);
+    expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(60);
+  });
+
+  it("scrolls only as far as it needs to one the page's top would not show whole", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(
+      withServices(
+        <main style={{ height: "1600px" }}>
+          <div data-focus-covers-top="" style={{ position: "fixed", top: 0, height: "60px" }} />
+          <p style={{ margin: 0, height: "400px" }}>Above.</p>
+          <button type="button" style={{ display: "block", height: "200px" }}>
+            second
+          </button>
+        </main>,
+      ),
+    );
+    const second = page.getByRole("button", { name: "second" }).element() as HTMLElement;
+    window.scrollTo(0, 500);
+    scrollIntoViewGently(second, true);
+    expect(second.getBoundingClientRect().top).toBe(72);
   });
 });
 

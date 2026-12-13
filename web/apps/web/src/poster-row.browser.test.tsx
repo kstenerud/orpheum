@@ -15,8 +15,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { EntryPoster } from "./browse.tsx";
-import { scrollIntoViewGently } from "./focus-navigation.ts";
 import { PosterRow } from "./poster-row.tsx";
+import { scrollIntoViewGently } from "./scroll-into-view.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import type { Entry } from "./items-pages.ts";

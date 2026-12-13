@@ -15,7 +15,7 @@ import { page, userEvent } from "vitest/browser";
 import { AlphabetRail } from "./alphabet-rail.tsx";
 import { showAtTop } from "./letter-jump.ts";
 import { coversTopAttribute } from "./focus-engine.ts";
-import { clearOfTheBannerPx } from "./focus-navigation.ts";
+import { clearOfTheBannerPx } from "./scroll-into-view.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 
 /**
