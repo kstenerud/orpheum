@@ -238,7 +238,7 @@ def turned() -> Trial:
 
 def drawing() -> Trial:
     square = "m 0 0 l 200 0 200 120 0 120"
-    return Trial("A drawing", "The inset shows a box behind the sign; Simple leaves it out.", (
+    return Trial("A drawing", "The inset shows a box behind the sign; Simple draws it too.", (
         Cue(0, 400, f"{{\\an7\\pos(540,400)\\c&H804000&\\p1}}{square}{{\\p0}}"),
         Cue(0, 400, "{\\pos(640,460)}a sign on a box", "Sign", 1),
     ))

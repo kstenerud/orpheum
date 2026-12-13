@@ -38996,6 +38996,7 @@ outside it, so the line's edge could not be drawn round it as it is round letter
 - 1: `web/packages/player/src/line-shape.test.ts` ("draws its outline as eight copies of the
   figure in the outline's colour, moved out by its width, under the figure in the line's")
 
-**Status:** Proposed 2026-12-13, not objected to by the owner. It has code: `drawShape` in
+**Status:** Decided 2026-12-13: proposed, then looked at by the owner on a Chromecast, in Chrome and
+on a Fire TV ("everything in them looks fine"). It has code: `drawShape` in
 `web/packages/player/src/line-shape.ts`, `drawDrawing` in
-`web/packages/player/src/page-caption-lines.ts`. The owner has not looked yet.
+`web/packages/player/src/page-caption-lines.ts`.

@@ -7529,7 +7529,13 @@ the trial at 24 frames a second (staging item 21000, the lead's, for measuring) 
 be measured on the stick (idiosyncrasies.md, "A Fire TV stick's count of dropped frames means
 nothing for a video of 60 frames a second"). Not built: a clock on the frame callback with the
 timer where the callback is absent or wrong, the timer's step scaled to the film's rate (the
-owner's thought); the lead's proposal waits on the owner.
+owner's thought). **Closed (the owner, 2026-12-13):** "I don't think we need to try taking the clock
+from the film's frames." The timer stays.
+
+**The owner's look at the batch (2026-12-13):** the trial on a Chromecast, in Chrome and on a Fire
+TV, after the caption's lift went, the strike-through (D709), the drawing's outline (D710) and the
+swept line's last word: "everything in them looks fine". The trial's words for its drawing now say
+Simple draws it; staging's three copies keep the old words until made again.
 
 **The trial at three rates (the owner, 2026-12-13):** "Let's make 3 subtitle trials: 24, 30, 60fps.
 I know that > 30 is pretty rare, but I'd rather be ready for it." The generator makes a film at each,
