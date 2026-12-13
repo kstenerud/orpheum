@@ -38870,3 +38870,33 @@ before its time. The page drew 442 frames in the 7.5 s and the video dropped 2. 
 found all five swept at once as the line appeared, each started at a time still to come and so run
 at once; each now runs from its line's start and holds until its syllable. The owner has not
 looked yet.
+
+## D708 — The caption keeps its own steady time and reads the track's cues itself, for D706 §5
+
+D706 §5's numbers: the lead's Chromecast draws 29 frames a second and drops no picture, but its
+video's `currentTime` stands for up to 5 frames and then goes on by up to 230 ms. The caption draws
+the cues the browser's track calls active, at the browser's `cuechange` and at a timer worked out
+from `currentTime`, so all it does follows that time: 41 of the subtitle trial's 94 quick cues were
+never drawn there (1 on the lead's Fire TV stick), and a line after a gap came 182 to 244 ms late
+(16 to 20 on the stick). The lead proposed two steps, built together; the owner: "agreed to your
+proposal" (2026-12-13).
+
+1. **A steady time.** The caption counts the video's time by the wall's clock from a reading of
+   `currentTime`, at the video's rate, and takes a new reading where the two can part (a seek, a
+   pause, a play, a wait for data, a change of rate) and when a reading of `currentTime` is further
+   from it than a justified bound. While the video's time stands, so does it. Everything the
+   caption times reads it: which cues are due, the timer's wait, what a line's animation is aimed
+   at.
+2. **The track's cues, read by the caption.** Which cues are shown is worked out from the track's
+   whole list of cues and the steady time, not from the cues the browser calls active; the timer
+   waits for the next start or end of any cue, also while none is shown. The browser's `cuechange`
+   is no longer what draws a line; a change of the track's list (cues added as they load) still
+   draws.
+3. **Measured again the same way** on the lead's Chromecast and Fire TV stick and in a desktop
+   browser before the owner looks; the stick's and the desktop's numbers must be no worse than
+   D706 §5's.
+
+**Amends** D653 (the timer's wait worked out from `currentTime`, and none while no cue is active)
+and D699 §2 (a line's animation aimed at the video's time).
+
+**Status:** Decided 2026-12-13; not built.

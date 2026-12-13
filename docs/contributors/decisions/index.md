@@ -658,7 +658,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D650](working-notes.md#d650--the-react-compiler-builds-the-web-client-and-a-drawing-reads-nothing-that-changes-behind-it) The React Compiler builds the web client, and a drawing reads nothing that changes behind it
 - [D651](working-notes.md#d651--a-devices-picture-buffer-is-learnt-from-evidence-of-both-kinds-and-one-refusal-teaches-nothing) A device's picture buffer is learnt from evidence of both kinds, and one refusal teaches nothing
 - [D652](working-notes.md#d652--ok-on-a-paused-film-with-nothing-showing-opens-the-overlay-amending-d574-2) OK on a paused film with nothing showing opens the overlay, amending D574 §2 — *revisited by D701*
-- [D653](working-notes.md#d653--simple-draws-each-line-once-still-between-one-blink-on-and-one-blink-off-amending-d616-3) Simple draws each line once, still, between one blink on and one blink off, amending D616 §3 — *revisited by D654, D656, D659, D690, D706*
+- [D653](working-notes.md#d653--simple-draws-each-line-once-still-between-one-blink-on-and-one-blink-off-amending-d616-3) Simple draws each line once, still, between one blink on and one blink off, amending D616 §3 — *revisited by D654, D656, D659, D690, D706, D708*
 - [D654](working-notes.md#d654--simple-shows-a-line-from-its-reveals-start-to-its-hidings-end-amending-d653-1-2-and-6) Simple shows a line from its reveal's start to its hiding's end, amending D653 §1, §2 and §6 — *revisited by D689, D706*
 - [D655](working-notes.md#d655--a-paused-film-has-one-overlay-the-whole-one-amending-d407-4-and-6-and-d410) A paused film has one overlay, the whole one, amending D407 §4 and §6 and D410 — *revisited by D701*
 - [D656](working-notes.md#d656--simple-takes-a-lines-colours-from-its-file-and-lights-karaoke-syllable-by-syllable-amending-d653-8-and-9) Simple takes a line's colours from its file, and lights karaoke syllable by syllable, amending D653 §8 and §9 — *revisited by D702, D703*
@@ -713,6 +713,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D705](working-notes.md#d705--simple-draws-a-lines-shadow-a-boxed-styles-box-and-an-edge-set-inside-a-line-amending-d703-4) Simple draws a line's shadow, a boxed style's box, and an edge set inside a line, amending D703 §4
 - [D706](working-notes.md#d706--simple-fades-a-line-by-its-alphas-transform-draws-a-line-of-unseen-words-for-its-edge-and-draws-a-plain-drawing-amending-d653-and-d654) Simple fades a line by its alpha's transform, draws a line of unseen words for its edge, and draws a plain drawing, amending D653 and D654 — *revisited by D707*
 - [D707](working-notes.md#d707--simple-gives-a-lines-colour-its-size-and-karaokes-sweep-to-the-browser-to-animate-settling-d706-4) Simple gives a line's colour, its size and karaoke's sweep to the browser to animate, settling D706 §4
+- [D708](working-notes.md#d708--the-caption-keeps-its-own-steady-time-and-reads-the-tracks-cues-itself-for-d706-5) The caption keeps its own steady time and reads the track's cues itself, for D706 §5
 
 ## Archived
 
