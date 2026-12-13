@@ -619,6 +619,20 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
       expect(box.height).toBeGreaterThan(bar.height);
     });
   });
+
+  it("draws the gallery's pause mark in a frame of its own, a third of its smaller side", async () => {
+    await drawn(<UiGallery />, (mounted) => {
+      const frame = found(mounted.container, ".ui-gallery__pause-mark").getBoundingClientRect();
+      expect(frame.width).toBe(256);
+      const disc = found(mounted.container, ".ui-gallery__pause-mark .pause-mark__disc");
+      const box = disc.getBoundingClientRect();
+      expect(Math.abs(box.width - Math.min(frame.width, frame.height) / 3)).toBeLessThan(1);
+      expect(box.left).toBeGreaterThan(frame.left);
+      expect(box.right).toBeLessThan(frame.right);
+      expect(box.top).toBeGreaterThan(frame.top);
+      expect(box.bottom).toBeLessThan(frame.bottom);
+    });
+  });
 });
 
 describe("Play, a button like every other (D369 §3)", () => {
