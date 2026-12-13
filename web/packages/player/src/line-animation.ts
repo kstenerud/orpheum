@@ -168,11 +168,14 @@ export interface LineAnimations {
    */
   readonly start: (element: Element, startTime: number, change: LineChange) => void;
   /**
-   * Sets every change to the video's time, at its rate, held while it stands (D699 §2): called
-   * wherever the two could part, as the caption is drawn at each cue's change, seek, pause, play,
-   * wait for data, change of rate and timer.
+   * Sets every change to the video's time, at its rate, held while it stands (D699 §2): called only
+   * where the two can part, at a seek, pause, play, wait for data and change of rate; never at a
+   * cue's change or a timer's wake, where setting a running change again would stand it back to the
+   * video's time, a little behind where the browser had it, and the line would jump.
    */
   readonly keepToVideo: () => void;
+  /** Ends element's changes, as its line is removed. */
+  readonly stop: (element: Element) => void;
   /** Ends every change, as their lines are removed. */
   readonly cancelAll: () => void;
 }
@@ -220,6 +223,12 @@ export function lineAnimationsOf(video: HTMLVideoElement): LineAnimations {
       for (const one of running) {
         keepOneToVideo(one);
       }
+    },
+    stop: (element) => {
+      for (const one of running.filter((change) => change.element === element)) {
+        one.animation.cancel();
+      }
+      running = running.filter((change) => change.element !== element);
     },
     cancelAll: () => {
       for (const one of running) {

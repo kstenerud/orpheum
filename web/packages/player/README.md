@@ -613,10 +613,15 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   or `transform` alone (no `translate` or `rotate` property, which Chrome 90 lacks), its keyframes
   along the line's time (an uneven turn sampled at eight points), `fill: both`; a placed line's move
   and turn are one `transform`, by how far it goes from where it stands as it is drawn, which is
-  where it is placed and kept clear (D660), never again as it goes. At each draw (a cue's change, a
-  seek, pause, play, wait for data, change of rate, the timer) every animation's `currentTime` is set
-  to the video's time since its line's start, its `playbackRate` to the video's, and it is paused
-  while the video is paused or short of data; a redraw or the caption's removal cancels them. No
+  where it is placed and kept clear (D660), never again as it goes. A line's animation is aimed at
+  the video's time since its line's start as the line is first drawn, and again only where the
+  video's time and the wall's clock can part (a seek, pause, play, wait for data, change of rate:
+  `TimeWake`'s `"video"`), its `playbackRate` the video's, paused while the video is paused or short
+  of data; never at a cue's change or the timer's wake, which would stand a running line back a
+  little and it would jump. A cue still shown keeps its line, the same elements and the same
+  animations, across every draw: only a newly shown cue's line is made, and only a gone one's is
+  taken away, its animations cancelled (`showLines` in `src/page-caption-lines.ts`); a resize of the
+  picture places the placed lines again, and the caption's removal cancels everything. No
   timer wakes while a line only fades, moves or turns. Where `element.animate` is missing the line is
   drawn as it stands at each draw, still between. `line-animation.test.ts`,
   `page-caption-animation.test.ts`, `page-caption-fade.test.ts`, `page-caption-move.test.ts`.

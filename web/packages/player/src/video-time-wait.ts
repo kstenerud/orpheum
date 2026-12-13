@@ -12,6 +12,12 @@ export function earliest(one: number | undefined, other: number | undefined): nu
   return one === undefined || other === undefined ? (one ?? other) : Math.min(one, other);
 }
 
+/**
+ * What woke a wait for a video's time: its timer, or an event of the video at which the video's
+ * time and the wall's clock can part (a seek, a pause, a play, a wait for data, a change of rate).
+ */
+export type TimeWake = "timer" | "video";
+
 /** A wait for a video's time, and its end. */
 export interface TimeWait {
   /** Calls the wait's onTime when the video's time reaches at, while it plays; none for undefined. */
@@ -23,9 +29,10 @@ export interface TimeWait {
  * Waits for video's time (D653): one timer at a time, to the time waitFor names, worked out from
  * currentTime and playbackRate, so none runs while the video is paused; and onTime at each seek,
  * pause, play and change of rate, where the time it waits for is worked out anew, and as the video
- * waits for data and plays on again, where a caption's animations are held and run (D699 §2).
+ * waits for data and plays on again, where a caption's animations are held and run (D699 §2); told
+ * which woke it.
  */
-export function waitForTimeOf(video: HTMLVideoElement, onTime: () => void): TimeWait {
+export function waitForTimeOf(video: HTMLVideoElement, onTime: (wake: TimeWake) => void): TimeWait {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const events = [
     "seeked",
@@ -36,9 +43,12 @@ export function waitForTimeOf(video: HTMLVideoElement, onTime: () => void): Time
     "stalled",
     "playing",
   ] as const;
-  // Called with nothing, never with the event.
+  // Called with the wake, never with the event.
   const onEvent = (): void => {
-    onTime();
+    onTime("video");
+  };
+  const onTimer = (): void => {
+    onTime("timer");
   };
   for (const name of events) {
     video.addEventListener(name, onEvent);
@@ -51,7 +61,7 @@ export function waitForTimeOf(video: HTMLVideoElement, onTime: () => void): Time
         return;
       }
       const waitMs = ((at - video.currentTime) * 1000) / video.playbackRate;
-      timer = setTimeout(onTime, Math.max(waitMs, leastWaitMs));
+      timer = setTimeout(onTimer, Math.max(waitMs, leastWaitMs));
     },
     stop: () => {
       clearTimeout(timer);

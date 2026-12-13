@@ -38439,7 +38439,8 @@ times. The owner: "ok, tweening sounds good", and of turns, "yes".
   (a line drawn part way through its move placed where it stands then)
 - 2: `web/packages/player/src/page-caption-animation.test.ts` (aimed at the video's time as drawn
   and after a seek, the video's rate, held while paused or waiting for data, run on playing,
-  cancelled as the line goes and the caption is removed)
+  cancelled as the line goes and the caption is removed; a line still shown kept, its element and
+  its animation untouched, as another cue comes or goes and as the timer wakes)
 - 3: `web/packages/player/src/page-caption-fade.test.ts` (a line shown at an instant held for the
   clock's next step), `web/packages/player/src/animation-clock.test.ts` (the clock's steps)
 - 4: `web/packages/player/src/page-caption-fade.test.ts` and

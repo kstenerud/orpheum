@@ -116,6 +116,98 @@ describe("a line's animations kept to the video's time (D699 §2)", () => {
   });
 });
 
+describe("a line still shown, kept as it is however often the caption is drawn", () => {
+  it("keeps the first line's element and animation, untouched, as a second cue arrives", () => {
+    const { video, track, animations } = drawnFading();
+    const [softly] = track.activeCues ?? [];
+    const line = video.nextElementSibling?.firstElementChild;
+    const [animation] = animations.started;
+    if (animation === undefined || softly === undefined) {
+      throw new Error("the fading line was not drawn");
+    }
+    // The browser has run the animation on past where the video's time stands.
+    animation.currentTime = 1250;
+    video.at(11.5);
+    track.set([softly, cueOf("loudly")]);
+    expect(video.nextElementSibling?.firstElementChild).toBe(line);
+    expect(video.nextElementSibling?.textContent).toBe("softlyloudly");
+    expect(animations.started).toHaveLength(1);
+    expect(animation.playState).toBe("running");
+    expect(animation.currentTime).toBe(1250);
+    // A seek is where the video's time is the truth again.
+    video.dispatchEvent(new Event("seeked"));
+    expect(animation.currentTime).toBeCloseTo(1500, 6);
+  });
+
+  it("leaves a moving line's element, place and move as they are as a placed line comes and goes", () => {
+    const animations = recordAnimations();
+    restoreAnimate = animations.restore;
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    const at = { x: 0.1, y: 0.2, alignment: 7, move: { x: 0.5, y: 0.6, from: 1, until: 3 } };
+    const still = { x: 0.8, y: 0.8, alignment: 7 };
+    const look = lookOf({
+      across: { kind: "drawn", at, shown: undefined },
+      sign: { kind: "drawn", at: still, shown: undefined },
+    });
+    drawPageCaption(video, track, look);
+    video.at(11);
+    const across = cueOf("across");
+    track.set([across]);
+    const placed = (): HTMLElement[] => [
+      ...(video.parentElement?.querySelectorAll<HTMLElement>(".test-caption--placed") ?? []),
+    ];
+    const [line] = placed();
+    const [move] = animations.started;
+    const left = line?.style.left;
+    video.at(12);
+    track.set([across, cueOf("sign")]);
+    track.set([across]);
+    expect(placed()).toEqual([line]);
+    expect(line?.style.left).toBe(left);
+    expect(animations.started).toHaveLength(1);
+    expect(move?.playState).toBe("running");
+    expect(move?.currentTime).toBeCloseTo(1000, 6);
+  });
+
+  it("ends the animation of a line that goes, and keeps the one that stays", () => {
+    const { video, track, animations } = drawnFading();
+    const [softly] = track.activeCues ?? [];
+    // Another cue of the same words, which fades as the first does.
+    const other = cueOf("softly");
+    track.set([...(softly === undefined ? [] : [softly]), other]);
+    const [first, second] = animations.started;
+    expect(second?.playState).toBe("running");
+    track.set([other]);
+    expect(first?.playState).toBe("idle");
+    expect(second?.playState).toBe("running");
+    expect(video.nextElementSibling?.children).toHaveLength(1);
+  });
+
+  it("does not aim a running animation again as the timer wakes for another line", () => {
+    vi.useFakeTimers();
+    const animations = recordAnimations();
+    restoreAnimate = animations.restore;
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    const look = lookOf({
+      softly: { kind: "drawn", at: undefined, shown: undefined, fade },
+      blink: { kind: "drawn", at: undefined, shown: { from: 1, until: 3 } },
+    });
+    drawPageCaption(video, track, look);
+    video.at(10.2);
+    track.set([cueOf("softly"), cueOf("blink")]);
+    const [animation] = animations.started;
+    expect(animation?.currentTime).toBeCloseTo(200, 6);
+    video.at(11.05);
+    vi.advanceTimersByTime(1000);
+    expect(video.nextElementSibling?.textContent).toBe("softlyblink");
+    expect(animations.started).toHaveLength(1);
+    expect(animation?.playState).toBe("running");
+    expect(animation?.currentTime).toBeCloseTo(200, 6);
+  });
+});
+
 describe("a line's move and turn given to the browser as one transform (D699 §1)", () => {
   it("moves and turns a placed line about its \\org, the move inside the turn", () => {
     const animations = recordAnimations();
