@@ -699,7 +699,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D691](working-notes.md#d691--simple-draws-its-caption-as-a-whole-on-the-clock-and-lets-a-line-lie-over-itself-drawn-again-at-its-point-amending-d660-d689-and-d690) Simple draws its caption as a whole on the clock, and lets a line lie over itself drawn again at its point, amending D660, D689 and D690
 - [D692](working-notes.md#d692--a-televisions-page-margin-is-a-share-of-its-screens-width-amending-d688) A television's page margin is a share of its screen's width, amending D688
 - [D693](working-notes.md#d693--simples-clock-steps-twenty-times-a-second-amending-d689) Simple's clock steps twenty times a second, amending D689
-- [D694](working-notes.md#d694--a-devices-magnification-is-a-percentage-stepped-by-5-set-from-the-gear-of-every-page-of-posters-amending-d688) A device's magnification is a percentage stepped by 5, set from the gear of every page of posters, amending D688
+- [D694](working-notes.md#d694--a-devices-magnification-is-a-percentage-stepped-by-5-set-from-the-gear-of-every-page-of-posters-amending-d688) A device's magnification is a percentage stepped by 5, set from the gear of every page of posters, amending D688 — *revisited by D695*
+- [D695](working-notes.md#d695--the-magnifications-control-says-poster-magnification-with-its-stepper-and-default-every-icon-button-is-a-button-by-role-a-rows-gap-is-a-layout-parts-amending-d694) The magnification's control says "Poster magnification" with its stepper and Default; every icon button is a button by role; a row's gap is a layout part's, amending D694
 
 ## Archived
 

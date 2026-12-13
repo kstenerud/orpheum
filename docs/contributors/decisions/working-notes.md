@@ -38246,3 +38246,37 @@ that they can't set it to a ridiculously small value."
 
 **Status:** Decided 2026-12-13. It has code: `web/apps/web/src/magnification-setting.tsx`. The
 owner has not looked yet.
+
+## D695 — The magnification's control says "Poster magnification" with its stepper and Default; every icon button is a button by role; a row's gap is a layout part's, amending D694
+
+**Decided** (2026-12-13), the owner's, on looking at D694: "The gear is placed too close to the
+sort and filter gadget, and the outline ends up running into the adjacent item. Horizontal and
+vertical rows are a recurring pattern, so we should have layout components that handle this sort
+of thing automatically. Navigating to the gear icon in a library is EXTREMELY slow. For the
+magnification part, it should say "Poster magnification", with just the stepper widget and a
+"Default" button beside that. Nothing else is needed."
+
+1. **The control** (amending D694 §1): named "Poster magnification", its stepper and a "Default"
+   button beside it, and nothing else: no heading over it in a dialog, no caption under it.
+   Default is always drawn, unavailable while the device's own is in use, so the row does not
+   change shape as a value is set.
+2. **Every icon button is a button by role**, never a `<button>`. The gear was slow because it
+   was a `<button>`: Silk on a Fire TV lays the page out each time a key focuses one
+   (idiosyncrasies.md, "Silk lays the page out each time a key focuses a button"), a third of a
+   second a move on a library of 335 posters, where Sort and filter beside it, by role since the
+   11-24 batch, took under a tenth. The setting is read from the browser's own storage; nothing
+   is asked of the server. Converting the gear alone would have left the next icon button on a
+   long page to be found slow the same way, so the part itself is by role, and its disabled is
+   `aria-disabled`, out of the focus order.
+3. **A row's gap is a layout part's**: a listing's tools, Home's bar and the magnification's
+   control are each a `Cluster` (layout.tsx), whose gap the focus ring clears. The parts existed
+   and were used in two places; drawing the other rows and columns by them is proposed to the
+   owner as its own work, not done here.
+
+**Proven by:**
+- 1: `web/apps/web/src/magnification-setting.test.tsx`, `web/apps/web/src/this-device.test.tsx`
+- 2: `web/apps/web/src/icon-button.test.tsx`
+- 3: `web/apps/web/src/magnification-pages.test.tsx`
+
+**Status:** Decided 2026-12-13. It has code: `web/apps/web/src/icon-button.tsx`,
+`web/apps/web/src/magnification-setting.tsx`. Not yet walked by the owner.
