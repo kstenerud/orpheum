@@ -134,7 +134,8 @@ describe("a Chromecast's subtitles, as its cast's remote works them", () => {
   });
 
   it("waits for a track still being extracted, as a moved-on cast's next episode's is", async () => {
-    vi.useFakeTimers();
+    // The page's clock too, which a caption's steady time counts by (D708 §1).
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
     try {
       const { video, read, drawn } = panelOn(
         twoSubtitles({ subtitleChoice: { fetchedSubtitleId: 9 } }),
@@ -150,14 +151,21 @@ describe("a Chromecast's subtitles, as its cast's remote works them", () => {
   });
 
   it("draws the track's cues itself, low on the picture, the browser showing none (D612)", async () => {
-    // The browser's text track, one object as a browser's is, one cue active.
+    // The browser's text track, one object as a browser's is, one cue active, due at the video's 0 s.
+    const cue = {
+      startTime: 0,
+      endTime: 10,
+      getCueAsHTML: () => document.createTextNode("Over here"),
+    };
     const textTrack = Object.assign(new EventTarget(), {
       mode: "disabled",
-      activeCues: [{ getCueAsHTML: () => document.createTextNode("Over here") }],
+      cues: [cue],
+      activeCues: [cue],
     });
     vi.spyOn(HTMLTrackElement.prototype, "track", "get").mockReturnValue(
       textTrack as unknown as TextTrack,
     );
+    vi.spyOn(HTMLMediaElement.prototype, "currentTime", "get").mockReturnValue(0);
     const { video } = panelOn(twoSubtitles({ subtitleChoice: { fetchedSubtitleId: 9 } }));
     Object.defineProperties(video, {
       clientWidth: { value: 1920 },
@@ -186,20 +194,25 @@ describe("a Chromecast's subtitles, as its cast's remote works them", () => {
     cues: readonly { text: string; startTime: number; endTime: number }[],
     assAnswer?: () => Response,
   ) {
+    const trackCues = cues.map((cue) => ({
+      ...cue,
+      getCueAsHTML: () => {
+        const parts = document.createDocumentFragment();
+        parts.append(cue.text);
+        return parts;
+      },
+    }));
     const textTrack = Object.assign(new EventTarget(), {
       mode: "disabled",
-      activeCues: cues.map((cue) => ({
-        ...cue,
-        getCueAsHTML: () => {
-          const parts = document.createDocumentFragment();
-          parts.append(cue.text);
-          return parts;
-        },
-      })),
+      cues: trackCues,
+      activeCues: trackCues,
     });
     vi.spyOn(HTMLTrackElement.prototype, "track", "get").mockReturnValue(
       textTrack as unknown as TextTrack,
     );
+    // The video at the latest of the cues' starts, where all of them are due (D708).
+    const at = Math.max(...cues.map((cue) => cue.startTime));
+    vi.spyOn(HTMLMediaElement.prototype, "currentTime", "get").mockReturnValue(at);
     const { video, notes } = panelOn(twoSubtitles(preferences), 0, assAnswer);
     Object.defineProperties(video, {
       clientWidth: { value: 1920 },

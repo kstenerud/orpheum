@@ -12,6 +12,7 @@ import {
   type CaptionLook,
 } from "./page-caption.ts";
 import { simpleLineKey, type SimpleLine } from "./subtitle-styling.ts";
+import { fakeClock } from "./test-caption.ts";
 
 describe("the picture in a video's box (D612)", () => {
   it("stands a wide picture in the middle of a tall box, black above and below it", () => {
@@ -99,9 +100,15 @@ describe("where the page's caption stands (D612)", () => {
   });
 });
 
-/** A cue as a <track> loads it: its words parsed by the browser. */
-function cueOf(text: string): { getCueAsHTML: () => DocumentFragment } {
+/** A cue as a <track> loads it: its words parsed by the browser, due from 1 s to 2.5 s. */
+function cueOf(text: string): {
+  getCueAsHTML: () => DocumentFragment;
+  startTime: number;
+  endTime: number;
+} {
   return {
+    startTime: 1,
+    endTime: 2.5,
     getCueAsHTML: () => {
       const parts = document.createDocumentFragment();
       parts.append(text);
@@ -110,15 +117,21 @@ function cueOf(text: string): { getCueAsHTML: () => DocumentFragment } {
   };
 }
 
-/** A hidden text track whose active cues the test sets, telling each change as the browser does. */
+/**
+ * A hidden text track whose active cues the test sets, its list of cues those, telling each change as
+ * the browser does.
+ */
 function trackOf(): EventTarget & {
   activeCues: object[] | null;
+  cues: object[] | null;
   set: (cues: object[]) => void;
 } {
   const track = Object.assign(new EventTarget(), {
     activeCues: null as object[] | null,
+    cues: null as object[] | null,
     set: (cues: object[]) => {
       track.activeCues = cues;
+      track.cues = cues;
       track.dispatchEvent(new Event("cuechange"));
     },
   });
@@ -132,6 +145,8 @@ afterEach(() => {
 function videoOnPage(): HTMLVideoElement {
   const video = document.createElement("video");
   document.body.append(video);
+  // At 1 s, where the test's cues are due (D708).
+  Object.defineProperty(video, "currentTime", { value: 1, configurable: true });
   return video;
 }
 
@@ -229,7 +244,7 @@ describe("Simple draws placed lines at their places (D616 §3)", () => {
     const track = trackOf();
     drawPageCaption(video, track, simplyDrawn({ "A sign": placedAt(0.25, 0.5, 7) }));
     // Shifted by the subtitle offset: found by its length and words, not its times.
-    track.set([timedCueOf("A sign", 11, 12.5), timedCueOf("Spoken")]);
+    track.set([timedCueOf("A sign", 0.5, 2), timedCueOf("Spoken")]);
     expect(captionBeside(video).textContent).toBe("Spoken");
     const placed = placedBeside(video);
     expect(placed.map((line) => line.textContent)).toEqual(["A sign"]);
@@ -534,7 +549,7 @@ describe("Simple shows a fading line only inside its window (D653, D654)", () =>
   });
 
   it("hides a fading cue before its window, shows it inside, hides it after", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, fadingAtFoot);
@@ -555,7 +570,7 @@ describe("Simple shows a fading line only inside its window (D653, D654)", () =>
   });
 
   it("shows and hides a fading cue at its window's ends in the video's time at another rate", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const video = playingVideoOnPage();
     video.playbackRate = 2;
     const track = trackOf();
@@ -570,7 +585,7 @@ describe("Simple shows a fading line only inside its window (D653, D654)", () =>
   });
 
   it("shows or hides a fading cue as its time is right after a seek, paused or playing", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, fadingAtFoot);
@@ -602,7 +617,7 @@ describe("Simple shows a fading line only inside its window (D653, D654)", () =>
   });
 
   it("shows a placed fading cue at its place only inside its window", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(
@@ -628,7 +643,7 @@ describe("Simple shows a fading line only inside its window (D653, D654)", () =>
   });
 
   it("waits for nothing once taken away", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const video = playingVideoOnPage();
     const track = trackOf();
     const caption = drawPageCaption(video, track, fadingAtFoot);
@@ -680,7 +695,7 @@ describe("Simple lights a karaoke line syllable by syllable (D656 §2)", () => {
   });
 
   it("draws each syllable unlit until its time, then lit, whole, to the line's end", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, singing);
@@ -698,12 +713,14 @@ describe("Simple lights a karaoke line syllable by syllable (D656 §2)", () => {
     expect(isLitBeside(video)).toEqual([true, true, false]);
     play(video, 0.5);
     expect(isLitBeside(video)).toEqual([true, true, true]);
-    // Nothing is still to light: no timer waits.
+    // Nothing is still to light: the one wait is for the line's end, at 11.5 s (D708 §2).
+    expect(vi.getTimerCount()).toBe(1);
+    play(video, 0.45);
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it("lights the right syllables at once after a seek, and waits for none while paused", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, singing);
@@ -727,7 +744,7 @@ describe("Simple lights a karaoke line syllable by syllable (D656 §2)", () => {
   });
 
   it("lights a syllable split by emphasis in each of its pieces, the emphasis kept", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, singing);
@@ -754,7 +771,7 @@ describe("Simple lights a karaoke line syllable by syllable (D656 §2)", () => {
   });
 
   it("draws a karaoke line whose words its syllables do not match whole, in its text's colour", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, singing);
@@ -768,6 +785,9 @@ describe("Simple lights a karaoke line syllable by syllable (D656 §2)", () => {
     expect(litPiecesBeside(video)).toEqual([]);
     const line = captionBeside(video).firstElementChild;
     expect(line instanceof HTMLElement ? line.style.color : undefined).toBe("rgb(255 255 0)");
+    // No syllable to light: the one wait is for the line's end, at 11.5 s (D708 §2).
+    expect(vi.getTimerCount()).toBe(1);
+    play(video, 1.5);
     expect(vi.getTimerCount()).toBe(0);
   });
 });

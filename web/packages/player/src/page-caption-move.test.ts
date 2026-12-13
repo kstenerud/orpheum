@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { drawPageCaption, type CaptionLook } from "./page-caption.ts";
 import { simpleLineKey } from "./subtitle-styling.ts";
-import { cueOf, playingVideoOnPage, recordAnimations, trackOf } from "./test-caption.ts";
+import { cueOf, playingVideoOnPage, recordAnimations, trackOf, fakeClock } from "./test-caption.ts";
 
 let restoreAnimate: (() => void) | undefined;
 
@@ -90,7 +90,7 @@ describe("Simple has the browser move a line, kept to the video's time (D690, D6
   });
 
   it("wakes no timer while a line only moves, nor places it again as it goes (D699 §4)", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const animations = recordAnimations();
     restoreAnimate = animations.restore;
     const video = playingVideoOnPage();
@@ -98,15 +98,18 @@ describe("Simple has the browser move a line, kept to the video's time (D690, D6
     drawPageCaption(video, track, moving);
     video.at(10);
     track.set([cueOf("across")]);
-    expect(vi.getTimerCount()).toBe(0);
+    // The one wait is for the line's end, at 14 s (D708 §2), none for its move.
+    expect(vi.getTimerCount()).toBe(1);
     play(video, 3.5);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(1);
     expect(placeOfLineBeside(video)).toStrictEqual({ left: 100, top: 100 });
     expect(animations.started).toHaveLength(1);
+    play(video, 0.5);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("aims a moving cue's move at a seek while paused, leaving its place", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const animations = recordAnimations();
     restoreAnimate = animations.restore;
     const video = playingVideoOnPage();

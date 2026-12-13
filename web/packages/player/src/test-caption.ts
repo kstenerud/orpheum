@@ -43,15 +43,24 @@ export function playingVideoOnPage(): HTMLVideoElement & {
   });
 }
 
-/** A text track whose active cues a test sets. */
-type CuesTrack = EventTarget & { activeCues: object[] | null; set: (cues: object[]) => void };
+/** A text track whose active cues a test sets, its list of cues those. */
+type CuesTrack = EventTarget & {
+  activeCues: object[] | null;
+  cues: object[] | null;
+  set: (cues: object[]) => void;
+};
 
-/** A hidden text track whose active cues the test sets, telling each change as the browser does. */
-export function trackOf(): CuesTrack {
+/**
+ * A hidden text track whose active cues the test sets, telling each change as the browser does; its
+ * list of cues list, or else the cues set last.
+ */
+export function trackOf(list?: object[]): CuesTrack {
   const track: CuesTrack = Object.assign(new EventTarget(), {
     activeCues: null,
+    cues: list ?? null,
     set: (cues: object[]) => {
       track.activeCues = cues;
+      track.cues = list ?? cues;
       track.dispatchEvent(new Event("cuechange"));
     },
   });
@@ -142,3 +151,12 @@ export function withoutAnimate(): () => void {
 function unsetAnimate(): void {
   Reflect.deleteProperty(HTMLElement.prototype, "animate");
 }
+
+/**
+ * What a test of a caption fakes with `vi.useFakeTimers`: the timers and the page's clock,
+ * `performance.now`, which a caption's steady time counts by (D708 §1), so it never reads the real
+ * clock.
+ */
+export const fakeClock: { toFake: ("setTimeout" | "clearTimeout" | "Date" | "performance")[] } = {
+  toFake: ["setTimeout", "clearTimeout", "Date", "performance"],
+};

@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { drawSubtitles } from "./subtitles.ts";
+import { fakeClock } from "./test-caption.ts";
 
 /** Each JASSUB the code under test made, by the options it was made with. */
 const made = vi.hoisted(() => [] as unknown[]);
@@ -149,7 +150,7 @@ describe("a subtitle shown over the video (D611, D612)", () => {
 
   it("drawn by JASSUB, has its canvas standing off the picture noted for the log until it is taken down", async () => {
     // The 12-12 batch, item E: a styled line was seen off the picture on the owner's Fire TV.
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     // A note for the core's log is said on the console first (noteForTheLog).
     const noted = vi.spyOn(console, "debug").mockImplementation(() => undefined);
     withTextTrack();

@@ -60,8 +60,12 @@ describe("cues of the same words and length (the owner, 2026-12-13)", () => {
     };
     const cues = [signFrom(1), signFrom(2), signFrom(3)];
     const track = Object.assign(new EventTarget(), { activeCues: null as object[] | null, cues });
-    drawPageCaption(sizedVideoOnPage(), track, look);
+    const video = sizedVideoOnPage();
+    drawPageCaption(video, track, look);
     const leftOfTheOneShown = (cue: object | undefined): number => {
+      // The video stands at the start of the cue shown, as the browser shows it then (D708).
+      const startTime: unknown = cue === undefined ? 0 : Reflect.get(cue, "startTime");
+      Object.defineProperty(video, "currentTime", { value: startTime, configurable: true });
       track.activeCues = cue === undefined ? [] : [cue];
       track.dispatchEvent(new Event("cuechange"));
       const [line] = document.querySelectorAll<HTMLElement>(".test-caption--placed");

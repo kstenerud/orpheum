@@ -15,18 +15,26 @@ afterEach(() => {
 function videoOnPage(): HTMLVideoElement {
   const video = document.createElement("video");
   document.body.append(video);
+  // At 1 s, where the test's cues are due (D708).
+  Object.defineProperty(video, "currentTime", { value: 1, configurable: true });
   return video;
 }
 
-/** A hidden text track whose active cues the test sets, telling each change as the browser does. */
+/**
+ * A hidden text track whose active cues the test sets, its list of cues those, telling each change as
+ * the browser does.
+ */
 function trackOf(): EventTarget & {
   activeCues: object[] | null;
+  cues: object[] | null;
   set: (cues: object[]) => void;
 } {
   const track = Object.assign(new EventTarget(), {
     activeCues: null as object[] | null,
+    cues: null as object[] | null,
     set: (cues: object[]) => {
       track.activeCues = cues;
+      track.cues = cues;
       track.dispatchEvent(new Event("cuechange"));
     },
   });

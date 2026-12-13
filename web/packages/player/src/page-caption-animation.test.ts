@@ -4,13 +4,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { drawPageCaption, type CaptionLook } from "./page-caption.ts";
-import { simpleLineKey, type SimpleLine } from "./subtitle-styling.ts";
+import { nthLineKey, simpleLineKey, type SimpleLine } from "./subtitle-styling.ts";
 import {
   cueOf,
   playingVideoOnPage,
   recordAnimations,
   trackOf,
   withoutAnimate,
+  fakeClock,
 } from "./test-caption.ts";
 
 let restoreAnimate: (() => void) | undefined;
@@ -65,8 +66,8 @@ describe("a line's animations kept to the video's time (D699 §2)", () => {
     video.at(13.6);
     video.dispatchEvent(new Event("seeked"));
     expect(animation?.currentTime).toBeCloseTo(3600, 6);
-    // Before its line's start, it stands at its own.
-    video.at(9);
+    // Back at its line's start, it stands at its own.
+    video.at(10);
     video.dispatchEvent(new Event("seeked"));
     expect(animation?.currentTime).toBe(0);
   });
@@ -171,13 +172,31 @@ describe("a line still shown, kept as it is however often the caption is drawn",
   });
 
   it("ends the animation of a line that goes, and keeps the one that stays", () => {
-    const { video, track, animations } = drawnFading();
-    const [softly] = track.activeCues ?? [];
-    // Another cue of the same words, which fades as the first does.
-    const other = cueOf("softly");
-    track.set([...(softly === undefined ? [] : [softly]), other]);
+    vi.useFakeTimers(fakeClock);
+    const animations = recordAnimations();
+    restoreAnimate = animations.restore;
+    const video = playingVideoOnPage();
+    const softly = cueOf("softly");
+    // Another cue of the same words and length a second later, which fades as the first does: the
+    // second of them on the track, due after the first ends.
+    const other = { ...cueOf("softly"), startTime: 11, endTime: 15 };
+    const track = trackOf([softly, other]);
+    const key = simpleLineKey(400, "softly");
+    const line: SimpleLine = { kind: "drawn", at: undefined, shown: undefined, fade };
+    drawPageCaption(video, track, {
+      className: "test-caption",
+      simple: new Map([
+        [key, line],
+        [nthLineKey(key, 1), line],
+      ]),
+    });
+    video.at(11.2);
+    track.set([softly]);
+    track.set([softly, other]);
     const [first, second] = animations.started;
     expect(second?.playState).toBe("running");
+    video.at(14.1);
+    vi.advanceTimersByTime(2900);
     track.set([other]);
     expect(first?.playState).toBe("idle");
     expect(second?.playState).toBe("running");
@@ -185,7 +204,7 @@ describe("a line still shown, kept as it is however often the caption is drawn",
   });
 
   it("does not aim a running animation again as the timer wakes for another line", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const animations = recordAnimations();
     restoreAnimate = animations.restore;
     const video = playingVideoOnPage();
@@ -266,7 +285,7 @@ describe("a line's move and turn given to the browser as one transform (D699 §1
 
 describe("a line drawn where the browser animates nothing (D699 §6)", () => {
   it("draws a fading line as it stands at each draw, still between, waking no timer for it", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     restoreAnimate = withoutAnimate();
     const video = playingVideoOnPage();
     const track = trackOf();
@@ -276,7 +295,8 @@ describe("a line drawn where the browser animates nothing (D699 §6)", () => {
     const line = video.nextElementSibling?.firstElementChild;
     const opacity = (): string => (line instanceof HTMLElement ? line.style.opacity : "");
     expect(opacity()).toBe("0.3");
-    expect(vi.getTimerCount()).toBe(0);
+    // The one wait is for the line's end, at 14 s (D708 §2), none for its fade.
+    expect(vi.getTimerCount()).toBe(1);
     video.at(10.6);
     vi.advanceTimersByTime(300);
     expect(opacity()).toBe("0.3");

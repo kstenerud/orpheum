@@ -14,6 +14,7 @@ import {
   recordAnimations,
   trackOf,
   withoutAnimate,
+  fakeClock,
 } from "./test-caption.ts";
 
 let restoreAnimate: (() => void) | undefined;
@@ -178,7 +179,7 @@ describe("a line whose colours change on the page (D707 §2, §4)", () => {
   });
 
   it("draws its colours as they stand at each draw where the browser animates nothing", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     restoreAnimate = withoutAnimate();
     const video = playingVideoOnPage();
     const track = trackOf();

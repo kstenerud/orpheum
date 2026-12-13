@@ -13,6 +13,7 @@ import {
   recordAnimations,
   trackOf,
   withoutAnimate,
+  fakeClock,
 } from "./test-caption.ts";
 
 let restoreAnimate: (() => void) | undefined;
@@ -162,7 +163,7 @@ describe("a growing line on the page (D707 §1, §4)", () => {
   });
 
   it("draws a growing line at its size at each draw where the browser animates nothing", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     restoreAnimate = withoutAnimate();
     const video = playingVideoOnPage();
     const track = trackOf();

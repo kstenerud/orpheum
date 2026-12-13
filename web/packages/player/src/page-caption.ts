@@ -3,6 +3,7 @@
 import type { PlacedLine, SimpleLines } from "./subtitle-styling.ts";
 import { earliest, waitForTimeOf, type TimeWake } from "./video-time-wait.ts";
 import { stepAtOrAfter } from "./animation-clock.ts";
+import { steadyTimeOf } from "./steady-time.ts";
 import { movedAt } from "./line-move.ts";
 import { sizeShape } from "./line-shape.ts";
 import { ranAt } from "./line-run.ts";
@@ -19,7 +20,7 @@ import {
   placedAmong,
   showLines,
   shownCuesOf,
-  type ActiveCuesTrack,
+  type CueListTrack,
   type CueLine,
   type PlacedCaptionLine,
 } from "./page-caption-lines.ts";
@@ -270,17 +271,19 @@ function placeLines(
   shown: Rectangle & { readonly fontSize: number },
   caption: {
     readonly video: HTMLVideoElement;
+    /** The video's time now, the caption's steady time (D708 §1). */
+    readonly now: number;
     readonly animations: LineAnimations;
     readonly stacked: readonly Stacked[];
   },
 ): (Stacked | undefined)[] {
-  const { video, animations } = caption;
+  const { video, now, animations } = caption;
   const stacked = [...caption.stacked];
   return placed.map((line) => {
-    const { at, turn } = standingNowOf(line, video.currentTime);
+    const { at, turn } = standingNowOf(line, now);
     const point = placedLineIn(shown, at, turn);
     const change = placedChangeOf(line, {
-      seconds: video.currentTime - line.startTime,
+      seconds: now - line.startTime,
       picture: shown,
       anchor: anchorMoveOf(at.alignment),
     });
@@ -398,7 +401,8 @@ interface CaptionPlacer {
 
 /**
  * The placer of the caption, element, over video, drawn as look says, the controls covering
- * coveredShare() of the video's height, its lines' moves and turns given to animations.
+ * coveredShare() of the video's height, its lines' moves and turns given to animations, each placed
+ * as it stands at time(), the caption's steady time (D708 §1).
  */
 function captionPlacerOf(
   video: HTMLVideoElement,
@@ -407,6 +411,7 @@ function captionPlacerOf(
     readonly look: CaptionLook;
     readonly animations: LineAnimations;
     readonly coveredShare: () => number;
+    readonly time: () => number;
   },
 ): CaptionPlacer {
   const { look, animations } = drawing;
@@ -422,7 +427,12 @@ function captionPlacerOf(
     const at = captionPlaceIn(box, picture, clear);
     placeFoot(element, video, at);
     const shown = { ...pictureIn(box, picture), fontSize: at.fontSize };
-    const stacked = placeLines(placed, shown, { video, animations, stacked: [...kept.values()] });
+    const stacked = placeLines(placed, shown, {
+      video,
+      now: drawing.time(),
+      animations,
+      stacked: [...kept.values()],
+    });
     stackedBy = new Map(kept);
     placed.forEach((line, index) => {
       const own = stacked[index];
@@ -448,6 +458,62 @@ function captionPlacerOf(
   };
 }
 
+/**
+ * The video's time a caption is drawn at (D708 §1): its steady time, by the page's clock, read once as
+ * a draw begins and the same through that draw, so its lines, their animations and the timer agree on
+ * it; read anew outside a draw.
+ */
+interface DrawnTime {
+  readonly now: () => number;
+  /** Calls draw with the video's time now, which now() also gives until draw returns. */
+  readonly drawAt: (draw: (now: number) => void) => void;
+  readonly stop: () => void;
+}
+
+/** The time video's caption is drawn at; onAhead is called when a reading moves it on (D708 §1). */
+function drawnTimeOf(video: HTMLVideoElement, onAhead: () => void): DrawnTime {
+  const steady = steadyTimeOf(video, () => performance.now(), onAhead);
+  let drawing: number | undefined;
+  return {
+    now: () => drawing ?? steady.now(),
+    drawAt: (draw) => {
+      drawing = steady.now();
+      try {
+        draw(drawing);
+      } finally {
+        drawing = undefined;
+      }
+    },
+    stop: steady.stop,
+  };
+}
+
+/** The parts of a caption a draw changes. */
+interface CaptionParts {
+  readonly element: HTMLElement;
+  readonly animations: LineAnimations;
+  readonly placer: ReturnType<typeof captionPlacerOf>;
+}
+
+/** Draws shown in the caption's element over its lines before, placing what changed; the lines now. */
+function linesDrawn(
+  parts: CaptionParts,
+  shown: Parameters<typeof showLines>[1],
+  before: CueLine[],
+): CueLine[] {
+  const changed = showLines(parts.element, shown, { before, animations: parts.animations });
+  if (changed !== undefined) {
+    parts.placer.placeMade(changed.keptPlaced, changed.madePlaced);
+  }
+  const lines = changed?.lines ?? before;
+  // Where the browser animates nothing, at each draw while a line moves or turns, which stands it
+  // where it is then, still between (D699 §6).
+  if (!canAnimate(parts.element) && placedAmong(lines).some(isGoing)) {
+    parts.placer.placeAll(placedAmong(lines));
+  }
+  return lines;
+}
+
 /** The page's own caption over a video (D612), and how to move it above the controls or remove it. */
 export interface PageCaption {
   /**
@@ -459,11 +525,13 @@ export interface PageCaption {
 }
 
 /**
- * Draws the cues active on track as the page's own caption over video, an element beside it in its
+ * Draws the cues due on track as the page's own caption over video, an element beside it in its
  * positioned box (D612): text, not a layer over the picture, which on a Fire TV stick in Silk costs
  * frames as JASSUB's canvas did (idiosyncrasies.md). It is placed by captionPlaceIn as the video's
- * box, its picture's size and the controls' cover change, never each frame; and its words change at
- * each cuechange, the offset already in the cues' times. It takes no pointer and no focus, and is
+ * box, its picture's size and the controls' cover change, never each frame. Its words are the cues
+ * the track's list has due at the video's steady time (D708), the offset already in the cues' times,
+ * not the cues the browser calls active: a timer waits for the next cue's start or a shown one's end,
+ * also while none is shown, and a cuechange draws it too, as cues load. It takes no pointer and no focus, and is
  * hidden from a screen reader: the page's caption repeats what the film says to those who cannot
  * hear it, as the browser's own captions are not read out either. In the video's own fullscreen
  * nothing the page draws is seen, and the browser shows the track instead (FullscreenCaptions). The
@@ -474,9 +542,9 @@ export interface PageCaption {
  * mostPlacedLines at once, the caption's size and look; it stays where it is put while the controls
  * show. A cue that is a drawing is left out. Every other cue is a line at the foot, as without.
  * A cue that fades, at its place or at the foot, is drawn only inside its window (D653): while one is
- * active, a timer waits for the video's time to reach its next showing or hiding, worked out from
- * currentTime and playbackRate, and a seek, a pause, a play or a change of rate works it out anew; no
- * timer runs while none is, or while the video is paused. A cue whose colours Simple read is drawn
+ * due, the timer waits for the video's time to reach its next showing or hiding, worked out from the
+ * steady time and playbackRate, and a seek, a pause, a play or a change of rate works it out anew; no
+ * timer runs while the video is paused. A cue whose colours Simple read is drawn
  * in them, its outline's in place of the caption's dark edge (D656 §1); a karaoke cue's syllables light
  * each at its time, on the same timer (D656 §2), each change drawn at the clock's step at or after it
  * (D691). A cue's fade (D689), its move (D690) and its turn over its time are given to the browser
@@ -489,44 +557,44 @@ export interface PageCaption {
  */
 export function drawPageCaption(
   video: HTMLVideoElement,
-  track: ActiveCuesTrack,
+  track: CueListTrack,
   look: CaptionLook,
 ): PageCaption {
   const element = captionElementBeside(video, look.className);
   let coveredShare = 0;
   let lines: CueLine[] = [];
-  const animations = lineAnimationsOf(video);
+  // Before the wait for the video's time, so a seek takes a new reading before the draw it wakes.
+  // A reading that moves the time on is drawn as a timer's wake is: what was waited for may be due.
+  const drawn = drawnTimeOf(video, () => {
+    draw("timer");
+  });
+  const animations = lineAnimationsOf(video, drawn.now);
   const placer = captionPlacerOf(video, element, {
     look,
     animations,
     coveredShare: () => coveredShare,
+    time: drawn.now,
   });
   const placeAll = (): void => {
     placer.placeAll(placedAmong(lines));
   };
-  // At a cuechange, a seek, pause, play, wait for data or change of rate, and at the timer; then
-  // waits for a cue's next showing or hiding, or a karaoke syllable's.
+  // At a cuechange (as cues load, too), a seek, pause, play, wait for data or change of rate, and at
+  // the timer; then waits for a cue's next start or end, its next showing or hiding, or a karaoke
+  // syllable's (D708 §2).
   const draw = (wake: TimeWake | "cues"): void => {
-    const shown = shownCuesOf(track, look.simple, video.currentTime);
-    const changed = showLines(element, shown, { before: lines, animations });
-    if (changed !== undefined) {
-      lines = changed.lines;
-      placer.placeMade(changed.keptPlaced, changed.madePlaced);
-    }
-    // Where the browser animates nothing, at each draw while a line moves or turns, which stands it
-    // where it is then, still between (D699 §6).
-    if (!canAnimate(element) && placedAmong(lines).some(isGoing)) {
-      placeAll();
-    }
-    const next = earliest(shown.nextChange, drawLinesAt(lines, video.currentTime));
-    // Only where the video's time and the wall's clock can part (D699 §2).
-    if (wake === "video") {
-      animations.keepToVideo();
-    }
-    // Whatever changes next, and whenever it is due, is drawn at the clock's step (D691).
-    time.waitFor(next === undefined ? undefined : stepAtOrAfter(next));
+    drawn.drawAt((now) => {
+      const shown = shownCuesOf(track, look.simple, now);
+      lines = linesDrawn({ element, animations, placer }, shown, lines);
+      const next = earliest(shown.nextChange, drawLinesAt(lines, now));
+      // Only where the video's time and the wall's clock can part (D699 §2).
+      if (wake === "video") {
+        animations.keepToVideo();
+      }
+      // Whatever changes next, and whenever it is due, is drawn at the clock's step (D691).
+      time.waitFor(next === undefined ? undefined : stepAtOrAfter(next));
+    });
   };
-  const time = waitForTimeOf(video, draw);
+  const time = waitForTimeOf(video, drawn.now, draw);
   const onCueChange = (): void => {
     draw("cues");
   };
@@ -544,6 +612,7 @@ export function drawPageCaption(
     remove: () => {
       track.removeEventListener("cuechange", onCueChange);
       time.stop();
+      drawn.stop();
       stopFollowingSize();
       animations.cancelAll();
       element.remove();

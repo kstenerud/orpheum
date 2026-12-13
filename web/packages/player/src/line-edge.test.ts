@@ -162,6 +162,7 @@ describe("Simple draws a line's edge as wide as its file says at the file's poin
     };
     document.body.replaceChildren();
     const video = playingVideoOnPage();
+    video.at(10); // where cueOf's cue is due (D708)
     const track = trackOf();
     drawPageCaption(video, track, {
       className: "test-caption",

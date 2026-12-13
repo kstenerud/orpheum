@@ -526,8 +526,19 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   `src/page-caption.ts`, D611, D612): one rule, `doesStylingMatter`, reads the ASS text: an
   override tag other than plain emphasis, more than one style, a style whose `Angle` turns its
   lines, an event's own margins or effect, or text it cannot read keep JASSUB; anything else (SubRip and WebVTT as FFmpeg converts them, unless
-  placed or coloured) is a small element beside the video showing the active cues of its WebVTT
-  `<track>`, which stays `hidden`, with the offset applied; never the cue's text as markup. It
+  placed or coloured) is a small element beside the video showing the cues of its WebVTT
+  `<track>` due at the video's steady time, which stays `hidden`, with the offset applied; never the
+  cue's text as markup. The steady time (`src/steady-time.ts`, D708 §1) is `currentTime` counted on
+  by the page's clock at `playbackRate`, read anew at a seek, play, pause, change of rate or wait for
+  data, whenever `currentTime` is ahead of it (a `currentTime` that stands is behind the video, never
+  ahead; also at a `timeupdate`, the caption drawn again if that moved it by more than the clock's
+  step) or more than 0.3 s behind it, set back by the least it has led the readings over two
+  seconds, standing while the video's time stands
+  and falling back to `currentTime` once that has read the same for half a second while playing; the
+  caption reads it once per draw. A cue is due from its `startTime` to before its `endTime`, read from
+  the track's list of cues by the caption itself (`dueCuesOf` in `src/due-cues.ts`, D708 §2), not
+  from `activeCues`; a `cuechange` still draws it, as cues load. `steady-time.test.ts`,
+  `page-caption-due.test.ts`. It
   stands against the picture's own rectangle, a margin above its foot, and above the page's
   controls while they cover it (`setCoveredShare`), takes no pointer or focus and is
   `aria-hidden`. Where the video has no `textTracks` or a `<track>` no `track`, JASSUB draws every
@@ -553,8 +564,9 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   `shown`, D654), and inside it fades evenly, the browser animating it (`SimpleLine`'s `fade`,
   `fadeChangeOf` in `src/line-fade.ts`, D689, D699, below); a line shown or hidden at an instant is
   drawn at the clock's step, a twentieth of a second of the video's time, at or after it (D691,
-  D693): a timer waits for the video's time to reach the next blink while such a line is active and
-  the video plays, and a seek, pause, play or change of rate works it out anew from `currentTime`,
+  D693): a timer waits for the video's time to reach the next blink, the next cue's start or a due
+  cue's end while the video plays, also while none is shown (D708 §2), and a seek, pause, play or
+  change of rate works it out anew from the steady time,
   never each frame; one with
   `\pos` is an element of its own, `<class>--placed`, its `\an` point (2 unless named) at its share
   of the script's frame (PlayResX by PlayResY, libass's defaults where unnamed) on the picture, the
@@ -632,7 +644,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   no sweep for `\k` and `\ko` (D707 §3 sweeps `\kf` and `\K`). The cue's words are split into the syllables' runs by their length with breaks and runs of
   spaces as one space (`normalisedIndexes`); a line whose length differs is drawn whole in its text's
   colour. The caption's timer waits for the next syllable too, and a seek, pause, play or change
-  of rate lights the right ones at once from `currentTime`; none waits while paused.
+  of rate lights the right ones at once from the steady time; none waits while paused.
   `subtitle-styling.test.ts`, `page-caption.test.ts`.
 - **Simple turns a line about the screen's axis by its file's rotation, and over its time as its
   `\t(` say** (D687, D699) (`SimpleLine`'s `turn`, `src/line-turn.ts`, `placedLineIn` in

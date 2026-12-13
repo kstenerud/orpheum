@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { timePartingEvents } from "./steady-time.ts";
+
 /**
  * The least wait for a fading cue's next showing or hiding (D653): a video whose time stalls just short
  * of it, buffering, is looked at again at most this often, in ms, not in a tight loop. About a frame at
@@ -26,23 +28,19 @@ export interface TimeWait {
 }
 
 /**
- * Waits for video's time (D653): one timer at a time, to the time waitFor names, worked out from
- * currentTime and playbackRate, so none runs while the video is paused; and onTime at each seek,
- * pause, play and change of rate, where the time it waits for is worked out anew, and as the video
- * waits for data and plays on again, where a caption's animations are held and run (D699 §2); told
- * which woke it.
+ * Waits for video's time (D653): one timer at a time, to the time waitFor names, worked out from the
+ * video's time now, time (the caption's steady time, D708 §1), and playbackRate, so none runs while
+ * the video is paused; and onTime at each seek, pause, play and change of rate, where the time it
+ * waits for is worked out anew, and as the video waits for data and plays on again, where a caption's
+ * animations are held and run (D699 §2); told which woke it.
  */
-export function waitForTimeOf(video: HTMLVideoElement, onTime: (wake: TimeWake) => void): TimeWait {
+export function waitForTimeOf(
+  video: HTMLVideoElement,
+  time: () => number,
+  onTime: (wake: TimeWake) => void,
+): TimeWait {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const events = [
-    "seeked",
-    "play",
-    "pause",
-    "ratechange",
-    "waiting",
-    "stalled",
-    "playing",
-  ] as const;
+  const events = timePartingEvents;
   // Called with the wake, never with the event.
   const onEvent = (): void => {
     onTime("video");
@@ -60,8 +58,10 @@ export function waitForTimeOf(video: HTMLVideoElement, onTime: (wake: TimeWake) 
       if (at === undefined || video.paused || video.playbackRate <= 0) {
         return;
       }
-      const waitMs = ((at - video.currentTime) * 1000) / video.playbackRate;
-      timer = setTimeout(onTimer, Math.max(waitMs, leastWaitMs));
+      const waitMs = ((at - time()) * 1000) / video.playbackRate;
+      // Up to the whole ms: a timer drops a part of one, and woken before its time it would find
+      // nothing changed and wait the least wait more.
+      timer = setTimeout(onTimer, Math.max(Math.ceil(waitMs), leastWaitMs));
     },
     stop: () => {
       clearTimeout(timer);

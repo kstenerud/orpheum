@@ -59,9 +59,15 @@ function topsOf(lines: readonly TestLine[]): number[] {
       lines.map(([words, seconds, line]) => [simpleLineKey(seconds * 100, words), line]),
     ),
   };
-  const track = Object.assign(new EventTarget(), { activeCues: null as object[] | null });
+  const track = Object.assign(new EventTarget(), {
+    activeCues: null as object[] | null,
+    cues: null as object[] | null,
+  });
+  // The video stands at the lines' start, 1 s, where they are due (D708).
+  Object.defineProperty(video, "currentTime", { value: 1, configurable: true });
   drawPageCaption(video, track, look);
   track.activeCues = lines.map(([words, seconds]) => cueOf(words, seconds));
+  track.cues = track.activeCues;
   track.dispatchEvent(new Event("cuechange"));
   return [...document.querySelectorAll<HTMLElement>(".test-caption--placed")].map((line) =>
     Number.parseFloat(line.style.top),

@@ -11,6 +11,7 @@ import {
   recordAnimations,
   trackOf,
   withoutAnimate,
+  fakeClock,
 } from "./test-caption.ts";
 
 let restoreAnimate: (() => void) | undefined;
@@ -149,7 +150,7 @@ describe("a karaoke syllable swept on the page (D707 §3, §4)", () => {
   });
 
   it("draws a sweep as it stands at each draw where the browser animates nothing, lit whole at its end", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     restoreAnimate = withoutAnimate();
     const video = playingVideoOnPage();
     const track = trackOf();

@@ -1,16 +1,23 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { placedChangeOf } from "./line-animation.ts";
 import type { LineInRun } from "./line-run.ts";
 import { drawPageCaption } from "./page-caption.ts";
 import { simpleLineOfCue } from "./simple-cue.ts";
 import { nthLineKey, simpleLineKey, simpleLinesOf, type SimpleLine } from "./subtitle-styling.ts";
-import { playingVideoOnPage, recordAnimations, trackOf, withoutAnimate } from "./test-caption.ts";
+import {
+  playingVideoOnPage,
+  recordAnimations,
+  trackOf,
+  withoutAnimate,
+  fakeClock,
+} from "./test-caption.ts";
 
 afterEach(() => {
+  vi.useRealTimers();
   document.body.replaceChildren();
 });
 
@@ -150,11 +157,13 @@ describe("the page's caption draws a run as one line (D704 §1)", () => {
   ];
   const drawn = (): {
     video: ReturnType<typeof playingVideoOnPage>;
-    track: ReturnType<typeof trackOf> & { cues?: object[] };
+    track: ReturnType<typeof trackOf>;
     caption: ReturnType<typeof drawPageCaption>;
   } => {
+    // The page's clock goes on with the video's time, which the caption counts by (D708 §1).
+    vi.useFakeTimers(fakeClock);
     const video = playingVideoOnPage();
-    const track = Object.assign(trackOf(), { cues });
+    const track = trackOf(cues);
     const caption = drawPageCaption(video, track, { className: "test-caption", simple });
     return { video, track, caption };
   };
@@ -169,9 +178,13 @@ describe("the page's caption draws a run as one line (D704 §1)", () => {
       expect(animations.started).toHaveLength(1);
       expect(animations.started[0]?.currentTime).toBeCloseTo(40);
       video.at(30.08);
+      vi.advanceTimersByTime(40);
       track.set([cues[2] ?? {}]);
       expect(placedLines()).toEqual([line]);
       expect(animations.started).toHaveLength(1);
+      // Past the run's last cue.
+      video.at(30.13);
+      vi.advanceTimersByTime(50);
       track.set([]);
       expect(placedLines()).toEqual([]);
     } finally {
@@ -188,6 +201,7 @@ describe("the page's caption draws a run as one line (D704 §1)", () => {
       const [line] = placedLines();
       expect(line?.style.left).toBe("100px");
       video.at(30.09);
+      vi.advanceTimersByTime(90);
       track.set([cues[2] ?? {}]);
       expect(placedLines()).toEqual([line]);
       expect([line?.style.left, line?.style.top]).toEqual(["300px", "200px"]);

@@ -148,6 +148,7 @@ describe("Simple draws a line's parts in their colours and sizes, once, as it is
   /** Each piece of the words of a line of words drawn as line, beside a video on the page. */
   const piecesOf = (line: SimpleLine, said: string): [string, string, string][] => {
     const video = playingVideoOnPage();
+    video.at(10); // where cueOf's cue is due (D708)
     const track = trackOf();
     drawPageCaption(video, track, {
       className: "test-caption",

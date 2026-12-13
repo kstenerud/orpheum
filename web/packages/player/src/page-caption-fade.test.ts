@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { drawPageCaption, type CaptionLook } from "./page-caption.ts";
 import { simpleLineKey } from "./subtitle-styling.ts";
-import { cueOf, playingVideoOnPage, recordAnimations, trackOf } from "./test-caption.ts";
+import { cueOf, playingVideoOnPage, recordAnimations, trackOf, fakeClock } from "./test-caption.ts";
 
 let restoreAnimate: (() => void) | undefined;
 
@@ -74,7 +74,7 @@ describe("Simple has the browser fade a line, kept to the video's time (D689, D6
   });
 
   it("wakes no timer while a line only fades, through its fades or between them (D699 §4)", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const animations = recordAnimations();
     restoreAnimate = animations.restore;
     const video = playingVideoOnPage();
@@ -82,15 +82,18 @@ describe("Simple has the browser fade a line, kept to the video's time (D689, D6
     drawPageCaption(video, track, fadingAtFoot);
     video.at(10);
     track.set([cueOf("softly")]);
-    expect(vi.getTimerCount()).toBe(0);
+    // The one wait is for the line's end, at 14 s (D708 §2), none for its fades.
+    expect(vi.getTimerCount()).toBe(1);
     play(video, 3.9);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(1);
     // Given once, never again as it plays.
     expect(animations.started).toHaveLength(1);
+    play(video, 0.1);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("draws a fading cue as its fade says at a seek while paused, and holds its animation there", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const animations = recordAnimations();
     restoreAnimate = animations.restore;
     const video = playingVideoOnPage();
@@ -112,7 +115,7 @@ describe("Simple has the browser fade a line, kept to the video's time (D689, D6
   });
 
   it("holds a line shown at an instant between two steps for the clock's next step (D691)", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const video = playingVideoOnPage();
     const track = trackOf();
     // Not shown until 0.22 s in, then wholly, at once.

@@ -3,6 +3,7 @@
 import { movedAt, type LineMove } from "./line-move.ts";
 import { ranAt, type LineInRun } from "./line-run.ts";
 import { cssRotationOf, degreesAt, isTurning, turnTimesOf, type LineTurn } from "./line-turn.ts";
+import { isStanding } from "./steady-time.ts";
 
 /** A placed line's place, as shares of the picture, and how it moves, if it does (D690). */
 interface PlacedLine {
@@ -168,17 +169,6 @@ interface RunningChange {
   readonly startTime: number;
 }
 
-/**
- * HTMLMediaElement's HAVE_FUTURE_DATA: a video ready below it has not the data to play on, and its
- * time stands though it is not paused.
- */
-const hasFutureData = 3;
-
-/** Whether video's time stands: paused, or playing but waiting for data. */
-function isStanding(video: HTMLVideoElement): boolean {
-  return video.paused || video.readyState < hasFutureData;
-}
-
 /** The changes of a caption's lines the browser animates, kept to its video's time. */
 export interface LineAnimations {
   /**
@@ -202,11 +192,11 @@ export interface LineAnimations {
 
 /**
  * The changes of the lines of video's caption the browser animates (D699): each an animation of the
- * Web Animations interface, run on the wall's clock, so each is set from the video's time: its
- * `currentTime` the time since its line's start, its `playbackRate` the video's, paused while the
- * video's time stands, the video's time always the truth.
+ * Web Animations interface, run on the wall's clock, so each is set from the video's time, time (the
+ * caption's steady time, D708 §1): its `currentTime` the time since its line's start, its
+ * `playbackRate` the video's, paused while the video's time stands, the video's time always the truth.
  */
-export function lineAnimationsOf(video: HTMLVideoElement): LineAnimations {
+export function lineAnimationsOf(video: HTMLVideoElement, time: () => number): LineAnimations {
   let running: RunningChange[] = [];
   const keepOneToVideo = (running: RunningChange): void => {
     const { animation, startTime } = running;
@@ -217,7 +207,7 @@ export function lineAnimationsOf(video: HTMLVideoElement): LineAnimations {
     } else {
       animation.play();
     }
-    animation.currentTime = Math.max(0, (video.currentTime - startTime) * 1000);
+    animation.currentTime = Math.max(0, (time() - startTime) * 1000);
   };
   return {
     start: (element, startTime, change) => {

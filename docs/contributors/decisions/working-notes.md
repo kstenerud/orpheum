@@ -38899,4 +38899,55 @@ proposal" (2026-12-13).
 **Amends** D653 (the timer's wait worked out from `currentTime`, and none while no cue is active)
 and D699 §2 (a line's animation aimed at the video's time).
 
-**Status:** Decided 2026-12-13; not built.
+**Left as it is.** The clock's step stays (D691), so a cue that lies wholly between two steps, shorter
+than a twentieth of a second, is never drawn. Cues load all at once and only the browser's
+`cuechange` tells of it, so the caption still draws at each `cuechange`; an offset changed during a
+wait is drawn at the next wake or `cuechange`.
+
+**Status:** Decided 2026-12-13; built (`steady-time.ts`, `due-cues.ts`, `page-caption.ts`), and
+measured (§3) on the lead's Chromecast and Fire TV stick and in a headless desktop Chromium,
+2026-12-13, as D706 §5 was: the subtitle trial at 24 pictures a second, a script in each page reading
+at every frame it drew the video's `currentTime` and the caption's words. A line's lateness is by
+that `currentTime`, which on the Chromecast itself stands and jumps, so a single line's figure there
+is good to about a sixth of a second and the middle of many is what tells.
+
+| | Chromecast, before (D706 §5) | Chromecast | Fire TV stick | Desktop Chromium |
+| --- | --- | --- | --- | --- |
+| Pictures of the video dropped in 25 s | 0 | 0 | 0 | 0 |
+| Short cues of 1000, 500, 200, 100, 50, 20 ms | 3 of 6 | 6 of 6, and 5 of 6 (the 20 ms one not seen) | 6 of 6, shown 1033, 498, 196, 101, 52, 21 ms | 6 of 6, shown 1000, 499, 200, 100, 50, 17 ms |
+| Back to back and after a gap, 10 lines | 10, 32 to 244 ms late | 10, from 142 ms early to 126 late, 15 late at the middle | 10, 16 to 27 ms late | 10, 4 to 11 ms late |
+| Rapid fire: 30 cues of a tenth of a second | 19 | 30 | 30 | 30 |
+| Rapid fire: 48 cues of one picture each | 21 | 32 | 48 | 48 |
+| Rapid fire, lateness at the middle | not kept | 5 and -2 ms (two runs) | 19 ms, 34 at most | 4 ms, 17 at most |
+
+The stick's and the desktop's numbers are no worse than D706 §5's (the stick's lines were 13 to 46
+ms late there, and 47 of its 48 one-picture cues drawn). The Chromecast draws its page 29 times a
+second, so a cue of one picture, a 24th of a second, can still fall between two of its frames.
+
+**How the steady time follows a reading** was settled by the first measurement. Built as taking a
+new reading only past 0.3 s apart, it drew every short cue on the Chromecast but about a tenth of a
+second late (the four back-to-back lines 98 to 125 ms, where D706 §5 had 32 to 65): the reading it
+started from was often one taken while `currentTime` stood, behind the video by up to the stand,
+and stayed its base until 0.3 s apart. A standing `currentTime` is behind the video, never ahead of
+it, so the steady time now follows the furthest reading: one ahead of it is taken at once, also at
+the video's `timeupdate`, where the caption draws again if it moved on by more than the clock's
+step; one it has led by some least amount for two seconds sets it back by that, so a video running
+a little slower than the wall's clock is not led further and further. This is §1's "when a reading
+is further from it than a justified bound", the bound none ahead and 0.3 s behind.
+
+**Proven by:**
+
+- 1: `web/packages/player/src/steady-time.test.ts` ("goes on by the page's clock while currentTime stands, and on past its
+  jump, not back", "counts at the video's rate", "takes a new reading at a seek, and at a reading
+  further from it than the bound", "stands at currentTime while the video is paused, or waits for
+  data", "falls back to currentTime once it has stood longer than a Chromecast's ever does while
+  playing", "takes a reading ahead of it at once, a standing currentTime being behind the video",
+  "is set back by the least it led the readings, once it has led them for two seconds", "tells of
+  a reading at a timeupdate that moves it on by more than the clock's step").
+- 2: `web/packages/player/src/page-caption-due.test.ts` ("draws a cue shorter than the time between two readings of
+  currentTime", "draws a cue after a gap at its time, though no cuechange tells of it", "waits for a
+  cue's start while none is shown", "aims a line's animation at its own start while the video's time
+  is still before it"); `line-run.test.ts` (the run's line drawn at the page's clock).
+- 3: `web/packages/player/src/page-caption-due.test.ts` ("draws a cue shorter than the time between
+  two readings of currentTime"), a Chromecast's standing and jumping `currentTime` played; the
+  devices' numbers are the measurement in the Status above.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { PlacedLine, SimpleLine, SimpleLines } from "./subtitle-styling.ts";
-import { simpleLineOfCue, type SimpleCue, type TrackCues } from "./simple-cue.ts";
+import { simpleLineOfCue, type SimpleCue } from "./simple-cue.ts";
 import { drawEdge, edgeShadowsIn, ownEdgeIn } from "./caption-edge.ts";
 import { drawLineParts } from "./caption-runs.ts";
 import type { LineLook } from "./subtitle-colours.ts";
@@ -19,12 +19,18 @@ import { drawGrowsAt, growChangeOf, growingLineOf, type GrowingLine } from "./li
 import { drawRecoloursAt, recolourChangesOf, type RecolouringLine } from "./line-recolour.ts";
 import { sweepChangesOf } from "./karaoke-sweep.ts";
 import { earliest } from "./video-time-wait.ts";
+import { dueCuesOf, type CueList } from "./due-cues.ts";
 
-/** The text track a page's caption reads: the cues active now, and a cuechange as they change. */
-export interface ActiveCuesTrack extends EventTarget {
-  readonly activeCues: Iterable<object> | null;
-  /** Every cue it has: lines of the same words and length are told apart by their order in it. */
-  readonly cues?: TrackCues | null;
+/**
+ * The text track a page's caption reads (D708 §2): every cue it has, which the caption works out the
+ * cues due from itself, and a cuechange as the browser's active ones change, and as cues load.
+ */
+export interface CueListTrack extends EventTarget {
+  /**
+   * Every cue it has, in the order of their starts; null before they load. Lines of the same words
+   * and length are told apart by their order in it.
+   */
+  readonly cues: CueList | null;
 }
 
 /** A WebVTT cue, which every cue a <track> loads is. */
@@ -91,7 +97,8 @@ interface ShownCue {
 
 /**
  * The cues the page's caption shows at one moment, in the track's order, and the video's time at
- * which a fading cue active now is next shown or hidden (D653), undefined while none is.
+ * which a cue next starts or ends, or a fading cue due now is next shown or hidden (D653, D708 §2),
+ * undefined while none will.
  */
 export interface ShownCues {
   readonly cues: readonly ShownCue[];
@@ -139,19 +146,22 @@ function placedAmongShown(cues: readonly ShownCue[]): number {
 }
 
 /**
- * The cues of track the page's caption shows at the video's time now: each active one, in the order
- * the track has them; none while no cue is. With simple, Simple's (D616 §3): a cue placed by `\pos`
- * among the first mostPlacedLines of them; a cue that fades only inside its window (D653); and not a
- * cue that is a drawing, or a placed one past those.
+ * The cues of track the page's caption shows at the video's time now: each due then by the track's
+ * list (`dueCuesOf`, D708 §2), in the order the track has them; none while no cue is. With simple,
+ * Simple's (D616 §3): a cue placed by `\pos` among the first mostPlacedLines of them; a cue that fades
+ * only inside its window (D653); and not a cue that is a drawing, or a placed one past those. Its
+ * next change is the earliest of a cue's next start, a due cue's end, and a fading cue's next showing
+ * or hiding, so the timer waits for it also while no cue is shown.
  */
 export function shownCuesOf(
-  track: ActiveCuesTrack,
+  track: CueListTrack,
   simple: SimpleLines | undefined,
   now: number,
 ): ShownCues {
   const cues: ShownCue[] = [];
-  let nextChange: number | undefined;
-  for (const cue of track.activeCues ?? []) {
+  const due = dueCuesOf(track.cues, now);
+  let nextChange = due.nextChange;
+  for (const cue of due.cues) {
     const simpleCue = isVttCue(cue) ? simpleLineOfCue(cue, simple, track.cues) : undefined;
     if (!isVttCue(cue) || !isDrawn(simpleCue?.drawn, placedAmongShown(cues))) {
       continue;

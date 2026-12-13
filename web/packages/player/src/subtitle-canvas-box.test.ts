@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { noteCanvasOffThePicture, pictureBoxOf } from "./subtitle-canvas-box.ts";
+import { fakeClock } from "./test-caption.ts";
 
 /** A DOMRect at [x, y] of [width, height]. */
 function rect(
@@ -31,7 +32,7 @@ describe("the picture's box in its video element", () => {
 describe("the styled subtitles' canvas", () => {
   it("is noted once per box it stands on off the picture, with both boxes, and not where it stands on it", async () => {
     // The 12-12 batch, item E: a styled line was seen off the picture on the owner's Fire TV.
-    vi.useFakeTimers();
+    vi.useFakeTimers(fakeClock);
     const video = document.createElement("video");
     Object.defineProperty(video, "videoWidth", { value: 1920 });
     Object.defineProperty(video, "videoHeight", { value: 800 });

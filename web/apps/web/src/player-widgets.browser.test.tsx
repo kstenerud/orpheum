@@ -522,11 +522,13 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
 
   it("draws a plain subtitle's caption over the scrim, above the scrub bar while the rows show, and back on the picture as they hide (D612)", async () => {
     const videoRef = createRef<HTMLVideoElement>();
-    // The browser's text track, its one cue active: a <track> loads none without a playing film.
+    // The browser's text track, its one cue active and due from the video's 0 s: a <track> loads
+    // none without a playing film.
+    const cue = new VTTCue(0, 10, "Over here");
     const textTrack = Object.assign(new EventTarget(), {
       mode: "disabled",
-      cues: null,
-      activeCues: [new VTTCue(0, 10, "Over here")],
+      cues: [cue],
+      activeCues: [cue],
     });
     Object.defineProperty(HTMLTrackElement.prototype, "track", {
       configurable: true,
