@@ -38838,5 +38838,12 @@ keep their own colours.
 `web/packages/player/src/caption-edge.ts`; `sweepIn` and `sweepChangesOf` in
 `web/packages/player/src/karaoke-sweep.ts`, lit by `lightKaraokeAt` in
 `web/packages/player/src/karaoke-caption.ts`; all started by `cueLineOf` in
-`web/packages/player/src/page-caption-lines.ts`. Not walked on a device; the owner has not looked
-yet.
+`web/packages/player/src/page-caption-lines.ts`. Walked on the lead's Fire TV stick, 2026-12-13,
+on the subtitle trial at 24 pictures a second: the line that turns red and grows stood at
+rgb(255, 229, 229) and 1.07 times its size 0.32 s in, rgb(255, 148, 148) and 1.27 at 1.27 s, and
+rgb(255, 20, 20) and 1.58 at 2.77 s of its 3 s, its end 1.64; the line of five sweeping syllables
+swept its first over its second, its second begun as the first ended, the third after it, none
+before its time. The page drew 442 frames in the 7.5 s and the video dropped 2. The first walk
+found all five swept at once as the line appeared, each started at a time still to come and so run
+at once; each now runs from its line's start and holds until its syllable. The owner has not
+looked yet.
