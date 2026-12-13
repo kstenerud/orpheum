@@ -7454,6 +7454,39 @@ title's and the carried one. Closing it needs a nullable column on `work_play` n
 play was carried from, set by `CarryWatched`, in an appended migration (rule 8). Filed for later by
 the owner's word; nothing built.
 
+## Next batch: an Install button by the Web Install API (the owner, 2026-12-13)
+
+The owner pointed at Microsoft's post of 2026-12-10, "Making the web a better place to discover and
+install apps": an `<install>` element and `navigator.install()`, on by default in Edge and Chrome
+158 and later on Windows, macOS, Linux and ChromeOS. A page can offer its own installation, or
+another site's app's by its manifest's address; the browser keeps the prompt, and nothing installs
+unasked. The client has a manifest already (`web/apps/web/public/manifest.webmanifest`), and the
+only way to install it today is the browser's own menu.
+
+- **Proposed first:** an Install button in the client for its own origin, where the browser has
+  the API, the browser's menu staying the way everywhere else.
+- **To answer before the second:** the loader, or the site, offering a household's client by its
+  manifest needs the origin the installed app should belong to (the loader's or the core's).
+- **Not helped:** a Fire TV's Silk, Android TV, Safari and Firefox have none of it; Chrome on
+  Android is not named by the post and is unconfirmed.
+- **To look up first:** whether a press is required, and where the proposal stands as a standard;
+  the post says neither.
+
+From the Hacker News discussion the owner pointed at (item 50871407, read 2026-12-13), as its
+commenters said and not checked further:
+
+- **Safari stays out:** WebKit closed its standards-position issues on it (463 and 619), so an
+  iPhone and an iPad keep "Add to Home Screen" alone. Commenters' own reports are that people do
+  not find it there, and that iPadOS gives full screen only to an installed app: the client's own
+  instructions for that route would help more people than this button.
+- **Firefox:** no position was cited, only a guess that it never will.
+- **Asking is what people resent:** several expect sites to nag as they did with notifications. The
+  button belongs where a person goes looking (This device), never a prompt on arrival.
+- **Support:** caniuse's page for the `<install>` element is the one to read; one commenter found
+  an origin trial's mark in the post's own demo, so "on by default" is to confirm on a real Chrome.
+
+Filed by the owner's word ("Yes, file it under Next batch"); nothing built.
+
 ## Next batch: a second person's cast to a Chromecast already casting never starts (found 2026-12-09)
 
 The owner's report, 2026-12-09: "I tried to cast to the chromecast that your device was already
