@@ -1,0 +1,151 @@
+> **ABOUTME:** The sweep of the web client's hand-set rows and columns of controls onto the layout
+> parts `Stack` and `Cluster` (web/apps/web/src/layout.tsx, D695 §3), after the owner found a device
+> activation's buttons too close together (2026-12-13): every candidate in `web/apps/web/src/*.css`,
+> which moved and why each other one was left, and whether a check could refuse a new hand-set gap.
+> Read before moving another row or column onto the parts.
+
+# Rows and columns of controls onto the layout parts (2026-12-14)
+
+The owner, 2026-12-13: "on the QR code sign in flow confirmation on the device, the buttons are too
+close to each other. This should also be handled by the layout component automatically, without us
+having to keep hand-tuning the spacing everywhere. There are probably other widget layouts that have
+this problem."
+
+Two pieces of work came of it:
+
+1. **The fix.** A device activation's answers, the check code's pair and a scanned device's Claim,
+   Cast and Cancel (`device-activation__answers`, 8 px apart, hand-set), are each a
+   `<Cluster space="3">`, 12 px apart. The step is a proposal for the owner. Its test is
+   `web/apps/web/src/device-activation.browser.test.tsx`.
+2. **The sweep, in which nothing may move a pixel.** A row or column moved onto a part only where
+   the part gives exactly what the stylesheet gave. That means its gap is one step of the space
+   scale. Its other declarations are exactly what the part sets (`Cluster`: `display: flex`,
+   `flex-wrap: wrap`, `align-items` by `align`, centre by default; `Stack`: a column with no
+   `align-items`), or can stay on a wrapper. No media query, container query or television rule
+   changes it, nothing selects through it with `>`, and no test selects its class. The parts take
+   no `className`, `role` or element type, so a replaced element must be a plain `div`.
+
+## How the candidates were found
+
+Every rule in `web/apps/web/src/*.css` declaring `display: flex` (or `inline-flex`) and a `gap`
+(131 rules, comments stripped), read by hand for the rows and columns whose children are controls:
+buttons, links drawn as buttons, inputs, selects and pills. A rule's class was then searched for
+across every `.css`, `.tsx` and test file. No rule spaces controls by margins between siblings
+(`+` selectors: none between controls).
+
+Gaps are written as the space scale's step: `3` is `var(--space-3)`, `2 / 4` is a row gap of
+step 2 and a column gap of step 4.
+
+## The inventory
+
+| File | Class | Gap | Outcome |
+| --- | --- | --- | --- |
+| device-activation.css | `.device-activation__answers` | 2 | **Fixed** (the first commit, not the sweep): a `Cluster` at step 3, the owner's to confirm |
+| watch-together.css | `.together-plays__buttons` (together-plays.tsx, together-dialog.tsx) | 3 | **Moved**: wrap, centre and step 3 are `Cluster`'s own; a plain `div`; no other selector, test, query or television rule names it |
+| action-row.css | `.action-row__buttons` | 3 | Left: `justify-content: flex-end`, which `Cluster` lacks; `> *` rules in its container query and modal-dialog.css |
+| app-shell.css | `.app-shell__nav` | 2 | Left: does not wrap; a flex item (`flex: 1 1 100%`) carrying a custom property |
+| app-shell.css | `.app-shell__places` | 5 | Left: does not wrap; a flex item (`flex: 1 1 auto`) |
+| app-shell.css | `.app-shell__watching` | 1 | Left: does not wrap; scrolls across (`overflow-x: auto`) |
+| app-shell.css | `.app-shell__end` | 0 | Left: a gap of 0 is no step of the scale |
+| app-shell.css | `.app-shell__note` | 2 / 3 | Left: two gaps; padding, border and margin on the element; holds text |
+| banner.css | `.banner__actions` | 2 | Left: a `span`; `.banner__actions > a` in banner.css and overlay-parts.browser.test.tsx |
+| browse.css | `.browse__bar` | 3 / 4 | Left: two gaps; `justify-content: space-between`; margin |
+| cast.css | `.cast-remote__buttons` | 2 | Left: `justify-content: flex-end` |
+| continue-watching.css | `.continue-watching__hidden` | 2 | Left: a line of text with its button; margin and colour on the element |
+| file-browser.css | `.file-browser__bar` | 3 | Left: does not wrap; `min-block-size` |
+| file-browser.css | `.file-browser__crumbs ol` | 1 | Left: an `ol` with list styles |
+| file-browser.css | `.file-browser__details` | 2 | Left: does not wrap; `flex: none` |
+| file-browser.css | `.file-browser--with-side .file-browser__side` | 2 | Left: set only under a modifier; `flex: none` and a width |
+| film-volume-slider.css | `.film-volume` | 3 | Left: does not wrap |
+| form-row.css | `.form-row` | 2 / 4 | Left: two gaps |
+| libraries.css | `.libraries__actions` | 2 | Left: a `p` with the browser's margins; a `Cluster`'s `div` may not sit inside a `p`; holds outputs too |
+| loader-households.css | `.loader-households li` | 2 | Left: an `li`; `justify-content: space-between` |
+| listing-tools.css | `.list-criteria` | 3 | Left: a pop-up's panel with its own width and padding |
+| more-actions.css | `.page-actions` | 2 / 3 | Left: two gaps; margin |
+| more-actions.css | `.more-actions__offers` | 3 | Left: a column with `align-items: flex-start`, which `Stack` lacks; margin |
+| offer-card.css | `.offer-card__buttons` | 2 | Left: no `align-items` (stretch), where `Cluster` centres; over the film |
+| page-controls.css | `.page-controls__offers` | 3 | Left: the player's page controls; descendant rules in page-controls.css and page-controls.test.tsx select it |
+| page.css | `.page__heading-row` | 2 / 4 | Left: two gaps; `justify-content: space-between`; a heading with the actions |
+| page.css | `.page__actions` | 3 | Left: a container query sets its `flex-basis`; layout-parts.browser.test.tsx selects it |
+| play.css | `.play__link-debug` | 2 | Left: link-debug-tools.test.tsx selects the class, and its check of absence would pass vacuously without it |
+| remote-pad.css | `.remote-pad__menus` | 2 | Left: `justify-content: flex-end`; computed padding |
+| section.css | `.section__header` | 1 / 4 | Left: two gaps; `justify-content: space-between`; margin |
+| section.css | `.section__actions` | 3 | Left: `.section__actions > a`; a container query; layout-parts.browser.test.tsx selects it |
+| series.css | `.series__season-head` | 3 | Left: `justify-content: space-between`; a heading with its controls |
+| settings.css | `.settings__field` | 2 | Left: exactly `Cluster align="end"`, but settings.browser.test.tsx selects `.settings__field` and `.settings__field > :last-child` |
+| status-note.css | `.status-line` | 2 / 3 | Left: two gaps; margin; a container |
+| subtitles.css | `.subtitles` | 2 / 4 | Left: two gaps |
+| system-problem-reports.css | `.system-problem-reports__sound-offset`, `__download`, `__downloaded` | 2 | Left: a column with `align-items: flex-start`; margin |
+| system-problem-reports.css | `.system-problem-reports__forms` | 3 | Left: no `align-items` (stretch) |
+| system.css | `.system__heading-row` | 2 / 4 | Left: two gaps |
+| together-on-the-remote.css | `.together-on-the-remote` | 2 | Left: a column with `align-items: flex-start` |
+| together-on-the-remote.css | `.together-on-the-remote__buttons` | 2 | Left: does not wrap |
+| together-viewer.css | `.together-viewer__bar` | 3 | Left: a `header` holding the logo and a heading; tests select it |
+| together-viewer.css | `.together-viewer__bar-actions` | 2 | Left: `margin-inline-start: auto` as the bar's flex item; together-viewer-bar.browser.test.tsx selects `… button:first-child` |
+| ui-gallery.css | `.ui-gallery__buttons`, `.ui-gallery__icons` | 3 | Left: `p` elements; the gallery's own frame |
+| users.css | `.people__actions` | 3 | Left: no `align-items` (stretch); margin |
+| watch-together.css | `.watch-together__actions` | 3 | Left: no `align-items` (stretch); margin |
+| watch-together.css | `.watch-together__people-head` | 3 | Left: `justify-content: space-between` |
+| watch-together.css | `.watch-together li` | 2 / 4 | Left: an `li`; two gaps; `justify-content: space-between`; padding and background |
+| your-devices.css | `.your-devices__device` | 1 / 4 | Left: two gaps; a device's line of text with its buttons |
+
+**Moved: 1 class, 2 elements (with the fix, 2 classes and 4 elements). Left: 46.**
+
+The sweep left these out, by the brief:
+
+- **The parts of one control:** `.switch`, `.checkbox__row`, `.pill`, `.route-chooser`,
+  `.route-chooser__button`, `.list-criteria__button`, `.play__up`, `.stepper__middle`,
+  `.app-shell__main label`, `.how-it-plays__fact`. These lay out an icon and its words inside a
+  control, not a row of controls.
+- **The player:** its overlay, its bars and controls (`player-controls*`, `player-overlay*`,
+  `.convenience-area`, `.corner-notes`, `volume-row*`, `offer-card*` apart from its buttons above).
+- **Grids and lists:** `.list-box`, `.list-box__submenu`, `.up-trail__crumbs`, `.poster-row`,
+  `.credited-person__titles`. The grid columns of fields (`.field`, `.password-field`,
+  `.credentials-form__form`, `.watch-together__controls`, `.ui-gallery__forms`) are `display: grid`,
+  not flex. A grid's stretch is not a flex column's in every case, so none was measured as one.
+- **Text and pages:** banners, notes, headings, `.problem-report` (a form of text and a field),
+  `.credentials-form`, `.together-viewer__continue`, `.poster--blank`, and the rest of the 131.
+
+**Unsure, and so left:** `.settings__field` matches `Cluster align="end"` exactly. Only its test's
+selectors keep it, and moving it means changing that test, which is the owner's call.
+`.offer-card__buttons`, `.people__actions`, `.watch-together__actions` and
+`.system-problem-reports__forms` hold buttons of one height and would most likely look the same as
+a `Cluster`. A button whose label wraps would then centre where it now stretches, so they were left.
+
+**Kept by the brief:** most of the rows left have a gap of 8 px (step 2), the gap the owner found
+too close at the device activation. The same complaint plausibly applies to `.banner__actions`,
+`.cast-remote__buttons`, `.offer-card__buttons`, `.libraries__actions`, `.together-on-the-remote__buttons`,
+`.together-viewer__bar-actions` and `.remote-pad__menus`. Moving them onto a part at step 3 would
+change their look, which is the owner's to choose, not a refactor's.
+
+## A check that refuses a new hand-set gap between controls
+
+This is a proposal only. Gates are the owner's, and nothing is built.
+
+**A stylesheet cannot tell which children a rule lays out.** A check over the CSS alone cannot tell
+a row of buttons from an icon and its words (`.pill`, `.switch`) or the player's bars, and those are
+most of the 131 rules with flex and a gap. Refusing every new `display: flex` with a `gap` would
+alarm falsely on most rules that are right to stay.
+
+**A narrow check would have few false alarms.** It would refuse a new rule whose declarations are
+only `Cluster`'s or `Stack`'s signature: `display: flex`, a single `gap: var(--space-N)`, and
+either `flex-wrap: wrap` with at most `align-items`, or `flex-direction: column` with nothing more.
+Such a rule is by construction what a part draws, so its own existence is the alarm. Of today's
+rules, it would have caught the two fixed here (`.device-activation__answers`,
+`.together-plays__buttons`) and flagged `.banner__actions`, `.libraries__actions`,
+`.page__actions`, `.section__actions`, `.play__link-debug`, `.settings__field` and
+`.page-controls__offers`. Each of these is held by an element type, a child selector, a query or a
+test, so they would start in a baseline that only shrinks, the way the other ratchets do. A rule
+that adds anything else (a justify, a second gap, a margin) passes. That is the check's gap: a row
+of buttons with a margin added slips through.
+
+**A second, wider half would sit on the components.** It would refuse a `className` naming a row of
+controls (`__buttons`, `__actions`, `__answers`) on a plain `div` whose CSS rule sets
+`display: flex`. This needs the CSS and TSX read together, so it costs more to write, and its names
+are a convention, not a guarantee.
+
+Before either half is built, the parts could take what most of the left rows lack: `justify` on
+`Cluster` (`flex-end`, `space-between`: 10 rows), `align` on `Stack` (`flex-start`: 3), and the
+element's type (`p`, `ul`, `li`, `header`). Extending the parts is the owner's call (D695 §3). Most
+"left" rows above would then move without a pixel changing, and the narrow check's baseline would
+be nearly empty.
