@@ -38394,3 +38394,41 @@ page reached, failed for all of them in both browsers.
 
 **Status:** Decided 2026-12-13. It has code: `web/e2e/cross-release.spec.ts`,
 `web/e2e/released-builds.ts`.
+
+## D699 — Simple hands a line's fade, move and turn to the browser to animate, amending D689, D690, D691 and D693
+
+**Decided** (2026-12-13), the owner's. D689 to D693 worked out what changes in a line at steps of a
+clock, twenty a second, so that a weak device was not asked for every frame. The owner asked
+whether the steps could follow the film's frames, then: "Does the system support tweening natively?
+i.e. do you actually have to manually update once per frame, or can the system do it
+automatically?" It does: a browser told a line's whole move or fade once animates it itself, off
+the page's thread. Measured on the lead's Fire TV stick over the subtitle trial at 24 frames a
+second, 28 seconds twice each: a line moved and faded by the browser dropped no frame of 671 and
+left the page as idle as with nothing drawn (the frame callback four refreshes or more apart 9 and
+5 times; 20 with nothing drawn), where the stepped caption dropped none and held it 67 and 61
+times. The owner: "ok, tweening sounds good", and of turns, "yes".
+
+1. **What the browser animates:** a line's fade (`\fad`, `\fade`: its `opacity`), its move
+   (`\move`) and its turn about the screen's axis over the line (`\t` with `\frz` or `\fr`), the
+   move and turn as one `transform`, about the point the file names. Each is given to the browser
+   whole, once, as the line is drawn, through the Web Animations interface.
+2. **Kept to the film's time:** an animation runs on the wall's clock, so the caption sets it to
+   the video's time when the line is drawn and at each seek, runs it at the video's rate, and
+   holds it while the video is paused or waits for data. The video's time is the truth: wherever
+   the two could part, the animation is set again from it.
+3. **What stays on the timer (D653):** a line shown or hidden at an instant, and a karaoke
+   syllable's lighting: single changes at known times. The clock's step (D693) no longer paces a
+   fade or a move; it stays as the instant near changes are drawn together at (D691).
+4. **Not chosen:** steps at the film's frames, by `requestVideoFrameCallback` with the timer
+   where a browser tells of no frame. It ran script at every frame, and needed the timer behind it
+   for a Chromecast, Safari and older browsers (idiosyncrasies.md). The lead's unfinished build of
+   it was set aside; it is the remedy if an instant change or karaoke is seen late on a device.
+5. **Not in this:** a turn in depth (`\frx`, `\fry`), which Simple does not draw; a colour or a
+   size that changes over a line, which a browser animates by painting, unmeasured. A turn paced
+   unevenly by `\t`'s acceleration is given as points along it; an even one is exact.
+6. **Where a browser has no such interface**, a line is drawn as it stands at the video's time
+   when it is drawn and at each change the timer wakes for, still between.
+
+**Proven by:** pending: the build's tests.
+
+**Status:** Decided 2026-12-13; not built yet.
