@@ -85,9 +85,20 @@ class ThePlainTrack(unittest.TestCase):
 
 class ThePicture(unittest.TestCase):
     def test_the_inset_is_drawn_from_the_very_track_the_file_carries(self) -> None:
-        args = subtitle_trial.ffmpeg_args(Path("ffmpeg"), 10, Path("clip.mkv"))
+        args = subtitle_trial.ffmpeg_args(Path("ffmpeg"), 10, 24, Path("clip.mkv"))
         self.assertIn("subtitle.ass", args)
-        self.assertIn("[small]ass=subtitle.ass,scale=512:288", subtitle_trial.picture(10))
+        self.assertIn("[small]ass=subtitle.ass,scale=512:288", subtitle_trial.picture(10, 24))
+
+    def test_it_is_made_at_the_rate_asked_which_it_shows_with_a_keyframe_every_two_seconds(self) -> None:
+        args = subtitle_trial.ffmpeg_args(Path("ffmpeg"), 10, 24, Path("clip.mkv"))
+        self.assertEqual(args[args.index("-g") + 1], "48")
+        self.assertIn(":r=24:d=10,", subtitle_trial.picture(10, 24))
+        self.assertIn("  24 a second'", subtitle_trial.picture(10, 24))
+
+    def test_a_film_is_made_for_each_of_a_films_usual_rates_and_for_sixty(self) -> None:
+        self.assertEqual(subtitle_trial.RATES, (24, 30, 60))
+        self.assertEqual([subtitle_trial.out_of(Path("/dest"), rate).name for rate in subtitle_trial.RATES],
+                         ["Subtitle trial 24.mkv", "Subtitle trial 30.mkv", "Subtitle trial 60.mkv"])
 
 
 if __name__ == "__main__":

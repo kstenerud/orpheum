@@ -34,7 +34,9 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-WIDTH, HEIGHT, RATE = 1280, 720, 60
+WIDTH, HEIGHT = 1280, 720
+# The pictures a second the trial is made at, a file each: a film's two usual rates, and the rare 60.
+RATES = (24, 30, 60)
 INSET_WIDTH, INSET_HEIGHT = 512, 288
 LEAD = 100  # centiseconds of quiet before a trial's first cue, to read its label in
 
@@ -311,7 +313,7 @@ def box(cue: Cue, slot: int) -> Cue:
     return Cue(cue.start, cue.end, f"{{\\pos({x},84)\\c&H00FF00&\\bord0\\p1}}m 0 0 l 48 0 48 48 0 48{{\\p0}}", "Label")
 
 
-HAND_TURN = 200  # centiseconds the hand takes to go round: 3 degrees a picture, upright on even seconds
+HAND_TURN = 200  # centiseconds the hand takes to go round: upright on even seconds, 3 degrees a picture at 60
 
 
 def hand(length: int) -> list[Cue]:
@@ -347,12 +349,13 @@ def plain_of(plan: list[Trial]) -> str:
     return "\n".join(blocks)
 
 
-def picture(seconds: int) -> str:
-    """The filter graph: the labelled picture, and libass's drawing of the track inset in it."""
+def picture(seconds: int, rate: int) -> str:
+    """The filter graph at rate pictures a second: the labelled picture, its clock and rate, and libass's
+    drawing of the track inset in it."""
     clock = (f"drawtext=font=monospace:fontsize=28:fontcolor=0xC0C0C0:x=16:y=250:"
-             "text='%{pts\\:hms}'")
+             f"text='%{{pts\\:hms}}  {rate} a second'")
     return (
-        f"color=c=0x20242A:s={WIDTH}x{HEIGHT}:r={RATE}:d={seconds},"
+        f"color=c=0x20242A:s={WIDTH}x{HEIGHT}:r={rate}:d={seconds},"
         f"drawgrid=w=160:h=90:t=1:c=0x343A42,{clock},ass=labels.ass,split[whole][small];"
         f"[small]ass=subtitle.ass,scale={INSET_WIDTH}:{INSET_HEIGHT},"
         "drawbox=c=0x808080:t=2[inset];"
@@ -360,14 +363,14 @@ def picture(seconds: int) -> str:
     )
 
 
-def ffmpeg_args(ffmpeg: Path, seconds: int, out: Path) -> list[str]:
+def ffmpeg_args(ffmpeg: Path, seconds: int, rate: int, out: Path) -> list[str]:
     tick = f"aevalsrc=exprs=0.4*sin(2*PI*1000*t)*lt(mod(t\\,1)\\,0.04):s=48000:d={seconds}"
     return [
         str(ffmpeg), "-hide_banner", "-loglevel", "error", "-y",
         "-f", "lavfi", "-i", tick, "-i", "subtitle.ass", "-i", "plain.srt",
-        "-filter_complex", picture(seconds),
+        "-filter_complex", picture(seconds, rate),
         "-map", "[picture]", "-map", "0:a", "-map", "1:s", "-map", "2:s",
-        "-c:v", "libx264", "-preset", "medium", "-profile:v", "high", "-crf", "20", "-g", str(RATE * 2),
+        "-c:v", "libx264", "-preset", "medium", "-profile:v", "high", "-crf", "20", "-g", str(rate * 2),
         "-c:a", "aac", "-ac", "2", "-b:a", "128k", "-c:s:0", "ass", "-c:s:1", "srt",
         "-metadata:s:a:0", "language=eng",
         "-metadata:s:s:0", "language=eng", "-metadata:s:s:0", "title=Every effect",
@@ -376,22 +379,32 @@ def ffmpeg_args(ffmpeg: Path, seconds: int, out: Path) -> list[str]:
     ]
 
 
-def build(ffmpeg_dir: Path, dest: Path) -> Path:
+def build(ffmpeg_dir: Path, dest: Path) -> list[Path]:
+    """Makes the trial once at each of RATES, each a film of its own in dest."""
     plan = trials()
     seconds = -(-sum(trial.length for trial in plan) // 100)
-    out = (dest / "Subtitle trial" / "Subtitle trial.mkv").resolve()
-    out.parent.mkdir(parents=True, exist_ok=True)
+    made = []
     with tempfile.TemporaryDirectory() as work:
         # FFmpeg runs in the folder of the scripts, so that no filter needs a path escaped.
         Path(work, "subtitle.ass").write_text(subtitles_of(plan))
         Path(work, "labels.ass").write_text(labels_of(plan))
         Path(work, "plain.srt").write_text(plain_of(plan))
-        done = subprocess.run(ffmpeg_args(ffmpeg_dir.resolve() / "ffmpeg", seconds, out), cwd=work,
-                              capture_output=True, text=True, check=False)
-    if done.returncode != 0:
-        out.unlink(missing_ok=True)
-        raise SystemExit(f"FFmpeg failed:\n{done.stderr[-2000:]}")
-    return out
+        for rate in RATES:
+            out = out_of(dest, rate)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            done = subprocess.run(ffmpeg_args(ffmpeg_dir.resolve() / "ffmpeg", seconds, rate, out), cwd=work,
+                                  capture_output=True, text=True, check=False)
+            if done.returncode != 0:
+                out.unlink(missing_ok=True)
+                raise SystemExit(f"FFmpeg failed:\n{done.stderr[-2000:]}")
+            made.append(out)
+    return made
+
+
+def out_of(dest: Path, rate: int) -> Path:
+    """The file of the trial at rate pictures a second, in a folder of its name, as a film is kept."""
+    name = f"Subtitle trial {rate}"
+    return (dest / name / f"{name}.mkv").resolve()
 
 
 def main() -> int:
@@ -399,7 +412,8 @@ def main() -> int:
     ap.add_argument("--ffmpeg-dir", required=True, type=Path)
     ap.add_argument("--dest", required=True, type=Path)
     args = ap.parse_args()
-    print(f"subtitle trial: {build(args.ffmpeg_dir, args.dest)}", file=sys.stderr)
+    for out in build(args.ffmpeg_dir, args.dest):
+        print(f"subtitle trial: {out}", file=sys.stderr)
     return 0
 
 

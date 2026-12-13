@@ -56,7 +56,7 @@ dev-media: ## Generate the synthetic dev library in .dev/media (FORCE=1 regenera
 	@$(PYTHON) scripts/dev_media.py --ffmpeg-dir "$(FFMPEG_DIR)" --dest $(DEV_DIR)/media $(if $(FORCE),--force)
 
 .PHONY: subtitle-trial
-subtitle-trial: ## Generate the subtitle trial, a video trying everything a cue can do, in DEST (default .dev/media/movies)
+subtitle-trial: ## Generate the subtitle trial, a video trying everything a cue can do, at 24, 30 and 60 pictures a second, in DEST (default .dev/media/movies)
 	@$(PYTHON) scripts/subtitle_trial.py --ffmpeg-dir "$(FFMPEG_DIR)" --dest $(or $(DEST),$(DEV_DIR)/media/movies)
 
 .PHONY: dev-seed

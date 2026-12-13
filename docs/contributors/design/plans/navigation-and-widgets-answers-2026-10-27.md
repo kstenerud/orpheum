@@ -7531,6 +7531,15 @@ nothing for a video of 60 frames a second"). Not built: a clock on the frame cal
 timer where the callback is absent or wrong, the timer's step scaled to the film's rate (the
 owner's thought); the lead's proposal waits on the owner.
 
+**The trial at three rates (the owner, 2026-12-13):** "Let's make 3 subtitle trials: 24, 30, 60fps.
+I know that > 30 is pretty rare, but I'd rather be ready for it." The generator makes a film at each,
+its rate written beside its clock; on staging they are items 21001 to 21003 of Sync tests. The
+owner's lag in file 18551 at 12:17 to 12:21 "with full subtitles": the file is of 24 frames a
+second, and on the lead's stick the half minute from 12:13 dropped 1 frame of 671 in Simple and 29
+and 7 in the full style, the page once held 46 refreshes: the full renderer's cost over a fading
+sign (idiosyncrasies.md, "Silk on a Fire TV stick drops frames under a full-picture canvas over a
+playing video"), not the clock's.
+
 ## Next batch: the buttons of the QR sign-in's confirmation stand too close, and the layout parts lay out every row of controls (the owner, 2026-12-13)
 
 The owner: "on the QR code sign in flow confirmation on the device, the buttons are too close to
