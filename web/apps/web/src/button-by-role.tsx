@@ -6,10 +6,10 @@ import type { ComponentPropsWithRef, JSX, KeyboardEvent } from "react";
  * A button by role, not a `<button>`: a `<div role="button">` in Tab's order, the one way to draw a
  * button a key moves onto on a page of a long list (the alphabet rail's letters, a pop-up's opener
  * and its choices, a list's chips, a poster still to come, and every icon button, icon-button.tsx).
- * Silk on a Fire TV lays the whole page out each time a key focuses a `<button>`, every poster `content-visibility` skipped included: a
- * move onto one took 300 ms, the first after a load 5 s, and the same place as a button by role
- * 47 ms, a link's (the 11-24 batch's item 12; idiosyncrasies.md, "Silk lays the page out each time
- * a key focuses a button").
+ * Silk on a Fire TV lays the whole page out each time a key focuses a `<button>`, every poster
+ * `content-visibility` skipped included: a move onto one took 300 ms, the first after a load 5 s,
+ * and the same place as a button by role 47 ms, a link's (the 11-24 batch's item 12;
+ * idiosyncrasies.md, "Silk lays the page out each time a key focuses a button").
  *
  * It is pressed by a click, as a `<button>` is: a pointer's; OK's and a key's Enter, which the input
  * layer's pressFocused clicks (focus-navigation.ts), a `<button>`'s Enter being the browser's own;
