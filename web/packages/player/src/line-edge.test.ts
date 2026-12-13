@@ -82,6 +82,19 @@ describe("the width of a line's edge as its file gives it (D703 §1)", () => {
       lookOf(scriptOf("{\\pos(10,10)}A sign", { outline: "" }), "A sign")?.edge,
     ).toBeUndefined();
   });
+
+  it("takes \\bord's width where its style's Format has no Outline column, and no edge there with none named", () => {
+    const read = (tags: string): number | undefined =>
+      edgeReadOf(
+        scriptOf(`{\\pos(10,10)${tags}}A sign`, { outline: "2" })
+          .replace("BorderStyle, Outline, Shadow", "BorderStyle, Shadow")
+          .replaceAll(/,(\d),\d+,(\d)$/gm, ",$1,$2"),
+        "A sign",
+      );
+    expect(read("\\bord4")).toBe(0.2);
+    expect(read("\\bord")).toBeUndefined();
+    expect(read("")).toBeUndefined();
+  });
 });
 
 describe("a line's shadow, its box and the edge of a part of it, as its file gives them (D705)", () => {

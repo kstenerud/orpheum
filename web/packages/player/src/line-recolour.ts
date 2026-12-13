@@ -2,7 +2,8 @@
 
 import { changeAlong, type LineChange } from "./line-animation.ts";
 import { shareGoneOf, timesAlongOf } from "./line-turn.ts";
-import { cssOf, type AssColour, type LineRecolour } from "./subtitle-colours.ts";
+import type { LineRecolour } from "./subtitle-colours.ts";
+import { cssOf, type AssColour } from "./subtitle-styles.ts";
 
 /** The colour share of the way from one colour to another, each channel and its alpha evenly. */
 function mixedOf(from: AssColour, to: AssColour, share: number): AssColour {

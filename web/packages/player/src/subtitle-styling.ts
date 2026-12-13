@@ -29,17 +29,14 @@ import {
   type LineTurn,
   type TurnOverTime,
 } from "./line-turn.ts";
+import { lineLookOf, recolourOf, type LineLook, type LineRecolour } from "./subtitle-colours.ts";
 import {
-  lineLookOf,
   marginOf,
-  recolourOf,
   ssaAlignmentOf,
   stylesOf,
-  type LineLook,
-  type LineRecolour,
   type Styles,
   type TrackStyle,
-} from "./subtitle-colours.ts";
+} from "./subtitle-styles.ts";
 
 /**
  * The override tags that leave a subtitle plain (D611): italic, bold, underline and strike-out, on,

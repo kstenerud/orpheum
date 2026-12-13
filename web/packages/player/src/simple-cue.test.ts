@@ -60,7 +60,8 @@ describe("a cue's own line among a track's lines of the same words and length", 
   it("is drawn where another of the same words at the same time is left out", () => {
     const simple = simpleLinesOf(
       trackOf(
-        said("01.00", "02.00", "{\\pos(192,144)\\bord6\\1a&HFF&}SIGN"),
+        // No edge and unseen words: left out. (With an edge it is drawn for the edge, D705.)
+        said("01.00", "02.00", "{\\pos(192,144)\\bord0\\1a&HFF&}SIGN"),
         said("01.00", "02.00", "{\\pos(192,144)}SIGN"),
       ),
     );

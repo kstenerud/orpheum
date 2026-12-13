@@ -574,7 +574,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   other line is drawn at the foot as in Automatic. `subtitle-styling.test.ts`,
   `page-caption.test.ts`.
 - **Simple stands a line with no `\pos` where its alignment puts it, unless that is the bottom's
-  middle** (`alignedPlaceOf` in `src/subtitle-styling.ts`, `stylesOf` in `src/subtitle-colours.ts`,
+  middle** (`alignedPlaceOf` in `src/subtitle-styling.ts`, `stylesOf` in `src/subtitle-styles.ts`,
   D659): its alignment is its first `\an` or legacy `\a` (SSA's numbering), whichever comes first, as libass takes it, else its style's `Alignment` (an SSA `[V4 Styles]`
   numbering read as `\an`'s), else 2; its place the edge or corner of the frame that names, inset by
   its own margins where not 0, else its style's, the centre column halfway between the left and right
@@ -589,7 +589,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   corners (D659 §4), a line still shown keeping its place; lines at the foot stack as before.
   `page-caption.test.ts`, `page-caption-same-point.test.ts`.
 - **Simple draws each line in its file's colours as the line starts, at the foot and placed alike**
-  (`stylesOf` and `lineLookOf` in `src/subtitle-colours.ts`, `SimpleLine`'s `look`, D656 §1): its
+  (`stylesOf` in `src/subtitle-styles.ts`, `lineLookOf` in `src/subtitle-colours.ts`, `SimpleLine`'s `look`, D656 §1): its
   style's `PrimaryColour` and `OutlineColour` (an SSA script's `TertiaryColour`), read from
   `[V4+ Styles]` by its Format line, `&HAABBGGRR` or decimal, overridden by the `\c`/`\1c`, `\3c`,
   `\alpha`, `\1a` and `\3a` tags before its first words, none inside a transform; a colour tag in
