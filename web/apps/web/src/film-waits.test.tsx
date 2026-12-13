@@ -162,7 +162,9 @@ async function showTheOverlay(): Promise<void> {
   await act(async () => {
     for (const screenX of [5, 50]) {
       const move = { bubbles: true, pointerType: "mouse", screenX, screenY: 5 };
-      document.body.dispatchEvent(new PointerEvent("pointermove", move));
+      (document.querySelector(".player-overlay") ?? document.body).dispatchEvent(
+        new PointerEvent("pointermove", move),
+      );
     }
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
@@ -282,15 +284,15 @@ describe("a film getting ready to play shows it (the owner, 2026-11-15)", () => 
     expect(document.activeElement).toBe(video);
   });
 
-  it("paused by a remote's play/pause button while it gets ready, shows all of the overlay and stays paused", async () => {
+  it("paused by a remote's play/pause button while it gets ready, shows no overlay and stays paused (D701 §1)", async () => {
     const video = await openedFromTheFilmsPage("ok");
     const film = fakeFilm(video);
     await fire(video, "loadstart");
     await waitMs(spinnerAfterMs + 50);
     expect(isSpinnerShown()).toBe(true);
-    await pressPlayPause(); // the player's own key, which opens all of the overlay as OK does (D655)
+    await pressPlayPause(); // the player's own key, which only pauses (D701 §1, amending D655)
     const overlay = mounted?.container.querySelector(".player-overlay");
-    expect(overlay?.getAttribute("data-shown")).toBe("full");
+    expect(overlay?.getAttribute("data-shown")).toBe("hidden");
     expect(isSpinnerShown()).toBe(false);
     film.load([[0, 12]]);
     await fire(video, "progress");

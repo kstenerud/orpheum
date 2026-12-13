@@ -6,6 +6,7 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CentreNote } from "./centre-note.tsx";
+import { PauseMarkShown } from "./pause-mark-shown.tsx";
 import { Pill } from "./pill.tsx";
 import type { PlayerSound, PlayerSource } from "./playback-target.ts";
 import { StartRefusedShown } from "./start-refused-shown.tsx";
@@ -14,19 +15,23 @@ import type { SeekFeedback } from "./player-taps.ts";
 
 /**
  * What shows over the picture, outside the overlay's rows (standards/ui.md, over the film, rule 15):
- * in the centre one Pill at a time, the volume a moment or the line over a film the browser would
- * not start, the newer replacing the older; and a double tap's seek in the third tapped, the one
- * Pill outside the centre. A paused film has no sign of its own: the whole overlay shows, its Play
- * button saying it (D655).
+ * in the centre one Pill at a time, the volume a moment, the line over a film the browser would not
+ * start, or the pause mark a moment as the film pauses (D701 §2), the newer replacing the older; and
+ * a double tap's seek in the third tapped, the one Pill outside the centre. A pause opens no overlay
+ * (D701 §1, amending D655), so the mark is what says the press took.
  */
 export function OverThePicture(
   props: PictureSigns & { readonly source: PlayerSource },
 ): JSX.Element {
   const { source } = props;
   const isRefusedShown = props.isStartRefused && source.isPaused && !props.isVolumeShown;
+  const isCentreTaken = isRefusedShown || props.isVolumeShown;
   return (
     <>
       <StartRefusedShown isShown={isRefusedShown} />
+      {isCentreTaken ? null : (
+        <PauseMarkShown key={props.pauseMark?.count} mark={props.pauseMark} />
+      )}
       <SeekFeedbackShown feedback={props.seekFeedback} />
       <VolumeShown sound={source.sound} isShown={props.isVolumeShown} />
     </>

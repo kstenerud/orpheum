@@ -51,8 +51,9 @@ import type { FilmParts } from "./film-parts.ts";
  * convenience area, where an offer (Up next, Still watching) shows, alone while the rest is hidden;
  * the scrub bar with where the film stands and its length; the buttons, ⏮ ⏪ ▶ ⏩ ⏭ at the start and
  * 🔈 💬 🎧 ⁝ ⤢ at the end. + and − move the volume from anywhere and show it a moment. Hidden, Left and Right seek and show the scrub bar alone, OK
- * and Up and Down show it all with focus on the scrub bar, and so does the remote's play/pause that
- * pauses, all of it staying while the film is paused (player-overlay-state.ts, D410, D655); a mouse's move, a click or a tap shows it all, leaving focus where it is,
+ * and Up and Down show it all with focus on the scrub bar (player-overlay-state.ts, D410); a pause
+ * shows none of it, the picture marking it a moment (D701 §1–§2), and all of it hides when idle,
+ * playing or paused (D701 §3); a mouse's move, a click or a tap shows it all, leaving focus where it is,
  * as a desktop player's controls show, so a cast's receiver on a computer keeps its controls (D338
  * §5). The browser's own controls are in a shadow no remote reaches (the owner, Fire TV,
  * 2026-10-25). Drawn in full screen alone (page-controls.tsx), which a television's player opens

@@ -10,10 +10,9 @@ import { seekStepMs } from "./seek-ahead.ts";
 
 /**
  * What of the overlay shows: nothing; the convenience area alone, an offer (Up next, Still watching)
- * in it; the scrub bar alone after a seek; or all three rows, the one overlay a paused film has
- * (D655, amending D407 §4/§6 and D410: a pause sign with the scrub bar alone, hiding after 3 s, was
- * a second overlay a remote's play/pause button and OK showed, its controls gone and the subtitles
- * under it; the owner, Fire TV, 2026-12-09).
+ * in it; the scrub bar alone after a seek; or all three rows, the one whole overlay (D655: a pause
+ * sign with the scrub bar alone was a second overlay, its controls gone; the owner, Fire TV,
+ * 2026-12-09). A pause shows none of it (D701 §1): the picture marks it a moment (pause-mark.ts).
  */
 export type OverlayShown = "hidden" | "convenience" | "scrub" | "full";
 
@@ -80,8 +79,8 @@ export interface OverlayAnswer {
 }
 
 /**
- * How long the whole overlay stays after the last press while the film plays, in ms: a TV player's
- * usual few seconds (D407 §6). A justified constant.
+ * How long the whole overlay stays after the last press, the film playing or paused (D701 §3), in
+ * ms: a TV player's usual few seconds (D407 §6). A justified constant.
  */
 export const fullShownForMs = 3000;
 
@@ -168,9 +167,8 @@ function answerWithNoMenu(
 
 /**
  * Play, pause and the seeking keys: the player's, never taken, a seeking key's seek told to the scrub
- * bar for its picture (isPlayersSeek). Play/pause that pauses, all of the
- * overlay not shown, opens all of it with focus on the scrub bar, as OK does, so it stays while the
- * film is paused (D655); one that plays hides what shows.
+ * bar for its picture (isPlayersSeek). Play/pause that pauses only pauses, showing nothing more (D701
+ * §1, amending D655 §1: it opened all of the overlay); one that plays hides what shows but all of it.
  */
 function answerOfPlayersKey(
   state: OverlayState,
@@ -186,7 +184,7 @@ function answerOfPlayersKey(
   }
   return context.isPaused
     ? { state: { ...state, shown: "hidden" }, isTaken: false }
-    : { ...openedFull(context), isTaken: false };
+    : { state, isTaken: false };
 }
 
 /** The whole overlay, from a press: focus to the scrub bar (D410). */
@@ -197,8 +195,8 @@ function openedFull(context: PressContext): OverlayAnswer {
 /**
  * Hidden, or the scrub bar alone (D407 §4, D574): Left and Right seek and show the scrub bar; OK, Up
  * and Down open all of it, pausing and playing nothing, a paused film's too (D652); Back hides the
- * scrub bar, and while nothing shows it is the page's. A remote's own play/pause button pauses and
- * opens all of it (answerOfPlayersKey, D655).
+ * scrub bar, and while nothing shows it is the page's. A remote's own play/pause button pauses alone
+ * (answerOfPlayersKey, D701 §1).
  */
 function answerWhileHidden(
   state: OverlayState,
@@ -243,7 +241,8 @@ function answerWithAnOffer(
 
 /**
  * The scrub bar's own presses while all of the overlay shows: Left and Right seek; OK plays, hiding
- * it, or pauses, all of it staying (D410, D655). Undefined for any other.
+ * it, or pauses, all of it staying until it hides on its time (D410, D655 §2, D701 §3). Undefined for
+ * any other.
  */
 function answerOnScrub(
   state: OverlayState,
@@ -295,7 +294,6 @@ function answerWhileFull(
 
 /** What holds the whole overlay or lets it hide. */
 export interface HidingContext {
-  readonly isPaused: boolean;
   /** Whether one of the overlay's menus is open. */
   readonly isMenuOpen: boolean;
   /** Whether a finger, a pen or a mouse is held down on the scrub bar (useHeldDown). */
@@ -304,9 +302,10 @@ export interface HidingContext {
 
 /**
  * How long after the last press the overlay hides, in ms, or undefined where it stays (D407 §6;
- * plans/player-overlay.md §2.4): the whole overlay never while the film is paused or a menu is open,
- * however it was shown and wherever focus is (D411, amending D407 §6 and D409); the scrub bar alone
- * after scrubShownForMs. Whatever shows the scrub bar never hides while it is held: a slow drag on a
+ * plans/player-overlay.md §2.4): the whole overlay after fullShownForMs, the film playing or paused
+ * (D701 §3, amending D411 and D655 §3, where a paused film held it), however it was shown and
+ * wherever focus is (D411, amending D407 §6 and D409), and never while a menu is open; the scrub bar
+ * alone after scrubShownForMs. Whatever shows the scrub bar never hides while it is held: a slow drag on a
  * phone lost the overlay from under the finger (the owner, 2026-11-15: "The hide timer should not be
  * running while I'm holding the scrubber bar").
  */
@@ -320,10 +319,8 @@ function unheldHideAfter(state: OverlayState, context: HidingContext): number | 
   switch (state.shown) {
     case "scrub":
       return scrubShownForMs;
-    case "full": {
-      const isHeld = context.isPaused || context.isMenuOpen;
-      return isHeld ? undefined : fullShownForMs;
-    }
+    case "full":
+      return context.isMenuOpen ? undefined : fullShownForMs;
     case "hidden":
     case "convenience":
       return undefined;
@@ -468,8 +465,8 @@ export function tapAnswer(
 
 /**
  * The overlay after a tap on the picture, not on a control (D415 §1–§2): up, it hides, paused or
- * playing; hidden, or the offer alone, it shows all. It keeps nothing of the hide: shown again while
- * paused it stays, as hideAfter has it for a paused film whatever hid it before.
+ * playing; hidden, or the offer alone, it shows all, pausing nothing (D701 §1), and hides on its time
+ * as any (hideAfter).
  */
 export function afterPictureTap(state: OverlayState): OverlayState {
   const isUp = state.shown === "full" || state.shown === "scrub";

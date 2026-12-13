@@ -141,27 +141,37 @@ export interface TouchAnswers {
 }
 
 /**
- * Opens a player's controls (open) at a mouse's move, or a click or a tap anywhere on the page, as a
+ * Opens a player's controls (open) at a mouse's move over the player's area (overArea, where given),
+ * or a click or a tap anywhere on the page, as a
  * desktop player shows its controls, the overlay hiding them again after its time: a cast's receiver
  * on a computer showed no controls to its mouse (the owner, 2026-10-27). A move that did not change
  * the pointer's place is none (a browser may move it by itself as what lies under it changes), and a
  * click a key made (no count) is the key's, which the overlay answers as a press already. Focus
- * stays where it is. The latest open is called each time.
+ * stays where it is. The latest open is called each time. A move elsewhere on the page, over its
+ * bar or beside the player, opens nothing (D701 §5; the owner, 2026-12-13: "It should only come up
+ * when you move the mouse over the video area"); it is still noted, so the first move onto the area
+ * opens them.
  *
  * A finger's tap is told from its click (D415): with touch given, a tap on a control opens as a
  * click does, one on the picture is touch's own (onPictureTap), none where touch.isHeld says a menu
  * was open as it came down, so the tap that closes a menu closes only it; the click a tap makes is
  * not heard twice. A mouse's click stays as it was.
  */
-export function useOpensAtThePointer(open: () => void, touch?: TouchAnswers): void {
+export function useOpensAtThePointer(
+  open: () => void,
+  touch?: TouchAnswers,
+  overArea?: () => Element | null,
+): void {
   const openRef = useLatest(open);
   const touchRef = useLatest(touch);
+  const overAreaRef = useLatest(overArea);
   useEffect(() => {
     const reader = new PointerReader(
       () => {
         openRef.current();
       },
       () => touchRef.current,
+      () => overAreaRef.current?.() ?? null,
     );
     document.addEventListener("pointermove", reader.moved);
     document.addEventListener("pointerdown", reader.pressed);
@@ -175,7 +185,7 @@ export function useOpensAtThePointer(open: () => void, touch?: TouchAnswers): vo
       document.removeEventListener("pointercancel", reader.cancelled);
       document.removeEventListener("click", reader.clicked);
     };
-  }, [openRef, touchRef]);
+  }, [openRef, touchRef, overAreaRef]);
 }
 
 /** What the page's pointer events say to the overlay (useOpensAtThePointer): its listeners. */
@@ -187,6 +197,8 @@ class PointerReader {
   constructor(
     private readonly open: () => void,
     private readonly touch: () => TouchAnswers | undefined,
+    /** The player's area, the element the video fills with its bars and the overlay; null: the page. */
+    private readonly area: () => Element | null,
   ) {}
 
   readonly moved = (event: PointerEvent): void => {
@@ -196,9 +208,14 @@ class PointerReader {
     const place = `${String(event.screenX)},${String(event.screenY)}`;
     const isMoved = this.lastPlace !== undefined && place !== this.lastPlace;
     this.lastPlace = place;
-    if (isMoved) {
+    if (isMoved && this.isOverTheArea(event.target)) {
       this.open();
     }
+  };
+
+  private readonly isOverTheArea = (target: EventTarget | null): boolean => {
+    const area = this.area();
+    return area === null || (target instanceof Node && area.contains(target));
   };
 
   readonly pressed = (event: PointerEvent): void => {

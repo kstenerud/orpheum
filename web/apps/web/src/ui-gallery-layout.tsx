@@ -15,6 +15,7 @@ import { OfferCard } from "./offer-card.tsx";
 import { Page } from "./page.tsx";
 import { CornerNotes } from "./corner-notes.tsx";
 import { OverThePicture } from "./over-the-picture.tsx";
+import { PauseMarkShown } from "./pause-mark-shown.tsx";
 import { ActionPill, Pill } from "./pill.tsx";
 import type { PlayerSource } from "./playback-target.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
@@ -127,6 +128,7 @@ function GalleryPlaces(props: { readonly press: Press }): JSX.Element {
         isVolumeShown
         seekFeedback={{ direction: 1, seconds: 10, isShown: true }}
         isStartRefused={false}
+        pauseMark={undefined}
       />
       <div className="ui-gallery__offer-place">
         <UpNextCard
@@ -201,6 +203,9 @@ function GalleryOverFilm(props: { readonly press: Press }): JSX.Element {
           </ActionPill>
           <Pill>{t("playerControls.gettingReady")}</Pill>
           <Pill>{t("play.reopening")}</Pill>
+        </div>
+        <div className="ui-gallery__pause-mark">
+          <PauseMarkShown mark={{ count: 1, isShown: true }} />
         </div>
         <div className="ui-gallery__prompts">
           <SoundOnPill isForVoices onPress={press("together.voice.tapToHear")} />

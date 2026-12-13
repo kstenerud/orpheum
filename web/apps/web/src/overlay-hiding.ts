@@ -16,7 +16,8 @@ import { hideAfter, type OverlayState } from "./player-overlay-state.ts";
 const hidingCheckMs = 250;
 
 /**
- * Hides the overlay its time after the last press (hideAfter), a seek landing counting as one, so the
+ * Hides the overlay its time after the last press (hideAfter), the film playing or paused (D701 §3),
+ * a seek landing counting as one, so the
  * scrub bar stays its time after the film shows the new place; as it hides, focus in the overlay
  * moves to the offer in its convenience area, or else the video, so no hidden control holds it
  * (useFocusLeavesWhatHides). A menu open holds it (D407 §6), and so does the scrub bar held down
@@ -28,7 +29,6 @@ const hidingCheckMs = 250;
 export function useOverlayHiding({
   state,
   setState,
-  isPaused,
   isMenuOpen,
   isScrubHeld,
   overlayRef,
@@ -38,12 +38,11 @@ export function useOverlayHiding({
 }: Pick<OverlayRefs, "overlayRef" | "videoRef" | "pictureRef" | "convenienceRef"> & {
   readonly state: OverlayState;
   readonly setState: (state: OverlayState) => void;
-  readonly isPaused: boolean;
   readonly isMenuOpen: boolean;
   readonly isScrubHeld: boolean;
 }): () => void {
   const lastPressAtRef = useRef(0);
-  const afterMs = hideAfter(state, { isPaused, isMenuOpen, isScrubHeld });
+  const afterMs = hideAfter(state, { isMenuOpen, isScrubHeld });
   // A menu closing and the scrub bar's lift count as a press: the overlay's time starts again from it.
   const isHeld = isMenuOpen || isScrubHeld;
   useEffect(() => {

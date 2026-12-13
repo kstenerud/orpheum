@@ -25950,7 +25950,7 @@ focus in the overlay, D409, and D410 §1's Up or Down with focus outside the ove
    on the scrub bar, which shows no sign of it (D410 §3), so it felt lost (the owner's words: "the
    first keyboard input feels like it got swallowed").
 
-**Status:** Decided 2026-11-03.
+**Status:** Decided 2026-11-03; amended by D701.
 
 ## D412 — With no year, a film's well-known candidate is the likely one: votes by a wide margin, a close fit over a longer cut's, its original name, then the oldest
 
@@ -36377,7 +36377,7 @@ silently, for as long as it stands. The design errs to the first.
 showing on the fire tv, pressing select resumes playback instead of opening the overlay."*
 
 **Status:** decided. It has code: `answerWhileHidden` in
-`web/apps/web/src/player-overlay-state.ts`.
+`web/apps/web/src/player-overlay-state.ts`; amended by D701.
 
 It amends D574 §2, where OK on a paused film with nothing showing played it, so that a paused
 picture would not read as stuck.
@@ -36478,7 +36478,7 @@ whole overlay, held while paused, its subtitles lifted.
 
 **Status:** decided by the lead's reading of the report, which the owner confirmed (2026-12-10:
 "D655: yes"). It has code:
-`overlayAnswer` and `hideAfter` in `web/apps/web/src/player-overlay-state.ts`.
+`overlayAnswer` and `hideAfter` in `web/apps/web/src/player-overlay-state.ts`; amended by D701.
 
 1. **The pause sign with the scrub bar alone is gone.** A press that pauses while the whole
    overlay does not show opens the whole overlay, focus on the scrub bar, as OK opens it.
@@ -36531,6 +36531,8 @@ The owner, 2026-12-09, of the smaller drawing: "I'm fine with the shrink."
    its lines stay readable and partly under the rows.
 3. **The page's own caption (D612, D616 §3) is unchanged**: its foot line already stands above the
    rows by the same measure, and its placed lines are kept on the picture.
+
+**Status:** decided 2026-12-09; amended by D701.
 
 ## D658 — A subtitle style is chosen for a film or a series, with a default for each device, amending D616
 
@@ -38494,10 +38496,55 @@ anymore, there's no reason. And if they bring the overlay up, just wait for it t
    the controls, and the Full style's picture is not drawn smaller under them (D657). A subtitle
    under the overlay is darkened by it until it hides. The narrow reading was the page's caption
    alone; the owner's words were "at all", so both styles are taken.
+5. **A mouse's move shows the overlay only over the frame it is drawn over:** the stage the video
+   fills, its black bars and the overlay's own controls. A move elsewhere on the page, over its
+   bar or beside the player, shows nothing; select, an arrow and a tap are unchanged. The area is
+   the element the overlay covers, not a picture measured apart, so the two cannot drift. Layouts
+   whose controls stand outside the video and draw no overlay are unchanged. The owner,
+   2026-12-13: "The overlay comes up when you move the mouse anywhere in the desktop. It should
+   only come up when you move the mouse over the video area." And: "when the screen isn't showing
+   controls outside of the video area, we need the overlay. So when that's the case, every time
+   the mouse goes over the actual video area that we put the overlay over, we show it. If it's on
+   the periphery, outside of the video frame the overlay sits on top of, we don't trigger."
 
-**Proven by:** pending: the build's tests.
+The mark's look is the owner's, 2026-12-13: "Pause mark: It should be the pause pill, sized to be
+about 1/3 the smaller dimension (not sure, we'll have to test and see). No text. It pops up,
+partially translucent, stays 0.5s, and then fades out gracefully". So it is the pause icon alone on
+the pill's round backing (its ground, ink and radius), no word showing, a third
+(`--pause-mark-share`, 0.33) of the smaller side of the frame the overlay covers, measured in
+container units against that frame (`100cqmin`; the viewport's `100vmin` where container queries
+are missing, a stage there filling the screen), at 0.6 opacity (`--pause-mark-opacity`; no opacity
+token exists). It shows at once, stays `pauseMarkShownMs` (500 ms), then fades over
+`--duration-normal` with `--easing-exit`; reduced motion zeroes that, so there it just goes. It is
+said once per pause, "Paused", as the words of an `<output>` seen by a screen reader alone, takes no
+focus, and yields to the volume Pill and the refused start's line, the centre keeping one note. It
+marks a pause made by any route, another device's too, whenever all of the overlay is not showing
+(the scrub bar alone or an offer included), and not the film's end nor a start gate's wait.
 
-**Status:** Decided 2026-12-13; not built yet.
+**Proven by:**
+
+- 1: `web/apps/web/src/player-overlay-state.test.ts` (the player's play/pause shows nothing more,
+  paused or playing), `web/apps/web/src/player-overlay.test.tsx` (the remote's play/pause pauses
+  with the overlay hidden), `web/apps/web/src/film-waits.test.tsx` (a pause while the film gets
+  ready shows no overlay), `web/apps/web/src/player-overlay-pause.test.tsx` (OK, an arrow and a
+  mouse's move show it and pause nothing)
+- 2: `web/apps/web/src/pause-mark.test.ts` (which halts are marked: none while all of it shows,
+  none at the end, gone as it plays; half a second shown), `web/apps/web/src/pause-mark-shown.browser.test.tsx`
+  (a round disc a third of the frame's smaller side, partly translucent, its word unseen), `web/apps/web/src/player-overlay.test.tsx` (the mark shows,
+  fades after its time, and goes at once as the film plays), `web/apps/web/src/player-overlay-pause.test.tsx`
+  (another device's pause marked and said; none for a pause made while all of it shows)
+- 3: `web/apps/web/src/player-overlay-state.test.ts` (3 s after the last press, paused or
+  playing), `web/apps/web/src/player-overlay-pause.test.tsx` (a paused film's overlay hides on
+  its time)
+- 4: `web/apps/web/src/player-widgets.browser.test.tsx` (JASSUB's subtitles whole while the
+  overlay's rows show, and as it hides)
+- 5: `web/apps/web/src/player-overlay-pause.test.tsx` (a move over the page's bar shows nothing; a
+  move over the video shows it)
+
+**Status:** Decided 2026-12-13. It has code: `usePauseMark` in `web/apps/web/src/pause-mark.ts`,
+`answerOfPlayersKey` and `hideAfter` in `web/apps/web/src/player-overlay-state.ts`,
+`useOpensAtThePointer` in `web/apps/web/src/player-taps.ts`. The owner has not looked yet; §4's
+page caption is built apart.
 
 ## D702 — Simple draws a colour and a size set inside a line, amending D656
 

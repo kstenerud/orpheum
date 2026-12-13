@@ -170,3 +170,12 @@
 .ui-gallery__field-with-help > .field {
   flex: 1;
 }
+
+/* The pause mark (pause-mark-shown.tsx) over a film's frame of its own, as it shows over a paused
+   film: a third of the frame's smaller side. */
+.ui-gallery__pause-mark {
+  position: relative;
+  width: 16rem;
+  aspect-ratio: 16 / 9;
+  background: var(--color-video-scrim);
+}

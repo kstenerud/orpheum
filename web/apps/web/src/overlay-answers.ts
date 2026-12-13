@@ -7,6 +7,7 @@ import { isOnTelevision } from "./input-mode.ts";
 import { useLatest } from "./latest.ts";
 import { useOverlayHiding } from "./overlay-hiding.ts";
 import { useOverlayPresses, type OverlayRefs } from "./overlay-presses.ts";
+import { usePauseMark, type PauseMark } from "./pause-mark.ts";
 import { useStageNow } from "./overlay-stage.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { usePlayersControls } from "./player-commands.ts";
@@ -26,6 +27,8 @@ export interface PictureSigns {
   readonly seekFeedback: SeekFeedback | undefined;
   /** Whether the browser refused the film's start and it has not played since (useStartRefused). */
   readonly isStartRefused: boolean;
+  /** The pause mark, a moment as the film pauses with the overlay not all showing (D701 §2). */
+  readonly pauseMark: PauseMark | undefined;
 }
 
 /**
@@ -57,7 +60,6 @@ export function useOverlay(
   const notePress = useOverlayHiding({
     state,
     setState,
-    isPaused: source.isPaused,
     isMenuOpen,
     isScrubHeld: useHeldDown(refs.scrubRef),
     ...refs,
@@ -74,6 +76,10 @@ export function useOverlay(
       notePress();
     },
     { isHeld: () => isMenuOpenRef.current, onPictureTap },
+    // The element the overlay is drawn over (inset 0, player-overlay.css), not a picture rectangle
+    // measured apart, so the area and the overlay cannot drift (D701 §5): the video, its black bars
+    // and the overlay's own controls.
+    () => refs.overlayRef.current?.parentElement ?? null,
   );
   const volume = useVolumeShown();
   const presses = { state, setState, isTv, hasOffer, isMenuOpen, onVolumeShown: volume.show };
@@ -82,7 +88,13 @@ export function useOverlay(
   const isStartRefused = useStartRefused(refs, () => {
     setState({ shown: "full", shownBy: isTv ? "remote" : "pointer" });
   });
-  const signs = { isVolumeShown: volume.isShown, seekFeedback: feedback, isStartRefused };
+  const pauseMark = usePauseMark(refs.videoRef, state.shown);
+  const signs = {
+    isVolumeShown: volume.isShown,
+    seekFeedback: feedback,
+    isStartRefused,
+    pauseMark,
+  };
   return { state, source, isTv, signs, sideTaps: { seekBySide } };
 }
 

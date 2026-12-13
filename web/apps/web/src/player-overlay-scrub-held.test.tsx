@@ -61,7 +61,9 @@ describe("the full-screen overlay while its scrub bar is held", () => {
     for (const screenX of [5, 50]) {
       const move = { bubbles: true, pointerType: "mouse", screenX, screenY: 5 };
       act(() => {
-        document.body.dispatchEvent(new PointerEvent("pointermove", move));
+        (document.querySelector(".player-overlay") ?? document.body).dispatchEvent(
+          new PointerEvent("pointermove", move),
+        );
       });
     }
   }
@@ -131,14 +133,14 @@ describe("the full-screen overlay while its scrub bar is held", () => {
     const { video, setPaused } = playingVideo();
     await shownOver(video);
     setPaused(true); // the start gate's pause at a seek to where too little is loaded
-    at(10_000);
+    at(2_000); // inside its time: a paused film's overlay hides on its time too (D701 §3)
     act(() => {
       video.dispatchEvent(new Event("seeked"));
     });
     setPaused(false); // played on once enough is loaded
-    at(10_000 + fullShownForMs - 100);
+    at(2_000 + fullShownForMs - 100);
     expect(shown()).toBe("full");
-    at(10_000 + fullShownForMs);
+    at(2_000 + fullShownForMs);
     expect(shown()).toBe("hidden");
   });
 });

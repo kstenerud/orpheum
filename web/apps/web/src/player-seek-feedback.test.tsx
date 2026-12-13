@@ -49,7 +49,7 @@ describe("a double-tap seek's indicator (D415 \u00a76)", () => {
     // Hidden as the player opens (D418 §1), the overlay is shown as a mouse moved over it shows it.
     for (const screenX of [5, 50]) {
       act(() => {
-        document.body.dispatchEvent(
+        (document.querySelector(".player-overlay") ?? document.body).dispatchEvent(
           new PointerEvent("pointermove", {
             bubbles: true,
             pointerType: "mouse",

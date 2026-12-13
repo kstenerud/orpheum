@@ -12,6 +12,7 @@ import { PlayUpwardContext } from "./play-up.tsx";
 import type { CommandRights } from "./player-commands.ts";
 import type { SequenceMoves } from "./player-controls.tsx";
 import { CommandRightsContext } from "./video-target.ts";
+import { pauseMarkShownMs } from "./pause-mark.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { ScrubPicturesContext } from "./scrub-pictures.tsx";
 import { seekAskedEvent, seekRestMs, soughtByOf, stopSeekAheadOf } from "./seek-ahead.ts";
@@ -385,27 +386,33 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(video.currentTime).toBe(100);
   });
 
-  // D655 (the owner's Fire TV, 2026-12-09): the remote's play/pause showed a pause sign and the scrub
-  // bar alone, which hid 3 s later, the buttons gone and the subtitles left under it.
-  it("shows all of it as the remote's play/pause pauses, focus on the scrub bar, and holds it while the film stays paused (D655)", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    let pageNowMs = 0;
-    vi.spyOn(performance, "now").mockImplementation(() => pageNowMs);
+  // D701 §1–§2 (the owner, 2026-12-13): a pause shows no overlay, a brief mark instead. The remote's
+  // play/pause had opened all of it and held it while paused (D655).
+  it("shows nothing of it as the remote's play/pause pauses, the picture marking the pause a moment, gone at once as it plays (D701 §1, §2)", async () => {
     const video = playingVideo();
     await drawn(video);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     press("back");
+    const mark = (): Element | null | undefined => mounted?.container.querySelector(".pause-mark");
     press("playPause"); // the remote's own button, the player's
     act(() => {
       video.pause();
     });
-    expect(shown()).toBe("full");
-    expect(document.activeElement?.matches(".timeline__range")).toBe(true);
-    pageNowMs += 3100;
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(shown()).toBe("full");
+    expect(shown()).toBe("hidden");
     expect(video.paused).toBe(true);
+    // No word shows: "Paused" is the said words alone, the icon all there is to see.
+    expect(mark()?.querySelector("output > .pause-mark__said")?.textContent).toBe("Paused");
+    expect(mark()?.querySelector("output > svg")).not.toBeNull();
+    expect(mark()?.querySelector(".pill__words")).toBeNull();
+    expect(mark()?.classList.contains("pause-mark--fading")).toBe(false);
+    act(() => {
+      vi.advanceTimersByTime(pauseMarkShownMs);
+    });
+    expect(mark()?.classList.contains("pause-mark--fading")).toBe(true);
+    act(() => {
+      void video.play();
+    });
+    expect(mark()).toBeNull();
   });
 
   it("hides by the first Back while it all shows, focus leaving it for the video, and leaves the next Back to the page", async () => {
@@ -536,7 +543,7 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     };
     const moveTo = (screenX: number, pointerType = "mouse"): void => {
       act(() => {
-        document.body.dispatchEvent(
+        (document.querySelector(".player-overlay") ?? document.body).dispatchEvent(
           new PointerEvent("pointermove", { bubbles: true, pointerType, screenX, screenY: 5 }),
         );
       });

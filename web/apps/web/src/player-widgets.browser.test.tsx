@@ -118,7 +118,7 @@ afterEach(() => {
 function shownByAMouse(): void {
   for (const screenX of [5, 50]) {
     act(() => {
-      document.body.dispatchEvent(
+      (document.querySelector(".player-overlay") ?? document.body).dispatchEvent(
         new PointerEvent("pointermove", {
           bubbles: true,
           pointerType: "mouse",
@@ -398,7 +398,7 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
     );
   });
 
-  it("draws JASSUB's subtitles smaller by the share the overlay's rows cover, measured as they are drawn, none leaving the stage (D538 §6, D657)", async () => {
+  it("draws JASSUB's subtitles whole where they stood while the overlay's rows show, none leaving the stage (D538 §6, D701 §4, amending D657)", async () => {
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", document.createElement("video"));
     await drawn(
@@ -421,11 +421,9 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
         await expect
           .poll(() => stage.style.getPropertyValue("--player-overlay-lift"))
           .toBe(`${String(rowsPx())}px`);
-        const covered = Number(stage.style.getPropertyValue("--player-overlay-covered"));
-        expect(covered).toBeGreaterThan(0);
-        expect(covered).toBeLessThanOrEqual(1);
-        expect(Number(getComputedStyle(subtitles).scale)).toBeCloseTo(Math.max(0.5, 1 - covered));
-        // Smaller from its top, where it stood: it rose whole before, and its top left the stage.
+        // Whole, where it stood: drawn smaller under the rows (D657) until D701 §4; it rose whole
+        // before that, and its top left the stage.
+        expect(getComputedStyle(subtitles).scale).toBe("none");
         expect(getComputedStyle(subtitles).translate).toBe("none");
         expect(subtitles.getBoundingClientRect().top).toBeGreaterThanOrEqual(
           stage.getBoundingClientRect().top,
@@ -434,7 +432,7 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
     );
   });
 
-  it("draws JASSUB's subtitles smaller while the overlay's buttons show, and whole again as it hides (D407 §8, D657)", async () => {
+  it("draws JASSUB's subtitles whole while the overlay's buttons show, and as it hides (D407 §8, D701 §4, amending D657)", async () => {
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", document.createElement("video"));
     await drawn(
@@ -446,7 +444,7 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
         const subtitles = found(mounted.container, ".JASSUB");
         shownByAMouse();
         expect(found(mounted.container, ".player-overlay").getAttribute("data-shown")).toBe("full");
-        expect(getComputedStyle(subtitles).scale).not.toBe("none");
+        expect(getComputedStyle(subtitles).scale).toBe("none");
         act(() => {
           document.body.dispatchEvent(
             new CustomEvent(commandEventName, {

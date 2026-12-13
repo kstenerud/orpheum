@@ -141,7 +141,7 @@ function button(label: string): HTMLButtonElement {
 async function shown(): Promise<void> {
   for (const screenX of [5, 50]) {
     act(() => {
-      document.body.dispatchEvent(
+      (document.querySelector(".player-overlay") ?? document.body).dispatchEvent(
         new PointerEvent("pointermove", {
           bubbles: true,
           pointerType: "mouse",

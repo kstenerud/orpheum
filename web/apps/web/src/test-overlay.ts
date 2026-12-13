@@ -17,12 +17,20 @@ export function press(command: string, target: EventTarget = document.body): boo
   return event.defaultPrevented;
 }
 
-/** Shows the overlay, hidden as the player opens (D418 §1), as a mouse's move does (two moves). */
+/**
+ * Shows the overlay, hidden as the player opens (D418 §1), as a mouse's move over it does (two
+ * moves); a move elsewhere on the page shows nothing (D701 §5).
+ */
 export function shownByAMouse(): void {
+  movedTheMouse(document.querySelector(".player-overlay") ?? document.body);
+}
+
+/** Moves a mouse twice over target, its place changing. */
+export function movedTheMouse(target: Element): void {
   for (const screenX of [5, 50]) {
     const move = { bubbles: true, pointerType: "mouse", screenX, screenY: 5 };
     act(() => {
-      document.body.dispatchEvent(new PointerEvent("pointermove", move));
+      target.dispatchEvent(new PointerEvent("pointermove", move));
     });
   }
 }
