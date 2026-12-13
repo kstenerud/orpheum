@@ -55,6 +55,10 @@ dev-config: ## Make the dev instances (.dev/core, .dev/node) and print their ful
 dev-media: ## Generate the synthetic dev library in .dev/media (FORCE=1 regenerates it)
 	@$(PYTHON) scripts/dev_media.py --ffmpeg-dir "$(FFMPEG_DIR)" --dest $(DEV_DIR)/media $(if $(FORCE),--force)
 
+.PHONY: subtitle-trial
+subtitle-trial: ## Generate the subtitle trial, a video trying everything a cue can do, in DEST (default .dev/media/movies)
+	@$(PYTHON) scripts/subtitle_trial.py --ffmpeg-dir "$(FFMPEG_DIR)" --dest $(or $(DEST),$(DEV_DIR)/media/movies)
+
 .PHONY: dev-seed
 dev-seed: ## Seed the dev database from deploy/dev/seed.toml, even if it is not empty
 	@$(PYTHON) scripts/dev.py seed

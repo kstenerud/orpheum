@@ -67,6 +67,8 @@ subtitle text | a test's stand-in subtitle file
 subtitle_text | a test's stand-in subtitle file
 no-such-subtitle | a subtitle file a test says is missing
 orpheum-dev-subtitle | a test's subtitle file
+subtitle trial | the generated video that tries every cue (scripts/subtitle_trial.py), naming no film
+labels | the subtitle trial's script of what is burned into its picture
 test | a test's stand-in file name, naming no film
 test show | a placeholder for a series' name
 test-invalid-frame | a test's broken file

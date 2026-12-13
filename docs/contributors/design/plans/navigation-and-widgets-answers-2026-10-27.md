@@ -7499,7 +7499,20 @@ The owner: "Do the torture test video before we decide on the per-device setting
 a separate batch though." A generated file, no film of the owner's, whose picture shows the time
 and whose subtitles try what a cue can do (close starts and ends, overlaps, long and short lines,
 styled and placed cues), so the clock's step by device (open since D691) is chosen from what each
-device shows. Nothing built.
+device shows.
+
+**Built (2026-12-13):** `make subtitle-trial` (`scripts/subtitle_trial.py`) writes "Subtitle trial",
+3 min 17 s of nineteen trials at 720p and 60 pictures a second, with two subtitle tracks: "Every
+effect" (ASS) and "Words only" (SRT, the trials of timing, overlap and length). Burned into the
+picture: each trial's number, name and what to look for; a box lit while each cue of a timing trial
+is due; the video's time to the millisecond; and, top right, the whole picture small with the same
+track drawn by libass, which is what the file means. A tick sounds each second. It is on staging in
+the "Sync tests" library, which the tester role now reaches.
+
+**Seen on the lead's Fire TV stick at the first look, not looked into:** in trial 19 ("Everything at
+once"), Simple never draws the placed line a transform shows two seconds in ("shown after two
+seconds"), which the inset draws. Trial 12 holds the same effect alone, to tell whether it is the
+effect or the company it keeps.
 
 ## Next batch: the buttons of the QR sign-in's confirmation stand too close, and the layout parts lay out every row of controls (the owner, 2026-12-13)
 
