@@ -136,13 +136,23 @@ function imageLoads(url: string, signal?: AbortSignal): Promise<boolean> {
   });
 }
 
+/** A poster tile's widths before the device's own is known: --size-poster-min at each breakpoint. */
+const posterTileSizesUnset = "(min-width: 1200px) 10.5rem, (min-width: 600px) 8.5rem, 6.75rem";
+
 /**
- * The widths a poster tile is drawn at: --size-poster-min at each of tokens.css's breakpoints, the
- * wider of it and browse.css's. A row's poster is that wide, a grid's a little wider at most (its
- * columns share out what is left of the row). A justified constant, as phoneWidthQuery is: a
- * stylesheet's lengths, which an img's sizes cannot read.
+ * The width a poster tile is drawn at, for an img's sizes: the device's poster width
+ * (`--poster-width` on the root, magnification.ts), so a device showing few posters a row asks for
+ * the larger picture and none is drawn stretched. Read from the root's own style, a stylesheet's
+ * lengths being what an img's sizes cannot read.
  */
-export const posterTileSizes = "(min-width: 1200px) 10.5rem, (min-width: 600px) 8.5rem, 6.75rem";
+export function posterTileSizes(): string {
+  // A page drawn to text, with no document, has no device to ask.
+  const width =
+    typeof document === "undefined"
+      ? ""
+      : document.documentElement.style.getPropertyValue("--poster-width");
+  return width === "" ? posterTileSizesUnset : width;
+}
 
 /**
  * Asks for a tile's art before its card is drawn, at a low priority, as the card will ask for it: a
@@ -161,7 +171,7 @@ export function tileArtAhead(
   image.onload = done;
   image.onerror = done;
   if (kind === "poster") {
-    image.sizes = posterTileSizes;
+    image.sizes = posterTileSizes();
     image.srcset = sourceSetOf(sourceSha256, tileSizes, 0);
     image.src = againUrl(sourceSha256, "portrait-m", 0);
   } else {

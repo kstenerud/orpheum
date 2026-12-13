@@ -175,7 +175,9 @@ describe("a poster tile's image, at the size it is drawn (web architecture audit
     expect(image?.getAttribute("srcset")).toBe(
       "/api/v1/bytes/art/ab12/portrait-s.webp 240w, /api/v1/bytes/art/ab12/portrait-m.webp 480w",
     );
-    expect(image?.getAttribute("sizes")).toBe(posterTileSizes);
+    expect(image?.getAttribute("sizes")).toBe(
+      "(min-width: 1200px) 10.5rem, (min-width: 600px) 8.5rem, 6.75rem",
+    );
     expect(image?.getAttribute("src")).toBe("/api/v1/bytes/art/ab12/portrait-m.webp");
     expect(image?.getAttribute("decoding")).toBe("async");
   });
@@ -190,8 +192,20 @@ describe("a poster tile's image, at the size it is drawn (web architecture audit
       ),
     );
     expect(mounted.container.querySelector("img.poster")?.getAttribute("sizes")).toBe(
-      posterTileSizes,
+      posterTileSizes(),
     );
+  });
+
+  // The owner, 2026-12-13: a device showing four posters a row draws each far wider than the least
+  // width; the browser is told the width drawn, so it asks for the picture that fills it.
+  it("tells the browser the device's poster width, so few posters a row get the larger picture", async () => {
+    document.documentElement.style.setProperty("--poster-width", "350px");
+    try {
+      mounted = await mount(<Poster sourceSha256="ab12" isTile />);
+      expect(mounted.container.querySelector("img.poster")?.getAttribute("sizes")).toBe("350px");
+    } finally {
+      document.documentElement.style.removeProperty("--poster-width");
+    }
   });
 
   it("offers a title page's poster in the middle size alone", async () => {

@@ -61,7 +61,7 @@ export function Poster(props: {
       className="poster"
       src={shown.url}
       {...(props.isTile === true
-        ? { srcSet: shown.srcSetOf(tileSizes), sizes: posterTileSizes }
+        ? { srcSet: shown.srcSetOf(tileSizes), sizes: posterTileSizes() }
         : {})}
       alt={""}
       loading="lazy"
