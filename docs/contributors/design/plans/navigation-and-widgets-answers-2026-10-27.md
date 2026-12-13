@@ -7486,6 +7486,21 @@ size, apart from both. The owner's televisions (32 in at 2 m, 55 in at 3 to 4 m,
 §10: whether Silk honours a viewport width, the Chromecast receiver's width, a fixed-count grid's
 cost on the stick, and the count the owner likes on each device.
 
+**The cycle is closed (the owner, 2026-12-13: "I think this design phase is good now").** What it
+settled is D697: a count of posters a row by the kind of device, a poster's width fixed for the
+device, the text under it, the control's words and its Done, and a television's arrow keys. Left
+for a device to show: a tablet's range (a guess until one is on hand), a phone turned sideways, and
+the text on the owner's larger televisions from their seats. Not measured: the Chromecast
+receiver's width (it draws no posters) and a grid's cost on the stick beyond the moves timed.
+
+## Next batch: a synthetic video with subtitles that tries every cue (the owner, 2026-12-13)
+
+The owner: "Do the torture test video before we decide on the per-device setting. We can do that in
+a separate batch though." A generated file, no film of the owner's, whose picture shows the time
+and whose subtitles try what a cue can do (close starts and ends, overlaps, long and short lines,
+styled and placed cues), so the clock's step by device (open since D691) is chosen from what each
+device shows. Nothing built.
+
 ## Next batch: the buttons of the QR sign-in's confirmation stand too close, and the layout parts lay out every row of controls (the owner, 2026-12-13)
 
 The owner: "on the QR code sign in flow confirmation on the device, the buttons are too close to
@@ -7504,13 +7519,8 @@ here: Left from the gear, a listing's leftmost tool, drops focus to a poster.
 Filed by the owner's word ("Also file those other issues you found. We'll tackle them later");
 nothing built. Each was seen on the lead's Fire TV stick, on staging.
 
-- **An arrow key nothing handles costs about 400 ms on Silk.** Left at a grid's left edge, where
-  the input layer finds nowhere to go and does not prevent the key's default, held the page about
-  400 ms; a handled move takes 60 to 100 ms. Not diagnosed: the guess to check first is Silk's own
-  spatial navigation looking for a target, as it lays the page out for a focused `<button>`
-  (idiosyncrasies.md, "Silk lays the page out each time a key focuses a button"). If so, the fix
-  by construction is the input layer preventing the default of every arrow key it owns on a
-  television, a move found or not.
+- **An arrow key nothing handles costs about 400 ms on Silk.** Fixed in D697 §7: it was Silk's own
+  spatial navigation, and a television now keeps every arrow key.
 - **Left from a listing's gear drops focus to a poster.** The gear is the leftmost tool; Left
   there should stay. It is in the layout sweep's entry above too, since the tools' row is its
   ground.

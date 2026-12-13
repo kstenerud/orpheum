@@ -2826,6 +2826,25 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   layout), and the rail rebuilt in place as `div`s. **[web]** no report found (2026-11-12).
 
 
+
+### Silk searches the whole page for an arrow key the page leaves it
+
+- **Symptom:** on a Fire TV Stick (Silk, spatial navigation mode on), in Films with 332 posters,
+  an arrow key at a dead end (Up on the top bar, Left at a grid's left edge) held the page 0.4 to
+  0.6 s. After a change of poster size it held it 12.7 s, the remote's presses queueing behind it
+  and then moving focus wherever they led (the owner's stick, 2026-12-13: "froze for almost 10
+  seconds"). A move the page handled took 40 to 100 ms.
+- **Cause:** the input layer prevented a key's default only when it found a move. An arrow it
+  found none for went to Silk's own spatial navigation, which looks for a target over the whole
+  document and lays out every poster `content-visibility: auto` was skipping; after a change of
+  poster size none of them had a kept layout. Measured by a capture-phase key listener and a
+  timer of 0 ms after it; Silk's own build is not ours to read, and no report of it was found
+  online.
+- **What we do:** on a television the input layer prevents the default of every arrow key, a move
+  found or not (`isTelevisionsDeadEnd`, `web/apps/web/src/input-commands.ts`): 39 to 42 ms after.
+  Off a television an unanswered arrow stays the browser's, which scrolls by it.
+- **Still Silk's:** a held Up is Silk's own gesture and reaches no page.
+
 ### Silk on Fire TV: Left and Right in an open drop-down did not close it (unexplained)
 
 - **Technology:** Silk 138 on a Fire TV Stick (AFTSSS), spatial navigation mode, a page's modal

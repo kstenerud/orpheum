@@ -38308,3 +38308,62 @@ can come in a design cycle."
 
 **Status:** Decided 2026-12-13. It has code: `web/apps/web/src/magnification.ts`. The owner has not
 looked yet.
+
+## D697 — A device's poster size is a count of posters a row across its screen, amending D688, D694 and D696
+
+**Decided** (2026-12-13), the owner's, in the posters-a-row design cycle, after the research in
+[widget-scaling-across-devices-2026-12-13.md](../design/research/widget-scaling-across-devices-2026-12-13.md)
+(its option B) and looks on a phone, a desktop browser and a 32 inch television. The owner, of the
+percentage: "the settings should remain constant for the device you're on, regardless of what
+resolution the screen is in pixels."
+
+1. **What is set** (replacing D694 §2's 50% to 200% and D696 §2's factor): how many posters stand
+   in a row across the device's whole screen. Each kind of device has its fewest, its own and its
+   most, the owner's numbers from looking: a phone 2, 3, 5; a television 4, 7, 11; a desktop 5, 9,
+   14. A tablet's, 3, 5, 8, is the lead's guess, the owner having none to look at; it is open
+   until one is on hand.
+2. **The kind of device:** a television by its browser's name (as D688 §3); else a desktop unless
+   its main pointer is a finger; then a phone where the screen's short side is under 600 CSS
+   pixels, a tablet otherwise.
+3. **A poster's width is fixed for the device**, the owner's condition: "the posters themselves
+   don't size differently when the window resizes on a device (i.e. changing the browser window
+   size on the desktop, and possibly also when rotating a phone/tablet)." It is reckoned once, in
+   pixels, from the screen and not the window: a desktop's screen width, a phone's or tablet's
+   short side, a television's page; less the page's margins, the alphabet rail's gutter at its
+   widest and the gaps. A narrower window shows fewer posters a row, each as large; a grid's spare
+   room goes between its posters, which never stretch. Home's rows draw their posters at the same
+   width.
+4. **The text under a poster** (D696 §4's floor): a tenth of the poster's width, no smaller than
+   12 px and no larger than 18 px. On a television, read from across a room: 18 px at its own
+   seven a row, up to 24 px at fewer, and from eight a row on it shrinks with the poster, to 11 px
+   at the least (the owner: "it needs to shrink some as the number of posters increases, starting
+   at 8 posters"). The owner expects to dial these in on more devices.
+5. **The control** (amending D694 §1 and §4): the words "Poster size" (the owner: "Let's call it
+   'Poster size' rather than 'Poster magnification'"), a − for smaller posters, a + for larger,
+   each unavailable at its end of the device's range, and Default. No number is shown or typed.
+   Its pop-up, and a library's Configure, close by a Done at the foot too, the owner's: "The only
+   way to get out of the pop up is via the back button, which not all remotes will have."
+6. **Kept:** in this browser alone, as before, under a new key; a kept percentage is not carried
+   over, and a kept count outside the device's range is the device's own. Where it is set (D694
+   §3, D695 §1) and that it sizes posters and their text alone (D696 §1) stand. A television's
+   page margin is 3% of its width (D692), which the owner looked at again and accepted.
+7. **A television keeps its arrow keys.** The owner's Fire TV froze for about ten seconds after a
+   change of poster size, with presses queued behind it. An arrow the input layer found no move
+   for was left to the browser, and Silk's own spatial navigation then laid out every poster the
+   page was skipping: 0.56 s at a dead end, 12.7 s after a change of poster size, 40 ms once the
+   layer prevents every arrow's default on a television (idiosyncrasies.md, "Silk searches the
+   whole page for an arrow key the page leaves it"). Off a television an unanswered arrow is still
+   the browser's. A dialog's Done is a button by role for the same stick's sake: a move onto it
+   took 670 ms as a `<button>`, 46 ms after.
+
+**Proven by:**
+- 1, 2, 3, 6: `web/apps/web/src/magnification.test.ts`,
+  `web/apps/web/src/poster-grid.browser.test.tsx`, `web/apps/web/src/poster-row.browser.test.tsx`
+- 4: `web/apps/web/src/poster-grid.browser.test.tsx`
+- 5: `web/apps/web/src/magnification-setting.test.tsx`, `web/apps/web/src/modal-dialog.test.tsx`
+- 7: `web/apps/web/src/input-commands.test.tsx`
+
+**Status:** Decided 2026-12-13. It has code: `web/apps/web/src/magnification.ts`. The owner looked
+on a phone, a desktop browser and a television ("Phone looks good, as does the browser", "Looks
+good on the TV") and could not make the freeze happen again. Not looked at: a tablet, a phone
+turned sideways.
