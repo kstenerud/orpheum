@@ -175,11 +175,11 @@ describe("the This device page", () => {
     expect(container.textContent).toContain("100%, this device's own");
     await click(buttonNamed(container, "5% smaller"));
     await click(buttonNamed(container, "5% smaller"));
-    expect(document.documentElement.style.fontSize).toBe("90%");
+    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("0.9");
     expect(localStorage.getItem(magnificationKey)).toBe("90");
     expect(field()).toBe("90");
     await click(buttonWithText(container, "Default"));
-    expect(document.documentElement.style.fontSize).toBe("100%");
+    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("1");
     expect(localStorage.getItem(magnificationKey)).toBeNull();
     expect(field()).toBe("100");
   });

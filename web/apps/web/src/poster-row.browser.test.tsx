@@ -147,6 +147,21 @@ describe("a poster row's arrows, for a mouse", () => {
     await expect.poll(arrowsShown).toEqual(["Scroll right"]);
   });
 
+  it("draws its posters by the poster magnification, the row as tall as they need (D696)", async () => {
+    const mounted = await rowOf(3);
+    try {
+      const poster = (): DOMRect => drawnAt(".poster-row > *").getBoundingClientRect();
+      const width = poster().width;
+      const height = drawnAt(".poster-row").getBoundingClientRect().height;
+      document.documentElement.style.setProperty("--poster-magnification", "0.5");
+      await expect.poll(() => poster().width).toBeCloseTo(width / 2, 0);
+      expect(drawnAt(".poster-row").getBoundingClientRect().height).toBeLessThan(height * 0.7);
+    } finally {
+      document.documentElement.style.removeProperty("--poster-magnification");
+      mounted.unmount();
+    }
+  });
+
   it("shows only the left arrow at the row's end", async () => {
     mounted = await rowOf(20);
     const list = drawnAt(".poster-row");

@@ -144,9 +144,9 @@ describe("a library's Configure (the owner, 2026-10-27; D349 §8, D366 §5)", ()
     await click(
       page.querySelector<HTMLElement>('dialog :is(button, [role=button])[aria-label="5% smaller"]'),
     );
-    expect(document.documentElement.style.fontSize).toBe("95%");
+    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("0.95");
     localStorage.clear();
-    document.documentElement.style.fontSize = "";
+    document.documentElement.style.removeProperty("--poster-magnification");
   });
 
   it("shows a library left out of Films unchecked, and puts it back in when checked", async () => {

@@ -52,7 +52,7 @@ function ControllerChoice(): JSX.Element {
 }
 
 /**
- * How large this device draws everything but the film (magnification.ts, the owner, 2026-12-12): the
+ * How large this device draws its posters and the text under them (magnification.ts, D696): the
  * device's own, by its kind, unless the person set one; kept in the browser, and drawn at once as it
  * is set (magnification-setting.tsx).
  */

@@ -26,7 +26,7 @@ export const enDevices = {
     magnification: {
       heading: "Magnification",
       explain:
-        "How large this device draws everything but the film itself: text, posters and buttons. Smaller fits more on the screen. Unless you choose, a TV draws at {{television}}% and other devices at {{other}}%. Kept in this browser.",
+        "How large this device draws posters and the text under them, and nothing else. Smaller fits more on the screen. Unless you choose, a TV draws them at {{television}}% and other devices at {{other}}%. Kept in this browser.",
     },
     subtitleStyle: {
       heading: "Subtitle style",

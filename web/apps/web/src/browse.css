@@ -126,7 +126,10 @@
 /* Posters sized by the window: three across a phone, more as it widens, one gutter throughout. */
 .poster-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--size-poster-min), 1fr));
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(calc(var(--size-poster-min) * var(--poster-magnification)), 1fr)
+  );
   gap: var(--space-5) var(--space-3);
   margin: 0;
   padding: 0;

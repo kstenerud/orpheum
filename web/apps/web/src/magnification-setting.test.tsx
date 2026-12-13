@@ -23,7 +23,7 @@ afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
   localStorage.clear();
-  document.documentElement.style.fontSize = "";
+  document.documentElement.style.removeProperty("--poster-magnification");
 });
 
 /** The setting's field's value, as drawn. */
@@ -45,11 +45,11 @@ describe("a page of posters' gear (the owner, 2026-12-13)", () => {
     await opened(container);
     expect(fieldOf(container)).toBe("100");
     await click(buttonNamed(container, "5% smaller"));
-    expect(document.documentElement.style.fontSize).toBe("95%");
+    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("0.95");
     expect(localStorage.getItem(magnificationKey)).toBe("95");
     await click(buttonNamed(container, "5% larger"));
     await click(buttonNamed(container, "5% larger"));
-    expect(document.documentElement.style.fontSize).toBe("105%");
+    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("1.05");
     expect(fieldOf(container)).toBe("105");
   });
 
@@ -67,7 +67,7 @@ describe("a page of posters' gear (the owner, 2026-12-13)", () => {
     await opened(container);
     await click(buttonNamed(container, "5% smaller"));
     await click(buttonNamed(container, "5% smaller"));
-    expect(document.documentElement.style.fontSize).toBe("50%");
+    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("0.5");
     expect(fieldOf(container)).toBe("50");
     expect(buttonNamed(container, "5% smaller")?.getAttribute("aria-disabled")).toBe("true");
   });
@@ -89,7 +89,7 @@ describe("a page of posters' gear (the owner, 2026-12-13)", () => {
     expect(toDefault()?.getAttribute("aria-disabled")).toBeNull();
     await click(toDefault());
     expect(localStorage.getItem(magnificationKey)).toBeNull();
-    expect(document.documentElement.style.fontSize).toBe("100%");
+    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("1");
     expect(fieldOf(container)).toBe("100");
   });
 });

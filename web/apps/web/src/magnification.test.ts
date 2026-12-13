@@ -23,7 +23,7 @@ const fireTvAgent =
 afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
-  document.documentElement.style.fontSize = "";
+  document.documentElement.style.removeProperty("--poster-magnification");
 });
 
 describe("a device's magnification (the owner, 2026-12-12)", () => {
@@ -32,7 +32,9 @@ describe("a device's magnification (the owner, 2026-12-12)", () => {
     for (const percent of [50, 85, 200]) {
       chooseMagnification(percent);
       expect(magnificationChoice()).toBe(percent);
-      expect(document.documentElement.style.fontSize).toBe(`${String(percent)}%`);
+      expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe(
+        String(percent / 100),
+      );
     }
   });
 
@@ -46,7 +48,7 @@ describe("a device's magnification (the owner, 2026-12-12)", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(fireTvAgent);
     expect(magnificationInEffect()).toBe(80);
     applyMagnificationHere();
-    expect(document.documentElement.style.fontSize).toBe("80%");
+    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("0.8");
   });
 
   it("gives a television's page a side margin of a share of its width, whatever its magnification (D692)", () => {
@@ -64,19 +66,19 @@ describe("a device's magnification (the owner, 2026-12-12)", () => {
     chooseMagnification(125);
     expect(localStorage.getItem(magnificationKey)).toBe("125");
     // A new page, its root as yet undrawn, reads the choice at its start.
-    document.documentElement.style.fontSize = "";
+    document.documentElement.style.removeProperty("--poster-magnification");
     applyMagnificationHere();
-    expect(document.documentElement.style.fontSize).toBe("125%");
+    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("1.25");
   });
 
   it("draws the page at a choice at once, and goes back to the device's own as automatic is chosen", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(fireTvAgent);
     chooseMagnification(70);
-    expect(document.documentElement.style.fontSize).toBe("70%");
+    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("0.7");
     chooseMagnification("automatic");
     expect(localStorage.getItem(magnificationKey)).toBeNull();
     expect(magnificationChoice()).toBe("automatic");
-    expect(document.documentElement.style.fontSize).toBe("80%");
+    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("0.8");
   });
 
   it("takes a kept value it does not offer as automatic", () => {

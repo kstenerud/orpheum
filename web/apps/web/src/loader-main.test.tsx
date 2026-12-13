@@ -52,7 +52,7 @@ it("sends the loader's failures to Connect's client API, as a stranger's (D591 Â
 });
 
 it("draws its pages at the magnification chosen on this device, and keeps the choice (the owner, 2026-12-12)", () => {
-  expect(document.documentElement.style.fontSize).toBe("125%");
+  expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("1.25");
   // The page at the loader's own origin has removed every key it does not own by now.
   expect(localStorage.getItem("orpheum.magnification")).toBe("125");
 });

@@ -30,7 +30,7 @@ describe("the gear of a page of posters (D694 §3)", () => {
     mounted?.unmount();
     mounted = undefined;
     localStorage.clear();
-    document.documentElement.style.fontSize = "";
+    document.documentElement.style.removeProperty("--poster-magnification");
   });
 
   /** Opens page's gear and steps the magnification down once; the root's size after it. */
@@ -45,16 +45,16 @@ describe("the gear of a page of posters (D694 §3)", () => {
     await click(buttonNamed(container, "Display"));
     await settleUntil(() => container.querySelector("dialog .stepper") !== null);
     await click(buttonNamed(container, "5% smaller"));
-    return document.documentElement.style.fontSize;
+    return document.documentElement.style.getPropertyValue("--poster-magnification");
   }
 
   it("is on Home, and sets this device's magnification", async () => {
-    expect(await steppedDownOn(<Home />)).toBe("95%");
+    expect(await steppedDownOn(<Home />)).toBe("0.95");
     expect(localStorage.getItem(magnificationKey)).toBe("95");
   });
 
   it.each<BrowseKind>(["film", "series"])("is on the page of every %s", async (kind) => {
-    expect(await steppedDownOn(<Browse kind={kind} state={{}} />)).toBe("95%");
+    expect(await steppedDownOn(<Browse kind={kind} state={{}} />)).toBe("0.95");
   });
 
   // The owner, 2026-12-13: "The gear is placed too close to the sort and filter gadget, and the

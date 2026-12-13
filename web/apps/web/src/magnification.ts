@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * This device's magnification (the owner, 2026-12-12): the factor by which it draws the whole interface, set as the
- * root element's font size, a percentage, so the person's own browser text size still counts. Every
- * size of the interface is in rem (tokens.css), so posters, text and controls scale together, and a
- * television's large posters (the owner, 2026-12-12: a 65-inch TV showed a row and a half of
- * posters) shrink until more rows fit. Only hairlines and the media queries' breakpoints are in px.
- * The film's picture and its subtitles are sized from the picture (page-caption.ts), never from the
- * root, so they do not follow it.
+ * This device's poster magnification (the owner, 2026-12-12 and 2026-12-13, D696): the factor by
+ * which it draws its posters and the text under them, and nothing else of the page: a television's
+ * large posters (a 65-inch TV showed a row and a half of them) shrink until more rows fit, while its
+ * headings, menus and controls stay the size they were. Set as `--poster-magnification` on the root
+ * element, which a poster's width and its caption's text are multiplied by (tokens.css,
+ * poster-card.css, poster-row.css, browse.css).
  *
  * A property of this screen, not of the person: kept in this browser's storage (client-keys.ts), and
  * applied at the start of the client and of the loader (applyMagnificationHere), before either draws,
@@ -97,14 +96,14 @@ export function magnificationInEffect(
 export const televisionPageMargin = "3vw";
 
 /**
- * Draws the page at the magnification in effect: the root element's font size, and on a television
- * the page's side margin (`--space-page`, tokens.css) as a share of the screen.
+ * Draws the page's posters at the magnification in effect (`--poster-magnification` on the root),
+ * and on a television the page's side margin (`--space-page`, tokens.css) as a share of the screen.
  */
 export function applyMagnificationHere(
   root: HTMLElement = document.documentElement,
   storage: () => StringStorage = browserStorage,
 ): void {
-  root.style.setProperty("font-size", `${String(magnificationInEffect(storage))}%`);
+  root.style.setProperty("--poster-magnification", String(magnificationInEffect(storage) / 100));
   if (deviceKindHere() === "television") {
     root.style.setProperty("--space-page", televisionPageMargin);
   } else {

@@ -57,6 +57,40 @@ describe("the films' grid at a Fire TV's page in Silk", () => {
     ).toBeGreaterThanOrEqual(ringRoom);
   });
 
+  // The owner, 2026-12-13: "The magnification is applying it to the whole page. I wanted it to only
+  // affect the posters + text under them" (D696).
+  it("draws its posters and the names under them by the poster magnification, and nothing else of the page", async () => {
+    await page.viewport(960, 480);
+    walking = await mountApp(walkServices(filmsOnly));
+    await expect.poll(() => isDrawn(".poster-grid .poster-card__link")).toBe(true);
+    const sizeOf = (selector: string): number => {
+      const element = document.querySelector(selector);
+      return element === null ? 0 : Number.parseFloat(getComputedStyle(element).fontSize);
+    };
+    const across = (): number => {
+      const items = [...document.querySelectorAll<HTMLElement>(".poster-grid > li")];
+      const firstRowTop = items[0]?.getBoundingClientRect().top;
+      return items.filter((item) => item.getBoundingClientRect().top === firstRowTop).length;
+    };
+    const before = {
+      name: sizeOf(".poster-card__name"),
+      root: sizeOf("html"),
+      rail: sizeOf(".alphabet-rail"),
+      banner: boxOf(".app-shell__banner").height,
+    };
+    expect(across()).toBe(6);
+    document.documentElement.style.setProperty("--poster-magnification", "0.5");
+    try {
+      await expect.poll(across).toBeGreaterThanOrEqual(11);
+      expect(sizeOf(".poster-card__name")).toBeCloseTo(before.name / 2, 1);
+      expect(sizeOf("html")).toBe(before.root);
+      expect(sizeOf(".alphabet-rail")).toBe(before.rail);
+      expect(boxOf(".app-shell__banner").height).toBe(before.banner);
+    } finally {
+      document.documentElement.style.removeProperty("--poster-magnification");
+    }
+  });
+
   it("walks into the alphabet rail from the grid's right edge and back to the tile it left", async () => {
     await page.viewport(960, 480);
     walking = await mountApp(walkServices(filmsOnly));
