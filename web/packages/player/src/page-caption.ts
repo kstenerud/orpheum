@@ -8,7 +8,9 @@ import {
   type SimpleLines,
 } from "./subtitle-styling.ts";
 import { karaokeLineOf, lightKaraokeAt, type KaraokeLine } from "./karaoke-caption.ts";
+import { earliest, waitForTimeOf } from "./video-time-wait.ts";
 import { fadeLinesAt, type FadingLine } from "./line-fade.ts";
+import { movedAt, nextMoveOf } from "./line-move.ts";
 import { cssRotationOf, turnedBoxOf, type LineTurn } from "./line-turn.ts";
 
 /** A width and a height, in CSS px. */
@@ -132,6 +134,8 @@ interface PlacedCaptionLine {
   readonly at: PlacedLine;
   /** How it turns about the screen's axis; undefined for level. */
   readonly turn: LineTurn | undefined;
+  /** Its start in the video's time, which a line that moves (D690) is placed by. */
+  readonly startTime: number;
 }
 
 /**
@@ -303,10 +307,15 @@ type MovingLines = Pick<CueLines, "shownCues" | "karaoke" | "fading">;
 
 /**
  * Draws lines' karaoke and fading lines as they are at the video's time now; the video's time one
- * next changes at, undefined for none.
+ * of them next changes at, or one of placed next stands elsewhere (D690), undefined for none.
  */
-function moveLinesAt(lines: MovingLines, now: number): number | undefined {
-  return earliest(lightKaraokeAt(lines.karaoke, now), fadeLinesAt(lines.fading, now));
+function moveLinesAt(
+  lines: MovingLines,
+  placed: readonly PlacedCaptionLine[],
+  now: number,
+): number | undefined {
+  const lit = earliest(lightKaraokeAt(lines.karaoke, now), fadeLinesAt(lines.fading, now));
+  return earliest(lit, nextMoveIn(placed, now));
 }
 
 /**
@@ -319,8 +328,8 @@ function addLine(lines: CueLines, line: HTMLElement, cue: SimpleCue | undefined)
   if (cue !== undefined) {
     addMoving(lines, line, cue);
   }
-  if (drawn?.at !== undefined) {
-    lines.placed.push({ element: line, at: drawn.at, turn: drawn.turn });
+  if (cue !== undefined && drawn?.at !== undefined) {
+    lines.placed.push({ element: line, at: drawn.at, turn: drawn.turn, startTime: cue.startTime });
     return;
   }
   lines.atFoot.push(line);
@@ -494,7 +503,8 @@ function placeLines(
 ): void {
   const putSoFar: Rectangle[] = shown.foot === undefined ? [] : [shown.foot];
   for (const line of placed) {
-    const point = placedLineIn(shown, line.at, line.turn);
+    const at = placeNowOf(line, video.currentTime);
+    const point = placedLineIn(shown, at, line.turn);
     // The class's own move, either property's, gives way to the line's.
     line.element.style.translate = "none";
     line.element.style.transform = point.transform;
@@ -507,7 +517,7 @@ function placeLines(
     // Measured once it has its size: its box by its point, moved onto the picture, then clear.
     const width = line.element.offsetWidth;
     const height = line.element.offsetHeight;
-    const moved = movedFromPoint(line.at.alignment);
+    const moved = movedFromPoint(at.alignment);
     const level = {
       left: point.left + moved.across * width,
       top: point.top + moved.down * height,
@@ -522,11 +532,24 @@ function placeLines(
         : turnedBoxOf(level, pivotIn(shown, point, line.turn), line.turn.degrees);
     const onto = movedOntoPicture(shown, byPoint);
     const box = { ...byPoint, left: byPoint.left + onto.across, top: byPoint.top + onto.down };
-    const down = onto.down + clearedOf({ box, isUpward: line.at.alignment <= 3 }, putSoFar, shown);
+    const down = onto.down + clearedOf({ box, isUpward: at.alignment <= 3 }, putSoFar, shown);
     putSoFar.push({ ...box, top: byPoint.top + down });
     line.element.style.left = `${String(video.offsetLeft + point.left + onto.across)}px`;
     line.element.style.top = `${String(video.offsetTop + point.top + down)}px`;
   }
+}
+
+/** Where line stands at the video's time now: its place, or where its move has taken it (D690). */
+function placeNowOf(line: PlacedCaptionLine, now: number): PlacedLine {
+  const { move } = line.at;
+  return move === undefined ? line.at : movedAt(line.at, move, now - line.startTime);
+}
+
+/** The video's time one of placed next stands elsewhere after now (D690), undefined for none. */
+function nextMoveIn(placed: readonly PlacedCaptionLine[], now: number): number | undefined {
+  return placed.reduce<number | undefined>((next, { at, startTime }) => {
+    return at.move === undefined ? next : earliest(next, nextMoveOf(at.move, startTime, now));
+  }, undefined);
 }
 
 /**
@@ -549,68 +572,15 @@ function drawLines(
     own.className = `${caption.className} ${caption.className}--placed`;
     own.setAttribute("aria-hidden", "true");
     own.append(line.element);
-    return { element: own, at: line.at, turn: line.turn };
+    return { ...line, element: own };
   });
   caption.after(...placed.map((line) => line.element));
   return placed;
 }
 
-/**
- * The least wait for a fading cue's next showing or hiding (D653): a video whose time stalls just short
- * of it, buffering, is looked at again at most this often, in ms, not in a tight loop. About a frame at
- * 25 frames a second, so a blink is drawn no later than the frame after. A justified constant.
- */
-const leastWaitMs = 40;
-
-/** The earlier of two of the video's times, either undefined for none. */
-function earliest(one: number | undefined, other: number | undefined): number | undefined {
-  return one === undefined || other === undefined ? (one ?? other) : Math.min(one, other);
-}
-
 /** Whether two lists hold the same cues in the same order. */
 function isSameCues(one: readonly object[], other: readonly object[]): boolean {
   return one.length === other.length && one.every((cue, index) => cue === other[index]);
-}
-
-/** A wait for a video's time, and its end. */
-interface TimeWait {
-  /** Calls the wait's onTime when the video's time reaches at, while it plays; none for undefined. */
-  readonly waitFor: (at: number | undefined) => void;
-  readonly stop: () => void;
-}
-
-/**
- * Waits for video's time (D653): one timer at a time, to the time waitFor names, worked out from
- * currentTime and playbackRate, so none runs while the video is paused; and onTime at each seek,
- * pause, play and change of rate, where the time it waits for is worked out anew.
- */
-function waitForTimeOf(video: HTMLVideoElement, onTime: () => void): TimeWait {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const events = ["seeked", "play", "pause", "ratechange"] as const;
-  // Called with nothing, never with the event.
-  const onEvent = (): void => {
-    onTime();
-  };
-  for (const name of events) {
-    video.addEventListener(name, onEvent);
-  }
-  return {
-    waitFor: (at) => {
-      clearTimeout(timer);
-      timer = undefined;
-      if (at === undefined || video.paused || video.playbackRate <= 0) {
-        return;
-      }
-      const waitMs = ((at - video.currentTime) * 1000) / video.playbackRate;
-      timer = setTimeout(onTime, Math.max(waitMs, leastWaitMs));
-    },
-    stop: () => {
-      clearTimeout(timer);
-      for (const name of events) {
-        video.removeEventListener(name, onEvent);
-      }
-    },
-  };
 }
 
 /** The page's caption's element, of className, hidden, after video in its box. */
@@ -735,7 +705,7 @@ export interface PageCaption {
  * timer runs while none is, or while the video is paused. A cue whose colours Simple read is drawn
  * in them, its outline's in place of the caption's dark edge (D656 §1); a karaoke cue's syllables light
  * each at its time, on the same timer (D656 §2), and a cue that fades does so in steps on it, ten a
- * second while one fades (D689).
+ * second while one fades (D689), as a cue that moves jumps to where it stands at each (D690).
  */
 export function drawPageCaption(
   video: HTMLVideoElement,
@@ -760,14 +730,16 @@ export function drawPageCaption(
   // or step, or a karaoke syllable's.
   const draw = (isCueChange = false): void => {
     const lines = cueLinesOf(video, track, look.simple);
-    if (isCueChange || !isSameCues(lines.shownCues, drawn.shownCues)) {
+    const isRedrawn = isCueChange || !isSameCues(lines.shownCues, drawn.shownCues);
+    if (isRedrawn) {
       placed = drawLines(element, lines, placed);
       drawn = lines;
-      if (placed.length > 0) {
-        place();
-      }
     }
-    time.waitFor(earliest(lines.nextChange, moveLinesAt(drawn, video.currentTime)));
+    // At a redraw, and at each step of the clock while a line moves, which jumps there (D690).
+    if (placed.length > 0 && (isRedrawn || placed.some((line) => line.at.move !== undefined))) {
+      place();
+    }
+    time.waitFor(earliest(lines.nextChange, moveLinesAt(drawn, placed, video.currentTime)));
   };
   const time = waitForTimeOf(video, draw);
   const onCueChange = (): void => {

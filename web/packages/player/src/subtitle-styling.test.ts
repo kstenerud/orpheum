@@ -150,7 +150,7 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
     expect([...lines.values()]).toEqual([{ kind: "leftOut" }]);
   });
 
-  it("stands a line that moves still at its first point, or at its \\pos when that comes first (D653)", () => {
+  it("moves a line from its first point to its second over its time or its move's, and stands it at its \\pos when that comes first (D690)", () => {
     const track = convertedWith(
       said("{\\move(96,72,300,200)}Moving"),
       said("{\\move(192,144,0,0,100,900)}Moving later"),
@@ -158,12 +158,17 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
     );
     expect(simpleOf(track, "Moving")).toEqual({
       kind: "drawn",
-      at: { x: 0.25, y: 0.25, alignment: 2 },
+      at: {
+        x: 0.25,
+        y: 0.25,
+        alignment: 2,
+        move: { x: 300 / 384, y: 200 / 288, from: 0, until: 1.5 },
+      },
       shown: undefined,
     });
     expect(simpleOf(track, "Moving later")).toEqual({
       kind: "drawn",
-      at: { x: 0.5, y: 0.5, alignment: 2 },
+      at: { x: 0.5, y: 0.5, alignment: 2, move: { x: 0, y: 0, from: 0.1, until: 0.9 } },
       shown: undefined,
     });
     expect(simpleOf(track, "Placed and moving")).toEqual({

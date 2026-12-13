@@ -9,6 +9,7 @@ import {
   transformTag,
 } from "./ass-text.ts";
 import { lineFadeOf, type LineFade } from "./line-fade.ts";
+import { movedPlaceOf, type LineMove } from "./line-move.ts";
 import { isLevel, pivotOf, rotationOf, type LineTurn } from "./line-turn.ts";
 import {
   lineLookOf,
@@ -113,6 +114,8 @@ export interface PlacedLine {
    * unless the line names one.
    */
   readonly alignment: number;
+  /** How it moves from there as it shows (D690), to a point in the same shares; undefined for still. */
+  readonly move?: LineMove;
 }
 
 /**
@@ -154,7 +157,7 @@ export type SimpleLines = ReadonlyMap<string, SimpleLine>;
 /**
  * The override tag by which Simple leaves a line out (D616 §3): a drawing, `\p` above 0, which is
  * shapes, not words. Every other line is drawn once, unchanged, between one blink on and one blink
- * off (D653, D654): a line that moves (`\move`) stands at its first point; one that changes as it shows
+ * off (D653, D654): a line that moves (`\move`) jumps along its way at the clock's steps (D690); one that changes as it shows
  * (`\t`) is drawn as its tags before any transform say, unless the transform reveals or hides it
  * (`revealedOf`); one coloured syllable by syllable (the karaoke tags) is drawn whole; and one that
  * fades (`\fad`, `\fade`) shows from its fade-in's start until its fade-out's end (`fadeWindowOf`).
@@ -162,10 +165,9 @@ export type SimpleLines = ReadonlyMap<string, SimpleLine>;
 const leftOutTag = /^p\s*[1-9]/;
 
 /**
- * `\pos(x,y)`, a line's place in the track's frame, or `\move(x1,y1,x2,y2…)`, whose first point
- * Simple stands the line at, never moving it (D653).
+ * `\pos(x,y)`, a line's place in the track's frame; a `\move` is read by `movedPlaceOf` (D690).
  */
-const placeTag = /^(?:pos|move)\s*\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*[,)]/;
+const placeTag = /^pos\s*\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*[,)]/;
 
 /** A transform's times, t1 and t2 in ms from the line's start, before its tags. */
 const transformTimes = /^\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/;
@@ -358,7 +360,7 @@ function drawnLineOf(line: {
 function placeAndLookOf(
   fields: ReadonlyMap<string, string>,
   read: {
-    readonly place: { readonly x: number; readonly y: number } | undefined;
+    readonly place: TagPlace | undefined;
     readonly alignment: number | undefined;
     readonly rotation: number | undefined;
     readonly pivot: { readonly x: number; readonly y: number } | undefined;
@@ -377,7 +379,7 @@ function placeAndLookOf(
   const at =
     read.place === undefined
       ? alignedPlaceOf(alignment, marginsOf(fields, style), frame)
-      : { x: read.place.x / frame.width, y: read.place.y / frame.height, alignment };
+      : placedIn(read.place, frame, alignment);
   return { at, look, turn: turnOf(read, style?.angle ?? 0, frame) };
 }
 
@@ -488,7 +490,7 @@ function tagsReadOf(
 ):
   | "leftOut"
   | {
-      readonly place: { readonly x: number; readonly y: number } | undefined;
+      readonly place: TagPlace | undefined;
       readonly alignment: number | undefined;
       readonly rotation: number | undefined;
       readonly pivot: { readonly x: number; readonly y: number } | undefined;
@@ -496,7 +498,7 @@ function tagsReadOf(
       readonly fade: LineFade | undefined;
     } {
   const text = fields.get("text") ?? "";
-  let place: { x: number; y: number } | undefined;
+  let place: TagPlace | undefined;
   let alignment: number | undefined;
   let pivot: { readonly x: number; readonly y: number } | undefined;
   // The first fade's window, its whole time for a `\fad`, so a later fade changes nothing.
@@ -507,7 +509,7 @@ function tagsReadOf(
     if (leftOutTag.test(tag)) {
       return "leftOut";
     }
-    place ??= placeOf(tag);
+    place ??= placeOf(tag, durationSeconds);
     alignment ??= alignmentOf(tag);
     pivot ??= pivotOf(tag);
     faded ??= fadedBy(tag, durationSeconds);
@@ -550,9 +552,29 @@ function rotationBeforeWordsOf(text: string): number | undefined {
 }
 
 /** The place a `\pos` or `\move` tag puts a line at, its first point, or undefined for another tag. */
-function placeOf(tag: string): { x: number; y: number } | undefined {
+function placeOf(tag: string, durationSeconds: number): TagPlace | undefined {
   const at = placeTag.exec(tag);
-  return at === null ? undefined : { x: Number(at[1]), y: Number(at[2]) };
+  return at === null ? movedPlaceOf(tag, durationSeconds) : { x: Number(at[1]), y: Number(at[2]) };
+}
+
+/** A line's place by its `\pos` or `\move`, in the script's frame, and how a `\move` moves it. */
+interface TagPlace {
+  readonly x: number;
+  readonly y: number;
+  readonly move?: LineMove;
+}
+
+/** A tag's place as shares of frame, the line's point there the alignment's. */
+function placedIn(place: TagPlace, frame: Frame, alignment: number): PlacedLine {
+  const { move } = place;
+  return {
+    x: place.x / frame.width,
+    y: place.y / frame.height,
+    alignment,
+    ...(move === undefined
+      ? {}
+      : { move: { ...move, x: move.x / frame.width, y: move.y / frame.height } }),
+  };
 }
 
 /** The part of a line's time two windows both show it in, empty when they do not meet. */

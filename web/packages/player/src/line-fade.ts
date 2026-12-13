@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { nextStepAfter } from "./animation-clock.ts";
+
 /**
  * How a line fades (D689): how much of it is seen, 0 not at all to 1 wholly, before its fade-in, between
  * its fades and after its fade-out; and when each fade starts and ends, in seconds from the line's
@@ -105,25 +107,11 @@ export function seenAt(fade: LineFade, seconds: number): number {
   return fade.after;
 }
 
-/**
- * How often Simple works out what moves in a line, in seconds of the video (D689): the one clock every
- * line's animation steps on, ten times a second, the owner's (2026-12-13), so a weak device draws a
- * file's animation at all; a browser's every frame cost a Fire TV stick frames of the film
- * (idiosyncrasies.md).
- */
-const animationStepSeconds = 0.1;
-
 /** A line of the page's caption that fades: its element, and its start in the video's time. */
 export interface FadingLine {
   readonly element: HTMLElement;
   readonly fade: LineFade;
   readonly startTime: number;
-}
-
-/** The clock's next step after the video's time now: the next whole multiple of its step. */
-function nextStepAfter(now: number): number {
-  // A time a hair short of a step, as a timer leaves it, is taken as on it.
-  return (Math.floor(now / animationStepSeconds + 0.001) + 1) * animationStepSeconds;
 }
 
 /**

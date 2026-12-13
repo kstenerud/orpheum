@@ -542,7 +542,8 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   `simple` in `src/page-caption.ts`, D616 §3): the WebVTT cue keeps no place, so each cue is found
   in the ASS by its length in centiseconds and its words (`simpleLineKey`), which the subtitle
   offset does not change. A drawing (`\p` above 0) or a Dialogue with an effect of its own is left
-  out; one with `\move(` stands still at its first point (D653); one that changes as it shows
+  out; one with `\move(` goes from its first point to its second in jumps at the clock's tenths of
+  a second (`PlacedLine`'s `move`, `src/line-move.ts`, D690); one that changes as it shows
   (`\t(`) is drawn as its tags before any transform say, unless the transform takes its alpha to
   or from `&HFF&`, when it blinks on at the start (t1) of a transform that reveals it and off at the
   end (t2) of one that hides it, and is left out if never seen (D654); one that is karaoke

@@ -38110,3 +38110,34 @@ to its fade-out's end.
 
 **Status:** Decided 2026-12-13, a trial. It has code: `web/packages/player/src/line-fade.ts`, and
 its use in `subtitle-styling.ts` and `page-caption.ts`. The owner has not looked yet.
+
+## D690 — Simple moves a line in jumps on the clock of a tenth of a second, amending D653's moving line stood still
+
+**Decided** (2026-12-13), the owner's: "Let's do the movement next ... The idea is to not animate
+every frame, but rather do instant tween jumps at the 100ms master clock resolution so that we
+don't overload underpowered devices." D653 stood a line with `\move` still at its first point.
+
+1. **How it moves:** a line with `\move(x1,y1,x2,y2)` goes in a straight line from its first point
+   to its second over its whole time; with `\move(x1,y1,x2,y2,t1,t2)`, from t1 to t2, standing at
+   the first before and the second after; times both 0 are the whole time and times the wrong way
+   round are swapped, as libass takes them. A `\pos` before it holds the line still, as before.
+2. **When:** at D689's clock, the same whole tenths of a second of the video's time as the fades.
+   The line jumps to where it would stand at that instant and is left alone until the next: no
+   transition, nothing drawn each frame. The timer runs only while a line moves; a seek or a pause
+   stands it where its move has it at that moment.
+3. **Unchanged:** a moving line is still kept on the picture and clear of the lines before it
+   (D660), at each jump, so one that starts off the picture waits at its edge until its point is on
+   it. A rotation, a size or a colour that changes over a line (`\t`) is drawn still.
+4. **Its cost:** while a line moves, every placed line is put at its place again each tenth of a
+   second, which measures each (a layout). Unmeasured on a weak device.
+
+**Proven by:**
+- 1: `web/packages/player/src/line-move.test.ts`, and the moving lines of
+  `web/packages/player/src/subtitle-styling.test.ts`
+- 2: `web/packages/player/src/page-caption-move.test.ts` (a jump each tenth, still between, one
+  timer before the move and none after, a seek while paused)
+
+**Status:** Decided 2026-12-13, a trial with D689. It has code: `web/packages/player/src/line-move.ts`,
+`animation-clock.ts`, and their use in `subtitle-styling.ts` and `page-caption.ts`. The owner has
+not looked yet; no file on staging known to the lead has a `\move`.
+
