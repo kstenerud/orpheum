@@ -325,7 +325,7 @@ function karaokeOf(
 /**
  * How a Dialogue of text looks in Simple (D656), its style style: its colours as it starts, the
  * style's overridden by the colour and alpha tags before its first words, tags inside a transform
- * not read (D653 §8); and, when it has karaoke tags, its syllables, lit in its text's colour and unlit
+ * not read (D653 §8) but for the alpha a line that starts unseen is revealed to (`revealedColoursOf`); and, when it has karaoke tags, its syllables, lit in its text's colour and unlit
  * in its secondary one. Words before the first karaoke tag are lit from the line's start.
  */
 export function lineLookOf(text: string, style: StyleColours): LineLook {
@@ -354,13 +354,36 @@ export function lineLookOf(text: string, style: StyleColours): LineLook {
       }
       reading.isAtStart &&= words === "";
     });
-  const textColour = cssOf(reading.colours.primary);
+  const colours = revealedColoursOf(reading.colours, text);
+  const textColour = cssOf(colours.primary);
   return {
-    colours: { text: textColour, outline: cssOf(reading.colours.outline) },
+    colours: { text: textColour, outline: cssOf(colours.outline) },
     karaoke: reading.hasKaraoke
-      ? karaokeOf(reading.runs, { lit: textColour, unlit: cssOf(reading.colours.secondary) })
+      ? karaokeOf(reading.runs, { lit: textColour, unlit: cssOf(colours.secondary) })
       : undefined,
   };
+}
+
+/**
+ * The colours a line of text is seen in, colours those it starts in: its own, unless its words start
+ * unseen, their alpha FF, and a transform reveals them, when they are the alphas of the first
+ * transform that does. Simple shows such a line only from its reveal (D653), so the alpha it starts
+ * with is never the one it is drawn in.
+ */
+function revealedColoursOf(colours: StyleColours, text: string): StyleColours {
+  if (colours.primary.alpha !== 0xff) {
+    return colours;
+  }
+  for (const transform of text.matchAll(transformTag)) {
+    const revealed = (transform[1] ?? "")
+      .split("\\")
+      .slice(1)
+      .reduce((so, tag) => alphaedBy(so, tag.trim()) ?? so, colours);
+    if (revealed.primary.alpha !== 0xff) {
+      return revealed;
+    }
+  }
+  return colours;
 }
 
 /** An ASS colour as CSS's. */

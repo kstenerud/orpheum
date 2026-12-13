@@ -65,6 +65,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   and a proposal is not made on a cause not yet confirmed.
 
 
+### A125 — Handed the owner a trial video of nineteen trials having looked at two (2026-12-13)
+
+- **What happened:** the lead built the subtitle trial, looked at two of its nineteen trials on its
+  own stick, saw one line missing, filed it unread, and asked the owner to watch. The owner found
+  four faults in one viewing. Three were Simple's, and each showed at once when the trial's own
+  track was run through Simple's line reader: a line a transform reveals drawn in the unseen alpha
+  it starts with, and lines of the same words and length all drawn as the first of them.
+- **Caught by:** the owner: "There were a bunch of issues. You should be able to check yourself
+  that these are behaving as expected."
+- **Gate:** none (A8). The rule is A123's, which the lead did not apply to a tool it had made: what
+  a trial is built to show is walked whole by the lead, on its own devices and through the code
+  that reads it, and what differs is looked into, before the owner is asked to look.
+
 ### A124 — Built a magnification of the whole page where the owner wanted larger or smaller posters (2026-12-13)
 
 - **What happened:** the owner reported a television drawing a row and a half of posters. The lead

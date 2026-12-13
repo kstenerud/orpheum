@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  cueWords,
-  simpleLineKey,
-  type PlacedLine,
-  type SimpleLine,
-  type SimpleLines,
-} from "./subtitle-styling.ts";
+import type { PlacedLine, SimpleLine, SimpleLines } from "./subtitle-styling.ts";
+import { simpleLineOfCue, type SimpleCue, type TrackCues } from "./simple-cue.ts";
 import { karaokeLineOf, lightKaraokeAt, type KaraokeLine } from "./karaoke-caption.ts";
 import { earliest, waitForTimeOf } from "./video-time-wait.ts";
 import { fadeLinesAt, type FadingLine } from "./line-fade.ts";
@@ -115,6 +110,8 @@ export function captionPlaceIn(
 /** The text track a page's caption reads: the cues active now, and a cuechange as they change. */
 export interface ActiveCuesTrack extends EventTarget {
   readonly activeCues: Iterable<object> | null;
+  /** Every cue it has: lines of the same words and length are told apart by their order in it. */
+  readonly cues?: TrackCues | null;
 }
 
 /** Whether a cue is a WebVTT one, which every cue a <track> loads is. */
@@ -153,34 +150,6 @@ interface CueLines {
   readonly karaoke: KaraokeLine[];
   /** Its lines that fade (D689). */
   readonly fading: FadingLine[];
-}
-
-/** How Simple draws a cue (D616 §3), and when it starts, in the video's time. */
-interface SimpleCue {
-  readonly drawn: SimpleLine | undefined;
-  readonly startTime: number;
-}
-
-/**
- * How simple draws a cue (D616 §3), found by its length and words; drawn undefined, at the foot for
- * its whole time, for a cue that is not listed; undefined for one whose text and times the browser
- * does not give, which is drawn so too.
- */
-function simpleLineOfCue(cue: object, simple: SimpleLines | undefined): SimpleCue | undefined {
-  if (simple === undefined || !("text" in cue) || typeof cue.text !== "string") {
-    return undefined;
-  }
-  if (!("startTime" in cue) || !("endTime" in cue)) {
-    return undefined;
-  }
-  const { startTime, endTime } = cue;
-  if (typeof startTime !== "number" || typeof endTime !== "number") {
-    return undefined;
-  }
-  return {
-    drawn: simple.get(simpleLineKey((endTime - startTime) * 100, cueWords(cue.text))),
-    startTime,
-  };
 }
 
 /** Whether Simple draws a cue drawn so, placedSoFar lines already placed (D616 §3). */
@@ -237,7 +206,7 @@ function cueLinesOf(
     if (!isVttCue(cue)) {
       continue;
     }
-    const simpleCue = simpleLineOfCue(cue, simple);
+    const simpleCue = simpleLineOfCue(cue, simple, track.cues);
     const drawn = simpleCue?.drawn;
     if (!isDrawn(drawn, lines.placed.length)) {
       continue;

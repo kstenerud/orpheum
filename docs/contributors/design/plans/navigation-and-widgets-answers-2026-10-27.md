@@ -7509,10 +7509,16 @@ is due; the video's time to the millisecond; and, top right, the whole picture s
 track drawn by libass, which is what the file means. A tick sounds each second. It is on staging in
 the "Sync tests" library, which the tester role now reaches.
 
-**Seen on the lead's Fire TV stick at the first look, not looked into:** in trial 19 ("Everything at
-once"), Simple never draws the placed line a transform shows two seconds in ("shown after two
-seconds"), which the inset draws. Trial 12 holds the same effect alone, to tell whether it is the
-effect or the company it keeps.
+**The owner's first viewing (2026-12-13) and what came of it:** lines a transform reveals did not
+show (trials 12 and 19): Simple drew them in the unseen alpha they start with, and now draws them in
+the alpha they are revealed to. The sign in layers did not show (16) and the sign set frame by frame
+stood at one spot (18): Simple told lines apart by their words and length alone, the first one's way
+standing for all, and now by their order among the track's cues too (the owner: "Agreed"). The box of
+trial 15 is a drawing, left out as decided (D616 §3; the owner: "Agreed"). Rotation "didn't work"
+(14): on the lead's stick the four lines at fixed angles are turned; the line turning the whole time
+is not animated, as decided; which the owner saw is not known. A hand going round every two seconds
+was added to the picture (the owner: "a clock thingy ... which spins smoothly"), to show a picture
+dropped or held.
 
 ## Next batch: the buttons of the QR sign-in's confirmation stand too close, and the layout parts lay out every row of controls (the owner, 2026-12-13)
 

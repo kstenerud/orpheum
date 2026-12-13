@@ -270,10 +270,20 @@ function centisecondsOf(time: string): number {
 /**
  * The key a line is found by in SimpleLines (D616 §3): how long it shows, in centiseconds, and its
  * words, their breaks and runs of spaces as one space. Both are the same in a Dialogue and in the
- * WebVTT cue FFmpeg makes of it, however far the subtitle offset moves the cue.
+ * WebVTT cue FFmpeg makes of it, however far the subtitle offset moves the cue. Lines of one key are
+ * told apart by `nthLineKey`.
  */
 export function simpleLineKey(durationCentiseconds: number, words: string): string {
   return `${String(Math.round(durationCentiseconds))}|${words.replace(/\s+/g, " ").trim()}`;
+}
+
+/**
+ * The key of the line that is a track's nth, from 0 and in the order they start, of those key is the
+ * key of: the first's is key itself. A sign set frame by frame is a run of lines of the same words
+ * and length, each at its own place, and a sign in layers is two at the same time.
+ */
+export function nthLineKey(key: string, nth: number): string {
+  return nth === 0 ? key : `${String(nth)}#${key}`;
 }
 
 /** A WebVTT cue's words, its markup and entities taken out, as FFmpeg wrote them from a Dialogue. */
@@ -646,7 +656,7 @@ function frameOf(assText: string): Frame {
  */
 export function simpleLinesOf(assText: string): SimpleLines {
   const track = { frame: frameOf(assText), styles: stylesOf(assText) };
-  const lines = new Map<string, SimpleLine>();
+  const read: KeyedLine[] = [];
   let format: string[] | undefined;
   for (const line of sectionLines(assText, "[events]")) {
     const kind = kindOf(line);
@@ -655,27 +665,44 @@ export function simpleLinesOf(assText: string): SimpleLines {
     }
     const fields = kind === "dialogue" && format !== undefined ? fieldsOf(line, format) : undefined;
     const keyed = fields === undefined ? undefined : keyedSimpleLineOf(fields, track);
-    // Two lines of the same words and length: the first one's way stands.
-    if (keyed !== undefined && !lines.has(keyed.key)) {
-      lines.set(keyed.key, keyed.drawn);
+    if (keyed !== undefined) {
+      read.push(keyed);
+    }
+  }
+  // Lines of the same words and length are told apart by their order, which is the order of the
+  // cues FFmpeg makes of them: by their starts, and as the track has them where those are the same.
+  const lines = new Map<string, SimpleLine>();
+  const soFar = new Map<string, number>();
+  for (const { key, drawn } of read.toSorted((one, other) => one.start - other.start)) {
+    const nth = soFar.get(key) ?? 0;
+    soFar.set(key, nth + 1);
+    if (drawn !== undefined) {
+      lines.set(nthLineKey(key, nth), drawn);
     }
   }
   return lines;
 }
 
-/** A Dialogue Simple draws otherwise than at the foot, by its key; undefined for at the foot. */
+/** A Dialogue by its key and its start, in centiseconds; drawn undefined for at the foot, plain. */
+interface KeyedLine {
+  readonly key: string;
+  readonly start: number;
+  readonly drawn: SimpleLine | undefined;
+}
+
+/** A Dialogue as Simple draws it, by its key; undefined for one whose times cannot be read. */
 function keyedSimpleLineOf(
   fields: ReadonlyMap<string, string>,
   track: ReadTrack,
-): { readonly key: string; readonly drawn: SimpleLine } | undefined {
-  const duration =
-    centisecondsOf(fields.get("end") ?? "") - centisecondsOf(fields.get("start") ?? "");
+): KeyedLine | undefined {
+  const start = centisecondsOf(fields.get("start") ?? "");
+  const duration = centisecondsOf(fields.get("end") ?? "") - start;
   if (!Number.isFinite(duration)) {
     return undefined;
   }
-  const drawn = simpleLineOf(fields, track, duration / 100);
-  if (drawn === undefined) {
-    return undefined;
-  }
-  return { key: simpleLineKey(duration, dialogueWords(fields.get("text") ?? "")), drawn };
+  return {
+    key: simpleLineKey(duration, dialogueWords(fields.get("text") ?? "")),
+    start,
+    drawn: simpleLineOf(fields, track, duration / 100),
+  };
 }
