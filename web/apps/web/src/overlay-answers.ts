@@ -27,7 +27,7 @@ export interface PictureSigns {
   readonly seekFeedback: SeekFeedback | undefined;
   /** Whether the browser refused the film's start and it has not played since (useStartRefused). */
   readonly isStartRefused: boolean;
-  /** The pause mark, a moment as the film pauses with the overlay not all showing (D701 §2). */
+  /** The pause mark, a moment as the film pauses (D701 §2). */
   readonly pauseMark: PauseMark | undefined;
 }
 
@@ -88,7 +88,7 @@ export function useOverlay(
   const isStartRefused = useStartRefused(refs, () => {
     setState({ shown: "full", shownBy: isTv ? "remote" : "pointer" });
   });
-  const pauseMark = usePauseMark(refs.videoRef, state.shown);
+  const pauseMark = usePauseMark(refs.videoRef);
   const signs = {
     isVolumeShown: volume.isShown,
     seekFeedback: feedback,

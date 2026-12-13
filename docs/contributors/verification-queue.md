@@ -5631,13 +5631,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
   moment, and the overlay hides on its time paused or playing"). On staging, any film with Full
   style subtitles, on the Fire TV and in a computer's browser:
   1. Fire TV: play the film and press the remote's ⏯. Report whether the overlay stays hidden and
-     a pause mark (⏸ on a round, see-through backing, no word) pops up in the middle for half a
-     second, then fades out. Report whether a third of the screen's height suits its size.
+     a pause mark (⏸ on a round, see-through backing, no word) pops up in the middle and
+     fades from its first moment, quickly then slowly, gone within a second. Report whether a third of the screen's height suits its size.
   2. Press ⏯ again at once. Report whether the mark goes at once as the film plays.
   3. Pause by ⏯, then press OK. Report whether the overlay shows and the film stays paused. Leave
      the remote for 5 s; report whether the overlay hides while the film is paused.
   4. While playing, press OK, then an arrow, then OK on the scrub bar. Report whether the first two
-     show the overlay without pausing, and whether the third pauses with no mark over the overlay.
+     show the overlay without pausing, and whether the third pauses with the mark over the overlay.
   5. With Full style subtitles showing a line, show the overlay. Report whether the subtitles keep
      their size, darkened under the overlay, rather than being drawn smaller.
   6. Computer: play the film in a window, not full screen. Move the mouse over the page's bar and

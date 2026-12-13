@@ -12,7 +12,6 @@ import { PlayUpwardContext } from "./play-up.tsx";
 import type { CommandRights } from "./player-commands.ts";
 import type { SequenceMoves } from "./player-controls.tsx";
 import { CommandRightsContext } from "./video-target.ts";
-import { pauseMarkShownMs } from "./pause-mark.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { ScrubPicturesContext } from "./scrub-pictures.tsx";
 import { seekAskedEvent, seekRestMs, soughtByOf, stopSeekAheadOf } from "./seek-ahead.ts";
@@ -404,11 +403,6 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(mark()?.querySelector("output > .pause-mark__said")?.textContent).toBe("Paused");
     expect(mark()?.querySelector("output > svg")).not.toBeNull();
     expect(mark()?.querySelector(".pill__words")).toBeNull();
-    expect(mark()?.classList.contains("pause-mark--fading")).toBe(false);
-    act(() => {
-      vi.advanceTimersByTime(pauseMarkShownMs);
-    });
-    expect(mark()?.classList.contains("pause-mark--fading")).toBe(true);
     act(() => {
       void video.play();
     });

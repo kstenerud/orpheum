@@ -11,12 +11,12 @@ import { PauseIcon } from "./player-icons.tsx";
 
 /**
  * The pause mark (D701 §2; the owner, 2026-12-13: "the pause pill, sized to be about 1/3 the
- * smaller dimension … No text. It pops up, partially translucent, stays 0.5s, and then fades out
- * gracefully"): the pause icon alone on the pill's rounded backing in the middle of the picture,
- * a third of the frame's smaller side, at once as it shows, faded out as its moment ends
- * (usePauseMark). No word shows: "Paused" is said once as it shows, an `<output>` as a said Pill is,
- * its words seen by a screen reader alone. It takes no pointer and no focus. Its user draws it
- * afresh for each pause (a key), so each is said.
+ * smaller dimension … No text", then "showing and immediately starting the fade (no 0.5s delay) …
+ * fade quickly at the start and slowly at the end"): the pause icon alone on the pill's rounded
+ * backing in the middle of the picture, a third of the frame's smaller side, there at once and
+ * fading from its first moment (pause-mark-shown.css). No word shows: "Paused" is said once as it
+ * shows, an `<output>` as a said Pill is, its words seen by a screen reader alone. It takes no
+ * pointer and no focus. Its user draws it afresh for each pause (a key), so each fades and is said.
  */
 export function PauseMarkShown(props: {
   readonly mark: PauseMark | undefined;
@@ -27,7 +27,7 @@ export function PauseMarkShown(props: {
     return null;
   }
   return (
-    <div className={mark.isShown ? "pause-mark" : "pause-mark pause-mark--fading"}>
+    <div className="pause-mark">
       <output className="pause-mark__disc">
         <PauseIcon />
         <span className="pause-mark__said">{t("playerControls.paused")}</span>

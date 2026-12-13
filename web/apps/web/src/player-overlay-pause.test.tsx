@@ -6,7 +6,6 @@ import "./i18n.ts";
 import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { pauseMarkShownMs } from "./pause-mark.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { fullShownForMs } from "./player-overlay-state.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
@@ -102,17 +101,18 @@ describe("the full-screen overlay and a pause (D701)", () => {
     expect(video.paused).toBe(true);
   });
 
-  it("draws no mark for a pause made while all of it shows, its Play button saying it (D701 §2)", async () => {
+  // The owner, 2026-12-13: "The pause pill should show even with the overlay present".
+  it("marks a pause made while all of it shows too (D701 §2)", async () => {
     const video = playingVideo();
     await drawn(video);
     press("select");
     press("select"); // OK on the scrub bar pauses
     expect(video.paused).toBe(true);
     expect(shown()).toBe("full");
-    expect(mark()).toBeNull();
+    expect(mark()).not.toBeNull();
   });
 
-  it("marks a pause made by another device, the overlay hidden, then fades it (D701 §2)", async () => {
+  it("marks a pause made by another device, the overlay hidden, its word said and unseen (D701 §2)", async () => {
     const video = playingVideo();
     await drawn(video);
     act(() => {
@@ -124,13 +124,5 @@ describe("the full-screen overlay and a pause (D701)", () => {
     expect(mark()?.querySelector("output > svg")).not.toBeNull();
     expect(mark()?.querySelector(".pill__words")).toBeNull();
     expect(mark()?.querySelector("output")).not.toBeNull(); // said, as the Pill says it
-    act(() => {
-      vi.advanceTimersByTime(pauseMarkShownMs - 1);
-    });
-    expect(mark()?.classList.contains("pause-mark--fading")).toBe(false);
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
-    expect(mark()?.classList.contains("pause-mark--fading")).toBe(true);
   });
 });

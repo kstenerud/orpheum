@@ -205,7 +205,7 @@ function GalleryOverFilm(props: { readonly press: Press }): JSX.Element {
           <Pill>{t("play.reopening")}</Pill>
         </div>
         <div className="ui-gallery__pause-mark">
-          <PauseMarkShown mark={{ count: 1, isShown: true }} />
+          <PauseMarkShown mark={{ count: 1 }} />
         </div>
         <div className="ui-gallery__prompts">
           <SoundOnPill isForVoices onPress={press("together.voice.tapToHear")} />

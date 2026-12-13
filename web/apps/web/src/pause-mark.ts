@@ -1,27 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { isPausedAsAsked, startGateWaitChangedEvent } from "@orpheum/sdk";
-import { useEffect, useState, type RefObject } from "react";
+import { useState, type RefObject } from "react";
 
-import type { OverlayShown } from "./player-overlay-state.ts";
 import { useVideoStanding, type StandingTaken } from "./video-standing.ts";
 
 // The pause mark over the picture (pause-mark-shown.tsx): when a pause shows it, and
 // for how long (D701 §2).
 
 /**
- * How long the pause mark shows before it fades, in ms (D701 §2): the owner's, 2026-12-13, "stays
- * 0.5s". A justified constant, the owner's to dial on a device.
- */
-export const pauseMarkShownMs = 500;
-
-/**
- * The pause mark: which pause it marks, counted, so a new pause draws it afresh and it is said again;
- * and whether it shows, or fades, its time up.
+ * The pause mark: which pause it marks, counted, so a new pause draws it afresh, its fade starting
+ * again, and it is said again.
  */
 export interface PauseMark {
   readonly count: number;
-  readonly isShown: boolean;
 }
 
 /** Whether the film stands paused as asked (isPausedAsAsked), and whether it ran to its end. */
@@ -31,17 +23,17 @@ export interface FilmHalt {
 }
 
 /**
- * The mark after the film's halt changed from wasPaused to halt, the overlay showing shown (D701 §2):
- * a fresh one as it pauses with all of the overlay not showing, whose Play button says it, and not
- * at its end, which the film's end answers; none as it plays, at once; else none.
+ * The mark after the film's halt changed from wasPaused to now (D701 §2): a fresh one as it pauses,
+ * the overlay showing or not (the owner, 2026-12-13: "The pause pill should show even with the
+ * overlay present"), and not at its end, which the film's end answers; none as it plays, at once.
  */
 export function markAfter(
   last: PauseMark | undefined,
   wasPaused: boolean,
-  now: FilmHalt & { readonly shown: OverlayShown },
+  now: FilmHalt,
 ): PauseMark | undefined {
-  const isMarked = !wasPaused && now.isPaused && !now.hasEnded && now.shown !== "full";
-  return isMarked ? { count: (last?.count ?? 0) + 1, isShown: true } : undefined;
+  const isMarked = !wasPaused && now.isPaused && !now.hasEnded;
+  return isMarked ? { count: (last?.count ?? 0) + 1 } : undefined;
 }
 
 /**
@@ -63,32 +55,17 @@ const haltTaking: StandingTaken<FilmHalt> = {
 
 /**
  * The pause mark over the video in videoRef (D701 §2), however the pause was made, a key's, a
- * remote's, a click's, a tap's or another device's: shown pauseMarkShownMs as the film pauses with
- * all of the overlay not showing (shown, read as it pauses), then fading; gone at once as it plays.
+ * remote's, a click's, a tap's or another device's: there from the pause, its view fading it from
+ * the first moment (pause-mark-shown.css); gone at once as it plays.
  */
-export function usePauseMark(
-  videoRef: RefObject<HTMLVideoElement | null>,
-  shown: OverlayShown,
-): PauseMark | undefined {
+export function usePauseMark(videoRef: RefObject<HTMLVideoElement | null>): PauseMark | undefined {
   const halt = useVideoStanding(videoRef, haltEvents, haltTaking);
   const [wasPaused, setWasPaused] = useState(halt.isPaused);
   const [mark, setMark] = useState<PauseMark | undefined>(undefined);
   // Answered in the render the halt changes in, so the frame that plays has no mark.
   if (wasPaused !== halt.isPaused) {
     setWasPaused(halt.isPaused);
-    setMark(markAfter(mark, wasPaused, { ...halt, shown }));
+    setMark(markAfter(mark, wasPaused, halt));
   }
-  const isShown = mark?.isShown === true;
-  useEffect(() => {
-    if (!isShown) {
-      return undefined;
-    }
-    const timer = setTimeout(() => {
-      setMark((last) => (last === undefined ? undefined : { ...last, isShown: false }));
-    }, pauseMarkShownMs);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [isShown, mark?.count]);
   return mark;
 }

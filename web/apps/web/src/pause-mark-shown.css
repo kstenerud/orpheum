@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /* The pause mark (pause-mark-shown.tsx, D701 §2): laid over the frame the overlay covers, its disc
-   in the middle. It shows at once and fades out as its moment ends, over the exit duration, which
-   reduced motion zeroes (tokens.css), so there it just goes. */
+   in the middle. It shows at once and fades from its first moment, quickly then slowly. */
 .pause-mark {
   /* The disc's share of the frame's smaller side: the owner's "about 1/3", to be dialled on a
      device. A justified constant. */
@@ -18,11 +17,28 @@
   display: grid;
   place-items: center;
   pointer-events: none;
-  transition: opacity var(--duration-normal) var(--easing-exit);
+  animation: pause-mark-fade var(--duration-fading-mark) var(--easing-fading-mark) both;
 }
 
-.pause-mark--fading {
-  opacity: 0;
+/* The owner, 2026-12-13: "showing and immediately starting the fade (no 0.5s delay). It
+   should be a curve … fade quickly at the start and slowly at the end". */
+@keyframes pause-mark-fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* The fade runs under reduced motion too (the owner, 2026-12-13: "Let the fade run under reduced
+   motion too"): it moves nothing. Over tokens.css's zeroing of every animation there, which would
+   end the mark as it shows (as film-waits.css and spinner.css keep theirs). */
+@media (prefers-reduced-motion: reduce) {
+  .pause-mark {
+    animation-duration: var(--duration-fading-mark) !important;
+  }
 }
 
 /* The pill's backing, round: its ground and ink, sized against the viewport's smaller side where

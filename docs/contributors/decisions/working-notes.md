@@ -38487,8 +38487,8 @@ anymore, there's no reason. And if they bring the overlay up, just wait for it t
 1. **A pause shows no overlay**, however it was made: a remote's pause key, a keyboard's, a click
    or a tap that pauses. The overlay is shown by select, a direction arrow, a mouse's move or a
    tap, as before, and those pause nothing.
-2. **A pause is marked briefly:** a pause mark over the picture for a moment as a film pauses with
-   no overlay showing, so a press is seen to have taken. Its look is the owner's to settle on a
+2. **A pause is marked briefly:** a pause mark over the picture for a moment as a film pauses, the
+   overlay showing or not, so a press is seen to have taken. Its look is the owner's to settle on a
    device.
 3. **The overlay hides when idle whether the film plays or is paused**, after the same time,
    amending D411's "while playing" and D655's paused film holding its overlay.
@@ -38514,12 +38514,19 @@ the pill's round backing (its ground, ink and radius), no word showing, a third
 (`--pause-mark-share`, 0.33) of the smaller side of the frame the overlay covers, measured in
 container units against that frame (`100cqmin`; the viewport's `100vmin` where container queries
 are missing, a stage there filling the screen), at 0.6 opacity (`--pause-mark-opacity`; no opacity
-token exists). It shows at once, stays `pauseMarkShownMs` (500 ms), then fades over
-`--duration-normal` with `--easing-exit`; reduced motion zeroes that, so there it just goes. It is
+token exists). On a device the owner changed how it goes, the same day: "The pause pill should show
+even with the overlay present. Also the fade style feels off. Let's try showing and immediately
+starting the fade (no 0.5s delay). It should be a curve, but I'm not sure what kind. Possibly
+logarithmic style? It should fade quickly at the start and slowly at the end.", then "Let the fade
+run under reduced motion too", and of the result "Yes that looks good". So it shows at once and
+fades from its first moment over `--duration-fading-mark` (1000 ms) on `--easing-fading-mark`
+(`cubic-bezier(0.33, 1, 0.68, 1)`, quick then slow), two motion tokens made for it,
+a CSS animation, no timer; under reduced motion the same, a fade moving nothing, kept over
+the zeroing of every animation there, which had ended the mark as it showed. It is
 said once per pause, "Paused", as the words of an `<output>` seen by a screen reader alone, takes no
 focus, and yields to the volume Pill and the refused start's line, the centre keeping one note. It
-marks a pause made by any route, another device's too, whenever all of the overlay is not showing
-(the scrub bar alone or an offer included), and not the film's end nor a start gate's wait.
+marks a pause made by any route, another device's too, whatever of the overlay shows, and not the
+film's end nor a start gate's wait.
 
 **Proven by:**
 
@@ -38528,11 +38535,12 @@ marks a pause made by any route, another device's too, whenever all of the overl
   with the overlay hidden), `web/apps/web/src/film-waits.test.tsx` (a pause while the film gets
   ready shows no overlay), `web/apps/web/src/player-overlay-pause.test.tsx` (OK, an arrow and a
   mouse's move show it and pause nothing)
-- 2: `web/apps/web/src/pause-mark.test.ts` (which halts are marked: none while all of it shows,
-  none at the end, gone as it plays; half a second shown), `web/apps/web/src/pause-mark-shown.browser.test.tsx`
-  (a round disc a third of the frame's smaller side, partly translucent, its word unseen), `web/apps/web/src/player-overlay.test.tsx` (the mark shows,
-  fades after its time, and goes at once as the film plays), `web/apps/web/src/player-overlay-pause.test.tsx`
-  (another device's pause marked and said; none for a pause made while all of it shows)
+- 2: `web/apps/web/src/pause-mark.test.ts` (which halts are marked: every pause, none at
+  the end, gone as it plays), `web/apps/web/src/pause-mark-shown.browser.test.tsx`
+  (a round disc a third of the frame's smaller side, partly translucent, its word unseen,
+  fading from its first moment a second long, quick then slow), `web/apps/web/src/player-overlay.test.tsx` (the mark shows
+  and goes at once as the film plays), `web/apps/web/src/player-overlay-pause.test.tsx`
+  (another device's pause marked and said; a pause made while all of it shows marked too)
 - 3: `web/apps/web/src/player-overlay-state.test.ts` (3 s after the last press, paused or
   playing), `web/apps/web/src/player-overlay-pause.test.tsx` (a paused film's overlay hides on
   its time)
