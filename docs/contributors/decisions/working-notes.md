@@ -38818,7 +38818,8 @@ proposed three ways; the owner, the same day: "Agreed with your proposition".
   for a box; gives the browser its words' colour and their edge to animate)
 - 3: `web/packages/player/src/karaoke-sweep.test.ts` (sweeps a syllable of \kf or \K across its
   length; sweeps no syllable of \k or \ko, nor one of no length; lays a lit copy of the syllable in
-  a window that hides it from readers, and moves both by transform)
+  a window that hides it from readers, and moves both by transform; holds a syllable's sweep at
+  its start until the video's time reaches the syllable)
 - 4: `line-grow.test.ts` (draws a growing line at its size at each draw where the browser animates
   nothing), `line-recolour.test.ts` (draws its colours as they stand at each draw where the browser
   animates nothing), `karaoke-sweep.test.ts` (draws a sweep as it stands at each draw where the

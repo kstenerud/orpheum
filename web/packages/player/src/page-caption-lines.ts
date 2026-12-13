@@ -366,18 +366,26 @@ function animateColourAndSize(line: CueLine, animations: LineAnimations): void {
       animations.start(recolouring.element, recolouring.startTime, change);
     }
   }
-  for (const piece of line.karaoke?.pieces ?? []) {
-    animateSweep(piece, animations);
+  if (line.karaoke !== undefined) {
+    animateSweeps(line.karaoke, animations);
   }
 }
 
-/** Gives the browser a karaoke piece's sweep, if it sweeps (D707 §3). */
-function animateSweep(piece: LitPiece, animations: LineAnimations): void {
+/** Gives the browser the sweeps of a karaoke line's pieces (D707 §3). */
+function animateSweeps(karaoke: KaraokeLine, animations: LineAnimations): void {
+  for (const piece of karaoke.pieces) {
+    animateSweep(piece, karaoke.startTime, animations);
+  }
+}
+
+/** Gives the browser a karaoke piece's sweep, if it sweeps, from its line's start lineStart (D707 §3). */
+function animateSweep(piece: LitPiece, lineStart: number, animations: LineAnimations): void {
   const { sweep } = piece;
-  const changes = sweep === undefined ? undefined : sweepChangesOf(sweep);
+  const changes =
+    sweep === undefined ? undefined : sweepChangesOf(sweep, Math.max(0, piece.at - lineStart));
   if (sweep !== undefined && changes !== undefined) {
-    animations.start(sweep.window, piece.at, changes.window);
-    animations.start(sweep.copy, piece.at, changes.copy);
+    animations.start(sweep.window, lineStart, changes.window);
+    animations.start(sweep.copy, lineStart, changes.copy);
   }
 }
 

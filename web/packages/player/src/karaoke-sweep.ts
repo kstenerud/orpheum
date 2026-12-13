@@ -56,15 +56,18 @@ function transformsAt(share: number): { readonly window: string; readonly copy: 
 }
 
 /**
- * A sweep as the browser animates it (D707 §3), each from its syllable's time: its window's
- * `transform` from `translateX(-100%)` to none, and its copy's from `translateX(100%)` to none.
+ * A sweep as the browser animates it (D707 §3), from its line's start, its syllable's time
+ * waitSeconds after: held until then, then its window's `transform` from `translateX(-100%)` to
+ * none, and its copy's from `translateX(100%)` to none. A change runs from its line's start because
+ * one started at a time still to come would run at once.
  */
 export function sweepChangesOf(
   sweep: KaraokeSweep,
+  waitSeconds: number,
 ): { readonly window: LineChange; readonly copy: LineChange } | undefined {
   const along = (part: "window" | "copy"): LineChange | undefined =>
-    changeAlong("transform", [sweep.seconds], {
-      at: (seconds) => [shareSwept(sweep, seconds)],
+    changeAlong("transform", [waitSeconds, waitSeconds + sweep.seconds], {
+      at: (seconds) => [shareSwept(sweep, seconds - waitSeconds)],
       valueOf: ([share = 0]) => transformsAt(share)[part],
     });
   const shown = along("window");

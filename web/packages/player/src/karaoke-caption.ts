@@ -23,6 +23,8 @@ export interface KaraokeLine {
   readonly pieces: readonly LitPiece[];
   readonly lit: string;
   readonly unlit: string;
+  /** The video's time its line starts at. */
+  readonly startTime: number;
 }
 
 /**
@@ -56,6 +58,7 @@ export function karaokeLineOf(
     }),
     lit: karaoke.lit,
     unlit: karaoke.unlit,
+    startTime,
   };
 }
 

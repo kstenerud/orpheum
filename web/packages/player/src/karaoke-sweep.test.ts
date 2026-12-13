@@ -122,12 +122,30 @@ describe("a karaoke syllable swept on the page (D707 §3, §4)", () => {
       animations.started.find((one) => one.element === element)?.keyframes;
     expect(of(shown)).toEqual([
       { offset: 0, transform: "translateX(-100%)" },
+      { offset: 1 / 3, transform: "translateX(-100%)" },
       { offset: 1, transform: "translateX(0%)" },
     ]);
     expect(of(copy)).toEqual([
       { offset: 0, transform: "translateX(100%)" },
+      { offset: 1 / 3, transform: "translateX(100%)" },
       { offset: 1, transform: "translateX(0%)" },
     ]);
+  });
+
+  it("holds a syllable's sweep at its start until the video's time reaches the syllable", () => {
+    const animations = recordAnimations();
+    restoreAnimate = animations.restore;
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, sweeping);
+    video.at(10.2);
+    track.set([timedCueOf("Ve lo", 10, 12)]);
+    const { window: shown } = sweepBeside(video);
+    const sweep = animations.started.find((one) => one.element === shown);
+    // Run from its line's start, 0.2 s gone, its syllable 0.3 s away: held there by its keyframes.
+    expect(sweep?.currentTime).toBeCloseTo(200);
+    expect(sweep?.options.duration).toBeCloseTo(1500);
+    expect(sweep?.keyframes[1]).toEqual({ offset: 1 / 3, transform: "translateX(-100%)" });
   });
 
   it("draws a sweep as it stands at each draw where the browser animates nothing, lit whole at its end", () => {
