@@ -62,9 +62,17 @@ class ThePicturesLabels(unittest.TestCase):
         self.assertIn("Dialogue: 0,0:00:03.50,0:00:05.90,Label,,0,0,0,,2 of 2: second\\N{\\fs18\\b0}a sign", labels)
 
     def test_a_box_is_lit_for_a_cues_own_time_only_in_a_trial_timed_by_boxes(self) -> None:
-        boxes = [line for line in events_of(subtitle_trial.labels_of(TWO)) if "\\p1" in line]
+        boxes = [line for line in events_of(subtitle_trial.labels_of(TWO)) if "c&H00FF00&" in line]
         self.assertEqual(len(boxes), 1)
         self.assertTrue(boxes[0].startswith("Dialogue: 0,0:00:01.00,0:00:02.50,Label,"), boxes[0])
+
+    def test_a_hand_goes_round_evenly_every_two_seconds_for_the_whole_film(self) -> None:
+        hands = [line for line in events_of(subtitle_trial.labels_of(TWO)) if "\\t(" in line]
+        # TWO is 5.9 s long: 2.95 turns clockwise, 1062 degrees.
+        self.assertEqual(len(hands), 1)
+        self.assertTrue(hands[0].startswith("Dialogue: 0,0:00:00.00,0:00:05.90,Label,"), hands[0])
+        self.assertIn("\\org(80,380)", hands[0])
+        self.assertIn("\\t(\\frz-1062)", hands[0])
 
     def test_neighbouring_cues_light_different_boxes(self) -> None:
         self.assertNotEqual(subtitle_trial.box(Cue(0, 1, "a"), 0).text, subtitle_trial.box(Cue(0, 1, "a"), 1).text)

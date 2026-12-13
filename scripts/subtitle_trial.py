@@ -311,9 +311,23 @@ def box(cue: Cue, slot: int) -> Cue:
     return Cue(cue.start, cue.end, f"{{\\pos({x},84)\\c&H00FF00&\\bord0\\p1}}m 0 0 l 48 0 48 48 0 48{{\\p0}}", "Label")
 
 
+HAND_TURN = 200  # centiseconds the hand takes to go round: 3 degrees a picture, upright on even seconds
+
+
+def hand(length: int) -> list[Cue]:
+    """A hand going round evenly for length, and its four marks: a picture dropped or held shows in it."""
+    x, y, reach = 80, 380, 56
+    marks = [(x - 3, y - reach - 12), (x + reach + 6, y - 3), (x - 3, y + reach + 6), (x - reach - 12, y - 3)]
+    drawn = [Cue(0, length, f"{{\\pos({mx},{my})\\c&H808080&\\bord0\\p1}}m 0 0 l 6 0 6 6 0 6{{\\p0}}", "Label")
+             for mx, my in marks]
+    degrees = -360 * length // HAND_TURN  # clockwise, which ASS counts down
+    turning = f"\\pos({x - 3},{y - reach})\\org({x},{y})\\c&HFFFFFF&\\bord0\\p1\\t(\\frz{degrees})"
+    return [*drawn, Cue(0, length, f"{{{turning}}}m 0 0 l 6 0 6 {reach} 0 {reach}{{\\p0}}", "Label")]
+
+
 def labels_of(plan: list[Trial]) -> str:
-    """What is burned into the picture: each trial's name, what to look for, and its boxes."""
-    out = [HEADER]
+    """What is burned into the picture: the hand, each trial's name, what to look for, and its boxes."""
+    out = [HEADER, *(event(cue, 0) for cue in hand(sum(trial.length for trial in plan)))]
     for number, (trial, start) in enumerate(zip(plan, starts_of(plan), strict=True), 1):
         words = f"{number} of {len(plan)}: {trial.name}\\N{{\\fs18\\b0}}{trial.look_for}"
         out.append(event(Cue(-LEAD, trial.length - LEAD, words, "Label"), start))
