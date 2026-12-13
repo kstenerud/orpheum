@@ -7520,6 +7520,17 @@ is not animated, as decided; which the owner saw is not known. A hand going roun
 was added to the picture (the owner: "a clock thingy ... which spins smoothly"), to show a picture
 dropped or held.
 
+**Measured on the lead's stick (2026-12-13), for the clock's step:** the owner asked whether a
+caption stepping 20 times a second over a film of 24 or 30 frames makes the screen be drawn more
+often, and whether the step could be taken from the film's frames instead of a timer. A copy of
+the trial at 24 frames a second (staging item 21000, the lead's, for measuring) dropped no frame in
+28 seconds of moving and fading lines, with Simple's captions on or off, twice each, and
+`requestVideoFrameCallback` told of every frame. The trial itself, at 60 frames a second, cannot
+be measured on the stick (idiosyncrasies.md, "A Fire TV stick's count of dropped frames means
+nothing for a video of 60 frames a second"). Not built: a clock on the frame callback with the
+timer where the callback is absent or wrong, the timer's step scaled to the film's rate (the
+owner's thought); the lead's proposal waits on the owner.
+
 ## Next batch: the buttons of the QR sign-in's confirmation stand too close, and the layout parts lay out every row of controls (the owner, 2026-12-13)
 
 The owner: "on the QR code sign in flow confirmation on the device, the buttons are too close to

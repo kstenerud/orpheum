@@ -82,6 +82,7 @@ User-Agent (D263; the User-Agent is logged only).
 | On a Fire TV in Silk, holding Up left the page for Silk's own address bar and menu. | [Silk on Fire TV takes a held Up for its own address bar and menu](#silk-on-fire-tv-takes-a-held-up-for-its-own-address-bar-and-menu) |
 | On a Fire TV in Silk, the remote's arrows moved a pointer and no arrow key reached the page; only play/pause did. | [Silk on Fire TV keeps the D-pad for its pointer unless its spatial navigation mode is on](#silk-on-fire-tv-keeps-the-d-pad-for-its-pointer-unless-its-spatial-navigation-mode-is-on) |
 | On a Fire TV in Silk, a film with subtitles on stuttered: the player counted 2 to 14 dropped frames a minute, 1 with them off. | [Silk on a Fire TV stick drops frames under a full-picture canvas over a playing video](#silk-on-a-fire-tv-stick-drops-frames-under-a-full-picture-canvas-over-a-playing-video) |
+| On a Fire TV in Silk, the dropped frames counted over one half minute of a 60 frames a second video differed tenfold between plays. | [A Fire TV stick's count of dropped frames means nothing for a video of 60 frames a second](#a-fire-tv-sticks-count-of-dropped-frames-means-nothing-for-a-video-of-60-frames-a-second) |
 | On a Fire TV in Silk, a film's own picture was refused as it was appended ("video SourceBuffer error. MediaSource readyState: ended"), and refused again when the player stepped back up to it 42 s later. | [Silk on a Fire TV stick refuses a film's own picture as it is appended, and hls.js keeps no memory of it the player's choosing reads](#silk-on-a-fire-tv-stick-refuses-a-films-own-picture-as-it-is-appended-and-hlsjs-keeps-no-memory-of-it-the-players-choosing-reads) |
 | A caption lifted above the play page's controls lay on the scrub bar in Chrome and Firefox. | [No browser tried places a caption by its bottom edge](#no-browser-tried-places-a-caption-by-its-bottom-edge) |
 | A TCL TV in TV Bro failed a film's HEVC picture: "Failed to execute 'appendBuffer' on 'SourceBuffer': The HTMLMediaElement.error attribute is not null". | [A TCL TV in TV Bro says it plays HEVC and fails to decode it](#a-tcl-tv-in-tv-bro-says-it-plays-hevc-and-fails-to-decode-it) |
@@ -1524,6 +1525,24 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   lead's stick on staging: `adb shell input keyevent KEYCODE_MEDIA_REWIND` moved the film 10 s and
   reached a `keydown` listener on the window as nothing; `--longpress`, a press and one repeat,
   moved it 20 s.
+
+### A Fire TV stick's count of dropped frames means nothing for a video of 60 frames a second
+
+- **Technology:** Silk on the lead's Fire TV stick, `getVideoPlaybackQuality().droppedVideoFrames`
+  and `requestVideoFrameCallback`; 2026-12-13.
+- **Symptom:** the same 28 seconds of the subtitle trial (1280 by 720, 60 frames a second), played
+  four times with subtitles off, counted 561, 559, 1679 and 1683 dropped frames of about 1680, and
+  159 with Simple's captions on. `requestVideoFrameCallback` told of 46 to 58 frames a second in
+  those plays, never more than two refreshes apart, while its `presentedFrames` rose by 60 a second
+  in each.
+- **Cause:** unverified. The count moves with something other than the picture shown.
+- **What we do:** a measure of what captions cost the stick is taken on a video of a film's rate.
+  A copy of the trial at 24 frames a second counted 0 dropped of 672 in each of four plays of the
+  same stretch (lines moving and fading), two with Simple's captions stepping every 50 ms and two
+  with subtitles off, and the frame callback told of every frame, 24 a second, in all four. With
+  captions on the callback came less evenly (a gap of four refreshes 59 and 67 times, for 7 and 8
+  with them off): the page's thread is busier, the picture no later.
+- **Evidence:** the lead's page script through Silk's DevTools on staging items 20999 and 21000.
 
 ### Silk on a Fire TV stick drops frames under a full-picture canvas over a playing video
 
