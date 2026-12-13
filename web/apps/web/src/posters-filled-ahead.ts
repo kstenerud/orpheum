@@ -266,8 +266,12 @@ function isInView(element: Element): boolean {
   return box.bottom > 0 && box.top < window.innerHeight;
 }
 
-/** What stands in the middle of the view, across the middle of grid. */
+/**
+ * What stands in the middle of the view's height, in grid's first column: every row has a poster
+ * there, while the grid's own middle can fall in the room between two posters (browse.css shares a
+ * row's spare room out between them), where only the list itself is found.
+ */
 function middleOfView(grid: HTMLElement): Element | null {
-  const box = grid.getBoundingClientRect();
+  const box = (grid.firstElementChild ?? grid).getBoundingClientRect();
   return grid.ownerDocument.elementFromPoint(box.left + box.width / 2, window.innerHeight / 2);
 }
