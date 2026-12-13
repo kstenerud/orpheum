@@ -74,6 +74,15 @@ describe("the full-screen overlay just shown", () => {
     return { atS: () => atS };
   }
 
+  /**
+   * The time the test holds: the shield's waits and the overlay's own hiding, which counts the
+   * page's clock at an interval, so a machine slow to click cannot have the overlay hide under it
+   * (it did in Firefox, the gate beside other work, 2026-12-13).
+   */
+  const heldTime = {
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance"],
+  } satisfies Parameters<typeof vi.useFakeTimers>[0];
+
   /** A finger's tap on the picture, which shows the overlay. */
   function tapThePicture(): void {
     const video = mounted?.container.querySelector("video") ?? document.body;
@@ -93,7 +102,7 @@ describe("the full-screen overlay just shown", () => {
 
   it("lets nothing hit its controls for half a second, and a click then does nothing; after, both work", async () => {
     const { atS } = await drawnOverAPausedFilm();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers(heldTime);
     tapThePicture();
     expect(control("").getAttribute("data-shown")).toBe("full");
     const scrub = control(".player-overlay__scrub input");
@@ -123,7 +132,7 @@ describe("the full-screen overlay just shown", () => {
 
   it("keeps a touch that came down in the hold off every control to its lift, past the half second", async () => {
     const { atS } = await drawnOverAPausedFilm();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers(heldTime);
     tapThePicture();
     const scrub = control(".player-overlay__scrub input");
     const forward = control(':is(button, [role=button])[aria-label="Forward 10 s"]');
