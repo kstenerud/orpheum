@@ -10,6 +10,7 @@ import {
 import { karaokeLineOf, lightKaraokeAt, type KaraokeLine } from "./karaoke-caption.ts";
 import { earliest, waitForTimeOf } from "./video-time-wait.ts";
 import { fadeLinesAt, type FadingLine } from "./line-fade.ts";
+import { stepAtOrAfter } from "./animation-clock.ts";
 import { movedAt, nextMoveOf } from "./line-move.ts";
 import { cssRotationOf, turnedBoxOf, type LineTurn } from "./line-turn.ts";
 
@@ -491,6 +492,25 @@ export function clearedOf(
   return other.isClear ? other.down : own.down;
 }
 
+/** The box of a line already put, the place its file gave it and its words; the foot caption has neither. */
+interface PutLine extends Rectangle {
+  readonly line: { readonly at: PlacedLine; readonly words: string } | undefined;
+}
+
+/**
+ * Whether a line already put is line again: the same words at the very point, by the same alignment.
+ * A file draws one line so in layers, or fading in over itself fading out, and means them to lie
+ * over each other (D691).
+ */
+function isSameLine(put: PutLine["line"], line: { at: PlacedLine; words: string }): boolean {
+  return (
+    put?.words === line.words &&
+    put.at.x === line.at.x &&
+    put.at.y === line.at.y &&
+    put.at.alignment === line.at.alignment
+  );
+}
+
 /**
  * Puts each placed line at its point on the picture shown in video's box, the caption's size, moved
  * onto the picture and then clear of the foot caption's box, foot, and of the placed lines before it
@@ -501,7 +521,7 @@ function placeLines(
   video: HTMLVideoElement,
   shown: Rectangle & { readonly fontSize: number; readonly foot: Rectangle | undefined },
 ): void {
-  const putSoFar: Rectangle[] = shown.foot === undefined ? [] : [shown.foot];
+  const putSoFar: PutLine[] = shown.foot === undefined ? [] : [{ ...shown.foot, line: undefined }];
   for (const line of placed) {
     const at = placeNowOf(line, video.currentTime);
     const point = placedLineIn(shown, at, line.turn);
@@ -532,8 +552,11 @@ function placeLines(
         : turnedBoxOf(level, pivotIn(shown, point, line.turn), line.turn.degrees);
     const onto = movedOntoPicture(shown, byPoint);
     const box = { ...byPoint, left: byPoint.left + onto.across, top: byPoint.top + onto.down };
-    const down = onto.down + clearedOf({ box, isUpward: at.alignment <= 3 }, putSoFar, shown);
-    putSoFar.push({ ...box, top: byPoint.top + down });
+    // It is not moved clear of itself drawn again at its point, which its file means it to lie over.
+    const own = { at, words: line.element.textContent };
+    const apart = putSoFar.filter((other) => !isSameLine(other.line, own));
+    const down = onto.down + clearedOf({ box, isUpward: at.alignment <= 3 }, apart, shown);
+    putSoFar.push({ ...box, top: byPoint.top + down, line: own });
     line.element.style.left = `${String(video.offsetLeft + point.left + onto.across)}px`;
     line.element.style.top = `${String(video.offsetTop + point.top + down)}px`;
   }
@@ -739,7 +762,9 @@ export function drawPageCaption(
     if (placed.length > 0 && (isRedrawn || placed.some((line) => line.at.move !== undefined))) {
       place();
     }
-    time.waitFor(earliest(lines.nextChange, moveLinesAt(drawn, placed, video.currentTime)));
+    const next = earliest(lines.nextChange, moveLinesAt(drawn, placed, video.currentTime));
+    // Whatever changes next, and whenever it is due, is drawn at the clock's step (D691).
+    time.waitFor(next === undefined ? undefined : stepAtOrAfter(next));
   };
   const time = waitForTimeOf(video, draw);
   const onCueChange = (): void => {

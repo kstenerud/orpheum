@@ -665,7 +665,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D657](working-notes.md#d657--over-the-whole-overlay-jassubs-subtitles-are-drawn-smaller-from-the-stages-top-not-lifted-amending-d407-8) Over the whole overlay, JASSUB's subtitles are drawn smaller from the stage's top, not lifted, amending D407 §8
 - [D658](working-notes.md#d658--a-subtitle-style-is-chosen-for-a-film-or-a-series-with-a-default-for-each-device-amending-d616) A subtitle style is chosen for a film or a series, with a default for each device, amending D616
 - [D659](working-notes.md#d659--simple-stands-a-line-where-its-alignment-puts-it-amending-d653-and-d654s-placed-lines) Simple stands a line where its alignment puts it, amending D653 and D654's placed lines — *revisited by D660*
-- [D660](working-notes.md#d660--simple-moves-a-placed-line-clear-of-one-it-would-overlap-best-effort-amending-d659) Simple moves a placed line clear of one it would overlap, best effort, amending D659
+- [D660](working-notes.md#d660--simple-moves-a-placed-line-clear-of-one-it-would-overlap-best-effort-amending-d659) Simple moves a placed line clear of one it would overlap, best effort, amending D659 — *revisited by D691*
 - [D661](working-notes.md#d661--a-sender-tells-the-receiver-it-is-done-and-the-receiver-alone-stops-amending-d634-and-d552d554) A sender tells the receiver it is done, and the receiver alone stops, amending D634 and D552–D554 — *revisited by D685, D686*
 - [D662](working-notes.md#d662--a-run-measured-too-slow-is-the-one-cut-and-a-player-asking-its-chunk-is-moved-down-at-once-amending-d250-6-and-d625-2) A run measured too slow is the one cut, and a player asking its chunk is moved down at once, amending D250 §6 and D625 §2
 - [D663](working-notes.md#d663--a-nodes-picture-is-decoded-scaled-and-encoded-on-its-gpu-wherever-it-has-one-vaapi-before-quick-sync-amending-d332-1) A node's picture is decoded, scaled and encoded on its GPU wherever it has one: VAAPI before Quick Sync, amending D332 §1 — *revisited by D667, D668*
@@ -696,6 +696,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D688](working-notes.md#d688--a-devices-magnification-sets-the-size-of-everything-it-draws-but-the-film-kept-in-its-browser-with-a-default-by-the-kind-of-device) A device's magnification sets the size of everything it draws but the film, kept in its browser, with a default by the kind of device
 - [D689](working-notes.md#d689--simple-fades-a-line-in-steps-on-one-clock-of-a-tenth-of-a-second-amending-d654s-line-shown-with-no-fading) Simple fades a line in steps on one clock of a tenth of a second, amending D654's line shown with no fading
 - [D690](working-notes.md#d690--simple-moves-a-line-in-jumps-on-the-clock-of-a-tenth-of-a-second-amending-d653s-moving-line-stood-still) Simple moves a line in jumps on the clock of a tenth of a second, amending D653's moving line stood still
+- [D691](working-notes.md#d691--simple-draws-its-caption-as-a-whole-on-the-clock-and-lets-a-line-lie-over-itself-drawn-again-at-its-point-amending-d660-d689-and-d690) Simple draws its caption as a whole on the clock, and lets a line lie over itself drawn again at its point, amending D660, D689 and D690
 
 ## Archived
 

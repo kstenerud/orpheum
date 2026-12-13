@@ -144,4 +144,33 @@ describe("Simple fades a line in steps of a tenth of a second (D689)", () => {
     video.dispatchEvent(new Event("seeked"));
     expect(seenOfLineBeside(video)).toBeCloseTo(0.5, 2);
   });
+
+  it("holds a change due between two steps for the clock's next step (D691)", () => {
+    vi.useFakeTimers();
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    // Not seen until a quarter of a second in, then wholly, at once.
+    const fade = {
+      before: 0,
+      between: 1,
+      after: 1,
+      inFrom: 0.25,
+      inUntil: 0.25,
+      outFrom: 4,
+      outUntil: 4,
+    };
+    drawPageCaption(video, track, {
+      className: "test-caption",
+      simple: new Map([
+        [simpleLineKey(400, "softly"), { kind: "drawn", at: undefined, shown: undefined, fade }],
+      ]),
+    });
+    video.at(10);
+    track.set([cueOf("softly")]);
+    // 10.28 s: due at 10.25 s, it waits for the step at 10.3 s.
+    play(video, 0.28);
+    expect(seenOfLineBeside(video)).toBe(0);
+    play(video, 0.04);
+    expect(seenOfLineBeside(video)).toBe(1);
+  });
 });

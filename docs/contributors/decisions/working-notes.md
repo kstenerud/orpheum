@@ -38141,3 +38141,39 @@ don't overload underpowered devices." D653 stood a line with `\move` still at it
 `animation-clock.ts`, and their use in `subtitle-styling.ts` and `page-caption.ts`. The owner has
 not looked yet; no file on staging known to the lead has a `\move`.
 
+## D691 — Simple draws its caption as a whole on the clock, and lets a line lie over itself drawn again at its point, amending D660, D689 and D690
+
+**Decided** (2026-12-13), the owner's. On file 18551's title, whose dark line fades in at the very
+point of its light line fading out, Simple pushed the dark line clear of the light one (D660) and
+dropped it to its point when the light one ended: "the black text jumps in position". The lead
+proposed letting them overlap; the owner: "ok, that sounds good". And on the clock: "I don't want
+each individual animation to run on its own 100ms clock, as that would cause more changed frames
+per second when they start at different times. It should behave as if the whole subtitle layer is
+operating at a lower frame rate as a whole, with our renderer just snapshotting how everything
+would look every 100ms and updating the display."
+
+1. **A line over itself:** a placed line is not moved clear of a line already put that has the same
+   words at the very same point by the same alignment. A file draws one line so in layers, or
+   fading in over itself fading out, and means them to overlap. Other words at that point, and the
+   same words at another, are still moved clear (D660), and lines at an alignment's place still
+   stack (D659).
+2. **One clock for the whole caption:** every change Simple times itself (a fade's or a move's
+   start, each of their steps, a karaoke syllable, a line a transform shows or hides) is drawn at
+   the clock's step at or after the time it is due, never at its own time. So the caption changes at
+   most ten times a second, at the same whole tenths of the video's time, however many lines change
+   and whenever each started. D689 and D690 already stepped on that one grid; what they did not do
+   is hold a change's start for it.
+3. **Not on the clock:** a cue's own start and end, which the browser tells and which draw the
+   caption when they come, so a line is never late against its speech; a seek, a pause and a resize.
+4. **Open, the owner's thought (2026-12-13):** the step could be a value of the device, as its
+   magnification is (D688). Not built.
+
+**Proven by:**
+- 1: `web/packages/player/src/page-caption-same-point.test.ts`
+- 2: `web/packages/player/src/page-caption-fade.test.ts` (a fade due between steps waits for the
+  step)
+
+**Status:** Decided 2026-12-13, a trial with D689 and D690. It has code: `isSameLine` and the wait
+in `drawPageCaption` in `web/packages/player/src/page-caption.ts`, `stepAtOrAfter` in
+`animation-clock.ts`.
+

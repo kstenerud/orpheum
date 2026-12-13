@@ -14,3 +14,12 @@ export function nextStepAfter(now: number): number {
   // A time a hair short of a step, as a timer leaves it, is taken as on it.
   return (Math.floor(now / animationStepSeconds + 0.001) + 1) * animationStepSeconds;
 }
+
+/**
+ * The clock's step at or after a time of the video: when a change due at that time is drawn. Every
+ * change in the lines as they show waits for the clock (D691), so the caption is drawn as a whole at
+ * most ten times a second however many lines change and whenever each starts.
+ */
+export function stepAtOrAfter(time: number): number {
+  return Math.ceil(time / animationStepSeconds - 0.001) * animationStepSeconds;
+}
