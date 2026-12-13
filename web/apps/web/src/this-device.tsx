@@ -13,7 +13,6 @@ import { useMyDeviceChanges, useMyDevices } from "./my-devices.ts";
 import { problemText } from "./problem.ts";
 import { Loaded } from "./loaded.tsx";
 import { MagnificationSetting } from "./magnification-setting.tsx";
-import { automaticMagnificationOf } from "./magnification.ts";
 import { useRequest } from "./use-request.ts";
 import { DeviceName } from "./your-devices.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -61,12 +60,7 @@ function MagnificationSection(): JSX.Element {
   return (
     <>
       <h2>{t("thisDevice.magnification.heading")}</h2>
-      <p>
-        {t("thisDevice.magnification.explain", {
-          television: automaticMagnificationOf.television,
-          other: automaticMagnificationOf.other,
-        })}
-      </p>
+      <p>{t("thisDevice.magnification.explain")}</p>
       <MagnificationSetting />
     </>
   );

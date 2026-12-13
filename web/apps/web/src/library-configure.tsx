@@ -11,7 +11,7 @@ import { IconButton } from "./icon-button.tsx";
 import { GearIcon } from "./icons.tsx";
 import { Link } from "./link.tsx";
 import { MagnificationSetting } from "./magnification-setting.tsx";
-import { ModalDialog } from "./modal-dialog.tsx";
+import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { useLibraryShownChoice } from "./library-shown-choice.ts";
 import { problemText } from "./problem.ts";
 import { IsAdminContext } from "./is-admin.ts";
@@ -50,6 +50,7 @@ export function LibraryConfigure(props: { readonly library: LibraryBody }): JSX.
       {isOpen ? (
         <ModalDialog
           label={t("libraryConfigure.heading", { library: props.library.name })}
+          footer={<DialogClose onClose={close} />}
           onClose={close}
         >
           <LibraryChoices library={props.library} />

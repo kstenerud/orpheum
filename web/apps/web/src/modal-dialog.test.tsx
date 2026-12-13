@@ -46,12 +46,17 @@ describe("a modal dialog (the owner, 2026-10-11)", () => {
       ),
     );
     const buttons = [
-      ...(mounted.container.querySelector("dialog")?.querySelectorAll("button") ?? []),
+      ...(mounted.container
+        .querySelector("dialog")
+        ?.querySelectorAll<HTMLElement>("button, [role=button]") ?? []),
     ];
     expect(
       buttons.map((button) => button.getAttribute("aria-label") ?? button.textContent),
     ).toEqual(["inside", "Done"]);
     expect(buttons[1]?.closest("footer")).not.toBeNull();
+    // A button by role, not a <button>: on a Fire TV's Silk a key focusing a <button> over a long
+    // list lays the page out, 0.6 s (the owner, 2026-12-13; idiosyncrasies.md).
+    expect([buttons[1]?.tagName, buttons[1]?.getAttribute("role")]).toEqual(["DIV", "button"]);
     await fire(buttons[1], new MouseEvent("click", { bubbles: true }));
     expect(onClose).toHaveBeenCalledOnce();
     mounted.unmount();

@@ -149,7 +149,9 @@ describe("Report a problem (D524 §2)", () => {
     );
     expect(sent?.querySelector("textarea")).toBeNull();
     expect(
-      [...(sent?.querySelectorAll(".modal-dialog__foot button") ?? [])].map((b) => b.textContent),
+      [...(sent?.querySelectorAll(".modal-dialog__foot :is(button, [role=button])") ?? [])].map(
+        (b) => b.textContent,
+      ),
     ).toEqual(["Done"]);
   });
 

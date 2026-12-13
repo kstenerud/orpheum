@@ -19,13 +19,9 @@ export const enNavigation = {
   },
   magnification: {
     open: "Display",
-    label: "Poster magnification",
-    field: "Magnification, in percent",
-    unit: "%",
-    automatic: "{{percent}}%, this device's own",
-    set: "{{percent}}%",
-    smaller: "{{step}}% smaller",
-    larger: "{{step}}% larger",
+    label: "Poster size",
+    smaller: "Smaller posters",
+    larger: "Larger posters",
     default: "Default",
   },
   libraryConfigure: {

@@ -5,14 +5,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   applyMagnificationHere,
-  automaticMagnificationOf,
+  automaticMagnification,
   chooseMagnification,
-  leastMagnification,
+  deviceKindHere,
   magnificationChoice,
   magnificationInEffect,
   magnificationKey,
-  magnificationStep,
-  mostMagnification,
+  postersARowHere,
+  postersARowOf,
+  posterWidth,
   televisionPageMargin,
 } from "./magnification.ts";
 
@@ -20,77 +21,196 @@ import {
 const fireTvAgent =
   "Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/112.3.1 like Chrome/112.0.5615.213 Safari/537.36";
 
+/** The four properties a television sets for the text under a poster (tokens.css). */
+const captionProperties = [
+  "--poster-caption-least",
+  "--poster-caption-own",
+  "--poster-caption-most",
+  "--poster-caption-share",
+];
+
+/**
+ * A device: its screen width by height in CSS px, its main pointer a finger's or not, and its page
+ * as wide as pageWidth (a television's reference). Undone by the afterEach.
+ */
+function device(options: {
+  readonly screen: readonly [number, number];
+  readonly isCoarse?: boolean;
+  readonly isTelevision?: boolean;
+  readonly pageWidth?: number;
+}): void {
+  const [width, height] = options.screen;
+  vi.stubGlobal("screen", { width, height });
+  const isCoarse = options.isCoarse === true;
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: isCoarse && query === "(pointer: coarse)",
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  if (options.isTelevision === true) {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(fireTvAgent);
+  }
+  if (options.pageWidth !== undefined) {
+    Object.defineProperty(document.documentElement, "clientWidth", {
+      configurable: true,
+      value: options.pageWidth,
+    });
+  }
+}
+
+/** The poster width the root is drawn at. */
+function rootPosterWidth(): string {
+  return document.documentElement.style.getPropertyValue("--poster-width");
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.clear();
-  document.documentElement.style.removeProperty("--poster-magnification");
+  Reflect.deleteProperty(document.documentElement, "clientWidth");
+  document.documentElement.removeAttribute("style");
 });
 
-describe("a device's magnification (the owner, 2026-12-12)", () => {
-  it("is set from 50% to 200%, 5% a step (the owner, 2026-12-13)", () => {
-    expect([leastMagnification, mostMagnification, magnificationStep]).toEqual([50, 200, 5]);
-    for (const percent of [50, 85, 200]) {
-      chooseMagnification(percent);
-      expect(magnificationChoice()).toBe(percent);
-      expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe(
-        String(percent / 100),
-      );
-    }
+describe("a device's posters a row (the owner, 2026-12-13)", () => {
+  it("knows a television by its browser, a computer by its pointer, and a phone from a tablet by its screen's short side", () => {
+    device({ screen: [1920, 1080], isTelevision: true });
+    expect(deviceKindHere()).toBe("television");
+    vi.restoreAllMocks();
+    device({ screen: [390, 844] });
+    expect(deviceKindHere()).toBe("desktop");
+    device({ screen: [390, 844], isCoarse: true });
+    expect(deviceKindHere()).toBe("phone");
+    device({ screen: [844, 390], isCoarse: true });
+    expect(deviceKindHere()).toBe("phone");
+    device({ screen: [599, 900], isCoarse: true });
+    expect(deviceKindHere()).toBe("phone");
+    device({ screen: [600, 900], isCoarse: true });
+    expect(deviceKindHere()).toBe("tablet");
+    device({ screen: [1280, 800], isCoarse: true });
+    expect(deviceKindHere()).toBe("tablet");
   });
 
-  it("is 100% on a device that is no television, its person having chosen none", () => {
+  it("offers each kind of device its own range, and its own count until its person chooses", () => {
+    expect(postersARowOf).toEqual({
+      phone: { fewest: 2, own: 3, most: 5 },
+      tablet: { fewest: 3, own: 5, most: 8 },
+      television: { fewest: 4, own: 7, most: 11 },
+      desktop: { fewest: 5, own: 9, most: 14 },
+    });
+    device({ screen: [390, 844], isCoarse: true });
+    expect(postersARowHere()).toBe(postersARowOf.phone);
     expect(magnificationChoice()).toBe("automatic");
-    expect(magnificationInEffect()).toBe(100);
-    expect(automaticMagnificationOf.other).toBe(100);
+    expect([automaticMagnification(), magnificationInEffect()]).toEqual([3, 3]);
+    device({ screen: [1920, 1080] });
+    expect([automaticMagnification(), magnificationInEffect()]).toEqual([9, 9]);
+    device({ screen: [1920, 1080], isTelevision: true });
+    expect([automaticMagnification(), magnificationInEffect()]).toEqual([7, 7]);
   });
 
-  it("is 80% on a television, its person having chosen none", () => {
-    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(fireTvAgent);
-    expect(magnificationInEffect()).toBe(80);
-    applyMagnificationHere();
-    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("0.8");
-  });
-
-  it("gives a television's page a side margin of a share of its width, whatever its magnification (D692)", () => {
-    const root = document.createElement("div");
-    applyMagnificationHere(root);
-    expect(root.style.getPropertyValue("--space-page")).toBe("");
-    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(fireTvAgent);
-    applyMagnificationHere(root);
-    expect(root.style.getPropertyValue("--space-page")).toBe("3vw");
-    expect(televisionPageMargin).toBe("3vw");
-  });
-
-  it("keeps a choice in the browser, which the page's start draws at", () => {
-    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(fireTvAgent);
-    chooseMagnification(125);
-    expect(localStorage.getItem(magnificationKey)).toBe("125");
-    // A new page, its root as yet undrawn, reads the choice at its start.
-    document.documentElement.style.removeProperty("--poster-magnification");
-    applyMagnificationHere();
-    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("1.25");
-  });
-
-  it("draws the page at a choice at once, and goes back to the device's own as automatic is chosen", () => {
-    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(fireTvAgent);
-    chooseMagnification(70);
-    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("0.7");
-    chooseMagnification("automatic");
-    expect(localStorage.getItem(magnificationKey)).toBeNull();
-    expect(magnificationChoice()).toBe("automatic");
-    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("0.8");
-  });
-
-  it("takes a kept value it does not offer as automatic", () => {
-    localStorage.setItem(magnificationKey, "300");
-    expect(magnificationChoice()).toBe("automatic");
-    expect(magnificationInEffect()).toBe(100);
-  });
-
-  it("takes a kept value under the least, or no whole percent, as automatic, so no page is drawn too small to read", () => {
-    for (const kept of ["45", "5", "0", "82.5", "small", ""]) {
+  it("takes a kept count outside this device's range, or no whole number, as automatic", () => {
+    device({ screen: [390, 844], isCoarse: true });
+    for (const kept of ["1", "6", "14", "2.5", "small", ""]) {
       localStorage.setItem(magnificationKey, kept);
       expect(magnificationChoice()).toBe("automatic");
     }
+    for (const count of [2, 5]) {
+      localStorage.setItem(magnificationKey, String(count));
+      expect(magnificationChoice()).toBe(count);
+    }
+    device({ screen: [1920, 1080] });
+    for (const [kept, choice] of [
+      ["4", "automatic"],
+      ["5", 5],
+      ["14", 14],
+      ["15", "automatic"],
+    ] as const) {
+      localStorage.setItem(magnificationKey, kept);
+      expect(magnificationChoice()).toBe(choice);
+    }
+  });
+
+  it("draws a poster as wide as the count across the desktop's screen gives, whatever its window's width", () => {
+    device({ screen: [1920, 1080] });
+    vi.stubGlobal("innerWidth", 700);
+    applyMagnificationHere();
+    // 1920 less a 2rem margin, a 4rem gutter and eight 0.75rem gaps, over nine.
+    expect(rootPosterWidth()).toBe("192px");
+    expect(posterWidth(9, "desktop", 16)).toBe(192);
+    expect(posterWidth(14, "desktop", 16)).toBe(119);
+  });
+
+  it("draws a phone's posters by its short side, so a phone turned keeps their size", () => {
+    device({ screen: [390, 844], isCoarse: true });
+    applyMagnificationHere();
+    expect(rootPosterWidth()).toBe("100px");
+    device({ screen: [844, 390], isCoarse: true });
+    applyMagnificationHere();
+    expect(rootPosterWidth()).toBe("100px");
+    device({ screen: [800, 1280], isCoarse: true });
+    applyMagnificationHere();
+    expect(rootPosterWidth()).toBe("132px");
+  });
+
+  it("draws a television's posters by its page's width, less a margin of a share of it", () => {
+    device({ screen: [1920, 1080], isTelevision: true, pageWidth: 960 });
+    applyMagnificationHere();
+    expect(rootPosterWidth()).toBe("113px");
+    expect([posterWidth(8, "television", 16), posterWidth(11, "television", 16)]).toEqual([97, 67]);
+    expect(posterWidth(4, "television", 16)).toBe(207);
+  });
+
+  it("draws the posters again as the window is resized", () => {
+    device({ screen: [1920, 1080] });
+    applyMagnificationHere();
+    expect(rootPosterWidth()).toBe("192px");
+    device({ screen: [1280, 1024] });
+    globalThis.dispatchEvent(new Event("resize"));
+    expect(rootPosterWidth()).toBe("120px");
+  });
+
+  it("gives a television's page a side margin of a share of its width and its caption's sizes, and takes them back elsewhere (D692)", () => {
+    const root = document.createElement("div");
+    device({ screen: [1920, 1080], isTelevision: true, pageWidth: 960 });
+    applyMagnificationHere(root);
+    expect(root.style.getPropertyValue("--space-page")).toBe("3vw");
+    expect(televisionPageMargin).toBe("3vw");
+    expect(captionProperties.map((name) => root.style.getPropertyValue(name))).toEqual([
+      "0.6875rem",
+      "1.125rem",
+      "1.5rem",
+      "0.16",
+    ]);
+    vi.restoreAllMocks();
+    device({ screen: [1920, 1080] });
+    applyMagnificationHere(root);
+    expect(root.style.getPropertyValue("--space-page")).toBe("");
+    expect(captionProperties.map((name) => root.style.getPropertyValue(name))).toEqual([
+      "",
+      "",
+      "",
+      "",
+    ]);
+  });
+
+  it("keeps a choice in the browser, which the page's start draws at", () => {
+    device({ screen: [1920, 1080] });
+    chooseMagnification(14);
+    expect(localStorage.getItem(magnificationKey)).toBe("14");
+    expect(localStorage.getItem("orpheum.postersARow")).toBe("14");
+    // A new page, its root as yet undrawn, reads the choice at its start.
+    document.documentElement.style.removeProperty("--poster-width");
+    applyMagnificationHere();
+    expect(rootPosterWidth()).toBe("119px");
+  });
+
+  it("draws the page at a choice at once, and goes back to the device's own as automatic is chosen", () => {
+    device({ screen: [1920, 1080] });
+    chooseMagnification(5);
+    expect(rootPosterWidth()).toBe("355px");
+    chooseMagnification("automatic");
+    expect(localStorage.getItem(magnificationKey)).toBeNull();
+    expect(magnificationChoice()).toBe("automatic");
+    expect(rootPosterWidth()).toBe("192px");
   });
 });

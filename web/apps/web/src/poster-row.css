@@ -38,10 +38,7 @@
 .poster-row {
   content-visibility: auto;
   contain-intrinsic-block-size: auto
-    calc(
-      (var(--size-poster-min) * 1.5 + 3rem) * var(--poster-magnification) + var(--focus-ring-room) +
-        var(--space-2)
-    );
+    calc(var(--poster-width) * 1.5 + 3rem + var(--focus-ring-room) + var(--space-2));
   --poster-row-fade: var(--space-6);
   display: flex;
   gap: var(--space-3);
@@ -75,7 +72,7 @@
 }
 
 .poster-row > .poster-card {
-  width: calc(var(--size-poster-min) * var(--poster-magnification));
+  width: var(--poster-width);
   flex: none;
   scroll-snap-align: start;
 }

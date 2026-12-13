@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { JSX } from "react";
 
 import { Browse, type BrowseKind } from "./browse.tsx";
@@ -26,14 +26,25 @@ const nothingListed = {
 
 describe("the gear of a page of posters (D694 §3)", () => {
   let mounted: Mounted | undefined;
+  /** A computer's 1920-pixel screen and mouse: nine posters a row its own. */
+  beforeEach(() => {
+    vi.stubGlobal("screen", { width: 1920, height: 1080 });
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  });
   afterEach(() => {
+    vi.unstubAllGlobals();
     mounted?.unmount();
     mounted = undefined;
     localStorage.clear();
-    document.documentElement.style.removeProperty("--poster-magnification");
+    document.documentElement.removeAttribute("style");
   });
 
-  /** Opens page's gear and steps the magnification down once; the root's size after it. */
+  /** Opens page's gear and makes the posters smaller once; the root's poster width after it. */
   async function steppedDownOn(page: JSX.Element): Promise<string> {
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
@@ -43,18 +54,19 @@ describe("the gear of a page of posters (D694 §3)", () => {
     const { container } = mounted;
     await settleUntil(() => buttonNamed(container, "Display") !== undefined);
     await click(buttonNamed(container, "Display"));
-    await settleUntil(() => container.querySelector("dialog .stepper") !== null);
-    await click(buttonNamed(container, "5% smaller"));
-    return document.documentElement.style.getPropertyValue("--poster-magnification");
+    await settleUntil(() => buttonNamed(container, "Smaller posters") !== undefined);
+    await click(buttonNamed(container, "Smaller posters"));
+    return document.documentElement.style.getPropertyValue("--poster-width");
   }
 
-  it("is on Home, and sets this device's magnification", async () => {
-    expect(await steppedDownOn(<Home />)).toBe("0.95");
-    expect(localStorage.getItem(magnificationKey)).toBe("95");
+  // Ten a row across the screen: 1920 less a 2rem margin, a 4rem gutter and nine 0.75rem gaps.
+  it("is on Home, and sets this device's posters a row", async () => {
+    expect(await steppedDownOn(<Home />)).toBe("171px");
+    expect(localStorage.getItem(magnificationKey)).toBe("10");
   });
 
   it.each<BrowseKind>(["film", "series"])("is on the page of every %s", async (kind) => {
-    expect(await steppedDownOn(<Browse kind={kind} state={{}} />)).toBe("0.95");
+    expect(await steppedDownOn(<Browse kind={kind} state={{}} />)).toBe("171px");
   });
 
   // The owner, 2026-12-13: "The gear is placed too close to the sort and filter gadget, and the

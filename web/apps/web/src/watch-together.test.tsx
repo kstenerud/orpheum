@@ -211,9 +211,11 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
     const footOf = (): string[] =>
-      [...document.querySelectorAll("dialog:not([data-replaced]) .modal-dialog__foot button")].map(
-        (each) => each.textContent,
-      );
+      [
+        ...document.querySelectorAll(
+          "dialog:not([data-replaced]) .modal-dialog__foot :is(button, [role=button])",
+        ),
+      ].map((each) => each.textContent);
     await click(buttonWithText(mounted.container, "Invite someone"));
     // It replaces the Watch Together dialog it opened from, which waits under it (D538 §3).
     expect(

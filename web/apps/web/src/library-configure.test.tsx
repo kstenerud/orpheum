@@ -7,6 +7,7 @@ import type { components } from "@orpheum/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { LibraryConfigure } from "./library-configure.tsx";
+import { automaticMagnification, magnificationKey } from "./magnification.ts";
 import { MeContext } from "./signed-in-me.ts";
 import {
   click,
@@ -139,14 +140,27 @@ describe("a library's Configure (the owner, 2026-10-27; D349 §8, D366 §5)", ()
     expect(puts(heard)).toEqual([{ leftOutLibraryIds: [2, 1] }]);
   });
 
-  it("sets this device's magnification too, as every page of posters' gear does (D694 §3)", async () => {
+  it("sets this device's posters a row too, as every page of posters' gear does (D694 §3)", async () => {
     const page = await configured(library(1, "Films", "film"));
+    const before = document.documentElement.style.getPropertyValue("--poster-width");
     await click(
-      page.querySelector<HTMLElement>('dialog :is(button, [role=button])[aria-label="5% smaller"]'),
+      page.querySelector<HTMLElement>(
+        'dialog :is(button, [role=button])[aria-label="Smaller posters"]',
+      ),
     );
-    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("0.95");
+    expect(localStorage.getItem(magnificationKey)).toBe(String(automaticMagnification() + 1));
+    expect(document.documentElement.style.getPropertyValue("--poster-width")).not.toBe(before);
     localStorage.clear();
-    document.documentElement.style.removeProperty("--poster-magnification");
+    document.documentElement.removeAttribute("style");
+  });
+
+  it("closes by the Done at its foot, which is a button by role (the owner, 2026-12-13)", async () => {
+    const page = await configured(library(1, "Films", "film"));
+    const done = page.querySelector<HTMLElement>("dialog footer [role='button']");
+    expect(done?.textContent).toBe("Done");
+    await click(done);
+    await settleUntil(() => page.querySelector("dialog") === null);
+    expect(page.querySelector("dialog")).toBeNull();
   });
 
   it("shows a library left out of Films unchecked, and puts it back in when checked", async () => {

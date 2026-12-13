@@ -17,6 +17,7 @@ import { caretOf, isArrowTheElements, isFocusTarget } from "./focus-engine.ts";
 import { guardFormsOk } from "./form-ok.ts";
 import { createContainerMemory, type ContainerMemory } from "./focus-memory.ts";
 import { moveFocus, pressFocused } from "./focus-navigation.ts";
+import { isOnTelevision } from "./input-mode.ts";
 import {
   commandOf,
   isDirection,
@@ -304,6 +305,18 @@ function isRangesVertical(command: Command): boolean {
   );
 }
 
+/**
+ * Whether command is an arrow on a television, which the layer keeps from the browser even where it
+ * found nowhere to go: Silk's own spatial navigation, given the key, looks through the whole page
+ * for a place, laying out every poster a long list was skipping, and after the posters' size was
+ * changed, every one anew: Up at the banner's top over Films' 335 posters took 0.6 s, and 12.7 s
+ * after a change, the remote's presses queueing behind it (the owner, 2026-12-13; idiosyncrasies.md).
+ * The layer scrolls a page itself (focus-navigation.ts), so nothing of the browser's is missed.
+ */
+function isTelevisionsDeadEnd(command: Command): boolean {
+  return isDirection(command) && isOnTelevision();
+}
+
 /** Offers detail at what has focus; whether something acted on it, the layer by default included. */
 type Offer = (detail: CommandDetail) => boolean;
 
@@ -344,7 +357,11 @@ function listenToKeys(offer: Offer): () => void {
       event.preventDefault();
       return;
     }
-    if (offer({ command, source: "key", hold }) || isRangesVertical(command)) {
+    if (
+      offer({ command, source: "key", hold }) ||
+      isRangesVertical(command) ||
+      isTelevisionsDeadEnd(command)
+    ) {
       event.preventDefault();
     }
   };

@@ -57,37 +57,29 @@ describe("the films' grid at a Fire TV's page in Silk", () => {
     ).toBeGreaterThanOrEqual(ringRoom);
   });
 
-  // The owner, 2026-12-13: "The magnification is applying it to the whole page. I wanted it to only
-  // affect the posters + text under them" (D696).
-  it("draws its posters and the names under them by the poster magnification, and nothing else of the page", async () => {
-    await page.viewport(960, 480);
-    walking = await mountApp(walkServices(filmsOnly));
-    await expect.poll(() => isDrawn(".poster-grid .poster-card__link")).toBe(true);
-    const sizeOf = (selector: string): number => {
-      const element = document.querySelector(selector);
-      return element === null ? 0 : Number.parseFloat(getComputedStyle(element).fontSize);
-    };
-    const across = (): number => {
-      const items = [...document.querySelectorAll<HTMLElement>(".poster-grid > li")];
-      const firstRowTop = items[0]?.getBoundingClientRect().top;
-      return items.filter((item) => item.getBoundingClientRect().top === firstRowTop).length;
-    };
-    const before = {
-      name: sizeOf(".poster-card__name"),
-      root: sizeOf("html"),
-      rail: sizeOf(".alphabet-rail"),
-      banner: boxOf(".app-shell__banner").height,
-    };
-    expect(across()).toBe(6);
-    document.documentElement.style.setProperty("--poster-magnification", "0.5");
+  it("draws each poster at the device's width whatever the grid's, the room to spare between them", async () => {
+    document.documentElement.style.setProperty("--poster-width", "100px");
     try {
-      await expect.poll(across).toBeGreaterThanOrEqual(11);
-      expect(sizeOf(".poster-card__name")).toBeCloseTo(before.name / 2, 1);
-      expect(sizeOf("html")).toBe(before.root);
-      expect(sizeOf(".alphabet-rail")).toBe(before.rail);
-      expect(boxOf(".app-shell__banner").height).toBe(before.banner);
+      // The Fire TV's page last, as the tests after this one lay it.
+      for (const [width, height] of [
+        [1100, 480],
+        [960, 480],
+      ] as const) {
+        await page.viewport(width, height);
+        walking?.unmount();
+        walking = await mountApp(walkServices(filmsOnly));
+        await expect.poll(() => isDrawn(".poster-grid .poster-card__link")).toBe(true);
+        const tracks = gridTracks();
+        expect(new Set(tracks), `${String(width)} pixels wide`).toEqual(new Set(["100px"]));
+        // The first at the grid's start and the last at its end, the spare room shared between.
+        const grid = boxOf(".poster-grid");
+        const [first, second, last] = firstRowEnds();
+        expect(Math.abs(first.left - grid.left - (grid.right - last.right))).toBeLessThanOrEqual(1);
+        const step = second.left - first.left;
+        expect(Math.abs(step - (grid.width - 100) / (tracks.length - 1))).toBeLessThanOrEqual(1);
+      }
     } finally {
-      document.documentElement.style.removeProperty("--poster-magnification");
+      document.documentElement.style.removeProperty("--poster-width");
     }
   });
 
@@ -216,25 +208,6 @@ describe("the films' grid at a Fire TV's page in Silk", () => {
     }
   });
 
-  it("fits three posters a row on a phone, down to 360 pixels wide (the owner, 2026-10-27)", async () => {
-    for (const [width, height] of [
-      [412, 915],
-      [393, 852],
-      [360, 780],
-    ] as const) {
-      await page.viewport(width, height);
-      walking?.unmount();
-      walking = await mountApp(walkServices(filmsOnly));
-      await expect.poll(() => isDrawn(".poster-grid .poster-card__link")).toBe(true);
-      const items = [...document.querySelectorAll<HTMLElement>(".poster-grid > li")];
-      const firstRowTop = items[0]?.getBoundingClientRect().top;
-      const across = items.filter(
-        (item) => item.getBoundingClientRect().top === firstRowTop,
-      ).length;
-      expect(across, `${String(width)} pixels wide`).toBe(3);
-    }
-  });
-
   it("runs the rail from under the banner to the window's bottom, its letters on it, unmoved as the list scrolls", async () => {
     for (const [width, height] of [
       [960, 480],
@@ -295,6 +268,28 @@ describe("the films' grid at a Fire TV's page in Silk", () => {
     expect(onADesktop).toBeGreaterThan(onTheStick * 1.5);
   });
 });
+
+/** The grid's tracks as the browser lays them, each one's width. */
+function gridTracks(): string[] {
+  const grid = document.querySelector(".poster-grid");
+  if (grid === null) {
+    throw new Error("the page has no .poster-grid");
+  }
+  return getComputedStyle(grid).gridTemplateColumns.split(" ");
+}
+
+/** Where the first, second and last posters of the grid's first row stand. */
+function firstRowEnds(): [DOMRect, DOMRect, DOMRect] {
+  const row = [...document.querySelectorAll<HTMLElement>(".poster-grid > li")]
+    .map((item) => item.getBoundingClientRect())
+    .filter((item, _index, all) => item.top === all[0]?.top);
+  const [first, second] = row;
+  const last = row.at(-1);
+  if (first === undefined || second === undefined || last === undefined) {
+    throw new Error("the grid's first row has fewer than two posters");
+  }
+  return [first, second, last];
+}
 
 /** Where the alphabet rail sticks under the banner as the page scrolls, in pixels from the top. */
 function stickingTop(): number {

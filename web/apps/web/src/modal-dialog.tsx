@@ -5,6 +5,7 @@ import "./modal-dialog.css";
 import { use, useId, useRef, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ButtonByRole } from "./button-by-role.tsx";
 import { ActionRowFrame } from "./action-row.tsx";
 import { confirmArrivalIn, useReplacesTheOneUnder } from "./dialog-replacing.ts";
 import { useLatest } from "./latest.ts";
@@ -168,9 +169,5 @@ function DialogParts(props: {
  */
 export function DialogClose(props: { readonly onClose: () => void }): JSX.Element {
   const { t } = useTranslation();
-  return (
-    <button type="button" onClick={props.onClose}>
-      {t("dialog.done")}
-    </button>
-  );
+  return <ButtonByRole onClick={props.onClose}>{t("dialog.done")}</ButtonByRole>;
 }

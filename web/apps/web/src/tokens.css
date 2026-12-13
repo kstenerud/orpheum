@@ -132,10 +132,27 @@
   --size-film-least: 7.5rem;
   --size-poster-min: 6.75rem;
 
-  /* This device's poster magnification (magnification.ts sets it on the root): the factor a poster's
-     width and the text under it are drawn by, and nothing else of the page (D696). */
-  --poster-magnification: 1;
-  --font-size-poster-caption: calc(var(--font-size-small) * var(--poster-magnification));
+  /* A poster's width (magnification.ts sets it on the root, from this device's posters a row), and
+     the text under it: a tenth of the width, never under the device's own size nor over its most.
+     Where posters are narrower than the device's own count makes them, the own size shrinks with
+     them, by its share of the width, down to a least: a television sets the three, so its text
+     shrinks from eight posters a row on (the owner, 2026-12-13). */
+  --poster-width: var(--size-poster-min);
+  --poster-caption-least: 0.75rem;
+  --poster-caption-own: 0.75rem;
+  --poster-caption-most: 1.125rem;
+  --poster-caption-share: 0.1;
+  --font-size-poster-caption: min(
+    var(--poster-caption-most),
+    max(
+      calc(var(--poster-width) * 0.1),
+      clamp(
+        var(--poster-caption-least),
+        calc(var(--poster-width) * var(--poster-caption-share)),
+        var(--poster-caption-own)
+      )
+    )
+  );
   --size-reading: 42rem;
   /*
    * A page's widest, its gutter included (Page, page.tsx; D538 §1): wider than this, a page's lines

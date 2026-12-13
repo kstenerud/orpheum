@@ -24,9 +24,9 @@ export const enDevices = {
       making: "The server is making the test clip. This page shows it once it is ready.",
     },
     magnification: {
-      heading: "Magnification",
+      heading: "Poster size",
       explain:
-        "How large this device draws posters and the text under them, and nothing else. Smaller fits more on the screen. Unless you choose, a TV draws them at {{television}}% and other devices at {{other}}%. Kept in this browser.",
+        "How large this device draws posters and the text under them, and nothing else. Smaller posters fit more in a row. Kept in this browser.",
     },
     subtitleStyle: {
       heading: "Subtitle style",

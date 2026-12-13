@@ -162,26 +162,44 @@ describe("the This device page", () => {
     expect(chosenOkButton()).toBeUndefined();
   });
 
-  it("draws the whole page at the magnification chosen at once, automatic's shown until chosen (the owner, 2026-12-12)", async () => {
+  it("draws the whole page at the posters a row chosen at once, the device's own until chosen (the owner, 2026-12-13)", async () => {
+    // A computer's 1920-pixel screen and mouse: nine posters a row its own.
+    vi.stubGlobal("screen", { width: 1920, height: 1080 });
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
     chooseMagnification("automatic");
     const services = servedBy({ ...me, "GET /me/devices": [200, { devices: [laptop] }] });
     services.session.signIn("token");
     mounted = await mount(withServices(<ThisDevice />, services));
     const { container } = mounted;
-    const field = (): string | undefined =>
-      container.querySelector<HTMLInputElement>(".stepper input")?.value;
-    expect(container.textContent).toContain("Magnification");
-    expect(field()).toBe("100");
-    expect(container.textContent).toContain("100%, this device's own");
-    await click(buttonNamed(container, "5% smaller"));
-    await click(buttonNamed(container, "5% smaller"));
-    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("0.9");
-    expect(localStorage.getItem(magnificationKey)).toBe("90");
-    expect(field()).toBe("90");
+    const posterWidth = (): string =>
+      document.documentElement.style.getPropertyValue("--poster-width");
+    const heading = [...container.querySelectorAll("h2")].find(
+      (each) => each.textContent === "Poster size",
+    );
+    expect(heading?.nextElementSibling?.nextElementSibling).toBe(
+      buttonNamed(container, "Smaller posters")?.parentElement,
+    );
+    expect(heading?.nextElementSibling?.textContent).toBe(
+      "How large this device draws posters and the text under them, and nothing else. Smaller posters fit more in a row. Kept in this browser.",
+    );
+    expect(posterWidth()).toBe("192px");
+    expect(buttonWithText(container, "Default")?.getAttribute("aria-disabled")).toBe("true");
+    await click(buttonNamed(container, "Smaller posters"));
+    await click(buttonNamed(container, "Smaller posters"));
+    // Eleven across 1920 less a 2rem margin, a 4rem gutter and ten 0.75rem gaps.
+    expect(posterWidth()).toBe("154px");
+    expect(localStorage.getItem(magnificationKey)).toBe("11");
+    expect(buttonWithText(container, "Default")?.getAttribute("aria-disabled")).not.toBe("true");
     await click(buttonWithText(container, "Default"));
-    expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("1");
+    expect(posterWidth()).toBe("192px");
     expect(localStorage.getItem(magnificationKey)).toBeNull();
-    expect(field()).toBe("100");
+    vi.unstubAllGlobals();
+    document.documentElement.removeAttribute("style");
   });
 
   it("keeps this device's own subtitle style, the built-in one shown until chosen (D658 §2, §3)", async () => {

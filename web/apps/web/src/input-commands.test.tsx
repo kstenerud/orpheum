@@ -89,6 +89,32 @@ describe("the input layer", () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
+  // Silk's own spatial navigation, given an arrow the layer found nowhere to go by, laid out every
+  // poster of a long list: 12.7 s (the owner, 2026-12-13; idiosyncrasies.md).
+  it("keeps an arrow that finds nowhere to go from a television's browser, and leaves it to another's", () => {
+    const lone = document.createElement("button");
+    lone.textContent = "alone";
+    document.body.append(lone);
+    lone.focus();
+    const elsewhere = press("ArrowUp");
+    expect(document.activeElement).toBe(lone);
+    expect(elsewhere.defaultPrevented).toBe(false);
+    const agent = vi
+      .spyOn(navigator, "userAgent", "get")
+      .mockReturnValue(
+        "Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/112.3.1 like Chrome/112.0.5615.213 Safari/537.36",
+      );
+    try {
+      for (const key of ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]) {
+        const onTelevision = press(key);
+        expect(document.activeElement, key).toBe(lone);
+        expect(onTelevision.defaultPrevented, key).toBe(true);
+      }
+    } finally {
+      agent.mockRestore();
+    }
+  });
+
   it("never leaves Down to a range with nothing below it, which would step its value back (the Fire TV's scrub bar, 2026-10-29)", () => {
     const scrub = document.createElement("input");
     scrub.type = "range";

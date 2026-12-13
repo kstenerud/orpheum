@@ -346,7 +346,8 @@ describe("the player's For testers", () => {
     expect(note()?.closest("[hidden]")).toBeNull();
     // Its tools too: the debug link's, kept beside the notes (play.tsx's UnderThePlayer).
     expect(dialog.querySelector(".for-testers")?.childElementCount).toBeGreaterThan(1);
-    const close = [...dialog.querySelectorAll("button")].find(
+    // Done is a button by role (DialogClose; the owner, 2026-12-13).
+    const close = [...dialog.querySelectorAll("button, [role=button]")].find(
       (each) => each.textContent === "Done",
     );
     await fire(close ?? null, new MouseEvent("click", { bubbles: true }));

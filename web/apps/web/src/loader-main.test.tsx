@@ -16,8 +16,16 @@ const { asked } = vi.hoisted(() => {
   meta("orpheum-discovery-client-api", "https://api.discovery.example/client/v1");
   meta("orpheum-client-origins", "https://{core}.client.example");
   meta("orpheum-loader-origin", "https://loader.example");
-  // The magnification this device's person chose (magnification.ts, the owner, 2026-12-12).
-  localStorage.setItem("orpheum.magnification", "125");
+  // The posters a row this device's person chose (magnification.ts, the owner, 2026-12-13), on a
+  // computer's 1920-pixel screen.
+  localStorage.setItem("orpheum.postersARow", "12");
+  vi.stubGlobal("screen", { width: 1920, height: 1080 });
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
   const root = document.createElement("div");
   root.id = "root";
   document.body.append(root);
@@ -51,8 +59,9 @@ it("sends the loader's failures to Connect's client API, as a stranger's (D591 Â
   });
 });
 
-it("draws its pages at the magnification chosen on this device, and keeps the choice (the owner, 2026-12-12)", () => {
-  expect(document.documentElement.style.getPropertyValue("--poster-magnification")).toBe("1.25");
+it("draws its pages at the posters a row chosen on this device, and keeps the choice (the owner, 2026-12-13)", () => {
+  // Twelve across 1920 less a 2rem margin, a 4rem gutter and eleven 0.75rem gaps.
+  expect(document.documentElement.style.getPropertyValue("--poster-width")).toBe("141px");
   // The page at the loader's own origin has removed every key it does not own by now.
-  expect(localStorage.getItem("orpheum.magnification")).toBe("125");
+  expect(localStorage.getItem("orpheum.postersARow")).toBe("12");
 });
