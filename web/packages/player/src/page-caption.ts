@@ -4,6 +4,7 @@ import type { PlacedLine, SimpleLines } from "./subtitle-styling.ts";
 import { earliest, waitForTimeOf, type TimeWake } from "./video-time-wait.ts";
 import { stepAtOrAfter } from "./animation-clock.ts";
 import { movedAt } from "./line-move.ts";
+import { sizeShape } from "./line-shape.ts";
 import { ranAt } from "./line-run.ts";
 import { cssRotationOf, degreesAt, isTurning, turnedBoxOf, type LineTurn } from "./line-turn.ts";
 import {
@@ -258,6 +259,9 @@ function sizedAtPoint(
   style.width = "max-content";
   style.maxWidth = `${String(shown.width)}px`;
   style.fontSize = `${String(shown.fontSize)}px`;
+  if (line.shape !== undefined) {
+    sizeShape(line.shape.element, line.shape.drawn, shown);
+  }
   return { width: line.element.offsetWidth, height: line.element.offsetHeight };
 }
 

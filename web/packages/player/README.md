@@ -609,6 +609,10 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   `joinedRuns` in `src/line-run.ts`, `PlacedLine`'s `run`): a sign set one frame of the film at a
   time keeps one element through its cues (`isLineOf` in `src/page-caption-lines.ts`), stepped
   along the run's points by the browser (`placedChangeOf`), by the run's start. `line-run.test.ts`.
+- **Simple fades a line by its alpha's transform, draws a line of unseen words for its edge, and
+  draws a plain drawing** (D706; `transformFadeOf` in `src/line-fade.ts`, `simpleLinesOf`,
+  `lineShapeOf` in `src/line-shape.ts`): a drawing with a curve or a second figure, and one not
+  placed, is left out. `line-fade.test.ts`, `line-edge.test.ts`, `line-shape.test.ts`.
 - **Simple lights a karaoke line syllable by syllable, each whole at its start** (`LineLook`'s
   `karaoke` in `src/subtitle-colours.ts`, `src/karaoke-caption.ts`, D656 §2–3): `\k`, `\K`, `\kf`
   and `\ko` each start a syllable at the clock and add their centiseconds to it, `\kt` sets it, and

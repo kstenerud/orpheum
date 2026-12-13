@@ -38709,3 +38709,61 @@ what's easy to implement and actually sees use in the wild."
 `web/packages/player/src/caption-edge.ts`, `drawLineParts` in
 `web/packages/player/src/caption-runs.ts`. §4 is a direction and not built as code. The owner has
 not looked yet.
+
+## D706 — Simple fades a line by its alpha's transform, draws a line of unseen words for its edge, and draws a plain drawing, amending D653 and D654
+
+The owner, 2026-12-13, of the subtitle trial on a Fire TV stick: "step 12 fade just jumps in, no
+fade. Turns red and grows does neither. step 13 sweep doesn't progressively fill, it just fills the
+whole word. 15: the box doesn't show. layered sign doesn't show the blue outline." The lead proposed
+building three of the five and measuring two on a stick first; the owner: "agreed on all 5." Each is
+of the kind D705 §4 says Simple takes: light for a weak device to draw, and used in the wild.
+
+1. **A line whose alpha a transform changes over a time fades over that time**, amending D654, which
+   blinked it on at the transform's start: in over its first such transform, and out over its
+   second, to the alphas they name, as a `\fade` would, by the same change of `opacity` the browser
+   animates (D689, D699). Its window stays D654's. A transform that takes no time still blinks, and a
+   line with a fade tag keeps that fade.
+2. **A line whose words alone are unseen (`\1a&HFF&`) and whose edge has a width is drawn for its
+   edge**, amending D654, which left it out as never seen: the lower layer of a sign set in layers,
+   whose wide edge in another colour stands round the upper layer's words. One unseen whole
+   (`\alpha&HFF&`), and one with no edge, are left out as before. The edge's `\blur` is not read:
+   D703's edge is soft at its rim already.
+3. **A plain drawing is drawn**, amending D653, which left every drawing out: one figure of straight
+   sides (`m`, `l`), down and right of its own zero point, in a line placed by `\pos` or `\move`,
+   as a block of the line's colour cut to the figure, sized by its `\p` scale and the line's
+   `\fscx` and `\fscy`. A drawing with a curve, a second figure or a corner up or left of its
+   zero, and one not placed, are left out as before: a curve wants a path the page would lay out,
+   and where libass stands a drawing that reaches left of its zero was not looked up.
+4. **Measured first, on the lead's Fire TV stick, before either is built**: a line's colour and size
+   changing over time (`\t` of `\c` and `\fs`), and karaoke's sweep (`\kf`). The lead comes back
+   with the numbers.
+5. **The owner's Chromecast, the same day**: "It feels like it's refreshing too slowly to keep up,
+   and misses a lot of quick things at the start of the video. That might be fine though since
+   things are unlikely to disappear quickly, although for karaoke mode it could be problematic." No
+   cause is claimed. The lead measures on its own Chromecast what the receiver draws of the trial's
+   quick lines and of karaoke, with §4's, and proposes from the numbers.
+
+**Proven by:**
+- 1: `web/packages/player/src/line-fade.test.ts` (fades a line in over the time of the transform
+  that shows it; fades a line out over the time of the next transform of its alpha, to the alpha it
+  names; is read from a file's line, which shows from its fade's start; leaves a line its fade
+  tag's fade)
+- 2: `web/packages/player/src/line-edge.test.ts` (draws a line of unseen words and a wide edge, its
+  words clear and its edge in its colour; leaves out a line of unseen words with no edge, and one
+  unseen whole by \alpha)
+- 3: `web/packages/player/src/line-shape.test.ts` (reads one figure of straight sides: its box as
+  shares of the frame, its corners as shares of the box; reads a placed drawing as a drawn line with
+  its shape, and leaves out one that is not placed or not plain; draws it as a block with no words,
+  in its line's colour, cut to its figure and sized by the picture, 1000 by 500, with no
+  padding round it)
+
+Walked on the lead's Fire TV stick, 2026-12-13, the trial at 24 frames a second: the line that
+fades in from 0.5 s to 1.5 s was a tenth seen at 0.66 s, 0.45 at 1.01 s and whole by 1.65 s; the
+drawing's box stood at its point, 200 by 120 of the frame; the layered sign's lower layer was drawn,
+its words clear and its edge blue.
+
+**Status:** Decided 2026-12-13. It has code: `transformFadeOf` in
+`web/packages/player/src/line-fade.ts`, `simpleLinesOf` in
+`web/packages/player/src/subtitle-styling.ts`, `lineShapeOf` and `drawShape` in
+`web/packages/player/src/line-shape.ts`. §4 and §5 are measurements owed, not code. The owner has
+not looked yet.

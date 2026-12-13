@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { transformTag } from "./ass-text.ts";
 import { changeAlong, type LineChange } from "./line-animation.ts";
 
 /**
@@ -135,4 +136,77 @@ export function drawFadesAt(lines: readonly FadingLine[], now: number): void {
   for (const { element, fade, startTime } of lines) {
     element.style.opacity = String(Math.round(seenAt(fade, now - startTime) * 100) / 100);
   }
+}
+
+/** A transform's times, t1 and t2 in ms from the line's start, before its tags. */
+export const transformTimes: RegExp = /^\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/;
+
+/** `\alpha&H<hex>&` or `\1a&H<hex>&`, how transparent a line's text is: FF not seen at all. */
+const alphaTag = /^(?:alpha|1a)\s*&?h?([0-9a-f]{1,2})/i;
+
+/** The alpha an alpha tag gives a line's text, 0 seen whole to 255 not at all; undefined for a tag that is none. */
+export function alphaOf(tag: string): number | undefined {
+  const alpha = alphaTag.exec(tag);
+  return alpha === null ? undefined : Number.parseInt(alpha[1] ?? "", 16);
+}
+
+/** A change of a line's alpha by a transform: to alpha, between from and until, seconds from its start. */
+interface AlphaStep {
+  readonly from: number;
+  readonly until: number;
+  readonly alpha: number;
+}
+
+/**
+ * The first two changes of a line's alpha its transforms make, the line durationSeconds long and its
+ * alpha alphaAtStart before them; a transform with no times runs the whole line.
+ */
+function alphaStepsOf(text: string, alphaAtStart: number, durationSeconds: number): AlphaStep[] {
+  const steps: AlphaStep[] = [];
+  let alpha = alphaAtStart;
+  for (const transform of text.matchAll(transformTag)) {
+    const body = transform[1] ?? "";
+    const to = body
+      .split("\\")
+      .slice(1)
+      .map((tag) => alphaOf(tag.trim()))
+      .findLast((one) => one !== undefined);
+    if (to === undefined || to === alpha) {
+      continue;
+    }
+    const times = transformTimes.exec(body);
+    const [from, until] =
+      times === null ? [0, durationSeconds] : [Number(times[1]) / 1000, Number(times[2]) / 1000];
+    steps.push({ from, until, alpha: to });
+    alpha = to;
+  }
+  return steps.slice(0, 2);
+}
+
+/**
+ * How a line fades by the transforms of its alpha (D706 §1), the line durationSeconds long and its
+ * alpha alphaAtStart as its tags before any transform say: in over its first such transform's time,
+ * and out over its second's, as a `\fade` would. Undefined where no transform takes time over the
+ * alpha: the line blinks on and off at its window's ends (D654).
+ */
+export function transformFadeOf(
+  text: string,
+  alphaAtStart: number,
+  durationSeconds: number,
+): LineFade | undefined {
+  const steps = alphaStepsOf(text, alphaAtStart, durationSeconds);
+  const [first, second] = steps;
+  if (first === undefined || steps.every((step) => step.until <= step.from)) {
+    return undefined;
+  }
+  const between = seenBy(first.alpha);
+  return {
+    before: seenBy(alphaAtStart),
+    between,
+    after: second === undefined ? between : seenBy(second.alpha),
+    inFrom: first.from,
+    inUntil: first.until,
+    outFrom: second?.from ?? durationSeconds,
+    outUntil: second?.until ?? durationSeconds,
+  };
 }

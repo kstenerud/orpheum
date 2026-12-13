@@ -278,3 +278,24 @@ describe("Simple draws a line's edge as wide as its file says at the file's poin
     ]);
   });
 });
+
+describe("a line whose words alone are unseen, drawn for its edge (D706 §2)", () => {
+  /** The line of words Simple read from a script of it with tags before it, its style's edge outline wide. */
+  const readOf = (tags: string, outline: string): unknown =>
+    simpleLinesOf(scriptOf(`{${tags}}SIGN`, { outline })).get(simpleLineKey(150, "SIGN"));
+
+  it("draws a line of unseen words and a wide edge, its words clear and its edge in its colour", () => {
+    expect(readOf("\\bord10\\3c&HFF8000&\\1a&HFF&", "2")).toMatchObject({
+      kind: "drawn",
+      look: {
+        colours: { text: "rgb(255 255 255 / 0)" },
+        edge: { colour: "rgb(0 128 255)", width: 0.5 },
+      },
+    });
+  });
+
+  it("leaves out a line of unseen words with no edge, and one unseen whole by \\alpha", () => {
+    expect(readOf("\\1a&HFF&", "0")).toEqual({ kind: "leftOut" });
+    expect(readOf("\\bord10\\alpha&HFF&", "2")).toEqual({ kind: "leftOut" });
+  });
+});

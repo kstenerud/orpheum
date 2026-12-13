@@ -8,8 +8,15 @@ import {
   sectionLines,
   transformTag,
 } from "./ass-text.ts";
-import { lineFadeOf, type LineFade } from "./line-fade.ts";
+import {
+  alphaOf,
+  lineFadeOf,
+  transformFadeOf,
+  transformTimes,
+  type LineFade,
+} from "./line-fade.ts";
 import { movedPlaceOf, type LineMove } from "./line-move.ts";
+import { hasDrawing, lineShapeOf, type LineShape } from "./line-shape.ts";
 import { joinedRuns, type LineInRun } from "./line-run.ts";
 import {
   isLevel,
@@ -159,42 +166,27 @@ export type SimpleLine =
       readonly look?: LineLook;
       readonly turn?: LineTurn;
       readonly fade?: LineFade;
+      /** The drawing it is, in place of words (D706 §3). */
+      readonly shape?: LineShape;
     };
 
 /**
  * The lines of a track Simple draws otherwise than at the foot for their whole time in the caption's
  * colours (D616 §3, D653, D656, D659), by `simpleLineKey`: those placed by `\pos` or `\move`, or by
  * an alignment other than the bottom's middle, drawn at their place; those that fade or are revealed or hidden part way through, shown in part of their time;
- * those of a style whose colours are read, drawn in them; and drawings, left out.
+ * those of a style whose colours are read, drawn in them; and drawings, a plain one drawn (D706 §3), any other left out.
  */
 export type SimpleLines = ReadonlyMap<string, SimpleLine>;
-
-/**
- * The override tag by which Simple leaves a line out (D616 §3): a drawing, `\p` above 0, which is
- * shapes, not words. Every other line is drawn once, unchanged, between one blink on and one blink
- * off (D653, D654): a line that moves (`\move`) goes along its way, animated by the browser (D690,
- * D699); one that changes as it shows (`\t`) is drawn as its tags before any transform say, unless
- * the transform reveals or hides it (`revealedOf`) or turns it about the screen's axis (`turningsOf`,
- * D699); one coloured syllable by syllable (the karaoke tags) is drawn whole; and one that
- * fades (`\fad`, `\fade`) shows from its fade-in's start until its fade-out's end (`fadeWindowOf`).
- */
-const leftOutTag = /^p\s*[1-9]/;
 
 /**
  * `\pos(x,y)`, a line's place in the track's frame; a `\move` is read by `movedPlaceOf` (D690).
  */
 const placeTag = /^pos\s*\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*[,)]/;
 
-/** A transform's times, t1 and t2 in ms from the line's start, before its tags. */
-const transformTimes = /^\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/;
-
-/** `\alpha&H<hex>&` or `\1a&H<hex>&`, how transparent a line's text is: FF not seen at all. */
-const alphaTag = /^(?:alpha|1a)\s*&?h?([0-9a-f]{1,2})/i;
-
 /** Whether an alpha tag makes a line's text not seen at all; undefined for a tag that is none. */
 function isTransparentBy(tag: string): boolean | undefined {
-  const alpha = alphaTag.exec(tag);
-  return alpha === null ? undefined : Number.parseInt(alpha[1] ?? "", 16) === 0xff;
+  const alpha = alphaOf(tag);
+  return alpha === undefined ? undefined : alpha === 0xff;
 }
 
 /**
@@ -331,7 +323,7 @@ function tagsOf(text: string): string[] {
 
 /**
  * How Simple draws one Dialogue (D616 §3), durationSeconds long, or undefined for at the foot for its
- * whole time: left out when it is a drawing (`leftOutTag`) or has an effect of its own, a banner or a
+ * whole time: left out when it is a drawing Simple does not draw (`shapeOf`) or has an effect of its own, a banner or a
  * scroll; at its place when placed by `\pos` or `\move`, its first, as libass takes it; where its
  * alignment puts it when that is not the bottom's middle (`alignedPlaceOf`, D659); and shown only
  * while its first fade and its alpha's transforms say it is seen (D653, D654), left out when that is
@@ -348,11 +340,50 @@ function simpleLineOf(
   if (read === "leftOut") {
     return { kind: "leftOut" };
   }
-  const shown = shownWindowOf(read.seen, durationSeconds);
-  if (shown === "never") {
+  const drawn = placeAndLookOf(fields, read, track);
+  const shown = shownOf(read, drawn.look, durationSeconds);
+  const shape = shapeOf(fields.get("text") ?? "", drawn, track.frame);
+  if (shown === "never" || shape === "leftOut") {
     return { kind: "leftOut" };
   }
-  return drawnLineOf({ ...placeAndLookOf(fields, read, track), shown, fade: read.fade });
+  return drawnLineOf({ ...drawn, shown, fade: read.fade, shape });
+}
+
+/**
+ * The part of its time a line read so and looking so is shown in: the part it is seen in, or, for a
+ * line whose words alone are never seen and whose edge has a width, its window, drawn for its edge
+ * (D706 §2).
+ */
+function shownOf(
+  read: {
+    readonly seen: ShownWindow;
+    readonly window: ShownWindow;
+    readonly isOfWordsAlone: boolean;
+  },
+  look: LineLook | undefined,
+  durationSeconds: number,
+): ShownWindow | "never" | undefined {
+  const seen = shownWindowOf(read.seen, durationSeconds);
+  const hasEdgeAlone = read.isOfWordsAlone && (look?.edge?.width ?? 0) > 0;
+  return seen === "never" && hasEdgeAlone ? shownWindowOf(read.window, durationSeconds) : seen;
+}
+
+/**
+ * The drawing a Dialogue's text is, drawn so (D706 §3): undefined for words; "leftOut" for a drawing
+ * Simple does not draw: one that is not plain (`lineShapeOf`), one with no `\\pos` or `\\move`, and
+ * one whose style gives no colour.
+ */
+function shapeOf(
+  text: string,
+  drawn: { readonly at: PlacedLine | undefined; readonly look: LineLook | undefined },
+  frame: Frame,
+): LineShape | "leftOut" | undefined {
+  if (!hasDrawing(text)) {
+    return undefined;
+  }
+  const isAtItsPoint = drawn.at !== undefined && drawn.at.isByAlignment !== true;
+  const shape = isAtItsPoint && drawn.look !== undefined ? lineShapeOf(text, frame) : undefined;
+  return shape ?? "leftOut";
 }
 
 /** A line drawn so, or undefined for one drawn as at the foot, plain, for its whole time. */
@@ -362,8 +393,9 @@ function drawnLineOf(line: {
   readonly look: LineLook | undefined;
   readonly turn: LineTurn | undefined;
   readonly fade: LineFade | undefined;
+  readonly shape?: LineShape | undefined;
 }): SimpleLine | undefined {
-  const { at, shown, look, turn, fade } = line;
+  const { at, shown, look, turn, fade, shape } = line;
   if ([at, shown, look, turn, fade].every((part) => part === undefined)) {
     return undefined;
   }
@@ -374,6 +406,7 @@ function drawnLineOf(line: {
     ...(look === undefined ? {} : { look }),
     ...(turn === undefined ? {} : { turn }),
     ...(fade === undefined ? {} : { fade }),
+    ...(shape === undefined ? {} : { shape }),
   };
 }
 
@@ -507,12 +540,22 @@ function alignmentOf(tag: string): number | undefined {
   return legacy === undefined ? undefined : ssaAlignmentOf(Number(legacy));
 }
 
+/** A line's alpha after tag, from its alpha before: its value, and whether its words' alone (`\1a`). */
+function alphaReadBy(
+  alpha: { readonly value: number; readonly isOfWordsAlone: boolean },
+  tag: string,
+): { readonly value: number; readonly isOfWordsAlone: boolean } {
+  const value = alphaOf(tag);
+  return value === undefined ? alpha : { value, isOfWordsAlone: /^1a/i.test(tag) };
+}
+
 /**
  * What a Dialogue's tags say Simple does with it (D616 §3, D653), the line durationSeconds long:
  * "leftOut" for a tag that leaves it out; otherwise its first `\pos` or `\move` place, in the script's
  * frame, its first `\an` or `\a` alignment, undefined where it names none, so its style's holds (D659), and
  * when it is seen: within its first fade's window, and while its alpha's transforms show it (D654);
- * how that first fade fades it (`lineFadeOf`, D689);
+ * how that first fade fades it (`lineFadeOf`, D689), or else the transforms of its alpha
+ * (`transformFadeOf`, D706 §1);
  * and how it turns about the screen's axis: its first `\org`, as libass takes it, the last
  * `\frz` or `\fr` of the blocks before its first words (`rotationBeforeWordsOf`), and the turnings
  * over its time of the transforms there (`turningsOf`, D699). Tags inside a transform are read
@@ -530,6 +573,10 @@ function tagsReadOf(
       readonly turnings: readonly TurnOverTime[];
       readonly pivot: { readonly x: number; readonly y: number } | undefined;
       readonly seen: ShownWindow;
+      /** The line's first fade's window, or its whole time. */
+      readonly window: ShownWindow;
+      /** Whether the alpha it starts with is its words' alone (`\\1a`), its edge's as it was. */
+      readonly isOfWordsAlone: boolean;
       readonly fade: LineFade | undefined;
     } {
   const text = fields.get("text") ?? "";
@@ -538,26 +585,33 @@ function tagsReadOf(
   let pivot: { readonly x: number; readonly y: number } | undefined;
   // The first fade's window, its whole time for a `\fad`, so a later fade changes nothing.
   let faded: FadedLine | undefined;
-  let isTransparent = false;
+  let alpha = { value: 0, isOfWordsAlone: false };
   const untransformed = text.replace(transformTag, "");
   for (const tag of tagsOf(untransformed)) {
-    if (leftOutTag.test(tag)) {
-      return "leftOut";
-    }
     place ??= placeOf(tag, durationSeconds);
     alignment ??= alignmentOf(tag);
     pivot ??= pivotOf(tag);
     faded ??= fadedBy(tag, durationSeconds);
-    isTransparent = isTransparentBy(tag) ?? isTransparent;
+    alpha = alphaReadBy(alpha, tag);
   }
   const { window, fade } = faded ?? {
     window: { from: 0, until: durationSeconds },
     fade: undefined,
   };
-  const seen = bothOf(window, revealedOf(text, isTransparent, durationSeconds));
+  const seen = bothOf(window, revealedOf(text, alpha.value === 0xff, durationSeconds));
   const rotation = rotationBeforeWordsOf(untransformed);
   const turnings = turningsOf(text, durationSeconds);
-  return { place, alignment, rotation, turnings, pivot, seen, fade };
+  return {
+    place,
+    alignment,
+    rotation,
+    turnings,
+    pivot,
+    seen,
+    window,
+    isOfWordsAlone: alpha.isOfWordsAlone,
+    fade: fade ?? transformFadeOf(text, alpha.value, durationSeconds),
+  };
 }
 
 /**

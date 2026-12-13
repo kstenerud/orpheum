@@ -6,6 +6,7 @@ import { drawEdge, ownEdgeIn } from "./caption-edge.ts";
 import { drawLineParts } from "./caption-runs.ts";
 import type { LineLook } from "./subtitle-colours.ts";
 import { karaokeLineOf, lightKaraokeAt, type KaraokeLine } from "./karaoke-caption.ts";
+import { drawShape, type LineShape } from "./line-shape.ts";
 import { drawFadesAt, fadeChangeOf, type FadingLine } from "./line-fade.ts";
 import { cssRotationOf, degreesAt, isTurning, type LineTurn } from "./line-turn.ts";
 import { footTurnChangeOf, type LineAnimations } from "./line-animation.ts";
@@ -42,6 +43,8 @@ export interface PlacedCaptionLine {
   readonly turn: LineTurn | undefined;
   /** Its start in the video's time, which a line that moves (D690) is placed by. */
   readonly startTime: number;
+  /** The drawing it is (D706 §3), and its element, sized by the picture as it is placed. */
+  readonly shape?: { readonly element: HTMLElement; readonly drawn: LineShape } | undefined;
 }
 
 /** A line of the page's caption that turns over its time: its element, and its start in the video's time. */
@@ -180,16 +183,28 @@ function wordsOf(page: Document, cue: VttCue, drawn: SimpleLine | undefined): HT
   // <i> and <b> stay emphasis, and nothing in a subtitle file can make an element that runs or
   // loads anything (the WebVTT parser makes only its few text spans).
   line.append(cue.getCueAsHTML());
-  if (drawn?.kind === "drawn" && drawn.look !== undefined) {
-    drawLook(line, drawn.look, drawn.at !== undefined && drawn.at.isByAlignment !== true);
-  }
-  if (drawn?.kind === "drawn" && drawn.at === undefined && drawn.turn !== undefined) {
-    // At the foot, turned about its bottom's middle once, as it is made, and stacked with the other
-    // lines there by its level box, as before: the simplest, and a turned line at the foot is rare.
-    line.style.transform = cssRotationOf(drawn.turn.degrees);
-    line.style.transformOrigin = "50% 100%";
+  if (drawn?.kind === "drawn") {
+    drawLine(line, drawn);
   }
   return line;
+}
+
+/** Draws line, a line's words, as Simple read it: a drawing as its shape, words in their look. */
+function drawLine(line: HTMLElement, drawn: SimpleLine & { kind: "drawn" }): void {
+  if (drawn.shape !== undefined) {
+    drawShape(line, drawn.shape, drawn.look?.colours.text ?? "currentcolor");
+    return;
+  }
+  if (drawn.look !== undefined) {
+    drawLook(line, drawn.look, drawn.at !== undefined && drawn.at.isByAlignment !== true);
+  }
+  if (drawn.at === undefined && drawn.turn !== undefined) {
+    // At the foot, turned about its bottom's middle once, as it is made, and stacked with the other
+    // lines there by its level box, as before: the simplest, and a turned line at the foot is rare.
+    const { style } = line;
+    style.transform = cssRotationOf(drawn.turn.degrees);
+    style.transformOrigin = "50% 100%";
+  }
 }
 
 /** The turn of a line drawn at the foot that turns over its time (D699); undefined for any other. */
@@ -212,7 +227,7 @@ function cueLineOf(caption: HTMLElement, shown: ShownCue): CueLine {
   const placed =
     at === undefined
       ? undefined
-      : placedOf(caption, words, { at, turn: drawn?.turn, startTime: placedFrom });
+      : placedOf(caption, words, { ...drawn, at, startTime: placedFrom });
   return { cue, words, placed, ...changingOf(words, { drawn, startTime }) };
 }
 
@@ -245,13 +260,19 @@ function placedOf(
     readonly at: PlacedLine;
     readonly turn?: LineTurn | undefined;
     readonly startTime: number;
+    readonly shape?: LineShape | undefined;
   },
 ): PlacedCaptionLine {
   const own = caption.ownerDocument.createElement("div");
   own.className = `${caption.className} ${caption.className}--placed`;
   own.setAttribute("aria-hidden", "true");
   own.append(words);
-  return { element: own, at: line.at, turn: line.turn, startTime: line.startTime };
+  const shape = line.shape === undefined ? undefined : { element: words, drawn: line.shape };
+  if (shape !== undefined) {
+    // A drawing stands at its point to the pixel: the caption's own padding would move it.
+    own.style.padding = "0px";
+  }
+  return { element: own, at: line.at, turn: line.turn, startTime: line.startTime, shape };
 }
 
 /** Gives the browser a new line's fade, and its turn at the foot, to animate whole (D699 §1). */

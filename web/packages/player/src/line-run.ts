@@ -43,6 +43,7 @@ interface ReadLine {
     | undefined;
   readonly shown?: unknown;
   readonly look?: { readonly karaoke?: unknown } | undefined;
+  readonly shape?: unknown;
   readonly turn?: unknown;
   readonly fade?: unknown;
 }
@@ -68,7 +69,7 @@ function sharedOf(line: TimedLine<ReadLine>): string | undefined {
   }
   const changing = [at.move, drawn.turn, drawn.fade, drawn.shown, drawn.look?.karaoke];
   return changing.every((one) => one === undefined)
-    ? JSON.stringify([line.words, at.alignment, drawn.look])
+    ? JSON.stringify([line.words, at.alignment, drawn.look, drawn.shape])
     : undefined;
 }
 

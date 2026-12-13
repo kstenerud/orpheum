@@ -7567,6 +7567,15 @@ nothing built. Each was seen on the lead's Fire TV stick, on staging.
   "Home" heading is hidden under the banner: the scroll that brings the focused control into
   view does not leave the banner's height above it.
 
+## This batch: what the Chromecast draws of quick subtitle lines (the owner, 2026-12-13)
+
+The owner, of the subtitle trial cast to their Chromecast: "It feels like it's refreshing too slowly
+to keep up, and misses a lot of quick things at the start of the video. That might be fine though
+since things are unlikely to disappear quickly, although for karaoke mode it could be problematic."
+Not diagnosed, no cause claimed. Owed (D706 §5): the lead measures on its own Chromecast, at each of
+the screen's refreshes as for D704 §3, how many of the trial's quick lines the receiver draws and
+how late, and how late each karaoke syllable lights, then proposes.
+
 ## Next batch: an Install button by the Web Install API (the owner, 2026-12-13)
 
 The owner pointed at Microsoft's post of 2026-12-10, "Making the web a better place to discover and

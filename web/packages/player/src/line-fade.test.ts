@@ -3,7 +3,14 @@
 
 import { describe, expect, it } from "vitest";
 
-import { drawFadesAt, fadeChangeOf, lineFadeOf, seenAt, type LineFade } from "./line-fade.ts";
+import {
+  drawFadesAt,
+  fadeChangeOf,
+  lineFadeOf,
+  seenAt,
+  transformFadeOf,
+  type LineFade,
+} from "./line-fade.ts";
 import { simpleLineKey, simpleLinesOf } from "./subtitle-styling.ts";
 
 /** A line 4 s long that fades in over its first second and out over its last half. */
@@ -134,5 +141,72 @@ describe("Simple reads a line's fade from its file (D689)", () => {
   it("gives a line that fades its fade, at the foot too", () => {
     const line = simpleLinesOf(track).get(simpleLineKey(400, "softly"));
     expect(line).toMatchObject({ kind: "drawn", at: undefined, fade: inAndOut });
+  });
+});
+
+describe("a line's fade by the transforms of its alpha (D706 §1)", () => {
+  it("fades a line in over the time of the transform that shows it", () => {
+    expect(transformFadeOf("{\\alpha&HFF&\\t(500,1500,\\alpha&H00&)}slowly", 255, 3)).toStrictEqual(
+      {
+        before: 0,
+        between: 1,
+        after: 1,
+        inFrom: 0.5,
+        inUntil: 1.5,
+        outFrom: 3,
+        outUntil: 3,
+      },
+    );
+  });
+
+  it("fades a line out over the time of the next transform of its alpha, to the alpha it names", () => {
+    const fade = transformFadeOf(
+      "{\\1a&HFF&\\t(0,400,\\1a&H00&)\\t(2000,3000,\\1a&H80&)}there and half gone",
+      255,
+      3,
+    );
+    expect(fade).toMatchObject({ inFrom: 0, inUntil: 0.4, outFrom: 2, outUntil: 3 });
+    expect(fade?.after).toBeCloseTo(1 - 128 / 255);
+  });
+
+  it("takes a transform with no times to fade over the whole line", () => {
+    expect(transformFadeOf("{\\t(\\alpha&HFF&)}going", 0, 4)).toMatchObject({
+      before: 1,
+      between: 0,
+      inFrom: 0,
+      inUntil: 4,
+    });
+  });
+
+  it("fades no line whose alpha changes in no time, nor one whose transforms change other things", () => {
+    expect(
+      transformFadeOf("{\\alpha&HFF&\\t(1000,1000,\\alpha&H00&)}at once", 255, 3),
+    ).toBeUndefined();
+    expect(transformFadeOf("{\\t(0,3000,\\fs72)}growing", 0, 3)).toBeUndefined();
+  });
+
+  it("is read from a file's line, which shows from its fade's start", () => {
+    const track = [
+      "[Events]",
+      "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+      "Dialogue: 0,0:00:20.00,0:00:23.00,Default,,0,0,0,,{\\alpha&HFF&\\t(500,1500,\\alpha&H00&)}slowly",
+    ].join("\n");
+    const line = simpleLinesOf(track).get(simpleLineKey(300, "slowly"));
+    expect(line).toMatchObject({
+      kind: "drawn",
+      shown: { from: 0.5, until: 3 },
+      fade: { before: 0, between: 1, inFrom: 0.5, inUntil: 1.5 },
+    });
+  });
+
+  it("leaves a line its fade tag's fade", () => {
+    const faded = [
+      "[Events]",
+      "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+      "Dialogue: 0,0:00:10.00,0:00:14.00,Default,,0,0,0,,{\\fad(1000,500)\\t(0,2000,\\alpha&H80&)}both",
+    ].join("\n");
+    expect(simpleLinesOf(faded).get(simpleLineKey(400, "both"))).toMatchObject({
+      fade: { inUntil: 1, outFrom: 3.5 },
+    });
   });
 });
