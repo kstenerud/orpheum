@@ -27,6 +27,18 @@ export function clearOfTheBannerPx(
 }
 
 /**
+ * Scrolls element into view and clear of a banner (scrollIntoViewGently): no further than it must
+ * be, but for a scroll up, which goes on to the page's top where element shows whole there.
+ */
+function scrollClear(element: HTMLElement, isMovedTo: boolean): void {
+  const from = window.scrollY;
+  scrollNoFurtherThanItMust(element, isMovedTo);
+  if (window.scrollY < from) {
+    toThePagesTopWhereItShowsThere(element);
+  }
+}
+
+/**
  * Scrolls element into view no further than it must be, across as in a row of tiles and down as on a
  * page, and clear of a banner over the page's top where it is on the page: an open dialog's control,
  * over the banner, moves no page under it (a drop-down's Close, the owner on a Fire TV, 2026-10-28).
@@ -115,14 +127,14 @@ function fillsTheViewAlready(box: DOMRect): boolean {
 }
 
 /**
- * Scrolls element into view no further than it must be, and clear of a banner (scrollIntoViewGently).
+ * Scrolls element into view no further than it must be, and clear of a banner (scrollClear).
  * Where focus was moved to it (isMovedTo), as by an arrow or given back to a dialog's opener (the
  * owner, 2026-11-18), and it was not already in view whole, its
  * focus ring is brought whole above the window's bottom edge too: the ring is drawn outside the
  * element's box, which "nearest" alone brings only to the edge, so moving down the ring's bottom was
  * off the screen (the owner, Firefox and a Fire TV, 2026-11-17).
  */
-function scrollClear(element: HTMLElement, isMovedTo: boolean): void {
+function scrollNoFurtherThanItMust(element: HTMLElement, isMovedTo: boolean): void {
   const height = document.documentElement.clientHeight;
   const wasBelow = element.getBoundingClientRect().bottom > height;
   element.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -138,7 +150,6 @@ function scrollClear(element: HTMLElement, isMovedTo: boolean): void {
   if (isMovedTo && wasBelow && bottom > shownTo && bottom <= height) {
     window.scrollBy({ top: bottom - shownTo });
   }
-  toThePagesTopWhereItShowsThere(element, shownTo);
   if (cover === null) {
     return;
   }
@@ -150,12 +161,14 @@ function scrollClear(element: HTMLElement, isMovedTo: boolean): void {
 }
 
 /**
- * Scrolls the page to its top where element shows whole there, above shownTo, too: a scroll no
- * further than element needs left the page a little down, its heading under the banner, with
- * nothing gained by it (Home's first row, come back up to, the lead's Fire TV, 2026-12-13).
+ * Scrolls the page to its top where element shows whole there too: a scroll up no further than
+ * element needs left the page a little down, its heading under the banner, with nothing gained by
+ * it (Home's first row, come back up to, the lead's Fire TV, 2026-12-13). A page not scrolled up
+ * for element stays where it is: one come back to keeps its window (D637).
  */
-function toThePagesTopWhereItShowsThere(element: HTMLElement, shownTo: number): void {
-  if (window.scrollY > 0 && element.getBoundingClientRect().bottom + window.scrollY <= shownTo) {
+function toThePagesTopWhereItShowsThere(element: HTMLElement): void {
+  const shownTo = document.documentElement.clientHeight - roomAroundFocusPx;
+  if (element.getBoundingClientRect().bottom + window.scrollY <= shownTo) {
     window.scrollTo({ top: 0 });
   }
 }
