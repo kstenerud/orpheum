@@ -659,7 +659,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D651](working-notes.md#d651--a-devices-picture-buffer-is-learnt-from-evidence-of-both-kinds-and-one-refusal-teaches-nothing) A device's picture buffer is learnt from evidence of both kinds, and one refusal teaches nothing
 - [D652](working-notes.md#d652--ok-on-a-paused-film-with-nothing-showing-opens-the-overlay-amending-d574-2) OK on a paused film with nothing showing opens the overlay, amending D574 §2
 - [D653](working-notes.md#d653--simple-draws-each-line-once-still-between-one-blink-on-and-one-blink-off-amending-d616-3) Simple draws each line once, still, between one blink on and one blink off, amending D616 §3 — *revisited by D654, D656, D659*
-- [D654](working-notes.md#d654--simple-shows-a-line-from-its-reveals-start-to-its-hidings-end-amending-d653-1-2-and-6) Simple shows a line from its reveal's start to its hiding's end, amending D653 §1, §2 and §6
+- [D654](working-notes.md#d654--simple-shows-a-line-from-its-reveals-start-to-its-hidings-end-amending-d653-1-2-and-6) Simple shows a line from its reveal's start to its hiding's end, amending D653 §1, §2 and §6 — *revisited by D689*
 - [D655](working-notes.md#d655--a-paused-film-has-one-overlay-the-whole-one-amending-d407-4-and-6-and-d410) A paused film has one overlay, the whole one, amending D407 §4 and §6 and D410
 - [D656](working-notes.md#d656--simple-takes-a-lines-colours-from-its-file-and-lights-karaoke-syllable-by-syllable-amending-d653-8-and-9) Simple takes a line's colours from its file, and lights karaoke syllable by syllable, amending D653 §8 and §9
 - [D657](working-notes.md#d657--over-the-whole-overlay-jassubs-subtitles-are-drawn-smaller-from-the-stages-top-not-lifted-amending-d407-8) Over the whole overlay, JASSUB's subtitles are drawn smaller from the stage's top, not lifted, amending D407 §8
@@ -694,6 +694,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D686](working-notes.md#d686--the-core-says-whether-a-stopped-casts-receiver-was-still-its-own-and-the-page-stops-the-cast-session-on-that-word-replacing-d685s-asking-and-amending-d661) The core says whether a stopped cast's receiver was still its own, and the page stops the Cast session on that word, replacing D685's asking and amending D661
 - [D687](working-notes.md#d687--simple-turns-a-subtitle-line-by-its-files-rotation-about-the-screens-axis-once-as-the-line-is-drawn) Simple turns a subtitle line by its file's rotation about the screen's axis, once, as the line is drawn
 - [D688](working-notes.md#d688--a-devices-magnification-sets-the-size-of-everything-it-draws-but-the-film-kept-in-its-browser-with-a-default-by-the-kind-of-device) A device's magnification sets the size of everything it draws but the film, kept in its browser, with a default by the kind of device
+- [D689](working-notes.md#d689--simple-fades-a-line-in-steps-on-one-clock-of-a-tenth-of-a-second-amending-d654s-line-shown-with-no-fading) Simple fades a line in steps on one clock of a tenth of a second, amending D654's line shown with no fading
 
 ## Archived
 

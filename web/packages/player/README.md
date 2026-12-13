@@ -547,9 +547,11 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   or from `&HFF&`, when it blinks on at the start (t1) of a transform that reveals it and off at the
   end (t2) of one that hides it, and is left out if never seen (D654); one that is karaoke
   (`\k`, `\K`, `\kf`, `\ko`) stays still, at the foot or at its place, and lights by syllable (D656
-  §2, below); one that fades is drawn still from its fade-in's start until its fade-out's end, with
-  nothing between: a `\fad(` line its whole time, a `\fade(` line from t1 to t4, left out when that
-  is empty (`SimpleLine`'s `shown`, D654): a timer waits for the video's time to reach the next
+  §2, below); one that fades is drawn from its fade-in's start until its fade-out's end: a `\fad(`
+  line its whole time, a `\fade(` line from t1 to t4, left out when that is empty (`SimpleLine`'s
+  `shown`, D654), and inside it fades in steps at whole tenths of a second of the video's time, the
+  one clock everything that moves in a line steps on (`SimpleLine`'s `fade`, `fadeLinesAt` in
+  `src/line-fade.ts`, D689): a timer waits for the video's time to reach the next
   blink while such a line is active and the video plays, and a seek, pause, play or change of rate
   works it out anew from `currentTime`, never each frame; one with
   `\pos` is an element of its own, `<class>--placed`, its `\an` point (2 unless named) at its share

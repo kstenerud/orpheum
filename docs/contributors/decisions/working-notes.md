@@ -38080,3 +38080,33 @@ owner's to settle at that look.
 **Status:** Decided 2026-12-12. It has code: `web/apps/web/src/magnification.ts`,
 `applyMagnificationHere` at the start of `client-start.ts` and `loader-start.ts`, and the control in
 `this-device.tsx`. The owner has not looked yet.
+
+## D689 — Simple fades a line in steps on one clock of a tenth of a second, amending D654's line shown with no fading
+
+**Decided** (2026-12-13), the owner's, as a trial: of file 18551 on staging, 12:17 to 12:22, drawn
+Simple with its turned lines (D687), "due to the lack of animation, it starts to look a bit weird.
+Let's give the 100ms master animation clock a try." The clock was his thought of 2026-12-10: a weak
+device might show a file's animations at all if they were worked out at a reduced master rate, one
+update each 100 ms, in place of every frame. D654 drew a fading line whole from its fade-in's start
+to its fade-out's end.
+
+1. **The clock:** what moves in a line is worked out at whole tenths of a second of the video's
+   time, the same instants for every line, by the one timer the caption already has (D653). It
+   runs only while a line is changing: between a line's fades it waits for the next fade's start,
+   and a paused video runs none.
+2. **What it moves, for now:** how much of a line is seen, by its first `\fad` or `\fade`, as libass
+   works a fade out, a `\fade`'s alphas read; at the foot or at a place. A seek or a pause draws a
+   line as its fade says at that moment.
+3. **Unchanged:** when a line shows at all (D654's window); a line that moves (`\move`), a rotation
+   or a colour that changes over the line (`\t`), drawn still as before. Each is the clock's to
+   take next, on the owner's word.
+4. **Its cost:** while a line fades, one style change (its `opacity`) each tenth of a second.
+   Unmeasured on a weak device; the receiver's caption, which is the same code, has it too.
+
+**Proven by:**
+- 1: `web/packages/player/src/page-caption-fade.test.ts` (a step each tenth, still between steps,
+  one timer between a line's fades, none paused)
+- 2: `web/packages/player/src/line-fade.test.ts` (the tags read, how much is seen, a seek)
+
+**Status:** Decided 2026-12-13, a trial. It has code: `web/packages/player/src/line-fade.ts`, and
+its use in `subtitle-styling.ts` and `page-caption.ts`. The owner has not looked yet.

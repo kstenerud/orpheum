@@ -8,6 +8,7 @@ import {
   type SimpleLines,
 } from "./subtitle-styling.ts";
 import { karaokeLineOf, lightKaraokeAt, type KaraokeLine } from "./karaoke-caption.ts";
+import { fadeLinesAt, type FadingLine } from "./line-fade.ts";
 import { cssRotationOf, turnedBoxOf, type LineTurn } from "./line-turn.ts";
 
 /** A width and a height, in CSS px. */
@@ -145,6 +146,8 @@ interface CueLines {
   nextChange: number | undefined;
   /** Its karaoke lines (D656 §2). */
   readonly karaoke: KaraokeLine[];
+  /** Its lines that fade (D689). */
+  readonly fading: FadingLine[];
 }
 
 /** How Simple draws a cue (D616 §3), and when it starts, in the video's time. */
@@ -223,6 +226,7 @@ function cueLinesOf(
     shownCues: [],
     nextChange: undefined,
     karaoke: [],
+    fading: [],
   };
   for (const cue of track.activeCues ?? []) {
     if (!isVttCue(cue)) {
@@ -294,21 +298,44 @@ function karaokeOfCue(line: HTMLElement, cue: SimpleCue): KaraokeLine | undefine
   return karaoke === undefined ? undefined : karaokeLineOf(line, karaoke, cue.startTime);
 }
 
+/** The cues a caption shows, and its lines that move as they show: karaoke and fading ones. */
+type MovingLines = Pick<CueLines, "shownCues" | "karaoke" | "fading">;
+
+/**
+ * Draws lines' karaoke and fading lines as they are at the video's time now; the video's time one
+ * next changes at, undefined for none.
+ */
+function moveLinesAt(lines: MovingLines, now: number): number | undefined {
+  return earliest(lightKaraokeAt(lines.karaoke, now), fadeLinesAt(lines.fading, now));
+}
+
 /**
  * Adds line, a cue Simple draws as cue says, to lines, at the foot or, when drawn so, at its place;
- * and, when it is karaoke whose words match its syllables, to its karaoke lines (D656 §2).
+ * and, when it is karaoke whose words match its syllables, to its karaoke lines (D656 §2), when it
+ * fades, to its fading ones (D689).
  */
 function addLine(lines: CueLines, line: HTMLElement, cue: SimpleCue | undefined): void {
-  const drawn = cue?.drawn;
-  const lit = cue === undefined ? undefined : karaokeOfCue(line, cue);
-  if (lit !== undefined) {
-    lines.karaoke.push(lit);
+  const drawn = cue?.drawn?.kind === "drawn" ? cue.drawn : undefined;
+  if (cue !== undefined) {
+    addMoving(lines, line, cue);
   }
-  if (drawn?.kind === "drawn" && drawn.at !== undefined) {
+  if (drawn?.at !== undefined) {
     lines.placed.push({ element: line, at: drawn.at, turn: drawn.turn });
     return;
   }
   lines.atFoot.push(line);
+}
+
+/** Adds line, drawn as cue says, to lines' karaoke lines and fading ones, where it is one. */
+function addMoving(lines: CueLines, line: HTMLElement, cue: SimpleCue): void {
+  const lit = karaokeOfCue(line, cue);
+  if (lit !== undefined) {
+    lines.karaoke.push(lit);
+  }
+  const fade = cue.drawn?.kind === "drawn" ? cue.drawn.fade : undefined;
+  if (fade !== undefined) {
+    lines.fading.push({ element: line, fade, startTime: cue.startTime });
+  }
 }
 
 /**
@@ -707,7 +734,8 @@ export interface PageCaption {
  * currentTime and playbackRate, and a seek, a pause, a play or a change of rate works it out anew; no
  * timer runs while none is, or while the video is paused. A cue whose colours Simple read is drawn
  * in them, its outline's in place of the caption's dark edge (D656 §1); a karaoke cue's syllables light
- * each at its time, on the same timer (D656 §2).
+ * each at its time, on the same timer (D656 §2), and a cue that fades does so in steps on it, ten a
+ * second while one fades (D689).
  */
 export function drawPageCaption(
   video: HTMLVideoElement,
@@ -717,7 +745,7 @@ export function drawPageCaption(
   const element = captionElementBeside(video, look.className);
   let coveredShare = 0;
   let placed: PlacedCaptionLine[] = [];
-  let drawn: Pick<CueLines, "shownCues" | "karaoke"> = { shownCues: [], karaoke: [] };
+  let drawn: MovingLines = { shownCues: [], karaoke: [], fading: [] };
   const place = (): void => {
     const box = { width: video.clientWidth, height: video.clientHeight };
     const picture = { width: video.videoWidth, height: video.videoHeight };
@@ -728,8 +756,8 @@ export function drawPageCaption(
     const foot = placeFoot(element, video, at);
     placeLines(placed, video, { ...pictureIn(box, picture), fontSize: at.fontSize, foot });
   };
-  // At a cuechange, or when the cues shown change; then waits for a fading cue's next change or a
-  // karaoke syllable's.
+  // At a cuechange, or when the cues shown change; then waits for a fading cue's next showing, hiding
+  // or step, or a karaoke syllable's.
   const draw = (isCueChange = false): void => {
     const lines = cueLinesOf(video, track, look.simple);
     if (isCueChange || !isSameCues(lines.shownCues, drawn.shownCues)) {
@@ -739,7 +767,7 @@ export function drawPageCaption(
         place();
       }
     }
-    time.waitFor(earliest(lines.nextChange, lightKaraokeAt(drawn.karaoke, video.currentTime)));
+    time.waitFor(earliest(lines.nextChange, moveLinesAt(drawn, video.currentTime)));
   };
   const time = waitForTimeOf(video, draw);
   const onCueChange = (): void => {

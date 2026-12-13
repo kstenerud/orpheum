@@ -8,6 +8,7 @@ import {
   sectionLines,
   transformTag,
 } from "./ass-text.ts";
+import { lineFadeOf, type LineFade } from "./line-fade.ts";
 import { isLevel, pivotOf, rotationOf, type LineTurn } from "./line-turn.ts";
 import {
   lineLookOf,
@@ -127,7 +128,8 @@ interface ShownWindow {
  * How Simple draws a line (D616 §3): left out, or drawn otherwise than every line is. A drawn line is
  * at its place (`at`) or, undefined, at the foot; and it shows only within its window (`shown`, D653)
  * or, undefined, for its whole time; in its file's colours (`look`, D656) or, with none, the
- * caption's own; and turned about the screen's axis by `turn` or, undefined, level. A line in no SimpleLines is drawn as the page's caption draws every line, at the
+ * caption's own; turned about the screen's axis by `turn` or, undefined, level; and fading in and out
+ * by `fade`, in steps (D689), or, undefined, wholly seen. A line in no SimpleLines is drawn as the page's caption draws every line, at the
  * foot of the picture for its whole time, in the caption's colours.
  */
 export type SimpleLine =
@@ -138,6 +140,7 @@ export type SimpleLine =
       readonly shown: ShownWindow | undefined;
       readonly look?: LineLook;
       readonly turn?: LineTurn;
+      readonly fade?: LineFade;
     };
 
 /**
@@ -226,9 +229,9 @@ const fadeTag =
 
 /**
  * The part of a line's time a fade tag shows it in, in seconds from its start, the line
- * durationSeconds long; undefined for a tag that is not a fade. Simple shows a fading line, with no
- * fading, from the start of its fade-in until the end of its fade-out (the owner, 2026-12-09, D654):
- * `\fad`'s whole time, `\fade`'s t1 to t4.
+ * durationSeconds long; undefined for a tag that is not a fade. Simple shows a fading line from the
+ * start of its fade-in until the end of its fade-out (the owner, 2026-12-09, D654): `\fad`'s whole
+ * time, `\fade`'s t1 to t4; inside it the line fades in steps (`lineFadeOf`, D689).
  */
 function fadeWindowOf(tag: string, durationSeconds: number): ShownWindow | undefined {
   if (fadTag.test(tag)) {
@@ -320,7 +323,7 @@ function simpleLineOf(
   if (shown === "never") {
     return { kind: "leftOut" };
   }
-  return drawnLineOf({ ...placeAndLookOf(fields, read, track), shown });
+  return drawnLineOf({ ...placeAndLookOf(fields, read, track), shown, fade: read.fade });
 }
 
 /** A line drawn so, or undefined for one drawn as at the foot, plain, for its whole time. */
@@ -329,9 +332,10 @@ function drawnLineOf(line: {
   readonly shown: ShownWindow | undefined;
   readonly look: LineLook | undefined;
   readonly turn: LineTurn | undefined;
+  readonly fade: LineFade | undefined;
 }): SimpleLine | undefined {
-  const { at, shown, look, turn } = line;
-  if (at === undefined && shown === undefined && look === undefined && turn === undefined) {
+  const { at, shown, look, turn, fade } = line;
+  if ([at, shown, look, turn, fade].every((part) => part === undefined)) {
     return undefined;
   }
   return {
@@ -340,6 +344,7 @@ function drawnLineOf(line: {
     shown,
     ...(look === undefined ? {} : { look }),
     ...(turn === undefined ? {} : { turn }),
+    ...(fade === undefined ? {} : { fade }),
   };
 }
 
@@ -472,6 +477,7 @@ function alignmentOf(tag: string): number | undefined {
  * "leftOut" for a tag that leaves it out; otherwise its first `\pos` or `\move` place, in the script's
  * frame, its first `\an` or `\a` alignment, undefined where it names none, so its style's holds (D659), and
  * when it is seen: within its first fade's window, and while its alpha's transforms show it (D654);
+ * how that first fade fades it (`lineFadeOf`, D689);
  * and how it turns about the screen's axis: its first `\org`, as libass takes it, and the last
  * `\frz` or `\fr` of the blocks before its first words (`rotationBeforeWordsOf`). Tags inside a
  * transform are read only for its alpha, so an animated rotation is not drawn.
@@ -487,13 +493,14 @@ function tagsReadOf(
       readonly rotation: number | undefined;
       readonly pivot: { readonly x: number; readonly y: number } | undefined;
       readonly seen: ShownWindow;
+      readonly fade: LineFade | undefined;
     } {
   const text = fields.get("text") ?? "";
   let place: { x: number; y: number } | undefined;
   let alignment: number | undefined;
   let pivot: { readonly x: number; readonly y: number } | undefined;
   // The first fade's window, its whole time for a `\fad`, so a later fade changes nothing.
-  let faded: ShownWindow | undefined;
+  let faded: FadedLine | undefined;
   let isTransparent = false;
   const untransformed = text.replace(transformTag, "");
   for (const tag of tagsOf(untransformed)) {
@@ -503,14 +510,30 @@ function tagsReadOf(
     place ??= placeOf(tag);
     alignment ??= alignmentOf(tag);
     pivot ??= pivotOf(tag);
-    faded ??= fadeWindowOf(tag, durationSeconds);
+    faded ??= fadedBy(tag, durationSeconds);
     isTransparent = isTransparentBy(tag) ?? isTransparent;
   }
-  const seen = bothOf(
-    faded ?? { from: 0, until: durationSeconds },
-    revealedOf(text, isTransparent, durationSeconds),
-  );
-  return { place, alignment, rotation: rotationBeforeWordsOf(untransformed), pivot, seen };
+  const { window, fade } = faded ?? {
+    window: { from: 0, until: durationSeconds },
+    fade: undefined,
+  };
+  const seen = bothOf(window, revealedOf(text, isTransparent, durationSeconds));
+  return { place, alignment, rotation: rotationBeforeWordsOf(untransformed), pivot, seen, fade };
+}
+
+/**
+ * What a fade does to a line: the window it is shown in (D654) and how it fades inside it (D689),
+ * undefined for a fade of no length, which leaves it wholly seen.
+ */
+interface FadedLine {
+  readonly window: ShownWindow;
+  readonly fade: LineFade | undefined;
+}
+
+/** What a fade tag does to a line durationSeconds long; undefined for a tag that is not a fade. */
+function fadedBy(tag: string, durationSeconds: number): FadedLine | undefined {
+  const window = fadeWindowOf(tag, durationSeconds);
+  return window === undefined ? undefined : { window, fade: lineFadeOf(tag, durationSeconds) };
 }
 
 /**

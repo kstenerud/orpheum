@@ -381,6 +381,9 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 //
 // And 2026-12-12 again, 676 to 677 kB: the device's magnification (magnification.ts), applied at the
 // client's start before it draws, so it loads with every page.
+//
+// And 2026-12-13, 677 to 678 kB: Simple's fading of a line in steps (line-fade.ts, D689), part of the
+// player's own drawing of a line, as D653 to D660's was.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
@@ -389,7 +392,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 355,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 677,
+  playing: 678,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */
