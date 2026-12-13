@@ -38280,3 +38280,31 @@ magnification part, it should say "Poster magnification", with just the stepper 
 
 **Status:** Decided 2026-12-13. It has code: `web/apps/web/src/icon-button.tsx`,
 `web/apps/web/src/magnification-setting.tsx`. Not yet walked by the owner.
+
+## D696 — A device's magnification sizes its posters and the text under them alone, amending D688
+
+**Decided** (2026-12-13), the owner's, on looking at D694 and D695 on staging: "The magnification
+is applying it to the whole page. I wanted it to only affect the posters + text under them. Also,
+I'll probably want to set a limit on how small the text under the poster is allowed to go, but that
+can come in a design cycle."
+
+1. **What it sizes** (amending D688 §1): a poster's width, in a grid and in a row, and the name and
+   detail under it. Headings, menus, dialogs, controls, the sign-in's pages and the page's margins
+   stay the size the browser's own text size gives them.
+2. **How:** the root element carries `--poster-magnification`, the percentage as a factor, in
+   place of the root's font size; the posters' width and their caption's text are multiplied by
+   it. The setting's dialog no longer changes size as its value does (amending D694 §4); the
+   posters behind it still redraw at once.
+3. **Kept as they were:** a device's own default by its kind (D688 §3: a television 80%, others
+   100%), now of its posters alone, so a television's text and controls are again as large as
+   before D688; the bounds, 50% to 200% (D694 §2), whose reason was the page's text and is now
+   open; where it is set (D694 §3, D695 §1).
+4. **Not built, the owner's to shape in a design cycle:** a least size for the text under a
+   poster, whatever the magnification.
+
+**Proven by:**
+- 1: `web/apps/web/src/poster-grid.browser.test.tsx`, `web/apps/web/src/poster-row.browser.test.tsx`
+- 2: `web/apps/web/src/magnification.test.ts`, `web/apps/web/src/magnification-setting.test.tsx`
+
+**Status:** Decided 2026-12-13. It has code: `web/apps/web/src/magnification.ts`. The owner has not
+looked yet.

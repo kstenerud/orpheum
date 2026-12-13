@@ -65,6 +65,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   and a proposal is not made on a cause not yet confirmed.
 
 
+### A124 — Built a magnification of the whole page where the owner wanted larger or smaller posters (2026-12-13)
+
+- **What happened:** the owner reported a television drawing a row and a half of posters. The lead
+  recorded D688 as a magnification of "everything it draws but the film" and built it as the root
+  element's font size, then built D694 and D695 on it ("Poster magnification", set from the gear of
+  every page of posters), without once asking whether text, menus and controls were meant to follow
+  the posters. Three rounds were built and walked on a scope the owner had not asked for.
+- **Caught by:** the owner, looking at staging: "The magnification is applying it to the whole
+  page. I wanted it to only affect the posters + text under them."
+- **Gate:** none (A8). The rule: a decision that widens what the owner named (posters) to a larger
+  thing (the page) says so in its first proposal, as a choice with the narrow reading beside it,
+  before anything is built.
+
 ### A123 — Built a receiver's asking to be stopped on one of its two ways home, the other unread (2026-12-12)
 
 - **What happened:** D685 has a receiver that would stop ask its sender to stop it, so that Chrome
