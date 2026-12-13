@@ -7476,6 +7476,16 @@ row of posters on Home, which scrolls sideways, takes from a number of posters a
 floor and whether it grows at all; what a kept percentage (D694) becomes. D688's default by the
 kind of device, D694's bounds and D696's factor stand until then.
 
+**The research round is done, and its basis chosen (the owner, 2026-12-13).** The owner asked the
+cycle to start with research on scaling widgets across device types and resolutions:
+[widget-scaling-across-devices-2026-12-13.md](../research/widget-scaling-across-devices-2026-12-13.md).
+Asked whether its option B is the cycle's basis, the owner said "yes": posters by a count a row,
+bounded by the page's width; the text under a poster with a floor; the controls at their class's
+size, apart from both. The owner's televisions (32 in at 2 m, 55 in at 3 to 4 m, 65 in at 4 to
+5 m) are in the document with what they change. Still to measure before the numbers are fixed, its
+§10: whether Silk honours a viewport width, the Chromecast receiver's width, a fixed-count grid's
+cost on the stick, and the count the owner likes on each device.
+
 ## Next batch: the buttons of the QR sign-in's confirmation stand too close, and the layout parts lay out every row of controls (the owner, 2026-12-13)
 
 The owner: "on the QR code sign in flow confirmation on the device, the buttons are too close to
