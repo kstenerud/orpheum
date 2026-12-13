@@ -9,10 +9,20 @@
  */
 const animationStepSeconds = 0.1;
 
-/** The clock's next step after the video's time now: the next whole multiple of its step. */
+/**
+ * How far short of a step, as a share of one, a time still counts as on it: a timer set for a step
+ * wakes with the video's time a millisecond or more short of it (seen in Chrome, 2026-12-13), and a
+ * hair's allowance had the caption drawn again 40 ms later, some seventeen times a second for the
+ * clock's ten. A fifth of a step is 20 ms, under the least wait of a timer. A justified constant.
+ */
+const countsAsOnStepShare = 0.2;
+
+/**
+ * The clock's next step after the video's time now: the next whole multiple of its step, a time just
+ * short of a step taken as on it.
+ */
 export function nextStepAfter(now: number): number {
-  // A time a hair short of a step, as a timer leaves it, is taken as on it.
-  return (Math.floor(now / animationStepSeconds + 0.001) + 1) * animationStepSeconds;
+  return (Math.floor(now / animationStepSeconds + countsAsOnStepShare) + 1) * animationStepSeconds;
 }
 
 /**
