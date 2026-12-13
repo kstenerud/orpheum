@@ -77,7 +77,8 @@ func (stage *busyStage) wantSnoozed(t *testing.T, ending error, wait time.Durati
 // at no cost of an attempt, 2 s after each refusal (D683): never counted as FFmpeg failing at its
 // chunk, so a busy card gives no chunk up for good, however often its runs are refused at it (D667,
 // amending D663 note a; D682 §1). A run that ends otherwise starts the waits afresh. Each refusal is
-// logged at info.
+// logged at info. It walks two refusals after each of two runs done and no more in a row: a third
+// gives the quality up (D682), so five in a row, as it walked while the waits doubled, cannot happen.
 func TestHandleMakeChunks_ARunTheCardRefusedWaitsAndIsNeverGivenUpAsFailing(t *testing.T) {
 	t.Parallel()
 	stage := newBusyStage(t)
