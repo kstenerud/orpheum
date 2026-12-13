@@ -143,6 +143,44 @@ describe("the parts of a line Simple draws in a colour or a size of their own (D
   });
 });
 
+describe("the parts of a line Simple strikes through (D709)", () => {
+  it("strikes the words between \\s1 and \\s0, the rest as they were", () => {
+    const script = scriptOf("Plain, {\\s1}struck{\\s0}.");
+    expect(lookOf(script, "Plain, struck.")).toEqual({
+      colours: { text: "rgb(255 255 255)", outline: "rgb(0 0 0)" },
+      parts: {
+        parts: [
+          { start: 0, colour: undefined, size: undefined },
+          { start: 7, colour: undefined, size: undefined, isStruck: true },
+          { start: 13, colour: undefined, size: undefined },
+        ],
+        length: 14,
+      },
+    });
+  });
+
+  it("strikes a line of a style with StrikeOut whole, but for words after \\s0, a bare \\s and \\r back to the style's", () => {
+    const script = scriptOf("Struck {\\s0}not {\\s}struck {\\s0}not {\\r}struck").replace(
+      "BackColour\nStyle: Default,Arial,16,&H00FFFFFF,&H00FFFFFF,&H0,&H0",
+      "BackColour, StrikeOut\nStyle: Default,Arial,16,&H00FFFFFF,&H00FFFFFF,&H0,&H0,-1",
+    );
+    expect(lookOf(script, "Struck not struck not struck")).toMatchObject({
+      parts: {
+        parts: [
+          { start: 0, isStruck: true },
+          { start: 7 },
+          { start: 11, isStruck: true },
+          { start: 18 },
+          { start: 22, isStruck: true },
+        ],
+      },
+    });
+    const parts = (lookOf(script, "Struck not struck not struck") as { parts: { parts: object[] } })
+      .parts.parts;
+    expect(parts.map((part) => "isStruck" in part)).toEqual([true, false, true, false, true]);
+  });
+});
+
 describe("Simple draws a line's parts in their colours and sizes, once, as it is drawn (D702 §1)", () => {
   const words = "Red, green";
   /** Each piece of the words of a line of words drawn as line, beside a video on the page. */
@@ -182,6 +220,29 @@ describe("Simple draws a line's parts in their colours and sizes, once, as it is
     expect(piecesOf(parted, words)).toEqual([
       ["Red, ", "", ""],
       ["green", "rgb(0 255 0)", "1.5em"],
+    ]);
+  });
+
+  it("draws a line through a struck part's words, and none through the others (D709)", () => {
+    const struck: SimpleLine = {
+      ...parted,
+      look: {
+        colours: { text: "rgb(255 0 0)", outline: "rgb(0 0 0)" },
+        karaoke: undefined,
+        parts: {
+          parts: [
+            { start: 0, colour: undefined, size: undefined },
+            { start: 5, colour: undefined, size: undefined, isStruck: true },
+          ],
+          length: 10,
+        },
+      },
+    };
+    piecesOf(struck, words);
+    const drawn = [...document.querySelectorAll<HTMLElement>(".test-caption span span")];
+    expect(drawn.map((piece) => [piece.textContent, piece.style.textDecorationLine])).toEqual([
+      ["Red, ", ""],
+      ["green", "line-through"],
     ]);
   });
 

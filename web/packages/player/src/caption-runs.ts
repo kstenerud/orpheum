@@ -83,8 +83,29 @@ export function splitIntoRuns(
   return pieces;
 }
 
+/** Draws element, a piece of a line, as its part says. */
+function drawPart(
+  element: HTMLElement,
+  part: LineParts["parts"][number],
+  isAtItsPoint: boolean,
+): void {
+  const { style } = element;
+  if (part.colour !== undefined) {
+    style.color = part.colour;
+  }
+  if (part.size !== undefined) {
+    style.fontSize = `${String(part.size)}em`;
+  }
+  if (part.edge !== undefined) {
+    drawEdge(element, part.edge, isAtItsPoint);
+  }
+  if (part.isStruck === true) {
+    style.textDecorationLine = "line-through";
+  }
+}
+
 /**
- * Draws each of line's parts (D702, D705) in its colour, its size, a share of the line's own, as em,
+ * Draws each of line's parts (D702, D705, D709) struck through where it is, in its colour, its size, a share of the line's own, as em,
  * so it scales with the line as the picture does, and its edge (`drawEdge`), isAtItsPoint whether
  * the line stands at the point its file gives it; line left whole where its words do not match the
  * parts.
@@ -97,14 +118,8 @@ export function drawLineParts(line: HTMLElement, parts: LineParts, isAtItsPoint:
   );
   for (const piece of pieces ?? []) {
     const part = parts.parts[piece.run];
-    if (part?.colour !== undefined) {
-      piece.element.style.color = part.colour;
-    }
-    if (part?.size !== undefined) {
-      piece.element.style.fontSize = `${String(part.size)}em`;
-    }
-    if (part?.edge !== undefined) {
-      drawEdge(piece.element, part.edge, isAtItsPoint);
+    if (part !== undefined) {
+      drawPart(piece.element, part, isAtItsPoint);
     }
   }
 }

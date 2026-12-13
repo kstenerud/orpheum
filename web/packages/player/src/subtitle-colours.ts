@@ -37,7 +37,7 @@ interface Margins {
  * undefined where it names none (D703); its Shadow, how far its shadow falls, in the same points, and
  * whether it draws a box behind its lines in place of the edge (BorderStyle 3, D705); its alignment, by `\an`'s numbering, a numeric keypad's, and its margins (D659);
  * and its Angle, the degrees its lines turn about the screen's axis, counter-clockwise, 0 where it
- * names none.
+ * names none; and whether its lines are struck through (StrikeOut, D709).
  */
 export interface TrackStyle {
   readonly colours: StyleColours | undefined;
@@ -45,6 +45,7 @@ export interface TrackStyle {
   readonly outlineWidth: number | undefined;
   readonly shadowDepth: number | undefined;
   readonly isBoxed: boolean;
+  readonly isStruck: boolean;
   readonly alignment: number;
   readonly margins: Margins;
   readonly angle: number;
@@ -109,6 +110,8 @@ interface LinePart {
   readonly colour: string | undefined;
   readonly size: number | undefined;
   readonly edge?: LineEdge | undefined;
+  /** Whether a line is drawn through its words (`\s1`, or its style's StrikeOut, D709). */
+  readonly isStruck?: true | undefined;
 }
 
 /**
@@ -189,6 +192,12 @@ function widthOf(value: string | undefined): number | undefined {
   return Number.isFinite(width) ? Math.max(width, 0) : undefined;
 }
 
+/** Whether a style turns on what value names (its StrikeOut, D709): -1 as written, or any other number but 0. */
+function isOn(value: string | undefined): boolean {
+  const number = Number((value ?? "").trim());
+  return Number.isFinite(number) && number !== 0;
+}
+
 /** A margin as a style or a Dialogue gives one, in the track's frame; 0 where it gives none. */
 export function marginOf(value: string | undefined): number {
   const margin = Number((value ?? "").trim());
@@ -258,6 +267,7 @@ export function stylesOf(assText: string): Styles {
           outlineWidth: widthOf(fields.get("outline")),
           shadowDepth: widthOf(fields.get("shadow")),
           isBoxed: (fields.get("borderstyle") ?? "").trim() === "3",
+          isStruck: isOn(fields.get("strikeout")),
           alignment: alignmentOf(fields.get("alignment"), section === "[v4 styles]"),
           margins: {
             left: marginOf(fields.get("marginl")),
@@ -398,7 +408,7 @@ function widthBy(named: string | undefined, own: number | undefined): number | u
 
 /**
  * A line's own style, as Simple draws its words by it: its colours, its Fontsize, its Outline, its
- * Shadow and whether it draws a box.
+ * Shadow, whether it draws a box and whether it strikes its words through.
  */
 interface OwnStyle {
   readonly colours: StyleColours;
@@ -406,39 +416,71 @@ interface OwnStyle {
   readonly outlineWidth: number | undefined;
   readonly shadowDepth: number | undefined;
   readonly isBoxed: boolean;
+  readonly isStruck: boolean;
 }
 
 /**
  * How the words after a line's tags so far are drawn: their colours, their size, their edge's width
- * and their shadow's depth in points.
+ * and their shadow's depth in points, and whether they are struck through.
  */
 interface PartLook {
   readonly colours: StyleColours;
   readonly size: number | undefined;
   readonly outlineWidth: number | undefined;
   readonly shadowDepth: number | undefined;
+  readonly isStruck: boolean;
+}
+
+/** `\s1`, struck through, `\s0`, not, or, with neither, as the style has it (D709). */
+const strikeTag = /^s\s*([01])?$/;
+
+/** How words are drawn by style alone, no tag read. */
+function lookOfStyle(style: OwnStyle): PartLook {
+  return {
+    colours: style.colours,
+    size: style.fontSize,
+    outlineWidth: style.outlineWidth,
+    shadowDepth: style.shadowDepth,
+    isStruck: style.isStruck,
+  };
+}
+
+/** The look `\\r` in tag returns words to: own's, or that of the style it names; undefined for another tag. */
+function resetLookOf(
+  tag: string,
+  of: { readonly own: OwnStyle; readonly styles: Styles },
+): PartLook | undefined {
+  const reset = resetTag.exec(tag);
+  if (reset === null) {
+    return undefined;
+  }
+  const named = of.styles.get((reset[1] ?? "").trim().replace(/^\*/, ""));
+  return lookOfStyle(named?.colours === undefined ? of.own : { ...named, colours: named.colours });
+}
+
+/** look struck through or not as `\\s` in tag says (D709); undefined for another tag. */
+function struckBy(look: PartLook, tag: string, own: OwnStyle): PartLook | undefined {
+  const strike = strikeTag.exec(tag);
+  if (strike === null) {
+    return undefined;
+  }
+  return { ...look, isStruck: strike[1] === undefined ? own.isStruck : strike[1] === "1" };
 }
 
 /**
  * look after one more tag, own the line's style, styles the track's (D702): `\r` returns it to own,
  * or to the style it names where the track has that one's colours; `\fs` sets its size (sizeBy);
- * `\bord` its edge's width and `\shad` its shadow's depth (widthBy); a colour or alpha tag its colours.
+ * `\bord` its edge's width and `\shad` its shadow's depth (widthBy); `\s` whether it is struck
+ * through (D709); a colour or alpha tag its colours.
  */
 function partLookBy(
   look: PartLook,
   tag: string,
   of: { readonly own: OwnStyle; readonly styles: Styles },
 ): PartLook {
-  const reset = resetTag.exec(tag);
-  if (reset !== null) {
-    const named = of.styles.get((reset[1] ?? "").trim().replace(/^\*/, ""));
-    const to = named?.colours === undefined ? of.own : { ...named, colours: named.colours };
-    return {
-      colours: to.colours,
-      size: to.fontSize,
-      outlineWidth: to.outlineWidth,
-      shadowDepth: to.shadowDepth,
-    };
+  const other = resetLookOf(tag, of) ?? struckBy(look, tag, of.own);
+  if (other !== undefined) {
+    return other;
   }
   const width = widthTag.exec(tag);
   if (width !== null) {
@@ -629,6 +671,7 @@ function partsOf(
         ? undefined
         : look.size / fontSize,
     edge: isSameEdge(look, first) ? undefined : edgeOf(look, look.size ?? fontSize, line.isBoxed),
+    ...(look.isStruck ? { isStruck: true as const } : {}),
   }));
   if (drawn.every((part) => Object.values(part).every((value) => value === undefined))) {
     return undefined;
@@ -669,12 +712,7 @@ export function lineLookOf(text: string, own: OwnStyle, styles: Styles): LineLoo
 /** A Dialogue of text read piece by piece, own its style, styles the track's, its transforms taken out. */
 function readingOf(text: string, own: OwnStyle, styles: Styles): LineReading {
   let reading: LineReading = {
-    part: {
-      colours: own.colours,
-      size: own.fontSize,
-      outlineWidth: own.outlineWidth,
-      shadowDepth: own.shadowDepth,
-    },
+    part: lookOfStyle(own),
     first: undefined,
     parts: [],
     hasKaraoke: false,

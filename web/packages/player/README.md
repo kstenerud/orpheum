@@ -539,8 +539,8 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   the track's list of cues by the caption itself (`dueCuesOf` in `src/due-cues.ts`, D708 §2), not
   from `activeCues`; a `cuechange` still draws it, as cues load. `steady-time.test.ts`,
   `page-caption-due.test.ts`. It
-  stands against the picture's own rectangle, a margin above its foot, and above the page's
-  controls while they cover it (`setCoveredShare`), takes no pointer or focus and is
+  stands against the picture's own rectangle, a margin above its foot, and stays there while the
+  page's controls show over it (D701 §4), takes no pointer or focus and is
   `aria-hidden`. Where the video has no `textTracks` or a `<track>` no `track`, JASSUB draws every
   track. In the video's own fullscreen the browser shows the track instead, for either kind (D254).
   `subtitle-styling.test.ts`, `subtitles-shown.test.ts`, `page-caption.test.ts`,

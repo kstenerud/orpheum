@@ -38555,14 +38555,15 @@ film's end nor a start gate's wait.
   playing), `web/apps/web/src/player-overlay-pause.test.tsx` (a paused film's overlay hides on
   its time)
 - 4: `web/apps/web/src/player-widgets.browser.test.tsx` (JASSUB's subtitles whole while the
-  overlay's rows show, and as it hides)
+  overlay's rows show, and as it hides; "draws a plain subtitle's caption over the scrim, where it
+  stood, while the rows show and as they hide")
 - 5: `web/apps/web/src/player-overlay-pause.test.tsx` (a move over the page's bar shows nothing; a
   move over the video shows it)
 
 **Status:** Decided 2026-12-13. It has code: `usePauseMark` in `web/apps/web/src/pause-mark.ts`,
 `answerOfPlayersKey` and `hideAfter` in `web/apps/web/src/player-overlay-state.ts`,
-`useOpensAtThePointer` in `web/apps/web/src/player-taps.ts`. The owner has not looked yet; §4's
-page caption is built apart.
+`useOpensAtThePointer` in `web/apps/web/src/player-taps.ts`. The owner has not looked yet. §4's
+page caption stays too: its lift (`setCoveredShare`, the overlay's measured share) is removed.
 
 ## D702 — Simple draws a colour and a size set inside a line, amending D656
 
@@ -38951,3 +38952,26 @@ is further from it than a justified bound", the bound none ahead and 0.3 s behin
 - 3: `web/packages/player/src/page-caption-due.test.ts` ("draws a cue shorter than the time between
   two readings of currentTime"), a Chromecast's standing and jumping `currentTime` played; the
   devices' numbers are the measurement in the Status above.
+
+## D709 — Simple strikes through the words a file strikes through, amending D702
+
+**Decided** (2026-12-13), the owner's, of the subtitle trial's line of emphasis, whose struck word
+was drawn as the rest ("Struck style is just rendering as normal"), and their yes to building it.
+Italic, bold and underline reach the caption as the cue's own markup; WebVTT has none for a
+strike-through, so it is read from the track's file, as a part's colour is (D702).
+
+1. **A part struck through** (`\s1` until `\s0`; a bare `\s` and `\r` return it to its style's; a
+   style's StrikeOut strikes its lines whole) is drawn with a line through its words
+   (`text-decoration-line: line-through`), set once as the line is drawn, nothing animated. It
+   costs a device what an underline does (the owner, of Simple, D705 §4: what is not heavy to
+   implement is had).
+
+**Proven by:**
+- 1: `web/packages/player/src/line-parts.test.ts` ("strikes the words between \s1 and \s0, the
+  rest as they were", "strikes a line of a style with StrikeOut whole, but for words after \s0, a
+  bare \s and \r back to the style's", "draws a line through a struck part's words, and none
+  through the others")
+
+**Status:** Decided 2026-12-13. It has code: `partLookBy` and `partsOf` in
+`web/packages/player/src/subtitle-colours.ts`, `drawLineParts` in
+`web/packages/player/src/caption-runs.ts`. The owner has not looked yet.
