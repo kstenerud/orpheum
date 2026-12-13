@@ -38765,8 +38765,31 @@ its words clear and its edge blue.
 **Status:** Decided 2026-12-13. It has code: `transformFadeOf` in
 `web/packages/player/src/line-fade.ts`, `simpleLinesOf` in
 `web/packages/player/src/subtitle-styling.ts`, `lineShapeOf` and `drawShape` in
-`web/packages/player/src/line-shape.ts`. §4 and §5 are measurements owed, not code. The owner has
-not looked yet.
+`web/packages/player/src/line-shape.ts`. §4 was measured and settled by D707. The owner has not
+looked yet.
+
+§5 was measured on the lead's Chromecast (3rd generation, Chrome 90) and, the same way, on its Fire
+TV stick, 2026-12-13, on the subtitle trial at 24 pictures a second, a script in each page reading
+at every frame it drew the video's time and the caption's words:
+
+| | Chromecast | Fire TV stick |
+| --- | --- | --- |
+| Frames the page drew a second | 29 | 60 |
+| Pictures of the video dropped in 25 s | 0 | 0 |
+| The video's time, read at each frame | stands for up to 5 frames, then goes on by up to 230 ms; 53 ms behind the wall's clock to 156 ms ahead | goes on at all but 1 frame in 150, by 51 ms at most; 3 to 30 ms behind |
+| Short cues of 1000, 500, 200, 100, 50, 20 ms | the first three drawn, the 200 ms one 177 ms late and for 42 ms; the last three never | all six drawn, 13 to 46 ms late |
+| Back to back, A to D | 32 to 65 ms late | 20 to 47 ms late |
+| A line after a gap of 10, 50, 100 ms | 234, 244, 182 ms late | 16, 20, 20 ms late |
+| Rapid fire: 30 cues of a tenth of a second | 19 drawn, 67 ms late at the middle, 160 at most | 30 drawn, 19 ms late at the middle |
+| Rapid fire: 48 cues of one picture each | 21 drawn | 47 drawn |
+| Karaoke by the beat, a word each half second | each word lit 0 to 190 ms after its time | not measured this way |
+| Karaoke swept (D707 §3) | each syllable in turn, evenly, begun about 0.1 s late | each in turn (D707's walk) |
+
+The Chromecast draws its page often enough and drops no picture. What it lacks is the video's
+time: the receiver's `currentTime` stands and jumps. The caption draws the cues the browser's track
+calls active (`shownCuesOf`), at the browser's `cuechange` and at its own timer worked out from
+`currentTime`, so both follow that time; what the browser animates itself runs evenly. Why a line
+after a gap is later there than one that follows another is not established. No fix is decided: the lead proposes one to the owner.
 
 ## D707 — Simple gives a line's colour, its size and karaoke's sweep to the browser to animate, settling D706 §4
 

@@ -711,7 +711,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D703](working-notes.md#d703--simple-draws-a-placed-lines-edge-as-wide-as-its-file-says-and-a-regular-lines-no-thinner-than-its-own-amending-d656) Simple draws a placed line's edge as wide as its file says, and a regular line's no thinner than its own, amending D656 — *revisited by D705*
 - [D704](working-notes.md#d704--simple-joins-a-run-of-back-to-back-lines-of-the-same-words-into-one-the-browser-animates) Simple joins a run of back-to-back lines of the same words into one the browser animates
 - [D705](working-notes.md#d705--simple-draws-a-lines-shadow-a-boxed-styles-box-and-an-edge-set-inside-a-line-amending-d703-4) Simple draws a line's shadow, a boxed style's box, and an edge set inside a line, amending D703 §4
-- [D706](working-notes.md#d706--simple-fades-a-line-by-its-alphas-transform-draws-a-line-of-unseen-words-for-its-edge-and-draws-a-plain-drawing-amending-d653-and-d654) Simple fades a line by its alpha's transform, draws a line of unseen words for its edge, and draws a plain drawing, amending D653 and D654
+- [D706](working-notes.md#d706--simple-fades-a-line-by-its-alphas-transform-draws-a-line-of-unseen-words-for-its-edge-and-draws-a-plain-drawing-amending-d653-and-d654) Simple fades a line by its alpha's transform, draws a line of unseen words for its edge, and draws a plain drawing, amending D653 and D654 — *revisited by D707*
 - [D707](working-notes.md#d707--simple-gives-a-lines-colour-its-size-and-karaokes-sweep-to-the-browser-to-animate-settling-d706-4) Simple gives a line's colour, its size and karaoke's sweep to the browser to animate, settling D706 §4
 
 ## Archived
