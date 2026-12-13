@@ -1161,7 +1161,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`magnificationChoices`) is kept in this browser (`orpheum.magnification`), not on the server,
   and applied at the start of the client and of the loader, before either draws, so the sign-in's
   pages too and no page jumps. Chosen on This device, it takes effect at once. The film's picture
-  and subtitles are sized from the picture, never from the root. `src/magnification.test.ts`,
+  and subtitles are sized from the picture, never from the root. A television's page margin at each
+  side is 3% of its screen's width, not a size the magnification scales, so a panel that trims its
+  edges cuts nothing (`televisionPageMargin`, D692). `src/magnification.test.ts`,
   `src/client-start-magnification.test.tsx`, `src/loader-main.test.tsx`,
   `src/this-device.test.tsx`.
 - **A list nests another only as a submenu** (`ListSubmenu` in `src/list-box.tsx`, D490): its

@@ -11,6 +11,7 @@ import {
   magnificationChoices,
   magnificationInEffect,
   magnificationKey,
+  televisionPageMargin,
 } from "./magnification.ts";
 
 /** A Fire TV's Silk, a television's browser. */
@@ -39,6 +40,16 @@ describe("a device's magnification (the owner, 2026-12-12)", () => {
     expect(magnificationInEffect()).toBe(80);
     applyMagnificationHere();
     expect(document.documentElement.style.fontSize).toBe("80%");
+  });
+
+  it("gives a television's page a side margin of a share of its width, whatever its magnification (D692)", () => {
+    const root = document.createElement("div");
+    applyMagnificationHere(root);
+    expect(root.style.getPropertyValue("--space-page")).toBe("");
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(fireTvAgent);
+    applyMagnificationHere(root);
+    expect(root.style.getPropertyValue("--space-page")).toBe("3vw");
+    expect(televisionPageMargin).toBe("3vw");
   });
 
   it("keeps a choice in the browser, which the page's start draws at", () => {

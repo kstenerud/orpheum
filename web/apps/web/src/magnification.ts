@@ -74,12 +74,28 @@ export function magnificationInEffect(
   return choice === "automatic" ? automaticMagnification() : choice;
 }
 
-/** Draws the page at the magnification in effect: the root element's font size. */
+/**
+ * A television's page margin at each side (D692): a share of the screen's width, not a size the
+ * magnification scales, since a panel that trims its picture's edges trims a share of it. At 80% the
+ * margin in rem was 19 of Silk's 960 px, and the owner's panel cut the focus ring and the first
+ * poster at its left edge (the owner, 2026-12-13). The owner's choice, 3%.
+ */
+export const televisionPageMargin = "3vw";
+
+/**
+ * Draws the page at the magnification in effect: the root element's font size, and on a television
+ * the page's side margin (`--space-page`, tokens.css) as a share of the screen.
+ */
 export function applyMagnificationHere(
   root: HTMLElement = document.documentElement,
   storage: () => StringStorage = browserStorage,
 ): void {
   root.style.setProperty("font-size", `${String(magnificationInEffect(storage))}%`);
+  if (deviceKindHere() === "television") {
+    root.style.setProperty("--space-page", televisionPageMargin);
+  } else {
+    root.style.removeProperty("--space-page");
+  }
 }
 
 /** Who is told of a new choice. */
