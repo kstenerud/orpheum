@@ -91,4 +91,45 @@ describe("Simple draws a plain drawing at its place (D706 §3)", () => {
     expect(shape?.style.height).toBe("83.33px");
     expect(shape?.parentElement?.style.padding).toBe("0px");
   });
+
+  it("draws its outline as eight copies of the figure in the outline's colour, moved out by its width, under the figure in the line's (D710)", () => {
+    const video = playingVideoOnPage();
+    const cue = cueOf(box);
+    // The style's Outline, 4 of the script's points, in the red the line gives it.
+    const simple = simpleLinesOf(
+      scriptOf(`{\\an7\\pos(540,400)\\3c&H0000FF&\\p1}${box}{\\p0}`)
+        .replace("OutlineColour, Alignment", "OutlineColour, Outline, Alignment")
+        .replace("&H0,2", "&H0,4,2"),
+    );
+    const track = Object.assign(trackOf(), { cues: [cue] });
+    drawPageCaption(video, track, { className: "test-caption", simple });
+    video.at(11);
+    track.set([cue]);
+    const shape = document.querySelector<HTMLElement>("[class*='--placed'] span");
+    // The line itself is not cut: a cut would take the outline with it.
+    expect(shape?.style.clipPath).toBe("");
+    expect(shape?.style.position).toBe("relative");
+    expect(shape?.style.width).toBe("156.25px");
+    const copies = [...(shape?.children ?? [])] as HTMLElement[];
+    const figure = "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)";
+    expect(copies.map((copy) => copy.style.clipPath)).toEqual(
+      Array.from({ length: 9 }, () => figure),
+    );
+    expect(copies.map((copy) => copy.style.backgroundColor)).toEqual([
+      ...Array.from({ length: 8 }, () => "rgb(255 0 0)"),
+      "rgb(0 0 255)",
+    ]);
+    // 4 of the script's points round a style of 20: a fifth of the line's size, each way round.
+    expect(copies.map((copy) => copy.style.transform)).toEqual([
+      "translate(-0.2em, 0em)",
+      "translate(0.2em, 0em)",
+      "translate(0em, -0.2em)",
+      "translate(0em, 0.2em)",
+      "translate(-0.141em, -0.141em)",
+      "translate(0.141em, -0.141em)",
+      "translate(-0.141em, 0.141em)",
+      "translate(0.141em, 0.141em)",
+      "",
+    ]);
+  });
 });

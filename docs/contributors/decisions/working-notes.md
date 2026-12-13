@@ -38975,3 +38975,27 @@ strike-through, so it is read from the track's file, as a part's colour is (D702
 **Status:** Decided 2026-12-13. It has code: `partLookBy` and `partsOf` in
 `web/packages/player/src/subtitle-colours.ts`, `drawLineParts` in
 `web/packages/player/src/caption-runs.ts`. The owner has not looked yet.
+
+## D710 — Simple draws a drawing's outline, amending D706 §3
+
+**Proposed** (2026-12-13), after the owner's report that the subtitle trial's drawing
+stood in Simple with no outline where the full renderer draws one. The lead proposed it ("unless
+you object"); the owner has not said yes in words, and may still take it out. D706 §3 drew a plain
+drawing as a block of the line's colour cut to its figure, and a cut takes away whatever stands
+outside it, so the line's edge could not be drawn round it as it is round letters.
+
+1. **A drawing whose line has an edge of some width** (its style's Outline or `\bord`, not a
+   box's) is drawn with that edge round its figure, in the edge's colour: eight copies of the
+   figure under it, each cut to the figure and moved out by the edge's width, straight and
+   diagonally. The line itself is no longer cut. Nine blocks made once as the line is drawn,
+   nothing animated: light for a device (D705 §4). A drawing with no edge (`\bord0`) is drawn as
+   before. Its corners come out cut at a slant, not round as the full renderer's, and the
+   drawing's shadow (`\shad`) is still not drawn.
+
+**Proven by:**
+- 1: `web/packages/player/src/line-shape.test.ts` ("draws its outline as eight copies of the
+  figure in the outline's colour, moved out by its width, under the figure in the line's")
+
+**Status:** Proposed 2026-12-13, not objected to by the owner. It has code: `drawShape` in
+`web/packages/player/src/line-shape.ts`, `drawDrawing` in
+`web/packages/player/src/page-caption-lines.ts`. The owner has not looked yet.

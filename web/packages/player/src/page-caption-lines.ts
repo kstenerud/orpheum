@@ -210,10 +210,23 @@ function wordsOf(page: Document, cue: VttCue, drawn: SimpleLine | undefined): HT
   return line;
 }
 
+/** Draws line as the drawing shape, in look's colour, with its edge as its outline (D710), a box's not. */
+function drawDrawing(
+  line: HTMLElement,
+  shape: LineShape,
+  look: (SimpleLine & { kind: "drawn" })["look"],
+): void {
+  const edge = look?.edge;
+  drawShape(line, shape, {
+    colour: look?.colours.text ?? "currentcolor",
+    outline: edge === undefined || edge.isBox ? undefined : edge,
+  });
+}
+
 /** Draws line, a line's words, as Simple read it: a drawing as its shape, words in their look. */
 function drawLine(line: HTMLElement, drawn: SimpleLine & { kind: "drawn" }): void {
   if (drawn.shape !== undefined) {
-    drawShape(line, drawn.shape, drawn.look?.colours.text ?? "currentcolor");
+    drawDrawing(line, drawn.shape, drawn.look);
     return;
   }
   if (drawn.look !== undefined) {

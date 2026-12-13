@@ -624,7 +624,9 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
 - **Simple fades a line by its alpha's transform, draws a line of unseen words for its edge, and
   draws a plain drawing** (D706; `transformFadeOf` in `src/line-fade.ts`, `simpleLinesOf`,
   `lineShapeOf` in `src/line-shape.ts`): a drawing with a curve or a second figure, and one not
-  placed, is left out. `line-fade.test.ts`, `line-edge.test.ts`, `line-shape.test.ts`.
+  placed, is left out. A drawing's line with an edge has it as the drawing's outline, eight
+  copies of the figure moved out under it (D710, `drawShape`). `line-fade.test.ts`,
+  `line-edge.test.ts`, `line-shape.test.ts`.
 - **Simple gives a line's size and colour changing over time, and karaoke's sweep, to the browser**
   (D707; `lineGrowOf` in `src/line-grow.ts`, `recolourOf` in `src/subtitle-colours.ts`,
   `recolourChangesOf` in `src/line-recolour.ts`, `sweepIn` in `src/karaoke-sweep.ts`): one `\t`

@@ -90,17 +90,72 @@ function percent(share: number): string {
 }
 
 /**
- * Makes element the drawing shape, filled with colour: a block with no words, cut to the figure. Its
- * size is the picture's to give (`sizeShape`).
+ * Makes element the drawing shape, filled with drawn's colour: a block with no words, cut to the
+ * figure; or, with an outline of some width (D710), a block holding the figure over eight copies of
+ * it in the outline's colour, each moved out by the outline's width. Its size is the picture's to
+ * give (`sizeShape`).
  */
-export function drawShape(element: HTMLElement, shape: LineShape, colour: string): void {
+export function drawShape(
+  element: HTMLElement,
+  shape: LineShape,
+  drawn: { readonly colour: string; readonly outline?: ShapeOutline | undefined },
+): void {
   element.replaceChildren();
   const { style } = element;
   style.display = "block";
-  style.backgroundColor = colour;
   style.textShadow = "none";
   const corners = shape.corners.map(([x, y]) => `${percent(x)} ${percent(y)}`);
-  style.clipPath = `polygon(${corners.join(", ")})`;
+  const figure = `polygon(${corners.join(", ")})`;
+  const { outline } = drawn;
+  if (outline === undefined || outline.width <= 0) {
+    style.backgroundColor = drawn.colour;
+    style.clipPath = figure;
+    return;
+  }
+  // A cut clips what stands outside it, an outline too: so the line itself is left whole and holds
+  // the figure's copies, each cut to the figure, the outline's moved out from under the fill's.
+  style.position = "relative";
+  const copies = outlineSteps.map(([x, y]) => {
+    const copy = copyOf(element, figure, outline.colour);
+    copy.style.transform = `translate(${em(x * outline.width)}, ${em(y * outline.width)})`;
+    return copy;
+  });
+  element.append(...copies, copyOf(element, figure, drawn.colour));
+}
+
+/** The outline of a drawing: its colour, a CSS colour, and its width as a share of the line's size. */
+export interface ShapeOutline {
+  readonly colour: string;
+  readonly width: number;
+}
+
+const diagonal = Math.SQRT1_2;
+
+/** Where the outline's copies of a figure stand from it, in widths of the outline: eight ways round. */
+const outlineSteps: readonly (readonly [number, number])[] = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+  [-diagonal, -diagonal],
+  [diagonal, -diagonal],
+  [-diagonal, diagonal],
+  [diagonal, diagonal],
+];
+
+/** A copy of a drawing's figure in colour, filling the line it is made for. */
+function copyOf(line: HTMLElement, figure: string, colour: string): HTMLElement {
+  const copy = line.ownerDocument.createElement("span");
+  copy.style.position = "absolute";
+  copy.style.inset = "0";
+  copy.style.backgroundColor = colour;
+  copy.style.clipPath = figure;
+  return copy;
+}
+
+/** A length in em, to the thousandth. */
+function em(share: number): string {
+  return `${String(Math.round(share * 1000) / 1000)}em`;
 }
 
 /** Sizes a drawing's element in a picture shown so many px wide and high. */
