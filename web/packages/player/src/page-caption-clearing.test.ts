@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { clearedOf } from "./page-caption.ts";
+import { clearedOf } from "./page-caption-clearing.ts";
 
 describe("a placed line moved clear of the lines put before it (D660)", () => {
   const picture = { left: 0, top: 0, width: 1000, height: 500 };

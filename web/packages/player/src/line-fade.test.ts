@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { fadeLinesAt, lineFadeOf, seenAt, type LineFade } from "./line-fade.ts";
+import { drawFadesAt, fadeChangeOf, lineFadeOf, seenAt, type LineFade } from "./line-fade.ts";
 import { simpleLineKey, simpleLinesOf } from "./subtitle-styling.ts";
 
 /** A line 4 s long that fades in over its first second and out over its last half. */
@@ -57,30 +57,64 @@ describe("how much of a fading line is seen (D689)", () => {
   });
 });
 
-describe("fading lines drawn at a moment (D689)", () => {
+describe("fading lines drawn as they stand at a moment (D689, D699 §6)", () => {
   /** A line that fades as inAndOut, started at 10 s of the video. */
   function fadingLine(): { element: HTMLElement; fade: LineFade; startTime: number } {
     return { element: document.createElement("span"), fade: inAndOut, startTime: 10 };
   }
 
-  it("draws a line as much seen as its fade says, and steps on the clock while it fades", () => {
+  it("draws a line as much seen as its fade says at the video's time", () => {
     const line = fadingLine();
-    expect(fadeLinesAt([line], 10.23)).toBeCloseTo(10.25, 6);
+    drawFadesAt([line], 10.23);
     expect(line.element.style.opacity).toBe("0.23");
-    expect(fadeLinesAt([line], 10.3)).toBeCloseTo(10.35, 6);
-    expect(line.element.style.opacity).toBe("0.3");
-  });
-
-  it("waits for the fade-out's start while the line is wholly seen, and for nothing once it is over", () => {
-    const line = fadingLine();
-    expect(fadeLinesAt([line], 12)).toBe(13.5);
+    drawFadesAt([line], 12);
     expect(line.element.style.opacity).toBe("1");
-    expect(fadeLinesAt([line], 14.2)).toBeUndefined();
+    drawFadesAt([line], 14.2);
     expect(line.element.style.opacity).toBe("0");
   });
+});
 
-  it("waits for nothing with no fading line", () => {
-    expect(fadeLinesAt([], 10)).toBeUndefined();
+describe("a line's fade as the browser animates it (D699 §1)", () => {
+  it("rises through its fade-in, holds between, falls through its fade-out, over the line's time", () => {
+    expect(fadeChangeOf(inAndOut)).toEqual({
+      property: "opacity",
+      keyframes: [
+        { offset: 0, opacity: 0 },
+        { offset: 0.25, opacity: 1 },
+        { offset: 0.875, opacity: 1 },
+        { offset: 1, opacity: 0 },
+      ],
+      durationMs: 4000,
+    });
+  });
+
+  it("goes by a fade's alphas and four times, holding before its fade-in", () => {
+    const fade = lineFadeOf("fade(255,32,224,500,1000,2000,3000)", 4);
+    expect(fade).toBeDefined();
+    const change = fade === undefined ? undefined : fadeChangeOf(fade);
+    expect(change?.durationMs).toBe(3000);
+    expect(change?.keyframes).toEqual([
+      { offset: 0, opacity: 0 },
+      { offset: 1 / 6, opacity: 0 },
+      { offset: 1 / 3, opacity: 0.875 },
+      { offset: 2 / 3, opacity: 0.875 },
+      { offset: 1, opacity: 0.122 },
+    ]);
+  });
+
+  it("jumps at a fade of no length, two keyframes at the one offset", () => {
+    const noFadeOut = { ...inAndOut, outFrom: 4, outUntil: 4 };
+    expect(fadeChangeOf(noFadeOut)?.keyframes).toEqual([
+      { offset: 0, opacity: 0 },
+      { offset: 0.25, opacity: 1 },
+      { offset: 1, opacity: 1 },
+      { offset: 1, opacity: 0 },
+    ]);
+  });
+
+  it("gives no animation for a fade over by the line's start", () => {
+    const allAtStart = { ...inAndOut, inUntil: 0, outFrom: 0, outUntil: 0 };
+    expect(fadeChangeOf(allAtStart)).toBeUndefined();
   });
 });
 

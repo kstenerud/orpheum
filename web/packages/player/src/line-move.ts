@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { nextStepAfter } from "./animation-clock.ts";
-
 /** A point, in the script's frame or as shares of the picture, as its holder says. */
 interface Point {
   readonly x: number;
@@ -11,7 +9,7 @@ interface Point {
 /**
  * How a line moves (D690): in a straight line from its place to the point x, y, in its place's own
  * measure, starting `from` and arriving `until`, in seconds from the line's start; it stands at its
- * place before and at the point after.
+ * place before and at the point after. The browser animates it (D699).
  */
 export interface LineMove extends Point {
   readonly from: number;
@@ -60,16 +58,4 @@ export function movedAt<Place extends Point>(place: Place, move: LineMove, secon
     x: place.x + (move.x - place.x) * share,
     y: place.y + (move.y - place.y) * share,
   };
-}
-
-/**
- * The video's time a line started at startTime, moving so, next stands elsewhere after now: the
- * clock's next step while it moves, else its move's start, undefined once it has arrived.
- */
-export function nextMoveOf(move: LineMove, startTime: number, now: number): number | undefined {
-  const seconds = now - startTime;
-  if (seconds < move.from) {
-    return startTime + move.from;
-  }
-  return seconds < move.until ? nextStepAfter(now) : undefined;
 }

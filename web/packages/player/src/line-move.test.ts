@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { movedAt, movedPlaceOf, nextMoveOf } from "./line-move.ts";
+import { movedAt, movedPlaceOf } from "./line-move.ts";
 
 describe("a line's move, read from its tag (D690)", () => {
   it("moves over the line's whole time where the tag names no times, or times of 0", () => {
@@ -33,11 +33,5 @@ describe("where a moving line stands (D690)", () => {
     expect(halfway.y).toBeCloseTo(0.4, 6);
     expect(halfway.alignment).toBe(7);
     expect(movedAt(place, move, 5)).toStrictEqual({ x: 0.5, y: 0.6, alignment: 7 });
-  });
-
-  it("waits for its move's start, steps on the clock while it moves, and for nothing after", () => {
-    expect(nextMoveOf(move, 10, 10.4)).toBe(11);
-    expect(nextMoveOf(move, 10, 11.23)).toBeCloseTo(11.25, 6);
-    expect(nextMoveOf(move, 10, 13)).toBeUndefined();
   });
 });

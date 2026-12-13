@@ -38109,7 +38109,8 @@ to its fade-out's end.
 - 2: `web/packages/player/src/line-fade.test.ts` (the tags read, how much is seen, a seek)
 
 **Status:** Decided 2026-12-13, a trial. It has code: `web/packages/player/src/line-fade.ts`, and
-its use in `subtitle-styling.ts` and `page-caption.ts`. The owner has not looked yet.
+its use in `subtitle-styling.ts` and `page-caption.ts`. The owner has not looked yet; amended by
+D699.
 
 ## D690 — Simple moves a line in jumps on the clock of a tenth of a second, amending D653's moving line stood still
 
@@ -38139,7 +38140,7 @@ don't overload underpowered devices." D653 stood a line with `\move` still at it
 
 **Status:** Decided 2026-12-13, a trial with D689. It has code: `web/packages/player/src/line-move.ts`,
 `animation-clock.ts`, and their use in `subtitle-styling.ts` and `page-caption.ts`. The owner has
-not looked yet; no file on staging known to the lead has a `\move`.
+not looked yet; no file on staging known to the lead has a `\move`; amended by D699.
 
 ## D691 — Simple draws its caption as a whole on the clock, and lets a line lie over itself drawn again at its point, amending D660, D689 and D690
 
@@ -38214,7 +38215,7 @@ owner: "Agreed".
 - 1: `web/packages/player/src/animation-clock.test.ts`
 
 **Status:** Decided 2026-12-13, a trial: the owner judges it on the Fire TV. It has code:
-`animationStepSeconds` in `web/packages/player/src/animation-clock.ts`.
+`animationStepSeconds` in `web/packages/player/src/animation-clock.ts`; amended by D699.
 
 ## D694 — A device's magnification is a percentage stepped by 5, set from the gear of every page of posters, amending D688
 
@@ -38428,6 +38429,86 @@ times. The owner: "ok, tweening sounds good", and of turns, "yes".
    unevenly by `\t`'s acceleration is given as points along it; an even one is exact.
 6. **Where a browser has no such interface**, a line is drawn as it stands at the video's time
    when it is drawn and at each change the timer wakes for, still between.
+
+**Proven by:**
+
+- 1: `web/packages/player/src/line-animation.test.ts` (a move's, a turn's, an uneven turn's and a
+  move and turn about `\org`'s keyframes), `web/packages/player/src/line-fade.test.ts` (a `\fad`'s
+  and a `\fade`'s keyframes), `web/packages/player/src/page-caption-animation.test.ts` (one
+  `transform` about the pivot, a turn at the foot), `web/packages/player/src/page-caption-move.test.ts`
+  (a line drawn part way through its move placed where it stands then)
+- 2: `web/packages/player/src/page-caption-animation.test.ts` (aimed at the video's time as drawn
+  and after a seek, the video's rate, held while paused or waiting for data, run on playing,
+  cancelled as the line goes and the caption is removed)
+- 3: `web/packages/player/src/page-caption-fade.test.ts` (a line shown at an instant held for the
+  clock's next step), `web/packages/player/src/animation-clock.test.ts` (the clock's steps)
+- 4: `web/packages/player/src/page-caption-fade.test.ts` and
+  `web/packages/player/src/page-caption-move.test.ts` (no timer wakes while a line only fades or
+  moves)
+- 5: `web/packages/player/src/subtitle-styling.test.ts` (a tilt in depth or a size changing in a
+  `\t` is not drawn), `web/packages/player/src/line-turn.test.ts` (an uneven turn given as eight
+  points)
+- 6: `web/packages/player/src/page-caption-animation.test.ts` (without `animate`, a fading and a
+  moving line drawn as they stand at each draw, still between)
+
+**Status:** Decided 2026-12-13. It has code: `web/packages/player/src/line-animation.ts`. The
+owner has not looked yet.
+
+## D700 — Simple draws a placed line where its file says, moved clear of nothing, amending D660 and D691
+
+**Decided** (2026-12-13), the owner's, having watched the subtitle trial's sign at the foot and its
+sign moved frame by frame, which fell a frame and came back: "This behaves weirdly because we
+relocate to make room. Actually, the more I think about it, the more I'm inclined to not try to
+second guess the subtitles." Asked to confirm: "yes".
+
+1. **A placed line stands at its file's point**, whatever it lies over: another placed line, or
+   speech at the foot. Lines a file sets over each other overlap, as the Full style draws them.
+   D660's moving clear is gone, and with it D691's leave for a line to lie over itself.
+2. **Lines at the foot still stack** in the order they came: that is the format's own rule for a
+   line with no place, not a guess of ours.
+
+**Proven by:** pending: the build's tests.
+
+**Status:** Decided 2026-12-13; not built yet.
+
+## D701 — A pause only pauses: it shows no overlay, the overlay hides when idle paused or playing, and nothing moves a subtitle for it, amending D411, D652, D655 and D657
+
+**Decided** (2026-12-13), the owner's: "I'm also not sure I care for bringing up the overlay on
+pause. I think that we should bring up the overlay on select or direction arrow or mouse move or
+tap, and pause on pause, and not mix the two." Then, asked point by point: "yes, and also the
+brief pause thing"; of the subtitles, "Don't move them at all. I was complaining before because
+the subtitles would get darkened by the overlay, but since the overlay doesn't pop up on pause
+anymore, there's no reason. And if they bring the overlay up, just wait for it to go away"; and
+"overlay disappears after a time, regardless of whether the video is playing or paused."
+
+1. **A pause shows no overlay**, however it was made: a remote's pause key, a keyboard's, a click
+   or a tap that pauses. The overlay is shown by select, a direction arrow, a mouse's move or a
+   tap, as before, and those pause nothing.
+2. **A pause is marked briefly:** a pause mark over the picture for a moment as a film pauses with
+   no overlay showing, so a press is seen to have taken. Its look is the owner's to settle on a
+   device.
+3. **The overlay hides when idle whether the film plays or is paused**, after the same time,
+   amending D411's "while playing" and D655's paused film holding its overlay.
+4. **Nothing moves or shrinks a subtitle for the overlay:** the page's caption is not lifted above
+   the controls, and the Full style's picture is not drawn smaller under them (D657). A subtitle
+   under the overlay is darkened by it until it hides. The narrow reading was the page's caption
+   alone; the owner's words were "at all", so both styles are taken.
+
+**Proven by:** pending: the build's tests.
+
+**Status:** Decided 2026-12-13; not built yet.
+
+## D702 — Simple draws a colour and a size set inside a line, amending D656
+
+**Decided** (2026-12-13), the owner's, of the subtitle trial's line coloured part by part, drawn
+all red, and its line of three sizes, drawn in one: "Go ahead with your drawing recommendation".
+
+1. **Inside a line**, a part takes the colour (`\c`, `\1c`) and the size (`\fs`) its tags give it
+   from there on, and `\r` returns it to its style's: set once as the line is drawn, nothing
+   animated.
+2. **Not in this:** a colour or a size that changes over a line's time (`\t`), to be measured on a
+   Fire TV stick first (D699 §5); and a line drawn in layers for a soft edge, which Simple still
+   draws once.
 
 **Proven by:** pending: the build's tests.
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { nextStepAfter } from "./animation-clock.ts";
+import { changeAlong, type LineChange } from "./line-animation.ts";
 
 /**
  * How a line fades (D689): how much of it is seen, 0 not at all to 1 wholly, before its fade-in, between
@@ -115,37 +115,24 @@ export interface FadingLine {
 }
 
 /**
- * The video's time a line started at startTime, fading so, next changes at after now: the clock's
- * next step while it is fading, else the start of its next fade, undefined once it has none.
+ * A line's fade as the browser animates it (D699 §1): its `opacity` from the line's start, evenly
+ * between its fades' starts and ends, as `seenAt` works it out; undefined for a fade over by the
+ * line's start.
  */
-function nextChangeOf(fade: LineFade, startTime: number, now: number): number | undefined {
-  const seconds = now - startTime;
-  if (seconds < fade.inFrom) {
-    return startTime + fade.inFrom;
-  }
-  if (seconds < fade.inUntil) {
-    return nextStepAfter(now);
-  }
-  if (seconds < fade.outFrom) {
-    return startTime + fade.outFrom;
-  }
-  return seconds < fade.outUntil ? nextStepAfter(now) : undefined;
+export function fadeChangeOf(fade: LineFade): LineChange | undefined {
+  return changeAlong("opacity", [fade.inFrom, fade.inUntil, fade.outFrom, fade.outUntil], {
+    at: (seconds) => [seenAt(fade, seconds)],
+    valueOf: ([seen = 1]) => Math.round(seen * 1000) / 1000,
+  });
 }
 
 /**
- * Draws each of lines as much seen as its fade says at the video's time now, so a seek draws it right
- * at once; the video's time it next changes at, undefined when none is still to: the clock's next step
- * while one is fading, else the start of the next fade.
+ * Draws each of lines as much seen as its fade says at the video's time now, as it stands: what its
+ * animation is drawn over, and all a browser that animates nothing draws (D699 §6), so a seek draws
+ * it right at once.
  */
-export function fadeLinesAt(lines: readonly FadingLine[], now: number): number | undefined {
-  let next: number | undefined;
+export function drawFadesAt(lines: readonly FadingLine[], now: number): void {
   for (const { element, fade, startTime } of lines) {
-    const seconds = now - startTime;
-    element.style.opacity = String(Math.round(seenAt(fade, seconds) * 100) / 100);
-    const changesAt = nextChangeOf(fade, startTime, now);
-    if (changesAt !== undefined) {
-      next = Math.min(next ?? changesAt, changesAt);
-    }
+    element.style.opacity = String(Math.round(seenAt(fade, now - startTime) * 100) / 100);
   }
-  return next;
 }

@@ -10,7 +10,14 @@ import {
 } from "./ass-text.ts";
 import { lineFadeOf, type LineFade } from "./line-fade.ts";
 import { movedPlaceOf, type LineMove } from "./line-move.ts";
-import { isLevel, pivotOf, rotationOf, type LineTurn } from "./line-turn.ts";
+import {
+  isLevel,
+  pivotOf,
+  rotationOf,
+  turningsOf,
+  type LineTurn,
+  type TurnOverTime,
+} from "./line-turn.ts";
 import {
   lineLookOf,
   marginOf,
@@ -132,7 +139,7 @@ interface ShownWindow {
  * at its place (`at`) or, undefined, at the foot; and it shows only within its window (`shown`, D653)
  * or, undefined, for its whole time; in its file's colours (`look`, D656) or, with none, the
  * caption's own; turned about the screen's axis by `turn` or, undefined, level; and fading in and out
- * by `fade`, in steps (D689), or, undefined, wholly seen. A line in no SimpleLines is drawn as the page's caption draws every line, at the
+ * by `fade`, animated by the browser (D689, D699), or, undefined, wholly seen. A line in no SimpleLines is drawn as the page's caption draws every line, at the
  * foot of the picture for its whole time, in the caption's colours.
  */
 export type SimpleLine =
@@ -157,9 +164,10 @@ export type SimpleLines = ReadonlyMap<string, SimpleLine>;
 /**
  * The override tag by which Simple leaves a line out (D616 §3): a drawing, `\p` above 0, which is
  * shapes, not words. Every other line is drawn once, unchanged, between one blink on and one blink
- * off (D653, D654): a line that moves (`\move`) jumps along its way at the clock's steps (D690); one that changes as it shows
- * (`\t`) is drawn as its tags before any transform say, unless the transform reveals or hides it
- * (`revealedOf`); one coloured syllable by syllable (the karaoke tags) is drawn whole; and one that
+ * off (D653, D654): a line that moves (`\move`) goes along its way, animated by the browser (D690,
+ * D699); one that changes as it shows (`\t`) is drawn as its tags before any transform say, unless
+ * the transform reveals or hides it (`revealedOf`) or turns it about the screen's axis (`turningsOf`,
+ * D699); one coloured syllable by syllable (the karaoke tags) is drawn whole; and one that
  * fades (`\fad`, `\fade`) shows from its fade-in's start until its fade-out's end (`fadeWindowOf`).
  */
 const leftOutTag = /^p\s*[1-9]/;
@@ -187,7 +195,8 @@ function isTransparentBy(tag: string): boolean | undefined {
  * start (t1) of its first transform that reveals it, or its start when it is seen from it, until
  * the end (t2) of the next transform that hides it, or its end; a transform with no times running
  * the whole line. A line never revealed is shown never, from Infinity. Every other transform is not
- * drawn: its size, scale, rotation, colour, blur or clip stays as it starts.
+ * drawn here: its size, scale, colour, blur or clip stays as it starts, and its turn is
+ * `turningsOf`'s (D699).
  */
 function revealedOf(
   text: string,
@@ -233,7 +242,7 @@ const fadeTag =
  * The part of a line's time a fade tag shows it in, in seconds from its start, the line
  * durationSeconds long; undefined for a tag that is not a fade. Simple shows a fading line from the
  * start of its fade-in until the end of its fade-out (the owner, 2026-12-09, D654): `\fad`'s whole
- * time, `\fade`'s t1 to t4; inside it the line fades in steps (`lineFadeOf`, D689).
+ * time, `\fade`'s t1 to t4; inside it the line fades (`lineFadeOf`, D689, D699).
  */
 function fadeWindowOf(tag: string, durationSeconds: number): ShownWindow | undefined {
   if (fadTag.test(tag)) {
@@ -373,6 +382,7 @@ function placeAndLookOf(
     readonly place: TagPlace | undefined;
     readonly alignment: number | undefined;
     readonly rotation: number | undefined;
+    readonly turnings: readonly TurnOverTime[];
     readonly pivot: { readonly x: number; readonly y: number } | undefined;
   },
   track: ReadTrack,
@@ -394,26 +404,28 @@ function placeAndLookOf(
 }
 
 /**
- * How a Dialogue turns, its tags read: by its `\frz` or `\fr`, else its style's angle, about its
- * `\org` as a share of frame; undefined for level.
+ * How a Dialogue turns, its tags read: by its `\frz` or `\fr`, else its style's angle, then by its
+ * turnings over its time (D699), about its `\org` as a share of frame; undefined for level throughout.
  */
 function turnOf(
   read: {
     readonly rotation: number | undefined;
+    readonly turnings: readonly TurnOverTime[];
     readonly pivot: { readonly x: number; readonly y: number } | undefined;
   },
   angle: number,
   frame: { readonly width: number; readonly height: number },
 ): LineTurn | undefined {
   const degrees = read.rotation ?? angle;
-  if (isLevel(degrees)) {
+  const { pivot, turnings } = read;
+  if (isLevel(degrees) && turnings.length === 0) {
     return undefined;
   }
-  const { pivot } = read;
   return {
     degrees,
     pivot:
       pivot === undefined ? undefined : { x: pivot.x / frame.width, y: pivot.y / frame.height },
+    ...(turnings.length === 0 ? {} : { turnings }),
   };
 }
 
@@ -446,7 +458,7 @@ function marginsOf(
  * bottom's middle, the foot, where the page's caption draws it; otherwise the edge or corner of the
  * frame the alignment names, inset by margins (a middle row or column halfway, a centre column
  * halfway between the left and right margins, as libass centres it), its point the alignment's. Lines
- * there are kept apart where they are drawn (`clearedOf` in page-caption.ts, D660).
+ * there are kept apart where they are drawn (`clearedOf` in page-caption-clearing.ts, D660).
  */
 function alignedPlaceOf(
   alignment: number,
@@ -490,9 +502,10 @@ function alignmentOf(tag: string): number | undefined {
  * frame, its first `\an` or `\a` alignment, undefined where it names none, so its style's holds (D659), and
  * when it is seen: within its first fade's window, and while its alpha's transforms show it (D654);
  * how that first fade fades it (`lineFadeOf`, D689);
- * and how it turns about the screen's axis: its first `\org`, as libass takes it, and the last
- * `\frz` or `\fr` of the blocks before its first words (`rotationBeforeWordsOf`). Tags inside a
- * transform are read only for its alpha, so an animated rotation is not drawn.
+ * and how it turns about the screen's axis: its first `\org`, as libass takes it, the last
+ * `\frz` or `\fr` of the blocks before its first words (`rotationBeforeWordsOf`), and the turnings
+ * over its time of the transforms there (`turningsOf`, D699). Tags inside a transform are read
+ * otherwise only for its alpha.
  */
 function tagsReadOf(
   fields: ReadonlyMap<string, string>,
@@ -503,6 +516,7 @@ function tagsReadOf(
       readonly place: TagPlace | undefined;
       readonly alignment: number | undefined;
       readonly rotation: number | undefined;
+      readonly turnings: readonly TurnOverTime[];
       readonly pivot: { readonly x: number; readonly y: number } | undefined;
       readonly seen: ShownWindow;
       readonly fade: LineFade | undefined;
@@ -530,7 +544,9 @@ function tagsReadOf(
     fade: undefined,
   };
   const seen = bothOf(window, revealedOf(text, isTransparent, durationSeconds));
-  return { place, alignment, rotation: rotationBeforeWordsOf(untransformed), pivot, seen, fade };
+  const rotation = rotationBeforeWordsOf(untransformed);
+  const turnings = turningsOf(text, durationSeconds);
+  return { place, alignment, rotation, turnings, pivot, seen, fade };
 }
 
 /**

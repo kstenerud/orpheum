@@ -5,61 +5,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { drawPageCaption, type CaptionLook } from "./page-caption.ts";
 import { simpleLineKey } from "./subtitle-styling.ts";
+import { cueOf, playingVideoOnPage, recordAnimations, trackOf } from "./test-caption.ts";
+
+let restoreAnimate: (() => void) | undefined;
 
 afterEach(() => {
+  restoreAnimate?.();
+  restoreAnimate = undefined;
   vi.useRealTimers();
   document.body.replaceChildren();
 });
-
-/** A video on the page whose time and pause the test sets, as playing moves them. */
-function playingVideoOnPage(): HTMLVideoElement & {
-  at: (seconds: number) => void;
-  setPaused: (isPaused: boolean) => void;
-} {
-  const video = document.createElement("video");
-  document.body.append(video);
-  let currentTime = 0;
-  let isPaused = false;
-  Object.defineProperties(video, {
-    currentTime: { get: () => currentTime },
-    paused: { get: () => isPaused },
-    playbackRate: { get: () => 1 },
-  });
-  return Object.assign(video, {
-    at: (seconds: number) => {
-      currentTime = seconds;
-    },
-    setPaused: (is: boolean) => {
-      isPaused = is;
-    },
-  });
-}
-
-/** A hidden text track whose active cues the test sets, telling each change as the browser does. */
-function trackOf(): EventTarget & { activeCues: object[] | null; set: (cues: object[]) => void } {
-  const track = Object.assign(new EventTarget(), {
-    activeCues: null as object[] | null,
-    set: (cues: object[]) => {
-      track.activeCues = cues;
-      track.dispatchEvent(new Event("cuechange"));
-    },
-  });
-  return track;
-}
-
-/** A cue 4 s long from 10 s, as a <track> loads it. */
-function cueOf(text: string): object {
-  return {
-    getCueAsHTML: () => {
-      const parts = document.createDocumentFragment();
-      parts.append(text);
-      return parts;
-    },
-    text,
-    startTime: 10,
-    endTime: 14,
-  };
-}
 
 /** The test's caption drawn Simple: one line at the foot, fading in for 1 s and out for half. */
 const fadingAtFoot: CaptionLook = {
@@ -86,91 +41,96 @@ function play(video: ReturnType<typeof playingVideoOnPage>, seconds: number): vo
   }
 }
 
-/** How much the caption's first line beside video is seen, as its style says. */
-function seenOfLineBeside(video: HTMLVideoElement): number {
+/** The caption's first line beside video, at the foot. */
+function lineBeside(video: HTMLVideoElement): HTMLElement | undefined {
   const line = video.nextElementSibling?.firstElementChild;
-  return line instanceof HTMLElement ? Number(line.style.opacity) : Number.NaN;
+  return line instanceof HTMLElement ? line : undefined;
 }
 
-describe("Simple fades a line in steps on the clock (D689)", () => {
-  it("draws a fading cue not seen at its start, more at each step, wholly once faded in", () => {
+describe("Simple has the browser fade a line, kept to the video's time (D689, D699)", () => {
+  it("gives the browser a fading cue's fade once, as it is drawn, aimed at the video's time", () => {
+    const animations = recordAnimations();
+    restoreAnimate = animations.restore;
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, fadingAtFoot);
+    video.at(10.25);
+    track.set([cueOf("softly")]);
+    expect(animations.started).toHaveLength(1);
+    const [fade] = animations.started;
+    expect(fade?.element).toBe(lineBeside(video));
+    // Not seen at its start, wholly once faded in, until its fade-out, and not at all at its end.
+    expect(fade?.keyframes).toEqual([
+      { offset: 0, opacity: 0 },
+      { offset: 0.25, opacity: 1 },
+      { offset: 0.875, opacity: 1 },
+      { offset: 1, opacity: 0 },
+    ]);
+    expect(fade?.options).toEqual({ duration: 4000, fill: "both", easing: "linear" });
+    expect(fade?.currentTime).toBeCloseTo(250, 6);
+    expect(fade?.playState).toBe("running");
+    // Drawn as it stands beneath, too.
+    expect(lineBeside(video)?.style.opacity).toBe("0.25");
+  });
+
+  it("wakes no timer while a line only fades, through its fades or between them (D699 §4)", () => {
     vi.useFakeTimers();
+    const animations = recordAnimations();
+    restoreAnimate = animations.restore;
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, fadingAtFoot);
     video.at(10);
     track.set([cueOf("softly")]);
-    expect(seenOfLineBeside(video)).toBe(0);
-    play(video, 0.03);
-    // Between two steps it stays as the last step drew it.
-    expect(seenOfLineBeside(video)).toBe(0);
-    play(video, 0.08);
-    expect(seenOfLineBeside(video)).toBeCloseTo(0.1, 1);
-    play(video, 0.4);
-    expect(seenOfLineBeside(video)).toBeCloseTo(0.5, 1);
-    play(video, 0.6);
-    expect(seenOfLineBeside(video)).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+    play(video, 3.9);
+    expect(vi.getTimerCount()).toBe(0);
+    // Given once, never again as it plays.
+    expect(animations.started).toHaveLength(1);
   });
 
-  it("runs no timer between a line's fades, and fades it out to its end", () => {
+  it("draws a fading cue as its fade says at a seek while paused, and holds its animation there", () => {
     vi.useFakeTimers();
-    const video = playingVideoOnPage();
-    const track = trackOf();
-    drawPageCaption(video, track, fadingAtFoot);
-    video.at(11.5);
-    track.set([cueOf("softly")]);
-    expect(seenOfLineBeside(video)).toBe(1);
-    // One timer, to the fade-out's start, not one each step.
-    expect(vi.getTimerCount()).toBe(1);
-    play(video, 1.9);
-    expect(vi.getTimerCount()).toBe(1);
-    expect(seenOfLineBeside(video)).toBe(1);
-    // 13.73 s: the step at 13.7 s drew it, two fifths of its half second's fade-out gone.
-    play(video, 0.33);
-    expect(seenOfLineBeside(video)).toBeCloseTo(0.6, 2);
-  });
-
-  it("draws a fading cue as its fade says at a seek while paused, and steps no further", () => {
-    vi.useFakeTimers();
+    const animations = recordAnimations();
+    restoreAnimate = animations.restore;
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, fadingAtFoot);
     video.setPaused(true);
     video.at(10.3);
     track.set([cueOf("softly")]);
-    expect(seenOfLineBeside(video)).toBeCloseTo(0.3, 2);
+    const [fade] = animations.started;
+    expect(lineBeside(video)?.style.opacity).toBe("0.3");
+    expect(fade?.currentTime).toBeCloseTo(300, 6);
+    expect(fade?.playState).toBe("paused");
     expect(vi.getTimerCount()).toBe(0);
     video.at(13.75);
     video.dispatchEvent(new Event("seeked"));
-    expect(seenOfLineBeside(video)).toBeCloseTo(0.5, 2);
+    expect(lineBeside(video)?.style.opacity).toBe("0.5");
+    expect(fade?.currentTime).toBeCloseTo(3750, 6);
+    expect(fade?.playState).toBe("paused");
   });
 
-  it("holds a change due between two steps for the clock's next step (D691)", () => {
+  it("holds a line shown at an instant between two steps for the clock's next step (D691)", () => {
     vi.useFakeTimers();
     const video = playingVideoOnPage();
     const track = trackOf();
-    // Not seen until 0.22 s in, then wholly, at once.
-    const fade = {
-      before: 0,
-      between: 1,
-      after: 1,
-      inFrom: 0.22,
-      inUntil: 0.22,
-      outFrom: 4,
-      outUntil: 4,
-    };
+    // Not shown until 0.22 s in, then wholly, at once.
     drawPageCaption(video, track, {
       className: "test-caption",
       simple: new Map([
-        [simpleLineKey(400, "softly"), { kind: "drawn", at: undefined, shown: undefined, fade }],
+        [
+          simpleLineKey(400, "softly"),
+          { kind: "drawn", at: undefined, shown: { from: 0.22, until: 4 } },
+        ],
       ]),
     });
     video.at(10);
     track.set([cueOf("softly")]);
     // 10.23 s: due at 10.22 s, it waits for the step at 10.25 s.
     play(video, 0.23);
-    expect(seenOfLineBeside(video)).toBe(0);
+    expect(lineBeside(video)).toBeUndefined();
     play(video, 0.04);
-    expect(seenOfLineBeside(video)).toBe(1);
+    expect(lineBeside(video)?.textContent).toBe("softly");
   });
 });

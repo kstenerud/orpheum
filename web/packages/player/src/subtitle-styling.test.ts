@@ -759,13 +759,21 @@ describe("how Simple turns a line about the screen's axis", () => {
     expect(whereAndWhen(simpleLinesOf(track).get(simpleLineKey(150, "Spoken")))).toBeUndefined();
   });
 
-  it("does not draw a rotation that changes as the line shows: it keeps the one outside its transform", () => {
+  it("turns a line as it shows by its transform's rotation, from the one outside it (D699)", () => {
     const track = convertedWith(
       said("{\\pos(192,144)\\t(0,500,\\frz90)}A sign"),
       said("{\\pos(192,144)\\frz10\\t(0,500,\\frz90)}Second sign"),
+      said("{\\pos(192,144)\\frz10\\t(0,500,\\frx90\\fscx120)}Tilted sign"),
     );
-    expect(turnOf(track, "A sign")).toBeUndefined();
-    expect(turnOf(track, "Second sign")).toEqual({ degrees: 10, pivot: undefined });
+    const turning = { degrees: 90, from: 0, until: 0.5, acceleration: 1 };
+    expect(turnOf(track, "A sign")).toEqual({ degrees: 0, pivot: undefined, turnings: [turning] });
+    expect(turnOf(track, "Second sign")).toEqual({
+      degrees: 10,
+      pivot: undefined,
+      turnings: [turning],
+    });
+    // A tilt out of the screen, or a size, changing is not drawn: it keeps the one outside.
+    expect(turnOf(track, "Tilted sign")).toEqual({ degrees: 10, pivot: undefined });
   });
 
   it("counts a turned style as styling that matters, alone", () => {

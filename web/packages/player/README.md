@@ -542,19 +542,20 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   `simple` in `src/page-caption.ts`, D616 §3): the WebVTT cue keeps no place, so each cue is found
   in the ASS by its length in centiseconds and its words (`simpleLineKey`), which the subtitle
   offset does not change. A drawing (`\p` above 0) or a Dialogue with an effect of its own is left
-  out; one with `\move(` goes from its first point to its second in jumps at the clock's steps, a twentieth of
-  a second apart (D693, `PlacedLine`'s `move`, `src/line-move.ts`, D690); one that changes as it shows
+  out; one with `\move(` goes evenly from its first point to its second, the browser animating it
+  (`PlacedLine`'s `move`, `src/line-move.ts`, D690, D699); one that changes as it shows
   (`\t(`) is drawn as its tags before any transform say, unless the transform takes its alpha to
   or from `&HFF&`, when it blinks on at the start (t1) of a transform that reveals it and off at the
   end (t2) of one that hides it, and is left out if never seen (D654); one that is karaoke
   (`\k`, `\K`, `\kf`, `\ko`) stays still, at the foot or at its place, and lights by syllable (D656
   §2, below); one that fades is drawn from its fade-in's start until its fade-out's end: a `\fad(`
   line its whole time, a `\fade(` line from t1 to t4, left out when that is empty (`SimpleLine`'s
-  `shown`, D654), and inside it fades in steps at whole twentieths of a second of the video's time (D693), the
-  one clock everything that moves in a line steps on (`SimpleLine`'s `fade`, `fadeLinesAt` in
-  `src/line-fade.ts`, D689): a timer waits for the video's time to reach the next
-  blink while such a line is active and the video plays, and a seek, pause, play or change of rate
-  works it out anew from `currentTime`, never each frame; one with
+  `shown`, D654), and inside it fades evenly, the browser animating it (`SimpleLine`'s `fade`,
+  `fadeChangeOf` in `src/line-fade.ts`, D689, D699, below); a line shown or hidden at an instant is
+  drawn at the clock's step, a twentieth of a second of the video's time, at or after it (D691,
+  D693): a timer waits for the video's time to reach the next blink while such a line is active and
+  the video plays, and a seek, pause, play or change of rate works it out anew from `currentTime`,
+  never each frame; one with
   `\pos` is an element of its own, `<class>--placed`, its `\an` point (2 unless named) at its share
   of the script's frame (PlayResX by PlayResY, libass's defaults where unnamed) on the picture, the
   caption's size, where it stays while the controls show; a ninth placed at once is left out (D654); every
@@ -569,7 +570,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   at the foot, and `doesStylingMatter` is unchanged. `subtitle-styling.test.ts`,
   `page-caption.test.ts`.
 - **Simple moves a placed line clear of every line drawn before it, best effort** (`clearedOf` in
-  `src/page-caption.ts`, D660): its box, moved onto the picture, is moved up or down by the least
+  `src/page-caption-clearing.ts`, D660): its box, moved onto the picture, is moved up or down by the least
   that clears the box of the foot caption's words (while it shows any; its whole width where layout gives no box) and each placed line before it in the
   track's order: upward from the bottom row, downward from the top and middle rows, so lines at one
   alignment's place stack (D659 §4), `\pos` lines too; the other way where its own cannot clear on
@@ -591,20 +592,34 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   (`SecondaryColour` or `\2c`) until its time, then in its text's colour to the line's end, no
   sweep. The cue's words are split into the syllables' runs by their length with breaks and runs of
   spaces as one space (`normalisedIndexes`); a line whose length differs is drawn whole in its text's
-  colour. The fading lines' timer waits for the next syllable too, and a seek, pause, play or change
+  colour. The caption's timer waits for the next syllable too, and a seek, pause, play or change
   of rate lights the right ones at once from `currentTime`; none waits while paused.
   `subtitle-styling.test.ts`, `page-caption.test.ts`.
-- **Simple turns a line about the screen's axis by its file's rotation, once, as it is drawn** (D687)
-  (`SimpleLine`'s `turn`, `src/line-turn.ts`, `placedLineIn` in `src/page-caption.ts`): its
-  degrees are the last `\frz` or `\fr` in the blocks before its first words, else its style's
-  `Angle`, counter-clockwise as ASS has them (CSS's `rotate()` negated); `\frx` and `\fry`, which
-  tilt it out of the screen, and any rotation inside a `\t(` are not drawn. A placed line turns
+- **Simple turns a line about the screen's axis by its file's rotation, and over its time as its
+  `\t(` say** (D687, D699) (`SimpleLine`'s `turn`, `src/line-turn.ts`, `placedLineIn` in
+  `src/page-caption.ts`): its degrees are the last `\frz` or `\fr` in the blocks before its first
+  words, else its style's `Angle`, counter-clockwise as ASS has them (CSS's `rotate()` negated);
+  each `\t(` in those blocks with a `\frz` or `\fr` turns it on from there, over the line's time or
+  from t1 to t2, by its acceleration, in order, as libass does (`turningsOf`, `degreesAt`); `\frx`
+  and `\fry`, which tilt it out of the screen, and colour or size over time are not drawn. A placed line turns
   about its own point (`transform: rotate(…) translate(…)`, `transform-origin` that point, the
   element's top left corner) or its first `\org`'s, and is kept on the picture and clear of others
   by the upright box it takes turned; a line at the foot turns about its bottom's middle and stacks
   by its level box. A level line's transform is as before, with no origin of its own. A track whose
   only styling is a turned style counts as styled (`doesStylingMatter`). `subtitle-styling.test.ts`,
-  `page-caption-turn.test.ts`.
+  `page-caption-turn.test.ts`, `line-turn.test.ts`.
+- **Simple hands a line's fade, move and turn over its time to the browser, once, as it is drawn,
+  kept to the video's time** (D699, `src/line-animation.ts`): each is one Web Animation of `opacity`
+  or `transform` alone (no `translate` or `rotate` property, which Chrome 90 lacks), its keyframes
+  along the line's time (an uneven turn sampled at eight points), `fill: both`; a placed line's move
+  and turn are one `transform`, by how far it goes from where it stands as it is drawn, which is
+  where it is placed and kept clear (D660), never again as it goes. At each draw (a cue's change, a
+  seek, pause, play, wait for data, change of rate, the timer) every animation's `currentTime` is set
+  to the video's time since its line's start, its `playbackRate` to the video's, and it is paused
+  while the video is paused or short of data; a redraw or the caption's removal cancels them. No
+  timer wakes while a line only fades, moves or turns. Where `element.animate` is missing the line is
+  drawn as it stands at each draw, still between. `line-animation.test.ts`,
+  `page-caption-animation.test.ts`, `page-caption-fade.test.ts`, `page-caption-move.test.ts`.
 
 ## Read before changing
 

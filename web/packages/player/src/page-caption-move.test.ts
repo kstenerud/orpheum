@@ -5,65 +5,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { drawPageCaption, type CaptionLook } from "./page-caption.ts";
 import { simpleLineKey } from "./subtitle-styling.ts";
+import { cueOf, playingVideoOnPage, recordAnimations, trackOf } from "./test-caption.ts";
+
+let restoreAnimate: (() => void) | undefined;
 
 afterEach(() => {
+  restoreAnimate?.();
+  restoreAnimate = undefined;
   vi.useRealTimers();
   document.body.replaceChildren();
 });
-
-/** A video on the page, its box and picture 1000 by 500, whose time and pause the test sets. */
-function playingVideoOnPage(): HTMLVideoElement & {
-  at: (seconds: number) => void;
-  setPaused: (isPaused: boolean) => void;
-} {
-  const video = document.createElement("video");
-  document.body.append(video);
-  let currentTime = 0;
-  let isPaused = false;
-  Object.defineProperties(video, {
-    currentTime: { get: () => currentTime },
-    paused: { get: () => isPaused },
-    playbackRate: { get: () => 1 },
-    clientWidth: { value: 1000 },
-    clientHeight: { value: 500 },
-    videoWidth: { value: 1000 },
-    videoHeight: { value: 500 },
-  });
-  return Object.assign(video, {
-    at: (seconds: number) => {
-      currentTime = seconds;
-    },
-    setPaused: (is: boolean) => {
-      isPaused = is;
-    },
-  });
-}
-
-/** A hidden text track whose active cues the test sets, telling each change as the browser does. */
-function trackOf(): EventTarget & { activeCues: object[] | null; set: (cues: object[]) => void } {
-  const track = Object.assign(new EventTarget(), {
-    activeCues: null as object[] | null,
-    set: (cues: object[]) => {
-      track.activeCues = cues;
-      track.dispatchEvent(new Event("cuechange"));
-    },
-  });
-  return track;
-}
-
-/** A cue 4 s long from 10 s, as a <track> loads it. */
-function cueOf(text: string): object {
-  return {
-    getCueAsHTML: () => {
-      const parts = document.createDocumentFragment();
-      parts.append(text);
-      return parts;
-    },
-    text,
-    startTime: 10,
-    endTime: 14,
-  };
-}
 
 /**
  * The test's caption drawn Simple: one line, its top left at a tenth of the picture's width and a
@@ -101,43 +52,63 @@ function placeOfLineBeside(video: HTMLVideoElement): { left: number; top: number
   };
 }
 
-describe("Simple moves a line in jumps at the clock's steps (D690)", () => {
-  it("stands a moving cue at its first point until its move, running one timer to its start", () => {
-    vi.useFakeTimers();
+describe("Simple has the browser move a line, kept to the video's time (D690, D699)", () => {
+  it("stands a moving cue at its first point and gives the browser its move from there", () => {
+    const animations = recordAnimations();
+    restoreAnimate = animations.restore;
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, moving);
     video.at(10);
     track.set([cueOf("across")]);
     expect(placeOfLineBeside(video)).toStrictEqual({ left: 100, top: 100 });
-    expect(vi.getTimerCount()).toBe(1);
-    play(video, 0.9);
-    expect(placeOfLineBeside(video)).toStrictEqual({ left: 100, top: 100 });
-    expect(vi.getTimerCount()).toBe(1);
+    expect(animations.started).toHaveLength(1);
+    const [move] = animations.started;
+    expect(move?.keyframes.map((keyframe) => [keyframe.offset, keyframe["transform"]])).toEqual([
+      [0, "translate(0px, 0px) rotate(0deg) translate(0%, 0%)"],
+      [1 / 3, "translate(0px, 0px) rotate(0deg) translate(0%, 0%)"],
+      [1, "translate(400px, 200px) rotate(0deg) translate(0%, 0%)"],
+    ]);
+    expect(move?.options).toEqual({ duration: 3000, fill: "both", easing: "linear" });
+    expect(move?.currentTime).toBe(0);
   });
 
-  it("jumps it to where it stands at each step, leaves it between steps, and at its end after", () => {
-    vi.useFakeTimers();
+  it("places a cue drawn part way through its move where it stands then, its move going on from there (D699 §1)", () => {
+    const animations = recordAnimations();
+    restoreAnimate = animations.restore;
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, moving);
-    video.at(11);
+    video.at(12);
     track.set([cueOf("across")]);
-    // 11.53 s: the step at 11.5 s put it a quarter of the way.
-    play(video, 0.53);
-    expect(placeOfLineBeside(video).left).toBeCloseTo(200, 3);
-    expect(placeOfLineBeside(video).top).toBeCloseTo(150, 3);
-    play(video, 0.5);
-    expect(placeOfLineBeside(video).left).toBeCloseTo(300, 3);
-    play(video, 1.5);
-    expect(placeOfLineBeside(video).left).toBeCloseTo(500, 3);
-    expect(placeOfLineBeside(video).top).toBeCloseTo(300, 3);
-    // Arrived, with only the cue's end left to wait for, it runs no timer.
-    expect(vi.getTimerCount()).toBe(0);
+    expect(placeOfLineBeside(video)).toStrictEqual({ left: 300, top: 200 });
+    const [move] = animations.started;
+    expect(move?.keyframes.at(-1)?.["transform"]).toBe(
+      "translate(200px, 100px) rotate(0deg) translate(0%, 0%)",
+    );
+    expect(move?.currentTime).toBeCloseTo(2000, 6);
   });
 
-  it("stands a moving cue where its move has it at a seek while paused", () => {
+  it("wakes no timer while a line only moves, nor places it again as it goes (D699 §4)", () => {
     vi.useFakeTimers();
+    const animations = recordAnimations();
+    restoreAnimate = animations.restore;
+    const video = playingVideoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, moving);
+    video.at(10);
+    track.set([cueOf("across")]);
+    expect(vi.getTimerCount()).toBe(0);
+    play(video, 3.5);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(placeOfLineBeside(video)).toStrictEqual({ left: 100, top: 100 });
+    expect(animations.started).toHaveLength(1);
+  });
+
+  it("aims a moving cue's move at a seek while paused, leaving its place", () => {
+    vi.useFakeTimers();
+    const animations = recordAnimations();
+    restoreAnimate = animations.restore;
     const video = playingVideoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, moving);
@@ -147,7 +118,10 @@ describe("Simple moves a line in jumps at the clock's steps (D690)", () => {
     expect(placeOfLineBeside(video).left).toBeCloseTo(300, 3);
     video.at(12.5);
     video.dispatchEvent(new Event("seeked"));
-    expect(placeOfLineBeside(video).left).toBeCloseTo(400, 3);
+    const [move] = animations.started;
+    expect(move?.currentTime).toBeCloseTo(2500, 6);
+    expect(move?.playState).toBe("paused");
+    expect(placeOfLineBeside(video).left).toBeCloseTo(300, 3);
     expect(vi.getTimerCount()).toBe(0);
   });
 });

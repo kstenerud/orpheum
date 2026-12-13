@@ -4,10 +4,18 @@ import type { PlacedLine, SimpleLine, SimpleLines } from "./subtitle-styling.ts"
 import { simpleLineOfCue, type SimpleCue, type TrackCues } from "./simple-cue.ts";
 import { karaokeLineOf, lightKaraokeAt, type KaraokeLine } from "./karaoke-caption.ts";
 import { earliest, waitForTimeOf } from "./video-time-wait.ts";
-import { fadeLinesAt, type FadingLine } from "./line-fade.ts";
+import { drawFadesAt, fadeChangeOf, type FadingLine } from "./line-fade.ts";
 import { stepAtOrAfter } from "./animation-clock.ts";
-import { movedAt, nextMoveOf } from "./line-move.ts";
-import { cssRotationOf, turnedBoxOf, type LineTurn } from "./line-turn.ts";
+import { movedAt } from "./line-move.ts";
+import { clearedOf } from "./page-caption-clearing.ts";
+import { cssRotationOf, degreesAt, isTurning, turnedBoxOf, type LineTurn } from "./line-turn.ts";
+import {
+  canAnimate,
+  footTurnChangeOf,
+  lineAnimationsOf,
+  placedChangeOf,
+  type LineAnimations,
+} from "./line-animation.ts";
 
 /** A width and a height, in CSS px. */
 export interface Size {
@@ -150,6 +158,15 @@ interface CueLines {
   readonly karaoke: KaraokeLine[];
   /** Its lines that fade (D689). */
   readonly fading: FadingLine[];
+  /** Its lines at the foot that turn over their time (D699). */
+  readonly turningAtFoot: TurningLine[];
+}
+
+/** A line of the page's caption that turns over its time: its element, and its start in the video's time. */
+interface TurningLine {
+  readonly element: HTMLElement;
+  readonly turn: LineTurn;
+  readonly startTime: number;
 }
 
 /** Whether Simple draws a cue drawn so, placedSoFar lines already placed (D616 §3). */
@@ -201,6 +218,7 @@ function cueLinesOf(
     nextChange: undefined,
     karaoke: [],
     fading: [],
+    turningAtFoot: [],
   };
   for (const cue of track.activeCues ?? []) {
     if (!isVttCue(cue)) {
@@ -272,26 +290,61 @@ function karaokeOfCue(line: HTMLElement, cue: SimpleCue): KaraokeLine | undefine
   return karaoke === undefined ? undefined : karaokeLineOf(line, karaoke, cue.startTime);
 }
 
-/** The cues a caption shows, and its lines that move as they show: karaoke and fading ones. */
-type MovingLines = Pick<CueLines, "shownCues" | "karaoke" | "fading">;
+/**
+ * The cues a caption shows, and its lines that change as they show: karaoke ones, fading ones and
+ * ones at the foot that turn.
+ */
+type MovingLines = Pick<CueLines, "shownCues" | "karaoke" | "fading" | "turningAtFoot">;
 
 /**
- * Draws lines' karaoke and fading lines as they are at the video's time now; the video's time one
- * of them next changes at, or one of placed next stands elsewhere (D690), undefined for none.
+ * Draws lines' karaoke, fading and turning lines as they stand at the video's time now: what an
+ * animation of them is drawn over, and all a browser that animates nothing draws (D699 §6); the
+ * video's time a karaoke syllable next lights at, undefined for none.
  */
-function moveLinesAt(
-  lines: MovingLines,
-  placed: readonly PlacedCaptionLine[],
-  now: number,
-): number | undefined {
-  const lit = earliest(lightKaraokeAt(lines.karaoke, now), fadeLinesAt(lines.fading, now));
-  return earliest(lit, nextMoveIn(placed, now));
+function drawLinesAt(lines: MovingLines, now: number): number | undefined {
+  drawFadesAt(lines.fading, now);
+  for (const { element, turn, startTime } of lines.turningAtFoot) {
+    element.style.transform = cssRotationOf(degreesAt(turn, now - startTime));
+  }
+  return lightKaraokeAt(lines.karaoke, now);
+}
+
+/**
+ * Draws lines in element, their placed lines in place of placed, and gives the browser their fades and
+ * turns at the foot to animate whole, ending every animation of the lines drawn before (D699 §1); the
+ * placed lines drawn.
+ */
+function redrawLines(
+  element: HTMLElement,
+  drawing: { readonly lines: CueLines; readonly placed: readonly PlacedCaptionLine[] },
+  animations: LineAnimations,
+): PlacedCaptionLine[] {
+  animations.cancelAll();
+  const placed = drawLines(element, drawing.lines, drawing.placed);
+  animateLines(drawing.lines, animations);
+  return placed;
+}
+
+/** Gives the browser lines' fades, and their turns at the foot, to animate whole (D699 §1). */
+function animateLines(lines: MovingLines, animations: LineAnimations): void {
+  for (const { element, fade, startTime } of lines.fading) {
+    const change = fadeChangeOf(fade);
+    if (change !== undefined) {
+      animations.start(element, startTime, change);
+    }
+  }
+  for (const { element, turn, startTime } of lines.turningAtFoot) {
+    const change = footTurnChangeOf(turn);
+    if (change !== undefined) {
+      animations.start(element, startTime, change);
+    }
+  }
 }
 
 /**
  * Adds line, a cue Simple draws as cue says, to lines, at the foot or, when drawn so, at its place;
  * and, when it is karaoke whose words match its syllables, to its karaoke lines (D656 §2), when it
- * fades, to its fading ones (D689).
+ * fades, to its fading ones (D689), when it turns at the foot over its time, to its turning ones.
  */
 function addLine(lines: CueLines, line: HTMLElement, cue: SimpleCue | undefined): void {
   const drawn = cue?.drawn?.kind === "drawn" ? cue.drawn : undefined;
@@ -305,16 +358,25 @@ function addLine(lines: CueLines, line: HTMLElement, cue: SimpleCue | undefined)
   lines.atFoot.push(line);
 }
 
-/** Adds line, drawn as cue says, to lines' karaoke lines and fading ones, where it is one. */
+/** Adds line, drawn as cue says, to lines' karaoke, fading and turning ones, where it is one. */
 function addMoving(lines: CueLines, line: HTMLElement, cue: SimpleCue): void {
   const lit = karaokeOfCue(line, cue);
   if (lit !== undefined) {
     lines.karaoke.push(lit);
   }
-  const fade = cue.drawn?.kind === "drawn" ? cue.drawn.fade : undefined;
-  if (fade !== undefined) {
-    lines.fading.push({ element: line, fade, startTime: cue.startTime });
+  const drawn = cue.drawn?.kind === "drawn" ? cue.drawn : undefined;
+  if (drawn?.fade !== undefined) {
+    lines.fading.push({ element: line, fade: drawn.fade, startTime: cue.startTime });
   }
+  const turn = drawn === undefined ? undefined : footTurningOf(drawn);
+  if (turn !== undefined) {
+    lines.turningAtFoot.push({ element: line, turn, startTime: cue.startTime });
+  }
+}
+
+/** The turn of a line drawn at the foot that turns over its time (D699); undefined for any other. */
+function footTurningOf(drawn: SimpleLine & { kind: "drawn" }): LineTurn | undefined {
+  return drawn.at === undefined && isTurning(drawn.turn) ? drawn.turn : undefined;
 }
 
 /**
@@ -340,10 +402,9 @@ export function placedLineIn(
   readonly transform: string;
   readonly transformOrigin?: string;
 } {
-  const moved = movedFromPoint(at.alignment);
   const left = shown.left + at.x * shown.width;
   const top = shown.top + at.y * shown.height;
-  const move = `translate(${String(moved.across * 100)}%, ${String(moved.down * 100)}%)`;
+  const move = anchorMoveOf(at.alignment);
   if (turn === undefined) {
     return { left, top, transform: move };
   }
@@ -374,6 +435,15 @@ function pivotIn(
 }
 
 /**
+ * The `translate()` that moves a line of an alignment from its point, by shares of its own width and
+ * height, so its alignment's point stands at the element's top left corner.
+ */
+function anchorMoveOf(alignment: number): string {
+  const moved = movedFromPoint(alignment);
+  return `translate(${String(moved.across * 100)}%, ${String(moved.down * 100)}%)`;
+}
+
+/**
  * How far a line of an alignment is moved from its point, as shares of its own width and height:
  * `\an`'s numbering, a numeric keypad's.
  */
@@ -401,66 +471,6 @@ export function movedOntoPicture(
   };
 }
 
-/** Whether two boxes overlap; boxes whose edges only touch do not. */
-function isOverlapping(one: Rectangle, other: Rectangle): boolean {
-  return (
-    one.left < other.left + other.width &&
-    other.left < one.left + one.width &&
-    one.top < other.top + other.height &&
-    other.top < one.top + one.height
-  );
-}
-
-/**
- * How far box moves, upward or downward, to clear every box in putSoFar while it lies on picture,
- * each step the least that clears the boxes it then overlaps (D660); and whether it cleared them all,
- * or stopped at the last place on the picture.
- */
-function clearingToward(
-  box: Rectangle,
-  putSoFar: readonly Rectangle[],
-  way: { readonly picture: Rectangle; readonly isUpward: boolean },
-): { readonly down: number; readonly isClear: boolean } {
-  const { picture, isUpward } = way;
-  let down = 0;
-  // Each step passes at least one box for good, so one more step than there are boxes is enough.
-  for (let step = 0; step <= putSoFar.length; step += 1) {
-    const at = { ...box, top: box.top + down };
-    const overlapped = putSoFar.filter((other) => isOverlapping(at, other));
-    if (overlapped.length === 0) {
-      return { down, isClear: true };
-    }
-    const top = isUpward
-      ? Math.min(...overlapped.map((other) => other.top)) - box.height
-      : Math.max(...overlapped.map((other) => other.top + other.height));
-    if (top < picture.top || top + box.height > picture.top + picture.height) {
-      return { down, isClear: false };
-    }
-    down = top - box.top;
-  }
-  return { down, isClear: false };
-}
-
-/**
- * How far, in CSS px downward, a line's box moves to clear the boxes of the lines already put (D660):
- * the foot caption's, then each placed line's, in the track's order. Along its row's way first,
- * upward from the bottom row and downward from the top and the middle, as libass stacks lines, by the
- * least that clears them; the other way when that cannot on picture; else it stays at the last place
- * its own way found on the picture, overlapping. Best effort, never off the picture.
- */
-export function clearedOf(
-  line: { readonly box: Rectangle; readonly isUpward: boolean },
-  putSoFar: readonly Rectangle[],
-  picture: Rectangle,
-): number {
-  const own = clearingToward(line.box, putSoFar, { picture, isUpward: line.isUpward });
-  if (own.isClear) {
-    return own.down;
-  }
-  const other = clearingToward(line.box, putSoFar, { picture, isUpward: !line.isUpward });
-  return other.isClear ? other.down : own.down;
-}
-
 /** The box of a line already put, the place its file gave it and its words; the foot caption has neither. */
 interface PutLine extends Rectangle {
   readonly line: { readonly at: PlacedLine; readonly words: string } | undefined;
@@ -483,17 +493,28 @@ function isSameLine(put: PutLine["line"], line: { at: PlacedLine; words: string 
 /**
  * Puts each placed line at its point on the picture shown in video's box, the caption's size, moved
  * onto the picture and then clear of the foot caption's box, foot, and of the placed lines before it
- * (`clearedOf`, D660).
+ * (`clearedOf`, D660). A line that moves or turns is put by where it stands at the video's time now,
+ * and its move and turn from there are given to animations to animate (D699 §1); it is not put again
+ * as it goes.
  */
 function placeLines(
   placed: readonly PlacedCaptionLine[],
-  video: HTMLVideoElement,
   shown: Rectangle & { readonly fontSize: number; readonly foot: Rectangle | undefined },
+  caption: { readonly video: HTMLVideoElement; readonly animations: LineAnimations },
 ): void {
+  const { video, animations } = caption;
   const putSoFar: PutLine[] = shown.foot === undefined ? [] : [{ ...shown.foot, line: undefined }];
   for (const line of placed) {
-    const at = placeNowOf(line, video.currentTime);
-    const point = placedLineIn(shown, at, line.turn);
+    const { at, turn } = standingNowOf(line, video.currentTime);
+    const point = placedLineIn(shown, at, turn);
+    const change = placedChangeOf(line, {
+      seconds: video.currentTime - line.startTime,
+      picture: shown,
+      anchor: anchorMoveOf(at.alignment),
+    });
+    if (change !== undefined) {
+      animations.start(line.element, line.startTime, change);
+    }
     // The class's own move, either property's, gives way to the line's.
     line.element.style.translate = "none";
     line.element.style.transform = point.transform;
@@ -516,9 +537,7 @@ function placeLines(
     // A turned line is kept on the picture and clear by the upright box it takes turned; its
     // moves carry its pivot with it.
     const byPoint =
-      line.turn === undefined
-        ? level
-        : turnedBoxOf(level, pivotIn(shown, point, line.turn), line.turn.degrees);
+      turn === undefined ? level : turnedBoxOf(level, pivotIn(shown, point, turn), turn.degrees);
     const onto = movedOntoPicture(shown, byPoint);
     const box = { ...byPoint, left: byPoint.left + onto.across, top: byPoint.top + onto.down };
     // It is not moved clear of itself drawn again at its point, which its file means it to lie over.
@@ -531,17 +550,28 @@ function placeLines(
   }
 }
 
-/** Where line stands at the video's time now: its place, or where its move has taken it (D690). */
-function placeNowOf(line: PlacedCaptionLine, now: number): PlacedLine {
+/**
+ * Where line stands at the video's time now and how it is turned: its place, or where its move has
+ * taken it (D690), and its turn, as far as it has turned over its time (D699).
+ */
+function standingNowOf(
+  line: PlacedCaptionLine,
+  now: number,
+): { readonly at: PlacedLine; readonly turn: LineTurn | undefined } {
+  const seconds = now - line.startTime;
   const { move } = line.at;
-  return move === undefined ? line.at : movedAt(line.at, move, now - line.startTime);
+  return {
+    at: move === undefined ? line.at : movedAt(line.at, move, seconds),
+    turn:
+      line.turn === undefined
+        ? undefined
+        : { ...line.turn, degrees: degreesAt(line.turn, seconds) },
+  };
 }
 
-/** The video's time one of placed next stands elsewhere after now (D690), undefined for none. */
-function nextMoveIn(placed: readonly PlacedCaptionLine[], now: number): number | undefined {
-  return placed.reduce<number | undefined>((next, { at, startTime }) => {
-    return at.move === undefined ? next : earliest(next, nextMoveOf(at.move, startTime, now));
-  }, undefined);
+/** Whether a placed line moves or turns over its time, so stands elsewhere as it shows. */
+function isGoing(line: PlacedCaptionLine): boolean {
+  return line.at.move !== undefined || isTurning(line.turn);
 }
 
 /**
@@ -696,8 +726,11 @@ export interface PageCaption {
  * currentTime and playbackRate, and a seek, a pause, a play or a change of rate works it out anew; no
  * timer runs while none is, or while the video is paused. A cue whose colours Simple read is drawn
  * in them, its outline's in place of the caption's dark edge (D656 §1); a karaoke cue's syllables light
- * each at its time, on the same timer (D656 §2), and a cue that fades does so in steps on it, ten a
- * second while one fades (D689), as a cue that moves jumps to where it stands at each (D690).
+ * each at its time, on the same timer (D656 §2), each change drawn at the clock's step at or after it
+ * (D691). A cue's fade (D689), its move (D690) and its turn over its time are given to the browser
+ * whole as it is drawn, to animate itself (D699), set from the video's time at every event above and
+ * held while the video's time stands; no timer wakes for them. Where the browser animates nothing,
+ * such a line is drawn as it stands whenever the caption is drawn, still between.
  */
 export function drawPageCaption(
   video: HTMLVideoElement,
@@ -707,31 +740,32 @@ export function drawPageCaption(
   const element = captionElementBeside(video, look.className);
   let coveredShare = 0;
   let placed: PlacedCaptionLine[] = [];
-  let drawn: MovingLines = { shownCues: [], karaoke: [], fading: [] };
+  let drawn: MovingLines = { shownCues: [], karaoke: [], fading: [], turningAtFoot: [] };
+  const animations = lineAnimationsOf(video);
   const place = (): void => {
     const box = { width: video.clientWidth, height: video.clientHeight };
     const picture = { width: video.videoWidth, height: video.videoHeight };
-    const at = captionPlaceIn(box, picture, {
-      coveredShare,
-      marginShare: look.marginShare,
-    });
+    const at = captionPlaceIn(box, picture, { coveredShare, marginShare: look.marginShare });
     const foot = placeFoot(element, video, at);
-    placeLines(placed, video, { ...pictureIn(box, picture), fontSize: at.fontSize, foot });
+    const shown = { ...pictureIn(box, picture), fontSize: at.fontSize, foot };
+    placeLines(placed, shown, { video, animations });
   };
-  // At a cuechange, or when the cues shown change; then waits for a fading cue's next showing, hiding
-  // or step, or a karaoke syllable's.
+  // At a cuechange, when the cues shown change, at a seek, pause, play, wait for data or change of
+  // rate, and at the timer; then waits for a cue's next showing or hiding, or a karaoke syllable's.
   const draw = (isCueChange = false): void => {
     const lines = cueLinesOf(video, track, look.simple);
     const isRedrawn = isCueChange || !isSameCues(lines.shownCues, drawn.shownCues);
     if (isRedrawn) {
-      placed = drawLines(element, lines, placed);
+      placed = redrawLines(element, { lines, placed }, animations);
       drawn = lines;
     }
-    // At a redraw, and at each step of the clock while a line moves, which jumps there (D690).
-    if (placed.length > 0 && (isRedrawn || placed.some((line) => line.at.move !== undefined))) {
+    // At a redraw; and where the browser animates nothing, at each draw while a line moves or turns,
+    // which stands it where it is then, still between (D699 §6).
+    if (placed.length > 0 && (isRedrawn || (!canAnimate(element) && placed.some(isGoing)))) {
       place();
     }
-    const next = earliest(lines.nextChange, moveLinesAt(drawn, placed, video.currentTime));
+    const next = earliest(lines.nextChange, drawLinesAt(drawn, video.currentTime));
+    animations.keepToVideo();
     // Whatever changes next, and whenever it is due, is drawn at the clock's step (D691).
     time.waitFor(next === undefined ? undefined : stepAtOrAfter(next));
   };
@@ -754,6 +788,7 @@ export function drawPageCaption(
       track.removeEventListener("cuechange", onCueChange);
       time.stop();
       stopFollowingSize();
+      animations.cancelAll();
       element.remove();
       for (const line of placed) {
         line.element.remove();

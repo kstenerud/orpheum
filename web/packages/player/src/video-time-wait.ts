@@ -22,11 +22,20 @@ export interface TimeWait {
 /**
  * Waits for video's time (D653): one timer at a time, to the time waitFor names, worked out from
  * currentTime and playbackRate, so none runs while the video is paused; and onTime at each seek,
- * pause, play and change of rate, where the time it waits for is worked out anew.
+ * pause, play and change of rate, where the time it waits for is worked out anew, and as the video
+ * waits for data and plays on again, where a caption's animations are held and run (D699 §2).
  */
 export function waitForTimeOf(video: HTMLVideoElement, onTime: () => void): TimeWait {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const events = ["seeked", "play", "pause", "ratechange"] as const;
+  const events = [
+    "seeked",
+    "play",
+    "pause",
+    "ratechange",
+    "waiting",
+    "stalled",
+    "playing",
+  ] as const;
   // Called with nothing, never with the event.
   const onEvent = (): void => {
     onTime();
