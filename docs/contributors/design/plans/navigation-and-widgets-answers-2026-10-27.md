@@ -7539,7 +7539,9 @@ Simple draws it; staging's three copies keep the old words until made again.
 
 **The trial at three rates (the owner, 2026-12-13):** "Let's make 3 subtitle trials: 24, 30, 60fps.
 I know that > 30 is pretty rare, but I'd rather be ready for it." The generator makes a film at each,
-its rate written beside its clock; on staging they are items 21001 to 21003 of Sync tests. The
+its rate written beside its clock; on staging they are items 21004 to 21006 of Sync tests (24, 30
+and 60; remade 2026-12-13 from the batch's last generator and scanned in, the first making's items
+21001 to 21003 standing beside them, their files replaced). The
 owner's lag in file 18551 at 12:17 to 12:21 "with full subtitles": the file is of 24 frames a
 second, and on the lead's stick the half minute from 12:13 dropped 1 frame of 671 in Simple and 29
 and 7 in the full style, the page once held 46 refreshes: the full renderer's cost over a fading
