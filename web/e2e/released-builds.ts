@@ -9,7 +9,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -110,4 +110,32 @@ export function buildReleasedClients(): void {
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
     process.stdout.write(`${tag}'s web client: ${wasKept ? "kept" : `built in ${seconds} s`}\n`);
   }
+}
+
+/** The number a Go constant of the protocol's file is given in source: its own, or ProtocolVersion's. */
+function protocolConstant(source: string, name: string): number {
+  const given = new RegExp(`^const ${name} = (\\w+)$`, "mu").exec(source)?.[1];
+  if (given === undefined) {
+    throw new Error(`internal/core/api/protocol.go names no ${name}`);
+  }
+  return given === "ProtocolVersion" ? protocolConstant(source, given) : Number(given);
+}
+
+const protocolFile = "internal/core/api/protocol.go";
+
+/** The protocol version tag's client speaks, read from its release's source (D675). */
+export function releasedProtocolVersion(tag: string): number {
+  const source = execFileSync("git", ["-C", checkoutRoot, "show", `${tag}:${protocolFile}`], {
+    encoding: "utf8",
+  });
+  return protocolConstant(source, "ProtocolVersion");
+}
+
+/** Whether this source's core speaks version: from its oldest to its newest (D675 §3). */
+export function isSpokenByThisCore(version: number): boolean {
+  const source = readFileSync(path.join(checkoutRoot, protocolFile), "utf8");
+  return (
+    version >= protocolConstant(source, "OldestProtocolVersion") &&
+    version <= protocolConstant(source, "ProtocolVersion")
+  );
 }

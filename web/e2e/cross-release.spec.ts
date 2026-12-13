@@ -23,7 +23,12 @@ import {
   registerAndOpenFilms,
   startDiscovery,
 } from "./discovery-pages.ts";
-import { releasedClient, releasedTags } from "./released-builds.ts";
+import {
+  isSpokenByThisCore,
+  releasedClient,
+  releasedProtocolVersion,
+  releasedTags,
+} from "./released-builds.ts";
 import { startServer } from "./server.ts";
 
 /** One way to pair a release with this source: whose loader the discovery serves, whose client the core. */
@@ -34,6 +39,12 @@ interface Pairing {
   readonly loader: (tag: string) => string | undefined;
   /** The built client the core serves, undefined for this source's own. */
   readonly client: (tag: string) => string | undefined;
+  /**
+   * Whether this source's core refuses the page of the pairing: a release's client of a protocol
+   * version the core no longer speaks (D675 §3). It then says so and offers the core's own, and is
+   * never black; no household's core serves another release's client, so this is all it owes.
+   */
+  readonly isRefusedByTheCore: (tag: string) => boolean;
 }
 
 const pairings: readonly Pairing[] = [
@@ -42,12 +53,14 @@ const pairings: readonly Pairing[] = [
     title: (tag) => `this source's client runs under ${tag}'s loader`,
     loader: releasedClient,
     client: () => undefined,
+    isRefusedByTheCore: () => false,
   },
   {
     name: "old-client",
     title: (tag) => `${tag}'s client runs under this source's loader`,
     loader: () => undefined,
     client: releasedClient,
+    isRefusedByTheCore: (tag) => !isSpokenByThisCore(releasedProtocolVersion(tag)),
   },
 ];
 
@@ -89,6 +102,33 @@ async function neverBlack(page: Page, steps: () => Promise<void>): Promise<void>
   expect(await shown(), "the page is black: it shows nothing").not.toBe("");
 }
 
+/** Registers name, opens Films, and loads the Update page by its address. */
+async function reachesUpdate(page: Page, name: string, link: string): Promise<void> {
+  // Signed in once registered; the shell's Films is pressed.
+  await registerAndOpenFilms(page, name);
+  // Loaded again at the Update page's address: the loader finds the core by the session it keeps.
+  await page.goto(`${new URL(link).origin}/update`);
+  await expect(page.getByRole("heading", { name: "How to update" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByText(/This server runs/u)).toBeVisible();
+}
+
+/**
+ * Registers name as far as the page lets it, and sees the page say it and the server cannot
+ * work together and how to get the server's own, with a button to press (the owner, 2026-12-13: the refusal is this pairing's pass where
+ * the release's protocol version is one the core no longer speaks).
+ */
+async function saysItIsTooOld(page: Page, name: string): Promise<void> {
+  // The refusal may stand over the shell before Films can be pressed: the steps' own end is not awaited.
+  void registerAndOpenFilms(page, name).catch(() => undefined);
+  // A release's own wording of the refusal differs; each ends on the way out, which is what is owed.
+  await expect(page.getByText(/to get the server's own/u)).toBeVisible({
+    timeout: 50_000,
+  });
+  await expect(page.getByRole("button", { name: "OK" })).toBeVisible();
+}
+
 for (const tag of releasedTags()) {
   for (const pairing of pairings) {
     test(`${pairing.title(tag)}: an admin signs in, the shell is drawn, and the Update page is reached`, async ({
@@ -112,14 +152,9 @@ for (const tag of releasedTags()) {
         await neverBlack(page, async () => {
           await page.goto(link);
           await page.getByRole("button", { name: "Connect" }).click();
-          // Signed in once registered; the shell's Films is pressed.
-          await registerAndOpenFilms(page, `admin-${project}`);
-          // Loaded again at the Update page's address: the loader finds the core by the session it keeps.
-          await page.goto(`${new URL(link).origin}/update`);
-          await expect(page.getByRole("heading", { name: "How to update" })).toBeVisible({
-            timeout: 60_000,
-          });
-          await expect(page.getByText(/This server runs/u)).toBeVisible();
+          await (pairing.isRefusedByTheCore(tag)
+            ? saysItIsTooOld(page, `admin-${project}`)
+            : reachesUpdate(page, `admin-${project}`, link));
         });
       } finally {
         await api.dispose();

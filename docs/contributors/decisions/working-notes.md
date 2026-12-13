@@ -38367,3 +38367,30 @@ resolution the screen is in pixels."
 on a phone, a desktop browser and a television ("Phone looks good, as does the browser", "Looks
 good on the TV") and could not make the freeze happen again. Not looked at: a tablet, a phone
 turned sideways.
+
+## D698 — A release's client of a protocol version the core no longer speaks passes the cross-release test by its refusal, amending D586 §2
+
+**Decided** (2026-12-13), the owner's, as v0.8.43 was prepared. The batch raised the protocol's
+version from 7 to 8 (D684's message on the live connection, D675 §2), and the core speaks its one
+version (D675 §3). The cross-release test serves a release's client from this source's core, so
+each of the three newest releases' clients was refused, and the test, which wanted the Update
+page reached, failed for all of them in both browsers.
+
+1. **Where the versions overlap**, the pairing is as D586 §2 has it: the release's client under
+   this source's loader signs an admin in, draws the shell and reaches the Update page.
+2. **Where the release's version is outside what this core speaks**, the pairing passes when the
+   page says it and the server cannot work together and how to get the server's own, with its
+   button: never a black page (D586 §1). No household's core serves another release's client, so
+   an old page meets a new core only as a page kept from before an update, which that message is
+   for.
+3. **Not chosen:** the core speaking version 7 too. Version 8 exists because the wire changed
+   under 7, so the core would have had to keep the new message from a version 7 page: code to
+   carry for a pairing no household has.
+4. **The other pairing is unchanged:** this source's client under a release's loader reaches the
+   Update page, whatever the versions.
+
+**Proven by:**
+- 1, 2, 4: `web/e2e/cross-release.spec.ts`
+
+**Status:** Decided 2026-12-13. It has code: `web/e2e/cross-release.spec.ts`,
+`web/e2e/released-builds.ts`.
