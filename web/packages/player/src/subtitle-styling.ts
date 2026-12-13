@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
+  blocksBeforeWordsOf,
   fieldsOf,
   formatNamesOf,
   kindOf,
@@ -10,11 +11,13 @@ import {
 } from "./ass-text.ts";
 import {
   alphaOf,
-  lineFadeOf,
+  fadedBy,
   transformFadeOf,
   transformTimes,
+  type FadedLine,
   type LineFade,
 } from "./line-fade.ts";
+import { lineGrowOf, type LineGrow } from "./line-grow.ts";
 import { movedPlaceOf, type LineMove } from "./line-move.ts";
 import { hasDrawing, lineShapeOf, type LineShape } from "./line-shape.ts";
 import { joinedRuns, type LineInRun } from "./line-run.ts";
@@ -29,9 +32,11 @@ import {
 import {
   lineLookOf,
   marginOf,
+  recolourOf,
   ssaAlignmentOf,
   stylesOf,
   type LineLook,
+  type LineRecolour,
   type Styles,
   type TrackStyle,
 } from "./subtitle-colours.ts";
@@ -166,6 +171,9 @@ export type SimpleLine =
       readonly look?: LineLook;
       readonly turn?: LineTurn;
       readonly fade?: LineFade;
+      /** How its size and its colours change over its time (D707 §1, §2). */
+      readonly grow?: LineGrow;
+      readonly recolour?: LineRecolour;
       /** The drawing it is, in place of words (D706 §3). */
       readonly shape?: LineShape;
     };
@@ -195,8 +203,8 @@ function isTransparentBy(tag: string): boolean | undefined {
  * start (t1) of its first transform that reveals it, or its start when it is seen from it, until
  * the end (t2) of the next transform that hides it, or its end; a transform with no times running
  * the whole line. A line never revealed is shown never, from Infinity. Every other transform is not
- * drawn here: its size, scale, colour, blur or clip stays as it starts, and its turn is
- * `turningsOf`'s (D699).
+ * drawn here: its turn is `turningsOf`'s (D699), its size `lineGrowOf`'s and its colour
+ * `recolourOf`'s (D707), and its scale, blur or clip stays as it starts.
  */
 function revealedOf(
   text: string,
@@ -223,37 +231,6 @@ function revealedOf(
     from = times === null ? 0 : Number(times[1]) / 1000;
   }
   return { from, until: durationSeconds };
-}
-
-/**
- * `\fad(in,out)`: a line fades in from its start and out to its end, so it is shown its whole time
- * (D654); its lengths are not read.
- */
-const fadTag = /^fad\s*\(\s*[\d.]+\s*,\s*[\d.]+\s*\)/;
-
-/**
- * `\fade(a1,a2,a3,t1,t2,t3,t4)`: a line fades in from t1 to t2 and out from t3 to t4, in ms from its
- * start; its alphas are not read.
- */
-const fadeTag =
-  /^fade\s*\(\s*(?:-?[\d.]+\s*,\s*){3}([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/;
-
-/**
- * The part of a line's time a fade tag shows it in, in seconds from its start, the line
- * durationSeconds long; undefined for a tag that is not a fade. Simple shows a fading line from the
- * start of its fade-in until the end of its fade-out (the owner, 2026-12-09, D654): `\fad`'s whole
- * time, `\fade`'s t1 to t4; inside it the line fades (`lineFadeOf`, D689, D699).
- */
-function fadeWindowOf(tag: string, durationSeconds: number): ShownWindow | undefined {
-  if (fadTag.test(tag)) {
-    return { from: 0, until: durationSeconds };
-  }
-  const fade = fadeTag.exec(tag);
-  if (fade !== null) {
-    const [t1 = 0, , , t4 = 0] = fade.slice(1, 5).map(Number);
-    return { from: t1 / 1000, until: t4 / 1000 };
-  }
-  return undefined;
 }
 
 /** `\an<n>`, which point of a line stands at its place. */
@@ -340,7 +317,7 @@ function simpleLineOf(
   if (read === "leftOut") {
     return { kind: "leftOut" };
   }
-  const drawn = placeAndLookOf(fields, read, track);
+  const drawn = placeAndLookOf(fields, read, { ...track, durationSeconds });
   const shown = shownOf(read, drawn.look, durationSeconds);
   const shape = shapeOf(fields.get("text") ?? "", drawn, track.frame);
   if (shown === "never" || shape === "leftOut") {
@@ -393,10 +370,12 @@ function drawnLineOf(line: {
   readonly look: LineLook | undefined;
   readonly turn: LineTurn | undefined;
   readonly fade: LineFade | undefined;
+  readonly grow?: LineGrow | undefined;
+  readonly recolour?: LineRecolour | undefined;
   readonly shape?: LineShape | undefined;
 }): SimpleLine | undefined {
-  const { at, shown, look, turn, fade, shape } = line;
-  if ([at, shown, look, turn, fade].every((part) => part === undefined)) {
+  const { at, shown, look, turn, fade, grow, recolour, shape } = line;
+  if ([at, shown, look, turn, fade, grow, recolour].every((part) => part === undefined)) {
     return undefined;
   }
   return {
@@ -406,6 +385,8 @@ function drawnLineOf(line: {
     ...(look === undefined ? {} : { look }),
     ...(turn === undefined ? {} : { turn }),
     ...(fade === undefined ? {} : { fade }),
+    ...(grow === undefined ? {} : { grow }),
+    ...(recolour === undefined ? {} : { recolour }),
     ...(shape === undefined ? {} : { shape }),
   };
 }
@@ -426,24 +407,52 @@ function placeAndLookOf(
     readonly turnings: readonly TurnOverTime[];
     readonly pivot: { readonly x: number; readonly y: number } | undefined;
   },
-  track: ReadTrack,
+  track: ReadTrack & { readonly durationSeconds: number },
 ): {
   readonly at: PlacedLine | undefined;
   readonly look: LineLook | undefined;
   readonly turn: LineTurn | undefined;
+  readonly grow: LineGrow | undefined;
+  readonly recolour: LineRecolour | undefined;
 } {
   const style = styleOf(fields, track.styles);
-  const look =
-    style?.colours === undefined
-      ? undefined
-      : lineLookOf(fields.get("text") ?? "", { ...style, colours: style.colours }, track.styles);
   const alignment = read.alignment ?? style?.alignment ?? 2;
   const { frame } = track;
   const at =
     read.place === undefined
       ? alignedPlaceOf(alignment, marginsOf(fields, style), frame)
       : placedIn(read.place, frame, alignment);
-  return { at, look, turn: turnOf(read, style?.angle ?? 0, frame) };
+  return {
+    at,
+    turn: turnOf(read, style?.angle ?? 0, frame),
+    ...lookAndChangesOf(fields.get("text") ?? "", style, track),
+  };
+}
+
+/**
+ * How a Dialogue of text looks by its style in track (`lineLookOf`), undefined for a style whose
+ * colours are not read, and how its size and colours change over its time (D707 §1, §2).
+ */
+function lookAndChangesOf(
+  text: string,
+  style: TrackStyle | undefined,
+  track: { readonly styles: Styles; readonly durationSeconds: number },
+): {
+  readonly look: LineLook | undefined;
+  readonly grow: LineGrow | undefined;
+  readonly recolour: LineRecolour | undefined;
+} {
+  const { styles, durationSeconds } = track;
+  const grow = lineGrowOf(text, style?.fontSize, durationSeconds);
+  if (style?.colours === undefined) {
+    return { look: undefined, grow, recolour: undefined };
+  }
+  const own = { ...style, colours: style.colours };
+  return {
+    look: lineLookOf(text, own, styles),
+    grow,
+    recolour: recolourOf(text, { own, styles }, durationSeconds),
+  };
 }
 
 /**
@@ -615,29 +624,13 @@ function tagsReadOf(
 }
 
 /**
- * What a fade does to a line: the window it is shown in (D654) and how it fades inside it (D689),
- * undefined for a fade of no length, which leaves it wholly seen.
- */
-interface FadedLine {
-  readonly window: ShownWindow;
-  readonly fade: LineFade | undefined;
-}
-
-/** What a fade tag does to a line durationSeconds long; undefined for a tag that is not a fade. */
-function fadedBy(tag: string, durationSeconds: number): FadedLine | undefined {
-  const window = fadeWindowOf(tag, durationSeconds);
-  return window === undefined ? undefined : { window, fade: lineFadeOf(tag, durationSeconds) };
-}
-
-/**
  * A line's rotation about the screen's axis, its transforms taken out: the last `\frz` or `\fr`
  * in the override blocks before its first words, undefined for none. libass applies a rotation to
  * the run of words after it, so a line could turn part by part; Simple draws a line as one element,
  * turned one way, the way its first words are.
  */
 function rotationBeforeWordsOf(text: string): number | undefined {
-  const blocksBeforeWords = /^(?:\{[^}]*\})*/.exec(text)?.[0] ?? "";
-  return tagsOf(blocksBeforeWords)
+  return tagsOf(blocksBeforeWordsOf(text))
     .map(rotationOf)
     .findLast((rotation) => rotation !== undefined);
 }

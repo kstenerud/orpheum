@@ -38803,4 +38803,39 @@ proposed three ways; the owner, the same day: "Agreed with your proposition".
 4. **Where the browser cannot animate** (D699 §6), each is drawn as it stands whenever the caption
    is drawn.
 
-**Status:** Decided 2026-12-13, not built.
+**Proven by:**
+- 1: `web/packages/player/src/line-grow.test.ts` (reads a \t of \fs as a scale from the line's
+  size to the one it names, over its times; runs a \t with no times the line's whole length, at its
+  accel; starts from the size the tags before the words give, not the style's; scales from 1 at the
+  line's start, held until its \t starts, to its scale at its end; paces an accelerated \t by
+  points along it; scales its words in an element of their own about its alignment's point, never
+  by font-size; joins no line that grows into a run of the same words (D704 §1))
+- 2: `web/packages/player/src/line-recolour.test.ts` (reads a \t of \c or \1c as its text's
+  colour from its first to the one it names; reads a \t of \3c as its edge's colour, its text's
+  kept; reads both the colour and the size of one \t that changes both; animates its text's colour,
+  and its edge's text-shadows where the edge is drawn by them; leaves an edge drawn as a box in its
+  first colour; draws an edge in a colour as it draws it, the caption's own where none is read, none
+  for a box; gives the browser its words' colour and their edge to animate)
+- 3: `web/packages/player/src/karaoke-sweep.test.ts` (sweeps a syllable of \kf or \K across its
+  length; sweeps no syllable of \k or \ko, nor one of no length; lays a lit copy of the syllable in
+  a window that hides it from readers, and moves both by transform)
+- 4: `line-grow.test.ts` (draws a growing line at its size at each draw where the browser animates
+  nothing), `line-recolour.test.ts` (draws its colours as they stand at each draw where the browser
+  animates nothing), `karaoke-sweep.test.ts` (draws a sweep as it stands at each draw where the
+  browser animates nothing, lit whole at its end)
+
+Built for the narrow case: one transform, in the tags before the words. Left out, drawn as before
+(the line at its first size and colours): `\fscx` and `\fscy` in a transform; two or more
+transforms of the same property; a transform inside the words; `\2c`. A syllable split into parts
+by a tag inside it sweeps every part at once, each across its own width over the syllable's
+whole time, not one after the other; and a recoloured karaoke line's syllables
+keep their own colours.
+
+**Status:** Decided 2026-12-13. It has code: `lineGrowOf`, `growChangeOf` and `growingLineOf` in
+`web/packages/player/src/line-grow.ts`; `recolourOf` in `web/packages/player/src/subtitle-colours.ts`,
+`recolourChangesOf` in `web/packages/player/src/line-recolour.ts` and `edgeShadowsIn` in
+`web/packages/player/src/caption-edge.ts`; `sweepIn` and `sweepChangesOf` in
+`web/packages/player/src/karaoke-sweep.ts`, lit by `lightKaraokeAt` in
+`web/packages/player/src/karaoke-caption.ts`; all started by `cueLineOf` in
+`web/packages/player/src/page-caption-lines.ts`. Not walked on a device; the owner has not looked
+yet.

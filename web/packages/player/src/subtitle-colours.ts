@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { fieldsOf, formatNamesOf, kindOf, sectionLines, transformTag } from "./ass-text.ts";
+import { transformsBeforeWordsOf, type TransformTiming } from "./line-turn.ts";
 
 /** A colour as an ASS track gives one: red, green and blue, 0 to 255, and alpha, 0 opaque to 255 unseen. */
-interface AssColour {
+export interface AssColour {
   readonly red: number;
   readonly green: number;
   readonly blue: number;
@@ -75,11 +76,13 @@ interface LineColours {
 /**
  * One syllable of a karaoke line (D656 §2): where it starts in the line's words, as a count of the
  * words' characters with their breaks and runs of spaces as one space (`normalisedIndexes`), and when
- * it lights, in seconds from the line's start.
+ * it lights, in seconds from the line's start; and, for a syllable of `\kf` or `\K`, how many seconds
+ * its lit colour takes to sweep across it from the left (D707 §3), undefined for one lit whole at once.
  */
 interface KaraokeSyllable {
   readonly start: number;
   readonly at: number;
+  readonly sweepSeconds?: number;
 }
 
 /**
@@ -116,6 +119,15 @@ interface LinePart {
 export interface LineParts {
   readonly parts: readonly LinePart[];
   readonly length: number;
+}
+
+/**
+ * How a line's colours change over its time (D707 §2): its text's, and its edge's where the transform
+ * sets one, each from the colour it starts in to the one the transform names, over its timing.
+ */
+export interface LineRecolour extends TransformTiming {
+  readonly text: { readonly from: AssColour; readonly to: AssColour };
+  readonly edge?: { readonly from: AssColour; readonly to: AssColour };
 }
 
 /**
@@ -332,6 +344,18 @@ const karaokeTag = /^(K|k[fot]?)\s*(\d+(?:\.\d+)?)$/;
 const sizeTag = /^fs\s*([+-])?(\d+(?:\.\d+)?)?$/;
 
 /**
+ * The size after tag, from sizes.soFar, sizes.own the style's (`sizeBy`); undefined for a tag that is
+ * not `\fs`.
+ */
+export function sizeAfter(
+  tag: string,
+  sizes: { readonly soFar: number | undefined; readonly own: number | undefined },
+): { readonly size: number | undefined } | undefined {
+  const size = sizeTag.exec(tag);
+  return size === null ? undefined : { size: sizeBy({ sign: size[1], amount: size[2] }, sizes) };
+}
+
+/**
  * The size after a `\fs` tag, as the full renderer reads it (libass, ass_parse.c, D702): its number,
  * or, signed, the size so far grown or shrunk by that many tenths of itself; the style's for a bare
  * tag and for a size that would be nothing or less.
@@ -422,12 +446,9 @@ function partLookBy(
       ? { ...look, outlineWidth: widthBy(width[2], of.own.outlineWidth) }
       : { ...look, shadowDepth: widthBy(width[2], of.own.shadowDepth) };
   }
-  const size = sizeTag.exec(tag);
-  if (size !== null) {
-    return {
-      ...look,
-      size: sizeBy({ sign: size[1], amount: size[2] }, { soFar: look.size, own: of.own.fontSize }),
-    };
+  const size = sizeAfter(tag, { soFar: look.size, own: of.own.fontSize });
+  if (size !== undefined) {
+    return { ...look, size: size.size };
   }
   const { colours } = look;
   return {
@@ -445,8 +466,8 @@ interface LineReading {
   /** Each run of words and how it is drawn (D702). */
   readonly parts: { words: string; readonly look: PartLook }[];
   hasKaraoke: boolean;
-  /** Each run of words and when it lights, in centiseconds from the line's start. */
-  readonly runs: { words: string; readonly at: number }[];
+  /** Each run of words, when it lights, in centiseconds from the line's start, and its sweep's length. */
+  readonly runs: { words: string; readonly at: number; readonly sweep?: number }[];
   /** When the next karaoke syllable starts, in centiseconds from the line's start. */
   clock: number;
 }
@@ -466,7 +487,9 @@ function readTag(
   if (karaoke[1] === "kt") {
     return { ...reading, part, hasKaraoke: true, clock: centiseconds };
   }
-  reading.runs.push({ words: "", at: reading.clock });
+  // `\kf` and `\K` sweep their syllable's lit colour across it (D707 §3); `\k` and `\ko` light it whole.
+  const isSweep = (karaoke[1] === "kf" || karaoke[1] === "K") && centiseconds > 0;
+  reading.runs.push({ words: "", at: reading.clock, ...(isSweep ? { sweep: centiseconds } : {}) });
   return { ...reading, part, hasKaraoke: true, clock: reading.clock + centiseconds };
 }
 
@@ -538,13 +561,14 @@ function startsOf(runs: readonly { readonly words: string }[]): {
 
 /** A karaoke line's syllables from its runs, lit and unlit their colours. */
 function karaokeOf(
-  runs: readonly { readonly words: string; readonly at: number }[],
+  runs: readonly { readonly words: string; readonly at: number; readonly sweep?: number }[],
   colours: { readonly lit: string; readonly unlit: string },
 ): Karaoke {
   const { starts, length } = startsOf(runs);
   const syllables = runs.map((run, index) => ({
     start: starts[index] ?? length,
     at: run.at / 100,
+    ...(run.sweep === undefined ? {} : { sweepSeconds: run.sweep / 100 }),
   }));
   return { ...colours, syllables, length };
 }
@@ -628,6 +652,22 @@ function partsOf(
  * (D703), a part's own where tags after them change it (D705).
  */
 export function lineLookOf(text: string, own: OwnStyle, styles: Styles): LineLook {
+  const reading = readingOf(text, own, styles);
+  const first = reading.first ?? reading.part;
+  const colours = revealedColoursOf(first.colours, text);
+  const textColour = cssOf(colours.primary);
+  return {
+    colours: { text: textColour, outline: cssOf(colours.outline) },
+    edge: edgeOf({ ...first, colours }, own.fontSize, own.isBoxed),
+    karaoke: reading.hasKaraoke
+      ? karaokeOf(reading.runs, { lit: textColour, unlit: cssOf(colours.secondary) })
+      : undefined,
+    parts: partsOf(reading.parts, { ...own, colours }, first),
+  };
+}
+
+/** A Dialogue of text read piece by piece, own its style, styles the track's, its transforms taken out. */
+function readingOf(text: string, own: OwnStyle, styles: Styles): LineReading {
   let reading: LineReading = {
     part: {
       colours: own.colours,
@@ -654,16 +694,38 @@ export function lineLookOf(text: string, own: OwnStyle, styles: Styles): LineLoo
       }
       reading = readWords(reading, piece.replace(/\\[Nnh]/g, " "));
     });
-  const first = reading.first ?? reading.part;
-  const colours = revealedColoursOf(first.colours, text);
-  const textColour = cssOf(colours.primary);
+  return reading;
+}
+
+/**
+ * How a Dialogue of text durationSeconds long changes its colours over its time (D707 §2), own its
+ * style, styles the track's: by the one transform before its first words that colours its text
+ * (`\c`, `\1c`) or its edge (`\3c`), from the colours its first words are drawn in (`lineLookOf`) to
+ * those the transform names, their alphas kept, its edge's only where the transform sets it.
+ * Undefined for a line with no such transform, or more than one, which is drawn in its first colours
+ * throughout, as before.
+ */
+export function recolourOf(
+  text: string,
+  of: { readonly own: OwnStyle; readonly styles: Styles },
+  durationSeconds: number,
+): LineRecolour | undefined {
+  const { own, styles } = of;
+  const recolouring = transformsBeforeWordsOf(text, durationSeconds).filter(({ tags }) =>
+    tags.some((tag) => /^[13]?c\b/.test(tag) && colourTag.test(tag)),
+  );
+  const [only] = recolouring;
+  if (only === undefined || recolouring.length > 1) {
+    return undefined;
+  }
+  const reading = readingOf(text, own, styles);
+  const from = revealedColoursOf((reading.first ?? reading.part).colours, text);
+  const to = only.tags.reduce((so, tag) => colouredBy(so, tag, own.colours) ?? so, from);
+  const isEdgeSet = only.tags.some((tag) => tag.startsWith("3c"));
   return {
-    colours: { text: textColour, outline: cssOf(colours.outline) },
-    edge: edgeOf({ ...first, colours }, own.fontSize, own.isBoxed),
-    karaoke: reading.hasKaraoke
-      ? karaokeOf(reading.runs, { lit: textColour, unlit: cssOf(colours.secondary) })
-      : undefined,
-    parts: partsOf(reading.parts, { ...own, colours }, first),
+    ...only.timing,
+    text: { from: from.primary, to: to.primary },
+    ...(isEdgeSet ? { edge: { from: from.outline, to: to.outline } } : {}),
   };
 }
 
@@ -690,7 +752,7 @@ function revealedColoursOf(colours: StyleColours, text: string): StyleColours {
 }
 
 /** An ASS colour as CSS's. */
-function cssOf(colour: AssColour): string {
+export function cssOf(colour: AssColour): string {
   const rgb = `${String(colour.red)} ${String(colour.green)} ${String(colour.blue)}`;
   if (colour.alpha === 0) {
     return `rgb(${rgb})`;

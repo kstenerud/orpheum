@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { transformTag } from "./ass-text.ts";
+import { blocksBeforeWordsOf, transformTag } from "./ass-text.ts";
 
 /**
  * How Simple turns a line about the screen's axis: by its degrees as it starts, counter-clockwise as
@@ -18,15 +18,19 @@ export interface LineTurn {
 }
 
 /**
- * A `\t` that turns a line (D699): to degrees, from `from` until `until`, in seconds from the line's
- * start, the share of the way it has gone at a time the share of that time gone raised to
- * acceleration, as libass paces it: 1 even, above 1 slow first, below 1 fast first.
+ * When a `\t` changes a line: from `from` until `until`, in seconds from the line's start, the share
+ * of the way it has gone at a time the share of that time gone raised to acceleration, as libass paces
+ * it: 1 even, above 1 slow first, below 1 fast first.
  */
-export interface TurnOverTime {
-  readonly degrees: number;
+export interface TransformTiming {
   readonly from: number;
   readonly until: number;
   readonly acceleration: number;
+}
+
+/** A `\t` that turns a line (D699): to degrees, over its timing. */
+export interface TurnOverTime extends TransformTiming {
+  readonly degrees: number;
 }
 
 /**
@@ -37,29 +41,37 @@ export interface TurnOverTime {
  * Every other tag in a transform is not drawn.
  */
 export function turningsOf(text: string, durationSeconds: number): TurnOverTime[] {
-  const blocksBeforeWords = /^(?:\{[^}]*\})*/.exec(text)?.[0] ?? "";
-  return [...blocksBeforeWords.matchAll(transformTag)].flatMap((transform) => {
-    const turning = turningOf(transform[1] ?? "", durationSeconds);
-    return turning === undefined ? [] : [turning];
+  return transformsBeforeWordsOf(text, durationSeconds).flatMap(({ timing, tags }) => {
+    const degrees = tags.map(rotationOf).findLast((rotation) => rotation !== undefined);
+    return degrees === undefined ? [] : [{ degrees, ...timing }];
   });
 }
 
-/** The turning a `\t`'s body gives a line durationSeconds long; undefined for one that turns nothing. */
-function turningOf(body: string, durationSeconds: number): TurnOverTime | undefined {
-  const tagsFrom = body.indexOf("\\");
-  const degrees = body
-    .slice(tagsFrom + 1)
-    .split("\\")
-    .map((tag) => rotationOf(tag.trim()))
-    .findLast((rotation) => rotation !== undefined);
-  if (tagsFrom < 0 || degrees === undefined) {
-    return undefined;
-  }
-  return { degrees, ...timingOf(body.slice(0, tagsFrom), durationSeconds) };
+/**
+ * The `\t` transforms in the override blocks before a line's first words, in their order, the line
+ * durationSeconds long: each one's timing (`timingOf`) and its tags, each trimmed; one with no tags
+ * is none.
+ */
+export function transformsBeforeWordsOf(
+  text: string,
+  durationSeconds: number,
+): { readonly timing: TransformTiming; readonly tags: readonly string[] }[] {
+  return [...blocksBeforeWordsOf(text).matchAll(transformTag)].flatMap((transform) => {
+    const body = transform[1] ?? "";
+    const tagsFrom = body.indexOf("\\");
+    if (tagsFrom < 0) {
+      return [];
+    }
+    const tags = body
+      .slice(tagsFrom + 1)
+      .split("\\")
+      .map((tag) => tag.trim());
+    return [{ timing: timingOf(body.slice(0, tagsFrom), durationSeconds), tags }];
+  });
 }
 
 /** When and how a `\t` whose numbers before its tags are leading goes, in a line durationSeconds long. */
-function timingOf(leading: string, durationSeconds: number): Omit<TurnOverTime, "degrees"> {
+function timingOf(leading: string, durationSeconds: number): TransformTiming {
   const numbers = leading
     .split(",")
     .map((part) => part.trim())
@@ -74,8 +86,8 @@ function timingOf(leading: string, durationSeconds: number): Omit<TurnOverTime, 
     : { from: first / 1000, until: second / 1000, acceleration };
 }
 
-/** How far along its way a turning is, 0 to 1, seconds from its line's start, as libass paces it. */
-function shareGoneOf(turning: TurnOverTime, seconds: number): number {
+/** How far along its way a transform is, 0 to 1, seconds from its line's start, as libass paces it. */
+export function shareGoneOf(turning: TransformTiming, seconds: number): number {
   if (seconds < turning.from) {
     return 0;
   }
@@ -108,15 +120,21 @@ const unevenTurningPoints = 8;
  * start and end, and points along an uneven one.
  */
 export function turnTimesOf(turn: LineTurn): number[] {
-  return (turn.turnings ?? []).flatMap(({ from, until, acceleration }) => {
-    const times = [from, until];
-    if (acceleration !== 1 && until > from) {
-      for (let point = 1; point < unevenTurningPoints; point += 1) {
-        times.push(from + ((until - from) * point) / unevenTurningPoints);
-      }
+  return (turn.turnings ?? []).flatMap(timesAlongOf);
+}
+
+/**
+ * The times, in seconds from its line's start, between which a transform so timed goes evenly: its
+ * start and end, and points along an uneven one.
+ */
+export function timesAlongOf({ from, until, acceleration }: TransformTiming): number[] {
+  const times = [from, until];
+  if (acceleration !== 1 && until > from) {
+    for (let point = 1; point < unevenTurningPoints; point += 1) {
+      times.push(from + ((until - from) * point) / unevenTurningPoints);
     }
-    return times;
-  });
+  }
+  return times;
 }
 
 /** Whether a turn changes over its line's time (D699). */

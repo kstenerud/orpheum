@@ -413,6 +413,10 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // a part (caption-edge.ts, D705), its run of back-to-back lines as one (line-run.ts, D704), and its
 // fade by an alpha's transform, edge of unseen words and plain drawing (line-shape.ts, D706); the
 // player's own drawing of a line again.
+//
+// And 2026-12-13 a ninth time, the page that plays 684 to 686 kB: Simple giving a line's colour, its
+// size and karaoke's sweep to the browser to animate (line-recolour.ts, line-grow.ts,
+// karaoke-sweep.ts, D707); the player's own drawing of a line again.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
@@ -421,7 +425,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 356,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 684,
+  playing: 686,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

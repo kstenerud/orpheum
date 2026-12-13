@@ -28,6 +28,35 @@ const fadTag = /^fad\s*\(\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/;
 const fadeTag =
   /^fade\s*\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/;
 
+/**
+ * What a fade does to a line: the window it is shown in, in seconds from its start (D654), and how it
+ * fades inside it (D689), undefined for a fade of no length, which leaves it wholly seen.
+ */
+export interface FadedLine {
+  readonly window: { readonly from: number; readonly until: number };
+  readonly fade: LineFade | undefined;
+}
+
+/**
+ * What a fade tag does to a line durationSeconds long; undefined for a tag that is not a fade. Simple
+ * shows a fading line from the start of its fade-in until the end of its fade-out (the owner,
+ * 2026-12-09, D654): `\fad`'s whole time, `\fade`'s t1 to t4; inside it the line fades (D689, D699).
+ */
+export function fadedBy(tag: string, durationSeconds: number): FadedLine | undefined {
+  if (fadTag.test(tag)) {
+    return { window: { from: 0, until: durationSeconds }, fade: lineFadeOf(tag, durationSeconds) };
+  }
+  const fade = fadeTag.exec(tag);
+  if (fade === null) {
+    return undefined;
+  }
+  const number = numbersOf(fade);
+  return {
+    window: { from: number(4) / 1000, until: number(7) / 1000 },
+    fade: lineFadeOf(tag, durationSeconds),
+  };
+}
+
 /** How much is seen of what an alpha of a `\fade` leaves: 1 for 0, 0 for 255. */
 function seenBy(alpha: number): number {
   return 1 - Math.min(Math.max(alpha, 0), 255) / 255;

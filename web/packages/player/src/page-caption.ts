@@ -10,6 +10,7 @@ import { cssRotationOf, degreesAt, isTurning, turnedBoxOf, type LineTurn } from 
 import {
   canAnimate,
   lineAnimationsOf,
+  movedFromPoint,
   placedChangeOf,
   type LineAnimations,
 } from "./line-animation.ts";
@@ -183,16 +184,6 @@ function pivotIn(
 function anchorMoveOf(alignment: number): string {
   const moved = movedFromPoint(alignment);
   return `translate(${String(moved.across * 100)}%, ${String(moved.down * 100)}%)`;
-}
-
-/**
- * How far a line of an alignment is moved from its point, as shares of its own width and height:
- * `\an`'s numbering, a numeric keypad's.
- */
-function movedFromPoint(alignment: number): { readonly across: number; readonly down: number } {
-  const column = (alignment - 1) % 3; // 0 left, 1 centre, 2 right
-  const row = Math.floor((alignment - 1) / 3); // 0 bottom, 1 middle, 2 top
-  return { across: [0, -0.5, -1][column] ?? -0.5, down: [-1, -0.5, 0][row] ?? -1 };
 }
 
 /**

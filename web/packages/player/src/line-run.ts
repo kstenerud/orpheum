@@ -46,6 +46,8 @@ interface ReadLine {
   readonly shape?: unknown;
   readonly turn?: unknown;
   readonly fade?: unknown;
+  readonly grow?: unknown;
+  readonly recolour?: unknown;
 }
 
 /** A line Simple read, and its time in the file, in centiseconds. */
@@ -67,7 +69,15 @@ function sharedOf(line: TimedLine<ReadLine>): string | undefined {
   if (drawn === undefined || at === undefined || at.isByAlignment === true) {
     return undefined;
   }
-  const changing = [at.move, drawn.turn, drawn.fade, drawn.shown, drawn.look?.karaoke];
+  const changing = [
+    at.move,
+    drawn.turn,
+    drawn.fade,
+    drawn.shown,
+    drawn.look?.karaoke,
+    drawn.grow,
+    drawn.recolour,
+  ];
   return changing.every((one) => one === undefined)
     ? JSON.stringify([line.words, at.alignment, drawn.look, drawn.shape])
     : undefined;

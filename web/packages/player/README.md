@@ -613,12 +613,23 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   draws a plain drawing** (D706; `transformFadeOf` in `src/line-fade.ts`, `simpleLinesOf`,
   `lineShapeOf` in `src/line-shape.ts`): a drawing with a curve or a second figure, and one not
   placed, is left out. `line-fade.test.ts`, `line-edge.test.ts`, `line-shape.test.ts`.
+- **Simple gives a line's size and colour changing over time, and karaoke's sweep, to the browser**
+  (D707; `lineGrowOf` in `src/line-grow.ts`, `recolourOf` in `src/subtitle-colours.ts`,
+  `recolourChangesOf` in `src/line-recolour.ts`, `sweepIn` in `src/karaoke-sweep.ts`): one `\t`
+  before the words of `\fs` is a `transform` scale put on an inner element of the line's words,
+  about its alignment's point, so it never meets the move, turn or anchor the line's own element
+  carries, and never animates `font-size`; of `\c` or `\1c` an animated `color`, of `\3c` an
+  animated `textShadow` (a box keeps its first colour); `\kf` and `\K` lay the syllable's lit copy
+  in an `overflow: hidden` window, the two moved against each other by `transform`. Where the
+  browser animates nothing each is drawn as it stands at each draw. `\fscx`, `\fscy`, `\2c`, two
+  transforms of one property, and one inside the words are left out. `line-grow.test.ts`,
+  `line-recolour.test.ts`, `karaoke-sweep.test.ts`.
 - **Simple lights a karaoke line syllable by syllable, each whole at its start** (`LineLook`'s
   `karaoke` in `src/subtitle-colours.ts`, `src/karaoke-caption.ts`, D656 §2–3): `\k`, `\K`, `\kf`
   and `\ko` each start a syllable at the clock and add their centiseconds to it, `\kt` sets it, and
   words before the first are lit from the start; each syllable is drawn in its secondary colour
-  (`SecondaryColour` or `\2c`) until its time, then in its text's colour to the line's end, no
-  sweep. The cue's words are split into the syllables' runs by their length with breaks and runs of
+  (`SecondaryColour` or `\2c`) until its time, then in its text's colour to the line's end, with
+  no sweep for `\k` and `\ko` (D707 §3 sweeps `\kf` and `\K`). The cue's words are split into the syllables' runs by their length with breaks and runs of
   spaces as one space (`normalisedIndexes`); a line whose length differs is drawn whole in its text's
   colour. The caption's timer waits for the next syllable too, and a seek, pause, play or change
   of rate lights the right ones at once from `currentTime`; none waits while paused.

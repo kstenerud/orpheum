@@ -14,6 +14,11 @@ export const overrideBlock: RegExp = /\{([^}]*)\}/g;
  */
 export const transformTag: RegExp = /\\t\s*\(((?:[^()]|\([^()]*\))*)\)/g;
 
+/** The override blocks of a Dialogue's text before its first words, as they are written. */
+export function blocksBeforeWordsOf(text: string): string {
+  return /^(?:\{[^}]*\})*/.exec(text)?.[0] ?? "";
+}
+
 /** The lines of a track's section named, such as "[events]" (in lower case), trimmed. */
 export function sectionLines(assText: string, section: string): string[] {
   const lines: string[] = [];

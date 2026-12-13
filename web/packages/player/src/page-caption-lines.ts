@@ -2,14 +2,22 @@
 
 import type { PlacedLine, SimpleLine, SimpleLines } from "./subtitle-styling.ts";
 import { simpleLineOfCue, type SimpleCue, type TrackCues } from "./simple-cue.ts";
-import { drawEdge, ownEdgeIn } from "./caption-edge.ts";
+import { drawEdge, edgeShadowsIn, ownEdgeIn } from "./caption-edge.ts";
 import { drawLineParts } from "./caption-runs.ts";
 import type { LineLook } from "./subtitle-colours.ts";
-import { karaokeLineOf, lightKaraokeAt, type KaraokeLine } from "./karaoke-caption.ts";
+import {
+  karaokeLineOf,
+  lightKaraokeAt,
+  type KaraokeLine,
+  type LitPiece,
+} from "./karaoke-caption.ts";
 import { drawShape, type LineShape } from "./line-shape.ts";
 import { drawFadesAt, fadeChangeOf, type FadingLine } from "./line-fade.ts";
 import { cssRotationOf, degreesAt, isTurning, type LineTurn } from "./line-turn.ts";
 import { footTurnChangeOf, type LineAnimations } from "./line-animation.ts";
+import { drawGrowsAt, growChangeOf, growingLineOf, type GrowingLine } from "./line-grow.ts";
+import { drawRecoloursAt, recolourChangesOf, type RecolouringLine } from "./line-recolour.ts";
+import { sweepChangesOf } from "./karaoke-sweep.ts";
 import { earliest } from "./video-time-wait.ts";
 
 /** The text track a page's caption reads: the cues active now, and a cuechange as they change. */
@@ -70,6 +78,9 @@ export interface CueLine {
   readonly fading: FadingLine | undefined;
   /** Its turn over its time, at the foot (D699). */
   readonly turningAtFoot: TurningLine | undefined;
+  /** How its size and its colours change over its time (D707 §1, §2). */
+  readonly growing?: GrowingLine | undefined;
+  readonly recolouring?: RecolouringLine | undefined;
 }
 
 /** A cue the caption shows now, and how Simple draws it; simple undefined for a caption not Simple. */
@@ -228,7 +239,58 @@ function cueLineOf(caption: HTMLElement, shown: ShownCue): CueLine {
     at === undefined
       ? undefined
       : placedOf(caption, words, { ...drawn, at, startTime: placedFrom });
-  return { cue, words, placed, ...changingOf(words, { drawn, startTime }) };
+  return {
+    cue,
+    words,
+    placed,
+    ...changingOf(words, { drawn, startTime }),
+    ...colourAndSizeChangingOf(words, { drawn, startTime }),
+  };
+}
+
+/**
+ * How words, a line drawn so, change their size and colours as they show (D707 §1, §2): grown in an
+ * element of their own, made here, after karaoke has split them.
+ */
+function colourAndSizeChangingOf(
+  words: HTMLElement,
+  line: {
+    readonly drawn: (SimpleLine & { kind: "drawn" }) | undefined;
+    readonly startTime: number;
+  },
+): Pick<CueLine, "growing" | "recolouring"> {
+  const { drawn, startTime } = line;
+  if (drawn === undefined) {
+    return {};
+  }
+  const { grow, at } = drawn;
+  return {
+    growing:
+      grow === undefined
+        ? undefined
+        : growingLineOf(words, { grow, alignment: at?.alignment ?? 2, startTime }),
+    recolouring: recolouringOf(words, { drawn, startTime }),
+  };
+}
+
+/** words, a line drawn so, as a line whose colours change (D707 §2); undefined for one whose do not. */
+function recolouringOf(
+  words: HTMLElement,
+  line: { readonly drawn: SimpleLine & { kind: "drawn" }; readonly startTime: number },
+): RecolouringLine | undefined {
+  const { drawn, startTime } = line;
+  const { recolour, at } = drawn;
+  if (recolour === undefined) {
+    return undefined;
+  }
+  const isAtItsPoint = at !== undefined && at.isByAlignment !== true;
+  const edge = drawn.look?.edge;
+  return {
+    element: words,
+    recolour,
+    startTime,
+    edgeIn: (colour) => edgeShadowsIn(edge, isAtItsPoint, colour),
+  };
 }
 
 /** What changes in words, a line drawn so, as it shows: its karaoke, its fade, its turn at the foot. */
@@ -275,8 +337,12 @@ function placedOf(
   return { element: own, at: line.at, turn: line.turn, startTime: line.startTime, shape };
 }
 
-/** Gives the browser a new line's fade, and its turn at the foot, to animate whole (D699 §1). */
+/**
+ * Gives the browser a new line's fade, and its turn at the foot, to animate whole (D699 §1), and its
+ * growth, its change of colours and its karaoke's sweeps (D707).
+ */
 function animateLine(line: CueLine, animations: LineAnimations): void {
+  animateColourAndSize(line, animations);
   const fade = line.fading === undefined ? undefined : fadeChangeOf(line.fading.fade);
   if (fade !== undefined) {
     animations.start(line.words, line.fading?.startTime ?? 0, fade);
@@ -288,9 +354,45 @@ function animateLine(line: CueLine, animations: LineAnimations): void {
   }
 }
 
+/** Gives the browser a new line's growth, its change of colours and its karaoke's sweeps (D707). */
+function animateColourAndSize(line: CueLine, animations: LineAnimations): void {
+  const { growing, recolouring } = line;
+  const grow = growing === undefined ? undefined : growChangeOf(growing.grow);
+  if (growing !== undefined && grow !== undefined) {
+    animations.start(growing.element, growing.startTime, grow);
+  }
+  if (recolouring !== undefined) {
+    for (const change of recolourChangesOf(recolouring)) {
+      animations.start(recolouring.element, recolouring.startTime, change);
+    }
+  }
+  for (const piece of line.karaoke?.pieces ?? []) {
+    animateSweep(piece, animations);
+  }
+}
+
+/** Gives the browser a karaoke piece's sweep, if it sweeps (D707 §3). */
+function animateSweep(piece: LitPiece, animations: LineAnimations): void {
+  const { sweep } = piece;
+  const changes = sweep === undefined ? undefined : sweepChangesOf(sweep);
+  if (sweep !== undefined && changes !== undefined) {
+    animations.start(sweep.window, piece.at, changes.window);
+    animations.start(sweep.copy, piece.at, changes.copy);
+  }
+}
+
 /** Takes a line that is no longer shown off the page, its animations ended. */
 function removeLine(line: CueLine, animations: LineAnimations): void {
   animations.stop(line.words);
+  if (line.growing !== undefined) {
+    animations.stop(line.growing.element);
+  }
+  for (const { sweep } of line.karaoke?.pieces ?? []) {
+    if (sweep !== undefined) {
+      animations.stop(sweep.window);
+      animations.stop(sweep.copy);
+    }
+  }
   line.words.remove();
   if (line.placed !== undefined) {
     animations.stop(line.placed.element);
@@ -386,13 +488,21 @@ export function showLines(
 }
 
 /**
- * Draws lines' karaoke, fading and turning lines as they stand at the video's time now: what an
- * animation of them is drawn over, and all a browser that animates nothing draws (D699 §6); the
- * video's time a karaoke syllable next lights at, undefined for none.
+ * Draws lines' karaoke, fading, turning, growing and recolouring lines as they stand at the video's
+ * time now: what an animation of them is drawn over, and all a browser that animates nothing draws
+ * (D699 §6, D707 §4); the video's time a karaoke syllable next lights at or sweeps, undefined for none.
  */
 export function drawLinesAt(lines: readonly CueLine[], now: number): number | undefined {
   drawFadesAt(
     lines.flatMap((line) => (line.fading === undefined ? [] : [line.fading])),
+    now,
+  );
+  drawGrowsAt(
+    lines.flatMap((line) => (line.growing === undefined ? [] : [line.growing])),
+    now,
+  );
+  drawRecoloursAt(
+    lines.flatMap((line) => (line.recolouring === undefined ? [] : [line.recolouring])),
     now,
   );
   for (const line of lines) {

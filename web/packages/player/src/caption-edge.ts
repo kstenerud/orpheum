@@ -83,6 +83,24 @@ export function drawEdge(element: HTMLElement, edge: LineEdge, isAtItsPoint: boo
       edge.shadow > 0 ? `${em(edge.shadow)} ${em(edge.shadow)} 0 ${edge.shadowColour}` : "none";
     return;
   }
+  style.textShadow = edgeShadowsIn(edge, isAtItsPoint, edge.colour) ?? "none";
+}
+
+/**
+ * The text-shadows a line's edge is drawn by in colour (D707 §2), as `drawEdge` draws it, its file's
+ * edge, or the caption's own where none is read; undefined for a box, which is no text-shadow.
+ */
+export function edgeShadowsIn(
+  edge: LineEdge | undefined,
+  isAtItsPoint: boolean,
+  colour: string,
+): string | undefined {
+  if (edge === undefined) {
+    return ownEdgeIn(colour);
+  }
+  if (edge.isBox) {
+    return undefined;
+  }
   const width = isAtItsPoint ? edge.width : Math.max(edge.width, ownEdgeWidth);
-  style.textShadow = edgeAsShadows(edge, width);
+  return edgeAsShadows({ ...edge, colour }, width);
 }
