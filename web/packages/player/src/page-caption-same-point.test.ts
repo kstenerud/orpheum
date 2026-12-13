@@ -68,7 +68,7 @@ function topsOf(lines: readonly TestLine[]): number[] {
   );
 }
 
-describe("a placed line its file draws again at its point (D691)", () => {
+describe("a placed line its file draws again at its point (D691, D700)", () => {
   it("lies over itself, as the line fading in over itself fading out does", () => {
     expect(
       topsOf([
@@ -78,13 +78,13 @@ describe("a placed line its file draws again at its point (D691)", () => {
     ).toStrictEqual([100, 100]);
   });
 
-  it("is still moved clear of other words at its point, and of itself at another (D660)", () => {
+  it("stands at its point over other words there too, and over itself at another (D700)", () => {
     expect(
       topsOf([
         ["A title", 4, placedAt(0.3, 0.2)],
         ["Other words", 4, placedAt(0.3, 0.2)],
         ["A title", 2, placedAt(0.31, 0.21)],
       ]),
-    ).toStrictEqual([100, 140, 180]);
+    ).toStrictEqual([100, 100, 105]);
   });
 });

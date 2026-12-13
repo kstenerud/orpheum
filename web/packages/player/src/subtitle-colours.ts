@@ -29,11 +29,14 @@ interface Margins {
 
 /**
  * What Simple draws a style's lines by: its colours (D656), undefined where they cannot be read; its
- * alignment, by `\an`'s numbering, a numeric keypad's, and its margins (D659); and its Angle, the
- * degrees its lines turn about the screen's axis, counter-clockwise, 0 where it names none.
+ * Fontsize, in the script's points, undefined where it names none, by which a size set inside a line
+ * is scaled (D702); its alignment, by `\an`'s numbering, a numeric keypad's, and its margins (D659);
+ * and its Angle, the degrees its lines turn about the screen's axis, counter-clockwise, 0 where it
+ * names none.
  */
 export interface TrackStyle {
   readonly colours: StyleColours | undefined;
+  readonly fontSize: number | undefined;
   readonly alignment: number;
   readonly margins: Margins;
   readonly angle: number;
@@ -71,10 +74,35 @@ export interface Karaoke {
   readonly length: number;
 }
 
-/** How a line looks in Simple (D656): its colours as it starts, and, for a karaoke line, its syllables. */
+/**
+ * A part of a line's words drawn in a colour or a size of its own (D702): where it starts in the
+ * line's words, counted as `normalisedIndexes` counts them; its text's colour, a CSS colour,
+ * undefined for the line's; and its size as a share of the line's, undefined for the line's.
+ */
+interface LinePart {
+  readonly start: number;
+  readonly colour: string | undefined;
+  readonly size: number | undefined;
+}
+
+/**
+ * A line's parts in colours and sizes of their own (D702), and the count of its words' characters, as
+ * `normalisedIndexes` counts them, by which its cue's words are matched to its parts, as a karaoke
+ * line's are to its syllables (D656 §3).
+ */
+export interface LineParts {
+  readonly parts: readonly LinePart[];
+  readonly length: number;
+}
+
+/**
+ * How a line looks in Simple (D656): its colours as it starts; for a karaoke line, its syllables; and
+ * for a line whose tags change its colour or size inside it, its parts (D702), undefined for none.
+ */
 export interface LineLook {
   readonly colours: LineColours;
   readonly karaoke: Karaoke | undefined;
+  readonly parts?: LineParts | undefined;
 }
 
 /** An ASS colour, `&HAABBGGRR` (alpha optional) or, as some old scripts write it, a decimal number. */
@@ -105,6 +133,12 @@ function styleColoursOf(fields: ReadonlyMap<string, string>): StyleColours | und
     return undefined;
   }
   return { primary, secondary, outline };
+}
+
+/** A style's Fontsize, in the script's points; undefined where it names none or one that is not. */
+function fontSizeOf(value: string | undefined): number | undefined {
+  const size = Number((value ?? "").trim());
+  return Number.isFinite(size) && size > 0 ? size : undefined;
 }
 
 /** A margin as a style or a Dialogue gives one, in the track's frame; 0 where it gives none. */
@@ -172,6 +206,7 @@ export function stylesOf(assText: string): Styles {
       if (fields !== undefined) {
         styles.set((fields.get("name") ?? "").replace(/^\*/, ""), {
           colours: styleColoursOf(fields),
+          fontSize: fontSizeOf(fields.get("fontsize")),
           alignment: alignmentOf(fields.get("alignment"), section === "[v4 styles]"),
           margins: {
             left: marginOf(fields.get("marginl")),
@@ -246,11 +281,87 @@ function alphaedBy(colours: StyleColours, tag: string): StyleColours | undefined
  */
 const karaokeTag = /^(K|k[fot]?)\s*(\d+(?:\.\d+)?)$/;
 
-/** A line's text as it is read, piece by piece: its colours, and its karaoke's runs of words. */
+/**
+ * `\fs`, the size of the words after it, in the script's points; with none, the style's. One signed,
+ * `\fs+2` or `\fs-3`, is relative: that many tenths of the size so far more or less.
+ */
+const sizeTag = /^fs\s*([+-])?(\d+(?:\.\d+)?)?$/;
+
+/**
+ * The size after a `\fs` tag, as the full renderer reads it (libass, ass_parse.c, D702): its number,
+ * or, signed, the size so far grown or shrunk by that many tenths of itself; the style's for a bare
+ * tag and for a size that would be nothing or less.
+ */
+function sizeBy(
+  tag: { readonly sign: string | undefined; readonly amount: string | undefined },
+  sizes: { readonly soFar: number | undefined; readonly own: number | undefined },
+): number | undefined {
+  if (tag.amount === undefined) {
+    return sizes.own;
+  }
+  const amount = Number(tag.amount);
+  if (tag.sign === undefined) {
+    return amount > 0 ? amount : sizes.own;
+  }
+  if (sizes.soFar === undefined) {
+    return undefined;
+  }
+  const size = sizes.soFar * (1 + (tag.sign === "-" ? -amount : amount) / 10);
+  return size > 0 ? size : sizes.own;
+}
+
+/** `\r`, back to the line's own style, or to the style it names. */
+const resetTag = /^r(.*)$/;
+
+/** A line's own style, as Simple draws its words by it: its colours and its Fontsize. */
+interface OwnStyle {
+  readonly colours: StyleColours;
+  readonly fontSize: number | undefined;
+}
+
+/** How the words after a line's tags so far are drawn: their colours and their size in points. */
+interface PartLook {
+  readonly colours: StyleColours;
+  readonly size: number | undefined;
+}
+
+/**
+ * look after one more tag, own the line's style, styles the track's (D702): `\r` returns it to own,
+ * or to the style it names where the track has that one's colours; `\fs` sets its size (sizeBy); a colour or alpha tag its colours.
+ */
+function partLookBy(
+  look: PartLook,
+  tag: string,
+  of: { readonly own: OwnStyle; readonly styles: Styles },
+): PartLook {
+  const reset = resetTag.exec(tag);
+  if (reset !== null) {
+    const named = of.styles.get((reset[1] ?? "").trim().replace(/^\*/, ""));
+    const to = named?.colours === undefined ? of.own : { ...named, colours: named.colours };
+    return { colours: to.colours, size: to.fontSize };
+  }
+  const size = sizeTag.exec(tag);
+  if (size !== null) {
+    return {
+      ...look,
+      size: sizeBy({ sign: size[1], amount: size[2] }, { soFar: look.size, own: of.own.fontSize }),
+    };
+  }
+  const { colours } = look;
+  return {
+    ...look,
+    colours: colouredBy(colours, tag, of.own.colours) ?? alphaedBy(colours, tag) ?? colours,
+  };
+}
+
+/** A line's text as it is read, piece by piece: how its words are drawn, and its karaoke's runs. */
 interface LineReading {
-  colours: StyleColours;
-  /** Whether no words have come yet: only the tags before the first set the line's colours. */
-  isAtStart: boolean;
+  /** How the words after the tags read so far are drawn. */
+  part: PartLook;
+  /** The colours of its first words: the line's; undefined until they come. */
+  colours: StyleColours | undefined;
+  /** Each run of words and how it is drawn (D702). */
+  readonly parts: { words: string; readonly look: PartLook }[];
   hasKaraoke: boolean;
   /** Each run of words and when it lights, in centiseconds from the line's start. */
   readonly runs: { words: string; readonly at: number }[];
@@ -258,23 +369,41 @@ interface LineReading {
   clock: number;
 }
 
-/** reading with one more tag of its line read, the line's style style; a syllable's run added to its runs. */
-function readTag(reading: LineReading, tag: string, style: StyleColours): LineReading {
-  const colours = reading.isAtStart
-    ? (colouredBy(reading.colours, tag, style) ??
-      alphaedBy(reading.colours, tag) ??
-      reading.colours)
-    : reading.colours;
+/** reading with one more tag of its line read; a syllable's run added to its runs. */
+function readTag(
+  reading: LineReading,
+  tag: string,
+  of: { readonly own: OwnStyle; readonly styles: Styles },
+): LineReading {
+  const part = partLookBy(reading.part, tag, of);
   const karaoke = karaokeTag.exec(tag);
   if (karaoke === null) {
-    return { ...reading, colours };
+    return { ...reading, part };
   }
   const centiseconds = Number(karaoke[2]);
   if (karaoke[1] === "kt") {
-    return { ...reading, colours, hasKaraoke: true, clock: centiseconds };
+    return { ...reading, part, hasKaraoke: true, clock: centiseconds };
   }
   reading.runs.push({ words: "", at: reading.clock });
-  return { ...reading, colours, hasKaraoke: true, clock: reading.clock + centiseconds };
+  return { ...reading, part, hasKaraoke: true, clock: reading.clock + centiseconds };
+}
+
+/** reading with words, a piece of a line's words, added to its runs and parts. */
+function readWords(reading: LineReading, words: string): LineReading {
+  const run = reading.runs.at(-1);
+  if (run !== undefined) {
+    run.words += words;
+  }
+  if (words === "") {
+    return reading;
+  }
+  const part = reading.parts.at(-1);
+  if (part?.look === reading.part) {
+    part.words += words;
+  } else {
+    reading.parts.push({ words, look: reading.part });
+  }
+  return { ...reading, colours: reading.colours ?? reading.part.colours };
 }
 
 /**
@@ -307,31 +436,86 @@ export function normalisedIndexes(text: string): {
   return { indexes, length };
 }
 
+/**
+ * Where each of runs, a line's words in pieces, starts in them, counted as `normalisedIndexes` counts,
+ * and how many characters they are so counted.
+ */
+function startsOf(runs: readonly { readonly words: string }[]): {
+  readonly starts: readonly number[];
+  readonly length: number;
+} {
+  const { indexes, length } = normalisedIndexes(runs.map((run) => run.words).join(""));
+  let offset = 0;
+  const starts = runs.map((run) => {
+    const start = indexes[offset] ?? length;
+    offset += run.words.length;
+    return start;
+  });
+  return { starts, length };
+}
+
 /** A karaoke line's syllables from its runs, lit and unlit their colours. */
 function karaokeOf(
   runs: readonly { readonly words: string; readonly at: number }[],
   colours: { readonly lit: string; readonly unlit: string },
 ): Karaoke {
-  const { indexes, length } = normalisedIndexes(runs.map((run) => run.words).join(""));
-  let offset = 0;
-  const syllables = runs.map((run) => {
-    const start = indexes[offset] ?? length;
-    offset += run.words.length;
-    return { start, at: run.at / 100 };
-  });
+  const { starts, length } = startsOf(runs);
+  const syllables = runs.map((run, index) => ({
+    start: starts[index] ?? length,
+    at: run.at / 100,
+  }));
   return { ...colours, syllables, length };
 }
 
+/** Whether two colours are one, their alphas aside. */
+function isSameRgb(one: AssColour, other: AssColour): boolean {
+  return one.red === other.red && one.green === other.green && one.blue === other.blue;
+}
+
 /**
- * How a Dialogue of text looks in Simple (D656), its style style: its colours as it starts, the
- * style's overridden by the colour and alpha tags before its first words, tags inside a transform
- * not read (D653 §8) but for the alpha a line that starts unseen is revealed to (`revealedColoursOf`); and, when it has karaoke tags, its syllables, lit in its text's colour and unlit
- * in its secondary one. Words before the first karaoke tag are lit from the line's start.
+ * A line's parts (D702) from its runs of words, each drawn as its look says, line the line's colours
+ * and its style's Fontsize: a part's colour where it is not the line's, in the line's alpha, and its
+ * size as a share of the style's; undefined where every part is drawn as the line is.
  */
-export function lineLookOf(text: string, style: StyleColours): LineLook {
+function partsOf(
+  runs: readonly { readonly words: string; readonly look: PartLook }[],
+  line: OwnStyle,
+): LineParts | undefined {
+  const { fontSize } = line;
+  const text = line.colours.primary;
+  const drawn = runs.map(({ look }) => ({
+    colour: isSameRgb(look.colours.primary, text)
+      ? undefined
+      : cssOf({ ...look.colours.primary, alpha: text.alpha }),
+    size:
+      look.size === undefined || fontSize === undefined || look.size === fontSize
+        ? undefined
+        : look.size / fontSize,
+  }));
+  if (drawn.every((part) => part.colour === undefined && part.size === undefined)) {
+    return undefined;
+  }
+  const { starts, length } = startsOf(runs);
+  return {
+    parts: drawn.map((part, index) => ({ ...part, start: starts[index] ?? length })),
+    length,
+  };
+}
+
+/**
+ * How a Dialogue of text looks in Simple (D656), own its style, styles the track's: its colours as it
+ * starts, the style's overridden by the colour and alpha tags before its first words, tags inside a
+ * transform not read (D653 §8) but for the alpha a line that starts unseen is revealed to
+ * (`revealedColoursOf`); when it has karaoke tags, its syllables, lit in its text's colour and unlit
+ * in its secondary one, words before the first karaoke tag lit from the line's start; and its parts
+ * whose colour (`\c`, `\1c`) or size (`\fs`) its tags change from there on, `\r` returning them to
+ * the style's (D702), read once: no colour or size over time.
+ */
+export function lineLookOf(text: string, own: OwnStyle, styles: Styles): LineLook {
   let reading: LineReading = {
-    colours: style,
-    isAtStart: true,
+    part: { colours: own.colours, size: own.fontSize },
+    colours: undefined,
+    parts: [],
     hasKaraoke: false,
     runs: [{ words: "", at: 0 }],
     clock: 0,
@@ -343,24 +527,20 @@ export function lineLookOf(text: string, style: StyleColours): LineLook {
     .forEach((piece, index) => {
       if (index % 2 === 1) {
         for (const tag of piece.slice(1, -1).split("\\").slice(1)) {
-          reading = readTag(reading, tag.trim(), style);
+          reading = readTag(reading, tag.trim(), { own, styles });
         }
         return;
       }
-      const words = piece.replace(/\\[Nnh]/g, " ");
-      const run = reading.runs.at(-1);
-      if (run !== undefined) {
-        run.words += words;
-      }
-      reading.isAtStart &&= words === "";
+      reading = readWords(reading, piece.replace(/\\[Nnh]/g, " "));
     });
-  const colours = revealedColoursOf(reading.colours, text);
+  const colours = revealedColoursOf(reading.colours ?? reading.part.colours, text);
   const textColour = cssOf(colours.primary);
   return {
     colours: { text: textColour, outline: cssOf(colours.outline) },
     karaoke: reading.hasKaraoke
       ? karaokeOf(reading.runs, { lit: textColour, unlit: cssOf(colours.secondary) })
       : undefined,
+    parts: partsOf(reading.parts, { colours, fontSize: own.fontSize }),
   };
 }
 

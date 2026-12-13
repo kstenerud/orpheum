@@ -36499,7 +36499,7 @@ drawn by `drawPageCaption` in `web/packages/player/src/page-caption.ts`.
 The choices the build made where the decision was silent (a bare `\c` resets the colour, `\r` is
 not read, BorderStyle 3 is ignored, a centred line centres between the margins, only lines placed
 by alignment stack, a device default asked of a session with no device answers 400) the owner
-accepted as built (2026-12-10: "These are fine. If there's a problem we'll deal with it later.").
+accepted as built (2026-12-10: "These are fine. If there's a problem we'll deal with it later."); amended by D702
 
 1. **A line is drawn in its file's colours as it starts**: its text's colour and its outline's,
    from its style and the tags before any transform. The outline comes with the text because the
@@ -36572,7 +36572,7 @@ line at the foot, under the translation.
 
 **Status:** decided. It has code: `stylesOf` in `web/packages/player/src/subtitle-colours.ts`,
 `alignedPlaceOf` in `web/packages/player/src/subtitle-styling.ts`, and its stacking (rule 4)
-`clearedOf` in `web/packages/player/src/page-caption.ts` since D660.
+`placeLines` in `web/packages/player/src/page-caption.ts` since D700.
 
 1. **A line's alignment is its first `\an` tag (libass counts only the first), else its style's `Alignment`, else 2**, the
    bottom's middle. An SSA script's `[V4 Styles]` numbers it SSA's way (1 to 3 the bottom, 5 to 7
@@ -36597,8 +36597,8 @@ widening it the same day: *"put in code to avoid overlap anywhere (best effort)"
 only lines at one alignment's place and never moved a `\pos` line, so two signs placed by `\pos`
 over each other, or a sign low on the picture over the speech at the foot, were drawn overlapping.
 
-**Status:** decided. It has code: `clearedOf` in `web/packages/player/src/page-caption.ts`, which
-takes the place of D659's `stackedBy`.
+**Status:** decided. It had code: clearedOf in `web/packages/player/src/page-caption-clearing.ts`,
+which took the place of D659's stackedBy, removed with it; amended by D700
 
 1. **A placed line whose box overlaps a line the caption has already drawn is moved clear of it**,
    its box being its point, its measured width and height, moved onto the picture (D616 §3). The
@@ -38176,9 +38176,9 @@ would look every 100ms and updating the display."
 - 2: `web/packages/player/src/page-caption-fade.test.ts` (a fade due between steps waits for the
   step)
 
-**Status:** Decided 2026-12-13, a trial with D689 and D690. It has code: `isSameLine` and the wait
-in `drawPageCaption` in `web/packages/player/src/page-caption.ts`, `stepAtOrAfter` in
-`animation-clock.ts`.
+**Status:** Decided 2026-12-13, a trial with D689 and D690. It has code: the wait in
+`drawPageCaption` in `web/packages/player/src/page-caption.ts`, `stepAtOrAfter` in
+`animation-clock.ts`; §1's isSameLine is gone with the moving clear it excepted; amended by D700
 
 ## D692 — A television's page margin is a share of its screen's width, amending D688
 
@@ -38468,11 +38468,21 @@ second guess the subtitles." Asked to confirm: "yes".
    speech at the foot. Lines a file sets over each other overlap, as the Full style draws them.
    D660's moving clear is gone, and with it D691's leave for a line to lie over itself.
 2. **Lines at the foot still stack** in the order they came: that is the format's own rule for a
-   line with no place, not a guess of ours.
+   line with no place, not a guess of ours. Lines placed by their alignment alone stack so too, as
+   the full renderer stacks them (the owner, 2026-12-13: "Yes, we follow the behavior of the full
+   renderer when it comes to text placement and accommodation.").
 
-**Proven by:** pending: the build's tests.
+**Proven by:**
+- 1: `web/packages/player/src/page-caption.test.ts` (two lines placed by `\pos` at one point both
+  at it; a bottom-row line over the foot caption's speech, and beside and under its words, at its
+  point), `web/packages/player/src/page-caption-same-point.test.ts` (other words at a line's point,
+  and itself nearby, overlapping)
+- 2: `web/packages/player/src/page-caption.test.ts` (cues active together stack at the foot in the
+  track's order; lines at one alignment's place stack, D659 §4)
 
-**Status:** Decided 2026-12-13; not built yet.
+**Status:** Decided 2026-12-13. It has code: `placeLines` in
+`web/packages/player/src/page-caption.ts`, `PlacedLine`'s `isByAlignment` in
+`web/packages/player/src/subtitle-styling.ts`. The owner has not looked yet.
 
 ## D701 — A pause only pauses: it shows no overlay, the overlay hides when idle paused or playing, and nothing moves a subtitle for it, amending D411, D652, D655 and D657
 
@@ -38561,11 +38571,24 @@ all red, and its line of three sizes, drawn in one: "Go ahead with your drawing 
 
 1. **Inside a line**, a part takes the colour (`\c`, `\1c`) and the size (`\fs`) its tags give it
    from there on, and `\r` returns it to its style's: set once as the line is drawn, nothing
-   animated.
+   animated. A signed size (`\fs+2`, `\fs-3`) is relative, by the full renderer's rule (libass,
+   `ass_parse.c`): the size so far times (1 + N / 10), the style's for a size that would be
+   nothing or less (the owner, 2026-12-13: "ok, add relative sizes. Anything the full renderer
+   can do tha we can do cheaply, we should support.").
 2. **Not in this:** a colour or a size that changes over a line's time (`\t`), to be measured on a
    Fire TV stick first (D699 §5); and a line drawn in layers for a soft edge, which Simple still
    draws once.
 
-**Proven by:** pending: the build's tests.
+**Proven by:**
+- 1: `web/packages/player/src/line-parts.test.ts` (a colour set inside a line for the words after
+  it, \r returning them to the style's; a size set inside a line as a share of its style's; \r
+  returning both; the style \r names; no parts in a line of one colour and size; each part drawn
+  in its colour and its size in em; a line whose words do not match its parts left whole),
+  `web/packages/player/src/subtitle-styling.test.ts` (a tag after a line's first words colours its
+  part alone)
 
-**Status:** Decided 2026-12-13; not built yet.
+**Status:** Decided 2026-12-13. It has code: `lineLookOf` and `partsOf` in
+`web/packages/player/src/subtitle-colours.ts`, `drawLineParts` and `splitIntoRuns` in
+`web/packages/player/src/caption-runs.ts`. §2 is not built: a colour or a size over a line's time
+waits on a Fire TV stick's measure (D699 §5), and a line in layers is still drawn once. The owner
+has not looked yet.

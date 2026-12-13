@@ -169,7 +169,7 @@ interface Box {
 
 /**
  * The upright box a box takes once turned by degrees about pivot, counter-clockwise as ASS has them:
- * what a turned placed line is kept on the picture and clear of others by (D660).
+ * what a turned placed line is kept on the picture by (D616 §3).
  */
 export function turnedBoxOf(
   box: Box,

@@ -569,22 +569,32 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   margins. Such a line counts among the eight placed and is kept on the picture; a bottom-centre line stays
   at the foot, and `doesStylingMatter` is unchanged. `subtitle-styling.test.ts`,
   `page-caption.test.ts`.
-- **Simple moves a placed line clear of every line drawn before it, best effort** (`clearedOf` in
-  `src/page-caption-clearing.ts`, D660): its box, moved onto the picture, is moved up or down by the least
-  that clears the box of the foot caption's words (while it shows any; its whole width where layout gives no box) and each placed line before it in the
-  track's order: upward from the bottom row, downward from the top and middle rows, so lines at one
-  alignment's place stack (D659 §4), `\pos` lines too; the other way where its own cannot clear on
-  the picture; else it stays at its own way's last place on the picture, overlapping. The foot caption
-  and earlier lines never move. `page-caption-clearing.test.ts`, `page-caption.test.ts`.
+- **Simple stands a placed line at its file's point, moved clear of nothing** (`placeLines` in
+  `src/page-caption.ts`, D700): a line placed by `\pos` or `\move` lies over any other placed line
+  and over the foot caption's speech where its file sets it, as the Full style draws it; only moved
+  onto the picture. Lines placed by their alignment alone (`PlacedLine`'s `isByAlignment`) stack at
+  their place in the track's order, downward from the top and middle rows, upward from the bottom's
+  corners (D659 §4), a line still shown keeping its place; lines at the foot stack as before.
+  `page-caption.test.ts`, `page-caption-same-point.test.ts`.
 - **Simple draws each line in its file's colours as the line starts, at the foot and placed alike**
   (`stylesOf` and `lineLookOf` in `src/subtitle-colours.ts`, `SimpleLine`'s `look`, D656 §1): its
   style's `PrimaryColour` and `OutlineColour` (an SSA script's `TertiaryColour`), read from
   `[V4+ Styles]` by its Format line, `&HAABBGGRR` or decimal, overridden by the `\c`/`\1c`, `\3c`,
   `\alpha`, `\1a` and `\3a` tags before its first words, none inside a transform; a colour tag in
-  mid-line is not followed, the line keeps its first. The page's caption sets the line's `color`,
+  mid-line colours its part alone (D702, below), the line keeping its first. The page's caption sets the line's `color`,
   and its `text-shadow`, the stylesheets' edge in the outline's colour in place of their dark one; a
   line whose style is not read keeps the caption's own, and emphasis stays. `subtitle-styling.test.ts`,
   `page-caption.test.ts`.
+- **Simple draws a part of a line in the colour and size its tags give it from there on** (D702 §1;
+  `LineLook`'s `parts`, `partsOf` in `src/subtitle-colours.ts`, `drawLineParts` in
+  `src/caption-runs.ts`): `\c` and `\1c` colour the words after them, `\fs` sizes them, a bare one
+  the style's, and `\r` returns both to the line's style's, or to the colour and size of the style it
+  names. A part's colour is drawn in the line's alpha, and its size as a share of its style's
+  Fontsize in em, so it scales with the line by the picture's height. Set once as the line is drawn:
+  no colour or size over time (`\t`, D702 §2). The cue's words are matched to the parts as a karaoke
+  line's to its syllables, by `splitIntoRuns`, the one way of matching; a line whose words differ is
+  drawn whole, and a karaoke line's lit and unlit colours stand over its parts' colours.
+  `line-parts.test.ts`, `subtitle-styling.test.ts`.
 - **Simple lights a karaoke line syllable by syllable, each whole at its start** (`LineLook`'s
   `karaoke` in `src/subtitle-colours.ts`, `src/karaoke-caption.ts`, D656 §2–3): `\k`, `\K`, `\kf`
   and `\ko` each start a syllable at the clock and add their centiseconds to it, `\kt` sets it, and
@@ -603,8 +613,8 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   from t1 to t2, by its acceleration, in order, as libass does (`turningsOf`, `degreesAt`); `\frx`
   and `\fry`, which tilt it out of the screen, and colour or size over time are not drawn. A placed line turns
   about its own point (`transform: rotate(…) translate(…)`, `transform-origin` that point, the
-  element's top left corner) or its first `\org`'s, and is kept on the picture and clear of others
-  by the upright box it takes turned; a line at the foot turns about its bottom's middle and stacks
+  element's top left corner) or its first `\org`'s, and is kept on the picture by the upright box
+  it takes turned; a line at the foot turns about its bottom's middle and stacks
   by its level box. A level line's transform is as before, with no origin of its own. A track whose
   only styling is a turned style counts as styled (`doesStylingMatter`). `subtitle-styling.test.ts`,
   `page-caption-turn.test.ts`, `line-turn.test.ts`.
@@ -613,7 +623,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   or `transform` alone (no `translate` or `rotate` property, which Chrome 90 lacks), its keyframes
   along the line's time (an uneven turn sampled at eight points), `fill: both`; a placed line's move
   and turn are one `transform`, by how far it goes from where it stands as it is drawn, which is
-  where it is placed and kept clear (D660), never again as it goes. A line's animation is aimed at
+  where it is placed, never again as it goes. A line's animation is aimed at
   the video's time since its line's start as the line is first drawn, and again only where the
   video's time and the wall's clock can part (a seek, pause, play, wait for data, change of rate:
   `TimeWake`'s `"video"`), its `playbackRate` the video's, paused while the video is paused or short

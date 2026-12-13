@@ -471,16 +471,6 @@ describe("the colours Simple draws a line in (D656 §1)", () => {
     });
   });
 
-  it("takes no colour from a transform or from tags after its first words: the line keeps its first", () => {
-    const track = convertedWith(
-      said("{\\t(0,500,\\c&H00FF00&)}Changing"),
-      said("Mid {\\c&H00FF00&}line"),
-    );
-    const white = { colours: { text: "rgb(255 255 255)", outline: "rgb(0 0 0)" } };
-    expect(lookOf(track, "Changing")).toEqual(white);
-    expect(lookOf(track, "Mid line")).toEqual(white);
-  });
-
   it("leaves a line whose style it cannot read in the caption's own colours", () => {
     const track = styledWith(
       [styleFormat, "Style: Broken,Arial,20,nonsense,&H0,&H0,&H0,0"],
@@ -606,6 +596,7 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       x: 0.5,
       y: 10 / 288,
       alignment: 8,
+      isByAlignment: true,
     });
   });
 
@@ -619,6 +610,7 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       x: (20 + 384 - 30) / 2 / 384,
       y: 15 / 288,
       alignment: 8,
+      isByAlignment: true,
     });
   });
 
@@ -629,11 +621,17 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       said("Old top", "Old,,0,0,0,"),
       said("Old aside", "Aside,,0,0,0,"),
     );
-    expect(atOf(track, "Old top")).toEqual({ x: 0.5, y: 12 / 288, alignment: 8 });
+    expect(atOf(track, "Old top")).toEqual({
+      x: 0.5,
+      y: 12 / 288,
+      alignment: 8,
+      isByAlignment: true,
+    });
     expect(atOf(track, "Old aside")).toEqual({
       x: 16 / 384,
       y: 0.5,
       alignment: 4,
+      isByAlignment: true,
     });
   });
 
@@ -647,6 +645,7 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       x: (384 - 48) / 384,
       y: 40 / 288,
       alignment: 9,
+      isByAlignment: true,
     });
   });
 
@@ -662,7 +661,7 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       said("Said below", "Said,,0,0,0,"),
       said("{\\an2}Pulled down", "Sung,,0,0,0,"),
     );
-    const top = { x: 0.5, y: 10 / 288, alignment: 8 };
+    const top = { x: 0.5, y: 10 / 288, alignment: 8, isByAlignment: true };
     expect(atOf(track, "Sung first")).toEqual(top);
     expect(atOf(track, "Sung second")).toEqual(top);
     expect(atOf(track, "Said below")).toBeUndefined();
@@ -674,11 +673,13 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       x: 0.5,
       y: 10 / 288,
       alignment: 8,
+      isByAlignment: true,
     });
     expect(atOf(convertedWith(said("{\\a10}Old middle")), "Old middle")).toEqual({
       x: 0.5,
       y: 0.5,
       alignment: 5,
+      isByAlignment: true,
     });
   });
 
@@ -687,6 +688,7 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       x: 0.5,
       y: 10 / 288,
       alignment: 8,
+      isByAlignment: true,
     });
   });
 
@@ -695,6 +697,7 @@ describe("where Simple stands a line by its alignment (D659)", () => {
       x: 10 / 384,
       y: 10 / 288,
       alignment: 7,
+      isByAlignment: true,
     });
     expect(atOf(convertedWith(said("{\\alpha&H00&}Low")), "Low")).toBeUndefined();
   });

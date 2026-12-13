@@ -123,6 +123,11 @@ export interface PlacedLine {
   readonly alignment: number;
   /** How it moves from there as it shows (D690), to a point in the same shares; undefined for still. */
   readonly move?: LineMove;
+  /**
+   * Whether it stands where its alignment alone puts it, with no `\pos` or `\move`: such lines
+   * stack at their place (D659 §4); a line the file gives a point stands at it (D700).
+   */
+  readonly isByAlignment?: boolean;
 }
 
 /**
@@ -393,7 +398,13 @@ function placeAndLookOf(
 } {
   const style = styleOf(fields, track.styles);
   const look =
-    style?.colours === undefined ? undefined : lineLookOf(fields.get("text") ?? "", style.colours);
+    style?.colours === undefined
+      ? undefined
+      : lineLookOf(
+          fields.get("text") ?? "",
+          { colours: style.colours, fontSize: style.fontSize },
+          track.styles,
+        );
   const alignment = read.alignment ?? style?.alignment ?? 2;
   const { frame } = track;
   const at =
@@ -458,7 +469,7 @@ function marginsOf(
  * bottom's middle, the foot, where the page's caption draws it; otherwise the edge or corner of the
  * frame the alignment names, inset by margins (a middle row or column halfway, a centre column
  * halfway between the left and right margins, as libass centres it), its point the alignment's. Lines
- * there are kept apart where they are drawn (`clearedOf` in page-caption-clearing.ts, D660).
+ * there stack where they are drawn (`placeLines` in page-caption.ts, D659 §4).
  */
 function alignedPlaceOf(
   alignment: number,
@@ -480,6 +491,7 @@ function alignedPlaceOf(
     x: (xs[column] ?? 0) / frame.width,
     y: (ys[row] ?? 0) / frame.height,
     alignment,
+    isByAlignment: true,
   };
 }
 

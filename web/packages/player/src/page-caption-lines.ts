@@ -2,6 +2,8 @@
 
 import type { PlacedLine, SimpleLine, SimpleLines } from "./subtitle-styling.ts";
 import { simpleLineOfCue, type SimpleCue, type TrackCues } from "./simple-cue.ts";
+import { drawLineParts } from "./caption-runs.ts";
+import type { LineLook } from "./subtitle-colours.ts";
 import { karaokeLineOf, lightKaraokeAt, type KaraokeLine } from "./karaoke-caption.ts";
 import { drawFadesAt, fadeChangeOf, type FadingLine } from "./line-fade.ts";
 import { cssRotationOf, degreesAt, isTurning, type LineTurn } from "./line-turn.ts";
@@ -164,8 +166,22 @@ function edgeIn(colour: string): string {
 }
 
 /**
+ * Draws line in look's colours (D656 §1), and its parts in their own colours and sizes, set once
+ * (D702); a karaoke line's syllables split them after.
+ */
+function drawLook(line: HTMLElement, look: LineLook): void {
+  const { style } = line;
+  style.color = look.colours.text;
+  style.textShadow = edgeIn(look.colours.outline);
+  if (look.parts !== undefined) {
+    drawLineParts(line, look.parts);
+  }
+}
+
+/**
  * A cue's words as a line of the page's caption, made in page; drawn in its file's colours when
- * Simple has read them (D656 §1), or the caption's own.
+ * Simple has read them (D656 §1), or the caption's own, and its parts in their own colours and
+ * sizes (D702).
  */
 function wordsOf(page: Document, cue: VttCue, drawn: SimpleLine | undefined): HTMLElement {
   const line = page.createElement("span");
@@ -173,10 +189,8 @@ function wordsOf(page: Document, cue: VttCue, drawn: SimpleLine | undefined): HT
   // <i> and <b> stay emphasis, and nothing in a subtitle file can make an element that runs or
   // loads anything (the WebVTT parser makes only its few text spans).
   line.append(cue.getCueAsHTML());
-  const colours = drawn?.kind === "drawn" ? drawn.look?.colours : undefined;
-  if (colours !== undefined) {
-    line.style.color = colours.text;
-    line.style.textShadow = edgeIn(colours.outline);
+  if (drawn?.kind === "drawn" && drawn.look !== undefined) {
+    drawLook(line, drawn.look);
   }
   if (drawn?.kind === "drawn" && drawn.at === undefined && drawn.turn !== undefined) {
     // At the foot, turned about its bottom's middle once, as it is made, and stacked with the other

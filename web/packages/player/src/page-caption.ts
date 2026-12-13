@@ -4,7 +4,6 @@ import type { PlacedLine, SimpleLines } from "./subtitle-styling.ts";
 import { earliest, waitForTimeOf, type TimeWake } from "./video-time-wait.ts";
 import { stepAtOrAfter } from "./animation-clock.ts";
 import { movedAt } from "./line-move.ts";
-import { clearedOf } from "./page-caption-clearing.ts";
 import { cssRotationOf, degreesAt, isTurning, turnedBoxOf, type LineTurn } from "./line-turn.ts";
 import {
   canAnimate,
@@ -212,32 +211,63 @@ export function movedOntoPicture(
   };
 }
 
-/** The box of a line already put, the place its file gave it and its words; the foot caption has neither. */
-interface PutLine extends Rectangle {
-  readonly line: { readonly at: PlacedLine; readonly words: string } | undefined;
+/**
+ * Where a line placed by its alignment alone stands in its place's stack (D659 §4): its place's key,
+ * and how far, in CSS px downward from the place, the stack reaches with it: below the place for a
+ * stack downward, above it, negative, for one upward.
+ */
+interface Stacked {
+  readonly place: string;
+  readonly reach: number;
 }
 
 /**
- * Whether a line already put is line again: the same words at the very point, by the same alignment.
- * A file draws one line so in layers, or fading in over itself fading out, and means them to lie
- * over each other (D691).
+ * The key of a line's place, where lines stack, for a line placed by its alignment alone; undefined
+ * for a line placed by `\pos` or `\move`, which stands at its file's point whatever it lies over
+ * (D700) and stacks with none.
  */
-function isSameLine(put: PutLine["line"], line: { at: PlacedLine; words: string }): boolean {
-  return (
-    put?.words === line.words &&
-    put.at.x === line.at.x &&
-    put.at.y === line.at.y &&
-    put.at.alignment === line.at.alignment
-  );
+function stackPlaceOf(at: PlacedLine): string | undefined {
+  return at.isByAlignment === true
+    ? `${String(at.x)} ${String(at.y)} ${String(at.alignment)}`
+    : undefined;
+}
+
+/** How far the stack at place reaches among stacked, downward or, isUpward, upward; 0 for none. */
+function reachOf(stacked: readonly Stacked[], place: string, isUpward: boolean): number {
+  const reaches = stacked.filter((one) => one.place === place).map((one) => one.reach);
+  return isUpward ? Math.min(0, ...reaches) : Math.max(0, ...reaches);
+}
+
+/**
+ * Stands line's element at the place point gives it on the picture shown, the caption's size, its
+ * move from its point, turn and origin; its size, measured once it has it.
+ */
+function sizedAtPoint(
+  line: PlacedCaptionLine,
+  point: ReturnType<typeof placedLineIn>,
+  shown: Rectangle & { readonly fontSize: number },
+): Size {
+  const { style } = line.element;
+  // The class's own move, either property's, gives way to the line's.
+  style.translate = "none";
+  style.transform = point.transform;
+  if (point.transformOrigin !== undefined) {
+    style.transformOrigin = point.transformOrigin;
+  }
+  style.width = "max-content";
+  style.maxWidth = `${String(shown.width)}px`;
+  style.fontSize = `${String(shown.fontSize)}px`;
+  return { width: line.element.offsetWidth, height: line.element.offsetHeight };
 }
 
 /**
  * Puts each placed line at its point on the picture shown in video's box, the caption's size, moved
- * onto the picture and then clear of the lines put before, caption.putBefore (the foot caption's box
- * and placed lines already put), and of the placed lines before it (`clearedOf`, D660). A line that
- * moves or turns is put by where it stands at the video's time now, and its move and turn from there
- * are given to animations to animate (D699 §1); it is not put again as it goes. The boxes the lines
- * were put at, in their order.
+ * onto the picture, and nowhere else: a line overlapping another, or the foot caption, stays where
+ * its file says (D700); only lines placed by their alignment alone stack at their place, after
+ * caption.stacked, those already put there (D659 §4). A line that moves or turns is put by where it
+ * stands at the video's time now, and its move and turn from there are given to animations to
+ * animate (D699 §1); it is not put again as it goes. Where each line stands in its place's stack, in
+ * their order; undefined for one that stacks with none.
  */
 function placeLines(
   placed: readonly PlacedCaptionLine[],
@@ -245,12 +275,12 @@ function placeLines(
   caption: {
     readonly video: HTMLVideoElement;
     readonly animations: LineAnimations;
-    readonly putBefore: readonly PutLine[];
+    readonly stacked: readonly Stacked[];
   },
-): PutLine[] {
-  const { video, animations, putBefore } = caption;
-  const putSoFar: PutLine[] = [...putBefore];
-  for (const line of placed) {
+): (Stacked | undefined)[] {
+  const { video, animations } = caption;
+  const stacked = [...caption.stacked];
+  return placed.map((line) => {
     const { at, turn } = standingNowOf(line, video.currentTime);
     const point = placedLineIn(shown, at, turn);
     const change = placedChangeOf(line, {
@@ -261,18 +291,7 @@ function placeLines(
     if (change !== undefined) {
       animations.start(line.element, line.startTime, change);
     }
-    // The class's own move, either property's, gives way to the line's.
-    line.element.style.translate = "none";
-    line.element.style.transform = point.transform;
-    if (point.transformOrigin !== undefined) {
-      line.element.style.transformOrigin = point.transformOrigin;
-    }
-    line.element.style.width = "max-content";
-    line.element.style.maxWidth = `${String(shown.width)}px`;
-    line.element.style.fontSize = `${String(shown.fontSize)}px`;
-    // Measured once it has its size: its box by its point, moved onto the picture, then clear.
-    const width = line.element.offsetWidth;
-    const height = line.element.offsetHeight;
+    const { width, height } = sizedAtPoint(line, point, shown);
     const moved = movedFromPoint(at.alignment);
     const level = {
       left: point.left + moved.across * width,
@@ -280,21 +299,24 @@ function placeLines(
       width,
       height,
     };
-    // A turned line is kept on the picture and clear by the upright box it takes turned; its
-    // moves carry its pivot with it.
+    // A turned line is kept on the picture by the upright box it takes turned; its moves carry its
+    // pivot with it.
     const byPoint =
       turn === undefined ? level : turnedBoxOf(level, pivotIn(shown, point, turn), turn.degrees);
     const onto = movedOntoPicture(shown, byPoint);
-    const box = { ...byPoint, left: byPoint.left + onto.across, top: byPoint.top + onto.down };
-    // It is not moved clear of itself drawn again at its point, which its file means it to lie over.
-    const own = { at, words: line.element.textContent };
-    const apart = putSoFar.filter((other) => !isSameLine(other.line, own));
-    const down = onto.down + clearedOf({ box, isUpward: at.alignment <= 3 }, apart, shown);
-    putSoFar.push({ ...box, top: byPoint.top + down, line: own });
-    line.element.style.left = `${String(video.offsetLeft + point.left + onto.across)}px`;
-    line.element.style.top = `${String(video.offsetTop + point.top + down)}px`;
-  }
-  return putSoFar.slice(putBefore.length);
+    const place = stackPlaceOf(line.at);
+    const isUpward = at.alignment <= 3;
+    const from = place === undefined ? 0 : reachOf(stacked, place, isUpward);
+    const { style } = line.element;
+    style.left = `${String(video.offsetLeft + point.left + onto.across)}px`;
+    style.top = `${String(video.offsetTop + point.top + onto.down + from)}px`;
+    const own =
+      place === undefined ? undefined : { place, reach: from + (isUpward ? -height : height) };
+    if (own !== undefined) {
+      stacked.push(own);
+    }
+    return own;
+  });
 }
 
 /**
@@ -352,15 +374,8 @@ function followSizeOf(video: HTMLVideoElement, place: () => void): () => void {
   };
 }
 
-/**
- * Puts the foot caption, element, at its place over video, at; returns its box while it shows, which
- * placed lines keep clear of (D660), undefined while it is hidden.
- */
-function placeFoot(
-  element: HTMLElement,
-  video: HTMLVideoElement,
-  at: CaptionPlace,
-): Rectangle | undefined {
+/** Puts the foot caption, element, at its place over video, at. */
+function placeFoot(element: HTMLElement, video: HTMLVideoElement, at: CaptionPlace): void {
   // Against the box the video and the caption both stand in, the stage.
   Object.assign(element.style, {
     left: `${String(video.offsetLeft + at.left)}px`,
@@ -368,58 +383,15 @@ function placeFoot(
     width: `${String(at.width)}px`,
     fontSize: `${String(at.fontSize)}px`,
   });
-  if (element.hasAttribute("hidden")) {
-    return undefined;
-  }
-  // Where layout gives its words no box (a DOM without layout), the whole of it: across the
-  // picture's width, standing up from its bottom edge by its height.
-  const height = element.offsetHeight;
-  return (
-    wordsBoxOf(element, video) ?? {
-      left: at.left,
-      top: at.bottom - height,
-      width: at.width,
-      height,
-    }
-  );
 }
 
-/**
- * The box of the foot caption's words (D660), in CSS px from video's box's top left corner, as a
- * placed line's box is: the union of each line's words, a Range over each line's contents, never over
- * the caption's, whose lines are blocks the caption's width and would be counted whole. Client rects,
- * so the caption's own move up by its height is in them. Undefined where layout gives none.
- */
-function wordsBoxOf(element: HTMLElement, video: HTMLVideoElement): Rectangle | undefined {
-  const range = element.ownerDocument.createRange();
-  const boxes = [...element.children]
-    .map((line) => {
-      range.selectNodeContents(line);
-      return range.getBoundingClientRect();
-    })
-    .filter((box) => box.width > 0 && box.height > 0);
-  if (boxes.length === 0) {
-    return undefined;
-  }
-  const from = video.getBoundingClientRect();
-  const left = Math.min(...boxes.map((box) => box.left));
-  const top = Math.min(...boxes.map((box) => box.top));
-  return {
-    left: left - from.left,
-    top: top - from.top,
-    width: Math.max(...boxes.map((box) => box.right)) - left,
-    height: Math.max(...boxes.map((box) => box.bottom)) - top,
-  };
-}
-
-/** Places a page's caption and its placed lines, remembering where it put each placed line. */
+/** Places a page's caption and its placed lines, remembering where each line stacked. */
 interface CaptionPlacer {
   /** Puts the foot caption and every one of placed at their places, as the picture's size changes. */
   readonly placeAll: (placed: readonly PlacedCaptionLine[]) => void;
   /**
    * Puts the foot caption at its place again, and each of made, placed lines newly drawn, at theirs,
-   * clear of the foot caption's words and of kept, the placed lines still shown, which stay where
-   * they were put (D660).
+   * stacked after kept, the placed lines still shown, which stay where they were put (D659 §4).
    */
   readonly placeMade: (
     kept: readonly PlacedCaptionLine[],
@@ -441,44 +413,40 @@ function captionPlacerOf(
   },
 ): CaptionPlacer {
   const { look, animations } = drawing;
-  let put = new Map<HTMLElement, PutLine>();
-  // Puts placed clear of the foot caption, put first, and of kept, remembering where each was put.
-  const placeBeside = (
+  let stackedBy = new Map<HTMLElement, Stacked>();
+  // Puts placed, stacked after kept, remembering where each stacked.
+  const placeAfter = (
     placed: readonly PlacedCaptionLine[],
-    kept: ReadonlyMap<HTMLElement, PutLine>,
+    kept: ReadonlyMap<HTMLElement, Stacked>,
   ): void => {
     const box = { width: video.clientWidth, height: video.clientHeight };
     const picture = { width: video.videoWidth, height: video.videoHeight };
     const clear = { coveredShare: drawing.coveredShare(), marginShare: look.marginShare };
     const at = captionPlaceIn(box, picture, clear);
-    const foot = placeFoot(element, video, at);
-    const putBefore = [
-      ...(foot === undefined ? [] : [{ ...foot, line: undefined }]),
-      ...kept.values(),
-    ];
+    placeFoot(element, video, at);
     const shown = { ...pictureIn(box, picture), fontSize: at.fontSize };
-    const boxes = placeLines(placed, shown, { video, animations, putBefore });
-    put = new Map(kept);
+    const stacked = placeLines(placed, shown, { video, animations, stacked: [...kept.values()] });
+    stackedBy = new Map(kept);
     placed.forEach((line, index) => {
-      const lineBox = boxes[index];
-      if (lineBox !== undefined) {
-        put.set(line.element, lineBox);
+      const own = stacked[index];
+      if (own !== undefined) {
+        stackedBy.set(line.element, own);
       }
     });
   };
   return {
     placeAll: (placed) => {
-      placeBeside(placed, new Map());
+      placeAfter(placed, new Map());
     },
     placeMade: (kept, made) => {
-      const keptPut = new Map<HTMLElement, PutLine>();
+      const keptStacked = new Map<HTMLElement, Stacked>();
       for (const line of kept) {
-        const lineBox = put.get(line.element);
-        if (lineBox !== undefined) {
-          keptPut.set(line.element, lineBox);
+        const own = stackedBy.get(line.element);
+        if (own !== undefined) {
+          keptStacked.set(line.element, own);
         }
       }
-      placeBeside(made, keptPut);
+      placeAfter(made, keptStacked);
     },
   };
 }
