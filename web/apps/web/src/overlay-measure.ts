@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { use, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
-import { PlayerTracksContext } from "./player-tracks-context.ts";
 
 /**
  * The shorter side under which an overlay's stage is laid out as a phone's, in CSS px, where the
@@ -37,31 +36,6 @@ function isPhoneLayout(
   return isTouch && shortPx > 0 && shortPx < phoneOverlaySidePx;
 }
 
-/**
- * The clear space kept between the page's caption of a plain subtitle (D612) and the scrub bar under
- * it (the owner, 2026-12-03: a caption of two lines touched the bar's top). A justified constant, in
- * px. None in a phone's layout, where the bar's own room for a finger already stands between them and
- * the gap besides read as too far (the owner, 2026-12-03: "a little closer to the scrub bar").
- */
-const captionGapPx = 16;
-
-/**
- * The share of a stage heightPx high its rows liftPx high cover, with the gap gapPx a caption keeps
- * above them; undefined while either is unknown.
- */
-export function coveredShareOf(
-  liftPx: number,
-  heightPx: number,
-  gapPx: number,
-): number | undefined {
-  return liftPx > 0 && heightPx > 0 ? Math.min(1, (liftPx + gapPx) / heightPx) : undefined;
-}
-
-/** The gap a caption keeps above the overlay's rows, in px: captionGapPx, and none in a phone's layout. */
-export function captionGapOf(isPhone: boolean): number {
-  return isPhone ? 0 : captionGapPx;
-}
-
 /** The custom property the overlay's measured height sets on its stage, which lifts what lies above it. */
 const overlayLiftProperty = "--player-overlay-lift";
 
@@ -76,18 +50,15 @@ const overlayDropProperty = "--player-overlay-drop";
 /**
  * Measures the overlay in overlayRef as it is drawn and as its stage or rows change size: the
  * height of its rows from the top row to its bottom, set on its stage as overlayLiftProperty, which
- * lifts the subtitles and the bottom-left notes above it (standards/ui.md, over the film; the fixed
- * guess it replaces left a phone's subtitles under the buttons); and whether its stage lays it out
- * as a phone's (isPhoneLayout), which it returns; and the share of the stage's height those rows
- * cover from its bottom, which lifts the page's caption of a plain subtitle above them (D612).
+ * lifts the bottom-left notes above it (standards/ui.md, over the film); and whether its stage lays it out
+ * as a phone's (isPhoneLayout), which it returns. The subtitles stay where they stand (D701 §4).
  * Hidden, the overlay keeps the last height.
  */
 export function useOverlayMeasured(
   overlayRef: RefObject<HTMLElement | null>,
   shown: string,
-): { readonly isPhone: boolean; readonly coveredShare: number } {
+): { readonly isPhone: boolean } {
   const [isPhone, setIsPhone] = useState(false);
-  const [coveredShare, setCoveredShare] = useState(0);
   // The stage's width at which the overlay's buttons last ran past its end, laid out as a desktop's:
   // under it the overlay takes the phone's layout whatever the pointer (the owner, 2026-11-23: a
   // narrowed browser's buttons ran off its right), and back over it the desktop's again.
@@ -122,10 +93,7 @@ export function useOverlayMeasured(
         overflowedAtPxRef.current = Math.max(overflowedAtPxRef.current, box.width);
       }
       const isNarrow = box.width <= overflowedAtPxRef.current;
-      const isPhoneNow = isNarrow || isPhoneLayout(box.width, box.height);
-      const covered = coveredShareOf(liftPx, box.height, captionGapOf(isPhoneNow));
-      setCoveredShare((last) => covered ?? last);
-      setIsPhone(isPhoneNow);
+      setIsPhone(isNarrow || isPhoneLayout(box.width, box.height));
     };
     measure();
     if (typeof ResizeObserver !== "function") {
@@ -140,23 +108,5 @@ export function useOverlayMeasured(
       observer.disconnect();
     };
   }, [overlayRef, shown]);
-  return { isPhone, coveredShare };
-}
-
-/**
- * Lifts the page's caption of the chosen subtitles, a plain track's, above the overlay's rows while
- * they show, by coveredShare of the video's height, and lets it down as they hide (D612), as the
- * page's CSS lifts JASSUB's layer (player-overlay.css). Nothing to lift where the page holds no subtitles.
- */
-export function useCaptionsAboveTheRows(coveredShare: number): void {
-  const onCoveredBelow = use(PlayerTracksContext)?.subtitles.onCoveredBelow;
-  useEffect(() => {
-    onCoveredBelow?.(coveredShare);
-  }, [onCoveredBelow, coveredShare]);
-  useEffect(
-    () => () => {
-      onCoveredBelow?.(0);
-    },
-    [onCoveredBelow],
-  );
+  return { isPhone };
 }

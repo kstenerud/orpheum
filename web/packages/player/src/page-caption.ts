@@ -82,12 +82,6 @@ export interface CaptionLook {
   readonly simple?: SimpleLines | undefined;
 }
 
-/**
- * The most of the video's height the page's controls may lift a caption by, from the bottom: a page
- * whose controls cover more still shows the caption, near the top. A justified constant, a share.
- */
-const mostCoveredShare = 0.9;
-
 /** Where the page's caption stands in a video's box, in CSS px from the box's top left corner. */
 export interface CaptionPlace {
   readonly left: number;
@@ -101,24 +95,20 @@ export interface CaptionPlace {
 /**
  * Where the page's caption stands over a video whose box is box and whose picture is picture
  * (D612): across the picture's width, its bottom a margin above the picture's bottom edge, so on a
- * phone held upright it is on the picture, not in the black under it; or, while the page's controls
- * cover clear.coveredShare of the box's height from its bottom, above them, whichever is higher. The
- * margin is clear.marginShare of the picture's height, a twentieth when none is named.
+ * phone held upright it is on the picture, not in the black under it. It stays there while the page's
+ * controls show over it (D701 §4). The margin is marginShare of the picture's height, a twentieth
+ * when none is named.
  */
 export function captionPlaceIn(
   box: Size,
   picture: Size,
-  clear: { readonly coveredShare: number; readonly marginShare?: number | undefined },
+  marginShare: number = marginShareOfPicture,
 ): CaptionPlace {
-  const { coveredShare, marginShare = marginShareOfPicture } = clear;
   const shown = pictureIn(box, picture);
-  const covered = Math.min(Math.max(coveredShare, 0), mostCoveredShare);
-  const onPicture = shown.top + shown.height * (1 - marginShare);
-  const aboveControls = box.height * (1 - covered);
   return {
     left: shown.left,
     width: shown.width,
-    bottom: Math.min(onPicture, aboveControls),
+    bottom: shown.top + shown.height * (1 - marginShare),
     fontSize: Math.min(shown.width, shown.height) * fontShareOfShortSide,
   };
 }
@@ -400,8 +390,7 @@ interface CaptionPlacer {
 }
 
 /**
- * The placer of the caption, element, over video, drawn as look says, the controls covering
- * coveredShare() of the video's height, its lines' moves and turns given to animations, each placed
+ * The placer of the caption, element, over video, drawn as look says, its lines' moves and turns given to animations, each placed
  * as it stands at time(), the caption's steady time (D708 §1).
  */
 function captionPlacerOf(
@@ -410,7 +399,6 @@ function captionPlacerOf(
   drawing: {
     readonly look: CaptionLook;
     readonly animations: LineAnimations;
-    readonly coveredShare: () => number;
     readonly time: () => number;
   },
 ): CaptionPlacer {
@@ -423,8 +411,7 @@ function captionPlacerOf(
   ): void => {
     const box = { width: video.clientWidth, height: video.clientHeight };
     const picture = { width: video.videoWidth, height: video.videoHeight };
-    const clear = { coveredShare: drawing.coveredShare(), marginShare: look.marginShare };
-    const at = captionPlaceIn(box, picture, clear);
+    const at = captionPlaceIn(box, picture, look.marginShare);
     placeFoot(element, video, at);
     const shown = { ...pictureIn(box, picture), fontSize: at.fontSize };
     const stacked = placeLines(placed, shown, {
@@ -516,11 +503,6 @@ function linesDrawn(
 
 /** The page's own caption over a video (D612), and how to move it above the controls or remove it. */
 export interface PageCaption {
-  /**
-   * The page's controls cover this share of the video's height from its bottom, 0 when they hide:
-   * the caption stands above them while they do.
-   */
-  readonly setCoveredShare: (share: number) => void;
   readonly remove: () => void;
 }
 
@@ -561,7 +543,6 @@ export function drawPageCaption(
   look: CaptionLook,
 ): PageCaption {
   const element = captionElementBeside(video, look.className);
-  let coveredShare = 0;
   let lines: CueLine[] = [];
   // Before the wait for the video's time, so a seek takes a new reading before the draw it wakes.
   // A reading that moves the time on is drawn as a timer's wake is: what was waited for may be due.
@@ -572,7 +553,6 @@ export function drawPageCaption(
   const placer = captionPlacerOf(video, element, {
     look,
     animations,
-    coveredShare: () => coveredShare,
     time: drawn.now,
   });
   const placeAll = (): void => {
@@ -603,12 +583,6 @@ export function drawPageCaption(
   placeAll();
   onCueChange();
   return {
-    setCoveredShare: (share) => {
-      if (share !== coveredShare) {
-        coveredShare = share;
-        placeAll();
-      }
-    },
     remove: () => {
       track.removeEventListener("cuechange", onCueChange);
       time.stop();

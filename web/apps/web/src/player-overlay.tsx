@@ -32,7 +32,7 @@ import {
 import { OverlayShield } from "./overlay-shield.tsx";
 import { OverThePicture } from "./over-the-picture.tsx";
 import { useOverlay } from "./overlay-answers.ts";
-import { useCaptionsAboveTheRows, useOverlayMeasured } from "./overlay-measure.ts";
+import { useOverlayMeasured } from "./overlay-measure.ts";
 import type { OverlayRefs } from "./overlay-presses.ts";
 import { StopCastingHere } from "./stop-casting-here.tsx";
 import { TargetMenus } from "./target-menus.tsx";
@@ -130,9 +130,8 @@ function OverlayOver(props: {
   };
   const overlay = useOverlay(refs, { hasOffer, isMenuOpen, target: props.target });
   const { state, source, isTv } = overlay;
-  const { isPhone, coveredShare } = useOverlayMeasured(overlayRef, state.shown);
+  const { isPhone } = useOverlayMeasured(overlayRef, state.shown);
   const isTouch = useIsTouchPointer();
-  useCaptionsAboveTheRows(state.shown === "full" ? coveredShare : 0);
   const convenience = {
     hasOffer,
     isOverlayFull: state.shown === "full",

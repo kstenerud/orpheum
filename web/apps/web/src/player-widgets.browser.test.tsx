@@ -15,7 +15,7 @@ import "./offer-card.css";
 import "./i18n.ts";
 import "./film-player.css";
 
-import { drawSubtitles, type SubtitleLayer } from "@orpheum/player";
+import { drawSubtitles } from "@orpheum/player";
 import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -462,65 +462,7 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
     );
   });
 
-  it("tells the subtitles the share the overlay's rows cover while they show, and none as it hides (D611, D612)", async () => {
-    const videoRef = createRef<HTMLVideoElement>();
-    Reflect.set(videoRef, "current", document.createElement("video"));
-    const covered: number[] = [];
-    const tracks: PlayerTracks = {
-      subtitles: {
-        tracks: [],
-        chosenTrackKey: undefined,
-        choose: () => undefined,
-        offsetMs: 0,
-        shiftOffset: () => undefined,
-        style: "automatic",
-        chooseStyle: () => undefined,
-        failure: undefined,
-        onCoveredBelow: (share) => {
-          covered.push(share);
-        },
-      },
-      audio: { tracks: [], chosenStreamId: undefined, choose: () => undefined, problem: undefined },
-      level: { levelling: { isMeasured: true, gainDb: 0 }, carriedGainDb: 0 },
-      measuring: undefined,
-      boost: undefined,
-    };
-    await drawn(
-      <PlayerTracksContext value={tracks}>
-        <div className="film-player__stage">
-          {/* The picture's room: the stage's height, which the rows cover a share of. */}
-          <canvas width={640} height={360} />
-          <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
-        </div>
-      </PlayerTracksContext>,
-      async (mounted) => {
-        const stage = found(mounted.container, ".film-player__stage");
-        const overlay = found(mounted.container, ".player-overlay");
-        shownByAMouse();
-        // The rows and the 16 px a caption keeps clear above the scrub bar.
-        const rowsShare = (): number =>
-          (overlay.getBoundingClientRect().bottom -
-            found(overlay, ".player-overlay__scrub").getBoundingClientRect().top +
-            16) /
-          stage.getBoundingClientRect().height;
-        await expect.poll(() => covered.at(-1)).toBeGreaterThan(0);
-        expect(covered.at(-1)).toBeCloseTo(rowsShare(), 2);
-        act(() => {
-          document.body.dispatchEvent(
-            new CustomEvent(commandEventName, {
-              detail: { command: "back", source: "key" },
-              bubbles: true,
-              cancelable: true,
-            }),
-          );
-        });
-        expect(overlay.getAttribute("data-shown")).toBe("hidden");
-        expect(covered.at(-1)).toBe(0);
-      },
-    );
-  });
-
-  it("draws a plain subtitle's caption over the scrim, above the scrub bar while the rows show, and back on the picture as they hide (D612)", async () => {
+  it("draws a plain subtitle's caption over the scrim, where it stood, while the rows show and as they hide (D612, D701 §4)", async () => {
     const videoRef = createRef<HTMLVideoElement>();
     // The browser's text track, its one cue active and due from the video's 0 s: a <track> loads
     // none without a playing film.
@@ -534,8 +476,6 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
       configurable: true,
       get: () => textTrack,
     });
-    let layer: SubtitleLayer | undefined;
-    let coveredShare = 0;
     const tracks: PlayerTracks = {
       subtitles: {
         tracks: [],
@@ -546,10 +486,6 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
         style: "automatic",
         chooseStyle: () => undefined,
         failure: undefined,
-        onCoveredBelow: (share) => {
-          coveredShare = share;
-          layer?.setCoveredShare(share);
-        },
       },
       audio: { tracks: [], chosenStreamId: undefined, choose: () => undefined, problem: undefined },
       level: { levelling: { isMeasured: true, gainDb: 0 }, carriedGainDb: 0 },
@@ -571,7 +507,7 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
           if (video === null) {
             throw new Error("no video was drawn");
           }
-          layer = drawSubtitles(
+          const layer = drawSubtitles(
             video,
             {
               assText: plainSubtitle,
@@ -580,17 +516,31 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
             },
             0,
           );
-          layer.setCoveredShare(coveredShare);
           textTrack.dispatchEvent(new Event("cuechange"));
           expect(textTrack.mode).toBe("hidden");
           const caption = found(mounted.container, ".film-player__caption");
           expect(caption.textContent).toBe("Over here");
+          // Its own place: a twentieth of the picture's height above the picture's foot.
+          const ownBottom = (): number => {
+            const picture = video.getBoundingClientRect();
+            return picture.bottom - picture.height * 0.05;
+          };
+          expect(caption.getBoundingClientRect().bottom).toBeCloseTo(ownBottom(), 0);
           const overlay = found(mounted.container, ".player-overlay");
           shownByAMouse();
+          // The rows show, measured, reaching above the caption's foot; the caption has not moved
+          // (the owner, 2026-12-13: "the subtitle text still jumps up").
           const scrub = found(overlay, ".player-overlay__scrub");
+          await expect.poll(() => overlay.getAttribute("data-shown")).toBe("full");
           await expect
-            .poll(() => caption.getBoundingClientRect().bottom)
-            .toBeLessThanOrEqual(scrub.getBoundingClientRect().top);
+            .poll(() =>
+              getComputedStyle(overlay.parentElement ?? overlay).getPropertyValue(
+                "--player-overlay-lift",
+              ),
+            )
+            .not.toBe("");
+          expect(scrub.getBoundingClientRect().top).toBeLessThan(ownBottom());
+          expect(caption.getBoundingClientRect().bottom).toBeCloseTo(ownBottom(), 0);
           // Over the scrim: where the caption stands, a press meeting both would meet the caption,
           // which is drawn over the overlay's ground, not under it.
           overlay.style.pointerEvents = "auto";
@@ -610,12 +560,7 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
             );
           });
           expect(overlay.getAttribute("data-shown")).toBe("hidden");
-          // Its own place: a twentieth of the picture's height above the picture's foot.
-          const picture = video.getBoundingClientRect();
-          expect(caption.getBoundingClientRect().bottom).toBeCloseTo(
-            picture.bottom - picture.height * 0.05,
-            0,
-          );
+          expect(caption.getBoundingClientRect().bottom).toBeCloseTo(ownBottom(), 0);
           layer.destroy();
         },
       );

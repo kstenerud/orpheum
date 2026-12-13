@@ -62,12 +62,6 @@ export interface SubtitleChoice {
   readonly shiftOffset: (stepMs: number) => void;
   /** What failed, in the viewer's words; undefined while nothing has. */
   readonly failure: string | undefined;
-  /**
-   * The overlay's rows cover this share of the video's height from its bottom, 0 while they hide:
-   * the page's caption of a plain track stands above them (D612). Undefined where no track is
-   * shown over a video.
-   */
-  readonly onCoveredBelow?: ((share: number) => void) | undefined;
 }
 
 /**
@@ -95,7 +89,7 @@ export function useSubtitleChoice(props: SubtitleChoiceWays): SubtitleChoice {
     },
     [fileId, chosenTrackKey, t],
   );
-  const { layerRef, onCoveredBelow } = useSubtitleLayer(drawn, props.videoRef, {
+  const layerRef = useSubtitleLayer(drawn, props.videoRef, {
     offsetRef,
     onFailed,
     style,
@@ -121,7 +115,6 @@ export function useSubtitleChoice(props: SubtitleChoiceWays): SubtitleChoice {
     offsetMs,
     shiftOffset,
     failure,
-    onCoveredBelow,
   };
 }
 
@@ -233,9 +226,8 @@ function labellerOf(t: TFunction, language: string): (track: SubtitleTrack) => s
 /**
  * Draws the track at its assUrl over the video once its text is extracted, with the same track as
  * captions for the browser's own fullscreen (D254), and removes both when another is chosen or the
- * page closes. It starts with the offset current when it is drawn, and with the share of the video
- * the overlay covers (D612); later changes go through the returned layer, and the share through
- * onCoveredBelow, which a track shown later starts with.
+ * page closes. It starts with the offset current when it is drawn; later changes go through the
+ * returned layer.
  */
 function useSubtitleLayer(
   drawn: DrawnTrack | undefined,
@@ -245,17 +237,9 @@ function useSubtitleLayer(
     onFailed: (cause: unknown) => void;
     style: SubtitleStyle;
   },
-): {
-  readonly layerRef: RefObject<SubtitleLayer | undefined>;
-  readonly onCoveredBelow: (share: number) => void;
-} {
+): RefObject<SubtitleLayer | undefined> {
   const { fetchMedia } = useServices();
   const layerRef = useRef<SubtitleLayer | undefined>(undefined);
-  const coveredRef = useRef(0);
-  const onCoveredBelow = useCallback((share: number): void => {
-    coveredRef.current = share;
-    layerRef.current?.setCoveredShare(share);
-  }, []);
   const { offsetRef, onFailed, style } = options;
   // Named by its parts, so a render that names the same track again keeps its layer.
   const { assUrl, vttUrl, language, label } = drawn ?? {};
@@ -275,7 +259,6 @@ function useSubtitleLayer(
               { assText: ass, captions, captionClass: "film-player__caption", style },
               offsetRef.current,
             );
-            layerRef.current.setCoveredShare(coveredRef.current);
           } catch (cause: unknown) {
             onFailed(cause);
           }
@@ -293,5 +276,5 @@ function useSubtitleLayer(
       layerRef.current = undefined;
     };
   }, [assUrl, vttUrl, language, label, style, videoRef, offsetRef, onFailed, fetchMedia]);
-  return { layerRef, onCoveredBelow };
+  return layerRef;
 }

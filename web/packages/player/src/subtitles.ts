@@ -15,12 +15,6 @@ import { doesStylingMatter, simpleLinesOf } from "./subtitle-styling.ts";
 export interface SubtitleLayer {
   /** Shows the subtitles this many milliseconds later, or earlier when negative. */
   readonly setOffsetMs: (offsetMs: number) => void;
-  /**
-   * The page's controls cover this share of the video's height from its bottom, 0 when they hide:
-   * the page's own caption of a plain track stands above them (D612). JASSUB's canvas is lifted by
-   * the page's own CSS, so this moves nothing it draws.
-   */
-  readonly setCoveredShare: (share: number) => void;
   /** Stops drawing and removes the layer. */
   readonly destroy: () => void;
 }
@@ -89,7 +83,6 @@ export function drawSubtitles(
       setOffsetMs: (newOffsetMs) => {
         shown.captions.setOffsetMs(newOffsetMs);
       },
-      setCoveredShare: caption.setCoveredShare,
       destroy: () => {
         caption.remove();
         shown.remove();
@@ -117,8 +110,6 @@ export function drawSubtitles(
       // A paused video shows no new frame, so the change is drawn now.
       void renderer.resize(true);
     },
-    // Its captions show in the video's own fullscreen alone, where the page draws no controls.
-    setCoveredShare: () => undefined,
     destroy: () => {
       stopNoting?.();
       void renderer.destroy();
