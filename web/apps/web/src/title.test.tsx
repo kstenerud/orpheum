@@ -531,14 +531,14 @@ describe("a film whose match is a guess (D301)", () => {
     // One dialog, in the list's place (the owner, 2026-10-29): Enter manually, Report this; its
     // rescan is the menu's own entry now (D535 §5).
     expect(page.querySelectorAll("dialog")).toHaveLength(1);
-    const offered = [...(page.querySelector("dialog")?.querySelectorAll("button") ?? [])].map(
-      (button) => button.textContent,
-    );
+    const offered = [
+      ...(page.querySelector("dialog")?.querySelectorAll(":is(button, [role=button])") ?? []),
+    ].map((button) => button.textContent);
     // No cross (D538 §2): Escape, Back or a press outside close it.
     expect(offered).toEqual(["Enter manually", "Report this"]);
     await click(buttonWithText(page, "Enter manually"));
     await settleUntil(() => page.textContent.includes("1919"));
-    const picks = [...page.querySelectorAll("li button")];
+    const picks = [...page.querySelectorAll("li :is(button, [role=button])")];
     await click(picks[1] ?? null);
     await settleUntil(() =>
       heard.some((request) => request.methodAndPath === "POST /items/12/match"),
@@ -703,9 +703,9 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     );
     const page = mounted.container;
     const next = (): HTMLElement | undefined =>
-      [...page.querySelectorAll<HTMLElement>(".title-head__actions button")].find(
-        (button) => button.getAttribute("aria-label") === "Next episode",
-      );
+      [
+        ...page.querySelectorAll<HTMLElement>(".title-head__actions :is(button, [role=button])"),
+      ].find((button) => button.getAttribute("aria-label") === "Next episode");
     await settleUntil(() => next() !== undefined);
     await click(next());
     expect(place.location.pathname).toBe("/titles/41");

@@ -19,15 +19,14 @@ export const enNavigation = {
   },
   magnification: {
     open: "Display",
-    heading: "Magnification",
-    label: "Draw this device at",
+    label: "Poster magnification",
     field: "Magnification, in percent",
     unit: "%",
     automatic: "{{percent}}%, this device's own",
     set: "{{percent}}%",
     smaller: "{{step}}% smaller",
     larger: "{{step}}% larger",
-    backToAutomatic: "Back to this device's own, {{percent}}%",
+    default: "Default",
   },
   libraryConfigure: {
     open: "Configure",

@@ -170,7 +170,7 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     expect(stage.contains(controls)).toBe(false);
     const video = stage.querySelector("video")?.getBoundingClientRect();
     expect(controls?.getBoundingClientRect().top).toBeGreaterThanOrEqual(video?.bottom ?? 0);
-    expect(controls?.querySelector('button[aria-label="Play"]')).not.toBeNull();
+    expect(controls?.querySelector(':is(button, [role=button])[aria-label="Play"]')).not.toBeNull();
   });
 
   // The owner, 2026-11-26: "The "Ends" line is placed wrong. It should be under the backlink at the
@@ -327,7 +327,7 @@ describe("the film's choices, the menus' in every layout (the owner, 2026-11-26)
       .not.toBeNull();
     expect(document.querySelector(".page-controls .remote-pad")).not.toBeNull();
     const menus = document.querySelector<HTMLElement>(".page-controls .remote-pad__menus")!;
-    const last = [...menus.querySelectorAll<HTMLElement>("button")].at(-1)!;
+    const last = [...menus.querySelectorAll<HTMLElement>(":is(button, [role=button])")].at(-1)!;
     expect(last.getAttribute("aria-label")).toBe("Full screen");
     const end =
       menus.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(menus).paddingRight);
@@ -340,7 +340,9 @@ describe("the film's choices, the menus' in every layout (the owner, 2026-11-26)
     heldByAFinger();
     await playPageAt(390, 844);
     await expect
-      .poll(() => document.querySelector(".page-controls .remote-pad__menus button"))
+      .poll(() =>
+        document.querySelector(".page-controls .remote-pad__menus :is(button, [role=button])"),
+      )
       .not.toBeNull();
     const menus = document.querySelector<HTMLElement>(".page-controls .remote-pad__menus")!;
     const style = getComputedStyle(menus);
@@ -348,7 +350,9 @@ describe("the film's choices, the menus' in every layout (the owner, 2026-11-26)
       menus.clientWidth -
       Number.parseFloat(style.paddingLeft) -
       Number.parseFloat(style.paddingRight);
-    const button = menus.querySelector<HTMLElement>("button")!.getBoundingClientRect().width;
+    const button = menus
+      .querySelector<HTMLElement>(":is(button, [role=button])")!
+      .getBoundingClientRect().width;
     expect(room).toBeGreaterThanOrEqual(6 * button + 5 * Number.parseFloat(style.columnGap));
   });
 });

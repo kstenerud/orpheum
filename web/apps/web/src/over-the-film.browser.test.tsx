@@ -191,7 +191,7 @@ function isOverlapping(one: DOMRect, other: DOMRect): boolean {
 
 /** Each control drawn and seen in container, outside the notes, by its name and box. */
 function controlsIn(container: Element): { readonly name: string; readonly box: DOMRect }[] {
-  return [...container.querySelectorAll<HTMLElement>("button, a[href], input")]
+  return [...container.querySelectorAll<HTMLElement>("button, [role=button], a[href], input")]
     .filter((each) => each.closest(".corner-notes") === null)
     .filter((each) => getComputedStyle(each).visibility === "visible")
     .map((each) => ({
@@ -336,7 +336,9 @@ async function soundOnDrawn(screen: (typeof screens)[number]): Promise<Pressed> 
 }
 
 function soundOn(): HTMLButtonElement {
-  const found = document.querySelector<HTMLButtonElement>(".sound-on-pill button");
+  const found = document.querySelector<HTMLButtonElement>(
+    ".sound-on-pill :is(button, [role=button])",
+  );
   if (found === null) {
     throw new Error("no sound-on Pill drawn");
   }
@@ -360,7 +362,7 @@ describe("the sound-on Pill (D538 §1, player-spec's Turning the sound on)", () 
         (box.left + box.right) / 2,
         (box.top + box.bottom) / 2,
       );
-      expect(pill?.closest(".sound-on-pill button")).toBe(soundOn());
+      expect(pill?.closest(".sound-on-pill :is(button, [role=button])")).toBe(soundOn());
     });
 
     it(`takes a mouse's press, a finger's tap, the keyboard's Enter and a remote's OK, at ${at}`, async () => {
@@ -493,7 +495,9 @@ function playing(pressed: Pressed): Parameters<typeof UpNextCard>[0]["play"] {
 /** The button of the offer in the corner whose name or words are name. */
 function offerButton(name: string): HTMLElement {
   const found = [
-    ...document.querySelectorAll<HTMLElement>(".convenience-area .offer-card button"),
+    ...document.querySelectorAll<HTMLElement>(
+      ".convenience-area .offer-card :is(button, [role=button])",
+    ),
   ].find((each) =>
     // A take button's words follow its still.
     (each.querySelector(".offer-card__offer")?.textContent ?? each.textContent).startsWith(name),
@@ -570,7 +574,9 @@ describe("the offers in the film's top-right corner (D538 §1, player-spec's Off
         try {
           for (const name of named) {
             await shown();
-            overlay().querySelector<HTMLElement>('button[aria-label="Play"]')?.focus();
+            overlay()
+              .querySelector<HTMLElement>(':is(button, [role=button])[aria-label="Play"]')
+              ?.focus();
             // Up alone reaches the card's first button, the one that takes it: Up next's, with no
             // ✕ before it (the owner, 2026-11-23).
             await reachedBy(["{ArrowUp}"], () => document.activeElement === offerButton(name));

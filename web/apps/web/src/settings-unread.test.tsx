@@ -84,7 +84,9 @@ it("lists the settings this release does not read with why, and deletes one only
   expect(container.textContent).toContain(
     "reader_limt = 3: no release has read it, so probably a typo",
   );
-  await click(container.querySelector('button[aria-label="Delete resumeMinPercent"]'));
+  await click(
+    container.querySelector(':is(button, [role=button])[aria-label="Delete resumeMinPercent"]'),
+  );
   expect(heard.some((each) => each.methodAndPath.startsWith("DELETE"))).toBe(false);
   await click(buttonWithText(container, "Delete it"));
   expect(

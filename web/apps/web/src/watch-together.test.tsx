@@ -656,7 +656,9 @@ describe("what plays, in the host's Watch Together dialog (D364 §13, §15; D384
     expect(mounted.container.querySelector("video")).toBeNull();
     expect(mounted.container.textContent).toContain("Metropolis");
     expect(mounted.container.textContent).not.toContain("1:01 / 10:00");
-    expect(mounted.container.querySelector('button[aria-label="Play"]')).toBeNull();
+    expect(
+      mounted.container.querySelector(':is(button, [role=button])[aria-label="Play"]'),
+    ).toBeNull();
     expect(mounted.container.querySelector('a[href="/play/4"]')?.textContent).toBe(
       "Back to the film",
     );

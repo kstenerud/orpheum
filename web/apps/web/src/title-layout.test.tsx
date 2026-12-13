@@ -101,7 +101,9 @@ describe("a film's and an episode's page", () => {
     const page = mounted.container;
     await settleUntil(() => page.querySelector("a.title__play") !== null);
     const row = [
-      ...(page.querySelector(".title-head__actions")?.querySelectorAll("a, button") ?? []),
+      ...(page
+        .querySelector(".title-head__actions")
+        ?.querySelectorAll("a, :is(button, [role=button])") ?? []),
     ];
     const named = row.map((each) => each.getAttribute("aria-label") ?? each.textContent);
     expect(named.slice(0, 3)).toEqual(["Previous episode", "Play", "Next episode"]);

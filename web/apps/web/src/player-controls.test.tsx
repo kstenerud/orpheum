@@ -30,7 +30,9 @@ function noted(atMs: number): { readonly source: PlayerSource; readonly heard: s
 
 /** The accessible names of the buttons in container, in order. */
 function names(container: HTMLElement): (string | null)[] {
-  return [...container.querySelectorAll("button")].map((each) => each.getAttribute("aria-label"));
+  return [...container.querySelectorAll(":is(button, [role=button])")].map((each) =>
+    each.getAttribute("aria-label"),
+  );
 }
 
 describe("the player's bar (D369 §1)", () => {
@@ -70,7 +72,7 @@ describe("the player's bar (D369 §1)", () => {
         <PlayerControls source={{ ...source, isReady: false }} controls={["play", "timeline"]} />,
       ),
     );
-    expect(buttonNamed(mounted.container, "Play")?.matches(":disabled")).toBe(true);
+    expect(buttonNamed(mounted.container, "Play")?.matches('[aria-disabled="true"]')).toBe(true);
     expect(mounted.container.querySelector("input")?.disabled).toBe(true);
   });
 
@@ -149,7 +151,9 @@ describe("the player's bar (D369 §1)", () => {
           if (each.classList.contains("player-controls__move-place")) {
             return "place";
           }
-          return each.matches("button") ? each.getAttribute("aria-label") : "centre";
+          return each.matches(":is(button, [role=button])")
+            ? each.getAttribute("aria-label")
+            : "centre";
         },
       );
     const drawn = async (moves: SequenceMoves): Promise<void> => {

@@ -21,7 +21,7 @@ export function FullScreenButton(props: {
   readonly inStageRef?: RefObject<HTMLElement | null> | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const buttonRef = useRef<HTMLDivElement>(null);
   const isFullScreen = useIsBrowserFullScreen();
   const toggle = useFullScreenToggle(props.inStageRef, buttonRef);
   return (

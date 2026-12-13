@@ -2,12 +2,9 @@
 
 /* Home's name and, beside it, its gear (the owner, 2026-12-13). */
 .home__bar {
-  display: flex;
-  align-items: center;
-  /* The gear beside the heading, not across the screen, so a remote's Down from it lands in the first
-     row however few posters that holds (D694 §3), as a row's See all is beside its heading. */
-  justify-content: start;
-  gap: var(--space-4);
+  /* Beside the heading (Cluster, home.tsx), not across the screen, so a remote's Down from the gear
+     lands in the first row however few posters that holds (D694 §3), as a row's See all is beside
+     its heading. */
   margin-block-end: var(--space-4);
 }
 

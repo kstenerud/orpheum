@@ -72,17 +72,24 @@ describe("a page of posters' gear (the owner, 2026-12-13)", () => {
     expect(buttonNamed(container, "5% smaller")?.getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("offers the way back to the device's own only once one is set", async () => {
+  it("says Poster magnification, with the stepper and Default beside it and nothing else, Default the way back to the device's own", async () => {
     mounted = await mount(<MagnificationButton />);
     const { container } = mounted;
     await opened(container);
-    const back = (): HTMLElement | undefined =>
-      buttonWithText(container, "Back to this device's own, 100%");
-    expect(back()).toBeUndefined();
+    const dialog = container.querySelector("dialog");
+    expect(dialog?.querySelector(".stepper__label")?.textContent).toBe("Poster magnification");
+    expect(
+      dialog?.querySelector("h2, p, .stepper__caption:not(.stepper__caption--unshown)"),
+    ).toBeNull();
+    const toDefault = (): HTMLElement | undefined => buttonWithText(container, "Default");
+    // At the device's own it does nothing, but stays where a remote's focus finds it.
+    expect(toDefault()?.getAttribute("aria-disabled")).toBe("true");
+    expect(toDefault()?.parentElement).toBe(dialog?.querySelector(".stepper")?.parentElement);
     await click(buttonNamed(container, "5% larger"));
-    await click(back());
+    expect(toDefault()?.getAttribute("aria-disabled")).toBeNull();
+    await click(toDefault());
     expect(localStorage.getItem(magnificationKey)).toBeNull();
     expect(document.documentElement.style.fontSize).toBe("100%");
-    expect(back()).toBeUndefined();
+    expect(fieldOf(container)).toBe("100");
   });
 });

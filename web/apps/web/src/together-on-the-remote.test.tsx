@@ -115,7 +115,7 @@ it("shows each other person's slider on the remote, which sets how loud their vo
 it("opens the host's Watch Together dialog from the remote, the people, Invite and End, and no volume the row carries (D440 §6, §8)", async () => {
   mounted = await mount(withServices(<Remote voice={voiceNoting([])} />, hosting()));
   const button = document.querySelector<HTMLButtonElement>(
-    `.cast-remote button[aria-label="${onLabel}"]`,
+    `.cast-remote :is(button, [role=button])[aria-label="${onLabel}"]`,
   );
   if (button === null) {
     throw new Error("no Watch Together button on the remote");

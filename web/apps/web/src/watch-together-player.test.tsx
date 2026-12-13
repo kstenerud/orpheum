@@ -163,7 +163,9 @@ describe("the host's player in a session (D246 §5)", () => {
     const hostLine = "this plays for everyone in your session";
     expect(mounted.container.querySelector(".together-panel")?.textContent).toContain(hostLine);
     await click(
-      mounted.container.querySelector('button[aria-label="Watch Together is on: its controls"]'),
+      mounted.container.querySelector(
+        ':is(button, [role=button])[aria-label="Watch Together is on: its controls"]',
+      ),
     );
     await settleUntil(
       () =>

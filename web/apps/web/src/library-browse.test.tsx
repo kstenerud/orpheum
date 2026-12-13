@@ -135,7 +135,9 @@ async function sortOptions(container: HTMLElement): Promise<HTMLElement[]> {
 
 /** The bar's gear, a library's Configure. */
 function configureButton(container: HTMLElement): HTMLButtonElement | null {
-  return container.querySelector<HTMLButtonElement>('.browse__bar button[aria-label="Configure"]');
+  return container.querySelector<HTMLButtonElement>(
+    '.browse__bar :is(button, [role=button])[aria-label="Configure"]',
+  );
 }
 
 describe("the Libraries page (D349)", () => {

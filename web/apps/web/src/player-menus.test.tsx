@@ -228,7 +228,7 @@ describe("the overlay's menus (D407 §8)", () => {
     });
     await opened(on, "Subtitles");
     const later = on.container.querySelector<HTMLElement>(
-      'dialog .stepper button[aria-label="Subtitles later"]',
+      'dialog .stepper :is(button, [role=button])[aria-label="Subtitles later"]',
     );
     await fire(later, new MouseEvent("click", { bubbles: true }));
     await fire(later, new MouseEvent("click", { bubbles: true }));
@@ -313,7 +313,9 @@ describe("🔈 (D407 §10, Q11)", () => {
     const range = on.container.querySelector<HTMLInputElement>("dialog input[type=range]");
     expect(range?.classList.contains("volume-range--upright")).toBe(true);
     expect(range?.value).toBe("40");
-    expect(on.container.querySelector("dialog button[aria-label='Mute']")).not.toBeNull();
+    expect(
+      on.container.querySelector("dialog :is(button, [role=button])[aria-label='Mute']"),
+    ).not.toBeNull();
     expect(told.at(-1)).toBe(true);
   });
 
@@ -332,7 +334,7 @@ describe("🔈 (D407 §10, Q11)", () => {
     );
     mounted = on;
     await opened(on, "Volume");
-    const mute = on.container.querySelector("dialog button[aria-label='Mute']");
+    const mute = on.container.querySelector("dialog :is(button, [role=button])[aria-label='Mute']");
     expect(mute).not.toBeNull();
     expect(on.container.querySelector<HTMLInputElement>("dialog input[type=range]")?.tabIndex).toBe(
       -1,

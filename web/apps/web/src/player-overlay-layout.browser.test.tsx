@@ -128,7 +128,9 @@ function overlay(): HTMLElement {
 }
 
 function button(label: string): HTMLButtonElement {
-  const found = overlay().querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+  const found = overlay().querySelector<HTMLButtonElement>(
+    `:is(button, [role=button])[aria-label="${label}"]`,
+  );
   if (found === null) {
     throw new Error(`no ${label} drawn`);
   }
@@ -174,7 +176,7 @@ function tapped(target: HTMLElement): void {
 
 /** The buttons of one of the overlay's rows, as drawn. */
 function rowButtons(row: string): HTMLButtonElement[] {
-  return [...overlay().querySelectorAll<HTMLButtonElement>(`${row} button`)].filter(
+  return [...overlay().querySelectorAll<HTMLButtonElement>(`${row} [role=button]`)].filter(
     (each) => each.getBoundingClientRect().width > 0,
   );
 }
@@ -412,7 +414,7 @@ describe("the player's overlay on a computer's screen and a television's (D538 Â
     it(`walks every control by the keyboard, each ringed, and focus lands on something as it hides, at ${at}`, async () => {
       await drawnOn(screen);
       await shown();
-      overlay().querySelector<HTMLElement>("a[href], button, input")?.focus();
+      overlay().querySelector<HTMLElement>("a[href], button, [role=button], input")?.focus();
       const walked = new Set<string>();
       for (let step = 0; step < 20; step += 1) {
         await userEvent.keyboard("{Tab}");

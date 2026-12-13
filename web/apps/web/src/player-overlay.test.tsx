@@ -23,7 +23,8 @@ import type { ScrubPictures } from "@orpheum/sdk";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 /** The full-screen button, found by its name as a viewer finds it (it takes no class of its own). */
-const FULL_SCREEN = 'button:is([aria-label="Full screen"], [aria-label="Leave full screen"])';
+const FULL_SCREEN =
+  '[role=button]:is([aria-label="Full screen"], [aria-label="Leave full screen"])';
 
 /** The rights every page's controls have but a Watch Together guest's (CommandRights). */
 const everyRight: CommandRights = { canPlayPause: true, canSeek: true };
@@ -186,7 +187,9 @@ describe("the player's full-screen overlay on a television (D407)", () => {
       "Full screen",
     ]);
     const buttonOf = (label: string): HTMLButtonElement | null | undefined =>
-      mounted?.container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+      mounted?.container.querySelector<HTMLButtonElement>(
+        `:is(button, [role=button])[aria-label="${label}"]`,
+      );
     act(() => {
       buttonOf("Next episode")?.click();
       buttonOf("Previous episode")?.click();
@@ -552,7 +555,9 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(shown()).toBe("hidden");
     moveTo(11);
     expect(shown()).toBe("full");
-    expect(document.activeElement).not.toBe(mounted?.container.querySelector("button"));
+    expect(document.activeElement).not.toBe(
+      mounted?.container.querySelector(":is(button, [role=button])"),
+    );
     hideByTime();
     expect(shown()).toBe("hidden");
     clickWith(1);

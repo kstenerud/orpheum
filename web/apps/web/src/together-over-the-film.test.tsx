@@ -122,7 +122,7 @@ function Player(props: {
 
 function sign(): HTMLButtonElement | null {
   return document.querySelector<HTMLButtonElement>(
-    `.player-overlay button[aria-label="${signLabel}"]`,
+    `.player-overlay :is(button, [role=button])[aria-label="${signLabel}"]`,
   );
 }
 
@@ -272,7 +272,7 @@ function PlayerToStartFrom(props: { readonly canStart: boolean }): JSX.Element {
 
 function startSign(): HTMLButtonElement | null {
   return document.querySelector<HTMLButtonElement>(
-    `.player-overlay button[aria-label="${startLabel}"]`,
+    `.player-overlay :is(button, [role=button])[aria-label="${startLabel}"]`,
   );
 }
 
@@ -368,7 +368,7 @@ const elsewhereLabel = "Watch Together is on, on another of your devices";
 
 function elsewhereSign(): HTMLButtonElement | null {
   return document.querySelector<HTMLButtonElement>(
-    `.player-overlay button[aria-label="${elsewhereLabel}"]`,
+    `.player-overlay :is(button, [role=button])[aria-label="${elsewhereLabel}"]`,
   );
 }
 

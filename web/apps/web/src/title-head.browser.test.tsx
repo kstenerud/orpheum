@@ -284,7 +284,9 @@ describe("a title's actions row, by a remote", () => {
       ),
     );
     const next = (): HTMLElement | null =>
-      document.querySelector<HTMLElement>('.title-head__actions button[aria-label="Next episode"]');
+      document.querySelector<HTMLElement>(
+        '.title-head__actions :is(button, [role=button])[aria-label="Next episode"]',
+      );
     await expect.poll(() => next() !== null).toBe(true);
     next()?.focus();
     await userEvent.keyboard("{Enter}");

@@ -138,11 +138,11 @@ function isSpinnerShown(): boolean {
  * The overlay's play button, the one play button of a phone's player in full screen, where the bar
  * under the film is not drawn.
  */
-function playButton(): HTMLButtonElement {
+function playButton(): HTMLElement {
   const button = mounted?.container.querySelector(
-    '.player-overlay button:is([aria-label="Play"], [aria-label="Pause"])',
+    '.player-overlay [role=button]:is([aria-label="Play"], [aria-label="Pause"])',
   );
-  if (!(button instanceof HTMLButtonElement)) {
+  if (!(button instanceof HTMLElement)) {
     throw new Error("no play button");
   }
   return button;

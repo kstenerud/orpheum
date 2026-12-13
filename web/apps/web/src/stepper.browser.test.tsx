@@ -121,7 +121,9 @@ function field(): HTMLInputElement {
 
 /** The stepper's button named name. */
 function sign(name: string): HTMLButtonElement {
-  const found = document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+  const found = document.querySelector<HTMLButtonElement>(
+    `:is(button, [role=button])[aria-label="${name}"]`,
+  );
   if (found === null) {
     throw new Error(`no ${name}`);
   }
@@ -216,7 +218,7 @@ describe("a stepper, by a remote's keys", () => {
 
 describe("a stepper, by a keyboard, a mouse and a finger", () => {
   it("is reached by Tab, −, the field, then +, and Space presses a sign", async () => {
-    document.querySelector<HTMLButtonElement>("button")?.focus();
+    document.querySelector<HTMLButtonElement>(":is(button, [role=button])")?.focus();
     await userEvent.keyboard("{Tab}");
     expect(focusedName()).toBe("50 ms less");
     expect(isRingShown()).toBe(true);
@@ -275,9 +277,9 @@ describe("a stepper's look, as the design system's mock-up draws it", () => {
       for (const width of partWidths) {
         await page.viewport(width, 800);
         const at = `${String(width)} px`;
-        const [less, more] = [...document.querySelectorAll(".stepper__control > button")].map(
-          (button) => button.getBoundingClientRect(),
-        );
+        const [less, more] = [
+          ...document.querySelectorAll(".stepper__control > :is(button, [role=button])"),
+        ].map((button) => button.getBoundingClientRect());
         if (less === undefined || more === undefined) {
           throw new Error("no − and +");
         }

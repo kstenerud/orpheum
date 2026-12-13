@@ -135,12 +135,16 @@ describe("a stepper, the number input's next form (the owner, 2026-11-22; D538 Â
     expect(field.size).toBe(4);
     // Below zero, the whole keyboard, which has a minus.
     expect(field.inputMode).toBe("text");
-    const arrows = [...mounted.container.querySelectorAll("button")];
+    const arrows = [...mounted.container.querySelectorAll(":is(button, [role=button])")];
     expect(arrows.map((each) => each.getAttribute("aria-label"))).toEqual([
       "25 ms less",
       "25 ms more",
     ]);
-    expect(arrows.every((each) => !each.disabled && each.textContent === "")).toBe(true);
+    expect(
+      arrows.every(
+        (each) => each.getAttribute("aria-disabled") !== "true" && each.textContent === "",
+      ),
+    ).toBe(true);
   });
 
   it("is a group named by its label, described by its caption, shown only while the value is not 0", async () => {

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* A listing page's tools, an icon tray (icon-button.css) at the right of its top line. */
+/* A listing page's tools, a Cluster (listing-tools.tsx) at the right of its top line. */
 .listing-tools {
   margin-inline-start: auto;
 }

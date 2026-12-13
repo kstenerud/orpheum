@@ -104,7 +104,7 @@ export function TogetherButton(props: {
   const canStart = use(CanStartTogetherContext);
   const { showsStart, showsElsewhere } = useWhatTheButtonOffers(canStart);
   const [isOpen, setIsOpen] = useState(false);
-  const openerRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLDivElement>(null);
   const { onOpenChange } = props;
   const openOrClose = useCallback(
     (isNowOpen: boolean): void => {

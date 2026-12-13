@@ -22,7 +22,7 @@ afterEach(() => {
 /** Whether the tray's sign labelled label is lit, or undefined where there is none. */
 function isLit(label: string): boolean | undefined {
   return mounted?.container
-    .querySelector(`.status-tray button[aria-label="${label}"]`)
+    .querySelector(`.status-tray :is(button, [role=button])[aria-label="${label}"]`)
     ?.classList.contains("icon-button--running");
 }
 

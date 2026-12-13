@@ -205,7 +205,7 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
       ),
     );
     holdTheClock();
-    const [first] = mounted.container.querySelectorAll("button");
+    const [first] = mounted.container.querySelectorAll<HTMLElement>(":is(button, [role=button])");
     act(() => {
       first?.click();
     });

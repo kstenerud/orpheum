@@ -31,7 +31,8 @@ import {
 } from "./test-walk.tsx";
 
 /** The full-screen button, found by its name as a viewer finds it. */
-const FULL_SCREEN = 'button:is([aria-label="Full screen"], [aria-label="Leave full screen"])';
+const FULL_SCREEN =
+  '[role=button]:is([aria-label="Full screen"], [aria-label="Leave full screen"])';
 
 /** A film's page and its file's playback, whose media the test does not serve. */
 const filmToPlay: WalkAnswers = {

@@ -178,7 +178,7 @@ describe("the This device page", () => {
     expect(document.documentElement.style.fontSize).toBe("90%");
     expect(localStorage.getItem(magnificationKey)).toBe("90");
     expect(field()).toBe("90");
-    await click(buttonWithText(container, "Back to this device's own, 100%"));
+    await click(buttonWithText(container, "Default"));
     expect(document.documentElement.style.fontSize).toBe("100%");
     expect(localStorage.getItem(magnificationKey)).toBeNull();
     expect(field()).toBe("100");

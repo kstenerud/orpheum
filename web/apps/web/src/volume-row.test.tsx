@@ -148,7 +148,7 @@ describe("🔈's row of sliders (D440 §2)", () => {
     const gainSet: [number, number][] = [];
     const told: boolean[] = [];
     const on = await openedRow(soundNoting(filmSet), voiceNoting(gainSet), told);
-    const mute = on.container.querySelector("dialog button[aria-label='Mute']");
+    const mute = on.container.querySelector("dialog :is(button, [role=button])[aria-label='Mute']");
     expect(offered(mute, "up")).toBe(true);
     expect(filmSet).toEqual([0.45]);
 
@@ -175,7 +175,7 @@ describe("🔈's row of sliders (D440 §2)", () => {
 
   it("closes at Left from the film's slider, as a pop-up of one control does", async () => {
     const on = await openedRow(soundNoting([]), voiceNoting([]));
-    const mute = on.container.querySelector("dialog button[aria-label='Mute']");
+    const mute = on.container.querySelector("dialog :is(button, [role=button])[aria-label='Mute']");
     expect(offered(mute, "left")).toBe(true);
     expect(on.container.querySelector("dialog")).toBeNull();
   });

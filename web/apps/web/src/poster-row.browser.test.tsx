@@ -44,7 +44,7 @@ async function rowOf(count: number): Promise<Mounted> {
             <EntryPoster key={entry.id} kind="film" entry={entry} />
           ))}
         </PosterRow>
-        <div className="elsewhere" style={{ height: "100px" }} />
+        <div className="elsewhere" data-testid="elsewhere" style={{ height: "100px" }} />
       </div>,
     ),
   );
@@ -65,7 +65,9 @@ function drawnAt(selector: string): HTMLElement {
 
 /** The arrow named name, where one is drawn and shown. */
 function shownArrow(name: string): HTMLButtonElement | undefined {
-  const button = document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+  const button = document.querySelector<HTMLButtonElement>(
+    `:is(button, [role=button])[aria-label="${name}"]`,
+  );
   return button?.checkVisibility() === true ? button : undefined;
 }
 
@@ -111,7 +113,7 @@ describe("a poster row's arrows, for a mouse", () => {
     await userEvent.hover(drawnAt(".elsewhere"));
     // Drawn, as the row has more to the right, but not shown with the pointer elsewhere.
     await expect
-      .poll(() => document.querySelector('button[aria-label="Scroll right"]'))
+      .poll(() => document.querySelector(':is(button, [role=button])[aria-label="Scroll right"]'))
       .not.toBeNull();
     expect(arrowsShown()).toEqual([]);
     await userEvent.hover(drawnAt(".poster-row"));
@@ -170,10 +172,12 @@ describe("a poster row on a device with no mouse (web architecture audit, 2026-1
     await new Promise((resolve) => requestAnimationFrame(resolve));
     // eslint-disable-next-line no-restricted-syntax -- proves no arrow or fade appears in the frames after
     await new Promise((resolve) => requestAnimationFrame(resolve));
-    expect(document.querySelector('button[aria-label="Scroll right"]')).toBeNull();
+    expect(
+      document.querySelector(':is(button, [role=button])[aria-label="Scroll right"]'),
+    ).toBeNull();
     mouse.attach();
     await expect
-      .poll(() => document.querySelector('button[aria-label="Scroll right"]'))
+      .poll(() => document.querySelector(':is(button, [role=button])[aria-label="Scroll right"]'))
       .not.toBeNull();
   });
 });

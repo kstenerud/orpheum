@@ -113,8 +113,7 @@ function theOf<E extends HTMLElement>(kind: new () => E, selector: string): E {
 
 const nameInput = (): HTMLInputElement => theOf(HTMLInputElement, 'input[autocomplete="username"]');
 const passwordInput = (): HTMLInputElement => theOf(HTMLInputElement, ".password-field__input");
-const showButton = (): HTMLButtonElement =>
-  theOf(HTMLButtonElement, ".password-field .icon-button");
+const showButton = (): HTMLElement => theOf(HTMLElement, ".password-field .icon-button");
 const submitButton = (): HTMLButtonElement => theOf(HTMLButtonElement, 'button[type="submit"]');
 
 describe("a field", () => {

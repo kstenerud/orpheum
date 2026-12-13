@@ -4,13 +4,8 @@ import "./icon-button.css";
 
 import type { JSX, MouseEvent, PointerEvent, ReactNode, Ref } from "react";
 
-/**
- * A button that is an icon alone, the one way to draw one (D369 §1, icon-button.test.ts): one size,
- * but the cast remote's pad's (size, D548 §11), a fingertip's (--size-control, 2.75rem), the status tray's too (the owner, 2026-10-27: "Let's try
- * sizing them the same as the others and see how that feels"); its icon drawn by `Icon`, never a text
- * character, which a television's font may lack; its name, which a screen reader says and a test
- * finds it by, given as label. Over a film it is round, on the film's control ground.
- */
+import { ButtonByRole } from "./button-by-role.tsx";
+
 /** Each mark's class, written out whole, so a search for a stylesheet's class finds it. */
 const markClass = {
   running: "icon-button--running",
@@ -26,16 +21,34 @@ const sizeClass = {
   96: "icon-button--remote-96",
 } as const;
 
+/** An icon button's classes: its own, and those its look asks for. */
+function classesOf(props: IconButtonProps): string {
+  const classes = ["icon-button"];
+  if (props.isOverVideo === true) {
+    classes.push("icon-button--over-video");
+  }
+  if (props.isOnCard === true) {
+    classes.push("icon-button--on-card");
+  }
+  if (props.mark !== undefined) {
+    classes.push(markClass[props.mark]);
+  }
+  if (props.size !== undefined) {
+    classes.push(sizeClass[props.size]);
+  }
+  return classes.join(" ");
+}
+
 /** A size a pad of round buttons takes, in px (the cast remote's pad, D548 §5, §11). */
 export type IconButtonSize = keyof typeof sizeClass;
 
-export function IconButton(props: {
+interface IconButtonProps {
   /** What the button does, in the viewer's words: its accessible name. */
   readonly label: string;
   /** The icon, an `Icon` drawing. */
   readonly icon: ReactNode;
-  readonly onClick: (event: MouseEvent<HTMLButtonElement>) => void;
-  readonly ref?: Ref<HTMLButtonElement> | undefined;
+  readonly onClick: (event: MouseEvent<HTMLDivElement>) => void;
+  readonly ref?: Ref<HTMLDivElement> | undefined;
   /** Whether it is drawn over a film: round, on --color-video-control, in --color-on-video. */
   readonly isOverVideo?: boolean | undefined;
   /** Whether what it opens is open, for a button that opens a panel. */
@@ -77,35 +90,37 @@ export function IconButton(props: {
    */
   readonly size?: IconButtonSize | undefined;
   /** Where a held press repeats it (the cast remote's volume, D548 §6): its pointer's going down. */
-  readonly onPointerDown?: ((event: PointerEvent<HTMLButtonElement>) => void) | undefined;
-}): JSX.Element {
-  const { ref, label, icon, onClick, isOverVideo, isExpanded, isDisabled, isOnCard, mark } = props;
+  readonly onPointerDown?: ((event: PointerEvent<HTMLDivElement>) => void) | undefined;
+}
+
+/**
+ * A button that is an icon alone, the one way to draw one (D369 §1, icon-button.test.ts): one size,
+ * but the cast remote's pad's (size, D548 §11), a fingertip's (--size-control, 2.75rem), the status tray's too (the owner, 2026-10-27: "Let's try
+ * sizing them the same as the others and see how that feels"); its icon drawn by `Icon`, never a text
+ * character, which a television's font may lack; its name, which a screen reader says and a test
+ * finds it by, given as label. Over a film it is round, on the film's control ground.
+ *
+ * It is a button by role (button-by-role.tsx), never a `<button>`, wherever it is drawn: Silk on a
+ * Fire TV lays the page out each time a key focuses a `<button>`, so a move onto a library's gear
+ * took a third of a second where the opener beside it, by role, took a twentieth (the owner,
+ * 2026-12-13; idiosyncrasies.md, "Silk lays the page out each time a key focuses a button"). So its
+ * disabled is aria-disabled, out of the focus order, and no press reaches it.
+ */
+export function IconButton(props: IconButtonProps): JSX.Element {
+  const { ref, label, icon, onClick, isExpanded } = props;
   const isPointerOnly = props.isPointerOnly === true;
-  const classes = ["icon-button"];
-  if (isOverVideo === true) {
-    classes.push("icon-button--over-video");
-  }
-  if (isOnCard === true) {
-    classes.push("icon-button--on-card");
-  }
-  if (mark !== undefined) {
-    classes.push(markClass[mark]);
-  }
-  if (props.size !== undefined) {
-    classes.push(sizeClass[props.size]);
-  }
-  const isUnavailable = props.isUnavailable === true;
+  // Disabled, it takes no press and no focus, as a disabled <button> does; unavailable, no press.
+  const isDisabled = props.isDisabled === true;
+  const isUnpressable = isDisabled || props.isUnavailable === true;
   return (
-    <button
+    <ButtonByRole
       ref={ref}
-      type="button"
-      className={classes.join(" ")}
+      className={classesOf(props)}
       aria-label={label}
       aria-expanded={isExpanded}
       aria-pressed={props.isPressed}
-      disabled={isDisabled}
-      aria-disabled={isUnavailable ? true : undefined}
-      tabIndex={isPointerOnly ? -1 : undefined}
+      aria-disabled={isUnpressable ? true : undefined}
+      tabIndex={isPointerOnly || isDisabled ? -1 : undefined}
       onMouseDown={
         isPointerOnly
           ? (event) => {
@@ -113,10 +128,10 @@ export function IconButton(props: {
             }
           : undefined
       }
-      onPointerDown={isUnavailable ? undefined : props.onPointerDown}
-      onClick={isUnavailable ? undefined : onClick}
+      onPointerDown={isUnpressable ? undefined : props.onPointerDown}
+      onClick={isUnpressable ? undefined : onClick}
     >
       {icon}
-    </button>
+    </ButtonByRole>
   );
 }

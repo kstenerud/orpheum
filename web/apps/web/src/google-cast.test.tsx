@@ -162,7 +162,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     await server.say({ type: "sending" });
     expect(senderScripts()).toBe(0);
     const sign = mounted.container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Cast to a device"]',
+      ':is(button, [role=button])[aria-label="Cast to a device"]',
     );
     await act(async () => {
       sign?.click();

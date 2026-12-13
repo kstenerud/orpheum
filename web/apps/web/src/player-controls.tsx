@@ -56,7 +56,7 @@ export function PlayerControls(props: {
   /** Whether the bar is drawn over a film, its buttons on the film's control ground. */
   readonly isOverVideo?: boolean | undefined;
   /** Play or pause's button, which a television's overlay moves focus to as it opens. */
-  readonly playRef?: RefObject<HTMLButtonElement | null> | undefined;
+  readonly playRef?: RefObject<HTMLDivElement | null> | undefined;
   /** The timeline's slider, which a television's overlay asks whether it has focus. */
   readonly timelineRef?: RefObject<HTMLInputElement | null> | undefined;
   /** Whether the timeline's Left and Right are the player's commands (a television's). */
@@ -105,7 +105,7 @@ interface ButtonsParts {
   readonly source: PlayerSource;
   readonly controls: readonly PlayerControl[];
   readonly isOverVideo: boolean | undefined;
-  readonly playRef: RefObject<HTMLButtonElement | null> | undefined;
+  readonly playRef: RefObject<HTMLDivElement | null> | undefined;
   readonly aside: ReactNode;
   readonly isOverlayRow: boolean | undefined;
   readonly isPlayLarger: boolean | undefined;

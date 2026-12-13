@@ -74,7 +74,9 @@ describe("the phone overlay's previous and next as the device's pointer changes 
     );
     pointer.turnToAFinger();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const next = mounted.container.querySelector('button[aria-label="Next episode"]');
+    const next = mounted.container.querySelector(
+      ':is(button, [role=button])[aria-label="Next episode"]',
+    );
     const init = { bubbles: true, pointerType: "touch", pointerId: 7 };
     act(() => {
       next?.dispatchEvent(new PointerEvent("pointerdown", init));

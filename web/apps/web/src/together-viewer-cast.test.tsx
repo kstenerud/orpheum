@@ -140,7 +140,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
     });
     const stage = mounted.container.querySelector(".together-viewer__viewing");
     const button = stage?.querySelector<HTMLButtonElement>(
-      'button[aria-label="Watch Together is on: its controls"]',
+      ':is(button, [role=button])[aria-label="Watch Together is on: its controls"]',
     );
     if (button === null || button === undefined) {
       throw new Error("no Watch Together button on the cast's controls");

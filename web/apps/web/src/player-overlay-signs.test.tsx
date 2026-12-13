@@ -60,7 +60,7 @@ describe("the player's overlay's signs over the film", () => {
     const trailing = mounted?.container.querySelector(
       ".player-overlay__buttons .player-controls__trailing",
     );
-    return [...(trailing?.querySelectorAll("button") ?? [])].map((button) =>
+    return [...(trailing?.querySelectorAll(":is(button, [role=button])") ?? [])].map((button) =>
       button.getAttribute("aria-label"),
     );
   }

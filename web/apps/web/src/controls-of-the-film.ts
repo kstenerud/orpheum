@@ -16,7 +16,7 @@ import { keepThePressForTheStart } from "./start-refused.ts";
 /** Focuses play in playRef as the overlay ends (full screen left), once the bar under is drawn. */
 export function usePlayFocusedAsFullScreenEnds(
   isFullScreen: boolean,
-  playRef: RefObject<HTMLButtonElement | null>,
+  playRef: RefObject<HTMLDivElement | null>,
 ): void {
   const wasFullScreenRef = useRef(isFullScreen);
   useEffect(() => {
@@ -75,7 +75,7 @@ export function usePageAtItsFoot(barRef: RefObject<HTMLDivElement | null>): void
 /** Takes Down on the video into the bar, to play, as a television's overlay opens on play. */
 export function useDownFromTheFilm(
   videoRef: RefObject<HTMLVideoElement | null>,
-  playRef: RefObject<HTMLButtonElement | null>,
+  playRef: RefObject<HTMLDivElement | null>,
 ): void {
   useCommands(
     "document",

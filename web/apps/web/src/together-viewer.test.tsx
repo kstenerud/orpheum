@@ -507,7 +507,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
         group: { state: "playing", positionMs: 60_000, rate: 1, fileId: 5 },
       });
       // The Play page's own controls draw them, over the film or under it (D555 §8).
-      const names = [...mounted.container.querySelectorAll("button")]
+      const names = [...mounted.container.querySelectorAll(":is(button, [role=button])")]
         .map((each) => each.getAttribute("aria-label") ?? each.textContent)
         .filter((name) => ["Previous episode", "Next episode", "Full screen"].includes(name));
       for (const name of ["Previous episode", "Next episode"]) {
@@ -709,7 +709,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     await viewer.server.say(welcome);
     const stage = mounted.container.querySelector(".film-player__stage--empty");
     // The voices' ask wins over the sound's, as its tap turns the sound on too (D538 §1).
-    const asks = [...mounted.container.querySelectorAll("button")].filter(
+    const asks = [...mounted.container.querySelectorAll(":is(button, [role=button])")].filter(
       (each) => each.textContent === "Tap to hear everyone's voices",
     );
     // Asked over the stage alone, not again among the voice's controls.

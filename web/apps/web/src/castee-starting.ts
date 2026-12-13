@@ -132,7 +132,7 @@ function startAfter(
 /** The cast's start as the castee moves it on (CastStart), Play focused as it ends paused. */
 function useCastStart(
   castee: CasteeNow & { readonly isPaused: boolean },
-  playRef: RefObject<HTMLButtonElement | null>,
+  playRef: RefObject<HTMLDivElement | null>,
 ): CastStartShown {
   const { wait } = castee;
   const [was, setWas] = useState<CastStart>("unsaid");
@@ -170,7 +170,7 @@ export interface CasteeStart extends CastStartShown {
   /** The remote pad's part in it (RemotePad's props). */
   readonly pad: {
     /** The pad's Play, focused as a TV first ready stands paused (§3). */
-    readonly playRef: RefObject<HTMLButtonElement | null>;
+    readonly playRef: RefObject<HTMLDivElement | null>;
     /** Whether the volume waits too: as isDisabled, but through the start it does not (§2). */
     readonly isSoundDisabled: boolean;
   };
@@ -181,7 +181,7 @@ export function useCasteeStart(
   isHeard: boolean,
   snapshot: TogetherSnapshot | undefined,
 ): CasteeStart {
-  const playRef = useRef<HTMLButtonElement>(null);
+  const playRef = useRef<HTMLDivElement>(null);
   const standing = useCasteeStanding(snapshot);
   const shown = useCastStart(
     {

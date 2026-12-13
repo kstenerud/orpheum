@@ -170,7 +170,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     // Named Subtitles, its choice named in its menu, as the player's (the owner, 2026-11-23).
     expect(opener()?.getAttribute("aria-label")).toBe("Subtitles");
     const shown = (): string[] =>
-      [...page.querySelectorAll('dialog .list-box [role="button"]')]
+      [...page.querySelectorAll("dialog .list-box .list-box__option")]
         .filter((b) => b.closest("[hidden]") === null)
         .map((b) => b.textContent);
     await click(opener());

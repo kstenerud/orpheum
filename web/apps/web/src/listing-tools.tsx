@@ -2,6 +2,7 @@
 
 import "./listing-tools.css";
 
+import { Cluster } from "./layout.tsx";
 import { useRef, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -25,10 +26,15 @@ import {
 /**
  * A listing page's tools, at the right of its top line beside its name (the owner, 2026-10-30): its
  * Sort and filter and, on one library's page, its view and its configure; the page gives them in
- * that order left to right.
+ * that order left to right, a step of space between them (Cluster), so one's focus ring clears the
+ * next (the owner, 2026-12-13).
  */
 export function ListingTools(props: { readonly children: ReactNode }): JSX.Element {
-  return <div className="listing-tools icon-tray">{props.children}</div>;
+  return (
+    <div className="listing-tools">
+      <Cluster space="3">{props.children}</Cluster>
+    </div>
+  );
 }
 
 /** A list's criteria's few words (criteriaSummary), the chosen genre named once its name is read. */

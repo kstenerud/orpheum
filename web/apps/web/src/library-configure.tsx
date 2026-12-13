@@ -53,7 +53,6 @@ export function LibraryConfigure(props: { readonly library: LibraryBody }): JSX.
           onClose={close}
         >
           <LibraryChoices library={props.library} />
-          <h2>{t("magnification.heading")}</h2>
           <MagnificationSetting />
           <ManageThisLibrary libraryId={props.library.id} />
         </ModalDialog>

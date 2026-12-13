@@ -2804,15 +2804,22 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   `content-visibility: auto` was skipping (4.4 s). It follows focus landing on a `<button>` by a
   key, not on a link: the banner's Home to Films to Series links took 44–51 ms a move, Series to
   its Libraries `<button>` 322 ms, and the same place as a `<div role="button" tabindex>` 47 ms.
-  Which part of Silk does it is unverified (a form control's focus is what autofill watches);
-  `focus()` from script alone was quick. No report of it was found online.
+  `focus()` from script alone was quick. No report of it was found online. The part of Chromium
+  that does it is, as far as its code today shows (Silk 138's own build is not ours to read),
+  `FocusController::NextFocusableElementForIme` (`focus_controller.cc`), which
+  answers, for the keyboard's Next and Previous, whether a form field follows or precedes the one
+  focused: from a form control, and from nothing else, it walks up to 50 focusable elements each
+  way, updating style and layout at each; its own comment says a far neighbour is "signalling CPU
+  load". A text field put right after Films' tools ended the forward walk at once, and the move
+  onto the gear fell from 325 ms to 194 ms (2026-12-13).
 - **What we do:** every button a key moves onto over a long list is a button by role, not a
   `<button>`, drawn by the one `ButtonByRole` (`web/apps/web/src/button-by-role.tsx`): the
   alphabet rail's letters, every pop-up's opener (the banner's Libraries and menu, Sort and filter,
   the player's menus) and its choices, the chips' Unwatched and Clear, and the blank posters of a
   list still being drawn. With the rail's so, the first move onto it took 107 ms and the next
-  44–47 ms. The banner's status tray (Cast, Watch Together) and the player's icon buttons are still
-  `<button>`s (`icon-button.tsx`), moved to less often.
+  44–47 ms. Every icon button is one too (`icon-button.tsx`, since 2026-12-13): the gear of a page
+  of posters was a `<button>`, and each move onto it over Films' 335 posters took 330 ms, the first
+  600–800 ms (the owner: "Navigating to the gear icon in a library is EXTREMELY slow").
 - **Evidence:** **[measured]** 2026-11-12, staging's Films on the testing Fire TV over Silk's
   DevTools: key-to-next-task times from a `keydown` logger, a Tracing capture of the 5.9 s key
   (`Document::UpdateStyleAndLayout` ×12,817, `ScrollAnchor::Adjust` in each skipped poster's

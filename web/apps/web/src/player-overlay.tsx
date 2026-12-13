@@ -111,7 +111,7 @@ function OverlayOver(props: {
   readonly rows: (over: OverlayGiven) => ReactNode;
 }): JSX.Element {
   const overlayRef = useRef<HTMLDivElement>(null);
-  const playRef = useRef<HTMLButtonElement>(null);
+  const playRef = useRef<HTMLDivElement>(null);
   const scrubRef = useRef<HTMLInputElement>(null);
   const buttonsRef = useRef<HTMLDivElement>(null);
   const convenienceRef = useRef<HTMLDivElement>(null);

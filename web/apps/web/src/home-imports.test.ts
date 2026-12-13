@@ -388,15 +388,19 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // And 2026-12-13 again, the client's entry 290 to 291 kB and the page that plays 678 to 679 kB: Home's
 // gear and its dialog of the device's magnification (magnification-setting.tsx, D694), which Home
 // draws, so the entry carries its stepper and its dialog.
+//
+// And 2026-12-13 a third time, the entry 291 to 292 kB and the page that plays 679 to 680 kB: every
+// icon button a button by role (icon-button.tsx), which says in script what a `<button>` gave it
+// (its disabled, its focus order), and the layout parts (layout.tsx) the entry now draws its rows by.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 291,
+  "apps/web/src/client-main.tsx": 292,
   /** Every other page that plays nothing. */
   other: 355,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 679,
+  playing: 680,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

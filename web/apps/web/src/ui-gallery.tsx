@@ -700,7 +700,7 @@ function useGalleryVoice(): VoiceInUse {
 function GalleryOverlayRows(): JSX.Element {
   const voice = useGalleryVoice();
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const playRef = useRef<HTMLButtonElement | null>(null);
+  const playRef = useRef<HTMLDivElement | null>(null);
   const scrubRef = useRef<HTMLInputElement | null>(null);
   const buttonsRef = useRef<HTMLDivElement | null>(null);
   const areaRef = useRef<HTMLDivElement | null>(null);

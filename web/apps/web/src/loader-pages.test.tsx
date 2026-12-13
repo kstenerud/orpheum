@@ -251,13 +251,15 @@ describe("the loader at its own origin (D308)", () => {
       startAtLoaderOrigin(loaderAt({ search: "?households=" }, storage, [])) ?? <p>nothing</p>,
     );
     const page = mounted.container;
-    const forget = page.querySelector<HTMLButtonElement>('button[aria-label="Forget nas"]');
+    const forget = page.querySelector<HTMLButtonElement>(
+      ':is(button, [role=button])[aria-label="Forget nas"]',
+    );
     expect(forget?.className).toBe("irreversible-outline");
     await click(forget);
     expect(page.textContent).toContain("This browser will forget nas.");
     await click(buttonWithText(page, "Cancel"));
     expect(households(storage)).toHaveLength(1);
-    await click(page.querySelector('button[aria-label="Forget nas"]'));
+    await click(page.querySelector(':is(button, [role=button])[aria-label="Forget nas"]'));
     await click(buttonWithText(page, "Forget it"));
     expect(households(storage)).toEqual([]);
     expect(page.querySelectorAll(".loader-households li")).toHaveLength(0);

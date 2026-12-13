@@ -145,8 +145,12 @@ describe("a page's arrival", () => {
     await expect.poll(() => server.openedCount()).toBeGreaterThan(0);
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1, 2, 3], inFrontDeviceIds: [1, 2, 3] });
-    await expect.poll(() => isDrawn('button[aria-label="Cast to a device"]')).toBe(true);
-    document.querySelector<HTMLElement>('button[aria-label="Cast to a device"]')?.focus();
+    await expect
+      .poll(() => isDrawn(':is(button, [role=button])[aria-label="Cast to a device"]'))
+      .toBe(true);
+    document
+      .querySelector<HTMLElement>(':is(button, [role=button])[aria-label="Cast to a device"]')
+      ?.focus();
     await userEvent.keyboard("{Enter}");
     await expect.poll(() => isDrawn("dialog")).toBe(true);
     // The devices are listed once the live connection says what this device casts: nothing.

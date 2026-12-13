@@ -223,7 +223,9 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     const asked = vi.fn(() => Promise.resolve());
     stage.requestFullscreen = asked;
     act(() => {
-      bar()?.querySelector<HTMLButtonElement>('button[aria-label="Full screen"]')?.click();
+      bar()
+        ?.querySelector<HTMLButtonElement>(':is(button, [role=button])[aria-label="Full screen"]')
+        ?.click();
     });
     expect(asked).toHaveBeenCalledOnce();
   });
@@ -422,7 +424,9 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
       setFillsWindow(stage, false);
     });
     expect([...stage.children]).toEqual([video]);
-    expect(document.activeElement).toBe(bar()?.querySelector('button[aria-label="Pause"]'));
+    expect(document.activeElement).toBe(
+      bar()?.querySelector(':is(button, [role=button])[aria-label="Pause"]'),
+    );
   });
 
   /** The player's word that it stepped over the film from fromMs to toMs (skip-unmade.ts). */
@@ -504,7 +508,9 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
   it("takes Down on the film into the bar, to play, and leaves Down elsewhere to the page", async () => {
     const { video, videoRef } = stagedVideo(() => false);
     await drawn(video, videoRef);
-    const playButton = bar()?.querySelector<HTMLButtonElement>('button[aria-label="Play"]');
+    const playButton = bar()?.querySelector<HTMLButtonElement>(
+      ':is(button, [role=button])[aria-label="Play"]',
+    );
     act(() => {
       video.focus();
     });

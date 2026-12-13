@@ -38,7 +38,9 @@ const castingAsLastHeard = "Casting to Fire TV, ready, as last heard: reconnecti
 
 /** The tray's Cast sign: its name and its look, lit (blue), faint (as last heard), or plain. */
 function castSign(): { readonly name: string | null; readonly look: string } {
-  const button = mounted?.container.querySelector(".status-tray button:last-of-type");
+  const button = [
+    ...(mounted?.container.querySelectorAll(".status-tray :is(button, [role=button])") ?? []),
+  ].at(-1);
   const classes = button?.classList;
   let look = "plain";
   if (classes?.contains("icon-button--as-last-heard") === true) {

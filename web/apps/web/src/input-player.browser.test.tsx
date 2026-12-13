@@ -35,7 +35,7 @@ import {
 
 /** The screens the walks are made at: a Fire TV's page in Silk, and a desktop's window. */
 /** The full-screen button, found by its name as a viewer finds it (it takes no class of its own). */
-const FULL_SCREEN = 'button:is([aria-label="Full screen"], [aria-label="Leave full screen"])';
+const FULL_SCREEN = '[role]:is([aria-label="Full screen"], [aria-label="Leave full screen"])';
 
 const screens = [
   { name: "a Fire TV's page in Silk", width: 960, height: 480 },
@@ -558,7 +558,7 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
     await expect.poll(() => document.activeElement).toBe(scrub);
     const playButton = (): Element | null =>
       document.querySelector(
-        ".player-overlay__buttons button:is([aria-label='Play'], [aria-label='Pause'])",
+        ".player-overlay__buttons [role=button]:is([aria-label='Play'], [aria-label='Pause'])",
       );
     await press("{Enter}");
     expect(isPaused).toBe(true);

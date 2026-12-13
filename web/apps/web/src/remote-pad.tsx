@@ -124,7 +124,7 @@ export function RemotePad(props: {
   readonly isDisabled: boolean;
   /** Whether the volume's row takes no press, as isDisabled where unsaid; a cast's start leaves it usable (D569 §2). */
   readonly isSoundDisabled?: boolean | undefined;
-  readonly playRef?: RefObject<HTMLButtonElement | null> | undefined;
+  readonly playRef?: RefObject<HTMLDivElement | null> | undefined;
 }): JSX.Element {
   const { source, moves, shown, sound, isDisabled } = props;
   return (
@@ -194,7 +194,7 @@ function PlayRow(props: {
   readonly canSeek: boolean;
   readonly canPlay: boolean;
   readonly isDisabled: boolean;
-  readonly playRef: RefObject<HTMLButtonElement | null> | undefined;
+  readonly playRef: RefObject<HTMLDivElement | null> | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const { source, canSeek, isDisabled } = props;
@@ -289,9 +289,9 @@ function PadButton(props: {
   readonly icon: ReactNode;
   readonly isDisabled: boolean;
   readonly isPressed?: boolean;
-  readonly buttonRef?: RefObject<HTMLButtonElement | null> | undefined;
-  readonly onPress: (event: MouseEvent<HTMLButtonElement>) => void;
-  readonly onPointerDown?: (event: PointerEvent<HTMLButtonElement>) => void;
+  readonly buttonRef?: RefObject<HTMLDivElement | null> | undefined;
+  readonly onPress: (event: MouseEvent<HTMLDivElement>) => void;
+  readonly onPointerDown?: (event: PointerEvent<HTMLDivElement>) => void;
 }): JSX.Element {
   const { buttonRef, size, label, icon, isPressed, isDisabled, onPress, onPointerDown } = props;
   return (

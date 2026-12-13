@@ -96,7 +96,8 @@ describe("a finger's taps on the full-screen overlay's picture (D415)", () => {
 
   it("leaves a tap on a control to the control", async () => {
     await drawnOver(pausedVideo());
-    const button = mounted?.container.querySelector(".player-overlay button") ?? undefined;
+    const button =
+      mounted?.container.querySelector(".player-overlay :is(button, [role=button])") ?? undefined;
     tap(middle, button);
     expect(shown()).toBe("full");
   });

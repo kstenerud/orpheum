@@ -80,8 +80,8 @@ describe("whether the film shows full screen (plans/player-overlay.md §2.1, D40
     act(() => {
       setFillsWindow(stage, true);
     });
-    expect(mounted.container.querySelector("button")?.getAttribute("aria-label")).toBe(
-      "Full screen",
-    );
+    expect(
+      mounted.container.querySelector(":is(button, [role=button])")?.getAttribute("aria-label"),
+    ).toBe("Full screen");
   });
 });

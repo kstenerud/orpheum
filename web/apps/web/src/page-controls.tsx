@@ -80,7 +80,7 @@ export function OverTheFilm(
 export function PageControls(props: FilmParts & ControlsGiven): JSX.Element | null {
   const { offer, moves, ...film } = props;
   const isOver = useHasControlsOverThePicture();
-  const playRef = useRef<HTMLButtonElement>(null);
+  const playRef = useRef<HTMLDivElement>(null);
   usePlayFocusedAsFullScreenEnds(isOver, playRef);
   const skipped = useSkippedStretches(film.videoRef);
   return isOver ? null : (
@@ -106,7 +106,7 @@ function ControlsBar(props: {
   readonly film: FilmParts;
   readonly offer: OfferPiece | undefined;
   readonly moves: SequenceMoves | undefined;
-  readonly playRef: RefObject<HTMLButtonElement | null>;
+  readonly playRef: RefObject<HTMLDivElement | null>;
   /** The stretches the player stepped over in this viewing, told by a sign in the bar. */
   readonly skipped: readonly SkippedStretch[];
 }): JSX.Element {

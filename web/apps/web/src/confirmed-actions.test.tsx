@@ -332,7 +332,9 @@ it("stops a running job only when asked again, its work lost (ui.md rule 8)", as
       />,
     ),
   );
-  const stop = mounted.container.querySelector<HTMLElement>('button[aria-label="Stop Backing up"]');
+  const stop = mounted.container.querySelector<HTMLElement>(
+    ':is(button, [role=button])[aria-label="Stop Backing up"]',
+  );
   expect(stop?.className).toBe("irreversible-outline");
   await click(stop);
   expect(stopped).toEqual([]);
@@ -422,7 +424,7 @@ it("returns a setting to its default only when its row's Use the default is conf
     ),
   );
   const useDefault = mounted.container.querySelector<HTMLElement>(
-    'button[aria-label="Use the default for Refresh details from TMDB after (days)"]',
+    '[aria-label="Use the default for Refresh details from TMDB after (days)"]',
   );
   expect(useDefault?.className).not.toContain("irreversible");
   await click(useDefault);

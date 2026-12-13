@@ -18,7 +18,7 @@
 
 /* A hover is a pointer's, as base.css's. */
 @media (hover: hover) {
-  .icon-button:hover:not(:disabled, [aria-disabled="true"]) {
+  .icon-button:hover:not([aria-disabled="true"]) {
     background: var(--color-surface-raised);
   }
 }
@@ -35,7 +35,7 @@
 }
 
 .icon-button--over-video,
-.icon-button--over-video:hover:not(:disabled) {
+.icon-button--over-video:hover:not([aria-disabled="true"]) {
   border-radius: var(--radius-pill);
   background: var(--color-video-control);
   color: var(--color-on-video);
@@ -43,7 +43,7 @@
 
 /* On a card over a film (the up-next offer's ×): the card's ground, not the film's control ground. */
 .icon-button--over-video.icon-button--on-card,
-.icon-button--over-video.icon-button--on-card:hover:not(:disabled) {
+.icon-button--over-video.icon-button--on-card:hover:not([aria-disabled="true"]) {
   background: var(--color-video-card);
 }
 

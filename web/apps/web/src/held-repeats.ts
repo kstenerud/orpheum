@@ -19,8 +19,8 @@ const heldRepeatsEveryMs = 300;
  * that repeated is its end, not one press more; a keyboard's click (detail 0) is always a press.
  */
 export function useHeldRepeats(press: () => void): {
-  readonly onPress: (event: MouseEvent<HTMLButtonElement>) => void;
-  readonly onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
+  readonly onPress: (event: MouseEvent<HTMLDivElement>) => void;
+  readonly onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
 } {
   const pressRef = useLatest(press);
   const stopRef = useRef<(() => void) | undefined>(undefined);

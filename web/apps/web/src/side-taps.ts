@@ -49,11 +49,11 @@ export function useSideTapsOf(
   isForward: boolean,
   onMove: () => void,
 ): {
-  readonly buttonRef: RefObject<HTMLButtonElement | null>;
-  readonly onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  readonly buttonRef: RefObject<HTMLDivElement | null>;
+  readonly onClick: (event: MouseEvent<HTMLDivElement>) => void;
 } {
   const sideTaps = use(SideTapsContext);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const buttonRef = useRef<HTMLDivElement>(null);
   const [touches] = useState(() => new TouchClock());
   const runRef = useRef<TapRun | undefined>(undefined);
   const waitRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -69,7 +69,7 @@ export function useSideTapsOf(
       }
     };
   }, [touches]);
-  const onClick = (event: MouseEvent<HTMLButtonElement>): void => {
+  const onClick = (event: MouseEvent<HTMLDivElement>): void => {
     if (sideTaps === undefined || !touches.isATouchsClick(event.nativeEvent)) {
       onMove();
       return;

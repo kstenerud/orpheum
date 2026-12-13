@@ -102,7 +102,11 @@ async function configured(
       ),
     ),
   );
-  await click(mounted.container.querySelector<HTMLButtonElement>('button[aria-label="Configure"]'));
+  await click(
+    mounted.container.querySelector<HTMLButtonElement>(
+      ':is(button, [role=button])[aria-label="Configure"]',
+    ),
+  );
   await settleUntil(
     () => mounted?.container.querySelector('dialog input[type="checkbox"]') !== null,
   );
@@ -137,7 +141,9 @@ describe("a library's Configure (the owner, 2026-10-27; D349 §8, D366 §5)", ()
 
   it("sets this device's magnification too, as every page of posters' gear does (D694 §3)", async () => {
     const page = await configured(library(1, "Films", "film"));
-    await click(page.querySelector<HTMLElement>('dialog button[aria-label="5% smaller"]'));
+    await click(
+      page.querySelector<HTMLElement>('dialog :is(button, [role=button])[aria-label="5% smaller"]'),
+    );
     expect(document.documentElement.style.fontSize).toBe("95%");
     localStorage.clear();
     document.documentElement.style.fontSize = "";
@@ -215,7 +221,9 @@ describe("a library's Configure (the owner, 2026-10-27; D349 §8, D366 §5)", ()
     });
     await fire(box, back);
     expect(page.querySelector("dialog")).toBeNull();
-    await click(page.querySelector<HTMLButtonElement>('button[aria-label="Configure"]'));
+    await click(
+      page.querySelector<HTMLButtonElement>(':is(button, [role=button])[aria-label="Configure"]'),
+    );
     await settleUntil(() => page.querySelector("dialog") !== null);
     await fire(page.querySelector("dialog"), new Event("cancel", { cancelable: true }));
     expect(page.querySelector("dialog")).toBeNull();

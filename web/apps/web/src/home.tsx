@@ -2,6 +2,7 @@
 
 import "./home.css";
 
+import { Cluster } from "./layout.tsx";
 import { use, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -40,12 +41,12 @@ export function Home(): JSX.Element {
   return (
     <section className="home" aria-labelledby="home-heading">
       <div className="home__bar" data-focus-container="">
-        <h1 id="home-heading" className="home__heading">
-          {t("home.heading")}
-        </h1>
-        <div className="home__tools icon-tray">
+        <Cluster space="4">
+          <h1 id="home-heading" className="home__heading">
+            {t("home.heading")}
+          </h1>
           <MagnificationButton />
-        </div>
+        </Cluster>
       </div>
       <NoLibrariesYet />
       {home.state === "loading" && rowsShownBefore.length > 0 ? (

@@ -95,7 +95,7 @@ const hostedSession = {
  */
 function sign(label: string): { readonly isOn: boolean; readonly href: string | null } | undefined {
   const found = mounted?.container.querySelector(
-    `.status-tray a[aria-label="${label}"], .status-tray button[aria-label="${label}"]`,
+    `.status-tray a[aria-label="${label}"], .status-tray [role=button][aria-label="${label}"]`,
   );
   return found === null || found === undefined
     ? undefined
@@ -121,7 +121,7 @@ it("always shows Cast's sign, white, a button that opens its dialog, and Watch T
 /** Presses the tray's sign named label and waits for its dialog's code to load and open. */
 async function openDialogOf(label: string): Promise<HTMLDialogElement> {
   const button = mounted?.container.querySelector<HTMLButtonElement>(
-    `.status-tray button[aria-label="${label}"]`,
+    `.status-tray [role=button][aria-label="${label}"]`,
   );
   await act(async () => {
     button?.click();
@@ -187,7 +187,7 @@ it("has Cast's sign over the film open its dialog in the player, telling the ove
   await server.accept();
   await server.say({ type: "sending" });
   const button = mounted.container.querySelector<HTMLButtonElement>(
-    '.player-overlay button[aria-label="Cast to a device"]',
+    '.player-overlay [role=button][aria-label="Cast to a device"]',
   );
   expect(button?.classList.contains("icon-button--over-video")).toBe(true);
   await act(async () => {
@@ -244,7 +244,7 @@ it("loads Cast's and Watch Together's dialogs' code ahead once the page has show
   for (const label of ["Cast to a device", "Watch Together"]) {
     act(() => {
       mounted?.container
-        .querySelector<HTMLButtonElement>(`.status-tray button[aria-label="${label}"]`)
+        .querySelector<HTMLButtonElement>(`.status-tray [role=button][aria-label="${label}"]`)
         ?.click();
     });
     expect(document.querySelector("dialog[open]")).not.toBeNull();
@@ -423,7 +423,7 @@ it("turns Cast's sign blue while this device casts, naming the receiver and what
   await act(async () => {
     mounted?.container
       .querySelector<HTMLButtonElement>(
-        '.status-tray button[aria-label="Casting Metropolis to Fire TV"]',
+        '.status-tray [role=button][aria-label="Casting Metropolis to Fire TV"]',
       )
       ?.click();
     await Promise.resolve();

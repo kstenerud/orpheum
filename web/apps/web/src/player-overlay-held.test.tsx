@@ -135,7 +135,7 @@ describe("a finger on the full-screen overlay just shown", () => {
   /** The overlay's Forward button, which steps the film 10 s on. */
   function forward(): HTMLButtonElement {
     const button = mounted?.container.querySelector<HTMLButtonElement>(
-      '.player-overlay button[aria-label="Forward 10 s"]',
+      '.player-overlay :is(button, [role=button])[aria-label="Forward 10 s"]',
     );
     if (button === null || button === undefined) {
       throw new Error("no Forward button");

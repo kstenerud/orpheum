@@ -218,7 +218,7 @@ test(
       // The host leaves the film for home; its blue sign in the tray opens Watch Together's dialog
       // over the page, never a page of its own (D384 §2).
       await host.goto(new URL("/", host.url()).href);
-      const sign = host.locator(".status-tray button[aria-label^='Watch Together']");
+      const sign = host.locator(".status-tray [role=button][aria-label^='Watch Together']");
       await expect(sign).toHaveClass(/icon-button--running/u);
       await sign.click();
       await expect(host.locator("video")).toHaveCount(0);

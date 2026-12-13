@@ -75,7 +75,7 @@ async function setHidden(page: Page, isHidden: boolean): Promise<void> {
  */
 function castSign(page: Page): ReturnType<Page["locator"]> {
   return page.locator(
-    ".status-tray button[aria-label='Cast to a device'], .status-tray button[aria-label^='Casting']",
+    ".status-tray [role=button][aria-label='Cast to a device'], .status-tray [role=button][aria-label^='Casting']",
   );
 }
 

@@ -126,7 +126,9 @@ function trailUp(): HTMLElement {
 
 /** The button named label. */
 function button(label: string): HTMLElement {
-  const found = document.querySelector<HTMLElement>(`main button[aria-label="${label}"]`);
+  const found = document.querySelector<HTMLElement>(
+    `main :is(button, [role=button])[aria-label="${label}"]`,
+  );
   if (found === null) {
     throw new Error(`no button ${label}`);
   }
@@ -276,7 +278,7 @@ describe("a changed setting's Use the default (the owner, 2026-11-23, revamp que
   /** The row's Use the default, where it shows. */
   function shownDefaultButton(): HTMLElement | null {
     return document.querySelector<HTMLElement>(
-      'main button[aria-label="Use the default for Time zone"]',
+      'main :is(button, [role=button])[aria-label="Use the default for Time zone"]',
     );
   }
 
@@ -322,7 +324,9 @@ describe("a changed setting's Use the default (the owner, 2026-11-23, revamp que
       await expect.poll(shownDefaultButton).not.toBeNull();
       // Beside the changed setting alone, inside the page's width.
       expect(
-        document.querySelectorAll('main button[aria-label^="Use the default for"]'),
+        document.querySelectorAll(
+          'main :is(button, [role=button])[aria-label^="Use the default for"]',
+        ),
       ).toHaveLength(1);
       const box = defaultButton().getBoundingClientRect();
       expect(box.right).toBeLessThanOrEqual(width);

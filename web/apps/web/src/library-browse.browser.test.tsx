@@ -75,14 +75,16 @@ describe("the Libraries page's bar in a real browser", () => {
 
   // The owner, 2026-10-30: a listing's sort, search and configure as icons, in a tray as the
   // banner's ("Icon trays should ideally share the same code").
-  it("lays a listing's tools out as an icon tray: one row, side by side, the sort a borderless icon", async () => {
+  it("lays a listing's tools out in one row, a gap apart, the sort a borderless icon", async () => {
     await page.viewport(1440, 1000);
     walking = await mountApp(walkServices(oneLibrary, "/browse?library=1"));
     await expect.poll(() => isDrawn(".listing-tools .list-criteria__button")).toBe(true);
     const tools = [...document.querySelectorAll('.listing-tools :is(button, [role="button"])')];
     const buttons = tools.map((button) => button.getBoundingClientRect());
     expect(buttons.length).toBeGreaterThan(1);
-    const fingertip = 2.75 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const rootSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const fingertip = 2.75 * rootSize;
+    const gap = 0.75 * rootSize;
     for (const [index, box] of buttons.entries()) {
       expect(box.top, `tool ${String(index)}`).toBeCloseTo(buttons[0]?.top ?? 0, 0);
       // An icon is a fingertip square; the Sort and filter is as wide as its summary (D417), and
@@ -92,8 +94,9 @@ describe("the Libraries page's bar in a real browser", () => {
       }
       expect(box.height, `tool ${String(index)}`).toBeCloseTo(fingertip, 0);
       if (index > 0) {
+        // A Cluster's gap apart (listing-tools.tsx), which a focus ring clears (the owner, 2026-12-13).
         expect(box.left - (buttons[index - 1]?.right ?? 0), `tool ${String(index)}`).toBeCloseTo(
-          0,
+          gap,
           0,
         );
       }

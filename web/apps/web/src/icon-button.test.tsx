@@ -18,12 +18,12 @@ import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
 describe("an icon button (D369 §1)", () => {
-  it("is a button named by its label, drawing its icon by Icon, over a film round", () => {
+  it("is a button by role named by its label, drawing its icon by Icon, over a film round", () => {
     const markup = renderToStaticMarkup(
       <IconButton label="Play" icon={<PlayIcon />} onClick={() => undefined} isOverVideo />,
     );
     expect(markup).toMatch(
-      /^<button type="button" class="icon-button icon-button--over-video" aria-label="Play"><svg class="icon player-icons__icon"/u,
+      /^<div class="icon-button icon-button--over-video" aria-label="Play" role="button" tabindex="0"><svg class="icon player-icons__icon"/u,
     );
   });
 
@@ -91,7 +91,7 @@ describe("the player's buttons, icons in place of characters a television's font
         </CastSignOverTheFilmContext>,
       ),
     );
-    const buttons = [...mounted.container.querySelectorAll("button")];
+    const buttons = [...mounted.container.querySelectorAll(":is(button, [role=button])")];
     vi.restoreAllMocks();
     stage.remove();
     expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([

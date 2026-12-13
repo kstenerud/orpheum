@@ -341,7 +341,9 @@ describe("a setting's control (D538 §1, the owner, 2026-11-22)", () => {
         "Use the default for End an idle Watch Together session after (hours)",
       ),
     ).toBeUndefined();
-    expect(container.querySelectorAll('button[aria-label^="Use the default for"]')).toHaveLength(1);
+    expect(
+      container.querySelectorAll(':is(button, [role=button])[aria-label^="Use the default for"]'),
+    ).toHaveLength(1);
   });
 
   it("is a Stepper for every whole number whose bounds the server sends, however far apart", () => {

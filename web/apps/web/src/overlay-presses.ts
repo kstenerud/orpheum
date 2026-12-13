@@ -24,7 +24,7 @@ import { noteSteppedElsewhere } from "./timeline-stepped.ts";
  */
 export interface OverlayRefs {
   readonly overlayRef: RefObject<HTMLDivElement | null>;
-  readonly playRef: RefObject<HTMLButtonElement | null>;
+  readonly playRef: RefObject<HTMLDivElement | null>;
   readonly scrubRef: RefObject<HTMLInputElement | null>;
   readonly buttonsRef: RefObject<HTMLDivElement | null>;
   readonly videoRef: RefObject<HTMLVideoElement | null>;
@@ -184,7 +184,7 @@ function useMenuLeftAtFullScreenFocusesScrub(
  * plays the film, so whether the film was paused reads true; focus moves once the click is through.
  */
 function usePlayingLeavesPlay(
-  playRef: RefObject<HTMLButtonElement | null>,
+  playRef: RefObject<HTMLDivElement | null>,
   stageNow: () => PlayerStage | undefined,
   isTv: boolean,
 ): void {

@@ -85,7 +85,7 @@ function TogetherSign(props: {
   const { t } = useTranslation();
   usePrefetchedHostedDetails();
   const isOn = props.isHosting || props.isViewing;
-  const openerRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLDivElement>(null);
   return (
     <>
       <IconButton
@@ -120,7 +120,7 @@ function CastSign(props: {
   readonly sending: CastSending | undefined;
   readonly receiving: CastToReceive | undefined;
 }): JSX.Element {
-  const openerRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLDivElement>(null);
   const toTheRemote = useToTheRemote(props.sending);
   return (
     <>
@@ -177,7 +177,7 @@ export function CastSignOverTheFilm(props: {
 }): JSX.Element {
   const { sending, receiving } = useLive();
   const [isOpen, setIsOpen] = useState(false);
-  const openerRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLDivElement>(null);
   const { onOpenChange } = props;
   const openOrClose = (isNowOpen: boolean): void => {
     setIsOpen(isNowOpen);
@@ -219,7 +219,7 @@ export function castSignOverTheFilm(onOpenChange: (isOpen: boolean) => void): JS
  */
 function CastSignButton(props: {
   /** The button, which the dialog over the film grows out of (GrownFromContext). */
-  readonly openerRef?: Ref<HTMLButtonElement> | undefined;
+  readonly openerRef?: Ref<HTMLDivElement> | undefined;
   readonly sending: CastSending | undefined;
   readonly receiving: CastToReceive | undefined;
   readonly isOverVideo: boolean;

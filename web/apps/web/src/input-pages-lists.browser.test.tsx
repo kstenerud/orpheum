@@ -88,7 +88,9 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     sortChooser()?.focus();
     await press("{Enter}");
     await drawn('dialog .list-box [role="button"]');
-    expect(document.querySelector('dialog button[aria-label="Close"]')).toBeNull();
+    expect(
+      document.querySelector('dialog :is(button, [role=button])[aria-label="Close"]'),
+    ).toBeNull();
     await press("{Escape}");
     await expect.poll(() => document.querySelectorAll("dialog")).toHaveLength(1);
     await press("{Escape}");

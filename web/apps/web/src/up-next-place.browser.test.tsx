@@ -202,7 +202,9 @@ describe("Up next over a television's film", () => {
     await press("{ArrowUp}");
     await expect.poll(shown).toBe("full");
     document
-      .querySelector<HTMLElement>('.player-overlay button[aria-label="Full screen"]')
+      .querySelector<HTMLElement>(
+        '.player-overlay :is(button, [role=button])[aria-label="Full screen"]',
+      )
       ?.focus();
     const walked: string[] = [];
     for (let step = 0; step < 4 && document.activeElement !== upNextPlay(); step += 1) {

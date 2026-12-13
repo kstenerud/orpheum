@@ -97,8 +97,8 @@ describe("the full-screen overlay just shown", () => {
     tapThePicture();
     expect(control("").getAttribute("data-shown")).toBe("full");
     const scrub = control(".player-overlay__scrub input");
-    const forward = control('button[aria-label="Forward 10 s"]');
-    const play = control('button[aria-label="Play"]');
+    const forward = control(':is(button, [role=button])[aria-label="Forward 10 s"]');
+    const play = control(':is(button, [role=button])[aria-label="Play"]');
     expect(isHitAtItsMiddle(scrub)).toBe(false);
     expect(isHitAtItsMiddle(forward)).toBe(false);
     expect(isHitAtItsMiddle(play)).toBe(false);
@@ -126,7 +126,7 @@ describe("the full-screen overlay just shown", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     tapThePicture();
     const scrub = control(".player-overlay__scrub input");
-    const forward = control('button[aria-label="Forward 10 s"]');
+    const forward = control(':is(button, [role=button])[aria-label="Forward 10 s"]');
     // A finger comes down where the scrub bar is drawn, in the hold, on what is there.
     const downOn = hitAtItsMiddle(scrub);
     expect(downOn?.classList.contains(overlayShieldClass)).toBe(true);

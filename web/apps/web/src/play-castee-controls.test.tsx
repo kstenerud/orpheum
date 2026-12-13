@@ -748,7 +748,9 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     const { sockets } = await casting({ "GET /files/4/up-next": [200, catNext] }, heard);
     await sockets.session.say({ type: "group", seq: 4, group: pausedAt(575_000) });
     expect(mounted!.container.textContent).toContain("Play now"); // no count on a remote
-    expect(mounted!.container.querySelectorAll(".offer-card button")).toHaveLength(2);
+    expect(
+      mounted!.container.querySelectorAll(".offer-card :is(button, [role=button])"),
+    ).toHaveLength(2);
     await click(buttonNamed(mounted!.container, "Dismiss"));
     expect(upNextCard(mounted!.container, "Up next: S1E2 · Cat")).toBeUndefined();
     expect(heard.some((each) => each.methodAndPath === "POST /me/casts/9/next")).toBe(false);

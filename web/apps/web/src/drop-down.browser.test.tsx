@@ -145,7 +145,9 @@ describe.each(screens)("a drop-down's list on $name", ({ width, height, isPhone 
     await expect.poll(() => document.querySelector('dialog ul [role="button"]')).not.toBeNull();
     const first = document.querySelector<HTMLElement>('dialog ul [role="button"]');
     await expect.poll(() => document.activeElement).toBe(first);
-    expect(document.querySelector('dialog button[aria-label="Close"]')).toBeNull();
+    expect(
+      document.querySelector('dialog :is(button, [role=button])[aria-label="Close"]'),
+    ).toBeNull();
     const [ringed, list] = [ringedBoxOf(first), boxOf(document.querySelector("dialog"))];
     expect(ringed.top).toBeGreaterThanOrEqual(list.top - roundingPx);
     expect(ringed.bottom).toBeLessThanOrEqual(list.bottom + roundingPx);

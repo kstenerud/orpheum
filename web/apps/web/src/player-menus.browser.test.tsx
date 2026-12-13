@@ -60,9 +60,9 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
     const controls = popUp?.querySelector(".player-controls__sound") ?? null;
     const [slider, mute] = [
       controls?.querySelector(".volume-range") ?? null,
-      controls?.querySelector("button") ?? null,
+      controls?.querySelector(":is(button, [role=button])") ?? null,
     ];
-    expect(popUp?.querySelector('button[aria-label="Close"]')).toBeNull();
+    expect(popUp?.querySelector(':is(button, [role=button])[aria-label="Close"]')).toBeNull();
     // The pop-up no wider than what it holds, and that no wider than the slider standing upright or
     // mute under it.
     expect(boxOf(popUp).width).toBeLessThanOrEqual(

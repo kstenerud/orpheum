@@ -140,7 +140,7 @@ export function isPressKeepersPause(video: HTMLVideoElement): boolean {
 export function useStartRefused(
   refs: {
     readonly videoRef: RefObject<HTMLVideoElement | null>;
-    readonly playRef: RefObject<HTMLButtonElement | null>;
+    readonly playRef: RefObject<HTMLDivElement | null>;
   },
   onRefused: () => void,
 ): boolean {

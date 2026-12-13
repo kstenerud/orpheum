@@ -62,7 +62,7 @@ async function drawn(
  */
 function expectPlacesLikeTheTray(container: Element): void {
   const sign = container.querySelector(
-    ".app-shell__end .status-tray button.icon-button:not(.icon-button--running)",
+    ".app-shell__end .status-tray .icon-button:not(.icon-button--running)",
   );
   const centreOf = (element: Element | null | undefined): number =>
     boxOf(element).top + boxOf(element).height / 2;
@@ -250,7 +250,7 @@ describe("the shell, laid out by a real browser", () => {
     );
     await drawn(shell, ({ container }) => {
       const offs = container.querySelectorAll(
-        ".app-shell__end .status-tray button.icon-button:not(.icon-button--running) svg",
+        ".app-shell__end .status-tray .icon-button:not(.icon-button--running) svg",
       );
       expect(offs.length).toBeGreaterThan(0);
       for (const icon of offs) {
@@ -291,7 +291,7 @@ describe("the shell, laid out by a real browser", () => {
       const icons = [
         ...container.querySelectorAll(".app-shell__watching a.app-shell__place-icon"),
         container.querySelector(
-          ".app-shell__end .status-tray button.icon-button:not(.icon-button--running)",
+          ".app-shell__end .status-tray .icon-button:not(.icon-button--running)",
         ),
         container.querySelector(".app-shell__end .app-shell__menu-button"),
       ];
@@ -596,7 +596,7 @@ describe("the shell, laid out by a real browser", () => {
       const places = [...menu.querySelectorAll<HTMLElement>('ul a, ul button, ul [role="button"]')];
       expect(places.at(-1)?.textContent).toBe("Sign out");
       // A pop-up, no Close of its own (the owner, 2026-11-02; D408 §2).
-      expect(menu.querySelector('button[aria-label="Close"]')).toBeNull();
+      expect(menu.querySelector(':is(button, [role=button])[aria-label="Close"]')).toBeNull();
       for (const place of places) {
         place.focus();
         const box = boxOf(place);

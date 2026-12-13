@@ -204,12 +204,12 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     await settleUntil(
       () =>
         mounted.container.querySelector(
-          '.status-tray button[aria-label="Watch Together is on: its controls"]',
+          '.status-tray :is(button, [role=button])[aria-label="Watch Together is on: its controls"]',
         ) !== null,
     );
     await click(
       mounted.container.querySelector(
-        '.status-tray button[aria-label="Watch Together is on: its controls"]',
+        '.status-tray :is(button, [role=button])[aria-label="Watch Together is on: its controls"]',
       ),
     );
     await settleUntil(() => sockets.session.openedCount() > 0);
@@ -232,7 +232,8 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     });
     const mounted = await mount(withServices(<App />, services));
     await sockets.live.accept();
-    const sign = '.status-tray button[aria-label="Watch Together is on: its controls"]';
+    const sign =
+      '.status-tray :is(button, [role=button])[aria-label="Watch Together is on: its controls"]';
     await settleUntil(() => mounted.container.querySelector(sign) !== null);
     await click(mounted.container.querySelector(sign));
     await settleUntil(() => sockets.session.openedCount() > 0);
@@ -255,7 +256,8 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     const { services, sockets } = signedInGuest("/about");
     const mounted = await mount(withServices(<App />, services));
     await sockets.live.accept();
-    const sign = '.status-tray button[aria-label="Watch Together is on: its controls"]';
+    const sign =
+      '.status-tray :is(button, [role=button])[aria-label="Watch Together is on: its controls"]';
     await settleUntil(() => mounted.container.querySelector(sign) !== null);
     await click(mounted.container.querySelector(sign));
     await settleUntil(() => sockets.session.openedCount() > 0);
