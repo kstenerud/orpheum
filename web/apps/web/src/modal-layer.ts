@@ -143,13 +143,9 @@ function useHistoryBackCloses(toldRef: RefObject<ModalLayerTold>): void {
   );
 }
 
-/**
- * A field a person types in: not a checkbox, a radio or a button, nor a stepper's field (stepper.tsx),
- * whose − and + set it without typing: focus in it brought a television's on-screen keyboard up over
- * the dialog, which took the remote's every key (a Fire TV's Silk, 2026-12-13, D694).
- */
+/** A field a person types in: not a checkbox, a radio or a button. */
 const firstFieldSelector =
-  'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not(.stepper__field), textarea';
+  'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea';
 
 /** What the modal layer under a dialog or a pop-up is told, read as it closes. */
 export interface ModalLayerTold {

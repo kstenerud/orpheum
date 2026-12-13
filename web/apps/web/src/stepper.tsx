@@ -37,11 +37,6 @@ export interface StepperProps {
   readonly shownIn?: ShownIn | undefined;
   /** Whether a value above zero shows a leading "+", as a subtitle timing's does. */
   readonly isPlusShown?: boolean | undefined;
-  /**
-   * Whether the caption is never shown, only said: where the field's number and its unit already say
-   * all of it (this device's magnification, "85 %").
-   */
-  readonly isCaptionOnlySaid?: boolean | undefined;
 }
 
 /** A field's unit, scale times the value's, shown to fractionDigits places: 1000 and 1 for ms as s. */
@@ -167,14 +162,9 @@ export function Stepper(props: StepperProps): JSX.Element {
           }}
         />
       </fieldset>
-      <Caption id={captionId} isShown={isCaptionShown(props)} text={props.valueText} />
+      <Caption id={captionId} isShown={value !== 0} text={props.valueText} />
     </div>
   );
-}
-
-/** Whether a stepper's caption is shown: not at 0, nor where it is only said. */
-function isCaptionShown(props: StepperProps): boolean {
-  return props.value !== 0 && props.isCaptionOnlySaid !== true;
 }
 
 /** A stepper's caption: an output, said at each change, shown only while isShown. */
