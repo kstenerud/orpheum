@@ -542,15 +542,15 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   `simple` in `src/page-caption.ts`, D616 §3): the WebVTT cue keeps no place, so each cue is found
   in the ASS by its length in centiseconds and its words (`simpleLineKey`), which the subtitle
   offset does not change. A drawing (`\p` above 0) or a Dialogue with an effect of its own is left
-  out; one with `\move(` goes from its first point to its second in jumps at the clock's tenths of
-  a second (`PlacedLine`'s `move`, `src/line-move.ts`, D690); one that changes as it shows
+  out; one with `\move(` goes from its first point to its second in jumps at the clock's steps, a twentieth of
+  a second apart (D693, `PlacedLine`'s `move`, `src/line-move.ts`, D690); one that changes as it shows
   (`\t(`) is drawn as its tags before any transform say, unless the transform takes its alpha to
   or from `&HFF&`, when it blinks on at the start (t1) of a transform that reveals it and off at the
   end (t2) of one that hides it, and is left out if never seen (D654); one that is karaoke
   (`\k`, `\K`, `\kf`, `\ko`) stays still, at the foot or at its place, and lights by syllable (D656
   §2, below); one that fades is drawn from its fade-in's start until its fade-out's end: a `\fad(`
   line its whole time, a `\fade(` line from t1 to t4, left out when that is empty (`SimpleLine`'s
-  `shown`, D654), and inside it fades in steps at whole tenths of a second of the video's time, the
+  `shown`, D654), and inside it fades in steps at whole twentieths of a second of the video's time (D693), the
   one clock everything that moves in a line steps on (`SimpleLine`'s `fade`, `fadeLinesAt` in
   `src/line-fade.ts`, D689): a timer waits for the video's time to reach the next
   blink while such a line is active and the video plays, and a seek, pause, play or change of rate

@@ -101,7 +101,7 @@ function placeOfLineBeside(video: HTMLVideoElement): { left: number; top: number
   };
 }
 
-describe("Simple moves a line in jumps a tenth of a second apart (D690)", () => {
+describe("Simple moves a line in jumps at the clock's steps (D690)", () => {
   it("stands a moving cue at its first point until its move, running one timer to its start", () => {
     vi.useFakeTimers();
     const video = playingVideoOnPage();
@@ -123,8 +123,8 @@ describe("Simple moves a line in jumps a tenth of a second apart (D690)", () => 
     drawPageCaption(video, track, moving);
     video.at(11);
     track.set([cueOf("across")]);
-    // 11.55 s: the step at 11.5 s put it a quarter of the way.
-    play(video, 0.55);
+    // 11.53 s: the step at 11.5 s put it a quarter of the way.
+    play(video, 0.53);
     expect(placeOfLineBeside(video).left).toBeCloseTo(200, 3);
     expect(placeOfLineBeside(video).top).toBeCloseTo(150, 3);
     play(video, 0.5);

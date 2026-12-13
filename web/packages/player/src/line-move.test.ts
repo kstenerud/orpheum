@@ -35,9 +35,9 @@ describe("where a moving line stands (D690)", () => {
     expect(movedAt(place, move, 5)).toStrictEqual({ x: 0.5, y: 0.6, alignment: 7 });
   });
 
-  it("waits for its move's start, steps on the clock's tenths while it moves, and for nothing after", () => {
+  it("waits for its move's start, steps on the clock while it moves, and for nothing after", () => {
     expect(nextMoveOf(move, 10, 10.4)).toBe(11);
-    expect(nextMoveOf(move, 10, 11.23)).toBeCloseTo(11.3, 6);
+    expect(nextMoveOf(move, 10, 11.23)).toBeCloseTo(11.25, 6);
     expect(nextMoveOf(move, 10, 13)).toBeUndefined();
   });
 });

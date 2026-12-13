@@ -63,11 +63,11 @@ describe("fading lines drawn at a moment (D689)", () => {
     return { element: document.createElement("span"), fade: inAndOut, startTime: 10 };
   }
 
-  it("draws a line as much seen as its fade says, and steps on the clock's tenths while it fades", () => {
+  it("draws a line as much seen as its fade says, and steps on the clock while it fades", () => {
     const line = fadingLine();
-    expect(fadeLinesAt([line], 10.23)).toBeCloseTo(10.3, 6);
+    expect(fadeLinesAt([line], 10.23)).toBeCloseTo(10.25, 6);
     expect(line.element.style.opacity).toBe("0.23");
-    expect(fadeLinesAt([line], 10.3)).toBeCloseTo(10.4, 6);
+    expect(fadeLinesAt([line], 10.3)).toBeCloseTo(10.35, 6);
     expect(line.element.style.opacity).toBe("0.3");
   });
 

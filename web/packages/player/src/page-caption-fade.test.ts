@@ -92,7 +92,7 @@ function seenOfLineBeside(video: HTMLVideoElement): number {
   return line instanceof HTMLElement ? Number(line.style.opacity) : Number.NaN;
 }
 
-describe("Simple fades a line in steps of a tenth of a second (D689)", () => {
+describe("Simple fades a line in steps on the clock (D689)", () => {
   it("draws a fading cue not seen at its start, more at each step, wholly once faded in", () => {
     vi.useFakeTimers();
     const video = playingVideoOnPage();
@@ -101,10 +101,10 @@ describe("Simple fades a line in steps of a tenth of a second (D689)", () => {
     video.at(10);
     track.set([cueOf("softly")]);
     expect(seenOfLineBeside(video)).toBe(0);
-    play(video, 0.05);
+    play(video, 0.03);
     // Between two steps it stays as the last step drew it.
     expect(seenOfLineBeside(video)).toBe(0);
-    play(video, 0.06);
+    play(video, 0.08);
     expect(seenOfLineBeside(video)).toBeCloseTo(0.1, 1);
     play(video, 0.4);
     expect(seenOfLineBeside(video)).toBeCloseTo(0.5, 1);
@@ -125,8 +125,8 @@ describe("Simple fades a line in steps of a tenth of a second (D689)", () => {
     play(video, 1.9);
     expect(vi.getTimerCount()).toBe(1);
     expect(seenOfLineBeside(video)).toBe(1);
-    // 13.75 s: the step at 13.7 s drew it, two fifths of its half second's fade-out gone.
-    play(video, 0.35);
+    // 13.73 s: the step at 13.7 s drew it, two fifths of its half second's fade-out gone.
+    play(video, 0.33);
     expect(seenOfLineBeside(video)).toBeCloseTo(0.6, 2);
   });
 
@@ -149,13 +149,13 @@ describe("Simple fades a line in steps of a tenth of a second (D689)", () => {
     vi.useFakeTimers();
     const video = playingVideoOnPage();
     const track = trackOf();
-    // Not seen until a quarter of a second in, then wholly, at once.
+    // Not seen until 0.22 s in, then wholly, at once.
     const fade = {
       before: 0,
       between: 1,
       after: 1,
-      inFrom: 0.25,
-      inUntil: 0.25,
+      inFrom: 0.22,
+      inUntil: 0.22,
       outFrom: 4,
       outUntil: 4,
     };
@@ -167,8 +167,8 @@ describe("Simple fades a line in steps of a tenth of a second (D689)", () => {
     });
     video.at(10);
     track.set([cueOf("softly")]);
-    // 10.28 s: due at 10.25 s, it waits for the step at 10.3 s.
-    play(video, 0.28);
+    // 10.23 s: due at 10.22 s, it waits for the step at 10.25 s.
+    play(video, 0.23);
     expect(seenOfLineBeside(video)).toBe(0);
     play(video, 0.04);
     expect(seenOfLineBeside(video)).toBe(1);
