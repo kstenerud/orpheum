@@ -7454,6 +7454,41 @@ title's and the carried one. Closing it needs a nullable column on `work_play` n
 play was carried from, set by `CarryWatched`, in an appended migration (rule 8). Filed for later by
 the owner's word; nothing built.
 
+## Design cycle next: posters a row in place of a magnification (the owner, 2026-12-13)
+
+The owner, having looked at D696 on staging ("The magnification is working as expected, but now I
+think we should use a slightly different approach"), closed the batch as it is and ordered a design
+cycle (design-cycle.md) "to figure out the sizing limits, and how the text is resized". What the
+owner said, for the cycle to start from:
+
+- **The setting is how many posters a row holds, not a percentage:** "This doesn't need a numeric
+  input, as there likely won't be much range of possibility." The control: "Poster magnification:
+  [-] [+] [Default]".
+- **The limits come partly from the screen:** "Below 60% magnification it gets hard to see the
+  posters. At 135% and you now have 4 posters and only room for 1 row on the TV, and at 200% chrome
+  on my mac looks the same way. I think we'll need to somehow partially base the decision on how big
+  the screen is in pixels."
+- **The text under a poster has a floor:** "the text below 80% becomes difficult to read, so we'll
+  need to set a floor on text sizing."
+
+Open until the cycle answers them: the least and most posters a row by the screen's size; what a
+row of posters on Home, which scrolls sideways, takes from a number of posters a row; the text's
+floor and whether it grows at all; what a kept percentage (D694) becomes. D688's default by the
+kind of device, D694's bounds and D696's factor stand until then.
+
+## Next batch: the buttons of the QR sign-in's confirmation stand too close, and the layout parts lay out every row of controls (the owner, 2026-12-13)
+
+The owner: "on the QR code sign in flow confirmation on the device, the buttons are too close to
+each other. This should also be handled by the layout component automatically, without us having
+to keep hand-tuning the spacing everywhere. There are probably other widget layouts that have this
+problem. This is a fix for next batch."
+
+To build: the confirmation's buttons in a `Cluster` (layout.tsx), and a sweep of every row and
+column of controls that sets its own gap or margin in CSS, each moved onto `Stack` or `Cluster`
+(D695 §3 did the tools of Home and of a listing), with a check that refuses a new hand-set gap
+between controls if one can be written without false alarms. Seen on the same walk and belonging
+here: Left from the gear, a listing's leftmost tool, drops focus to a poster.
+
 ## Next batch: an Install button by the Web Install API (the owner, 2026-12-13)
 
 The owner pointed at Microsoft's post of 2026-12-10, "Making the web a better place to discover and
