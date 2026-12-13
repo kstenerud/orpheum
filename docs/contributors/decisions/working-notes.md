@@ -38215,3 +38215,34 @@ owner: "Agreed".
 
 **Status:** Decided 2026-12-13, a trial: the owner judges it on the Fire TV. It has code:
 `animationStepSeconds` in `web/packages/player/src/animation-clock.ts`.
+
+## D694 — A device's magnification is a percentage stepped by 5, set from the gear of every page of posters, amending D688
+
+**Decided** (2026-12-13), the owner's: "I want a per-device magnification setting that gets set via
+a magnification value in % on a gear icon submenu in all pages with a poster list (including the
+home page and the aggregated films and series pages). Make the stepper jump by 5%. The posters
+areas should redraw as you adjust the magnification. We should set a minimum magnification value so
+that they can't set it to a ridiculously small value."
+
+1. **A percentage, not a list** (amending D688 §2): the setting is a stepper, its − and + moving it
+   5%, a number typed held within its bounds. Unset, it shows the device's own (D688 §3), and once
+   set it offers the way back to that.
+2. **Its bounds:** 50% to 200%, the lead's, for the owner to tune. Under 50% a television's
+   smallest text is past reading (at 70% it was under 10 px of a Fire TV's 960, D688 §3). A kept
+   value outside them, or no whole percent, is read as unset.
+3. **Where:** a gear on Home, Films and Series opening a dialog of it; in the gear's dialog one
+   library's page already has; and on the This device page, the same control in all. Home's gear
+   is beside its heading, not across the screen: from the far right a remote's Down missed a first
+   row of few posters. The dialog opens with focus on −, not in the field, where a Fire TV's Silk
+   raised its keyboard over the dialog and the remote's keys went to that (2026-12-13).
+4. **Drawn at once:** each change sets the root's size (D688 §1), so the posters behind the dialog
+   are drawn again as it changes, the dialog with them.
+
+**Proven by:**
+- 1, 4: `web/apps/web/src/magnification-setting.test.tsx`, `web/apps/web/src/this-device.test.tsx`
+- 2: `web/apps/web/src/magnification.test.ts`, `web/apps/web/src/magnification-setting.test.tsx`
+- 3: `web/apps/web/src/magnification-pages.test.tsx`,
+  `web/apps/web/src/library-configure.test.tsx`, `web/apps/web/src/input-rows.browser.test.tsx`
+
+**Status:** Decided 2026-12-13. It has code: `web/apps/web/src/magnification-setting.tsx`. The
+owner has not looked yet.
