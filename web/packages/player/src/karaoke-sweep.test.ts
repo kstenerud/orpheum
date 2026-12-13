@@ -119,6 +119,9 @@ describe("a karaoke syllable swept on the page (D707 §3, §4)", () => {
     expect(copy.style.color).toBe("rgb(255 255 0)");
     expect(shown.style.overflow).toBe("hidden");
     expect(shown.parentElement?.textContent).toBe("lolo");
+    // The owner, 2026-12-13: a line's last word "seems to grow and move into place". Its copy kept
+    // the space at the line's end and was wider than its window, so the two moved by unlike amounts.
+    expect(copy.style.width).toBe("100%");
     const of = (element: HTMLElement): unknown =>
       animations.started.find((one) => one.element === element)?.keyframes;
     expect(of(shown)).toEqual([

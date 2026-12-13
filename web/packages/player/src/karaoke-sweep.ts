@@ -25,7 +25,11 @@ export function sweepIn(piece: HTMLElement, seconds: number, lit: string): Karao
   const shown = page.createElement("span");
   const copy = page.createElement("span");
   copy.textContent = piece.textContent;
+  // As wide as the window whatever its words measure: the two move by shares of their own widths,
+  // and a copy wider than its window (a space at a line's end, which the syllable does not keep)
+  // would start out to the right and slide into place as it is shown.
   copy.style.flex = "none";
+  copy.style.width = "100%";
   copy.style.whiteSpace = "pre";
   copy.style.color = lit;
   shown.setAttribute("aria-hidden", "true");
