@@ -25,7 +25,7 @@ export function sweepIn(piece: HTMLElement, seconds: number, lit: string): Karao
   const shown = page.createElement("span");
   const copy = page.createElement("span");
   copy.textContent = piece.textContent;
-  copy.style.display = "block";
+  copy.style.flex = "none";
   copy.style.whiteSpace = "pre";
   copy.style.color = lit;
   shown.setAttribute("aria-hidden", "true");
@@ -33,7 +33,10 @@ export function sweepIn(piece: HTMLElement, seconds: number, lit: string): Karao
   style.position = "absolute";
   style.inset = "0";
   style.overflow = "hidden";
-  style.display = "block";
+  // The window is as tall as the syllable's font, the copy as its line: centred, the copy's words
+  // stand at the height of the syllable's own, not lower by half of what the line is taller.
+  style.display = "flex";
+  style.alignItems = "center";
   shown.append(copy);
   const own = piece.style;
   own.position = "relative";
