@@ -7,10 +7,12 @@ import {
   applyMagnificationHere,
   automaticMagnificationOf,
   chooseMagnification,
+  leastMagnification,
   magnificationChoice,
-  magnificationChoices,
   magnificationInEffect,
   magnificationKey,
+  magnificationStep,
+  mostMagnification,
   televisionPageMargin,
 } from "./magnification.ts";
 
@@ -25,8 +27,13 @@ afterEach(() => {
 });
 
 describe("a device's magnification (the owner, 2026-12-12)", () => {
-  it("offers 70% to 150%, smallest first, 100% among them", () => {
-    expect(magnificationChoices).toEqual([70, 80, 90, 100, 110, 125, 150]);
+  it("is set from 50% to 200%, 5% a step (the owner, 2026-12-13)", () => {
+    expect([leastMagnification, mostMagnification, magnificationStep]).toEqual([50, 200, 5]);
+    for (const percent of [50, 85, 200]) {
+      chooseMagnification(percent);
+      expect(magnificationChoice()).toBe(percent);
+      expect(document.documentElement.style.fontSize).toBe(`${String(percent)}%`);
+    }
   });
 
   it("is 100% on a device that is no television, its person having chosen none", () => {
@@ -76,5 +83,12 @@ describe("a device's magnification (the owner, 2026-12-12)", () => {
     localStorage.setItem(magnificationKey, "300");
     expect(magnificationChoice()).toBe("automatic");
     expect(magnificationInEffect()).toBe(100);
+  });
+
+  it("takes a kept value under the least, or no whole percent, as automatic, so no page is drawn too small to read", () => {
+    for (const kept of ["45", "5", "0", "82.5", "small", ""]) {
+      localStorage.setItem(magnificationKey, kept);
+      expect(magnificationChoice()).toBe("automatic");
+    }
   });
 });

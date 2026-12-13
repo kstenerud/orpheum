@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 import { App } from "./app.tsx";
 import { mount, settleUntil } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { anAdmin, aLibrary, isDrawn, reachedFrom, walkAnswer, walkServices } from "./test-walk.tsx";
+import { reachedFrom } from "./test-reach.ts";
+import { anAdmin, aLibrary, isDrawn, walkAnswer, walkServices } from "./test-walk.tsx";
 
 /** The paths the shell's one read carries, which a walk's server is not asked apart (D476). */
 const carriedApart = ["/client-settings", "/libraries", "/needs-attention", "/system/update"];

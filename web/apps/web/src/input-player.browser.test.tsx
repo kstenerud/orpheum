@@ -20,12 +20,12 @@ import { focusTargetsIn } from "./focus-engine.ts";
 import { fromTheStart, routeHref } from "./router.ts";
 import { seekStepMs } from "./seek-ahead.ts";
 import { directDecision } from "./test-fixtures.ts";
+import { reachedFrom } from "./test-reach.ts";
 import {
   drawnAll,
   filmDetail,
   isDrawn,
   mountApp,
-  reachedFrom,
   viewer,
   walkServices,
   type Walking,

@@ -47,6 +47,7 @@ import {
   type ListCriteria,
 } from "./list-filters.ts";
 import { useListCriteria, type ShownCriteria } from "./list-criteria.ts";
+import { MagnificationButton } from "./magnification-setting.tsx";
 import { ListCriteriaButton, ListingTools } from "./listing-tools.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useListDrawsToFocusNoted } from "./input-told.ts";
@@ -383,6 +384,7 @@ export function Browse(props: {
               whichever poster it leaves, and Up again the banner (the owner, 2026-11-04: Up goes to
               the list's tools before the banner). */}
             <ListingTools>
+              <MagnificationButton />
               <ListCriteriaButton criteria={criteria} sorts={browseSorts} />
             </ListingTools>
           </div>

@@ -135,6 +135,14 @@ describe("a library's Configure (the owner, 2026-10-27; D349 §8, D366 §5)", ()
     expect(puts(heard)).toEqual([{ leftOutLibraryIds: [2, 1] }]);
   });
 
+  it("sets this device's magnification too, as every page of posters' gear does (D694 §3)", async () => {
+    const page = await configured(library(1, "Films", "film"));
+    await click(page.querySelector<HTMLElement>('dialog button[aria-label="5% smaller"]'));
+    expect(document.documentElement.style.fontSize).toBe("95%");
+    localStorage.clear();
+    document.documentElement.style.fontSize = "";
+  });
+
   it("shows a library left out of Films unchecked, and puts it back in when checked", async () => {
     const heard: Heard[] = [];
     const page = await configured(library(2, "Kids' films", "film"), heard);

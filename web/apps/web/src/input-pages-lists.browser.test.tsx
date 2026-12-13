@@ -27,6 +27,7 @@ import {
   isFocusOnLinkTo,
   remoteWalk,
 } from "./test-walk.tsx";
+import { reachedFrom } from "./test-reach.ts";
 import {
   filmDetail,
   films,
@@ -35,7 +36,6 @@ import {
   isFocusOnFirst,
   mountAfterTheOpening,
   mountApp,
-  reachedFrom,
   walkServices,
   type Walking,
 } from "./test-walk.tsx";

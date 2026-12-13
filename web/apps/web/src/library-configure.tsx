@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { IconButton } from "./icon-button.tsx";
 import { GearIcon } from "./icons.tsx";
 import { Link } from "./link.tsx";
+import { MagnificationSetting } from "./magnification-setting.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { useLibraryShownChoice } from "./library-shown-choice.ts";
 import { problemText } from "./problem.ts";
@@ -27,7 +28,8 @@ type LibraryBody = components["schemas"]["LibraryBody"];
  * on, Home's rows draw from it; off, it adds nothing to Home. An admin's has Manage this library too,
  * leading to the library's own page, its folders and scans (the owner, 2026-11-08: "'manage this
  * library' should be an option via the gear icon in the library page"); no one else sees it. Escape
- * or a remote's Back closes it.
+ * or a remote's Back closes it. This device's magnification is set here too, as in the gear of every
+ * page of posters (magnification-setting.tsx; the owner, 2026-12-13).
  */
 export function LibraryConfigure(props: { readonly library: LibraryBody }): JSX.Element {
   const { t } = useTranslation();
@@ -51,6 +53,8 @@ export function LibraryConfigure(props: { readonly library: LibraryBody }): JSX.
           onClose={close}
         >
           <LibraryChoices library={props.library} />
+          <h2>{t("magnification.heading")}</h2>
+          <MagnificationSetting />
           <ManageThisLibrary libraryId={props.library.id} />
         </ModalDialog>
       ) : null}

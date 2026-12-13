@@ -12,15 +12,8 @@ import { Link } from "./link.tsx";
 import { useMyDeviceChanges, useMyDevices } from "./my-devices.ts";
 import { problemText } from "./problem.ts";
 import { Loaded } from "./loaded.tsx";
-import {
-  automaticMagnification,
-  automaticMagnificationOf,
-  chooseMagnification,
-  magnificationChoices,
-  useMagnificationChoice,
-  type MagnificationChoice,
-} from "./magnification.ts";
-import { ValueChooser } from "./route-chooser.tsx";
+import { MagnificationSetting } from "./magnification-setting.tsx";
+import { automaticMagnificationOf } from "./magnification.ts";
 import { useRequest } from "./use-request.ts";
 import { DeviceName } from "./your-devices.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -59,22 +52,12 @@ function ControllerChoice(): JSX.Element {
 }
 
 /**
- * How large this device draws everything but the film (magnification.ts, the owner, 2026-12-12): automatic, by the
- * kind of device, unless the person chose; kept in the browser, and drawn at once as it is chosen. A
- * pop-up chooser, its choices too many for radio rows (ui.md, forms).
+ * How large this device draws everything but the film (magnification.ts, the owner, 2026-12-12): the
+ * device's own, by its kind, unless the person set one; kept in the browser, and drawn at once as it
+ * is set (magnification-setting.tsx).
  */
-function MagnificationSetting(): JSX.Element {
+function MagnificationSection(): JSX.Element {
   const { t } = useTranslation();
-  const chosen = useMagnificationChoice();
-  const percentText = (percent: number): string =>
-    t("thisDevice.magnification.percent", { percent });
-  const choices: readonly { readonly value: MagnificationChoice; readonly label: string }[] = [
-    {
-      value: "automatic",
-      label: t("thisDevice.magnification.automatic", { percent: automaticMagnification() }),
-    },
-    ...magnificationChoices.map((percent) => ({ value: percent, label: percentText(percent) })),
-  ];
   return (
     <>
       <h2>{t("thisDevice.magnification.heading")}</h2>
@@ -84,14 +67,7 @@ function MagnificationSetting(): JSX.Element {
           other: automaticMagnificationOf.other,
         })}
       </p>
-      <ValueChooser
-        fieldLabel={t("thisDevice.magnification.legend")}
-        choices={choices}
-        current={chosen}
-        onChoose={(choice) => {
-          chooseMagnification(choice);
-        }}
-      />
+      <MagnificationSetting />
     </>
   );
 }
@@ -201,7 +177,7 @@ export function ThisDevice(): JSX.Element {
           );
         }}
       />
-      <MagnificationSetting />
+      <MagnificationSection />
       <ControllerChoice />
       <SubtitleStyleChoice />
       <SoundTimingLink />

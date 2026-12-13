@@ -1,7 +1,18 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
+/* Home's name and, beside it, its gear (the owner, 2026-12-13). */
+.home__bar {
+  display: flex;
+  align-items: center;
+  /* The gear beside the heading, not across the screen, so a remote's Down from it lands in the first
+     row however few posters that holds (D694 §3), as a row's See all is beside its heading. */
+  justify-content: start;
+  gap: var(--space-4);
+  margin-block-end: var(--space-4);
+}
+
 .home__heading {
-  margin-block-start: 0;
+  margin: 0;
 }
 
 .home__row {

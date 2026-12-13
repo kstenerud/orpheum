@@ -17,6 +17,18 @@ export const enNavigation = {
     playing: "Playing",
     home: "Home",
   },
+  magnification: {
+    open: "Display",
+    heading: "Magnification",
+    label: "Draw this device at",
+    field: "Magnification, in percent",
+    unit: "%",
+    automatic: "{{percent}}%, this device's own",
+    set: "{{percent}}%",
+    smaller: "{{step}}% smaller",
+    larger: "{{step}}% larger",
+    backToAutomatic: "Back to this device's own, {{percent}}%",
+  },
   libraryConfigure: {
     open: "Configure",
     heading: "{{library}}",

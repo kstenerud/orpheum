@@ -1157,10 +1157,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **A device draws the whole interface at its magnification** (the owner, 2026-12-12, `src/magnification.ts`): the
   root element's font size, a percentage of the browser's own, so every size in rem (posters, text,
   controls) scales together and more fits on a big screen. Unless chosen, it is the device kind's
-  (`automaticMagnificationOf`: a television 80%, any other 100%); a choice of 70% to 150%
-  (`magnificationChoices`) is kept in this browser (`orpheum.magnification`), not on the server,
+  (`automaticMagnificationOf`: a television 80%, any other 100%); a percentage set from 50% to 200%, 5% a
+  step (D694), is kept in this browser (`orpheum.magnification`), not on the server,
   and applied at the start of the client and of the loader, before either draws, so the sign-in's
-  pages too and no page jumps. Chosen on This device, it takes effect at once. The film's picture
+  pages too and no page jumps. Set on This device or from the gear of a page of posters (Home, Films, Series, a library; `src/magnification-setting.tsx`), it takes effect at once, the posters drawn again. The film's picture
   and subtitles are sized from the picture, never from the root. A television's page margin at each
   side is 3% of its screen's width, not a size the magnification scales, so a panel that trims its
   edges cuts nothing (`televisionPageMargin`, D692). `src/magnification.test.ts`,

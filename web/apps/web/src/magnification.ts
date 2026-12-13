@@ -11,7 +11,8 @@
  *
  * A property of this screen, not of the person: kept in this browser's storage (client-keys.ts), and
  * applied at the start of the client and of the loader (applyMagnificationHere), before either draws,
- * the sign-in's pages too. Chosen on the This device page, it takes effect at once.
+ * the sign-in's pages too. Set on the This device page or from the gear of a page of posters (magnification-setting.tsx), it
+ * takes effect at once.
  */
 
 import { useSyncExternalStore } from "react";
@@ -19,11 +20,21 @@ import { useSyncExternalStore } from "react";
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { isOnTelevision } from "./input-mode.ts";
 
-/** The magnifications offered, in percent of the browser's own text size, smallest first. */
-export const magnificationChoices = [70, 80, 90, 100, 110, 125, 150] as const;
+/**
+ * The least magnification a person may set, in percent of the browser's own text size: half, under
+ * which a television's smallest text is past reading (at 70% it was under 10 px of a Fire TV's 960),
+ * so no one sets a page they cannot read their way back from (the owner, 2026-12-13).
+ */
+export const leastMagnification = 50;
 
-/** One of the magnifications offered, in percent. */
-export type Magnification = (typeof magnificationChoices)[number];
+/** The most a person may set: twice the browser's own text size. */
+export const mostMagnification = 200;
+
+/** How far one step of the setting's − and + moves it, in percent (the owner, 2026-12-13). */
+export const magnificationStep = 5;
+
+/** A magnification, in percent: a whole number from leastMagnification to mostMagnification. */
+export type Magnification = number;
 
 /** The person's choice: one of the magnifications, or automatic, by the kind of device. */
 export type MagnificationChoice = Magnification | "automatic";
@@ -54,9 +65,12 @@ export function automaticMagnification(): Magnification {
   return automaticMagnificationOf[deviceKindHere()];
 }
 
-/** The choice a kept value says: automatic for none, or for one this release does not offer. */
+/** The choice a kept value says: automatic for none, or for what is no magnification a person may set. */
 function choiceOf(kept: string | null): MagnificationChoice {
-  return magnificationChoices.find((each) => String(each) === kept) ?? "automatic";
+  const percent = Number(kept ?? "none");
+  const isOne =
+    Number.isInteger(percent) && percent >= leastMagnification && percent <= mostMagnification;
+  return isOne ? percent : "automatic";
 }
 
 /** The person's choice of magnification on this browser. */

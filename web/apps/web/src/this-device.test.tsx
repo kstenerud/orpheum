@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { chooseOk, chosenOkButton, okChoiceKey } from "./controller-choice.ts";
 import { chooseMagnification, magnificationKey } from "./magnification.ts";
 import {
+  buttonNamed,
   buttonWithText,
   click,
   enter,
@@ -166,19 +167,21 @@ describe("the This device page", () => {
     const services = servedBy({ ...me, "GET /me/devices": [200, { devices: [laptop] }] });
     services.session.signIn("token");
     mounted = await mount(withServices(<ThisDevice />, services));
-    const chooser = (): HTMLElement | null =>
-      mounted?.container.querySelector<HTMLElement>(".route-chooser__button") ?? null;
-    expect(mounted.container.textContent).toContain("Magnification");
-    expect(chooser()?.textContent).toBe("Automatic: 100%");
-    await click(chooser());
-    await click(buttonWithText(mounted.container, "80%"));
-    expect(document.documentElement.style.fontSize).toBe("80%");
-    expect(localStorage.getItem(magnificationKey)).toBe("80");
-    expect(chooser()?.textContent).toBe("80%");
-    await click(chooser());
-    await click(buttonWithText(mounted.container, "Automatic: 100%"));
+    const { container } = mounted;
+    const field = (): string | undefined =>
+      container.querySelector<HTMLInputElement>(".stepper input")?.value;
+    expect(container.textContent).toContain("Magnification");
+    expect(field()).toBe("100");
+    expect(container.textContent).toContain("100%, this device's own");
+    await click(buttonNamed(container, "5% smaller"));
+    await click(buttonNamed(container, "5% smaller"));
+    expect(document.documentElement.style.fontSize).toBe("90%");
+    expect(localStorage.getItem(magnificationKey)).toBe("90");
+    expect(field()).toBe("90");
+    await click(buttonWithText(container, "Back to this device's own, 100%"));
     expect(document.documentElement.style.fontSize).toBe("100%");
     expect(localStorage.getItem(magnificationKey)).toBeNull();
+    expect(field()).toBe("100");
   });
 
   it("keeps this device's own subtitle style, the built-in one shown until chosen (D658 §2, §3)", async () => {

@@ -11,6 +11,7 @@ import { useHomeRead, type HomeRows } from "./home-read.ts";
 import { useRememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";
 import { PosterClock } from "./icons.tsx";
 import { useLibrariesReached } from "./libraries-reached.ts";
+import { MagnificationButton } from "./magnification-setting.tsx";
 import { Link } from "./link.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { PosterRow } from "./poster-row.tsx";
@@ -38,9 +39,14 @@ export function Home(): JSX.Element {
   useWarmsPlay();
   return (
     <section className="home" aria-labelledby="home-heading">
-      <h1 id="home-heading" className="home__heading">
-        {t("home.heading")}
-      </h1>
+      <div className="home__bar" data-focus-container="">
+        <h1 id="home-heading" className="home__heading">
+          {t("home.heading")}
+        </h1>
+        <div className="home__tools icon-tray">
+          <MagnificationButton />
+        </div>
+      </div>
       <NoLibrariesYet />
       {home.state === "loading" && rowsShownBefore.length > 0 ? (
         rowsShownBefore.map((kind) => <WaitingRow key={kind} kind={kind} />)

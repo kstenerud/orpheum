@@ -15,7 +15,8 @@ import { createRoot } from "react-dom/client";
 import { railLetters } from "./rail-letters.ts";
 import { App } from "./app.tsx";
 import { focusTargetsIn } from "./focus-engine.ts";
-import { focusRegion, focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { focusRegion } from "./focus-navigation.ts";
+import { reachedFrom } from "./test-reach.ts";
 // The screens the client loads as they are first shown (later-screens.tsx), loaded with the walk as
 // they were before they were split: a walk's time is its own, not the dev server's first build of a
 // screen, which under load took the player's walk past the 15 s a test has (2026-10-25).
@@ -343,66 +344,6 @@ export function isDrawn(selector: string): boolean {
 /** The elements by selector the page draws: none of a page kept hidden under Play (D637). */
 export function drawnAll<E extends Element = Element>(selector: string): E[] {
   return [...document.querySelectorAll<E>(selector)].filter((each) => each.checkVisibility());
-}
-
-/** The arrows a walk tries from each control it reaches. */
-const arrows = ["{ArrowUp}", "{ArrowDown}", "{ArrowLeft}", "{ArrowRight}"] as const;
-
-/**
- * How many presses of one arrow a walk makes while each only scrolls the page through text, before
- * it takes the arrow to lead nowhere more: three screens' reading.
- */
-const readingPresses = 4;
-
-/** Presses arrow until focus moves or a press scrolls nothing, at most readingPresses times. */
-async function pressThroughText(
-  arrow: string,
-  press: (keys: string) => Promise<void>,
-): Promise<void> {
-  const before = document.activeElement;
-  for (let pressed = 0; pressed < readingPresses; pressed += 1) {
-    const scrolled = window.scrollY;
-    await press(arrow);
-    if (document.activeElement !== before || window.scrollY === scrolled) {
-      return;
-    }
-  }
-}
-
-/**
- * Every element an arrow reaches from start, following each arrow from each element reached in turn,
- * pressed as a remote's keys are by press, again while a press scrolls through text: what a person
- * can get to on the page.
- */
-export async function reachedFrom(
-  start: HTMLElement,
-  press: (keys: string) => Promise<void>,
-): Promise<Set<Element>> {
-  const reached = new Set<Element>([start]);
-  const waiting: HTMLElement[] = [start];
-  // A walk whose page is gone, its test over (timed out), presses nothing more: walking on, it
-  // pressed keys into the next test's page, which then saw seeks it never made (2026-10-25).
-  const pressOnItsPage = async (keys: string): Promise<void> => {
-    if (start.isConnected) {
-      await press(keys);
-    }
-  };
-  for (
-    let next = waiting.shift();
-    next !== undefined && start.isConnected;
-    next = waiting.shift()
-  ) {
-    for (const arrow of arrows) {
-      focusWithTheBrowsersRing(next);
-      await pressThroughText(arrow, pressOnItsPage);
-      const now = document.activeElement;
-      if (now instanceof HTMLElement && now !== document.body && !reached.has(now)) {
-        reached.add(now);
-        waiting.push(now);
-      }
-    }
-  }
-  return reached;
 }
 
 // ---
