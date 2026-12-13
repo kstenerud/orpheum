@@ -10,6 +10,7 @@ import {
 } from "./ass-text.ts";
 import { lineFadeOf, type LineFade } from "./line-fade.ts";
 import { movedPlaceOf, type LineMove } from "./line-move.ts";
+import { joinedRuns, type LineInRun } from "./line-run.ts";
 import {
   isLevel,
   pivotOf,
@@ -123,6 +124,8 @@ export interface PlacedLine {
   readonly alignment: number;
   /** How it moves from there as it shows (D690), to a point in the same shares; undefined for still. */
   readonly move?: LineMove;
+  /** Its place in a run of lines drawn as one (D704); undefined for a line of no run. */
+  readonly run?: LineInRun;
   /**
    * Whether it stands where its alignment alone puts it, with no `\pos` or `\move`: such lines
    * stack at their place (D659 §4); a line the file gives a point stands at it (D700).
@@ -697,7 +700,7 @@ export function simpleLinesOf(assText: string): SimpleLines {
   // cues FFmpeg makes of them: by their starts, and as the track has them where those are the same.
   const lines = new Map<string, SimpleLine>();
   const soFar = new Map<string, number>();
-  for (const { key, drawn } of read.toSorted((one, other) => one.start - other.start)) {
+  for (const { key, drawn } of joinedRuns(read.toSorted((one, other) => one.start - other.start))) {
     const nth = soFar.get(key) ?? 0;
     soFar.set(key, nth + 1);
     if (drawn !== undefined) {
@@ -710,7 +713,9 @@ export function simpleLinesOf(assText: string): SimpleLines {
 /** A Dialogue by its key and its start, in centiseconds; drawn undefined for at the foot, plain. */
 interface KeyedLine {
   readonly key: string;
+  readonly words: string;
   readonly start: number;
+  readonly end: number;
   readonly drawn: SimpleLine | undefined;
 }
 
@@ -724,9 +729,12 @@ function keyedSimpleLineOf(
   if (!Number.isFinite(duration)) {
     return undefined;
   }
+  const words = dialogueWords(fields.get("text") ?? "");
   return {
-    key: simpleLineKey(duration, dialogueWords(fields.get("text") ?? "")),
+    key: simpleLineKey(duration, words),
+    words,
     start,
+    end: start + duration,
     drawn: simpleLineOf(fields, track, duration / 100),
   };
 }

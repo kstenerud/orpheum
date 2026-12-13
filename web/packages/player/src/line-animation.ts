@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { movedAt, type LineMove } from "./line-move.ts";
+import { ranAt, type LineInRun } from "./line-run.ts";
 import { cssRotationOf, degreesAt, isTurning, turnTimesOf, type LineTurn } from "./line-turn.ts";
 
 /** A placed line's place, as shares of the picture, and how it moves, if it does (D690). */
@@ -8,6 +9,7 @@ interface PlacedLine {
   readonly x: number;
   readonly y: number;
   readonly move?: LineMove | undefined;
+  readonly run?: LineInRun | undefined;
 }
 
 /**
@@ -89,16 +91,19 @@ export function placedChangeOf(
   },
 ): LineChange | undefined {
   const { at, turn } = line;
-  const { move } = at;
-  if (move === undefined && !isTurning(turn)) {
+  const { move, run } = at;
+  if (move === undefined && run === undefined && !isTurning(turn)) {
     return undefined;
   }
-  const placeAt = (seconds: number): PlacedLine =>
-    move === undefined ? at : movedAt(at, move, seconds);
+  const placeAt = (seconds: number): PlacedLine => {
+    const ran = run === undefined ? at : ranAt(at, run.points, seconds);
+    return move === undefined ? ran : movedAt(ran, move, seconds);
+  };
   const from = placeAt(drawn.seconds);
   const isAboutOwnPoint = turn?.pivot === undefined;
   const times = [
     ...(move === undefined ? [] : [move.from, move.until]),
+    ...(run === undefined ? [] : run.points.map((point) => point.seconds)),
     ...(turn === undefined ? [] : turnTimesOf(turn)),
   ];
   return changeAlong("transform", times, {

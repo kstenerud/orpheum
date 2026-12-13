@@ -4,6 +4,7 @@ import type { PlacedLine, SimpleLines } from "./subtitle-styling.ts";
 import { earliest, waitForTimeOf, type TimeWake } from "./video-time-wait.ts";
 import { stepAtOrAfter } from "./animation-clock.ts";
 import { movedAt } from "./line-move.ts";
+import { ranAt } from "./line-run.ts";
 import { cssRotationOf, degreesAt, isTurning, turnedBoxOf, type LineTurn } from "./line-turn.ts";
 import {
   canAnimate,
@@ -328,9 +329,10 @@ function standingNowOf(
   now: number,
 ): { readonly at: PlacedLine; readonly turn: LineTurn | undefined } {
   const seconds = now - line.startTime;
-  const { move } = line.at;
+  const { move, run } = line.at;
+  const ran = run === undefined ? line.at : ranAt(line.at, run.points, seconds);
   return {
-    at: move === undefined ? line.at : movedAt(line.at, move, seconds),
+    at: move === undefined ? ran : movedAt(ran, move, seconds),
     turn:
       line.turn === undefined
         ? undefined
@@ -340,7 +342,7 @@ function standingNowOf(
 
 /** Whether a placed line moves or turns over its time, so stands elsewhere as it shows. */
 function isGoing(line: PlacedCaptionLine): boolean {
-  return line.at.move !== undefined || isTurning(line.turn);
+  return line.at.move !== undefined || line.at.run !== undefined || isTurning(line.turn);
 }
 
 /** The page's caption's element, of className, hidden, after video in its box. */

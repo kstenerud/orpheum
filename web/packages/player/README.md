@@ -605,6 +605,10 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   own edge. BorderStyle 3 draws a box behind the words, the Outline its padding. Tags after the
   first words give their part its own edge. A width that cannot be read keeps the caption's own.
   `line-edge.test.ts`.
+- **Simple draws a run of back-to-back lines of the same words and look as one line** (D704;
+  `joinedRuns` in `src/line-run.ts`, `PlacedLine`'s `run`): a sign set one frame of the film at a
+  time keeps one element through its cues (`isLineOf` in `src/page-caption-lines.ts`), stepped
+  along the run's points by the browser (`placedChangeOf`), by the run's start. `line-run.test.ts`.
 - **Simple lights a karaoke line syllable by syllable, each whole at its start** (`LineLook`'s
   `karaoke` in `src/subtitle-colours.ts`, `src/karaoke-caption.ts`, D656 §2–3): `\k`, `\K`, `\kf`
   and `\ko` each start a syllable at the clock and add their centiseconds to it, `\kt` sets it, and

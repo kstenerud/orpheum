@@ -207,8 +207,12 @@ function cueLineOf(caption: HTMLElement, shown: ShownCue): CueLine {
   const words = wordsOf(caption.ownerDocument, cue, simple?.drawn);
   const startTime = simple?.startTime ?? 0;
   const at = drawn?.at;
+  // A line of a run goes by the run's start, whichever of its lines is the first shown (D704).
+  const placedFrom = startTime - (at?.run?.startsAt ?? 0);
   const placed =
-    at === undefined ? undefined : placedOf(caption, words, { at, turn: drawn?.turn, startTime });
+    at === undefined
+      ? undefined
+      : placedOf(caption, words, { at, turn: drawn?.turn, startTime: placedFrom });
   return { cue, words, placed, ...changingOf(words, { drawn, startTime }) };
 }
 
@@ -292,9 +296,27 @@ function showAtFoot(caption: HTMLElement, words: readonly HTMLElement[]): void {
   caption.toggleAttribute("hidden", words.length === 0);
 }
 
-/** Whether two lists hold the same cues in the same order. */
-function isSameCues(one: readonly object[], other: readonly object[]): boolean {
-  return one.length === other.length && one.every((cue, index) => cue === other[index]);
+/**
+ * Whether line draws shown: made for its cue, or for a cue of the same run (D704 §1), whose one
+ * line stays as the run's cues follow each other, the browser stepping it along their points.
+ */
+function isLineOf(line: CueLine, shown: ShownCue): boolean {
+  const run = line.placed?.at.run;
+  return (
+    line.cue === shown.cue ||
+    (run !== undefined && drawnOf(shown.simple)?.at?.run?.points === run.points)
+  );
+}
+
+/** Whether lines draw the cues shown, each its own, in the same order. */
+function isSameLines(shown: readonly ShownCue[], lines: readonly CueLine[]): boolean {
+  return (
+    shown.length === lines.length &&
+    shown.every((one, index) => {
+      const line = lines[index];
+      return line !== undefined && isLineOf(line, one);
+    })
+  );
 }
 
 /**
@@ -317,15 +339,11 @@ export function showLines(
     }
   | undefined {
   const { before, animations } = drawing;
-  const isSame = isSameCues(
-    shown.cues.map((one) => one.cue),
-    before.map((line) => line.cue),
-  );
-  if (isSame) {
+  if (isSameLines(shown.cues, before)) {
     return undefined;
   }
   const lines = shown.cues.map(
-    (one) => before.find((line) => line.cue === one.cue) ?? cueLineOf(caption, one),
+    (one) => before.find((line) => isLineOf(line, one)) ?? cueLineOf(caption, one),
   );
   for (const line of before) {
     if (!lines.includes(line)) {

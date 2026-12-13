@@ -38651,7 +38651,24 @@ the lead's options: "ok option 1".
 2. **Measured first**: how many of such a run's points a Fire TV stick draws today and with the
    join, at the trial's 24 frames a second, before the join is kept.
 
-**Status:** Decided 2026-12-13; not built.
+3. **Measured on the lead's Fire TV stick, 2026-12-13, the trial at 24 frames a second**, the
+   sign's place read at each of the screen's refreshes: before the join 116 of the run's 120 points
+   were drawn, an element made and removed for each; with it 119, by one element, each point within
+   15 to 66 ms of its time. A small gain in points, and the page's work for each gone.
+4. **Not joined**: a line that moves, turns, fades, shows in a part of its time or is sung, whose
+   changes go by its own start; and lines placed by their alignment alone, which stack.
+
+**Proven by:**
+- 1: `web/packages/player/src/line-run.test.ts` (joins lines of the same words and look that
+  follow each other with no gap; jumps to each point at its time; keeps one element through the
+  run's cues; stands the line at the point due at the video's time)
+- 4: `web/packages/player/src/line-run.test.ts` (joins no line to one it does not follow at once)
+
+**Status:** Decided 2026-12-13. It has code: `joinedRuns` and `ranAt` in
+`web/packages/player/src/line-run.ts`, `placedChangeOf` in
+`web/packages/player/src/line-animation.ts`, `isLineOf` in
+`web/packages/player/src/page-caption-lines.ts`. §2 and §3 are a measurement, not code. The owner
+has not looked yet.
 
 ## D705 — Simple draws a line's shadow, a boxed style's box, and an edge set inside a line, amending D703 §4
 
