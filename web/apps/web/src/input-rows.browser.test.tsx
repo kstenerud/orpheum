@@ -362,6 +362,19 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     expect((seeAll?.left ?? 0) - (heading?.right ?? 0)).toBeLessThanOrEqual(13);
   });
 
+  it("sets Home's gear level with its heading, the first row one gap of the scale's fourth step under them", async () => {
+    await page.viewport(width, height);
+    walking = await mountApp(walkServices(withContinueWatching, "/"));
+    await expect.poll(() => isDrawn('.home__bar [aria-label="Display"]')).toBe(true);
+    const heading = rectOf(".home__heading");
+    const gear = rectOf('.home__bar [aria-label="Display"]');
+    const middleOf = (box: DOMRect): number => box.top + box.height / 2;
+    expect(Math.abs(middleOf(gear) - middleOf(heading))).toBeLessThanOrEqual(1);
+    const rootSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const under = rectOf(".home__bar + *").top - rectOf(".home__bar").bottom;
+    expect(Math.abs(under - rootSize)).toBeLessThanOrEqual(1);
+  });
+
   it("opens an episode from its season's list and goes back to it there", async () => {
     await page.viewport(width, height);
     walking = await mountApp(walkServices(aSeason, "/series/20?season=1"));
