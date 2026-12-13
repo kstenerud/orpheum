@@ -38767,3 +38767,40 @@ its words clear and its edge blue.
 `web/packages/player/src/subtitle-styling.ts`, `lineShapeOf` and `drawShape` in
 `web/packages/player/src/line-shape.ts`. §4 and §5 are measurements owed, not code. The owner has
 not looked yet.
+
+## D707 — Simple gives a line's colour, its size and karaoke's sweep to the browser to animate, settling D706 §4
+
+D706 §4 left a line's colour and size changing over time (`\t` of `\c` and `\fs`) and karaoke's
+sweep (`\kf`) to be measured before either was built. Measured on the lead's Fire TV stick,
+2026-12-13: a test line with an edge, over the subtitle trial playing at 24 frames a second, each
+way of drawing run 6 seconds, twice, the first run just after the stick woke. The page draws about
+360 frames in that time with nothing animated.
+
+| What the browser animates | Page frames drawn | Video frames dropped |
+| --- | --- | --- |
+| nothing | 356, 359 | 0, 0 |
+| the `color` property | 264, 306 | 2, 0 |
+| `font-size` | 164, 223 | 9, 2 |
+| a `transform`'s scale | 231, 311 | 4, 0 |
+| `color` and scale together | 199, 289 | 12, 0 |
+| a second layer's `opacity` | 289, 317 | 1, 0 |
+| a sweep by `clip-path` | 284, 278 | 0, 0 |
+| a sweep by a moving window, two `transform`s | 309, 301 | 0, 0 |
+| a sweep by `background-size` | 299, 297 | 0, 0 |
+
+Only `font-size` costs in both runs: the page lays the line out again at every step. The lead
+proposed three ways; the owner, the same day: "Agreed with your proposition".
+
+1. **A line's size changing over time is a `transform`'s scale**, about the line's own point, given
+   to the browser whole as a move and a turn are (D699 §1); never `font-size`. A scaled line does not
+   wrap again and its edge scales with it.
+2. **A line's colour changing over time is the `color` property animated**, the edge's colour with
+   it where the transform sets one. A second layer faded in costs a little less and was not chosen:
+   it needs a second copy of the words.
+3. **Karaoke's sweep (`\kf`, `\K`) is a moving window**: the syllable's lit copy in a window that
+   hides what is outside it, the window moved in from the left and the copy moved against it, two
+   `transform`s over the syllable's time.
+4. **Where the browser cannot animate** (D699 §6), each is drawn as it stands whenever the caption
+   is drawn.
+
+**Status:** Decided 2026-12-13, not built.
