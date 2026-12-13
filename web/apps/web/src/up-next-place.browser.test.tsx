@@ -240,6 +240,10 @@ describe("Up next over a television's film", () => {
     await expect.poll(upNextPlay).toBeNull();
     expect(services.navigation.route().screen).toBe("play");
     expect(pause).not.toHaveBeenCalled();
+    // The film plays on, so the overlay hides three seconds after the last press (D407 §6), its Back
+    // with it: a press shows it again first, as a person does, however long the run took to here.
+    await press("{ArrowUp}");
+    await expect.poll(shown).toBe("full");
     await userEvent.click(up!);
     await expect.poll(() => services.navigation.route().screen).not.toBe("play");
   });
