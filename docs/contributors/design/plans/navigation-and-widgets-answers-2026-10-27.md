@@ -7489,6 +7489,25 @@ column of controls that sets its own gap or margin in CSS, each moved onto `Stac
 between controls if one can be written without false alarms. Seen on the same walk and belonging
 here: Left from the gear, a listing's leftmost tool, drops focus to a poster.
 
+## Next batch: what the gear's walk on the stick found besides (found 2026-12-13)
+
+Filed by the owner's word ("Also file those other issues you found. We'll tackle them later");
+nothing built. Each was seen on the lead's Fire TV stick, on staging.
+
+- **An arrow key nothing handles costs about 400 ms on Silk.** Left at a grid's left edge, where
+  the input layer finds nowhere to go and does not prevent the key's default, held the page about
+  400 ms; a handled move takes 60 to 100 ms. Not diagnosed: the guess to check first is Silk's own
+  spatial navigation looking for a target, as it lays the page out for a focused `<button>`
+  (idiosyncrasies.md, "Silk lays the page out each time a key focuses a button"). If so, the fix
+  by construction is the input layer preventing the default of every arrow key it owns on a
+  television, a move found or not.
+- **Left from a listing's gear drops focus to a poster.** The gear is the leftmost tool; Left
+  there should stay. It is in the layout sweep's entry above too, since the tools' row is its
+  ground.
+- **Home's heading ends under the top bar.** After Down and then Up through Home's rows, the
+  "Home" heading is hidden under the banner: the scroll that brings the focused control into
+  view does not leave the banner's height above it.
+
 ## Next batch: an Install button by the Web Install API (the owner, 2026-12-13)
 
 The owner pointed at Microsoft's post of 2026-12-10, "Making the web a better place to discover and
