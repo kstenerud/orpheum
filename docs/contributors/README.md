@@ -21,6 +21,7 @@ Docs for building and changing this project.
 | Record an improvement you spotted, or plan a code-fixing batch | [`code-debt.md`](code-debt.md) |
 | Record a video file that failed, or see which wait for a closer look | [`failing-files.md`](failing-files.md) |
 | Run the project as the lead agent (agents, gates, staging, the owner's rules) | [`lead.md`](lead.md) |
+| Learn what a Claude Code hook did when it refused or blocked | [`hooks.md`](hooks.md) |
 
 Some operations material lives in private companion repositories (ops, the hosted discovery
 service, security keys); references to orpheum-ops, orpheum-connect and orpheum-security point

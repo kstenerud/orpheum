@@ -26,7 +26,7 @@ cache reads were 85% of the bill, agents 77% of it.
   conclusion.
 - **Fewer, fuller calls.** Related reads and greps in one command.
 - **Wide read-only sweeps go to an Explore agent**, whose reading never enters the lead's context.
-- **A fresh session per phase** (a batch, a merge round, a move), with a handoff memory; never a day
+- **A fresh session per phase** (a batch, a merge round, a move), with the handoff memory (§10); never a day
   on one context.
 - **At most 2–3 agents at once**, more only when the owner asks for that scale (2026-10-26: seven
   Opus agents took the whole 5-hour quota and 20% of the week; 2026-10-31: fifteen took the week to
@@ -51,7 +51,7 @@ cache reads were 85% of the bill, agents 77% of it.
 - **The hooks hold the limits, not memory:** the prompt hook warns past 120k of context and asks for a compaction
   at the next phase boundary (one costs about $0.50, paid back over about 25 calls: never mid-step or
   before a short stretch), an agent launch
-  needs a model and a free slot of three, an agent past its call budget is told to stop (§2) (`CLAUDE.md`, "On
+  needs a model and a free slot of three, an agent past its call budget is told to stop (§2) ([`hooks.md`](hooks.md), "On
   cost"). At a batch's end, read `python3 scripts/token_usage.py --since <the batch's first day>` and put
   its totals in the batch's report.
 
@@ -253,3 +253,39 @@ nothing outside the sandbox need enforce it):
 
 The lead makes no Connect package for a release (the owner, 2026-11-29): one made in the sandbox
 names commits the owner's checkout never has (A105), and `make release` makes its own.
+
+## 10. Where the lead's state lives, and the handoff
+
+A new session reads the handoff, and from it only what its job needs. The handoff says where the
+work stands and why, in a page; it points at the files below and repeats nothing they hold (the
+owner, 2026-12-14: one handoff had grown to 940 kB, each state said again in it). This table is the
+part that does not change from one handoff to the next, kept here so that no handoff writes it again.
+
+| What | Where |
+| --- | --- |
+| The owner's orders in force | `.claude/standing-orders.md`, shown by the prompt hook |
+| The batches: what each holds, what is left, "Next batch" | [`design/plans/`](design/plans/), above all `navigation-and-widgets-answers-2026-10-27.md` |
+| What was decided, and the next free `D` number | [`decisions/index.md`](decisions/index.md) |
+| What waits on a device or the owner, and the next `VQ` number | [`verification-queue.md`](verification-queue.md) |
+| The lead's corrected claims, and the next `A` number | [`agent-failures.md`](agent-failures.md) |
+| Video files that failed | [`failing-files.md`](failing-files.md) |
+| Improvements seen and not made | [`code-debt.md`](code-debt.md) |
+| A platform's quirks | [`idiosyncrasies.md`](idiosyncrasies.md) |
+| What each hook does | [`hooks.md`](hooks.md) |
+| Machines, access, the devices for testing | `machines.md` in `orpheum-ops` |
+| Staging: how it is run and deployed | `staging/README.md` in `orpheum-ops`, and §5 |
+| What a remade sandbox loses, and how each thing is put back | `sandbox/README.md` in `orpheum-ops` |
+| What a commit did | `git log`, by subject |
+| The owner's standing corrections not yet in a rule here, and credentials | the lead's memory, one line each in its index |
+
+The handoff is the memory file `handoff.md`, and there is one:
+
+- **It holds** the date, what runs where (production's and staging's versions), what is in progress
+  and its next step, what waits on the owner, and the few facts the next session would otherwise
+  have to find again. Anything in the table is cited, not copied.
+- **It is rewritten, not appended to.** History is `git log` and the plan file. When a phase ends,
+  the handoff's finished parts are deleted; a copy goes to the memory's `archive/` only if it holds
+  something recorded nowhere else, and then that thing is first put where it belongs.
+- **A fix made in the sandbox and committed nowhere** (a setting, a key, a local file) is added to
+  `sandbox/README.md` in `orpheum-ops` in the turn it is made, with the command that makes it again.
+
