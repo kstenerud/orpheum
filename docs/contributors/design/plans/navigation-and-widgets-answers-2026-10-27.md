@@ -7516,7 +7516,8 @@ stood at one spot (18): Simple told lines apart by their words and length alone,
 standing for all, and now by their order among the track's cues too (the owner: "Agreed"). The box of
 trial 15 is a drawing, left out as decided (D616 §3; the owner: "Agreed"). Rotation "didn't work"
 (14): on the lead's stick the four lines at fixed angles are turned; the line turning the whole time
-is not animated, as decided; which the owner saw is not known. A hand going round every two seconds
+is not animated, as decided; which the owner saw is not known. The owner, 2026-12-14: "rotation is
+working now". A hand going round every two seconds
 was added to the picture (the owner: "a clock thingy ... which spins smoothly"), to show a picture
 dropped or held.
 
