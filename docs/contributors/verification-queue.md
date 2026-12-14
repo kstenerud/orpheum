@@ -904,6 +904,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   rootFileCount=40010`, the folder listing 9 files): the root keeps 40,000 files of a folder it no
   longer covers, so a library made under it is scanned and nothing of it is taken in. The disk
   case waits on those removals being accepted or the root being made anew, which the owner is asked.
+  **Removals accepted, 2026-12-14 (the lead, on the owner's "Remove them"):** approved as an admin
+  at 13:52 UTC; the scan that followed ended `outcome=complete removedCount=40005`, 9 files listed.
+  The root scans whole again. The disk case is still not walked.
 - [x] **VQ82** — On the production NAS, when the owner next deploys, step 0060 carries production from 0059.
   Passes when the migration completes (no `D363 removes the mixed kind` refusal), every film and
   series is listed as before, the libraries keep their folders, and each person's Continue Watching
