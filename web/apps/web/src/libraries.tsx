@@ -160,7 +160,7 @@ export function RescanEverything(props: {
   const rescanning = useRescanEverything((cause) => problemText(t, cause));
   return (
     <>
-      <Cluster element="p" space="2">
+      <Cluster element="p" space="3">
         {props.children}{" "}
         <button
           type="button"

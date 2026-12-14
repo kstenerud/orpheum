@@ -66,6 +66,8 @@ describe("a Watch Together guest by link's top bar, laid out by a real browser",
       // Cast, then Leave, close beside it, at the bar's end.
       expect(after.left).toBeGreaterThanOrEqual(before.right);
       expect(after.left - before.right).toBeLessThan(24);
+      // A row of buttons 12 px apart, the space scale's step 3 (D716 §3).
+      expect(after.left - before.right).toBeCloseTo(12, 0);
       expect(box.right - after.right).toBeLessThan(24);
       expect(before.left).toBeGreaterThan(name.right);
     } finally {
