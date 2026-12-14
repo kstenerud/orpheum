@@ -39047,7 +39047,18 @@ was not on.
 3. **An upright phone is untouched:** its controls stand outside the video and are no overlay
    (D639), so nothing there is narrowed.
 
-**Status:** Decided 2026-12-14. It is not built yet.
+**Proven by:**
+
+- 1: `web/apps/web/src/player-overlay-pause.test.tsx` ("shows at a mouse's click on the frame it
+  is drawn over, and not at one beside it", "shows nothing at a finger's tap beside the frame it
+  is drawn over")
+- 2: `web/apps/web/src/player-overlay-pause.test.tsx` ("shows at OK and at an arrow wherever focus
+  is on the page")
+- 3: `web/apps/web/src/page-controls.test.tsx` (a device held upright draws its controls under the
+  film and no overlay, so nothing hears a press for one)
+
+**Status:** Decided 2026-12-14. It has code: `PointerReader` in
+`web/apps/web/src/player-taps.ts`. The owner has not looked yet.
 
 ## D713 — Going Up, a row of posters is shown with its own heading
 

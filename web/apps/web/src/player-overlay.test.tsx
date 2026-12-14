@@ -544,7 +544,9 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     };
     const clickWith = (detail: number): void => {
       act(() => {
-        document.body.dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
+        (document.querySelector(".player-overlay") ?? document.body).dispatchEvent(
+          new MouseEvent("click", { bubbles: true, detail }),
+        );
       });
     };
     hideByTime();

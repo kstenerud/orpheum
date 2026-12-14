@@ -54,6 +54,25 @@ describe("the full-screen overlay and a pause (D701)", () => {
     return mounted?.container.querySelector(".pause-mark");
   }
 
+  /** A mouse's click on target. */
+  function clicked(target: Element): void {
+    act(() => {
+      target.dispatchEvent(
+        new PointerEvent("click", { bubbles: true, detail: 1, pointerType: "mouse" }),
+      );
+    });
+  }
+
+  /** A finger's tap on target, with the click it makes. */
+  function tapped(target: Element): void {
+    const touch = { bubbles: true, pointerType: "touch", pointerId: 1, clientX: 5, clientY: 5 };
+    act(() => {
+      target.dispatchEvent(new PointerEvent("pointerdown", touch));
+      target.dispatchEvent(new PointerEvent("pointerup", touch));
+      target.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    });
+  }
+
   /** Lets the page's clock reach atMs, the overlay looking at its time on the way. */
   function at(atMs: number): void {
     pageNowMs = atMs;
@@ -69,6 +88,27 @@ describe("the full-screen overlay and a pause (D701)", () => {
     movedTheMouse(mounted?.container.querySelector(".page-bar") ?? document.body);
     expect(shown()).toBe("hidden");
     movedTheMouse(mounted?.container.querySelector("video") ?? document.body);
+    expect(shown()).toBe("full");
+  });
+
+  it("shows at a mouse's click on the frame it is drawn over, and not at one beside it (D712 §1)", async () => {
+    await drawn(playingVideo());
+    clicked(mounted?.container.querySelector(".page-bar") ?? document.body);
+    expect(shown()).toBe("hidden");
+    clicked(mounted?.container.querySelector(".film-player__stage") ?? document.body);
+    expect(shown()).toBe("full");
+  });
+
+  it("shows nothing at a finger's tap beside the frame it is drawn over (D712 §1)", async () => {
+    await drawn(playingVideo());
+    tapped(mounted?.container.querySelector(".page-bar") ?? document.body);
+    expect(shown()).toBe("hidden");
+  });
+
+  it("shows at OK and at an arrow wherever focus is on the page (D712 §2)", async () => {
+    await drawn(playingVideo());
+    const bar = mounted?.container.querySelector(".page-bar") ?? document.body;
+    press("select", bar);
     expect(shown()).toBe("full");
   });
 

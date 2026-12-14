@@ -141,8 +141,8 @@ export interface TouchAnswers {
 }
 
 /**
- * Opens a player's controls (open) at a mouse's move over the player's area (overArea, where given),
- * or a click or a tap anywhere on the page, as a
+ * Opens a player's controls (open) at a mouse's move, a click or a tap over the player's area
+ * (overArea, where given; the whole page where not), as a
  * desktop player shows its controls, the overlay hiding them again after its time: a cast's receiver
  * on a computer showed no controls to its mouse (the owner, 2026-10-27). A move that did not change
  * the pointer's place is none (a browser may move it by itself as what lies under it changes), and a
@@ -150,7 +150,7 @@ export interface TouchAnswers {
  * stays where it is. The latest open is called each time. A move elsewhere on the page, over its
  * bar or beside the player, opens nothing (D701 §5; the owner, 2026-12-13: "It should only come up
  * when you move the mouse over the video area"); it is still noted, so the first move onto the area
- * opens them.
+ * opens them. A click or a tap elsewhere on the page is the page's own too, and opens nothing (D712).
  *
  * A finger's tap is told from its click (D415): with touch given, a tap on a control opens as a
  * click does, one on the picture is touch's own (onPictureTap), none where touch.isHeld says a menu
@@ -231,7 +231,7 @@ class PointerReader {
     }
     this.lastTapAtMs = event.timeStamp;
     const target = event.target instanceof Element ? event.target : null;
-    if (isOnTheShield(target)) {
+    if (isOnTheShield(target) || !this.isOverTheArea(target)) {
       return;
     }
     const isOnControl = target?.closest(controlSelector) instanceof Element;
@@ -250,7 +250,7 @@ class PointerReader {
   readonly clicked = (event: MouseEvent): void => {
     const isTapsClick = isWithinATapsClick(event, this.lastTapAtMs);
     const target = event.target instanceof Element ? event.target : null;
-    if (event.detail > 0 && !isTapsClick && !isOnTheShield(target)) {
+    if (event.detail > 0 && !isTapsClick && !isOnTheShield(target) && this.isOverTheArea(target)) {
       this.open();
     }
   };
