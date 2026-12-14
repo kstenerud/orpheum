@@ -4,7 +4,7 @@
    own heading: the process review and the batches from 10-27 to 11-06.
 2. **Production** runs v0.8.44 (the owner, 2026-12-14), realm `karls`, at D390's names; how it is
    released and deployed is docs/contributors/lead.md §9.
-   **Owed by the owner:** VQ85, 88, 90, 91, 93, 96, 97, 102(2), 115, 118, 120, 194, the 11-01
+   **Owed by the owner:** VQ85, 88, 91, 93, 96, 97, 102(2), 115, 120, 194, the 11-01
    batch's (VQ195–198, 200, 204, 206, 207, 215, 220, 221, 225, 226, 230, 231); VQ81's disk case; D368's loudness on
    stepping down; the plan file's "From the production deploy" open items.
    **Not ordered:** AirPlay's spike (airplay.md), which the owner schedules; exact cut times for a
@@ -20,7 +20,8 @@
    each VQ entry, none ticked; the `send_field` comparison (the owner could not tell it apart: no
    setting) and main's build put back; the runbook (`/yoloai/files/owner-runbook-2026-12-14.md`).
    **Left of it:** the list of the films the sweep found, by id, for the owner to judge (VQ493).
-   **Deferred (the owner, 2026-12-14):** VQ81's disk case.
+   **Deferred (the owner, 2026-12-14):** VQ81's disk case; the runbook's checks, which wait for the
+   owner's time. **Closed unwalked (the owner, 2026-12-14):** VQ90, VQ118.
    **After it:** new work on the owner's word (Diagnostics, D341, D345, the queued items), and
    code-fixing batches from docs/contributors/code-debt.md when the owner schedules one.
 

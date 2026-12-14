@@ -8294,6 +8294,10 @@ build:
   the owner, 2026-12-14: "I can't check the berlin tv until later. We let it stand for now.").
 - **The QR confirmation's gap** stays 12 px (D716 §3).
 - **The clock's step by device:** one for all (D711).
+- **Later that day, of the 12-14 batch:** the `Test-Weakened` trailer on the woven fields' record
+  (D721 §7) accepted; VQ90 and VQ118 closed unwalked; VQ81's disk case deferred; staging's root 1
+  given its 40,005 withheld removals; the runbook of the owner's checks waits ("I've actually
+  effectively tested a lot of these, and don't have time right now so they'll have to wait").
 
 To build, in this order unless a fault found on the way comes first:
 

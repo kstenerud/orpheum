@@ -1094,6 +1094,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   pause the receiver, and the casting page leads there; Stop on Watch Together's page and Stop
   casting behave as above. And the reverse order still works: Watch Together on first, then cast,
   the receiver leading the session with the film played.
+  **Closed, not walked (the owner, 2026-12-14):** superseded, casting having been rebuilt since.
 - [ ] **VQ91** — D367, Back and Up, and a library's Configure, on staging. Passes when, on a computer
   or a phone, no page shows a Back of its own and each page below the top shows its trail
   (`Series › Show › S1E1 Pilot`), each part leading up: (1) Continue Watching on Home → play an
@@ -1523,6 +1524,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   sampling changed in the same batch, so the counts compare roughly. (2) only one film went from the
   TV's film page to Play, one that starts on its own picture and never preloads, so it cannot show
   the fix.
+  **Closed, not walked (the owner, 2026-12-14):** it cannot be done as written, needing a measure
+  from before a batch that shipped on 2026-10-28.
 - [x] **VQ119** — file 5667 plays from its start and from a resumed point (staging,
   2026-10-28: file 5667 on the Mac in Firefox, its own 5.1 sound copied failed chunk 0 twice, "raw
   00000.mp4 holds 0 to 12267 ms of the run, not its chunk's 10176 to 12262 ms", and the film could not
