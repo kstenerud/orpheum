@@ -724,7 +724,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D716](working-notes.md#d716--the-layout-parts-take-a-justify-an-align-and-an-element-button-rows-stand-12-px-apart-and-a-check-refuses-a-rule-that-repeats-a-part) The layout parts take a justify, an align and an element, button rows stand 12 px apart, and a check refuses a rule that repeats a part
 - [D717](working-notes.md#d717--check-pr-says-an-untested-file-at-once-starts-revert-red-beside-the-tests-and-records-every-step) check-pr says an untested file at once, starts revert-red beside the tests, and records every step — *revisited by D718*
 - [D718](working-notes.md#d718--revert-red-stays-alone-in-check-pr-d717-2-is-withdrawn) Revert-red stays alone in check-pr: D717 §2 is withdrawn
-- [D719](working-notes.md#d719--down-and-up-between-rows-of-posters-go-to-the-next-row-whatever-its-length-amending-d714-2) Down and Up between rows of posters go to the next row, whatever its length, amending D714 §2
+- [D719](working-notes.md#d719--down-and-up-between-rows-of-posters-go-to-the-next-row-whatever-its-length-amending-d714-2) Down and Up between rows of posters go to the next row, whatever its length, amending D714 §2 — *revisited by D720*
+- [D720](working-notes.md#d720--down-and-up-between-rows-of-posters-pass-a-control-that-stands-between-them-unless-it-is-over-or-under-the-poster-left-amending-d719) Down and Up between rows of posters pass a control that stands between them, unless it is over or under the poster left, amending D719
 
 ## Archived
 

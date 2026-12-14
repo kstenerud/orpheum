@@ -13,7 +13,8 @@
 
 import { noteForTheLog } from "@orpheum/sdk";
 
-import { caretOf, isArrowTheElements, isFocusTarget } from "./focus-engine.ts";
+import { isFocusTarget } from "./focus-engine.ts";
+import { caretOf, isArrowTheElements } from "./focus-own-arrows.ts";
 import { guardFormsOk } from "./form-ok.ts";
 import { createContainerMemory, type ContainerMemory } from "./focus-memory.ts";
 import { moveFocus, pressFocused } from "./focus-navigation.ts";

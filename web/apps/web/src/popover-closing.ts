@@ -9,7 +9,8 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { reportFailure } from "@orpheum/sdk";
 
-import { caretOf, focusTargetsIn, rowAttribute } from "./focus-engine.ts";
+import { focusTargetsIn, rowAttribute } from "./focus-engine.ts";
+import { caretOf } from "./focus-own-arrows.ts";
 import { directionOfKey, keyCodeOf } from "./input-buttons.ts";
 import { commandEventName } from "./input-commands.ts";
 

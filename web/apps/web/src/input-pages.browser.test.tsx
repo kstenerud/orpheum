@@ -19,7 +19,8 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { caretOf, focusTargetsIn } from "./focus-engine.ts";
+import { focusTargetsIn } from "./focus-engine.ts";
+import { caretOf } from "./focus-own-arrows.ts";
 import { createNavigation } from "./navigation.ts";
 import { fakePlace, testServices } from "./test-services.tsx";
 import {

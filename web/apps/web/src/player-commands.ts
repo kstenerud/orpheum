@@ -17,7 +17,7 @@ import { personsMovesOf, startGateOf, isMeantToPlay, isPausedAsAsked } from "@or
 import { useCallback, useEffect, useMemo, type RefObject } from "react";
 
 import { leaveFullScreenAsked, toggleFullScreen } from "./film-fullscreen.ts";
-import { arrowsAreCommandsAttribute, caretOf } from "./focus-engine.ts";
+import { arrowsAreCommandsAttribute, caretOf } from "./focus-own-arrows.ts";
 import { isChromecastConnecting } from "./google-cast-connecting.ts";
 import { useLatest } from "./latest.ts";
 import { filmLengthMs } from "./video-standing.ts";

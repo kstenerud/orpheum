@@ -16,7 +16,8 @@ import {
 import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { ConvenienceArea, EndsAt, leftMsOf, type OfferPiece } from "./convenience-area.tsx";
 import { useIsVolumeSettable } from "./film-volume.ts";
-import { holdsArrowsAttribute, levelRowAttribute } from "./focus-engine.ts";
+import { levelRowAttribute } from "./focus-engine.ts";
+import { holdsArrowsAttribute } from "./focus-own-arrows.ts";
 import { isThisHandheld } from "./handheld.ts";
 import { GuestsMenusContext } from "./guest-page.ts";
 import { OverlayUp, PlayUpwardContext } from "./play-up.tsx";

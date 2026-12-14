@@ -8,17 +8,16 @@
  */
 
 import {
-  caretOf,
   entryAttribute,
   firstFocusTargetIn,
   geometricFocus,
   growsAttribute,
-  holdsArrowsAttribute,
   isFocusTarget,
   nextInContainers,
   searchBoxOf,
   type FocusEngine,
 } from "./focus-engine.ts";
+import { caretOf, holdsArrowsAttribute } from "./focus-own-arrows.ts";
 import {
   isFocusMovedOn,
   rememberingAround,

@@ -39341,3 +39341,34 @@ there: from a far poster of the third row, the first Up moved nothing, and the s
 the first row, passing the row of one and the See all; Down from that poster landed on the fourth
 row's first poster, not its nearest. From a row's first poster, Up and Down stop at the See all
 between, as before. Proposed to the owner; the owner has not looked yet.
+
+## D720 — Down and Up between rows of posters pass a control that stands between them, unless it is over or under the poster left, amending D719
+
+D719 made Down and Up between two rows of posters land in the next row, and held only where no
+control stands between the rows in the document's order. Home's newest rows have one, the See all
+at their heading's line, and the lead's walk on the Fire TV stick (D719's Status, 2026-12-14) found
+the fault D719 names still there: Up from a far poster of such a row moved nothing at the first
+press and passed the row of one over it at the second, and Down landed on the next row's first
+poster. The owner chose, of three ways (pass it; always stop at it; make it the row's last tile):
+"yes to your recommendations", the first, in this batch (2026-12-14).
+
+1. **Down or Up from a row of posters lands in the next row of posters, past a control that stands
+   between the two:** a control of the section of a row of posters that is in no row itself, as a
+   See all. D719's rule then holds as if it were not there.
+2. **Such a control takes the arrow where it stands over or under the poster left:** where the two
+   overlap across. So a See all is reached by Up from the poster or posters under it and by Down
+   from one over it, and from nowhere further along the row.
+3. **From the control itself, an arrow is searched as before.**
+
+**Proven by:**
+
+- 1: `web/apps/web/src/poster-rows.browser.test.tsx` ("goes Up from a far poster past the See all
+  between two rows to the row over it, and Down past it to the nearest poster of the row under")
+- 2: `web/apps/web/src/poster-rows.browser.test.tsx` ("stops at a See all from the poster under it,
+  Up, and goes on from it to the row over")
+- 3: `web/apps/web/src/poster-rows.browser.test.tsx` ("stops at a See all from the poster under it,
+  Up, and goes on from it to the row over", whose second Up is the search's)
+
+**Status:** Decided 2026-12-14. It has code: `rowOfPostersPast` and `inNextRow` in
+`web/apps/web/src/focus-engine.ts`. The owner has not looked yet.
+

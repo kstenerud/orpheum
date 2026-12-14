@@ -3,14 +3,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  isArrowTheFields,
   nearestInDirection,
   nearestInNextRow,
   nearestOffTheLine,
   type Box,
-  type Caret,
   type Placed,
 } from "./focus-engine.ts";
+import { isArrowTheFields, type Caret } from "./focus-own-arrows.ts";
 
 /** A 100-pixel tile at a row and column of a grid with 20-pixel gaps. */
 function tile(row: number, column: number): Placed<string> {

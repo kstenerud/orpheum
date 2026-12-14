@@ -1248,9 +1248,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   it whatever that row's length, on its nearest control across, never a longer row further down nor
   the alphabet rail beside a list (D714 §2; `nearestInNextRow`, `src/focus-engine.test.ts`,
   `src/top-line.browser.test.tsx`), and Down or Up from a row of posters (`posterRowAttribute`, every
-  `PosterRow`) lands likewise in the row of posters under or over it, none passed over, where no
-  control stands between the two; from the first row Up goes on to the top line (D719;
-  `inNextRow`, `src/focus-engine.test.ts`, `src/poster-rows.browser.test.tsx`); an arrow into a container or the main
+  `PosterRow`) lands likewise in the row of posters under or over it, none passed over; from the first
+  row Up goes on to the top line (D719; `inNextRow`, `src/focus-engine.test.ts`,
+  `src/poster-rows.browser.test.tsx`); a control standing between two rows, in a row's section and
+  in no row itself (a See all), is passed, and takes the arrow only from a poster it stands over or
+  under (D720; `rowOfPostersPast`, `src/poster-rows.browser.test.tsx`); an arrow into a container or the main
   content goes back to what last had focus there; the focused element is scrolled into view no
   further than it must be, clear of the sticky banner, and Up or Down over more than half a screen
   of text scrolls through it a step at a time before the control past it takes focus, as Up or
@@ -1604,7 +1606,8 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   screen: Back's target, focus kept on history entries, `useCommands` for a component),
   `input-pads.ts` (a controller's layout and stick), `input-pad-poll.ts` (the pads polled once for
   every listener, 15 times a second, and the polls' cost), `controller-choice.ts` (the OK chosen on This device), `focus-engine.ts` (where an
-  arrow moves focus, within containers), `focus-navigation.ts` (moving, starting,
+  arrow moves focus, within containers), `focus-own-arrows.ts` (which arrows a text field, a range
+  or a marked element keeps for itself), `focus-navigation.ts` (moving, starting,
   pressing), `scroll-into-view.ts` (scrolling what focus moved to into view) and `focus-memory.ts` (what each container and history entry remembers).
 - The sound timing test: `sound-timing.tsx`, This device's page (D555 §12); `tone-wav.ts`, a
   tone as a WAV, for a test's sound.

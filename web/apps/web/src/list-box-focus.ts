@@ -8,7 +8,8 @@
 
 import { use, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
-import { caretOf, firstFocusTargetIn, isFocusTarget } from "./focus-engine.ts";
+import { firstFocusTargetIn, isFocusTarget } from "./focus-engine.ts";
+import { caretOf } from "./focus-own-arrows.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import { useCommands } from "./input-told.ts";
 import { tellPopoverContentChanged } from "./popover-placing.ts";

@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { OfferPiece } from "./convenience-area.tsx";
 import { setFillsWindow } from "./film-fullscreen.ts";
-import { arrowsAreCommandsAttribute } from "./focus-engine.ts";
+import { arrowsAreCommandsAttribute } from "./focus-own-arrows.ts";
 import {
   commandEventName,
   commandReleaseEventName,

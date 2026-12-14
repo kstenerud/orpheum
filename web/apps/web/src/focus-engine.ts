@@ -539,8 +539,9 @@ function isLooseIn(element: Element, line: Element): boolean {
  * posters under or over it, whatever that row's length, on its nearest poster across (D719), never in
  * a longer row further on. The row under or over it is the focus container holding the first control
  * after it, or the last before it, in the document's order, and only where that is a row of posters
- * too: Up from the first row goes on to the page's top line, and an arrow to a row's heading's
- * control between them, as for any arrow.
+ * too: Up from the first row goes on to the page's top line, as for any arrow. A control standing
+ * between two rows, in a row's section and in no row itself (a See all), is passed, and takes the
+ * arrow only from a poster it stands over or under (D720).
  */
 export const posterRowAttribute = "data-focus-poster-row";
 
@@ -594,11 +595,80 @@ function lastFocusTargetIn(
   return undefined;
 }
 
+/** What lies past a row of posters one way: the row of posters next, and the controls before it. */
+interface PastARow {
+  /** The next row of posters; undefined where what comes next is something else, or nothing. */
+  readonly row: Element | undefined;
+  /** The controls standing between the two rows (isBetweenRows), nearest first. */
+  readonly between: readonly HTMLElement[];
+}
+
+/** Whether control, in no row of posters itself, is of the section of one: a See all at its heading's line. */
+function isBetweenRows(control: Element): boolean {
+  const section = control.closest("section");
+  return (
+    control.closest(`[${posterRowAttribute}]`) === null &&
+    section !== null &&
+    section.querySelector(`[${posterRowAttribute}]`) !== null
+  );
+}
+
+/**
+ * The row of posters past the row line in direction, inside root, with the controls standing
+ * between the two (D720 §1): what can take focus past line is read in the document's order, the
+ * nearest first, until one is in a row of posters or is no control between rows.
+ */
+function rowOfPostersPast(line: Element, direction: RowDirection, root: Element): PastARow {
+  const way =
+    direction === "down" ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING;
+  const past = [...root.querySelectorAll<HTMLElement>(focusableSelector)].filter(
+    (element) =>
+      !line.contains(element) &&
+      (line.compareDocumentPosition(element) & way) !== 0 &&
+      isFocusTarget(element),
+  );
+  const between: HTMLElement[] = [];
+  for (const control of direction === "down" ? past : past.reverse()) {
+    const row = control.closest(`[${posterRowAttribute}]`);
+    if (row !== null || !isBetweenRows(control)) {
+      return { row: row ?? undefined, between };
+    }
+    between.push(control);
+  }
+  return { row: undefined, between };
+}
+
+/** Whether the boxes a and b overlap across: one stands over or under the other. */
+function isOverOrUnder(a: Box, b: Box): boolean {
+  return a.left < b.right && b.left < a.right;
+}
+
+/**
+ * Where Down or Up from from, in the row of posters line, lands (D719, D720): on the control
+ * between the rows that stands over or under from, else in the next row of posters on its nearest
+ * across; undefined where no row of posters comes next.
+ */
+function fromARowOfPosters(
+  from: HTMLElement,
+  line: Element,
+  { direction, root }: { readonly direction: RowDirection; readonly root: Element },
+): HTMLElement | undefined {
+  const box = searchBoxOf(from);
+  const { row, between } = rowOfPostersPast(line, direction, root);
+  const stop = between.find((control) => isOverOrUnder(box, searchBoxOf(control)));
+  if (stop !== undefined || row === undefined) {
+    return stop;
+  }
+  return nearestThatCanTakeFocus(candidatesFor(from, row, undefined), (pool) =>
+    nearestInNextRow(box, pool, direction),
+  );
+}
+
 /**
  * Where an arrow in direction from from lands in the next row (D714 §2, D719), inside root: from a
  * page's top line, Down, the row under it, whatever it is; from a row of posters, Down or Up, the row
- * under or over it where that is a row of posters too; each on its nearest control across
- * (nearestInNextRow). Undefined where from is in no such line or no such row lies past it, the search
+ * under or over it where that is a row of posters too (fromARowOfPosters); each on its nearest
+ * control across (nearestInNextRow). Undefined where from is in no such line or no such row lies past it, the search
  * then made as for any arrow.
  */
 function inNextRow(
@@ -610,11 +680,11 @@ function inNextRow(
     return undefined;
   }
   const line = lineLeftFrom(from, direction, root);
+  if (line?.hasAttribute(posterRowAttribute) === true) {
+    return fromARowOfPosters(from, line, { direction, root });
+  }
   const row = line === undefined ? undefined : rowPast(line, direction, root);
   if (row === undefined) {
-    return undefined;
-  }
-  if (line?.hasAttribute(posterRowAttribute) === true && !row.hasAttribute(posterRowAttribute)) {
     return undefined;
   }
   const box = searchBoxOf(from);
@@ -652,96 +722,4 @@ export function nextInContainers(
     searched = scope;
     scope = containerAround(scope, root);
   }
-}
-
-/** Where a text field's caret stands, as an arrow reads it. */
-export interface Caret {
-  /** Whether the field is one line (an input) rather than several (a textarea). */
-  readonly isSingleLine: boolean;
-  /** The selection's start and end, or undefined where the field has none (a number input). */
-  readonly selectionStart: number | undefined;
-  readonly selectionEnd: number | undefined;
-  readonly valueLength: number;
-}
-
-/**
- * Whether an arrow in direction is the text field's own, to move its caret, rather than ours, to
- * move focus out (the usual TV practice, the owner, 2026-10-25): Left and Up are ours at the value's
- * start, Right and Down at its end, with nothing selected; Up and Down always leave a one-line field.
- */
-export function isArrowTheFields(direction: Direction, caret: Caret): boolean {
-  if (caret.isSingleLine && (direction === "up" || direction === "down")) {
-    return false;
-  }
-  const { selectionStart, selectionEnd } = caret;
-  if (selectionStart === undefined || selectionEnd === undefined) {
-    return true;
-  }
-  if (selectionStart !== selectionEnd) {
-    return true;
-  }
-  const isBackward = direction === "left" || direction === "up";
-  return isBackward ? selectionStart > 0 : selectionEnd < caret.valueLength;
-}
-
-/** The input types whose value is text with a caret. */
-const textInputTypes: readonly string[] = ["text", "search", "url", "tel", "email", "password"];
-
-/** The caret of element, where it is a text field; undefined for anything else. */
-export function caretOf(element: Element): Caret | undefined {
-  if (element instanceof HTMLTextAreaElement) {
-    return {
-      isSingleLine: false,
-      selectionStart: element.selectionStart,
-      selectionEnd: element.selectionEnd,
-      valueLength: element.value.length,
-    };
-  }
-  if (element instanceof HTMLInputElement && textInputTypes.includes(element.type)) {
-    return {
-      isSingleLine: true,
-      selectionStart: element.selectionStart ?? undefined,
-      selectionEnd: element.selectionEnd ?? undefined,
-      valueLength: element.value.length,
-    };
-  }
-  return undefined;
-}
-
-/**
- * The attribute that marks what keeps every arrow pressed in it, one that finds nothing its way too:
- * the player's overlay over a film, which fills the window with nothing to scroll. An arrow left to
- * the browser there was moved by a Fire TV's Silk itself, by its own spatial navigation, to whatever
- * it found: Right from the way back, alone in its row, went down to "Forward 10 s" (the owner,
- * 2026-11-28; idiosyncrasies.md, Silk's spatial navigation mode).
- */
-export const holdsArrowsAttribute = "data-focus-holds-arrows";
-
-/**
- * The attribute that marks a range whose Left and Right are commands, not its own steps: a player's
- * scrub bar, whose arrows the player answers by seeking (player-overlay.tsx), as a TV's player does.
- */
-export const arrowsAreCommandsAttribute = "data-focus-arrows-are-commands";
-
-/**
- * Whether an arrow in direction is element's own rather than ours: a text field's, by its caret
- * (isArrowTheFields), and every arrow while it composes; a range's Left and Right, which move its
- * value, Up and Down leaving it, but a range marked arrowsAreCommandsAttribute.
- */
-export function isArrowTheElements(
-  element: Element,
-  direction: Direction,
-  isComposing: boolean,
-): boolean {
-  const caret = caretOf(element);
-  if (caret !== undefined) {
-    return isComposing || isArrowTheFields(direction, caret);
-  }
-  const isAcross = direction === "left" || direction === "right";
-  return (
-    element instanceof HTMLInputElement &&
-    element.type === "range" &&
-    isAcross &&
-    !element.hasAttribute(arrowsAreCommandsAttribute)
-  );
 }
