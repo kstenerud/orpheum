@@ -1556,6 +1556,10 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   same chunks on a bare page with sound and no player of ours lost 54 to 140 in six plays of
   eleven; with the times alone rewritten to be exactly even, at most 2 in ten plays. Why Silk
   loses a picture to a millisecond at 30 and not at 24 is unverified.
+- **Reach (measured the same day, streams made apart from the node):** a file in MP4 is not
+  reached, its times a sixteen-thousandth of a second uneven; 25 and 50 a second are not, 40 and
+  20 ms being whole; 60 a second is, harder (165 to 343 of 1,800 beside some 50 with even times);
+  Chrome on a Pixel 3a is, a little (up to 14 of 900 at 30, in some plays).
 - **What we do:** nothing yet; the choices are in
   [stick-pictures-by-rate-2026-12-14.md](design/research/stick-pictures-by-rate-2026-12-14.md) §2.
   Do not look for it in the player, hls.js or the captions: none has a part.

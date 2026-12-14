@@ -129,6 +129,41 @@ So:
 **Recommended:** 3, then decide. It is the lead's to do alone, and it says whether 2 would repair
 one stick or every television device.
 
+### Measured after that, 2026-12-14: what else it reaches (the owner chose 3)
+
+Streams the lead generated, not the node's: a test pattern of 1280 × 720 with a tone, 60 s, written
+to Matroska and to MP4 by the node's FFmpeg, each then copied to chunks counted in 16,000 ticks a
+second as the node's are. Played on the same bare page, by MSE with sound. Pictures dropped in
+30 s of play, each number one play:
+
+| Device | Rate | Matroska's times | MP4's times | Even times |
+| --- | --- | --- | --- | --- |
+| Fire TV stick, Silk | 30 (of 900) | 1, 75, 141, 40 | 1, 0, 0, 0 | 1, 2, 2, 0 |
+| Fire TV stick, Silk | 60 (of 1,800) | 165, 171, 274, 343 | 54, 55, 62, 64 | 55, 53, 41, 49 |
+| Pixel 3a, Chrome | 30 (of 900) | 8, 0, 14 | 0, 0, 0 | 0, 0, 0 |
+| Pixel 3a, Chrome | 60 (of 1,800) | 0, 40, 0 | 0, 0, 0 (see under) | 0, 0, 0 |
+
+The node's own chunks of the 30 a second trial, on the Pixel: 0, 0, 0 with its times and 0, 0, 0
+with even ones.
+
+- **It is the times, whatever the film.** Streams made apart from the node lose the same way.
+- **A file in MP4 is not reached.** Its pictures stand 533 or 534 ticks apart at 30 a second, a
+  sixteen-thousandth of a second uneven, and play as the even ones do. Matroska's stand 528 or 544
+  apart, a millisecond uneven. So it reaches files in Matroska, which is most of a library.
+- **25 and 50 a second are not reached**, by arithmetic: 40 and 20 ms are whole milliseconds, so
+  Matroska's rounding changes nothing. Not played.
+- **60 a second is reached harder on the stick**: three to six times the loss of even times, over
+  some 50 of 1,800 the stick loses at that rate whatever the times.
+- **The Pixel is reached a little**: up to 14 of 900 at 30 and 40 of 1,800 at 60 in some plays, none
+  in others, and never with MP4's or even times. One play at 60 with the times of MP4 counted 463
+  dropped while every picture was presented (1,798 of 1,800): the browser's count, not a loss.
+- **The Chromecast was not measured.** Its page answers a debugger only while a cast runs, and no
+  cast was started for this; D706's measure there (no picture lost at 29 a second) is the last.
+
+So option 2 would repair more than one stick: every Matroska file of 30 or 60 a second (and of
+29.97 and 59.94, by the same arithmetic, not played) on the stick, and a little on a phone. Films,
+at 24, lose nothing either way.
+
 ## 3. The clock's step by device
 
 **Background.** Simple draws a line shown or hidden at an instant, and a karaoke syllable's
@@ -156,7 +191,7 @@ film of 24 a second.
 
 ## 4. Not measured
 
-- **The lead's Pixel and Chromecast** at the three rates this night. The Chromecast's last
+- **The Chromecast** with the generated streams (§2, "Measured after that"). Its last
   measurement is D706's (a page at 29 frames a second, no picture lost on the first trial copies).
 - **The stick with every effect and with words only** on the remade trials: the choosing by keys
   failed (§1). The first copies were measured with Simple on (the plan).
