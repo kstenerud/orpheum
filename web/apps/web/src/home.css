@@ -1,10 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* Home's name and, beside it, its gear (the owner, 2026-12-13). */
+/* Home's name and its gear at the far right of the line, as the listing pages' tools stand
+   (Cluster's space-between, home.tsx; D714 §1). A remote's Down from the gear lands in the first
+   row however few posters that holds (topLineAttribute, D714 §2). */
 .home__bar {
-  /* Beside the heading (Cluster, home.tsx), not across the screen, so a remote's Down from the gear
-     lands in the first row however few posters that holds (D694 §3), as a row's See all is beside
-     its heading. */
   margin-block-end: var(--space-4);
 }
 

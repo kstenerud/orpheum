@@ -42,7 +42,7 @@ export function Home(): JSX.Element {
   return (
     <section className="home" aria-labelledby="home-heading">
       <div className="home__bar" data-focus-container="" {...{ [topLineAttribute]: "" }}>
-        <Cluster space="4">
+        <Cluster space="4" justify="space-between">
           <h1 id="home-heading" className="home__heading">
             {t("home.heading")}
           </h1>

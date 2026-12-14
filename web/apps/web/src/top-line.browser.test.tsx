@@ -75,6 +75,30 @@ function drawn(selector: string): HTMLElement {
   return element;
 }
 
+/** The screens Home's gear is placed at: a phone's held upright beside a Fire TV's and a desktop's. */
+const gearScreens = [...screens, { name: "a phone held upright", width: 390, height: 844 }];
+
+describe.each(gearScreens)("Home's top line, on $name", ({ width, height }) => {
+  let walking: Walking | undefined;
+  afterEach(() => {
+    walking?.unmount();
+    walking = undefined;
+  });
+
+  it("stands its gear at the far right of the line, its heading at the left (D714 §1)", async () => {
+    await page.viewport(width, height);
+    walking = await mountApp(walkServices(oneToContinue, "/"));
+    await expect.poll(() => isDrawn('.home__bar [aria-label="Display"]')).toBe(true);
+    const line = drawn(".home__bar").getBoundingClientRect();
+    const gear = drawn('.home__bar [aria-label="Display"]').getBoundingClientRect();
+    const heading = drawn(".home__heading").getBoundingClientRect();
+    expect(Math.abs(line.right - gear.right)).toBeLessThanOrEqual(1);
+    expect(Math.abs(heading.left - line.left)).toBeLessThanOrEqual(1);
+    // On one line with it, level, however narrow the screen.
+    expect(gear.top).toBeLessThan(heading.bottom);
+  });
+});
+
 describe.each(screens)("a page's top line, on $name", ({ width, height }) => {
   let walking: Walking | undefined;
   afterEach(() => {
