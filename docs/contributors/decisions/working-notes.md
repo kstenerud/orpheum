@@ -39333,5 +39333,11 @@ only from the long row's left end (the plan, "Down past a row shorter than the o
 now Down or Up) and `inNextRow` in `web/apps/web/src/focus-engine.ts`, which takes the top line's
 Down and a row of posters' Down and Up by one rule. The rule holds between two rows of posters with
 no control between them in the document's order: a row's heading's control between them (Home's
-See all over its newest rows) leaves the arrow to the search for any arrow. The owner has not looked
-yet.
+See all over its newest rows) leaves the arrow to the search for any arrow. **The lead's walk on
+the Fire TV stick in Silk, 2026-12-14, staging's Home with rows of 20, 1, 18 and 18 posters:** from
+the first row's 7th poster Down landed on the second row's one poster, and Up from it went back to
+the 7th; so 1 and 2 hold where the owner met the fault. Across a See all they do not, and 3 fails
+there: from a far poster of the third row, the first Up moved nothing, and the second landed in
+the first row, passing the row of one and the See all; Down from that poster landed on the fourth
+row's first poster, not its nearest. From a row's first poster, Up and Down stop at the See all
+between, as before. Proposed to the owner; the owner has not looked yet.
