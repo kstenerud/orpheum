@@ -8073,6 +8073,8 @@ the owner's old PC; last, since nothing a person meets today waits on it.
    designed with it, built only on the owner's yes.
 4. One frame per field (`bwdif`'s `send_field`) on staging for the owner to compare, its time and bytes
    measured; a setting only if the owner finds it worth it.
+   **Compared (the owner, 2026-12-14):** not told apart on file 3119 of staging; the figures are in
+   [interlaced-sampling-2026-12-11.md](../research/interlaced-sampling-2026-12-11.md) §4. No setting.
 
 **The 12-13 batch as built (2026-12-11):** item 1's two code parts are on main (a refused speed
 measure is said at INFO as `encodeSpeedMeasureSessionRefused`, the trial's name for the same thing,
@@ -8349,6 +8351,32 @@ Found walking D713 and D714 on the Fire TV stick, not asked for by the owner and
 - **Proposed, for the owner to decide:** Down and Up from a row of posters land in the next row
   that way, on its nearest poster across, as D714 §2 does for the top line; so no row is skipped
   and focus never stands outside the window.
+
+## Next batch: a player that starts again after a chunk's 404 gets the film from its beginning (found 2026-12-14)
+
+Found on staging when the lead put main's build back under the owner's open page (the send_field
+comparison, file 3119, Chrome on the Mac). Not started; the cause is not found.
+
+- **13:39:22.275 UTC** the page asked for a chunk of the store the build before made and got 404
+  ("the player failed: it could not be fetched from the server (networkError fragLoadError: HTTP
+  Error 404"); only a swap of builds that changes a store's key under a watcher does that.
+- **13:39:22.301** the playback it started again (`cause=mediaBack`, playbackId 1) queued a run at the
+  owner's place (`wantedChunk=148 firstChunk=148 lastChunk=298`).
+- **13:39:22.433** the player's first request was `wantedChunk=0 isInit=true`, answered `askAgain`;
+  at **.544** a run was queued `wantedChunk=0 firstChunk=0 lastChunk=149`, and at **.553** the node
+  cancelled the run at chunk 148 with nothing made.
+- **13:39:23 to 13:39:31** the player asked for chunks 0 to 29 in turn, each served, then asked for
+  nothing more; the owner saw the film stuck at 4:56 until a reload.
+- **To find:** whether an init's request on a store with no init yet should start a run at chunk 0
+  beside the one at the place, and why the player loaded from the beginning and stopped.
+
+## Next batch: a look at the pixels of a file gone from disk is an error of unknown cause (found 2026-12-14)
+
+On staging at 13:30:06 UTC two looks (`kind=look_at_fields`, files 59123 and 59134, test files
+removed from the folder while their rows wait on root 1's withheld removals) logged `level=ERROR
+"work failed for an unknown cause" logEvent=unknownFailure unexpected=true` with "no such file or
+directory". A file that is gone is an expected failure of the look, to be kept as one and said
+below ERROR. Not started.
 
 ## Next batch: even times for pictures of a constant rate (the owner, 2026-12-14)
 

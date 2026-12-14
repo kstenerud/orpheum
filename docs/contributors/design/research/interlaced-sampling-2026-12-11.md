@@ -163,6 +163,24 @@ replaced by main's once the owner has seen it. If the owner finds it worth a set
 is designed then: it must enter the store's key (or QualityRecipe), the speed trial and the
 capacity measure, and say what a slow node falls back to.
 
+**As walked (the owner and the lead, 2026-12-14, staging's NUC7):** the build differed from main in
+the quality encode's filter alone and in the store's key (`encodeRecipe`), so its stores stood
+beside main's and nothing was forgotten. The film D645 was found on is production's and not on
+staging under that id, so the owner played file 3119 of staging, of the same shape (H.264, 1080
+lines, 25 frames a second, coded as fields, top first), from 5:00 at `q2708k1080p` in Chrome on the
+Mac, on the send_field build and then on main's.
+
+| | send_frame | send_field |
+| --- | --- | --- |
+| Pictures in chunk 1 (14.9 s) | 72 | 144 |
+| Bytes of chunks 0 to 5 | 4,073,279 | 4,013,950 |
+| Encode speed, times real time (`h264_vaapi`, decoded on the CPU) | 5.9 (150 chunks) | 3.4 to 4.0 (five runs) |
+
+Both speeds were read with the look at the pixels (D721) running beside them. The owner: "I'm
+having a hard time telling them apart." So one picture for each field costs about a third of the
+encode's speed on this node and no bytes, for a gain the owner did not see on this film; no setting
+is proposed. Not compared: the film D645 was found on, a television, and a scene of sport.
+
 ## Not tried
 
 - Real broadcast films (PAFF and MBAFF H.264 from DVB, MPEG-2 from DVDs, soft telecine with
