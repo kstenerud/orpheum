@@ -31,7 +31,7 @@ the average call re-read about 125k, and 58% of the cost fell on calls above 120
 said "a fresh session per phase … never a day on one context"; this session ran for days.
 
 What is loaded again after each compaction, as far as the transcript shows it (characters over four):
-the listing of skills, about 10k tokens, most of them for work this project never does; the files
+the listing of skills, about 10k tokens as the transcript stores it, of which the fifteen synced from the owner's account, never used here, are about 2.9k by Claude Code's own count (the owner's `/plugin` list, 2026-12-14); the files
 read last, about 9k; the summary, about 6k, a long part of it the standing rules said again; the
 project's instructions, about 5k; the memory index, about 3k.
 
@@ -55,9 +55,8 @@ Stop hook's gate failed at a turn's end. Each is at least one or two calls at th
 
 The savings are estimates, none measured.
 
-1. **A lower floor after a compaction.** Every call pays for it. Unused skills switched off (the
-   owner's settings), a memory index of short lines, and a summary that does not say the standing
-   rules again would take 15k to 20k off it: perhaps 10% to 15% of the lead's cost.
+1. **A lower floor after a compaction.** Every call pays for it. Unused skills switched off (the owner's `/plugin` list; about 3k), a memory index of short lines, and a summary that does not say the standing
+   rules again would take about 10k off it: perhaps 8% of the lead's cost.
 2. **A fresh session at a batch's end**, as `lead.md` already says, rather than compaction after
    compaction.
 3. **Fewer, larger reads.** A function or a file read once, not in five slices; a wide search given
