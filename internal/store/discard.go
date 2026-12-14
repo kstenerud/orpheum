@@ -268,5 +268,10 @@ func CacheTablesInADiscard() map[string]TableInADiscard {
 		"file_unowned": {
 			OutsideADiscard, "", "when a file no library owns may lose its cached data (D671 §9), of no library's", "",
 		},
+		"field_look": {
+			OutsideADiscard, "",
+			"a look at a picture's pixels (D721), kept by its bytes until they change, as its finding is",
+			"",
+		},
 	}
 }

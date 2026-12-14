@@ -13,9 +13,11 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store"
+	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -29,7 +31,12 @@ type FieldSamplesParts struct {
 	Ingester *Ingester
 	// Found is told of each file whose picture a sample found interlaced, once the finding is kept:
 	// the plays that copy its picture move to its twin (D676 §6). Nil tells no one.
-	Found  func(ctx context.Context, fileID int64)
+	Found func(ctx context.Context, fileID int64)
+	// Cache keeps which bytes' pictures were looked at for woven fields, and what was found (D721).
+	Cache *store.Cache
+	// Looks queues the looks at the pixels the sweep finds owed (QueueLooks).
+	Looks  LookQueue
+	Clock  clock.Clock
 	Logger *slog.Logger
 }
 
@@ -76,26 +83,56 @@ func (samples *FieldSamples) HandleSampleFields(ctx context.Context, job jobs.Jo
 	if err := strictjson.Unmarshal([]byte(job.ArgsJSON), &args); err != nil {
 		return jobs.MarkPermanent(fmt.Errorf("a field sample's arguments %q: %w", job.ArgsJSON, err))
 	}
+	picture, err := samples.pictureOf(ctx, job)
+	if err != nil {
+		return err
+	}
+	return samples.assignSample(ctx, job, picture, nodeproto.SampleFields{
+		StreamIndex: picture.stream.StreamIndex, AtMs: args.AtMs,
+	})
+}
+
+// sampledPicture is the file a field sample or a look is of, as its row and its kept probe say, and
+// the main picture in it.
+type sampledPicture struct {
+	file   sqlcgen.GetFileToHashWholeRow
+	probe  nodeproto.Probe
+	stream nodeproto.ProbeStream
+}
+
+// pictureOf reads the file a sample's or a look's job is of, and its main picture. A file gone, or
+// no picture, ends the job.
+func (samples *FieldSamples) pictureOf(ctx context.Context, job jobs.Job) (sampledPicture, error) {
 	queries := samples.parts.Database.Read()
 	file, err := store.OrNotFound(queries.GetFileToHashWhole(ctx, job.FileID))
 	if errors.Is(err, store.ErrNotFound) {
-		return jobs.MarkPermanent(fmt.Errorf("file %d: %w", job.FileID, ErrNoFile))
+		return sampledPicture{}, jobs.MarkPermanent(fmt.Errorf("file %d: %w", job.FileID, ErrNoFile))
 	}
 	if err != nil {
-		return fmt.Errorf("read file %d: %w", job.FileID, err)
+		return sampledPicture{}, fmt.Errorf("read file %d: %w", job.FileID, err)
 	}
 	probeJSON, err := queries.GetFileProbeJSON(ctx, file.ID)
 	if err != nil {
-		return jobs.MarkPermanent(fmt.Errorf("file %d's probe: %w", file.ID, err))
+		return sampledPicture{}, jobs.MarkPermanent(fmt.Errorf("file %d's probe: %w", file.ID, err))
 	}
 	probe, err := DecodeProbe(probeJSON)
 	if err != nil {
-		return jobs.MarkPermanent(err)
+		return sampledPicture{}, jobs.MarkPermanent(err)
 	}
-	picture, hasPicture := raises.MainPicture(probe)
+	stream, hasPicture := raises.MainPicture(probe)
 	if !hasPicture {
-		return jobs.MarkPermanent(fmt.Errorf("file %d has no picture to sample", file.ID))
+		return sampledPicture{}, jobs.MarkPermanent(fmt.Errorf("file %d has no picture to sample", file.ID))
 	}
+	return sampledPicture{file: file, probe: probe, stream: stream}, nil
+}
+
+// assignSample gives the sample or the look to the node that holds the picture's file, at the place
+// its row is, once its root and disk are there.
+func (samples *FieldSamples) assignSample(
+	ctx context.Context, job jobs.Job, picture sampledPicture, command nodeproto.SampleFields,
+) error {
+	queries := samples.parts.Database.Read()
+	file := picture.file
 	located := Located{
 		Subject: fmt.Sprintf("file %d", file.ID), NodeID: file.NodeID, FileID: file.ID,
 		ReportedPathRaw: file.ReportedPathRaw, PayloadHash: file.PayloadHash,
@@ -107,10 +144,9 @@ func (samples *FieldSamples) HandleSampleFields(ctx context.Context, job jobs.Jo
 	if err != nil {
 		return jobs.MarkPermanent(err)
 	}
+	command.Video = named
 	return samples.parts.Assigner.Assign(ctx, file.NodeID, job, nodeproto.Command{Work: nodeproto.Work{
-		Type: nodeproto.CommandSampleFields, SampleFields: &nodeproto.SampleFields{
-			Video: named, StreamIndex: picture.StreamIndex, AtMs: args.AtMs,
-		},
+		Type: nodeproto.CommandSampleFields, SampleFields: &command,
 	}})
 }
 
@@ -154,6 +190,9 @@ func (samples *FieldSamples) Record(ctx context.Context, nodeID int64, result no
 	}
 	if answer.Refusal != "" || answer.Stall != nil {
 		return nil
+	}
+	if command.LooksAtPixels {
+		return samples.recordLook(ctx, nodeID, *answer, *command)
 	}
 	fileID := command.Video.FileID
 	logger := samples.parts.Logger.With("fileId", fileID, "atMs", command.AtMs)

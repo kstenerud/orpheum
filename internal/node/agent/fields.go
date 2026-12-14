@@ -9,9 +9,11 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
-// FieldSampler samples a picture for interlaced fields at one place of its film: probe.Prober.
+// FieldSampler samples a picture for interlaced fields at one place of its film, or looks at its
+// pixels for fields woven into pictures coded progressive (D721): probe.Prober.
 type FieldSampler interface {
 	SampleFieldsAt(ctx context.Context, film execx.Film, streamIndex int, atMs int64) (string, error)
+	LookAtFields(ctx context.Context, film execx.Film, streamIndex int, lengthMs int64) (nodeproto.FieldsSampled, error)
 }
 
 // sampleFieldsWork samples a video's picture for interlaced fields at the place a play that copies it
@@ -46,6 +48,16 @@ func (agent *Agent) sampleFields(ctx context.Context, command nodeproto.SampleFi
 		return nodeproto.FieldsSampled{Refusal: err.Error(), RefusalCode: refusalCodeOf(err)}
 	}
 	defer done()
+	if command.LooksAtPixels {
+		looked, lookErr := agent.workers.FieldSampler.LookAtFields(ctx, film, command.StreamIndex, command.LengthMs)
+		if stall := stallOf(lookErr); stall != nil {
+			return nodeproto.FieldsSampled{Stall: stall}
+		}
+		if lookErr != nil {
+			return nodeproto.FieldsSampled{Failure: lookErr.Error()}
+		}
+		return looked
+	}
 	fieldOrder, err := agent.workers.FieldSampler.SampleFieldsAt(ctx, film, command.StreamIndex, command.AtMs)
 	if err != nil {
 		return nodeproto.FieldsSampled{Failure: err.Error()}

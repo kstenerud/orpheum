@@ -99,6 +99,7 @@ export const enStatus = {
       findRepeats: "Finding a season's intros and credits",
       trickplay: "Making the scrub bar's pictures",
       sampleFields: "Looking at a playing video for interlaced lines",
+      lookAtFields: "Looking at a video's pictures for interlaced lines",
     },
     state: {
       queued: "Waiting",

@@ -5705,3 +5705,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   6. In the Chrome tab, press the button again and cancel Chrome's prompt. Report whether anything
      on the page changes or any message shows (nothing should).
   Passed (the owner, 2026-12-14, their Mac, staging): every step, the cancelled prompt among them.
+- [ ] **VQ493** — A look at the pixels (D721) on real films, on staging: only real films show
+  whether idet's thresholds convert progressive films needlessly (D721 §6). The lead runs it.
+  1. Once the look's sweep has run, report from the core's log how many `wovenFieldsFound` lines
+     it holds, and for each film named by id whether its picture is really interlaced (comb lines
+     on movement when played copied, in Chrome on a computer).
+  2. Play a film found woven from its start. Report whether it plays without comb lines, and
+     whether, if its finding was `bb`, the picture shimmers (the wrong parity, D721 §6).

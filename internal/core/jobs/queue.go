@@ -70,6 +70,10 @@ const (
 	// KindSampleFields samples a video's picture for interlaced fields at the place a play that copies
 	// it dropped its frames; its target is the file, and its arguments the place (D676 §3, §4).
 	KindSampleFields Kind = "sample_fields"
+	// KindLookAtFields looks at the pixels of a video's picture, coded progressive, for fields woven
+	// into it or telecined, on the node that holds it, at the idle scheduling class; its target is the
+	// file (D721).
+	KindLookAtFields Kind = "look_at_fields"
 )
 
 // Kinds are every kind of job, as the job view documents them: the one list, which the API's
@@ -78,7 +82,7 @@ func Kinds() []Kind {
 	return []Kind{
 		KindFetchMetadata, KindMakeArtworkSizes, KindExtractSubtitle, KindConvertFetchedSubtitle,
 		KindReadThrough, KindMakeChunks, KindScan, KindExamine, KindBackup, KindRenewCertificate, KindHashWholeFile,
-		KindMakeSystemVideos, KindFindRepeats, KindTrickplay, KindSampleFields,
+		KindMakeSystemVideos, KindFindRepeats, KindTrickplay, KindSampleFields, KindLookAtFields,
 	}
 }
 

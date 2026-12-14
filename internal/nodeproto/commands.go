@@ -278,7 +278,11 @@ func (work Work) Slot() Slot {
 		return SlotArtwork
 	case CommandSampleFields:
 		// A play waits on a sample of a few pictures at one place, as it does on its start: it holds
-		// no slot, as an index's read holds none (D676).
+		// no slot, as an index's read holds none (D676). A look at the pixels is background work that
+		// decodes, as trickplay's is, and waits as it does for every other kind (D721).
+		if work.SampleFields != nil && work.SampleFields.LooksAtPixels {
+			return SlotTrickplay
+		}
 	case CommandList, CommandExamine, CommandCancel, CommandReprioritize, CommandHoldBack:
 	}
 	return ""

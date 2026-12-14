@@ -7408,7 +7408,9 @@ dropped frames. The owner's yes (2026-12-11) to the lead's recommendation in
 [interlaced-sampling-2026-12-11.md](../research/interlaced-sampling-2026-12-11.md) §2: a background
 job looks at the pixels (`idet` at five places, about 2.5 s for a 1080p film), and a film found
 telecined is deinterlaced like the rest for now. The note's thresholds are the start; its record is
-a new decision when built.
+a new decision when built. **Built (2026-12-14), as D721:** a background job after the scan looks at
+films coded progressive once per bytes, and a picture found woven or telecined converts through
+D676's finding. Its unsettled choices are D721's proposals; not yet walked on a device (VQ493).
 
 ## Next batch: the reference scale judged by SQLite's steps, not the wall clock (found 2026-12-12)
 

@@ -145,7 +145,7 @@ func openFieldSamples(services *Services, parts Parts) *library.FieldSamples {
 				services.playback.MoveCopiesOf(ctx, fileID)
 			}
 		},
-		Logger: parts.Logger,
+		Cache: parts.Cache, Looks: services.Queue, Clock: parts.Clock, Logger: parts.Logger,
 	})
 	services.Exchanges.Record(nodeproto.CommandSampleFields, samples.Record)
 	return samples

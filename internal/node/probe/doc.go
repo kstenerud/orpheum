@@ -80,6 +80,11 @@
 //     stream asked, at the place asked from the film's start, and says the field order of the first
 //     coded as fields, none for a progressive picture, ErrNoPictureSampled where none decoded.
 //     TestSampleFieldsAt_ReadsTheFieldsOfOnePlace.
+//   - A look at the pixels (LookAtFields, D721 §2) runs FFmpeg's idet over 50 pictures at each of the
+//     probe's five places, and says a field order where more than half a place's pictures are woven
+//     or a fifth are repeated fields, telecined. TestLookAtFields_FindsWovenAndTelecinedPictures,
+//     TestLookAtFields_LooksAtFiftyPicturesAtTheProbesFivePlaces; with the pinned FFmpeg,
+//     TestLookAtFields_FindsWovenAndTelecinedFilmsCodedProgressive (integration tier).
 //
 // # Read before changing
 //

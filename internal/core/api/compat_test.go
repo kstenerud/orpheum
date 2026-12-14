@@ -51,7 +51,7 @@ func askedCompatOfClient(
 func TestCompat_AnsweredWithoutSignIn(t *testing.T) {
 	t.Parallel()
 	status, header, answer := askedCompat(t, "v1.2.3",
-		"compat=1&role=web-client&name=orpheum-web&release=v1.2.3&speaks=protocol:8-8,api:1-1,together:8-8")
+		"compat=1&role=web-client&name=orpheum-web&release=v1.2.3&speaks=protocol:9-9,api:1-1,together:9-9")
 	if status != http.StatusOK || header.Get("Access-Control-Allow-Origin") != "*" ||
 		header.Get("Cache-Control") != "no-store" {
 		t.Errorf("the question was answered %d with %v, want 200, any origin and no store", status, header)
@@ -89,7 +89,7 @@ func TestCompat_TheCoreSaysWhichSideIsTooOldInWordsNamingItsRelease(t *testing.T
 			"role=web-client&speaks=api:2-2", compat.VerdictAnswererTooOld,
 			"This server runs v0.1.0, older than this page",
 		},
-		{"role=native&speaks=together:9-9", compat.VerdictAnswererTooOld, "older than this app"},
+		{"role=native&speaks=together:10-10", compat.VerdictAnswererTooOld, "older than this app"},
 		{"role=web-client&speaks=api:1-1", compat.VerdictOK, "works with this server"},
 		{"", compat.VerdictUnknown, "could not tell whether it works with this page"},
 	} {

@@ -112,6 +112,12 @@
 //     from interlaced to progressive, so the finding stands until the file changes (D676 §5).
 //     TestRecordFieldsFound_TheFindingIsKeptUntilTheFileChanges.
 //
+//   - A picture coded progressive is looked at for woven fields once per bytes (QueueLooks, D721):
+//     each look that ends is kept in cache.db's field_look by the payload hash and the sweep leaves
+//     those bytes out; a woven or telecined finding is kept as D676's is.
+//     TestQueueLooks_LooksOnceAtEachPictureCodedProgressive,
+//     TestRecord_ALookThatFindsFieldsKeepsThemAsThePicturesFieldOrder.
+//
 //   - A rescan that discards what was made throws out every whole read of its files, made or failed,
 //     as it starts (DiscardHashesOfFiles, through identify.MadeDiscarders), so the copies' sweep reads
 //     each whole again; a rescan that keeps what was made forgets only the failed ones

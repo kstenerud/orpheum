@@ -27,6 +27,45 @@ func (sampler fakeFieldSampler) SampleFieldsAt(
 	return sampler.fieldOrder, nil
 }
 
+// LookAtFields answers the field order, found telecined, keeping the stream and the film's length
+// asked, the length negated to tell it from a place.
+func (sampler fakeFieldSampler) LookAtFields(
+	_ context.Context, _ execx.Film, streamIndex int, lengthMs int64,
+) (nodeproto.FieldsSampled, error) {
+	sampler.asked <- [2]int64{int64(streamIndex), -lengthMs}
+	return nodeproto.FieldsSampled{FieldOrder: sampler.fieldOrder, IsTelecined: true}, nil
+}
+
+// D721: a look at the pixels asks the node's sampler to look along the film's length, not to sample
+// one place, and answers what it found, telecined included.
+func TestAgent_LooksAtAPicturesPixelsWhenAsked(t *testing.T) {
+	t.Parallel()
+	core, socket := startFakeCore(t)
+	sampler := fakeFieldSampler{fieldOrder: "bb", asked: make(chan [2]int64, 4)}
+	root, _ := startAgentWithWorkers(t, socket,
+		Workers{Scanner: fakeScanner{}, Artworker: fakeArtworker{}, FieldSampler: sampler})
+	const contents = "every byte of a film"
+	if err := os.WriteFile(filepath.Join(root.Path(), "film.mkv"), []byte(contents), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	core.commands <- nodeproto.Command{
+		CommandSeq: 1, JobID: 1,
+		Work: nodeproto.Work{Type: nodeproto.CommandSampleFields, SampleFields: &nodeproto.SampleFields{
+			Video: nodeproto.BytesFile{
+				RootPath: root.Path(), Path: []byte("film.mkv"), PayloadHash: nodetest.PayloadHashHex(t, contents),
+			},
+			StreamIndex: 1, LooksAtPixels: true, LengthMs: 600_000,
+		}},
+	}
+	looked := *testutil.Receive(t, core.fieldSamples, "the look").FieldsSampled
+	if looked.FieldOrder != "bb" || !looked.IsTelecined || looked.Failure != "" {
+		t.Errorf("the look = %+v; want what the sampler found, bb and telecined", looked)
+	}
+	if asked := testutil.Receive(t, sampler.asked, "the look asked"); asked != [2]int64{1, -600_000} {
+		t.Errorf("the sampler was asked %v; want a look at stream 1 along 600000 ms", asked)
+	}
+}
+
 // D676 §4: the node samples the picture the core named, checked to be the one it named, at the place
 // and stream asked, and answers the field order found; a file changed since is refused, unsampled.
 func TestAgent_SamplesAPicturesFieldsAtThePlaceAsked(t *testing.T) {

@@ -283,6 +283,9 @@ var wireShapeByVersion = map[int]string{
 	// 95 adds the sampleFields command and its fieldsSampled answer, a picture sampled for fields at
 	// the place a play that copies it dropped its frames (D676): a node of 94 knows no such command.
 	95: "b8f121139ad89639467f7bf98a3b5a8314c23f4eb0c7a34b01ed3b3b4229115b",
+	// 96: the field sample looks at a picture's pixels along the film when asked (D721): a node of 95
+	// would sample at the start alone.
+	96: "4f1302b1d47ff901389148dda8fa39f706d57b9a84ec1bc54550fa545d07a742",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -560,6 +563,15 @@ var routesByVersion = map[int][]string{
 	},
 	// 95 adds the sampleFields command (D676); the routes are 94's.
 	95: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 96 has sampleFields look at the pixels too (D721); the routes are 95's.
+	96: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

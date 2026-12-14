@@ -4140,7 +4140,8 @@
               "makeSystemVideos",
               "findRepeats",
               "trickplay",
-              "sampleFields"
+              "sampleFields",
+              "lookAtFields"
             ],
             "type": "string",
             "x-extensible-enum": [
@@ -4158,7 +4159,8 @@
               "makeSystemVideos",
               "findRepeats",
               "trickplay",
-              "sampleFields"
+              "sampleFields",
+              "lookAtFields"
             ]
           },
           "lastFailure": {

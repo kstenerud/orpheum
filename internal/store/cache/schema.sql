@@ -353,3 +353,23 @@ CREATE TABLE file_unowned (                                -- D671 section 9
   file_id        INTEGER PRIMARY KEY,    -- persistent.db's file
   evictable_from INTEGER NOT NULL        -- unix ms, by the core's clock
 ) STRICT;
+
+-- cache part fields version 1
+-- Which pictures were looked at for woven fields (D721).
+
+-- A look at the pixels of a picture coded progressive, for fields woven into it or telecined (D721),
+-- by its bytes' payload hash: looked at once, and again only when the bytes change. What it found is
+-- kept in persistent.db, as the probe's field order (library.Ingester.RecordFieldsFound, D676 section
+-- 5), so this is rebuildable, and here: a discarded part looks at each picture again, finding what it
+-- found. A failure is kept as a look, as trickplay's is, so a file FFmpeg cannot read is not looked at
+-- each hour; a stall or a refusal keeps nothing.
+CREATE TABLE field_look (                                  -- D721
+  payload_hash       BLOB NOT NULL,      -- persistent.db's file.payload_hash
+  video_stream_index INTEGER NOT NULL,   -- the picture looked at, as the probe numbers it
+  -- What was found: none woven, woven, or telecined (and so woven); NULL where it failed
+  finding            TEXT CHECK (finding IN ('progressive', 'woven', 'telecined')),
+  failure            TEXT,               -- the node's word why it could not look
+  looked_at          INTEGER NOT NULL,   -- unix ms, by the core's clock
+  CHECK ((finding IS NULL) <> (failure IS NULL)),
+  PRIMARY KEY (payload_hash)
+) WITHOUT ROWID, STRICT;

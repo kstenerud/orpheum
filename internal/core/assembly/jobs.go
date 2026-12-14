@@ -152,13 +152,29 @@ func (services *Services) runners(artworkRetrySchedule []time.Duration) jobRunne
 			[]string{sweepRepeats},
 			services.repeats.Assignee, keptByNothing,
 		},
+	}, append(services.fieldRunners(), services.wholeServerRunners()...)...)
+}
+
+// fieldRunners are the kinds of job that find a picture's fields: a play's sample (D676) and the
+// background look at the pixels (D721), both given to the node that holds the file.
+func (services *Services) fieldRunners() jobRunners {
+	return jobRunners{
 		{
 			// A sample that gave up keeps nothing: the play asked once, and the scan samples too (D676 §3).
 			jobs.KindSampleFields, services.fieldSamples.HandleSampleFields, nil, nil, 1,
 			derivedByAPlay(), services.fieldSamples.Assignee,
 			keptByNothing,
 		},
-	}, services.wholeServerRunners()...)
+		{
+			// A look that ended, found something or failed, is kept by its bytes in cache.db, so the
+			// next sweep leaves them out; one refused or lost keeps nothing, and the next sweep asks
+			// again (D721).
+			jobs.KindLookAtFields, services.fieldSamples.HandleLookAtFields, nil, nil, 1,
+			[]string{sweepFieldLooks},
+			services.fieldSamples.Assignee,
+			keptByNothing,
+		},
+	}
 }
 
 // wholeServerRunners are the kinds of job that name no target, the server's own: none has an item
@@ -241,6 +257,7 @@ const (
 	sweepOwedPasses           = "identification passes owed"
 	sweepReadThroughs         = "read-throughs"
 	sweepTrickplays           = "the scrub bar's pictures"
+	sweepFieldLooks           = "pictures looked at for woven fields"
 	sweepOldTrickplays        = "scrub bar pictures of removed files"
 	sweepCopies               = "copies found at a second place"
 	sweepRepeats              = "seasons' intros and credits"
@@ -384,7 +401,7 @@ func askForTheFFmpegSweeps(sweeps sweepRequester) func() {
 func sweepsAfterAPass() []string {
 	return []string{
 		sweepFirstMatches, sweepRefreshRequests, sweepRechecks, sweepRollingRefresh, sweepReadThroughs, sweepRescans,
-		sweepCopies, sweepRepeats, sweepOlderProbes, sweepTrickplays,
+		sweepCopies, sweepRepeats, sweepOlderProbes, sweepTrickplays, sweepFieldLooks,
 	}
 }
 
@@ -526,6 +543,11 @@ func (services *Services) trickplaySweeps(
 	return []jobs.Sweep{
 		{
 			Name: sweepTrickplays, Derive: services.Trickplay.QueueTrickplays,
+			Every: every(settings.ReadThroughSweepEveryHours),
+		},
+		{
+			// The looks at pictures coded progressive for woven fields (D721), as often.
+			Name: sweepFieldLooks, Derive: services.fieldSamples.QueueLooks,
 			Every: every(settings.ReadThroughSweepEveryHours),
 		},
 		{

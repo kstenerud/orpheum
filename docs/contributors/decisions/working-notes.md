@@ -39380,3 +39380,69 @@ says, Down from the row of one stops at the third row's See all, which stands un
 poster, and goes on to the row at the next press. Up or Down into a row focus has been in goes to
 the poster it last had there, as for any container. The owner has not looked yet.
 
+## D721 — A background look at the pixels finds a picture coded progressive whose fields are woven or telecined, and keeps it interlaced through D676's finding, amending D645
+
+**Date:** 2026-12-14. **Status:** the owner's decision (2026-12-11), on the lead's recommendation in
+[interlaced-sampling-2026-12-11.md](../design/research/interlaced-sampling-2026-12-11.md) §2 and
+the plan's [section](../design/plans/navigation-and-widgets-answers-2026-10-27.md#next-batch-woven-fields-found-by-a-background-look-at-the-picture-the-owner-2026-12-11);
+built 2026-12-14, not yet walked on a device (VQ493). The choices marked **proposed** are the
+lead's, for the owner to settle. **Amends** D645 §1: a picture's field order is read by the scan's
+sampling, by a play's sample (D676) and, since this, by a look at the pixels. A film whose
+pictures are interlaced but coded progressive says progressive to every one of the first two, and
+plays with comb lines on movement.
+
+1. **What is looked at:** the main picture of each live video whose probe does not already say it
+   is interlaced. A file under a root or disk that is unavailable waits for it.
+2. **How:** the node runs FFmpeg's `idet` over 50 pictures at each of the probe's five places (the
+   middle of each fifth of the film's length; the start alone when the length is unknown):
+   `-nostats -ss <place> -i <film> -map 0:<picture> -an -sn -dn -frames:v 50 -vf idet -f null -`. The
+   last of idet's multi-frame summaries is read (FFmpeg logs an all-zero one first).
+   - **Woven:** more than half the pictures at any one place are top first or bottom first. The
+     field order found is `bb` where bottom first outnumbers top first over all the places, else `tt`.
+   - **Telecined:** repeated fields (top and bottom together) make up at least a fifth of a place's
+     pictures. A telecined film is deinterlaced like the rest, with no inverse telecine (the owner,
+     2026-12-11); its field order is `tt` unless idet saw more bottom first.
+3. **Its own job, after the scan:** `look_at_fields`, queued at background priority by the sweep
+   "pictures looked at for woven fields", which runs with the read-throughs' interval
+   (`ReadThroughSweepEveryHours`) and after each identification pass. Never part of the scan, nor
+   of trickplay's run; on the node it takes trickplay's slot, as an idle run.
+4. **The wire:** D676's `sampleFields` command carries `looksAtPixels` and `lengthMs`, and its
+   answer `isTelecined` (ProtocolVersion 96). One command, one answer, one recorder: **proposed**,
+   rather than a command of its own.
+5. **Once per bytes:** each look that ends, whatever it found or the failure that is its own, is
+   kept in cache.db's `field_look` (its part `fields`), by the payload hash; the sweep leaves those
+   bytes out, and a changed file, of new bytes, is looked at again. A refused or stalled look keeps
+   nothing, and the next sweep asks again. A woven or telecined finding goes through D676's
+   `RecordFieldsFound`, so it is kept until the bytes change (D676 §5) and the plays that copy the
+   picture move to its twin (D676 §6). Logged as `wovenFieldsFound` and `fieldLookFailed`.
+6. **Risks found while building, for the owner:**
+   - With the pinned FFmpeg, idet takes the fine moving stripes of `testsrc2` below 1080 lines for
+     woven fields (bottom first in 44 of 51 pictures at 640x480), and reads it right at 1080p.
+     Real films with such detail could be converted needlessly; a converted film looks the same
+     but costs an encode. **Proposed:** keep the threshold, and walk a sample of real progressive
+     films on staging (VQ493) before trusting it.
+   - A woven picture marked progressive is deinterlaced by `bwdif` with `parity=auto`, which takes a
+     frame flagged progressive as top first, so a bottom-first film found woven would be deinterlaced
+     with the wrong parity. **Proposed:** the conversion passes the field order kept (`parity=bff`),
+     not built here.
+
+**Proposed, the lead's choices:**
+- The look is kept in cache.db rather than persistent.db: a persistent table needs a new schema
+  golden, which is a gate file. A discarding rescan keeps it (`OutsideADiscard`), as the field order
+  found is kept; a `field_look` row of bytes no file has any more is never removed.
+- A look that failed (FFmpeg's error, no summary) is kept as looked at, and not tried again with a
+  new FFmpeg.
+
+**Constants (lead.md §7):** 50 pictures a place and the five places are the owner's
+(the research note's start); a half for woven and a fifth for telecined are the note's thresholds;
+the run's 2-minute start grace, 3-minute stall window and one minute expected are a stall guard's,
+as the sampler's are; 16 KiB of log kept and 1000 file ids a sweep read are internal sizes that
+change no answer.
+
+Proven by: `TestLookAtFields_FindsWovenAndTelecinedPictures`,
+`TestLookAtFields_LooksAtFiftyPicturesAtTheProbesFivePlaces`,
+`TestLookAtFields_FindsWovenAndTelecinedFilmsCodedProgressive` (node/probe, the last with the real
+FFmpeg); `TestAgent_LooksAtAPicturesPixelsWhenAsked` (node/agent);
+`TestQueueLooks_LooksOnceAtEachPictureCodedProgressive`,
+`TestRecord_ALookThatFindsFieldsKeepsThemAsThePicturesFieldOrder` (core/library).
+
