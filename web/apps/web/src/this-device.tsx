@@ -5,7 +5,10 @@ import "./devices-words.ts";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useAppInstall } from "./app-install.ts";
+import { ButtonByRole } from "./button-by-role.tsx";
 import { chooseOk, okChoices, useOkChoice } from "./controller-choice.ts";
+import { Cluster } from "./layout.tsx";
 import { useDeviceSubtitleStyle } from "./device-subtitle-style.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { Link } from "./link.tsx";
@@ -109,6 +112,25 @@ function SubtitleStyleChoice(): JSX.Element | null {
 }
 
 /**
+ * Install Orpheum and what installing gives (D715 §2, §3), drawn only where installing can work here
+ * (app-install.ts): nothing where the browser has no install call, where the page is already the
+ * installed app, or inside a frame. The press is the one thing that asks to install (D715 §4).
+ */
+function InstallRow(): JSX.Element | null {
+  const { t } = useTranslation();
+  const { canInstall, install } = useAppInstall();
+  if (!canInstall) {
+    return null;
+  }
+  return (
+    <Cluster space="3">
+      <ButtonByRole onClick={install}>{t("thisDevice.install.button")}</ButtonByRole>
+      <span>{t("thisDevice.install.explain")}</span>
+    </Cluster>
+  );
+}
+
+/**
  * The sound timing test, a page of this one's, as it sets this device's sound offset (the owner,
  * 2026-11-06), for everyone: the device lab that offered it to testers went (D555 §12), and the
  * sound-timing page stayed (the owner, 2026-11-25).
@@ -125,7 +147,7 @@ function SoundTimingLink(): JSX.Element {
 /**
  * The settings of the device the person is using, in one place, each kept at once with no Save
  * (ui-audit-2026-11-04.md Q5): its name, kept on Enter or on leaving its field and then said Saved,
- * how large it draws everything (the owner, 2026-12-12), its default subtitle style (D658 §2) and which button of a game controller is OK, each kept as it is
+ * Install Orpheum where the browser can install it (D715), how large it draws everything (the owner, 2026-12-12), its default subtitle style (D658 §2) and which button of a game controller is OK, each kept as it is
  * chosen. How it makes sound is asked of
  * no one (D336 §4); its sound offset is set under the video. The person's other devices are on their account page.
  */
@@ -171,6 +193,7 @@ export function ThisDevice(): JSX.Element {
           );
         }}
       />
+      <InstallRow />
       <MagnificationSection />
       <ControllerChoice />
       <SubtitleStyleChoice />

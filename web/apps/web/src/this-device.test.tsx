@@ -243,6 +243,89 @@ describe("the This device page", () => {
     ).toBe("simple");
   });
 
+  describe("Install Orpheum (D715 §2–§4)", () => {
+    /** Gives the browser a faked `navigator.install` answering as given; takes it away again after. */
+    function withInstallCall(answer: () => Promise<void>): ReturnType<typeof vi.fn> {
+      const install = vi.fn(answer);
+      Object.defineProperty(Navigator.prototype, "install", {
+        value: install,
+        configurable: true,
+        writable: true,
+      });
+      return install;
+    }
+
+    afterEach(() => {
+      Reflect.deleteProperty(Navigator.prototype, "install");
+      vi.unstubAllGlobals();
+    });
+
+    /** The page drawn for a signed-in laptop, its container. */
+    async function drawn(): Promise<HTMLElement> {
+      const services = servedBy({ ...me, "GET /me/devices": [200, { devices: [laptop] }] });
+      services.session.signIn("token", { deviceId: 5 });
+      mounted = await mount(withServices(<ThisDevice />, services));
+      return mounted.container;
+    }
+
+    it("offers to install, saying what installing gives, where the browser has the call", async () => {
+      withInstallCall(() => Promise.resolve());
+      const container = await drawn();
+      const button = buttonWithText(container, "Install Orpheum");
+      expect(button).toBeDefined();
+      expect(button?.parentElement?.textContent).toBe(
+        "Install OrpheumOrpheum gets its own window and its own icon.",
+      );
+    });
+
+    it("draws no button where the browser has no install call", async () => {
+      const container = await drawn();
+      expect(buttonWithText(container, "Install Orpheum")).toBeUndefined();
+      expect(container.textContent).not.toContain("its own window");
+    });
+
+    it("draws no button where the page is already the installed app", async () => {
+      withInstallCall(() => Promise.resolve());
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query === "(display-mode: standalone)",
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      const container = await drawn();
+      expect(buttonWithText(container, "Install Orpheum")).toBeUndefined();
+    });
+
+    it("draws no button inside a frame", async () => {
+      withInstallCall(() => Promise.resolve());
+      vi.spyOn(window, "top", "get").mockReturnValue(null);
+      const container = await drawn();
+      expect(buttonWithText(container, "Install Orpheum")).toBeUndefined();
+    });
+
+    it("asks nothing as the page arrives, and asks once, in the press itself, with no argument", async () => {
+      const install = withInstallCall(() => Promise.resolve());
+      const container = await drawn();
+      expect(install).not.toHaveBeenCalled();
+      buttonWithText(container, "Install Orpheum")?.click();
+      // Before any await: the call needs the press's activation.
+      expect(install).toHaveBeenCalledTimes(1);
+      expect(install.mock.calls[0]).toEqual([]);
+    });
+
+    it("says nothing when the person says no", async () => {
+      withInstallCall(() => Promise.reject(new DOMException("Declined", "AbortError")));
+      const logged = vi.spyOn(console, "error");
+      const container = await drawn();
+      const before = container.textContent;
+      await click(buttonWithText(container, "Install Orpheum"));
+      await Promise.resolve();
+      expect(container.textContent).toBe(before);
+      expect(container.querySelector('[role="alert"], [role="status"], output')).toBeNull();
+      expect(logged).not.toHaveBeenCalled();
+    });
+  });
+
   // The sound timing test sets this device's sound offset, so it is a page of this one's (the owner,
   // 2026-11-06), for everyone now the device lab is gone (D555 §12; the owner, 2026-11-25).
   it("leads to the sound timing test for everyone, and to no device lab", async () => {

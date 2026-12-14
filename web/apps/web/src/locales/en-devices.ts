@@ -13,6 +13,10 @@ export const enDevices = {
     elsewhere: "Your other devices are on your account page.",
     notListed: "This browser is not one of your devices: sign in again to name it.",
     nameSaved: "Saved",
+    install: {
+      button: "Install Orpheum",
+      explain: "Orpheum gets its own window and its own icon.",
+    },
     soundOffsetNotKept: "This device could not keep its sound timing: {{problem}}",
     soundTiming: {
       open: "Sound timing test",

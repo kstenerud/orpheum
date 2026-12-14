@@ -34,8 +34,11 @@ export function isOnTelevision(): boolean {
   return isTelevision(globalThis.navigator.userAgent);
 }
 
-/** Whether the media query matches, false where the page cannot ask. */
-function matches(query: string): boolean {
+/**
+ * Whether the media query matches now, false where the page cannot ask: the one reading of a media
+ * query, the pointer's here and the display mode's for installing (app-install.ts).
+ */
+export function matchesMedia(query: string): boolean {
   return typeof globalThis.matchMedia === "function" && globalThis.matchMedia(query).matches;
 }
 
@@ -44,7 +47,7 @@ const touchPointerQuery = "(pointer: coarse)";
 
 /** Whether the device's main pointer is a finger, a phone's or a tablet's: a coarse one. */
 export function isTouchPointer(): boolean {
-  return matches(touchPointerQuery);
+  return matchesMedia(touchPointerQuery);
 }
 
 /** Tells changed as the device's main pointer becomes a finger's or stops being one. */
@@ -68,7 +71,7 @@ const mousePointerQuery = "(hover: hover) and (pointer: fine)";
 
 /** Whether the device's pointer is a mouse's now (mousePointerQuery). */
 function isMousePointer(): boolean {
-  return matches(mousePointerQuery);
+  return matchesMedia(mousePointerQuery);
 }
 
 /** Tells changed as the page starts or stops matching media; returns the stopping. */
@@ -123,7 +126,7 @@ function screenOrientationOf(): ScreenOrientation | undefined {
 function isUpright(): boolean {
   const orientation = screenOrientationOf();
   if (orientation === undefined) {
-    return matches(uprightQuery);
+    return matchesMedia(uprightQuery);
   }
   return isTouchPointer() && orientation.type.startsWith("portrait");
 }
