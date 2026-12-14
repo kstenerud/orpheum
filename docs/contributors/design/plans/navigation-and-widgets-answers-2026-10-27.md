@@ -8417,3 +8417,19 @@ Matroska rounded to a millisecond. Not started, and a design of its own before i
 - **What it is measured by.** The plays of the research's §2 again, on the stick and the Pixel, at
   30 and 60 a second and at 29.97 and 59.94, which were reasoned and not played; the Chromecast,
   not measured yet; and a film of 24 a second, which must lose nothing as now.
+
+## Next batch: a television whose remote moves a pointer cannot take a cast back (the owner, 2026-12-14)
+
+The owner, on the 65 inch TCL TV in Berlin, in TV Bro, on staging, the phone casting to it: "The
+select button on the remote does nothing when it's receiving a chromecast. Pressing home takes it
+back to the TV's home screen, and the phone notices and ends the cast."
+
+TV Bro moves a virtual pointer with the remote, and its select is a click at the pointer, not a
+key (../orpheum-ops/machines.md, "Devices for testing"). So D338 §6's "OK twice" is never heard
+there, and a single select opened no controls either. Leaving by Home ends the cast as it should.
+
+Not known yet: whether the remote's Back takes control back there, and where the pointer stood
+when select was pressed. To decide with the owner: what a click on a receiver's picture does (show
+the receiver's controls, as a tap does on a phone's player), and what takes control back where
+there are no keys (two clicks, or a button among the controls). Design is the owner's; nothing is
+built until asked. The record of the walk is under VQ65.

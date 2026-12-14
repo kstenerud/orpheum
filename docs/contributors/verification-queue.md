@@ -677,6 +677,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   the phone shows the remote (no film playing on it), and its Play, Pause, Back 10 s, Forward 10 s and
   timeline move the TV within a second or two. (`web/apps/web/src/cast-to.tsx`, `cast-receiver.tsx`,
   `cast-remote.tsx`, `live.tsx`)
+  Passed on the TCL TV (the owner, 2026-12-14, the 65 inch TCL TV in Berlin, TV Bro, staging). The Fire TV, in each of Silk's modes, is still to walk.
 - [ ] **VQ65** — With the phone casting to the TV as in VQ64, on the Fire TV in Silk's spatial mode
   press Back once; cast again and press OK twice quickly; in pointer mode, press Back once, and again
   OK twice quickly; on the TCL, the remote's Back once, and OK twice (D338 §6; §6.1). Passes when each
@@ -686,12 +687,20 @@ item, and the owner is given only the steps that table says the lead cannot do (
   cast goes on. Then cast from the phone, then from a laptop: the
   phone must say another device now controls the TV, and the TV follow the laptop. Lock the phone:
   the TV plays on. (`web/apps/web/src/cast-receiver.tsx`)
+  Walked on the TCL TV (the owner, 2026-12-14, the 65 inch TCL TV in Berlin, TV Bro, staging): "The select
+  button on the remote does nothing when it's receiving a chromecast. Pressing home takes it
+  back to the TV's home screen, and the phone notices and ends the cast." So OK twice takes no
+  control back there, and a single OK opens no controls: TV Bro's remote moves a pointer, and
+  its select is a click, not a key. Back was not reported. Filed in the plan file's next batch.
+  The Fire TV, the laptop's cast and the locked phone are still to walk.
 - [ ] **VQ66** — With the phone casting to the TV as in VQ64, press the Fire TV remote's play/pause
   key, and in Silk's spatial mode its Left and Right, and OK then (once the controls show) OK on
   play; on the TCL, its remote's play/pause (D337 §7; D338 §5; §6.4). Passes when the TV pauses and
   plays, and seeks 10 s, through its own controls, still controlled, and the phone shows *Paused* or
   *Playing* and the new position within a second or two.
   (`web/apps/web/src/cast-receiver.tsx`, `player-commands.ts`)
+  Not walkable on the TCL TV (the owner, 2026-12-14, the 65 inch TCL TV in Berlin, TV Bro, staging): "The TV
+  remote has no play or pause button." The Fire TV's keys are still to walk.
 - [ ] **VQ67** — Sign the Fire TV stick (Silk, in spatial mode and again in pointer mode), the TCL TV
   (TV Bro) and a laptop's Chrome in as one person whose autoplay is on (Your account, *Playing*).
   Play an episode that is not its season's last, seek to a minute before its end and let it play
@@ -4118,6 +4127,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. Do steps 1 to 3 cast to the TCL TV's tab, and report the same.
   5. Open the menu that says who is signed in, choose Report a problem, and send one saying
      "VQ387". Report that you sent it.
+  Step 4 passed (the owner, 2026-12-14, the 65 inch TCL TV in Berlin, TV Bro, staging).
 - [ ] **VQ388** — The cast remote while the receiver is not reached (D548 §9): "Reaching ‹TV›…" with
   a turning ring, the pad and the menus greyed and taking no press, and after 15 s "‹TV› isn't
   answering" with Try again. Only a real receiver lost says how this reads. On staging, with
