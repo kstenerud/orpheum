@@ -8339,3 +8339,20 @@ Found walking D713 and D714 on the Fire TV stick, not asked for by the owner and
 - **Proposed, for the owner to decide:** Down and Up from a row of posters land in the next row
   that way, on its nearest poster across, as D714 §2 does for the top line; so no row is skipped
   and focus never stands outside the window.
+
+## Next batch: even times for pictures of a constant rate (the owner, 2026-12-14)
+
+The owner's "go with your recommendation, next batch", on the choice the measurements of
+[stick-pictures-by-rate-2026-12-14.md](../research/stick-pictures-by-rate-2026-12-14.md) §2 put:
+the node gives a file's pictures even times where its rate is constant, in place of the times
+Matroska rounded to a millisecond. Not started, and a design of its own before it is a decision:
+
+- **What it must keep.** The one timescale hls.js sees across a copied and a converted rung, and
+  the film's grid of chunk bounds (`encodeTimeBase`, `internal/node/chunks/arguments.go`, which
+  closed holes of 0.08 to 0.46 s).
+- **What it must settle.** How a rate is known to be constant; what a file of a varying rate
+  gets (its own times, as now); whether a copy's times are rewritten or only a conversion's; and
+  sound's and subtitles' times beside pictures that moved by up to half a millisecond.
+- **What it is measured by.** The plays of the research's §2 again, on the stick and the Pixel, at
+  30 and 60 a second and at 29.97 and 59.94, which were reasoned and not played; the Chromecast,
+  not measured yet; and a film of 24 a second, which must lose nothing as now.
