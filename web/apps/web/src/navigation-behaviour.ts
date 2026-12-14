@@ -103,8 +103,8 @@ export function useFocusFollowsOpening(
 
 /**
  * How many favorites the rail has room for (favoritesRoom): the height of the area its libraries
- * stand in, less Libraries' own item, in items and the gaps between them, measured again whenever
- * the area's height changes. Where the area cannot be measured, the most a rail shows.
+ * stand in, less Home's item and Libraries' own, which are always there, in items and the gaps
+ * between them, measured again whenever the area's height changes. Where the area cannot be measured, the most a rail shows.
  */
 export function useFavoritesRoom(areaRef: RefObject<HTMLElement | null>): number {
   const [room, setRoom] = useState(Number.POSITIVE_INFINITY);
@@ -121,7 +121,8 @@ export function useFavoritesRoom(areaRef: RefObject<HTMLElement | null>): number
       }
       const gap = Number.parseFloat(getComputedStyle(area).rowGap);
       const between = Number.isNaN(gap) ? 0 : gap;
-      setRoom(favoritesRoom(area.clientHeight - itemHeight, itemHeight + between));
+      const fixed = 2 * itemHeight + between;
+      setRoom(favoritesRoom(area.clientHeight - fixed, itemHeight + between));
     };
     // The observer measures once as it starts to watch, and again at each change of height.
     const observer = new ResizeObserver(measure);
@@ -131,6 +132,20 @@ export function useFavoritesRoom(areaRef: RefObject<HTMLElement | null>): number
     };
   }, [areaRef]);
   return room;
+}
+
+/**
+ * Scrolls the panel's row for the place the person is at into view as the panel opens, no further
+ * than it must: in a short window (a phone on its side) the panel scrolls under its head, and that
+ * row may stand below what shows (D722 §1).
+ */
+export function useCurrentRowShown(panel: RefObject<HTMLElement | null>, isOpen: boolean): void {
+  useEffect(() => {
+    if (isOpen) {
+      const current = panel.current?.querySelector(".navigation__row--current");
+      current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [panel, isOpen]);
 }
 
 /**

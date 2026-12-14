@@ -438,13 +438,17 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // that plays 692 to 694 kB: a phone's bar of tabs and its drawer (navigation-tabs.tsx and its
 // styles; D722 §1), meant: a form of the shell's navigation, drawn with the page's first paint, and
 // it pulls in no dependency.
+// And 2026-12-14 a fifth time, every other page 362 to 363 kB: the rail's panel opening with the
+// place the person is at in view, its head staying as it scrolls, and the rail scrolling where a
+// window is too short for it (navigation-behaviour.ts and navigation-rail.css; D722 §1), meant: a
+// hook of a few lines and a few rules, which took the heaviest page, System, over a whole kB.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 297,
   /** Every other page that plays nothing. */
-  other: 362,
+  other: 363,
   /** A page that plays: it carries hls.js and the player. */
   playing: 694,
 } as const;

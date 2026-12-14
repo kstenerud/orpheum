@@ -3236,6 +3236,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
   closed the tab." The film coming back paused is what D555 §5 decided for every end of a cast of
   a person alone; the owner is asked whether a receiver lost while playing should play on. Left
   open: the 30 minutes' pause, and whether the television's page was signed out after each end.
+  **The 30 minutes' pause, not walked yet (2026-12-14):** the owner left "the cast paused on the
+  TV" at about 19:31 UTC. Neither server held a cast then: staging's last began 18:25:27 and the
+  hub ended it at 18:36:53, `why=receiverGone`, and production's log has no cast line from 18:20
+  to 20:03. A phone opened staging at 19:28:07 for 36 seconds, its page reloading once onto the
+  newer client, and cast nothing. So what stood paused on the television was a page whose cast had
+  ended an hour before, and nothing of the pause was exercised; the third end stays open.
 - [ ] **VQ312** — On a Fire TV, the films list's alphabet rail is reached at once, even while the
   list is still being drawn (the 11-24 batch's item 12). On the upstairs Fire TV, open Films, sorted
   by name, and as soon as the first row shows press Right along it to its last poster and once more:

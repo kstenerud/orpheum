@@ -11,7 +11,11 @@ import { opensLibrariesListAttribute } from "./libraries-list-input.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
 import { Link } from "./link.tsx";
 import { wordmark } from "./logo.ts";
-import { useFocusFollowsOpening, usePressCloses } from "./navigation-behaviour.ts";
+import {
+  useCurrentRowShown,
+  useFocusFollowsOpening,
+  usePressCloses,
+} from "./navigation-behaviour.ts";
 import {
   isAtLibrary,
   librariesShown,
@@ -54,6 +58,7 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
   const closeRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   useFocusFollowsOpening(props.isOpen, { inside: closeRef, opener: props.openerRef });
+  useCurrentRowShown(panelRef, props.isOpen);
   useCommands(panelRef, (detail, event) => {
     if (detail.command === "back" && props.isOpen) {
       event.preventDefault();

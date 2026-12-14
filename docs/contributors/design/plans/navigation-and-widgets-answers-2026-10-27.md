@@ -8478,3 +8478,23 @@ do first: find the page (the log's device and agent for those lines, and whether
 television's left-over tab of the cast that ended 18:36 `why=receiverGone`), then reproduce it by
 ending a session under an open page. It costs a request every 30 seconds and stops nobody
 watching, so it is filed, not started (the batching rule).
+
+Still asking at 20:03 UTC: 77 more of the same request, each answered 401, from 19:25 to 20:03.
+
+## Next batch: a failed read of the libraries empties the rail (found 2026-12-14)
+
+Found while writing slice 7's browser test of the rail
+(`web/apps/web/src/navigation-rail.browser.test.tsx`): the shell's libraries are polled
+(`useLibrariesRead`, the background-changes poller), and a poll that fails leaves the read
+`failed`, which the navigation draws as no libraries at all (`useLibraries` in
+`navigation-parts.tsx` answers an empty list for any state but `loaded`). In the test, whose
+server at first answered nothing, the rail lost its five favorites a few seconds after it drew
+them, and Libraries became a plain link to the libraries' page, until the test's server was made
+to answer `/libraries`.
+
+Not confirmed on a device. If a real blip on the way to the core does the same, the rail, the
+tabs and the panel lose a person's libraries until the next poll succeeds. Proposed: the
+navigation keeps the last libraries it read while a later read fails. Whether that belongs in
+`useResource` for every polled read (a failed poll keeping the value it shows) or in the
+navigation alone is to be looked at first. It hides nothing a person cannot reach again in
+seconds, so it is filed, not started (the batching rule).

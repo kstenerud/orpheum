@@ -126,6 +126,13 @@ The web client: the browser and phone interface, served embedded by the core. MP
   alphabet rail's height loses too) and the focus engine leaves nothing focused under it
   (`data-focus-covers-bottom`, `src/scroll-into-view.ts`). Not drawn on the Play page.
   `src/navigation-tabs.test.tsx`, `src/navigation-tabs.browser.test.tsx`.
+- **The rail shows no more favorites than its height holds, every item of it whole** (D722 §1):
+  the area Home, the favorites and Libraries stand in is measured, Home's item and Libraries' taken
+  off it, and the rest counted in items (`useFavoritesRoom`, `favoritesRoom`); a window on its
+  side shows fewer than a tall one, and Libraries leads to the rest. A rail too short even for its
+  fixed items keeps Home and Libraries whole and scrolls. Its panel scrolls under its head, opens
+  with the place the person is at in view (`useCurrentRowShown`) and keeps a focused row in view.
+  `src/navigation-rail.browser.test.tsx`.
 - **Watch Together and Cast are their status tray signs, never top-bar places** (D364 §12–§14):
   both always in the tray, Cast's to everyone and Watch Together's to a person who may host or a
   signed-in guest in a session, white while their function is off and blue, pulsing gently unless

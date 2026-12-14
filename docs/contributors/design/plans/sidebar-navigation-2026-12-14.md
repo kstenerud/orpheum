@@ -271,8 +271,8 @@ every control is. 9 to 21: as recommended.
   - there is no rail on the Play page, and the page has no banner's height above it with the rail;
   - a Play page with neither rail nor bar keeps Cast's and Watch Together's signs in its own
     controls, out of full screen as in it: the overlay's bottom row over the film, and the menus'
-    row under a film held upright and on the cast's remote. A phone on its side, wide enough for
-    the rail, has them there too until slice 7;
+    row under a film held upright and on the cast's remote. A phone on its side has them there
+    too: no form draws a rail on the Play page (D722 §12);
   - a television's page as a computer's window draws (960 px wide, no television's browser) holds
     five posters a row beside the rail where it held six;
   - a poster's width loses the rail's 4.75rem on a desktop and a tablet, the counts as they were
@@ -318,6 +318,22 @@ every control is. 9 to 21: as recommended.
     panel keeps Libraries as a heading, as slice 5 left it;
   - the Menu tab is marked while the drawer is open, beside the mark of the place the person is at;
   - a phone on its side is 600 px wide or more, so it has the rail, as a tablet does.
+- **Slice 7 is built** (2026-12-14): on main, not released. A phone on its side has the rail, with
+  as many favorites as its height has room for, every item of it whole, and Libraries leading to
+  the rest. The count was one too many before: the measure left room for Libraries' item and
+  forgot Home's, so in a window too short for all five the last favorite pushed Libraries out of
+  sight, on a desktop's short window too. The panel scrolls under its head, which stays, opens
+  with the place the person is at in view, and keeps the row an arrow moves to in view.
+  `src/navigation-rail.browser.test.tsx` lays it out in both browsers at 760×360.
+  **Built where the handoff is silent, for the owner to change at a look:**
+  - a rail too short even for its fixed items (360 px for an admin today: Menu, Home, Libraries,
+    two signs, Manage and Account come to about 440 px) keeps Home and Libraries whole and scrolls,
+    no scrollbar drawn, focus bringing an item into view; Manage's list and the Account menu still
+    open beside it, uncut. The handoff's mockup shows no such rail; after slice 9 takes the signs
+    off it an admin's fits 360 px without scrolling;
+  - at 360 px a person who is no admin sees no favorite on the rail, where the handoff's mockup
+    shows one: the Cast sign stands where it would, until slice 9;
+  - the panel's head (its Menu button and the house's name) stays as the panel scrolls.
 - **Agreed by the owner, in slice 1:** a title page's genre link goes to the library the person
   came through, else the title's first; Up with no trail goes to the Libraries page; a library of a
   kind with no icon of its own shows the general Libraries icon.
