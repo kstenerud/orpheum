@@ -24,6 +24,12 @@ Two pieces of work came of it:
    `align-items`), or can stay on a wrapper. No media query, container query or television rule
    changes it, nothing selects through it with `>`, and no test selects its class. The parts take
    no `className`, `role` or element type, so a replaced element must be a plain `div`.
+3. **The parts' new choices** (the owner, 2026-12-14). `Cluster` takes `justify` (`start` by
+   default, `end`, `space-between`) and `Stack` takes `align` (`stretch` by default, `start`,
+   `center`, `end`) and `element` (`div` by default, `p`, `ul`, `ol`, `li`, `header`); `Cluster`
+   still takes no element. Each row the sweep had left was read again by the sweep's rule, nothing
+   to move a pixel; the inventory says what each now lacks. One more moved; most of the rows the new
+   choices fit are still held by a test, a `>` selector, a margin or an element of their own.
 
 ## How the candidates were found
 
@@ -42,7 +48,7 @@ step 2 and a column gap of step 4.
 | --- | --- | --- | --- |
 | device-activation.css | `.device-activation__answers` | 2 | **Fixed** (the first commit, not the sweep): a `Cluster` at step 3, the owner's to confirm |
 | watch-together.css | `.together-plays__buttons` (together-plays.tsx, together-dialog.tsx) | 3 | **Moved**: wrap, centre and step 3 are `Cluster`'s own; a plain `div`; no other selector, test, query or television rule names it |
-| action-row.css | `.action-row__buttons` | 3 | Left: `justify-content: flex-end`, which `Cluster` lacks; `> *` rules in its container query and modal-dialog.css |
+| action-row.css | `.action-row__buttons` | 3 | Left: `justify="end"` now fits, but `> *` rules in its container query and modal-dialog.css select through it, and the query makes it a column |
 | app-shell.css | `.app-shell__nav` | 2 | Left: does not wrap; a flex item (`flex: 1 1 100%`) carrying a custom property |
 | app-shell.css | `.app-shell__places` | 5 | Left: does not wrap; a flex item (`flex: 1 1 auto`) |
 | app-shell.css | `.app-shell__watching` | 1 | Left: does not wrap; scrolls across (`overflow-x: auto`) |
@@ -50,7 +56,7 @@ step 2 and a column gap of step 4.
 | app-shell.css | `.app-shell__note` | 2 / 3 | Left: two gaps; padding, border and margin on the element; holds text |
 | banner.css | `.banner__actions` | 2 | Left: a `span`; `.banner__actions > a` in banner.css and overlay-parts.browser.test.tsx |
 | browse.css | `.browse__bar` | 3 / 4 | Left: two gaps; `justify-content: space-between`; margin |
-| cast.css | `.cast-remote__buttons` | 2 | Left: `justify-content: flex-end` |
+| cast.css | `.cast-remote__buttons` | 2 | Left: exactly `Cluster justify="end"` now, but the element carries `data-focus-container`, `aria-disabled` and a click handler, and play-castee-start.test.tsx and play-castee-controls.test.tsx select it |
 | continue-watching.css | `.continue-watching__hidden` | 2 | Left: a line of text with its button; margin and colour on the element |
 | file-browser.css | `.file-browser__bar` | 3 | Left: does not wrap; `min-block-size` |
 | file-browser.css | `.file-browser__crumbs ol` | 1 | Left: an `ol` with list styles |
@@ -59,37 +65,40 @@ step 2 and a column gap of step 4.
 | film-volume-slider.css | `.film-volume` | 3 | Left: does not wrap |
 | form-row.css | `.form-row` | 2 / 4 | Left: two gaps |
 | libraries.css | `.libraries__actions` | 2 | Left: a `p` with the browser's margins; a `Cluster`'s `div` may not sit inside a `p`; holds outputs too |
-| loader-households.css | `.loader-households li` | 2 | Left: an `li`; `justify-content: space-between` |
+| loader-households.css | `.loader-households li` | 2 | Left: an `li`, and `Cluster` takes no element (`justify="space-between"` now fits) |
 | listing-tools.css | `.list-criteria` | 3 | Left: a pop-up's panel with its own width and padding |
 | more-actions.css | `.page-actions` | 2 / 3 | Left: two gaps; margin |
-| more-actions.css | `.more-actions__offers` | 3 | Left: a column with `align-items: flex-start`, which `Stack` lacks; margin |
+| more-actions.css | `.more-actions__offers` | 3 | Left: `Stack align="start"` now fits, but the element carries a margin |
 | offer-card.css | `.offer-card__buttons` | 2 | Left: no `align-items` (stretch), where `Cluster` centres; over the film |
 | page-controls.css | `.page-controls__offers` | 3 | Left: the player's page controls; descendant rules in page-controls.css and page-controls.test.tsx select it |
 | page.css | `.page__heading-row` | 2 / 4 | Left: two gaps; `justify-content: space-between`; a heading with the actions |
 | page.css | `.page__actions` | 3 | Left: a container query sets its `flex-basis`; layout-parts.browser.test.tsx selects it |
 | play.css | `.play__link-debug` | 2 | Left: link-debug-tools.test.tsx selects the class, and its check of absence would pass vacuously without it |
-| remote-pad.css | `.remote-pad__menus` | 2 | Left: `justify-content: flex-end`; computed padding |
+| remote-pad.css | `.remote-pad__menus` | 2 | Left: `justify="end"` now fits, but computed padding and custom properties; play-castee.css selects it with `>`; four tests select it |
 | section.css | `.section__header` | 1 / 4 | Left: two gaps; `justify-content: space-between`; margin |
 | section.css | `.section__actions` | 3 | Left: `.section__actions > a`; a container query; layout-parts.browser.test.tsx selects it |
-| series.css | `.series__season-head` | 3 | Left: `justify-content: space-between`; a heading with its controls |
+| series.css | `.series__season-head` | 3 | Left: `Cluster align="baseline" justify="space-between"` now fits, but `.series__season-head > .watched-marking` in series.css and title-head.browser.test.tsx selects it |
 | settings.css | `.settings__field` | 2 | Left: exactly `Cluster align="end"`, but settings.browser.test.tsx selects `.settings__field` and `.settings__field > :last-child` |
 | status-note.css | `.status-line` | 2 / 3 | Left: two gaps; margin; a container |
 | subtitles.css | `.subtitles` | 2 / 4 | Left: two gaps |
-| system-problem-reports.css | `.system-problem-reports__sound-offset`, `__download`, `__downloaded` | 2 | Left: a column with `align-items: flex-start`; margin |
+| system-problem-reports.css | `.system-problem-reports__sound-offset`, `__download`, `__downloaded` | 2 | Left: `Stack align="start"` now fits, but margin; system-problem-reports.test.tsx and its browser test select `__sound-offset` |
 | system-problem-reports.css | `.system-problem-reports__forms` | 3 | Left: no `align-items` (stretch) |
 | system.css | `.system__heading-row` | 2 / 4 | Left: two gaps |
-| together-on-the-remote.css | `.together-on-the-remote` | 2 | Left: a column with `align-items: flex-start` |
+| together-on-the-remote.css | `.together-on-the-remote` | 2 | **Moved** (with the new choices): a `Stack align="start"`; a plain `div`; no other selector, test, query or television rule names it |
 | together-on-the-remote.css | `.together-on-the-remote__buttons` | 2 | Left: does not wrap |
 | together-viewer.css | `.together-viewer__bar` | 3 | Left: a `header` holding the logo and a heading; tests select it |
 | together-viewer.css | `.together-viewer__bar-actions` | 2 | Left: `margin-inline-start: auto` as the bar's flex item; together-viewer-bar.browser.test.tsx selects `… button:first-child` |
 | ui-gallery.css | `.ui-gallery__buttons`, `.ui-gallery__icons` | 3 | Left: `p` elements; the gallery's own frame |
 | users.css | `.people__actions` | 3 | Left: no `align-items` (stretch); margin |
 | watch-together.css | `.watch-together__actions` | 3 | Left: no `align-items` (stretch); margin |
-| watch-together.css | `.watch-together__people-head` | 3 | Left: `justify-content: space-between` |
+| watch-together.css | `.watch-together__people-head` | 3 | Left: exactly `Cluster justify="space-between"` now, but together-over-the-film.test.tsx selects it |
 | watch-together.css | `.watch-together li` | 2 / 4 | Left: an `li`; two gaps; `justify-content: space-between`; padding and background |
 | your-devices.css | `.your-devices__device` | 1 / 4 | Left: two gaps; a device's line of text with its buttons |
 
-**Moved: 1 class, 2 elements (with the fix, 2 classes and 4 elements). Left: 46.**
+**Moved: 1 class, 2 elements (with the fix, 2 classes and 4 elements); with the new choices, 1 class
+and 1 element more. Left: 45.** The rows that are a `p`, an `li`, an `ol` or a `header`
+(`.libraries__actions`, `.ui-gallery__buttons`, `.loader-households li`, `.file-browser__crumbs ol`,
+`.together-viewer__bar`) are rows, and only `Stack` takes an element.
 
 The sweep left these out, by the brief:
 
@@ -106,8 +115,9 @@ The sweep left these out, by the brief:
 - **Text and pages:** banners, notes, headings, `.problem-report` (a form of text and a field),
   `.credentials-form`, `.together-viewer__continue`, `.poster--blank`, and the rest of the 131.
 
-**Unsure, and so left:** `.settings__field` matches `Cluster align="end"` exactly. Only its test's
-selectors keep it, and moving it means changing that test, which is the owner's call.
+**Unsure, and so left:** `.settings__field` matches `Cluster align="end"` exactly, and
+`.watch-together__people-head` `Cluster justify="space-between"`. Only their tests' selectors keep
+them, and moving them means changing those tests, which is the owner's call.
 `.offer-card__buttons`, `.people__actions`, `.watch-together__actions` and
 `.system-problem-reports__forms` hold buttons of one height and would most likely look the same as
 a `Cluster`. A button whose label wraps would then centre where it now stretches, so they were left.
@@ -146,6 +156,7 @@ are a convention, not a guarantee.
 
 Before either half is built, the parts could take what most of the left rows lack: `justify` on
 `Cluster` (`flex-end`, `space-between`: 10 rows), `align` on `Stack` (`flex-start`: 3), and the
-element's type (`p`, `ul`, `li`, `header`). Extending the parts is the owner's call (D695 §3). Most
-"left" rows above would then move without a pixel changing, and the narrow check's baseline would
-be nearly empty.
+element's type (`p`, `ul`, `li`, `header`). Extending the parts is the owner's call (D695 §3). The
+owner took the first two, and the element on `Stack` alone (2026-12-14; the third numbered piece
+above). Read again, one row moved: the rest the new choices fit are held by what the proposal did
+not count, a test selecting the class, a `>` selector, a margin, or an element on a row.

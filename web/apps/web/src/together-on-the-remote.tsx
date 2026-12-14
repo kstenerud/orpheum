@@ -17,6 +17,7 @@ import { tabStorage } from "./browser-storage.ts";
 import { ReceiverSubtitles } from "./cast-remote-choices.tsx";
 import { useRangeKeeping } from "./cast-remote-keep.ts";
 import { ownCasteePictureIn, ownCasteeSoundRangeIn } from "./castee-target.ts";
+import { Stack } from "./layout.tsx";
 import { SoundMenuOf } from "./over-video-menu.tsx";
 import { problemText } from "./problem.ts";
 import { SessionRemote } from "./session-remote.tsx";
@@ -44,14 +45,14 @@ function noOverlay(): void {
 export function TogetherOnTheRemote(): JSX.Element {
   const voice = useSessionVoice();
   return (
-    <div className="together-on-the-remote">
+    <Stack space="2" align="start">
       <RemoteVolumeRow voice={voice} />
       <div className="together-on-the-remote__buttons">
         <SessionTalk isOverVideo={false} />
         <TogetherButton isOverVideo={false} onOpenChange={noOverlay} />
       </div>
       <TogetherBehindTheRemote />
-    </div>
+    </Stack>
   );
 }
 
