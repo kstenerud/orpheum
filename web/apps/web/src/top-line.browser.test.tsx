@@ -16,6 +16,7 @@ import { page, userEvent } from "vitest/browser";
 
 import {
   films,
+  focusedName,
   isDrawn,
   isFocusIn,
   letteredFilms,
@@ -125,6 +126,21 @@ describe.each(screens)("a page's top line, on $name", ({ width, height }) => {
       drawn(".listing-tools .list-criteria__button").focus();
       await userEvent.keyboard("{ArrowDown}");
       expect(isFocusIn(".poster-grid")).toBe(true);
+    },
+  );
+
+  it.each(["/films", "/browse?library=1"])(
+    "keeps Left from %s's leftmost tool on it, never dropping to a poster (D714 §3)",
+    async (path) => {
+      await page.viewport(width, height);
+      walking = await mountApp(walkServices(twoListed, path));
+      await expect.poll(() => isDrawn(".poster-grid .poster-card__link")).toBe(true);
+      await expect.poll(() => isDrawn(".listing-tools .list-criteria__button")).toBe(true);
+      const leftmost = drawn(".listing-tools :is(button, [role=button])");
+      leftmost.focus();
+      await userEvent.keyboard("{ArrowLeft}");
+      expect(document.activeElement).toBe(leftmost);
+      expect(focusedName()).not.toBe("");
     },
   );
 });

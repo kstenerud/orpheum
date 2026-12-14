@@ -378,8 +378,10 @@ export function Browse(props: {
     <RailStandContext value={rail.standAt}>
       <section className="browse browse__layout" aria-labelledby="browse-heading">
         <div ref={listRef}>
-          {/* The page's top line: Down lands in the list's first row however short (D714 §2). */}
-          <div className="browse__bar" {...{ [topLineAttribute]: "" }}>
+          {/* The page's top line: a focus container, as a library's is, so Left from its leftmost
+            tool goes nowhere rather than down to a poster (D714 §3); Down lands in the list's first
+            row however short (D714 §2). */}
+          <div className="browse__bar" data-focus-container="" {...{ [topLineAttribute]: "" }}>
             <h1 id="browse-heading">{t(props.kind === "film" ? "nav.films" : "nav.series")}</h1>
             {/* Its tools on the bar's line after its name, so Up from the list's first row meets them,
               whichever poster it leaves, and Up again the banner (the owner, 2026-11-04: Up goes to

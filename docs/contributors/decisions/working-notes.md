@@ -39102,7 +39102,24 @@ nothing under it where the first row was shorter than the line.
 3. **To look at again once built:** Left from a listing's gear dropping focus to a poster (the
    plan, "what the gear's walk on the stick found besides").
 
-**Status:** Decided 2026-12-14. It is not built yet.
+**Proven by:**
+
+- 1: `web/apps/web/src/top-line.browser.test.tsx` ("stands its gear at the far right of the line,
+  its heading at the left (D714 §1)", at a Fire TV's, a desktop's and a phone's width)
+- 2: `web/apps/web/src/focus-engine.test.ts` ("Down from a page's top line (D714 §2)");
+  `web/apps/web/src/top-line.browser.test.tsx` ("goes Down from Home's gear to the short row under
+  it, not to a longer one further down (D714 §2)", "goes Down from %s's rightmost tool to the list
+  of two under it, not the rail beside it (D714 §2)")
+- 3: `web/apps/web/src/top-line.browser.test.tsx` ("keeps Left from %s's leftmost tool on it, never
+  dropping to a poster (D714 §3)"): reproduced on Films and Series, whose top line was in no focus
+  container, so the search fell back off the line to a poster; a library's page, whose line was one
+  already, did not show it. Films' and Series' line is now one too.
+
+**Status:** Decided 2026-12-14. It has code: `topLineAttribute`, `nearestInRowBelow` and
+`nextInContainers` in `web/apps/web/src/focus-engine.ts`; the top line marked in
+`web/apps/web/src/home.tsx`, `web/apps/web/src/browse.tsx` and
+`web/apps/web/src/library-browse.tsx`; Home's gear placed by `Cluster`'s `justify` in
+`web/apps/web/src/home.tsx`. The lead has not walked it on a television yet.
 
 ## D715 — The installed client is the loader's origin's app, with an Install button on This device shown only where it works
 
