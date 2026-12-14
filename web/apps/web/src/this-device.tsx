@@ -3,12 +3,13 @@
 import "./devices-words.ts";
 
 import { useState, type JSX } from "react";
+import type { Device } from "./accounts.ts";
 import { useTranslation } from "react-i18next";
 
 import { useAppInstall } from "./app-install.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { chooseOk, okChoices, useOkChoice } from "./controller-choice.ts";
-import { Cluster } from "./layout.tsx";
+import { Cluster, Stack } from "./layout.tsx";
 import { useDeviceSubtitleStyle } from "./device-subtitle-style.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { Link } from "./link.tsx";
@@ -131,6 +132,44 @@ function InstallRow(): JSX.Element | null {
 }
 
 /**
+ * This device's name, kept on Enter or on leaving its field and then said Saved, and under it, a
+ * step of the space scale apart and not against it (the owner, 2026-12-14), Install Orpheum.
+ */
+function NameAndInstall(props: { readonly device: Device }): JSX.Element {
+  const { t } = useTranslation();
+  const { device } = props;
+  const changes = useMyDeviceChanges();
+  const { problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  // The name last kept, shown in the one read's place: reading the list again would draw it anew,
+  // taking focus from Rename. Said Saved, as the page has no Save (ui-audit-2026-11-04.md Q5).
+  const [savedName, setSavedName] = useState<string | undefined>(undefined);
+  return (
+    <>
+      <h2>{t("thisDevice.name")}</h2>
+      <Stack space="3">
+        <div>
+          <div {...arrivalMark}>
+            <DeviceName
+              device={savedName === undefined ? device : { ...device, name: savedName }}
+              onRename={(_, name) => {
+                setSavedName(undefined);
+                runRequest(async () => {
+                  await changes.rename(device.id, name);
+                  setSavedName(name);
+                });
+              }}
+            />
+            {savedName === undefined ? null : <output>{t("thisDevice.nameSaved")}</output>}
+          </div>
+          {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
+        </div>
+        <InstallRow />
+      </Stack>
+    </>
+  );
+}
+
+/**
  * The sound timing test, a page of this one's, as it sets this device's sound offset (the owner,
  * 2026-11-06), for everyone: the device lab that offered it to testers went (D555 §12), and the
  * sound-timing page stayed (the owner, 2026-11-25).
@@ -154,11 +193,6 @@ function SoundTimingLink(): JSX.Element {
 export function ThisDevice(): JSX.Element {
   const { t } = useTranslation();
   const [devices] = useMyDevices();
-  const changes = useMyDeviceChanges();
-  const { problem, runRequest } = useRequest((cause) => problemText(t, cause));
-  // The name last kept, shown in the one read's place: reading the list again would draw it anew,
-  // taking focus from Rename. Said Saved, as the page has no Save (ui-audit-2026-11-04.md Q5).
-  const [savedName, setSavedName] = useState<string | undefined>(undefined);
   return (
     <section className="this-device" aria-labelledby="this-device-heading">
       <h1 id="this-device-heading">{t("thisDevice.heading")}</h1>
@@ -168,32 +202,16 @@ export function ThisDevice(): JSX.Element {
         render={(list) => {
           const device = list.find((each) => each.isThisDevice);
           if (device === undefined) {
-            return <p>{t("thisDevice.notListed")}</p>;
+            return (
+              <>
+                <p>{t("thisDevice.notListed")}</p>
+                <InstallRow />
+              </>
+            );
           }
-          return (
-            <>
-              <h2>{t("thisDevice.name")}</h2>
-              <div {...arrivalMark}>
-                <DeviceName
-                  device={savedName === undefined ? device : { ...device, name: savedName }}
-                  onRename={(_, name) => {
-                    setSavedName(undefined);
-                    runRequest(async () => {
-                      await changes.rename(device.id, name);
-                      setSavedName(name);
-                    });
-                  }}
-                />
-                {savedName === undefined ? null : <output>{t("thisDevice.nameSaved")}</output>}
-              </div>
-              {problem === undefined ? null : (
-                <StatusNote told={{ kind: "problem", text: problem }} />
-              )}
-            </>
-          );
+          return <NameAndInstall device={device} />;
         }}
       />
-      <InstallRow />
       <MagnificationSection />
       <ControllerChoice />
       <SubtitleStyleChoice />

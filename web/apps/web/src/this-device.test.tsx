@@ -278,6 +278,19 @@ describe("the This device page", () => {
       );
     });
 
+    it("stands a step of the space scale under the name's row, not against it", async () => {
+      withInstallCall(() => Promise.resolve());
+      const container = await drawn();
+      const row = buttonWithText(container, "Install Orpheum")?.parentElement;
+      const column = row?.parentElement;
+      expect(column?.className).toBe("stack layout-space-3");
+      const above = column?.querySelector<HTMLElement>(":scope > :first-child");
+      expect(above).not.toBe(row);
+      expect(
+        above === null || above === undefined ? undefined : buttonWithText(above, "Rename"),
+      ).toBeDefined();
+    });
+
     it("draws no button where the browser has no install call", async () => {
       const container = await drawn();
       expect(buttonWithText(container, "Install Orpheum")).toBeUndefined();
