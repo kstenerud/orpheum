@@ -33,6 +33,13 @@ export type StackAlign = "stretch" | "start" | "center" | "end";
  */
 export type StackElement = "div" | "p" | "ul" | "ol" | "li" | "header";
 
+/**
+ * The element a Cluster is drawn as where its markup is not a plain `div`: a paragraph, a list's item
+ * or a header. The Cluster sets its row alone; the element keeps its own styles (a paragraph's
+ * margins).
+ */
+export type ClusterElement = "div" | "p" | "li" | "header";
+
 /** Each step's class, written out whole, so a search for a stylesheet's class finds it. */
 const spaceClass: Readonly<Record<SpaceStep, string>> = {
   "1": "layout-space-1",
@@ -88,20 +95,22 @@ export function Stack(props: {
 /**
  * Its children in a row that wraps where its container is too narrow for them, the gap between them,
  * across and down, a step of the space scale, lined up across the row by align (center by default)
- * and placed along it by justify (together at its start by default). Like Stack, it lays out its
- * direct children alone and shrinks below its content (R2).
+ * and placed along it by justify (together at its start by default), drawn as element (a `div` by
+ * default). Like Stack, it lays out its direct children alone and shrinks below its content (R2).
  */
 export function Cluster(props: {
   readonly space: SpaceStep;
   readonly align?: ClusterAlign;
   readonly justify?: ClusterJustify;
+  readonly element?: ClusterElement;
   readonly children: ReactNode;
 }): JSX.Element {
+  const Element = props.element ?? "div";
   const align = props.align ?? "center";
   const justify = justifyClass[props.justify ?? "start"];
   return (
-    <div className={`cluster ${alignClass[align]} ${spaceClass[props.space]}${justify}`}>
+    <Element className={`cluster ${alignClass[align]} ${spaceClass[props.space]}${justify}`}>
       {props.children}
-    </div>
+    </Element>
   );
 }

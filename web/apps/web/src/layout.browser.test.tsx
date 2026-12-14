@@ -191,6 +191,19 @@ describe("Cluster", () => {
     expect(boxOf("first").left).toBeCloseTo(row.left, 0);
     expect(boxOf("second").right).toBeCloseTo(row.right, 0);
   });
+
+  it("is a div unless told otherwise, and the element asked for where it is", async () => {
+    mounted = await mount(
+      <>
+        <Cluster space="2">{null}</Cluster>
+        <Cluster space="2" element="p">
+          <button type="button">one</button>
+        </Cluster>
+      </>,
+    );
+    const drawnAs = [...document.querySelectorAll(".cluster")].map((cluster) => cluster.tagName);
+    expect(drawnAs).toEqual(["DIV", "P"]);
+  });
 });
 
 describe("Stack's alignment and element", () => {
