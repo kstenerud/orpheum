@@ -178,10 +178,11 @@ func (checkpoints *checkpointer) checkpoint(ctx context.Context, mode string) (c
 		err = fmt.Errorf("checkpoint %s: %w", mode, err)
 		result.Err = err
 	}
+	// The report first: whoever onCheckpoint tells of the run then finds its report already made.
+	checkpoints.reportIfSlowOrFailed(result)
 	if checkpoints.onCheckpoint != nil {
 		checkpoints.onCheckpoint(result)
 	}
-	checkpoints.reportIfSlowOrFailed(result)
 	return result, err == nil
 }
 
