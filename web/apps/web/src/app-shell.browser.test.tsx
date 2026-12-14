@@ -452,6 +452,14 @@ describe("the shell, laid out by a real browser", () => {
     });
   });
 
+  it("draws the gallery's pause mark over a frame of a film's shape, not stretched by its row", async () => {
+    await drawn(<UiGallery />, ({ container }) => {
+      const frame = boxOf(container.querySelector(".ui-gallery__pause-mark"));
+      expect(frame.width).toBeGreaterThan(100);
+      expect(Math.abs(frame.width / frame.height - 16 / 9)).toBeLessThan(0.02);
+    });
+  });
+
   it("draws the gallery's status trays at a banner's end, in one row, as the banner does (D280)", async () => {
     await drawn(<UiGallery />, ({ container }) => {
       const banners = [...container.querySelectorAll(".ui-gallery__banner")];
