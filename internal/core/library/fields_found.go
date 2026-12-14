@@ -192,7 +192,7 @@ func (samples *FieldSamples) Record(ctx context.Context, nodeID int64, result no
 		return nil
 	}
 	if command.LooksAtPixels {
-		return samples.recordLook(ctx, nodeID, *answer, *command)
+		return samples.recordLook(ctx, *answer, *command)
 	}
 	fileID := command.Video.FileID
 	logger := samples.parts.Logger.With("fileId", fileID, "atMs", command.AtMs)

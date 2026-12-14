@@ -726,7 +726,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D718](working-notes.md#d718--revert-red-stays-alone-in-check-pr-d717-2-is-withdrawn) Revert-red stays alone in check-pr: D717 §2 is withdrawn
 - [D719](working-notes.md#d719--down-and-up-between-rows-of-posters-go-to-the-next-row-whatever-its-length-amending-d714-2) Down and Up between rows of posters go to the next row, whatever its length, amending D714 §2 — *revisited by D720*
 - [D720](working-notes.md#d720--down-and-up-between-rows-of-posters-pass-a-control-that-stands-between-them-unless-it-is-over-or-under-the-poster-left-amending-d719) Down and Up between rows of posters pass a control that stands between them, unless it is over or under the poster left, amending D719
-- [D721](working-notes.md#d721--a-background-look-at-the-pixels-finds-a-picture-coded-progressive-whose-fields-are-woven-or-telecined-and-keeps-it-interlaced-through-d676s-finding-amending-d645) A background look at the pixels finds a picture coded progressive whose fields are woven or telecined, and keeps it interlaced through D676's finding, amending D645
+- [D721](working-notes.md#d721--a-background-look-at-the-pixels-finds-a-picture-coded-progressive-whose-fields-are-woven-or-telecined-and-records-it-for-the-owner-to-judge-before-any-converts-amending-d645) A background look at the pixels finds a picture coded progressive whose fields are woven or telecined, and records it for the owner to judge before any converts, amending D645
 
 ## Archived
 

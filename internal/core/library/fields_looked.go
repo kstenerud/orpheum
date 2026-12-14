@@ -118,10 +118,10 @@ func (samples *FieldSamples) HandleLookAtFields(ctx context.Context, job jobs.Jo
 }
 
 // recordLook keeps what a look at the pixels found, or why it could not look, by the bytes looked at,
-// so they are not looked at again (D721); fields found become the picture's field order, as a play's
-// sample's do (D676 §5), and the plays that copy it are told.
+// so they are not looked at again (D721). Fields found are recorded and logged by the file's id, and
+// change nothing of how the film plays: the owner judges the films named before any converts (D721 §7).
 func (samples *FieldSamples) recordLook(
-	ctx context.Context, nodeID int64, answer nodeproto.FieldsSampled, command nodeproto.SampleFields,
+	ctx context.Context, answer nodeproto.FieldsSampled, command nodeproto.SampleFields,
 ) error {
 	fileID := command.Video.FileID
 	payloadHash, err := hex.DecodeString(command.Video.PayloadHash)
@@ -147,16 +147,9 @@ func (samples *FieldSamples) recordLook(
 	}
 	logger := samples.parts.Logger.With("fileId", fileID)
 	if look.Finding != nil && finding != lookFoundProgressive {
-		isKept, keepErr := samples.parts.Ingester.RecordFieldsFound(ctx, nodeID, fileID, payloadHash,
-			command.StreamIndex, answer.FieldOrder)
-		if keepErr != nil {
-			return fmt.Errorf("keep the fields found in file %d: %w", fileID, keepErr)
-		}
-		logger.InfoContext(ctx, "a film's picture coded progressive was found interlaced; it is converted now",
-			slogx.EventKey, "wovenFieldsFound", "finding", finding, "fieldOrder", answer.FieldOrder, "isKept", isKept)
-		if isKept && samples.parts.Found != nil {
-			defer samples.parts.Found(ctx, fileID)
-		}
+		logger.InfoContext(ctx,
+			"a film's picture coded progressive was found woven or telecined; nothing is converted for it",
+			slogx.EventKey, "wovenFieldsFound", "finding", finding, "fieldOrder", answer.FieldOrder)
 	} else if look.Failure != nil {
 		logger.InfoContext(ctx, "a film's picture could not be looked at for woven fields",
 			slogx.EventKey, "fieldLookFailed", "failure", answer.Failure)

@@ -5706,9 +5706,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
      on the page changes or any message shows (nothing should).
   Passed (the owner, 2026-12-14, their Mac, staging): every step, the cancelled prompt among them.
 - [ ] **VQ493** — A look at the pixels (D721) on real films, on staging: only real films show
-  whether idet's thresholds convert progressive films needlessly (D721 §6). The lead runs it.
-  1. Once the look's sweep has run, report from the core's log how many `wovenFieldsFound` lines
-     it holds, and for each film named by id whether its picture is really interlaced (comb lines
-     on movement when played copied, in Chrome on a computer).
-  2. Play a film found woven from its start. Report whether it plays without comb lines, and
-     whether, if its finding was `bb`, the picture shimmers (the wrong parity, D721 §6).
+  whether idet's thresholds would convert progressive films needlessly (D721 §6). The look
+  records and converts nothing (D721 §7).
+  1. The lead: once the look's sweep has run, list from the core's log every `wovenFieldsFound`
+     line, by file id, with its finding and field order.
+  2. The owner: play each film listed, in Chrome on a computer, at a place with movement. Report
+     for each id whether its picture shows comb lines on movement (really interlaced) or not (a
+     false finding).

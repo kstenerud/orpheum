@@ -130,8 +130,8 @@ func TestQueueLooks_LooksOnceAtEachPictureCodedProgressive(t *testing.T) {
 	if queued := bench.queuedFiles(); len(queued) != 0 {
 		t.Errorf("after both looks ended the sweep queued %v; want none", queued)
 	}
-	if len(bench.found) != 1 || bench.found[0] != bellum {
-		t.Errorf("the plays were told of %v; want the woven film, %d", bench.found, bellum)
+	if len(bench.found) != 0 {
+		t.Errorf("the plays were told of %v; want none: a look converts nothing (D721 §7)", bench.found)
 	}
 
 	bench.scan([]nodeproto.ScanRecord{
@@ -145,10 +145,9 @@ func TestQueueLooks_LooksOnceAtEachPictureCodedProgressive(t *testing.T) {
 	}
 }
 
-// D721: a look that found the picture woven or telecined keeps the field order it found, so the film
-// converts as an interlaced one does (D645); a picture found interlaced since its look was queued is
-// not looked at.
-func TestRecord_ALookThatFindsFieldsKeepsThemAsThePicturesFieldOrder(t *testing.T) {
+// D721 §7: a look that found the picture woven or telecined records it and converts nothing: the
+// picture's field order stays as the probe read it, and its bytes are not looked at again.
+func TestRecord_ALookThatFindsFieldsRecordsThemAndConvertsNothing(t *testing.T) {
 	t.Parallel()
 	bench := newLookBench(t)
 	bench.scan([]nodeproto.ScanRecord{lookedFilm("Arkon.mkv", "arkon", "")}, true)
@@ -156,11 +155,10 @@ func TestRecord_ALookThatFindsFieldsKeepsThemAsThePicturesFieldOrder(t *testing.
 
 	look := bench.lookAt(fileID)
 	bench.answer(look, nodeproto.FieldsSampled{FieldOrder: nodeproto.FieldOrderTopFirst, IsTelecined: true})
-	if got := bench.fieldOrderKeptOf(); got != nodeproto.FieldOrderTopFirst {
-		t.Fatalf("the picture kept the field order %q; want the one the look found, %q", got,
-			nodeproto.FieldOrderTopFirst)
+	if got := bench.fieldOrderKeptOf(); got != "" {
+		t.Fatalf("the picture kept the field order %q; want none: a look converts nothing (D721 §7)", got)
 	}
-	if again := bench.lookAt(fileID); again != nil {
-		t.Errorf("a picture now interlaced was looked at again: %+v", again)
+	if owed := bench.queuedFiles(); len(owed) != 0 {
+		t.Errorf("bytes looked at once were queued to be looked at again: %v", owed)
 	}
 }

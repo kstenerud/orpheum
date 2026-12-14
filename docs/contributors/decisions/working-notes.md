@@ -39380,13 +39380,14 @@ says, Down from the row of one stops at the third row's See all, which stands un
 poster, and goes on to the row at the next press. Up or Down into a row focus has been in goes to
 the poster it last had there, as for any container. The owner has not looked yet.
 
-## D721 — A background look at the pixels finds a picture coded progressive whose fields are woven or telecined, and keeps it interlaced through D676's finding, amending D645
+## D721 — A background look at the pixels finds a picture coded progressive whose fields are woven or telecined, and records it for the owner to judge before any converts, amending D645
 
 **Date:** 2026-12-14. **Status:** the owner's decision (2026-12-11), on the lead's recommendation in
 [interlaced-sampling-2026-12-11.md](../design/research/interlaced-sampling-2026-12-11.md) §2 and
 the plan's [section](../design/plans/navigation-and-widgets-answers-2026-10-27.md#next-batch-woven-fields-found-by-a-background-look-at-the-picture-the-owner-2026-12-11);
 built 2026-12-14, not yet walked on a device (VQ493). The choices marked **proposed** are the
-lead's, for the owner to settle. **Amends** D645 §1: a picture's field order is read by the scan's
+lead's, for the owner to settle; §7 is the owner's (2026-12-14) and overrides what §5 says of a
+finding's effect. **Amends** D645 §1: a picture's field order is read by the scan's
 sampling, by a play's sample (D676) and, since this, by a look at the pixels. A film whose
 pictures are interlaced but coded progressive says progressive to every one of the first two, and
 plays with comb lines on movement.
@@ -39412,9 +39413,9 @@ plays with comb lines on movement.
 5. **Once per bytes:** each look that ends, whatever it found or the failure that is its own, is
    kept in cache.db's `field_look` (its part `fields`), by the payload hash; the sweep leaves those
    bytes out, and a changed file, of new bytes, is looked at again. A refused or stalled look keeps
-   nothing, and the next sweep asks again. A woven or telecined finding goes through D676's
-   `RecordFieldsFound`, so it is kept until the bytes change (D676 §5) and the plays that copy the
-   picture move to its twin (D676 §6). Logged as `wovenFieldsFound` and `fieldLookFailed`.
+   nothing, and the next sweep asks again. As first built, a woven or telecined finding went through D676's
+   `RecordFieldsFound`, so that the plays that copy the picture moved to its twin (D676 §6); §7
+   took that away. Logged as `wovenFieldsFound` and `fieldLookFailed`.
 6. **Risks found while building, for the owner:**
    - With the pinned FFmpeg, idet takes the fine moving stripes of `testsrc2` below 1080 lines for
      woven fields (bottom first in 44 of 51 pictures at 640x480), and reads it right at 1080p.
@@ -39436,6 +39437,14 @@ plays with comb lines on movement.
      frame flagged progressive as top first, so a bottom-first film found woven would be deinterlaced
      with the wrong parity. **Proposed:** the conversion passes the field order kept (`parity=bff`),
      not built here.
+7. **The look records, and converts nothing (the owner, 2026-12-14),** on the measurement in §6:
+   of four films found woven among 61, one is probably false and two are unproven, and a false
+   finding costs an encode at every play. A woven or telecined finding is kept in `field_look` and
+   logged as `wovenFieldsFound` with the file's id, the finding and the field order idet read; the
+   picture's field order is left as the scan read it, nothing made of its pixels is thrown out,
+   and the film plays as before. The owner judges the films named by eye (VQ493). Whether a
+   finding then converts, by which threshold, and with the parity of §6 passed to the filter, is
+   decided after that, as a new decision.
 
 **Proposed, the lead's choices:**
 - The look is kept in cache.db rather than persistent.db: a persistent table needs a new schema
@@ -39455,5 +39464,5 @@ Proven by: `TestLookAtFields_FindsWovenAndTelecinedPictures`,
 `TestLookAtFields_FindsWovenAndTelecinedFilmsCodedProgressive` (node/probe, the last with the real
 FFmpeg); `TestAgent_LooksAtAPicturesPixelsWhenAsked` (node/agent);
 `TestQueueLooks_LooksOnceAtEachPictureCodedProgressive`,
-`TestRecord_ALookThatFindsFieldsKeepsThemAsThePicturesFieldOrder` (core/library).
+`TestRecord_ALookThatFindsFieldsRecordsThemAndConvertsNothing` (core/library).
 

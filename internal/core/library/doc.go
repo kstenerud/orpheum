@@ -114,9 +114,10 @@
 //
 //   - A picture coded progressive is looked at for woven fields once per bytes (QueueLooks, D721):
 //     each look that ends is kept in cache.db's field_look by the payload hash and the sweep leaves
-//     those bytes out; a woven or telecined finding is kept as D676's is.
+//     those bytes out; a woven or telecined finding is recorded and logged by the file's id, and
+//     changes nothing of how the film plays (D721 §7).
 //     TestQueueLooks_LooksOnceAtEachPictureCodedProgressive,
-//     TestRecord_ALookThatFindsFieldsKeepsThemAsThePicturesFieldOrder.
+//     TestRecord_ALookThatFindsFieldsRecordsThemAndConvertsNothing.
 //
 //   - A rescan that discards what was made throws out every whole read of its files, made or failed,
 //     as it starts (DiscardHashesOfFiles, through identify.MadeDiscarders), so the copies' sweep reads
