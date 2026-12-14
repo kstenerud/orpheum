@@ -15,12 +15,12 @@
    order of what is left"), released from v0.8.40 on. Left of them, not ordered: a paused guest's
    interval reports, the owner's to decide; VQ491, open. The lost-playback walk was skipped (the
    owner, 2026-12-11).
-3. **Now (the owner's "go", 2026-12-14):** the 12-14 batch, in this order: woven fields (the plan
-   file's "Next batch: woven fields"), with D671's walk on staging and the owed checks the lead can
-   walk on staging and its own devices (VQ81's disk case, 97, 115, 120, 195, 198, 207, 215, 225, 226,
-   230, 484) alongside it, each first checked against today's code; then the `send_field` staging
-   build for the owner to compare, and main's build put back after; then one numbered runbook of the
-   checks only the owner can make.
+3. **Now (the owner's "go", 2026-12-14):** the 12-14 batch. Done: woven fields built as a record
+   only (D721) and sweeping staging; D671's walk and the owed checks walked on staging, noted under
+   each VQ entry, none ticked; the `send_field` comparison (the owner could not tell it apart: no
+   setting) and main's build put back; the runbook (`/yoloai/files/owner-runbook-2026-12-14.md`).
+   **Left of it:** the list of the films the sweep found, by id, for the owner to judge (VQ493).
+   **Deferred (the owner, 2026-12-14):** VQ81's disk case.
    **After it:** new work on the owner's word (Diagnostics, D341, D345, the queued items), and
    code-fixing batches from docs/contributors/code-debt.md when the owner schedules one.
 
