@@ -218,6 +218,10 @@ every control is. 9 to 21: as recommended.
 
 **Found and decided since (2026-12-14):**
 
+- **Slice 1 is built** (2026-12-14), the commit "feat(web)!: each library is a place of its own,
+  and the Films and Series views are gone": on main, not released. D722 §13 records what was
+  decided as it was built.
+
 - **Question 9, a held Select on a TV: it can be told from a press.** Silk sends a held OK as
   unmarked `keydown`s, the first 433 ms after the press and then about every 35 ms
   (idiosyncrasies.md, "Silk on Fire TV sends a held OK's repeats as fresh presses"), and the input

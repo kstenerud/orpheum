@@ -39532,5 +39532,16 @@ or an earlier decision disagreed.
 12. **Small things:** nothing slides or fades; the rail's and the tabs' names are 12 px, a new
     token; the current tab carries a short bar as well as the accent colour; rail, tabs and bar are
     absent on every Play page and on the page kept under it (D637).
+13. **Decided as the first slice was built (the owner, 2026-12-14):**
+    - Home's "See all" beside its two Newest rows is removed: the rows gather from every library,
+      and no page lists every library's films or series any more. Both rows stay on Home.
+    - A genre on a title's page leads to that genre in the library the person came through, else
+      in the title's first library.
+    - Up from a page with no trail behind it leads to the Libraries page.
+    - Posters a row (D697) keep their counts for now: the rail's width comes off the width the
+      count divides, so each poster is a little narrower. D697 is amended, or not, once the owner
+      has looked at it built.
 
-Proven by: nothing yet; each slice names its tests as it lands.
+Proven by: for §2 and §13's first three, `TestBrowse_LibrariesLeftOutOfFilmsAndSeriesBeforeD722LeaveNothingOut`
+and the web client's tests of `router.ts`, `upward.ts`, `title-head.tsx` and `home.tsx`; the rest
+has nothing yet, and each slice names its tests as it lands.
