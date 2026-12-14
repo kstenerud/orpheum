@@ -906,7 +906,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   case waits on those removals being accepted or the root being made anew, which the owner is asked.
   **Removals accepted, 2026-12-14 (the lead, on the owner's "Remove them"):** approved as an admin
   at 13:52 UTC; the scan that followed ended `outcome=complete removedCount=40005`, 9 files listed.
-  The root scans whole again. The disk case is still not walked.
+  The root scans whole again. The disk case is not the lead's to walk there: the NUC7 has one disk,
+  the lead has no root on it to mount another, and the node's container binds its folders
+  `rprivate`, so a disk mounted after its start is not seen inside. It needs the owner's hands and a
+  second disk under a root.
 - [x] **VQ82** — On the production NAS, when the owner next deploys, step 0060 carries production from 0059.
   Passes when the migration completes (no `D363 removes the mixed kind` refusal), every film and
   series is listed as before, the libraries keep their folders, and each person's Continue Watching
