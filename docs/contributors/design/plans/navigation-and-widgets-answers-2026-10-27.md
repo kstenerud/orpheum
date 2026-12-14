@@ -8436,8 +8436,14 @@ built until asked. The record of the walk is under VQ65.
 
 The owner, later the same day, casting by code (orpheum.cc, Get a code) to the same television:
 "I could take control back by clicking the take back control button with the virtual pointer." So
-a cast by code can be taken back there by the pointer; what is left to learn is which kind of cast
-the first report was of, and why no such button was reached in it.
+a cast by code can be taken back there by the pointer.
+
+The owner, asked about Back: "The remote's back button brings up the tab control on the browser
+only. The only way to take back control is via the button in the top left corner of the overlay."
+So on TV Bro neither Back nor select reaches the page as a key, and the overlay's button, clicked
+with the pointer, is the one way back; it works. What is left for the owner to decide is whether
+one way is enough there, or a click on the picture should do more than it does. Nothing is built
+until asked.
 
 ## Next batch: Mute then Volume down sticks on a cast's remote (the owner, 2026-12-14)
 
