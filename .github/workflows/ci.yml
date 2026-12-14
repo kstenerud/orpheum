@@ -81,18 +81,9 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Browser-mode tests
         run: ./dev make web-test-browser
-      # A failed browser test leaves a screenshot of its page (web/vitest.browser.config.ts): kept a
-      # week, so a failure that does not reproduce locally can still be read (a Firefox test of a
-      # page's arrival failed once here on the v0.8.16 commit and never again, 2026-11-28). The
-      # pages are the tests' own fixtures, nothing of a library.
-      - name: Keep the failed browser tests' screenshots
+      - name: Keep what the failed browser tests left
         if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-test-screenshots
-          path: .dev/browser-mode-results/
-          if-no-files-found: ignore
-          retention-days: 7
+        uses: ./.github/actions/keep-failures
 
   # The integration tier runs the pinned FFmpeg and MKVToolNix, which the image holds.
   integration:
@@ -122,6 +113,9 @@ jobs:
       - uses: ./.github/actions/setup
       - name: End-to-end tier
         run: ./dev make test-browser
+      - name: Keep what the failed browser tests left
+        if: failure()
+        uses: ./.github/actions/keep-failures
 
   # Every branch that is not main runs the branch gates on every push, not only once a pull
   # request exists: yoloAI once had a release branch reach 63 commits with no CI (DF226).
@@ -145,6 +139,9 @@ jobs:
       - name: Branch gates (branch push)
         if: github.event_name == 'push'
         run: ./dev make check-pr VERBOSE=1 BASE=origin/main
+      - name: Keep what the failed browser tests left
+        if: failure()
+        uses: ./.github/actions/keep-failures
 
   # The nightly run: everything, trusting no stamp, cache or map, each step to its end.
   everything:
@@ -159,15 +156,6 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Everything (nightly)
         run: ./dev make check-everything VERBOSE=1
-      # A failed browser test leaves a screenshot of its page (web/vitest.browser.config.ts): kept a
-      # week, so a failure that does not reproduce locally can still be read (a Firefox test of a
-      # page's arrival failed once here on the v0.8.16 commit and never again, 2026-11-28). The
-      # pages are the tests' own fixtures, nothing of a library.
-      - name: Keep the failed browser tests' screenshots
+      - name: Keep what the failed browser tests left
         if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-test-screenshots
-          path: .dev/browser-mode-results/
-          if-no-files-found: ignore
-          retention-days: 7
+        uses: ./.github/actions/keep-failures

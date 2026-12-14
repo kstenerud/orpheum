@@ -14,6 +14,8 @@ const config: PlaywrightTestConfig = defineConfig({
   testDir: ".",
   testMatch: "acceptance.spec.ts",
   outputDir: "../../.dev/acceptance-results",
+  // A failed test's screenshots, as the browser tier keeps them (playwright.config.ts).
+  use: { screenshot: "only-on-failure" },
   globalSetup: "./acceptance-server.ts",
   workers: 1,
   fullyParallel: false,

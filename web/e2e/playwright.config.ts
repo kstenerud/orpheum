@@ -45,8 +45,12 @@ const config: PlaywrightTestConfig = defineConfig({
   // M4's acceptance runs for two and a half hours, at a milestone's end (D252 §2); the cross-release
   // test as a release is prepared, against the releases it names (isCrossRelease).
   testIgnore: isCrossRelease ? [] : ["acceptance.spec.ts", crossReleaseSpec],
-  // Traces and screenshots of a failure, beside the dev loop's state and ignored by git.
-  outputDir: "../../.dev/browser-results",
+  // A failed test's screenshots, one of each page it had open, beside the dev loop's state and
+  // ignored by git; CI keeps them (.github/actions/keep-failures). A test that passes pays nothing.
+  // The timed pass keeps its own beside the first's: a run empties its folder as it starts, and the
+  // timed pass, run whatever the first's result, emptied the first's.
+  outputDir: isTimingPass ? "../../.dev/browser-results-timed" : "../../.dev/browser-results",
+  use: { screenshot: "only-on-failure" },
   // The repository's test lock first, taken however the run was started (test-lock.ts); then the
   // films, or the cross-release run's released clients (server.ts).
   globalSetup: ["./test-lock.ts", "./server.ts"],

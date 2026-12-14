@@ -362,6 +362,31 @@ class Wiring(unittest.TestCase):
                              r"        run: \./dev make check-everything")
         self.assertIn("group: ci-${{ github.event_name }}-${{ github.ref }}", ci)
 
+    def test_ci_keeps_what_a_failed_browser_test_left(self):
+        # The end-to-end tier failed once on main on a cast take-back and kept nothing but the
+        # test's name (2026-12-14): every job that runs a browser test keeps its screenshots and
+        # the test servers' logs when it fails, and a failed test takes the screenshots.
+        ci = (REPO / ".github" / "workflows" / "ci.yml").read_text()
+        for job in ("browser-mode", "end-to-end", "branch-gates", "everything"):
+            body = re.search(rf"(?ms)^  {job}:\n(.*?)(?=^  [a-z-]+:\n|\Z)", ci)
+            self.assertIsNotNone(body, job)
+            self.assertIn("      - name: Keep what the failed browser tests left\n        if: failure()\n"
+                          "        uses: ./.github/actions/keep-failures\n", body.group(1), job)
+        kept = (REPO / ".github" / "actions" / "keep-failures" / "action.yml").read_text()
+        # check-pr runs in a tree of its own, and every path is under a dot directory.
+        for tree in ("", ".git/check-pr/tree/"):
+            for left in ("browser-mode-results/", "browser-results/", "browser-results-timed/", "acceptance-results/",
+                         "browser-server-*.log"):
+                self.assertIn(f"          {tree}.dev/{left}\n", kept)
+        self.assertIn("        include-hidden-files: true\n", kept)
+        self.assertIn("name: failed-browser-tests-${{ github.job }}\n", kept)
+        for config in ("playwright.config.ts", "acceptance.config.ts"):
+            self.assertIn('  use: { screenshot: "only-on-failure" },\n', (REPO / "web" / "e2e" / config).read_text(), config)
+        # A run empties its folder as it starts, so the timed pass, which runs whatever the first's
+        # result, has a folder of its own.
+        self.assertIn('  outputDir: isTimingPass ? "../../.dev/browser-results-timed" : "../../.dev/browser-results",\n',
+                      (REPO / "web" / "e2e" / "playwright.config.ts").read_text())
+
     def test_ci_runs_each_part_as_a_job_of_its_own_and_nothing_on_a_tag(self):
         # As one job of steps, a push showed its first failure alone: v0.8.41's three cost three runs
         # of 36 minutes (D680 §1). Each part is a job that waits for the image's and for no other, so

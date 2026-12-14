@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# What a failed browser test left, kept a week, so a failure that does not reproduce locally can
+# still be read: a Firefox browser-mode test of a page's arrival failed once on the v0.8.16 commit
+# and never again (2026-11-28), and the end-to-end tier failed once on a cast take-back on main
+# with nothing kept but the test's name (2026-12-14). Run after the job's make target, under
+# `if: failure()`.
+#
+# Kept: the browser-mode tests' screenshots (web/vitest.browser.config.ts), the end-to-end tier's
+# and the home acceptance's screenshots of each page a failed test had open, the tier's two passes
+# each in a folder of its own (web/e2e/playwright.config.ts), and the logs of the servers the end-to-end tier started
+# (web/e2e/server.ts). check-pr runs in a tree of its own (scripts/check_pr_snapshot.py), so each is
+# named there too. The pages and the logs are of the tests' own fixtures, nothing of a library.
+name: Keep what the failed browser tests left
+description: Uploads the failed browser tests' screenshots and the test servers' logs as an artifact kept a week.
+
+runs:
+  using: composite
+  steps:
+    - name: Keep what the failed browser tests left
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        # One artifact a job: two of one name in a run are refused.
+        name: failed-browser-tests-${{ github.job }}
+        path: |
+          .dev/browser-mode-results/
+          .dev/browser-results/
+          .dev/browser-results-timed/
+          .dev/acceptance-results/
+          .dev/browser-server-*.log
+          .git/check-pr/tree/.dev/browser-mode-results/
+          .git/check-pr/tree/.dev/browser-results/
+          .git/check-pr/tree/.dev/browser-results-timed/
+          .git/check-pr/tree/.dev/acceptance-results/
+          .git/check-pr/tree/.dev/browser-server-*.log
+        # Every path here is under a directory whose name starts with a dot, which the action
+        # leaves out unless told.
+        include-hidden-files: true
+        if-no-files-found: ignore
+        retention-days: 7
