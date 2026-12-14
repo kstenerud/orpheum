@@ -698,7 +698,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D690](working-notes.md#d690--simple-moves-a-line-in-jumps-on-the-clock-of-a-tenth-of-a-second-amending-d653s-moving-line-stood-still) Simple moves a line in jumps on the clock of a tenth of a second, amending D653's moving line stood still — *revisited by D699*
 - [D691](working-notes.md#d691--simple-draws-its-caption-as-a-whole-on-the-clock-and-lets-a-line-lie-over-itself-drawn-again-at-its-point-amending-d660-d689-and-d690) Simple draws its caption as a whole on the clock, and lets a line lie over itself drawn again at its point, amending D660, D689 and D690 — *revisited by D700*
 - [D692](working-notes.md#d692--a-televisions-page-margin-is-a-share-of-its-screens-width-amending-d688) A television's page margin is a share of its screen's width, amending D688
-- [D693](working-notes.md#d693--simples-clock-steps-twenty-times-a-second-amending-d689) Simple's clock steps twenty times a second, amending D689 — *revisited by D699*
+- [D693](working-notes.md#d693--simples-clock-steps-twenty-times-a-second-amending-d689) Simple's clock steps twenty times a second, amending D689 — *revisited by D699, D711*
 - [D694](working-notes.md#d694--a-devices-magnification-is-a-percentage-stepped-by-5-set-from-the-gear-of-every-page-of-posters-amending-d688) A device's magnification is a percentage stepped by 5, set from the gear of every page of posters, amending D688 — *revisited by D695, D696, D697*
 - [D695](working-notes.md#d695--the-magnifications-control-says-poster-magnification-with-its-stepper-and-default-every-icon-button-is-a-button-by-role-a-rows-gap-is-a-layout-parts-amending-d694) The magnification's control says "Poster magnification" with its stepper and Default; every icon button is a button by role; a row's gap is a layout part's, amending D694
 - [D696](working-notes.md#d696--a-devices-magnification-sizes-its-posters-and-the-text-under-them-alone-amending-d688) A device's magnification sizes its posters and the text under them alone, amending D688
@@ -716,6 +716,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D708](working-notes.md#d708--the-caption-keeps-its-own-steady-time-and-reads-the-tracks-cues-itself-for-d706-5) The caption keeps its own steady time and reads the track's cues itself, for D706 §5
 - [D709](working-notes.md#d709--simple-strikes-through-the-words-a-file-strikes-through-amending-d702) Simple strikes through the words a file strikes through, amending D702
 - [D710](working-notes.md#d710--simple-draws-a-drawings-outline-amending-d706-3) Simple draws a drawing's outline, amending D706 §3
+- [D711](working-notes.md#d711--simples-clock-has-one-step-for-every-device-closing-d691-4-and-d693-2) Simple's clock has one step for every device, closing D691 §4 and D693 §2
 
 ## Archived
 

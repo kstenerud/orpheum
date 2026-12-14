@@ -97,7 +97,8 @@ film's time (standing, then jumping), which D708's steady time answers, not the 
 3. **A step set by the film's rate.** The owner closed the like of it on 2026-12-13 ("I don't
    think we need to try taking the clock from the film's frames").
 
-**Recommended: 1, and the question closed** until a device shows pictures lost with Simple on that
+**Decided (the owner, 2026-12-14): 1, the question closed (D711).** It
+comes back only when a device shows pictures lost with Simple on that
 it keeps with subtitles off. That is the measure to take on any device that comes into doubt, on a
 film of 24 a second.
 

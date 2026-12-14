@@ -38217,7 +38217,8 @@ owner: "Agreed".
 - 1: `web/packages/player/src/animation-clock.test.ts`
 
 **Status:** Decided 2026-12-13, a trial: the owner judges it on the Fire TV. It has code:
-`animationStepSeconds` in `web/packages/player/src/animation-clock.ts`; amended by D699.
+`animationStepSeconds` in `web/packages/player/src/animation-clock.ts`; amended by D699; its §2
+closed by D711.
 
 ## D694 — A device's magnification is a percentage stepped by 5, set from the gear of every page of posters, amending D688
 
@@ -39000,3 +39001,19 @@ outside it, so the line's edge could not be drawn round it as it is round letter
 on a Fire TV ("everything in them looks fine"). It has code: `drawShape` in
 `web/packages/player/src/line-shape.ts`, `drawDrawing` in
 `web/packages/player/src/page-caption-lines.ts`.
+
+## D711 — Simple's clock has one step for every device, closing D691 §4 and D693 §2
+
+**Decided** (2026-12-14), the owner's: "we'll close the clock question. 50ms is good enough". D691
+§4 and D693 §2 left open whether a weaker device should have a longer step. Measured on the lead's
+Fire TV stick, the weakest device measured, a film of 24 pictures a second lost no picture with the
+clock stepping every 50 ms, and the pictures it loses at 30 a second are lost with subtitles off
+([stick-pictures-by-rate-2026-12-14.md](../design/research/stick-pictures-by-rate-2026-12-14.md)).
+
+1. The clock's step is 50 ms (D693 §1) on every device. No device has a step of its own, and
+   none is set by a film's rate.
+2. The question comes back only for a device that loses pictures with Simple on which it keeps
+   with subtitles off, measured on a film of 24 pictures a second.
+
+**Status:** Decided 2026-12-14. Nothing to build: the step is D693's, already the same for every
+device.
