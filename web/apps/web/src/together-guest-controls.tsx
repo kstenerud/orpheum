@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import type { UpNext } from "./around-file.ts";
 import logo from "./assets/orpheum-logo.svg";
+import { Cluster } from "./layout.tsx";
 import type { SequenceMoves } from "./player-controls.tsx";
 import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
 import { usePlayerCommands } from "./player-commands.ts";
@@ -41,13 +42,13 @@ export function GuestTopBar(props: EntriesProps): JSX.Element {
     return heading;
   }
   return (
-    <header className="together-viewer__bar">
+    <Cluster element="header" space="3">
       <img className="together-viewer__logo" src={logo} alt={productName} />
       {heading}
       <div className="together-viewer__bar-actions">
         <GuestsEntries place="bar" {...props} />
       </div>
-    </header>
+    </Cluster>
   );
 }
 

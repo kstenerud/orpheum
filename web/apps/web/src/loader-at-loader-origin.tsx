@@ -32,6 +32,7 @@ import {
 import { ConfirmButton } from "./confirm-button.tsx";
 import { handOffCode } from "./loader-hand-off.ts";
 import { CredentialsForm } from "./credentials-form.tsx";
+import { Cluster } from "./layout.tsx";
 import { DeviceCodeSignIn } from "./loader-device-code.tsx";
 import { activateHere, ActivateWhere, scannedAt } from "./loader-activate.tsx";
 import { parseRoute, type Scanned } from "./router.ts";
@@ -207,7 +208,7 @@ export function HouseholdList(props: {
         {props.listed.map((household) => {
           const origin = props.originOf(household.coreId);
           return origin === undefined ? null : (
-            <li key={household.coreId}>
+            <Cluster key={household.coreId} element="li" space="2" justify="space-between">
               <a href={`${origin}/`}>{householdName(household)}</a>
               <ConfirmButton
                 label={t("loader.households.forget")}
@@ -225,7 +226,7 @@ export function HouseholdList(props: {
                   props.onForget(household.coreId);
                 }}
               />
-            </li>
+            </Cluster>
           );
         })}
       </ul>

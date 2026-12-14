@@ -16,6 +16,7 @@ import { useRescanEverything } from "./rescan-everything.ts";
 import { problemText } from "./problem.ts";
 import { filingName } from "./files.tsx";
 import { folderNesting, type FolderNesting } from "./folder-nesting.ts";
+import { Cluster } from "./layout.tsx";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useLibrariesReachedRead } from "./libraries-reached.ts";
@@ -159,7 +160,7 @@ export function RescanEverything(props: {
   const rescanning = useRescanEverything((cause) => problemText(t, cause));
   return (
     <>
-      <p className="libraries__actions">
+      <Cluster element="p" space="2">
         {props.children}{" "}
         <button
           type="button"
@@ -173,7 +174,7 @@ export function RescanEverything(props: {
         </button>
         {note === "" ? null : <output>{note}</output>}
         {rescanning.problem === undefined ? null : <output>{rescanning.problem}</output>}
-      </p>
+      </Cluster>
       {isAsking ? (
         <RescanQuestion
           isLong

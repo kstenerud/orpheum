@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { Field } from "./field.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
+import { Cluster } from "./layout.tsx";
 import { useFocusKeptAtTheDefault, useSavedField } from "./setting-field.ts";
 import type { SettingsSection } from "./settings-pages.ts";
 import { SettingInfo } from "./setting-info.tsx";
@@ -182,7 +183,7 @@ const SettingRow = memo(function SettingRow(props: {
       id={`setting-${setting.key}`}
       {...(props.isArrival ? arrivalMark : {})}
     >
-      <div className="settings__field">
+      <Cluster space="2" align="end">
         <SettingControl setting={setting} label={label} onSave={props.onSave} />
         <SettingInfo
           label={label}
@@ -206,7 +207,7 @@ const SettingRow = memo(function SettingRow(props: {
             }}
           />
         ) : null}
-      </div>
+      </Cluster>
       <StatusNote told={shownSaveTold(t, props.problem, props.isSaved)} />
     </div>
   );

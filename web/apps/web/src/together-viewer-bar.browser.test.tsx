@@ -13,6 +13,7 @@ import "./i18n.ts";
 
 import { describe, expect, it } from "vitest";
 
+import { Cluster } from "./layout.tsx";
 import { mount } from "./test-dom.tsx";
 
 describe("a Watch Together guest by link's top bar, laid out by a real browser", () => {
@@ -20,14 +21,14 @@ describe("a Watch Together guest by link's top bar, laid out by a real browser",
     // As GuestTopBar draws it, over the page's film.
     const mounted = await mount(
       <div className="together-viewer" style={{ width: "900px" }}>
-        <header className="together-viewer__bar">
+        <Cluster element="header" space="3">
           <img className="together-viewer__logo" alt="Orpheum" style={{ width: "120px" }} />
           <h1 className="together-viewer__heading">Watching together</h1>
           <div className="together-viewer__bar-actions">
             <button type="button">Cast</button>
             <button type="button">Leave</button>
           </div>
-        </header>
+        </Cluster>
       </div>,
     );
     try {
@@ -39,9 +40,9 @@ describe("a Watch Together guest by link's top bar, laid out by a real browser",
         }
         return found;
       };
-      const bar = drawn(".together-viewer__bar");
-      const logo = drawn(".together-viewer__bar img");
-      const heading = drawn(".together-viewer__bar h1");
+      const bar = drawn("header");
+      const logo = drawn("header img");
+      const heading = drawn("header h1");
       const cast = drawn(".together-viewer__bar-actions button:first-child");
       const leave = drawn(".together-viewer__bar-actions button:last-child");
       expect(cast.textContent).toBe("Cast");

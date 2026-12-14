@@ -37,14 +37,6 @@
   margin: 0;
 }
 
-.watch-together__people-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
 /* Each person a row the width of the list, which opens what is done with them. */
 .watch-together__people {
   display: grid;

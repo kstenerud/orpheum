@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
+import { Cluster } from "./layout.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { useCommitsAsFocusLeaves, useSecretField } from "./secret-field.ts";
 import { SettingInfo } from "./setting-info.tsx";
@@ -132,14 +133,14 @@ const KeyRow = memo(function KeyRow(props: {
       {secret.needsReentry ? (
         <StatusNote told={{ kind: "problem", text: t("settings.secretReentry") }} />
       ) : null}
-      <div className="settings__field">
+      <Cluster space="2" align="end">
         <KeyField label={t("settings.newValue")} text={text} onText={setText} onCommit={commit} />
         <SettingInfo
           label={label}
           configName={secret.name}
           description={secretDescription(t, secret)}
         />
-      </div>
+      </Cluster>
       <StatusNote told={shownSaveTold(t, props.problem, props.isSaved)} />
       {secret.isSet ? (
         <RemoveKey

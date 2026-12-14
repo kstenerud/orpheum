@@ -9,6 +9,7 @@ import { tabStorage } from "./browser-storage.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { FilmVolumeSlider } from "./film-volume-slider.tsx";
+import { Cluster } from "./layout.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { ApiProblem, fieldProblemText } from "./problem.ts";
 import { useServices, useToken } from "./services.ts";
@@ -319,7 +320,7 @@ function SessionView(props: {
       {props.panelPlace ?? <HostSound />}
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
       <BusyGroup isBusy={isBusy}>
-        <div className="watch-together__people-head">
+        <Cluster space="3" justify="space-between">
           <h2>{t("watchTogether.people")}</h2>
           <button
             type="button"
@@ -329,7 +330,7 @@ function SessionView(props: {
           >
             {t("watchTogether.makeLinkHeading")}
           </button>
-        </div>
+        </Cluster>
         <SessionPeople
           details={props.details}
           roster={session.snapshot?.roster}

@@ -54,8 +54,15 @@ describe("a setting's row", () => {
       return element.getBoundingClientRect();
     };
     const name = box(".settings__key-name");
-    const info = box(".settings__field > :last-child");
-    const field = box(".settings__field");
+    // What it is for, by its name, ends the field's row, which holds it.
+    const infoButton = page.getByRole("button", { name: /^What .+ is for$/u }).element();
+    const fieldRow = infoButton.parentElement;
+    if (fieldRow === null) {
+      throw new Error("no What it is for drawn in a field's row");
+    }
+    expect(fieldRow.lastElementChild).toBe(infoButton);
+    const info = infoButton.getBoundingClientRect();
+    const field = fieldRow.getBoundingClientRect();
     expect(Math.abs(info.bottom - field.bottom)).toBeLessThanOrEqual(roundingPx);
     expect(field.top).toBeGreaterThanOrEqual(name.bottom - roundingPx);
     expect(info.right).toBeLessThanOrEqual(field.right + roundingPx);

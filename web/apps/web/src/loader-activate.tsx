@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { CopyButton } from "./copy-button.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";
+import { Cluster } from "./layout.tsx";
 import type { Household } from "./loader-households.ts";
 import { routeHref, type Scanned } from "./router.ts";
 
@@ -65,9 +66,9 @@ export function ActivateWhere(props: {
           {props.listed.map((household) => {
             const origin = props.originOf(household.coreId);
             return origin === undefined ? null : (
-              <li key={household.coreId}>
+              <Cluster key={household.coreId} element="li" space="2" justify="space-between">
                 <a href={`${origin}${activateHere(props.scanned)}`}>{realmOf(household)}</a>
-              </li>
+              </Cluster>
             );
           })}
         </ul>

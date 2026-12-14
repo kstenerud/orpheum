@@ -2,13 +2,6 @@
 
 /* The admin's Libraries pages (D361): the list, one library's page, and creating one. */
 
-.libraries__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-
 /* Each library a card of lines, as the jobs are: its name, at a glance, its folders, the way in. */
 .libraries__list {
   display: grid;

@@ -367,12 +367,12 @@ function Buttons(): JSX.Element {
   return (
     <section aria-labelledby="gallery-buttons">
       <h2 id="gallery-buttons">{t("gallery.buttons")}</h2>
-      <p className="ui-gallery__buttons">
+      <Cluster element="p" space="3">
         <button type="button">{t("gallery.button")}</button>
         <button type="button" disabled>
           {t("gallery.buttonDisabled")}
         </button>
-      </p>
+      </Cluster>
       <ConfirmButton
         label={t("gallery.confirm")}
         question={t("gallery.confirmQuestion")}
@@ -503,7 +503,7 @@ function PlayerWidgets(): JSX.Element {
   return (
     <section aria-labelledby="gallery-player">
       <h2 id="gallery-player">{t("gallery.player")}</h2>
-      <p className="ui-gallery__buttons">
+      <Cluster element="p" space="3">
         <IconButton
           label={t("gallery.iconButton")}
           icon={<CloseIcon />}
@@ -517,7 +517,7 @@ function PlayerWidgets(): JSX.Element {
             onClick={() => undefined}
           />
         </span>
-      </p>
+      </Cluster>
       <h3>{t("gallery.timeline")}</h3>
       <Timeline
         label={t("gallery.timeline")}

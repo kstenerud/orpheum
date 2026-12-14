@@ -197,8 +197,8 @@ it("opens the tray's Watch Together dialog over the film, the host's controls wi
   // The panel under what plays, above the people, End and the debug fold: it stood after them all,
   // a second dialog under the first (the owner, staging, 2026-11-07).
   const plays = controls.querySelector(".together-plays");
-  const people = controls.querySelector(".watch-together__people-head");
-  if (plays === null || people === null) {
+  const people = [...controls.querySelectorAll("h2")].find((each) => each.textContent === "People");
+  if (plays === null || people === undefined) {
     throw new Error("the controls lack what plays or the people");
   }
   expect(plays.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);

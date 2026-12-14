@@ -13,14 +13,6 @@
   list-style: none;
 }
 
-.loader-households li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: space-between;
-}
-
 .loader-households a {
   font-size: var(--font-size-h3);
   font-weight: var(--font-weight-strong);

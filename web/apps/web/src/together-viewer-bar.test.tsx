@@ -63,12 +63,12 @@ describe("a Watch Together guest by link's top bar (D555 §9)", () => {
       [...mounted.container.querySelectorAll("button")]
         .filter((each) => each.textContent === "Leave")
         .map((each) => {
-          if (each.closest("header.together-viewer__bar") !== null) {
+          if (each.closest("header") !== null) {
             return "bar";
           }
           return each.closest(".together-panel") === null ? "elsewhere" : "panel";
         });
-    const bar = mounted.container.querySelector("header.together-viewer__bar");
+    const bar = mounted.container.querySelector("header");
     expect(bar?.querySelector("h1")?.textContent).toBe("Watching together");
     expect(bar?.querySelector("img")?.getAttribute("alt")).toBe("Orpheum");
     expect(leaveIn()).toEqual(["bar"]);

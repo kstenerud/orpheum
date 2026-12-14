@@ -19,16 +19,10 @@
 }
 
 /*
- * A guest by link's top bar (D555 §9): the product's mark and the session's name, then Cast and
- * Leave at its inline end, wrapping under them on a narrow phone.
+ * A guest by link's top bar (D555 §9), a Cluster (together-guest-controls.tsx): the product's mark
+ * and the session's name, then Cast and Leave at its inline end, wrapping under them on a narrow
+ * phone.
  */
-.together-viewer__bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
-}
-
 .together-viewer__bar-actions {
   display: flex;
   flex-wrap: wrap;
