@@ -154,9 +154,6 @@ func TestPreferences_AWithdrawnLibrarySortStoredIsHarmless(t *testing.T) {
 	if want := (Switches{IsLevellingOn: true, IsAutoplayOn: true}); switches != want {
 		t.Errorf("switches %+v, want the starting %+v", switches, want)
 	}
-	if leftOut, err := service.LeftOutLibraries(t.Context(), userID); err != nil || len(leftOut) != 0 {
-		t.Errorf("left out of Films and Series: %v, %v; want none and no error", leftOut, err)
-	}
 	if leftOut, err := service.LeftOutOfHome(t.Context(), userID); err != nil || len(leftOut) != 0 {
 		t.Errorf("left out of Home: %v, %v; want none and no error", leftOut, err)
 	}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { TFunction } from "i18next";
-import { useCallback, useRef, type JSX, type RefObject } from "react";
+import { use, useCallback, useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AlphabetRail } from "./alphabet-rail.tsx";
@@ -32,6 +32,7 @@ import {
   type SortOrder,
 } from "./router.ts";
 import { LibraryConfigure } from "./library-configure.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 import { routeFor, useAutoSelectFirstLibrary, type BrowseState } from "./library-browse-route.ts";
 import { useLibrariesReached, sortedLibraries, type LibraryBody } from "./libraries-reached.ts";
 import {
@@ -56,7 +57,7 @@ import type { Pages } from "./use-pages.ts";
 
 /** A subfolder of an other library's folder, as the server sends it. */
 
-/** Which titles a list asks for: a library's own kind, or every kind for All libraries. */
+/** Which titles a list asks for: a library's own kind, or every kind for a kind this client does not know. */
 type TitlesKind = ListedKind;
 
 /** The kind of titles a library's own page lists (D349 §9.2); every kind before its library is read. */
@@ -111,7 +112,7 @@ function chipsKindOf(kind: TitlesKind): ChipsKind | undefined {
   return kind === "film" || kind === "series" ? kind : undefined;
 }
 
-/** What a library (or All libraries) chosen settles for the page: its kind, sort and view. */
+/** What a library chosen settles for the page: its kind, sort and view. */
 interface ResolvedBrowse {
   readonly kind: TitlesKind;
   readonly sort: LibrarySort;
@@ -124,14 +125,11 @@ interface ResolvedBrowse {
   readonly currentLabel: string;
 }
 
-/** Settles what the chosen library (found in sorted, or "all") means for the page (D349 §9.1, §9.2). */
+/** The chosen library, found in sorted; undefined for none chosen or one not reached (D349 §9.1, §9.2). */
 function chosenLibraryOf(
   state: BrowseState,
   sorted: readonly LibraryBody[],
 ): LibraryBody | undefined {
-  if (state.library === "all" || state.library === undefined) {
-    return undefined;
-  }
   return sorted.find((library) => library.id === state.library);
 }
 
@@ -149,30 +147,27 @@ function resolveBrowse(
   t: TFunction,
 ): ResolvedBrowse {
   const chosen = chosenLibraryOf(state, sorted);
-  const kind: TitlesKind = state.library === "all" ? "all" : titlesKindOf(chosen?.kind);
+  const kind = titlesKindOf(chosen?.kind);
   const sortOptions = sortOptionsFor(kind);
-  // Every single library offers its folders (D539 §3); All libraries has none of its own.
-  const showsFolders = state.library !== "all";
   const sort = resolvedSortOf(state, sortOptions);
   return {
     kind,
     sort,
     order: orderOf(sort, sort === state.sort ? state.order : undefined),
     sortOptions,
-    showsFolders,
-    view: showsFolders && state.view === "folders" ? "folders" : "all",
-    libraryId: state.library === "all" ? undefined : state.library,
-    currentLabel:
-      chosen?.name ?? (state.library === "all" ? t("browse.libraries") : t("browse.library")),
+    // Every library offers its folders (D539 §3).
+    showsFolders: true,
+    view: state.view === "folders" ? "folders" : "all",
+    libraryId: state.library,
+    currentLabel: chosen?.name ?? t("browse.library"),
   };
 }
 
 /**
- * The Libraries page (D349): a library chosen (or All libraries), its view, its sort and a search
- * field, in its address so Back and a reload return to where it was. A film library lists its
- * films, a series library its series, All libraries everything; an other library
- * lists its videos by recorded date, name, file name or newest added, with a view of All or
- * Folders; no genre.
+ * A library's page (D349), the one place a library is browsed (D722): the library chosen, its view,
+ * its sort and a search field, in its address so Back and a reload return to where it was. A film
+ * library lists its films, a series library its series; an other library lists its videos by
+ * recorded date, name, file name or newest added, with a view of All or Folders; no genre.
  */
 export function LibraryBrowse(props: BrowseState): JSX.Element {
   const { navigation } = useServices();
@@ -192,12 +187,17 @@ function LibraryBrowseResolved(props: {
   readonly libraries: readonly LibraryBody[];
 }): JSX.Element {
   const { t } = useTranslation();
+  const isAdmin = use(IsAdminContext);
   const sorted = sortedLibraries(props.libraries);
   if (sorted.length === 0) {
+    // An admin reaches every library, so none is made; anyone else may only not have been given
+    // one, as the Films page said before it went (D722).
     return (
       <section className="browse" aria-labelledby="browse-heading">
         <h1 id="browse-heading">{t("browse.libraries")}</h1>
-        <p className="browse__empty">{t("browse.noLibrariesAtAll")}</p>
+        <p className="browse__empty">
+          {t(isAdmin ? "browse.noLibrariesAtAll" : "browse.noLibraryGiven")}
+        </p>
       </section>
     );
   }
@@ -253,7 +253,7 @@ function useLibraryCriteria(
 }
 
 /**
- * The page once a library (or All libraries) is settled: its bar, its rail, and what it lists, by
+ * The page once a library is settled: its bar, its rail, and what it lists, by
  * the criteria its Sort and filter shows (useListCriteria): its text, its sort and, a films' or a
  * series' library's, its chips (D417 §1).
  */
@@ -484,9 +484,9 @@ function useTitlesPages(list: {
 }
 
 /**
- * One library's (or All libraries') list, in one order, read whole, moved to a letter
- * as the alphabet rail asks (D349 §9.1). kind and library say what GET /items asks for; All
- * libraries' grid reads each entry's own kind (browse.tsx's PosterGrid).
+ * One library's list, in one order, read whole, moved to a letter as the alphabet rail asks (D349
+ * §9.1). kind and library say what GET /items asks for; the grid reads each entry's own kind
+ * (browse.tsx's PosterGrid).
  */
 function LibraryGrid(props: {
   readonly kind: TitlesKind;

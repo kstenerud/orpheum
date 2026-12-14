@@ -313,7 +313,7 @@ describe("an old address of the casting page (D384 §2)", () => {
   it("goes to the Play page of the film the cast plays, its remote, in its place", async () => {
     const services = await leftAt({ type: "sending", sending });
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
-    expect(services.navigation.behind()).toEqual([{ screen: "films" }]);
+    expect(services.navigation.behind()).toEqual([{ screen: "browse", library: 1 }]);
   });
 
   it("goes home where this device casts no film", async () => {

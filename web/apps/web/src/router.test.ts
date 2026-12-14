@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   fromTheStart,
+  movedPath,
   parseRoute,
   resumes,
   routeHref,
@@ -17,12 +18,16 @@ import {
 describe("parseRoute and routeHref", () => {
   it("read back every route they write", () => {
     const routes: Route[] = [
-      { screen: "films" },
-      { screen: "films", sort: "released", order: "ascending", query: "glass runner & co" },
-      { screen: "series" },
-      { screen: "series", sort: "added", query: "tide" },
-      { screen: "films", genre: 18, decade: 1980, isUnwatchedOnly: true },
-      { screen: "series", query: "tide", genre: 3 },
+      {
+        screen: "browse",
+        library: 3,
+        sort: "released",
+        order: "ascending",
+        query: "glass runner & co",
+      },
+      { screen: "browse", library: 4, sort: "added", query: "tide" },
+      { screen: "browse", library: 3, genre: 18, decade: 1980, isUnwatchedOnly: true },
+      { screen: "browse", library: 4, query: "tide", genre: 3 },
       { screen: "title", itemId: 12 },
       { screen: "series-page", collectionId: 7 },
       { screen: "series-page", collectionId: 7, season: 2 },
@@ -35,7 +40,6 @@ describe("parseRoute and routeHref", () => {
       { screen: "play", fileId: 9, itemId: 31, start: resumes },
       { screen: "play", fileId: 9, itemId: 31, start: fromTheStart },
       { screen: "browse" },
-      { screen: "browse", library: "all" },
       { screen: "browse", library: 3 },
       { screen: "browse", library: 3, sort: "recorded" },
       { screen: "browse", library: 3, sort: "released", order: "ascending" },
@@ -98,7 +102,6 @@ describe("parseRoute and routeHref", () => {
       expect(parseRoute(pathname, "")).toEqual({ screen: "not-found" });
     }
     expect(parseRoute("/", "")).toEqual({ screen: "home" });
-    expect(parseRoute("/films", "")).toEqual({ screen: "films" });
     for (const chips of [
       "?genre=0",
       "?genre=drama",
@@ -106,11 +109,37 @@ describe("parseRoute and routeHref", () => {
       "?decade=80",
       "?unwatched=yes",
     ]) {
-      expect(parseRoute("/films", chips)).toEqual({ screen: "films" });
+      expect(parseRoute("/browse", chips)).toEqual({ screen: "browse" });
     }
     for (const at of ["?at=-5", "?at=1.5", "?at=soon", "?at=", "?item=0", "?item=-3", "?item=x"]) {
       expect(parseRoute("/play/9", at)).toEqual({ screen: "play", fileId: 9, start: resumes });
     }
+  });
+
+  // D722: every library together is gone, so a library named "all", or not a library's id, names
+  // none, and the page then opens the person's first library.
+  it("reads a library named all, or by no id, as none named", () => {
+    for (const search of ["?library=all", "?library=", "?library=0", "?library=x", ""]) {
+      expect(parseRoute("/browse", search)).toEqual({ screen: "browse" });
+    }
+    expect(parseRoute("/browse", "?library=all&sort=added")).toEqual({
+      screen: "browse",
+      sort: "added",
+    });
+    expect(parseRoute("/browse", "?library=3")).toEqual({ screen: "browse", library: 3 });
+  });
+
+  // D722: Films and Series are gone; an address of either, a bookmark or a link from before, opens
+  // Home, what it asked for dropped, as no list of one library is what it was.
+  it("moves Films and Series to Home, their query dropped", () => {
+    for (const pathname of ["/films", "/films/", "/series", "/series/"]) {
+      expect(movedPath(pathname, "?sort=added&genre=18")).toBe("/");
+      expect(parseRoute(pathname, "?sort=added&genre=18")).toEqual({ screen: "home" });
+    }
+    expect(movedPath("/remote-access", "?x=1")).toBe("/network?x=1");
+    expect(movedPath("/series/7", "")).toBeUndefined();
+    expect(parseRoute("/series/7", "")).toEqual({ screen: "series-page", collectionId: 7 });
+    expect(movedPath("/browse", "?library=3")).toBeUndefined();
   });
 
   // The device lab went (D555 §12): its addresses name nothing; its sound timing test stayed, a page

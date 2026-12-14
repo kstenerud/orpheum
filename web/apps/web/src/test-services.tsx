@@ -158,7 +158,7 @@ function noNetwork(): Promise<Response> {
 
 export function testServices(
   token?: string,
-  path = "/films",
+  path = "/browse?library=1",
   send?: (request: Request) => Promise<Response>,
 ): Services {
   const session = createSession(undefined);

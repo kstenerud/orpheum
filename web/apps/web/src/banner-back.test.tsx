@@ -22,7 +22,7 @@ function library(id: number, name: string): Record<string, unknown> {
   return { id, name, kind: "film", metadataSource: "tmdb", isWritable: true, createdAt: 0 };
 }
 
-/** Services whose server lists libraries, over the navigation given, or its own at /films. */
+/** Services whose server lists libraries, over the navigation given, or its own at library 1's page. */
 function servicesWith(libraries: readonly number[], navigation?: Navigation): Services {
   const served = servedBy(
     {
@@ -103,21 +103,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Back to the banner is a library's page's alone, the one list since Films and Series went (D722).
 describe("Back on a list", () => {
   // The owner, 2026-11-21: "Pressing back while on a film list should bring the cursor to the top
   // bar, over whichever item the view belongs to".
   it("focuses the banner's place for the list first, the page staying; Back from there goes back", async () => {
-    const services = servicesWith([1]);
-    services.navigation.go({ screen: "series" });
-    const mounted = await shellOn("series", services);
+    const services = servicesWith([2]);
+    services.navigation.go({ screen: "browse", library: 2 });
+    const mounted = await shellOn("browse", services);
     focusCard(mounted);
     await pressBack();
     expect(currentPlace(mounted)).not.toBeNull();
     expect(document.activeElement).toBe(currentPlace(mounted));
-    expect(currentPlace(mounted)?.getAttribute("href")).toBe("/series");
-    expect(services.navigation.route()).toEqual({ screen: "series" });
+    expect(currentPlace(mounted)?.getAttribute("href")).toBe("/browse?library=2");
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 2 });
     await pressBack();
-    expect(services.navigation.route()).toEqual({ screen: "films" });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
     mounted.unmount();
   });
 
@@ -134,34 +135,34 @@ describe("Back on a list", () => {
   });
 
   it("goes back at once on a page that is no list", async () => {
-    const services = servicesWith([1]);
+    const services = servicesWith([2]);
     services.navigation.go({ screen: "about" });
     const mounted = await shellOn("about", services);
     focusCard(mounted);
     await pressBack();
-    expect(services.navigation.route()).toEqual({ screen: "films" });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
     mounted.unmount();
   });
 
   // Silk on a Fire TV takes its remote's Back for the history's (idiosyncrasies.md).
   it("focuses the banner's place on a television's browser Back too, each time focus is in the page", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
-    const place = fakePlace("/films");
+    const place = fakePlace("/");
     const navigation = createNavigation(place, false);
-    navigation.go({ screen: "series" });
-    const mounted = await shellOn("series", servicesWith([1], navigation));
+    navigation.go({ screen: "browse", library: 2 });
+    const mounted = await shellOn("browse", servicesWith([2], navigation));
     focusCard(mounted);
     await browsersBack(place);
     expect(document.activeElement).toBe(currentPlace(mounted));
-    expect(navigation.route()).toEqual({ screen: "series" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 2 });
     // Back into the page, and Back takes focus up again.
     focusCard(mounted);
     await browsersBack(place);
     expect(document.activeElement).toBe(currentPlace(mounted));
-    expect(navigation.route()).toEqual({ screen: "series" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 2 });
     // From the banner, the browser's Back leaves the page, nothing held in the history over it.
     await browsersBack(place);
-    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.route()).toEqual({ screen: "home" });
     mounted.unmount();
   });
 
@@ -169,43 +170,43 @@ describe("Back on a list", () => {
   // held entry go (navigation.ts): the list holds one again for the view.
   it("holds the television's Back again for each view of the list", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
-    const place = fakePlace("/films");
+    const place = fakePlace("/");
     const navigation = createNavigation(place, false);
-    navigation.go({ screen: "series" });
-    const mounted = await shellOn("series", servicesWith([1], navigation));
+    navigation.go({ screen: "browse", library: 2 });
+    const mounted = await shellOn("browse", servicesWith([2], navigation));
     focusCard(mounted);
     await act(async () => {
-      navigation.replace({ screen: "series", query: "a" });
+      navigation.replace({ screen: "browse", library: 2, query: "a" });
       await Promise.resolve();
     });
     focusCard(mounted);
     await browsersBack(place);
     expect(document.activeElement).toBe(currentPlace(mounted));
-    expect(navigation.route()).toEqual({ screen: "series", query: "a" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 2, query: "a" });
     mounted.unmount();
   });
 
   it("holds nothing in a computer's history, its browser's Back leaving the list at once", async () => {
-    const place = fakePlace("/films");
+    const place = fakePlace("/");
     const navigation = createNavigation(place, false);
-    navigation.go({ screen: "series" });
-    const mounted = await shellOn("series", servicesWith([1], navigation));
+    navigation.go({ screen: "browse", library: 2 });
+    const mounted = await shellOn("browse", servicesWith([2], navigation));
     focusCard(mounted);
     await browsersBack(place);
-    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.route()).toEqual({ screen: "home" });
     mounted.unmount();
   });
 
   it("leaves no entry held in a television's history once the list is gone", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
-    const place = fakePlace("/films");
+    const place = fakePlace("/");
     const navigation = createNavigation(place, false);
-    navigation.go({ screen: "series" });
-    const mounted = await shellOn("series", servicesWith([1], navigation));
+    navigation.go({ screen: "browse", library: 2 });
+    const mounted = await shellOn("browse", servicesWith([2], navigation));
     focusCard(mounted);
     expect(place.history.state).toMatchObject({ heldDepth: 1 });
     mounted.unmount();
     expect(place.history.state).not.toMatchObject({ heldDepth: 1 });
-    expect(navigation.route()).toEqual({ screen: "series" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 2 });
   });
 });

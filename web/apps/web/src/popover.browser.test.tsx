@@ -127,7 +127,7 @@ describe("a pop-up's width, laid out by a real browser", () => {
         <AppShell
           isAdmin={true}
           canHostWatchTogether={true}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={() => undefined}
           onSwitchHousehold={() => undefined}
           signedInAs={{ name: "owner", deviceName: "the living room's television" }}
@@ -170,7 +170,7 @@ describe("a pop-up's width, laid out by a real browser", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={() => undefined}
           signedInAs={{
             name: "owner",

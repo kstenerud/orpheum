@@ -23,6 +23,12 @@ export async function signIn(page: Page): Promise<void> {
 }
 
 /**
+ * The seed's libraries by the ids the server gives them, in the seed's order (server.ts): each is
+ * a place of its own (D722), opened by its address.
+ */
+const libraryIds = { films: 1, series: 2 } as const;
+
+/**
  * Opens a film's page from Films, waiting for the scan to have found it: its card in the grid,
  * not its row under Continue Watching, which a film played before also has and which plays it.
  */
@@ -35,16 +41,33 @@ export async function openSeries(page: Page, name: string): Promise<void> {
   await openFromItsList(page, "series", name);
 }
 
-/** Opens the page of the title named name from its list, its card in the grid, once it is there. */
+/** Opens the page of the title named name from its library, its card in the grid, once it is there. */
 async function openFromItsList(page: Page, list: "films" | "series", name: string): Promise<void> {
   const card = page
     .locator(".poster-grid a.poster-card__link")
     .filter({ hasText: new RegExp(name) });
   await expect(async () => {
-    await page.goto(`${serverUrl()}/${list}`);
+    await page.goto(`${serverUrl()}/browse?library=${String(libraryIds[list])}`);
     await expect(card).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 60_000 });
   await card.click();
+}
+
+/**
+ * Opens the films by the banner: Libraries, a link where the person reaches one library and a menu
+ * of them by name where more (D722). A release before D722 has a Films link there, which
+ * cross-release.spec.ts presses through this. Libraries before they are read leads elsewhere, and
+ * is not what this waits for.
+ */
+export async function openFilmsFromTheBanner(page: Page): Promise<void> {
+  const way = page
+    .locator(".app-shell__watching")
+    .locator('a[href="/films"], a[href^="/browse?library="], [role="button"]')
+    .first();
+  await way.click();
+  if ((await way.getAttribute("role")) === "button") {
+    await page.getByRole("link", { name: "Films", exact: true }).click();
+  }
 }
 
 /**

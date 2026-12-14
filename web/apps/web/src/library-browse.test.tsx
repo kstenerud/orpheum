@@ -72,7 +72,7 @@ const titlesPage = (): Answer => [
 /** Mounts the Libraries page with its state given by the address (app.tsx's own props). */
 async function mountBrowse(
   state: Partial<{
-    library: number | "all" | undefined;
+    library: number | undefined;
     view: "folders" | undefined;
     folder: string | undefined;
     sort: "name" | "added" | "recorded" | "fileName" | "released" | undefined;
@@ -149,7 +149,7 @@ describe("the Libraries page (D349)", () => {
 
   // Another library is the banner's Libraries menu's to choose (the owner, 2026-10-28; app-shell.tsx):
   // the page names the one it shows and keeps its view and sort choosers.
-  it("has no library chooser of its own, its heading the library shown, or All libraries", async () => {
+  it("has no library chooser of its own, its heading the library shown, the first when none is named", async () => {
     mounted = await mountBrowse(
       { library: 1 },
       {
@@ -166,15 +166,16 @@ describe("the Libraries page (D349)", () => {
     // Its sort stays, in its Sort and filter (D417).
     expect(bar?.querySelectorAll(".list-criteria__button")).toHaveLength(1);
     mounted.unmount();
+    // Every library together is gone (D722): with none named, the page opens the first by name.
     mounted = await mountBrowse(
-      { library: "all" },
+      {},
       {
         "GET /libraries": [200, { libraries: [library(2, "Zoo"), library(1, "Alpha")] }],
         "GET /items": titlesPage(),
       },
     );
     await settleUntil(() => mounted?.container.querySelector(".poster-grid") !== null);
-    expect(mounted.container.querySelector(".browse__bar h1")?.textContent).toBe("Libraries");
+    expect(mounted.container.querySelector(".browse__bar h1")?.textContent).toBe("Alpha");
   });
 
   it("names neither the library chooser nor the search on the page, only to a screen reader (the owner, 2026-10-27)", async () => {
@@ -295,27 +296,6 @@ describe("the Libraries page (D349)", () => {
     );
     expect(filmsQuery.get("kind")).toBe("film");
     expect(filmsQuery.get("sort")).toBe("name");
-  });
-
-  it("asks every library's titles, of any kind, for All libraries", async () => {
-    const heard: Heard[] = [];
-    mounted = await mountBrowse(
-      { library: "all" },
-      {
-        "GET /libraries": [
-          200,
-          { libraries: [library(1, "Films"), library(2, "Shows", "series")] },
-        ],
-        "GET /items": titlesPage(),
-      },
-      heard,
-    );
-    await settleUntil(() => heard.some((each) => each.methodAndPath === "GET /items"));
-    const query = new URLSearchParams(
-      heard.find((each) => each.methodAndPath === "GET /items")?.query,
-    );
-    expect(query.get("kind")).toBe("film,series,other");
-    expect(query.has("library")).toBe(false);
   });
 
   it("offers a films library's every sort either way, by release date too, the way in the address (D366)", async () => {
@@ -492,7 +472,7 @@ describe("the Libraries page (D349)", () => {
     expect(new URLSearchParams(folder?.query).get("order")).toBe("ascending");
   });
 
-  it("offers a library's own Configure on its list, for everyone, and none on All libraries (the owner, 2026-10-27)", async () => {
+  it("offers a library's own Configure on its list, for everyone (the owner, 2026-10-27)", async () => {
     mounted = await mountBrowse(
       { library: 1 },
       {
@@ -520,17 +500,7 @@ describe("the Libraries page (D349)", () => {
     expect(configure?.closest(".browse__bar")).not.toBeNull();
     await click(configure);
     await settleUntil(() => mounted?.container.querySelector("dialog input") !== null);
-    expect(mounted.container.querySelector("dialog")?.textContent).toContain("Show in Films");
-    mounted.unmount();
-    mounted = await mountBrowse(
-      { library: "all" },
-      {
-        "GET /libraries": [200, { libraries: [library(1, "Films")] }],
-        "GET /items": titlesPage(),
-      },
-    );
-    await settleUntil(() => mounted?.container.querySelector(".poster-grid") !== null);
-    expect(configureButton(mounted.container)).toBeNull();
+    expect(mounted.container.querySelector("dialog")?.textContent).toContain("Show on Home");
   });
 
   it("shows the alphabet rail only sorted by name or file name, never by newest or recorded", async () => {

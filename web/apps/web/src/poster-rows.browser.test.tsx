@@ -67,7 +67,7 @@ function series(count: number): Record<string, unknown>[] {
   }));
 }
 
-/** Home with a row of one over two long newest rows, each with its See all. */
+/** Home with a row of one over two long newest rows. */
 async function homeWithNewestRows(): Promise<Walking> {
   await page.viewport(960, 480);
   const rows = { nextUp: nextEpisodes(1), newestFilms: films(12), newestSeries: series(12) };
@@ -88,12 +88,6 @@ async function inTheWindow(selector: string): Promise<void> {
       return isDrawn(`${selector} .poster-card__link`);
     })
     .toBe(true);
-}
-
-/** The focused element's words where it is a link in no row of posters, as a See all; else "". */
-function focusedLinkOutsideRows(): string {
-  const focused = document.activeElement;
-  return focused?.closest("ul") === null ? focused.textContent : "";
 }
 
 /** The focused element's box in the window; a test's failure where nothing has focus. */
@@ -178,14 +172,14 @@ describe("Down and Up between Home's rows of posters, on a Fire TV's page in Sil
   });
 });
 
-describe("Down and Up past a See all between Home's rows of posters, on a Fire TV's page in Silk (D720)", () => {
+describe("Down and Up between Home's rows of posters, on a Fire TV's page in Silk (D720)", () => {
   let walking: Walking | undefined;
   afterEach(() => {
     walking?.unmount();
     walking = undefined;
   });
 
-  it("goes Up from a far poster past the See all between two rows to the row over it, and Down past it to the nearest poster of the row under", async () => {
+  it("goes Up from a far poster to the row over it, and Down to the nearest poster of the row under", async () => {
     walking = await homeWithNewestRows();
     await inTheWindow(NEWEST_FILMS);
     await focusSeventhOf(NEWEST_FILMS);
@@ -214,27 +208,5 @@ describe("Down and Up past a See all between Home's rows of posters, on a Fire T
     expect(landed.left).toBeLessThan(left.right);
     expect(landed.right).toBeGreaterThan(left.left);
     expect(left.left).toBeGreaterThan(landed.width);
-  });
-
-  it("stops at a See all from the poster under it, Up, and goes on from it to the row over", async () => {
-    walking = await homeWithNewestRows();
-    await inTheWindow(NEWEST_SERIES);
-    const posters = postersOf(NEWEST_SERIES);
-    const section = document.querySelector(NEWEST_SERIES)?.closest("section");
-    const seeAll = [...(section?.querySelectorAll<HTMLElement>("a") ?? [])].find(
-      (link) => link.textContent === "See all",
-    );
-    expect(seeAll).toBeDefined();
-    const under = posters.find((poster) => {
-      const box = poster.getBoundingClientRect();
-      const over = seeAll?.getBoundingClientRect();
-      return over !== undefined && box.left < over.right && over.left < box.right;
-    });
-    expect(under).toBeDefined();
-    under?.focus();
-    await userEvent.keyboard("{ArrowUp}");
-    expect(focusedLinkOutsideRows()).toBe("See all");
-    await userEvent.keyboard("{ArrowUp}");
-    expect(isFocusIn(NEWEST_FILMS)).toBe(true);
   });
 });

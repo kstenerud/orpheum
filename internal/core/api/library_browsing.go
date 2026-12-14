@@ -77,40 +77,18 @@ func (server *Server) registerLibraryBrowsing() {
 	}, server.getLibraryFolder)
 }
 
-// listOf is which list a request asks for: its kinds, and one library's or 0.
-type listOf struct {
-	kinds     []library.ListKind
-	libraryID int64
-}
-
-// listReach is the libraries a list holds: one library, which the person must reach; else every one
-// they reach, less, for films and series, those they left out of them (D349 §8).
-func (server *Server) listReach(
-	ctx context.Context, dependencies *Dependencies, principal auth.Principal, list listOf,
-) (auth.Reach, error) {
-	switch {
-	case list.libraryID != 0:
-		narrowed, isReached := principal.Reach.Narrowed(list.libraryID)
-		if !isReached {
-			return auth.Reach{}, newError(http.StatusNotFound, CodeNotFound, "no such library")
-		}
-		return narrowed, nil
-	case !isFilmsOrSeriesAlone(list.kinds):
+// listReach is the libraries a list holds: the one libraryID names, which the person must reach;
+// else, 0, every one they reach. None is left out of it: the Films and Series pages, which a person
+// left libraries out of, are gone (D722).
+func listReach(principal auth.Principal, libraryID int64) (auth.Reach, error) {
+	if libraryID == 0 {
 		return principal.Reach, nil
 	}
-	leftOut, err := dependencies.Preferences.LeftOutLibraries(ctx, principal.UserID)
-	if err != nil {
-		return auth.Reach{}, server.logInternalError(ctx, "read the libraries a person left out", err)
+	narrowed, isReached := principal.Reach.Narrowed(libraryID)
+	if !isReached {
+		return auth.Reach{}, newError(http.StatusNotFound, CodeNotFound, "no such library")
 	}
-	return server.reachWithout(ctx, dependencies, principal, leftOut)
-}
-
-// isFilmsOrSeriesAlone is whether a list names films alone or series alone, the lists a person
-// leaves libraries out of (D349 §8). A list of several kinds is All libraries' and leaves none out,
-// as the "any" it replaced did (D432 §1).
-func isFilmsOrSeriesAlone(kinds []library.ListKind) bool {
-	return len(kinds) > 0 && (kinds[0] == library.ListFilms || kinds[0] == library.ListSeries) &&
-		!slices.ContainsFunc(kinds, func(kind library.ListKind) bool { return kind != kinds[0] })
+	return narrowed, nil
 }
 
 // isEveryListKind is whether a list names every kind there is, and no other.

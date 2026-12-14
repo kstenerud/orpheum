@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
 import { AppShell } from "./app-shell.tsx";
 import { tabStorage } from "./browser-storage.ts";
-import { Browse } from "./browse.tsx";
 import { Home } from "./home.tsx";
 import { IsGuestContext } from "./guest-page.ts";
 import { InputLayer } from "./input-layer.tsx";
@@ -343,7 +342,7 @@ function loadedAheadOn(route: Route): LoadedAhead | undefined {
   if (route.screen === "title" || route.screen === "series-page") {
     return "play";
   }
-  const listsFilmsAndSeries = ["home", "films", "series", "browse", "person"];
+  const listsFilmsAndSeries = ["home", "browse", "person"];
   return listsFilmsAndSeries.includes(route.screen) ? "film-and-series" : undefined;
 }
 
@@ -375,10 +374,6 @@ export function Screen(props: { readonly route: Route }): JSX.Element {
 function viewerScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "home") {
     return <Home />;
-  }
-  if (route.screen === "films" || route.screen === "series") {
-    const { screen, ...state } = route;
-    return <Browse key={screen} kind={screen === "films" ? "film" : "series"} state={state} />;
   }
   if (route.screen === "title") {
     return <Title key={route.itemId} id={route.itemId} />;

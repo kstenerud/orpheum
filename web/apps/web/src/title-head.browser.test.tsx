@@ -304,13 +304,15 @@ describe("a title's genres, by a remote", () => {
   });
 
   // b2.md Phase A: each genre is a link, under the page's fold now (plans/info-page-revamp.md), opened
-  // by OK on its summary; a remote moves along them by Right and follows one by OK to Films
-  // filtered by it.
-  it("reaches a film's genres in its fold, and OK opens Films filtered by one", async () => {
+  // by OK on its summary; a remote moves along them by Right and follows one by OK to its
+  // library's page filtered by it.
+  it("reaches a film's genres in its fold, and OK opens its library's page filtered by one", async () => {
     await page.viewport(1280, 800);
     const genred = {
       ...film,
       id: 106,
+      // The library listing it, whose page a genre opens filtered (D722).
+      libraries: [{ id: 1, name: "Films" }],
       genres: [
         { id: 80, name: "Crime" },
         { id: 18, name: "Drama" },
@@ -339,7 +341,7 @@ describe("a title's genres, by a remote", () => {
     await userEvent.keyboard("{Enter}");
     await expect
       .poll(() => walking?.services.navigation.route())
-      .toEqual({ screen: "films", genre: 18 });
+      .toEqual({ screen: "browse", library: 1, genre: 18 });
   });
 });
 

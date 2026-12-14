@@ -116,7 +116,7 @@ describe.each(screens)("a page's top line, on $name", ({ width, height }) => {
     expect(isFocusIn(".continue-watching")).toBe(true);
   });
 
-  it.each(["/films", "/browse?library=1"])(
+  it.each(["/browse?library=1"])(
     "goes Down from %s's rightmost tool to the list of two under it, not the rail beside it (D714 §2)",
     async (path) => {
       await page.viewport(width, height);
@@ -129,7 +129,7 @@ describe.each(screens)("a page's top line, on $name", ({ width, height }) => {
     },
   );
 
-  it.each(["/films", "/browse?library=1"])(
+  it.each(["/browse?library=1"])(
     "keeps Left from %s's leftmost tool on it, never dropping to a poster (D714 §3)",
     async (path) => {
       await page.viewport(width, height);

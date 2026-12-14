@@ -148,7 +148,7 @@ type ListItemsInput struct {
 	Kinds          []string `default:"film,series,other" doc:"The kinds it lists, each named, comma-separated: film, series or other. Absent: films, series and other videos together, every library's. A kind a later server adds is listed only where a client names it (D432 §1)" enum:"film,series,other" minItems:"1" query:"kind"`                                                                                                                                                                                                                             //nolint:lll // one struct tag
 	Sort           string   `default:"name" doc:"name: in the library's locale. added: newest first, by the scan that found it, most recent first, then by its file's own modified time, newest first; a film is as new as the scan that first found it, a series as its newest episode. recorded: newest recorded first, and fileName: by the files' names, other videos only. released: newest first by a film's release date or a series' first air date, those with none last, films and series only" enum:"name,added,recorded,fileName,released" query:"sort"` //nolint:lll // one struct tag
 	Order          string   `doc:"The way the sort runs (D366): ascending, A to Z or oldest first; descending, Z to A or newest first; absent for the sort's own, A to Z by a name and newest first by a date. What has no date is last either way" enum:"ascending,descending" query:"order"`                                                                                                                                                                                                                                                                       //nolint:lll // one struct tag
-	Library        int64    `doc:"One library's alone; absent for every library the person reaches, less, for films and series, those they left out (leftOutLibraryIds)" minimum:"0" query:"library"`                                                                                                                                                                                                                                                                                                                                                                //nolint:lll // one struct tag
+	Library        int64    `doc:"One library's alone; absent for every library the person reaches" minimum:"0" query:"library"`                                                                                                                                                                                                                                                                                                                                                                                                                                     //nolint:lll // one struct tag
 	Identification string   `doc:"Only the films, extras and series in this state of identification, as Needs a match lists them, by name, each with its identification; with no other filter than library" enum:"identified,ambiguous,unidentified,confirmed" query:"identification"`                                                                                                                                                                                                                                                                               //nolint:lll // one struct tag
 	From           string   `doc:"A name, by name or file name only and with no cursor: A to Z, the page starts at the first item sorted at or after it, as a letter of the alphabet does; Z to A, at the last item sorted before it, so the letter after a letter starts that letter's items" maxLength:"100" query:"from"`                                                                                                                                                                                                                                         //nolint:lll // one struct tag
 	// A list of films, series or other videos may be read whole in one answer, its limit left out
@@ -200,7 +200,7 @@ func (server *Server) listItems(ctx context.Context, input *ListItemsInput) (*Li
 		limit = library.WholeList
 	}
 	kinds := listKinds(input.Kinds)
-	reach, err := server.listReach(ctx, dependencies, principal, listOf{kinds: kinds, libraryID: input.Library})
+	reach, err := listReach(principal, input.Library)
 	if err != nil {
 		return nil, err
 	}
@@ -287,8 +287,7 @@ func (server *Server) listItemsByIdentification(
 		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "query.identification",
 			"a list by identification is read a page at a time: it takes a limit")
 	}
-	reach, err := server.listReach(ctx, dependencies, principal,
-		listOf{kinds: library.ListKinds(), libraryID: input.Library})
+	reach, err := listReach(principal, input.Library)
 	if err != nil {
 		return nil, err
 	}

@@ -24,8 +24,6 @@ const enOwn = {
     administerFromHome:
       "You administer this server from home, on its own page or the discovery's page at home.",
     administerFromHomeAt: "You administer this server from home, at",
-    films: "Films",
-    series: "Series",
     identify: "Needs a match",
     libraries: "Libraries",
     settings: "Settings",
@@ -333,9 +331,6 @@ const enOwn = {
     heading: "Home",
     newestFilms: "New films",
     newestSeries: "New series",
-    seeAll: "See all",
-    seeAllFilms: "See all films, newest first",
-    seeAllSeries: "See all series, newest first",
     noLibrariesAdmin: "Home fills once this server has a library of your films or series.",
     makeLibrary: "Make a library",
   },
@@ -389,9 +384,9 @@ const enOwn = {
     byReleasedOldest: "Oldest released",
     alphabet: "Jump to a letter",
     empty: "Nothing here yet. Once a library is scanned, what it holds shows here.",
-    noLibrary:
-      "You have not been given any library yet, so there is nothing to watch. Ask whoever runs this server to share one with you.",
     noLibrariesAtAll: "No libraries have been made yet. Ask whoever runs this server to make one.",
+    noLibraryGiven:
+      "You have not been given any library yet, so there is nothing to watch. Ask whoever runs this server to share one with you.",
     year: "{{year}}",
     library: "Library",
     view: "View",

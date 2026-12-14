@@ -246,14 +246,15 @@ export function createNavigation(
 type PageNavigation = Omit<Navigation, "holdBack" | "whenNoneHeld" | "onPersonsStep" | "leave">;
 
 /**
- * An address a page had before it moved (/remote-access, D538 §11) replaced, in the same entry, by
- * the page's own, what follows it kept: the page opens as it would at its own.
+ * An address a page had before it moved (router.ts's moves: /remote-access, D538 §11; /films and
+ * /series, D722) replaced, in the same entry, by the page's own, the query along where the move
+ * keeps it, and the hash: the page opens as it would at its own.
  */
 function showMovedAtItsPlace(place: Place): void {
   const { pathname, search, hash } = place.location;
-  const moved = movedPath(pathname);
+  const moved = movedPath(pathname, search);
   if (moved !== undefined) {
-    place.history.replaceState(place.history.state, "", moved + search + hash);
+    place.history.replaceState(place.history.state, "", moved + hash);
   }
 }
 

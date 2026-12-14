@@ -19,6 +19,7 @@ import { rovingAttribute } from "./focus-engine.ts";
 
 import {
   films,
+  filmsLibrary,
   focusedTile,
   isDrawn,
   letteredFilms,
@@ -313,5 +314,6 @@ function boxOf(selector: string): DOMRect {
 const filmsOnly = {
   "GET /me": viewer,
   "GET /client-settings": {},
+  "GET /libraries": { libraries: [filmsLibrary(1, "Films")] },
   "GET /items": { items: letteredFilms(27) },
 };

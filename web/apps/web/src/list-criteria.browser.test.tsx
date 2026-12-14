@@ -21,6 +21,7 @@ import { focusTargetsIn } from "./focus-engine.ts";
 import { createNavigation } from "./navigation.ts";
 import { fakePlace } from "./test-services.tsx";
 import {
+  aLibrary,
   films,
   isDrawn,
   isFocusIn,
@@ -38,6 +39,8 @@ const filmsList: WalkAnswers = {
   "GET /home": { continueWatching: [] },
   // The list's first page names the genres its chips offer (D480 §1).
   "GET /items": { items: films(3), nextCursor: "", genres: [{ id: 2, name: "Drama" }] },
+  // Its library, whose page is the list (D722).
+  "GET /libraries": aLibrary["GET /libraries"],
 };
 
 /** The list's Sort and filter button, on its bar. */
@@ -69,7 +72,7 @@ describe("a list's Sort and filter, on a phone's 360 px screen", () => {
 
   it("opens within the screen's width, focus on its field, every control inside it", async () => {
     await page.viewport(360, 640);
-    walking = await mountApp(walkServices(filmsList, "/films"));
+    walking = await mountApp(walkServices(filmsList, "/browse?library=1"));
     await openedByEnter();
     expect(document.activeElement?.classList.contains("list-criteria__name")).toBe(true);
     const box = document.querySelector("dialog")?.getBoundingClientRect();
@@ -85,7 +88,7 @@ describe("a list's Sort and filter, on a phone's 360 px screen", () => {
   });
 
   it("is a search landmark, which a screen reader goes to by its landmarks", async () => {
-    walking = await mountApp(walkServices(filmsList, "/films"));
+    walking = await mountApp(walkServices(filmsList, "/browse?library=1"));
     await openedByEnter();
     expect(document.querySelector(".list-criteria")?.localName).toBe("search");
   });
@@ -93,7 +96,7 @@ describe("a list's Sort and filter, on a phone's 360 px screen", () => {
   // browse.css: Unwatched is a toggle drawn as the choosers beside it are, strong while on.
   it("draws its Unwatched toggle as a chooser, its edge and words strong while on", async () => {
     await page.viewport(360, 640);
-    walking = await mountApp(walkServices(filmsList, "/films"));
+    walking = await mountApp(walkServices(filmsList, "/browse?library=1"));
     await openedByEnter();
     const toggle = document.querySelector<HTMLElement>("dialog .list-chips__toggle");
     const looks = (): { weight: number; edge: string; radius: string } => {
@@ -117,7 +120,7 @@ describe("a list's Sort and filter, on a phone's 360 px screen", () => {
     await page.viewport(360, 640);
     const sent: string[] = [];
     sendFailuresTo((text) => sent.push(text));
-    walking = await mountApp(walkServices(filmsList, "/films"));
+    walking = await mountApp(walkServices(filmsList, "/browse?library=1"));
     const button = await openedByEnter();
     const field = document.querySelector<HTMLInputElement>("input.list-criteria__name");
     await userEvent.keyboard("wing");
@@ -151,13 +154,15 @@ describe("a list's Sort and filter, on a phone's 360 px screen", () => {
     await page.viewport(360, 640);
     const place = fakePlace("/");
     const navigation = createNavigation(place, false);
-    navigation.go({ screen: "films" });
+    navigation.go({ screen: "browse", library: 1 });
     walking = await mountApp({ ...walkServices(filmsList), navigation });
     const button = await openedByEnter();
     await userEvent.keyboard("wing");
     place.history.back();
     await expect.poll(() => document.querySelector("dialog")).toBeNull();
     await expect.poll(() => document.activeElement).toBe(button);
-    await expect.poll(() => navigation.route()).toEqual({ screen: "films", query: "wing" });
+    await expect
+      .poll(() => navigation.route())
+      .toEqual({ screen: "browse", library: 1, query: "wing" });
   });
 });

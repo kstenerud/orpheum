@@ -37,7 +37,7 @@ function apiAnswering(
   answers: Readonly<Record<string, unknown>>,
   heard: HeardWithHeader[],
 ): ReturnType<typeof testServices>["api"] {
-  return testServices("token", "/films", (request) => {
+  return testServices("token", "/browse?library=1", (request) => {
     const methodAndPath = `${request.method} ${new URL(request.url).pathname.slice(apiPrefix.length)}`;
     heard.push({ methodAndPath, memberships: request.headers.get(castMembershipsHeaderName) });
     const body = answers[methodAndPath];

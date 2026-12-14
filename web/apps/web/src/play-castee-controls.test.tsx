@@ -634,7 +634,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     expect(page.textContent).not.toContain("Play on this device instead");
     expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /me/casts/9/play");
     expect(onPlayHere).not.toHaveBeenCalled();
-    expect(services.navigation.route()).toEqual({ screen: "films" });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
   });
 
   it("works the session this tab hosts while Watch Together is on too, its receiver the host's player (D364 §11)", async () => {

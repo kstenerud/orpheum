@@ -73,7 +73,7 @@ describe("NoticeNote", () => {
     mounted = await mount(withServices(<NoticeNote />, services));
     expect(mounted.container.textContent).toContain("removed you");
     await act(async () => {
-      services.navigation.go({ screen: "films" });
+      services.navigation.go({ screen: "browse", library: 1 });
       await Promise.resolve();
     });
     expect(mounted.container.textContent).toBe("");

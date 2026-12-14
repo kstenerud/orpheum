@@ -67,11 +67,10 @@ export function playUpward(
   }
   const page = titleCrumb(plays.itemId, name);
   if (plays.kind === "other") {
-    const list =
-      libraries === undefined ? homeCrumb(context) : libraryCrumb("other", libraries, context);
+    const list = libraries === undefined ? homeCrumb(context) : libraryCrumb(libraries, context);
     return { crumbs: [list, page], here };
   }
-  const library = libraryCrumb("film", libraries, context);
+  const library = libraryCrumb(libraries, context);
   const film = plays.filmOfExtra;
   if (film !== undefined) {
     return { crumbs: [library, titleCrumb(film.id, film.name), page], here };

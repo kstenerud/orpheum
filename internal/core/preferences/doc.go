@@ -66,10 +66,11 @@
 //   - Show debug tools is the person's, off until they turn it on, on every device they sign in on
 //     (the owner, 2026-10-29). Enforced by TestSwitches_ShowDebugToolsIsKeptAsThePersonLeftIt and
 //     TestPreferences_ShowDebugToolsIsOffUntilThePersonTurnsItOnAndFollowsThem (internal/core/api).
-//   - The libraries a person leaves out of Films and Series and those they leave out of Home are
-//     two choices, each none until made, and one leaves nothing out of the other's place (D349 §8,
-//     D366 §5). Enforced by TestBrowse_ALibraryLeftOutOfFilmsAndSeries and
-//     TestHome_ALibraryLeftOutOfHomeAddsNothingToItsRows (internal/core/api).
+//   - The libraries a person leaves out of Home are their own choice, none until made (D366 §5);
+//     the libraries once left out of Films and Series, pages D722 took away, leave nothing out of
+//     any list where a row of them is still stored. Enforced by
+//     TestHome_ALibraryLeftOutOfHomeAddsNothingToItsRows and
+//     TestBrowse_LibrariesLeftOutOfFilmsAndSeriesBeforeD722LeaveNothingOut (internal/core/api).
 //   - A device's sound range is its own, the full range until chosen on it (D336 §2, §5); a Google
 //     Cast device's is kept by its person and its name too, and their next cast's receiver, a new
 //     device, starts at it: another person's, or a Cast device of another name, starts at the full

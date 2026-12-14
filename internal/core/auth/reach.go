@@ -48,7 +48,7 @@ func (reach Reach) Narrowed(libraryID int64) (Reach, bool) {
 	return LibrariesOnly(libraryID), true
 }
 
-// Without is the reach less the libraries left out (D349 §8): of liveLibraryIDs, the libraries
+// Without is the reach less the libraries left out of Home (D366 §5): of liveLibraryIDs, the libraries
 // there are, for a caller who reaches every one.
 func (reach Reach) Without(leftOut, liveLibraryIDs []int64) Reach {
 	if len(leftOut) == 0 {

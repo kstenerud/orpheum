@@ -196,7 +196,9 @@ function TitleFold(props: {
       <summary>{t("title.fold")}</summary>
       {title.kind === "film" || sound !== undefined ? (
         <p className="title-head__facts">
-          {title.kind === "film" ? <GenreLinks genres={title.genres} list="films" /> : null}
+          {title.kind === "film" ? (
+            <GenreLinks genres={title.genres} libraries={title.libraries ?? undefined} />
+          ) : null}
           {sound === undefined ? null : <span>{sound}</span>}
         </p>
       ) : null}
@@ -544,18 +546,19 @@ function Extras(props: {
 /**
  * Where a title's page sits (D367 §2): an episode under its series, at its season, under the library
  * it is listed in; an extra under its film; a film or an other video under its library. Before the
- * title is read, under Films, so a page that cannot be read still has a way up.
+ * title is read, under the library's page with none chosen (D722), so a page that cannot be read
+ * still has a way up.
  */
 export function titleUpward(title: TitleDetail | undefined, context: LibraryContext): Upward {
   if (title === undefined) {
-    return { crumbs: [libraryCrumb("film", undefined, context)], here: "" };
+    return { crumbs: [libraryCrumb(undefined, context)], here: "" };
   }
   const libraries = title.libraries ?? undefined;
   const place = title.episode;
   if (place !== undefined) {
     return episodePageUpward(place, libraries, context);
   }
-  const library = libraryCrumb(title.kind === "other" ? "other" : "film", libraries, context);
+  const library = libraryCrumb(libraries, context);
   const film = title.filmOfExtra;
   return {
     crumbs: film === undefined ? [library] : [library, titleCrumb(film.id, film.name)],
@@ -568,7 +571,7 @@ export function titleUp(
   title: TitleDetail | undefined,
   context: LibraryContext = { t: i18n.t, behind: [] },
 ): Route {
-  return parentOf(titleUpward(title, context))?.to ?? { screen: "films" };
+  return parentOf(titleUpward(title, context))?.to ?? { screen: "browse" };
 }
 
 /** The titles' pages this tab has shown. */

@@ -6,15 +6,17 @@ import "./i18n.ts";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Browse } from "./browse.tsx";
+import { LibraryBrowse } from "./library-browse.tsx";
+import { chipsOf } from "./list-filters.ts";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
-import { useRoute } from "./services.ts";
+import { useRoute, type Services } from "./services.ts";
 import {
   buttonWithText,
   mount,
-  servedBy,
+  servedBy as servedByServer,
   settleUntil,
   type Answer,
+  type Answers,
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
@@ -27,10 +29,29 @@ import {
 } from "./test-list-criteria.tsx";
 import type { Entry } from "./items-pages.ts";
 
-/** Films as app.tsx shows it: its sort, search and chips read from the address it replaces. */
+/** A library's page as app.tsx shows it: its sort, search and chips read from the address. */
 function RoutedFilms(): JSX.Element {
   const route = useRoute();
-  return <Browse kind="film" state={route.screen === "films" ? route : {}} />;
+  if (route.screen !== "browse") {
+    return <p>{route.screen}</p>;
+  }
+  return (
+    <LibraryBrowse
+      library={route.library}
+      view={route.view}
+      folder={route.folder}
+      sort={route.sort}
+      order={route.order}
+      query={route.query ?? ""}
+      filters={chipsOf(route)}
+    />
+  );
+}
+
+/** The test's server, its one library Films, 1, a films library (D722: a library's page is the list). */
+function servedBy(answers: Answers, heard: Heard[] = []): Services {
+  const films = { id: 1, name: "Films", kind: "film", metadataSource: "tmdb", isWritable: true };
+  return servedByServer({ "GET /libraries": [200, { libraries: [films] }], ...answers }, heard);
 }
 
 /** A poller that never asks: the list is read only as the test's steps ask. */
@@ -58,7 +79,7 @@ function titlesAsked(heard: readonly Heard[]): URLSearchParams[] {
     .map((each) => new URLSearchParams(each.query));
 }
 
-describe("Films' chips (search-by-more §4.3)", () => {
+describe("A library's chips (search-by-more §4.3)", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
     mounted?.unmount();
@@ -73,7 +94,7 @@ describe("Films' chips (search-by-more §4.3)", () => {
       },
       heard,
     );
-    services.navigation.replace({ screen: "films", query: "metro" });
+    services.navigation.replace({ screen: "browse", library: 1, query: "metro" });
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
         {withServices(<RoutedFilms />, services)}
@@ -100,7 +121,8 @@ describe("Films' chips (search-by-more §4.3)", () => {
     await closeCriteria(mounted.container);
 
     expect(services.navigation.route()).toEqual({
-      screen: "films",
+      screen: "browse",
+      library: 1,
       query: "metro",
       genre: 80,
       decade: 1990,
@@ -131,7 +153,7 @@ describe("Films' chips (search-by-more §4.3)", () => {
       },
       heard,
     );
-    services.navigation.replace({ screen: "films" });
+    services.navigation.replace({ screen: "browse", library: 1 });
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
         {withServices(<RoutedFilms />, services)}
@@ -144,7 +166,7 @@ describe("Films' chips (search-by-more §4.3)", () => {
     await chooseInCriteria(mounted.container, "Genre", "Drama");
     await closeCriteria(mounted.container);
 
-    expect(services.navigation.route()).toEqual({ screen: "films", genre: 18 });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1, genre: 18 });
     expect(heard.filter((each) => each.methodAndPath === "GET /genres")).toHaveLength(0);
   });
 
@@ -159,7 +181,7 @@ describe("Films' chips (search-by-more §4.3)", () => {
       },
       heard,
     );
-    services.navigation.replace({ screen: "films", genre: 18, decade: 1980 });
+    services.navigation.replace({ screen: "browse", library: 1, genre: 18, decade: 1980 });
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
         {withServices(<RoutedFilms />, services)}

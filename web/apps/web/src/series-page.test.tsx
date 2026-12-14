@@ -94,7 +94,7 @@ afterEach(() => {
 
 describe("a series' page, one page with a season picker (D367 §9)", () => {
   it("replaces its entry with the season chosen, adding no step to the history", async () => {
-    const place = fakePlace("/series");
+    const place = fakePlace("/browse?library=2");
     const navigation = createNavigation(place, false);
     navigation.go({ screen: "series-page", collectionId: 6 });
     shown = await mount(withServices(<Series id={6} />, { ...servedBy(answers), navigation }));
@@ -102,9 +102,9 @@ describe("a series' page, one page with a season picker (D367 §9)", () => {
     await settleUntil(() => container.querySelector(".series__seasons a") !== null);
     // Its poster in the row of seasons (D379 §2), no list opened between.
     await click(container.querySelector('.series__seasons a[href="/series/6?season=2"]'));
-    expect(place.addresses).toEqual(["/series", "/series/6?season=2"]);
+    expect(place.addresses).toEqual(["/browse?library=2", "/series/6?season=2"]);
     expect(navigation.route()).toEqual({ screen: "series-page", collectionId: 6, season: 2 });
-    expect(navigation.behind()).toEqual([{ screen: "series" }]);
+    expect(navigation.behind()).toEqual([{ screen: "browse", library: 2 }]);
   });
 
   it("returned to from an episode, shows that episode's season, the episode focused", async () => {
@@ -130,7 +130,7 @@ describe("a series' page, one page with a season picker (D367 §9)", () => {
   // The owner's Fire TV, 2026-10-29: a series opened from the Series list showed an episode played
   // earlier, scrolled down to it, not the page's top.
   it("opened afresh by a step forward shows its own season, though one of its episodes was reached before", async () => {
-    const place = fakePlace("/series");
+    const place = fakePlace("/browse?library=2");
     const navigation = createNavigation(place, false);
     shown = await mount(withServices(<ListAndSeries />, { ...servedBy(answers), navigation }));
     noteEpisodeReached(6, { season: 2, episodeId: 42 });
@@ -141,7 +141,7 @@ describe("a series' page, one page with a season picker (D367 §9)", () => {
     expect(shown.container.querySelector("h2")?.textContent).toBe("Season 1");
     expect(document.activeElement?.getAttribute("href")).not.toBe("/titles/42");
     expect(episodeReachedOf(6)).toBeUndefined();
-    expect(place.addresses).toEqual(["/series", "/series/6"]);
+    expect(place.addresses).toEqual(["/browse?library=2", "/series/6"]);
   });
 
   it("is told of an episode played, as of one whose page was shown, to show its season", async () => {
@@ -275,7 +275,7 @@ describe("a series' page drawn from its one read (D477 §1)", () => {
 
   it("reads a season the series' read did not carry, as another chosen", async () => {
     const heard: Heard[] = [];
-    const navigation = createNavigation(fakePlace("/series"), false);
+    const navigation = createNavigation(fakePlace("/browse?library=2"), false);
     navigation.go({ screen: "series-page", collectionId: 6 });
     const served = servedBy({ ...answers, "GET /items/6": [200, carrying(1, 41)] }, heard);
     shown = await mount(withServices(<RoutedSeries />, { ...served, navigation }));

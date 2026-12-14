@@ -183,7 +183,7 @@ describe("saying a folder moved (D429 §2)", () => {
       new Response(JSON.stringify(report), { headers: { "Content-Type": "application/json" } });
     let answerTheFirst: (response: Response) => void = () => undefined;
     let previews = 0;
-    const services = testServices(undefined, "/films", async (request) => {
+    const services = testServices(undefined, "/browse?library=1", async (request) => {
       await request.text();
       previews += 1;
       return previews === 1

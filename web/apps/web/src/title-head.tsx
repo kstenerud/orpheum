@@ -12,6 +12,8 @@ import { arrivalMark } from "./focus-navigation.ts";
 import { useNotesArrival } from "./notes-arrival.ts";
 import { Link } from "./link.tsx";
 import { WideArt } from "./poster.tsx";
+import { useLibraryContext } from "./up-trail.tsx";
+import { libraryCrumb, type LibraryName } from "./upward.ts";
 
 /**
  * The first screen of a film's, an episode's and a series' page, one template (ui-audit-2026-11-04.md
@@ -121,16 +123,19 @@ function About(props: {
 /**
  * A series' genres, one of its facts, and a film's, under its page's fold (b2.md Phase A,
  * plans/info-page-revamp.md): in its source's order, as the server
- * sends them, each a link to Films or Series filtered by it, the list pop-up's own genre address
+ * sends them, each a link to the title's library's page filtered by it (D722: the library the person
+ * came through, else the first listing it, as Up goes), the list pop-up's own genre address
  * (router.ts's ListFilters), so a remote reaches each as it does any link above the actions row.
  * Nothing where it has none, not even a separator: the facts are spaced by the line, not by words.
  */
 export function GenreLinks(props: {
   readonly genres: readonly components["schemas"]["GenreBody"][] | null | undefined;
-  /** The list each genre opens filtered: Films for a film's, Series for a series'. */
-  readonly list: "films" | "series";
+  /** The libraries listing the title, as the server sends them; each genre opens one filtered. */
+  readonly libraries: readonly LibraryName[] | undefined;
 }): JSX.Element | null {
   const { t } = useTranslation();
+  const up = libraryCrumb(props.libraries, useLibraryContext()).to;
+  const library = up.screen === "browse" ? up.library : undefined;
   const genres = props.genres ?? [];
   if (genres.length === 0) {
     return null;
@@ -140,7 +145,15 @@ export function GenreLinks(props: {
       {genres.map((genre, index) => (
         <Fragment key={genre.id}>
           {index === 0 ? null : t("title.genresBetween")}
-          <Link to={{ screen: props.list, genre: genre.id }}>{genre.name}</Link>
+          <Link
+            to={
+              library === undefined
+                ? { screen: "browse", genre: genre.id }
+                : { screen: "browse", library, genre: genre.id }
+            }
+          >
+            {genre.name}
+          </Link>
         </Fragment>
       ))}
     </span>

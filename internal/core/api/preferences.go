@@ -48,8 +48,6 @@ type MyPreferencesBody struct {
 	SoundRange string `doc:"The range the device asking plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRange"` //nolint:lll // one struct tag
 	// SubtitleStyle is the default style of the device asking (D658 §2), absent until chosen on it.
 	SubtitleStyle string `doc:"The device asking's default subtitle style, for a film or series with none chosen; absent until chosen, so the client's own holds" enum:"automatic,simple,full" json:"subtitleStyle,omitempty" required:"false"` //nolint:lll // one struct tag
-	// LeftOutLibraryIDs are the libraries the person leaves out of Films and Series (D349 §8).
-	LeftOutLibraryIDs []int64 `doc:"The libraries left out of Films and Series, which gather every other library of those kinds" json:"leftOutLibraryIds"` //nolint:lll // one struct tag
 	// LeftOutOfHomeLibraryIDs are the libraries the person leaves out of Home (D366 §5).
 	LeftOutOfHomeLibraryIDs []int64 `doc:"The libraries left out of Home, whose rows draw on every other library the person reaches" json:"leftOutOfHomeLibraryIds"` //nolint:lll // one struct tag
 }
@@ -162,10 +160,6 @@ func (server *Server) myPreferencesBody(
 	if err != nil {
 		return MyPreferencesBody{}, server.playbackError(ctx, "read a person's own choices", err)
 	}
-	leftOut, err := dependencies.Preferences.LeftOutLibraries(ctx, userID)
-	if err != nil {
-		return MyPreferencesBody{}, server.playbackError(ctx, "read the libraries a person left out", err)
-	}
 	leftOutOfHome, err := dependencies.Preferences.LeftOutOfHome(ctx, userID)
 	if err != nil {
 		return MyPreferencesBody{}, server.playbackError(ctx, "read the libraries a person left out of Home", err)
@@ -180,7 +174,7 @@ func (server *Server) myPreferencesBody(
 	}
 	return MyPreferencesBody{
 		IsDialogueBoostOn: switches.IsDialogueBoostOn, IsLevellingOn: switches.IsLevellingOn,
-		IsAutoplayOn: switches.IsAutoplayOn, SoundRange: string(soundRange), LeftOutLibraryIDs: leftOut,
+		IsAutoplayOn: switches.IsAutoplayOn, SoundRange: string(soundRange),
 		LeftOutOfHomeLibraryIDs: leftOutOfHome, SubtitleStyle: string(subtitleStyle),
 	}, nil
 }
@@ -219,9 +213,6 @@ type SetMyPreferencesInput struct {
 		// ShowsDebugTools, when given, is whether the person's pages show the tools marked as debug
 		// tools, which GET /me says (UserBody).
 		ShowsDebugTools *bool `json:"showsDebugTools,omitempty" required:"false"`
-		// LeftOutLibraryIDs, when given, are the libraries the person leaves out of Films and Series
-		// (D349 §8), all of them: an empty list leaves none out.
-		LeftOutLibraryIDs []int64 `json:"leftOutLibraryIds,omitempty" maxItems:"1000" required:"false"`
 		// LeftOutOfHomeLibraryIDs, when given, are the libraries the person leaves out of Home (D366
 		// §5), all of them: an empty list leaves none out.
 		LeftOutOfHomeLibraryIDs []int64 `json:"leftOutOfHomeLibraryIds,omitempty" maxItems:"1000" required:"false"`
@@ -265,11 +256,6 @@ func (server *Server) setMyPreferences(ctx context.Context, input *SetMyPreferen
 	if isShown := input.Body.ShowsDebugTools; isShown != nil {
 		if err := dependencies.Preferences.SetDebugTools(ctx, principal.UserID, *isShown); err != nil {
 			return nil, server.playbackError(ctx, "keep whether a person's pages show debug tools", err)
-		}
-	}
-	if leftOut := input.Body.LeftOutLibraryIDs; leftOut != nil {
-		if err := dependencies.Preferences.SetLeftOutLibraries(ctx, principal.UserID, leftOut); err != nil {
-			return nil, server.playbackError(ctx, "keep the libraries a person left out", err)
 		}
 	}
 	if leftOut := input.Body.LeftOutOfHomeLibraryIDs; leftOut != nil {

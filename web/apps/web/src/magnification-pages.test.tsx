@@ -6,7 +6,6 @@ import "./i18n.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { JSX } from "react";
 
-import { Browse, type BrowseKind } from "./browse.tsx";
 import { Home } from "./home.tsx";
 import { magnificationKey } from "./magnification.ts";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
@@ -65,19 +64,15 @@ describe("the gear of a page of posters (D694 §3)", () => {
     expect(localStorage.getItem(magnificationKey)).toBe("10");
   });
 
-  it.each<BrowseKind>(["film", "series"])("is on the page of every %s", async (kind) => {
-    expect(await steppedDownOn(<Browse kind={kind} state={{}} />)).toBe("171px");
-  });
-
   // The owner, 2026-12-13: "The gear is placed too close to the sort and filter gadget, and the
   // outline ends up running into the adjacent item": a row's gap is the layout part's, not each
   // page's own.
-  it.each([
-    ["Home", <Home key="home" />, "layout-space-4"],
-    ["a listing", <Browse key="films" kind="film" state={{}} />, "layout-space-3"],
-  ] as const)("is laid beside its neighbours by a Cluster on %s", async (_name, page, space) => {
-    await steppedDownOn(page);
-    const row = buttonNamed(mounted!.container, "Display")?.closest(".cluster");
-    expect(row?.classList.contains(space)).toBe(true);
-  });
+  it.each([["Home", <Home key="home" />, "layout-space-4"]] as const)(
+    "is laid beside its neighbours by a Cluster on %s",
+    async (_name, page, space) => {
+      await steppedDownOn(page);
+      const row = buttonNamed(mounted!.container, "Display")?.closest(".cluster");
+      expect(row?.classList.contains(space)).toBe(true);
+    },
+  );
 });

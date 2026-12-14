@@ -62,6 +62,8 @@ const answers = {
 
 /** The last row, the newest series, and the first card of Continue watching and of Next up. */
 const LAST_ROW = '[aria-labelledby="home-newest-series"]';
+/** Its heading, drawn whether its cards are laid out or skipped. */
+const LAST_ROW_HEADING = "#home-newest-series";
 const FIRST_CARD = 'a[href^="/play/70"]';
 const NEXT_UP_CARD = 'a[href^="/play/4"]';
 
@@ -98,13 +100,13 @@ describe("Home's rows, laid out only near the screen (D637)", () => {
   it("skips the row far below the screen, and an arrow still reaches its cards", async () => {
     await page.viewport(960, 480);
     walking = await mountApp(walkServices(answers, "/"));
-    await expect.poll(() => isDrawn(`${LAST_ROW} a`)).toBe(true);
+    await expect.poll(() => isDrawn(LAST_ROW_HEADING)).toBe(true);
     await expect.poll(() => isRowLaidOut(LAST_ROW)).toBe(false);
     document.querySelector<HTMLElement>(FIRST_CARD)?.focus();
     const pressUntil = pressesUntil((keys) => userEvent.keyboard(keys), 6);
-    // Until a card, not the row's "See all" above them: on that link the cards may still lie a few
-    // pixels below the window and stay skipped, as on CI's fonts (2026-12-12), where here 7 px of
-    // them showed.
+    // Until a card, not the row's heading above them: there the cards may still lie a few pixels
+    // below the window and stay skipped, as on CI's fonts (2026-12-12), where here 7 px of them
+    // showed.
     expect(await pressUntil("{ArrowDown}", () => isFocusIn(`${LAST_ROW} .poster-row`))).toBe(true);
     await expect.poll(() => isRowLaidOut(LAST_ROW)).toBe(true);
   });
@@ -145,7 +147,7 @@ describe("Home's rows, laid out only near the screen (D637)", () => {
   it("keeps a row as tall skipped as it was drawn", async () => {
     await page.viewport(960, 480);
     walking = await mountApp(walkServices(answers, "/"));
-    await expect.poll(() => isDrawn(`${LAST_ROW} a`)).toBe(true);
+    await expect.poll(() => isDrawn(LAST_ROW_HEADING)).toBe(true);
     const rowHeight = (): number | undefined =>
       document.querySelector(`${LAST_ROW} .poster-row`)?.getBoundingClientRect().height;
     window.scrollTo({ top: document.documentElement.scrollHeight, left: 0 });

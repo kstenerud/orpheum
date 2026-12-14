@@ -101,7 +101,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await press("{Escape}");
     expect(document.querySelector("dialog")).toBeNull();
     expect(focusedName()).toBe("Menu");
-    expect(walking.services.navigation.route()).toEqual({ screen: "films" });
+    expect(walking.services.navigation.route()).toEqual({ screen: "browse", library: 1 });
   });
 
   // The owner's Fire TV, 2026-10-28: Silk's remote Back is a step of the history, never a key; "with
@@ -111,9 +111,9 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await page.viewport(width, height);
     const place = fakePlace("/");
     const navigation = createNavigation(place, false);
-    // Films opened from Home after the app's opening, as a pointer opens it, so that it arrives.
+    // A library's page opened from Home after the app's opening, as a pointer opens it, so that it arrives.
     walking = await mountApp({ ...walkServices(signedIn), navigation });
-    navigation.go({ screen: "films" });
+    navigation.go({ screen: "browse", library: 1 });
     // The page opens with focus on its first poster, its arrival (ui-audit-2026-11-04.md R3).
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
     await pressUntil("{ArrowUp}", () => isFocusIn(".app-shell__banner"));
@@ -125,7 +125,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     place.history.back();
     await expect.poll(() => document.querySelector("dialog")).toBeNull();
     expect(focusedName()).toBe("Menu");
-    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
     expect(navigation.behind()).toEqual([{ screen: "home" }]);
   });
 
@@ -144,7 +144,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       // Focus goes back to the icon once the dialog has closed, a frame after the press.
       await expect.poll(focusedName, { message: arrow }).toBe("Menu");
     }
-    expect(walking.services.navigation.route()).toEqual({ screen: "films" });
+    expect(walking.services.navigation.route()).toEqual({ screen: "browse", library: 1 });
   });
 
   it("reaches every control of a film's page, its own Back first", async () => {
@@ -258,13 +258,13 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       await expect.poll(() => document.querySelector("dialog"), { message: arrow }).toBeNull();
       await expect.poll(() => document.activeElement, { message: arrow }).toBe(icon);
     }
-    // Its places, more than the screen holds, scroll within it; Down reaches the last, All
-    // libraries, shown whole within the list.
+    // Its places, more than the screen holds, scroll within it; Down reaches the last, Library 16,
+    // shown whole within the list.
     await press("{Enter}");
     await drawn("dialog a");
     const places = document.querySelector<HTMLElement>("dialog .list-box");
     expect(isScrollingWithin(places)).toBe(true);
-    expect(await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/browse?library=all"), 24)).toBe(
+    expect(await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/browse?library=16"), 24)).toBe(
       true,
     );
     expect(isShownWholeIn(document.activeElement, places)).toBe(true);
@@ -273,7 +273,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
 
   // The plan's first wave, item 5 (the owner, 2026-11-04, "Agreed: (a)"): Up from any poster of a
   // full first row, nothing in the page straight above it, reaches the list's tools before the bar.
-  it.each(["/films", "/browse?library=1"])(
+  it.each(["/browse?library=1"])(
     "goes Up from every poster of a full first row on %s to its tools, its Sort and filter among them",
     async (path) => {
       await page.viewport(width, height);

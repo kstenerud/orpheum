@@ -124,7 +124,7 @@ async function markupAt(path: string, isSignedIn = true): Promise<string> {
 describe("App", () => {
   it("asks to sign in until there is a session", async () => {
     // Sign in's code loads as it is first shown (later-screens.tsx): its markup once it has.
-    const markup = await markupAt("/films", false);
+    const markup = await markupAt("/browse?library=1", false);
     expect(markup).toContain('<main class="credentials-form">');
     expect(markup).not.toContain("app-shell");
   });
@@ -148,12 +148,10 @@ describe("App", () => {
   });
 
   it("shows the screen each address names", async () => {
-    const films = await markupAt("/films");
-    // One name for each place (ui-audit-2026-11-04.md Q7): the heading says what the banner does.
-    expect(films).toContain('id="browse-heading">Films<');
-    const series = await markupAt("/series");
-    expect(series).toContain('id="browse-heading">Series<');
-    // Its bar needs the libraries list first (for the chooser, the sort and the view it offers),
+    // Films and Series are gone (D722): their addresses open Home.
+    expect(await markupAt("/films")).not.toContain('id="browse-heading"');
+    expect(await markupAt("/series")).not.toContain('id="browse-heading"');
+    // A library's page's bar needs the libraries list first (for the chooser, the sort and the view it offers),
     // so it shows Loading… here, as the System page does; library-browse.test.tsx mounts it
     // asynchronously and finds its Sort and filter once that answers.
     const browse = await markupAt("/browse");
@@ -710,9 +708,9 @@ describe("the code loaded ahead of its screen (the architecture audit of 2026-11
     mounted.unmount();
   });
 
-  it("loads them from the Films list too", async () => {
+  it("loads them from a library's page too", async () => {
     const mounted = await mount(
-      withServices(<Screen route={{ screen: "films" }} />, testServices("token")),
+      withServices(<Screen route={{ screen: "browse", library: 1 }} />, testServices("token")),
     );
     expect(isFilmAndSeriesLoaded()).toBe(false);
     await settleUntil(isFilmAndSeriesLoaded);

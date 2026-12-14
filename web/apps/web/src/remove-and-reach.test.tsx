@@ -3,9 +3,11 @@
 
 import "./i18n.ts";
 
+import type { JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 
-import { BrowseView } from "./browse.tsx";
+import { IsAdminContext } from "./is-admin.ts";
+import { LibraryBrowse } from "./library-browse.tsx";
 import { Users } from "./users.tsx";
 import { UserPage } from "./user.tsx";
 import {
@@ -18,6 +20,7 @@ import {
   mount,
   servedBy,
   settleAnswers,
+  settleUntil,
   submit,
   type Answer,
   type Answers,
@@ -202,16 +205,28 @@ it("offers no removal on the admin's own page", async () => {
   expect(buttonWithText(mounted.container, "Remove Dan…")).toBeUndefined();
 });
 
+// A library's page is where a person given no library lands (D722): they are told they have not
+// been given one, not that none is made; an admin, who reaches every library, that none is.
 it("tells someone given no library why their list is empty", async () => {
-  const empty = { state: "loaded", value: { nextCursor: "", items: [] } } as const;
-  const view = (
-    <BrowseView kind="film" loadedEntries={empty} isLoadingMore={false} onLoadMore={ignore} />
+  const noLibraries = { "GET /libraries": [200, { libraries: [] }] } as const;
+  const page = (isAdmin: boolean): JSX.Element => (
+    <IsAdminContext value={isAdmin}>
+      <LibraryBrowse
+        library={undefined}
+        view={undefined}
+        folder={undefined}
+        sort={undefined}
+        query=""
+      />
+    </IsAdminContext>
   );
-  mounted = await mount(withServices(view, servedBy({ "GET /me": me(5, true) })));
+  mounted = await mount(withServices(page(false), servedBy(noLibraries)));
+  await settleUntil(() => mounted?.container.querySelector(".browse__empty") !== null);
   expect(mounted.container.textContent).toContain("You have not been given any library yet");
   mounted.unmount();
-  mounted = await mount(withServices(view, servedBy({ "GET /me": me(5, false) })));
-  expect(mounted.container.textContent).toContain("Once a library is scanned");
+  mounted = await mount(withServices(page(true), servedBy(noLibraries)));
+  await settleUntil(() => mounted?.container.querySelector(".browse__empty") !== null);
+  expect(mounted.container.textContent).toContain("No libraries have been made yet");
 });
 
 /** Seven devices of Dan's, more than a person's page shows before All devices. */

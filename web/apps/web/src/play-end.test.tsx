@@ -126,14 +126,14 @@ describe("a video played to its end with nothing next (the owner, 2026-11-17)", 
     const { services, end } = await playedToItsEnd(film, [200, {}], before);
     end();
     expect(services.navigation.route()).toEqual({ screen: "title", itemId: 10 });
-    expect(services.navigation.behind()).toEqual([{ screen: "films" }]);
+    expect(services.navigation.behind()).toEqual([{ screen: "browse", library: 1 }]);
   });
 
   it("leaves the last episode's player for the episode's own page, in the player's place where nothing of it is behind", async () => {
     const { services, end } = await playedToItsEnd(episode, [200, {}], []);
     end();
     expect(services.navigation.route()).toEqual({ screen: "title", itemId: 23 });
-    expect(services.navigation.behind()).toEqual([{ screen: "films" }]);
+    expect(services.navigation.behind()).toEqual([{ screen: "browse", library: 1 }]);
   });
 
   it("leaves where what plays next cannot be read, a next that cannot be read not offered", async () => {

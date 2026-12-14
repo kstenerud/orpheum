@@ -36,7 +36,6 @@ const preferences = {
   isLevellingOn: true,
   isAutoplayOn: true,
   soundRange: "full" as const,
-  leftOutLibraryIds: [],
   leftOutOfHomeLibraryIds: [],
 };
 

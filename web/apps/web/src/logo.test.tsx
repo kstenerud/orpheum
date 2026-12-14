@@ -50,7 +50,7 @@ describe("the logo's images, sized before they load", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={true}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={() => undefined}
           signedInAs={{ name: "owner", deviceName: undefined }}
         >

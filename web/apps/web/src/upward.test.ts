@@ -51,7 +51,7 @@ const filmPage: Route = { screen: "title", itemId: 10 };
 /** The series' own page's place: under the library it is listed in. */
 function seriesUpward(navigation: Navigation): Upward {
   return {
-    crumbs: [libraryCrumb("series", [shows], { t: i18n.t, behind: navigation.behind() })],
+    crumbs: [libraryCrumb([shows], { t: i18n.t, behind: navigation.behind() })],
     here: "Gus Doyle",
   };
 }
@@ -266,15 +266,22 @@ describe("Up over the history (D367 §7; navigation-back-up-2026-10-27.md §3)",
   });
 });
 
-// D470, the owner's example (2026-11-13): Series filtered to a genre and sorted by release date, a
-// series opened from it and several of its episodes played; Back, or Up through the chain, comes back
-// to Series as it was left, and the banner's Series opens it at its defaults.
+// D470, the owner's example (2026-11-13), on a library's page since Series went (D722): the library
+// filtered to a genre and sorted by release date, a series opened from it and several of its episodes
+// played; Back, or Up through the chain, comes back to the library as it was left, and the banner's
+// Libraries menu opens it at its defaults.
 describe("a list's choices kept for the way back (D470)", () => {
-  const seriesList: Route = { screen: "series", genre: 18, sort: "released", order: "ascending" };
-  const leftAt = "/series?sort=released&order=ascending&genre=18";
-  const banner: Route = { screen: "series" }; // the banner's Series (app-shell.tsx)
+  const seriesList: Route = {
+    screen: "browse",
+    library: 7,
+    genre: 18,
+    sort: "released",
+    order: "ascending",
+  };
+  const leftAt = "/browse?library=7&sort=released&order=ascending&genre=18";
+  const banner: Route = { screen: "browse", library: 7 }; // the banner's Libraries menu (app-shell.tsx)
 
-  it("Up from the player, through the episode and its series, comes back to Series as it was left", () => {
+  it("Up from the player, through the episode and its series, comes back to the library as it was left", () => {
     const { place, navigation } = walked(seriesList, series);
     navigation.replace(seasonTwo);
     navigation.go(episodePage);
@@ -282,7 +289,7 @@ describe("a list's choices kept for the way back (D470)", () => {
     navigation.replace({ screen: "play", fileId: 29, start: resumes }); // Up next, in the player's place
     navigation.replace(playing);
     const seriesUnderList = (at: Navigation): Upward => ({
-      crumbs: [libraryCrumb("series", [shows], { t: i18n.t, behind: at.behind() })],
+      crumbs: [libraryCrumb([shows], { t: i18n.t, behind: at.behind() })],
       here: "Gus Doyle",
     });
     up(navigation, playingUpward(playsEpisode));
@@ -293,46 +300,44 @@ describe("a list's choices kept for the way back (D470)", () => {
     expect(navigation.route()).toEqual(seriesList);
   });
 
-  it("Back from the series comes back to Series as it was left", () => {
+  it("Back from the series comes back to the library as it was left", () => {
     const { navigation } = walked(seriesList, series);
     navigation.back();
     expect(navigation.route()).toEqual(seriesList);
   });
 
-  it("goes up from the episode's own trail straight to Series as it was left, its crumb the list's address", () => {
+  it("goes up from the episode's own trail straight to the library as it was left, its crumb the list's address", () => {
     const { navigation } = walked(seriesList, series, episodePage);
     const [list] = episodePageUpward(navigation).crumbs;
-    expect(list?.label).toBe("Series");
+    expect(list?.label).toBe("Shows");
     expect(list === undefined ? "" : routeHref(list.to)).toBe(leftAt);
   });
 
-  it("the banner's Series is the list at its defaults, and Up from a series opened from it comes back there", () => {
+  it("the banner's library is the list at its defaults, and Up from a series opened from it comes back there", () => {
     const { place, navigation } = walked(seriesList, series, banner, {
       screen: "series-page",
       collectionId: 6,
     });
     const otherUnderList = (at: Navigation): Upward => ({
-      crumbs: [libraryCrumb("series", [shows], { t: i18n.t, behind: at.behind() })],
+      crumbs: [libraryCrumb([shows], { t: i18n.t, behind: at.behind() })],
       here: "Tidewater",
     });
     up(navigation, otherUnderList);
-    expect(historyOf(place, navigation)).toBe(`/ ${leftAt} /series/5 [/series]`);
+    expect(historyOf(place, navigation)).toBe(`/ ${leftAt} /series/5 [/browse?library=7]`);
   });
 });
 
-// ui-audit-2026-11-04.md Q7, the owner's yes: one name for each list wherever it is shown. Every
-// library together is the Libraries page, as its heading and the banner's menu say.
+// ui-audit-2026-11-04.md Q7, the owner's yes: one name for each list wherever it is shown. A
+// library's page is named by the library; with none behind or known, the Libraries page (D722).
 describe("a library's Up says the list's one name (ui-audit-2026-11-04.md Q7)", () => {
-  it("names every library together Libraries, and Films Films", () => {
-    const all = libraryCrumb("series", [shows], {
+  it("names a library's page by the library, and with no library known Libraries", () => {
+    const filmsPlace = libraryCrumb([films], {
       t: i18n.t,
-      behind: [home, { screen: "browse", library: "all" }],
-    });
-    expect(all.label).toBe("Libraries");
-    const filmsPlace = libraryCrumb("film", [films], {
-      t: i18n.t,
-      behind: [home, { screen: "films" }],
+      behind: [home, { screen: "browse", library: 3 }],
     });
     expect(filmsPlace.label).toBe("Films");
+    const none = libraryCrumb([], { t: i18n.t, behind: [home] });
+    expect(none.label).toBe("Libraries");
+    expect(none.to).toEqual({ screen: "browse" });
   });
 });

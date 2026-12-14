@@ -115,7 +115,7 @@ describe("the shell, laid out by a real browser", () => {
       <AppShell
         isAdmin={false}
         canHostWatchTogether={false}
-        currentScreen="films"
+        currentScreen="browse"
         onSignOut={() => undefined}
         signedInAs={{ name: "owner", deviceName: undefined }}
       >
@@ -157,7 +157,7 @@ describe("the shell, laid out by a real browser", () => {
       <AppShell
         isAdmin={false}
         canHostWatchTogether={true}
-        currentScreen="films"
+        currentScreen="browse"
         onSignOut={() => undefined}
         signedInAs={{ name: "owner", deviceName: undefined }}
       >
@@ -181,7 +181,8 @@ describe("the shell, laid out by a real browser", () => {
   // D364 §12: a sign whose function is off is white and still; only one that is on breathes. The
   // IconButton batch left every sign's icon pulsing, the off ones too (check-pr, 2026-11-03).
   // Libraries, a menu where the person has two, is a button by role (button-by-role.tsx): drawn the
-  // size of a place's link, its ground raised under a pointer as the link's is.
+  // size of the link it is with one library, its ground raised under a pointer as the link's is.
+  // The link is measured in a shell of its own: the banner has no other place since D722.
   it("draws Libraries' menu as a place's icon, its size and its raised ground", async () => {
     const library = (id: number, name: string): Record<string, unknown> => ({
       id,
@@ -191,48 +192,56 @@ describe("the shell, laid out by a real browser", () => {
       isWritable: true,
       createdAt: 0,
     });
-    const services = servedBy(
-      { "GET /libraries": [200, { libraries: [library(1, "Alpha"), library(2, "Zoo")] }] },
-      [],
-      "token",
-    );
-    const mounted = await mount(
-      withServices(
-        <AppShell
-          isAdmin={false}
-          canHostWatchTogether={true}
-          currentScreen="home"
-          onSignOut={() => undefined}
-          signedInAs={undefined}
-        >
-          <p>screen</p>
-        </AppShell>,
-        services,
-      ),
-    );
+    const shellOf = (libraries: readonly Record<string, unknown>[]): Promise<Mounted> =>
+      mount(
+        withServices(
+          <AppShell
+            isAdmin={false}
+            canHostWatchTogether={true}
+            currentScreen="home"
+            onSignOut={() => undefined}
+            signedInAs={undefined}
+          >
+            <p>screen</p>
+          </AppShell>,
+          servedBy({ "GET /libraries": [200, { libraries }] }, [], "token"),
+        ),
+      );
+    const withOne = await shellOf([library(1, "Alpha")]);
+    let linked: { width: number; height: number; raised: string };
+    try {
+      const link = (): HTMLElement | null =>
+        withOne.container.querySelector<HTMLElement>(
+          '.app-shell__watching a.app-shell__place-icon[href="/browse?library=1"]',
+        );
+      await expect.poll(link).not.toBeNull();
+      const box = boxOf(link());
+      await userEvent.hover(link() ?? document.body);
+      linked = {
+        width: box.width,
+        height: box.height,
+        raised: getComputedStyle(link() ?? document.body).backgroundColor,
+      };
+      expect(linked.raised).not.toBe("rgba(0, 0, 0, 0)");
+    } finally {
+      withOne.unmount();
+    }
+    const withTwo = await shellOf([library(1, "Alpha"), library(2, "Zoo")]);
     try {
       const libraries = (): HTMLElement | null =>
-        mounted.container.querySelector<HTMLElement>(
+        withTwo.container.querySelector<HTMLElement>(
           '.app-shell__watching [role="button"].app-shell__place-icon',
         );
       await expect.poll(libraries).not.toBeNull();
-      const link = mounted.container.querySelector<HTMLElement>(
-        ".app-shell__watching a.app-shell__place-icon",
-      );
-      expect(boxOf(libraries()).width).toBeCloseTo(boxOf(link).width, 0);
-      expect(boxOf(libraries()).height).toBeCloseTo(boxOf(link).height, 0);
-      if (link === null) {
-        throw new Error("no place's link");
-      }
-      await userEvent.hover(link);
-      const raised = getComputedStyle(link).backgroundColor;
-      expect(raised).not.toBe("rgba(0, 0, 0, 0)");
+      expect(boxOf(libraries()).width).toBeCloseTo(linked.width, 0);
+      expect(boxOf(libraries()).height).toBeCloseTo(linked.height, 0);
+      await userEvent.hover(document.body, { position: { x: 1, y: 300 } });
       await userEvent.hover(libraries() ?? document.body);
       await expect
         .poll(() => getComputedStyle(libraries() ?? document.body).backgroundColor)
-        .toBe(raised);
+        .toBe(linked.raised);
     } finally {
-      mounted.unmount();
+      withTwo.unmount();
     }
   });
 
@@ -317,7 +326,7 @@ describe("the shell, laid out by a real browser", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={true}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={() => undefined}
           signedInAs={{ name: "owner", deviceName: undefined }}
           realm="staging"
@@ -543,7 +552,7 @@ describe("the shell, laid out by a real browser", () => {
       <AppShell
         isAdmin={true}
         canHostWatchTogether={true}
-        currentScreen="films"
+        currentScreen="browse"
         onSignOut={() => undefined}
         signedInAs={{ name: "owner", deviceName: undefined }}
       >
@@ -576,7 +585,7 @@ describe("the shell, laid out by a real browser", () => {
       <AppShell
         isAdmin={true}
         canHostWatchTogether={true}
-        currentScreen="films"
+        currentScreen="browse"
         onSignOut={() => undefined}
         signedInAs={{ name: "owner", deviceName: "Silk on Fire TV" }}
         showsDeveloperPages={true}
@@ -617,7 +626,7 @@ describe("the shell, laid out by a real browser", () => {
   // The owner's Fire TV, 2026-10-29: "The menu opens up partially scrolled down (I see from Needs a
   // match to Device tests) rather than showing from the top of the list." A menu has no choice to lay
   // over its icon, the page it is on among its places or not.
-  it.each(["series", "jobs"] as const)(
+  it.each(["browse", "jobs"] as const)(
     "opens the menu from its top on a Fire TV's Silk, its first place focused, on the %s page",
     async (currentScreen) => {
       await page.viewport(960, 480);
@@ -660,13 +669,13 @@ describe("the shell, laid out by a real browser", () => {
   // The owner, 2026-10-28: "the drop-down menu should be modal".
   it("takes a press outside the open menu itself, closing it and pressing nothing under it", async () => {
     await page.viewport(960, 480);
-    const services = testServices("token", "/films");
+    const services = testServices("token", "/browse?library=1");
     const mounted = await mount(
       withServices(
         <AppShell
           isAdmin={true}
           canHostWatchTogether={true}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={() => undefined}
           signedInAs={{ name: "owner", deviceName: undefined }}
         >
@@ -678,10 +687,10 @@ describe("the shell, laid out by a real browser", () => {
     try {
       await userEvent.click(page.getByRole("button", { name: "Menu" }));
       const series = boxOf(
-        mounted.container.querySelector('.app-shell__watching a[href="/series"]'),
+        mounted.container.querySelector(".app-shell__watching .app-shell__place-icon"),
       );
       const dialog = mounted.container.querySelector("dialog");
-      // What a press at the Series link's place reaches is the menu's backdrop, its own dialog.
+      // What a press at the Libraries place reaches is the menu's backdrop, its own dialog.
       const pressed = document.elementFromPoint(
         series.left + series.width / 2,
         series.top + series.height / 2,
@@ -697,7 +706,7 @@ describe("the shell, laid out by a real browser", () => {
         );
       }
       await expect.poll(() => mounted.container.querySelector("dialog")).toBeNull();
-      expect(services.navigation.route()).toEqual({ screen: "films" });
+      expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
     } finally {
       mounted.unmount();
       await page.viewport(1280, 720);
@@ -713,7 +722,7 @@ describe("the shell, laid out by a real browser", () => {
       <AppShell
         isAdmin={false}
         canHostWatchTogether={false}
-        currentScreen="films"
+        currentScreen="browse"
         onSignOut={() => {
           signedOut += 1;
         }}

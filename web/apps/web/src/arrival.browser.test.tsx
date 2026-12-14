@@ -22,6 +22,7 @@ import { fakeTogetherServer } from "./test-together.ts";
 import {
   filmDetail,
   films,
+  filmsLibrary,
   focusedName,
   isDrawn,
   isFocusIn,
@@ -42,6 +43,7 @@ const signedIn: WalkAnswers = {
   "GET /me": viewer,
   "GET /client-settings": {},
   "GET /home": { continueWatching: [], newestFilms: films(6), newestSeries: [] },
+  "GET /libraries": { libraries: [filmsLibrary(1, "Films")] },
   "GET /items": { items: films(6) },
 };
 
@@ -162,7 +164,7 @@ describe("a page's arrival", () => {
 
   it("is a list's first poster", async () => {
     await page.viewport(1280, 800);
-    walking = await mountAfterTheOpening(walkServices(signedIn, "/films"));
+    walking = await mountAfterTheOpening(walkServices(signedIn, "/browse?library=1"));
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
   });
 
@@ -171,7 +173,10 @@ describe("a page's arrival", () => {
   it("stays off the heading, which is announced, on a page opened and on one Back returns to", async () => {
     await page.viewport(1280, 800);
     walking = await mountAfterTheOpening(
-      walkServices({ ...signedIn, "GET /items/101": filmDetail(101, "Film 1") }, "/films"),
+      walkServices(
+        { ...signedIn, "GET /items/101": filmDetail(101, "Film 1") },
+        "/browse?library=1",
+      ),
     );
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
     const listName = document.querySelector("main h1")?.textContent ?? "";
@@ -187,17 +192,20 @@ describe("a page's arrival", () => {
   });
 
   it("shows no ring on a page a pointer opened", async () => {
-    // A window the runner's own holds: at 1280 × 800 Playwright never found See all "visible,
+    // A window the runner's own holds: at 1280 × 800 Playwright never found Home's link "visible,
     // enabled and stable" to press, though its box held still.
     await page.viewport(800, 600);
     walking = await mountApp(walkServices(signedIn, "/"));
     await expect.poll(() => isDrawn('main a[href="/titles/101"]')).toBe(true);
     await expect.poll(isOnHomeMark, { message: focused() }).toBe(true);
-    // Home's newest films' See all, pressed by a real pointer.
-    const seeAll = document.querySelector<HTMLElement>('main a[href^="/films"]');
-    expect(seeAll).not.toBeNull();
-    if (seeAll !== null) {
-      await userEvent.click(seeAll);
+    // The banner's Libraries, the one library's page, pressed by a real pointer (Home's See all is
+    // gone, D722).
+    const libraries = document.querySelector<HTMLElement>(
+      '.app-shell__watching a[href^="/browse"]',
+    );
+    expect(libraries).not.toBeNull();
+    if (libraries !== null) {
+      await userEvent.click(libraries);
     }
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
     // Focused, so the first key acts on it, but with no ring for a person using a mouse (Q6).
@@ -467,7 +475,7 @@ describe("focus a script gives before any key or controller has pressed", () => 
   it("opens Home by Enter on the unringed Home mark", async () => {
     await page.viewport(1280, 800);
     await asAtFirstLoad();
-    walking = await mountApp(walkServices(signedIn, "/films"));
+    walking = await mountApp(walkServices(signedIn, "/browse?library=1"));
     await expect.poll(isOnHomeMark, { message: focused() }).toBe(true);
     expect(drawsRing(document.activeElement)).toBe(false);
     await userEvent.keyboard("{Enter}");

@@ -29,7 +29,7 @@ function TwoScreens(): JSX.Element {
   if (route.screen === "title") {
     return (
       <main>
-        <BackUpTo up={{ screen: "films" }} />
+        <BackUpTo up={{ screen: "browse", library: 1 }} />
         <p>{`film ${String(route.itemId)}`}</p>
       </main>
     );
@@ -79,7 +79,7 @@ function AttentionScreens(): JSX.Element {
   if (route.screen === "title") {
     return (
       <main>
-        <BackUpTo up={{ screen: "films" }} />
+        <BackUpTo up={{ screen: "browse", library: 1 }} />
       </main>
     );
   }
@@ -123,7 +123,7 @@ describe("the input layer in the app", () => {
   });
 
   it("gives focus back to the link a page was left by when Back returns to it", async () => {
-    const services = testServices("token", "/films");
+    const services = testServices("token", "/browse?library=1");
     mounted = await mount(withServices(<TwoScreens />, services));
     const nosferatu = [...mounted.container.querySelectorAll("a")].find(
       (link) => link.textContent === "Nosferatu",
@@ -135,14 +135,14 @@ describe("the input layer in the app", () => {
     expect(mounted.container.textContent).toContain("film 2");
     expect(press("Escape", 27).defaultPrevented).toBe(true);
     await settleUntil(() => document.activeElement?.textContent === "Nosferatu");
-    expect(services.navigation.route()).toEqual({ screen: "films" });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
   });
 
   // The owner, 2026-11-30: Needs attention's line of files that failed is gone once the list it
   // leads to is looked at, and Back to the page left focus on nothing.
   it("gives focus to the page's arrival when Back returns to a page that no longer draws what had it", async () => {
     attentionShown.set({ isLineThere: true, isLoading: false });
-    const services = testServices("token", "/films");
+    const services = testServices("token", "/browse?library=1");
     mounted = await mount(withServices(<AttentionScreens />, services));
     const line = [...mounted.container.querySelectorAll("a")].find(
       (link) => link.textContent === "3 files failed",
@@ -155,12 +155,12 @@ describe("the input layer in the app", () => {
     attentionShown.set({ isLineThere: false });
     press("Escape", 27);
     await settleUntil(() => document.activeElement?.textContent === "Jobs");
-    expect(services.navigation.route()).toEqual({ screen: "films" });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
   });
 
   it("waits for the page to draw what it will before giving its arrival what had focus's place", async () => {
     attentionShown.set({ isLineThere: true, isLoading: false });
-    const services = testServices("token", "/films");
+    const services = testServices("token", "/browse?library=1");
     mounted = await mount(withServices(<AttentionScreens />, services));
     const line = [...mounted.container.querySelectorAll("a")].find(
       (link) => link.textContent === "3 files failed",
@@ -183,7 +183,7 @@ describe("the input layer in the app", () => {
   // its last episodes, the window keeping the list's scroll.
   it("opens a page a link leads to at its top, leaving the scroll to Back and to a view's replace", async () => {
     const scrolledTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
-    const services = testServices("token", "/films");
+    const services = testServices("token", "/browse?library=1");
     mounted = await mount(withServices(<TwoScreens />, services));
     const nosferatu = [...mounted.container.querySelectorAll("a")].find(
       (link) => link.textContent === "Nosferatu",
@@ -209,7 +209,7 @@ describe("the input layer in the app", () => {
     expect(mounted.container.textContent).toContain("film 5");
     press("Unidentified", 461);
     await settleUntil(() => mounted?.container.textContent.includes("Nosferatu") === true);
-    expect(services.navigation.route()).toEqual({ screen: "films" });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
     // Up from the list, with nowhere before it, goes nowhere and leaves the key to the browser.
     expect(press("Escape", 27).defaultPrevented).toBe(false);
   });
@@ -226,10 +226,13 @@ describe("the input layer in the app", () => {
     expect(mounted.container.textContent).toContain("film 2");
     scrolledTo.mockClear();
     act(() => {
-      services.navigation.up({ screen: "films" }, (route) => route.screen === "films");
+      services.navigation.up(
+        { screen: "browse", library: 1 },
+        (route) => route.screen === "browse",
+      );
     });
     await settleUntil(() => document.activeElement?.textContent === "Nosferatu");
-    expect(services.navigation.route()).toEqual({ screen: "films" });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
     expect(scrolledTo).toHaveBeenCalledWith({ top: 0, left: 0 });
   });
 
@@ -238,7 +241,7 @@ describe("the input layer in the app", () => {
     mounted = await mount(withServices(<TwoScreens />, services));
     press("Unidentified", 461);
     await settleUntil(() => document.activeElement?.textContent === "Nosferatu");
-    expect(services.navigation.route()).toEqual({ screen: "films" });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
   });
 });
 

@@ -706,7 +706,7 @@ describe("a film played on a device that casts (D364 §3, §4; D384 §2)", () =>
       type: "sending",
       sending: { ...sendingToTheTv, fileId: 8, isAccepted: true },
     });
-    expect(services.navigation.route()).toEqual({ screen: "films" });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
     await shownAsRemote();
     expect(mounted?.container.textContent).not.toContain("playing here");
   });

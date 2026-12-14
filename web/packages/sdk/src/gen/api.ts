@@ -4842,8 +4842,6 @@ export interface components {
             isDialogueBoostOn: boolean;
             /** @description Whether they play with loudness levelled (D226 §5) */
             isLevellingOn: boolean;
-            /** @description The libraries left out of Films and Series, which gather every other library of those kinds */
-            leftOutLibraryIds: number[] | null;
             /** @description The libraries left out of Home, whose rows draw on every other library the person reaches */
             leftOutOfHomeLibraryIds: number[] | null;
             /**
@@ -6175,7 +6173,6 @@ export interface components {
             isAutoplayOn?: boolean;
             isDialogueBoostOn?: boolean;
             isLevellingOn?: boolean;
-            leftOutLibraryIds?: number[] | null;
             leftOutOfHomeLibraryIds?: number[] | null;
             showsDebugTools?: boolean;
             /**
@@ -9056,7 +9053,7 @@ export interface operations {
                 identification?: "identified" | "ambiguous" | "unidentified" | "confirmed";
                 /** @description The kinds it lists, each named, comma-separated: film, series or other. Absent: films, series and other videos together, every library's. A kind a later server adds is listed only where a client names it (D432 §1) */
                 kind?: ("film" | "series" | "other")[] | null;
-                /** @description One library's alone; absent for every library the person reaches, less, for films and series, those they left out (leftOutLibraryIds) */
+                /** @description One library's alone; absent for every library the person reaches */
                 library?: number;
                 /** @description At most this many, a page; absent, the whole list in one answer, with no nextCursor (D475) */
                 limit?: number;

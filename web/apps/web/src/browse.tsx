@@ -2,24 +2,14 @@
 
 import "./browse.css";
 
-import { memo, use, useCallback, useMemo, useRef, type JSX, type RefObject } from "react";
+import { memo, use, useMemo, useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
-import { AlphabetRail } from "./alphabet-rail.tsx";
-import { useLetterJump, useRailStand } from "./letter-jump.ts";
-import {
-  RailStandContext,
-  useHeldLetters,
-  useLetterJumpState,
-  useRailLetters,
-  useResetJumpOnChange,
-  type LetterJump,
-  type SayLetters,
-} from "./rail-letters.ts";
+import { RailStandContext } from "./rail-letters.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { PosterClock } from "./icons.tsx";
-import { growsAttribute, topLineAttribute } from "./focus-engine.ts";
+import { growsAttribute } from "./focus-engine.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import {
   toComePlaceAttribute,
@@ -30,45 +20,21 @@ import {
 import { dateText } from "./date-time-text.ts";
 import { unavailableText } from "./problem.ts";
 import { StatusTray } from "./status-cues.tsx";
-import { StatusNote } from "./status-note.tsx";
 import { PosterCard, PosterDetail } from "./poster-card.tsx";
 import { isPictureAlone, Still } from "./poster.tsx";
-import { itemRoute, routeHref, type ListFilters, type ListState } from "./router.ts";
+import { itemRoute } from "./router.ts";
 import { useAskedWhenNear } from "./asked-when-near.ts";
-import { EndOfList } from "./end-of-list.tsx";
-import { useServices } from "./services.ts";
-import { orderOf, orderQuery, type SortChoice } from "./sort-choices.ts";
-import {
-  chipsOf,
-  criteriaKey,
-  filtersQuery,
-  hasFilters,
-  type Genre,
-  type ListCriteria,
-} from "./list-filters.ts";
-import { useListCriteria, type ShownCriteria } from "./list-criteria.ts";
-import { MagnificationButton } from "./magnification-setting.tsx";
-import { ListCriteriaButton, ListingTools } from "./listing-tools.tsx";
-import { Loaded } from "./loaded.tsx";
-import { useListDrawsToFocusNoted } from "./input-told.ts";
-import { useItemsInView } from "./items-in-view.ts";
 import { useTilesInView } from "./tile-interest.ts";
 import type { Remembered } from "./remembered.ts";
 import { rememberedInTheSession } from "./remembered.ts";
-import { useItemsPages, type ItemsQuery } from "./items-pages.ts";
-import { itemsToCome, type Page, type ReadPage } from "./use-pages.ts";
-import type { Resource } from "./use-resource.ts";
-import { useMe } from "./signed-in-me.ts";
+import type { ReadPage } from "./use-pages.ts";
 import { useRovingTabStop } from "./roving-tab-stop.ts";
 import { usePostersFilledAhead, type ArtAhead } from "./posters-filled-ahead.ts";
 import { rowsWithPosters, useGridColumns } from "./grid-columns.ts";
 import type { Entry } from "./items-pages.ts";
 
-/** Which list: films or series. */
+/** Which titles a row or a grid holds all of: films or series (Home's rows). */
 export type BrowseKind = "film" | "series";
-
-/** The sorts Films and Series offer, the first their default (D366 §1). */
-const browseSorts = ["name", "released", "added"] as const;
 
 /**
  * How many lists the tab keeps, each read whole (D475): a few, as a list of a thousand is a few
@@ -77,15 +43,15 @@ const browseSorts = ["name", "released", "added"] as const;
 const listsKeptAtMost = 5;
 
 /**
- * The lists read whole kept in the tab, by what each lists: Films, Series and a library's page, so
- * Back draws one at once, its focus put back, while it is read again (D475).
+ * The lists read whole kept in the tab, by what each lists: a library's page's, so Back draws one at
+ * once, its focus put back, while it is read again (D475).
  */
 export const listsKept: Remembered<ReadPage<Entry>[]> = rememberedInTheSession(listsKeptAtMost);
 
 /**
  * A grid of films, series or other videos, each a poster or a 16:9 tile with its name and year or
- * date under it. kind, given, is every entry's (Films, Series, a home page row); left out, each
- * entry's own says it, for a list a library's kind does not fix (the Libraries page, D349 §9.1).
+ * date under it. kind, given, is every entry's; left out, each entry's own says it, as a library's
+ * page has it (D349 §9.1).
  *
  * toCome blank posters after them stand for the entries whose pages have not come, so the list has
  * its room and Down from the last row moves on into it at once (the owner, 2026-11-11); the first
@@ -330,259 +296,5 @@ function entryDetails(entry: Entry, t: TFunction, language: string): JSX.Element
   );
 }
 
-/**
- * Films' or Series' text, chips and sort, criteria of the list itself (the owner, 2026-10-30), in the
- * address, so Back from a title opened from the list returns to it (the owner, 2026-11-02), all of
- * them one pop-up's (D417).
- */
-function useBrowseCriteria(kind: BrowseKind, state: ListState): ShownCriteria {
-  const { navigation } = useServices();
-  return useListCriteria(
-    {
-      query: state.query ?? "",
-      choice: browseChoiceOf(state),
-      filters: chipsOf(state),
-    },
-    { kind },
-    (next) => {
-      navigation.replace({
-        screen: kind === "film" ? "films" : "series",
-        ...listStateOf(next),
-      });
-    },
-  );
-}
-
-/**
- * Films or series, by name, release date or date added, either way (D366), with no pagination to
- * click through: the next page loads as the end comes into view, or on the button that is always
- * there for it.
- */
-export function Browse(props: {
-  readonly kind: BrowseKind;
-  readonly state: ListState;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const [jump, onLetter, clearJump] = useLetterJumpState();
-  const criteria = useBrowseCriteria(props.kind, props.state);
-  const { listed } = criteria;
-  const { choice, filters } = listed;
-  const search = listed.query.trim();
-  const listRef = useRef<HTMLDivElement>(null);
-  const isNamed = choice.sort === "name";
-  const listKey = `${props.kind}/${criteriaKey(listed)}`;
-  useResetJumpOnChange(listKey, clearJump);
-  const [letters, onLetters] = useRailLetters(listKey, listsKept);
-  const rail = useRailStand();
-  return (
-    <RailStandContext value={rail.standAt}>
-      <section className="browse browse__layout" aria-labelledby="browse-heading">
-        <div ref={listRef}>
-          {/* The page's top line: a focus container, as a library's is, so Left from its leftmost
-            tool goes nowhere rather than down to a poster (D714 §3); Down lands in the list's first
-            row however short (D714 §2). */}
-          <div className="browse__bar" data-focus-container="" {...{ [topLineAttribute]: "" }}>
-            <h1 id="browse-heading">{t(props.kind === "film" ? "nav.films" : "nav.series")}</h1>
-            {/* Its tools on the bar's line after its name, so Up from the list's first row meets them,
-              whichever poster it leaves, and Up again the banner (the owner, 2026-11-04: Up goes to
-              the list's tools before the banner). */}
-            <ListingTools>
-              <MagnificationButton />
-              <ListCriteriaButton criteria={criteria} sorts={browseSorts} />
-            </ListingTools>
-          </div>
-          <BrowsePages
-            key={listKey}
-            kind={props.kind}
-            choice={choice}
-            search={search}
-            filters={filters}
-            jump={isNamed ? jump : undefined}
-            listRef={listRef}
-            listKey={listKey}
-            onLetters={onLetters}
-            onGenres={criteria.onGenres}
-          />
-        </div>
-        {isNamed ? (
-          <AlphabetRail
-            letters={letters}
-            isZToA={choice.order === "descending"}
-            onLetter={onLetter}
-            railRef={rail.railRef}
-          />
-        ) : null}
-      </section>
-    </RailStandContext>
-  );
-}
-
-/**
- * The sort an address names, run its way: by name unless it names one Films and Series offer, its
- * own way unless it names the other.
- */
-function browseChoiceOf(state: ListState): SortChoice {
-  const sort = browseSorts.find((offered) => offered === state.sort) ?? "name";
-  return { sort, order: orderOf(sort, state.order) };
-}
-
-/**
- * What the address holds for a list's criteria: the sort, its way, the text trimmed and each chip,
- * each left out at the list's own.
- */
-export function listStateOf(criteria: ListCriteria): ListState {
-  const { choice, filters } = criteria;
-  const query = criteria.query.trim();
-  return {
-    ...(choice.sort === "name" ? {} : { sort: choice.sort }),
-    ...orderQuery(choice),
-    ...(query === "" ? {} : { query }),
-    ...chipsOf(filters),
-  };
-}
-
 /** An entry's id, by which a list shows an entry read twice once, and its tile says it is in view. */
 const entryId = (entry: Entry): number => entry.id;
-
-/** GET /items' query for one page of a list, from its criteria, and the page's cursor ("" for the first). */
-function listQuery(
-  kind: BrowseKind,
-  criteria: {
-    readonly choice: SortChoice;
-    readonly search: string;
-    readonly filters: Parameters<typeof filtersQuery>[0];
-  },
-  cursor: string,
-) {
-  const { choice, search, filters } = criteria;
-  return {
-    kind: [kind],
-    sort: choice.sort,
-    ...orderQuery(choice),
-    // No limit: the whole list in one answer (D475), its text all there at once, and only its
-    // posters' images coming as they near the view (the owner, 2026-11-11).
-    ...(search === "" ? {} : { query: search }),
-    ...filtersQuery(filters),
-    // The first page names the chips' genres, which read none of their own (D480 §1).
-    ...(cursor === "" ? { genres: true } : { cursor }),
-  };
-}
-
-/** One list in one order, read whole, moved to a letter as the alphabet rail asks. */
-function BrowsePages(props: {
-  readonly kind: BrowseKind;
-  readonly choice: SortChoice;
-  /** The list's search, "" for none (GET /items' query). */
-  readonly search: string;
-  /** The list's chips, none chosen when empty (GET /items' genre, decade and unwatched). */
-  readonly filters: ListFilters;
-  readonly jump: LetterJump | undefined;
-  readonly listRef: RefObject<HTMLElement | null>;
-  /** What it lists, by which it is kept in the tab (listsKept). */
-  readonly listKey: string;
-  /** Says the rail letters its entries are under, as it reads them. */
-  readonly onLetters: SayLetters;
-  /** Told the genres its first page names, for the chips (D480 §1). */
-  readonly onGenres: (genres: readonly Genre[]) => void;
-}): JSX.Element {
-  const { kind, search, filters, listKey, onGenres } = props;
-  const { sort, order } = props.choice;
-  const { genre, decade, isUnwatchedOnly } = filters;
-  const queryOf = useCallback(
-    (cursor: string): ItemsQuery =>
-      listQuery(
-        kind,
-        { choice: { sort, order }, search, filters: { genre, decade, isUnwatchedOnly } },
-        cursor,
-      ),
-    [kind, sort, order, search, genre, decade, isUnwatchedOnly],
-  );
-  const pages = useItemsPages({ queryOf, kept: listsKept, listKey, onGenres, isCounted: true });
-  const watchItemAt = useItemsInView(pages.showRange);
-  useListDrawsToFocusNoted(
-    pages,
-    useCallback((entry: Entry) => routeHref(itemRoute(kind, entry.id)), [kind]),
-  );
-  useHeldLetters(pages, listKey, props.onLetters);
-  useLetterJump({
-    isZToA: order === "descending",
-    jump: props.jump,
-    pages,
-    listRef: props.listRef,
-  });
-  return (
-    <BrowseView
-      kind={kind}
-      search={search}
-      isNarrowed={hasFilters(filters)}
-      loadedEntries={pages.loadedSoFar}
-      isLoadingMore={pages.isLoadingMore}
-      onLoadMore={pages.loadMore}
-      watchItemAt={watchItemAt}
-    />
-  );
-}
-
-/** A list's pages as they show: loading, failed with why, empty, or the grid and a way to more. */
-export function BrowseView(props: {
-  readonly kind: BrowseKind;
-  /** The list's search, "" for none: an empty list then says nothing matches it. */
-  readonly search?: string;
-  /** Whether chips narrow the list: an empty list then says nothing matches them. */
-  readonly isNarrowed?: boolean;
-  readonly loadedEntries: Resource<Page<Entry>>;
-  readonly isLoadingMore: boolean;
-  readonly onLoadMore: () => void;
-  readonly watchItemAt?: ((index: number) => (element: Element | null) => void) | undefined;
-}): JSX.Element {
-  return (
-    <Loaded
-      resource={props.loadedEntries}
-      render={(page) =>
-        page.items.length === 0 ? (
-          <EmptyList search={props.search ?? ""} isNarrowed={props.isNarrowed === true} />
-        ) : (
-          <>
-            <PosterGrid
-              kind={props.kind}
-              entries={page.items}
-              watchItemAt={props.watchItemAt}
-              isLoadingMore={props.isLoadingMore}
-              toCome={itemsToCome(page)}
-              onNearEnd={props.onLoadMore}
-            />
-            {page.nextCursor === "" || itemsToCome(page) > 0 ? null : (
-              <EndOfList onMore={props.onLoadMore} isLoadingMore={props.isLoadingMore} />
-            )}
-          </>
-        )
-      }
-    />
-  );
-}
-
-/**
- * Why a list is empty: nothing its search matches; nothing scanned yet; or, for someone whose role the admin has given no
- * library, that they have been given none (D243 §4), which only the admin can change.
- */
-function EmptyList(props: { readonly search: string; readonly isNarrowed: boolean }): JSX.Element {
-  const { t } = useTranslation();
-  const { me } = useMe();
-  const isGivenNoLibrary = me.state === "loaded" && me.value.hasNoLibrary;
-  return <StatusNote told={{ kind: "empty", text: emptyListText(t, props, isGivenNoLibrary) }} />;
-}
-
-/** Why a list is empty, in words (EmptyList). */
-function emptyListText(
-  t: TFunction,
-  shown: { readonly search: string; readonly isNarrowed: boolean },
-  isGivenNoLibrary: boolean,
-): string {
-  if (shown.search !== "") {
-    return t("search.none", { query: shown.search });
-  }
-  if (shown.isNarrowed) {
-    return t("chips.none");
-  }
-  return t(isGivenNoLibrary ? "browse.noLibrary" : "browse.empty");
-}

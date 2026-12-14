@@ -60,6 +60,7 @@ it("shows every icon the app draws together, each drawn by Icon (the owner, 2026
     "app-shell__place-glyph",
     "app-shell__place-glyph",
     "app-shell__place-glyph",
+    "app-shell__place-glyph",
     "more-actions__icon",
     "listing-tools__icon",
     "listing-tools__icon",

@@ -63,7 +63,7 @@ function SeriesFacts(props: { readonly series: SeriesDetail }): JSX.Element {
   return (
     <>
       {series.year === undefined ? null : <span>{series.year}</span>}
-      <GenreLinks genres={series.genres} list="series" />
+      <GenreLinks genres={series.genres} libraries={series.libraries ?? undefined} />
       {series.isRescanning === true ? <span>{t("title.rescanning")}</span> : null}
     </>
   );
@@ -565,7 +565,7 @@ export function Series(props: {
     <>
       <UpTrail
         upward={{
-          crumbs: [libraryCrumb("series", value?.libraries ?? undefined, context)],
+          crumbs: [libraryCrumb(value?.libraries ?? undefined, context)],
           here: value?.name ?? "",
         }}
       />

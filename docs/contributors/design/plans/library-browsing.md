@@ -213,8 +213,8 @@ order (D138), within the set the owner allows (D149 §5).
    (`left-out-libraries.tsx`'s `LeftOutLibrariesSetting`, offered on `account.tsx` beside
    `AutoplaySetting`): every `movies`, `shows` or `mixed` library they reach, checked until they
    leave it out; Films and Series already honoured `leftOutLibraryIds` server-side
-   (`listReach`, `internal/core/api/library_browsing.go`), confirmed by
-   `TestBrowse_ALibraryLeftOutOfFilmsAndSeries`, so only the setting itself was missing. Not built:
+   (`listReach`, `internal/core/api/library_browsing.go`), so only the setting itself was missing
+   (the setting, the pages and that test went with D722, 2026-12-14). Not built:
    the held-kind counts `GET /libraries` was to gain are no longer needed, since no page offers a
    chooser per kind; a home-page row for an other library.
 2. **The other kind: built** (2026-10-26). The library and title kinds, the migration

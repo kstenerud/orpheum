@@ -8,15 +8,23 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { lettersOf, placeOfLetter } from "./rail-letters.ts";
 
-import { Browse, type BrowseKind } from "./browse.tsx";
+import { LibraryBrowse } from "./library-browse.tsx";
+import {
+  LibrariesReachedContext,
+  type LibrariesRead,
+  type LibraryBody,
+} from "./libraries-reached.ts";
+import { chipsOf } from "./list-filters.ts";
+import type { Services } from "./services.ts";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
 import {
   buttonNamed,
   click,
   mount,
-  servedBy,
+  servedBy as servedByServer,
   settleUntil,
   type Answer,
+  type Answers,
   type Heard,
   type Mounted,
   mountToRevisit,
@@ -27,11 +35,35 @@ import { withServices } from "./test-services.tsx";
 import { chooseSort, closeCriteria, narrowByName, openCriteria } from "./test-list-criteria.tsx";
 import type { Entry } from "./items-pages.ts";
 
-/** Films or Series as app.tsx shows it: its sort and search read from the address it replaces. */
-function RoutedBrowse(props: { readonly kind: BrowseKind }): JSX.Element {
+/** A library's page as app.tsx shows it: its sort and search read from the address it replaces. */
+function RoutedBrowse(): JSX.Element {
   const route = useRoute();
-  const state = route.screen === "films" || route.screen === "series" ? route : {};
-  return <Browse kind={props.kind} state={state} />;
+  if (route.screen !== "browse") {
+    return <p>{route.screen}</p>;
+  }
+  return (
+    <LibraryBrowse
+      library={route.library}
+      view={route.view}
+      folder={route.folder}
+      sort={route.sort}
+      order={route.order}
+      query={route.query ?? ""}
+      filters={chipsOf(route)}
+    />
+  );
+}
+
+/** The libraries the person reaches: Films, 1, where the services open, and Shows, 2, of series. */
+const reached = [
+  { id: 1, name: "Films", kind: "film", metadataSource: "tmdb", isWritable: true, createdAt: 0 },
+  { id: 2, name: "Shows", kind: "series", metadataSource: "tmdb", isWritable: true, createdAt: 0 },
+] satisfies Partial<LibraryBody>[];
+const twoLibraries: Answer = [200, { libraries: reached }];
+
+/** The test's server, at Films' page (D722: a library's page is the one list), answering answers. */
+function servedBy(answers: Answers, heard: Heard[] = [], token?: string): Services {
+  return servedByServer({ "GET /libraries": twoLibraries, ...answers }, heard, token);
 }
 
 /** A poller that never asks: the list is read only as the test's steps ask. */
@@ -70,7 +102,7 @@ async function mountFilms(answers: Answer | readonly Answer[], heard: Heard[]): 
   const services = servedBy({ "GET /items": answers }, heard);
   return await mount(
     <BackgroundChangesContext value={neverAsks}>
-      {withServices(<RoutedBrowse kind="film" />, services)}
+      {withServices(<RoutedBrowse />, services)}
     </BackgroundChangesContext>,
   );
 }
@@ -207,7 +239,7 @@ describe("Films' whole list, read in one request (D475)", () => {
       useEffect(() => {
         showList = setIsShown;
       }, []);
-      return isShown ? <RoutedBrowse kind="film" /> : <p>A film's page</p>;
+      return isShown ? <RoutedBrowse /> : <p>A film's page</p>;
     }
     const heard: Heard[] = [];
     const services = servedBy({ "GET /items": [wholeList, unanswered] }, heard);
@@ -246,12 +278,18 @@ function FirstFrame(): null {
   return null;
 }
 
+/** The libraries as the shell holds them before a page under it draws (D476). */
+const shellsLibraries: LibrariesRead = {
+  libraries: { state: "loaded", value: reached as LibraryBody[] },
+  readAgain: () => undefined,
+};
+
 function FilmsAndFirstFrame(): JSX.Element {
   return (
-    <>
-      <RoutedBrowse kind="film" />
+    <LibrariesReachedContext value={shellsLibraries}>
+      <RoutedBrowse />
       <FirstFrame />
-    </>
+    </LibrariesReachedContext>
   );
 }
 
@@ -314,9 +352,10 @@ describe("Films' and Series' rail shows only letters that lead somewhere (D349 ย
   it("shows no rail sorted newest first", async () => {
     const heard: Heard[] = [];
     const services = servedBy({ "GET /items": [wholeList, wholeList] }, heard);
+    services.navigation.replace({ screen: "browse", library: 2 });
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<RoutedBrowse kind="series" />, services)}
+        {withServices(<RoutedBrowse />, services)}
       </BackgroundChangesContext>,
     );
     await settleUntil(() => mounted?.container.querySelector(".poster-grid") !== null);
@@ -344,7 +383,7 @@ describe("Films' and Series' search (the owner, 2026-10-30)", () => {
     );
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<RoutedBrowse kind="film" />, services)}
+        {withServices(<RoutedBrowse />, services)}
       </BackgroundChangesContext>,
     );
     await settleUntil(() => mounted?.container.querySelector(".poster-grid") !== null);
@@ -381,7 +420,7 @@ describe("Films' search and sort, kept in the address for Back to return to", ()
     });
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<RoutedBrowse kind="film" />, services)}
+        {withServices(<RoutedBrowse />, services)}
       </BackgroundChangesContext>,
     );
     await settleUntil(() => mounted?.container.querySelector(".poster-grid") !== null);
@@ -389,7 +428,8 @@ describe("Films' search and sort, kept in the address for Back to return to", ()
     await settleUntil(() => mounted?.container.querySelector('a[href="/titles/1"]') === null);
     await chooseSort(mounted.container, "Oldest added");
     expect(services.navigation.route()).toEqual({
-      screen: "films",
+      screen: "browse",
+      library: 1,
       sort: "added",
       order: "ascending",
       query: "hearth",
@@ -404,10 +444,15 @@ describe("Films' search and sort, kept in the address for Back to return to", ()
       },
       heard,
     );
-    services.navigation.replace({ screen: "films", sort: "released", query: "hearth" });
+    services.navigation.replace({
+      screen: "browse",
+      library: 1,
+      sort: "released",
+      query: "hearth",
+    });
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<RoutedBrowse kind="film" />, services)}
+        {withServices(<RoutedBrowse />, services)}
       </BackgroundChangesContext>,
     );
     await settleUntil(() => titlesHeard(heard).length >= 1);
@@ -440,7 +485,7 @@ describe("the rail follows a name sort's direction (D366 ยง4)", () => {
     );
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<RoutedBrowse kind="film" />, services)}
+        {withServices(<RoutedBrowse />, services)}
       </BackgroundChangesContext>,
     );
     await settleUntil(() => mounted?.container.querySelector(".alphabet-rail") !== null);

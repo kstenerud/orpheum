@@ -17,6 +17,7 @@ import { page } from "vitest/browser";
 
 import { applyMagnificationHere, chooseMagnification } from "./magnification.ts";
 import {
+  filmsLibrary,
   isDrawn,
   letteredFilms,
   mountApp,
@@ -36,6 +37,7 @@ const fireTvSilk =
 const filmsOnly = {
   "GET /me": viewer,
   "GET /client-settings": {},
+  "GET /libraries": { libraries: [filmsLibrary(1, "Films")] },
   "GET /items": { items: letteredFilms(27) },
 };
 

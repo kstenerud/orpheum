@@ -38,7 +38,7 @@ async function shell(answers: Answers, heard: Heard[], isSignedIn = true): Promi
       <AppShell
         isAdmin={false}
         canHostWatchTogether={false}
-        currentScreen="films"
+        currentScreen="browse"
         onSignOut={() => undefined}
         signedInAs={isSignedIn ? { name: "karl", deviceName: "Laptop" } : undefined}
       >
@@ -78,7 +78,7 @@ describe("Report a problem (D524 §2)", () => {
     const sent = heard.find((each) => each.methodAndPath === "POST /problem-reports");
     expect(sent).toBeDefined();
     expect(bodyField(sent!, "words")).toBe("the film stalls at the start");
-    expect(bodyField(sent!, "page")).toBe("/films");
+    expect(bodyField(sent!, "page")).toBe("/browse?library=1");
     expect(bodyField(sent!, "playback")).toBeUndefined();
     // The device's clock, so the report says how far it is from the core's (proposals-2026-12-02 E3a).
     expect(bodyField(sent!, "deviceNowMs")).toEqual(expect.any(Number));

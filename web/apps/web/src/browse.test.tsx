@@ -1,31 +1,57 @@
+// @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
 import "./i18n.ts";
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { ApiProblem } from "./problem.ts";
-import { BrowseView, watchedPercentOf } from "./browse.tsx";
+import { PosterGrid, watchedPercentOf } from "./browse.tsx";
+import { LibraryBrowse } from "./library-browse.tsx";
 import { itemRoute } from "./router.ts";
 import type { Page } from "./use-pages.ts";
-import type { Resource } from "./use-resource.ts";
+import { mount, refusal, servedBy, settleUntil, type Answer, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import type { Entry } from "./items-pages.ts";
 
-const ignore = (): void => undefined;
-
-function renderBrowseView(loadedEntries: Resource<Page<Entry>>, isLoadingMore = false): string {
+/**
+ * The poster grid a list's page draws a page read so far in (D722: a library's page, the one list),
+ * the entries not yet read each a poster still to come.
+ */
+function renderBrowseView(
+  loaded: { readonly state: "loaded"; readonly value: Page<Entry> },
+  isLoadingMore = false,
+): string {
+  const { items, total } = loaded.value;
   return renderToStaticMarkup(
     withServices(
-      <BrowseView
+      <PosterGrid
         kind="film"
-        loadedEntries={loadedEntries}
+        entries={items}
         isLoadingMore={isLoadingMore}
-        onLoadMore={ignore}
+        toCome={total === undefined ? 0 : total - items.length}
       />,
     ),
   );
+}
+
+/** A films library's page, its list answered by items, once it has settled on what it shows. */
+async function libraryPageAnswering(items: Answer): Promise<Mounted> {
+  const films = { id: 1, name: "Films", kind: "film", metadataSource: "tmdb", isWritable: true };
+  const services = servedBy({
+    "GET /libraries": [200, { libraries: [films] }],
+    "GET /items": items,
+  });
+  const mounted = await mount(
+    withServices(
+      <LibraryBrowse library={1} view={undefined} folder={undefined} sort={undefined} query="" />,
+      services,
+    ),
+  );
+  await settleUntil(
+    () => mounted.container.querySelector(".browse__empty, .status-note, [role=alert]") !== null,
+  );
+  return mounted;
 }
 
 describe("browse", () => {
@@ -60,7 +86,6 @@ describe("browse", () => {
       '<span class="poster-card__name">Metropolis</span><span class="poster-card__detail">1995</span>',
     );
     expect(markup).toContain("No poster");
-    expect(markup).toContain('class="end-of-list"');
     expect(markup).not.toContain("Show more");
     expect(markup).not.toContain("This may be identified incorrectly");
   });
@@ -142,7 +167,7 @@ describe("browse", () => {
   });
 
   it("marks its grid as growing down while its next page loads, so Down stays in it", () => {
-    const loaded: Resource<Page<Entry>> = {
+    const loaded: { readonly state: "loaded"; readonly value: Page<Entry> } = {
       state: "loaded",
       value: {
         nextCursor: "cursor",
@@ -160,26 +185,31 @@ describe("browse", () => {
     expect(renderBrowseView(loaded, true)).toContain('data-focus-grows="down"');
     expect(renderBrowseView(loaded)).not.toContain("data-focus-grows");
   });
+});
 
-  it("says what an empty list means, and a failure's cause", () => {
-    const empty = renderBrowseView({ state: "loaded", value: { nextCursor: "", items: [] } });
-    expect(empty).toContain("Once a library is scanned");
-    expect(empty).not.toContain('class="end-of-list"');
-    expect(
-      renderBrowseView({
-        state: "failed",
-        cause: new ApiProblem({ code: "migrating", message: "the server is migrating" }),
-      }),
-    ).toContain("The server is starting up, or updating. It will answer in a moment.");
+// A library's page, the one list since Films and Series went (D722), says what its list's state is.
+describe("a library's page's list", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("says what an empty list means, and a failure's cause", async () => {
+    mounted = await libraryPageAnswering([200, { items: [] }]);
+    expect(mounted.container.textContent).toContain("Once a library is scanned");
+    expect(mounted.container.querySelector(".end-of-list")).toBeNull();
+    mounted.unmount();
+    mounted = await libraryPageAnswering(refusal(503, "migrating"));
+    expect(mounted.container.textContent).toContain(
+      "The server is starting up, or updating. It will answer in a moment.",
+    );
     expect(itemRoute("series", 4)).toEqual({ screen: "series-page", collectionId: 4 });
   });
 
-  it("says a server down behind its proxy is not answering, and that the list asks again by itself", () => {
-    const shown = renderBrowseView({
-      state: "failed",
-      cause: new ApiProblem({ code: "notAnswering", message: "502" }),
-      willAskAgain: true,
-    });
+  it("says a server down behind its proxy is not answering, and that the list asks again by itself", async () => {
+    mounted = await libraryPageAnswering(refusal(502, "notAnswering"));
+    const shown = mounted.container.textContent;
     expect(shown).toContain("The server is not answering: it may be restarting");
     expect(shown).toContain("This page tries again by itself.");
     expect(shown).not.toContain("Something went wrong");

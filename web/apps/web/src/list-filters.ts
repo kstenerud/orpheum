@@ -52,11 +52,11 @@ type NamedKind = NonNullable<
   NonNullable<paths["/items"]["get"]["parameters"]["query"]>["kind"]
 >[number];
 
-/** What a list shows: one kind's titles, or every kind's for All libraries. */
+/** What a list shows: one kind's titles, or every kind's for a library of a kind this client does not know. */
 export type ListedKind = NamedKind | "all";
 
 /**
- * The kinds a list asks for: its one, or All libraries' each by name, so a kind a later server adds
+ * The kinds a list asks for: its one, or every kind this client knows, each by name, so a kind a later server adds
  * is never shown by a page that does not know it (D432 §1).
  */
 export function kindsQuery(kind: ListedKind): NamedKind[] {

@@ -99,10 +99,11 @@ function crumb(container: HTMLElement, label: string): HTMLAnchorElement | undef
 }
 
 describe("a title's trail (D367 §8)", () => {
-  // plans/info-page-revamp.md §1: one row, "Series > [the series] > S1 > E2", not naming the episode.
+  // plans/info-page-revamp.md §1: one row, "Series > [the series] > S1 > E2", not naming the episode;
+  // its root is the libraries' page when no library is known to name (D722).
   it("shows where an episode is, each part a link, its season the parent, not its name, and no Back", async () => {
     const page = await showAt(fakePlace("/titles/12"), pageAnswers(episode), <Title id={12} />);
-    expect(trailOf(page)).toBe("Series › Long Run › S2 › E1");
+    expect(trailOf(page)).toBe("Libraries › Long Run › S2 › E1");
     expect(crumb(page, "Long Run")?.getAttribute("href")).toBe("/series/5");
     expect(crumb(page, "S2")?.getAttribute("href")).toBe("/series/5?season=2");
     expect(page.querySelector(".back-button")).toBeNull();
@@ -163,8 +164,9 @@ describe("a title's trail (D367 §8)", () => {
       navigation: createNavigation(place),
     };
     shown = await mount(withServices(<Title id={10} />, services));
-    await click(crumb(shown.container, "Films"));
-    expect(place.addresses).toEqual(["/films"]);
+    // No library known to name: Libraries, the libraries' page (D722).
+    await click(crumb(shown.container, "Libraries"));
+    expect(place.addresses).toEqual(["/browse"]);
   });
 
   it("is one link up on a television, one stop for focus", async () => {
@@ -189,22 +191,22 @@ describe("a series' trail", () => {
     expect(place.addresses).toEqual(["/browse?library=7"]);
   });
 
-  it("goes back to Series behind it, the list the person came through", async () => {
-    const place = fakePlace("/series");
+  it("goes back to the library's page behind it, the list the person came through", async () => {
+    const place = fakePlace("/browse?library=7");
     createNavigation(place).go({ screen: "series-page", collectionId: 5 });
     const page = await showAt(place, pageAnswers(series), <Series id={5} />);
-    expect(trailOf(page)).toBe("Series › Long Run");
-    await click(crumb(page, "Series"));
-    expect(place.location.pathname).toBe("/series");
+    expect(trailOf(page)).toBe("Shows › Long Run");
+    await click(crumb(page, "Shows"));
+    expect(`${place.location.pathname}${place.location.search}`).toBe("/browse?library=7");
   });
 
-  it("goes back to Series as the person left it, its genre and sort kept (D470)", async () => {
-    const leftAt = "/series?sort=released&order=ascending&genre=18";
+  it("goes back to the library's page as the person left it, its genre and sort kept (D470)", async () => {
+    const leftAt = "/browse?library=7&sort=released&order=ascending&genre=18";
     const place = fakePlace(leftAt);
     createNavigation(place).go({ screen: "series-page", collectionId: 5 });
     const page = await showAt(place, pageAnswers(series), <Series id={5} />);
-    expect(crumb(page, "Series")?.getAttribute("href")).toBe(leftAt);
-    await click(crumb(page, "Series"));
+    expect(crumb(page, "Shows")?.getAttribute("href")).toBe(leftAt);
+    await click(crumb(page, "Shows"));
     expect(`${place.location.pathname}${place.location.search}`).toBe(leftAt);
   });
 });

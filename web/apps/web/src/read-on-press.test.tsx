@@ -32,7 +32,7 @@ async function shellWithLinks(heard: Heard[]) {
       <AppShell
         isAdmin={false}
         canHostWatchTogether={false}
-        currentScreen="films"
+        currentScreen="browse"
         onSignOut={() => undefined}
         signedInAs={{ name: "partner", deviceName: undefined }}
       >

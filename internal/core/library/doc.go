@@ -479,7 +479,7 @@
 //     the same place and merged. Other videos come newest recorded first, by name, by file name or
 //     newest added first; films and series by name, newest added or newest released, a film by its
 //     release date and a series by its first air date (D349 §4, D366 §1).
-//     TestBrowse_OneLibrarysListAndALibraryNotReached, TestBrowse_ALibraryLeftOutOfFilmsAndSeries,
+//     TestBrowse_OneLibrarysListAndALibraryNotReached,
 //     TestBrowse_OtherVideosInTheirFourOrders (internal/core/api).
 //
 //   - Every sort runs either way, its own way by default, A to Z by a name and newest first by a

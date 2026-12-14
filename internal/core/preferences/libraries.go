@@ -11,25 +11,9 @@ import (
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
-// axisLeftOutLibraries is a person's axis at the user scope: the libraries they leave out of the
-// Films and Series pages, which gather every other library of those kinds (D349 §8).
-const axisLeftOutLibraries = "left_out_libraries"
-
 // axisLeftOutOfHome is a person's axis at the user scope: the libraries they leave out of Home,
 // whose rows draw on every other library they reach (D366 §5).
 const axisLeftOutOfHome = "left_out_of_home"
-
-// LeftOutLibraries are the libraries userID leaves out of Films and Series, in id order; none until
-// they leave one out.
-func (service *Service) LeftOutLibraries(ctx context.Context, userID int64) ([]int64, error) {
-	return service.leftOut(ctx, userID, axisLeftOutLibraries)
-}
-
-// SetLeftOutLibraries keeps the libraries userID leaves out of Films and Series, each once, in id
-// order: a library they do not reach is kept too, and leaves nothing out until it is given them.
-func (service *Service) SetLeftOutLibraries(ctx context.Context, userID int64, libraryIDs []int64) error {
-	return service.setLeftOut(ctx, userID, axisLeftOutLibraries, libraryIDs)
-}
 
 // LeftOutOfHome are the libraries userID leaves out of Home, in id order; none until they leave one
 // out, every library they reach on Home by default (D366 §5).
@@ -37,8 +21,8 @@ func (service *Service) LeftOutOfHome(ctx context.Context, userID int64) ([]int6
 	return service.leftOut(ctx, userID, axisLeftOutOfHome)
 }
 
-// SetLeftOutOfHome keeps the libraries userID leaves out of Home, as SetLeftOutLibraries keeps
-// those left out of Films and Series.
+// SetLeftOutOfHome keeps the libraries userID leaves out of Home, each once, in id order: a library
+// they do not reach is kept too, and leaves nothing out of Home until it is given them.
 func (service *Service) SetLeftOutOfHome(ctx context.Context, userID int64, libraryIDs []int64) error {
 	return service.setLeftOut(ctx, userID, axisLeftOutOfHome, libraryIDs)
 }

@@ -56,7 +56,23 @@ export function SeriesIcon(props: { readonly className: string }): JSX.Element {
   );
 }
 
-/** Libraries: books on a shelf, one leaning. */
+/**
+ * Other videos, an other library's (D722): a video camera, its lens a ring on its body and its
+ * hood to the right.
+ */
+export function OtherVideosIcon(props: { readonly className: string }): JSX.Element {
+  return (
+    <Icon className={props.className}>
+      <path
+        fillRule="evenodd"
+        d="M4 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0z"
+      />
+      <path d="M17 10.4l4.2-2.8a.5.5 0 0 1 .8.4v8a.5.5 0 0 1-.8.4L17 13.6z" />
+    </Icon>
+  );
+}
+
+/** Libraries: books on a shelf, one leaning; a library of a kind not known here too (library-kind.tsx). */
 export function LibrariesIcon(props: { readonly className: string }): JSX.Element {
   return (
     <Icon className={props.className}>

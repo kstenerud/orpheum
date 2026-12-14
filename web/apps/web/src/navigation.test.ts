@@ -67,8 +67,8 @@ describe("createNavigation", () => {
     expect(navigation.route()).toEqual({ screen: "title", itemId: 4 });
     navigation.go({ screen: "browse", query: "metro" });
     expect(place.location.search).toBe("?query=metro");
-    place.back("/series");
-    expect(heard).toEqual(["browse", "series"]);
+    place.back("/browse?library=2");
+    expect(heard).toEqual(["browse", "browse"]);
   });
 
   it("reads the origin and fragment, and replaces the current address in the history", () => {
@@ -76,9 +76,9 @@ describe("createNavigation", () => {
     const navigation = createNavigation(place);
     expect(navigation.origin()).toBe(testOrigin);
     expect(navigation.fragment()).toBe("abc_DEF-123");
-    navigation.replace({ screen: "films" });
-    expect(place.addresses).toEqual(["/films"]);
-    expect(navigation.route()).toEqual({ screen: "films" });
+    navigation.replace({ screen: "browse", library: 1 });
+    expect(place.addresses).toEqual(["/browse?library=1"]);
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
     expect(navigation.fragment()).toBe("");
   });
 });
@@ -90,36 +90,36 @@ describe("navigation's back", () => {
     navigation.back({ screen: "series-page", collectionId: 5, season: 2 });
     expect(place.addresses).toEqual(["/series/5?season=2"]);
     navigation.go({ screen: "title", itemId: 13 });
-    navigation.back({ screen: "films" });
+    navigation.back({ screen: "browse", library: 1 });
     expect(navigation.route()).toEqual({ screen: "series-page", collectionId: 5, season: 2 });
     // Up again never returns to the page it went up from.
     navigation.back({ screen: "series-page", collectionId: 5 });
-    navigation.back({ screen: "series" });
-    expect(navigation.route()).toEqual({ screen: "series" });
+    navigation.back({ screen: "browse", library: 2 });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 2 });
   });
 
   it("knows an entry this app wrote after the page is loaded again", () => {
-    const place = fakePlace("/films");
+    const place = fakePlace("/browse?library=1");
     createNavigation(place).go({ screen: "title", itemId: 10 });
     const reloaded = createNavigation(place);
-    reloaded.back({ screen: "series" });
-    expect(reloaded.route()).toEqual({ screen: "films" });
+    reloaded.back({ screen: "browse", library: 2 });
+    expect(reloaded.route()).toEqual({ screen: "browse", library: 1 });
   });
 });
 
 describe("navigation's notes on history entries", () => {
   it("goes nowhere back with no up where the entry before is not this app's, as a remote's Back on a page with no Back of its own", () => {
-    const place = fakePlace("/films");
+    const place = fakePlace("/browse?library=1");
     const navigation = createNavigation(place);
     expect(navigation.back()).toBe(false);
-    expect(place.addresses).toEqual(["/films"]);
+    expect(place.addresses).toEqual(["/browse?library=1"]);
     navigation.go({ screen: "browse", query: "" });
     expect(navigation.back()).toBe(true);
-    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
   });
 
   it("keeps a note with the entry left, written just before go leaves it, and reads it back on returning", () => {
-    const place = fakePlace("/films");
+    const place = fakePlace("/browse?library=1");
     const navigation = createNavigation(place);
     navigation.beforeLeaving(() => {
       navigation.noteOnEntry({ href: `/left-from${place.location.pathname}`, ordinal: 0 });
@@ -127,11 +127,11 @@ describe("navigation's notes on history entries", () => {
     navigation.go({ screen: "title", itemId: 4 });
     expect(navigation.entryNote()).toBeUndefined();
     navigation.back();
-    expect(navigation.route()).toEqual({ screen: "films" });
-    expect(navigation.entryNote()).toEqual({ href: "/left-from/films", ordinal: 0 });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
+    expect(navigation.entryNote()).toEqual({ href: "/left-from/browse", ordinal: 0 });
     // The note rides beside what the entry already kept: it is still this app's.
-    expect(navigation.back({ screen: "series" })).toBe(true);
-    expect(navigation.route()).toEqual({ screen: "series" });
+    expect(navigation.back({ screen: "browse", library: 2 })).toBe(true);
+    expect(navigation.route()).toEqual({ screen: "browse", library: 2 });
   });
 });
 
@@ -248,16 +248,16 @@ describe("an entry held over the page while something is open over it", () => {
   it("is the same address, which the browser's Back steps off, telling the hold, the page staying", () => {
     const place = fakePlace("/");
     const navigation = createNavigation(place, false);
-    navigation.go({ screen: "films" });
+    navigation.go({ screen: "browse", library: 1 });
     let closed = 0;
     navigation.holdBack(() => {
       closed += 1;
     });
-    expect(place.addresses).toEqual(["/", "/films", "/films"]);
+    expect(place.addresses).toEqual(["/", "/browse?library=1", "/browse?library=1"]);
     expect(navigation.behind()).toEqual([{ screen: "home" }]);
     place.history.back();
     expect(closed).toBe(1);
-    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
     place.history.back();
     expect(closed).toBe(1);
     expect(navigation.route()).toEqual({ screen: "home" });
@@ -266,7 +266,7 @@ describe("an entry held over the page while something is open over it", () => {
   it("is taken away again when released, the page not moving, and stepped straight back off by Forward", () => {
     const place = fakePlace("/");
     const navigation = createNavigation(place, false);
-    navigation.go({ screen: "films" });
+    navigation.go({ screen: "browse", library: 1 });
     const heard: string[] = [];
     navigation.subscribe(() => heard.push(routeHref(navigation.route())));
     let closed = 0;
@@ -275,27 +275,27 @@ describe("an entry held over the page while something is open over it", () => {
     });
     release();
     expect(closed).toBe(0);
-    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
     expect(navigation.back()).toBe(true);
     expect(navigation.route()).toEqual({ screen: "home" });
     place.history.go(1);
-    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
     place.history.go(1);
-    expect(navigation.route()).toEqual({ screen: "films" });
-    expect(heard.every((href) => href === "/films" || href === "/")).toBe(true);
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
+    expect(heard.every((href) => href === "/browse?library=1" || href === "/")).toBe(true);
   });
 
   it("is stepped off by the page's own Back first, as a remote's Back key goes", () => {
     const place = fakePlace("/");
     const navigation = createNavigation(place, false);
-    navigation.go({ screen: "films" });
+    navigation.go({ screen: "browse", library: 1 });
     let closed = 0;
     navigation.holdBack(() => {
       closed += 1;
     });
     expect(navigation.back()).toBe(true);
     expect(closed).toBe(1);
-    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
   });
 
   it("is gone before a go, whose entry is then the only one added, where the browser's steps come later", () => {
@@ -347,10 +347,10 @@ describe("an entry held over the page while something is open over it", () => {
 
   it("is stepped off when the page is opened again on it, as by a reload with a list open", () => {
     const place = fakePlace("/");
-    createNavigation(place, false).go({ screen: "films" });
+    createNavigation(place, false).go({ screen: "browse", library: 1 });
     createNavigation(place, false).holdBack(() => undefined);
     const reloaded = createNavigation(place, false);
-    expect(reloaded.route()).toEqual({ screen: "films" });
+    expect(reloaded.route()).toEqual({ screen: "browse", library: 1 });
     expect(reloaded.back()).toBe(true);
     expect(reloaded.route()).toEqual({ screen: "home" });
   });
@@ -362,7 +362,7 @@ describe("the person's own steps through the history", () => {
   it("are told, never the app's own step off a held entry, a go waiting on it, or Up's", () => {
     const later = steppingLater(fakePlace("/"));
     const navigation = createNavigation(later.place, false);
-    navigation.go({ screen: "films" });
+    navigation.go({ screen: "browse", library: 1 });
     navigation.go({ screen: "title", itemId: 12 });
     let steps = 0;
     navigation.onPersonsStep(() => {
@@ -371,9 +371,9 @@ describe("the person's own steps through the history", () => {
     navigation.holdBack(() => undefined)();
     navigation.go({ screen: "play", fileId: 3, start: resumes });
     later.settle();
-    navigation.up({ screen: "films" }, (route) => route.screen === "films");
+    navigation.up({ screen: "browse", library: 1 }, (route) => route.screen === "browse");
     later.settle();
-    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
     expect(steps).toBe(0);
     navigation.back();
     later.settle();
@@ -386,19 +386,19 @@ describe("the person's own steps through the history", () => {
     const navigation = createNavigation(place, false);
     navigation.go({ screen: "title", itemId: 12 });
     expect(navigation.leftGoingUp()).toBeUndefined();
-    navigation.up({ screen: "films" }, (route) => route.screen === "films");
-    expect(navigation.route()).toEqual({ screen: "films" });
+    navigation.up({ screen: "browse", library: 1 }, (route) => route.screen === "browse");
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
     expect(navigation.leftGoingUp()).toBe("/titles/12");
     navigation.go({ screen: "title", itemId: 13 });
-    navigation.up({ screen: "films" }, (route) => route.screen === "films");
-    expect(navigation.route()).toEqual({ screen: "films" });
+    navigation.up({ screen: "browse", library: 1 }, (route) => route.screen === "browse");
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
     expect(navigation.leftGoingUp()).toBe("/titles/12");
   });
 
   it("are not told for a Back that only closed what was open over the page", () => {
     const place = fakePlace("/");
     const navigation = createNavigation(place, false);
-    navigation.go({ screen: "films" });
+    navigation.go({ screen: "browse", library: 1 });
     let steps = 0;
     const stop = navigation.onPersonsStep(() => {
       steps += 1;

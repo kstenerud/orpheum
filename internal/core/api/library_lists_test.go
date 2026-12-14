@@ -11,6 +11,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
+	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
@@ -245,33 +246,41 @@ func TestBrowse_AFolderComesInPages(t *testing.T) {
 	}
 }
 
-// A library a person leaves out is gone from their Films and Series, and still on its own (D349 §8).
-func TestBrowse_ALibraryLeftOutOfFilmsAndSeries(t *testing.T) {
+// The libraries a person left out of Films and Series, a row kept from before D722 took those pages
+// and the choice away, leave nothing out of a list: every library they reach is in it, and the
+// choice is neither read back nor taken.
+func TestBrowse_LibrariesLeftOutOfFilmsAndSeriesBeforeD722LeaveNothingOut(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	harness.shelve(t)
 	harness.shelveOtherVideos(t)
-	if put := harness.do(t, http.MethodPut, "/me/preferences", admin,
-		map[string]any{"leftOutLibraryIds": []int64{1}}); put.status != http.StatusNoContent {
-		t.Fatalf("PUT /me/preferences = %d %s", put.status, put.body)
-	}
-	if mine := harness.do(t, http.MethodGet, "/me/preferences", admin, nil); !strings.Contains(mine.body,
-		`"leftOutLibraryIds":[1]`) {
-		t.Errorf("GET /me/preferences = %s; want library 1 left out", mine.body)
+	if err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
+		return queries.SetPreference(t.Context(), sqlcgen.SetPreferenceParams{
+			UserID: 1, Scope: "user", ScopeID: 0, Axis: "left_out_libraries", ValueJSON: "[1]", SetAt: 1,
+		})
+	}); err != nil {
+		t.Fatal(err)
 	}
 	for path, want := range map[string]string{
-		"/items?kind=film&sort=name&limit=5":              "[]",
-		"/items?kind=series&sort=added&limit=5":           "[]",
-		"/items?kind=film&sort=name&limit=5&library=1":    "[Metropolis]",
-		"/items?kind=film,series,other&sort=name&limit=2": "[Beach day Brass Arena]",
+		"/items?kind=film&sort=name&limit=5":    "[Metropolis]",
+		"/items?kind=series&sort=added&limit=5": "[Brass Arena]",
 	} {
 		if names, _ := harness.titleNames(t, path, admin); fmt.Sprint(names) != want {
-			t.Errorf("%s = %v; want %s", path, names, want)
+			t.Errorf("%s with library 1 stored as left out = %v; want %s", path, names, want)
 		}
 	}
-	if got := harness.railLetters(t, "/items?kind=film&sort=name", admin); got != "[]" {
-		t.Errorf("the films' letters with their one library left out = %s; want none", got)
+	if got := harness.railLetters(t, "/items?kind=film&sort=name", admin); got != "[M]" {
+		t.Errorf("the films' letters with library 1 stored as left out = %s; want [M]", got)
+	}
+	if mine := harness.do(t, http.MethodGet, "/me/preferences", admin, nil); mine.status != http.StatusOK ||
+		strings.Contains(mine.body, "leftOutLibraryIds") {
+		t.Errorf("GET /me/preferences = %d %s; want no leftOutLibraryIds", mine.status, mine.body)
+	}
+	if put := harness.do(t, http.MethodPut, "/me/preferences", admin,
+		map[string]any{"leftOutLibraryIds": []int64{1}}); put.status == http.StatusNoContent {
+		t.Errorf("PUT /me/preferences with leftOutLibraryIds = %d; want it refused, a field it no longer has",
+			put.status)
 	}
 }
 

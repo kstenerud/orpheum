@@ -156,7 +156,7 @@ describe("a sign-out with a question held over the page (the owner's Fire TV, 20
       },
     };
     const navigation = createNavigation(counted, false);
-    navigation.go({ screen: "films" });
+    navigation.go({ screen: "browse", library: 1 });
     let closed = 0;
     const release = navigation.holdBack(() => {
       closed += 1;
@@ -175,7 +175,7 @@ describe("a sign-out with a question held over the page (the owner's Fire TV, 20
     later.settle();
     expect(steps).toBe(stepsAtSignOut);
     expect(closed).toBe(0);
-    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
   });
 
   it("signs out because the server said so in the same way, with its reason", () => {

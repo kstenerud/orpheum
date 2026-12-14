@@ -2,7 +2,6 @@
 
 import { describe, expect, it } from "vitest";
 
-import { listStateOf } from "./browse.tsx";
 import { i18n } from "./i18n.ts";
 import {
   clearedCriteria,
@@ -85,27 +84,5 @@ describe("a list's criteria's key", () => {
     expect(criteriaKey({ ...byName, query: " metro  " })).toBe(
       criteriaKey({ ...byName, query: "metro" }),
     );
-  });
-});
-
-// The owner, 2026-11-04: every criterion adds to the others, the search too, all in the address.
-describe("a list's criteria in the address (listStateOf)", () => {
-  it("holds each criterion set, together, the text trimmed", () => {
-    expect(listStateOf(everything)).toEqual({
-      sort: "added",
-      order: "ascending",
-      query: "metro",
-      genre: 3,
-      decade: 1990,
-      isUnwatchedOnly: true,
-    });
-  });
-
-  it("leaves out each at the list's own: by name, its own way, no text, no chip", () => {
-    expect(listStateOf(byName)).toEqual({});
-    expect(listStateOf({ ...byName, query: "  " })).toEqual({});
-    expect(listStateOf({ ...byName, choice: { sort: "name", order: "descending" } })).toEqual({
-      order: "descending",
-    });
   });
 });

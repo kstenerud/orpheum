@@ -41,9 +41,6 @@ export function parentOf(upward: Upward): Crumb | undefined {
   return upward.crumbs.at(-1);
 }
 
-/** What a page's library holds it as: a film, a series, or an other library's video. */
-export type Listed = "film" | "series" | "other";
-
 /** What a page's crumbs are named and found by. */
 export interface LibraryContext {
   readonly t: TFunction;
@@ -52,46 +49,29 @@ export interface LibraryContext {
 }
 
 /**
- * Whether route is a list that holds what listed and libraries say: Films for a film, Series for a
- * series, All libraries, or the page of one of the libraries listing it (any library where those
- * are not known), at any folder, sort or search.
+ * Whether route is the page of one of the libraries listing what the page shows (any library where
+ * those are not known), at any folder, sort or search: a library's page is the one list (D722).
  */
-function isListOf(listed: Listed, libraries: readonly LibraryName[] | undefined) {
+function isListOf(libraries: readonly LibraryName[] | undefined) {
   return (route: Route): boolean => {
-    if (route.screen === "films") {
-      return listed === "film";
-    }
-    if (route.screen === "series") {
-      return listed === "series";
-    }
     if (route.screen !== "browse" || route.library === undefined) {
       return false;
     }
     const { library } = route;
-    return (
-      library === "all" ||
-      libraries === undefined ||
-      libraries.some((listing) => listing.id === library)
-    );
+    return libraries === undefined || libraries.some((listing) => listing.id === library);
   };
 }
 
 /**
- * A list's name: Films, Series, Libraries, or the library's own, one name for each wherever it is
- * shown (ui-audit-2026-11-04.md Q7): every library together is the Libraries page.
+ * A list's name: the library's own, or Libraries for the page before it has chosen one, one name for
+ * each wherever it is shown (ui-audit-2026-11-04.md Q7).
  */
 function listLabel(
   route: Route,
   libraries: readonly LibraryName[] | undefined,
   t: TFunction,
 ): string {
-  if (route.screen === "films") {
-    return t("nav.films");
-  }
-  if (route.screen === "series") {
-    return t("nav.series");
-  }
-  if (route.screen !== "browse" || route.library === undefined || route.library === "all") {
+  if (route.screen !== "browse" || route.library === undefined) {
     return t("browse.libraries");
   }
   const id = route.library;
@@ -99,16 +79,15 @@ function listLabel(
 }
 
 /**
- * The library a page goes up to (D367 §3): the nearest list behind that holds it, as the person
- * came through it; else the first of the libraries listing it, by name, as the server lists them;
- * else Films or Series, or the Libraries page for an other video.
+ * The library a page goes up to (D367 §3): the nearest library's page behind that holds it, as the
+ * person came through it; else the first of the libraries listing it, by name, as the server lists
+ * them; else the library's page with none chosen, which opens the first the person reaches (D722).
  */
 export function libraryCrumb(
-  listed: Listed,
   libraries: readonly LibraryName[] | undefined,
   context: LibraryContext,
 ): Crumb {
-  const isIt = isListOf(listed, libraries);
+  const isIt = isListOf(libraries);
   const behind = context.behind.findLast(isIt);
   if (behind !== undefined) {
     return { label: listLabel(behind, libraries, context.t), to: behind, isIt };
@@ -117,20 +96,7 @@ export function libraryCrumb(
   if (first !== undefined) {
     return { label: first.name, to: { screen: "browse", library: first.id }, isIt };
   }
-  const top = topListOf(listed);
-  return { label: listLabel(top, libraries, context.t), to: top, isIt };
-}
-
-/** The list that gathers what listed says, from every library: Films, Series, or the Libraries page. */
-function topListOf(listed: Listed): Route {
-  switch (listed) {
-    case "film":
-      return { screen: "films" };
-    case "series":
-      return { screen: "series" };
-    case "other":
-      return { screen: "browse" };
-  }
+  return { label: context.t("browse.libraries"), to: { screen: "browse" }, isIt };
 }
 
 /** The crumb of a series' page, shown at a season, the one an episode is in. */
@@ -200,10 +166,7 @@ export function episodePageUpward(
   context: LibraryContext,
 ): Upward {
   const { t } = context;
-  const above = [
-    libraryCrumb("series", libraries, context),
-    seriesCrumb(place.seriesId, place.seriesName),
-  ];
+  const above = [libraryCrumb(libraries, context), seriesCrumb(place.seriesId, place.seriesName)];
   const ordering = place.ordering;
   if (ordering === undefined) {
     const season = place.seasonNumber;
@@ -238,7 +201,7 @@ export function episodeCrumbs(
   context: LibraryContext,
 ): Crumb[] {
   return [
-    libraryCrumb("series", libraries, context),
+    libraryCrumb(libraries, context),
     seriesCrumb(place.seriesId, place.seriesName, seasonOfEpisode(place)),
   ];
 }

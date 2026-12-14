@@ -188,7 +188,7 @@ test(
 
       // The remote is found again from any page by the tray's sign, which goes to it, on the film's
       // page (D364 §8, D384 §2).
-      await sender.goto(new URL("/films", sender.url()).href);
+      await sender.goto(new URL("/browse?library=1", sender.url()).href);
       await castSign(sender).click();
       await expect(castRemote(sender)).toBeVisible({ timeout: 10_000 });
       // The remote has joined its session again, which says how the receiver plays: "On: ‹device›"

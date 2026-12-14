@@ -140,13 +140,13 @@ func TestMe_CarriesThePersonsOwnChoices(t *testing.T) {
 	admin := harness.createAdminAndSignIn(t)
 	harness.shelve(t)
 	if put := harness.do(t, http.MethodPut, "/me/preferences", admin, map[string]any{
-		"leftOutLibraryIds": []int64{1}, "leftOutOfHomeLibraryIds": []int64{1}, "isAutoplayOn": true,
+		"leftOutOfHomeLibraryIds": []int64{1}, "isAutoplayOn": true,
 	}); put.status != http.StatusNoContent {
 		t.Fatalf("PUT /me/preferences = %d %s", put.status, put.body)
 	}
 	var mine api.MyPreferencesBody
 	harness.readJSON(t, "/me/preferences", admin, &mine)
-	if !mine.IsAutoplayOn || len(mine.LeftOutLibraryIDs) != 1 || len(mine.LeftOutOfHomeLibraryIDs) != 1 {
+	if !mine.IsAutoplayOn || len(mine.LeftOutOfHomeLibraryIDs) != 1 {
 		t.Fatalf("GET /me/preferences = %+v; want what was put", mine)
 	}
 	for _, path := range []string{"/me", "/me?shell=true"} {

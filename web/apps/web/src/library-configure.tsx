@@ -3,7 +3,6 @@
 import "./library-configure.css";
 
 import type { components } from "@orpheum/sdk";
-import type { TFunction } from "i18next";
 import { use, useCallback, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -22,10 +21,9 @@ type LibraryBody = components["schemas"]["LibraryBody"];
 /**
  * A library's Configure, on its own list of the Libraries page, for everyone (the owner, 2026-10-27):
  * a button opening a dialog of the person's own choices for it, kept on their account, the one place
- * they are made. Show in Films, or in Series (D349 §8, the owner: *"The user can exclude a library from
- * that aggregated view"*), a library of films or of series alone: on, Films or Series gathers it; off, its
- * titles show only on the Libraries page. Show on Home (D366 §5, *"It's a choice each person makes"*):
- * on, Home's rows draw from it; off, it adds nothing to Home. An admin's has Manage this library too,
+ * they are made. Show on Home (D366 §5, *"It's a choice each person makes"*):
+ * on, Home's rows draw from it; off, it adds nothing to Home. It has no Show in Films or in Series:
+ * those pages are gone (D722). An admin's has Manage this library too,
  * leading to the library's own page, its folders and scans (the owner, 2026-11-08: "'manage this
  * library' should be an option via the gear icon in the library page"); no one else sees it. Escape
  * or a remote's Back closes it. This device's magnification is set here too, as in the gear of every
@@ -85,61 +83,24 @@ function ManageThisLibrary(props: { readonly libraryId: number }): JSX.Element |
 function LibraryChoices(props: { readonly library: LibraryBody }): JSX.Element | null {
   const { t } = useTranslation();
   const { library } = props;
-  const { isShownIn, setShown, refusal } = useLibraryShownChoice(library.id);
-  if (isShownIn === undefined) {
+  const { isShownOnHome, setShownOnHome, refusal } = useLibraryShownChoice(library.id);
+  if (isShownOnHome === undefined) {
     return null;
   }
   const problem = refusal === undefined ? undefined : problemText(t, refusal);
-  const gathered = gatheredWords(t, library.kind);
   return (
     <>
       <h2>{library.name}</h2>
-      {gathered === undefined ? null : (
-        <Choice
-          label={gathered.label}
-          text={gathered.text}
-          isOn={isShownIn("leftOutLibraryIds")}
-          onChange={(isOn) => {
-            setShown("leftOutLibraryIds", isOn);
-          }}
-        />
-      )}
       <Choice
         label={t("libraryConfigure.showOnHome")}
         text={t("libraryConfigure.showOnHomeText")}
-        isOn={isShownIn("leftOutOfHomeLibraryIds")}
-        onChange={(isOn) => {
-          setShown("leftOutOfHomeLibraryIds", isOn);
-        }}
+        isOn={isShownOnHome}
+        onChange={setShownOnHome}
       />
       <p>{t("libraryConfigure.yoursAlone")}</p>
       {problem === undefined ? null : <output>{problem}</output>}
     </>
   );
-}
-
-/**
- * What Films and Series gather of a library of kind, and the choice's words: its films, or its
- * series; nothing of an other library's, which neither gathers.
- */
-function gatheredWords(
-  t: TFunction,
-  kind: LibraryBody["kind"],
-): { readonly label: string; readonly text: string } | undefined {
-  switch (kind) {
-    case "film":
-      return {
-        label: t("libraryConfigure.showInFilms"),
-        text: t("libraryConfigure.showInFilmsText"),
-      };
-    case "series":
-      return {
-        label: t("libraryConfigure.showInSeries"),
-        text: t("libraryConfigure.showInSeriesText"),
-      };
-    case "other":
-      return undefined;
-  }
 }
 
 /** One of the dialog's choices: a checkbox, checked while on, and what it does. */

@@ -331,7 +331,9 @@ describe("home (the owner, 2026-10-25)", () => {
     written.mockRestore();
   });
 
-  it("leads each newest row's See all to its list, newest added first (the owner, 2026-11-04)", async () => {
+  // The owner, 2026-12-14 (D722): no See all, the rows gathering from every library and no one
+  // library's page being all of them.
+  it("gives the newest rows' headings no link", async () => {
     const services = servedBy(
       {
         "GET /home": [
@@ -356,21 +358,31 @@ describe("home (the owner, 2026-10-25)", () => {
       [],
       "token",
     );
-    mounted = await mount(withServices(<Home />, services));
-    const seeAll = [...mounted.container.querySelectorAll("a")].filter(
-      (link) => link.textContent === "See all",
+    mounted = await mount(
+      withServices(
+        <LibrariesReachedContext
+          value={{ libraries: { state: "loaded", value: [] }, readAgain: () => undefined }}
+        >
+          <Home />
+        </LibrariesReachedContext>,
+        services,
+      ),
     );
+    await settleUntil(() => mounted?.container.querySelector("#home-newest-series") !== null);
+    const rows = ["home-newest-film", "home-newest-series"].map((id) =>
+      mounted?.container.querySelector(`#${id}`)?.closest("section"),
+    );
+    expect(rows.map((row) => row?.querySelector("h2")?.textContent)).toEqual([
+      "New films",
+      "New series",
+    ]);
+    // A link only on a poster, in the row's list; none at its heading.
     expect(
-      seeAll.map((link) => [link.getAttribute("aria-label"), link.getAttribute("href")]),
-    ).toEqual([
-      ["See all films, newest first", "/films?sort=added"],
-      ["See all series, newest first", "/series?sort=added"],
-    ]);
-    // Each in its own row's heading, none in Continue Watching's.
-    expect(seeAll.map((link) => link.closest("section")?.getAttribute("aria-labelledby"))).toEqual([
-      "home-newest-film",
-      "home-newest-series",
-    ]);
+      rows.map((row) =>
+        [...(row?.querySelectorAll("a") ?? [])].filter((link) => link.closest("ul") === null),
+      ),
+    ).toEqual([[], []]);
+    expect(mounted.container.textContent).not.toContain("See all");
   });
 
   it("leaves out a row with nothing in it", async () => {

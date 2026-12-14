@@ -51,7 +51,6 @@ function signedIn(subtitleStyle?: "automatic" | "simple" | "full"): Me {
       isLevellingOn: true,
       isAutoplayOn: true,
       soundRange: "full",
-      leftOutLibraryIds: [],
       leftOutOfHomeLibraryIds: [],
       ...(subtitleStyle === undefined ? {} : { subtitleStyle }),
     },

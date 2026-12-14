@@ -13,7 +13,7 @@ import type { Resource } from "./use-resource.ts";
 
 /** What the page shows, read from its route (app.tsx), with what changed when a person chooses. */
 export interface BrowseState {
-  readonly library: number | "all" | undefined;
+  readonly library: number | undefined;
   readonly view: "folders" | undefined;
   readonly folder: string | undefined;
   readonly sort: LibrarySort | undefined;

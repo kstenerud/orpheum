@@ -20,8 +20,6 @@ import { LaterScreen, ScreenCodeCatch } from "./screen-load.tsx";
  */
 const keptScreens: ReadonlySet<Route["screen"]> = new Set<Route["screen"]>([
   "home",
-  "films",
-  "series",
   "title",
   "browse",
   "person",

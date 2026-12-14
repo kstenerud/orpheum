@@ -169,7 +169,7 @@ export function walkAnswer(answers: WalkAnswers, request: Request): { body: unkn
  */
 export function walkServices(
   answers: WalkAnswers,
-  path = "/films",
+  path = "/browse?library=1",
   heard: string[] = [],
 ): Services {
   return testServices("token", path, async (request) => {
@@ -248,15 +248,15 @@ export async function mountApp(services: Services): Promise<Walking> {
 
 /**
  * Mounts the whole client over services as mountApp does, with its page opened after the app's
- * opening, as a pointer's press on a link to it opens it: the app opened on Home (on Films where the
- * page is Home's), then the page, which arrives on its own arrival as every page opened after the
+ * opening, as a pointer's press on a link to it opens it: the app opened on Home (on library 1's
+ * page where the page is Home's), then the page, which arrives on its own arrival as every page opened after the
  * opening does. As the app opens, before any press, focus goes to the top bar's Home mark instead
  * (focus-navigation.ts openingArrivalIn), so a walk of what a page does from its arrival opens it so.
  * Back from the page goes to the page the app opened on.
  */
 export async function mountAfterTheOpening(services: Services): Promise<Walking> {
   const opened = services.navigation.route();
-  services.navigation.replace(routeOfHref(opened.screen === "home" ? "/films" : "/"));
+  services.navigation.replace(routeOfHref(opened.screen === "home" ? "/browse?library=1" : "/"));
   const walking = await mountApp(services);
   services.navigation.go(opened);
   return walking;
@@ -475,8 +475,6 @@ export const anAdmin: WalkAnswers = {
 /** The pages walked, each at its address, signed in as an admin: the library's first, */
 export const libraryPages: readonly string[] = [
   "/",
-  "/films",
-  "/series",
   "/browse?library=1",
   "/titles/103",
   "/series/20?season=1",
@@ -576,12 +574,16 @@ export const screens = [
   { name: "a desktop's window", width: 1280, height: 800 },
 ] as const;
 
-/** The server's answers every signed-in page reads. */
+/**
+ * The server's answers every signed-in page reads: a person given one films library, 1, its page the
+ * list a walk opens (D722: a library's page is the one list).
+ */
 export const signedIn: WalkAnswers = {
   "GET /me": viewer,
   "GET /client-settings": {},
   "GET /home": { continueWatching: [] },
   "GET /items": { items: films(6), nextCursor: "" },
+  "GET /libraries": { libraries: [filmsLibrary(1, "Films")] },
 };
 
 /** A series of two seasons in two orderings, its next episode the second. */
@@ -603,7 +605,7 @@ export const glassTide: Readonly<Record<string, unknown>> = {
 };
 
 /** A films library, as GET /libraries lists it. */
-function filmsLibrary(id: number, name: string): Record<string, unknown> {
+export function filmsLibrary(id: number, name: string): Record<string, unknown> {
   return {
     id,
     name,

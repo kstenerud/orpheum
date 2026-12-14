@@ -3,8 +3,8 @@
 
 /**
  * A title's genres on its page (b2.md Phase A): a film's and a series' page show them under the
- * name, among its facts, in the order the server sends, each opening Films or Series filtered by it
- * as the list pop-up's own genre chip does; an episode's page and a title with none show no line.
+ * name, among its facts, in the order the server sends, each opening the title's library filtered by
+ * it as the list pop-up's own genre chip does (D722); an episode's page and a title with none show no line.
  */
 
 import "./i18n.ts";
@@ -33,6 +33,7 @@ const ungenredFilm: TitleDetail = {
   art: {},
   versions: null,
   extras: null,
+  libraries: [{ id: 3, name: "Films" }],
 };
 
 const metropolis: TitleDetail = { ...ungenredFilm, genres: crimeThenDrama };
@@ -45,6 +46,7 @@ const ungenredSeries: SeriesDetail = {
   year: 2019,
   art: {},
   seasons: [{ seasonNumber: 1, episodeCount: 1 }],
+  libraries: [{ id: 4, name: "Shows" }],
 };
 
 const glassTide: SeriesDetail = { ...ungenredSeries, genres: crimeThenDrama };
@@ -63,29 +65,29 @@ describe("a title's genres", () => {
     mounted = undefined;
   });
 
-  it("shows a film's genres in the server's order, and one opens Films filtered by it", async () => {
+  it("shows a film's genres in the server's order, and one opens its library filtered by it", async () => {
     const services = testServices(undefined, "/titles/10");
     mounted = await mount(withServices(<TitleView title={metropolis} />, services));
     expect(genresIn(mounted.container)).toEqual([
-      `Crime|${routeHref({ screen: "films", genre: 80 })}`,
-      `Drama|${routeHref({ screen: "films", genre: 18 })}`,
+      `Crime|${routeHref({ screen: "browse", library: 3, genre: 80 })}`,
+      `Drama|${routeHref({ screen: "browse", library: 3, genre: 18 })}`,
     ]);
     expect(mounted.container.querySelector(".title-head__genres")?.textContent).toBe(
       "Crime, Drama",
     );
     await click(mounted.container.querySelectorAll(".title-head__genres a")[1]);
-    expect(services.navigation.route()).toEqual({ screen: "films", genre: 18 });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 3, genre: 18 });
   });
 
-  it("shows a series' genres in the server's order, and one opens Series filtered by it", async () => {
+  it("shows a series' genres in the server's order, and one opens its library filtered by it", async () => {
     const services = testServices(undefined, "/series/20");
     mounted = await mount(withServices(<SeriesView series={glassTide} />, services));
     expect(genresIn(mounted.container)).toEqual([
-      `Crime|${routeHref({ screen: "series", genre: 80 })}`,
-      `Drama|${routeHref({ screen: "series", genre: 18 })}`,
+      `Crime|${routeHref({ screen: "browse", library: 4, genre: 80 })}`,
+      `Drama|${routeHref({ screen: "browse", library: 4, genre: 18 })}`,
     ]);
     await click(mounted.container.querySelector(".title-head__genres a"));
-    expect(services.navigation.route()).toEqual({ screen: "series", genre: 80 });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 4, genre: 80 });
   });
 
   it("shows no genre line, nor a separator, for a film or a series with none", async () => {

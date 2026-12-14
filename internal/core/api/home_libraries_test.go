@@ -52,8 +52,8 @@ func (harness testHarness) leaveOut(t *testing.T, token, preference string, libr
 }
 
 // Each person chooses which libraries fill their Home: a library left out adds nothing to any of
-// its rows (GET /home's, D476 §6) and stays in Films and Series; an item two libraries reach is on
-// Home while either is left in; the choice is apart from Films and Series' (D366 §5).
+// its rows (GET /home's, D476 §6) and stays in the lists of GET /items; an item two libraries reach
+// is on Home while either is left in (D366 §5).
 func TestHome_ALibraryLeftOutOfHomeAddsNothingToItsRows(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -71,8 +71,8 @@ func TestHome_ALibraryLeftOutOfHomeAddsNothingToItsRows(t *testing.T) {
 
 	harness.leaveOut(t, admin, "leftOutOfHomeLibraryIds", 1)
 	if mine := harness.do(t, http.MethodGet, "/me/preferences", admin, nil); !strings.Contains(mine.body,
-		`"leftOutOfHomeLibraryIds":[1]`) || !strings.Contains(mine.body, `"leftOutLibraryIds":[]`) {
-		t.Errorf("GET /me/preferences = %s; want library 1 left out of Home alone", mine.body)
+		`"leftOutOfHomeLibraryIds":[1]`) {
+		t.Errorf("GET /me/preferences = %s; want library 1 left out of Home", mine.body)
 	}
 	if got, want := harness.homeRows(t, admin), library2sAlone; got != want {
 		t.Errorf("Home with library 1 left out = %s; want %s", got, want)
@@ -102,12 +102,5 @@ func TestHome_ALibraryLeftOutOfHomeAddsNothingToItsRows(t *testing.T) {
 	harness.leaveOut(t, admin, "leftOutOfHomeLibraryIds", 1, 3)
 	if got, want := harness.homeRows(t, admin), library2sAlone; got != want {
 		t.Errorf("Home with both of Metropolis's libraries left out = %s; want %s", got, want)
-	}
-
-	// Left out of Films and Series alone, a library is still on Home.
-	harness.leaveOut(t, admin, "leftOutOfHomeLibraryIds")
-	harness.leaveOut(t, admin, "leftOutLibraryIds", 1, 3)
-	if got, want := harness.homeRows(t, admin), everyLibrarys; got != want {
-		t.Errorf("Home with Metropolis's libraries left out of Films alone = %s; want %s", got, want)
 	}
 }

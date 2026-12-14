@@ -5,7 +5,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
 ## Invariants
 
 - **The page a film is played from stays under its Play page, hidden** (`src/kept-page.tsx`, D637):
-  Home, the Films and Series lists, a title's, a library's and a person's page are kept in an
+  Home, a library's list, a title's and a person's page are kept in an
   `<Activity mode="hidden">` while Play shows, so Back finds the very page, not one drawn again
   (1.7–2.8 s on a Fire TV stick), focus on the card played and the window where it was, put back in
   the first frame it shows in, not in the commit that shows it, which it laid out whole. Hidden, it
@@ -41,7 +41,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   question 16). A section's page arrives on the setting its address names, else on its first
   setting (revamp question 20). `src/settings.test.tsx`, `src/settings-pages.browser.test.tsx`.
 - **Anyone signed in reports a problem to the household's admin, who alone reads it** (D524 §2,
-  §4): *Report a problem* is in the account menu for a person signed in and in the player's ⁝, which
+  §4): _Report a problem_ is in the account menu for a person signed in and in the player's ⁝, which
   adds where the film stood as it was chosen; it sends their words, the page, the device's facts
   and the page's own recent failures (`recentFailures`, D590 §2) (`src/problem-report.tsx`). The System page lists the reports, and each downloads shareable or
   full at a press of one or the other, neither the default, the other library's names only in the
@@ -490,7 +490,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   before the film, handed to the receiver as Up next is (D440 §5; VQ279–281). It fills the window and
   shows a television's player controls, which a mouse's move, a click or a tap opens as well as a
   remote's keys, a mouse's click on its video pausing or playing it as on an ordinary page, and a
-  fading *Controlled from* line; its controls, media keys and seeks stay its own. **Nothing on the
+  fading _Controlled from_ line; its controls, media keys and seeks stay its own. **Nothing on the
   receiver ends its cast**, a film playing or not: not Back or Escape, which leave full screen where
   it is in it and otherwise keep it on its page (a Fire TV's Back, a history step, takes an entry it
   holds over the page again each time, `src/cast-receiver-steps.test.tsx`), not OK or a tap twice,
@@ -511,7 +511,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   under Up next or a skip at its top-right (`src/cast-remote-offer.tsx`), laid out as the remote was
   in every layout, upright, on its side, on a computer and in the browser's full screen alike (the
   owner, 2026-11-26; `src/remote-pad.tsx`, `src/play-castee.css`): the way up with directly under it
-  when the film ends and *On: ‹Device›*, the key frame, upright the timeline's track a step under it,
+  when the film ends and _On: ‹Device›_, the key frame, upright the timeline's track a step under it,
   the time close under the track at its end (the owner, 2026-11-26), the 3×3 pad (⏮ · ⏭, ⏪ ▶ ⏩,
   Volume down, Mute, Volume up where the castee says a level), a button there only where it can do
   something, its cell kept so Play does not move, and the menus' row end-aligned with no ⤢: casting
@@ -521,12 +521,12 @@ The web client: the browser and phone interface, served embedded by the core. MP
   it sends a guest receiver, refused the person's routes (D465 §2), as the Play page keeps it, and
   none it sends a castee signed in as the person, which keeps its own: one keeper for each choice
   (`src/cast-remote-keep.ts`; `src/cast-remote-keep.test.tsx`, `src/play-castee-controls.test.tsx`).
-  While the receiver is not heard it says *Reaching
-  ‹Device›…*, the controls, the menus and the keys taking no press (D548 §9;
+  While the receiver is not heard it says _Reaching
+  ‹Device›…_, the controls, the menus and the keys taking no press (D548 §9;
   `src/cast-remote-heard.ts`'s `useReceiverHeard`), and ends nothing itself: the server ends a
   cast whose castee is silent (D555 §3); one heard with no place yet, held for its press (D468 §2),
   is not given up; and the Cast sender SDK's session loss counts only while the cast's session
-  shows no leader (D554 §4). With a film playing, the sign *‹film› · Playing on ‹Device›*, Up next only at
+  shows no leader (D554 §4). With a film playing, the sign _‹film› · Playing on ‹Device›_, Up next only at
   the episode's end, with a ✕ that puts it away on this device (D548 §3), the signs over the film (Watch Together's, and Cast's, whose dialog holds Stop
   casting, the one way to bring the film back, D388: the page has no Stop of its own); the timeline
   and the bar (`useRemoteSource`, `src/session-remote.tsx`), working the session the tab hosts while
@@ -540,11 +540,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   panel tuned to the role (the guest's Leave; the host's people, grants and End,
   `TogetherBehindTheRemote`), the voice the page's and so unbroken as the page turns to the remote;
   full screen stays with a film on the castee, its key frame filling the screen (D555 §9); with
-  none, the sign *Ready on ‹Device›*, which leaves full screen (`useLeavesFullScreen`, D440 §5). Every end of the cast swaps the target back
+  none, the sign _Ready on ‹Device›_, which leaves full screen (`useLeavesFullScreen`, D440 §5). Every end of the cast swaps the target back
   to the video here, once and with no note (D555 §5): at where this tab's own Stop's answer says the
   receiver stood, else where the castee last stood, else the session's place as it ended; paused for
   a person alone, playing for a Watch Together host or signed-in guest; a cast moved on to another
-  film opens that film's page; nothing on the castee, the page goes home. *Play here from* is gone; a film's warm-up is let go of while the page
+  film opens that film's page; nothing on the castee, the page goes home. _Play here from_ is gone; a film's warm-up is let go of while the page
   is a remote. `src/cast-to.test.tsx`,
   `src/cast-start.test.tsx`, `src/cast-receiving.test.tsx`, `src/cast-receiver.test.tsx`, `src/cast-receiver-sound.test.tsx`,
   `src/cast-ready.test.tsx`,
@@ -595,7 +595,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   the picker shown; WebKit itself moves the film to the receiver the person picks (D523 §1,
   `@orpheum/player`'s `airplay.ts`). Whether AirPlay plays is the element's wireless flag alone: on
   as it rises, off once it stayed false 1 s (§2). While on, the menu, and a guest's Cast pop-up, say
-  *Playing on AirPlay* with one button, *AirPlay controls*, which shows the picker and closes the
+  _Playing on AirPlay_ with one button, _AirPlay controls_, which shows the picker and closes the
   menu, and no Stop (§6); Cast's sign over the film shows a cast on; no device and no Chromecast is
   offered (§7). A sound chosen while on is reloaded on the receiver from a grant for it (§3). Once
   off, hls.js plays the film again where it stands, paused if it was, the alternative offered again
@@ -825,7 +825,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/shown-page.ts`). A page left, or kept under Play (D637, its effects stopped), drops its
   interest at once. `src/page-interest.test.tsx`, `src/tile-interest.test.tsx`.
 - **A screen showing what the server changes in the background asks again** — the lists, a title,
-  *Needs a match*, the libraries, the System page, the jobs and the home rows — after 2 s, backing
+  _Needs a match_, the libraries, the System page, the jobs and the home rows — after 2 s, backing
   off while nothing changes to 30 s, and keeps what it shows meanwhile (D237); the waits are the
   server's, from `/client-settings`, through `useBackgroundChanges`. An ask with no answer within
   `askAnswersWithinMs` (60 s) is given up as failed, aborted by its signal and reported, and the poll
@@ -870,9 +870,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   film's playing under the film, an extra and its playing under its film (the server's
   `filmOfExtra`); a film or a series under the library the person came through, else the first of
   those listing it by name (the server's `libraries`); an other video under its library's list at its
-  folder, a folder under the one above; Home, Films, Series, a library's list and the account's and
-  admin's tops have no parent. It shows as a trail on a computer or a phone, `Series › Show ›
-  S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its own page, and as
+  folder, a folder under the one above; Home, a library's list and the account's and
+  admin's tops have no parent, and a page with no library to name has Libraries above it (D722). It
+  shows as a trail on a computer or a phone, `TV › Show ›
+S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its own page, and as
   one "‹ Show" on a television (`src/up-trail.tsx`), nothing drawn over it, a title's backdrop
   below it. A
   remote's Back with nothing of the app behind goes to the parent, as does a television's Back at the
@@ -881,9 +882,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/input-player.browser.test.tsx`, `src/up-trail.browser.test.tsx`.
 - **Back on a list first takes focus up to the banner's place for it** (the owner, 2026-11-21:
   "Pressing back while on a film list should bring the cursor to the top bar, over whichever item
-  the view belongs to"): on Films, Series and a library's list, Back with focus anywhere but the
-  banner focuses the banner's place marked current (Films, Series, or Libraries, its menu's button
-  where it is one), shown as an arrow's focus is, and goes nowhere; from the banner, Back goes back
+  the view belongs to"): on a library's list, the one list left (D722), Back with focus anywhere but
+  the banner focuses the banner's place marked current (Libraries, its menu's button where it is
+  one), shown as an arrow's focus is, and goes nowhere; from the banner, Back goes back
   as on any other page. On a television, Silk's Back, a step of the history, is taken by an entry
   held over the list's while focus is outside the banner (`holdBack`), let go as focus enters it and
   held again for each view of the list; a computer's history holds none, its browser's Back leaving
@@ -908,7 +909,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`src/episode-reached.ts`), it shows that episode's season with the episode focused; opened by a
   step forward, as from a list, it shows from its top, every episode reached let go at each step
   forward, and any page a step forward opens starts at its top (`src/input-layer.tsx`; the owner's
-  Fire TV, 2026-10-29). A list Back returns to (Films, Series, a library's) is drawn at once from the tab's
+  Fire TV, 2026-10-29). A list Back returns to (a library's, D722) is drawn at once from the tab's
   memory (`listsKept`, D475 §3), read again behind it, and drawn through the entry it was left
   from, which then takes focus in view (`useListDrawsToFocusNoted`).
   `src/series-page.test.tsx`, `src/input-layer.test.tsx`, `src/input-walk.browser.test.tsx`, `src/series.test.tsx`, `src/library-browse.test.tsx`,
@@ -920,15 +921,16 @@ The web client: the browser and phone interface, served embedded by the core. MP
   while the pointer is over the row or focus is in it; a press moves the row about its width less
   one poster, onto a poster's edge, at once under reduced motion. The arrows are out of Tab's order
   and a remote's (`IconButton`'s `isPointerOnly`), so a phone and a television are as they were.
-  Home's newest rows each lead by *See all* to Films or Series sorted by date added. A row far
+  Home's newest rows' headings lead nowhere: each row gathers from every library kept on Home, and
+  no one library's page is all of it (the owner, 2026-12-14, D722). A row far
   from the view is neither laid out nor painted until it nears it (`content-visibility: auto`),
   keeping the height it last had, so Home kept under Play (D637) lays out only the rows near the
   screen as it shows again; an arrow still reaches a skipped row's cards.
   `src/poster-row.browser.test.tsx`, `src/home.test.tsx`, `src/kept-page-rows.browser.test.tsx`;
   on devices, VQ258.
 - **A series' own page offers its person's next episode at once** (the owner, 2026-10-25): the
-  server's `nextUp`, played by *Continue S1E3* where they are partway through it, which resumes, else
-  *Play S1E4*; where it cannot be played now, why, and no Play, as a title's page does; at every
+  server's `nextUp`, played by _Continue S1E3_ where they are partway through it, which resumes, else
+  _Play S1E4_; where it cannot be played now, why, and no Play, as a title's page does; at every
   season, none when there is no next one. `src/series.test.tsx`.
 - **What a person watched shows a white check, the last of a poster's tray of status cues** (D370
   §2, §3), drawn by `Icon` in `--color-watched` on the tray's dark patch and read "Watched": on films,
@@ -938,18 +940,18 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (plans/info-page-revamp.md). `src/status-cues.test.tsx`,
   `src/watched-mark.test.tsx`, `src/ui-gallery.test.tsx`; on devices, VQ89.
 - **A person marks a video, a season or a whole series watched or unwatched on its page** (D370 §4):
-  *Mark as watched*, or *Mark as unwatched* once it is, a button like any other that a remote reaches
+  _Mark as watched_, or _Mark as unwatched_ once it is, a button like any other that a remote reaches
   (on a film's or an episode's page the first entry of its "…", its Undo among the notes),
   never a control on a poster; it changes at once and offers Undo, which puts every mark back as it
   was, never a question. `src/watched-mark.test.tsx`; on devices, VQ89.
 - **A linked person's mark unwatched asks first and offers no Undo** (D622): it removes the plays at
-  their Trakt too, so a title's, a season's or a series' *Mark as unwatched* opens a confirmation
+  their Trakt too, so a title's, a season's or a series' _Mark as unwatched_ opens a confirmation
   saying so, and no Undo follows it; an unlinked person's keeps Undo and no question. Whether the
   person is linked comes with the page's own read (`isTraktLinked`), no request of its own. While a
   change waits to reach Trakt, the title's page says so in a quiet line by its watched state.
   `src/watched-mark.test.tsx`; on devices, VQ474.
 - **The Trakt card asks once after linking whether to send what was watched before** (D622 §9):
-  *Send it* and *Don't send*; once declined, one *Send it now* stays; being sent, it says so; done,
+  _Send it_ and _Don't send_; once declined, one _Send it now_ stays; being sent, it says so; done,
   nothing. `src/trakt-card.test.tsx`; on devices, VQ474.
 - **A series is shown in the ordering its person chose** (D159 §1, episode-orderings.md §4): a series
   with more than one offers them, aired first, each by its label with its kind and how many episodes
@@ -957,17 +959,17 @@ The web client: the browser and phone interface, served embedded by the core. MP
   the entry, where `?season=N` is a group of the ordering in use (§7 Q10). Its seasons are that ordering's groups,
   headed by their names ("Disc 1", else "Part 2"); Next Up, an episode's page and Continue Watching
   label an episode there ("Disc 1 · 2", "Episode 812"), its page with its aired place on a second
-  line; what the ordering leaves out is listed under *Not in this order* (§7 Q4, Q8). Labels are
+  line; what the ordering leaves out is listed under _Not in this order_ (§7 Q4, Q8). Labels are
   the SDK's `placeCode` and `groupName`, in the catalogue's words (`src/episode-place.ts`), whose
-  English a Chromecast says as the SDK's (`src/english-words.test.tsx`). An ordering its provider no longer lists is named with *(no longer
-  listed)* (§6 step 5). Beside the choice, under the same "…", an admin alone chooses *Files are
-  numbered in*, the ordering the series' files' numbers are in (D210 §1), aired by default; a choice is
+  English a Chromecast says as the SDK's (`src/english-words.test.tsx`). An ordering its provider no longer lists is named with _(no longer
+  listed)_ (§6 step 5). Beside the choice, under the same "…", an admin alone chooses _Files are
+  numbered in_, the ordering the series' files' numbers are in (D210 §1), aired by default; a choice is
   sent to `PUT /items/{id}/files-ordering` and the page read again (`src/series-orderings.tsx`).
   `src/episode-orderings.test.tsx`.
 - **A playing episode offers what plays next, and the person's autoplay plays it** (plans/up-next.md):
   the server's `GET /files/{id}/up-next`, asked once the film has played so it does not compete with
-  its first chunks (the efficiency audit's finding 4), the next episode in the person's ordering, shows as *Up
-  next: S1E3 · ‹name›* with its still over the film from the start of its credits where the file has
+  its first chunks (the efficiency audit's finding 4), the next episode in the person's ordering, shows as _Up
+  next: S1E3 · ‹name›_ with its still over the film from the start of its credits where the file has
   a credits segment (D139), else from `upNextLeadMs` (30 s) before its end (D339), and on the end
   screen, a button a mouse, a remote's OK or a controller presses; with autoplay on (the person's own
   switch, on until turned off, on their account) it counts `upNextCountdownMs` (10 s) down from the
@@ -991,7 +993,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   on devices, VQ67.
 - **A playing file's intro, recap, preview and credits offer a skip, and its commercials skip
   themselves** (plans/media-segments.md; b1.md Phase C): from the segments of `POST /playback`,
-  *Skip intro* (*recap*, *preview*, *credits*) shows while the position is inside one, from its start
+  _Skip intro_ (_recap_, _preview_, _credits_) shows while the position is inside one, from its start
   to just before its end, and its press seeks to the segment's end. It shows alone over the film, as an
   offer in the convenience area, for `skipShownAloneMs` (10 s) from the segment's start, then while the
   controls show and in the bar under the film; a press, or a seek out of the segment, hides it. On a
@@ -999,7 +1001,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   presses it. A finger's tap anywhere on the card takes it: a card pressed itself takes a press on
   its whole ground, and an offer shown before the rest of the overlay lies over the shield that holds
   the controls a tap has just shown (`offer-card.css`, `player-overlay.css`). On an episode with a
-  next one Up next takes the place of *Skip credits*, and any skip
+  next one Up next takes the place of _Skip credits_, and any skip
   goes while Up next shows: one offer at a time (`PlayersOffers`). A commercial seeks to its end as the
   film comes to it, once in the playback, so a seek back into it plays it. A cast's receiver offers no
   skip, and a Watch Together guest neither skips nor sees one: the host's player leads (D246 §8).
@@ -1020,7 +1022,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/up-next.test.tsx`, `src/watch-together-player.test.tsx`, `src/play-castee-choices.test.tsx`.
 - **A run of autoplays asks before it goes on, and a host's moves their group** (D339): after
   `stillWatchingAfterAutoplays` (3) episodes autoplayed in a row with no press on the page, the next
-  film's end shows *Still watching?*, Continue (focused) or Stop (leaves the film), and counts
+  film's end shows _Still watching?_, Continue (focused) or Stop (leaves the film), and counts
   nothing; any press starts the run again. A host's player moving on to another film's player, by Up
   next or its autoplay, does not stop their Watch Together session: the next player puts its film on
   for everyone. A group's film ending on its leader's player, the host's or a guest's, with nothing
@@ -1047,19 +1049,19 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/button-by-role.test.tsx`, `src/library-browse.test.tsx`, `src/player-commands.test.tsx`,
   `src/poster-grid-to-come.browser.test.tsx`, `src/app-shell.browser.test.tsx`.
 - **A list by name's alphabet rail moves it to a letter** (the owner, 2026-10-25), asking nothing
-  (D475 §2): Films, Series and a library's page read their list whole in one request, and a letter
+  (D475 §2): a library's page reads its list whole in one request, and a letter
   finds its first title among the held entries by each one's `letter` (`placeOfLetter`), # the
   first of all, where none comes after it the last; the list is drawn through it and its poster
   takes focus at the view's top. The rail (`src/alphabet-rail.tsx`, `useHeldLetters` in `src/rail-letters.ts`) shows only
   the letters the held entries are under (`lettersOf`), so its letters follow the list's own
-  background poll (D237); Films and Series show it only sorted by name. A list Z to A lists its
+  background poll (D237); a list shows it only sorted by name. A list Z to A lists its
   letters Z to A, and a letter starts it at the letter's first title in that order (D366 §4).
   `src/alphabet-rail.test.tsx`.
-- **A list is read whole, in one request** (D475 §2, the owner, 2026-11-11): Films, Series, a
-  library's page and its Folders view send no `limit`; the first screen is drawn at once and the
+- **A list is read whole, in one request** (D475 §2, the owner, 2026-11-11): a library's
+  page and its Folders view send no `limit`; the first screen is drawn at once and the
   rest in pieces (`src/use-pages.ts`), and posters stay lazy. `src/alphabet-rail.test.tsx`,
   `src/use-pages.test.ts`.
-- **Every sort runs either way** (D366 §2): Films, Series and the Libraries page offer each sort
+- **Every sort runs either way** (D366 §2): the Libraries page offers each sort
   its own way and the other (`src/sort-choices.ts`), names A–Z or Z–A, dates newest or oldest
   first; films and series sort by release date too (§1); the Libraries page keeps the way in its
   address (`order`, named only when not the sort's own). `src/library-browse.test.tsx`,
@@ -1067,19 +1069,18 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **A list's sort and filters are kept for the way back to it, in its address alone** (D470): never
   on the person's account. Back returns to the list as it was left; Up from anything opened from it,
   however far down, goes back to the list behind by its whole address (`upward.ts`'s `libraryCrumb`,
-  `navigation.ts`'s `below`); the banner's Films, Series and libraries are bare addresses, the lists
-  at their defaults. `src/upward.test.ts`, `src/up-trail.test.tsx`, `src/app-shell.test.tsx`.
+  `navigation.ts`'s `below`); the banner's libraries are bare addresses, the lists at their defaults
+  (Films and Series are gone, D722). `src/upward.test.ts`, `src/up-trail.test.tsx`, `src/app-shell.test.tsx`.
 - **A person configures each library for themselves on its own list** (the owner, 2026-10-27): a
   library's Configure on the Libraries page, for everyone, opens a dialog of their own choices, kept
   on their account, the one place they are made: Show on Home (D366 §5), every library on Home until
   left out (`leftOutOfHomeLibraryIds`), the server drawing every row of `GET /home` that way
-  (D476 §6); and Show in Films or Series (D349 §8), a films or
-  series library in those pages until left out (`leftOutLibraryIds`, `GET`/`PUT /me/preferences`),
-  staying on the Libraries page regardless. Escape or a remote's Back closes it.
+  (D476 §6). Show in Films or Series (D349 §8) went with those pages (D722): the server ignores a
+  choice stored before. Escape or a remote's Back closes it.
   `src/library-configure.tsx`; `src/library-configure.test.tsx`, `src/library-browse.test.tsx`,
   `src/home.test.tsx`.
-- **A list's sort and filters are one Sort and filter pop-up** (D417): Films, Series and the
-  Libraries page each have one button, a summary of what is set beside it, opening a name field,
+- **A list's sort and filters are one Sort and filter pop-up** (D417): the
+  Libraries page has one button, a summary of what is set beside it, opening a name field,
   Genre, Decade and Unwatched (films and series), the sort, and Clear, which drops the filters and
   keeps the sort. Each narrows the posters of that list alone and they add up; each applies at once,
   typed text once typing rests (`typingRestMs`), and the address takes them as the pop-up closes, so
@@ -1091,7 +1092,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/list-chips.test.tsx`, `src/library-browse.test.tsx`, `src/list-criteria.browser.test.tsx`,
   `src/input-pages.browser.test.tsx`.
 - **A film's and a series' genres open their list filtered by each** (b2.md Phase A): among the
-  facts under the name, in the order the server sends, each a link to Films (or Series) at the list
+  facts under the name, in the order the server sends, each a link to the page of the library the
+  title came through, else the first listing it by name, else the Libraries page (D722), at the list
   pop-up's own `genre` address (`routeHref`), which a remote reaches by Up from Play; an episode's
   page shows none, its genres being its series', and a title with none shows no line
   (`GenreLinks`, `src/title-head.tsx`). `src/title-genres.test.tsx`,
@@ -1099,19 +1101,21 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **Libraries replaces Search in the top bar** (D349): one page for every library the person
   reaches, the first chosen by name on a fresh visit and the chosen library, the view, the folder,
   the sort and a search query all held in its address (`/browse`), so Back and a reload return to
-  it; a film library lists its films, a series library its series, a mixed one both, *All libraries*
-  everything, each by name or newest first, a film or series library by release date too, each
+  it; a film library lists its films, a series library its series, a mixed one both (every library together is
+  gone, D722: a library is reached only at `/browse?library=<id>`), each by name or newest first, a film or series library by release date too, each
   either way; an other library lists its videos by name (the
-  default, as every kind's, D499), recorded date, file name or newest added, with a view of *All* or *Folders*, a 16:9 tile and its
+  default, as every kind's, D499), recorded date, file name or newest added, with a view of _All_ or _Folders_, a 16:9 tile and its
   recorded date in place of a poster and a year; its folders are only a view, each leading into its
   own, with a trail back out (D367); the view and the sort are each a focusable
   drop-down (`src/route-chooser.tsx`, over `drop-down.tsx`), since a native `<select>` is
   unreliable on a television's browser, its button marked by a down chevron as opening a list. The
   page has no library chooser, its heading the library shown: **the banner's Libraries icon is a
   menu of the person's libraries** (the owner, 2026-10-28; `app-shell.tsx`'s `LibrariesMenu`, over
-  `drop-down.tsx`), each by name, *All libraries* last, the one shown marked; with one library the
+  `drop-down.tsx`), each by name and its kind's icon (`src/library-kind.tsx`, a kind not known here
+  the Libraries icon, D722), the one shown marked; with one library the
   icon goes straight to its page, and with none, or before they are read, to `/browse`.
   `src/library-browse.test.tsx`, `src/route-chooser.test.tsx`, `src/libraries-menu.test.tsx`,
+  `src/library-kind.test.tsx`,
   `src/library-browse.browser.test.tsx`, `src/input-pages.browser.test.tsx`; on devices, VQ72,
   VQ181.
 - **A chooser and the banner's menu are one drop-down** (`src/drop-down.tsx`, the owner, 2026-10-28):
@@ -1131,8 +1135,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   never widens it (D408 §7); 🔈's grows out of its button, its speaker laid over it and the slider
   above, where there is room above (Popover's `partOverOpener`); focused on its current
   place, a place either side of it in view where it has them, and a place of context kept beyond
-  the one focused as it moves (D408 §3); and its opening and closing never move the page. The Films and Series
-  pages' sort and a library's files' Show are choosers too (`ActionChooser`), and so, where a
+  the one focused as it moves (D408 §3); and its opening and closing never move the page. A library's
+  page's sort and its files' Show are choosers too (`ActionChooser`), and so, where a
   native `<select>` was, which a television's browser cannot work (the 2026-10-27 widget audit;
   plans/toolkit.md step 6), are the audio and subtitle menus under the film, Find subtitles' Language and a series' Order (`src/audio-tracks.tsx`,
   `src/subtitles.tsx`, `src/subtitle-search.tsx`, `src/series.tsx`; `src/subtitles.test.tsx`, `src/play.test.tsx`, `src/sound.test.tsx`, `src/subtitle-search.test.tsx`, `src/episode-orderings.test.tsx`; VQ253). **Every modal dialog closes on the browser's own Back** (D367
@@ -1163,7 +1167,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   television's larger. Nothing else is sized by it. The count is kept in this browser
   (`orpheum.postersARow`), not on the server, and applied at the start of the client and of the
   loader, before either draws. Set on This device or from the gear of a page of posters (Home,
-  Films, Series, a library; `src/magnification-setting.tsx`), it takes effect at once. A poster's
+  a library; `src/magnification-setting.tsx`), it takes effect at once. A poster's
   img tells the browser the width drawn (`posterTileSizes`, `src/art-shown.ts`). A television's
   page margin at each side is 3% of its screen's width (`televisionPageMargin`, D692).
   `src/magnification.test.ts`, `src/client-start-magnification.test.tsx`,
@@ -1244,7 +1248,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   2026-10-30; `src/form-ok.test.ts`, `src/realm-sign-in.browser.test.tsx`; VQ199). An arrow inside a
   text field's value or a range's is the field's; one with nowhere to go is the browser's. The
   first arrow starts in the main content, not the banner; Down from a page's top line, its heading
-  and its tools (`topLineAttribute`: Home's, Films' and Series', a library's), lands in the row under
+  and its tools (`topLineAttribute`: Home's, a library's), lands in the row under
   it whatever that row's length, on its nearest control across, never a longer row further down nor
   the alphabet rail beside a list (D714 §2; `nearestInNextRow`, `src/focus-engine.test.ts`,
   `src/top-line.browser.test.tsx`), and Down or Up from a row of posters (`posterRowAttribute`, every
@@ -1340,7 +1344,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   A row that scrolls sideways keeps room for the focus ring (`--focus-ring-room` in
   `src/tokens.css`), which it would clip.
 - **A page opens on what it is for, says where it is, and Back finds where the person was**
-  (ui-audit-2026-11-04.md R3–R6; the owner, 2026-11-04). *Arrival* (R3): a page or dialog marks
+  (ui-audit-2026-11-04.md R3–R6; the owner, 2026-11-04). _Arrival_ (R3): a page or dialog marks
   its main action with `arrivalMark` and focus goes there as it is drawn (`arriveWhenDrawn`,
   `src/focus-navigation.ts`; a dialog's by `src/modal-layer.ts`), shown with a ring after a key or
   a controller and none after a pointer or before any press (`focusAfterNoPress`; but on a
@@ -1360,11 +1364,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   decides its own from its choices (D421): its first not marked a dangerous action
   (`dangerousMark`), never its Close, or, where every choice is, none, focus resting on the dialog
   itself (`choiceArrivalIn`); "where a dialog's focus arrives as it opens (D421)" in
-  `src/modal-dialog.browser.test.tsx`. *The announcer* (R4): the input
+  `src/modal-dialog.browser.test.tsx`. _The announcer_ (R4): the input
   layer appends one polite `<output>` to `document.body` and puts the new page's heading in it once
   the page draws it, so a screen reader says where it now is while focus stays on the arrival
   (`src/input-layer-run.ts`); "stays off the heading, which is announced, on a page opened and on one
-  Back returns to" in `src/arrival.browser.test.tsx`. *Back's restore* (R5): Back returns focus to
+  Back returns to" in `src/arrival.browser.test.tsx`. _Back's restore_ (R5): Back returns focus to
   what had it on the page left, noted on its history entry and found once the page draws it, before
   the page's arrival (`src/focus-memory.ts`); where the page returned to, having drawn what it
   will (no loading note, busy part or growing list left in it: `arrivalOnceDrawn`,
@@ -1381,16 +1385,16 @@ The web client: the browser and phone interface, served embedded by the core. MP
   in `src/input-rows.browser.test.tsx`, "a modal dialog closed" in
   `src/modal-dialog.browser.test.tsx`, "a pop-up closed" in `src/popover.browser.test.tsx`, "reaches
   every control of a series' page, and picks a season in its place" in
-  `src/input-pages.browser.test.tsx`. *The fallback* (R6): where nothing lies in line that way, an
+  `src/input-pages.browser.test.tsx`. _The fallback_ (R6): where nothing lies in line that way, an
   arrow from a control in no row or grid goes to the nearest off the line (`nearestOffTheLine`,
   `src/focus-engine.ts`), a grid's short last row keeping Right where it is (Q3); and an arrow
   searches the page's main content whole before the banner, so Up from a list shorter than a row
   reaches its tools before the bar (`containerAround`; the owner, 2026-11-04). `src/focus-engine.test.ts`,
   `src/focus-navigation.browser.test.tsx`, "goes Up from a list shorter than a row to its tools, and
-  Up again to the banner (the owner, 2026-11-04)" in `src/input-pages.browser.test.tsx`. *Down from
-  the way up* does not pass the page's arrival (`beforeArrivalAttribute`, `src/focus-navigation.ts`):
+  Up again to the banner (the owner, 2026-11-04)" in `src/input-pages.browser.test.tsx`. _Down from
+  the way up_ does not pass the page's arrival (`beforeArrivalAttribute`, `src/focus-navigation.ts`):
   a title's Play is beside its poster and the nearest control straight below the trail is its list's,
-  so Down went past the head; "Down from the way up" in `src/focus-navigation.browser.test.tsx`. *The walk*:
+  so Down went past the head; "Down from the way up" in `src/focus-navigation.browser.test.tsx`. _The walk_:
   every page the test services draw is walked by arrows from its arrival, failing on a control it
   cannot reach, the pages it leaves to others listed in it with why,
   `src/page-walk.browser.test.tsx`.
@@ -1582,7 +1586,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   `player-overlay.tsx` over the film in full screen and `page-controls.tsx` under it otherwise, with
   `player-menus.tsx` (the overlay's 🔈 and its subtitle, audio and more menus),
   `convenience-area.tsx` (the offers and when the film ends), `play-up.tsx` (Up and the trail),
-  `timeline.tsx`, `icon-button.tsx` and `player-icons.tsx`; every other icon is in `icons.tsx`), `autoplay-setting.tsx` (the person's autoplay, on their account), `library-configure.tsx` (a library's Configure: the person's own Show in Films or Series, D349 §8, and Show on Home, D366 §5), `upward.ts` (where each page sits, D367), `up-trail.tsx` (the trail and Up), `episode-reached.ts` (the episode a series' page returns to), `route-chooser.tsx` (a drop-down of routes, or of choices a page keeps), `drop-down-place.ts` (where a drop-down's list opens), `phone-width.ts` (a phone's width, the stylesheets' breakpoint), `drop-down.tsx` (the one drop-down: a chooser's and the menu's, a pop-up holding a list), `popover.tsx` (a pop-up at its button, as wide as what it holds, with no Close, D408 §2), `stepper.tsx` (the one way to set a number: a field between − and +, D538 §9), `switch.tsx` (a setting applied at once), `checkbox.tsx` (a form's checkbox and radio rows), `ui-gallery-forms.tsx` (the gallery's form parts), `test-parts.ts` (what the form parts' browser tests share), `list-box.tsx` (a pop-up's list and its options, a place of context either side of the one focused, D408 §3), `copy-button.tsx` (the one Copy: its button, and its note saying the text was copied or the copy refused), `layout.tsx` (the layout primitives, `Stack` and `Cluster`, their gaps from the space scale), `page.tsx`, `section.tsx` and `action-row.tsx` (the layout parts: a page, its sections, the buttons that end them, D538 §1), `pill.tsx` and `offer-card.tsx` (a note and an offer over a film), `grid-list.tsx` (a list whose rows share lined-up columns, each one pressable), `modal-layer.ts` (what a dialog and a pop-up share: the browser's modal, its closes, focus given back), `sort-choices.ts` (each sort either way, D366 §2), `watched-mark.tsx` (the watched check, and marking by hand with its Undo, D370), `watching.ts` (the film a tab watches: its page's warm-up
+  `timeline.tsx`, `icon-button.tsx` and `player-icons.tsx`; every other icon is in `icons.tsx`), `autoplay-setting.tsx` (the person's autoplay, on their account), `library-configure.tsx` (a library's Configure: the person's own Show on Home, D366 §5), `upward.ts` (where each page sits, D367), `up-trail.tsx` (the trail and Up), `episode-reached.ts` (the episode a series' page returns to), `route-chooser.tsx` (a drop-down of routes, or of choices a page keeps), `drop-down-place.ts` (where a drop-down's list opens), `phone-width.ts` (a phone's width, the stylesheets' breakpoint), `drop-down.tsx` (the one drop-down: a chooser's and the menu's, a pop-up holding a list), `popover.tsx` (a pop-up at its button, as wide as what it holds, with no Close, D408 §2), `stepper.tsx` (the one way to set a number: a field between − and +, D538 §9), `switch.tsx` (a setting applied at once), `checkbox.tsx` (a form's checkbox and radio rows), `ui-gallery-forms.tsx` (the gallery's form parts), `test-parts.ts` (what the form parts' browser tests share), `list-box.tsx` (a pop-up's list and its options, a place of context either side of the one focused, D408 §3), `copy-button.tsx` (the one Copy: its button, and its note saying the text was copied or the copy refused), `layout.tsx` (the layout primitives, `Stack` and `Cluster`, their gaps from the space scale), `page.tsx`, `section.tsx` and `action-row.tsx` (the layout parts: a page, its sections, the buttons that end them, D538 §1), `pill.tsx` and `offer-card.tsx` (a note and an offer over a film), `grid-list.tsx` (a list whose rows share lined-up columns, each one pressable), `modal-layer.ts` (what a dialog and a pop-up share: the browser's modal, its closes, focus given back), `sort-choices.ts` (each sort either way, D366 §2), `watched-mark.tsx` (the watched check, and marking by hand with its Undo, D370), `watching.ts` (the film a tab watches: its page's warm-up
   and letting go of the last film's playbacks, D258), `sound.tsx` (the switches of the person's own choices: the boost, levelling),
   `audio-tracks.tsx` (the audio track menu, D230), `ladder-sound.ts` (each ladder sound's level, the boost's centre, and a track chosen in a file played as it is; which ladder sound plays is the player's), `watch-together.tsx` (the host's Watch Together
   controls, in the tray's dialog: links with notes, members, ending it), `together-viewer.tsx` (a viewer's page, joined by

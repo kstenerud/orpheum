@@ -6,6 +6,7 @@ import { test } from "./browser-map.ts";
 import { oneBrowserTag } from "./only-these-tests.ts";
 import {
   isPlaying,
+  openFilmsFromTheBanner,
   playerVideo,
   playFromTheStart,
   serverUrl,
@@ -44,7 +45,7 @@ test("once on the WebRTC path, a tab finds and plays a film with nothing of the 
   });
   // Within the app, as a person moves about: a reload would start the app again, on HTTP until it
   // connects anew.
-  await page.getByRole("link", { name: "Films", exact: true }).click();
+  await openFilmsFromTheBanner(page);
   const card = page
     .locator(".poster-grid a.poster-card__link")
     .filter({ hasText: new RegExp(warmUpFilm, "u") });
@@ -104,7 +105,7 @@ test(
     await guest.goto(link);
     await join(guest, link);
 
-    await host.getByRole("link", { name: "Films", exact: true }).click();
+    await openFilmsFromTheBanner(host);
     const card = host
       .locator(".poster-grid a.poster-card__link")
       .filter({ hasText: new RegExp(warmUpFilm, "u") });

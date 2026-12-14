@@ -230,7 +230,7 @@ describe("play state", () => {
 
   it("sends the report of a leaving page with keepalive, and a body too big for it without (L1)", async () => {
     const kept: boolean[] = [];
-    const { api } = testServices(undefined, "/films", (request) => {
+    const { api } = testServices(undefined, "/browse?library=1", (request) => {
       kept.push(request.keepalive);
       return Promise.resolve(new Response(null, { status: 204 }));
     });

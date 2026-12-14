@@ -4905,17 +4905,6 @@
             "description": "Whether they play with loudness levelled (D226 §5)",
             "type": "boolean"
           },
-          "leftOutLibraryIds": {
-            "description": "The libraries left out of Films and Series, which gather every other library of those kinds",
-            "items": {
-              "format": "int64",
-              "type": "integer"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
           "leftOutOfHomeLibraryIds": {
             "description": "The libraries left out of Home, whose rows draw on every other library the person reaches",
             "items": {
@@ -4951,7 +4940,6 @@
           "isLevellingOn",
           "isAutoplayOn",
           "soundRange",
-          "leftOutLibraryIds",
           "leftOutOfHomeLibraryIds"
         ],
         "type": "object"
@@ -8782,17 +8770,6 @@
           },
           "isLevellingOn": {
             "type": "boolean"
-          },
-          "leftOutLibraryIds": {
-            "items": {
-              "format": "int64",
-              "type": "integer"
-            },
-            "maxItems": 1000,
-            "type": [
-              "array",
-              "null"
-            ]
           },
           "leftOutOfHomeLibraryIds": {
             "items": {
@@ -14855,12 +14832,12 @@
             }
           },
           {
-            "description": "One library's alone; absent for every library the person reaches, less, for films and series, those they left out (leftOutLibraryIds)",
+            "description": "One library's alone; absent for every library the person reaches",
             "explode": false,
             "in": "query",
             "name": "library",
             "schema": {
-              "description": "One library's alone; absent for every library the person reaches, less, for films and series, those they left out (leftOutLibraryIds)",
+              "description": "One library's alone; absent for every library the person reaches",
               "format": "int64",
               "minimum": 0,
               "type": "integer"

@@ -54,7 +54,7 @@ describe("an out-of-date page", () => {
     expect(reloads).toBe(0);
     expect(mounted.container.textContent).toContain("it loads as you leave the film");
     await act(async () => {
-      goTo({ screen: "films" });
+      goTo({ screen: "browse", library: 1 });
       await Promise.resolve();
     });
     expect(reloads).toBe(1);
@@ -81,7 +81,7 @@ describe("an out-of-date page", () => {
     expect(reloads).toBe(0);
     expect(mounted.container.textContent).toContain("it loads as you leave the film");
     await act(async () => {
-      goTo({ screen: "films" });
+      goTo({ screen: "browse", library: 1 });
       await Promise.resolve();
     });
     expect(reloads).toBe(1);
@@ -127,7 +127,7 @@ describe("an out-of-date page", () => {
     let reloads = 0;
     const mounted = await mount(
       <ReloadWhenOutdated
-        route={{ screen: "films" }}
+        route={{ screen: "browse", library: 1 }}
         reload={() => {
           reloads += 1;
         }}

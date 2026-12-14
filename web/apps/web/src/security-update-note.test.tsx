@@ -143,7 +143,7 @@ describe("SecurityUpdateNote", () => {
         <AppShell
           isAdmin={true}
           canHostWatchTogether={false}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={() => undefined}
           signedInAs={undefined}
         >

@@ -34,7 +34,7 @@ export type SortOrder = "ascending" | "descending";
 const sortOrders: readonly SortOrder[] = ["ascending", "descending"];
 
 /**
- * Films' and Series' chips (search-by-more §4.3): a genre by its id, a decade by its first year
+ * A list's chips (search-by-more §4.3): a genre by its id, a decade by its first year
  * (1980 for the 1980s), and only what the person has not watched; each left out when not chosen.
  */
 export interface ListFilters {
@@ -43,8 +43,8 @@ export interface ListFilters {
   readonly isUnwatchedOnly?: boolean;
 }
 
-/** What Films' or Series' address holds of the list: its sort, its sort's way, its search, its chips. */
-export interface ListState extends ListFilters {
+/** What a list's address holds of it: its sort, its sort's way, its search, its chips. */
+interface ListState extends ListFilters {
   readonly sort?: LibrarySort;
   readonly order?: SortOrder;
   readonly query?: string;
@@ -99,13 +99,6 @@ export function startPositionMsOf(start: PlayStart): number | undefined {
 /** Every screen the client shows, and what it needs from the address to show it. */
 export type Route =
   | { readonly screen: "home" }
-  /**
-   * Films or Series (D366), with its sort, the way it runs and its search in the address, as the
-   * Libraries page's are, so Back from a title opened from it returns to the list as it was (the
-   * owner, 2026-11-02). Each is left out at the list's own: by name, its sort's own way, no search.
-   */
-  | ({ readonly screen: "films" } & ListState)
-  | ({ readonly screen: "series" } & ListState)
   | { readonly screen: "title"; readonly itemId: number }
   /** A series' page: its seasons, or one season's episodes (the owner, 2026-10-07: drill down). */
   | { readonly screen: "series-page"; readonly collectionId: number; readonly season?: number }
@@ -128,15 +121,15 @@ export type Route =
       readonly isPaused?: true;
     }
   /**
-   * The Libraries page (D349 §9.1), which replaces Search: the library chosen ("all" for every one
-   * the person reaches, undefined for none chosen yet, which the page itself resolves to the first
-   * reachable by name and replaces the address with), its view (folders, an other library's; all
-   * else), the folder shown in it, its sort and its search query, all in the address so Back and a
-   * reload return to it. Its address is built by routeHref, never by hand (D227's reason).
+   * A library's page (D349 §9.1), the one place a library is browsed (D722): the library chosen
+   * (undefined for none chosen yet, which the page itself resolves to the first reachable by name
+   * and replaces the address with), its view (folders, an other library's; all else), the folder
+   * shown in it, its sort, its search query and its chips, all in the address so Back and a reload
+   * return to it. Its address is built by routeHref, never by hand (D227's reason).
    */
   | ({
       readonly screen: "browse";
-      readonly library?: number | "all";
+      readonly library?: number;
       readonly view?: "folders";
       readonly folder?: string;
     } & ListState)
@@ -170,7 +163,7 @@ export type Route =
   | { readonly screen: "system" }
   /**
    * How devices reach the server, at home and from away, linking it to a discovery (D528 §1): named
-   * Network (D538 §11), and reached at its old address too (movedPath).
+   * Network (D538 §11), and reached at its old address too (moves).
    */
   | { readonly screen: "network" }
   /** How to update the server, for an admin (security-updates.md Part B). */
@@ -217,11 +210,6 @@ interface Shape {
 // An id is a positive whole number; anything else names no item.
 const shapes: readonly Shape[] = [
   { pattern: /^\/$/u, toRoute: () => ({ screen: "home" }) },
-  { pattern: /^\/films\/?$/u, toRoute: (_, search) => ({ screen: "films", ...listState(search) }) },
-  {
-    pattern: /^\/series\/?$/u,
-    toRoute: (_, search) => ({ screen: "series", ...listState(search) }),
-  },
   { pattern: /^\/titles\/([1-9]\d{0,15})$/u, toRoute: (itemId) => ({ screen: "title", itemId }) },
   {
     pattern: /^\/series\/([1-9]\d{0,15})$/u,
@@ -270,8 +258,6 @@ const shapes: readonly Shape[] = [
   { pattern: /^\/failed-files\/?$/u, toRoute: () => ({ screen: "failed-files" }) },
   { pattern: /^\/system\/?$/u, toRoute: () => ({ screen: "system" }) },
   { pattern: /^\/network\/?$/u, toRoute: () => ({ screen: "network" }) },
-  // Network's address before D538 §11, for a bookmark or a link written down (movedPath).
-  { pattern: /^\/remote-access\/?$/u, toRoute: () => ({ screen: "network" }) },
   { pattern: /^\/update\/?$/u, toRoute: () => ({ screen: "update" }) },
   { pattern: /^\/needs-attention\/?$/u, toRoute: () => ({ screen: "needs-attention" }) },
   { pattern: /^\/users\/?$/u, toRoute: () => ({ screen: "users" }) },
@@ -317,21 +303,13 @@ function libraryIdOf(raw: string): number | undefined {
   return /^[1-9]\d{0,15}$/u.test(raw) ? Number(raw) : undefined;
 }
 
-/** The Libraries page's library parameter, read from its address: "all", an id, or none chosen. */
-function browseLibraryOf(raw: string | null): number | "all" | undefined {
-  if (raw === null) {
-    return undefined;
-  }
-  return raw === "all" ? "all" : libraryIdOf(raw);
-}
-
 /**
- * The Libraries page's route, read from its address: library "all" for every one chosen in the
- * chooser, a library's id, or undefined for none chosen yet (the page itself picks the first
- * reachable by name, and replaces the address with it, D349 §9.1 point 2).
+ * A library's page's route, read from its address: a library's id, or undefined for none chosen yet
+ * (the page itself picks the first reachable by name, and replaces the address with it, D349 §9.1
+ * point 2). Anything else is none chosen, "all" among it, the every-library list D722 took away.
  */
 function browseRoute(search: URLSearchParams): Route {
-  const library = browseLibraryOf(search.get("library"));
+  const library = libraryIdOf(search.get("library") ?? "");
   const view = search.get("view") === "folders" ? "folders" : undefined;
   const folder = search.get("folder") ?? undefined;
   return {
@@ -343,7 +321,7 @@ function browseRoute(search: URLSearchParams): Route {
   };
 }
 
-/** Films' or Series' list state, read from its address: each part only when the address names it. */
+/** A list's state, read from its address: each part only when the address names it. */
 function listState(search: URLSearchParams): ListState {
   const sort = librarySorts.find((candidate) => candidate === search.get("sort"));
   const order = sortOrders.find((candidate) => candidate === search.get("order"));
@@ -370,7 +348,6 @@ function listFilters(search: URLSearchParams): ListFilters {
   };
 }
 
-/** The route an address names; an address the client does not know is not-found, never a guess. */
 /** The account's route, with the scanned code its address carries, if both its parts are there. */
 function accountRoute(search: URLSearchParams): Route {
   const code = search.get("code") ?? "";
@@ -380,16 +357,45 @@ function accountRoute(search: URLSearchParams): Route {
     : { screen: "account", scanned: { code, keyHash } };
 }
 
-/**
- * Where a page is now, for an address it had before it moved, else undefined (D538 §11: Remote
- * access is Network): the page opens at its old address, and the address shown is replaced with its
- * own (navigation.ts's createNavigation), so a bookmark made there is of where the page is.
- */
-export function movedPath(pathname: string): string | undefined {
-  return /^\/remote-access\/?$/u.test(pathname) ? "/network" : undefined;
+/** An address a page had before it moved, where it is now, and whether its query goes along. */
+interface Move {
+  readonly pattern: RegExp;
+  readonly to: string;
+  readonly hasItsQuery: boolean;
 }
 
+/**
+ * Every moved address, each read as where it leads (parseRoute) and replaced by it in the address
+ * shown (navigation.ts's createNavigation), so a bookmark made there is of where the page is now.
+ */
+const moves: readonly Move[] = [
+  // D538 §11: Remote access is Network.
+  { pattern: /^\/remote-access\/?$/u, to: "/network", hasItsQuery: true },
+  // D722: Films and Series are gone, each library browsed on its own page; a bookmark of either
+  // leads Home, its sort and chips dropped, as they named no library. The owner deletes these two
+  // lines some weeks after D722 (2026-12-14), when no bookmark of them is left to meet.
+  { pattern: /^\/films\/?$/u, to: "/", hasItsQuery: false },
+  { pattern: /^\/series\/?$/u, to: "/", hasItsQuery: false },
+];
+
+/**
+ * Where a page is now, its path and the query that goes along, for an address it had before it
+ * moved; else undefined.
+ */
+export function movedPath(pathname: string, search: string): string | undefined {
+  const move = moves.find((candidate) => candidate.pattern.test(pathname));
+  if (move === undefined) {
+    return undefined;
+  }
+  return move.hasItsQuery ? move.to + search : move.to;
+}
+
+/** The route an address names; an address the client does not know is not-found, never a guess. */
 export function parseRoute(pathname: string, search: string): Route {
+  const moved = movedPath(pathname, search);
+  if (moved !== undefined) {
+    return routeOfHref(moved);
+  }
   for (const shape of shapes) {
     const match = shape.pattern.exec(pathname);
     if (match !== null) {
@@ -407,10 +413,6 @@ function queryRouteHref(route: Route): string | undefined {
   }
   if (route.screen === "browse") {
     return browseRouteHref(route);
-  }
-  if (route.screen === "films" || route.screen === "series") {
-    const query = listStateQuery(route).toString();
-    return `/${route.screen}${query === "" ? "" : `?${query}`}`;
   }
   if (route.screen === "play") {
     return playRouteHref(route);
@@ -438,7 +440,7 @@ function playRouteHref(route: Extract<Route, { screen: "play" }>): string {
   return `/play/${String(route.fileId)}${asString === "" ? "" : `?${asString}`}`;
 }
 
-/** A list's sort, its way and its search as an address's query: the Libraries page's and Films'. */
+/** A list's sort, its way, its search and its chips as an address's query: a library's page's. */
 function listStateQuery(state: ListState, query = new URLSearchParams()): URLSearchParams {
   if (state.sort !== undefined) {
     query.set("sort", state.sort);

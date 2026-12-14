@@ -81,7 +81,7 @@ describe("the realm's pages, laid out by a real browser", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={ignore}
           signedInAs={{ name: "owner", deviceName: undefined }}
           realm="karlnas"

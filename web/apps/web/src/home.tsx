@@ -14,10 +14,8 @@ import { useRememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";
 import { PosterClock } from "./icons.tsx";
 import { useLibrariesReached } from "./libraries-reached.ts";
 import { MagnificationButton } from "./magnification-setting.tsx";
-import { Link } from "./link.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { PosterRow } from "./poster-row.tsx";
-import type { Route } from "./router.ts";
 import { StatusNote } from "./status-note.tsx";
 import type { Resource } from "./use-resource.ts";
 import { useWarmsPlay } from "./warm-play.ts";
@@ -94,23 +92,19 @@ function WaitingRow(props: { readonly kind: HomeRowKind }): JSX.Element {
   );
 }
 
-/** A newest row's heading, and its See all (newestListRoute); headingId, where it names its row. */
+/**
+ * A newest row's heading, headingId where it names its row. It leads nowhere: the row gathers from
+ * every library kept on Home, and no one library's page is all of it (the owner, 2026-12-14, D722).
+ */
 function NewestHeading(props: {
   readonly kind: BrowseKind;
   readonly headingId?: string;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { kind } = props;
   return (
-    <div className="home__row-heading">
-      <h2 id={props.headingId}>{t(kind === "film" ? "home.newestFilms" : "home.newestSeries")}</h2>
-      <Link
-        to={newestListRoute(kind)}
-        label={t(kind === "film" ? "home.seeAllFilms" : "home.seeAllSeries")}
-      >
-        {t("home.seeAll")}
-      </Link>
-    </div>
+    <h2 id={props.headingId}>
+      {t(props.kind === "film" ? "home.newestFilms" : "home.newestSeries")}
+    </h2>
   );
 }
 
@@ -166,12 +160,4 @@ function NewestRow(props: {
       </PosterRow>
     </section>
   );
-}
-
-/**
- * Where a newest row's See all leads (the owner, 2026-11-04): Films or Series sorted by date added,
- * which runs newest first, the row's own order, past the row's last.
- */
-function newestListRoute(kind: BrowseKind): Route {
-  return { screen: kind === "film" ? "films" : "series", sort: "added" };
 }

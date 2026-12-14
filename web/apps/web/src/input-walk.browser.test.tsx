@@ -21,6 +21,7 @@ import type { Services } from "./services.ts";
 import { measuredAtRest } from "./test-at-rest.ts";
 import { fakePlace, testServices } from "./test-services.tsx";
 import {
+  aLibrary,
   filmDetail,
   focusedTile,
   isDrawn,
@@ -32,6 +33,7 @@ import {
   mountApp,
   railLetterAt,
   viewer,
+  walkAnswer,
   walkServices,
   type Walking,
   type WalkAnswers,
@@ -53,6 +55,8 @@ const signedIn: WalkAnswers = {
 /** The films list of twelve, whole in one answer with each film's rail letter (D475), and Film 3's page. */
 const filmsAndOne: WalkAnswers = {
   ...signedIn,
+  // Its library, whose page is the list (D722).
+  "GET /libraries": aLibrary["GET /libraries"],
   "GET /items": { items: letteredFilms(12) },
   "GET /items/103": filmDetail(103, "Film 3"),
   "GET /items/102": filmDetail(102, "Film 2"),
@@ -137,7 +141,7 @@ describe.each(screens)("the app by a remote's keys, on $name", ({ width, height 
   // the list now comes whole (D475), and Back draws it from the tab's memory.
   it("goes back by the browser's own Back to a series far down a long list, focused and in view", async () => {
     await page.viewport(width, height);
-    const place = fakePlace("/series");
+    const place = fakePlace("/browse?library=2");
     walking = await mountApp({
       ...seriesListServices(70),
       navigation: createNavigation(place, false),
@@ -185,7 +189,7 @@ function seriesListServices(count: number): Services {
     year: 2000,
     letter: railLetterAt(index),
   }));
-  return testServices("token", "/series", async (request) => {
+  return testServices("token", "/browse?library=2", async (request) => {
     await Promise.resolve();
     const url = new URL(request.url);
     const path = url.pathname.slice(apiPrefix.length);
@@ -214,11 +218,26 @@ function seriesListServices(count: number): Services {
         seasons: [{ seasonNumber: 1, episodeCount: 0 }],
       });
     }
-    const answers: WalkAnswers = signedIn;
-    const key = `${request.method} ${path}`;
-    return key in answers
-      ? Response.json(answers[key])
-      : Response.json({ error: { code: "notFound", message: "no such thing" } }, { status: 404 });
+    // Its library, 2, a series one, whose page is the list (D722).
+    const answers: WalkAnswers = {
+      ...signedIn,
+      "GET /libraries": {
+        libraries: [
+          {
+            id: 2,
+            name: "Shows",
+            kind: "series",
+            metadataSource: "tmdb",
+            isWritable: true,
+            createdAt: 0,
+          },
+        ],
+      },
+    };
+    const answer = walkAnswer(answers, request);
+    return answer === undefined
+      ? Response.json({ error: { code: "notFound", message: "no such thing" } }, { status: 404 })
+      : Response.json(answer.body);
   });
 }
 
@@ -315,7 +334,7 @@ describe.each(screens)("the app by a game controller, on $name", ({ width, heigh
     Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [pad.pad] });
     const heard: string[] = [];
     await page.viewport(width, height);
-    walking = await mountAfterTheOpening(walkServices(filmsAndOne, "/films", heard));
+    walking = await mountAfterTheOpening(walkServices(filmsAndOne, "/browse?library=1", heard));
     // The page opens with focus on its first film, its arrival (ui-audit-2026-11-04.md R3); the
     // sort is above the row's last films.
     await expect.poll(() => isDrawn(".poster-grid .poster-card__link")).toBe(true);

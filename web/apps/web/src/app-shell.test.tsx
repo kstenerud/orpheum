@@ -42,7 +42,7 @@ describe("AppShell", () => {
           <AppShell
             isAdmin={false}
             canHostWatchTogether={canHostWatchTogether}
-            currentScreen="films"
+            currentScreen="browse"
             onSignOut={ignore}
             signedInAs={{ name: "partner", deviceName: undefined }}
           >
@@ -59,7 +59,7 @@ describe("AppShell", () => {
       <AppShell
         isAdmin={false}
         canHostWatchTogether={true}
-        currentScreen="films"
+        currentScreen="browse"
         onSignOut={ignore}
         signedInAs={{ name: "partner", deviceName: "Firefox on Mac" }}
       >
@@ -72,10 +72,12 @@ describe("AppShell", () => {
     expect(markup).toMatch(
       /<header class="app-shell__banner" data-focus-container="" data-focus-covers-top=""><nav class="app-shell__nav" aria-label="Main"><div class="app-shell__places"><p class="app-shell__title" data-focus-start="opening"><a href="\/" class="app-shell__home"><img class="app-shell__logo app-shell__logo--wordmark" src="[^"]*orpheum-logo\.svg" width="5491.8" height="897.4" alt="Orpheum"\/><img class="app-shell__logo app-shell__logo--mark" src="\/favicon\.svg" alt="Orpheum"\/><\/a><\/p>/u,
     );
-    // A place for watching is its icon, named for a screen reader and a pointer's hover (2026-10-28).
+    // A place for watching is its icon, named for a screen reader and a pointer's hover (2026-10-28):
+    // the libraries', the one left since Films and Series went (D722).
     expect(markup).toContain(
-      '<li aria-current="page"><a href="/films" class="app-shell__place-icon" aria-label="Films" title="Films"><svg',
+      '<li aria-current="page"><a href="/browse" class="app-shell__place-icon" aria-label="Libraries" title="Libraries"><svg',
     );
+    expect(markup).not.toMatch(/aria-label="(Films|Series)"/u);
     // No Watch Together or Cast in the top bar: their signs in the status tray (D364 §12).
     expect(markup).not.toContain('<a href="/watch-together">Watch Together</a>');
     // Each an icon button in an icon tray, as a listing's tools are (the owner, 2026-10-30).
@@ -92,7 +94,7 @@ describe("AppShell", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={ignore}
           signedInAs={{ name: "karl", deviceName: undefined }}
           administersFromHomeAt={administersFromHomeAt}
@@ -118,7 +120,7 @@ describe("AppShell", () => {
           <AppShell
             isAdmin={false}
             canHostWatchTogether={false}
-            currentScreen="films"
+            currentScreen="browse"
             onSignOut={ignore}
             signedInAs={{ name: "karl", deviceName: undefined }}
             realm={realm}
@@ -134,7 +136,7 @@ describe("AppShell", () => {
   });
 
   it("marks home by its logo, underlined there, with no Home entry of its own (the owner, 2026-10-25)", () => {
-    const shellAt = (currentScreen: "home" | "films"): string =>
+    const shellAt = (currentScreen: "home" | "browse"): string =>
       renderToStaticMarkup(
         withServices(
           <AppShell
@@ -149,7 +151,7 @@ describe("AppShell", () => {
         ),
       );
     expect(shellAt("home")).toContain('<a href="/" class="app-shell__home" aria-current="page">');
-    expect(shellAt("films")).toContain('<a href="/" class="app-shell__home">');
+    expect(shellAt("browse")).toContain('<a href="/" class="app-shell__home">');
     expect(shellAt("home")).not.toMatch(/>Home</u);
   });
 
@@ -240,7 +242,7 @@ describe("AppShell", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={ignore}
           signedInAs={undefined}
         >
@@ -249,7 +251,7 @@ describe("AppShell", () => {
       ),
     );
     expect(markup).not.toContain("/watch-together");
-    expect(markup).toContain('href="/films"');
+    expect(markup).toContain('href="/browse"');
   });
 
   it("keeps the places for watching in view, and the admin's, under Manage, and the person's in one menu at the end", async () => {
@@ -266,10 +268,9 @@ describe("AppShell", () => {
     );
     const markup = renderToStaticMarkup(withServices(shell));
     const watching = /<ul class="app-shell__watching">(.*?)<\/ul>/u.exec(markup)?.[1] ?? "";
-    expect(watching).toContain('href="/films"');
-    // Films and Series open at their defaults, whatever the list behind was left at (D470).
-    expect(watching).toContain('href="/series"');
-    expect(watching).not.toMatch(/href="\/(films|series)\?/u);
+    // The libraries' place, and no Films or Series, which D722 took away.
+    expect(watching).toContain('href="/browse"');
+    expect(watching).not.toMatch(/href="\/(films|series)/u);
     expect(watching).not.toContain('href="/watch-together"');
     expect(watching).not.toContain('href="/jobs"');
     // One menu, behind its icon, marked as where one is (the owner, 2026-10-11).
@@ -341,7 +342,7 @@ describe("AppShell", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={ignore}
           signedInAs={undefined}
           showsDeveloperPages={showsDeveloperPages}
@@ -363,7 +364,7 @@ describe("AppShell", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={ignore}
           signedInAs={undefined}
           onSwitchHousehold={onSwitchHousehold}
@@ -391,7 +392,7 @@ describe("AppShell", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={() => {
             signedOut += 1;
           }}
@@ -424,7 +425,7 @@ describe("AppShell", () => {
       <AppShell
         isAdmin={false}
         canHostWatchTogether={false}
-        currentScreen="films"
+        currentScreen="browse"
         onSignOut={ignore}
         signedInAs={undefined}
       >
@@ -438,13 +439,13 @@ describe("AppShell", () => {
   });
 
   it("closes a menu when one of its places is chosen, on a press outside it, and on Escape, drawing no Close", async () => {
-    const services = testServices("token", "/films");
+    const services = testServices("token", "/browse?library=1");
     const mounted = await mount(
       withServices(
         <AppShell
           isAdmin={true}
           canHostWatchTogether={true}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={ignore}
           signedInAs={undefined}
         >
@@ -476,7 +477,7 @@ describe("AppShell", () => {
   });
 
   it("closes the open menu on a remote's Back, its icon keeping focus, before Back goes anywhere", async () => {
-    const services = testServices("token", "/films");
+    const services = testServices("token", "/browse?library=1");
     services.navigation.go({ screen: "about" });
     const mounted = await mount(
       withServices(
@@ -522,7 +523,7 @@ describe("AppShell", () => {
   // widget I can only exit without choosing by pressing the back button, which actually brings me
   // back a page."
   it("closes the open menu on the browser's own Back, a step of the history, and the page stays", async () => {
-    const place = fakePlace("/films");
+    const place = fakePlace("/browse?library=1");
     const navigation = createNavigation(place, false);
     navigation.go({ screen: "about" });
     const mounted = await mount(
@@ -547,13 +548,13 @@ describe("AppShell", () => {
     });
     expect(mounted.container.querySelector("dialog")).toBeNull();
     expect(navigation.route()).toEqual({ screen: "about" });
-    expect(navigation.behind()).toEqual([{ screen: "films" }]);
+    expect(navigation.behind()).toEqual([{ screen: "browse", library: 1 }]);
     // The next Back leaves the page, as it would have with the menu never opened.
     await act(async () => {
       place.history.back();
       await Promise.resolve();
     });
-    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
     mounted.unmount();
   });
 
@@ -564,7 +565,7 @@ describe("AppShell", () => {
         <AppShell
           isAdmin={true}
           canHostWatchTogether={true}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={ignore}
           signedInAs={undefined}
         >
@@ -598,7 +599,7 @@ describe("AppShell", () => {
       <AppShell
         isAdmin={false}
         canHostWatchTogether={false}
-        currentScreen="films"
+        currentScreen="browse"
         onSignOut={ignore}
         signedInAs={undefined}
       >
@@ -622,7 +623,7 @@ describe("AppShell", () => {
           <AppShell
             isAdmin={false}
             canHostWatchTogether={false}
-            currentScreen="films"
+            currentScreen="browse"
             onSignOut={ignore}
             signedInAs={undefined}
           >
@@ -665,7 +666,7 @@ describe("AppShell", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={ignore}
           signedInAs={undefined}
         >
@@ -704,7 +705,7 @@ describe("AppShell", () => {
           <AppShell
             isAdmin={false}
             canHostWatchTogether={false}
-            currentScreen="films"
+            currentScreen="browse"
             onSignOut={ignore}
             signedInAs={undefined}
           >

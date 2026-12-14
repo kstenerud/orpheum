@@ -53,7 +53,7 @@ async function mountShell(updates: readonly Update[], heard: Heard[]): Promise<M
       <AppShell
         isAdmin={true}
         canHostWatchTogether={false}
-        currentScreen="films"
+        currentScreen="browse"
         onSignOut={() => undefined}
         signedInAs={undefined}
       >
@@ -115,7 +115,7 @@ describe("the menu's Update", () => {
         <AppShell
           isAdmin={true}
           canHostWatchTogether={false}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={() => undefined}
           signedInAs={undefined}
         >

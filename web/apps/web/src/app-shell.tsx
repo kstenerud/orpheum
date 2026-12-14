@@ -11,7 +11,8 @@ import { DropDown } from "./drop-down.tsx";
 import { openingMark } from "./focus-navigation.ts";
 import { ProblemReportDialog } from "./problem-report.tsx";
 import { ConfirmDialog } from "./confirm-button.tsx";
-import { FilmsIcon, LibrariesIcon, MenuIcon, SeriesIcon } from "./icons.tsx";
+import { LibrariesIcon, MenuIcon } from "./icons.tsx";
+import { LibraryKindGlyph } from "./library-kind.tsx";
 import { AppShellMenuPlace } from "./app-shell-menu-place.tsx";
 import { ListNote, ListOption } from "./list-box.tsx";
 import { laurelMark } from "./laurel.ts";
@@ -84,8 +85,6 @@ interface Destination {
   readonly route: Route;
   /** The key of the destination's name in the catalogue, under nav. */
   readonly labelKey:
-    | "films"
-    | "series"
     | "identify"
     | "libraries"
     | "users"
@@ -128,22 +127,9 @@ function isAt(destination: Destination, screen: Route["screen"]): boolean {
 
 const destinations: readonly Destination[] = [
   {
-    route: { screen: "films" },
-    labelKey: "films",
-    audience: "everyone",
-    group: "watching",
-    icon: FilmsIcon,
-  },
-  {
-    route: { screen: "series" },
-    labelKey: "series",
-    audience: "everyone",
-    group: "watching",
-    icon: SeriesIcon,
-  },
-  {
-    // The Libraries page (D349 §9.1), which replaces Search in the top bar; its own labelKey is
-    // the admin's "libraries" (Manage), reused: both say "Libraries", each at its own place.
+    // A library's page (D349 §9.1), which replaces Search in the top bar, the one way to the
+    // libraries since Films and Series went (D722); its own labelKey is the admin's "libraries"
+    // (Manage), reused: both say "Libraries", each at its own place.
     route: { screen: "browse" },
     labelKey: "libraries",
     audience: "everyone",
@@ -188,8 +174,11 @@ const destinations: readonly Destination[] = [
   { route: { screen: "about" }, labelKey: "about", audience: "everyone", group: "own" },
 ];
 
-/** The lists, where Back takes focus up to the banner's place for them first (banner-back.ts). */
-const listScreens: readonly Route["screen"][] = ["films", "series", "browse"];
+/**
+ * The lists, where Back takes focus up to the banner's place for them first (banner-back.ts): a
+ * library's page, the one list since Films and Series went (D722).
+ */
+const listScreens: readonly Route["screen"][] = ["browse"];
 
 /** What the shell is drawn for. */
 export interface AppShellProps {
@@ -527,9 +516,9 @@ function PlaceLink(props: {
 
 /**
  * The banner's Libraries (the owner, 2026-10-28: "make the libraries icon a menu that lists the
- * libraries under it"): a drop-down of the person's libraries by name, each its page, then the
- * Libraries page, every library together, last (one name for it everywhere, ui-audit-2026-11-04.md
- * Q7), the one shown marked; the shared drop-down (drop-down.tsx), so on a TV it closes as
+ * libraries under it"): a drop-down of the person's libraries by name, each its page, its kind's
+ * icon before its name (library-kind.tsx), and nothing gathering them all, which D722 took away;
+ * the one shown marked; the shared drop-down (drop-down.tsx), so on a TV it closes as
  * any chooser does, at Back, Left or Right, and scrolls within its height. With one library the icon
  * goes straight to its page, no menu of one; with none, or before they are read, to the Libraries
  * page, as it did.
@@ -573,12 +562,10 @@ function LibrariesMenu(props: {
             to={{ screen: "browse", library: library.id }}
             isCurrent={shown === library.id}
           >
+            <LibraryKindGlyph kind={library.kind} className="app-shell__library-glyph" />
             {library.name}
           </ListOption>
         ))}
-        <ListOption to={{ screen: "browse", library: "all" }} isCurrent={shown === "all"}>
-          {t("browse.libraries")}
-        </ListOption>
       </DropDown>
     </li>
   );

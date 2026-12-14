@@ -205,7 +205,7 @@ describe("an old address of Watch Together's page (D384 §2)", () => {
   it("goes to the Play page of the group's film in its place", async () => {
     const services = await leftAt(4);
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
-    expect(services.navigation.behind()).toEqual([{ screen: "films" }]);
+    expect(services.navigation.behind()).toEqual([{ screen: "browse", library: 1 }]);
     expect(currentTrayDialog()).toBeUndefined();
   });
 

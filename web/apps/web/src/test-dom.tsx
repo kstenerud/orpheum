@@ -106,7 +106,7 @@ export function playbackCauses(heard: readonly Heard[]): unknown[] {
  */
 export function servedBy(answers: Answers, heard: Heard[] = [], token?: string): Services {
   const counts = new Map<string, number>();
-  return testServices(token, "/films", async (request) => {
+  return testServices(token, "/browse?library=1", async (request) => {
     const url = new URL(request.url);
     if (!url.pathname.startsWith(apiPrefix)) {
       unexpectedRequests.push(`${request.method} ${url.pathname} (outside ${apiPrefix})`);

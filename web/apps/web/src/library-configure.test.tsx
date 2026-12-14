@@ -44,13 +44,12 @@ function library(id: number, name: string, kind: LibraryBody["kind"]): LibraryBo
   };
 }
 
-/** The person's choices: Kids' films (2) left out of Films, Home movies (3) left out of Home. */
+/** The person's choices: Home movies (3) left out of Home. */
 const preferences = {
   isDialogueBoostOn: false,
   isLevellingOn: true,
   isAutoplayOn: true,
   soundRange: "full" as const,
-  leftOutLibraryIds: [2],
   leftOutOfHomeLibraryIds: [3],
 };
 
@@ -128,17 +127,17 @@ function puts(heard: readonly Heard[]): unknown[] {
     .map((request) => request.body);
 }
 
-describe("a library's Configure (the owner, 2026-10-27; D349 §8, D366 §5)", () => {
-  it("offers a films library to Films, checked until left out, and leaves one out when unchecked", async () => {
-    const heard: Heard[] = [];
-    const page = await configured(library(1, "Films", "film"), heard);
-    expect(page.querySelector("dialog")?.getAttribute("aria-label")).toBe("Films");
-    expect(choices(page)).toEqual(["Show in Films:true", "Show on Home:true"]);
-    const [films] = page.querySelectorAll<HTMLInputElement>('dialog input[type="checkbox"]');
-    await click(films);
-    await settleUntil(() => puts(heard).length > 0);
-    expect(puts(heard)).toEqual([{ leftOutLibraryIds: [2, 1] }]);
-  });
+describe("a library's Configure (the owner, 2026-10-27; D366 §5)", () => {
+  // D722: Films and Series are gone, and their Show in Films and Show in Series with them.
+  it.each(["film", "series"] as const)(
+    "offers a %s library Show on Home alone, named for the library",
+    async (kind) => {
+      const page = await configured(library(1, "Films", kind));
+      expect(page.querySelector("dialog")?.getAttribute("aria-label")).toBe("Films");
+      expect(choices(page)).toEqual(["Show on Home:true"]);
+      expect(page.textContent).not.toContain("Show in");
+    },
+  );
 
   it("sets this device's posters a row too, as every page of posters' gear does (D694 §3)", async () => {
     const page = await configured(library(1, "Films", "film"));
@@ -163,22 +162,7 @@ describe("a library's Configure (the owner, 2026-10-27; D349 §8, D366 §5)", ()
     expect(page.querySelector("dialog")).toBeNull();
   });
 
-  it("shows a library left out of Films unchecked, and puts it back in when checked", async () => {
-    const heard: Heard[] = [];
-    const page = await configured(library(2, "Kids' films", "film"), heard);
-    expect(choices(page)).toEqual(["Show in Films:false", "Show on Home:true"]);
-    const [films] = page.querySelectorAll<HTMLInputElement>('dialog input[type="checkbox"]');
-    await click(films);
-    await settleUntil(() => puts(heard).length > 0);
-    expect(puts(heard)).toEqual([{ leftOutLibraryIds: [] }]);
-  });
-
-  it("offers a series library to Series", async () => {
-    const page = await configured(library(4, "Shows", "series"));
-    expect(choices(page)).toEqual(["Show in Series:true", "Show on Home:true"]);
-  });
-
-  it("offers an other library to Home alone, which neither Films nor Series gathers", async () => {
+  it("shows a library left out of Home unchecked, and puts it back in when checked", async () => {
     const heard: Heard[] = [];
     const page = await configured(library(3, "Home movies", "other"), heard);
     expect(choices(page)).toEqual(["Show on Home:false"]);
@@ -193,8 +177,8 @@ describe("a library's Configure (the owner, 2026-10-27; D349 §8, D366 §5)", ()
     const heard: Heard[] = [];
     const page = await configured(library(1, "Films", "film"), heard);
     expect(choices(page)).toContain("Show on Home:true");
-    const boxes = page.querySelectorAll<HTMLInputElement>('dialog input[type="checkbox"]');
-    await click(boxes[1]);
+    const [home] = page.querySelectorAll<HTMLInputElement>('dialog input[type="checkbox"]');
+    await click(home);
     await settleUntil(() => puts(heard).length > 0);
     expect(puts(heard)).toEqual([{ leftOutOfHomeLibraryIds: [3, 1] }]);
   });
@@ -212,8 +196,8 @@ describe("a library's Configure (the owner, 2026-10-27; D349 §8, D366 §5)", ()
 
   it("takes the person's choices from who the shell read as signed in, asking for nothing on opening (D480 §2)", async () => {
     const heard: Heard[] = [];
-    const page = await configured(library(2, "Kids' films", "film"), heard, { isInShell: true });
-    expect(choices(page)).toEqual(["Show in Films:false", "Show on Home:true"]);
+    const page = await configured(library(3, "Home movies", "other"), heard, { isInShell: true });
+    expect(choices(page)).toEqual(["Show on Home:false"]);
     expect(heard).toEqual([]);
   });
 

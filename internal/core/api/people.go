@@ -181,7 +181,7 @@ func (server *Server) listGenres(ctx context.Context, input *GenresInput) (*Genr
 		return nil, err
 	}
 	kinds := listKinds(input.Kinds)
-	reach, err := server.listReach(ctx, dependencies, principal, listOf{kinds: kinds, libraryID: input.Library})
+	reach, err := listReach(principal, input.Library)
 	if err != nil {
 		return nil, err
 	}

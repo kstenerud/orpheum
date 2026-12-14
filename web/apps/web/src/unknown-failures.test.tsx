@@ -226,7 +226,7 @@ describe("the Needs attention page's failures of unknown cause", () => {
         <AppShell
           isAdmin={true}
           canHostWatchTogether={false}
-          currentScreen="films"
+          currentScreen="browse"
           onSignOut={() => undefined}
           signedInAs={undefined}
         >

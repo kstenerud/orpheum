@@ -255,7 +255,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
             ],
           },
         },
-        "/films",
+        "/browse?library=1",
       ),
     );
     await drawn("main .list-criteria__button");
@@ -290,6 +290,6 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     expect(document.activeElement).toBe(button);
     await expect
       .poll(() => walking?.services.navigation.route())
-      .toEqual({ screen: "films", query: "hea", genre: 3 });
+      .toEqual({ screen: "browse", library: 1, query: "hea", genre: 3 });
   });
 });

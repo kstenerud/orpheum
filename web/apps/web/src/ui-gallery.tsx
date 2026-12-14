@@ -33,6 +33,7 @@ import {
   PosterClock,
   ResetIcon,
   RowArrowIcon,
+  OtherVideosIcon,
   SeriesIcon,
   SortArrowIcon,
   SortIcon,
@@ -332,6 +333,7 @@ function PlacesAndToolsIcons(): JSX.Element {
     <p className="ui-gallery__icons">
       <FilmsIcon className="app-shell__place-glyph" />
       <SeriesIcon className="app-shell__place-glyph" />
+      <OtherVideosIcon className="app-shell__place-glyph" />
       <LibrariesIcon className="app-shell__place-glyph" />
       <MoreIcon />
       <GearIcon />

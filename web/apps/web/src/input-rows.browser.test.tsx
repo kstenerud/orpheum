@@ -281,7 +281,7 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     await expect.poll(focusedCard).toBe("Metropolis");
     await userEvent.keyboard("{ArrowRight}");
     expect(focusedCard()).toBe("Nosferatu");
-    // Out of the row in one press: to the newest films, or their See all above them.
+    // Out of the row in one press: to the newest films.
     await userEvent.keyboard("{ArrowDown}");
     expect(isFocusIn(newestFilms)).toBe(true);
     // Up again into the row at Nosferatu, where it was, whose Menu key opens its card's "…" (D597 §1).
@@ -348,18 +348,6 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     await userEvent.keyboard("{ArrowDown}");
     expect(focusedCard()).toBe("Metropolis");
     expect(document.activeElement?.classList.contains("poster-card__link")).toBe(true);
-  });
-
-  it("sets each newest row's See all beside its heading, not across the screen", async () => {
-    await page.viewport(width, height);
-    walking = await mountApp(walkServices(withContinueWatching, "/"));
-    await expect.poll(() => isDrawn(`${newestFilms} .home__row-heading a`)).toBe(true);
-    const heading = document.querySelector(`${newestFilms} h2`)?.getBoundingClientRect();
-    const seeAll = document
-      .querySelector(`${newestFilms} .home__row-heading a`)
-      ?.getBoundingClientRect();
-    // One gap of the space scale's third step, 12px, between them.
-    expect((seeAll?.left ?? 0) - (heading?.right ?? 0)).toBeLessThanOrEqual(13);
   });
 
   it("sets Home's gear level with its heading, the first row one gap of the scale's fourth step under them", async () => {
@@ -453,9 +441,9 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     // The page's arrival (R3): Down from it would leave the row now that Hide is in the card's "…".
     await expect.poll(focusedCard).toBe("Metropolis");
     expect(ringOutside(".continue-watching .poster-row")).toEqual([]);
-    document.querySelector<HTMLElement>('.app-shell__watching a[href="/series"]')?.focus();
-    await userEvent.keyboard("{ArrowLeft}");
-    expect(document.activeElement?.getAttribute("href")).toBe("/films");
+    // The banner's one place for watching since Films and Series went, the libraries' (D722).
+    document.querySelector<HTMLElement>(".app-shell__watching .app-shell__place-icon")?.focus();
+    expect(document.activeElement?.closest(".app-shell__watching")).not.toBeNull();
     expect(ringOutside(".app-shell__watching")).toEqual([]);
   });
 });

@@ -44,7 +44,7 @@ describe("the devices Cast's menu lists while reconnecting (D480 §3, D564 §4)"
 
   it("shows the list the tab came to hold while the menu was open as the menu's own read fails", async () => {
     let answerTheRead: (response: Response) => void = () => undefined;
-    const server = testServices(undefined, "/films", async () => {
+    const server = testServices(undefined, "/browse?library=1", async () => {
       return await new Promise<Response>((answer) => {
         answerTheRead = answer;
       });
