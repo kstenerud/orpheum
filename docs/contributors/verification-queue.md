@@ -5664,3 +5664,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
      read easily.
   2. Open the gear, "Poster size", and press − to the fewest posters a row. Report the same.
   3. Press + to the most a row. Report whether the titles can still be read, or are too small.
+- [ ] **VQ492** — The Install button and the browser's prompt (D715), on the owner's Mac, in
+  Chrome 158 or later, by the public address, once the build with the button is on staging:
+  1. If Orpheum is already installed from Chrome's menu, leave it installed. Open the client in a
+     Chrome tab, go to Settings, "This device". Report whether an "Install Orpheum" button shows.
+  2. Press it. Report what Chrome asks: to install, or to open the app already installed. If it
+     offers to open, the `id` kept the installed app the same; say so and stop here.
+  3. Accept. Report whether Orpheum opens in its own window with its own icon in the Dock.
+  4. In that window, open Settings, "This device". Report whether the button is gone.
+  5. In Safari or Firefox, open the same page. Report whether the button is absent.

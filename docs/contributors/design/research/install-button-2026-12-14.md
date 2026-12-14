@@ -59,6 +59,10 @@ get nothing from it.
   one the loader's page links, and a search of `orpheum-connect` for a linked web manifest found
   none (a grep, to confirm in a browser's Application panel): if so, the client cannot be
   installed at all by the public address today, by button or by menu, beyond a plain shortcut.
+  **Wrong, as checked on 2026-12-14:** the loader serves the client's own built page and files
+  (`internal/webclient` there), so its page links `/manifest.webmanifest` and serves it, as the
+  public address showed. The grep found nothing because the link is in the client's `index.html`,
+  not in the service's code. The loader needs no manifest of its own: the client's `id` is its.
 
 ## 4. The second question: whose app is it
 
@@ -103,5 +107,10 @@ Silk has no install at all, and that stays so.
 - Try the call on a desktop Chrome of the shipping version against staging, and read what
   `Navigator.prototype.install` says there: the two sources disagree on the version.
 - Confirm that adding `"id": "/"` leaves an already installed client the same app.
+- **Checked, 2026-12-14.** Chrome for Testing 159 (stable) has `Navigator.prototype.install` with
+  no flag; Chromium 153 does not. For the client's manifest Chrome's DevTools protocol
+  (`Page.getAppId`) computes the app id as the origin's `/` and recommends `"id": "/"`, so the
+  `id` names the app a browser already computes. Not tried: an installed app before and after, which
+  no headless browser here can hold; `VQ492` covers it.
 - A test cannot press the browser's prompt: the button's test fakes `navigator.install`, and the
   prompt itself is a `VQ` item for the owner's Mac.

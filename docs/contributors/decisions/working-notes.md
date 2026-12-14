@@ -39142,7 +39142,11 @@ option 2).
    `id` leaves an installed client the same app. The browser's prompt itself is the owner's to
    see, a `VQ` item for a Mac's Chrome.
 
-**Status:** Decided 2026-12-14. It is not built yet.
+**Status:** Decided 2026-12-14. It is not built yet. §6 is checked (the research's §6): Chrome 159
+has the call by default, and `"id": "/"` is the id Chrome computes and recommends. §1 needs no
+change to the loader: its page is the client's own, served with the client's manifest, so the
+client's `id` is the loader's origin's too. The prompt and an installed app kept the same are
+`VQ492`.
 
 ## D716 — The layout parts take a justify, an align and an element, button rows stand 12 px apart, and a check refuses a rule that repeats a part
 
