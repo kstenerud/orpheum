@@ -3,10 +3,12 @@
 
 import "./i18n.ts";
 
+import { soundEarlierMsOf } from "@orpheum/player";
 import { act, createRef, use, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PlayerTracksProvider } from "./player-tracks.tsx";
+import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
 import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
 import { mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
@@ -32,6 +34,7 @@ describe("the film's track choices, held around the stage (player-tracks.tsx)", 
   afterEach(() => {
     mounted?.unmount();
     mounted = undefined;
+    forgetSoundOffsetSetInThisTab();
     document.body.replaceChildren();
   });
 
@@ -72,6 +75,7 @@ describe("the film's track choices, held around the stage (player-tracks.tsx)", 
     expect(panel.read()).toEqual({
       isBoostOn: false,
       isLevellingOn: true,
+      soundOffsetMs: 0,
       audioStreamId: 1,
       audioTracks: [
         { streamId: 1, language: "en", kind: "plain" },
@@ -130,5 +134,41 @@ describe("the film's track choices, held around the stage (player-tracks.tsx)", 
       ),
     );
     expect(panel.read()?.isBoostOn).toBeUndefined();
+  });
+
+  // The owner's TCL TV, 2026-12-14: a film started with no offset, and its sound jumped by the whole
+  // of the device's as the Sound menu, whose control alone applied it, first opened.
+  it("plays the sound at the device's timing and the file's from the start, no Sound menu drawn, and moves it as a cast's remote does", async () => {
+    const panel = newSoundPanel();
+    const videoRef = { current: document.createElement("video") };
+    mounted = await mount(
+      withServices(
+        <SoundPanelContext value={panel}>
+          <PlayerTracksProvider
+            fileId={4}
+            decision={directDecision({
+              soundOffsetMs: -300,
+              fileSoundOffset: { soundOffsetMs: 100, everyonesMs: 100 },
+            })}
+            videoRef={videoRef}
+            level={unlevelled}
+            onAudioChosen={vi.fn()}
+            boost={{ isInitiallyOn: false, onSwitched: vi.fn(), isOffered: false }}
+          >
+            {null}
+          </PlayerTracksProvider>
+        </SoundPanelContext>,
+        servedBy({ "GET /files/4/waits": [200, {}] }),
+      ),
+    );
+    // 300 ms earlier for the device, 100 ms later for the file.
+    expect(soundEarlierMsOf(videoRef.current)).toBe(200);
+    expect(panel.read()?.soundOffsetMs).toBe(-300);
+    await act(async () => {
+      panel.choose({ kind: "soundOffset", ms: -350 });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(soundEarlierMsOf(videoRef.current)).toBe(250);
+    expect(panel.read()?.soundOffsetMs).toBe(-350);
   });
 });

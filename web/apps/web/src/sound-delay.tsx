@@ -255,6 +255,27 @@ export function useThisDeviceSoundTiming(videoRef: RefObject<HTMLVideoElement | 
 }
 
 /**
+ * The sound's timing of a film the page plays, held with its tracks (player-tracks.tsx), not by the
+ * Sound menu's control, which is drawn only while its menu is open: the sound plays the device's
+ * offset and the file's from the film's start, and a cast's remote moves the device's on a receiver
+ * drawing no menu. Held by the menu's control alone, a film started in step with no offset and was
+ * moved by the whole of it as its menu first opened (the owner, 2026-12-14, on the TCL TV: "as soon
+ * as I bring up the audio menu, even without selecting anything inside, the sound is suddenly out
+ * of sync").
+ */
+export function usePlayedSoundTiming(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  played: { readonly fileId: number; readonly offsets: PlaybackSoundOffsets },
+): void {
+  const { fileId, offsets } = played;
+  const offsetMs = useDeviceSoundOffsetMs(offsets.soundOffsetMs);
+  const fileMs = useFileSoundOffset({ fileId, initial: offsets.fileSoundOffset }).ms;
+  const { setTo } = useDeviceOffsetSet(videoRef, fileMs);
+  useSoundOffsetApplied(videoRef, offsetMs + fileMs);
+  useMovedByTheRemote(offsetMs, setTo);
+}
+
+/**
  * Sets the device's offset this tab plays with, held to the longest, and keeps it with the device
  * as presses settle (useKeptOnDevice); says whether it is wanted earlier, with the file's fileMs,
  * than this film can play it, and a write that failed.

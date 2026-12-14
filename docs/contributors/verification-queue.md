@@ -702,6 +702,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Up from play reaches the offer and OK presses it. Then turn autoplay off and play to the end: the
   offer stays with no count, focused, and OK plays it. On the laptop the mouse does the same, and
   its × dismisses it. (`web/apps/web/src/up-next.tsx`, `tv-controls.tsx`)
+  Walked on the TCL TV (the owner, 2026-12-14, the 65 inch TCL TV in Berlin, TV Bro, staging): the
+  offer and its count work; "once again I have a virtual pointer so down doesn't work that way",
+  so Down, OK, Back and Up by the remote were not walked there. The Fire TV and the laptop are
+  still to walk.
 - [ ] **VQ68** — With the phone casting an episode that is not its season's last to the Fire TV as in
   VQ64, autoplay on, seek the TV from the phone to a minute before the end (plans/up-next.md §8).
   Passes when the TV shows *Up next: ‹place› · ‹name›* 30 s before the end and, at the end, *Plays in
@@ -2843,6 +2847,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Bro, open This device, then Sound timing test (`/this-device/sound-timing`), once VQ274 passes. Passes when the clip plays through
   the player as a film does, and each beep is heard with its flash, adjusting the player's sound
   offset if it must, the offset that lines them up noted here. (`internal/core/api/systemvideos.go`)
+  Walked 2026-12-14 (the owner, the TCL TV in Berlin, staging): the clip plays and each beep is
+  heard with its flash, the device's offset showing −300 ms. Left open: the player applied no
+  offset until its Sound menu was opened (VQ494), so the offset that lines them up is not known
+  to be −300 ms. To walk again with VQ494.
 - [ ] **VQ276** — a tab moved to WebRTC by `?transport=webrtc` on the core's own origin tells its
   path, so its film page starts no preload (D260 §3's revision of 2026-10-28). The tests pass the
   move its path moves by hand; only the page's own start (`client-main.tsx`) hands it the page's.
@@ -3298,6 +3306,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   globalThis` is true there; a browser without it asks for no gzip and shows them as before. Only a real device's browser shows whether it has DecompressionStream
   and inflates a stream piped through it; the unit tests run Node's
   (`web/packages/sdk/src/rtc-request-gzip.test.ts`; `internal/core/api/rtc_test.go`).
+  Passed on the TCL TV (the owner, 2026-12-14, the 65 inch TCL TV in Berlin, TV Bro, staging):
+  "Nothing failed." The Fire TV, the phone and the Chromecast are still to walk.
 - [ ] **VQ325** — On a link that is up and carries nothing, the loader's page opens as kept within
   about 2.5 s (D486). On the Pixel 3a, Chrome, open a household's link under staging's loader once
   on Wi-Fi, so its worker keeps the page; then on a link that drops every packet but stays up (the
@@ -3392,6 +3402,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
 - [ ] **VQ345** — The TV's sound delay survives (D493 §1). On the owner's TCL TV, whose sound delay
   was set before D492's revert: open a film. Passes when the player's and ⁝'s sound timing show the
   delay set on it, and the sound plays that much later, as before.
+  Walked 2026-12-14 (the owner, the TCL TV in Berlin, staging): "Sound delay is still at -300ms
+  and is synced with the video at this offset." The delay is kept. Left open: the same walk showed
+  the film played no offset until its Sound menu was opened (VQ494), so the sound in step was the
+  sound at no offset. To walk again with VQ494.
 - [ ] **VQ346** — An own picture given up survives a core restart (D493 §5). On a device whose
   player gives a film's own picture up (the Fire TV on an HEVC film, say), debug tools shown: play
   the film until it moves to the twin, then have the core restarted (staging), and play it again.
@@ -4038,6 +4052,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   7. On the TCL TV, do step 6 again with its remote, and report the same.
   8. Open the menu that says who is signed in, choose Report a problem, and send one saying
      "VQ383". Report that you sent it.
+  Step 7 not walked (the owner, 2026-12-14, the 65 inch TCL TV in Berlin, TV Bro): "This can't be
+  tested on this tv because its browser uses a virtual pointer." Its remote moves a pointer, not
+  focus; the step waits for a television whose browser hands the page its keys.
 - [ ] **VQ384** — A cast's remote as the 2026-11-23 design cycle left it (D545, D546): the film's
   poster, darkened, under the remote's buttons; the film's key frame at the receiver's place in
   its stead, a new one each 3 s while it plays; the player's skip offered on the remote at an
@@ -5771,13 +5788,17 @@ item, and the owner is given only the steps that table says the lead cannot do (
   **Closed by the owner, 2026-12-14:** "we'll go with option 1 for now": the entry Chrome keeps is
   left as it is and reported to Chromium (D686's Status; the idiosyncrasy "Chrome on a computer may
   keep a Cast session its page left"). A line on the page saying so is the option kept for later.
-- [ ] **VQ491** — A television's text under a poster from a far seat (D697 §4), on the 65 inch
+- [x] **VQ491** — A television's text under a poster from a far seat (D697 §4), on the 65 inch
   television in Berlin, at the owner's next visit. On production or staging, on Films:
   1. Sit in the far seat. At the default poster size, report whether the titles under the posters
      read easily.
   2. Open the gear ("Display"), "Poster size", and press + to the fewest posters a row. Report the
      same.
   3. Press − to the most a row. Report whether the titles can still be read, or are too small.
+
+  Passed (the owner, 2026-12-14, the 65 inch television in Berlin, staging): "Poster sizes look ok
+  on the berlin tv (65 inch) from the couch", and "I tested the full range of poster sizes, and
+  they are all readable."
 - [x] **VQ492** — The Install button and the browser's prompt (D715), on the owner's Mac, in
   Chrome 158 or later, by the public address, once the build with the button is on staging:
   1. If Orpheum is already installed from Chrome's menu, leave it installed. Open the client in a
@@ -5798,3 +5819,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. The owner: play each film listed, in Chrome on a computer, at a place with movement. Report
      for each id whether its picture shows comb lines on movement (really interlaced) or not (a
      false finding).
+- [ ] **VQ494** — A film plays at the device's sound timing from its start, and opening the Sound
+  menu moves nothing (the owner, 2026-12-14, the TCL TV: "as soon as I bring up the audio menu,
+  even without selecting anything inside, the sound is suddenly out of sync"). Only the
+  television shows its sound against its picture. On the TCL TV in TV Bro, on staging, once the
+  build with the fix is there:
+  1. Open This device, then Sound timing test. Report whether each beep is heard with its flash.
+  2. If not, open the Sound menu over the clip and press − or + under "This device" until they
+     line up. Report the number it ends at.
+  3. Play a film. Report whether the sound is in step from the start.
+  4. Open the Sound menu and close it, choosing nothing. Report whether the sound stays in step.
+  (`web/apps/web/src/player-tracks.tsx`, `web/apps/web/src/sound-delay.tsx`)

@@ -4,9 +4,10 @@
  * The film's tracks and sound as the person chooses them: the subtitles, the audio track, levelling
  * and the dialogue boost, held around the player's stage (FilmComposition's around) for every piece
  * over or under the film to read and work through PlayerTracksContext. The choices live here, not in
- * the menus and switches that show them: the subtitles stay drawn, levelling's gain applied, and a
- * cast's remote reads and works the sound (sound-panel.ts) whether or not any menu is drawn, as a
- * menu that opens only when asked, or a receiver that draws none, needs (D407 §8).
+ * the menus and switches that show them: the subtitles stay drawn, levelling's gain and the sound's
+ * timing applied, and a cast's remote reads and works the sound (sound-panel.ts) whether or not any
+ * menu is drawn, as a menu that opens only when asked, or a receiver that draws none, needs (D407
+ * §8).
  */
 
 import { ladderAudioRenditionIndex, playTrackChosen, soundChoiceCause } from "@orpheum/player";
@@ -17,6 +18,7 @@ import { hasACentre, ladderSoundLevel, useOwnTrackChoice } from "./ladder-sound.
 import { useLevelGain, useRaiseLeftToTheLadder, type SoundLevel } from "./level-gain.ts";
 import { useMeasuredLevel } from "./levelling.tsx";
 import { useOwnChoice, useSoundRangeChoice, type OwnChoiceWays } from "./sound.tsx";
+import { usePlayedSoundTiming } from "./sound-delay.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 import { useIsGuest } from "./guest-page.ts";
 import { playsOwnFile, type PlaybackDecision } from "./watching.ts";
@@ -80,6 +82,7 @@ export function PlayerTracksProvider(props: FilmTracks): JSX.Element {
   const playing = audio.tracks.find((track) => track.streamId === audio.chosenStreamId);
   const { level, measuring } = useMeasuredLevel(fileId, props.level, playing?.audioTrackIndex);
   useLevelGain(level, levelling.isOn, { videoRef, isOwnFile: playsOwnFile(decision) });
+  usePlayedSoundTiming(videoRef, { fileId, offsets: decision });
   useRaiseLeftToTheLadder(fileId, level, {
     isLevellingKept,
     askAgain: props.onRaiseLeftToTheLadder,
