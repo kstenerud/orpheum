@@ -39466,3 +39466,71 @@ FFmpeg); `TestAgent_LooksAtAPicturesPixelsWhenAsked` (node/agent);
 `TestQueueLooks_LooksOnceAtEachPictureCodedProgressive`,
 `TestRecord_ALookThatFindsFieldsRecordsThemAndConvertsNothing` (core/library).
 
+
+## D722 — The navigation is a rail at the left: each library is a place of its own, a person's favorites stand in it in their order, and one bar shows what plays elsewhere, amending D349, D280, D364, D462 and D692
+
+**Date:** 2026-12-14. **Status:** the owner's decision (2026-12-14), on a handoff the owner had
+made with another agent ("design A") and the lead's
+[plan](../design/plans/sidebar-navigation-2026-12-14.md), whose twenty-one questions the owner
+answered that day. Not yet built; the plan orders it in thirteen slices. The handoff is the
+specification of sizes and looks; this entry holds what was decided where the handoff and the code
+or an earlier decision disagreed.
+
+1. **The banner goes.** A window at least 600 px wide has a rail at its left, 76 px wide, each item
+   an icon over its name, and a 280 px panel that opens over the content; a narrower one has a bar
+   of tabs at the bottom and a drawer. A television has a rail without names whose panel opens
+   when focus reaches it. The form follows the window's width and `input-mode.ts`, nothing else.
+   **Amends** ui.md rule 9: the window's 600 px breakpoint also chooses the navigation's form.
+2. **Each library is a place. Amends D349:** Films and Series, which gathered every library of a
+   kind, are removed, and with them each person's choice of what they gather. `/films` and
+   `/series` lead to Home for some weeks, kept easy to delete. Every library together
+   (`library=all`) is removed too (the owner: it becomes harder once music is mixed in). A search
+   across libraries, its results in a table, is a later enhancement, not part of this.
+3. **A kind the navigation does not know draws as a library.** Music will be a kind (the owner);
+   the navigation takes a library's name, kind and count and needs no change for a new kind. Music
+   itself is not built here.
+4. **Favorites.** Each person has one ordered list of the libraries they can see, split by a line;
+   those above it are favorites and stand in the navigation, as many as fit, five at most on a
+   rail. It is kept on the server as one preference of the person: the ordered ids and how many
+   are above the line. The server's answer is always complete: a library the person has not placed
+   stands at the foot of the favorites, one they can no longer see is left out, and with nothing
+   kept the answer is every library by name, all favorites. No library starts below the line, and
+   no admin sets an order: neither exists today, and the owner chose to add neither. "Show on Home"
+   (D366 §5) stays each person's choice of what fills Home, apart from this.
+5. **The list of libraries** opens beside the rail, or as a sheet on a phone, each row with its
+   kind's icon, its name and its count of items, which the server now gives every person. A row is
+   moved by a drag, by press and hold, by a Move item and the arrows, and by named actions for a
+   screen reader. On a television a held Select moves it if the stick's browser tells a hold from a
+   press; if not, Move stands in the row's menu there too.
+6. **A cast and Watch Together start where a film is. Amends D364 §12 and D280 §1:** the start
+   from any page goes with the tray. The player keeps both starts, and a title's page gains "Play
+   on…" and "Watch together" beside Play. While a session is on, that page's Play reads what it
+   will do: "Watch together", "Play on X" or "Watch together on X" (the owner).
+7. **One bar for what plays elsewhere. Amends D364 §13–14 and D280:** the Cast and Watch Together
+   signs give way to a bar at the bottom, on every page but a Play page and never on a television.
+   It stands while a session exists, and says so when nothing is playing on the device. It sends
+   what the Play page's remote sends (D555) and allows what that page allows the person. Its
+   picture and title lead to the Play page, where every control is (the owner). One card, a sheet
+   on a phone, holds the cast's part and the session's part.
+8. **The admin's warning** is an item on the rail, amber, only while something needs attention,
+   its name saying how many things. **Amends D462 §8:** a waiting update is one of those things and
+   is marked nowhere else in the navigation; the Manage list's Update row and the television's
+   Update row keep their mark.
+9. **Manage is a page:** the list of the admin's pages beside the chosen one; on a phone the list,
+   then the page under the trail that leads back (D418 §3). The admin's account at the discovery
+   and, for the developer audience, the UI gallery end the list. A developer who does not
+   administer finds the gallery in the Account menu.
+10. **The Account menu** on the rail holds the person's name and household, which is the realm,
+    then Account, This device, About, Report a problem (D524 §2), Switch household (D308 §8) and
+    Sign out. It is the `DropDown` with a menu's roles, not a second pop-up. The realm also stands
+    under the wordmark in the open panel; it is in view when either is open and not otherwise,
+    which the owner accepted against D297 §5.
+11. **Television. Amends D692:** the side margin is 2.5% of the width, 5% of the height above and
+    below; rail and panel are shares of the width. Back in a top-level page's content (Home, a
+    library) opens the panel on the current place; Back with it open asks "Leave Orpheum?"; Right
+    closes it. No Manage page is listed; the Update row is a note naming the address, not a link.
+12. **Small things:** nothing slides or fades; the rail's and the tabs' names are 12 px, a new
+    token; the current tab carries a short bar as well as the accent colour; rail, tabs and bar are
+    absent on every Play page and on the page kept under it (D637).
+
+Proven by: nothing yet; each slice names its tests as it lands.

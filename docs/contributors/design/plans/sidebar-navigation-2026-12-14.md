@@ -1,6 +1,7 @@
 # Plan: the left sidebar ("design A")
 
-Status: a plan for the owner to agree before any code changes. It builds nothing. Source: the
+Status: agreed by the owner on 2026-12-14 and recorded as D722; part 3 keeps the questions as they
+were asked, with the answers after them. Being built in part 4's order. Source: the
 handoff as the other agent remade it on 2026-12-14 after the lead's comments on the first one
 (`sidebar-nav-handoff.md`, 563 lines, its `README.md`, eighteen mockups), read against the tree at
 "docs(orders): the 12-14 batch is closed, the films' list carried to the next, and the sidebar is the
@@ -204,6 +205,17 @@ are still open. What the remade handoff settled is listed after them.
     D462 §8 (the update's mark), D692 if 15, and ui.md rule 9 (the window's 600 px also chooses the
     navigation's form). Agree?
 
+**The owner's answers (2026-12-14):** 1, 2, 4 and 7 as recommended. 3: as proposed if it is the
+cleanest way, and a migration is no reason to hold back in beta; the lead keeps the preference,
+since the table already holds a person's sets of libraries and a list that is completed on reading
+needs no row per library. 5: neither; every library together goes too, since it becomes harder once
+music is mixed in, and a search across libraries with its results in a table is a later
+enhancement. 6: (a), and while a session is on a title's Play reads "Watch together", "Play on X"
+or "Watch together on X". 8: as recommended, and the bar must lead to the full Play page, where
+every control is. 9 to 21: as recommended.
+
+**Later, not in this work:** a search across libraries, results in a table (the owner, 2026-12-14).
+
 **Settled by the remade handoff:** the tray's place (the Attention item, the bar and the card); a
 Home entry, the wordmark not a link; the form by the window's width, about 600 px, in any
 orientation; a waiting update as one of the warnings; the libraries' list in place of "most
@@ -222,8 +234,8 @@ the NUC7's adb; the iPhone. The owner judges the look, the words, his own TV and
 gains the navigation panel, the libraries list and the now-playing bar; rule 9 amended. Small.
 
 **Slice 1. Libraries as places.** `/films` and `/series` move to Home through `movedPath`, in one
-place with a note of when to delete. `Browse`'s gathering goes; what the library page shares with
-it stays. `left_out_libraries` goes from the API, the store's reading and the Configure dialog. An
+place with a note of when to delete. `Browse`'s gathering and `library=all` go; what the library page shares with
+`Browse` stays. `left_out_libraries` goes from the API, the store's reading and the Configure dialog. An
 icon for `other`, and one function from a kind to its icon and its words that answers a kind it
 does not know with the general library icon: tested with an invented kind, which is the whole of
 what music needs from the navigation. The banner still stands, without Films and Series. Tests: the
