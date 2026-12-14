@@ -8441,9 +8441,8 @@ a cast by code can be taken back there by the pointer.
 The owner, asked about Back: "The remote's back button brings up the tab control on the browser
 only. The only way to take back control is via the button in the top left corner of the overlay."
 So on TV Bro neither Back nor select reaches the page as a key, and the overlay's button, clicked
-with the pointer, is the one way back; it works. What is left for the owner to decide is whether
-one way is enough there, or a click on the picture should do more than it does. Nothing is built
-until asked.
+with the pointer, is the one way back; it works. **Closed (the owner, 2026-12-14): "The button is
+enough."** Nothing is built.
 
 ## Next batch: Mute then Volume down sticks on a cast's remote (the owner, 2026-12-14)
 
