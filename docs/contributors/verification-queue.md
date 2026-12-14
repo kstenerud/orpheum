@@ -2244,6 +2244,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
   `web/apps/web/src/play-state-video-events.ts`, `internal/core/api/report_context.go`)
   **Not walked, 2026-12-14 (the lead's agent ran out of its calls):** not checked against D675
   either.
+  **Walked in part, 2026-12-14 13:59 to 14:01 UTC (the lead's agent; film 288 cast from the Pixel's
+  Chrome to the stick, levelling off, Watch Together off; the stick's Right by adb, the Pixel's
+  Forward 10 s standing in for the Mac's):** seven `kind=seeked` lines of the stick, five
+  `soughtBy=right-key` and two by the sender's command (`playerNoted kind=sought … why=command`),
+  each landing forward of where it left (104666→114011 … 231193→250500); no step back in 75
+  samples half a second apart; after each seek the rate was 1.0 within a second, `soundAfterMs`
+  143 to 275, `isThroughWebAudio=false`, decoded audio bytes rising. Two Rights milliseconds apart
+  made one seek of 20 s. Not as written: adb's key presses take 1.5 to 3 s each, so "a second
+  apart" was 3.5 s. Left: someone at the TV to hear the sound after a seek, and a real remote's
+  spacing.
 - [ ] **VQ226** — the first film cast to the Fire TV after a deploy starts and plays without freezes
   (staging; the plan's section "A first film after an update freezing on the Fire TV", file 5671). With
   the Fire TV on the discovery's page (under its loader) on the home page, deploy staging, let the Fire
@@ -2256,6 +2266,19 @@ item, and the owner is given only the steps that table says the lead cannot do (
   `web/apps/web/src/home.tsx`, `web/apps/web/src/cast-ready.tsx`)
   **Not walked, 2026-12-14:** it begins at a deploy of staging; the lead walks it at this batch's
   deploy.
+  **Walked in part, 2026-12-14 13:46 to 14:01 UTC (the lead's agent; the Pixel's Chrome casting to
+  the stick's Silk, device 1177):** not shown: the first cast after a deploy. The stick's page was
+  from 13:15, before the 13:38 deploy, and never reloaded by itself (the client's scripts have the
+  same names in both builds); it was reloaded by hand at 13:52. Four films cast, by id 216 (direct),
+  243, 238 (after a plain reload: the baseline) and 288 (under 5 s on the home page), each from the
+  Pixel's place and none from 0 s. Shown for all four: the stick's place advanced at 0.98 to 1.02 a
+  second through the first minute; dropped frames in the first 10 s were 2 of 157, 0 of 1607, 8 of
+  about 203 and 4 of 186; `screenCodeMs=0` on each `playbackPlaying` line, the Play page's scripts
+  parsed on the home page before the cast, and no "the play screen's code took" line.
+  `firstDataAfterMs`: 4038, 1896, 3178 (the baseline), 2987. After a reload the stick waits at
+  "Press OK to start" (`castState=waitingForOK`) and the remote's OK starts it. Left: the same at a
+  deploy that changes the client's scripts, the stick's `liveDeviceConnected` naming the new
+  release before the cast, a film cast from its beginning.
 - [ ] **VQ230** — a damaged chunk is dropped and made again on staging (D392 §4). Deploy core and node
   together (node protocol 56). Play a film on the Mac's Chrome for a minute, note its file id, and stop.
   In the node's prepared directory (`<instance cache>/prepared/<file id>/chunks-<stream>/<store>/`), pick
