@@ -2854,6 +2854,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Walked in part 2026-12-14 (the owner, the TCL TV in Berlin, staging, the device's offset at
   0 ms): "I turned level loudness on and off and it worked fine." Left open: whether the film
   was one levelling lowers or raises, the volume bar and the core's log were not looked at.
+  Walked again 2026-12-14 (the owner, the same): "Tried it on a quiet movie that required 8db
+  boost this time. It also worked. Setting the volume control persists across playbacks and
+  films." Left open: a film levelling lowers, if the first was not one.
 - [x] **VQ275** — the TCL TV plays the system clip from the sound timing test, and each beep lines up with its
   flash (D435 §6). Only a device shows its sound against its picture. On staging, on the TCL TV in TV
   Bro, open This device, then Sound timing test (`/this-device/sound-timing`), once VQ274 passes. Passes when the clip plays through
@@ -3227,6 +3230,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
   stays open. Found on the walk: Mute and then Volume down on the phone's pad left Mute stuck and
   Volume down dead until Mute was pressed a few times (the plan file's "Next batch: Mute then
   Volume down sticks on a cast's remote").
+  **Two of the three ends walked (the owner, 2026-12-14, the same):** "Stopping from the phone
+  works. Closing the tab on the TV causes the phone to search for it for 30 seconds, and then it
+  goes back to the phone, although the phone is now paused even though the tv was playing when I
+  closed the tab." The film coming back paused is what D555 §5 decided for every end of a cast of
+  a person alone; the owner is asked whether a receiver lost while playing should play on. Left
+  open: the 30 minutes' pause, and whether the television's page was signed out after each end.
 - [ ] **VQ312** — On a Fire TV, the films list's alphabet rail is reached at once, even while the
   list is still being drawn (the 11-24 batch's item 12). On the upstairs Fire TV, open Films, sorted
   by name, and as soon as the first row shows press Right along it to its last poster and once more:
