@@ -77,6 +77,58 @@ the stream this night does not tell. What would:
 the stick at 30, it goes to idiosyncrasies.md and nothing of ours changes; a film of 30 a second is
 rare in the owner's library and television of 25 or 30 is where it would be seen.
 
+### Measured since, 2026-12-14: it is the pictures' times, rounded to a millisecond
+
+Both recommended steps were done on the lead's stick.
+
+**The stream read** (the node's chunks of the 30 and the 24 film, their boxes parsed): the track
+counts in 16,000 ticks a second, and the 30 film's pictures stand 33 or 34 ms apart (two of 33 to
+one of 34), the 24 film's 41 or 42. Neither is even: the trials are Matroska files, whose times are
+whole milliseconds, and the node keeps a source's times on purpose, copied or converted
+(`encodeTimeBase`, `internal/node/chunks/arguments.go`).
+
+**The same chunks played without our player**: a bare page on the NUC7, its `<video>` given the
+30 film's first 60 s, counted as in §1 over 30 s. "Even" is a copy of the same chunks whose times
+alone were rewritten, every picture exactly one thirtieth of a second after the last.
+
+| How played | Pictures' times | Dropped of 900, each play |
+| --- | --- | --- |
+| A plain file, picture alone | the node's | 8, 7, 0 |
+| A plain file, picture alone | even | 0, 0 |
+| The browser's stream interface, picture alone | the node's | 1, 0 |
+| The browser's stream interface, picture alone | even | 1 |
+| The stream interface, picture and sound | the node's | 0, 0, 140, 0, 97, 55, 0, 0, 54, 65, 70 |
+| The stream interface, picture and sound | even | 2, 1, 2, 0, 0, 2, 2, 0, 0, 2 |
+
+The 24 film, with sound and the node's times, lost none, as in our player.
+
+So:
+
+- **Not our player and not hls.js.** A page of twenty lines loses as many as our player did.
+- **Not the stick's decoder.** The same pictures with even times lose at most 2 of 900 in ten
+  plays; with the node's times six plays of eleven lose 54 to 140.
+- **A play either loses many or almost none**, which fits a loss that depends on where the play's
+  start falls against the screen's refresh. Why a millisecond's unevenness costs Silk a picture at
+  30 a second and nothing at 24 was not looked for (unverified).
+- **It is every Matroska file of 30 pictures a second on this stick, copied or converted**, not
+  the trial alone: the copy keeps the file's times too. Not measured: 25, 50 and 60 a second, a
+  file whose container keeps finer times (MP4), and any other device.
+
+**What could be done** (nothing is decided or built):
+
+1. **Leave it**, and record it (idiosyncrasies.md, done). Films are 24 a second and lose nothing;
+   it shows on television and video of 30 a second, on this stick.
+2. **Give pictures even times where the file's rate is constant**, in the node: a conversion
+   could time its pictures on the rate's grid, and a copy could have its times rewritten the same
+   way. It touches the film's grid of chunk bounds and the one timescale hls.js must see across a
+   copy and a converted rung (the holes of 0.08 to 0.46 s that `encodeTimeBase` closed), so it is
+   a design of its own with its own measurements, the 25, 50 and 60 cases among them.
+3. **Measure first what else it reaches**: the same plays on the Chromecast and the Pixel, and on
+   the stick at 25 and 60 with even times, before choosing between 1 and 2.
+
+**Recommended:** 3, then decide. It is the lead's to do alone, and it says whether 2 would repair
+one stick or every television device.
+
 ## 3. The clock's step by device
 
 **Background.** Simple draws a line shown or hidden at an instant, and a karaoke syllable's

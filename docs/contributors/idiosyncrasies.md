@@ -83,6 +83,7 @@ User-Agent (D263; the User-Agent is logged only).
 | On a Fire TV in Silk, the remote's arrows moved a pointer and no arrow key reached the page; only play/pause did. | [Silk on Fire TV keeps the D-pad for its pointer unless its spatial navigation mode is on](#silk-on-fire-tv-keeps-the-d-pad-for-its-pointer-unless-its-spatial-navigation-mode-is-on) |
 | On a Fire TV in Silk, a film with subtitles on stuttered: the player counted 2 to 14 dropped frames a minute, 1 with them off. | [Silk on a Fire TV stick drops frames under a full-picture canvas over a playing video](#silk-on-a-fire-tv-stick-drops-frames-under-a-full-picture-canvas-over-a-playing-video) |
 | On a Fire TV in Silk, the dropped frames counted over one half minute of a 60 frames a second video differed tenfold between plays. | [A Fire TV stick's count of dropped frames means nothing for a video of 60 frames a second](#a-fire-tv-sticks-count-of-dropped-frames-means-nothing-for-a-video-of-60-frames-a-second) |
+| On a Fire TV in Silk, a video of 30 frames a second lost 30 to 140 pictures of 900 in most plays, and none in others. | [Silk on a Fire TV stick drops pictures of a 30 frames a second video whose times are rounded to a millisecond](#silk-on-a-fire-tv-stick-drops-pictures-of-a-30-frames-a-second-video-whose-times-are-rounded-to-a-millisecond) |
 | On a Fire TV in Silk, a film's own picture was refused as it was appended ("video SourceBuffer error. MediaSource readyState: ended"), and refused again when the player stepped back up to it 42 s later. | [Silk on a Fire TV stick refuses a film's own picture as it is appended, and hls.js keeps no memory of it the player's choosing reads](#silk-on-a-fire-tv-stick-refuses-a-films-own-picture-as-it-is-appended-and-hlsjs-keeps-no-memory-of-it-the-players-choosing-reads) |
 | A caption lifted above the play page's controls lay on the scrub bar in Chrome and Firefox. | [No browser tried places a caption by its bottom edge](#no-browser-tried-places-a-caption-by-its-bottom-edge) |
 | A TCL TV in TV Bro failed a film's HEVC picture: "Failed to execute 'appendBuffer' on 'SourceBuffer': The HTMLMediaElement.error attribute is not null". | [A TCL TV in TV Bro says it plays HEVC and fails to decode it](#a-tcl-tv-in-tv-bro-says-it-plays-hevc-and-fails-to-decode-it) |
@@ -1543,6 +1544,23 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   captions on the callback came less evenly (a gap of four refreshes 59 and 67 times, for 7 and 8
   with them off): the page's thread is busier, the picture no later.
 - **Evidence:** the lead's page script through Silk's DevTools on staging items 20999 and 21000.
+
+### Silk on a Fire TV stick drops pictures of a 30 frames a second video whose times are rounded to a millisecond
+
+- **Technology:** Silk on the lead's Fire TV stick; 2026-12-14.
+- **Symptom:** the subtitle trial of 30 frames a second (1280 by 720, H.264), with subtitles off,
+  lost 31 to 121 pictures of 900 in a half minute in most plays and none in one; the trial of 24
+  lost none. Each lost picture shows as a frame callback two pictures after the last.
+- **Cause:** the pictures' times. A Matroska file's are whole milliseconds, so pictures of 30 a
+  second stand 33 or 34 ms apart, and the node keeps a source's times, copied or converted. The
+  same chunks on a bare page with sound and no player of ours lost 54 to 140 in six plays of
+  eleven; with the times alone rewritten to be exactly even, at most 2 in ten plays. Why Silk
+  loses a picture to a millisecond at 30 and not at 24 is unverified.
+- **What we do:** nothing yet; the choices are in
+  [stick-pictures-by-rate-2026-12-14.md](design/research/stick-pictures-by-rate-2026-12-14.md) §2.
+  Do not look for it in the player, hls.js or the captions: none has a part.
+- **Evidence:** the lead's bare page on the NUC7 and page script through Silk's DevTools, the
+  table in the research's §2.
 
 ### Silk on a Fire TV stick drops frames under a full-picture canvas over a playing video
 
