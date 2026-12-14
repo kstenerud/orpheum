@@ -34,6 +34,26 @@
   align-items: baseline;
 }
 
+.cluster--justify-end {
+  justify-content: flex-end;
+}
+
+.cluster--justify-space-between {
+  justify-content: space-between;
+}
+
+.stack--align-start {
+  align-items: flex-start;
+}
+
+.stack--align-center {
+  align-items: center;
+}
+
+.stack--align-end {
+  align-items: flex-end;
+}
+
 /* The space scale's steps (tokens.css), by name. */
 .layout-space-1 {
   --layout-space: var(--space-1);

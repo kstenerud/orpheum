@@ -12,7 +12,7 @@ import "./base.css";
 import type { CSSProperties } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Cluster, Stack, type SpaceStep } from "./layout.tsx";
+import { Cluster, Stack, type SpaceStep, type StackAlign } from "./layout.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 
 /** Each step of the space scale in pixels, at the browser's 16px rem (tokens.css). */
@@ -149,6 +149,96 @@ describe("Cluster", () => {
       </div>,
     );
     expect(Math.abs(drawn("cluster").width - 100)).toBeLessThanOrEqual(roundingPx);
+  });
+
+  it("sets its children together at the row's start unless told otherwise", async () => {
+    mounted = await mount(
+      <div style={{ width: 300 }}>
+        <Cluster space="2">
+          <Box name="first" style={square} />
+          <Box name="second" style={square} />
+        </Cluster>
+      </div>,
+    );
+    expect(boxOf("first").left).toBeCloseTo(drawn("cluster").left, 0);
+    expect(boxOf("second").left - boxOf("first").right).toBeCloseTo(stepPx["2"], 0);
+  });
+
+  it("sets its children together at the row's end where asked", async () => {
+    mounted = await mount(
+      <div style={{ width: 300 }}>
+        <Cluster space="2" justify="end">
+          <Box name="first" style={square} />
+          <Box name="second" style={square} />
+        </Cluster>
+      </div>,
+    );
+    const [first, second, row] = [boxOf("first"), boxOf("second"), drawn("cluster")];
+    expect(second.right).toBeCloseTo(row.right, 0);
+    expect(second.left - first.right).toBeCloseTo(stepPx["2"], 0);
+  });
+
+  it("spreads its children from the row's start to its end where asked", async () => {
+    mounted = await mount(
+      <div style={{ width: 300 }}>
+        <Cluster space="2" justify="space-between">
+          <Box name="first" style={square} />
+          <Box name="second" style={square} />
+        </Cluster>
+      </div>,
+    );
+    const row = drawn("cluster");
+    expect(boxOf("first").left).toBeCloseTo(row.left, 0);
+    expect(boxOf("second").right).toBeCloseTo(row.right, 0);
+  });
+});
+
+describe("Stack's alignment and element", () => {
+  /** A narrow box and a wide one in a Stack 300 px wide, lined up by align. */
+  async function stacked(align?: StackAlign): Promise<void> {
+    mounted = await mount(
+      <div style={{ width: 300 }}>
+        <Stack space="2" {...(align === undefined ? {} : { align })}>
+          <Box name="narrow" style={{ width: 80, height: 20 }} />
+          <Box name="free" style={{ height: 20 }} />
+        </Stack>
+      </div>,
+    );
+  }
+
+  it("makes each child as wide as the column unless told otherwise", async () => {
+    await stacked();
+    expect(boxOf("free").width).toBeCloseTo(300, 0);
+  });
+
+  it("sets each child at its own width at the column's start where asked", async () => {
+    await stacked("start");
+    expect(boxOf("narrow").left).toBeCloseTo(drawn("stack").left, 0);
+    expect(boxOf("free").width).toBeCloseTo(0, 0);
+  });
+
+  it("centres each child in the column where asked", async () => {
+    await stacked("center");
+    const column = drawn("stack");
+    expect(boxOf("narrow").left - column.left).toBeCloseTo(110, 0);
+  });
+
+  it("sets each child at the column's end where asked", async () => {
+    await stacked("end");
+    expect(boxOf("narrow").right).toBeCloseTo(drawn("stack").right, 0);
+  });
+
+  it("is a div unless told otherwise, and the element asked for where it is", async () => {
+    mounted = await mount(
+      <>
+        <Stack space="2">{null}</Stack>
+        <Stack space="2" element="ul">
+          <li>one</li>
+        </Stack>
+      </>,
+    );
+    const drawnAs = [...document.querySelectorAll(".stack")].map((stack) => stack.tagName);
+    expect(drawnAs).toEqual(["DIV", "UL"]);
   });
 });
 

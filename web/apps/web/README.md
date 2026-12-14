@@ -1414,8 +1414,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   fed strings are found on the devices before it is enforced. `src/policy-violations.test.ts`;
   its start, VQ299.
 - **A layout primitive's gap is a step of the space scale, by name** (the 2026-10-05 architecture
-  research's R2; plans/toolkit.md step 5): `Stack`, its children in a column, and `Cluster`, in a
-  row that wraps, lined up across it (`src/layout.tsx`), take `space` as `"1"` to `"7"`, tokens.css's
+  research's R2; plans/toolkit.md step 5): `Stack`, its children in a column, lined up across it
+  by `align` and drawn as the `element` asked for (a `div`, or a `p`, `ul`, `ol`, `li` or
+  `header`), and `Cluster`, in a row that wraps, lined up across it by `align` and placed along it
+  by `justify` (`src/layout.tsx`; the owner, 2026-12-14), take `space` as `"1"` to `"7"`, tokens.css's
   `--space-1` to `--space-7`, never a length, which `tsc` refuses. Each lays out its direct
   children alone, shrinks below its content where it is a flex item (`min-width: 0`), so a screen
   never needs the overflow fix, and answers to its container, never the viewport.
