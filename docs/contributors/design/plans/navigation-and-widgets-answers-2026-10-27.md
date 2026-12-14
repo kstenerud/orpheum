@@ -8433,3 +8433,27 @@ when select was pressed. To decide with the owner: what a click on a receiver's 
 the receiver's controls, as a tap does on a phone's player), and what takes control back where
 there are no keys (two clicks, or a button among the controls). Design is the owner's; nothing is
 built until asked. The record of the walk is under VQ65.
+
+The owner, later the same day, casting by code (orpheum.cc, Get a code) to the same television:
+"I could take control back by clicking the take back control button with the virtual pointer." So
+a cast by code can be taken back there by the pointer; what is left to learn is which kind of cast
+the first report was of, and why no such button was reached in it.
+
+## Next batch: Mute then Volume down sticks on a cast's remote (the owner, 2026-12-14)
+
+The owner, the phone casting by code to the 65 inch TCL TV in TV Bro, on staging, working the
+film from the phone's pad: "All the other controls worked, except if I pressed mute and then
+pressed down volume from the phone, the mute button would get stuck, and the volume down button
+would stop working until I pressed the mute button a few times." The owner's screenshot shows the
+pad with Mute drawn pressed.
+
+Not diagnosed. Where to look: the pad's Volume down sends the film's channel whole, its level and
+its mute together (`web/apps/web/src/receiver-film-sound.ts`, `stepSound` in `volume-step.ts`), and
+shows its own choice until the receiver says a channel other than the one it said when the choice
+was made. The receiver says its channel at the video's `volumechange`
+(`web/packages/player/src/film-channel.ts`). If the television's browser sends no `volumechange`
+for a level set on a muted video, or the level it says back is the one it said before, the remote
+shows its choice for good and each later press starts from it. To do first: reproduce it with a
+desktop browser as the receiver, then on the TCL; the test is of the remote's hook with a
+receiver that says nothing after a level set while muted. It does not stop a film being watched,
+so it is filed, not started (the batching rule).

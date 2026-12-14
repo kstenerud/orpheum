@@ -3216,6 +3216,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
   television's page; and pause the film for 30 minutes. Each time, the television's page is signed
   out within a minute or so (the third: a little after the 30 minutes), and the phone is told the cast
   ended. (`web/apps/web/src/device-activation.tsx`, `src/app.tsx`, `cmd/orpheum/casts_gone.go`)
+  **Walked in part (the owner, 2026-12-14, the 65 inch TCL in TV Bro, staging):** a cast by code
+  played there and the phone's remote worked it, and the television took control back at its Take
+  back control button, clicked with TV Bro's pointer. The three ends were not reported, so the item
+  stays open. Found on the walk: Mute and then Volume down on the phone's pad left Mute stuck and
+  Volume down dead until Mute was pressed a few times (the plan file's "Next batch: Mute then
+  Volume down sticks on a cast's remote").
 - [ ] **VQ312** — On a Fire TV, the films list's alphabet rail is reached at once, even while the
   list is still being drawn (the 11-24 batch's item 12). On the upstairs Fire TV, open Films, sorted
   by name, and as soon as the first row shows press Right along it to its last poster and once more:
