@@ -36,10 +36,16 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 
+import last_run
+
 # Each gate's budget in seconds: make check's is makefile.md §4's, spot's D279's, check-pr's the owner's
-# (the Makefile's CHECK_PR_BUDGET_S, which a test holds to this).
+# (the Makefile's CHECK_PR_BUDGET_S, which a test holds to this): 300 s for its tiers and 300 s for
+# revert-red, before the files revert-red probed are counted (budget_of, D717 §4).
 # check-turn is make check's quick part, the turn's wait since D681, held to make check's budget.
-BUDGET_S = {"check": 90, "check-turn": 90, "spot": 30, "check-pr": 420}
+BUDGET_S = {"check": 90, "check-turn": 90, "spot": 30, "check-pr": 600}
+# What each file revert-red probed adds to check-pr's budget: the batch's run of 1,143 s probed 22
+# (research/check-pr-time-2026-12-14.md §4; the owner, 2026-12-14).
+CHECK_PR_FILE_S = 30
 # The newest runs kept.
 KEPT = 5000
 # The longest steps a run's line keeps.
@@ -162,9 +168,27 @@ def worktree() -> str:
     return Path(top).name if top else ""
 
 
+def files_probed(head: str | None = None) -> int:
+    """How many files revert-red probed in its last run, where that run was of head (default: HEAD);
+    0 otherwise. A run of several stylesheets at once is no file."""
+    timings = last_run.read("revert-red", "last-timings") or {}
+    if timings.get("head") != (head or last_run.commit_of("HEAD")):
+        return 0
+    return sum(1 for each in timings.get("files", []) if not str(each.get("path", "")).startswith("("))
+
+
+def budget_of(target: str, files: int | None = None) -> int | None:
+    """The target's budget in seconds, or None where it has none. check-pr's grows with the batch:
+    CHECK_PR_FILE_S for each file revert-red probed (files; default: its last run's, of HEAD)."""
+    budget = BUDGET_S.get(target)
+    if budget is None or target != "check-pr":
+        return budget
+    return budget + CHECK_PR_FILE_S * (files_probed() if files is None else files)
+
+
 def over_budget(target: str, seconds: float) -> str:
     """", over its N s budget" when the run took longer than its target's budget, else ""."""
-    budget = BUDGET_S.get(target)
+    budget = budget_of(target)
     return f", over its {budget} s budget" if budget is not None and seconds > budget else ""
 
 
@@ -224,7 +248,7 @@ def report(runs: list[dict], since: str) -> str:
         if passed:
             line += f"; median {median(passed):.0f}, slowest tenth {tenth_slowest(passed):.0f}, max {max(passed):.0f}"
         if budget is not None and passed:
-            over = [run for run in all_runs if run.get("exit") == 0 and run["seconds"] > budget]
+            over = [run for run in all_runs if run.get("exit") == 0 and run["seconds"] > (run.get("budget") or budget)]
             line += f"; {len(over)} over its {budget} s budget"
             lines.append(line)
             leaders = Counter(run["steps"][0][0] for run in over if run.get("steps"))
@@ -262,7 +286,11 @@ def cpu_shares(runs: list[dict]) -> str:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--days", type=float, default=7, help="the days to report (default 7)")
+    ap.add_argument("--budget", metavar="TARGET", help="print the target's budget in seconds and exit")
     args = ap.parse_args(argv)
+    if args.budget:
+        print(budget_of(args.budget) or 0)
+        return 0
     print(report(read(), started_at(time.time() - args.days * 86400)))
     return 0
 

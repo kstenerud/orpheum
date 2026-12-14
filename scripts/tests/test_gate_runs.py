@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
@@ -39,6 +40,28 @@ class Report(unittest.TestCase):
         self.assertEqual(gate_runs.over_budget("check", 90), "")
         self.assertEqual(gate_runs.over_budget("check", 91), ", over its 90 s budget")
         self.assertEqual(gate_runs.over_budget("check-documentation", 900), "")
+
+    def test_check_prs_budget_grows_by_each_file_revert_red_probed(self):
+        self.assertEqual(gate_runs.budget_of("check-pr", files=0), 600)
+        self.assertEqual(gate_runs.budget_of("check-pr", files=22), 1260, "the batch's run of 1,143 s met it")
+        self.assertEqual(gate_runs.budget_of("spot", files=22), 30, "no other gate's grows")
+        self.assertIsNone(gate_runs.budget_of("check-documentation"))
+
+    def test_the_files_probed_are_the_last_runs_of_this_head_and_no_sheets_at_once(self):
+        timings = {"head": "abc", "files": [{"path": "a.ts"}, {"path": "b.css"}, {"path": "(2 stylesheets at once)"}]}
+        with mock.patch.object(gate_runs.last_run, "read", return_value=timings):
+            self.assertEqual(gate_runs.files_probed("abc"), 2)
+            self.assertEqual(gate_runs.files_probed("another"), 0, "a run of another commit says nothing of this")
+            with mock.patch.object(gate_runs.last_run, "commit_of", return_value="abc"):
+                self.assertEqual(gate_runs.over_budget("check-pr", 661), ", over its 660 s budget")
+                self.assertEqual(gate_runs.over_budget("check-pr", 660), "")
+        with mock.patch.object(gate_runs.last_run, "read", return_value=None):
+            self.assertEqual(gate_runs.files_probed("abc"), 0)
+
+    def test_a_run_is_counted_over_the_budget_it_had(self):
+        report = gate_runs.report([{**run("check-pr", 1100), "budget": 1260}, {**run("check-pr", 700), "budget": 660},
+                                   run("check-pr", 601)], "2026-11-20T00:00:00Z")
+        self.assertIn("2 over its 600 s budget", report)
 
 
 class Record(unittest.TestCase):

@@ -40,6 +40,18 @@ class Kinds(unittest.TestCase):
         for command, env, kind in cases:
             self.assertEqual(timings.kind_of(command, "", env), kind, command)
 
+    def test_the_summary_names_the_files_whose_own_probe_set_the_runs_length(self):
+        kept = timings.Timings()
+        for path, seconds in (("a.ts", 592), ("b.ts", 301), ("c.ts", 300)):
+            kept.note_run(path, timings.Run("vitest related", seconds, 0, True))
+            kept.note_probe(path, seconds)
+        text = timings.summary(kept, wall_seconds=600, jobs=3)
+        self.assertIn("2 file(s) took over 300 s each, which sets the run's length: a.ts, b.ts", text)
+        kept = timings.Timings()
+        kept.note_run("c.ts", timings.Run("vitest related", 300, 0, True))
+        kept.note_probe("c.ts", 300)
+        self.assertNotIn("which sets the run's length", timings.summary(kept, wall_seconds=300, jobs=1))
+
     def test_the_summary_sums_by_kind_and_names_the_slowest_files_with_their_runs(self):
         kept = timings.Timings()
         kept.note_run("a.ts", timings.Run("vitest related", 12, 0, True))

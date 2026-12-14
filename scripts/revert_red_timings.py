@@ -41,6 +41,10 @@ SECONDS_NAME = "probe-seconds"
 # How many of the slowest files the report names.
 SLOWEST_SHOWN = 10
 
+# A file whose own probe takes longer than this is named: such a file sets the run's length, as one
+# tree is busy with it from the run's start to its end (D717 §4).
+LONG_PROBE_S = 300
+
 # The name the timings give the one browser run with every stylesheet reverted.
 EVERY_STYLESHEET = "(every stylesheet at once)"
 
@@ -175,6 +179,10 @@ def summary(timings: Timings, wall_seconds: float, jobs: int) -> str:
         lines.append("Each probe tree's busy time, the busiest first (the busiest is the run's critical path):")
         for tree, seconds in sorted(timings.tree_seconds.items(), key=lambda item: -item[1]):
             lines.append(f"  {seconds:>6.0f} s  {Path(tree).name}  ({seconds / max(wall_seconds, 1):.0%} of the run)")
+    long = sorted(path for path, seconds in files.items() if seconds > LONG_PROBE_S)
+    if long:
+        lines.append(f"{len(long)} file(s) took over {LONG_PROBE_S} s each, which sets the run's length: "
+                     + ", ".join(long))
     slowest = sorted(files.items(), key=lambda item: -item[1])[:SLOWEST_SHOWN]
     if slowest:
         lines.append(f"The {len(slowest)} slowest files:")

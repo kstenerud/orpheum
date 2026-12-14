@@ -349,6 +349,7 @@ def main(argv: list[str]) -> int:
                                     "failedTests": gate_runs.failing_tests(read)}
     gate_runs.record({"start": gate_runs.started_at(started), "target": label.removeprefix("make "),
                       "seconds": round(seconds), "exit": code, "worktree": gate_runs.worktree(),
+                      "budget": gate_runs.budget_of(label.removeprefix("make ")),
                       "loadBefore": load_before, "loadAfter": gate_runs.load(),
                       "cpu": gate_runs.cpu_used(cpu_before),
                       "steps": [[target, round(took, 1)] for target, took in leaves[:gate_runs.STEPS_KEPT]],

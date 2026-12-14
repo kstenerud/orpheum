@@ -168,8 +168,11 @@ the WebRTC transport and the path to the core, the player, playback's chunks and
 (`scripts/browser_tier_needed.py --acceptance`). The owner's standing rule (2026-10-15): a batch that
 changes those areas is tested so, and one that does not is spared its minutes.
 
-`make check-pr` has a budget of **seven minutes** (`CHECK_PR_BUDGET_S`, the owner's, D607; five
-until 2026-12-01, when its lint, acceptance and browser tiers alone took nearly five): its one line
+`make check-pr` has a budget that **grows with the batch** (the owner's, D717 §4): ten minutes
+(`CHECK_PR_BUDGET_S`), five for its tiers and five for revert-red, and 30 s more for each file
+revert-red probed (`scripts/gate_runs.py --budget check-pr`). It was seven minutes flat (D607)
+until a batch of 22 files took nineteen, set by the files most tests import, which revert-red's
+report now names when one's own probe passes 300 s. Its one line
 on a pass says how long it took, and says so when it took longer. A step or test added to it
 states what it adds, and one that would take it past the budget goes to the milestone's runs
 instead (agent-failures A24: it doubled unnoticed). Most of its minutes are in steps that passed.

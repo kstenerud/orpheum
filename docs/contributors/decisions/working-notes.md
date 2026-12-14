@@ -39234,7 +39234,11 @@ about 440 s went on proving that two files had no test, known to nobody until th
    one large batch shows the whole run shorter and the tiers no less steady.
 3. **Every step of every run is recorded**, with its length, and the first 51 s of a run are
    broken down into their steps.
-4. **A budget that grows with the batch** is set after those measures, not before.
+4. **A budget that grows with the batch** is set after those measures, not before. Set
+   2026-12-14 (the owner's "Agreed"), from the batch's run of 1,143 s over 22 probed files
+   ([check-pr-time-2026-12-14.md](../design/research/check-pr-time-2026-12-14.md) §4): 300 s for
+   the tiers, 300 s for revert-red, and 30 s more for each file revert-red probed; and revert-red
+   names a file whose own probe passes 300 s, as such a file sets the run's length.
 
 **Proven by:**
 
@@ -39253,14 +39257,20 @@ about 440 s went on proving that two files had no test, known to nobody until th
   `scripts/tests/test_check_pr_snapshot.py`
   (`test_what_check_pr_runs_before_its_first_step_is_each_timed_under_its_own_name`,
   `test_its_trees_set_up_is_a_step_of_the_runs_clock_where_a_quiet_gate_keeps_one`).
+- 4: `scripts/tests/test_gate_runs.py`
+  (`test_check_prs_budget_grows_by_each_file_revert_red_probed`,
+  `test_the_files_probed_are_the_last_runs_of_this_head_and_no_sheets_at_once`,
+  `test_a_run_is_counted_over_the_budget_it_had`, `test_check_prs_budget_is_the_makefiles`) and
+  `scripts/tests/test_revert_red_timings.py`
+  (`test_the_summary_names_the_files_whose_own_probe_set_the_runs_length`).
 
 **Status:** Decided 2026-12-14. §1 has code: each probe keeps the file it found untested
 (`scripts/revert_red_reruns.py`), the background probe leaves the session a note of those that
 stand, the Stop hook says them once for each list, and check-pr fails on them first
 (`scripts/revert_red_untested.py`); it can fail a file and never pass one. §3 has code: a run's record keeps every step (`every_step` in
 `scripts/quiet_gate.py`), and what check-pr runs before its first step is timed under names of its
-own (the `Makefile`'s `PR_OPENING`, `scripts/check_pr_snapshot.py`). §2 is withdrawn (D718). §4 is not built yet: a change to a gate, the lead's alone, with the
-owner's `Gate-Changed` wording before its commit.
+own (the `Makefile`'s `PR_OPENING`, `scripts/check_pr_snapshot.py`). §2 is withdrawn (D718). §4 has code: `budget_of` and `files_probed` in `scripts/gate_runs.py`, which the `Makefile`'s
+pass line and the quiet gate's ask, and `LONG_PROBE_S` in `scripts/revert_red_timings.py`.
 
 ## D718 — Revert-red stays alone in check-pr: D717 §2 is withdrawn
 

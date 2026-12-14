@@ -369,9 +369,9 @@ PR_LAST_NEEDS := test-browser
 # revert-red, alone, as it shapes the container's loopback, which every tier's tests cross.
 # check-pr-failed does not re-run it: `make test-acceptance-home BASE=...` does.
 PR_SERIAL_STEP := test-acceptance-home
-# How long check-pr may take, in seconds: the owner's seven minutes (D607), five until a day's batch
-# no longer fitted them (agent-failures A24). A pass over it says so in its one line.
-CHECK_PR_BUDGET_S := 420
+# How long check-pr may take, in seconds, before 30 s for each file revert-red probed are added
+# (scripts/gate_runs.py --budget, D717 §4; seven minutes flat until 2026-12-14, D607, A24).
+CHECK_PR_BUDGET_S := 600
 
 .PHONY: check-pr
 check-pr: hooks ## Branch gates against BASE, quietly (VERBOSE=1 prints all; the log is in .git/gate-logs)
@@ -428,8 +428,8 @@ check-pr-verbose: ## Branch gates against BASE (default: where the last pass end
 	  $(PYTHON) scripts/branch_base.py --checked "$$head" --base "$$base" && $(PYTHON) scripts/check_pr_debt.py paid && { \
 	    rm -f "$$(git rev-parse --path-format=absolute --git-common-dir)/revert-red/sweep-off"; \
 	    took=$$(( $$(date +%s) - started )); \
-	    if [ "$$took" -gt $(CHECK_PR_BUDGET_S) ]; then \
-	      echo "make check-pr: passed in $${took} s, over its $(CHECK_PR_BUDGET_S) s budget: find the step that grew (standards/makefile.md)"; \
+	    budget=$$($(PYTHON) scripts/gate_runs.py --budget check-pr); if [ "$$took" -gt "$$budget" ]; then \
+	      echo "make check-pr: passed in $${took} s, over its $${budget} s budget: find the step that grew (standards/makefile.md)"; \
 	    else echo "make check-pr: passed in $${took} s"; fi; }
 
 # The loop's re-run: never a pass of check-pr, which is still required before a branch is done.
