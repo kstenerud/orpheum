@@ -899,6 +899,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   renamed away the admin's play read the copy (206; runs moved to the copy's place, logged), and the
   original's library folder made to vanish scanned as `unreadable`, nothing removed. Still owed: the
   owner's unplugged disk.
+  **Not walked, 2026-12-14 (the lead's agent):** every scan of the Sync tests root (root 1) on
+  staging is withheld, and was before the walk (09:38 UTC: `scanRemovalsWithheld wouldRemove=40001
+  rootFileCount=40010`, the folder listing 9 files): the root keeps 40,000 files of a folder it no
+  longer covers, so a library made under it is scanned and nothing of it is taken in. The disk
+  case waits on those removals being accepted or the root being made anew, which the owner is asked.
 - [x] **VQ82** — On the production NAS, when the owner next deploys, step 0060 carries production from 0059.
   Passes when the migration completes (no `D363 removes the mixed kind` refusal), every film and
   series is listed as before, the libraries keep their folders, and each person's Continue Watching
@@ -2059,6 +2064,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   no banner shows; the settings page's Updates row names the newer version. Needs the paid
   service's `POST /release` (or Orpheum's own discovery) to serve the record, which the connect
   repository owes. (`web/apps/web/src/security-update-note.tsx`, `internal/core/discovery/release.go`)
+  **Not walked, 2026-12-14:** it needs a release record served by the discovery naming the
+  core's own tag, and staging runs an untagged build.
 - [ ] **VQ196** — a GPU encodes under the node's read-only root (noexec step 1): deploy the next
   image to the production NAS (Quick Sync) and run `deploy/hwtest/hwtest.sh <image> --expect h264_qsv` on the
   amd box (`--expect h264_vaapi`). Passes when each run plays all its films with the expected
@@ -2086,6 +2093,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   13:39:30 and 13:39:37, then `1 more since, the longest 2.0 s` at 13:39:42, five seconds after; and
   again on staging (19:36:10, then `2 more since` at 19:36:14). The Fire TV part is still owed.
   (`web/apps/web/src/page-freezes.ts`, `client-main.tsx`; `web/packages/player/src/main-thread.ts`)
+  **Seen again, 2026-12-14 (the lead's agent, headless Chrome 153 on staging, /series/325):** the
+  core logged `the page froze 2.0 s (long animation frame: longest script user-callback
+  TimerHandler:setTimeout 1999 ms) on screen=series-page filmPlaying=false hidden=false` at
+  12:17:54 and 12:18:08, then the same with `1 more since, the longest 2.0 s` at 12:18:13, five
+  seconds after. The words are "long animation frame" now, not "long task". On the stick (device
+  1177, /films, 12:20:40) the log has `the page froze 1.0 s (long animation frame …
+  #document.onkeydown…)` during a walk's key presses: the line the Fire TV part asks for, though
+  not at a time its focus seemed stuck to a person.
 - [x] **VQ199** — OK on a sign-in's checkbox ticks it and signs nothing in, on a Fire TV, on staging
   (the owner, 2026-10-30, VQ160's run: "As soon as I select the checkbox, it acts as though I'd
   pressed the log in button"). On the Fire TV (Silk), signed out, at the discovery's sign-in: fill in
@@ -2181,6 +2196,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   in low-delay mode; and the core's log shows its picture's runs made, none refused. Also the qualities
   below the top play smoothly, with no frame stepped twice at chunk joins.
   (`internal/node/probe/parse.go`, `internal/node/chunks/arguments.go`, `internal/core/chunks/job.go`)
+  **2026-12-14 (the lead's agent):** a full rescan of Shows again corrected nothing (see VQ215);
+  the premise in doubt since 2026-11-02 stands, and the owner's answer on the Mac is still owed.
 - [ ] **VQ215** — a full rescan corrects file 5667 on staging (D392; with VQ207). Deploy core and node
   together. On the Libraries page, open the library holding file 5667 and press "Full rescan". When it
   ends, the core's log has the line "a file read again differs from what was kept of it; what that
@@ -2202,6 +2219,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   it. The pts-equals-dts packets and the `hev1` tag were probably read from Orpheum's own MP4 copy, which
   would put the fault in the remux, where a scan-time mark cannot catch it. In Linux Chrome 156 it plays
   now at 24 fps with no frame dropped. Asked of the owner: does it still play choppily on the Mac?
+  **Run again, 2026-12-14 (the lead's agent, staging):** the full rescan of Shows ended 13:12:02
+  UTC, `comparedCount=4972 correctedCount=0 thrownOutCount=0 chunksCheckedCount=95717
+  chunksDroppedCount=0`, `nodeScanFinished scanId=1782 … examinedCount=11045 errorCount=0
+  outcome=complete`; no "differs" line for file 5667. As on 2026-11-02: nothing to correct.
 - [ ] **VQ225** — a cast seeked on the Fire TV goes where it was sent, never back, and plays on at its
   own speed with sound (staging; the plan's entry for file 5680, 2026-10-29). Deploy, then cast a film
   from the Mac to the Fire TV (Silk), Watch Together off. Press Right on the Fire TV's remote twice, a
@@ -2244,6 +2265,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   were missing or damaged" for its file id, and the scan's totals line says `"chunksDroppedCount":1` and
   a `chunksCheckedCount` of every file of its stores. (`internal/node/prepared/records.go`, `internal/node/byteserver/byteserver.go`,
   `internal/core/chunks/files.go`, `internal/core/library/derived.go`)
+  **Walked 2026-12-14 (the lead's agent, staging, file 12284), in part.** The node logged
+  `mismatchedChunkDropped` at 12:22:16 UTC for the picture's chunk 5 (CRC-32C) and the sound's
+  chunk 7 (size 100 against the record's 2,460), each made again when asked for. Not shown: the
+  full rescan's line and `chunksDroppedCount` 1, the chunks having been remade by a play before
+  the rescan ran (it said `chunksDroppedCount=0`); and nobody watched the play for a stall.
 - [ ] **VQ231** — the release workflow writes the unsigned release record (D394 §8), at the first
   release after the owner's ceremony. Set the repository's variables `PUBLISHER_PLACE` (the origin
   serving the publisher's published files) and `PUBLISHER_ID`, then push an

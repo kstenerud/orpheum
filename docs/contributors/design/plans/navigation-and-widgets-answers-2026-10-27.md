@@ -8021,6 +8021,13 @@ folder to another library; the record of a file no library owns in the cache dat
 the Libraries page's lines, the watch line among them, which settles the 12-11 batch's item 2's "says
 so where the owner rules". A release of its own, since it changes what libraries show.
 
+**Its walk on staging (the lead's agent, 2026-12-14, 12:15 UTC):** a library asked for over a folder
+inside library 3 was previewed (`losesCount` 3 for library 3, `gainsCount` 3 for the new one,
+`changesKindCount` 3, `isInsideOneTitle` false), created (201) and scanned complete, its three files
+filed with it and gone from library 3's counts, its root's watch line naming the folder above and
+its library; the library was removed after. Not walked: the action giving a folder to another
+library, the upgrade's lines, and the pages by eye.
+
 **The 12-12 batch: casting's and the playback session's leftovers.** One area, one set of devices (the
 Chromecast, the Pixel, the stick), so one round of walks.
 
