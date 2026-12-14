@@ -4,8 +4,8 @@
    own heading: the process review and the batches from 10-27 to 11-06.
 2. **Production** runs v0.8.44 (the owner, 2026-12-14), realm `karls`, at D390's names; how it is
    released and deployed is docs/contributors/lead.md §9.
-   **Owed by the owner:** VQ85, 87, 88, 90, 91, 93, 96, 97, 102(2), 115, 118, 120, 194, the 11-01
-   batch's (VQ195–201, 204–207, 215, 220, 221, 225, 226, 230, 231); VQ81's disk case; D368's loudness on
+   **Owed by the owner:** VQ85, 88, 90, 91, 93, 96, 97, 102(2), 115, 118, 120, 194, the 11-01
+   batch's (VQ195–198, 200, 204, 206, 207, 215, 220, 221, 225, 226, 230, 231); VQ81's disk case; D368's loudness on
    stepping down; the plan file's "From the production deploy" open items.
    **Not ordered:** AirPlay's spike (airplay.md), which the owner schedules; exact cut times for a
    re-timed copy (the owner, 2026-11-04).
