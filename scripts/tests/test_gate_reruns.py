@@ -16,6 +16,7 @@ import check_pr_steps as steps  # noqa: E402
 import check_revert_red as rr  # noqa: E402
 import last_run  # noqa: E402
 import revert_red_reruns as reruns  # noqa: E402
+import revert_red_untested as untested  # noqa: E402
 from gitrepo import Repo, mock_argv  # noqa: E402
 
 SCRIPTS = Path(__file__).resolve().parent.parent
@@ -29,6 +30,8 @@ TEST_HEAD = ("import sys\nimport unittest\nsys.path.insert(0, 'scripts')\nimport
 
 class RevertRedTargeted(unittest.TestCase):
     """A branch whose fix changed a covered file, an uncovered one, and a refactor another."""
+
+    MAIN = (SCRIPTS / "check_revert_red.py").read_text()
 
     def setUp(self):
         self.repo = Repo({COVERED: "def f():\n    return 1\n", UNCOVERED: "def g():\n    return 1\n",
@@ -91,6 +94,57 @@ class RevertRedTargeted(unittest.TestCase):
         self.assertEqual(self.recorded(), [])
         status, out = self.gate("--rerun-failed")
         self.assertEqual((status, "failed on nothing" in out), (0, True), out)
+
+    def untested_standing(self) -> tuple[list[str], list[str]]:
+        """The files the probes' record holds as untested, and those of them that stand at HEAD."""
+        with self.repo.cwd():
+            base, head = self.repo.git("rev-parse", self.base), self.repo.git("rev-parse", "HEAD")
+            return sorted(reruns.untested(base)), sorted(untested.standing(base, head))
+
+    def test_a_probe_keeps_the_file_it_found_untested_which_stands_until_something_its_runs_read_changes(self):
+        """D717 §1: what a probe found is read at check-pr's start, and can fail a file, never pass one."""
+        self.gate("--only", UNCOVERED)
+        self.assertEqual(self.untested_standing(), ([UNCOVERED], [UNCOVERED]))
+        with self.repo.cwd() as out, mock_argv(["revert_red_untested.py", "--base", self.base]):
+            status = untested.main()
+        self.assertEqual(status, 1, out.getvalue())
+        self.assertIn(f"  {UNCOVERED}  — every test still passes", out.getvalue())
+        self.gate("--only", COVERED)
+        self.assertEqual(self.untested_standing()[0], [UNCOVERED], "a file probed red forgot another's find")
+
+        self.repo.commit("docs: a note", {"docs/note.md": "A note.\n"})
+        self.assertEqual(self.untested_standing()[1], [UNCOVERED], "nothing its runs read changed")
+        self.repo.commit("test(b): cover g", {TEST: TEST_HEAD + "        assert a.f() == 20\n"
+                                                             "        assert b.g() == 200\n"})
+        self.assertEqual(self.untested_standing(), ([UNCOVERED], []), "its tests changed: revert-red's to say")
+        with self.repo.cwd() as out, mock_argv(["revert_red_untested.py", "--base", self.base]):
+            self.assertEqual(untested.main(), 0, out.getvalue())
+        self.gate("--only", UNCOVERED)
+        self.assertEqual(self.untested_standing(), ([], []), "probed red, it is forgotten")
+
+    def test_a_file_a_trailer_claims_since_its_probe_no_longer_stands(self):
+        self.gate("--only", UNCOVERED)
+        self.repo.commit(f"docs: a claim\n\nRefactor-Only: {UNCOVERED} — it only moved", {"docs/note.md": "A note.\n"})
+        with self.repo.cwd():
+            self.assertIsNotNone(rr.claimed(".", self.repo.git("rev-parse", self.base), "HEAD", UNCOVERED))
+        self.assertEqual(self.untested_standing(), ([UNCOVERED], []))
+
+    def test_a_check_of_one_commit_leaves_the_batchs_untested_files_and_the_background_probe_keeps_them(self):
+        base = self.repo.git("rev-parse", self.base)
+        found = mock.Mock(path=UNCOVERED, verdict="GREEN", detail="every test still passes")
+        kept = {name: getattr(reruns, name) for name in ("begin", "finish", "owe_browser", "noted")}
+        with self.repo.cwd(), mock.patch.multiple(reruns, **kept):
+            reruns.leave_unrecorded(is_untested_kept=False)
+            self.assertIs(reruns.noted(base, "h", found), found)
+            self.assertEqual(reruns.untested(base), {})
+        with self.repo.cwd(), mock.patch.multiple(reruns, **kept):
+            reruns.leave_unrecorded(is_untested_kept=True)
+            self.assertIs(reruns.noted(base, "h", found), found)
+            reruns.finish(base, "h", [UNCOVERED], [UNCOVERED], targeted=False)
+            self.assertEqual(reruns.untested(base), {UNCOVERED: {"detail": "every test still passes", "head": "h"}})
+            self.assertIsNone(last_run.read(reruns.GATE, reruns.NAME), "its failures are check-pr's to record")
+        self.assertEqual(self.MAIN.count("reruns.leave_unrecorded(is_untested_kept=os.environ.get("
+                                         "background_probe.IN_BACKGROUND) == \"1\")"), 1)
 
     def test_a_rerun_against_another_base_or_after_an_unfinished_run_is_refused(self):
         self.gate()

@@ -121,10 +121,18 @@ class TheMakefileHandsItOver(unittest.TestCase):
         recipe = self.MAKEFILE.split("\ncheck-pr-verbose:", 1)[1].split("\n\n", 1)[0]
         opening = recipe.split("check_pr_steps.py start", 1)[0]
         ran = re.findall(r"scripts/(\w+)\.py", opening.split("documentation_only.py", 1)[1])
-        self.assertEqual(ran, ["disk_guard", "check_vulns", "check_base_packages_age", "tree_state"])
+        self.assertEqual(ran, ["revert_red_untested", "disk_guard", "check_vulns", "check_base_packages_age",
+                               "tree_state"])
         timed = re.findall(r"\$\(PR_OPENING\) (check-pr-opening-[\w-]+) -c '\$\(PYTHON\) scripts/(\w+)\.py", opening)
         self.assertEqual([script for _, script in timed], ran, "each of them runs through the clock")
         self.assertEqual(len({name for name, _ in timed}), len(ran), "under a name of its own")
+
+    def test_check_pr_fails_on_a_file_a_probe_found_untested_before_any_step_runs(self):
+        """D717 §1: 440 s of a run went on proving two files untested, which a probe had found."""
+        recipe = self.MAKEFILE.split("\ncheck-pr-verbose:", 1)[1].split("\n\n", 1)[0]
+        first = recipe.split("documentation_only.py", 1)[1].split("scripts/disk_guard.py", 1)[0]
+        self.assertIn("""check-pr-opening-untested -c '$(PYTHON) scripts/revert_red_untested.py --base "$$1"' - "$$base";""",
+                      first, "the first thing a run of code does, on the run's own base, ending the recipe on its failure")
 
     def test_the_clock_called_as_a_command_times_it_under_its_name_and_hands_it_its_argument(self):
         with tempfile.TemporaryDirectory() as folder:

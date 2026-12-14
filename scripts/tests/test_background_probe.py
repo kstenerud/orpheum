@@ -70,6 +70,21 @@ class BackgroundProbe(unittest.TestCase):
             self.assertIn(" ".join(part), " ".join(command))
         self.assertIn("--unrecorded", command)
 
+    def test_each_pass_ending_leaves_the_session_a_note_of_the_files_that_stand_untested(self):
+        """D717 §1: the probe found two files untested minutes after their commits and told no one."""
+        ran: list[list[str]] = []
+        real = subprocess.run
+
+        def noting(command, **kwargs):
+            ran.append([str(part) for part in command])
+            return real(command, **kwargs)
+
+        with mock.patch.object(bp.subprocess, "run", side_effect=noting):
+            self.probes()
+        notes = [command for command in ran if command[1].endswith("revert_red_untested.py")]
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0][2:4] + notes[0][-1:], ["--base", "abc", "--note"])
+
     def test_a_commit_made_meanwhile_makes_it_go_again_once(self):
         self.assertEqual(len(self.probes(again_during=1)), 2)
 

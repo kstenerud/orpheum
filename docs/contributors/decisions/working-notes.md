@@ -39199,14 +39199,27 @@ about 440 s went on proving that two files had no test, known to nobody until th
 
 **Proven by:**
 
+- 1: `scripts/tests/test_gate_reruns.py`
+  (`test_a_probe_keeps_the_file_it_found_untested_which_stands_until_something_its_runs_read_changes`,
+  `test_a_file_a_trailer_claims_since_its_probe_no_longer_stands`,
+  `test_a_check_of_one_commit_leaves_the_batchs_untested_files_and_the_background_probe_keeps_them`),
+  `scripts/tests/test_background_probe.py`
+  (`test_each_pass_ending_leaves_the_session_a_note_of_the_files_that_stand_untested`),
+  `scripts/tests/test_stop_hook.py`
+  (`test_the_files_a_probe_found_untested_block_the_turns_end_once_and_again_for_another_list`) and
+  `scripts/tests/test_check_pr_snapshot.py`
+  (`test_check_pr_fails_on_a_file_a_probe_found_untested_before_any_step_runs`).
 - 3: `scripts/tests/test_quiet_gate.py`
   (`test_each_run_is_recorded_with_every_step_a_failed_one_and_one_that_ran_others_too`) and
   `scripts/tests/test_check_pr_snapshot.py`
   (`test_what_check_pr_runs_before_its_first_step_is_each_timed_under_its_own_name`,
   `test_its_trees_set_up_is_a_step_of_the_runs_clock_where_a_quiet_gate_keeps_one`).
 
-**Status:** Decided 2026-12-14. §3 has code: a run's record keeps every step (`every_step` in
+**Status:** Decided 2026-12-14. §1 has code: each probe keeps the file it found untested
+(`scripts/revert_red_reruns.py`), the background probe leaves the session a note of those that
+stand, the Stop hook says them once for each list, and check-pr fails on them first
+(`scripts/revert_red_untested.py`); it can fail a file and never pass one. §3 has code: a run's record keeps every step (`every_step` in
 `scripts/quiet_gate.py`), and what check-pr runs before its first step is timed under names of its
-own (the `Makefile`'s `PR_OPENING`, `scripts/check_pr_snapshot.py`). §1, §2 and §4 are not built yet.
+own (the `Makefile`'s `PR_OPENING`, `scripts/check_pr_snapshot.py`). §2 and §4 are not built yet.
 Each is a change to a gate, the lead's alone, with the owner's `Gate-Changed` wording before its
 commit.

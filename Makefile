@@ -399,11 +399,11 @@ check-pr-verbose: ## Branch gates against BASE (default: where the last pass end
 	  started="$$(date +%s)"; head="$$(git rev-parse HEAD)"; \
 	  if $(PYTHON) scripts/documentation_only.py --base "$$base"; then \
 	    exec $(MAKE) --no-print-directory check-pr-documentation BASE="$$base"; fi; \
+	  $(PR_OPENING) check-pr-opening-untested -c '$(PYTHON) scripts/revert_red_untested.py --base "$$1"' - "$$base"; \
 	  $(PR_OPENING) check-pr-opening-disk-guard -c '$(PYTHON) scripts/disk_guard.py'; \
 	  $(PR_OPENING) check-pr-opening-vulns -c '$(PYTHON) scripts/check_vulns.py'; \
 	  $(PR_OPENING) check-pr-opening-base-packages-age -c '$(PYTHON) scripts/check_base_packages_age.py'; \
-	  state="$$(git rev-parse --git-common-dir)/check-pr/tree-state"; mkdir -p "$$(dirname "$$state")"; \
-	  $(PR_OPENING) check-pr-opening-tree-state -c '$(PYTHON) scripts/tree_state.py --save "$$1"' - "$$state"; \
+	  state="$$(git rev-parse --git-common-dir)/check-pr/tree-state"; mkdir -p "$$(dirname "$$state")"; $(PR_OPENING) check-pr-opening-tree-state -c '$(PYTHON) scripts/tree_state.py --save "$$1"' - "$$state"; \
 	  $(PYTHON) scripts/check_pr_steps.py start --base "$$base"; \
 	  { failed=0; \
 	    $(MAKE) --no-print-directory -j$(CHECK_JOBS) -k --output-sync=target BASE="$$base" \

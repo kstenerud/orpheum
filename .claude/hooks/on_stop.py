@@ -51,6 +51,10 @@ BROWSER_FLAG = "--browser-part"
 # How long a background run that the turn has told to end is given to let the test lock go.
 BROWSER_END_SECONDS = 20
 PUT_OFF_POLL_SECONDS = 15
+# The note of the files a probe found untested (scripts/revert_red_untested.py's NOTE), and what of it
+# the session was last told.
+UNTESTED_FOUND = "untested-found"
+UNTESTED_SAID = "untested-said"
 # A waiter gives up after this: a check-pr is an hour or two, and the next turn's end puts off another.
 PUT_OFF_GIVE_UP_SECONDS = 6 * 3600
 
@@ -74,6 +78,8 @@ def main() -> None:
         # A design being iterated on with the owner, checked once when the owner is happy (the owner,
         # 2026-10-30: "Treat this whole cycle as if it were a single change ... with the checks
         # deferred"). The marks stay; removing the file brings the gate back at the next turn's end.
+        return
+    if says_untested():
         return
     put_off = read_put_off()
     if put_off is not None:
@@ -376,6 +382,39 @@ def changed_since_pass() -> list[str]:
     done = subprocess.run([sys.executable, str(hooklib.ROOT / "scripts" / "check_stamp.py"), "changed"],
                           cwd=hooklib.ROOT, capture_output=True, text=True, check=False)
     return [line for line in done.stdout.splitlines() if line] if done.returncode == 0 else []
+
+
+def says_untested() -> bool:
+    """Blocks the turn's end once for each list of files a probe of the batch found untested and that
+    still stand so (scripts/revert_red_untested.py, whose note the background probe leaves): they were
+    known to nobody until check-pr's end (D717 §1). The next stop goes on to the gate."""
+    note, told = PENDING / UNTESTED_FOUND, PENDING / UNTESTED_SAID
+    if not note.exists():
+        return False
+    standing = untested_standing()
+    if standing is None:
+        return False
+    if not standing:
+        note.unlink(missing_ok=True)
+        told.unlink(missing_ok=True)
+        return False
+    if told.exists() and told.read_text(encoding="utf-8") == standing:
+        return False
+    told.write_text(standing, encoding="utf-8")
+    json.dump({"decision": "block", "reason": f"{standing}\nSaid once for this list; the next stop goes "
+               "on to the turn's gate."}, sys.stdout)
+    return True
+
+
+def untested_standing() -> str | None:
+    """What scripts/revert_red_untested.py says stands untested at HEAD now, empty when nothing does;
+    None when it could not be asked."""
+    try:
+        done = subprocess.run([sys.executable, str(hooklib.ROOT / "scripts" / "revert_red_untested.py")],
+                              cwd=hooklib.ROOT, capture_output=True, text=True, check=False, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout if done.returncode == 1 else "" if done.returncode == 0 else None
 
 
 def block(target: str, output: str) -> None:

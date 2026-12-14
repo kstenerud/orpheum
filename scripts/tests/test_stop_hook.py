@@ -473,6 +473,44 @@ class StopLeavesTheBrowserStepsToTheBackground(unittest.TestCase):
         self.assertFalse(on_stop.waiter_running({}, on_stop.BROWSER_FLAG))
 
 
+class StopNamesTheUntestedFiles(StopLeavesTheBrowserStepsToTheBackground):
+    """D717 §1: a file a probe found untested is said at the turn's end, once for each list."""
+
+    def ended_saying(self, on_stop, pending, standing):
+        import contextlib
+        import io
+        from unittest import mock
+
+        with mock.patch.object(on_stop, "untested_standing", lambda: standing), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            targets, _started, _blocked = self.ended(on_stop, pending, ["true"])
+        return targets, out.getvalue()
+
+    def test_the_files_a_probe_found_untested_block_the_turns_end_once_and_again_for_another_list(self):
+        on_stop, pending = self.hook()
+        (pending / on_stop.UNTESTED_FOUND).write_text("a note\n")
+        targets, out = self.ended_saying(on_stop, pending, "No test fails for 1 file(s)\n  scripts/b.py\n")
+        self.assertEqual(targets, [], "said before any gate runs")
+        self.assertEqual(json.loads(out)["decision"], "block")
+        self.assertIn("scripts/b.py", json.loads(out)["reason"])
+        targets, out = self.ended_saying(on_stop, pending, "No test fails for 1 file(s)\n  scripts/b.py\n")
+        self.assertEqual((targets, out), (["check-turn"], ""), "the same list is said once, and the gate runs")
+        _targets, out = self.ended_saying(on_stop, pending, "No test fails for 1 file(s)\n  scripts/c.py\n")
+        self.assertIn("scripts/c.py", json.loads(out)["reason"], "another list is said")
+
+    def test_nothing_is_said_without_the_probes_note_or_once_nothing_stands_and_the_note_goes(self):
+        on_stop, pending = self.hook()
+        targets, out = self.ended_saying(on_stop, pending, "No test fails for 1 file(s)\n")
+        self.assertEqual((targets, out), (["check-turn"], ""), "no note, nothing asked")
+        (pending / on_stop.UNTESTED_FOUND).write_text("a note\n")
+        targets, out = self.ended_saying(on_stop, pending, "")
+        self.assertEqual((targets, out), (["check-turn"], ""))
+        self.assertFalse((pending / on_stop.UNTESTED_FOUND).exists(), "a note of nothing standing is gone")
+        (pending / on_stop.UNTESTED_FOUND).write_text("a note\n")
+        targets, out = self.ended_saying(on_stop, pending, None)
+        self.assertEqual((targets, out), (["check-turn"], ""), "it could not be asked: the gate runs")
+
+
 class StopBehindTheTestLock(unittest.TestCase):
     def test_it_leaves_make_check_behind_a_long_gate_and_waits_behind_a_short_run(self):
         # Every test run takes the lock now (the owner, 2026-11-04): a turn ending during an agent's spot

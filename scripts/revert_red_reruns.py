@@ -16,7 +16,7 @@ base must match, because the same path judged against another base is a differen
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypeVar
 
 import last_run
 
@@ -82,3 +82,43 @@ def owed_browser(base: str) -> frozenset[str]:
     if record is None or record.get("base") != base:
         return frozenset()
     return frozenset(record.get("paths", []))
+
+
+# The files a probe found untested (GREEN: every test passed with the change reverted), kept as each
+# probe ends, so a run stopped part way has said what it found: the background probe's finds are
+# named at the turn's end and fail check-pr at its start, not at its end (D717 §1;
+# revert_red_untested.py reads it).
+UNTESTED = "untested"
+_Judged = TypeVar("_Judged")
+
+
+def noted(base: str, head: str, outcome: _Judged) -> _Judged:
+    """Keeps whether a probe against base found outcome's file untested at head, replacing what an
+    earlier probe said of the file, and returns outcome."""
+    def change(old: dict[str, Any] | None) -> dict[str, Any]:
+        kept = dict(old.get("paths", {})) if old is not None and old.get("base") == base else {}
+        kept.pop(outcome.path, None)  # type: ignore[attr-defined]
+        if outcome.verdict == "GREEN":  # type: ignore[attr-defined]
+            kept[outcome.path] = {"detail": outcome.detail, "head": head}  # type: ignore[attr-defined]
+        return {"base": base, "paths": kept}
+    last_run.update(GATE, UNTESTED, change)
+    return outcome
+
+
+def untested(base: str) -> dict[str, dict[str, str]]:
+    """The files the probes against base last found untested, each with what its probe said and the
+    head it ran at."""
+    record = last_run.read(GATE, UNTESTED)
+    if record is None or record.get("base") != base:
+        return {}
+    return dict(record.get("paths", {}))
+
+
+def leave_unrecorded(is_untested_kept: bool) -> None:
+    """Makes this process's run keep no record of its failures, as a check of one commit does, which
+    leaves the batch's record to check-pr; the background probe's still keeps the files it finds
+    untested (is_untested_kept), a probe of the batch as check-pr's is."""
+    global begin, finish, owe_browser, noted  # noqa: PLW0603 (the run's one setting)
+    begin = finish = owe_browser = lambda *_args, **_kwargs: None  # type: ignore[assignment]
+    if not is_untested_kept:
+        noted = lambda _base, _head, outcome: outcome  # type: ignore[assignment]  # noqa: E731

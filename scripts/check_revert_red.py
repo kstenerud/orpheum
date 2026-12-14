@@ -618,9 +618,7 @@ def main() -> int:
         global TRUST_RECORD  # noqa: PLW0603 (the run's one setting, read by each probe)
         TRUST_RECORD = False
     if args.unrecorded:
-        reruns.begin = lambda _base: None  # type: ignore[assignment]
-        reruns.finish = lambda *_args, **_kwargs: None  # type: ignore[assignment]
-        reruns.owe_browser = lambda *_args: None  # type: ignore[assignment]
+        reruns.leave_unrecorded(is_untested_kept=os.environ.get(background_probe.IN_BACKGROUND) == "1")
 
     for name, ref in (("--base", args.base), ("--head", args.head)):
         if not rev_exists(ref):
@@ -745,7 +743,7 @@ def probe_all(base: str, head: str, owed: list[Change], exempt: int, jobs: int, 
         tree = free.get()
         started = time.monotonic()
         try:
-            return probe(tree, base, head, change, timeout, browser)
+            return reruns.noted(base, head, probe(tree, base, head, change, timeout, browser))
         finally:
             TIMINGS.note_probe(change.path, time.monotonic() - started)
             TIMINGS.note_tree(tree, time.monotonic() - started)
@@ -771,7 +769,7 @@ def probe_all(base: str, head: str, owed: list[Change], exempt: int, jobs: int, 
         outcomes = list(pool.map(probe_in_a_free_tree, longest_first([c for c in owed if not is_stylesheet(c)], path_of)))
         settled = together.result()
         alone = [c for c in owed if is_stylesheet(c) and c.path not in settled]
-        outcomes += list(pool.map(probe_in_a_free_tree, longest_first(alone, path_of))) + list(settled.values())
+        outcomes += list(pool.map(probe_in_a_free_tree, longest_first(alone, path_of))) + [reruns.noted(base, head, o) for o in settled.values()]
 
     # A targeted run reports on the paths it was given; their skips were printed already.
     if wanted is None:

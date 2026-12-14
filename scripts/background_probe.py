@@ -36,7 +36,10 @@ runs `background_probe.py launch`; it starts this, detached, and returns at once
   probes would probe tests not yet trusted, and a passing check-pr removes (scripts/inventory.py;
   the owner, 2026-11-24).
 
-It records no failures (`--unrecorded`): the batch's record of what failed is check-pr's.
+It records no failures (`--unrecorded`): the batch's record of what failed is check-pr's. The files
+it finds untested it does keep, and each pass, ending, leaves the session a note of those that stand
+(revert_red_untested.py): the Stop hook names them at the turn's end, where they were known to nobody
+until check-pr's end (D717 §1).
 """
 
 from __future__ import annotations
@@ -212,6 +215,8 @@ def run() -> int:
                 "--base", start, "--head", head, "--part", "code", "--unrecorded", "--jobs", str(JOBS)])
             print(f"background probe: ended at {clock_text()} UTC, after {time.monotonic() - began:.0f} s "
                   f"(exit {status})", flush=True)
+            subprocess.run([sys.executable, str(SCRIPTS / "revert_red_untested.py"), "--base", start, "--head",
+                            head, "--note"], check=False)
             if not (here / AGAIN).exists():
                 break
     return 0

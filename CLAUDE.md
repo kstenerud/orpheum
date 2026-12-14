@@ -37,7 +37,9 @@ the `AGENTS.md` convention read the same rules. Only Claude-specific mechanics b
   ships the segment, not the line.
 - **After a commit**, `.githooks/post-commit` starts revert-red's code part over the batch so far in
   the background, niced, on two probe trees (`scripts/background_probe.py`), so check-pr finds most
-  files already probed; any other test run wanting the repository's test lock stops it. `touch .git/revert-red/background-off`
+  files already probed; a file it finds no test fails for is said at the next turn's end, once, and
+  check-pr fails on it at its start (D717 §1, `scripts/revert_red_untested.py`); any other test run
+  wanting the repository's test lock stops it. `touch .git/revert-red/background-off`
   while the owner tests on staging, and remove it after.
 - **While `make check-pr` runs**, it runs on HEAD in its own worktree (`scripts/check_pr_snapshot.py`)
   and holds a lock: edit freely, but `.claude/hooks/pre_bash.py` refuses tests, lints and commits
