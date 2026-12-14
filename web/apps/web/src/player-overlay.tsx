@@ -42,6 +42,7 @@ import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 import { peopleOf, useSessionVoice } from "./together-voice.tsx";
 import { isOnTelevision, useIsTouchPointer } from "./input-mode.ts";
 import { useIsFullScreen } from "./full-screen.ts";
+import { PageHasTopBarContext } from "./page-top-bar.ts";
 import { SideTapsContext } from "./side-taps.ts";
 import type { FilmParts } from "./film-parts.ts";
 
@@ -172,16 +173,19 @@ function isRowsShown(shown: OverlayState["shown"]): boolean {
 /**
  * The tray's signs over the film, after the menus at the buttons row's end, before full screen:
  * Watch Together's, then Cast's (D538 §7, amending D422 §1 and D423 §1), so the top row's title keeps
- * its width and a remote finds every control in one row. Only while the film shows full screen,
- * which hides the page's top bar and its own signs: with the bar in sight, the row drew them twice
- * (the owner, 2026-11-23: "Let's hide them from the bottom button row in any playback page whenever
- * the top bar is visible").
+ * its width and a remote finds every control in one row. Where the page has a top bar
+ * (PageHasTopBarContext), only while the film shows full screen, which hides the bar and its own
+ * signs: with the bar in sight, the row drew them twice (the owner, 2026-11-23: "Let's hide them
+ * from the bottom button row in any playback page whenever the top bar is visible"). Where it has
+ * none, as beside the navigation's rail, which a Play page does not draw (D722 §12), these are the
+ * only signs, and show in the page too.
  */
 function SignsOverTheFilm(props: {
   readonly onOpenChange: (isOpen: boolean) => void;
 }): JSX.Element | null {
   const castSign = use(CastSignOverTheFilmContext);
-  if (!useIsFullScreen()) {
+  const isFullScreen = useIsFullScreen();
+  if (use(PageHasTopBarContext) && !isFullScreen) {
     return null;
   }
   return (

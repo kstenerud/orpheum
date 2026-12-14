@@ -187,16 +187,17 @@ describe("the This device page", () => {
     expect(heading?.nextElementSibling?.textContent).toBe(
       "How large this device draws posters and the text under them, and nothing else. Smaller posters fit more in a row. Kept in this browser.",
     );
-    expect(posterWidth()).toBe("192px");
+    expect(posterWidth()).toBe("183px");
     expect(buttonWithText(container, "Default")?.getAttribute("aria-disabled")).toBe("true");
     await click(buttonNamed(container, "Smaller posters"));
     await click(buttonNamed(container, "Smaller posters"));
-    // Eleven across 1920 less a 2rem margin, a 4rem gutter and ten 0.75rem gaps.
-    expect(posterWidth()).toBe("154px");
+    // Eleven across 1920 less a 2rem margin, the navigation's 4.75rem rail, a 4rem gutter and ten
+    // 0.75rem gaps.
+    expect(posterWidth()).toBe("148px");
     expect(localStorage.getItem(magnificationKey)).toBe("11");
     expect(buttonWithText(container, "Default")?.getAttribute("aria-disabled")).not.toBe("true");
     await click(buttonWithText(container, "Default"));
-    expect(posterWidth()).toBe("192px");
+    expect(posterWidth()).toBe("183px");
     expect(localStorage.getItem(magnificationKey)).toBeNull();
     vi.unstubAllGlobals();
     document.documentElement.removeAttribute("style");

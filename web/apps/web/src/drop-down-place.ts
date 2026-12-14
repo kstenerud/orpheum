@@ -175,3 +175,28 @@ export function grownPlace(placing: {
     isDown,
   };
 }
+
+/**
+ * The gap between a button and the pop-up that stands beside it (besidePlace), in CSS pixels: a
+ * justified constant, the handoff's Account menu, drawn just clear of the rail (D722 §10).
+ */
+const besideGap = 8;
+
+/**
+ * Where a pop-up goes that stands beside its button, the menus of the navigation's rail (D722 §10):
+ * its start the gap past the button's end, moved back where the room ends sooner; its foot at the
+ * button's foot, or the room's where the button runs below it, so a button at the screen's bottom
+ * opens upward. Where it is taller than the room above its foot it is cut at the room's top, its
+ * list scrolling. Its left and top, and its height where cut, else undefined.
+ */
+export function besidePlace(placing: {
+  readonly opener: ScreenBox;
+  readonly popUp: { readonly width: number; readonly height: number };
+  readonly room: ScreenBox;
+}): { readonly left: number; readonly top: number; readonly height: number | undefined } {
+  const { opener, popUp, room } = placing;
+  const left = within(opener.left + opener.width + besideGap, popUp.width, [room.left, room.width]);
+  const bottom = Math.min(opener.top + opener.height, room.top + room.height);
+  const top = Math.max(bottom - popUp.height, room.top);
+  return { left, top, height: top > bottom - popUp.height ? bottom - top : undefined };
+}

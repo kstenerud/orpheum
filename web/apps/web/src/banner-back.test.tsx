@@ -4,7 +4,7 @@
 import "./i18n.ts";
 
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { createNavigation, type Navigation } from "./navigation.ts";
@@ -12,6 +12,7 @@ import type { Route } from "./router.ts";
 import type { Services } from "./services.ts";
 import { fire, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { fakePlace, type FakePlace, withServices } from "./test-services.tsx";
+import { atPhoneWidth } from "./test-phone-width.ts";
 
 /** A Fire TV's Silk, whose remote's Back is a step of the history, never a key. */
 const silk =
@@ -105,6 +106,8 @@ afterEach(() => {
 
 // Back to the banner is a library's page's alone, the one list since Films and Series went (D722).
 describe("Back on a list", () => {
+  // The banner is a phone's and a television's: a wider window has the navigation's rail (D722 §1).
+  atPhoneWidth({ vi, beforeEach, afterEach });
   // The owner, 2026-11-21: "Pressing back while on a film list should bring the cursor to the top
   // bar, over whichever item the view belongs to".
   it("focuses the banner's place for the list first, the page staying; Back from there goes back", async () => {

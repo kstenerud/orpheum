@@ -28,7 +28,7 @@ it("draws the client at the posters a row chosen on this device from its start, 
   document.body.append(root);
   startTheClient({ app: () => <p>the app</p>, startRefused: () => <p>refused</p> });
   // Twelve across 1920 less a 2rem margin, a 4rem gutter and eleven 0.75rem gaps.
-  expect(document.documentElement.style.getPropertyValue("--poster-width")).toBe("141px");
+  expect(document.documentElement.style.getPropertyValue("--poster-width")).toBe("134px");
   // The start removes every key no part of this release keeps, before it draws.
   expect(localStorage.getItem(magnificationKey)).toBe("12");
 });

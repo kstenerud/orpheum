@@ -4,7 +4,7 @@
  * The app walked with a remote's keys and a controller in a real browser (controller-input-2026-10-25.md
  * §6.3), at a Fire TV's page in Silk, 960 × 480 CSS pixels below its address bar, and at a desktop's:
  * each page arrived at, its controls arrowed through, one selected, Back pressed, and focus where it
- * was; the shell's banner reached by Up from the page's top.
+ * was; the shell's rail reached by Left from the page's edge.
  */
 
 // Every page's ground, as the client's entry lays it (client-main.tsx): its tokens and base rules.
@@ -87,26 +87,25 @@ describe.each(screens)("the app by a remote's keys, on $name", ({ width, height 
     expect(isFocusInView()).toBe(true);
   });
 
-  it("reaches the banner by Up from the page's top, past the list's tools, and comes back down to where it left", async () => {
+  it("reaches the list's tools by Up and the rail by Left from them, and comes back to the page", async () => {
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(walkServices(filmsAndOne));
     await expect.poll(() => isDrawn(".poster-grid .poster-card__link")).toBe(true);
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
     await userEvent.keyboard("{ArrowRight}");
     await expect.poll(focusedTile).toBe("Film 2");
-    // Up stays in the page before the banner: the list's tools, though not straight above the film
-    // (the owner, 2026-11-04).
+    // Up reaches the list's tools, though not straight above the film (the owner, 2026-11-04).
     await userEvent.keyboard("{ArrowUp}");
     expect(isFocusIn("main .browse__bar")).toBe(true);
-    await userEvent.keyboard("{ArrowUp}");
-    expect(isFocusIn(".app-shell__banner")).toBe(true);
+    // The rail stands left of the page (D722), a few tools along at most.
+    for (let presses = 0; presses < 6 && !isFocusIn(".navigation__rail"); presses += 1) {
+      await userEvent.keyboard("{ArrowLeft}");
+    }
+    expect(isFocusIn(".navigation__rail")).toBe(true);
     expect(isFocusInView()).toBe(true);
-    // Back into the page at the tool it left, not the nearest control below the banner, and on
-    // down to the film.
-    await userEvent.keyboard("{ArrowDown}");
-    expect(isFocusIn("main .browse__bar")).toBe(true);
-    await userEvent.keyboard("{ArrowDown}");
-    await expect.poll(focusedTile).toBe("Film 2");
+    // Right goes back into the page.
+    await userEvent.keyboard("{ArrowRight}");
+    expect(isFocusIn("main")).toBe(true);
   });
 
   it("keeps the focused film in view as it moves down a long list, clear of the banner", async () => {

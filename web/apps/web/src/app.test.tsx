@@ -15,6 +15,7 @@ import { tabStorage } from "./browser-storage.ts";
 import { dataCapsKey, deviceDataCaps } from "./data-cap.ts";
 import {
   bodyField,
+  buttonNamed,
   buttonWithText,
   click,
   mount,
@@ -62,9 +63,12 @@ const backgroundAnswers: Answers = {
   "GET /me/together": [200, { sessions: [] }],
 };
 
-/** Signs out by the menu: its Sign out, which asks first, then the question's own Sign out. */
+/**
+ * Signs out by the navigation's panel: its Sign out, which asks first, then the question's own
+ * Sign out.
+ */
 async function signOutByMenu(container: HTMLElement): Promise<void> {
-  await click(container.querySelector(".app-shell__menu-button"));
+  await click(buttonNamed(container, "Open menu"));
   await click(buttonWithText(container, "Sign out"));
   const asked = container.querySelector<HTMLElement>(
     'dialog[aria-label="Sign out of this device?"]',
@@ -131,7 +135,7 @@ describe("App", () => {
 
   it("shows the shell and the route's screen once signed in", async () => {
     const markup = await markupAt("/about");
-    expect(markup).toContain('class="app-shell"');
+    expect(markup).toContain('class="app-shell ');
     expect(markup).toContain("not endorsed or certified by TMDB");
   });
 
@@ -142,7 +146,7 @@ describe("App", () => {
     expect(signedOut).not.toContain("credentials-form");
     expect(signedOut).not.toContain("app-shell");
     const signedIn = await markupAt("/privacy");
-    expect(signedIn).toContain('class="app-shell"');
+    expect(signedIn).toContain('class="app-shell ');
     expect(signedIn).toContain('<h1 id="privacy-heading">Privacy</h1>');
     expect(signedIn).not.toContain("privacy-page");
   });
@@ -374,9 +378,10 @@ describe("App", () => {
         "token",
       );
       const mounted = await mount(withServices(<App />, services));
-      // The menu's places are drawn while it is open (drop-down.tsx).
-      await click(mounted.container.querySelector(".app-shell__menu-button"));
-      const hasGallery = mounted.container.querySelector('a[href="/ui-gallery"]') !== null;
+      // The Account menu's rows are drawn while it is open (drop-down.tsx).
+      await click(buttonNamed(mounted.container, "Account"));
+      const rows = mounted.container.querySelectorAll('dialog [role="menuitem"]');
+      const hasGallery = Array.from(rows).some((row) => row.textContent === "UI gallery");
       mounted.unmount();
       return hasGallery;
     };

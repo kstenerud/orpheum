@@ -60,8 +60,9 @@ it("sends the loader's failures to Connect's client API, as a stranger's (D591 Â
 });
 
 it("draws its pages at the posters a row chosen on this device, and keeps the choice (the owner, 2026-12-13)", () => {
-  // Twelve across 1920 less a 2rem margin, a 4rem gutter and eleven 0.75rem gaps.
-  expect(document.documentElement.style.getPropertyValue("--poster-width")).toBe("141px");
+  // Twelve across 1920 less a 2rem margin, the navigation's 4.75rem rail, a 4rem gutter and eleven
+  // 0.75rem gaps.
+  expect(document.documentElement.style.getPropertyValue("--poster-width")).toBe("134px");
   // The page at the loader's own origin has removed every key it does not own by now.
   expect(localStorage.getItem("orpheum.postersARow")).toBe("12");
 });

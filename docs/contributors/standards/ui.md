@@ -292,6 +292,7 @@ named yet.
 | Dialog | `modal-dialog.tsx` | Modal work, or a question that must be answered (rule 6) |
 | Pop-up | `popover.tsx` | A quick control at its opener (rule 6) |
 | Chooser and menu list | `drop-down.tsx`, `list-box.tsx` | One of many, at its opener; the menu's list |
+| Navigation rail, its panel and the Account menu | `navigation-rail.tsx`, `navigation-panel.tsx`, `account-menu.tsx` | The places of a window wider than a phone's that is no television's: the rail at the left, the panel over the content at Menu, the person's own at Account (D722) |
 | Stepper | `number-input.tsx`, becoming the Stepper | A small whole number in a range (D538 §9) |
 | Confirm | `confirm-button.tsx`, until batch 2 | Today's ask-first for what cannot be undone (rule 8) |
 | IconButton | `icon-button.tsx` | A button that is an icon alone, with its accessible name; round at 56, 64, 72 and 96 px where asked, as the overlay's larger play is (D548 §11) |

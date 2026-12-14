@@ -104,12 +104,17 @@ export const televisionPageMargin = "3vw";
  * What of a kind of device's screen a row of posters does not have, and the gap between two, in rem.
  * The gutter is the alphabet rail's at its widest (browse.css: it grows with the window's height), so
  * the count fits on any window as tall; a shorter one spreads the spare room between the posters.
+ * The rail is the navigation's at the page's left (tokens.css's `--navigation-rail-width`, a
+ * justified copy a stylesheet cannot share), where the kind's own form has one: the counts stay as
+ * they were and the posters give up its width between them (D722 §13).
  */
-const rowRoomOf: Readonly<Record<DeviceKind, { margin: number; gutter: number; gap: number }>> = {
-  phone: { margin: 1, gutter: 3.5, gap: 0.5 },
-  tablet: { margin: 1.5, gutter: 4, gap: 0.75 },
-  television: { margin: 0, gutter: 4, gap: 0.75 },
-  desktop: { margin: 2, gutter: 4, gap: 0.75 },
+const rowRoomOf: Readonly<
+  Record<DeviceKind, { margin: number; gutter: number; gap: number; rail: number }>
+> = {
+  phone: { margin: 1, gutter: 3.5, gap: 0.5, rail: 0 },
+  tablet: { margin: 1.5, gutter: 4, gap: 0.75, rail: 4.75 },
+  television: { margin: 0, gutter: 4, gap: 0.75, rail: 0 },
+  desktop: { margin: 2, gutter: 4, gap: 0.75, rail: 4.75 },
 };
 
 /**
@@ -130,7 +135,8 @@ export function posterWidth(count: number, kind: DeviceKind, rem: number): numbe
   const across = referenceWidth(kind);
   const room = rowRoomOf[kind];
   const margin = kind === "television" ? across * 0.03 : room.margin * rem;
-  const free = across - margin - room.gutter * rem - (count - 1) * room.gap * rem;
+  const taken = (room.rail + room.gutter + (count - 1) * room.gap) * rem;
+  const free = across - margin - taken;
   return Math.floor(free / count);
 }
 

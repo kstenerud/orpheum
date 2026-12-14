@@ -4,7 +4,7 @@ import "./page-controls.css";
 import "./play-words.ts";
 
 import type { SkippedStretch } from "@orpheum/player";
-import { useRef, useState, type JSX, type RefObject } from "react";
+import { use, useRef, useState, type JSX, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { ChromecastConnectingOverTheFilm } from "./chromecast-connecting.tsx";
@@ -20,6 +20,8 @@ import { useEndsPlace } from "./ends-place.tsx";
 import { OverlayUp } from "./play-up.tsx";
 import { usePlayersControls } from "./player-commands.ts";
 import { TargetMenus } from "./target-menus.tsx";
+import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
+import { PageHasTopBarContext } from "./page-top-bar.ts";
 import type { SequenceMoves } from "./player-controls.tsx";
 import { useVideoTarget } from "./video-target.ts";
 import { PlayerOverlay, useControlsShown } from "./player-overlay.tsx";
@@ -120,6 +122,9 @@ function ControlsBar(props: {
   useDownFromTheFilm(videoRef, playRef);
   usePageAtItsFoot(barRef);
   const endsPlace = useEndsPlace();
+  // With no top bar to hold it (D722 §12), Watch Together's sign stands with the menus, Cast's after
+  // it (PadMenus), as they do over the film.
+  const hasTopBar = use(PageHasTopBarContext);
   return (
     <div ref={barRef} className="page-controls" data-focus-container="" data-player-controls="">
       <PadTimeline source={source} isDisabled={!source.isReady} hasArrowsAsCommands />
@@ -133,7 +138,12 @@ function ControlsBar(props: {
         playRef={playRef}
       />
       <PadMenus
-        menus={<TargetMenus target={source} shown={shown} onOpenChange={noMenuHeld} />}
+        menus={
+          <>
+            <TargetMenus target={source} shown={shown} onOpenChange={noMenuHeld} />
+            {hasTopBar ? null : <TogetherSignOverTheFilm onOpenChange={noMenuHeld} />}
+          </>
+        }
         fullScreenOf={shown.includes("fullScreen") ? videoRef : undefined}
       />
       <BarOffers

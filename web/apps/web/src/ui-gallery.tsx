@@ -15,6 +15,8 @@ import { ConfirmButton } from "./confirm-button.tsx";
 import { IconButton } from "./icon-button.tsx";
 import {
   AboutIcon,
+  AboutPlaceIcon,
+  AccountIcon,
   CastIcon,
   ChevronDownIcon,
   Clapperboard,
@@ -25,8 +27,10 @@ import {
   FindDevicesIcon,
   GearIcon,
   GoogleCastIcon,
+  HomeIcon,
   LibrariesIcon,
   MachineIcon,
+  ManageIcon,
   MenuIcon,
   MicrophoneIcon,
   MoreIcon,
@@ -35,9 +39,11 @@ import {
   RowArrowIcon,
   OtherVideosIcon,
   SeriesIcon,
+  SignOutIcon,
   SortArrowIcon,
   SortIcon,
   StepIcon,
+  ThisDeviceIcon,
   TickIcon,
   StillReadingIcon,
   TogetherIcon,
@@ -335,6 +341,12 @@ function PlacesAndToolsIcons(): JSX.Element {
       <SeriesIcon className="app-shell__place-glyph" />
       <OtherVideosIcon className="app-shell__place-glyph" />
       <LibrariesIcon className="app-shell__place-glyph" />
+      <HomeIcon />
+      <ManageIcon />
+      <AccountIcon />
+      <ThisDeviceIcon />
+      <AboutPlaceIcon />
+      <SignOutIcon />
       <MoreIcon />
       <GearIcon />
       <SortIcon />

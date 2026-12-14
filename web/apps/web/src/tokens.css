@@ -99,6 +99,8 @@
   /* The system's own typeface (owner, 2026-10-06): native everywhere, every script it has. */
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* The name under an icon of the navigation's rail (D722 §2): the smallest text the app draws. */
+  --font-size-rail-label: 0.75rem;
   --font-size-small: 0.875rem;
   --font-size-body: 1rem;
   --font-size-h3: 1.0625rem;
@@ -176,6 +178,10 @@
    * A menu's or a pop-up's width (D408 §7, D538): sized to what it holds between these, its longest
    * entry wrapping past the widest; the room above wins over both, on a screen too narrow for them.
    */
+  /* The navigation's rail and its open panel (navigation-rail.css, D722 §1): 76 px and 280 px. The
+     rail's is also what the content stands clear of, and magnification.ts takes off a row's room. */
+  --navigation-rail-width: 4.75rem;
+  --navigation-panel-width: 17.5rem;
   --popover-narrowest: 16rem;
   --popover-widest: 24rem;
 

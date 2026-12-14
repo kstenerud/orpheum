@@ -60,7 +60,7 @@ describe("the gear of a page of posters (D694 §3)", () => {
 
   // Ten a row across the screen: 1920 less a 2rem margin, a 4rem gutter and nine 0.75rem gaps.
   it("is on Home, and sets this device's posters a row", async () => {
-    expect(await steppedDownOn(<Home />)).toBe("171px");
+    expect(await steppedDownOn(<Home />)).toBe("164px");
     expect(localStorage.getItem(magnificationKey)).toBe("10");
   });
 

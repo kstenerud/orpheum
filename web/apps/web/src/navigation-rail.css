@@ -1,0 +1,252 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * The navigation of a window at least 600 px wide (navigation-rail.tsx, D722 §1): a rail fixed at
+ * the left, and a panel that opens over the content. The rail's width is --navigation-rail-width
+ * (tokens.css), which the content's margin and the posters' reckoning share.
+ */
+
+/* Until the shell's first read has answered, the rail keeps its room and shows nothing (D476). */
+.navigation--waiting {
+  visibility: hidden;
+}
+
+.navigation__rail {
+  position: fixed;
+  z-index: var(--layer-sticky);
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: var(--navigation-rail-width);
+  padding: var(--space-3) calc(var(--space-1) * 1.5);
+  border-inline-end: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* The places the favorites stand among, which takes the height the rest leaves and is measured for
+   how many fit (useFavoritesRoom); what does not fit is not drawn, so nothing here scrolls. */
+.navigation__area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.navigation__place {
+  display: contents;
+}
+
+/* An item of the rail: its icon over its name. */
+.navigation__item {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--space-1) / 2);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0 calc(var(--space-1) / 2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text);
+  font-weight: normal;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.navigation__item:hover,
+.navigation__item[aria-expanded="true"],
+.navigation__item--current {
+  background: var(--color-surface-raised);
+}
+
+.navigation__item--current {
+  color: var(--color-accent);
+}
+
+/* The Menu button, the rail's first, a little apart from the places under it. */
+.navigation__rail > .navigation__menu-button {
+  margin-block-end: var(--space-1);
+}
+
+.navigation__name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--font-size-rail-label);
+  font-weight: 500;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The Cast and Watch Together signs, at the rail's foot until the bar for what plays elsewhere
+   takes them (D722 §7): one over the other, in the rail's middle. */
+.navigation__signs {
+  display: flex;
+  flex: none;
+  justify-content: center;
+}
+
+.navigation__signs .status-tray {
+  flex-direction: column;
+}
+
+.navigation__divider {
+  flex: none;
+  height: 1px;
+  margin-block: var(--space-1);
+  background: var(--color-border);
+}
+
+/* A library's kind before its name, in the list Libraries opens. */
+.navigation__list-glyph {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-inline-end: var(--space-2);
+  vertical-align: -0.25em;
+}
+
+/* ---- The open panel ---- */
+
+/* The dimming over the page, the rail's own width left clear as the handoff drew it; the panel
+   stands over both. */
+.navigation__backdrop {
+  position: fixed;
+  z-index: var(--layer-overlay);
+  inset: 0 0 0 var(--navigation-rail-width);
+  background: var(--color-backdrop);
+}
+
+.navigation__panel {
+  position: fixed;
+  z-index: var(--layer-overlay);
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) / 2);
+  box-sizing: border-box;
+  width: var(--navigation-panel-width);
+  max-width: 100%;
+  padding: var(--space-3) calc(var(--space-2) * 1.25);
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+/* `hidden` is the browser's display: none, which the rules above would otherwise win over. */
+.navigation__backdrop[hidden],
+.navigation__panel[hidden] {
+  display: none;
+}
+
+.navigation__panel-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-end: var(--space-2);
+}
+
+/* The panel's Menu button: the rail's, as wide as the rail's own, so the two stand in one place. */
+.navigation__panel-head > .navigation__menu-button {
+  width: calc(var(--navigation-rail-width) - var(--space-3) - 1px);
+}
+
+.navigation__brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.navigation__wordmark {
+  width: auto;
+  height: 1.625rem;
+}
+
+.navigation__realm {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navigation__rows,
+.navigation__under {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: calc(var(--space-1) / 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A place of the panel: its icon, then its name. */
+.navigation__row,
+.navigation__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--size-control);
+  margin: 0;
+  padding: 0 calc(var(--space-2) * 1.25);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text);
+  font-weight: normal;
+  text-align: start;
+  text-decoration: none;
+}
+
+.navigation__row {
+  cursor: pointer;
+}
+
+.navigation__row:hover,
+.navigation__row--current {
+  background: var(--color-surface-raised);
+}
+
+/* Where the person is: the accent, and a bar of it at the row's inside edge. */
+.navigation__row--current {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  color: var(--color-accent);
+}
+
+.navigation__row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A place under a heading, set in to stand under the heading's name. */
+.navigation__row--under {
+  min-height: 2.25rem;
+  padding-inline-start: calc(var(--space-2) * 1.25 + 1.5rem + var(--space-4));
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+/* The space that sends the person's own rows to the panel's foot. */
+.navigation__gap {
+  flex: 1;
+  min-height: var(--space-3);
+}
+
+/* The person's own, quieter than the places above. */
+.navigation__rows--own .navigation__row {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}

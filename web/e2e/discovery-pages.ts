@@ -15,7 +15,7 @@ import path from "node:path";
 
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
-import { openFilmsFromTheBanner, serverUrl } from "./pages.ts";
+import { openFilmsFromTheNavigation, serverUrl } from "./pages.ts";
 import { owner, servingWebClient } from "./server.ts";
 
 /** A development discovery: its process, the address the core calls, and where the loader is. */
@@ -231,5 +231,5 @@ export async function registerAndOpenFilms(page: Page, name: string): Promise<vo
   await page.getByLabel("Your name").fill(name);
   await page.getByLabel("Password", { exact: true }).fill("guest-password");
   await page.getByRole("button", { name: "Set password and sign in" }).click();
-  await openFilmsFromTheBanner(page);
+  await openFilmsFromTheNavigation(page);
 }

@@ -5,7 +5,7 @@ import "./i18n.ts";
 
 import { act, use, type JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { localNetworkNoteDismissedKey } from "./local-network-note.tsx";
@@ -14,6 +14,7 @@ import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { buttonNamed, buttonWithText, click, fire, mount, settleUntil } from "./test-dom.tsx";
 import { fakePlace, testServices, withServices } from "./test-services.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
+import { atPhoneWidth } from "./test-phone-width.ts";
 
 const ignore = (): void => undefined;
 
@@ -35,6 +36,7 @@ function CanStartProbe(): JSX.Element {
 }
 
 describe("AppShell", () => {
+  atPhoneWidth({ vi, beforeEach, afterEach });
   it("tells its screen whether the person may start Watch Together, as its tray offers it (D440 §6)", () => {
     for (const canHostWatchTogether of [true, false]) {
       const markup = renderToStaticMarkup(

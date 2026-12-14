@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
 import { AppShell } from "./app-shell.tsx";
+import type { LibraryOrder } from "./navigation-places.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { Home } from "./home.tsx";
 import { IsGuestContext } from "./guest-page.ts";
@@ -299,6 +300,7 @@ function PersonSignedIn(props: {
                     canHostWatchTogether={me.state === "loaded" && me.value.canHostWatchTogether}
                     signedInAs={signedInAsOf(me)}
                     currentScreen={route.screen}
+                    libraryOrder={libraryOrderOf(me)}
                     administersFromHomeAt={administersFromHomeAt(me)}
                     realm={realm}
                     showsDeveloperPages={clientSettings?.shouldShowDeveloperPages === true}
@@ -555,6 +557,17 @@ function signedInAsOf(
   return me.state === "loaded"
     ? { name: me.value.name, deviceName: me.value.device?.name }
     : undefined;
+}
+
+/**
+ * The person's order of their libraries (D722 §4), once me is read and where it carries one: every
+ * library they reach, the first favoriteCount their favorites.
+ */
+function libraryOrderOf(me: Resource<components["schemas"]["UserBody"]>): LibraryOrder | undefined {
+  const order = me.state === "loaded" ? me.value.preferences?.libraryOrder : undefined;
+  return order === undefined
+    ? undefined
+    : { libraryIds: order.libraryIds ?? [], favoriteCount: order.favoriteCount };
 }
 
 /**

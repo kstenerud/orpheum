@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * What the navigation's rail and panel do with the page (D722 §1): where focus goes, what a press
+ * closes and how much room the rail has. navigation-rail.tsx and navigation-panel.tsx draw; they
+ * call these.
+ */
+
+import { useEffect, useRef, useState, type RefObject } from "react";
+
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { useLatest } from "./latest.ts";
+import { favoritesRoom } from "./navigation-places.ts";
+
+/** What a press in the panel chooses: a link or a button, each of which closes it. */
+const choiceSelector = 'a, button, [role="button"]';
+
+/** Puts focus on the control a ref holds, with the browser's ring, where there is one to focus. */
+function focusRef(ref: RefObject<HTMLElement | null>): void {
+  if (ref.current !== null) {
+    focusWithTheBrowsersRing(ref.current, { preventScroll: true });
+  }
+}
+
+/**
+ * Closes the panel at a press on its backdrop and at a press on a link or a button in it: heard at the document, after what the press does, so a link's route is
+ * followed first (popover-closing.ts's useChoiceCloses, for the same reason).
+ */
+export function usePressCloses(
+  parts: {
+    readonly panel: RefObject<HTMLElement | null>;
+    readonly backdrop: RefObject<HTMLElement | null>;
+  },
+  close: () => void,
+): void {
+  const closeRef = useLatest(close);
+  const { panel, backdrop } = parts;
+  useEffect(() => {
+    const pressed = (event: MouseEvent): void => {
+      const { target } = event;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const isChoice =
+        panel.current?.contains(target) === true && target.closest(choiceSelector) !== null;
+      if (isChoice || target === backdrop.current) {
+        closeRef.current();
+      }
+    };
+    document.addEventListener("click", pressed);
+    return () => {
+      document.removeEventListener("click", pressed);
+    };
+  }, [panel, backdrop, closeRef]);
+}
+
+/**
+ * Focus goes into the panel as it opens and back to its opener as it closes (the handoff's rail),
+ * and nowhere at the first draw, where it is closed and nothing was opened.
+ */
+export function useFocusFollowsOpening(
+  isOpen: boolean,
+  places: {
+    readonly inside: RefObject<HTMLElement | null>;
+    readonly opener: RefObject<HTMLElement | null>;
+  },
+): void {
+  const wasOpenRef = useRef(false);
+  const { inside, opener } = places;
+  useEffect(() => {
+    if (isOpen === wasOpenRef.current) {
+      return;
+    }
+    wasOpenRef.current = isOpen;
+    focusRef(isOpen ? inside : opener);
+  }, [isOpen, inside, opener]);
+}
+
+/**
+ * How many favorites the rail has room for (favoritesRoom): the height of the area its libraries
+ * stand in, less Libraries' own item, in items and the gaps between them, measured again whenever
+ * the area's height changes. Where the area cannot be measured, the most a rail shows.
+ */
+export function useFavoritesRoom(areaRef: RefObject<HTMLElement | null>): number {
+  const [room, setRoom] = useState(Number.POSITIVE_INFINITY);
+  useEffect(() => {
+    const area = areaRef.current;
+    if (area === null || typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+    const measure = (): void => {
+      const item = area.querySelector<HTMLElement>(".navigation__item");
+      const itemHeight = item?.offsetHeight ?? 0;
+      if (itemHeight === 0 || area.clientHeight === 0) {
+        return;
+      }
+      const gap = Number.parseFloat(getComputedStyle(area).rowGap);
+      const between = Number.isNaN(gap) ? 0 : gap;
+      setRoom(favoritesRoom(area.clientHeight - itemHeight, itemHeight + between));
+    };
+    // The observer measures once as it starts to watch, and again at each change of height.
+    const observer = new ResizeObserver(measure);
+    observer.observe(area);
+    return () => {
+      observer.disconnect();
+    };
+  }, [areaRef]);
+  return room;
+}

@@ -8,7 +8,7 @@
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 import { test } from "./browser-map.ts";
-import { openFilm, playerVideo, playFromTheStart, serverUrl, signInTheTopBar } from "./pages.ts";
+import { openFilm, playerVideo, playFromTheStart, serverUrl, signOverTheFilm } from "./pages.ts";
 
 /** D243 §9: voice one-way under 300 ms, and audible loss under 2%. */
 const voiceOneWayAtMostMs = 300;
@@ -118,10 +118,10 @@ export async function hostPlays(host: Page, film: string): Promise<void> {
   await openFilm(host, film);
   await playFromTheStart(host).click();
   await expect(playerVideo(host)).toHaveCount(1, { timeout: 30_000 });
-  await expect(signInTheTopBar(host, togetherSign)).toBeVisible({ timeout: 30_000 });
+  await signOverTheFilm(host, togetherSign);
 }
 
-/** The label of Watch Together's sign in the top bar, shown while a session is on (D423, D555 §9). */
+/** The label of Watch Together's sign over the film, shown while a session is on (D423, D722 §12). */
 const togetherSign = "Watch Together is on: its controls";
 
 /**
@@ -137,7 +137,7 @@ async function openPanelOverTheFilm(page: Page): Promise<void> {
   ) {
     return;
   }
-  await signInTheTopBar(page, togetherSign).click();
+  await (await signOverTheFilm(page, togetherSign)).click();
   await expect(dialog).toBeVisible();
 }
 

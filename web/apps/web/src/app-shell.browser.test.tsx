@@ -12,7 +12,7 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { AppShell } from "./app-shell.tsx";
@@ -23,6 +23,10 @@ import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { UiGallery } from "./ui-gallery.tsx";
 import type { Entry } from "./items-pages.ts";
+
+/** A Fire TV's Silk, a television's browser, which input-mode.ts knows by this. */
+const fireTvSilk =
+  "Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/112.3.1 like Chrome/112.0.5615.213 Safari/537.36";
 
 /** Where element is drawn; it fails the test when there is none. */
 function boxOf(element: Element | null | undefined): DOMRect {
@@ -75,6 +79,15 @@ function expectPlacesLikeTheTray(container: Element): void {
 }
 
 describe("the shell, laid out by a real browser", () => {
+  // The banner these tests lay out is a television's and a phone's: a wider window that is no
+  // television's has the navigation's rail in its place (D722 §1, navigation-rail.test.tsx).
+  beforeEach(() => {
+    vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(fireTvSilk);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   // The owner, 2026-11-13: "It shouldn't be necessary to render the admin things separately." While
   // the first read is waited on, the banner keeps its room and shows none of its places (D476 §3).
   it("keeps the banner's room while the first read is waited on, drawing none of its places", async () => {

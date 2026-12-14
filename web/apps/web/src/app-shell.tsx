@@ -6,12 +6,13 @@ import { createContext, use, useState, type Context, type JSX, type ReactNode } 
 import { useTranslation } from "react-i18next";
 
 import { useBackToBannerPlace } from "./banner-back.ts";
-import { useBannerHeight } from "./banner-height.ts";
+import { useBannerHeight, useNoBannerHeight } from "./banner-height.ts";
 import { DropDown } from "./drop-down.tsx";
 import { openingMark } from "./focus-navigation.ts";
 import { ProblemReportDialog } from "./problem-report.tsx";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { LibrariesIcon, MenuIcon } from "./icons.tsx";
+import { isOnTelevision } from "./input-mode.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
 import { AppShellMenuPlace } from "./app-shell-menu-place.tsx";
 import { ListNote, ListOption } from "./list-box.tsx";
@@ -25,7 +26,11 @@ import {
   useLibrariesRead,
   useLibrariesReached,
 } from "./libraries-reached.ts";
+import { navigationForm, type LibraryOrder } from "./navigation-places.ts";
+import { NavigationRail } from "./navigation-rail.tsx";
+import { PageHasTopBarContext } from "./page-top-bar.ts";
 import { NoticeNote } from "./notice-note.tsx";
+import { usePhoneWidth } from "./phone-width.ts";
 import { ShellBanners } from "./shell-banners.tsx";
 
 import { productName } from "./product-name.ts";
@@ -208,74 +213,179 @@ export interface AppShellProps {
    * then says so, in place of places it cannot offer.
    */
   readonly administersFromHomeAt?: string | undefined;
+  /** The person's order of their libraries and their favorites among them (D722 §4), once known. */
+  readonly libraryOrder?: LibraryOrder | undefined;
   readonly children: ReactNode;
 }
 
 /**
- * The frame every screen renders in: a banner with the product's name and the menu, and one
- * main landmark holding the screen. The places for watching are always in view; everything else is
- * in one menu behind a menu icon at the banner's end (the owner, 2026-10-11: "consolidate all the
- * extra functionality into a single pull-down menu on the right"): who is signed in, the admin's
- * destinations under Manage, shown to an admin only, the person's own places, Device tests among them
- * while the admin offers them, and Sign out. Watch Together and Cast are no places here:
- * their signs in the status tray are their entry points (D364 §12). The server refuses a destination
- * to anyone else whatever the menu shows. The banner's places, signs and menu draw once the shell's first read has answered (BannerNav).
+ * The frame every screen renders in: the navigation, and one main landmark holding the screen. The
+ * navigation's form follows the window's width and the device (D722 §1): a window at least 600 px
+ * wide that is no television's has the rail at its left (RailFrame); a phone's and a television's
+ * keep the banner (BannerFrame) until each has its own form. The server refuses a destination to
+ * anyone it is not for, whatever the navigation shows.
  */
 export function AppShell(props: AppShellProps): JSX.Element {
-  const { t } = useTranslation();
-  const shown = destinations.filter((destination) => isShownTo(destination.audience, props));
-  const inGroup = (group: Destination["group"]): readonly Destination[] =>
-    shown.filter((destination) => destination.group === group);
-  const links = (group: Destination["group"]): JSX.Element[] =>
-    inGroup(group).map((destination) => (
-      <Place
-        key={`${destination.group}-${destination.labelKey}`}
-        destination={destination}
-        isCurrent={isAt(destination, props.currentScreen)}
-        isInMenu={group !== "watching"}
-      />
-    ));
-  const isIn = (group: Destination["group"]): boolean =>
-    inGroup(group).some((destination) => isAt(destination, props.currentScreen));
-  const bannerRef = useBannerHeight();
-  useBackToBannerPlace(bannerRef, listScreens.includes(props.currentScreen));
+  const form = navigationForm({ isTelevision: isOnTelevision(), isPhoneWidth: usePhoneWidth() });
   return (
     <UpdateProvider isAdmin={props.isAdmin}>
       <SharesLibrariesReached>
-        <div className="app-shell">
-          <header
-            ref={bannerRef}
-            className="app-shell__banner"
-            data-focus-container=""
-            data-focus-covers-top=""
-          >
-            <BannerNav>
-              <WatchingPlaces isHome={props.currentScreen === "home"}>
-                {links("watching")}
-              </WatchingPlaces>
-              <BannerEnd
-                shell={props}
-                isMenuCurrent={isIn("manage") || isIn("develop") || isIn("own")}
-              >
-                <MenuSection
-                  heading={t("nav.manage")}
-                  places={managePlaces(props, links("manage"))}
-                />
-                <MenuSection heading={t("nav.develop")} places={links("develop")} />
-                {links("own")}
-              </BannerEnd>
-            </BannerNav>
-          </header>
-          <ShellMain isAdmin={props.isAdmin}>
-            {/* The sign over the film offers a session to start only to these, as the tray does (D440 §6). */}
-            <CanStartTogetherContext value={props.canHostWatchTogether}>
-              {props.children}
-            </CanStartTogetherContext>
-          </ShellMain>
-        </div>
+        {form === "rail" ? <RailFrame {...props} /> : <BannerFrame {...props} />}
       </SharesLibrariesReached>
     </UpdateProvider>
   );
+}
+
+/** The shell's places as they are drawn for the person: a group's, and whether they are in one. */
+function placesOf(shell: AppShellProps): {
+  readonly links: (group: Destination["group"]) => JSX.Element[];
+  readonly isIn: (group: Destination["group"]) => boolean;
+} {
+  const inGroup = (group: Destination["group"]): readonly Destination[] =>
+    destinations.filter(
+      (destination) => destination.group === group && isShownTo(destination.audience, shell),
+    );
+  return {
+    links: (group) =>
+      inGroup(group).map((destination) => (
+        <Place
+          key={`${destination.group}-${destination.labelKey}`}
+          destination={destination}
+          isCurrent={isAt(destination, shell.currentScreen)}
+          isInMenu={group !== "watching"}
+        />
+      )),
+    isIn: (group) => inGroup(group).some((destination) => isAt(destination, shell.currentScreen)),
+  };
+}
+
+/**
+ * The frame with the rail (navigation-rail.tsx, D722 §1): the rail at the left, the screen beside
+ * it, no bar over it. While the rail's panel is open the screen is inert under it, so a key and a
+ * press stay in the panel. A Play page has neither rail nor panel (D722 §12). Manage's places and
+ * the pages for development stand under the rail's Manage for whoever has it, an admin or one away
+ * from home, who is told there where they administer.
+ */
+function RailFrame(props: AppShellProps): JSX.Element {
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const own = useOwnDialogs(props.onSignOut);
+  useNoBannerHeight();
+  const { links } = placesOf(props);
+  const hasRail = props.currentScreen !== "play";
+  const hasManage = props.isAdmin || props.administersFromHomeAt !== undefined;
+  return (
+    <div className={hasRail ? "app-shell app-shell--rail" : "app-shell"}>
+      {hasRail ? (
+        <NavigationRail
+          isAdmin={props.isAdmin}
+          canHostWatchTogether={props.canHostWatchTogether}
+          libraryOrder={props.libraryOrder}
+          signedInAs={props.signedInAs?.name}
+          realm={props.realm}
+          showsDeveloperPages={props.showsDeveloperPages === true}
+          managePlaces={
+            hasManage ? [...managePlaces(props, links("manage")), ...links("develop")] : []
+          }
+          isPanelOpen={isPanelOpen}
+          onPanelOpenChange={setIsPanelOpen}
+          onSignOutAsked={own.onSignOutAsked}
+          onReportProblem={own.onReportProblem}
+          onSwitchHousehold={props.onSwitchHousehold}
+        />
+      ) : null}
+      <ShellMain isAdmin={props.isAdmin} isInert={hasRail && isPanelOpen}>
+        <CanStartTogetherContext value={props.canHostWatchTogether}>
+          <PageHasTopBarContext value={false}>{props.children}</PageHasTopBarContext>
+        </CanStartTogetherContext>
+      </ShellMain>
+      {own.dialogs}
+    </div>
+  );
+}
+
+/**
+ * The frame with the banner, a phone's and a television's until each has its own form (D722 §1):
+ * the product's name and the menu over the screen. The places for watching are always in view;
+ * everything else is in one menu behind a menu icon at the banner's end (the owner, 2026-10-11:
+ * "consolidate all the extra functionality into a single pull-down menu on the right"): who is
+ * signed in, the admin's destinations under Manage, shown to an admin only, the person's own
+ * places, Device tests among them while the admin offers them, and Sign out. Watch Together and
+ * Cast are no places here: their signs in the status tray are their entry points (D364 §12). The
+ * banner's places, signs and menu draw once the shell's first read has answered (BannerNav).
+ */
+function BannerFrame(props: AppShellProps): JSX.Element {
+  const { t } = useTranslation();
+  const { links, isIn } = placesOf(props);
+  const bannerRef = useBannerHeight();
+  useBackToBannerPlace(bannerRef, listScreens.includes(props.currentScreen));
+  return (
+    <div className="app-shell">
+      <header
+        ref={bannerRef}
+        className="app-shell__banner"
+        data-focus-container=""
+        data-focus-covers-top=""
+      >
+        <BannerNav>
+          <WatchingPlaces isHome={props.currentScreen === "home"}>
+            {links("watching")}
+          </WatchingPlaces>
+          <BannerEnd shell={props} isMenuCurrent={isIn("manage") || isIn("develop") || isIn("own")}>
+            <MenuSection heading={t("nav.manage")} places={managePlaces(props, links("manage"))} />
+            <MenuSection heading={t("nav.develop")} places={links("develop")} />
+            {links("own")}
+          </BannerEnd>
+        </BannerNav>
+      </header>
+      <ShellMain isAdmin={props.isAdmin} isInert={false}>
+        {/* The sign over the film offers a session to start only to these, as the tray does (D440 §6). */}
+        <CanStartTogetherContext value={props.canHostWatchTogether}>
+          {props.children}
+        </CanStartTogetherContext>
+      </ShellMain>
+    </div>
+  );
+}
+
+/**
+ * What the rows of the person's own ask that is no page, and the dialogs that answer: Sign out's
+ * question first (SignOutAsked), and the problem report (D524 §2). One answer for the banner's menu
+ * and the rail's Account menu and panel.
+ */
+function useOwnDialogs(onSignOut: () => void): {
+  readonly onSignOutAsked: () => void;
+  readonly onReportProblem: () => void;
+  readonly dialogs: JSX.Element;
+} {
+  const [isSignOutAsked, setIsSignOutAsked] = useState(false);
+  const [isReporting, setIsReporting] = useState(false);
+  return {
+    onSignOutAsked: () => {
+      setIsSignOutAsked(true);
+    },
+    onReportProblem: () => {
+      setIsReporting(true);
+    },
+    dialogs: (
+      <>
+        {isSignOutAsked ? (
+          <SignOutAsked
+            onSignOut={onSignOut}
+            onCancel={() => {
+              setIsSignOutAsked(false);
+            }}
+          />
+        ) : null}
+        {isReporting ? (
+          <ProblemReportDialog
+            onClose={() => {
+              setIsReporting(false);
+            }}
+          />
+        ) : null}
+      </>
+    ),
+  };
 }
 
 /**
@@ -336,12 +446,19 @@ export const InShellContext: Context<boolean> = createContext(false);
  */
 function ShellMain(props: {
   readonly isAdmin: boolean;
+  /** Whether the navigation's open panel stands over it, a key and a press kept out (D722 §1). */
+  readonly isInert: boolean;
   readonly children: ReactNode;
 }): JSX.Element {
   // A press of a link to a title's or a series' page reads it as the link follows (read-on-press.ts).
   const readsAhead = useReadsAheadOnPress();
   return (
-    <main className="app-shell__main" data-focus-memory="" onClickCapture={readsAhead}>
+    <main
+      className="app-shell__main"
+      data-focus-memory=""
+      inert={props.isInert}
+      onClickCapture={readsAhead}
+    >
       <ShellBanners isAdmin={props.isAdmin} />
       <NoticeNote />
       <InShellContext value={true}>{props.children}</InShellContext>
@@ -589,8 +706,7 @@ function MainMenu(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const label = t("nav.menu");
-  const [isSignOutAsked, setIsSignOutAsked] = useState(false);
-  const [isReporting, setIsReporting] = useState(false);
+  const own = useOwnDialogs(props.onSignOut);
   return (
     <div
       className={props.isCurrent ? "app-shell__menu app-shell__menu--current" : "app-shell__menu"}
@@ -606,32 +722,14 @@ function MainMenu(props: {
         <MenuPlaces
           signedInAs={props.signedInAs}
           realm={props.realm}
-          onSignOut={() => {
-            setIsSignOutAsked(true);
-          }}
+          onSignOut={own.onSignOutAsked}
           onSwitchHousehold={props.onSwitchHousehold}
-          onReportProblem={() => {
-            setIsReporting(true);
-          }}
+          onReportProblem={own.onReportProblem}
         >
           {props.children}
         </MenuPlaces>
       </DropDown>
-      {isSignOutAsked ? (
-        <SignOutAsked
-          onSignOut={props.onSignOut}
-          onCancel={() => {
-            setIsSignOutAsked(false);
-          }}
-        />
-      ) : null}
-      {isReporting ? (
-        <ProblemReportDialog
-          onClose={() => {
-            setIsReporting(false);
-          }}
-        />
-      ) : null}
+      {own.dialogs}
     </div>
   );
 }

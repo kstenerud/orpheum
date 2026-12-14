@@ -121,7 +121,8 @@ describe("a pop-up's width, laid out by a real browser", () => {
   // shrank below its entries.
   // At least 16rem wide (D538), each choice the menu's width.
   it("opens the banner's menu at the screen's top right at least as wide as its widest choice, none wrapping", async () => {
-    await page.viewport(1280, 800);
+    // A window narrower than the rail's 600 px, where the navigation is the banner (D722 §1).
+    await page.viewport(599, 800);
     mounted = await mount(
       withServices(
         <AppShell
@@ -161,10 +162,41 @@ describe("a pop-up's width, laid out by a real browser", () => {
     expectClearOfTheEdges(boxOf(panel), window.innerWidth, window.innerHeight);
   });
 
+  it("opens the rail's Account menu beside the rail, its foot no lower than the screen's edge allows (D722 §10)", async () => {
+    await page.viewport(1280, 800);
+    mounted = await mount(
+      withServices(
+        <AppShell
+          isAdmin={true}
+          canHostWatchTogether={true}
+          currentScreen="browse"
+          onSignOut={() => undefined}
+          onSwitchHousehold={() => undefined}
+          signedInAs={{ name: "owner", deviceName: undefined }}
+          realm="staging"
+        >
+          <p>screen</p>
+        </AppShell>,
+      ),
+    );
+    await userEvent.click(page.getByRole("button", { name: "Account" }));
+    // Beside its button, the menu is its dialog's own box: it grows out of no tab.
+    const panel = popUp();
+    const rail = document.querySelector(".navigation__rail");
+    expect(panel.getAttribute("data-placed")).toBe("beside");
+    expect(boxOf(panel).left).toBeGreaterThanOrEqual(boxOf(rail).right - roundingPx);
+    expectClearOfTheEdges(boxOf(panel), window.innerWidth, window.innerHeight);
+    const rows = [...popUp().querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    expect(rows.length).toBeGreaterThan(3);
+    for (const row of rows) {
+      expect(boxOf(row).height, row.textContent).toBeCloseTo(unwrappedSizeOf(row).height, 0);
+    }
+  });
+
   // The owner, 2026-11-03: "the part that says 'admin on Firefox on Mac' is fine to wrap, since it's
   // just informative content. It's the stuff underneath that I don't want wrapping."
   it("wraps who is signed in where to the width its choices set, never widening the menu for it", async () => {
-    await page.viewport(1280, 800);
+    await page.viewport(599, 800);
     mounted = await mount(
       withServices(
         <AppShell

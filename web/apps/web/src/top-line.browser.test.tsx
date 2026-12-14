@@ -130,7 +130,7 @@ describe.each(screens)("a page's top line, on $name", ({ width, height }) => {
   );
 
   it.each(["/browse?library=1"])(
-    "keeps Left from %s's leftmost tool on it, never dropping to a poster (D714 §3)",
+    "takes Left from %s's leftmost tool to the rail, never dropping to a poster (D714 §3, D722)",
     async (path) => {
       await page.viewport(width, height);
       walking = await mountApp(walkServices(twoListed, path));
@@ -139,7 +139,7 @@ describe.each(screens)("a page's top line, on $name", ({ width, height }) => {
       const leftmost = drawn(".listing-tools :is(button, [role=button])");
       leftmost.focus();
       await userEvent.keyboard("{ArrowLeft}");
-      expect(document.activeElement).toBe(leftmost);
+      expect(document.activeElement?.closest(".navigation__rail")).not.toBeNull();
       expect(focusedName()).not.toBe("");
     },
   );

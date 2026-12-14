@@ -585,3 +585,58 @@ export function VideoFileIcon(): JSX.Element {
     </Icon>
   );
 }
+
+// ---- The navigation ----
+
+/*
+ * The navigation's own icons, as the handoff drew them (D722): lines, not filled shapes, two units
+ * wide with round ends, in the text colour of where they are drawn.
+ */
+
+/** One of the navigation's line icons: its path, drawn as a line. */
+function NavigationIcon(props: { readonly d: string }): JSX.Element {
+  return (
+    <Icon className="navigation__icon">
+      <path
+        d={props.d}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Icon>
+  );
+}
+
+/** A house: Home. */
+export function HomeIcon(): JSX.Element {
+  return <NavigationIcon d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />;
+}
+
+/** A gear, its teeth as spokes: Manage, the admin's pages. */
+export function ManageIcon(): JSX.Element {
+  return (
+    <NavigationIcon d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
+  );
+}
+
+/** A head and shoulders: the person's own, the Account menu and their account's page. */
+export function AccountIcon(): JSX.Element {
+  return <NavigationIcon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" />;
+}
+
+/** A screen on its stand: This device. */
+export function ThisDeviceIcon(): JSX.Element {
+  return <NavigationIcon d="M3 4h18v12H3zM8 20h8M12 16v4" />;
+}
+
+/** A circled i, as a line: About, among the navigation's rows. */
+export function AboutPlaceIcon(): JSX.Element {
+  return <NavigationIcon d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.5" />;
+}
+
+/** A doorway and an arrow out of it: Sign out. */
+export function SignOutIcon(): JSX.Element {
+  return <NavigationIcon d="M14 4h6v16h-6M10 8l-4 4 4 4M6 12h10" />;
+}

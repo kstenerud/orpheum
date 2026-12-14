@@ -4,12 +4,13 @@
 import "./i18n.ts";
 
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { click, mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { updateReadEveryMs, type Update } from "./update-read.ts";
+import { atPhoneWidth } from "./test-phone-width.ts";
 
 let mounted: Mounted | undefined;
 
@@ -92,6 +93,8 @@ const updateReads = (heard: readonly Heard[]): number =>
 // shell reads the update state again when the page is shown again and every ten minutes, so the mark
 // comes without a page change.
 describe("the menu's Update", () => {
+  // The banner is a phone's and a television's: a wider window has the navigation's rail (D722 §1).
+  atPhoneWidth({ vi, beforeEach, afterEach });
   it("is always there for an admin, marked once a read finds an update, read again when the page is shown", async () => {
     const heard: Heard[] = [];
     mounted = await mountShell([latest, newer], heard);

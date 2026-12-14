@@ -3,16 +3,18 @@
 // @vitest-environment happy-dom
 import "./i18n.ts";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { click, mount } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { atPhoneWidth } from "./test-phone-width.ts";
 
 const ignore = (): void => undefined;
 
 describe("the menu's places", () => {
+  atPhoneWidth({ vi, beforeEach, afterEach });
   it("marks an admin's place in the menu while something on its page needs them, the warning icon at its end, its name saying so, no number (D538 §12)", async () => {
     const shell = {
       needsAttention: {

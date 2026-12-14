@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The Account menu's head (account-menu.tsx): the initial in a circle, the name and the household. */
+.account-menu__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-block: var(--space-1);
+}
+
+.account-menu__initial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-weight: var(--font-weight-strong);
+}
+
+.account-menu__names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.account-menu__name {
+  color: var(--color-text);
+  font-weight: var(--font-weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.account-menu__realm {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
+}
+
+/* A row of the person's own: its icon, or one's room, then its name. */
+.account-menu__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Sign out, set back from the pages above it. */
+.account-menu__row--leaving {
+  color: var(--color-muted);
+}
+
+.account-menu__no-icon {
+  flex: none;
+  width: 1.5rem;
+}
+
+/* The line between the person's pages and Sign out. */
+.account-menu__line {
+  border-block-start: 1px solid var(--color-border);
+}

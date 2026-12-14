@@ -3,10 +3,10 @@
 /**
  * The app's pages walked with a remote's keys in a real browser, at a Fire TV's page in Silk (960 ×
  * 480 CSS pixels below its address bar) and a desktop's window (controller-input-2026-10-25.md
- * §6.3): the banner's menu, a film's and a series' pages, search, This device and sign-in, each
+ * §6.3): the Account menu, a film's and a series' pages, search, This device and sign-in, each
  * arrived at, every control on it reached by arrows, one chosen, and Back finding focus where it was.
  *
- * Here the banner's menu and a title's pages; input-pages-lists.browser.test.tsx and
+ * Here the Account menu and a title's pages; input-pages-lists.browser.test.tsx and
  * input-pages-person.browser.test.tsx walk the rest, the answers and keys all three take in
  * test-walk.tsx (split for the browser run's time, make-check-time-2026-11-12.md §2 and §3).
  */
@@ -66,15 +66,15 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     walking = undefined;
   });
 
-  it("opens the banner's menu by OK, goes down its places to This device, and Back returns to its icon", async () => {
+  it("opens the rail's Account menu by OK, goes down its places to This device, and Back returns to its button", async () => {
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(
       walkServices({ ...signedIn, "GET /me/devices": { devices: [] } }),
     );
     // The page opens with focus on its first poster, its arrival (ui-audit-2026-11-04.md R3).
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
-    expect(await pressUntil("{ArrowUp}", () => isFocusIn(".app-shell__banner"))).toBe(true);
-    expect(await pressUntil("{ArrowRight}", () => focusedName() === "Menu")).toBe(true);
+    expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"))).toBe(true);
+    expect(await pressUntil("{ArrowDown}", () => focusedName() === "Account")).toBe(true);
     await press("{Enter}");
     expect(isDrawn("dialog")).toBe(true);
     expect(await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/this-device"))).toBe(true);
@@ -82,7 +82,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await drawn("#this-device-heading");
     await press("{Escape}");
     await drawn(".poster-grid .poster-card__link");
-    await expect.poll(focusedName).toBe("Menu");
+    await expect.poll(focusedName).toBe("Account");
     expect(document.querySelector("dialog")).toBeNull();
   });
 
@@ -91,8 +91,8 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     walking = await mountAfterTheOpening(walkServices(signedIn));
     // The page opens with focus on its first poster, its arrival (ui-audit-2026-11-04.md R3).
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
-    await pressUntil("{ArrowUp}", () => isFocusIn(".app-shell__banner"));
-    await pressUntil("{ArrowRight}", () => focusedName() === "Menu");
+    await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"));
+    await pressUntil("{ArrowDown}", () => focusedName() === "Account");
     await press("{Enter}");
     // Down waits for the menu: under load a Down sent with the Enter can come before it draws.
     await drawn("dialog ul");
@@ -100,7 +100,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     expect(isFocusIn("dialog ul")).toBe(true);
     await press("{Escape}");
     expect(document.querySelector("dialog")).toBeNull();
-    expect(focusedName()).toBe("Menu");
+    expect(focusedName()).toBe("Account");
     expect(walking.services.navigation.route()).toEqual({ screen: "browse", library: 1 });
   });
 
@@ -116,15 +116,15 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     navigation.go({ screen: "browse", library: 1 });
     // The page opens with focus on its first poster, its arrival (ui-audit-2026-11-04.md R3).
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
-    await pressUntil("{ArrowUp}", () => isFocusIn(".app-shell__banner"));
-    await pressUntil("{ArrowRight}", () => focusedName() === "Menu");
+    await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"));
+    await pressUntil("{ArrowDown}", () => focusedName() === "Account");
     await press("{Enter}");
     await drawn("dialog ul");
     await press("{ArrowDown}");
     expect(isFocusIn("dialog ul")).toBe(true);
     place.history.back();
     await expect.poll(() => document.querySelector("dialog")).toBeNull();
-    expect(focusedName()).toBe("Menu");
+    expect(focusedName()).toBe("Account");
     expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
     expect(navigation.behind()).toEqual([{ screen: "home" }]);
   });
@@ -134,15 +134,15 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     walking = await mountAfterTheOpening(walkServices(signedIn));
     // The page opens with focus on its first poster, its arrival (ui-audit-2026-11-04.md R3).
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
-    await pressUntil("{ArrowUp}", () => isFocusIn(".app-shell__banner"));
-    await pressUntil("{ArrowRight}", () => focusedName() === "Menu");
+    await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"));
+    await pressUntil("{ArrowDown}", () => focusedName() === "Account");
     for (const arrow of ["{ArrowLeft}", "{ArrowRight}"]) {
       await press("{Enter}{ArrowDown}{ArrowDown}");
       expect(isFocusIn("dialog ul"), arrow).toBe(true);
       await press(arrow);
       expect(document.querySelector("dialog"), arrow).toBeNull();
       // Focus goes back to the icon once the dialog has closed, a frame after the press.
-      await expect.poll(focusedName, { message: arrow }).toBe("Menu");
+      await expect.poll(focusedName, { message: arrow }).toBe("Account");
     }
     expect(walking.services.navigation.route()).toEqual({ screen: "browse", library: 1 });
   });
@@ -222,7 +222,9 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     expect(document.querySelector("main select")).toBeNull();
     expect(document.querySelector("main .more-actions__button")).not.toBeNull();
     expect(await unreachedInMain()).toEqual([]);
-    await press("{ArrowDown}");
+    // From its Play: the walk above ends where its last arrow left it, which may be the rail, and
+    // Down in the rail stays in it.
+    document.querySelector<HTMLElement>(".title__play")?.focus();
     expect(await pressUntil("{ArrowDown}", () => isFocusIn(".series__seasons"))).toBe(true);
     expect(await pressUntil("{ArrowRight}", () => isFocusOnLinkTo("/series/20?season=2"))).toBe(
       true,
@@ -240,15 +242,15 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await expect.poll(() => document.querySelector("main h2")?.textContent).toBe("Season 2");
   });
 
-  // The owner on a Fire TV, 2026-10-28: "Left/right didn't close it", focus on the Close. The banner's
+  // The owner on a Fire TV, 2026-10-28: "Left/right didn't close it", focus on the Close. The rail's
   // Libraries menu closes as any chooser does, and scrolls within its height (the owner, 2026-10-28).
-  it("closes the banner's Libraries menu by Left and by Right from its first place, focus on its icon, its places scrolling within its height", async () => {
+  it("closes the rail's Libraries list by Left and by Right from its first place, focus on its button, its places scrolling within its height", async () => {
     await page.viewport(width, height);
     walking = await mountApp(walkServices(manyLibraries, "/"));
-    await drawn('.app-shell__watching [role="button"][aria-label="Libraries"]');
-    const icon = document.querySelector<HTMLElement>(
-      '.app-shell__watching [role="button"][aria-label="Libraries"]',
-    );
+    await drawn('.navigation__rail [role="button"]');
+    const icon = [
+      ...document.querySelectorAll<HTMLElement>('.navigation__rail [role="button"]'),
+    ].find((button) => button.textContent === "Libraries");
     icon?.focus();
     for (const arrow of ["{ArrowLeft}", "{ArrowRight}"]) {
       await press("{Enter}");

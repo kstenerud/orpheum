@@ -112,6 +112,19 @@ function drawBackdrop(): void {
   head.prepend(backdrop);
 }
 
+/**
+ * Where the shell's frame ends on the page: a television keeps its banner over the page, and
+ * elsewhere the rail stands beside it (D722 §1). One of the two is drawn.
+ */
+function frameEdges(): { readonly bannerBottom: number; readonly railRight: number } {
+  const banner = document.querySelector(".app-shell__banner")?.getBoundingClientRect();
+  const rail = document.querySelector(".navigation__rail")?.getBoundingClientRect();
+  if (banner === undefined && rail === undefined) {
+    throw new Error("the shell drew neither its banner nor its rail");
+  }
+  return { bannerBottom: banner?.bottom ?? 0, railRight: rail?.right ?? 0 };
+}
+
 describe.each(screens)("the trail, on $name", ({ width, height, isTelevision }) => {
   let walking: Walking | undefined;
   afterEach(() => {
@@ -122,7 +135,7 @@ describe.each(screens)("the trail, on $name", ({ width, height, isTelevision }) 
 
   // The backdrop rose into the trail's space and, a layer of its own by its mask, was drawn over
   // the trail's lower half (the owner, 2026-10-28: "covers half of the trail text").
-  it("sits below the banner on a title's page, its backdrop below it, nothing drawn over it", async () => {
+  it("sits below the banner or beside the rail on a title's page, its backdrop below it, nothing drawn over it", async () => {
     if (isTelevision) {
       vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(fireTvSilk);
     }
@@ -140,10 +153,11 @@ describe.each(screens)("the trail, on $name", ({ width, height, isTelevision }) 
     const trail = await theTrail();
     await expect.poll(() => isDrawn(".title-head__body")).toBe(true);
     drawBackdrop();
-    const banner = document.querySelector(".app-shell__banner")?.getBoundingClientRect();
+    const frame = frameEdges();
     const backdrop = document.querySelector(".title-head__backdrop")?.getBoundingClientRect();
     const box = trail.getBoundingClientRect();
-    expect(box.top).toBeGreaterThanOrEqual(banner?.bottom ?? Infinity);
+    expect(box.top).toBeGreaterThanOrEqual(frame.bannerBottom);
+    expect(box.left).toBeGreaterThanOrEqual(frame.railRight);
     expect(backdrop?.top).toBeGreaterThanOrEqual(box.bottom);
     expect(coveredPointsOf(trail)).toEqual([]);
   });

@@ -22,7 +22,7 @@ import {
   openFilm,
   playFromTheStart,
   shownOverTheFilm,
-  signInTheTopBar,
+  signOverTheFilm,
   signIn,
   shownOverTheCastee,
 } from "./pages.ts";
@@ -70,13 +70,14 @@ async function setHidden(page: Page, isHidden: boolean): Promise<void> {
 }
 
 /**
- * The status tray's Cast sign, white while nothing is cast and blue while a cast is on, a button that
- * opens Cast's dialog (D384 §2).
+ * The page's Cast sign, white while nothing is cast and blue while a cast is on, a button that opens
+ * Cast's dialog (D384 §2): the status tray's, the remote's in its menus' row, or the overlay's on the
+ * Play page, which draws neither rail nor bar (D722 §12) and keeps its overlay in the page while hidden.
  */
 function castSign(page: Page): ReturnType<Page["locator"]> {
-  return page.locator(
-    ".status-tray [role=button][aria-label='Cast to a device'], .status-tray [role=button][aria-label^='Casting']",
-  );
+  return page
+    .locator(".status-tray, .remote-pad__menus, .player-overlay")
+    .locator("[role=button][aria-label='Cast to a device'], [role=button][aria-label^='Casting']");
 }
 
 /** The remote of a cast, by its heading, the receiver it plays on: "On: Chrome on Windows". */
@@ -128,13 +129,12 @@ async function castFromOneToTheOther(
   await openFilm(sender, film);
   await playFromTheStart(sender).click();
   await expect.poll(async () => await isPlaying(sender), { timeout: 30_000 }).toBe(true);
-  // Out of full screen the Play page shows its top bar, Cast's sign in it, which opens its dialog
-  // over the Play page, which stays where it is (D384 §2, D555 §9; the owner, 2026-11-04).
+  // The Play page draws neither rail nor bar, so Cast's sign is the overlay's, which opens its
+  // dialog over the Play page, which stays where it is (D384 §2, D722 §12; the owner, 2026-11-04).
   const playAddress = sender.url();
-  const inTheTopBar = signInTheTopBar(sender, "Cast to a device");
-  await expect(inTheTopBar).toBeVisible();
-  await expect(castSign(sender)).not.toHaveClass(/icon-button--running/u);
-  await inTheTopBar.click();
+  const overTheFilm = await signOverTheFilm(sender, "Cast to a device");
+  await expect(overTheFilm).not.toHaveClass(/icon-button--running/u);
+  await overTheFilm.click();
   await sender
     .getByRole("dialog", { name: "Cast" })
     .locator(".cast-to__devices button")

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { fillsWindowClass } from "./film-fullscreen.ts";
+import { PageHasTopBarContext } from "./page-top-bar.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { castSignOverTheFilm } from "./status-tray.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
@@ -27,8 +28,11 @@ describe("the player's overlay's signs over the film", () => {
     mounted = undefined;
   });
 
-  /** Draws the overlay over a stage filling the window, as full screen, or in the page. */
-  async function drawn(isFullScreen = true): Promise<void> {
+  /**
+   * Draws the overlay over a stage filling the window, as full screen, or in the page; under a top
+   * bar, or in a page with none, as beside the navigation's rail.
+   */
+  async function drawn(isFullScreen = true, hasTopBar = true): Promise<void> {
     const video = document.createElement("video");
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", video);
@@ -36,19 +40,21 @@ describe("the player's overlay's signs over the film", () => {
       withServices(
         // As the signed-in app hands it to the overlay (app.tsx).
         <CastSignOverTheFilmContext value={castSignOverTheFilm}>
-          <div
-            className={
-              isFullScreen ? `film-player__stage ${fillsWindowClass}` : "film-player__stage"
-            }
-          >
-            <PlayerOverlay
-              videoRef={videoRef}
-              readLinkKbps={() => undefined}
-              failure={undefined}
-              offer={undefined}
-              moves={undefined}
-            />
-          </div>
+          <PageHasTopBarContext value={hasTopBar}>
+            <div
+              className={
+                isFullScreen ? `film-player__stage ${fillsWindowClass}` : "film-player__stage"
+              }
+            >
+              <PlayerOverlay
+                videoRef={videoRef}
+                readLinkKbps={() => undefined}
+                failure={undefined}
+                offer={undefined}
+                moves={undefined}
+              />
+            </div>
+          </PageHasTopBarContext>
         </CastSignOverTheFilmContext>,
       ),
     );
@@ -86,6 +92,15 @@ describe("the player's overlay's signs over the film", () => {
     expect(labels).toContain("Full screen");
     expect(labels).not.toContain("Cast to a device");
     expect(mounted?.container.querySelector('[aria-label="Cast to a device"]')).toBeNull();
+  });
+
+  // D722 §12: a Play page beside the rail draws neither rail nor bar, so nothing else holds them.
+  it("draws its signs in the page too where the page has no top bar to hold them", async () => {
+    await drawn(false, false);
+    const labels = trailingLabels();
+    const cast = labels.indexOf("Cast to a device");
+    expect(cast).not.toBe(-1);
+    expect(labels[cast + 1]).toBe("Full screen");
   });
 
   it("draws Watch Together's sign just before Cast's while a session's panel is drawn (D423)", async () => {

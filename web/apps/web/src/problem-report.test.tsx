@@ -4,7 +4,7 @@
 import "./i18n.ts";
 
 import { reportFailure } from "@orpheum/sdk";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { deviceFacts } from "./device-facts.ts";
@@ -22,6 +22,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { atPhoneWidth } from "./test-phone-width.ts";
 
 let mounted: Mounted | undefined;
 
@@ -70,6 +71,8 @@ async function reportFromTheMenu(on: Mounted, words: string): Promise<HTMLElemen
 }
 
 describe("Report a problem (D524 §2)", () => {
+  // The banner is a phone's and a television's: a wider window has the navigation's rail (D722 §1).
+  atPhoneWidth({ vi, beforeEach, afterEach });
   it("sends the person's words from the menu with the page and the device's facts, and says it went", async () => {
     const heard: Heard[] = [];
     const on = await shell({ "POST /problem-reports": [201, { id: 7 }] }, heard);

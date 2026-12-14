@@ -6,7 +6,7 @@ import "./i18n.ts";
 
 import type { OpenTogetherSocket, RosterMember, TogetherSnapshot } from "@orpheum/sdk";
 import { act } from "react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resumes } from "./router.ts";
 import { App } from "./app.tsx";
@@ -28,6 +28,7 @@ import { TogetherNews } from "./together-news.tsx";
 import { SessionPeople } from "./together-people.tsx";
 import { currentTrayDialog } from "./tray-dialog.ts";
 import type { SessionDetails } from "./hosted-details.ts";
+import { atPhoneWidth } from "./test-phone-width.ts";
 
 const welcome = {
   type: "welcome",
@@ -134,6 +135,8 @@ beforeEach(() => {
 });
 
 describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", () => {
+  // The banner is a phone's and a television's: a wider window has the navigation's rail (D722 §1).
+  atPhoneWidth({ vi, beforeEach, afterEach });
   it("waits on their page, in the shell, while the group plays nothing, no dialog opened, and moves to the Play page of the film the host starts (VQ193)", async () => {
     const { services, sockets } = signedInGuest("/together");
     const mounted = await mount(withServices(<App />, services));

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The films' grid as a real browser lays it out at a Fire TV's page in Silk (960 × 480): six posters
- * across, as Continue Watching shows them, and room around each card for the focus ring, which the
- * grid's off-screen skipping (content-visibility) would otherwise clip (the owner, Silk, 2026-10-25).
+ * The films' grid as a real browser lays it out in a window the size of a Fire TV's page in Silk
+ * (960 × 480), the navigation's rail at its left (D722 §1): five posters across beside it, and room
+ * around each card for the focus ring, which the grid's off-screen skipping (content-visibility)
+ * would otherwise clip (the owner, Silk, 2026-10-25).
  */
 
 // Every page's ground, as the client's entry lays it (client-main.tsx): its tokens and base rules.
@@ -29,22 +30,27 @@ import {
   type Walking,
 } from "./test-walk.tsx";
 
-describe("the films' grid at a Fire TV's page in Silk", () => {
+/** Where the navigation's rail ends, the page's left edge where there is none. */
+function navigationRight(): number {
+  return document.querySelector(".navigation__rail")?.getBoundingClientRect().right ?? 0;
+}
+
+describe("the films' grid in a window the size of a Fire TV's page", () => {
   let walking: Walking | undefined;
   afterEach(() => {
     walking?.unmount();
     walking = undefined;
   });
 
-  it("shows six posters across beside the alphabet rail, each with room for its focus ring", async () => {
+  it("shows five posters across between the navigation's rail and the alphabet rail, each with room for its focus ring", async () => {
     await page.viewport(960, 480);
     walking = await mountApp(walkServices(filmsOnly));
     await expect.poll(() => isDrawn(".poster-grid .poster-card__link")).toBe(true);
     const items = [...document.querySelectorAll<HTMLElement>(".poster-grid > li")];
     const firstRowTop = items[0]?.getBoundingClientRect().top;
     const across = items.filter((item) => item.getBoundingClientRect().top === firstRowTop).length;
-    expect(across).toBe(6);
-    // Beside the alphabet rail, the posters a little smaller to keep six (a prototype, 2026-10-25).
+    // Six stood here under the banner; the navigation's rail takes a poster's room (D722 §13).
+    expect(across).toBe(5);
     expect(document.querySelector(".alphabet-rail")?.children).toHaveLength(27);
     const card = items[0]?.querySelector(".poster-grid .poster-card__link");
     const item = items[0];
@@ -88,14 +94,14 @@ describe("the films' grid at a Fire TV's page in Silk", () => {
     await page.viewport(960, 480);
     walking = await mountApp(walkServices(filmsOnly));
     await expect.poll(() => isDrawn(".poster-grid .poster-card__link")).toBe(true);
-    const sixth = document.querySelectorAll<HTMLElement>(".poster-grid .poster-card__link")[5];
-    sixth?.focus();
+    const rowsLast = document.querySelectorAll<HTMLElement>(".poster-grid .poster-card__link")[4];
+    rowsLast?.focus();
     await userEvent.keyboard("{ArrowRight}");
     expect(document.activeElement?.classList.contains("alphabet-rail__letter")).toBe(true);
     await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement?.classList.contains("alphabet-rail__letter")).toBe(true);
     await userEvent.keyboard("{ArrowLeft}");
-    expect(focusedTile()).toBe("Film 6");
+    expect(focusedTile()).toBe("Film 5");
   });
 
   it("is one Tab stop: Tab enters at the card last focused, and the next leaves (the owner, 2026-11-11)", async () => {
@@ -131,13 +137,14 @@ describe("the films' grid at a Fire TV's page in Silk", () => {
       [...document.querySelectorAll(`.alphabet-rail__letter[${rovingAttribute}]`)].map(
         (letter) => letter.textContent,
       );
-    await expect.poll(takenIn).toEqual(expect.arrayContaining(["C", "G"]));
+    await expect.poll(takenIn).toEqual(expect.arrayContaining(["C", "F"]));
     const links = document.querySelectorAll<HTMLElement>(".poster-grid .poster-card__link");
-    links[5]?.focus();
+    // The first row's last poster, the fifth.
+    links[4]?.focus();
     await userEvent.keyboard("{ArrowRight}");
-    expect(document.activeElement?.textContent).toBe("G");
+    expect(document.activeElement?.textContent).toBe("F");
     await userEvent.keyboard("{ArrowLeft}");
-    expect(focusedTile()).toBe("Film 6");
+    expect(focusedTile()).toBe("Film 5");
     links[1]?.focus();
     await userEvent.keyboard("{Tab}");
     expect(document.activeElement?.textContent).toBe("C");
@@ -175,7 +182,7 @@ describe("the films' grid at a Fire TV's page in Silk", () => {
     watcher.disconnect();
   });
 
-  it("keeps the page's own margin left of the posters, the rail centred and whole in its gutter right of them", async () => {
+  it("keeps the page's own margin between the navigation and the posters, the rail centred and whole in its gutter right of them", async () => {
     for (const [width, height] of [
       [960, 480],
       [1440, 1000],
@@ -196,7 +203,7 @@ describe("the films' grid at a Fire TV's page in Silk", () => {
         Number.parseFloat(
           getComputedStyle(document.documentElement).getPropertyValue("--space-page"),
         ) * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-      expect(Math.abs(left - pageMargin)).toBeLessThanOrEqual(8);
+      expect(Math.abs(left - navigationRight() - pageMargin)).toBeLessThanOrEqual(8);
       // The rail centred in the gutter right of the posters, and whole on the page, Z included.
       const rail = boxOf(".alphabet-rail");
       const postersRight = Math.max(...cards.map((card) => card.right));
@@ -209,7 +216,7 @@ describe("the films' grid at a Fire TV's page in Silk", () => {
     }
   });
 
-  it("runs the rail from under the banner to the window's bottom, its letters on it, unmoved as the list scrolls", async () => {
+  it("runs the rail from the window's top, or from under a banner there, to the window's bottom, its letters on it, unmoved as the list scrolls", async () => {
     for (const [width, height] of [
       [960, 480],
       [1440, 1000],
@@ -220,7 +227,8 @@ describe("the films' grid at a Fire TV's page in Silk", () => {
       await expect.poll(() => isDrawn(".alphabet-rail__letter")).toBe(true);
       window.scrollTo(0, 0);
       const rail = boxOf(".alphabet-rail");
-      expect(rail.top).toBeGreaterThanOrEqual(boxOf(".app-shell__banner").bottom);
+      const banner = document.querySelector(".app-shell__banner")?.getBoundingClientRect();
+      expect(rail.top).toBeGreaterThanOrEqual(banner?.bottom ?? 0);
       expect(rail.bottom).toBeLessThanOrEqual(window.innerHeight);
       expect(boxOf(".alphabet-rail > li:first-child").top).toBeGreaterThanOrEqual(rail.top);
       expect(boxOf(".alphabet-rail > li:last-child").bottom).toBeLessThanOrEqual(rail.bottom);
@@ -266,7 +274,9 @@ describe("the films' grid at a Fire TV's page in Silk", () => {
     };
     const onTheStick = await letterSize(960, 480);
     const onADesktop = await letterSize(1440, 1000);
-    expect(onADesktop).toBeGreaterThan(onTheStick * 1.5);
+    // With no banner over it the short page's rail is 60 px taller than it was, its letters 14 px;
+    // the desktop's are at their most, 20 px.
+    expect(onADesktop).toBeGreaterThan(onTheStick * 1.4);
   });
 });
 

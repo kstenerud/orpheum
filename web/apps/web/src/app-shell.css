@@ -377,6 +377,11 @@
   padding: var(--space-4) var(--space-page) var(--space-7);
 }
 
+/* Beside the rail (navigation-rail.css, D722 §1), the screen stands clear of it. */
+.app-shell--rail {
+  padding-inline-start: var(--navigation-rail-width);
+}
+
 /* The menu's note to an admin away from home (D297 §6), in the status blue (D280). */
 .app-shell__note {
   display: flex;

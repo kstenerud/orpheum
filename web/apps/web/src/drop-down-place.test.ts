@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { grownPlace } from "./drop-down-place.ts";
+import { besidePlace, grownPlace } from "./drop-down-place.ts";
 
 /** A screen of 1000 by 800, its whole the room a menu has. */
 const room = { left: 0, top: 0, width: 1000, height: 800 };
@@ -55,5 +55,36 @@ describe("where a menu grown out of its button goes (grownPlace)", () => {
     expect(
       grownPlace({ opener: buttonAt(100, 100), popUp: { width: 200, height: 800 }, room }),
     ).toEqual({ left: 100, top: 100, height: 700, tabOffset: 0, isDown: true });
+  });
+});
+
+describe("where a menu beside its button goes (besidePlace, D722 §10)", () => {
+  const screen = { left: 0, top: 0, width: 1280, height: 800 };
+
+  it("stands just past the button's end, its foot level with the button's, as the rail's Account menu", () => {
+    const opener = { left: 0, top: 736, width: 76, height: 56 };
+    expect(besidePlace({ opener, popUp: { width: 248, height: 300 }, room: screen })).toEqual({
+      left: 84,
+      top: 492,
+      height: undefined,
+    });
+  });
+
+  it("is cut at the room's top, its list scrolling, where it is taller than the room above its foot", () => {
+    const opener = { left: 0, top: 144, width: 76, height: 56 };
+    expect(besidePlace({ opener, popUp: { width: 248, height: 300 }, room: screen })).toEqual({
+      left: 84,
+      top: 0,
+      height: 200,
+    });
+  });
+
+  it("keeps its foot in the room where the button runs below it, and moves back from the room's end", () => {
+    const opener = { left: 1100, top: 780, width: 76, height: 56 };
+    expect(besidePlace({ opener, popUp: { width: 248, height: 300 }, room: screen })).toEqual({
+      left: 1032,
+      top: 500,
+      height: undefined,
+    });
   });
 });

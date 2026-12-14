@@ -434,16 +434,19 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     expect(window.scrollY).toBe(0);
   });
 
-  it("draws the whole focus ring of a card in Continue Watching and of a place in the banner, rows that scroll sideways", async () => {
+  it("draws the whole focus ring of a card in Continue Watching and of a place in the rail, which scroll", async () => {
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(walkServices(withContinueWatching, "/"));
     await expect.poll(() => isDrawn(".continue-watching .poster-card__link")).toBe(true);
     // The page's arrival (R3): Down from it would leave the row now that Hide is in the card's "…".
     await expect.poll(focusedCard).toBe("Metropolis");
     expect(ringOutside(".continue-watching .poster-row")).toEqual([]);
-    // The banner's one place for watching since Films and Series went, the libraries' (D722).
-    document.querySelector<HTMLElement>(".app-shell__watching .app-shell__place-icon")?.focus();
-    expect(document.activeElement?.closest(".app-shell__watching")).not.toBeNull();
-    expect(ringOutside(".app-shell__watching")).toEqual([]);
+    // The rail's places, the first and the last of them, which stand nearest its edges (D722).
+    const places = document.querySelectorAll<HTMLElement>(".navigation__rail .navigation__item");
+    for (const place of [places[0], places[places.length - 1]]) {
+      place?.focus();
+      expect(document.activeElement?.closest(".navigation__rail")).not.toBeNull();
+      expect(ringOutside(".navigation__rail")).toEqual([]);
+    }
   });
 });

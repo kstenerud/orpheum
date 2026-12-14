@@ -253,6 +253,30 @@ every control is. 9 to 21: as recommended.
   are at no place; a television's account rows are This device and Account alone, as the handoff's
   panel lists them, so a television has no Sign out, Report a problem or Switch household there
   unless the owner says otherwise (slice 6 draws it).
+- **Slice 4 is built** (2026-12-14): on main, not released. A window at least 600 px wide that is
+  no television's has the rail, its panel and the Account menu; a phone and a television keep the
+  banner until slices 6 to 8, and the banner's own tests run at a phone's width. **Built to stand
+  until a later slice, or where the handoff is silent, for the owner to change at a look:**
+  - the rail's Libraries opens a list of the libraries beside the rail (a link where there are
+    fewer than two) until slice 5's list takes its place, and the panel's Libraries is a heading
+    over the libraries the rail does not show;
+  - Manage opens its places in a list beside the rail, and is a heading over them in the panel,
+    until slice 11's page;
+  - the Cast and Watch Together signs stand at the rail's foot, above Manage, until slices 9 and
+    10 give them their bar and marks;
+  - the Account menu's first row is named "Account", and its rows without a drawing in the
+    handoff (About, Report a problem, Switch household, the UI gallery) keep an icon's room empty;
+  - a favorite the libraries read does not name is not drawn, and a person whose answer carries no
+    order has no favorites, their libraries reached through Libraries alone;
+  - there is no rail on the Play page, and the page has no banner's height above it with the rail;
+  - a Play page with neither rail nor bar keeps Cast's and Watch Together's signs in its own
+    controls, out of full screen as in it: the overlay's bottom row over the film, and the menus'
+    row under a film held upright and on the cast's remote. A phone on its side, wide enough for
+    the rail, has them there too until slice 7;
+  - a television's page as a computer's window draws (960 px wide, no television's browser) holds
+    five posters a row beside the rail where it held six;
+  - a poster's width loses the rail's 4.75rem on a desktop and a tablet, the counts as they were
+    (the owner: "We can first try keeping the counts as they are, and I'll visually inspect").
 - **Agreed by the owner, in slice 1:** a title page's genre link goes to the library the person
   came through, else the title's first; Up with no trail goes to the Libraries page; a library of a
   kind with no icon of its own shows the general Libraries icon.

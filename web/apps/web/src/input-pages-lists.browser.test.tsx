@@ -147,7 +147,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     }
   });
 
-  it("goes Up from a list shorter than a row to its tools, and Up again to the banner (the owner, 2026-11-04)", async () => {
+  it("goes Up from a list shorter than a row to its tools, where Up again stays, and Left to the rail (the owner, 2026-11-04; D722)", async () => {
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(
       walkServices(
@@ -159,8 +159,10 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
     await press("{ArrowUp}");
     expect(isFocusIn("main .browse__bar")).toBe(true);
+    // Nothing is above the tools now that the places stand in the rail beside the page.
     await press("{ArrowUp}");
-    expect(isFocusIn("header")).toBe(true);
+    expect(isFocusIn("main .browse__bar")).toBe(true);
+    expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"))).toBe(true);
   });
 
   it("types a search on the Libraries page, arrows into its results, opens one and goes back", async () => {

@@ -93,6 +93,18 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (the owner, 2026-11-13: "It shouldn't be necessary to render the admin things separately").
   `src/app-shell.test.tsx`, `src/app-shell.browser.test.tsx`,
   `src/app-shell-read.test.tsx`.
+- **A window at least 600 px wide that is no television's has the navigation's rail in the
+  banner's place** (D722 §1, §10), and a phone and a television keep the banner until their own
+  forms are built. The rail is the one `nav`, at the left: Menu, Home, the person's favorites
+  there is room for, Libraries, Manage for an admin and Account, each an icon over its name, the
+  place the person is at marked; what is in it is `navigation-places.ts`'s answer and nothing in
+  the drawing decides it. Menu opens the panel over the content: focus goes into it, the page and
+  the rail behind it are `inert` (never `showModal`), and it closes at its Menu button, at Escape,
+  at a press on its backdrop and at any choice in it, focus back on the rail's Menu. Account opens
+  a menu (`role="menu"`, the shared drop-down beside the rail) of who is signed in, to which
+  household, and the person's own rows, Sign out past a line and asking first. The rail keeps its
+  room, hidden and inert, until the shell's first read answers, and is not drawn on the Play page.
+  `src/navigation-rail.test.tsx`; the place beside an opener, `src/drop-down-place.test.ts`.
 - **Watch Together and Cast are their status tray signs, never top-bar places** (D364 §12–§14):
   both always in the tray, Cast's to everyone and Watch Together's to a person who may host or a
   signed-in guest in a session, white while their function is off and blue, pulsing gently unless
@@ -1169,7 +1181,10 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   posters a row across the device's whole screen, by its kind (`postersARowOf`: a phone 2 to 5, a
   tablet 3 to 8, a television 4 to 11, a desktop 5 to 14), from which a poster's width is reckoned
   once in pixels (`--poster-width` on the root), so a resized window or a turned phone keeps its
-  posters' size and a grid's spare room goes between them. The text under a poster follows the
+  posters' size and a grid's spare room goes between them. On a desktop and a tablet the
+  navigation's rail stands beside every page, so its width comes off the screen's before the count
+  divides it (`rowRoomOf`'s `rail`; D722 §13, built for the owner to look at before D697 is
+  amended). The text under a poster follows the
   width between a floor and a ceiling (`--font-size-poster-caption`, `src/tokens.css`), a
   television's larger. Nothing else is sized by it. The count is kept in this browser
   (`orpheum.postersARow`), not on the server, and applied at the start of the client and of the

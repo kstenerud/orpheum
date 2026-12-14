@@ -4,7 +4,7 @@
  * Where focus is as a page or a dialog opens, its arrival (ui-audit-2026-11-04.md R3; focus-navigation.ts
  * arriveWhenDrawn): on what the page is for, so the first press acts on it, in a real browser, as
  * the app draws it from the server's answers; and shown with no ring where a pointer opened it. As
- * the app opens, before any press, focus is on the top bar's Home mark instead (the owner,
+ * the app opens, before any press, focus is on the navigation's Home mark instead (the owner,
  * 2026-11-26; focus-navigation.ts openingArrivalIn), so a page's own arrival is a page opened after.
  */
 
@@ -112,9 +112,15 @@ function announced(): string {
   return region?.getAttribute("aria-live") === "polite" ? region.textContent : "";
 }
 
-/** Whether the top bar's Home mark has focus: where it starts as the app opens. */
+/**
+ * Whether the navigation's Home has focus, where it starts as the app opens: the rail's, or the
+ * banner's mark on a television, which keeps its banner (D722).
+ */
 function isOnHomeMark(): boolean {
-  return document.activeElement?.matches("header .app-shell__home") === true;
+  return (
+    document.activeElement?.matches('header .app-shell__home, .navigation__rail a[href="/"]') ===
+    true
+  );
 }
 
 /** Waits until what has focus is inside what selector names. */
@@ -198,11 +204,9 @@ describe("a page's arrival", () => {
     walking = await mountApp(walkServices(signedIn, "/"));
     await expect.poll(() => isDrawn('main a[href="/titles/101"]')).toBe(true);
     await expect.poll(isOnHomeMark, { message: focused() }).toBe(true);
-    // The banner's Libraries, the one library's page, pressed by a real pointer (Home's See all is
+    // The rail's Libraries, the one library's page, pressed by a real pointer (Home's See all is
     // gone, D722).
-    const libraries = document.querySelector<HTMLElement>(
-      '.app-shell__watching a[href^="/browse"]',
-    );
+    const libraries = document.querySelector<HTMLElement>('.navigation__rail a[href^="/browse"]');
     expect(libraries).not.toBeNull();
     if (libraries !== null) {
       await userEvent.click(libraries);
@@ -433,7 +437,7 @@ describe("focus a script gives before any key or controller has pressed", () => 
     vi.restoreAllMocks();
   });
 
-  it("is the top bar's Home mark at the app's opening, focused with no ring on a computer, Tab moving on with the ring", async () => {
+  it("is the rail's Home at the app's opening, focused with no ring on a computer, Tab moving on with the ring", async () => {
     await page.viewport(1280, 800);
     await asAtFirstLoad();
     walking = await mountApp(walkServices(watchingOne, "/"));
@@ -466,7 +470,7 @@ describe("focus a script gives before any key or controller has pressed", () => 
     await expect.poll(() => isDrawn(".continue-watching .poster-card__link")).toBe(true);
     await expect.poll(isOnHomeMark, { message: focused() }).toBe(true);
     expect(drawsRing(document.activeElement)).toBe(false);
-    // Nothing lies left of the mark, the top bar's first place.
+    // Nothing lies left of the mark, which is in the rail at the window's left edge.
     await userEvent.keyboard("{ArrowLeft}");
     await expect.poll(() => drawsRing(document.activeElement), { message: focused() }).toBe(true);
     expect(isOnHomeMark(), focused()).toBe(true);

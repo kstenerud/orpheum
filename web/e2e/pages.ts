@@ -54,16 +54,22 @@ async function openFromItsList(page: Page, list: "films" | "series", name: strin
 }
 
 /**
- * Opens the films by the banner: Libraries, a link where the person reaches one library and a menu
- * of them by name where more (D722). A release before D722 has a Films link there, which
- * cross-release.spec.ts presses through this. Libraries before they are read leads elsewhere, and
- * is not what this waits for.
+ * Opens the films by the navigation. Its rail has the Films library as a place of its own where it
+ * is a favorite, and otherwise Libraries, a link where the person reaches one library and a list of
+ * them by name where more (D722 §1). A release before D722 has a banner with a Films link in it,
+ * which cross-release.spec.ts presses through this. The rail is hidden until its libraries are read,
+ * and Libraries before then leads elsewhere, so this waits for it.
  */
-export async function openFilmsFromTheBanner(page: Page): Promise<void> {
-  const way = page
-    .locator(".app-shell__watching")
-    .locator('a[href="/films"], a[href^="/browse?library="], [role="button"]')
-    .first();
+export async function openFilmsFromTheNavigation(page: Page): Promise<void> {
+  const places = page.locator(".app-shell__watching, .navigation__area");
+  await expect(places).toBeVisible({ timeout: 60_000 });
+  const films = places.getByRole("link", { name: "Films", exact: true });
+  if ((await films.count()) > 0) {
+    await films.click();
+    return;
+  }
+  // Libraries is the last of the places: after Home and the favorites in the rail.
+  const way = places.locator('a[href^="/browse?library="], [role="button"]').last();
   await way.click();
   if ((await way.getAttribute("role")) === "button") {
     await page.getByRole("link", { name: "Films", exact: true }).click();
@@ -133,14 +139,6 @@ export async function isPlaying(page: Page): Promise<boolean> {
 }
 
 /**
- * A sign of the Play page's top bar by its name, Watch Together's or Cast's: out of full screen the
- * page shows its top bar, the signs in it, not over the film (D555 §9).
- */
-export function signInTheTopBar(page: Page, name: string | RegExp): ReturnType<Page["locator"]> {
-  return page.locator(".app-shell__banner").getByRole("button", { name });
-}
-
-/**
  * A control of the player's overlay, over the film (D418 §1), by its name: the controls are hidden
  * while the film plays, so the pointer moves over the film first, as a person's would, which shows
  * them.
@@ -150,6 +148,23 @@ export async function shownOverTheFilm(
   name: string | RegExp,
 ): Promise<ReturnType<Page["locator"]>> {
   return await shownOver(page, "video", name); // the film's box, once the player has drawn it
+}
+
+/**
+ * A sign over the film by its name, Watch Together's or Cast's, once it shows, within timeout: a
+ * Play page beside the navigation's rail draws neither rail nor bar, so the signs are the overlay's
+ * (D722 §12), which hides while the film plays; the pointer moves over the film until the sign is
+ * seen, as a person's would.
+ */
+export async function signOverTheFilm(
+  page: Page,
+  name: string | RegExp,
+  timeout = 30_000,
+): Promise<ReturnType<Page["locator"]>> {
+  await expect(async () => {
+    await expect(await shownOverTheFilm(page, name)).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout });
+  return page.locator(".player-overlay").getByRole("button", { name });
 }
 
 /**

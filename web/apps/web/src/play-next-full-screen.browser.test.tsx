@@ -73,7 +73,9 @@ describe("the Play page in full screen, as Next or Previous plays another file",
 
   it("asks full screen of what the next file's Play page keeps, the page, not the stage that goes", async () => {
     const asked = recordFullScreenAsks();
-    await page.viewport(1280, 800);
+    // A window narrower than the rail's 600 px, as that phone's: the navigation is the banner there
+    // (D722 §1); a Play page beside the rail has no bar to flash.
+    await page.viewport(599, 800);
     const services = walkServices(filmToPlay, "/play/1030");
     walking = await mountApp(services);
     // Once its load has failed, as it does with no media served, the player changes nothing more.
@@ -133,7 +135,9 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     vi.spyOn(Element.prototype, "requestFullscreen").mockImplementation(function (this: Element) {
       return grant(this);
     });
-    await page.viewport(1280, 800);
+    // A window narrower than the rail's 600 px, as that phone's: the navigation is the banner there
+    // (D722 §1); a Play page beside the rail has no bar to flash.
+    await page.viewport(599, 800);
     const services = walkServices(filmToPlay, "/play/1030");
     walking = await mountApp(services);
     await expect.poll(() => walking?.isVideoFailureHeard()).toBe(true);

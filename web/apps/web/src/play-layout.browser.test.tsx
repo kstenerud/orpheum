@@ -126,10 +126,29 @@ function isTopBarShown(): boolean {
   );
 }
 
+/**
+ * A computer's window narrower than the rail's 600 px, whose navigation is still the banner (D722
+ * §1), so its Play page has the top bar.
+ */
+const narrowWindow = [599, 800] as const;
+
 describe("the Play page's top bar and full screen (D555 §9)", () => {
+  it("draws neither rail nor bar beside the film where the navigation is the rail, in the page as in full screen (D722 §12)", async () => {
+    grantsFullScreen();
+    const stage = await playPageAt(1280, 800);
+    const hasNavigation = (): boolean =>
+      document.querySelector(".navigation, .app-shell__banner") !== null;
+    expect(hasNavigation()).toBe(false);
+    expect(stage.classList.contains(fillsWindowClass)).toBe(false);
+    toggleFullScreen(stage, document);
+    await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(true);
+    expect(hasNavigation()).toBe(false);
+    expect(stage.getBoundingClientRect().height).toBe(window.innerHeight);
+  });
+
   it("shows the top bar over the film in the page, and fills the window only in full screen", async () => {
     const fullScreen = grantsFullScreen();
-    const stage = await playPageAt(1280, 800);
+    const stage = await playPageAt(...narrowWindow);
     expect(stage.classList.contains(fillsWindowClass)).toBe(false);
     expect(isTopBarShown()).toBe(true);
     const bar = document.querySelector(".app-shell__banner")?.getBoundingClientRect();
@@ -150,7 +169,7 @@ describe("the Play page's top bar and full screen (D555 §9)", () => {
 
   it("goes back into the page as the browser leaves full screen unasked (Escape)", async () => {
     grantsFullScreen();
-    const stage = await playPageAt(1280, 800);
+    const stage = await playPageAt(...narrowWindow);
     toggleFullScreen(stage, document);
     await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(true);
     await document.exitFullscreen();
@@ -391,17 +410,28 @@ async function expectEachSignOnce(): Promise<void> {
 // The owner, 2026-11-26: "Cast and watch together buttons only show once (top bar if it's visible,
 // bottom bar otherwise)."
 describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)", () => {
-  it("are the top bar's on a computer, not the overlay's", async () => {
-    const stage = await playPageAt(1280, 800);
+  it("are the top bar's in a computer's window that has the bar, not the overlay's", async () => {
+    const stage = await playPageAt(...narrowWindow);
     await expectEachSignOnce();
     expect(stage.querySelector(".player-overlay__cast")).toBeNull();
   });
 
-  it("are the top bar's on a phone on its side, not the overlay's", async () => {
+  // D722 §12: the Play page beside the rail has no bar and no rail, so the overlay's are the only.
+  it("are the overlay's bottom row's on a computer whose navigation is the rail", async () => {
+    const stage = await playPageAt(1280, 800);
+    await expectEachSignOnce();
+    expect(
+      stage.querySelector(".player-overlay__buttons [aria-label='Cast to a device']"),
+    ).not.toBeNull();
+  });
+
+  it("are the overlay's bottom row's on a phone on its side, as wide as the rail's pages", async () => {
     heldByAFinger();
     const stage = await playPageAt(844, 390);
     await expectEachSignOnce();
-    expect(stage.querySelector(".player-overlay__cast")).toBeNull();
+    expect(
+      stage.querySelector(".player-overlay__buttons [aria-label='Cast to a device']"),
+    ).not.toBeNull();
   });
 
   it("are the top bar's on a phone held upright, not the pad's", async () => {
@@ -413,7 +443,8 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
 
   it("are the overlay's bottom row's in full screen, which hides the top bar", async () => {
     grantsFullScreen();
-    const stage = await playPageAt(1280, 800);
+    const stage = await playPageAt(...narrowWindow);
+    expect(isTopBarShown()).toBe(true);
     toggleFullScreen(stage, document);
     await expect.poll(() => isTopBarShown()).toBe(false);
     await expectEachSignOnce();

@@ -134,10 +134,11 @@ describe("a device's posters a row (the owner, 2026-12-13)", () => {
     device({ screen: [1920, 1080] });
     vi.stubGlobal("innerWidth", 700);
     applyMagnificationHere();
-    // 1920 less a 2rem margin, a 4rem gutter and eight 0.75rem gaps, over nine.
-    expect(rootPosterWidth()).toBe("192px");
-    expect(posterWidth(9, "desktop", 16)).toBe(192);
-    expect(posterWidth(14, "desktop", 16)).toBe(119);
+    // 1920 less a 2rem margin, the navigation's 4.75rem rail, a 4rem gutter and eight 0.75rem
+    // gaps, over nine.
+    expect(rootPosterWidth()).toBe("183px");
+    expect(posterWidth(9, "desktop", 16)).toBe(183);
+    expect(posterWidth(14, "desktop", 16)).toBe(113);
   });
 
   it("draws a phone's posters by its short side, so a phone turned keeps their size", () => {
@@ -149,7 +150,7 @@ describe("a device's posters a row (the owner, 2026-12-13)", () => {
     expect(rootPosterWidth()).toBe("100px");
     device({ screen: [800, 1280], isCoarse: true });
     applyMagnificationHere();
-    expect(rootPosterWidth()).toBe("132px");
+    expect(rootPosterWidth()).toBe("117px");
   });
 
   it("draws a television's posters by its page's width, less a margin of a share of it", () => {
@@ -163,10 +164,10 @@ describe("a device's posters a row (the owner, 2026-12-13)", () => {
   it("draws the posters again as the window is resized", () => {
     device({ screen: [1920, 1080] });
     applyMagnificationHere();
-    expect(rootPosterWidth()).toBe("192px");
+    expect(rootPosterWidth()).toBe("183px");
     device({ screen: [1280, 1024] });
     globalThis.dispatchEvent(new Event("resize"));
-    expect(rootPosterWidth()).toBe("120px");
+    expect(rootPosterWidth()).toBe("112px");
   });
 
   it("gives a television's page a side margin of a share of its width and its caption's sizes, and takes them back elsewhere (D692)", () => {
@@ -201,16 +202,16 @@ describe("a device's posters a row (the owner, 2026-12-13)", () => {
     // A new page, its root as yet undrawn, reads the choice at its start.
     document.documentElement.style.removeProperty("--poster-width");
     applyMagnificationHere();
-    expect(rootPosterWidth()).toBe("119px");
+    expect(rootPosterWidth()).toBe("113px");
   });
 
   it("draws the page at a choice at once, and goes back to the device's own as automatic is chosen", () => {
     device({ screen: [1920, 1080] });
     chooseMagnification(5);
-    expect(rootPosterWidth()).toBe("355px");
+    expect(rootPosterWidth()).toBe("340px");
     chooseMagnification("automatic");
     expect(localStorage.getItem(magnificationKey)).toBeNull();
     expect(magnificationChoice()).toBe("automatic");
-    expect(rootPosterWidth()).toBe("192px");
+    expect(rootPosterWidth()).toBe("183px");
   });
 });

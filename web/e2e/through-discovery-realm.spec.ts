@@ -23,7 +23,7 @@ import { owner } from "./server.ts";
  * karlnas, and the owner, having signed in once with their password since the core was given it, has
  * a realm key. On the page they type the realm, their name and their password, the discovery passes
  * the sign-in to the core, the core's tag proves the answer its own, and the app opens signed in, the
- * realm in its banner.
+ * realm in its navigation.
  */
 test("a person with no link signs in at a paid discovery's page by realm, name and password", async ({
   page,
@@ -53,9 +53,12 @@ test("a person with no link signs in at a paid discovery's page by realm, name a
     await page.getByLabel("Password", { exact: true }).fill(owner.password);
     await page.getByLabel("Remember my household").check();
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.locator(".app-shell__realm")).toHaveText("karlnas", { timeout: 60_000 });
+    // The household is said under the wordmark of the rail's open panel (D722 §10).
+    await page.getByRole("button", { name: "Open menu" }).click({ timeout: 60_000 });
+    await expect(page.locator(".navigation__realm")).toHaveText("karlnas");
+    await page.keyboard.press("Escape");
     expect(new URL(page.url()).hostname.endsWith(".localhost")).toBe(true);
-    await expect(page.locator(".app-shell__watching .app-shell__place-icon")).toBeVisible();
+    await expect(page.locator(".navigation__area .navigation__icon").first()).toBeVisible();
     // Back at the loader, the household is listed, and Forget forgets it; how the list is laid out
     // is realm-sign-in.browser.test.tsx's.
     await page.goto(`${discovery.loaderOrigin}/?households=`);

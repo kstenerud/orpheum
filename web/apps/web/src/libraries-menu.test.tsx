@@ -12,13 +12,14 @@ import { act, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { LibraryKindIcon } from "./library-kind.tsx";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { FilmsIcon, LibrariesIcon, OtherVideosIcon, SeriesIcon } from "./icons.tsx";
 import type { Services } from "./services.ts";
 import { click, fire, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { atPhoneWidth } from "./test-phone-width.ts";
 
 const ignore = (): void => undefined;
 
@@ -55,6 +56,8 @@ async function shellOverLibraries(
 const librariesButton = '.app-shell__watching [role="button"][aria-label="Libraries"]';
 
 describe("the banner's Libraries", () => {
+  // The banner is a phone's and a television's: a wider window has the navigation's rail (D722 §1).
+  atPhoneWidth({ vi, beforeEach, afterEach });
   it("opens a menu of the person's libraries by name, the one shown marked, each its page", async () => {
     const { mounted, services } = await shellOverLibraries(
       [reached(2, "Zoo"), reached(1, "Alpha")],

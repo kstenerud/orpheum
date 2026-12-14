@@ -6,11 +6,11 @@ import { test } from "./browser-map.ts";
 import { oneBrowserTag } from "./only-these-tests.ts";
 import {
   isPlaying,
-  openFilmsFromTheBanner,
+  openFilmsFromTheNavigation,
   playerVideo,
   playFromTheStart,
   serverUrl,
-  signInTheTopBar,
+  signOverTheFilm,
   signIn,
 } from "./pages.ts";
 import { warmUpFilm } from "./server.ts";
@@ -45,7 +45,7 @@ test("once on the WebRTC path, a tab finds and plays a film with nothing of the 
   });
   // Within the app, as a person moves about: a reload would start the app again, on HTTP until it
   // connects anew.
-  await openFilmsFromTheBanner(page);
+  await openFilmsFromTheNavigation(page);
   const card = page
     .locator(".poster-grid a.poster-card__link")
     .filter({ hasText: new RegExp(warmUpFilm, "u") });
@@ -105,7 +105,7 @@ test(
     await guest.goto(link);
     await join(guest, link);
 
-    await openFilmsFromTheBanner(host);
+    await openFilmsFromTheNavigation(host);
     const card = host
       .locator(".poster-grid a.poster-card__link")
       .filter({ hasText: new RegExp(warmUpFilm, "u") });
@@ -113,9 +113,7 @@ test(
     await card.click();
     await playFromTheStart(host).click();
     await expect(playerVideo(host)).toHaveCount(1, { timeout: 30_000 });
-    await expect(signInTheTopBar(host, "Watch Together is on: its controls")).toBeVisible({
-      timeout: 30_000,
-    });
+    await signOverTheFilm(host, "Watch Together is on: its controls");
     await expect.poll(() => isPlaying(guest), { timeout: 30_000 }).toBe(true);
     expect(sockets).toEqual([]);
     await endSession(host);

@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { useRef, type JSX, type ReactNode, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
+
+import { AccountRowContent } from "./account-menu.tsx";
+import { ButtonByRole } from "./button-by-role.tsx";
+import { HomeIcon, LibrariesIcon, ManageIcon } from "./icons.tsx";
+import { useCommands } from "./input-told.ts";
+import { LibraryKindGlyph } from "./library-kind.tsx";
+import { Link } from "./link.tsx";
+import { wordmark } from "./logo.ts";
+import { useFocusFollowsOpening, usePressCloses } from "./navigation-behaviour.ts";
+import {
+  isAtLibrary,
+  librariesShown,
+  MenuButton,
+  type NavigationDrawn,
+} from "./navigation-parts.tsx";
+import { productName } from "./product-name.ts";
+import type { Route } from "./router.ts";
+import { useRoute } from "./services.ts";
+
+/** What the open panel is told. */
+interface NavigationPanelProps {
+  readonly isOpen: boolean;
+  readonly onClose: () => void;
+  /** The rail's Menu button, where focus returns as the panel closes. */
+  readonly openerRef: RefObject<HTMLElement | null>;
+  /** The household signed in to, said under the wordmark (D722 §10). */
+  readonly realm: string | undefined;
+  readonly drawn: NavigationDrawn;
+  /** Manage's places as a list's entries; none for someone with no Manage. */
+  readonly managePlaces: readonly JSX.Element[];
+}
+
+/**
+ * The rail's open panel (D722 §1): the places by name, over the content, which a backdrop dims and
+ * `inert` (app-shell.tsx) keeps a key and a press out of, so focus stays in the panel while it is
+ * open; no `showModal`, so a phone's drawer can be the same panel. It opens with focus on its Menu
+ * button and closes at that button, at Escape or Back, at a press on the backdrop and at any choice
+ * in it, focus then back on the rail's Menu button. It is drawn once and hidden while closed, and
+ * nothing slides or fades (D722 §12).
+ */
+export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  useFocusFollowsOpening(props.isOpen, { inside: closeRef, opener: props.openerRef });
+  useCommands(panelRef, (detail, event) => {
+    if (detail.command === "back" && props.isOpen) {
+      event.preventDefault();
+      props.onClose();
+    }
+  });
+  usePressCloses({ panel: panelRef, backdrop: backdropRef }, props.onClose);
+  return (
+    <>
+      <div ref={backdropRef} className="navigation__backdrop" hidden={!props.isOpen} />
+      <div ref={panelRef} className="navigation__panel" hidden={!props.isOpen}>
+        <div className="navigation__panel-head">
+          <MenuButton ref={closeRef} isOpen onPress={props.onClose} />
+          <PanelWordmark realm={props.realm} />
+        </div>
+        <PanelPlaces drawn={props.drawn} managePlaces={props.managePlaces} />
+      </div>
+    </>
+  );
+}
+
+/** The wordmark at the panel's head, the household signed in to under it. */
+function PanelWordmark(props: { readonly realm: string | undefined }): JSX.Element {
+  return (
+    <div className="navigation__brand">
+      <img className="navigation__wordmark" {...wordmark} alt={productName} />
+      {props.realm === undefined ? null : <span className="navigation__realm">{props.realm}</span>}
+    </div>
+  );
+}
+
+/**
+ * The panel's places, in the handoff's order: Home, the favorites the rail shows and Libraries;
+ * Manage for an admin; and the person's own at its foot. Libraries and Manage are headings over
+ * their places until each has a list or a page of its own to go to (D722 §5, §9).
+ */
+function PanelPlaces(props: {
+  readonly drawn: NavigationDrawn;
+  readonly managePlaces: readonly JSX.Element[];
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { drawn } = props;
+  return (
+    <>
+      <ul className="navigation__rows">
+        <PanelRow
+          to={{ screen: "home" }}
+          icon={<HomeIcon />}
+          name={t("nav.home")}
+          isCurrent={drawn.current?.kind === "home"}
+        />
+        {librariesShown(drawn).map((library) => (
+          <PanelRow
+            key={library.id}
+            to={{ screen: "browse", library: library.id }}
+            icon={<LibraryKindGlyph kind={library.kind} className="navigation__icon" />}
+            name={library.name}
+            isCurrent={isAtLibrary(drawn, library)}
+          />
+        ))}
+      </ul>
+      <PanelLibraries drawn={drawn} />
+      {props.managePlaces.length === 0 ? null : (
+        <PanelSection icon={<ManageIcon />} name={t("nav.manage")}>
+          {props.managePlaces}
+        </PanelSection>
+      )}
+      <div className="navigation__gap" />
+      <ul className="navigation__rows navigation__rows--own" aria-label={t("nav.own")}>
+        {drawn.accountRows.map((row) => (
+          <li key={row.row}>
+            {"to" in row.does ? (
+              <Link to={row.does.to} className="navigation__row">
+                <AccountRowContent drawn={row} />
+              </Link>
+            ) : (
+              <ButtonByRole className="navigation__row" onClick={row.does.onChoose}>
+                <AccountRowContent drawn={row} />
+              </ButtonByRole>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** A place of the panel: its icon, then its name, marked where the person is at it. */
+function PanelRow(props: {
+  readonly to: Route;
+  readonly icon: JSX.Element;
+  readonly name: string;
+  readonly isCurrent: boolean;
+}): JSX.Element {
+  return (
+    <li>
+      <Link
+        to={props.to}
+        className={props.isCurrent ? "navigation__row navigation__row--current" : "navigation__row"}
+        isCurrent={props.isCurrent}
+      >
+        {props.icon}
+        <span className="navigation__row-name">{props.name}</span>
+      </Link>
+    </li>
+  );
+}
+
+/** A heading of the panel over the places under it: Libraries, Manage. */
+function PanelSection(props: {
+  readonly icon: JSX.Element;
+  readonly name: string;
+  readonly children: ReactNode;
+}): JSX.Element {
+  return (
+    <section className="navigation__section" aria-label={props.name}>
+      <div className="navigation__divider" aria-hidden="true" />
+      <p className="navigation__heading">
+        {props.icon}
+        <span className="navigation__row-name">{props.name}</span>
+      </p>
+      <ul className="navigation__under">{props.children}</ul>
+    </section>
+  );
+}
+
+/**
+ * The panel's Libraries: the libraries the rail does not show, each its page, under the heading;
+ * nothing where the rail shows them all.
+ */
+function PanelLibraries(props: { readonly drawn: NavigationDrawn }): JSX.Element | null {
+  const { t } = useTranslation();
+  const route = useRoute();
+  const shown = new Set(librariesShown(props.drawn).map((library) => library.id));
+  const rest = props.drawn.libraries.filter((library) => !shown.has(library.id));
+  if (rest.length === 0) {
+    return null;
+  }
+  const at = route.screen === "browse" ? route.library : undefined;
+  return (
+    <PanelSection icon={<LibrariesIcon className="navigation__icon" />} name={t("nav.libraries")}>
+      {rest.map((library) => (
+        <li key={library.id}>
+          <Link
+            to={{ screen: "browse", library: library.id }}
+            className={
+              at === library.id
+                ? "navigation__row navigation__row--under navigation__row--current"
+                : "navigation__row navigation__row--under"
+            }
+            isCurrent={at === library.id}
+          >
+            <span className="navigation__row-name">{library.name}</span>
+          </Link>
+        </li>
+      ))}
+    </PanelSection>
+  );
+}
