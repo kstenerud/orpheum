@@ -15,13 +15,14 @@
    order of what is left"), released from v0.8.40 on. Left of them, not ordered: a paused guest's
    interval reports, the owner's to decide; VQ491, open. The lost-playback walk was skipped (the
    owner, 2026-12-11).
-3. **Now (the owner's "go", 2026-12-14):** the 12-14 batch. Done: woven fields built as a record
-   only (D721) and sweeping staging; D671's walk and the owed checks walked on staging, noted under
-   each VQ entry, none ticked; the `send_field` comparison (the owner could not tell it apart: no
-   setting) and main's build put back; the runbook (`/yoloai/files/owner-runbook-2026-12-14.md`).
-   **Left of it:** the list of the films the sweep found, by id, for the owner to judge (VQ493).
-   **Deferred (the owner, 2026-12-14):** VQ81's disk case; the runbook's checks, which wait for the
-   owner's time. **Closed unwalked (the owner, 2026-12-14):** VQ90, VQ118.
+   **Closed (the owner, 2026-12-14):** the 12-14 batch: woven fields built as a record only (D721),
+   the staging walks noted under each VQ entry, the `send_field` comparison (no setting), the
+   runbook (`/yoloai/files/owner-runbook-2026-12-14.md`). `make check-pr` passed at its last code
+   commit. Carried to the next batch: the list of the films the look found (the plan file's "Next
+   batch: the films the look at fields found"). Deferred: VQ81's disk case; the runbook's checks,
+   which wait for the owner's time. Closed unwalked: VQ90, VQ118.
+3. **Now (the owner, 2026-12-14):** the sidebar, from `/yoloai/files/orpheum-sidebar-handoff.zip` as
+   the other agent remade it after the lead's comments.
    **After it:** new work on the owner's word (Diagnostics, D341, D345, the queued items), and
    code-fixing batches from docs/contributors/code-debt.md when the owner schedules one.
 

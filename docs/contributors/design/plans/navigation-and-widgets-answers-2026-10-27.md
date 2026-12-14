@@ -8386,6 +8386,21 @@ removed from the folder while their rows wait on root 1's withheld removals) log
 directory". A file that is gone is an expected failure of the look, to be kept as one and said
 below ERROR. Not started.
 
+## Next batch: the films the look at fields found, for the owner to judge (the owner, 2026-12-14)
+
+Carried from the 12-14 batch at its close (the owner: it goes "into whatever batch is open"). The
+look of D721 was sweeping staging's 6,147 files when the batch closed, due to end about 18:00 UTC on
+2026-12-14; it records and converts nothing (D721 §7).
+
+- **To do:** when the sweep has ended, list every file it found, by id with its finding and field
+  order and its page on staging (`/play/<fileId>`), for the owner to judge by eye (VQ493). The
+  lines are the core's `logEvent=wovenFieldsFound`, on the NUC7 and, before 13:38 UTC, in the
+  sandbox's kept logs; or the table `field_look` of the core's cache database.
+- **Found when the batch closed:** files 17274, 3701, 3913, 3922, 4731, 4765, 4895, 5112, 5147 and
+  5179.
+- **The owner's verdicts then settle** D721's open points: the threshold, the parity fix, where
+  `field_look` lives, what a failed look counts as, and whether a found film is converted.
+
 ## Next batch: even times for pictures of a constant rate (the owner, 2026-12-14)
 
 The owner's "go with your recommendation, next batch", on the choice the measurements of
