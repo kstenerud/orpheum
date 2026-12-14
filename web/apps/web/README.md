@@ -1246,8 +1246,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   first arrow starts in the main content, not the banner; Down from a page's top line, its heading
   and its tools (`topLineAttribute`: Home's, Films' and Series', a library's), lands in the row under
   it whatever that row's length, on its nearest control across, never a longer row further down nor
-  the alphabet rail beside a list (D714 §2; `nearestInRowBelow`, `src/focus-engine.test.ts`,
-  `src/top-line.browser.test.tsx`); an arrow into a container or the main
+  the alphabet rail beside a list (D714 §2; `nearestInNextRow`, `src/focus-engine.test.ts`,
+  `src/top-line.browser.test.tsx`), and Down or Up from a row of posters (`posterRowAttribute`, every
+  `PosterRow`) lands likewise in the row of posters under or over it, none passed over, where no
+  control stands between the two; from the first row Up goes on to the top line (D719;
+  `inNextRow`, `src/focus-engine.test.ts`, `src/poster-rows.browser.test.tsx`); an arrow into a container or the main
   content goes back to what last had focus there; the focused element is scrolled into view no
   further than it must be, clear of the sticky banner, and Up or Down over more than half a screen
   of text scrolls through it a step at a time before the control past it takes focus, as Up or

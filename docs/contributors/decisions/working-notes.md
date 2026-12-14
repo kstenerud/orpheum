@@ -39305,4 +39305,25 @@ only from the long row's left end (the plan, "Down past a row shorter than the o
 3. **No row is passed over by an arrow.** What an arrow does where the next row stands far off and
    out of the window (it scrolls to read on the way) is unchanged.
 
-**Status:** Decided 2026-12-14. It is not built yet.
+**Proven by:**
+
+- 1: `web/apps/web/src/focus-engine.test.ts` ("goes Down from a far poster of a long row to the row
+  of one under it, not the longer row past it"); `web/apps/web/src/poster-rows.browser.test.tsx`
+  ("goes Down from a long row's 7th poster to the row of one under it, then to the row under that,
+  and Up back the same way", at a Fire TV's page in Silk)
+- 2: `web/apps/web/src/focus-engine.test.ts` ("goes Up from a far poster of a long row to the row of
+  one over it, the mirror of Down"); `web/apps/web/src/poster-rows.browser.test.tsx` ("goes Up from a
+  long row's 7th poster to the row of one over it, not the longer row past it", which goes on Up from
+  the first row to Home's top line)
+- 3: `web/apps/web/src/poster-rows.browser.test.tsx` ("goes Down from a long row's 7th poster to the
+  row of one under it, then to the row under that, and Up back the same way": each press lands in
+  the next row, none passed over); `web/apps/web/src/focus-engine.test.ts` ("leaves a grid as it
+  was: Down and Up land on the tile straight below and above")
+
+**Status:** Decided 2026-12-14. It has code: `posterRowAttribute`, set on every row of posters by
+`PosterRow` in `web/apps/web/src/poster-row.tsx`; `nearestInNextRow` (D714 §2's `nearestInRowBelow`,
+now Down or Up) and `inNextRow` in `web/apps/web/src/focus-engine.ts`, which takes the top line's
+Down and a row of posters' Down and Up by one rule. The rule holds between two rows of posters with
+no control between them in the document's order: a row's heading's control between them (Home's
+See all over its newest rows) leaves the arrow to the search for any arrow. The owner has not looked
+yet.

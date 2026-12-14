@@ -86,22 +86,35 @@ export function nearestInDirection<T>(
  */
 const offTheLineWeight = 30;
 
+/** An arrow from one row to the next: Down or Up. */
+export type RowDirection = Extract<Direction, "down" | "up">;
+
 /**
- * The candidate Down from the box from lands on in the row under it (D714 §2): of those wholly below
- * from, the line nearest along (each level with the nearest, its box reaching above the nearest's
- * bottom), and in that line the nearest across, however far across it lies, the first of equals;
- * undefined where none lies below. So a row shorter than from's line, its posters all to one side,
- * is still the row Down lands in, never skipped for a longer one further down.
+ * The candidate Down or Up from the box from lands on in the row under or over it (D714 §2, D719): of
+ * those wholly past from that way, the line nearest along (each level with the nearest, its box
+ * reaching past the nearest's far edge back towards from), and in that line the nearest across,
+ * however far across it lies, the first of equals; undefined where none lies that way. So a row
+ * shorter than from's line, its posters all to one side, is still the row the arrow lands in, never
+ * passed over for a longer one further on.
  */
-export function nearestInRowBelow<T>(from: Box, candidates: readonly Placed<T>[]): T | undefined {
-  const nearestLine = nearestBy({ from, direction: "down" }, candidates, (along) => along);
+export function nearestInNextRow<T>(
+  from: Box,
+  candidates: readonly Placed<T>[],
+  direction: RowDirection,
+): T | undefined {
+  const nearestLine = nearestBy({ from, direction }, candidates, (along) => along);
   const lineBox = candidates.find((candidate) => candidate.item === nearestLine)?.box;
   if (lineBox === undefined) {
     return undefined;
   }
-  return nearestBy({ from, direction: "down" }, candidates, (_along, across, to) =>
-    to.top < lineBox.bottom ? across : undefined,
+  return nearestBy({ from, direction }, candidates, (_along, across, to) =>
+    isLevelWith(to, lineBox, direction) ? across : undefined,
   );
+}
+
+/** Whether box to is in the line of the box line, the nearest one direction: it reaches past line's far edge back. */
+function isLevelWith(to: Box, line: Box, direction: RowDirection): boolean {
+  return direction === "down" ? to.top < line.bottom : to.bottom > line.top;
 }
 
 /**
@@ -522,28 +535,91 @@ function isLooseIn(element: Element, line: Element): boolean {
 }
 
 /**
- * Where Down from from lands in the row under the page's top line from is loose in
- * (topLineAttribute), inside root; undefined where from is in no top line in root or nothing that can
- * take focus follows the line, the search then made as for any arrow.
+ * The attribute on a row of posters (PosterRow): Down or Up from a poster in it lands in the row of
+ * posters under or over it, whatever that row's length, on its nearest poster across (D719), never in
+ * a longer row further on. The row under or over it is the focus container holding the first control
+ * after it, or the last before it, in the document's order, and only where that is a row of posters
+ * too: Up from the first row goes on to the page's top line, and an arrow to a row's heading's
+ * control between them, as for any arrow.
  */
-function inRowUnderTopLine(from: HTMLElement, root: Element): HTMLElement | undefined {
-  const line = from.closest(`[${topLineAttribute}]`);
-  if (line === null || !root.contains(line) || !isLooseIn(from, line)) {
+export const posterRowAttribute = "data-focus-poster-row";
+
+/**
+ * The line around from that an arrow in direction leaves for the next row (inNextRow), inside root:
+ * a row of posters Down or Up (posterRowAttribute), a page's top line Down (topLineAttribute); from
+ * one of its own controls alone (isLooseIn). Undefined where from is in none.
+ */
+function lineLeftFrom(
+  from: HTMLElement,
+  direction: RowDirection,
+  root: Element,
+): Element | undefined {
+  const lines =
+    direction === "down"
+      ? `[${posterRowAttribute}], [${topLineAttribute}]`
+      : `[${posterRowAttribute}]`;
+  const line = from.closest(lines);
+  return line !== null && root.contains(line) && isLooseIn(from, line) ? line : undefined;
+}
+
+/**
+ * The scope in root holding the control nearest to line in the document's order, past it in
+ * direction: the first after it Down, the last before it Up (containerAround); undefined where none
+ * that can take focus lies that way.
+ */
+function rowPast(line: Element, direction: RowDirection, root: Element): Element | undefined {
+  const way =
+    direction === "down" ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING;
+  const isPast = (element: Element): boolean =>
+    !line.contains(element) &&
+    !element.contains(line) &&
+    (line.compareDocumentPosition(element) & way) !== 0;
+  const nearest =
+    direction === "down" ? firstFocusTargetIn(root, isPast) : lastFocusTargetIn(root, isPast);
+  return nearest === undefined ? undefined : containerAround(nearest, root);
+}
+
+/** The last element in region, in the document's order, that is and can take focus by an arrow. */
+function lastFocusTargetIn(
+  region: ParentNode,
+  is: (element: HTMLElement) => boolean,
+): HTMLElement | undefined {
+  const elements = region.querySelectorAll<HTMLElement>(focusableSelector);
+  for (let index = elements.length - 1; index >= 0; index -= 1) {
+    const element = elements.item(index);
+    if (is(element) && isFocusTarget(element)) {
+      return element;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Where an arrow in direction from from lands in the next row (D714 §2, D719), inside root: from a
+ * page's top line, Down, the row under it, whatever it is; from a row of posters, Down or Up, the row
+ * under or over it where that is a row of posters too; each on its nearest control across
+ * (nearestInNextRow). Undefined where from is in no such line or no such row lies past it, the search
+ * then made as for any arrow.
+ */
+function inNextRow(
+  from: HTMLElement,
+  direction: Direction,
+  root: Element,
+): HTMLElement | undefined {
+  if (direction !== "down" && direction !== "up") {
     return undefined;
   }
-  const first = firstFocusTargetIn(
-    root,
-    (element) =>
-      !line.contains(element) &&
-      (line.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
-  );
-  if (first === undefined) {
+  const line = lineLeftFrom(from, direction, root);
+  const row = line === undefined ? undefined : rowPast(line, direction, root);
+  if (row === undefined) {
+    return undefined;
+  }
+  if (line?.hasAttribute(posterRowAttribute) === true && !row.hasAttribute(posterRowAttribute)) {
     return undefined;
   }
   const box = searchBoxOf(from);
-  return nearestThatCanTakeFocus(
-    candidatesFor(from, containerAround(first, root), undefined),
-    (pool) => nearestInRowBelow(box, pool),
+  return nearestThatCanTakeFocus(candidatesFor(from, row, undefined), (pool) =>
+    nearestInNextRow(box, pool, direction),
   );
 }
 
@@ -551,17 +627,17 @@ function inRowUnderTopLine(from: HTMLElement, root: Element): HTMLElement | unde
  * The element an arrow in direction moves focus to from from, by engine, within root: the nearest
  * that way inside from's container, else inside the container around that, then the page's content,
  * out to root; undefined where none lies that way in root. from itself where a container it searched
- * empty is still growing that way (growsAttribute): focus stays. Down from a page's top line lands in
- * the row under it first (topLineAttribute, inRowUnderTopLine).
+ * empty is still growing that way (growsAttribute): focus stays. Down from a page's top line, and
+ * Down or Up from a row of posters, lands in the next row first (inNextRow).
  */
 export function nextInContainers(
   from: HTMLElement,
   direction: Direction,
   { root, engine }: { readonly root: Element; readonly engine: FocusEngine },
 ): HTMLElement | undefined {
-  const underTopLine = direction === "down" ? inRowUnderTopLine(from, root) : undefined;
-  if (underTopLine !== undefined) {
-    return underTopLine;
+  const inRow = inNextRow(from, direction, root);
+  if (inRow !== undefined) {
+    return inRow;
   }
   let scope = containerAround(from, root);
   let searched: Element | undefined;

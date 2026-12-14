@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   isArrowTheFields,
   nearestInDirection,
-  nearestInRowBelow,
+  nearestInNextRow,
   nearestOffTheLine,
   type Box,
   type Caret,
@@ -100,12 +100,12 @@ describe("Down from a page's top line (D714 §2)", () => {
     const page = [...shortRow, ...grid];
     // The search for any arrow skips the short row for the grid's tile straight below.
     expect(nearestInDirection(farRight, page, "down")).toBe("0,3");
-    expect(nearestInRowBelow(farRight, page)).toBe("short 1");
+    expect(nearestInNextRow(farRight, page, "down")).toBe("short 1");
   });
 
   it("lands in a full row on the tile beneath it, and finds nothing where nothing lies below", () => {
-    expect(nearestInRowBelow({ ...farRight, left: 360, right: 460 }, grid)).toBe("0,3");
-    expect(nearestInRowBelow({ ...farRight, top: 400, bottom: 440 }, grid)).toBeUndefined();
+    expect(nearestInNextRow({ ...farRight, left: 360, right: 460 }, grid, "down")).toBe("0,3");
+    expect(nearestInNextRow({ ...farRight, top: 400, bottom: 440 }, grid, "down")).toBeUndefined();
   });
 
   it("takes for the row each tile level with the nearest below, a tile a little lower among them", () => {
@@ -113,7 +113,36 @@ describe("Down from a page's top line (D714 §2)", () => {
       item: "lower",
       box: { left: 900, top: -110, right: 1000, bottom: -10 },
     };
-    expect(nearestInRowBelow(farRight, [...shortRow, lower])).toBe("lower");
+    expect(nearestInNextRow(farRight, [...shortRow, lower], "down")).toBe("lower");
+  });
+});
+
+describe("Down and Up between rows of posters (D719)", () => {
+  /** A long row of eight, a row of one at the left under it, and a long row of eight under that. */
+  const longRow = (row: number): Placed<string>[] =>
+    [0, 1, 2, 3, 4, 5, 6, 7].map((column) => tile(row, column));
+  const rows = [...longRow(0), tile(1, 0), ...longRow(2)];
+
+  it("goes Down from a far poster of a long row to the row of one under it, not the longer row past it", () => {
+    // The search for any arrow passes the row of one for the poster straight below, two rows down.
+    expect(nearestInDirection(at(0, 6), rows, "down")).toBe("2,6");
+    expect(nearestInNextRow(at(0, 6), rows, "down")).toBe("1,0");
+    expect(nearestInNextRow(at(1, 0), rows, "down")).toBe("2,0");
+  });
+
+  it("goes Up from a far poster of a long row to the row of one over it, the mirror of Down", () => {
+    expect(nearestInDirection(at(2, 6), rows, "up")).toBe("0,6");
+    expect(nearestInNextRow(at(2, 6), rows, "up")).toBe("1,0");
+    expect(nearestInNextRow(at(1, 0), rows, "up")).toBe("0,0");
+    expect(nearestInNextRow(at(0, 6), rows, "up")).toBeUndefined();
+  });
+
+  it("leaves a grid as it was: Down and Up land on the tile straight below and above", () => {
+    expect(nearestInNextRow(at(0, 2), grid, "down")).toBe(
+      nearestInDirection(at(0, 2), grid, "down"),
+    );
+    expect(nearestInNextRow(at(2, 3), grid, "up")).toBe(nearestInDirection(at(2, 3), grid, "up"));
+    expect(nearestInNextRow(at(2, 3), grid, "up")).toBe("1,3");
   });
 });
 

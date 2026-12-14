@@ -5,7 +5,7 @@ import "./poster-row.css";
 import { useRef, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { rowHeadingAttribute } from "./focus-engine.ts";
+import { posterRowAttribute, rowHeadingAttribute } from "./focus-engine.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { IconButton } from "./icon-button.tsx";
 import { useIsMousePointer } from "./input-mode.ts";
@@ -60,6 +60,7 @@ export function PosterRow(props: {
         className={rowClassOf(ends, props.className)}
         aria-label={props.label}
         data-focus-container=""
+        {...{ [posterRowAttribute]: "" }}
         {...(props.isArrival === true ? arrivalMark : {})}
         {...(props.headingId === undefined ? {} : { [rowHeadingAttribute]: props.headingId })}
       >
