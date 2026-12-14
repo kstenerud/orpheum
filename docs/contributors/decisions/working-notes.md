@@ -38541,7 +38541,7 @@ even with the overlay present. Also the fade style feels off. Let's try showing 
 starting the fade (no 0.5s delay). It should be a curve, but I'm not sure what kind. Possibly
 logarithmic style? It should fade quickly at the start and slowly at the end.", then "Let the fade
 run under reduced motion too", and of the result "Yes that looks good". So it shows at once and
-fades from its first moment over `--duration-fading-mark` (1000 ms) on `--easing-fading-mark`
+fades from its first moment over `--duration-linger` (1000 ms) on `--easing-settle`
 (`cubic-bezier(0.33, 1, 0.68, 1)`, quick then slow), two motion tokens made for it,
 a CSS animation, no timer; under reduced motion the same, a fade moving nothing, kept over
 the zeroing of every animation there, which had ended the mark as it showed. It is

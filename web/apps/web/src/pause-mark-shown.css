@@ -17,7 +17,7 @@
   display: grid;
   place-items: center;
   pointer-events: none;
-  animation: pause-mark-fade var(--duration-fading-mark) var(--easing-fading-mark) both;
+  animation: pause-mark-fade var(--duration-linger) var(--easing-settle) both;
 }
 
 /* The owner, 2026-12-13: "showing and immediately starting the fade (no 0.5s delay). It
@@ -37,7 +37,7 @@
    end the mark as it shows (as film-waits.css and spinner.css keep theirs). */
 @media (prefers-reduced-motion: reduce) {
   .pause-mark {
-    animation-duration: var(--duration-fading-mark) !important;
+    animation-duration: var(--duration-linger) !important;
   }
 }
 
