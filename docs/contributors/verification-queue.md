@@ -5357,7 +5357,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   a machine with a card shows it. On staging, after `./staging up`, the node's start line
   `nodeEncoderChosen` says `chosenEncoder=h264_vaapi`, and no `nodeEncodesInSoftware` warning
   precedes it. Passed (the lead, staging's NUC7, 2026-12-10).
-- [ ] **VQ482** — A page that gave up on a cast leaves no Cast session behind in Chrome on a
+- [x] **VQ482** — A page that gave up on a cast leaves no Cast session behind in Chrome on a
   computer (the 12-12 batch, item 3; built in "fix(cast): a page leaves a Cast session it gave up
   on before it asks for the next"). Neither fault recurs at will, so the walk watches for them.
   Only Chrome on a computer with a Chromecast shows it. On staging, with Chrome on the owner's Mac
@@ -5443,6 +5443,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Pixel end `NOT_CONNECTED`. A second note followed three seconds later, "its done failed (Error:
   the Cast SDK answered timeout): the session left": a second finish with the session already
   stopped, which changed nothing. The takeover on the Mac is the owner's round 6.
+  **Round 6, 2026-12-14 (the owner on the Mac, the lead on the Pixel), recorded under VQ490:** the
+  takeover started within a second, twice, so the cast that never starts did not recur (D684). The
+  entry Chrome keeps after a takeover's stop did, and no stop of the page's can remove it.
+  **Closed by the owner, 2026-12-14:** "we'll go with option 1 for now": it is left and reported
+  to Chromium.
 - [x] **VQ483** — A Chromecast refused for its version mid-cast tells the Pixel, which says
   "Casting stopped. Cast again." (D675 §9; built in "fix(cast): a sender notes for its log a
   receiver's word that it was refused for its version"). On the walk of 2026-12-11 the Pixel showed
@@ -5650,7 +5655,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   (`web/apps/web/src/player-overlay-pause.test.tsx`, `web/apps/web/src/pause-mark.test.ts`,
   `web/apps/web/src/pause-mark-shown.browser.test.tsx`)
   **Walked by the owner, 2026-12-14:** "VQ489 looks good."
-- [ ] **VQ490** — A cast taken over by another sender and stopped from Orpheum's panel (D686), the
+- [x] **VQ490** — A cast taken over by another sender and stopped from Orpheum's panel (D686), the
   case left of the rounds on the Mac. On staging, with the Chromecast, an Android phone and a
   Mac's Chrome:
   1. Phone: cast a film to the Chromecast and let it play.
@@ -5678,7 +5683,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   one removal the receiver's end brings removes the other sender's route and never the page's; and
   a page's own stop is only passed on to the receiver, removing no route. So D686's premise, that a
   stop the page asks for removes its route, does not hold. Staging's log: the lead's cache,
-  `vq482/round6.log`. Open with the owner: leave it and report it to Chromium, or say so on the page.
+  `vq482/round6.log`.
+  **Closed by the owner, 2026-12-14:** "we'll go with option 1 for now": the entry Chrome keeps is
+  left as it is and reported to Chromium (D686's Status; the idiosyncrasy "Chrome on a computer may
+  keep a Cast session its page left"). A line on the page saying so is the option kept for later.
 - [ ] **VQ491** — A television's text under a poster from a far seat (D697 §4), on the 65 inch
   television in Berlin, at the owner's next visit. On production or staging, on Films:
   1. Sit in the far seat. At the default poster size, report whether the titles under the posters

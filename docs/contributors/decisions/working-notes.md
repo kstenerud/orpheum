@@ -38022,7 +38022,15 @@ closed ("When I used cast from the mac while testing the subtitle stuff before g
 didn't observe a stale stop in the menu on chrome through many runs."); the `Test-Weakened`
 wording on this decision's commit is accepted as committed; a sixth round on the Mac is dropped,
 the takeover case staying an ordinary item of the verification queue; and no report is filed with
-Chromium.
+Chromium. **Corrected by VQ490's walk, 2026-12-14:** §2's premise, that Chrome removes the page's
+route at a stop the page asks for, is wrong. After a takeover Chrome on a computer keeps the page's
+route whatever the page does (its source: a page's stop is only passed on to the receiver, and the
+one removal the receiver's end brings takes the other sender's route), so its menu still shows
+"Stop" and its chooser a red "Stop casting" at the next cast, which one press clears. What §1 to §4
+build still holds: the receiver stops for every sender, and the other sender's page shows no cast.
+The owner, 2026-12-14, on leaving it and reporting it to Chromium, saying so on the page, or
+looking for a way round: "we'll go with option 1 for now", the first; the report is the owner's to
+file.
 
 ## D687 — Simple turns a subtitle line by its file's rotation about the screen's axis, once, as the line is drawn
 
