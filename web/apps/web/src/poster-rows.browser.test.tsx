@@ -88,6 +88,15 @@ function focusedLinkOutsideRows(): string {
   return focused?.closest("ul") === null ? focused.textContent : "";
 }
 
+/** The focused element's box in the window; a test's failure where nothing has focus. */
+function focusedBox(): DOMRect {
+  const focused = document.activeElement;
+  if (focused === null) {
+    throw new Error("nothing has focus");
+  }
+  return focused.getBoundingClientRect();
+}
+
 /** The poster links of the row selector names, in its order. */
 function postersOf(selector: string): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>(`${selector} .poster-card__link`)];
@@ -181,6 +190,22 @@ describe("Down and Up past a See all between Home's rows of posters, on a Fire T
     expect(document.activeElement).not.toBe(postersOf(NEWEST_SERIES)[0]);
     await userEvent.keyboard("{ArrowUp}");
     expect(isFocusIn(NEWEST_FILMS)).toBe(true);
+  });
+
+  it("goes Down from a row's 7th poster to the poster under it of a row under the window that the browser has not drawn yet", async () => {
+    walking = await homeWithNewestRows();
+    await inTheWindow(NEWEST_FILMS);
+    await focusSeventhOf(NEWEST_FILMS);
+    document.querySelector(NEWEST_FILMS)?.scrollIntoView({ block: "end" });
+    await measuredAtRest(expect, () => ({ scrolled: window.scrollY }));
+    expect(isDrawn(`${NEWEST_SERIES} .poster-card__link`)).toBe(false);
+    const left = focusedBox();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(isFocusIn(NEWEST_SERIES)).toBe(true);
+    const landed = focusedBox();
+    expect(landed.left).toBeLessThan(left.right);
+    expect(landed.right).toBeGreaterThan(left.left);
+    expect(left.left).toBeGreaterThan(landed.width);
   });
 
   it("stops at a See all from the poster under it, Up, and goes on from it to the row over", async () => {

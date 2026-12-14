@@ -659,9 +659,22 @@ function fromARowOfPosters(
   if (stop !== undefined || row === undefined) {
     return stop;
   }
-  return nearestThatCanTakeFocus(candidatesFor(from, row, undefined), (pool) =>
+  return nearestThatCanTakeFocus(placedAcross(candidatesFor(from, row, undefined)), (pool) =>
     nearestInNextRow(box, pool, direction),
   );
+}
+
+/**
+ * candidates, each with its own left and right: a row of posters the browser skips, under the
+ * screen or over it, gives candidatesFor one box for them all (laidOutAround), by which the first
+ * of them is every poster's nearest. Reading them lays the one row out, which the arrow then
+ * scrolls to.
+ */
+function placedAcross(candidates: readonly Placed<HTMLElement>[]): Placed<HTMLElement>[] {
+  return candidates.map(({ item, box }) => ({
+    item,
+    box: { top: box.top, bottom: box.bottom, ...sides(item.getBoundingClientRect()) },
+  }));
 }
 
 /**
