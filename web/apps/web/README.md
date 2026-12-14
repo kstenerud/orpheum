@@ -105,6 +105,16 @@ The web client: the browser and phone interface, served embedded by the core. MP
   household, and the person's own rows, Sign out past a line and asking first. The rail keeps its
   room, hidden and inert, until the shell's first read answers, and is not drawn on the Play page.
   `src/navigation-rail.test.tsx`; the place beside an opener, `src/drop-down-place.test.ts`.
+- **The rail's Libraries opens the list of the person's libraries, where they move them** (D722
+  §4, §5): the favorites, the line "Only in this list", the rest; a row is a link to its library,
+  and a choice closes the list. A move is one model's (`src/library-move.ts`: take, step, cross the
+  line, place, drop, cancel), whatever drives it: a mouse's drag, a finger's held press, the keys
+  after the row's Move, or a named action of the row's menu
+  (`src/libraries-list-input.ts`). It is drawn at once, in the rail too, and written whole by
+  `PUT /me/preferences` when dropped; a write the server refuses puts the row back and says why
+  (`src/library-order-moving.ts`). The list is not a dialog: the page is `inert` under it, and it
+  closes at Libraries again, Escape and a press outside. `src/library-move.test.ts`,
+  `src/libraries-list.test.tsx`.
 - **Watch Together and Cast are their status tray signs, never top-bar places** (D364 §12–§14):
   both always in the tray, Cast's to everyone and Watch Together's to a person who may host or a
   signed-in guest in a session, white while their function is off and blue, pulsing gently unless

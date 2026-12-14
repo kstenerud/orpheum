@@ -6,15 +6,17 @@ import { use, useRef, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AccountMenu, useAccountRowsDrawn, type AccountActions } from "./account-menu.tsx";
+import { ButtonByRole } from "./button-by-role.tsx";
 import { DropDown } from "./drop-down.tsx";
 import { focusContainerAttribute } from "./focus-engine.ts";
 import { openingMark } from "./focus-navigation.ts";
 import { HomeIcon, LibrariesIcon, ManageIcon } from "./icons.tsx";
+import { LibrariesList } from "./libraries-list.tsx";
 import { sortedLibraries, useLibrariesReached, type LibraryBody } from "./libraries-reached.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
+import { useLibraryOrderMoving, type LibraryOrderMoving } from "./library-order-moving.ts";
 import { Link } from "./link.tsx";
-import { ListOption } from "./list-box.tsx";
-import { useFavoritesRoom } from "./navigation-behaviour.ts";
+import { useFavoritesRoom, type NavigationPartOpen } from "./navigation-behaviour.ts";
 import {
   accountRows,
   currentPlace,
@@ -49,8 +51,10 @@ export interface NavigationRailProps extends AccountActions {
    * with no Manage. They stand under Manage until its page takes them (D722 §9).
    */
   readonly managePlaces: readonly JSX.Element[];
-  readonly isPanelOpen: boolean;
-  readonly onPanelOpenChange: (isOpen: boolean) => void;
+  /** Writes the person's order as they changed it; a rail given none keeps no change. */
+  readonly onLibraryOrderChange: ((order: LibraryOrder) => Promise<void>) | undefined;
+  readonly partOpen: NavigationPartOpen;
+  readonly onPartOpenChange: (part: NavigationPartOpen) => void;
 }
 
 /**
@@ -62,35 +66,43 @@ export interface NavigationRailProps extends AccountActions {
  */
 export function NavigationRail(props: NavigationRailProps): JSX.Element {
   const { t } = useTranslation();
+  const route = useRoute();
   const isFirstReadWaited = use(ShellReadContext).state === "waiting";
   const areaRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLDivElement>(null);
-  const drawn = useNavigationDrawn(props, useFavoritesRoom(areaRef));
+  const librariesRef = useRef<HTMLDivElement>(null);
+  const { drawn, moving } = useNavigationDrawn(props, useFavoritesRoom(areaRef));
+  const isAtPanel = props.partOpen === "panel";
+  const close = (): void => {
+    props.onPartOpenChange(undefined);
+  };
   return (
     <nav
       className={isFirstReadWaited ? "navigation navigation--waiting" : "navigation"}
       aria-label={t("nav.label")}
       inert={isFirstReadWaited}
     >
-      <div
-        className="navigation__rail"
-        inert={props.isPanelOpen}
-        {...{ [focusContainerAttribute]: "" }}
-      >
+      <div className="navigation__rail" inert={isAtPanel} {...{ [focusContainerAttribute]: "" }}>
         <MenuButton
           ref={menuButtonRef}
           isOpen={false}
           onPress={() => {
-            props.onPanelOpenChange(true);
+            props.onPartOpenChange("panel");
           }}
         />
-        <RailPlaces rail={props} drawn={drawn} areaRef={areaRef} />
+        <RailPlaces rail={props} drawn={drawn} areaRef={areaRef} librariesRef={librariesRef} />
       </div>
+      <LibrariesList
+        isOpen={props.partOpen === "libraries"}
+        onClose={close}
+        openerRef={librariesRef}
+        libraries={drawn.libraries}
+        moving={moving}
+        currentLibraryId={route.screen === "browse" ? route.library : undefined}
+      />
       <NavigationPanel
-        isOpen={props.isPanelOpen}
-        onClose={() => {
-          props.onPanelOpenChange(false);
-        }}
+        isOpen={isAtPanel}
+        onClose={close}
         openerRef={menuButtonRef}
         realm={props.realm}
         drawn={drawn}
@@ -106,33 +118,46 @@ function useLibraries(): readonly LibraryBody[] {
   return libraries.state === "loaded" ? sortedLibraries(libraries.value) : [];
 }
 
+/** A shell given no way to write the order keeps no change: the row goes back, and says so. */
+function keepNoChange(): Promise<void> {
+  return Promise.reject(new Error("this shell was given no way to write the order"));
+}
+
 /**
- * What the rail and the panel draw. A person whose answer carries no order yet has no favorites:
- * their libraries are then reached through Libraries alone.
+ * What the rail, the panel and the list of libraries draw: the places of the person's order as it
+ * is drawn now (library-order-moving.ts), so a favorite follows a move at once. A person whose
+ * answer carries no order yet has no favorites: their libraries are then reached through Libraries
+ * alone.
  */
-function useNavigationDrawn(props: NavigationRailProps, roomForFavorites: number): NavigationDrawn {
+function useNavigationDrawn(
+  props: NavigationRailProps,
+  roomForFavorites: number,
+): { readonly drawn: NavigationDrawn; readonly moving: LibraryOrderMoving } {
   const route = useRoute();
   const libraries = useLibraries();
   const hasManage = props.managePlaces.length > 0;
-  const reached = new Set(libraries.map((library) => library.id));
-  const order: LibraryOrder = props.libraryOrder ?? { libraryIds: [], favoriteCount: 0 };
+  const moving = useLibraryOrderMoving(
+    props.libraryOrder,
+    libraries.map((library) => library.id),
+    props.onLibraryOrderChange ?? keepNoChange,
+  );
   const places = navigationPlaces(
     "rail",
     { isAdmin: hasManage, needsAttention: false },
-    { order, roomForFavorites },
-    // A favorite the libraries read does not name is not drawn: there is no name to draw it by.
-  ).filter((place) => place.kind !== "library" || reached.has(place.libraryId));
+    { order: moving.order, roomForFavorites },
+  );
   const rows = accountRows("rail", {
     isAdmin: hasManage,
     showsDeveloperPages: props.showsDeveloperPages,
     canSwitchHousehold: props.onSwitchHousehold !== undefined,
   });
-  return {
+  const drawn = {
     places,
     current: currentPlace(places, route),
     libraries,
     accountRows: useAccountRowsDrawn(rows, props),
   };
+  return { drawn, moving };
 }
 
 /**
@@ -145,8 +170,10 @@ function RailPlaces(props: {
   readonly rail: NavigationRailProps;
   readonly drawn: NavigationDrawn;
   readonly areaRef: RefObject<HTMLDivElement | null>;
+  readonly librariesRef: RefObject<HTMLDivElement | null>;
 }): JSX.Element {
-  const { rail, drawn, areaRef } = props;
+  const { rail, drawn, areaRef, librariesRef } = props;
+  const isListOpen = rail.partOpen === "libraries";
   const isAt = (kind: NavigationPlace["kind"]): boolean => drawn.current?.kind === kind;
   const has = (kind: NavigationPlace["kind"]): boolean =>
     drawn.places.some((place) => place.kind === kind);
@@ -155,7 +182,15 @@ function RailPlaces(props: {
       <div ref={areaRef} className="navigation__area">
         <HomePlace isCurrent={isAt("home")} />
         <FavoritePlaces drawn={drawn} />
-        <RailLibraries libraries={drawn.libraries} isCurrent={isAt("libraries")} />
+        <RailLibraries
+          ref={librariesRef}
+          libraries={drawn.libraries}
+          isCurrent={isAt("libraries")}
+          isListOpen={isListOpen}
+          onListOpenChange={(isOpen) => {
+            rail.onPartOpenChange(isOpen ? "libraries" : undefined);
+          }}
+        />
       </div>
       <div className="navigation__signs">
         <StatusTray isAdmin={rail.isAdmin} canHostWatchTogether={rail.canHostWatchTogether} />
@@ -234,53 +269,52 @@ function ItemContent(props: { readonly icon: JSX.Element; readonly name: string 
 }
 
 /**
- * The rail's Libraries: the list of the person's libraries, opened beside the rail, each its page,
- * its kind's icon before its name. It is always there, and marked while the person is in a library
- * the rail does not show. With one library it goes straight to its page, no list of one; with none,
- * or before they are read, to the libraries' page. The list where favorites and their order change
- * takes its place (D722 §5).
+ * The rail's Libraries: it opens the list of the person's libraries beside the rail
+ * (libraries-list.tsx, D722 §5), and closes it again. It is always there, and marked while the
+ * person is in a library the rail does not show. With one library it goes straight to its page, no
+ * list of one; with none, or before they are read, to the libraries' page.
  */
-function RailLibraries(props: {
+function RailLibraries({
+  ref,
+  libraries,
+  isCurrent,
+  isListOpen,
+  onListOpenChange,
+}: {
+  readonly ref: RefObject<HTMLDivElement | null>;
   readonly libraries: readonly LibraryBody[];
   readonly isCurrent: boolean;
+  readonly isListOpen: boolean;
+  readonly onListOpenChange: (isOpen: boolean) => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const route = useRoute();
-  const name = t("nav.libraries");
-  const content = <ItemContent icon={<LibrariesIcon className="navigation__icon" />} name={name} />;
-  const [only] = props.libraries;
-  if (props.libraries.length < 2) {
+  const content = (
+    <ItemContent icon={<LibrariesIcon className="navigation__icon" />} name={t("nav.libraries")} />
+  );
+  const [only] = libraries;
+  if (libraries.length < 2) {
     return (
       <Link
         to={only === undefined ? { screen: "browse" } : { screen: "browse", library: only.id }}
-        className={itemClass(props.isCurrent)}
-        isCurrent={props.isCurrent}
+        className={itemClass(isCurrent)}
+        isCurrent={isCurrent}
       >
         {content}
       </Link>
     );
   }
-  const shown = route.screen === "browse" ? route.library : undefined;
   return (
-    <DropDown
-      label={name}
-      opener={content}
-      openerClassName={itemClass(props.isCurrent)}
-      openerNaming={{}}
-      isFromItsTop
-      isBesideOpener
+    <ButtonByRole
+      ref={ref}
+      className={itemClass(isCurrent)}
+      aria-expanded={isListOpen}
+      aria-haspopup="true"
+      onClick={() => {
+        onListOpenChange(!isListOpen);
+      }}
     >
-      {props.libraries.map((library) => (
-        <ListOption
-          key={library.id}
-          to={{ screen: "browse", library: library.id }}
-          isCurrent={shown === library.id}
-        >
-          <LibraryKindGlyph kind={library.kind} className="navigation__list-glyph" />
-          {library.name}
-        </ListOption>
-      ))}
-    </DropDown>
+      {content}
+    </ButtonByRole>
   );
 }
 

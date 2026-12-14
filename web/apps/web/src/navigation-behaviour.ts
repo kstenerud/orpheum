@@ -107,3 +107,10 @@ export function useFavoritesRoom(areaRef: RefObject<HTMLElement | null>): number
   }, [areaRef]);
   return room;
 }
+
+/**
+ * Which of the navigation's parts is open over the content: the rail's panel, or the list of the
+ * person's libraries beside the rail (D722 §1, §5). One at a time, and the content is inert under
+ * either.
+ */
+export type NavigationPartOpen = "panel" | "libraries" | undefined;

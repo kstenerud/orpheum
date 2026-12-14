@@ -428,15 +428,21 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // And 2026-12-14 again, every other page 356 to 357 kB: those arrows passing a control that stands
 // between two rows (focus-engine.ts's rowOfPostersPast, D720), the focus engine again; the System
 // page, the heaviest of them, was the one over.
+//
+// And 2026-12-14 a third time, the entry 292 to 295 kB, every other page 357 to 361 kB and the page
+// that plays 688 to 692 kB: the list of libraries beside the rail and the moving of a library in it
+// by a pointer, a finger, the keys and its menu (libraries-list.tsx, libraries-list-input.ts,
+// library-move.ts, library-order-moving.ts; D722 §5), meant: it is the shell's own, opened at a
+// press with nothing to wait for, and pulls in no dependency.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 292,
+  "apps/web/src/client-main.tsx": 295,
   /** Every other page that plays nothing. */
-  other: 357,
+  other: 361,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 688,
+  playing: 692,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

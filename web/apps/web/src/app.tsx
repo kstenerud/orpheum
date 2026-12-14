@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
 import { AppShell } from "./app-shell.tsx";
+import { useLibraryOrderWrite } from "./library-order-moving.ts";
 import type { LibraryOrder } from "./navigation-places.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { Home } from "./home.tsx";
@@ -277,6 +278,7 @@ function PersonSignedIn(props: {
   // Who is signed in, for every screen that needs to know, read once here (D478).
   const signedInMe = useMemo(() => ({ me, readMeAgain }), [me, readMeAgain]);
   const debugTools = useDebugToolsOf(me, readMeAgain);
+  const writeLibraryOrder = useLibraryOrderWrite(readMeAgain);
   // This device's data caps, the core's, settled with this browser's copy at each read (D493).
   useDataCapsSettledWithTheCore(me.state === "loaded" ? me.value.device : undefined);
   const clientSettings = useClientSettings();
@@ -301,6 +303,7 @@ function PersonSignedIn(props: {
                     signedInAs={signedInAsOf(me)}
                     currentScreen={route.screen}
                     libraryOrder={libraryOrderOf(me)}
+                    onLibraryOrderChange={writeLibraryOrder}
                     administersFromHomeAt={administersFromHomeAt(me)}
                     realm={realm}
                     showsDeveloperPages={clientSettings?.shouldShowDeveloperPages === true}

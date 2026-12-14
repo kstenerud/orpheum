@@ -56,7 +56,7 @@ async function openFromItsList(page: Page, list: "films" | "series", name: strin
 /**
  * Opens the films by the navigation. Its rail has the Films library as a place of its own where it
  * is a favorite, and otherwise Libraries, a link where the person reaches one library and a list of
- * them by name where more (D722 §1). A release before D722 has a banner with a Films link in it,
+ * them where more, each row a link (D722 §1, §5). A release before D722 has a banner with a Films link in it,
  * which cross-release.spec.ts presses through this. The rail is hidden until its libraries are read,
  * and Libraries before then leads elsewhere, so this waits for it.
  */
@@ -72,7 +72,8 @@ export async function openFilmsFromTheNavigation(page: Page): Promise<void> {
   const way = places.locator('a[href^="/browse?library="], [role="button"]').last();
   await way.click();
   if ((await way.getAttribute("role")) === "button") {
-    await page.getByRole("link", { name: "Films", exact: true }).click();
+    // The list's row names its library and then counts its titles (D722 §5).
+    await page.getByRole("link", { name: /^Films(?: \d+)?$/u }).click();
   }
 }
 

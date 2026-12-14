@@ -277,6 +277,29 @@ every control is. 9 to 21: as recommended.
     five posters a row beside the rail where it held six;
   - a poster's width loses the rail's 4.75rem on a desktop and a tablet, the counts as they were
     (the owner: "We can first try keeping the counts as they are, and I'll visually inspect").
+- **Slice 5 is built** (2026-12-14): on main, not released. The rail's Libraries opens the list of
+  the person's libraries beside the rail, the favorites above the line "Only in this list", each
+  row its kind's icon, its name and its count of titles, the library the person is in marked. A
+  choice goes there and closes it; Libraries again, Escape and a press outside close it too. A row
+  moves by a mouse's drag, by a finger's press held half a second, by its menu's Move and then Up
+  and Down (OK drops it, Back puts it back), and by the menu's Move up, Move down, Add to favorites
+  and Remove from favorites. A move is drawn at once, in the rail too, and written when dropped; a
+  write the server refuses puts the row back and says why under the list. **Built where the
+  handoff is silent, or to stand until a later slice, for the owner to change at a look:**
+  - a row's menu is a "…" at its end, named "Move" and the library's name, and opens too at a
+    mouse's secondary button and at the Menu key; the mockup draws no opener for it;
+  - while the keys move a row the hint under the list reads "Up and Down move it. OK drops it,
+    Back puts it back.";
+  - Left from a row closes the list, focus back on the rail's Libraries, as Left closes any
+    chooser; Right goes to the row's "…";
+  - a person who reaches one library has no list: Libraries goes straight to it, as in slice 4;
+  - the panel's Libraries stays a heading over the libraries the rail does not show; it does not
+    open the list;
+  - a phone's sheet has nothing that opens it until slice 6 builds the tabs, and a television's
+    held Select takes a row in slice 8, with the television's rail; VQ495 walks the pointer and
+    the finger, and the remote's walk is slice 8's;
+  - the list's code is in every page's first load, 3 to 4 kB gzipped, so it opens with nothing to
+    wait for (`home-imports.test.ts`'s ceilings raised with that reason).
 - **Agreed by the owner, in slice 1:** a title page's genre link goes to the library the person
   came through, else the title's first; Up with no trail goes to the Libraries page; a library of a
   kind with no icon of its own shows the general Libraries icon.

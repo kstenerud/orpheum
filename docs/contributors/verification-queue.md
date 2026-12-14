@@ -5866,3 +5866,21 @@ item, and the owner is given only the steps that table says the lead cannot do (
   sound timing from its start, not from when its Sound menu first opens"): "Sound is now in sync
   at 0 on the sound test and when playing a film, and doesn't fall out of sync when opening the
   audio menu."
+- [ ] **VQ495** — Moving a library in the list of libraries (D722 §5) by a real mouse and a real
+  finger: the tests drive pointer events on a page with no layout, and only a device shows a
+  finger's held press against the browser's own scroll, text selection and link menu. On staging,
+  once the build with the list is there, signed in as someone who reaches three libraries or more:
+  1. In Chrome on a computer, press Libraries in the rail at the left. Report whether a list opens
+     beside the rail, with a line "Only in this list" in it.
+  2. Drag a row from below the line to above it with the mouse and let go. Report whether the row
+     follows the pointer, whether the library appears in the rail at once, and whether a click on
+     it afterwards is needed or the drop alone did it.
+  3. Reload the page and open the list. Report whether the order is as you left it.
+  4. Press a row's "…", choose Move, press Up or Down a few times, then Enter. Report whether the
+     row moved with each press and stayed where Enter dropped it.
+  5. On a phone held on its side, or a tablet, open the list, press a row and hold for a second
+     without moving, then slide the finger up or down and lift. Report whether the row lifted,
+     followed the finger and dropped; and whether the list scrolled, text was selected or the
+     browser's own menu for a link opened instead.
+  6. On the same device, tap a row without holding. Report whether it opens that library.
+  (`web/apps/web/src/libraries-list-input.ts`, `web/apps/web/src/libraries-list.tsx`)

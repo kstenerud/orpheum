@@ -26,6 +26,7 @@ import {
   useLibrariesRead,
   useLibrariesReached,
 } from "./libraries-reached.ts";
+import type { NavigationPartOpen } from "./navigation-behaviour.ts";
 import { navigationForm, type LibraryOrder } from "./navigation-places.ts";
 import { NavigationRail } from "./navigation-rail.tsx";
 import { PageHasTopBarContext } from "./page-top-bar.ts";
@@ -215,6 +216,8 @@ export interface AppShellProps {
   readonly administersFromHomeAt?: string | undefined;
   /** The person's order of their libraries and their favorites among them (D722 §4), once known. */
   readonly libraryOrder?: LibraryOrder | undefined;
+  /** Writes the person's order as they changed it; a shell given none keeps no change. */
+  readonly onLibraryOrderChange?: ((order: LibraryOrder) => Promise<void>) | undefined;
   readonly children: ReactNode;
 }
 
@@ -261,13 +264,13 @@ function placesOf(shell: AppShellProps): {
 
 /**
  * The frame with the rail (navigation-rail.tsx, D722 §1): the rail at the left, the screen beside
- * it, no bar over it. While the rail's panel is open the screen is inert under it, so a key and a
- * press stay in the panel. A Play page has neither rail nor panel (D722 §12). Manage's places and
- * the pages for development stand under the rail's Manage for whoever has it, an admin or one away
- * from home, who is told there where they administer.
+ * it, no bar over it. While the rail's panel or the list of libraries is open the screen is inert
+ * under it, so a key and a press stay in what is open. A Play page has neither (D722 §12).
+ * Manage's places and the pages for development stand under the rail's Manage for whoever has it,
+ * an admin or one away from home, who is told there where they administer.
  */
 function RailFrame(props: AppShellProps): JSX.Element {
-  const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [partOpen, setPartOpen] = useState<NavigationPartOpen>(undefined);
   const own = useOwnDialogs(props.onSignOut);
   useNoBannerHeight();
   const { links } = placesOf(props);
@@ -286,14 +289,15 @@ function RailFrame(props: AppShellProps): JSX.Element {
           managePlaces={
             hasManage ? [...managePlaces(props, links("manage")), ...links("develop")] : []
           }
-          isPanelOpen={isPanelOpen}
-          onPanelOpenChange={setIsPanelOpen}
+          onLibraryOrderChange={props.onLibraryOrderChange}
+          partOpen={partOpen}
+          onPartOpenChange={setPartOpen}
           onSignOutAsked={own.onSignOutAsked}
           onReportProblem={own.onReportProblem}
           onSwitchHousehold={props.onSwitchHousehold}
         />
       ) : null}
-      <ShellMain isAdmin={props.isAdmin} isInert={hasRail && isPanelOpen}>
+      <ShellMain isAdmin={props.isAdmin} isInert={hasRail && partOpen !== undefined}>
         <CanStartTogetherContext value={props.canHostWatchTogether}>
           <PageHasTopBarContext value={false}>{props.children}</PageHasTopBarContext>
         </CanStartTogetherContext>

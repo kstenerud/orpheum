@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The list of a person's libraries (libraries-list.tsx, D722 §5): the rail's panel in look and
+   width, standing beside the rail instead of over it, so the rail stays in reach. */
+.navigation .libraries-list {
+  inset-inline-start: var(--navigation-rail-width);
+}
+
+.libraries-list__heading {
+  margin: 0 0 var(--space-2);
+  padding: 0 calc(var(--space-2) * 1.25);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.libraries-list__rows {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) / 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row is pressed and held, and dragged: neither selects its text nor asks for the link's menu. */
+.libraries-list__row {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-control);
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.libraries-list__link {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  text-decoration: none;
+}
+
+.libraries-list__count {
+  margin-inline-start: auto;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The row being moved: lifted off the list, as the handoff drew it. */
+.libraries-list__row--moving {
+  position: relative;
+  z-index: var(--layer-raised);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
+  outline: 1px dashed var(--color-accent);
+  transform: translateX(var(--space-1));
+}
+
+/* The line between the favorites and the rest, named for what is under it. */
+.libraries-list__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2rem;
+  padding: 0 calc(var(--space-2) * 1.25);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.libraries-list__line::after {
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+  content: "";
+}
+
+.libraries-list__hint,
+.libraries-list__refusal {
+  margin: 0;
+  padding: var(--space-2) calc(var(--space-2) * 1.25) 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}

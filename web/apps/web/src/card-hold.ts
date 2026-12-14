@@ -120,6 +120,6 @@ function startHold(link: HTMLElement, open: () => void): CardHold {
 }
 
 /** Whether a key is a keyboard's own for a context menu: the Menu key, or Shift+F10 (D597 §1). */
-function isMenuKey(event: KeyboardEvent): boolean {
+export function isMenuKey(event: KeyboardEvent): boolean {
   return event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey);
 }

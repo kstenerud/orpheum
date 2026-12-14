@@ -33,7 +33,6 @@ import {
   manyLibraries,
   isScrollingWithin,
   isShownWholeIn,
-  isOnFirstPlace,
   isFocusOnLinkTo,
   remoteWalk,
 } from "./test-walk.tsx";
@@ -176,9 +175,9 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
         "/titles/103",
       ),
     );
-    await drawn(".more-actions__button");
+    await drawn("main .more-actions__button");
     expect(await unreachedInMain()).toEqual([]);
-    const more = document.querySelector<HTMLElement>(".more-actions__button");
+    const more = document.querySelector<HTMLElement>("main .more-actions__button");
     more?.focus();
     await press("{Enter}");
     await drawn('dialog .list-box [role="button"]');
@@ -243,33 +242,39 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
   });
 
   // The owner on a Fire TV, 2026-10-28: "Left/right didn't close it", focus on the Close. The rail's
-  // Libraries menu closes as any chooser does, and scrolls within its height (the owner, 2026-10-28).
-  it("closes the rail's Libraries list by Left and by Right from its first place, focus on its button, its places scrolling within its height", async () => {
+  // Libraries opens the list beside the rail (D722 §5), which closes at Left from a row's link,
+  // towards the rail; Right goes to the row's menu. It scrolls within its height (the owner,
+  // 2026-10-28).
+  it("closes the rail's list of libraries by Left from its first row, focus on its button, Right reaching the row's menu, its rows scrolling within its height", async () => {
     await page.viewport(width, height);
     walking = await mountApp(walkServices(manyLibraries, "/"));
     await drawn('.navigation__rail [role="button"]');
     const icon = [
       ...document.querySelectorAll<HTMLElement>('.navigation__rail [role="button"]'),
     ].find((button) => button.textContent === "Libraries");
+    const list = (): HTMLElement | null =>
+      document.querySelector<HTMLElement>(".libraries-list:not([hidden])");
     icon?.focus();
-    for (const arrow of ["{ArrowLeft}", "{ArrowRight}"]) {
-      await press("{Enter}");
-      await drawn("dialog a");
-      expect(await pressUntil("{ArrowUp}", isOnFirstPlace), arrow).toBe(true);
-      await press(arrow);
-      await expect.poll(() => document.querySelector("dialog"), { message: arrow }).toBeNull();
-      await expect.poll(() => document.activeElement, { message: arrow }).toBe(icon);
-    }
-    // Its places, more than the screen holds, scroll within it; Down reaches the last, Library 16,
+    await press("{Enter}");
+    await drawn(".libraries-list:not([hidden]) a");
+    await expect.poll(() => isFocusOnLinkTo("/browse?library=1")).toBe(true);
+    await press("{ArrowRight}");
+    expect(document.activeElement?.classList.contains("libraries-list__more")).toBe(true);
+    expect(list()).not.toBeNull();
+    await press("{ArrowLeft}");
+    expect(isFocusOnLinkTo("/browse?library=1")).toBe(true);
+    await press("{ArrowLeft}");
+    await expect.poll(list).toBeNull();
+    await expect.poll(() => document.activeElement).toBe(icon);
+    // Its rows, more than the screen holds, scroll within it; Down reaches the last, Library 16,
     // shown whole within the list.
     await press("{Enter}");
-    await drawn("dialog a");
-    const places = document.querySelector<HTMLElement>("dialog .list-box");
-    expect(isScrollingWithin(places)).toBe(true);
+    await drawn(".libraries-list:not([hidden]) a");
+    expect(isScrollingWithin(list())).toBe(true);
     expect(await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/browse?library=16"), 24)).toBe(
       true,
     );
-    expect(isShownWholeIn(document.activeElement, places)).toBe(true);
+    expect(isShownWholeIn(document.activeElement, list())).toBe(true);
     expect(walking.services.navigation.route()).toEqual({ screen: "home" });
   });
 
