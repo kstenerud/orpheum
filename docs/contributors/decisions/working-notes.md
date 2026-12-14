@@ -39548,5 +39548,6 @@ order as the server keeps and answers it, `TestLibraryOrder_IsAlwaysEveryLibrary
 `TestSetLibraryOrder_RefusesAnOrderThatIsNotOneOfTheLibrariesReached`,
 `TestMyPreferences_TheLibraryOrderIsEveryLibraryThePersonReaches` and
 `TestMyPreferences_ALibraryOrderOfLibrariesNotReachedIsRefused`; for §5's count,
-`TestLibraries_EachSaysHowManyTitlesItsPageLists`; the rest has nothing yet, and each slice names
-its tests as it lands.
+`TestLibraries_EachSaysHowManyTitlesItsPageLists`; for §1's form, the places each form holds, §4's
+five at most and the phone's tabs, the web client's `navigation-places.test.ts`; the rest has
+nothing yet, and each slice names its tests as it lands.

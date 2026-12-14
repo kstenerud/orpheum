@@ -51,6 +51,13 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`setEveryonesSoundOffset` in `src/file-sound-offset.tsx`, D537 §2).
   `src/problem-report.test.tsx`, `src/player-menus.test.tsx`,
   `src/system-problem-reports.test.tsx`.
+- **What the navigation holds is one answer, worked out apart from any drawing of it**
+  (`src/navigation-places.ts`, D722 §1, §4, §8–§11): the form is a television's whatever its width,
+  tabs at a phone's width, else the rail; a rail and a television's show the first favorites that
+  fit, five at most, then Libraries, and a rail alone has an admin's Attention, while something
+  needs it, and Manage; a phone's tabs are every library while there are three at most, else the
+  first two favorites and Libraries; in a library with no place of its own, Libraries is where the
+  person is. It reads neither the window nor the user agent. `src/navigation-places.test.ts`.
 - **Imports packages by name, never another app.** `app-not-to-other-app` and
   `not-into-another-package-by-path` (`web/.dependency-cruiser.cjs`).
 - **Server calls go through `@orpheum/sdk`.** `no-restricted-globals` (`fetch`,

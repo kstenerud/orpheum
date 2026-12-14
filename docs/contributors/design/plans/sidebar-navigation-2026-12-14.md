@@ -243,6 +243,16 @@ every control is. 9 to 21: as recommended.
   shell's first read among them. Should it show on a NAS, the count can be kept as the scan files
   titles and read from there; not built, since it is a second way to count (principles: one way)
   until the cost is seen.
+- **Slice 3 is built** (2026-12-14): on main, nothing drawn. `web/apps/web/src/navigation-places.ts`
+  answers the form (a television's whatever its width, tabs at a phone's width, else the rail), the
+  places of each form's bar, how many favorites a measured length has room for (five at most), the
+  phone's tab rule, the account's rows and which place a route is at. **Built where the handoff
+  and D722 are silent, for the owner to change at a look:** Account is the place a person is at on
+  Account, This device, About and the sound timing test; the UI gallery is at Manage for an admin
+  and at Account for a developer who does not administer; a title's page, a person's and any other
+  are at no place; a television's account rows are This device and Account alone, as the handoff's
+  panel lists them, so a television has no Sign out, Report a problem or Switch household there
+  unless the owner says otherwise (slice 6 draws it).
 - **Agreed by the owner, in slice 1:** a title page's genre link goes to the library the person
   came through, else the title's first; Up with no trail goes to the Libraries page; a library of a
   kind with no icon of its own shows the general Libraries icon.
