@@ -169,6 +169,11 @@ export type Route =
   /** How to update the server, for an admin (security-updates.md Part B). */
   | { readonly screen: "update" }
   | { readonly screen: "needs-attention" }
+  /**
+   * Manage, an admin's (D722 §9): on a phone the list of its pages, and in a wider window the first
+   * of them, the list standing beside every one.
+   */
+  | { readonly screen: "manage" }
   /** The admin's list of files that failed (D583). */
   | { readonly screen: "failed-files" }
   | { readonly screen: "users" }
@@ -260,6 +265,7 @@ const shapes: readonly Shape[] = [
   { pattern: /^\/network\/?$/u, toRoute: () => ({ screen: "network" }) },
   { pattern: /^\/update\/?$/u, toRoute: () => ({ screen: "update" }) },
   { pattern: /^\/needs-attention\/?$/u, toRoute: () => ({ screen: "needs-attention" }) },
+  { pattern: /^\/manage\/?$/u, toRoute: () => ({ screen: "manage" }) },
   { pattern: /^\/users\/?$/u, toRoute: () => ({ screen: "users" }) },
   { pattern: /^\/users\/([1-9]\d{0,15})$/u, toRoute: (userId) => ({ screen: "user", userId }) },
   {

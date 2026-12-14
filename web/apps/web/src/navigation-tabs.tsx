@@ -69,7 +69,7 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
         openerRef={menuRef}
         realm={props.realm}
         drawn={drawn}
-        managePlaces={props.managePlaces}
+        hasManage={props.hasManage}
         onLibrariesOpen={() => {
           onPartOpenChange("libraries");
         }}

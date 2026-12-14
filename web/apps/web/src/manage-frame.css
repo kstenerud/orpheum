@@ -1,0 +1,118 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* Manage (manage-frame.tsx, D722 §9): its name over the list of an admin's pages, the page chosen
+   beside the list in a window with room, the list alone on a phone. */
+.manage__name {
+  margin-block: var(--space-2) var(--space-4);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-title);
+  line-height: var(--line-height-heading);
+}
+
+/* The list at the left, a line between it and the page, which takes the rest. */
+.manage__columns {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.manage--beside .manage__list {
+  position: sticky;
+  inset-block-start: var(--space-4);
+  flex: none;
+  width: 13.75rem;
+}
+
+.manage__page {
+  flex: 1;
+  min-width: 0;
+  min-height: 60vh;
+  padding-inline-start: var(--space-6);
+  border-inline-start: 1px solid var(--color-border);
+}
+
+.manage__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A page of the list, drawn as a row of the navigation's panel is (navigation-rail.css). */
+.manage__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--size-control);
+  padding: 0 calc(var(--space-2) * 1.25);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.manage__row:hover,
+.manage__row--current {
+  background: var(--color-surface-raised);
+}
+
+/* The page shown: the accent, and a bar of it at the row's inside edge. */
+.manage__row--current {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  color: var(--color-accent);
+}
+
+.manage__row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manage__mark {
+  display: inline-flex;
+  flex: none;
+}
+
+/* "Update", on the Update row while an update waits: the accent's ground, the one mark of it here. */
+.manage__pill {
+  flex: none;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-strong);
+}
+
+/* The arrow that ends each row of a phone's list; beside a page a row leads nowhere new. */
+.manage__row-arrow {
+  display: none;
+  flex: none;
+  color: var(--color-muted);
+}
+
+/* A phone's list: each page a row the window's width, a line between rows, no gap. */
+.manage--alone .manage__rows {
+  gap: 0;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.manage--alone .manage__row {
+  min-height: 3.25rem;
+  border-block-end: 1px solid var(--color-border);
+  border-radius: 0;
+}
+
+.manage--alone .manage__row-arrow {
+  display: inline-flex;
+}
+
+.manage--alone .manage__row-arrow > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}

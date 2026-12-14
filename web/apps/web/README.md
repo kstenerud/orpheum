@@ -105,6 +105,21 @@ The web client: the browser and phone interface, served embedded by the core. MP
   household, and the person's own rows, Sign out past a line and asking first. The rail keeps its
   room, hidden and inert, until the shell's first read answers, and is not drawn on the Play page.
   `src/navigation-rail.test.tsx`; the place beside an opener, `src/drop-down-place.test.ts`.
+- **Manage is a page, its list beside the page chosen** (D722 §9; `src/manage-frame.tsx`, drawn
+  by `app-shell.tsx` around every screen `navigation-places.ts`'s `isManageScreen` names). In a
+  window with room: Manage's name, no heading, since the page keeps its own; then the list of an
+  admin's pages in order, the admin's account at the discovery and the developer audience's UI
+  gallery at its end, the one shown `aria-current="page"`; and the page beside it, unchanged.
+  `/manage` there is replaced in the history by the list's first page (`src/manage-start.ts`), as
+  it is on a television, which has no Manage, and for whoever has none. On a phone, upright or on
+  its side (`phone-width.ts`'s `usePhoneWindow`: a phone's width, or a window under 500 px high),
+  `/manage` is the list alone under Manage as the heading, and a page the list names
+  (`isListedByManage`) stands whole under "‹ Manage"; a page beneath one keeps its own trail,
+  one way up. The rail, the panel and the drawer lead to it by one link, marked on any of its
+  pages, and list none of them; no tab is marked there. Update's row carries the "Update" pill
+  while an update waits, its name then saying so. An admin away from home is told where they
+  administer in the list's place. `src/manage-frame.test.tsx`, `src/update-menu.test.tsx`,
+  `src/navigation-places.test.ts`, `src/app-shell.test.tsx`.
 - **The rail's Libraries opens the list of the person's libraries, where they move them** (D722
   §4, §5): the favorites, the line "Only in this list", the rest; a row is a link to its library,
   and a choice closes the list. A move is one model's (`src/library-move.ts`: take, step, cross the
@@ -233,9 +248,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   section to a page in the menu's order, named as the menu names it, with the way to it, then one
   line to each item, a link to the exact place, a problem with the warning icon. A kind this app
   does not know is skipped; with nothing, it says "Nothing needs your attention." The navigation's
-  Attention counts from the pages where the server sends them, and each Manage place in the menu is marked
+  Attention counts from the pages where the server sends them, and each place in Manage's list is marked
   while its page has anything, the icon at its end and ", needs attention" in its name, no number
-  (`src/app-shell-menu-place.tsx`). `src/status-tray.test.tsx`, `src/app-shell-menu-place.test.tsx`.
+  (`src/manage-place.tsx`). `src/status-tray.test.tsx`, `src/manage-place.test.tsx`.
 - **Needs attention lists the failures of unknown cause in full** (D509 §4, D511 §6;
   `src/unknown-failures.tsx`): one entry per kind, its count in the last hour and since the start,
   when one last failed and whether its alert is raised, opening on each failure's subject, times,

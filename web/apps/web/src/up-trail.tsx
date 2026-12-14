@@ -2,7 +2,7 @@
 
 import "./up-trail.css";
 
-import type { JSX, MouseEvent, ReactNode } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { beforeArrivalMark } from "./focus-navigation.ts";
@@ -10,33 +10,8 @@ import { useBackTarget } from "./input-told.ts";
 import { routeHref } from "./router.ts";
 import { useServices } from "./services.ts";
 import { isOnTelevision } from "./input-mode.ts";
+import { UpLink, UpToParent } from "./up-link.tsx";
 import { parentOf, type Crumb, type LibraryContext, type Upward } from "./upward.ts";
-
-/**
- * A link up to an ancestor of the page (D367 §7, research R5): back to the nearest entry behind that
- * shows it, else it in place of the page; never a new entry, so Back after it never returns down.
- */
-export function UpLink(props: {
-  readonly crumb: Crumb;
-  readonly className?: string;
-  readonly children: ReactNode;
-}): JSX.Element {
-  const { navigation } = useServices();
-  const { crumb } = props;
-  const follow = (event: MouseEvent<HTMLAnchorElement>): void => {
-    const isPlain =
-      event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-    if (isPlain) {
-      event.preventDefault();
-      navigation.up(crumb.to, crumb.isIt);
-    }
-  };
-  return (
-    <a href={routeHref(crumb.to)} className={props.className} onClick={follow}>
-      {props.children}
-    </a>
-  );
-}
 
 /**
  * Where the page is and the way up (D367 §8): on a computer or a phone a trail, "Series › Show
@@ -56,13 +31,7 @@ function ShownTrail(props: { readonly upward: Upward; readonly parent: Crumb }):
   const { parent, upward } = props;
   useBackTarget(parent.to);
   if (isOnTelevision()) {
-    return (
-      <nav className="up-trail" aria-label={t("trail.label")} {...beforeArrivalMark}>
-        <UpLink crumb={parent} className="up-trail__up">
-          {t("trail.up", { name: parent.label })}
-        </UpLink>
-      </nav>
-    );
+    return <UpToParent parent={parent} />;
   }
   return (
     <nav className="up-trail" aria-label={t("trail.label")} {...beforeArrivalMark}>

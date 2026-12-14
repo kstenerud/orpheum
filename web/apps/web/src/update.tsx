@@ -78,7 +78,7 @@ export function useReadUpdateAgain(): () => void {
 
 const noReadAgain = (): void => undefined;
 
-/** Whether update says a newer release is out, which the menu marks "! Update" (D462 §8). */
+/** Whether update says a newer release is out, which Manage's list marks with its "Update" pill (D462 §8, D722 §9). */
 export function isUpdateKnown(update: Update | undefined): boolean {
   return update?.latest !== undefined || update?.security !== undefined;
 }

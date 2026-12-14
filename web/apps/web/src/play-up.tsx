@@ -10,7 +10,8 @@ import { BackIcon } from "./player-icons.tsx";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
 import { beforeArrivalMark } from "./focus-navigation.ts";
 import { isOnTelevision, useIsUpright } from "./input-mode.ts";
-import { UpLink, UpTrail, useLibraryContext } from "./up-trail.tsx";
+import { UpLink } from "./up-link.tsx";
+import { UpTrail, useLibraryContext } from "./up-trail.tsx";
 import {
   episodeCrumbs,
   episodeHere,

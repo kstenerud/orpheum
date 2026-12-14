@@ -23,6 +23,7 @@ import {
   MenuButton,
   type NavigationDrawn,
 } from "./navigation-parts.tsx";
+import { isManageScreen } from "./navigation-places.ts";
 import { productName } from "./product-name.ts";
 import type { Route } from "./router.ts";
 import { useRoute } from "./services.ts";
@@ -37,7 +38,8 @@ interface NavigationPanelProps {
   readonly realm: string | undefined;
   readonly drawn: NavigationDrawn;
   /** Manage's places as a list's entries; none for someone with no Manage. */
-  readonly managePlaces: readonly JSX.Element[];
+  /** Whether the person has Manage, a row to its page (D722 §9). */
+  readonly hasManage: boolean;
   /**
    * A phone's drawer alone (D722 §1, §5): opens the list of the person's libraries from its
    * Libraries row, which then stands in place of the heading over the libraries not shown.
@@ -77,7 +79,7 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
         </div>
         <PanelPlaces
           drawn={props.drawn}
-          managePlaces={props.managePlaces}
+          hasManage={props.hasManage}
           onLibrariesOpen={props.onLibrariesOpen}
         />
       </div>
@@ -97,12 +99,13 @@ export function PanelWordmark(props: { readonly realm: string | undefined }): JS
 
 /**
  * The panel's places, in the handoff's order: Home, the favorites the rail shows and Libraries;
- * Attention while anything needs an admin, and Manage for one; and the person's own at its foot. Libraries and Manage are headings over
- * their places until each has a list or a page of its own to go to (D722 §5, §9).
+ * Attention while anything needs an admin, and Manage for one; and the person's own at its foot. Manage is a row
+ * to its page (D722 §9); Libraries is a heading over the libraries the rail does not show.
  */
 function PanelPlaces(props: {
   readonly drawn: NavigationDrawn;
-  readonly managePlaces: readonly JSX.Element[];
+  /** Whether the person has Manage, a row to its page (D722 §9). */
+  readonly hasManage: boolean;
   readonly onLibrariesOpen: (() => void) | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -132,11 +135,7 @@ function PanelPlaces(props: {
         <PanelLibrariesRow drawn={drawn} onOpen={props.onLibrariesOpen} />
       )}
       <PanelAttention count={drawn.attentionCount} />
-      {props.managePlaces.length === 0 ? null : (
-        <PanelSection icon={<ManageIcon />} name={t("nav.manage")}>
-          {props.managePlaces}
-        </PanelSection>
-      )}
+      {props.hasManage ? <PanelManage /> : null}
       <div className="navigation__gap" />
       <ul className="navigation__rows navigation__rows--own" aria-label={t("nav.own")}>
         {drawn.accountRows.map((row) => (
@@ -174,6 +173,25 @@ function PanelAttention(props: { readonly count: number }): JSX.Element | null {
         icon={<WarningIcon />}
         name={attentionSaid(t, props.count)}
         isCurrent={route.screen === "needs-attention"}
+      />
+    </ul>
+  );
+}
+
+/**
+ * The panel's Manage, for whoever has it (D722 §9): one row to Manage's page, which lists its pages,
+ * marked at any of them.
+ */
+function PanelManage(): JSX.Element {
+  const { t } = useTranslation();
+  const route = useRoute();
+  return (
+    <ul className="navigation__rows">
+      <PanelRow
+        to={{ screen: "manage" }}
+        icon={<ManageIcon />}
+        name={t("nav.manage")}
+        isCurrent={isManageScreen(route.screen, true)}
       />
     </ul>
   );
@@ -230,7 +248,7 @@ function PanelLibrariesRow(props: {
   );
 }
 
-/** A heading of the panel over the places under it: Libraries, Manage. */
+/** A heading of the panel over the places under it: Libraries. */
 function PanelSection(props: {
   readonly icon: JSX.Element;
   readonly name: string;

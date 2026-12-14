@@ -7,6 +7,8 @@ import {
   currentPlace,
   favoritesRoom,
   hasLibrariesPlace,
+  isListedByManage,
+  isManageScreen,
   navigationForm,
   navigationPlaces,
   shownLibraryIds,
@@ -265,5 +267,36 @@ describe("the place the person is at", () => {
     expect(word(currentPlace(rail, { screen: "title", itemId: 1 }))).toBe("none");
     expect(word(currentPlace(rail, { screen: "person", personId: 1 }))).toBe("none");
     expect(word(currentPlace(rail, { screen: "not-found" }))).toBe("none");
+  });
+});
+
+describe("Manage's pages (D722 §9)", () => {
+  it("are an admin's, Manage's own address among them, and the UI gallery for whoever has Manage", () => {
+    for (const screen of ["manage", "identify", "library", "user", "settings", "update"] as const) {
+      expect(isManageScreen(screen, false), screen).toBe(true);
+    }
+    expect(isManageScreen("ui-gallery", true)).toBe(true);
+    expect(isManageScreen("ui-gallery", false)).toBe(false);
+    expect(isManageScreen("about", true)).toBe(false);
+    expect(
+      word(
+        currentPlace(
+          navigationPlaces("rail", adminWarned, {
+            order: seven,
+            roomForFavorites: 2,
+          }),
+          { screen: "manage" },
+        ),
+      ),
+    ).toBe("manage");
+  });
+
+  it("are named by its list where each is a page of its own, never a page beneath one or Manage itself", () => {
+    expect(isListedByManage({ screen: "system" })).toBe(true);
+    expect(isListedByManage({ screen: "ui-gallery" })).toBe(true);
+    expect(isListedByManage({ screen: "settings" })).toBe(true);
+    expect(isListedByManage({ screen: "settings", page: "keys" })).toBe(false);
+    expect(isListedByManage({ screen: "library", libraryId: 1 })).toBe(false);
+    expect(isListedByManage({ screen: "manage" })).toBe(false);
   });
 });

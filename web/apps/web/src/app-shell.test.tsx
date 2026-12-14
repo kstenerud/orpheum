@@ -18,15 +18,11 @@ import { CanStartTogetherContext } from "./together-can-start.ts";
 const ignore = (): void => undefined;
 
 /**
- * What a shell draws with its rail's Manage open, whose places are drawn only while it is
- * (drop-down.tsx): the whole page, the open list among it. A shell with no Manage is drawn as it is.
+ * What a shell draws on one of Manage's pages, in a window with room: the whole page, Manage's list
+ * beside the screen among it (manage-frame.tsx, D722 §9).
  */
-async function drawnWithManageOpen(shell: JSX.Element): Promise<string> {
+async function drawnOnManage(shell: JSX.Element): Promise<string> {
   const mounted = await mount(withServices(shell));
-  const manage = buttonNamed(mounted.container, "Manage");
-  if (manage !== undefined) {
-    await click(manage);
-  }
   const markup = mounted.container.innerHTML;
   mounted.unmount();
   return markup;
@@ -66,11 +62,11 @@ describe("AppShell", () => {
 
   it("tells an admin away from home where they administer, under Manage, in place of its places (D297 §6)", async () => {
     const shell = async (administersFromHomeAt: string | undefined): Promise<string> =>
-      await drawnWithManageOpen(
+      await drawnOnManage(
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="browse"
+          currentScreen="manage"
           onSignOut={ignore}
           signedInAs={{ name: "karl", deviceName: undefined }}
           administersFromHomeAt={administersFromHomeAt}
@@ -115,12 +111,12 @@ describe("AppShell", () => {
   it("links an admin to their account at the discovery, last under Manage, where the shell's read says one is", async () => {
     const drawn = async (isAdmin: boolean, adminAccountAt: string): Promise<Document> => {
       const shell = { adminAccountAt } as unknown as ShellBody;
-      const markup = await drawnWithManageOpen(
+      const markup = await drawnOnManage(
         <ShellReadContext value={{ state: "read", shell }}>
           <AppShell
             isAdmin={isAdmin}
             canHostWatchTogether={true}
-            currentScreen="about"
+            currentScreen="system"
             onSignOut={ignore}
             signedInAs={undefined}
           >
@@ -152,11 +148,11 @@ describe("AppShell", () => {
   });
 
   it("shows the admin's destinations to an admin", async () => {
-    const markup = await drawnWithManageOpen(
+    const markup = await drawnOnManage(
       <AppShell
         isAdmin={true}
         canHostWatchTogether={true}
-        currentScreen="about"
+        currentScreen="system"
         onSignOut={ignore}
         signedInAs={undefined}
       >
@@ -200,7 +196,7 @@ describe("AppShell", () => {
         <p>screen</p>
       </AppShell>
     );
-    const menu = await drawnWithManageOpen(shell);
+    const menu = await drawnOnManage(shell);
     expect(menu).toMatch(
       /href="\/system"[^]*?href="\/network"[^>]*>[^]*?Network[^]*?href="\/update"/u,
     );
@@ -210,7 +206,7 @@ describe("AppShell", () => {
     const drawnAt = (
       currentScreen: "library" | "new-library" | "files" | "users",
     ): Promise<string> =>
-      drawnWithManageOpen(
+      drawnOnManage(
         <AppShell
           isAdmin={true}
           canHostWatchTogether={true}
@@ -224,21 +220,21 @@ describe("AppShell", () => {
     for (const screen of ["library", "new-library", "files"] as const) {
       const markup = await drawnAt(screen);
       expect(markup).toMatch(
-        /<a href="\/libraries" class="list-box__option" aria-current="page">/u,
+        /<a href="\/libraries" class="manage__row manage__row--current" aria-current="page">/u,
       );
     }
     expect(await drawnAt("users")).not.toMatch(
-      /<a href="\/libraries" class="list-box__option" aria-current="page">/u,
+      /<a href="\/libraries" class="manage__row manage__row--current" aria-current="page">/u,
     );
   });
 
   it("offers an admin the pages for development at the foot of Manage only when asked to (the owner, 2026-10-17; D722 §9)", async () => {
     const markupWith = async (showsDeveloperPages: boolean): Promise<string> =>
-      await drawnWithManageOpen(
+      await drawnOnManage(
         <AppShell
           isAdmin={true}
           canHostWatchTogether={false}
-          currentScreen="browse"
+          currentScreen="system"
           onSignOut={ignore}
           signedInAs={undefined}
           showsDeveloperPages={showsDeveloperPages}
@@ -247,7 +243,7 @@ describe("AppShell", () => {
         </AppShell>,
       );
     expect(await markupWith(true)).toMatch(
-      /href="\/update"[^]*<a href="\/ui-gallery"[^>]*>UI gallery<\/a>/u,
+      /href="\/update"[^]*<a href="\/ui-gallery"[^>]*>[^]*?UI gallery/u,
     );
     expect(await markupWith(false)).not.toContain('href="/ui-gallery"');
   });
@@ -331,25 +327,25 @@ describe("AppShell", () => {
         services,
       ),
     );
-    const button = buttonNamed(mounted.container, "Manage");
+    const button = buttonNamed(mounted.container, "Account");
     const list = (): HTMLDialogElement | null => mounted.container.querySelector("dialog");
     await click(button);
     expect(button?.getAttribute("aria-expanded")).toBe("true");
-    await click(list()?.querySelector('a[href="/jobs"]'));
+    await click(list()?.querySelector('a[href="/about"]'));
     expect(list()).toBeNull();
-    expect(services.navigation.route()).toEqual({ screen: "jobs" });
+    expect(services.navigation.route()).toEqual({ screen: "about" });
     // A press outside it lands on its backdrop, the page behind being the browser's inert.
     await click(button);
     await fire(list(), new MouseEvent("click", { bubbles: true, clientX: 500, clientY: 500 }));
     expect(list()).toBeNull();
-    expect(services.navigation.route()).toEqual({ screen: "jobs" });
+    expect(services.navigation.route()).toEqual({ screen: "about" });
     await click(button);
     // A pop-up, not a dialog: no Close (D408 §2).
     expect(buttonNamed(mounted.container, "Close")).toBeUndefined();
     // Escape, which the browser tells a modal dialog as its cancel.
     await fire(list(), new Event("cancel", { cancelable: true }));
     expect(list()).toBeNull();
-    expect(services.navigation.route()).toEqual({ screen: "jobs" });
+    expect(services.navigation.route()).toEqual({ screen: "about" });
     mounted.unmount();
   });
 
@@ -370,12 +366,12 @@ describe("AppShell", () => {
         services,
       ),
     );
-    const button = buttonNamed(mounted.container, "Manage");
+    const button = buttonNamed(mounted.container, "Account");
     act(() => {
       button?.focus();
     });
     await click(button);
-    const place = mounted.container.querySelector("dialog ul a");
+    const place = mounted.container.querySelector('dialog [role="menuitem"]');
     act(() => {
       if (place instanceof HTMLElement) {
         place.focus();
@@ -417,7 +413,7 @@ describe("AppShell", () => {
         { ...testServices("token"), navigation },
       ),
     );
-    await click(buttonNamed(mounted.container, "Manage"));
+    await click(buttonNamed(mounted.container, "Account"));
     expect(mounted.container.querySelector("dialog")).not.toBeNull();
     await act(async () => {
       place.history.back();
@@ -450,13 +446,13 @@ describe("AppShell", () => {
         </AppShell>,
       ),
     );
-    const button = buttonNamed(mounted.container, "Manage");
+    const button = buttonNamed(mounted.container, "Account");
     for (const key of ["ArrowLeft", "ArrowRight"]) {
       act(() => {
         button?.focus();
       });
       await click(button);
-      const first = mounted.container.querySelector<HTMLElement>("dialog ul a");
+      const first = mounted.container.querySelector<HTMLElement>('dialog [role="menuitem"]');
       act(() => {
         first?.focus();
       });

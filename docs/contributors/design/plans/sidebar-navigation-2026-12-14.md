@@ -52,7 +52,7 @@ The handoff is the specification; this is only what the plan below leans on.
   …" with the realm, Manage's places (each marked when its page needs attention), the admin's
   account at the discovery, Develop, This device, Account, About, Report a problem (D524), Switch
   household (D308, under a loader), Sign out (asks first). The admin away from home sees the
-  `AdministerFromHome` note instead of Manage (D297 §6). Menu rows: `app-shell-menu-place.tsx`.
+  `AdministerFromHome` note instead of Manage (D297 §6). Menu rows: `manage-place.tsx` (`app-shell-menu-place.tsx` before slice 11).
 - **What the shell's first read draws together** (D476): the banner waits inert, keeping its room.
 - **Banner helpers:** `banner-height.ts` (keeps `--banner-height`, read by `browse.css` for the
   alphabet rail and `play-castee.css`), `banner-back.ts` (Back on Films, Series or Libraries focuses
@@ -433,6 +433,28 @@ every control is. 9 to 21: as recommended.
   - the Manage places still carry their own warning and "! Update" marks, under the rail's Manage
     and in the panel, until slice 11 makes them the Manage page's list with its pill;
   - the UI gallery's sample of the old tray stays until slice 12 removes the banner's remnants.
+- **Slice 11 is built** (2026-12-14): on main, not released. Manage is a page at `/manage`. In a
+  window with room it is Manage's name over two columns: the list of an admin's pages in today's
+  order, the one shown marked, and the page chosen beside it, unchanged. On a phone the list
+  stands alone at `/manage`, each page a full-width row with an arrow, and a page stands whole
+  under "‹ Manage". The rail, the panel and a phone's drawer lead to Manage by one link and list
+  none of its pages; a television has no Manage.
+  **Built where the handoff is silent, for the owner to change at a look:**
+  - "a phone" is a window of a phone's width or one under 500 px high, a phone on its side,
+    which has the rail and still no room for the list beside a page;
+  - in a window with room "Manage" above the columns is a line of text, no heading, since the
+    page beside the list keeps its own; on a phone's list it is the page's heading;
+  - `/manage` in a window with room is replaced in the history by Identify, the list's first
+    page, so Back does not come back to it; a television and anyone with no Manage are sent on
+    the same way;
+  - an admin away from home keeps `/manage`, with where they administer in the list's place;
+  - "‹ Manage" stands only on a page the list names: a page beneath one (a library, a user, a
+    setting's page) keeps its own trail up to that page, one way up (question 19);
+  - each row keeps its warning mark while its page needs the admin (D538 §12), which no decision
+    removed; Update's row carries the pill alone, and is said "Update, an update is waiting";
+  - the list ends with the admin's account at the discovery, then the UI gallery, as D722 §9
+    orders them (answers 12 and 13 each said "last"); the account opens in a new tab;
+  - the list stays in view as the page beside it scrolls.
 - **Agreed by the owner, in slice 1:** a title page's genre link goes to the library the person
   came through, else the title's first; Up with no trail goes to the Libraries page; a library of a
   kind with no icon of its own shows the general Libraries icon.

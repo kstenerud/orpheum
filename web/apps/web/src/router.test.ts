@@ -49,6 +49,7 @@ describe("parseRoute and routeHref", () => {
       { screen: "browse", query: "glass runner & co" },
       { screen: "identify" },
       { screen: "network" },
+      { screen: "manage" },
       { screen: "libraries" },
       { screen: "library", libraryId: 3 },
       { screen: "new-library" },

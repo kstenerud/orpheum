@@ -195,8 +195,12 @@ export function accountRows(
   return rows;
 }
 
-/** The admin's pages, at any of which Manage is the place the person is at (D722 §9). */
+/**
+ * The admin's pages, Manage's own first, at any of which Manage is the place the person is at
+ * (D722 §9).
+ */
 const manageScreens: readonly Route["screen"][] = [
+  "manage",
   "identify",
   "libraries",
   "library",
@@ -211,6 +215,41 @@ const manageScreens: readonly Route["screen"][] = [
   "network",
   "update",
 ];
+
+/** The first page of Manage's list, which Manage's own address opens in a window with room. */
+export const firstManagePage: Route = { screen: "identify" };
+
+/**
+ * Whether screen is one of Manage's, which its list stands beside (manage-frame.tsx): an admin's
+ * page, and the UI gallery for one who has Manage, who finds it at the list's end.
+ */
+export function isManageScreen(screen: Route["screen"], hasManage: boolean): boolean {
+  return manageScreens.includes(screen) || (hasManage && screen === "ui-gallery");
+}
+
+/** The screens Manage's list names, each a page of its own. */
+const listedScreens: readonly Route["screen"][] = [
+  "identify",
+  "libraries",
+  "users",
+  "jobs",
+  "failed-files",
+  "system",
+  "network",
+  "update",
+  "ui-gallery",
+];
+
+/**
+ * Whether route is a page Manage's list names, whose way up is the list itself: not a page beneath
+ * one, a library's or a setting's, which has a trail of its own up to the page the list names.
+ */
+export function isListedByManage(route: Route): boolean {
+  if (route.screen === "settings") {
+    return route.page === undefined;
+  }
+  return listedScreens.includes(route.screen);
+}
 
 /** The person's own pages, at any of which Account is the place the person is at. */
 const accountScreens: readonly Route["screen"][] = [

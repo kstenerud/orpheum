@@ -7,7 +7,7 @@ import type { components } from "@orpheum/sdk";
 import { describe, expect, it } from "vitest";
 
 import { App } from "./app.tsx";
-import { buttonNamed, click, mount, settleUntil } from "./test-dom.tsx";
+import { mount, settleUntil } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 
 /** What the shell reads as it starts, as GET /me?shell=true and a sign-in carry it (D476). */
@@ -146,7 +146,7 @@ describe("the shell's one read (D476, principles §30)", () => {
     mounted.unmount();
   });
 
-  it("keeps an admin's places under Manage before it answers, for a session last known as an admin's", async () => {
+  it("keeps an admin's Manage before it answers, for a session last known as an admin's", async () => {
     // "Not known yet" drawn as "not an admin" added an admin's controls a moment after a reload.
     const hasAdminPlaces = async (wasAdmin: boolean): Promise<boolean> => {
       const { heard, send } = serverHeard("never");
@@ -154,11 +154,7 @@ describe("the shell's one read (D476, principles §30)", () => {
       services.session.noteKnownAs("person", wasAdmin);
       const mounted = await mount(withServices(<App />, services));
       await settleUntil(() => heard.includes("GET /home"));
-      const manage = buttonNamed(mounted.container, "Manage");
-      if (manage !== undefined) {
-        await click(manage);
-      }
-      const isThere = document.querySelector('a[href="/jobs"]') !== null;
+      const isThere = mounted.container.querySelector('.navigation a[href="/manage"]') !== null;
       mounted.unmount();
       return isThere;
     };
@@ -185,8 +181,7 @@ describe("the shell's one read (D476, principles §30)", () => {
     answerMe();
     await settleUntil(() => nav()?.hasAttribute("inert") === false);
     expect(mounted.container.querySelector('a[href="/needs-attention"]')).not.toBeNull();
-    await click(buttonNamed(mounted.container, "Manage"));
-    expect(mounted.container.querySelector('a[href="/users"]')).not.toBeNull();
+    expect(mounted.container.querySelector('.navigation a[href="/manage"]')).not.toBeNull();
     expect(heard.filter((each) => /^GET \/me(\?|$)/u.test(each))).toEqual(["GET /me?shell=true"]);
     expect(
       heard.filter((each) => carriedApart.some((path) => each.startsWith(`GET ${path}`))),

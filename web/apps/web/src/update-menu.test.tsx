@@ -7,15 +7,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
-import {
-  buttonNamed,
-  click,
-  mount,
-  servedBy,
-  settleUntil,
-  type Heard,
-  type Mounted,
-} from "./test-dom.tsx";
+import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { updateReadEveryMs, type Update } from "./update-read.ts";
 
@@ -61,7 +53,7 @@ async function mountShell(updates: readonly Update[], heard: Heard[]): Promise<M
       <AppShell
         isAdmin={true}
         canHostWatchTogether={false}
-        currentScreen="browse"
+        currentScreen="system"
         onSignOut={() => undefined}
         signedInAs={undefined}
       >
@@ -75,14 +67,16 @@ async function mountShell(updates: readonly Update[], heard: Heard[]): Promise<M
   );
 }
 
-/** The menu's Update entry, as the open menu shows it. */
+/** Update's row in Manage's list beside the page: its text, the pill's word after its name. */
 function updateEntry(shown: Mounted): string | undefined {
-  return shown.container.querySelector('.list-box a[href="/update"]')?.textContent;
+  return shown.container.querySelector('.manage__list a[href="/update"]')?.textContent;
 }
 
-/** Opens the rail's Manage, which draws its places only while it is open (drop-down.tsx). */
-async function openMenu(shown: Mounted): Promise<void> {
-  await click(buttonNamed(shown.container, "Manage"));
+/** What a screen reader hears of Update's row, where it says more than the row's text. */
+function updateSaid(shown: Mounted): string | null | undefined {
+  return shown.container
+    .querySelector('.manage__list a[href="/update"]')
+    ?.getAttribute("aria-label");
 }
 
 /** Runs the shell's timers on by ms, as its ten-minute read waits. */
@@ -96,22 +90,27 @@ async function waitOn(ms: number): Promise<void> {
 const updateReads = (heard: readonly Heard[]): number =>
   heard.filter((each) => each.methodAndPath === "GET /system/update").length;
 
-// D462 §8, §10.9: Update is always in the admin's menu, "! Update" while an update is known, and the
+// D462 §8, §10.9, D722 §9: Update is always in Manage's list, with the pill "Update" after its name
+// while an update is known (the row's text then "UpdateUpdate", said "Update, an update is waiting"), and the
 // shell reads the update state again when the page is shown again and every ten minutes, so the mark
 // comes without a page change.
-describe("the menu's Update", () => {
+describe("Manage's Update", () => {
   it("is always there for an admin, marked once a read finds an update, read again when the page is shown", async () => {
     const heard: Heard[] = [];
     mounted = await mountShell([latest, newer], heard);
     const shown = mounted;
-    await openMenu(shown);
     await settleUntil(() => updateEntry(shown) !== undefined && updateReads(heard) === 1);
     expect(updateEntry(shown)).toBe("Update");
+    expect(updateSaid(shown)).toBeNull();
     await act(async () => {
       document.dispatchEvent(new Event("visibilitychange"));
       await Promise.resolve();
     });
-    await settleUntil(() => updateEntry(shown) === "! Update");
+    await settleUntil(() => updateEntry(shown) === "UpdateUpdate");
+    expect(shown.container.querySelector('a[href="/update"] .manage__pill')?.textContent).toBe(
+      "Update",
+    );
+    expect(updateSaid(shown)).toBe("Update, an update is waiting");
     expect(updateReads(heard)).toBe(2);
   });
 
@@ -123,7 +122,7 @@ describe("the menu's Update", () => {
         <AppShell
           isAdmin={true}
           canHostWatchTogether={false}
-          currentScreen="browse"
+          currentScreen="system"
           onSignOut={() => undefined}
           signedInAs={undefined}
         >
@@ -143,13 +142,12 @@ describe("the menu's Update", () => {
       ),
     );
     const shown = mounted;
-    await openMenu(shown);
-    await settleUntil(() => updateEntry(shown) === "! Update");
+    await settleUntil(() => updateEntry(shown) === "UpdateUpdate");
     await waitOn(updateReadEveryMs - 1);
     expect(updateReads(heard)).toBe(1);
     await waitOn(1);
     await settleUntil(() => updateReads(heard) === 2);
-    expect(updateEntry(shown)).toBe("! Update");
+    expect(updateEntry(shown)).toBe("UpdateUpdate");
     await waitOn(updateReadEveryMs);
     await settleUntil(() => updateEntry(shown) === "Update");
     expect(updateReads(heard)).toBe(3);

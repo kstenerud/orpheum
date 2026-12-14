@@ -179,21 +179,21 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     await expect.poll(() => isRailWhole(["Manage", "Account"])).toBe(true);
   });
 
-  it("opens what its foot's items open beside it, none of it cut off by the rail that scrolls", async () => {
+  it("opens its foot's Account menu beside it, none of it cut off by the rail that scrolls", async () => {
     await page.viewport(turnedPhone.width, turnedPhone.height);
     mounted = await mount(shell(1, true));
     await expect.poll(() => document.querySelector(".navigation__rail")).not.toBeNull();
     const rail = document.querySelector(".navigation__rail");
     const railEdge = rail?.getBoundingClientRect().right ?? 0;
-    for (const name of ["Manage", "Account"]) {
-      const opener = railItem(name);
-      opener.scrollIntoView({ block: "nearest" });
-      await userEvent.click(opener);
-      await expect.poll(listShown).toBeDefined();
-      expect(listShown()?.getBoundingClientRect().left, name).toBeGreaterThanOrEqual(railEdge - 1);
-      expect(isItsOwnAtItsHead(listShown()), name).toBe(true);
-      await userEvent.keyboard("{Escape}");
-    }
+    // Manage, the foot's other item, is a link to its page and opens nothing (D722 §9).
+    expect(railItem("Manage").getAttribute("href")).toBe("/manage");
+    const opener = railItem("Account");
+    opener.scrollIntoView({ block: "nearest" });
+    await userEvent.click(opener);
+    await expect.poll(listShown).toBeDefined();
+    expect(listShown()?.getBoundingClientRect().left).toBeGreaterThanOrEqual(railEdge - 1);
+    expect(isItsOwnAtItsHead(listShown())).toBe(true);
+    await userEvent.keyboard("{Escape}");
   });
 
   it("scrolls its panel under the panel's head, the place the person is at in view as it opens", async () => {
@@ -216,7 +216,7 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     mounted = await mount(shell(1, true));
     await expect.poll(() => document.querySelector(".navigation__rail")).not.toBeNull();
     await userEvent.click(page.getByRole("button", { name: "Open menu" }));
-    // Every row of the panel a key reaches: its places, and Manage's, which are links of its own.
+    // Every row of the panel a key reaches: its places, Manage's link among them, and the person's own.
     const rows = document.querySelectorAll(
       ".navigation__panel :is(a, [role='button']):not(.navigation__menu-button)",
     );

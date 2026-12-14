@@ -112,11 +112,8 @@ export interface NavigationProps extends AccountActions {
   /** The household signed in to, which is the realm (D722 §10). */
   readonly realm: string | undefined;
   readonly showsDeveloperPages: boolean;
-  /**
-   * Manage's places as a list's entries, the pages for development after them: none for someone
-   * with no Manage. They stand under Manage until its page takes them (D722 §9).
-   */
-  readonly managePlaces: readonly JSX.Element[];
+  /** Whether the person has Manage, the page of an admin's pages (D722 §9). */
+  readonly hasManage: boolean;
   /** Writes the person's order as they changed it; a navigation given none keeps no change. */
   readonly onLibraryOrderChange: ((order: LibraryOrder) => Promise<void>) | undefined;
   readonly partOpen: NavigationPartOpen;
@@ -148,7 +145,7 @@ export function useNavigationDrawn(
 ): { readonly drawn: NavigationDrawn; readonly moving: LibraryOrderMoving } {
   const route = useRoute();
   const libraries = useLibraries();
-  const hasManage = props.managePlaces.length > 0;
+  const { hasManage } = props;
   const moving = useLibraryOrderMoving(
     props.libraryOrder,
     libraries.map((library) => library.id),

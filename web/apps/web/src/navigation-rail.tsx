@@ -2,12 +2,11 @@
 
 import "./navigation-rail.css";
 
-import { use, useRef, type JSX, type ReactNode, type RefObject } from "react";
+import { use, useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AccountMenu } from "./account-menu.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
-import { DropDown } from "./drop-down.tsx";
 import { focusContainerAttribute } from "./focus-engine.ts";
 import { openingMark } from "./focus-navigation.ts";
 import { HomeIcon, LibrariesIcon, ManageIcon, WarningIcon } from "./icons.tsx";
@@ -81,7 +80,7 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
         openerRef={menuButtonRef}
         realm={props.realm}
         drawn={drawn}
-        managePlaces={props.managePlaces}
+        hasManage={props.hasManage}
       />
     </nav>
   );
@@ -124,7 +123,7 @@ function RailPlaces(props: {
       {has("manage") ? (
         <>
           <div className="navigation__divider" aria-hidden="true" />
-          <RailManage isCurrent={isAt("manage")}>{rail.managePlaces}</RailManage>
+          <RailManage isCurrent={isAt("manage")} />
         </>
       ) : null}
       <AccountMenu
@@ -267,25 +266,18 @@ function RailAttention(props: {
 }
 
 /**
- * The rail's Manage, an admin's: its places in a list opened beside the rail, until Manage is a
- * page of its own with that list beside the page chosen (D722 §9). Marked on any of its pages.
+ * The rail's Manage, an admin's: a link to Manage's page, which lists its pages beside the one
+ * chosen (D722 §9). Marked on any of them.
  */
-function RailManage(props: {
-  readonly isCurrent: boolean;
-  readonly children: ReactNode;
-}): JSX.Element {
+function RailManage(props: { readonly isCurrent: boolean }): JSX.Element {
   const { t } = useTranslation();
-  const name = t("nav.manage");
   return (
-    <DropDown
-      label={name}
-      opener={<ItemContent icon={<ManageIcon />} name={name} />}
-      openerClassName={itemClass(props.isCurrent)}
-      openerNaming={{}}
-      isFromItsTop
-      isBesideOpener
+    <Link
+      to={{ screen: "manage" }}
+      className={itemClass(props.isCurrent)}
+      isCurrent={props.isCurrent}
     >
-      {props.children}
-    </DropDown>
+      <ItemContent icon={<ManageIcon />} name={t("nav.manage")} />
+    </Link>
   );
 }

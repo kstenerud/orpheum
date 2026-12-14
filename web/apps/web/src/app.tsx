@@ -489,7 +489,7 @@ function castingScreen(route: Route): JSX.Element | undefined {
   return route.screen === "cast-ready" ? <CastReady /> : undefined;
 }
 
-/** The admin's screens; the server refuses them to anyone else. */
+/** The admin's screens, Manage's own first (D722 §9); the server refuses them to anyone else. */
 function adminScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "identify") {
     return <Identify />;
@@ -509,13 +509,30 @@ function adminScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "needs-attention") {
     return <NeedsAttention />;
   }
+  return usersScreen(route) ?? workScreen(route) ?? librariesScreen(route) ?? manageScreen(route);
+}
+
+/** The admin's screens of the people: the list, and one person's page. */
+function usersScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "users") {
     return <Users />;
   }
-  if (route.screen === "user") {
-    return <UserPage key={route.userId} userId={route.userId} />;
-  }
-  return workScreen(route) ?? librariesScreen(route);
+  return route.screen === "user" ? (
+    <UserPage key={route.userId} userId={route.userId} />
+  ) : undefined;
+}
+
+/**
+ * Manage's own address (D722 §9), which is the shell's to draw: its list on a phone, and in a window
+ * with room its first page in the address's place (app-shell.tsx's ManageScreen). No page of its own.
+ */
+function manageScreen(route: Route): JSX.Element | undefined {
+  return route.screen === "manage" ? <ManageOwnAddress /> : undefined;
+}
+
+/** Nothing: what Manage's own address shows under the shell's frame. */
+function ManageOwnAddress(): null {
+  return null;
 }
 
 /** The admin's screens of the server's work: the jobs, and the files that failed (D583). */

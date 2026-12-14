@@ -254,14 +254,14 @@ describe("the rail's panel (D722 §1)", () => {
     expect(panel.textContent).toContain("lakehouse");
     const links = Array.from(panel.querySelectorAll("a"), (link) => link.getAttribute("href"));
     // Home and the favorites, the library the rail does not show under Libraries, an admin's
-    // places under Manage, then the person's own.
+    // Manage, one row leading to its page (D722 §9), then the person's own.
     expect(links.slice(0, 4)).toEqual([
       "/",
       "/browse?library=2",
       "/browse?library=1",
       "/browse?library=3",
     ]);
-    expect(links).toContain("/jobs");
+    expect(links.slice(4, -3)).toEqual(["/manage"]);
     expect(links.slice(-3)).toEqual(["/account", "/this-device", "/about"]);
     expect(panel.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe(
       "/browse?library=1",

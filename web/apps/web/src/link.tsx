@@ -10,7 +10,7 @@ export function Link(props: {
   readonly to: Route;
   readonly className?: string;
   /** Its name for a screen reader and a pointer's hover, when its content is only an icon. */
-  readonly label?: string;
+  readonly label?: string | undefined;
   /** Whether it leads to the page shown now, marked for the eye and a screen reader alike. */
   readonly isCurrent?: boolean;
   /**
