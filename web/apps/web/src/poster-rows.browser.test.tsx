@@ -72,14 +72,22 @@ async function homeWithNewestRows(): Promise<Walking> {
   await page.viewport(960, 480);
   const rows = { nextUp: nextEpisodes(1), newestFilms: films(12), newestSeries: series(12) };
   const walking = await mountApp(walkServices(homeOf(rows), "/"));
-  await expect.poll(() => isDrawn(`${NEXT_UP} .poster-card__link`)).toBe(true);
+  await inTheWindow(NEXT_UP);
   return walking;
 }
 
-/** The row selector names brought into the window and drawn, as a remote walking down to it finds it. */
+/**
+ * The row selector names brought into the window and drawn, as a remote walking down to it finds it.
+ * It is brought in at each look: the window may stand where the test before left it (seen in CI,
+ * 2026-12-14, the first row never drawn), and a row drawn over it moves the page under the window.
+ */
 async function inTheWindow(selector: string): Promise<void> {
-  document.querySelector(selector)?.scrollIntoView({ block: "center" });
-  await expect.poll(() => isDrawn(`${selector} .poster-card__link`)).toBe(true);
+  await expect
+    .poll(() => {
+      document.querySelector(selector)?.scrollIntoView({ block: "center" });
+      return isDrawn(`${selector} .poster-card__link`);
+    })
+    .toBe(true);
 }
 
 /** The focused element's words where it is a link in no row of posters, as a See all; else "". */
