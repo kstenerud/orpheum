@@ -2851,7 +2851,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   failure and `sound-timing.h264-aac.mp4` in its system folder; (2) a second ask, after the scan,
   answers `isReady: true` with a file; (3) the debug view lists the clip with its size, and its rebuild
   makes it again. (`internal/core/systemvideos/systemvideos.go`, `internal/node/systemvideo/`)
-- [ ] **VQ275** — the TCL TV plays the system clip from the sound timing test, and each beep lines up with its
+  Walked in part 2026-12-14 (the owner, the TCL TV in Berlin, staging, the device's offset at
+  0 ms): "I turned level loudness on and off and it worked fine." Left open: whether the film
+  was one levelling lowers or raises, the volume bar and the core's log were not looked at.
+- [x] **VQ275** — the TCL TV plays the system clip from the sound timing test, and each beep lines up with its
   flash (D435 §6). Only a device shows its sound against its picture. On staging, on the TCL TV in TV
   Bro, open This device, then Sound timing test (`/this-device/sound-timing`), once VQ274 passes. Passes when the clip plays through
   the player as a film does, and each beep is heard with its flash, adjusting the player's sound
@@ -2860,6 +2863,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   heard with its flash, the device's offset showing −300 ms. Left open: the player applied no
   offset until its Sound menu was opened (VQ494), so the offset that lines them up is not known
   to be −300 ms. To walk again with VQ494.
+  Passed 2026-12-14 with VQ494's walk: the offset that lines each beep up with its flash on the
+  TCL TV is 0 ms.
 - [ ] **VQ276** — a tab moved to WebRTC by `?transport=webrtc` on the core's own origin tells its
   path, so its film page starts no preload (D260 §3's revision of 2026-10-28). The tests pass the
   move its path moves by hand; only the page's own start (`client-main.tsx`) hands it the page's.
@@ -3414,13 +3419,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
   under it as VQ343 has it. Then, on a browser whose cap was chosen before D493 (one kept only in
   its storage), the first sign-in page after the update keeps it on the core: the devices' list
   (or the log's `dataCapsSet`) shows it.
-- [ ] **VQ345** — The TV's sound delay survives (D493 §1). On the owner's TCL TV, whose sound delay
+- [x] **VQ345** — The TV's sound delay survives (D493 §1). On the owner's TCL TV, whose sound delay
   was set before D492's revert: open a film. Passes when the player's and ⁝'s sound timing show the
   delay set on it, and the sound plays that much later, as before.
   Walked 2026-12-14 (the owner, the TCL TV in Berlin, staging): "Sound delay is still at -300ms
   and is synced with the video at this offset." The delay is kept. Left open: the same walk showed
   the film played no offset until its Sound menu was opened (VQ494), so the sound in step was the
   sound at no offset. To walk again with VQ494.
+  Passed 2026-12-14: the delay set on the television had survived, and with VQ494's fix the film
+  plays by it; the owner then set it to 0 ms, where the television is in step.
 - [ ] **VQ346** — An own picture given up survives a core restart (D493 §5). On a device whose
   player gives a film's own picture up (the Fire TV on an HEVC film, say), debug tools shown: play
   the film until it moves to the twin, then have the core restarted (staging), and play it again.
@@ -5835,7 +5842,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. The owner: play each film listed, in Chrome on a computer, at a place with movement. Report
      for each id whether its picture shows comb lines on movement (really interlaced) or not (a
      false finding).
-- [ ] **VQ494** — A film plays at the device's sound timing from its start, and opening the Sound
+- [x] **VQ494** — A film plays at the device's sound timing from its start, and opening the Sound
   menu moves nothing (the owner, 2026-12-14, the TCL TV: "as soon as I bring up the audio menu,
   even without selecting anything inside, the sound is suddenly out of sync"). Only the
   television shows its sound against its picture. On the TCL TV in TV Bro, on staging, once the
@@ -5846,3 +5853,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Play a film. Report whether the sound is in step from the start.
   4. Open the Sound menu and close it, choosing nothing. Report whether the sound stays in step.
   (`web/apps/web/src/player-tracks.tsx`, `web/apps/web/src/sound-delay.tsx`)
+  Passed 2026-12-14 (the owner, the TCL TV in Berlin, staging at "fix(web): a film plays at its
+  sound timing from its start, not from when its Sound menu first opens"): "Sound is now in sync
+  at 0 on the sound test and when playing a film, and doesn't fall out of sync when opening the
+  audio menu."
