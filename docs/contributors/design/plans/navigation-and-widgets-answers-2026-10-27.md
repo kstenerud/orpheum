@@ -7548,6 +7548,13 @@ and 7 in the full style, the page once held 46 refreshes: the full renderer's co
 sign (idiosyncrasies.md, "Silk on a Fire TV stick drops frames under a full-picture canvas over a
 playing video"), not the clock's.
 
+**The remade trials on the lead's stick (2026-12-14):** the trial of 30 pictures a second (file
+59129) lost 31 to 121 pictures of 900 in half a minute with subtitles off, the trial of 24 (file
+59128) none with Simple on: not the captions. Whether the stick or the converted stream is not yet
+known; the counts, what would tell, and the recommendation for the clock's step by device (one
+step, 50 ms, for all) are in
+[stick-pictures-by-rate-2026-12-14.md](../research/stick-pictures-by-rate-2026-12-14.md).
+
 ## Next batch: the buttons of the QR sign-in's confirmation stand too close, and the layout parts lay out every row of controls (the owner, 2026-12-13)
 
 The owner: "on the QR code sign in flow confirmation on the device, the buttons are too close to
