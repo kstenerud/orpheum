@@ -5660,6 +5660,25 @@ item, and the owner is given only the steps that table says the lead cannot do (
      receiver's home within a few seconds, and whether Chrome's own Cast menu then shows no cast
      still running.
   4. Phone: report whether its cast button shows no cast.
+  **Walked 2026-12-14 (the owner on the Mac, the lead on the Pixel), staging at "build(gates):
+  check-pr's budget grows with the files revert-red probed": Chrome keeps the page's entry, and no
+  stop of the page's can remove it.** Twice: the Pixel cast file 213, the Mac took the Chromecast
+  over (the takeover started within a second both times, so VQ482's first fault did not recur), and
+  the owner stopped from Orpheum's panel. The television went to the receiver's home, the Pixel's
+  cast button showed no cast, the core logged the stop "with its receiver still its own" and the
+  Mac's page noted "the core said its receiver was still this cast's: the session stopped": D686
+  did all it was built to. Chrome's Cast menu still showed "Stop" for the device; one press cleared
+  it. Left uncleared, the page's next ask showed a red "Stop casting" beside the device in Chrome's
+  chooser, which the owner pressed, and the menu then showed none. Chrome's own log
+  (`chrome://media-router-internals`, Logs) has each round the same: "Adding non-local route" for
+  the Pixel's cast, the page's launch as a second route, and at the stop "Session removed by the
+  receiver" for the non-local route alone. Its source says why
+  (`chrome/browser/media/router/providers/cast/cast_activity_manager.cc`): a launch on a sink that
+  already has a route marks that route as the one the next removed session takes with it, so the
+  one removal the receiver's end brings removes the other sender's route and never the page's; and
+  a page's own stop is only passed on to the receiver, removing no route. So D686's premise, that a
+  stop the page asks for removes its route, does not hold. Staging's log: the lead's cache,
+  `vq482/round6.log`. Open with the owner: leave it and report it to Chromium, or say so on the page.
 - [ ] **VQ491** — A television's text under a poster from a far seat (D697 §4), on the 65 inch
   television in Berlin, at the owner's next visit. On production or staging, on Films:
   1. Sit in the far seat. At the default poster size, report whether the titles under the posters
