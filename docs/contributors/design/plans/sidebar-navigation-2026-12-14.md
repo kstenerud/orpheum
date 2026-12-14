@@ -1,115 +1,45 @@
 # Plan: the left sidebar ("design A")
 
-Status: a plan for a later batch, for the owner to agree before any code changes. It builds nothing.
-Source: the owner's handoff (`sidebar-nav-handoff.md`, its `README.md`, ten mockups, fifteen
-screenshots), read 2026-12-14 against the tree at "docs(research): the millisecond's loss reaches
-Matroska at 30 and 60 a second, not MP4". Where the handoff and its mockups disagree, the handoff wins
-(its own rule). The handoff asks for its own decision (the next free D-number; D718 is the last today)
-and for a stop at every conflict with a recorded one: those are the questions in part 3.
+Status: a plan for the owner to agree before any code changes. It builds nothing. Source: the
+handoff as the other agent remade it on 2026-12-14 after the lead's comments on the first one
+(`sidebar-nav-handoff.md`, 563 lines, its `README.md`, eighteen mockups), read against the tree at
+"docs(orders): the 12-14 batch is closed, the films' list carried to the next, and the sidebar is the
+work now". This file replaces the plan written against the first handoff. Where the handoff and its
+mockups disagree, the handoff wins (its own rule). It asks for its own decision (the next free
+D-number) and for a stop at every conflict with a recorded one: those are the questions in part 3.
 
-Two screenshots are broken captures (`phone-portrait-open.png` and `manage-phone.png` show only a
-sliver of the bar on a blank page). The mockups' HTML says what they meant; the owner may want to
-resend them.
+**Decided by the owner (2026-12-14), not asked again here:** the views that gathered every library
+of a kind, Films and Series, go; each library is a place of its own; the navigation is built so
+that a music kind joins later with no change to it (music itself is not built).
 
-## 1. What the handoff asks for
+## 1. What the handoff asks for, in short
 
-**Kept as today:** the destinations and their grouping (Watching; Manage, admins only; Develop;
-Own), the filtering by audience, the nine Manage pages and their addresses, the realm mark in view,
-the design tokens (no new colours, 44 px controls, the two-colour focus ring), the real wordmark
-from `logo.ts` in the panel's header, `--font-body` everywhere else.
+The handoff is the specification; this is only what the plan below leans on.
 
-### Desktop and tablet (1280 × 800 mockup)
-
-- **Closed:** a 64 px icon rail, fixed at the left, full height, surface colour, 1 px border on its
-  right. Top to bottom: Menu; Home, Films, Series, Libraries; a flexible gap; Manage (admins only,
-  an accent dot while an update waits, current on any Manage page); Account. Each icon has an
-  accessible name and a tooltip. The current one: raised background, accent text (the mockup adds
-  the 3 px inside bar here too).
-- **Open:** a 280 px panel over the content, not pushing it, with a backdrop of about
-  rgba(0,0,0,.65). Header (menu button, wordmark); Watch (Home, Films, Series, Libraries, then up
-  to five libraries indented, smaller, muted); Manage as one row, with an "Update" pill while an
-  update waits (the nine pages are not listed); You (This device, Account, About, Sign out) pinned
-  to the bottom. Current row: raised background, accent text, 3 px accent bar inside its left edge,
-  `aria-current="page"`.
-- **Behaviour:** the menu button toggles; Esc or a click on the backdrop closes; choosing a
-  destination navigates and closes; focus moves into the panel on open, is trapped there, and goes
-  back to the menu button on close. **Closed on every page load** (nothing is kept).
-- Content: a 64 px left margin, no top bar. Tablet is desktop. "Pick the breakpoint from the
-  existing layout code; don't invent one."
-- **Motion:** the text says the panel "slides over". No duration, no easing, and nothing about
-  `prefers-reduced-motion`; the mockups have no animation at all.
-
-### Phone upright (390 × 844)
-
-- **Bottom bar,** 72 px, fixed, above the safe-area inset: five equal buttons with icon and label,
-  Menu, Home, Films, Series, Libraries. Menu first (the drawer opens from the left) and carries the
-  update dot.
-- **Drawer:** the panel, about 300 px wide, from the left, stopping at the bar's top; the backdrop
-  covers only the content. While open, Menu shows as current and a second tap closes it; the
-  drawer's own hamburger closes it too. The other four bar buttons keep working (navigate, close).
-  Drawer and bar together are the modal area: focus is kept inside both, and only the content is
-  inert.
-- Content: bottom room equal to the bar plus the inset. **The bar hides during playback.**
-- On a Manage page no bar button is current.
-
-### Phone on its side (844 × 390)
-
-- As desktop: the 64 px rail and the overlay panel. The rail's padding is tightened so all icons
-  fit in about 360 px of height; the panel scrolls (it is the one case where it does: no library
-  rows fit).
-- Upright or on its side is chosen "by orientation and size, not by the user agent". The handoff
-  leaves open at what height the bar gives way to the rail.
-
-### Television (1920 × 1080 mockup)
-
-- TV is known only through `input-mode.ts`; spatial focus builds on `focus-navigation.ts` and
-  `focus-engine.ts`, with no global key handlers.
-- About 1.5× desktop: panel labels 22–26 px, rows at least 64 px. Margins 48 px left and right,
-  54 px top and bottom ("the narrower side margin on purpose").
-- **Rail:** 128 px with the margin, 64 px items: Home, Films, Series, Libraries, Account only.
-- **Panel:** 512 px with the margin: the wordmark; Home, Films, Series, Libraries and the library
-  rows; a divider; **Update** with a "New" pill (admins, while one waits) and under it the muted
-  `nav.administerFromHome` / `nav.administerFromHomeAt` note; This device and Account pinned to the
-  bottom. No Manage pages on TV; no About, no Sign out.
-- **Keys:** Left from the leftmost content opens the panel, focus on the current destination. Back
-  on a top-level page with the panel closed opens it; Back with it open closes it, focus back where
-  it came from; "Back again then asks before leaving the app", matching what the player and other
-  screens already do. Right, or a choice, closes it. No animation. The two-colour ring on every
-  focusable item.
-
-### The Manage page
-
-- Desktop and tablet: heading "Manage", then two columns: the nine pages in today's order styled
-  as panel rows (current marked, `aria-current="page"`), and the chosen page, unchanged, beside it.
-  `/manage` shows the first page or redirects to it.
-- Phone, both ways: the list alone, full-width rows with a chevron; a row opens its page full width
-  under a "‹ Manage" link; that link and the system Back return to the list.
-- The Update row carries the "Update" pill. TV: no Manage page.
-
-### Libraries in the panel (every device)
-
-- As many as fit without scrolling, at most five, the ones this person opens most; recomputed from
-  the panel's real height on resize and rotation (five on desktop and TV, three upright, none on
-  its side in the mockups).
-- Leave out a library marked "hide", the setting that keeps it out of Continue watching and Up
-  next; add no second flag. Ties and no history: the server's usual order.
-- "All libraries (N)" in accent as the last row when the person can see more than are listed (N
-  counts hidden ones too), to the Libraries page; absent when all are listed or none fit.
-- Check whether the server records opens per person per library; if not, stop and agree its shape
-  with the owner (it stores per-user data).
-
-### Part two (after the sidebar, its own decision and plan)
-
-One home per fact; status, then one main action, then a closed "Technical details" fold; problems
-render only while they exist; one sentence of explanation; developer material for the developer
-audience only. Manage becomes eight: Needs a match, Libraries, Users, Network, Server (was System),
-Activity (Jobs and Failed files merged), Settings, Update, old addresses redirecting. Mockups give
-Server (four cards), Network (status banner with Check now, Discovery, Your own relay, Home
-network, Technical details, Change this server's key), Your account (Change password, Your devices
-first, Playing, Trakt, Activate a device, Find this server, As an administrator) and This device
-(one card per setting; Install Orpheum keeps D715 exactly). "Also worth doing" (Settings split,
-fewer settings, naming a job's subject, Update's route) is for the owner first. This plan does not
-plan part two beyond noting where the Manage page must leave room for it.
+- **Destinations:** Home (`home.tsx`), the person's favorite libraries, Libraries (the list of all
+  of them), and for an admin Attention (only while something needs it) and Manage. `/films` and
+  `/series` lead to Home for a few weeks, easy to delete. This device, Account, About and Sign out
+  are in an Account menu on the rail and in the open panel.
+- **Desktop, tablet, a phone on its side** (a window at least about 600 px wide): a 76 px rail with
+  an icon and an 11 px label per item, at most five favorites; a 280 px panel over the content with
+  a backdrop; closed on every load.
+- **A phone upright** (narrower): a 72 px bar of up to five tabs (Menu, Home, then every library
+  when there are at most three, else the first two favorites and Libraries) and a drawer that stops
+  at the bar.
+- **Television:** a rail without labels (Home, favorites, Libraries, Account), a panel that opens
+  when focus reaches the rail, no Manage pages, an Update row for an admin while one waits.
+- **Libraries and favorites:** one ordered list per person, kept on the server, split by a line;
+  above it the favorites. It opens as a flyout beside the rail, a sheet on a phone. A row is moved
+  by dragging, by press and hold, by a held Select on a TV, by a Move item for the keyboard and by
+  named actions for a screen reader.
+- **The Manage page:** a list of the admin pages beside the chosen one; on a phone the list, then
+  the page under a "‹ Manage" link.
+- **Now playing:** one bar for a cast, a Watch Together session or both, with one session card (a
+  sheet on a phone); it replaces the Cast and Watch Together signs. Both are started from the player
+  and the title page. Not on a TV.
+- **Attention:** an amber item on the rail for admins; a waiting update is one of the things it
+  counts, and the separate update marks go, but for the Manage list's Update row and the TV's row.
+- **Part two** (the admin and account pages) comes after, with its own decision and plan.
 
 ## 2. What exists today
 
@@ -144,185 +74,218 @@ plan part two beyond noting where the Manage page must leave room for it.
   files), `network.tsx`, `update-page.tsx`, `jobs.tsx`, `failed-files*.tsx`, `needs-attention.tsx`.
 - **The "hide" flag:** a per-person choice, "Show on Home" (`leftOutOfHomeLibraryIds` in GET /me's
   preferences; `library-configure.tsx`). "Show in Films/Series" is another one.
-- **Library order:** `sortedLibraries` sorts by name. **No record of opens** per person per library
-  was found in `internal/store/queries/`: "most opened" is new work.
 - **Tests that know the banner:** `app-shell.test.tsx`, `app-shell.browser.test.tsx`,
   `app-shell-read.test.tsx`, `banner-back.test.tsx`, `libraries-menu.test.tsx`,
   `update-menu.test.tsx` and about 20 other browser tests that reach `.app-shell__` classes
   (`input-pages*.browser`, `input-walk`, `arrival`, `up-trail`, `poster-grid`, `play-layout`, …).
 - **Page size ceilings:** `web/apps/web/src/home-imports.test.ts`.
+- **What the remade handoff assumes and the code does not have** (read 2026-12-14):
+  - **The Libraries page** is `/browse` (`library-browse.tsx`): one library at `/browse?library=<id>`,
+    every library together at `library=all`. It has no kind filter. `/libraries` is the admin's
+    list. Films and Series are `Browse` in `browse.tsx`, which the library page shares `PosterGrid`,
+    `AlphabetRail` and `ListingTools` with. Old addresses move in `movedPath` (`router.ts`).
+  - **No per-library "hide" set by the admin exists.** "Show on Home" is each person's own choice
+    (`left_out_of_home`, D366 §5); `left_out_libraries` is each person's choice of what Films and
+    Series gather (D349), which loses its meaning with them.
+  - **No order of libraries set by the admin exists:** the server and the client both sort by name.
+  - **A library's item count is not sent to a person who does not administer**
+    (`internal/core/api/libraries.go`).
+  - **Preferences** are one table, `preference` (person, scope, axis, a JSON value), written by
+    `PUT /me/preferences` and carried in GET /me. No ordered list of anything is kept for a person.
+  - **A kind** is `film`, `series` or `other`, a closed set in the SDK's types. `icons.tsx` has no
+    icon for `other`.
+  - **A cast and a Watch Together session start** from the tray, on any page, and from the player's
+    top row. Nothing on a title's page starts either. A cast is a session with a device, begun
+    before anything plays (D364).
+  - **Away from the Play page** the cast's dialog shows the device, the way to the film's page and
+    Stop casting: no pause, no seeking, no change of device. The remote is the Play page (D555).
+    There is no bar of any kind.
+  - **A waiting update is already counted** by Needs attention (`needs_attention_pages.go`), each
+    page with its count; the menu's Update mark (D462 §8) is the separate one.
+  - **Not in the app today:** dragging to reorder, a held OK on a remote (`input-buttons.ts` says a
+    held OK must not act twice), `role="menu"` (the `DropDown` moves by the focus engine's arrows),
+    a flyout. A press and hold opens a row's ⋯ in the file browser only. A dialog is already a
+    sheet on a phone (`modal-dialog.tsx`).
+  - **Type:** the smallest size token is 14 px, and a poster's caption goes down to 12 px. ui.md
+    rule 9 lets the window's 600 px breakpoint set only margins and poster sizes.
 
 ## 3. Questions for the owner
 
-Each has options and a recommendation. Nothing is built until answered.
+Each has a recommendation. Nothing is built until they are answered. The first eight are where the
+handoff rests on something the code does not have; the rest were asked of the first handoff and
+are still open. What the remade handoff settled is listed after them.
 
-1. **Status tray (silent).** Cast, Watch Together and the warning sign live in the banner's tray
-   (D280 §1: in view on every screen; D364 §12: their only entry points). With no top bar: (a) a
-   group in the rail above Manage, and in the panel; on an upright phone a small corner cluster at
-   the content's top right; (b) a slim strip over the content's top right on every device; (c) in
-   the panel only. *Recommend (a)*: (c) breaks D280 §1, (b) brings back part of a top bar.
-2. **Realm mark (said to stay, not placed).** (a) under the wordmark in the panel's header, plus
-   the rail Account icon's name; (b) a line in the You group; (c) always in view in the rail.
-   *Recommend (a)*; it is then not "in view on every screen" (D297 §5) while closed: confirm.
-3. **The menu's other rows (silent):** "Signed in as … on …", Report a problem (D524 §2), Switch
-   household (D308 §8), the admin's account at the discovery. *Recommend:* signed-in line in the
-   panel header with the realm; Report a problem and Switch household in You before Sign out; the
-   discovery account as the last row of the Manage page's list.
-4. **Home (the handoff's own question).** A home page exists (`/`, screen `home`); the owner chose
-   on 2026-10-25 "no Home entry; the logo". (a) a Home entry as designed, the wordmark not a link;
-   (b) a Home entry and the wordmark also home. *Recommend (a)*: one way to each place (§41).
-5. **Where the bottom bar takes over (the handoff's open question, and ui.md rule 9).** The window
-   breakpoints may set only margins and poster sizes; the code's existing test for a phone held
-   upright is `useIsUpright` (screen orientation and a coarse pointer). It also catches a tablet
-   held upright, which the handoff wants as desktop. (a) upright alone: a tablet upright gets the
-   bar; (b) upright and narrower than 600 px; (c) a new container or width rule. *Recommend (b)*,
-   recorded as the shell's one use of a window breakpoint, amending rule 9; no height threshold,
-   since on its side is the rail by orientation.
-6. **Motion and reduced motion.** The desktop panel "slides"; TV does not; reduced motion is not
-   mentioned, and the owner's Mac has Reduce motion on, so he would never see the slide. Rule 11
-   zeroes every duration under reduced motion anyway. (a) no slide anywhere, one code path; (b) a
-   `--duration-normal` slide on desktop and phone, none on TV and none under reduced motion.
-   *Recommend (a)* (§37: short, rare, optional), the backdrop's fade included.
-7. **TV sizes and margins.** The mockup is 1920 px; Silk draws 960 × 480 CSS px under the device's
-   magnification (D688, D697). The side margin is 3% of the width by D692 (yesterday); the handoff's
-   48 px of 1920 is 2.5%, and 54 px of 1080 is 5% top and bottom. (a) keep D692's 3% at the sides,
-   5% top and bottom, rail and panel widths as shares of the screen; (b) the handoff's figures,
-   amending D692. *Recommend (a)*.
-8. **TV Back.** As written it loops: Back opens the panel, Back closes it, and Back again would
-   open it again. Nothing in the app asks before leaving today; Silk's Back is a history step, and
-   leaving works by letting a held entry go (`banner-back.ts`). (a) Back on a top-level page with
-   focus in the content opens the panel (replacing `banner-back.ts`'s focus-the-banner); Back with
-   it open and focus on the current destination leaves as today, no question; (b) as (a), but that
-   last Back asks "Leave Orpheum?" (a held entry and a confirm); (c) Back never opens the panel,
-   only Left does. "Top-level" = Home, Films, Series, Libraries? *Recommend (a)*; (b) is a new
-   behaviour on every TV page and its own decision.
-9. **Does focus ever rest on the closed TV rail?** The mockup shows it; the text says Left opens
-   the panel. *Recommend:* never; the rail is a picture of the panel's places, Left from the
-   content's left edge opens the panel, Right closes it.
-10. **TV and admin pages.** Today an admin at home sees Manage on a TV; the handoff removes every
-    Manage page there and shows the away-from-home note (with the address) always. And "Update"
-    appears on TV though it is a Manage page. (a) TV has no admin pages, Update a note naming the
-    address, not a link; (b) Update links to `/update` on TV. Should admin addresses typed on a TV
-    still open? *Recommend (a)*; addresses still open (the server decides who may).
-11. **Needs attention on the Manage page and rail (ui.md rule 13; README invariant).** Each Manage
-    place is marked while its page needs attention. *Recommend:* keep the warning icon and
-    ", needs attention" on the Manage list's rows; the rail's and panel's Manage carry the warning
-    icon while any page needs attention, and the accent dot (update) only otherwise. Confirm, and
-    where Needs attention itself is listed (a tenth row?).
-12. **Colour alone (ui.md rule 10, §33).** The current item is raised plus accent plus the inside
-    bar: fine. On the bottom bar the mockup shows the current button by accent only. *Recommend*
-    a small bar over the current button too. The update dot is a shape: fine.
-13. **"Most opened" libraries.** No record exists. (a) a new per-person count of opens, stored by
-    the server (a migration, per-user data); (b) kept in the browser, per device; (c) derive from
-    what the person has watched, by library, from data the server already has; (d) the server's
-    order (by name) until decided. *Recommend (d) now, then (c)*, which stores nothing new.
-14. **"Hide" means "Show on Home" off?** It is per person, and kept out of Home's rows. Confirm it
-    is the flag meant, not "Show in Films/Series".
-15. **The Libraries drop-down goes.** The owner asked for it on 2026-10-28; the panel's library
-    rows replace it, and the rail's Libraries goes to the Libraries page. With one library it goes
-    straight to it today: keep that? *Recommend:* follow the handoff; keep the one-library shortcut.
-16. **Develop › UI gallery (the handoff's open question).** The developer audience is not only
-    admins (it is a server setting), so the Manage page cannot be its only home. (a) last in the
-    Manage list for admins, and in You for a non-admin developer; (b) in You for everyone who sees
-    it. *Recommend (b)*: one place.
-17. **The phone's "‹ Manage".** Admin pages already draw a trail (`up-trail.tsx`, D418 §3). *Recommend:*
-    the trail is the "‹ Manage" link (one way up); system Back steps history, which reaches the list
-    only when the person came from it. Confirm.
-18. **The bar during playback, and the rail.** The handoff hides the phone's bar "during
-    playback"; the player already fills the window everywhere (D418 §1). The upright Play page
-    (D556) is a page with the film and the pad. *Recommend:* bar and rail hidden on every Play page
-    (and on its kept page underneath, D637); confirm for the upright Play page.
-19. **Tooltips on a touch screen (ui.md rule 3).** Rail icons on a phone on its side have no names
-    in view. *Recommend:* accept, as today's banner icons do; the open panel names them.
-20. **The decision itself.** Record the sidebar as D<next> with these answers, amending D280 §1
-    (where the tray stands), the 2026-10-25 and 2026-10-28 choices, banner-back's README invariant,
-    and ui.md rule 9 if 5(b). Agree?
+1. **"Hide" does not exist as the handoff describes it.** It says a library an admin marked "hide"
+   starts below the line for a new person, and "add no second flag". There is no such flag: "Show
+   on Home" is each person's own, so it cannot say anything of a person who is new. (a) no such
+   default: every library starts as a favorite; (b) a new admin setting per library, "Starts out of
+   the menu", which is the second flag. *Recommend (a).* "Show on Home" stays what it is, a person's
+   choice of what fills Home's rows, apart from favorites: confirm.
+2. **"The admin's order" does not exist.** Libraries sort by name. (a) a person's list starts in
+   name order; (b) the admin gets an order to set (a column, an admin control, its own tests).
+   *Recommend (a)*: each person orders their own list anyway.
+3. **How favorites are kept and sent (the handoff's own stop).** *Propose:* one new preference of
+   the person, in the table that holds the others, so no migration: the ordered ids and how many of
+   them are above the line. GET /me's `preferences` gains `libraryOrder: {libraryIds,
+   favoriteCount}` and `PUT /me/preferences` takes it whole. The server answers a list that is
+   always complete: a library the person can see and has not placed is put at the foot of the
+   favorites, one they can no longer see is left out, and with nothing stored the answer is every
+   library in name order, all favorites. So "a new library joins each person's favorites" needs no
+   write to anyone's row, and two devices cannot disagree about a library neither has seen. Agree?
+4. **The item count in the list.** The server gives counts only to an admin today. (a) send every
+   person a count of titles per library; (b) no count in the list. *Recommend (a)*, counted as the
+   library's page counts (titles for a film or series library, files for another).
+5. **Every library together (`library=all`) is a third gathering,** and the only place a search
+   reaches across libraries (D349: the Libraries page replaced Search). (a) keep it as the first row
+   of the libraries list, "All libraries", never a favorite; (b) it goes with Films and Series, and
+   a search is within one library until search is designed. *Recommend (a)*: (b) takes a capability
+   away. With Films and Series gone, the choice of what they gather (`left_out_libraries`) is
+   removed with its control: confirm.
+6. **Where a cast and Watch Together start.** The handoff moves the start to the player and the
+   title page. The player has both; a title's page has neither, and a cast today begins with
+   choosing a device before anything plays (D364 §12, on any page). (a) a title's page gains "Play
+   on…" (choose a device, then it plays there) and "Watch together" beside Play, and the start from
+   anywhere goes; (b) as (a), and the session card can also be opened from the Account menu to
+   choose a device with nothing playing. *Recommend (a)*; it amends D364 §12 and D280 §1.
+7. **A cast with nothing playing.** The bar "shows only while something plays", yet a cast outlasts
+   a film (D364: whatever is played next plays there). With the tray gone, nothing would show that
+   the device is still held, or offer Stop casting. *Recommend:* the bar stands while a session
+   exists, and says "Nothing playing" on the device's name when it is idle.
+8. **The bar's controls.** Pause, 10 s back, 30 s forward and the position exist for a cast only on
+   the Play page, as its remote (D555); "Change device" exists nowhere. *Recommend:* the bar and the
+   card send the same commands as the remote, and allow what the Play page allows that person (a
+   guest of a session included); "Change device" opens the device list and moves the cast. If
+   moving a cast without ending it is not possible in today's model, it is "Stop casting" and a new
+   start, and the lead says so before building it.
+9. **Moving a row on a TV by holding Select for a second.** No held button does anything in the app
+   today, and whether Silk reports a held Select as one press, many or none is not known. The lead
+   tries it on the stick first. If it cannot be told from a press, *recommend* the TV moves a row
+   from the row's ⋯ ("Move", then the arrows, Select to drop, Back to cancel), as the keyboard does.
+10. **The 11 px label.** The app's smallest text is 12 px, on a poster's caption; its smallest
+    token is 14 px. *Recommend* 12 px as one new token for the rail's and the bar's labels, scaled
+    by a TV's magnification like every size (D688, D697). 76 px holds about nine letters at that
+    size before the ellipsis.
+11. **The Account menu as `role="menu"`.** Nothing in the app is an ARIA menu; the one pop-up list
+    is the `DropDown`. *Recommend* the Account menu is a `DropDown` given the menu roles, not a
+    second pop-up mechanism (AGENTS.md rule 11). The same part serves a row's context menu in the
+    libraries list.
+12. **The realm, and the menu's other rows.** The Account menu shows the name and "the household".
+    Today's menu also has Report a problem (D524 §2), Switch household (D308 §8) and the admin's
+    account at the discovery. *Recommend:* the realm is the household line in the Account menu and
+    stands under the wordmark in the panel, so it is in view when either is open and not otherwise
+    (D297 §5 says every screen: confirm); Report a problem and Switch household before Sign out in
+    both; the discovery account as the last row of the Manage list.
+13. **UI gallery for a developer who is not an admin.** The developer audience is a server setting,
+    not a kind of admin, and such a person has no Manage page. *Recommend:* last in the Manage list
+    for an admin, and a row before About in the Account menu for anyone else who has it.
+14. **Motion.** The panel "slides"; nothing is said of reduced motion, which the owner's Mac has
+    on. *Recommend* no slide and no fade anywhere, one code path (§37).
+15. **The TV's margins.** 48 px and 54 px of a 1920 × 1080 picture are 2.5% of the width and 5% of
+    the height; Silk draws 960 × 480, and D692 (2026-12-13) set the side margin at 3% of the width.
+    The handoff says the narrower side is on purpose. *Recommend* the decision amends D692 to 2.5%
+    and sets the rail and the panel as shares of the width (128 and 512 of 1920): confirm, or keep 3%.
+16. **TV Back.** "Back with the panel closed opens it; Back with it open closes it; Back again then
+    asks before leaving." After the second Back the panel is closed, so the third is the first
+    again. Nothing asks before leaving today. *Recommend:* Back with focus in a top-level page's
+    content opens the panel on the current place; Back with the panel open asks "Leave Orpheum?",
+    and Right closes the panel. Top-level is Home and a library's page.
+17. **The TV's Update row.** No Manage page appears on a TV, yet Update is one. *Recommend* the row
+    is the note alone ("An update is waiting; administer from … "), not a link; an admin address
+    typed on a TV still opens, as today.
+18. **The current tab on the phone's bar** is shown by the accent colour alone in the mockup (ui.md
+    rule 10). *Recommend* a short bar over it too.
+19. **The phone's "‹ Manage".** Admin pages already draw a trail (`up-trail.tsx`, D418 §3).
+    *Recommend* the trail is that link, one way up; the system's Back steps history.
+20. **The rail on a Play page.** The handoff hides the bars during playback. *Recommend* rail, tabs
+    and now-playing bar are all absent on every Play page, the upright one (D556) included, and on
+    the page kept under it (D637).
+21. **The decision.** Recorded at the next free D-number with these answers, amending D349 (Films
+    and Series), D366 §5 only if question 1 changes it, D280 §1 and §4 and D364 §12–14 (the tray),
+    D462 §8 (the update's mark), D692 if 15, and ui.md rule 9 (the window's 600 px also chooses the
+    navigation's form). Agree?
+
+**Settled by the remade handoff:** the tray's place (the Attention item, the bar and the card); a
+Home entry, the wordmark not a link; the form by the window's width, about 600 px, in any
+orientation; a waiting update as one of the warnings; the libraries' list in place of "most
+opened"; the Libraries drop-down's end; names in view on the rail; focus never resting on a TV's
+closed rail.
 
 ## 4. Build order
 
 Every slice ships alone, keeps every route working, passes `make check` and adds tests that fail
-when reverted. Each touches `web/apps/web/README.md`'s shell invariants and `ui.md`'s catalogue
-where it changes them. Lead's own devices: desktop Chromium, Firefox and WebKit through Playwright;
-the Fire TV stick (Silk, 960 × 480) and the Pixel 3a through the NUC7's adb; the iPhone. The owner
-judges the look, the words and his own TV and Mac.
+when reverted. Nothing is released to production until the last slice is in, since the signs and
+the banner change under people's hands in between. The lead's own devices: desktop Chromium,
+Firefox and WebKit through Playwright; the Fire TV stick (Silk, 960 × 480) and the Pixel 3a through
+the NUC7's adb; the iPhone. The owner judges the look, the words, his own TV and his Mac.
 
-**Slice 0. The decision and the part.** Write D<next> from the answers. Add a "Navigation panel"
-row to ui.md's catalogue (rule 1): neither a pop-up nor a dialog (rule 6), a modal side panel.
-Files: `docs/contributors/decisions/`, `docs/contributors/design/`, `ui.md`. Tests: none. Size: small.
+**Slice 0. The decision and the parts.** The decision from the answers; ui.md's catalogue (rule 1)
+gains the navigation panel, the libraries list and the now-playing bar; rule 9 amended. Small.
 
-**Slice 1. Shell structure behind the existing routes.** Split `app-shell.tsx` into the shell's
-frame and its navigation; a `nav-destinations.ts` list (today's `destinations` plus Home) feeding
-every form, so audience and grouping are tested once. Introduce the form choice (`desktop`,
-`upright`, `television`) from `input-mode.ts` alone, unused in the drawing yet. Files:
-`app-shell.tsx`, new `nav-destinations.ts`, `nav-form.ts`. Tests: unit tests of which destinations
-each audience gets and which form each input mode and shape gets (`nav-form.test.ts`). Walk:
-nothing visible. Size: small.
+**Slice 1. Libraries as places.** `/films` and `/series` move to Home through `movedPath`, in one
+place with a note of when to delete. `Browse`'s gathering goes; what the library page shares with
+it stays. `left_out_libraries` goes from the API, the store's reading and the Configure dialog. An
+icon for `other`, and one function from a kind to its icon and its words that answers a kind it
+does not know with the general library icon: tested with an invented kind, which is the whole of
+what music needs from the navigation. The banner still stands, without Films and Series. Tests: the
+two redirects; the kind function; the tests of Films and Series are removed with the pages, under
+`Test-Weakened` (the behaviour is gone on the owner's word). Medium.
 
-**Slice 2. Desktop rail and panel.** The rail, the panel, the backdrop; focus in, trapped, back to
-the menu button; Esc and the backdrop close; a choice navigates and closes. One mechanism for the
-modal area: `inert` on everything but the panel (and, slice 4, the bar), not `showModal`, so the
-phone's bar can share it. Layers from tokens; rows drawn with `Stack`/`Cluster` (D716). The status
-tray, realm and menu rows where questions 1–3 put them. The first-read wait (D476) moves to the
-rail. Retire `banner-height.ts`, `data-focus-covers-top` on the shell and `--banner-height` in
-`browse.css` and `play-castee.css`; move `openingMark` to the content's first place. Files:
-`app-shell*.tsx|css`, `banner-*.ts`, `browse.css`, `play-castee.css`, `focus-engine.ts` (only if
-covers-top goes), `locales/en*.ts`. Tests: `app-shell.browser.test.tsx` rewritten for the rail (each
-target 44 px, `aria-current`, focus on open and close, Esc, backdrop, Tab stays inside); the ~20
-browser tests that reach `.app-shell__` move to roles and names (tests follow the code). Walk: the
-three desktop engines at 1280 and 1920, keyboard and mouse. Owner: the look, the panel's words.
-Size: large (most of the batch's churn is here).
+**Slice 2. The order of libraries, on the server.** Question 3's preference and question 4's count:
+`internal/core/preferences/`, the API's bodies, `make generate`. Tests: the complete-list rule (a
+new library, one no longer seen, nothing stored), the line's bounds, a write naming a library the
+person cannot see is refused. Medium.
 
-**Slice 3. Television.** The wider rail (shares of the width, under magnification), the panel with
-the TV's rows, no animation. Left at the content's left edge opens it on the current destination;
-Right and a choice close it; Back per question 8, replacing `banner-back.ts`, with `holdBack` for
-Silk. Build on focus containers: an attribute on the rail container saying "entering opens"
-(`data-focus-*`, in `focus-engine.ts`), no global key handler. Files: `focus-engine.ts`,
-`focus-navigation.ts`, `banner-back.ts` (replaced), `app-shell*`, `navigation.ts` if Back changes.
-Tests: `focus-engine.test.ts` (entering the rail opens it, lands on the current one),
-`focus-navigation.browser.test.tsx`, a rewritten `banner-back.test.tsx`, `input-walk.browser` and
-`input-pages*.browser` at 960 × 480. Walk: the stick, every top-level page, Back's sequence, timed
-in a trace. Owner: his TV's edges (D692's trimming), the feel of Left and Back. Size: large.
+**Slice 3. What the navigation holds.** One list of destinations (Home, the favorites, Libraries,
+Attention, Manage, the account's rows) and one choice of form (rail, tabs or television) from the
+window's width and `input-mode.ts`, each a plain function; how many favorites fit, from a measured
+height or width, capped at five; the phone's tab rule. Nothing drawn yet. Tests: every audience,
+every form, the cap, the tab rule at three and four libraries, Libraries current in a library that
+is not shown. Small.
 
-**Slice 4. Phone upright.** The 72 px bar with labels, safe-area inset (check the page's
-`viewport-fit`), the drawer stopping at the bar, bar plus drawer as the modal area, Menu toggling
-at one spot, bar hidden on Play pages. Bottom room for the content and the alphabet rail; a focused
-element is never under the bar (ui.md rule 4: a `covers-bottom` counterpart in
-`scroll-into-view.ts`). Files: `app-shell*`, `scroll-into-view.ts`, `browse.css`, `play.css`.
-Tests: browser tests at 390 × 844 with touch: bar targets, the four buttons working while open,
-focus kept in drawer plus bar, content inert, bar absent on Play. Walk: Pixel 3a and iPhone,
-turning between upright and on its side. Size: medium.
+**Slice 4. The desktop rail, the panel and the Account menu.** The
+rail with labels, the panel and its backdrop, focus in and back, Esc; `inert` on what is behind,
+not `showModal`, so the phone's bar can share it; the Account menu on the `DropDown`. The Cast and
+Watch Together signs stand at the rail's foot until slice 9 replaces them. `banner-height.ts` and
+`--banner-height` are retired; the tests that reach `.app-shell__` classes move to roles and names.
+Large: most of the churn is here.
 
-**Slice 5. Phone on its side.** The rail's tightened padding, the scrolling panel. Mostly CSS on
-slice 2. Tests: a browser test at 844 × 390 that every rail item is in view and the panel scrolls
-with the current row in view. Walk: Pixel 3a, iPhone. Size: small.
+**Slice 5. The libraries list.** The flyout beside the rail and the sheet on a phone: rows, the
+line, the current library, a choice navigates and closes. Then moving: one model of a move (take,
+step, cross the line, drop, cancel) with a test of its own, driven by the pointer (a drag by
+mouse, press and hold by touch, written on pointer events, no package), by the row's menu and the
+arrows, and by named actions. A move is shown at once and written when dropped; a failed write puts
+the row back and says so. Large.
 
-**Slice 6. Libraries in the panel.** Rows from the shell's shared libraries read (with the page's
-essential data, D480), "Show on Home" off left out, at most five, as many as fit (measured once
-per resize by a `ResizeObserver`, never per focus move), "All libraries (N)". Ordering per question
-13. Files: `app-shell*`, `libraries-reached.ts`; server files only if 13(a) or (c). Tests: unit
-tests of the choice (fit count, cap of five, hidden left out, the link's presence and N); a
-browser test that the count follows the panel's height. Walk: staging's demo library on all
-devices. Size: small for (d); medium with (c), plus server tests; (a) adds a migration and is
-larger.
+**Slice 6. A phone upright.** The tabs, the drawer that stops at them, the two together as the
+modal area, the bottom room for the content and the alphabet rail, nothing focused under the bar.
+Walk: Pixel 3a and iPhone, turned both ways. Medium.
 
-**Slice 7. The Manage page.** `/manage` (redirecting to the first page, or showing it), the
-two-column frame on desktop, list then page on a phone, the list's rows with `aria-current`, the
-Update pill and the needs-attention marks (question 11); TV: none. One `h1` per page: the Manage
-heading and each page's own heading must not both be `h1`. Files: `router.ts`, a new
-`manage-page.tsx`, the nine pages' frame only (`page.tsx` or a wrapper), `up-trail.tsx`. Tests:
-router tests for `/manage`; browser tests of the list, the current row, the phone's list → page →
-"‹ Manage" → list; Manage absent for non-admins and on TV; the pill and dot following "update
-waiting" (`update-menu.test.tsx` moves here). Walk: desktop engines, Pixel 3a, iPhone. Size: medium.
+**Slice 7. A phone on its side.** Fewer favorites by height, the scrolling panel. Small.
 
-**Slice 8. The old banner goes.** Remove what slices 2–7 left unused: `banner-back.ts` if replaced,
-`banner-put-away.ts` if only the banner used it, the drop-down menu's shell code,
-`app-shell-menu-place.tsx` if the Manage list replaced it, CSS. Update the README invariants that
-name the banner. Tests: the suite still green; no deletion of a test whose behaviour still exists
-(rule 5). Size: small.
+**Slice 8. Television.** The rail and panel as shares of the width, opening when focus enters,
+Back per question 16 with `holdBack` for Silk, the libraries list beside the rail, moving per
+question 9. Built on the focus engine's containers, no global key handler. Walk: the stick, every
+top-level page, each Back, timed in a trace. Large.
 
-Then the whole `make check-pr` once, a staging deploy, and a `VQ<n>` item per device behaviour only
-a device confirms (the TV's Back and edges, the phone's inset and rotation), with `Verified-By`.
+**Slice 9. Now playing.** The bar, the session card and the phone's sheet, from the same state the
+tray and the Play page's remote read (`page-live.ts`, `playing-here.ts`); the starts on a title's
+page per question 6; the tray's Cast and Watch Together signs and their dialogs removed, and
+`old-addresses.tsx` led to the card. Tests: the bar for a cast, a session, both and neither; the
+card's sections; a command from the bar reaches the device. Walk: a cast to the stick from the
+Pixel and from the desktop; a session of two. Large.
 
+**Slice 10. Attention and the update.** The amber item with its count in its name, the mark on the
+phone's Menu tab and the drawer's row; the menu's Update mark removed, the Manage list's pill kept.
+Small: the count is already the server's.
+
+**Slice 11. The Manage page.** `/manage`, the list beside the page, list then page on a phone, UI
+gallery and the discovery account at its end. Medium.
+
+**Slice 12. The old banner goes,** with what the slices left unused and the README invariants that
+name it. Small.
+
+Then the whole `make check-pr` once, a staging deploy, and a `VQ<n>` item for each behaviour only a
+device confirms (a TV's Back, edges and held Select; a phone's inset, rotation and press and hold).
 Part two follows with its own decision and plan.
 
 ## 5. Risks and unknowns
@@ -359,24 +322,34 @@ Part two follows with its own decision and plan.
   "All libraries ({{count}})" with plural forms, "‹ Manage"). The pill's "Update" sits beside an
   "Update" page: the owner may want other words. Every word through `t()`.
 - **Tests that select by class.** About 25 test files reach `.app-shell__` today; rewriting them is
-  most of slice 2's size, and they must keep asserting the same behaviour (rule 5).
+  most of slice 4's size, and they must keep asserting the same behaviour (rule 5).
 - **The fit count.** Measuring the panel's free height needs layout; on TV, once per open at most.
-- **Unknown:** whether a desktop window made narrow with a mouse (upright, fine pointer) should keep
-  the rail at 360 px (it would, under question 5's recommendation); whether the iPhone's
-  `screen.orientation` and the safe-area insets behave in an installed app (D715) as in Safari.
+- **Unknown:** whether the iPhone's safe-area insets behave in an installed app (D715) as in Safari.
+- **Dragging.** Three inputs to one move, none of them in the app today: a press and hold must not
+  also open the browser's own menu or start a scroll on Safari and Chrome for Android, and a drag
+  must not swallow the click that navigates. Idiosyncrasies are likely; they are looked up and
+  recorded as they are met.
+- **The bar and a cast's truth.** The bar shows a position the device reports; a lag or a lost
+  report shows there first. It reads what the remote reads and adds no second copy of the state.
+- **Size.** This is about twice the first plan: thirteen slices, five of them large, with server
+  work in one. It is the next several batches, not one.
 
 ## 6. Rough size
 
 | Slice | Size |
 | --- | --- |
-| 0. Decision and the part | small |
-| 1. Shell structure | small |
-| 2. Desktop rail and panel | large |
-| 3. Television | large |
-| 4. Phone upright | medium |
-| 5. Phone on its side | small |
-| 6. Libraries in the panel | small with (d), medium with (c), larger with (a) |
-| 7. The Manage page | medium |
-| 8. Remove the old banner | small |
+| 0. Decision and the parts | small |
+| 1. Libraries as places | medium |
+| 2. The order of libraries, on the server | medium |
+| 3. What the navigation holds | small |
+| 4. Desktop rail, panel, Account menu | large |
+| 5. The libraries list and moving | large |
+| 6. A phone upright | medium |
+| 7. A phone on its side | small |
+| 8. Television | large |
+| 9. Now playing | large |
+| 10. Attention and the update | small |
+| 11. The Manage page | medium |
+| 12. Remove the old banner | small |
 
 Part two is not sized here; its Server and Network pages are the larger half.
