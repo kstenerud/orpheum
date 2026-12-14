@@ -39226,6 +39226,21 @@ about 440 s went on proving that two files had no test, known to nobody until th
 stand, the Stop hook says them once for each list, and check-pr fails on them first
 (`scripts/revert_red_untested.py`); it can fail a file and never pass one. §3 has code: a run's record keeps every step (`every_step` in
 `scripts/quiet_gate.py`), and what check-pr runs before its first step is timed under names of its
-own (the `Makefile`'s `PR_OPENING`, `scripts/check_pr_snapshot.py`). §2 and §4 are not built yet.
-Each is a change to a gate, the lead's alone, with the owner's `Gate-Changed` wording before its
-commit.
+own (the `Makefile`'s `PR_OPENING`, `scripts/check_pr_snapshot.py`). §2 is withdrawn (D718). §4 is not built yet: a change to a gate, the lead's alone, with the
+owner's `Gate-Changed` wording before its commit.
+
+## D718 — Revert-red stays alone in check-pr: D717 §2 is withdrawn
+
+**Decided** (2026-12-14), the owner's "agreed" to the lead's recommendation. Amends D717 §2.
+
+1. **Revert-red's code part is not started beside the test tiers.** A probe counts any failing
+   test as the revert's red, so a timing test that fails under the tiers' load would pass a file no
+   test covers; the `Makefile` has said so since the audit of 2026-09-29 (§6), and the background
+   probe already distrusts a red found while another run went beside it. The research D717 rested
+   on ([check-pr-time-2026-12-14.md](../design/research/check-pr-time-2026-12-14.md) §2.2) weighed
+   only the tiers' steadiness and missed this.
+2. **Nothing replaces it.** Probing each red again alone would save almost nothing, since most
+   files are red; and the 440 s that prompted D717 are caught at check-pr's start by D717 §1.
+3. **D717 §4's budget is set from the next large batch's measured run**, as it stands without §2.
+
+**Status:** Decided 2026-12-14. Nothing to build: the `Makefile` keeps revert-red after the tiers.

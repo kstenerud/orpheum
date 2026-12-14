@@ -722,7 +722,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D714](working-notes.md#d714--homes-gear-stands-at-the-far-right-and-down-from-a-pages-top-line-lands-in-the-row-under-it) Home's gear stands at the far right, and Down from a page's top line lands in the row under it
 - [D715](working-notes.md#d715--the-installed-client-is-the-loaders-origins-app-with-an-install-button-on-this-device-shown-only-where-it-works) The installed client is the loader's origin's app, with an Install button on This device shown only where it works
 - [D716](working-notes.md#d716--the-layout-parts-take-a-justify-an-align-and-an-element-button-rows-stand-12-px-apart-and-a-check-refuses-a-rule-that-repeats-a-part) The layout parts take a justify, an align and an element, button rows stand 12 px apart, and a check refuses a rule that repeats a part
-- [D717](working-notes.md#d717--check-pr-says-an-untested-file-at-once-starts-revert-red-beside-the-tests-and-records-every-step) check-pr says an untested file at once, starts revert-red beside the tests, and records every step
+- [D717](working-notes.md#d717--check-pr-says-an-untested-file-at-once-starts-revert-red-beside-the-tests-and-records-every-step) check-pr says an untested file at once, starts revert-red beside the tests, and records every step — *revisited by D718*
+- [D718](working-notes.md#d718--revert-red-stays-alone-in-check-pr-d717-2-is-withdrawn) Revert-red stays alone in check-pr: D717 §2 is withdrawn
 
 ## Archived
 

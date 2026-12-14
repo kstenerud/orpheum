@@ -122,6 +122,10 @@ measured: a large passing batch at about 350 to 450 s in place of 520 to 950 s. 
 browser tier's timing tests under load (the shield test failed that way on 2026-12-13); a failure
 there would be the reason to go back.
 
+**Withdrawn (D718, 2026-12-14).** This weighed only the tiers' steadiness. A probe counts any
+failing test as the revert's red, so load from the tiers could pass a file no test covers; revert-red
+stays alone.
+
 ### 2.3 Record every step of every run
 
 `runs.jsonl` should hold each step's time and outcome, failed ones too, so the next look at this
