@@ -39370,5 +39370,13 @@ poster. The owner chose, of three ways (pass it; always stop at it; make it the 
   Up, and goes on from it to the row over", whose second Up is the search's)
 
 **Status:** Decided 2026-12-14. It has code: `rowOfPostersPast` and `inNextRow` in
-`web/apps/web/src/focus-engine.ts`. The owner has not looked yet.
+`web/apps/web/src/focus-engine.ts`. **Walked by the lead on the Fire TV stick, staging, 2026-12-14**
+(Home's rows of 20, 1, 18 and 18): Up from the third row's 6th poster lands in the row of one at the
+first press; Down from its 9th lands on the fourth row's poster under it, once a second fault was
+fixed, a row the browser had not drawn yet under the screen measuring every poster by the row's box
+(`placedAcross`, the commit "fix(web): Down to a row of posters under the screen lands on the
+poster under, not the row's first (D719)"); Up from the fourth row goes back to the third. As §2
+says, Down from the row of one stops at the third row's See all, which stands under its one
+poster, and goes on to the row at the next press. Up or Down into a row focus has been in goes to
+the poster it last had there, as for any container. The owner has not looked yet.
 
