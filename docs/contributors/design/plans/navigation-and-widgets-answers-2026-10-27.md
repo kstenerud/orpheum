@@ -8369,6 +8369,10 @@ comparison, file 3119, Chrome on the Mac). Not started; the cause is not found.
   nothing more; the owner saw the film stuck at 4:56 until a reload.
 - **To find:** whether an init's request on a store with no init yet should start a run at chunk 0
   beside the one at the place, and why the player loaded from the beginning and stopped.
+- **The owner (2026-12-14):** "The lockup might have happened because I didn't reload the page."
+  The log agrees: the page was the one open across the swap, and a reload played. So this is what a
+  watcher's open page does when a deploy changes its store's key under it, not a fault of a fresh
+  start.
 
 ## Next batch: a look at the pixels of a file gone from disk is an error of unknown cause (found 2026-12-14)
 
