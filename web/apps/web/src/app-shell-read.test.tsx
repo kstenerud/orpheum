@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app.tsx";
 import { click, mount, settleUntil } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
-import { atPhoneWidth } from "./test-phone-width.ts";
+import { onTelevision } from "./test-television.ts";
 
 /** What the shell reads as it starts, as GET /me?shell=true and a sign-in carry it (D476). */
 const shell = {
@@ -109,7 +109,7 @@ function serverHeard(
 }
 
 describe("the shell's one read (D476, principles §30)", () => {
-  atPhoneWidth({ vi, beforeEach, afterEach });
+  onTelevision({ vi, beforeEach, afterEach });
   it("is GET /me with what the shell reads as it starts, and the shell asks none of those apart", async () => {
     const { heard, send } = serverHeard("now");
     const mounted = await mount(withServices(<App />, testServices("token", "/", send)));

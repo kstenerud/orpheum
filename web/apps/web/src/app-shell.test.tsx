@@ -14,7 +14,7 @@ import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { buttonNamed, buttonWithText, click, fire, mount, settleUntil } from "./test-dom.tsx";
 import { fakePlace, testServices, withServices } from "./test-services.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
-import { atPhoneWidth } from "./test-phone-width.ts";
+import { onTelevision } from "./test-television.ts";
 
 const ignore = (): void => undefined;
 
@@ -36,7 +36,7 @@ function CanStartProbe(): JSX.Element {
 }
 
 describe("AppShell", () => {
-  atPhoneWidth({ vi, beforeEach, afterEach });
+  onTelevision({ vi, beforeEach, afterEach });
   it("tells its screen whether the person may start Watch Together, as its tray offers it (D440 §6)", () => {
     for (const canHostWatchTogether of [true, false]) {
       const markup = renderToStaticMarkup(

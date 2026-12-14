@@ -12,7 +12,7 @@ import type { Route } from "./router.ts";
 import type { Services } from "./services.ts";
 import { fire, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { fakePlace, type FakePlace, withServices } from "./test-services.tsx";
-import { atPhoneWidth } from "./test-phone-width.ts";
+import { onTelevision } from "./test-television.ts";
 
 /** A Fire TV's Silk, whose remote's Back is a step of the history, never a key. */
 const silk =
@@ -61,8 +61,10 @@ async function shellOn(screen: Route["screen"], services: Services): Promise<Mou
       services,
     ),
   );
-  // The banner's places draw once the libraries' read has answered.
-  await settleUntil(() => mounted.container.querySelector(".app-shell__watching li") !== null);
+  // The banner's places, or the rail's, draw once the libraries' read has answered.
+  await settleUntil(
+    () => mounted.container.querySelector(".app-shell__watching li, .navigation__area a") !== null,
+  );
   return mounted;
 }
 
@@ -107,7 +109,7 @@ afterEach(() => {
 // Back to the banner is a library's page's alone, the one list since Films and Series went (D722).
 describe("Back on a list", () => {
   // The banner is a phone's and a television's: a wider window has the navigation's rail (D722 §1).
-  atPhoneWidth({ vi, beforeEach, afterEach });
+  onTelevision({ vi, beforeEach, afterEach });
   // The owner, 2026-11-21: "Pressing back while on a film list should bring the cursor to the top
   // bar, over whichever item the view belongs to".
   it("focuses the banner's place for the list first, the page staying; Back from there goes back", async () => {
@@ -190,6 +192,9 @@ describe("Back on a list", () => {
   });
 
   it("holds nothing in a computer's history, its browser's Back leaving the list at once", async () => {
+    vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (X11; Linux x86_64)",
+    );
     const place = fakePlace("/");
     const navigation = createNavigation(place, false);
     navigation.go({ screen: "browse", library: 2 });

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * What the navigation's rail and panel do with the page (D722 §1): where focus goes, what a press
- * closes and how much room the rail has. navigation-rail.tsx and navigation-panel.tsx draw; they
- * call these.
+ * What the navigation's rail, tabs and panel do with the page (D722 §1): where focus goes, what a
+ * press closes and how much room the rail has. navigation-rail.tsx, navigation-tabs.tsx and
+ * navigation-panel.tsx draw; they call these.
  */
 
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -52,6 +52,31 @@ export function usePressCloses(
       document.removeEventListener("click", pressed);
     };
   }, [panel, backdrop, closeRef]);
+}
+
+/**
+ * Closes what is open over the content at a press on a link of a phone's bar of tabs (D722 §1): the
+ * bar stays in reach beside the open drawer, and a tab pressed there goes to its place and closes
+ * it. Heard at the document, after the link's route is followed (usePressCloses).
+ */
+export function useLinkPressCloses(bar: RefObject<HTMLElement | null>, close: () => void): void {
+  const closeRef = useLatest(close);
+  useEffect(() => {
+    const pressed = (event: MouseEvent): void => {
+      const { target } = event;
+      if (
+        target instanceof Element &&
+        bar.current?.contains(target) === true &&
+        target.closest("a") !== null
+      ) {
+        closeRef.current();
+      }
+    };
+    document.addEventListener("click", pressed);
+    return () => {
+      document.removeEventListener("click", pressed);
+    };
+  }, [bar, closeRef]);
 }
 
 /**
@@ -109,8 +134,8 @@ export function useFavoritesRoom(areaRef: RefObject<HTMLElement | null>): number
 }
 
 /**
- * Which of the navigation's parts is open over the content: the rail's panel, or the list of the
- * person's libraries beside the rail (D722 §1, §5). One at a time, and the content is inert under
- * either.
+ * Which of the navigation's parts is open over the content: the panel, a phone's drawer, or the
+ * list of the person's libraries, beside the rail or a sheet over a phone's tabs (D722 §1, §5). One
+ * at a time, and the content is inert under either.
  */
 export type NavigationPartOpen = "panel" | "libraries" | undefined;

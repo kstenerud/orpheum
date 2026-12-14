@@ -5884,3 +5884,25 @@ item, and the owner is given only the steps that table says the lead cannot do (
      browser's own menu for a link opened instead.
   6. On the same device, tap a row without holding. Report whether it opens that library.
   (`web/apps/web/src/libraries-list-input.ts`, `web/apps/web/src/libraries-list.tsx`)
+- [ ] **VQ496** — A phone's tabs and drawer (D722 §1) on a real phone: the tests lay the bar out in
+  desktop browsers at a phone's width, and only a phone shows it against the browser's own bars,
+  the home indicator and a turn of the device. On staging, once the build with the tabs is there,
+  on the Pixel 3a in Chrome and then on the iPhone in Safari, signed in as someone who reaches
+  four libraries or more:
+  1. Hold the phone upright and open Home. Report whether a bar of five tabs stands at the bottom
+     (Menu, Home, two libraries, Libraries), whether anything of it is under the browser's bar or
+     the home indicator, and whether the old banner at the top is gone.
+  2. Scroll Home to its end. Report whether the last row is wholly above the bar.
+  3. Tap a library's tab, and scroll. Report whether the alphabet at the right ends above the bar
+     and whether its last letter can be tapped.
+  4. Tap Menu. Report whether a drawer opens from the left and stops at the bar, whether the page
+     beside it is dimmed, and whether the tabs can still be tapped with it open.
+  5. With the drawer open, tap the dimmed page. Report whether the drawer closes and nothing else
+     happens.
+  6. Tap Libraries. Report whether a list opens over the bar with a line "Only in this list" in
+     it; press a row for a second, slide it across the line and lift. Report whether the tabs
+     changed at once.
+  7. Turn the phone on its side. Report whether the bar gives way to a rail at the left, and
+     whether anything is cut off or overlaps.
+  8. Turn it upright again. Report whether the bar is back and the page is where it was.
+  (`web/apps/web/src/navigation-tabs.tsx`, `web/apps/web/src/navigation-tabs.css`)

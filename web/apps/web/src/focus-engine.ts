@@ -295,6 +295,12 @@ export function firstFocusTargetIn(
 export const coversTopAttribute = "data-focus-covers-top";
 
 /**
+ * The attribute that marks an element fixed over the page's bottom, a phone's bar of tabs
+ * (navigation-tabs.tsx): an element focused beneath it is scrolled clear of it (scroll-into-view.ts).
+ */
+export const coversBottomAttribute = "data-focus-covers-bottom";
+
+/**
  * The attribute on a row of posters naming, by its id, the heading over the row: a scroll up to an
  * element in the row goes on until the heading too is clear of the banner (scroll-into-view.ts; the
  * owner, 2026-12-14). PosterRow sets it from its headingId.

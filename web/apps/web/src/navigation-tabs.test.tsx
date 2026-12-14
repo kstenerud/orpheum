@@ -1,0 +1,240 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+import "./i18n.ts";
+
+import type { JSX } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AppShell, type AppShellProps } from "./app-shell.tsx";
+import { ShellReadContext, type ShellBody } from "./shell-read.ts";
+import { click, fire, mount, type Mounted } from "./test-dom.tsx";
+import { atPhoneWidth } from "./test-phone-width.ts";
+import { testServices, withServices } from "./test-services.tsx";
+
+const ignore = (): void => undefined;
+
+/** Three libraries the person reaches: as many as a phone's bar has tabs for. */
+const three = [
+  { id: 1, name: "Films", kind: "film" },
+  { id: 2, name: "Series", kind: "series" },
+  { id: 3, name: "Documentaries", kind: "film" },
+];
+
+/** Four: one more than the bar has tabs for, so two favorites and Libraries stand there. */
+const four = [...three, { id: 4, name: "Concerts", kind: "film" }];
+
+/** A shell in a phone's window at path, reaching libraries, its first read answered. */
+function shellAt(
+  path: string,
+  libraries: readonly object[],
+  props: Partial<AppShellProps> = {},
+): {
+  readonly tree: JSX.Element;
+  readonly services: ReturnType<typeof testServices>;
+} {
+  const services = testServices("token", path);
+  const shell = { libraries } as unknown as ShellBody;
+  const tree = withServices(
+    <ShellReadContext value={{ state: "read", shell }}>
+      <AppShell
+        isAdmin={false}
+        canHostWatchTogether={false}
+        currentScreen="browse"
+        onSignOut={ignore}
+        signedInAs={{ name: "partner", deviceName: undefined }}
+        realm="lakehouse"
+        libraryOrder={{ libraryIds: [2, 1, 3, 4], favoriteCount: 2 }}
+        {...props}
+      >
+        <p>screen</p>
+      </AppShell>
+    </ShellReadContext>,
+    services,
+  );
+  return { tree, services };
+}
+
+/** The bar's tabs as a person reads them across it: each tab's name, a marked one said so. */
+function tabNames(mounted: Mounted): string[] {
+  const tabs = mounted.container.querySelectorAll(".navigation__tabs .navigation__tab");
+  return Array.from(tabs, (tab) => {
+    const isMarked = tab.classList.contains("navigation__tab--current");
+    return `${tab.textContent}${isMarked ? " (here)" : ""}`;
+  });
+}
+
+/** The tab of that name. */
+function tab(mounted: Mounted, name: string): HTMLElement {
+  const tabs = mounted.container.querySelectorAll<HTMLElement>(
+    ".navigation__tabs .navigation__tab",
+  );
+  const found = Array.from(tabs).find((each) => each.textContent === name);
+  if (found === undefined) {
+    throw new Error(`the bar has no ${name} tab`);
+  }
+  return found;
+}
+
+/** Whether the part of the navigation the selector finds is drawn and not hidden. */
+function isShown(mounted: Mounted, selector: string): boolean {
+  return mounted.container.querySelector<HTMLElement>(selector)?.hidden === false;
+}
+
+/** Whether the part of the shell the selector finds is inert. */
+function isInert(mounted: Mounted, selector: string): boolean {
+  return mounted.container.querySelector(selector)?.hasAttribute("inert") === true;
+}
+
+/** Escape, a keyboard's Back, at what has focus. */
+async function pressEscape(): Promise<void> {
+  await fire(
+    document.activeElement,
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+  );
+}
+
+describe("a phone's bar of tabs (D722 §1)", () => {
+  atPhoneWidth({ vi, beforeEach, afterEach });
+
+  it("stands at the bottom in place of the rail: Menu, Home and every library of a person who reaches three, in their order", async () => {
+    const mounted = await mount(shellAt("/browse?library=1", three).tree);
+    expect(mounted.container.querySelector("header")).toBeNull();
+    expect(mounted.container.querySelector(".navigation__rail")).toBeNull();
+    expect(mounted.container.querySelector("nav")?.getAttribute("aria-label")).toBe("Main");
+    expect(tabNames(mounted)).toEqual(["Menu", "Home", "Series", "Films (here)", "Documentaries"]);
+    expect(
+      mounted.container
+        .querySelector('.navigation__tabs a[aria-current="page"]')
+        ?.getAttribute("href"),
+    ).toBe("/browse?library=1");
+    mounted.unmount();
+  });
+
+  it("gives a person who reaches more than three their first two favorites and Libraries, marked in a library that is no tab", async () => {
+    const atFavorite = await mount(shellAt("/browse?library=2", four).tree);
+    expect(tabNames(atFavorite)).toEqual(["Menu", "Home", "Series (here)", "Films", "Libraries"]);
+    atFavorite.unmount();
+    const atAnother = await mount(shellAt("/browse?library=4", four).tree);
+    expect(tabNames(atAnother)).toEqual(["Menu", "Home", "Series", "Films", "Libraries (here)"]);
+    atAnother.unmount();
+  });
+
+  it("is told to the focus engine as what covers the page's bottom, so nothing stays focused under it", async () => {
+    const mounted = await mount(shellAt("/browse?library=1", three).tree);
+    const bar = mounted.container.querySelector(".navigation__tabs");
+    expect(bar?.hasAttribute("data-focus-covers-bottom")).toBe(true);
+    expect(mounted.container.querySelector(".app-shell--tabs")).not.toBeNull();
+    mounted.unmount();
+  });
+
+  it("is not drawn on the Play page, which is the film's alone", async () => {
+    const mounted = await mount(
+      shellAt("/browse?library=1", three, { currentScreen: "play" }).tree,
+    );
+    expect(mounted.container.querySelector("nav")).toBeNull();
+    mounted.unmount();
+  });
+});
+
+describe("a phone's drawer (D722 §1)", () => {
+  atPhoneWidth({ vi, beforeEach, afterEach });
+
+  it("opens at the Menu tab, marked while it is open, focus in it, the page inert and the bar still in reach, and closes at the tab again", async () => {
+    const mounted = await mount(shellAt("/browse?library=1", three).tree);
+    expect(isShown(mounted, ".navigation__panel")).toBe(false);
+    expect(isShown(mounted, ".navigation__drawer-signs")).toBe(false);
+    const menu = tab(mounted, "Menu");
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    await click(menu);
+    expect(isShown(mounted, ".navigation__panel")).toBe(true);
+    expect(isShown(mounted, ".navigation__drawer-signs")).toBe(true);
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+    expect(tabNames(mounted)[0]).toBe("Menu (here)");
+    expect(
+      mounted.container.querySelector(".navigation__panel")?.contains(document.activeElement),
+    ).toBe(true);
+    expect([isInert(mounted, "main"), isInert(mounted, ".navigation__tabs")]).toEqual([
+      true,
+      false,
+    ]);
+    await click(menu);
+    expect(isShown(mounted, ".navigation__panel")).toBe(false);
+    expect(isShown(mounted, ".navigation__drawer-signs")).toBe(false);
+    expect(isInert(mounted, "main")).toBe(false);
+    expect(document.activeElement).toBe(menu);
+    mounted.unmount();
+  });
+
+  it("closes as a tab takes the person to its place, and at Back on the bar", async () => {
+    const { tree, services } = shellAt("/browse?library=1", three);
+    const mounted = await mount(tree);
+    await click(tab(mounted, "Menu"));
+    await click(tab(mounted, "Documentaries"));
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 3 });
+    expect(isShown(mounted, ".navigation__panel")).toBe(false);
+    await click(tab(mounted, "Menu"));
+    tab(mounted, "Home").focus();
+    await pressEscape();
+    expect(isShown(mounted, ".navigation__panel")).toBe(false);
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 3 });
+    mounted.unmount();
+  });
+
+  it("opens the list of libraries from its Libraries row where every library is a tab: the drawer closed, focus in the list, and back on Menu as the list closes", async () => {
+    const mounted = await mount(shellAt("/browse?library=1", three).tree);
+    const menu = tab(mounted, "Menu");
+    await click(menu);
+    const row = mounted.container.querySelector<HTMLElement>(
+      ".navigation__panel [data-opens-libraries-list]",
+    );
+    expect(row?.textContent).toBe("Libraries");
+    // The drawer says the libraries once, as its row: no heading with them under it.
+    expect(mounted.container.querySelector(".navigation__panel .navigation__section")).toBeNull();
+    await click(row);
+    expect([
+      isShown(mounted, ".navigation__panel"),
+      isShown(mounted, ".libraries-list"),
+      isInert(mounted, "main"),
+    ]).toEqual([false, true, true]);
+    expect(
+      mounted.container.querySelector(".libraries-list")?.contains(document.activeElement),
+    ).toBe(true);
+    await pressEscape();
+    expect(isShown(mounted, ".libraries-list")).toBe(false);
+    expect(document.activeElement).toBe(menu);
+    mounted.unmount();
+  });
+});
+
+describe("a phone's list of libraries (D722 §5)", () => {
+  atPhoneWidth({ vi, beforeEach, afterEach });
+
+  it("opens at the Libraries tab and closes at it again, and gives way to the drawer at Menu", async () => {
+    const mounted = await mount(shellAt("/browse?library=2", four).tree);
+    const libraries = tab(mounted, "Libraries");
+    expect(libraries.getAttribute("aria-expanded")).toBe("false");
+    await click(libraries);
+    expect(isShown(mounted, ".libraries-list")).toBe(true);
+    expect(libraries.getAttribute("aria-expanded")).toBe("true");
+    await click(libraries);
+    expect(isShown(mounted, ".libraries-list")).toBe(false);
+    await click(libraries);
+    await click(tab(mounted, "Menu"));
+    expect([isShown(mounted, ".libraries-list"), isShown(mounted, ".navigation__panel")]).toEqual([
+      false,
+      true,
+    ]);
+    mounted.unmount();
+  });
+
+  it("goes to the library chosen in it, and closes", async () => {
+    const { tree, services } = shellAt("/browse?library=2", four);
+    const mounted = await mount(tree);
+    await click(tab(mounted, "Libraries"));
+    await click(mounted.container.querySelector('.libraries-list a[href="/browse?library=4"]'));
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 4 });
+    expect(isShown(mounted, ".libraries-list")).toBe(false);
+    mounted.unmount();
+  });
+});

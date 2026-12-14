@@ -33,6 +33,13 @@ export const dragStartsPastPx = 6;
 /** The attribute a row carries: its library's id. */
 export const libraryRowAttribute = "data-library-id";
 
+/**
+ * The attribute of a control that opens the list from outside its opener's place, a phone's
+ * drawer's Libraries row (navigation-panel.tsx): the press that opens the list there is no press
+ * outside it.
+ */
+export const opensLibrariesListAttribute = "data-opens-libraries-list";
+
 /** The class of a row's link, which a pointer presses to move the row. */
 const linkClass = "libraries-list__link";
 
@@ -347,10 +354,20 @@ function useListKeys(
 }
 
 /**
+ * Whether focus stands on a control outside list: what closed the list then took it, a phone's
+ * drawer opened in its place (navigation-tabs.tsx), and it is not taken back to the list's opener.
+ */
+function isFocusTakenElsewhere(list: HTMLElement | null): boolean {
+  const focused = document.activeElement;
+  return focused !== null && focused !== document.body && list?.contains(focused) !== true;
+}
+
+/**
  * Closes the list at a press outside it and its opener, and at a press on a link in it, heard at
  * the document after what the press does, so the link's route is followed first
  * (navigation-behaviour.ts's usePressCloses, for the same reason). Focus goes to the row of the
- * library the person is in, else the first, as the list opens, and back to its opener as it closes.
+ * library the person is in, else the first, as the list opens, and back to its opener as it closes
+ * unless what closed it took focus.
  */
 function useListOpening(parts: LibrariesListParts, isOpen: boolean, close: () => void): void {
   const closeRef = useLatest(close);
@@ -361,7 +378,11 @@ function useListOpening(parts: LibrariesListParts, isOpen: boolean, close: () =>
     }
     const pressed = (event: MouseEvent): void => {
       const { target } = event;
-      if (!(target instanceof Element) || opener.current?.contains(target) === true) {
+      if (
+        !(target instanceof Element) ||
+        opener.current?.contains(target) === true ||
+        target.closest(`[${opensLibrariesListAttribute}]`) !== null
+      ) {
         return;
       }
       const isInList = list.current?.contains(target) === true;
@@ -383,7 +404,11 @@ function useListOpening(parts: LibrariesListParts, isOpen: boolean, close: () =>
     const first =
       list.current?.querySelector<HTMLElement>(`.${linkClass}[aria-current="page"]`) ??
       list.current?.querySelector<HTMLElement>(`.${linkClass}`);
-    focusWithTheBrowsersRing(isOpen ? (first ?? null) : opener.current, { preventScroll: !isOpen });
+    if (isOpen) {
+      focusWithTheBrowsersRing(first ?? null);
+    } else if (!isFocusTakenElsewhere(list.current)) {
+      focusWithTheBrowsersRing(opener.current, { preventScroll: true });
+    }
   }, [isOpen, list, opener]);
 }
 

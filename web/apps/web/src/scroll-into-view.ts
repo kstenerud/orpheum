@@ -2,11 +2,11 @@
 
 /**
  * Scrolling the element focus moved to into view (focus-navigation.ts): no further than it must be,
- * clear of the banner over the page's top and of the window's bottom edge, a row moved up to with its
- * heading, and to the page's top where it shows there.
+ * clear of the banner over the page's top and of the window's bottom edge, or of a phone's bar of
+ * tabs over it, a row moved up to with its heading, and to the page's top where it shows there.
  */
 
-import { coversTopAttribute, rowHeadingAttribute } from "./focus-engine.ts";
+import { coversBottomAttribute, coversTopAttribute, rowHeadingAttribute } from "./focus-engine.ts";
 
 /**
  * The room kept between a focused element and the banner over it, or the window's bottom edge under
@@ -24,6 +24,16 @@ export function clearOfTheBannerPx(
   cover: Element | null = document.querySelector(`[${coversTopAttribute}]`),
 ): number {
   return (cover?.getBoundingClientRect().bottom ?? 0) + roomAroundFocusPx;
+}
+
+/**
+ * How far down the window the page shows, in CSS pixels: to the top of what is fixed over the
+ * page's bottom (coversBottomAttribute, a phone's bar of tabs), else to the window's bottom edge.
+ */
+function shownToThePx(): number {
+  const height = document.documentElement.clientHeight;
+  const cover = document.querySelector(`[${coversBottomAttribute}]`);
+  return cover === null ? height : Math.min(height, cover.getBoundingClientRect().top);
 }
 
 /**
@@ -52,7 +62,7 @@ function withItsRowsHeading(element: HTMLElement, isMovedTo: boolean): void {
     return;
   }
   const short = clearOfTheBannerPx() - heading.getBoundingClientRect().top;
-  const shownTo = document.documentElement.clientHeight - roomAroundFocusPx;
+  const shownTo = shownToThePx() - roomAroundFocusPx;
   const room = shownTo - element.getBoundingClientRect().bottom;
   const by = Math.min(short, room);
   if (by > 0) {
@@ -150,7 +160,7 @@ function skippedItemAround(element: Element): Element | undefined {
  * picker closed, moved the whole page up for a frame as the cast began (the owner, 2026-11-28).
  */
 function fillsTheViewAlready(box: DOMRect): boolean {
-  const height = document.documentElement.clientHeight;
+  const height = shownToThePx();
   const hiddenBy = clearOfTheBannerPx();
   return (
     box.height > height - hiddenBy && box.top >= hiddenBy && box.top <= (hiddenBy + height) / 2
@@ -161,15 +171,16 @@ function fillsTheViewAlready(box: DOMRect): boolean {
  * Scrolls element into view no further than it must be, and clear of a banner (scrollClear).
  * Where focus was moved to it (isMovedTo), as by an arrow or given back to a dialog's opener (the
  * owner, 2026-11-18), and it was not already in view whole, its
- * focus ring is brought whole above the window's bottom edge too: the ring is drawn outside the
+ * focus ring is brought whole above the window's bottom edge too, or above a phone's bar of tabs
+ * (D722 §1), which no control is left focused under: the ring is drawn outside the
  * element's box, which "nearest" alone brings only to the edge, so moving down the ring's bottom was
  * off the screen (the owner, Firefox and a Fire TV, 2026-11-17).
  */
 function scrollNoFurtherThanItMust(element: HTMLElement, isMovedTo: boolean): void {
-  const height = document.documentElement.clientHeight;
+  const height = shownToThePx();
   const wasBelow = element.getBoundingClientRect().bottom > height;
   element.scrollIntoView({ block: "nearest", inline: "nearest" });
-  if (element.closest("dialog[open]") !== null) {
+  if (element.closest(`dialog[open], [${coversBottomAttribute}]`) !== null) {
     return;
   }
   const cover = document.querySelector(`[${coversTopAttribute}]`);
@@ -178,7 +189,13 @@ function scrollNoFurtherThanItMust(element: HTMLElement, isMovedTo: boolean): vo
   }
   const bottom = element.getBoundingClientRect().bottom;
   const shownTo = height - roomAroundFocusPx;
-  if (isMovedTo && wasBelow && bottom > shownTo && bottom <= height) {
+  // Under a bar of tabs "nearest" brings it only to the window's edge, the bar still over it.
+  if (
+    isMovedTo &&
+    wasBelow &&
+    bottom > shownTo &&
+    bottom <= document.documentElement.clientHeight
+  ) {
     window.scrollBy({ top: bottom - shownTo });
   }
   if (cover === null) {
@@ -198,7 +215,7 @@ function scrollNoFurtherThanItMust(element: HTMLElement, isMovedTo: boolean): vo
  * for element stays where it is: one come back to keeps its window (D637).
  */
 function toThePagesTopWhereItShowsThere(element: HTMLElement): void {
-  const shownTo = document.documentElement.clientHeight - roomAroundFocusPx;
+  const shownTo = shownToThePx() - roomAroundFocusPx;
   if (element.getBoundingClientRect().bottom + window.scrollY <= shownTo) {
     window.scrollTo({ top: 0 });
   }

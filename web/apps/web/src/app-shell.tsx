@@ -27,8 +27,9 @@ import {
   useLibrariesReached,
 } from "./libraries-reached.ts";
 import type { NavigationPartOpen } from "./navigation-behaviour.ts";
-import { navigationForm, type LibraryOrder } from "./navigation-places.ts";
+import { navigationForm, shellClassOf, type LibraryOrder } from "./navigation-places.ts";
 import { NavigationRail } from "./navigation-rail.tsx";
+import { NavigationTabs } from "./navigation-tabs.tsx";
 import { PageHasTopBarContext } from "./page-top-bar.ts";
 import { NoticeNote } from "./notice-note.tsx";
 import { usePhoneWidth } from "./phone-width.ts";
@@ -223,17 +224,16 @@ export interface AppShellProps {
 
 /**
  * The frame every screen renders in: the navigation, and one main landmark holding the screen. The
- * navigation's form follows the window's width and the device (D722 §1): a window at least 600 px
- * wide that is no television's has the rail at its left (RailFrame); a phone's and a television's
- * keep the banner (BannerFrame) until each has its own form. The server refuses a destination to
- * anyone it is not for, whatever the navigation shows.
+ * navigation's form follows the window's width and the device (D722 §1): a rail at the left of a
+ * window at least 600 px wide and tabs at a phone's bottom (RailFrame); a television's keeps the
+ * banner (BannerFrame). The server refuses a place to whoever it is not for, whatever shows here.
  */
 export function AppShell(props: AppShellProps): JSX.Element {
   const form = navigationForm({ isTelevision: isOnTelevision(), isPhoneWidth: usePhoneWidth() });
   return (
     <UpdateProvider isAdmin={props.isAdmin}>
       <SharesLibrariesReached>
-        {form === "rail" ? <RailFrame {...props} /> : <BannerFrame {...props} />}
+        {form === "television" ? <BannerFrame {...props} /> : <RailFrame {...props} form={form} />}
       </SharesLibrariesReached>
     </UpdateProvider>
   );
@@ -263,23 +263,24 @@ function placesOf(shell: AppShellProps): {
 }
 
 /**
- * The frame with the rail (navigation-rail.tsx, D722 §1): the rail at the left, the screen beside
- * it, no bar over it. While the rail's panel or the list of libraries is open the screen is inert
- * under it, so a key and a press stay in what is open. A Play page has neither (D722 §12).
+ * The frame with the rail (navigation-rail.tsx) or a phone's tabs (navigation-tabs.tsx, D722 §1):
+ * the screen beside or over it, no bar over it. While the panel or the list of libraries is open
+ * the screen is inert under it, so a key and a press stay in what is open. No Play page has either.
  * Manage's places and the pages for development stand under the rail's Manage for whoever has it,
  * an admin or one away from home, who is told there where they administer.
  */
-function RailFrame(props: AppShellProps): JSX.Element {
+function RailFrame(props: AppShellProps & { readonly form: "rail" | "tabs" }): JSX.Element {
   const [partOpen, setPartOpen] = useState<NavigationPartOpen>(undefined);
   const own = useOwnDialogs(props.onSignOut);
   useNoBannerHeight();
   const { links } = placesOf(props);
   const hasRail = props.currentScreen !== "play";
+  const Navigation = props.form === "rail" ? NavigationRail : NavigationTabs;
   const hasManage = props.isAdmin || props.administersFromHomeAt !== undefined;
   return (
-    <div className={hasRail ? "app-shell app-shell--rail" : "app-shell"}>
+    <div className={hasRail ? shellClassOf[props.form] : "app-shell"}>
       {hasRail ? (
-        <NavigationRail
+        <Navigation
           isAdmin={props.isAdmin}
           canHostWatchTogether={props.canHostWatchTogether}
           libraryOrder={props.libraryOrder}
@@ -308,8 +309,8 @@ function RailFrame(props: AppShellProps): JSX.Element {
 }
 
 /**
- * The frame with the banner, a phone's and a television's until each has its own form (D722 §1):
- * the product's name and the menu over the screen. The places for watching are always in view;
+ * The frame with the banner, a television's until it has its own form (D722 §1): the product's
+ * name and the menu over the screen. The places for watching are always in view;
  * everything else is in one menu behind a menu icon at the banner's end (the owner, 2026-10-11:
  * "consolidate all the extra functionality into a single pull-down menu on the right"): who is
  * signed in, the admin's destinations under Manage, shown to an admin only, the person's own

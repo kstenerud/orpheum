@@ -9,12 +9,12 @@ import { AppShell } from "./app-shell.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { click, mount } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { atPhoneWidth } from "./test-phone-width.ts";
+import { onTelevision } from "./test-television.ts";
 
 const ignore = (): void => undefined;
 
 describe("the menu's places", () => {
-  atPhoneWidth({ vi, beforeEach, afterEach });
+  onTelevision({ vi, beforeEach, afterEach });
   it("marks an admin's place in the menu while something on its page needs them, the warning icon at its end, its name saying so, no number (D538 §12)", async () => {
     const shell = {
       needsAttention: {

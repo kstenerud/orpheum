@@ -8462,3 +8462,19 @@ shows its choice for good and each later press starts from it. To do first: repr
 desktop browser as the receiver, then on the TCL; the test is of the remote's hook with a
 receiver that says nothing after a level set while muted. It does not stop a film being watched,
 so it is filed, not started (the batching rule).
+
+## Next batch: a signed-out page asks for one poster every 30 seconds (found 2026-12-14)
+
+Found in staging's core log while reading a cast's lines: from the deploy of 18:01 UTC on
+2026-12-14 until at least 19:34, one client asked for the same poster
+(`GET /api/v1/bytes/art/…/portrait-s.webp`) about every 30 seconds and was answered 401 each time,
+186 times in the log read. No account's connection was open from that client over that time, so
+the page is signed out, or its session ended under it, and something on it keeps asking.
+
+Not diagnosed. Where to look: what of the client asks again on a timer or at a failed load (a
+poster's retry, the screen-saver's or a waiting receiver's art, the service worker), and whether
+a 401 for art should end the asking and take the page to sign in, as a 401 for the API does. To
+do first: find the page (the log's device and agent for those lines, and whether it is the
+television's left-over tab of the cast that ended 18:36 `why=receiverGone`), then reproduce it by
+ending a session under an open page. It costs a request every 30 seconds and stops nobody
+watching, so it is filed, not started (the batching rule).

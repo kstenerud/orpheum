@@ -135,7 +135,7 @@ beforeEach(() => {
 });
 
 describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", () => {
-  // The banner is a phone's and a television's: a wider window has the navigation's rail (D722 §1).
+  // A phone, whose shell has the tabs: the session is the same in the shell of any form (D722 §1).
   atPhoneWidth({ vi, beforeEach, afterEach });
   it("waits on their page, in the shell, while the group plays nothing, no dialog opened, and moves to the Play page of the film the host starts (VQ193)", async () => {
     const { services, sockets } = signedInGuest("/together");
@@ -151,7 +151,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     await sockets.session.say(welcome);
     expect(services.navigation.route()).toEqual({ screen: "together" });
     expect(container.textContent).toContain("Waiting for the host to start a film.");
-    expect(container.querySelector("header nav")).not.toBeNull();
+    expect(container.querySelector("nav.navigation")).not.toBeNull();
     expect(container.querySelectorAll("main")).toHaveLength(1);
     expect(container.querySelector("dialog")).toBeNull();
     expect(currentTrayDialog()).toBeUndefined();
@@ -296,7 +296,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     await settleUntil(() => services.navigation.route().screen === "home");
     expect(currentNotice()?.text).toBe("The host ended the Watch Together session.");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
-    expect(container.querySelector("header nav")).not.toBeNull();
+    expect(container.querySelector("nav.navigation")).not.toBeNull();
     expect(container.querySelectorAll("main")).toHaveLength(1);
     expect(container.querySelector(".together-viewer")).toBeNull();
     expect(container.querySelector("video")).toBeNull();
@@ -314,7 +314,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     expect(currentNotice()?.text).toBe("The Watch Together session is over.");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
     expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /playback");
-    expect(mounted.container.querySelector("header nav")).not.toBeNull();
+    expect(mounted.container.querySelector("nav.navigation")).not.toBeNull();
     expect(mounted.container.querySelector("video")).toBeNull();
     mounted.unmount();
   });

@@ -73,8 +73,7 @@ describe("the Play page in full screen, as Next or Previous plays another file",
 
   it("asks full screen of what the next file's Play page keeps, the page, not the stage that goes", async () => {
     const asked = recordFullScreenAsks();
-    // A window narrower than the rail's 600 px, as that phone's: the navigation is the banner there
-    // (D722 §1); a Play page beside the rail has no bar to flash.
+    // A window narrower than the rail's 600 px, as that phone's.
     await page.viewport(599, 800);
     const services = walkServices(filmToPlay, "/play/1030");
     walking = await mountApp(services);
@@ -121,10 +120,10 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     expect(asked[0]).toBe(document.documentElement);
   });
 
-  it("keeps the shell's banner hidden as the next file's Play page waits for its playback", async () => {
+  it("draws none of the shell's navigation as the next file's Play page waits for its playback", async () => {
     // The owner, 2026-11-14, VQ267 on the Android phone: "whenever it switches to the next or
-    // previous video I see a brief flash of the orpheum top bar". The page full screen, granted:
-    // out of it the top bar shows (D555 §9).
+    // previous video I see a brief flash of the orpheum top bar". That bar is a phone's tabs now
+    // (D722 §1), which no Play page draws (D722 §12): nor may the page between two.
     let fullScreen: Element | null = null;
     vi.spyOn(Document.prototype, "fullscreenElement", "get").mockImplementation(() => fullScreen);
     const grant = (asked: Element): Promise<void> => {
@@ -135,8 +134,7 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     vi.spyOn(Element.prototype, "requestFullscreen").mockImplementation(function (this: Element) {
       return grant(this);
     });
-    // A window narrower than the rail's 600 px, as that phone's: the navigation is the banner there
-    // (D722 §1); a Play page beside the rail has no bar to flash.
+    // A window narrower than the rail's 600 px, as that phone's.
     await page.viewport(599, 800);
     const services = walkServices(filmToPlay, "/play/1030");
     walking = await mountApp(services);
@@ -144,23 +142,23 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     expect(document.querySelector("video")?.error?.code).toBeDefined();
     const stage = document.querySelector(".film-player__stage");
     toggleFullScreen(stage, document);
-    const banner = document.querySelector(".app-shell__banner");
-    expect(banner).not.toBeNull();
-    const isBannerShown = (): boolean =>
-      banner !== null && getComputedStyle(banner).visibility !== "hidden";
-    expect(isBannerShown()).toBe(false);
-    // At each change of what fills the window, whether the banner showed.
-    const bannerShown: boolean[] = [];
+    const isNavigationShown = (): boolean =>
+      [...document.querySelectorAll(".navigation, .app-shell__banner")].some(
+        (part) => getComputedStyle(part).visibility !== "hidden",
+      );
+    expect(isNavigationShown()).toBe(false);
+    // At each change of what fills the window, whether any of it showed.
+    const navigationShown: boolean[] = [];
     stopFollowing = followFillsWindow(() => {
-      bannerShown.push(isBannerShown());
+      navigationShown.push(isNavigationShown());
     });
     services.navigation.replace({ screen: "play", fileId: 1040, start: resumes });
     await expect.poll(() => stage?.isConnected).toBe(false);
     await expect.poll(() => walking?.isVideoFailureHeard()).toBe(true);
     expect(document.querySelector("video")?.error?.code).toBeDefined();
     await expect.poll(() => document.querySelectorAll(".film-player__stage").length).toBe(1);
-    expect(bannerShown.length).toBeGreaterThan(0);
-    expect(bannerShown).not.toContain(true);
-    expect(isBannerShown()).toBe(false);
+    expect(navigationShown.length).toBeGreaterThan(0);
+    expect(navigationShown).not.toContain(true);
+    expect(isNavigationShown()).toBe(false);
   });
 });

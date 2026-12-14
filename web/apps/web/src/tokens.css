@@ -182,6 +182,10 @@
      rail's is also what the content stands clear of, and magnification.ts takes off a row's room. */
   --navigation-rail-width: 4.75rem;
   --navigation-panel-width: 17.5rem;
+  /* A phone's bar of tabs and its drawer (navigation-tabs.css, D722 §1): 72 px, over the room the
+     phone keeps at its bottom edge, and 300 px. */
+  --navigation-tabs-height: 4.5rem;
+  --navigation-drawer-width: 18.75rem;
   --popover-narrowest: 16rem;
   --popover-widest: 24rem;
 

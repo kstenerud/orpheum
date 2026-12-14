@@ -382,6 +382,20 @@
   padding-inline-start: var(--navigation-rail-width);
 }
 
+/* Over a phone's bar of tabs (navigation-tabs.css, D722 §1), the screen ends clear of it: the bar's
+   height and the room the phone keeps at its bottom edge, which the alphabet rail (browse.css), the
+   drawer and the sheet keep clear of too. */
+.app-shell--tabs {
+  --navigation-bottom-room: calc(var(--navigation-tabs-height) + env(safe-area-inset-bottom, 0px));
+
+  padding-block-end: var(--navigation-bottom-room);
+}
+
+/* A control the browser itself scrolls to, as at Tab, stops above the bar too. */
+:root:has(.app-shell--tabs) {
+  scroll-padding-block-end: calc(var(--navigation-tabs-height) + env(safe-area-inset-bottom, 0px));
+}
+
 /* The menu's note to an admin away from home (D297 §6), in the status blue (D280). */
 .app-shell__note {
   display: flex;

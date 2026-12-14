@@ -434,15 +434,19 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // by a pointer, a finger, the keys and its menu (libraries-list.tsx, libraries-list-input.ts,
 // library-move.ts, library-order-moving.ts; D722 §5), meant: it is the shell's own, opened at a
 // press with nothing to wait for, and pulls in no dependency.
+// And 2026-12-14 a fourth time, the entry 295 to 297 kB, every other page 361 to 362 kB and the page
+// that plays 692 to 694 kB: a phone's bar of tabs and its drawer (navigation-tabs.tsx and its
+// styles; D722 §1), meant: a form of the shell's navigation, drawn with the page's first paint, and
+// it pulls in no dependency.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 295,
+  "apps/web/src/client-main.tsx": 297,
   /** Every other page that plays nothing. */
-  other: 361,
+  other: 362,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 692,
+  playing: 694,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

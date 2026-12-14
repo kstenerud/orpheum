@@ -14,7 +14,7 @@ import wordmarkFile from "./assets/orpheum-logo.svg?raw";
 import { AppShell } from "./app-shell.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";
 import { mount } from "./test-dom.tsx";
-import { atPhoneWidth } from "./test-phone-width.ts";
+import { onTelevision } from "./test-television.ts";
 import { withServices } from "./test-services.tsx";
 
 /** The width and height an SVG file's viewBox gives it. */
@@ -71,7 +71,7 @@ describe("the shell's wordmark, drawn its shape before its file arrives", () => 
   });
 
   describe("in a phone's window, which keeps the banner (D722 §1)", () => {
-    atPhoneWidth({ vi, beforeEach, afterEach });
+    onTelevision({ vi, beforeEach, afterEach });
 
     it("gives the banner's wordmark its viewBox's size", async () => {
       const mounted = await mount(shell);

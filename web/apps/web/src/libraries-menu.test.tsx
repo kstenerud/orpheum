@@ -19,7 +19,7 @@ import { FilmsIcon, LibrariesIcon, OtherVideosIcon, SeriesIcon } from "./icons.t
 import type { Services } from "./services.ts";
 import { click, fire, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { atPhoneWidth } from "./test-phone-width.ts";
+import { onTelevision } from "./test-television.ts";
 
 const ignore = (): void => undefined;
 
@@ -57,7 +57,7 @@ const librariesButton = '.app-shell__watching [role="button"][aria-label="Librar
 
 describe("the banner's Libraries", () => {
   // The banner is a phone's and a television's: a wider window has the navigation's rail (D722 §1).
-  atPhoneWidth({ vi, beforeEach, afterEach });
+  onTelevision({ vi, beforeEach, afterEach });
   it("opens a menu of the person's libraries by name, the one shown marked, each its page", async () => {
     const { mounted, services } = await shellOverLibraries(
       [reached(2, "Zoo"), reached(1, "Alpha")],

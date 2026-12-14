@@ -11,7 +11,7 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { AppShell } from "./app-shell.tsx";
@@ -20,6 +20,7 @@ import { HouseholdList } from "./loader-at-loader-origin.tsx";
 import { RealmSignIn } from "./realm-sign-in.tsx";
 import { mount } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { onTelevisionNow } from "./test-television.ts";
 
 const ignore = (): void => undefined;
 
@@ -76,6 +77,8 @@ describe("the realm's pages, laid out by a real browser", () => {
   });
 
   it("keeps the realm in the banner on one line, however narrow the banner (D297 §5)", async () => {
+    // A television's page, where the navigation is still the banner (D722 §1).
+    const television = onTelevisionNow(vi);
     const mounted = await mount(
       withServices(
         <AppShell
@@ -93,6 +96,7 @@ describe("the realm's pages, laid out by a real browser", () => {
     const realm = mounted.container.querySelector(".app-shell__realm");
     expect(realm === null ? "" : getComputedStyle(realm).whiteSpace).toBe("nowrap");
     mounted.unmount();
+    television.mockRestore();
   });
 
   it("lists each household with a small Forget at its row's end, level with its name (the owner, 2026-10-17)", async () => {

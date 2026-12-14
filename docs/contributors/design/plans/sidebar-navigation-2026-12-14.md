@@ -300,6 +300,24 @@ every control is. 9 to 21: as recommended.
     the finger, and the remote's walk is slice 8's;
   - the list's code is in every page's first load, 3 to 4 kB gzipped, so it opens with nothing to
     wait for (`home-imports.test.ts`'s ceilings raised with that reason).
+- **Slice 6 is built** (2026-12-14): on main, not released. A window narrower than 600 px that is
+  no television's has a bar of tabs at the bottom in the banner's place: Menu, Home, and every
+  library of a person who reaches three or fewer, else their first two favorites and Libraries,
+  the place the person is at marked. Menu opens the panel as a drawer that stops at the bar, and
+  closes it; the bar stays in reach beside the open drawer, the content alone dimmed and inert. A
+  tab goes to its place and closes what is open. Libraries opens the list of libraries as a sheet
+  over the bar. The page ends above the bar, the alphabet rail is shorter by it, and Up and Down
+  leave nothing focused under it. VQ496 walks it on the Pixel 3a and the iPhone, turned both ways.
+  **Built where the handoff is silent, or to stand until a later slice, for the owner to change at
+  a look:**
+  - the Cast and Watch Together signs, and an admin's warning, stand over the open drawer's head
+    and nowhere else on a phone, until slice 9's bar for what plays elsewhere takes them; a press
+    on a sign opens its dialog and leaves the drawer open;
+  - where every library is a tab the bar has no Libraries, so the drawer has a Libraries row that
+    opens the sheet, which is where a person with two or three libraries moves them; the rail's
+    panel keeps Libraries as a heading, as slice 5 left it;
+  - the Menu tab is marked while the drawer is open, beside the mark of the place the person is at;
+  - a phone on its side is 600 px wide or more, so it has the rail, as a tablet does.
 - **Agreed by the owner, in slice 1:** a title page's genre link goes to the library the person
   came through, else the title's first; Up with no trail goes to the Libraries page; a library of a
   kind with no icon of its own shows the general Libraries icon.

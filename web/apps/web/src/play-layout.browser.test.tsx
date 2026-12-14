@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The one Play page laid out by a real browser (D555 §8–9): the page's top bar shows while the page
- * is not full screen, the film in the page under it, and the stage fills the window only in full
+ * The one Play page laid out by a real browser (D555 §8–9): the page is the film's alone, none of
+ * the shell's navigation drawn with it (D722 §12), and the stage fills the window only in full
  * screen; a device held upright has its controls under the picture, never hidden, and one on its
  * side, or a computer, the overlay.
  */
@@ -116,28 +116,21 @@ function boxOf(part: string): DOMRect {
   return element.getBoundingClientRect();
 }
 
-/** Whether the shell's top bar shows. */
-function isTopBarShown(): boolean {
-  const banner = document.querySelector(".app-shell__banner");
-  return (
-    banner !== null &&
-    getComputedStyle(banner).visibility !== "hidden" &&
-    banner.getBoundingClientRect().height > 0
-  );
+/** Whether the shell draws any navigation with the page: a rail, a bar of tabs or a banner. */
+function hasNavigation(): boolean {
+  return document.querySelector(".navigation, .app-shell__banner") !== null;
 }
 
 /**
- * A computer's window narrower than the rail's 600 px, whose navigation is still the banner (D722
- * §1), so its Play page has the top bar.
+ * A computer's window narrower than the rail's 600 px, whose navigation is a phone's bar of tabs
+ * (D722 §1): its Play page has no bar either (D722 §12).
  */
 const narrowWindow = [599, 800] as const;
 
-describe("the Play page's top bar and full screen (D555 §9)", () => {
+describe("the Play page without the shell's navigation, and full screen (D555 §9, D722 §12)", () => {
   it("draws neither rail nor bar beside the film where the navigation is the rail, in the page as in full screen (D722 §12)", async () => {
     grantsFullScreen();
     const stage = await playPageAt(1280, 800);
-    const hasNavigation = (): boolean =>
-      document.querySelector(".navigation, .app-shell__banner") !== null;
     expect(hasNavigation()).toBe(false);
     expect(stage.classList.contains(fillsWindowClass)).toBe(false);
     toggleFullScreen(stage, document);
@@ -146,25 +139,22 @@ describe("the Play page's top bar and full screen (D555 §9)", () => {
     expect(stage.getBoundingClientRect().height).toBe(window.innerHeight);
   });
 
-  it("shows the top bar over the film in the page, and fills the window only in full screen", async () => {
+  it("draws no bar of tabs under the film where the navigation is the tabs, and fills the window only in full screen", async () => {
     const fullScreen = grantsFullScreen();
     const stage = await playPageAt(...narrowWindow);
     expect(stage.classList.contains(fillsWindowClass)).toBe(false);
-    expect(isTopBarShown()).toBe(true);
-    const bar = document.querySelector(".app-shell__banner")?.getBoundingClientRect();
-    expect(stage.getBoundingClientRect().top).toBeGreaterThanOrEqual(bar?.bottom ?? 0);
+    expect(hasNavigation()).toBe(false);
     // A computer's controls are the overlay, in the page too (D555 §8).
     expect(stage.querySelector(".player-overlay")).not.toBeNull();
     expect(document.querySelector(".page-controls")).toBeNull();
     toggleFullScreen(stage, document);
     await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(true);
     expect(fullScreen()).toBe(document.documentElement);
-    expect(isTopBarShown()).toBe(false);
+    expect(hasNavigation()).toBe(false);
     expect(stage.getBoundingClientRect().height).toBe(window.innerHeight);
     toggleFullScreen(stage, document);
     await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(false);
     expect(fullScreen()).toBeNull();
-    expect(isTopBarShown()).toBe(true);
   });
 
   it("goes back into the page as the browser leaves full screen unasked (Escape)", async () => {
@@ -174,7 +164,6 @@ describe("the Play page's top bar and full screen (D555 §9)", () => {
     await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(true);
     await document.exitFullscreen();
     await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(false);
-    expect(isTopBarShown()).toBe(true);
   });
 });
 
@@ -182,7 +171,7 @@ describe("the Play page upright and on its side (D555 §8)", () => {
   it("draws the controls under the picture on a phone held upright, never over it", async () => {
     heldByAFinger();
     const stage = await playPageAt(390, 844);
-    expect(isTopBarShown()).toBe(true);
+    expect(hasNavigation()).toBe(false);
     expect(document.querySelector(".player-overlay")).toBeNull();
     const controls = document.querySelector(".page-controls");
     expect(controls).not.toBeNull();
@@ -376,7 +365,7 @@ describe("the film's choices, the menus' in every layout (the owner, 2026-11-26)
   });
 });
 
-/** How many signs named name the page shows, wherever they are: the top bar's and the overlay's alike. */
+/** How many signs named name the page shows, wherever they are: the shell's and the page's own alike. */
 function signsShown(name: string): number {
   return [...document.querySelectorAll(`[aria-label="${name}"]`)].filter(
     (sign) =>
@@ -410,10 +399,14 @@ async function expectEachSignOnce(): Promise<void> {
 // The owner, 2026-11-26: "Cast and watch together buttons only show once (top bar if it's visible,
 // bottom bar otherwise)."
 describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)", () => {
-  it("are the top bar's in a computer's window that has the bar, not the overlay's", async () => {
+  // D722 §12: no form of the navigation draws a bar on the Play page, so the page's own controls
+  // hold the signs wherever it is drawn.
+  it("are the overlay's bottom row's in a computer's window as narrow as a phone's", async () => {
     const stage = await playPageAt(...narrowWindow);
     await expectEachSignOnce();
-    expect(stage.querySelector(".player-overlay__cast")).toBeNull();
+    expect(
+      stage.querySelector(".player-overlay__buttons [aria-label='Cast to a device']"),
+    ).not.toBeNull();
   });
 
   // D722 §12: the Play page beside the rail has no bar and no rail, so the overlay's are the only.
@@ -434,19 +427,20 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
     ).not.toBeNull();
   });
 
-  it("are the top bar's on a phone held upright, not the pad's", async () => {
+  it("are the pad's menus' row's on a phone held upright", async () => {
     heldByAFinger();
     await playPageAt(390, 844);
     await expectEachSignOnce();
-    expect(document.querySelector(".remote-pad__menus [aria-label='Cast to a device']")).toBeNull();
+    expect(
+      document.querySelector(".remote-pad__menus [aria-label='Cast to a device']"),
+    ).not.toBeNull();
   });
 
-  it("are the overlay's bottom row's in full screen, which hides the top bar", async () => {
+  it("are the overlay's bottom row's in full screen too", async () => {
     grantsFullScreen();
     const stage = await playPageAt(...narrowWindow);
-    expect(isTopBarShown()).toBe(true);
     toggleFullScreen(stage, document);
-    await expect.poll(() => isTopBarShown()).toBe(false);
+    await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(true);
     await expectEachSignOnce();
     expect(
       stage.querySelector(".player-overlay__buttons [aria-label='Cast to a device']"),

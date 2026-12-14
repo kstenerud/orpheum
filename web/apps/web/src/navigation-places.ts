@@ -16,6 +16,15 @@ import type { Route } from "./router.ts";
 export type NavigationForm = "rail" | "tabs" | "television";
 
 /**
+ * The shell's class under each form that stands beside or under the screen (app-shell.css), each
+ * written whole so that what reads the stylesheets against the code finds it (e2e/shell.spec.ts).
+ */
+export const shellClassOf: Readonly<Record<"rail" | "tabs", string>> = {
+  rail: "app-shell app-shell--rail",
+  tabs: "app-shell app-shell--tabs",
+};
+
+/**
  * The form for a device: a television's whatever its width, else tabs at a phone's width and the
  * rail at any wider (D722 §1), so a phone on its side has the rail.
  */

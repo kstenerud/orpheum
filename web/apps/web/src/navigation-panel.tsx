@@ -7,6 +7,7 @@ import { AccountRowContent } from "./account-menu.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { HomeIcon, LibrariesIcon, ManageIcon } from "./icons.tsx";
 import { useCommands } from "./input-told.ts";
+import { opensLibrariesListAttribute } from "./libraries-list-input.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
 import { Link } from "./link.tsx";
 import { wordmark } from "./logo.ts";
@@ -32,12 +33,18 @@ interface NavigationPanelProps {
   readonly drawn: NavigationDrawn;
   /** Manage's places as a list's entries; none for someone with no Manage. */
   readonly managePlaces: readonly JSX.Element[];
+  /**
+   * A phone's drawer alone (D722 §1, §5): opens the list of the person's libraries from its
+   * Libraries row, which then stands in place of the heading over the libraries not shown.
+   */
+  readonly onLibrariesOpen?: (() => void) | undefined;
 }
 
 /**
  * The rail's open panel (D722 §1): the places by name, over the content, which a backdrop dims and
  * `inert` (app-shell.tsx) keeps a key and a press out of, so focus stays in the panel while it is
- * open; no `showModal`, so a phone's drawer can be the same panel. It opens with focus on its Menu
+ * open; no `showModal`, so a phone's drawer is the same panel (navigation-tabs.tsx), stopping at
+ * the tabs, which stay in reach. It opens with focus on its Menu
  * button and closes at that button, at Escape or Back, at a press on the backdrop and at any choice
  * in it, focus then back on the rail's Menu button. It is drawn once and hidden while closed, and
  * nothing slides or fades (D722 §12).
@@ -62,7 +69,11 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
           <MenuButton ref={closeRef} isOpen onPress={props.onClose} />
           <PanelWordmark realm={props.realm} />
         </div>
-        <PanelPlaces drawn={props.drawn} managePlaces={props.managePlaces} />
+        <PanelPlaces
+          drawn={props.drawn}
+          managePlaces={props.managePlaces}
+          onLibrariesOpen={props.onLibrariesOpen}
+        />
       </div>
     </>
   );
@@ -86,6 +97,7 @@ function PanelWordmark(props: { readonly realm: string | undefined }): JSX.Eleme
 function PanelPlaces(props: {
   readonly drawn: NavigationDrawn;
   readonly managePlaces: readonly JSX.Element[];
+  readonly onLibrariesOpen: (() => void) | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const { drawn } = props;
@@ -108,7 +120,11 @@ function PanelPlaces(props: {
           />
         ))}
       </ul>
-      <PanelLibraries drawn={drawn} />
+      {props.onLibrariesOpen === undefined ? (
+        <PanelLibraries drawn={drawn} />
+      ) : (
+        <PanelLibrariesRow drawn={drawn} onOpen={props.onLibrariesOpen} />
+      )}
       {props.managePlaces.length === 0 ? null : (
         <PanelSection icon={<ManageIcon />} name={t("nav.manage")}>
           {props.managePlaces}
@@ -152,6 +168,36 @@ function PanelRow(props: {
         <span className="navigation__row-name">{props.name}</span>
       </Link>
     </li>
+  );
+}
+
+/**
+ * A phone's drawer's Libraries (D722 §5): a row that opens the list of the person's libraries as a
+ * sheet over the tabs, the drawer closing as at any choice. Nothing for a person who reaches fewer
+ * than two libraries, who has no list.
+ */
+function PanelLibrariesRow(props: {
+  readonly drawn: NavigationDrawn;
+  readonly onOpen: () => void;
+}): JSX.Element | null {
+  const { t } = useTranslation();
+  if (props.drawn.libraries.length < 2) {
+    return null;
+  }
+  return (
+    <ul className="navigation__rows">
+      <li>
+        <ButtonByRole
+          className="navigation__row"
+          aria-haspopup="true"
+          onClick={props.onOpen}
+          {...{ [opensLibrariesListAttribute]: "" }}
+        >
+          <LibrariesIcon className="navigation__icon" />
+          <span className="navigation__row-name">{t("nav.libraries")}</span>
+        </ButtonByRole>
+      </li>
+    </ul>
   );
 }
 

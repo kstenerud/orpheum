@@ -5,57 +5,30 @@ import "./navigation-rail.css";
 import { use, useRef, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AccountMenu, useAccountRowsDrawn, type AccountActions } from "./account-menu.tsx";
+import { AccountMenu } from "./account-menu.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { DropDown } from "./drop-down.tsx";
 import { focusContainerAttribute } from "./focus-engine.ts";
 import { openingMark } from "./focus-navigation.ts";
 import { HomeIcon, LibrariesIcon, ManageIcon } from "./icons.tsx";
 import { LibrariesList } from "./libraries-list.tsx";
-import { sortedLibraries, useLibrariesReached, type LibraryBody } from "./libraries-reached.ts";
+import type { LibraryBody } from "./libraries-reached.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
-import { useLibraryOrderMoving, type LibraryOrderMoving } from "./library-order-moving.ts";
 import { Link } from "./link.tsx";
-import { useFavoritesRoom, type NavigationPartOpen } from "./navigation-behaviour.ts";
-import {
-  accountRows,
-  currentPlace,
-  navigationPlaces,
-  type LibraryOrder,
-  type NavigationPlace,
-} from "./navigation-places.ts";
+import { useFavoritesRoom } from "./navigation-behaviour.ts";
+import type { NavigationPlace } from "./navigation-places.ts";
 import { NavigationPanel } from "./navigation-panel.tsx";
 import {
   isAtLibrary,
   librariesShown,
   MenuButton,
   type NavigationDrawn,
+  useNavigationDrawn,
+  type NavigationProps,
 } from "./navigation-parts.tsx";
 import { useRoute } from "./services.ts";
 import { ShellReadContext } from "./shell-read.ts";
 import { StatusTray } from "./status-tray.tsx";
-
-/** What the rail is drawn for. */
-export interface NavigationRailProps extends AccountActions {
-  readonly isAdmin: boolean;
-  readonly canHostWatchTogether: boolean;
-  /** The person's order of their libraries, once their own answer has it (D722 §4). */
-  readonly libraryOrder: LibraryOrder | undefined;
-  /** The person signed in, once known. */
-  readonly signedInAs: string | undefined;
-  /** The household signed in to, which is the realm (D722 §10). */
-  readonly realm: string | undefined;
-  readonly showsDeveloperPages: boolean;
-  /**
-   * Manage's places as a list's entries, the pages for development after them: none for someone
-   * with no Manage. They stand under Manage until its page takes them (D722 §9).
-   */
-  readonly managePlaces: readonly JSX.Element[];
-  /** Writes the person's order as they changed it; a rail given none keeps no change. */
-  readonly onLibraryOrderChange: ((order: LibraryOrder) => Promise<void>) | undefined;
-  readonly partOpen: NavigationPartOpen;
-  readonly onPartOpenChange: (part: NavigationPartOpen) => void;
-}
 
 /**
  * The navigation of a window at least 600 px wide that is no television's (D722 §1): a rail at the
@@ -64,14 +37,14 @@ export interface NavigationRailProps extends AccountActions {
  * Until the shell's first read has answered it keeps its room, hidden and inert, as the banner did
  * (D476), so an admin's places come in one draw with the rest.
  */
-export function NavigationRail(props: NavigationRailProps): JSX.Element {
+export function NavigationRail(props: NavigationProps): JSX.Element {
   const { t } = useTranslation();
   const route = useRoute();
   const isFirstReadWaited = use(ShellReadContext).state === "waiting";
   const areaRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLDivElement>(null);
   const librariesRef = useRef<HTMLDivElement>(null);
-  const { drawn, moving } = useNavigationDrawn(props, useFavoritesRoom(areaRef));
+  const { drawn, moving } = useNavigationDrawn("rail", props, useFavoritesRoom(areaRef));
   const isAtPanel = props.partOpen === "panel";
   const close = (): void => {
     props.onPartOpenChange(undefined);
@@ -112,54 +85,6 @@ export function NavigationRail(props: NavigationRailProps): JSX.Element {
   );
 }
 
-/** The libraries the person reaches, in the order the server names them; none until they are read. */
-function useLibraries(): readonly LibraryBody[] {
-  const libraries = useLibrariesReached();
-  return libraries.state === "loaded" ? sortedLibraries(libraries.value) : [];
-}
-
-/** A shell given no way to write the order keeps no change: the row goes back, and says so. */
-function keepNoChange(): Promise<void> {
-  return Promise.reject(new Error("this shell was given no way to write the order"));
-}
-
-/**
- * What the rail, the panel and the list of libraries draw: the places of the person's order as it
- * is drawn now (library-order-moving.ts), so a favorite follows a move at once. A person whose
- * answer carries no order yet has no favorites: their libraries are then reached through Libraries
- * alone.
- */
-function useNavigationDrawn(
-  props: NavigationRailProps,
-  roomForFavorites: number,
-): { readonly drawn: NavigationDrawn; readonly moving: LibraryOrderMoving } {
-  const route = useRoute();
-  const libraries = useLibraries();
-  const hasManage = props.managePlaces.length > 0;
-  const moving = useLibraryOrderMoving(
-    props.libraryOrder,
-    libraries.map((library) => library.id),
-    props.onLibraryOrderChange ?? keepNoChange,
-  );
-  const places = navigationPlaces(
-    "rail",
-    { isAdmin: hasManage, needsAttention: false },
-    { order: moving.order, roomForFavorites },
-  );
-  const rows = accountRows("rail", {
-    isAdmin: hasManage,
-    showsDeveloperPages: props.showsDeveloperPages,
-    canSwitchHousehold: props.onSwitchHousehold !== undefined,
-  });
-  const drawn = {
-    places,
-    current: currentPlace(places, route),
-    libraries,
-    accountRows: useAccountRowsDrawn(rows, props),
-  };
-  return { drawn, moving };
-}
-
 /**
  * The rail's places below its Menu button, in navigation-places.ts's order: Home, the favorites
  * there is room for and Libraries in the area that is measured for them; then, at its foot, the
@@ -167,7 +92,7 @@ function useNavigationDrawn(
  * and Account.
  */
 function RailPlaces(props: {
-  readonly rail: NavigationRailProps;
+  readonly rail: NavigationProps;
   readonly drawn: NavigationDrawn;
   readonly areaRef: RefObject<HTMLDivElement | null>;
   readonly librariesRef: RefObject<HTMLDivElement | null>;

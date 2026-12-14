@@ -113,16 +113,30 @@ function drawBackdrop(): void {
 }
 
 /**
- * Where the shell's frame ends on the page: a television keeps its banner over the page, and
- * elsewhere the rail stands beside it (D722 §1). One of the two is drawn.
+ * Where the shell's frame ends on the page: a television keeps its banner over the page, a phone
+ * held upright has its bar of tabs under it, and elsewhere the rail stands beside it (D722 §1).
+ * One of the three is drawn.
  */
-function frameEdges(): { readonly bannerBottom: number; readonly railRight: number } {
-  const banner = document.querySelector(".app-shell__banner")?.getBoundingClientRect();
-  const rail = document.querySelector(".navigation__rail")?.getBoundingClientRect();
-  if (banner === undefined && rail === undefined) {
-    throw new Error("the shell drew neither its banner nor its rail");
+function frameEdges(): {
+  readonly bannerBottom: number;
+  readonly railRight: number;
+  readonly tabsTop: number;
+} {
+  const boxOf = (part: string): DOMRect | undefined =>
+    document.querySelector(part)?.getBoundingClientRect();
+  const frame = {
+    bannerBottom: boxOf(".app-shell__banner")?.bottom,
+    railRight: boxOf(".navigation__rail")?.right,
+    tabsTop: boxOf(".navigation__tabs")?.top,
+  };
+  if (Object.values(frame).every((edge) => edge === undefined)) {
+    throw new Error("the shell drew neither its banner, nor its rail, nor its tabs");
   }
-  return { bannerBottom: banner?.bottom ?? 0, railRight: rail?.right ?? 0 };
+  return {
+    bannerBottom: frame.bannerBottom ?? 0,
+    railRight: frame.railRight ?? 0,
+    tabsTop: frame.tabsTop ?? Number.POSITIVE_INFINITY,
+  };
 }
 
 describe.each(screens)("the trail, on $name", ({ width, height, isTelevision }) => {
@@ -135,7 +149,7 @@ describe.each(screens)("the trail, on $name", ({ width, height, isTelevision }) 
 
   // The backdrop rose into the trail's space and, a layer of its own by its mask, was drawn over
   // the trail's lower half (the owner, 2026-10-28: "covers half of the trail text").
-  it("sits below the banner or beside the rail on a title's page, its backdrop below it, nothing drawn over it", async () => {
+  it("sits below the banner, beside the rail or above the tabs on a title's page, its backdrop below it, nothing drawn over it", async () => {
     if (isTelevision) {
       vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(fireTvSilk);
     }
@@ -158,6 +172,7 @@ describe.each(screens)("the trail, on $name", ({ width, height, isTelevision }) 
     const box = trail.getBoundingClientRect();
     expect(box.top).toBeGreaterThanOrEqual(frame.bannerBottom);
     expect(box.left).toBeGreaterThanOrEqual(frame.railRight);
+    expect(box.bottom).toBeLessThanOrEqual(frame.tabsTop);
     expect(backdrop?.top).toBeGreaterThanOrEqual(box.bottom);
     expect(coveredPointsOf(trail)).toEqual([]);
   });

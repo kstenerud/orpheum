@@ -94,8 +94,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/app-shell.test.tsx`, `src/app-shell.browser.test.tsx`,
   `src/app-shell-read.test.tsx`.
 - **A window at least 600 px wide that is no television's has the navigation's rail in the
-  banner's place** (D722 §1, §10), and a phone and a television keep the banner until their own
-  forms are built. The rail is the one `nav`, at the left: Menu, Home, the person's favorites
+  banner's place** (D722 §1, §10), and a television keeps the banner until its own form is
+  built. The rail is the one `nav`, at the left: Menu, Home, the person's favorites
   there is room for, Libraries, Manage for an admin and Account, each an icon over its name, the
   place the person is at marked; what is in it is `navigation-places.ts`'s answer and nothing in
   the drawing decides it. Menu opens the panel over the content: focus goes into it, the page and
@@ -115,6 +115,17 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`src/library-order-moving.ts`). The list is not a dialog: the page is `inert` under it, and it
   closes at Libraries again, Escape and a press outside. `src/library-move.test.ts`,
   `src/libraries-list.test.tsx`.
+- **A window narrower than 600 px that is no television's has a bar of tabs at the bottom, and
+  the panel as a drawer that stops at the bar** (D722 §1): Menu, Home, and every library of a
+  person who reaches three or fewer, else their first two favorites and Libraries. Menu opens the
+  drawer and closes it; a place's tab, and Back on the bar, close whichever part is open. While
+  the drawer or the list of libraries is open the content alone is `inert`: the bar stays in
+  reach, so the two together are what a key and a press reach. Libraries opens the list as a sheet
+  over the bar, and where every library is a tab the drawer's Libraries row opens it. The bar
+  covers the page's bottom, so the page ends above it (`--navigation-bottom-room`, which the
+  alphabet rail's height loses too) and the focus engine leaves nothing focused under it
+  (`data-focus-covers-bottom`, `src/scroll-into-view.ts`). Not drawn on the Play page.
+  `src/navigation-tabs.test.tsx`, `src/navigation-tabs.browser.test.tsx`.
 - **Watch Together and Cast are their status tray signs, never top-bar places** (D364 §12–§14):
   both always in the tray, Cast's to everyone and Watch Together's to a person who may host or a
   signed-in guest in a session, white while their function is off and blue, pulsing gently unless

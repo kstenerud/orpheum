@@ -14,7 +14,7 @@ import "./base.css";
 import "./i18n.ts";
 
 import { createRef, type ReactNode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { AppShell } from "./app-shell.tsx";
@@ -24,6 +24,7 @@ import type { PlayerSound } from "./playback-target.ts";
 import { PlayerMenus } from "./player-menus.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { onTelevisionNow } from "./test-television.ts";
 
 /**
  * The room a pop-up keeps from the screen's edge (tokens.css's --screen-edge-room, 0.5rem), where a
@@ -58,6 +59,7 @@ let mounted: Mounted | undefined;
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
+  vi.restoreAllMocks();
 });
 
 /** An element's box, or a failure where it is not drawn. */
@@ -121,7 +123,8 @@ describe("a pop-up's width, laid out by a real browser", () => {
   // shrank below its entries.
   // At least 16rem wide (D538), each choice the menu's width.
   it("opens the banner's menu at the screen's top right at least as wide as its widest choice, none wrapping", async () => {
-    // A window narrower than the rail's 600 px, where the navigation is the banner (D722 §1).
+    // A television's page, where the navigation is still the banner (D722 §1).
+    onTelevisionNow(vi);
     await page.viewport(599, 800);
     mounted = await mount(
       withServices(
@@ -196,6 +199,7 @@ describe("a pop-up's width, laid out by a real browser", () => {
   // The owner, 2026-11-03: "the part that says 'admin on Firefox on Mac' is fine to wrap, since it's
   // just informative content. It's the stuff underneath that I don't want wrapping."
   it("wraps who is signed in where to the width its choices set, never widening the menu for it", async () => {
+    onTelevisionNow(vi);
     await page.viewport(599, 800);
     mounted = await mount(
       withServices(
