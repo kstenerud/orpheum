@@ -1218,6 +1218,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
   moved back up to stops below the Close. (14) "As I scroll down the menu, I notice the highlight
   around the current item is slightly cut off at the bottom of the menu canvas": moving down the
   menu and a long chooser to the last place, each place's whole ring shows at the list's bottom.
+  **Walked 2026-12-14 (the lead's agent, the stick's Silk on staging; `~/walk/vq97.py` on the NUC7,
+  22 of 31 cases), in part.** Passed: the banner's menu and the Libraries drop-down open on OK, close
+  on Back, Left and Right with the opener focused and the page and its scroll unchanged, and a
+  second Back leaves the page. Not as written: Sort and filter is now D417's pop-up, which opens on
+  its "Name contains" field with Silk's keyboard up, so the first Back goes to the keyboard and Left
+  and Right move the caret; a library chosen from the banner goes back in two Backs, the first to the
+  Libraries opener (VQ375). Superseded: the season picker (a poster row, D379) and every Close (D408
+  §2). Not done: the placement of step 9, by eye (`~/walk/vq97-*.png`); the log's "a drop-down
+  stayed open at" was not searched. The entry needs rewriting for the pop-up before it can pass.
 - [ ] **VQ98** — a cast from a phone to Firefox on a Mac starts playing, on staging. Passes when, the
   phone casting to the Mac's Firefox a converted film (a ladder) from its middle, where it was left
   partway, five times, with Watch Together off: (1) each starts playing within 10 s of Use and plays
@@ -1439,6 +1448,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   192.168.1.150 → 192.168.1.199:8443`) still loaded chunks of a megabyte or more at ~15.6 Mb/s on
   average, as before the change: the relay's credit window did not lift it. This fits VQ117's finding
   that Chromium's own WebRTC path is the limit (the Chrome fixes and the LAN-origin tab, next batch).
+  **Not walked, 2026-12-14 (the lead's agent):** the stick could not be put on WebRTC from the
+  discovery page (`?transport=webrtc` left no `orpheum.transport` and the log said `over=http`), and
+  staging's log holds no `kind=chunkLoaded` or `loadedKbps` now, so the entry's measure has no line
+  to read. Seen in passing over HTTP on the LAN name: `linkKbps=94644`.
 - [x] **VQ116** — a Fire TV holds its quality while plenty is loaded, and a change of sound with a
   change of quality throws no loaded sound away (staging, 2026-10-28: device 60, file 5671, one
   slow sample of five, 376471 B in 1200 ms, lowered the ceiling from the film's own picture to
@@ -1532,6 +1545,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   `internal/core/playback/speeds.go`, step 0063). Through the discovery's page (its loader
   repackaged with loader minor 3), a stuck chunk's note names `WebRTC connection N`, not `http`,
   on the Fire TV (`web/apps/web/src/client-main.tsx`, `client-reaches.ts`, `kept-path.ts`).
+  **Walked 2026-12-14 (the lead's agent, the stick on staging, film 5671 at 720p, 12:31 to 12:41
+  UTC), over HTTP only:** ten minutes played, 4 frames dropped, one `linkNotes` line ("step:
+  started, ceiling 3 kept; confident 86617 kb/s"), no stuck chunk and none given up. The WebRTC part
+  is open, the stick not having been put on that path, and so is the part that restarts the core.
 - [ ] **VQ121** — how far ahead the chunked player loads (research/forward-buffer-2026-10-29.md P1,
   P2 and P6, accepted by the owner 2026-10-29): the Fire TV's real limit for a page's picture, and a
   step up shown within about 40 s, on staging once deployed. Do: (1) the report's T4: on the Fire
@@ -2198,6 +2215,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   whether it comes then too (`a playback's sound … isThroughWebAudio` says which path played).
   (`web/packages/sdk/src/together-leader.ts`, `web/apps/web/src/seek-ahead.ts`,
   `web/apps/web/src/play-state-video-events.ts`, `internal/core/api/report_context.go`)
+  **Not walked, 2026-12-14 (the lead's agent ran out of its calls):** not checked against D675
+  either.
 - [ ] **VQ226** — the first film cast to the Fire TV after a deploy starts and plays without freezes
   (staging; the plan's section "A first film after an update freezing on the Fire TV", file 5671). With
   the Fire TV on the discovery's page (under its loader) on the home page, deploy staging, let the Fire
@@ -2208,6 +2227,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   "a playback started playing" `firstDataAfterMs` is no worse than a cast's after a plain reload. Repeat once leaving the Fire TV on its
   home page for under 5 s before casting, to compare. (`web/apps/web/src/warm-play.ts`,
   `web/apps/web/src/home.tsx`, `web/apps/web/src/cast-ready.tsx`)
+  **Not walked, 2026-12-14:** it begins at a deploy of staging; the lead walks it at this batch's
+  deploy.
 - [ ] **VQ230** — a damaged chunk is dropped and made again on staging (D392 §4). Deploy core and node
   together (node protocol 56). Play a film on the Mac's Chrome for a minute, note its file id, and stop.
   In the node's prepared directory (`<instance cache>/prepared/<file id>/chunks-<stream>/<store>/`), pick
@@ -5507,6 +5528,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   a dropped frame, so D676 has nothing to ask about and keeps no finding. Still to find: a browser
   that plays such a picture with frames dropped; headless Chromium drops none either.
   (`internal/core/playback/fields_test.go`, `internal/core/library/fields_kept_test.go`)
+  **Walked 2026-12-14 (the lead's agent, the Pixel's Chrome 159 on staging), steps 1 to 3 and 5 not
+  shown:** a film made with fields from 15 s to 30 s, between the probe's places, was scanned
+  progressive and played direct with no frame dropped of 1574, so no sample was asked (no
+  `fieldSampleAsked`), as on the owner's Mac. One with fields from 15 s to 45 s was scanned
+  interlaced, a probe's place falling inside. It needs a browser that drops frames on fields.
 - [x] **VQ485** — A film asked for again mid-play (a sound range, another track, a subtitle burnt
   in) plays on with no black picture: the next is readied out of sight and takes over once it holds
   the film where the one on screen stands (the 12-12 batch, item B2; built in "fix(web): an
