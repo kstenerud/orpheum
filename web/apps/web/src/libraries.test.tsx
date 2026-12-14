@@ -37,6 +37,7 @@ describe("libraries", () => {
           library={{
             id: 3,
             name: "Films",
+            titleCount: 0,
             kind: "film",
             metadataSource: "nfoThenTmdb",
             changeDetection: "manual",
@@ -102,6 +103,7 @@ describe("libraries", () => {
           library={{
             id: 3,
             name: "Films",
+            titleCount: 0,
             kind: "film",
             metadataSource: "nfo",
             changeDetection,
@@ -179,6 +181,7 @@ describe("libraries", () => {
             library={{
               id: 3,
               name: "Films",
+              titleCount: 0,
               kind: "film",
               metadataSource: "nfoThenTmdb",
               changeDetection: "manual",
@@ -234,6 +237,7 @@ describe("libraries", () => {
             library={{
               id: 3,
               name: "Films",
+              titleCount: 0,
               kind,
               metadataSource: kind === "other" ? "nfo" : "tmdb",
               changeDetection: "manual",
@@ -286,6 +290,7 @@ describe("libraries", () => {
           library={{
             id: 3,
             name: "Films",
+            titleCount: 0,
             kind: "film",
             metadataSource: "nfo",
             changeDetection: "manual",

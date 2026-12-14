@@ -6,10 +6,12 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
@@ -94,5 +96,40 @@ func TestContinueWatching_HoldsAnOtherVideoPartwayThrough(t *testing.T) {
 	harness.setPositionReadAt(t, 40, 3_000, 100)
 	if got := fmt.Sprint(rowsOf(harness.continueWatching(t, user))); got != "[40:40:]" {
 		t.Errorf("Continue Watching = %s; want the beach day, partway through", got)
+	}
+}
+
+// Each library says how many titles it holds, to every person who reaches it, and the count is its
+// page's: the total of the list of everything in it (D722 §5).
+func TestLibraries_EachSaysHowManyTitlesItsPageLists(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	harness.createAdminAndSignIn(t)
+	harness.shelve(t)
+	harness.shelveOtherVideos(t)
+	partner := harness.signInPartner(t)
+	var listed struct {
+		Libraries []api.LibraryBody `json:"libraries"`
+	}
+	harness.readJSON(t, "/libraries", partner, &listed)
+	if len(listed.Libraries) != 2 {
+		t.Fatalf("GET /libraries = %+v; want two libraries", listed.Libraries)
+	}
+	for _, library := range listed.Libraries {
+		var page struct {
+			Total int64 `json:"total"`
+		}
+		harness.readJSON(t, fmt.Sprintf("/items?limit=1&library=%d", library.ID), partner, &page)
+		if page.Total == 0 || library.TitleCount != page.Total {
+			t.Errorf("library %d (%s) says %d titles; want its page's total, %d, and more than none",
+				library.ID, library.Name, library.TitleCount, page.Total)
+		}
+	}
+	var me struct {
+		Shell api.ShellBody `json:"shell"`
+	}
+	harness.readJSON(t, "/me?shell=true", partner, &me)
+	if !reflect.DeepEqual(me.Shell.Libraries, listed.Libraries) {
+		t.Errorf("GET /me?shell=true's libraries = %+v; want GET /libraries' %+v", me.Shell.Libraries, listed.Libraries)
 	}
 }

@@ -1635,7 +1635,7 @@ export interface paths {
         };
         /** A person's own choices, which hold in every file they play, as their settings show them */
         get: operations["getMyPreferences"];
-        /** Keep a person's own choices, which hold in every file they play: the boost, levelling, autoplay; the sound range and subtitle style of the device asking; and whether their pages show debug tools */
+        /** Keep a person's own choices, which hold in every file they play: the boost, levelling, autoplay; the sound range and subtitle style of the device asking; whether their pages show debug tools; the libraries left out of Home; and their order of libraries */
         put: operations["setMyPreferences"];
         post?: never;
         delete?: never;
@@ -4707,6 +4707,11 @@ export interface components {
             name: string;
             rescan?: components["schemas"]["LibraryRescanBody"];
             roots?: components["schemas"]["RootBody"][] | null;
+            /**
+             * Format: int64
+             * @description How many films, series and other videos it holds, as its page lists them (D722 §5)
+             */
+            titleCount: number;
         };
         LibraryChangeBody: {
             /** Format: int64 */
@@ -4723,6 +4728,15 @@ export interface components {
             /** Format: int64 */
             id: number;
             name: string;
+        };
+        LibraryOrderBody: {
+            /**
+             * Format: int64
+             * @description How many of the first of libraryIds are favourites
+             */
+            favoriteCount: number;
+            /** @description The libraries in the person's order: as answered, every library they reach, one they have not placed at the foot of the favourites */
+            libraryIds: number[] | null;
         };
         LibraryRescanBody: {
             /** @description Whether a rescan of it waits for its scan before it lists its films and series */
@@ -4844,6 +4858,7 @@ export interface components {
             isLevellingOn: boolean;
             /** @description The libraries left out of Home, whose rows draw on every other library the person reaches */
             leftOutOfHomeLibraryIds: number[] | null;
+            libraryOrder: components["schemas"]["LibraryOrderBody"];
             /**
              * @description The range the device asking plays sound at: full, or narrowed by light compression or night mode
              * @enum {string}
@@ -6174,6 +6189,7 @@ export interface components {
             isDialogueBoostOn?: boolean;
             isLevellingOn?: boolean;
             leftOutOfHomeLibraryIds?: number[] | null;
+            libraryOrder?: components["schemas"]["LibraryOrderBody"];
             showsDebugTools?: boolean;
             /**
              * @description The range the device asking plays sound at: full, or narrowed by light compression or night mode

@@ -35,6 +35,7 @@ function signedIn(isAutoplayOn: boolean): Me {
       isAutoplayOn,
       soundRange: "full",
       leftOutOfHomeLibraryIds: [],
+      libraryOrder: { libraryIds: [], favoriteCount: 0 },
     },
   };
 }

@@ -37,6 +37,7 @@ const preferences = {
   isAutoplayOn: true,
   soundRange: "full" as const,
   leftOutOfHomeLibraryIds: [],
+  libraryOrder: { libraryIds: [], favoriteCount: 0 },
 };
 
 /** The account page for a session that may, or may not, change the account's security. */

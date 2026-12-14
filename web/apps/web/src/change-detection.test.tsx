@@ -20,6 +20,7 @@ afterEach(() => {
 const films: Library = {
   id: 3,
   name: "Films",
+  titleCount: 0,
   kind: "film",
   metadataSource: "nfo",
   changeDetection: "manual",

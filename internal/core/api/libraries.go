@@ -80,6 +80,7 @@ type LibraryBody struct {
 	CheckEveryHours    int64            `doc:"Hours between checks, kept whatever changeDetection is; used for interval (D541)" json:"checkEveryHours"` //nolint:lll // one struct tag
 	IsWritable         bool             `json:"isWritable"`
 	CreatedAt          int64            `json:"createdAt"`
+	TitleCount         int64            `doc:"How many films, series and other videos it holds, as its page lists them (D722 §5)" json:"titleCount"` //nolint:lll // one struct tag
 	Roots              []RootBody       `json:"roots,omitempty"`
 	FileCountsByFiling map[string]int64 `doc:"Live files by filing (D163)" json:"fileCountsByFiling,omitempty"`
 	// Rescan is, for an admin, how far its rescans in progress are; absent when none is (D357 §5).
@@ -432,6 +433,9 @@ func (server *Server) librariesBody(
 			CheckEveryHours: library.HoursBetweenChecks(summary.CheckEveryHours),
 			IsWritable:      summary.IsWritable == 1,
 			CreatedAt:       summary.CreatedAt,
+		}
+		if body.TitleCount, err = dependencies.Browser.CountTitles(ctx, auth.LibrariesOnly(summary.ID)); err != nil {
+			return nil, server.libraryError(ctx, "count a library's titles", err)
 		}
 		// Roots are shown where the admin administers, never from away (the Plex-chain review's T2).
 		if administersHere(ctx, principal) {

@@ -39543,5 +39543,10 @@ or an earlier decision disagreed.
       has looked at it built.
 
 Proven by: for §2 and §13's first three, `TestBrowse_LibrariesLeftOutOfFilmsAndSeriesBeforeD722LeaveNothingOut`
-and the web client's tests of `router.ts`, `upward.ts`, `title-head.tsx` and `home.tsx`; the rest
-has nothing yet, and each slice names its tests as it lands.
+and the web client's tests of `router.ts`, `upward.ts`, `title-head.tsx` and `home.tsx`; for §4's
+order as the server keeps and answers it, `TestLibraryOrder_IsAlwaysEveryLibraryThePersonReaches`,
+`TestSetLibraryOrder_RefusesAnOrderThatIsNotOneOfTheLibrariesReached`,
+`TestMyPreferences_TheLibraryOrderIsEveryLibraryThePersonReaches` and
+`TestMyPreferences_ALibraryOrderOfLibrariesNotReachedIsRefused`; for §5's count,
+`TestLibraries_EachSaysHowManyTitlesItsPageLists`; the rest has nothing yet, and each slice names
+its tests as it lands.

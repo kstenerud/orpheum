@@ -52,6 +52,7 @@ function signedIn(subtitleStyle?: "automatic" | "simple" | "full"): Me {
       isAutoplayOn: true,
       soundRange: "full",
       leftOutOfHomeLibraryIds: [],
+      libraryOrder: { libraryIds: [], favoriteCount: 0 },
       ...(subtitleStyle === undefined ? {} : { subtitleStyle }),
     },
   };

@@ -347,6 +347,22 @@ func (admin *Admin) List(ctx context.Context, reach auth.Reach) ([]Summary, erro
 	return summaries, nil
 }
 
+// ReachedByName are the ids of the live libraries reach reaches, by name, in List's order: what a
+// person's order of libraries is made complete from (D722 §4).
+func (admin *Admin) ReachedByName(ctx context.Context, reach auth.Reach) ([]int64, error) {
+	libraries, err := admin.database.Read().ListLibraries(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list libraries: %w", err)
+	}
+	reached := make([]int64, 0, len(libraries))
+	for _, library := range libraries {
+		if reach.Reaches(&library.ID) {
+			reached = append(reached, library.ID)
+		}
+	}
+	return reached, nil
+}
+
 // sayHowRootIs fills in a root's scan in progress, whether its node was not given it, and whether its
 // node watches it.
 func (admin *Admin) sayHowRootIs(root *RootSummary, scanning map[ScanRoot]ScanProgress, notGiven map[ScanRoot]bool) {

@@ -28,6 +28,7 @@ import { withServices } from "./test-services.tsx";
 const library: components["schemas"]["LibraryBody"] = {
   id: 3,
   name: "Films",
+  titleCount: 0,
   kind: "film",
   metadataSource: "nfoThenTmdb",
   changeDetection: "manual",

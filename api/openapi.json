@@ -4493,6 +4493,11 @@
               "array",
               "null"
             ]
+          },
+          "titleCount": {
+            "description": "How many films, series and other videos it holds, as its page lists them (D722 §5)",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
@@ -4503,7 +4508,8 @@
           "changeDetection",
           "checkEveryHours",
           "isWritable",
-          "createdAt"
+          "createdAt",
+          "titleCount"
         ],
         "type": "object"
       },
@@ -4551,6 +4557,34 @@
         "required": [
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "LibraryOrderBody": {
+        "additionalProperties": false,
+        "properties": {
+          "favoriteCount": {
+            "description": "How many of the first of libraryIds are favourites",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "libraryIds": {
+            "description": "The libraries in the person's order: as answered, every library they reach, one they have not placed at the foot of the favourites",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 1000,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "libraryIds",
+          "favoriteCount"
         ],
         "type": "object"
       },
@@ -4916,6 +4950,9 @@
               "null"
             ]
           },
+          "libraryOrder": {
+            "$ref": "#/components/schemas/LibraryOrderBody"
+          },
           "soundRange": {
             "description": "The range the device asking plays sound at: full, or narrowed by light compression or night mode",
             "enum": [
@@ -4940,7 +4977,8 @@
           "isLevellingOn",
           "isAutoplayOn",
           "soundRange",
-          "leftOutOfHomeLibraryIds"
+          "leftOutOfHomeLibraryIds",
+          "libraryOrder"
         ],
         "type": "object"
       },
@@ -8781,6 +8819,9 @@
               "array",
               "null"
             ]
+          },
+          "libraryOrder": {
+            "$ref": "#/components/schemas/LibraryOrderBody"
           },
           "showsDebugTools": {
             "type": "boolean"
@@ -18126,7 +18167,7 @@
             "session": []
           }
         ],
-        "summary": "Keep a person's own choices, which hold in every file they play: the boost, levelling, autoplay; the sound range and subtitle style of the device asking; and whether their pages show debug tools",
+        "summary": "Keep a person's own choices, which hold in every file they play: the boost, levelling, autoplay; the sound range and subtitle style of the device asking; whether their pages show debug tools; the libraries left out of Home; and their order of libraries",
         "tags": [
           "Playback"
         ],

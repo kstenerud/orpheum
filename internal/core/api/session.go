@@ -541,7 +541,7 @@ func (server *Server) userBody(
 		return UserBody{}, server.logInternalError(ctx, "read the person's own switches", err)
 	}
 	body.ShowsDebugTools = switches.ShowsDebugTools
-	preferences, err := server.myPreferencesBody(ctx, dependencies, principal.UserID, principal.DeviceID)
+	preferences, err := server.myPreferencesBody(ctx, dependencies, principal)
 	if err != nil {
 		return UserBody{}, err
 	}

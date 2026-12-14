@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -58,6 +59,13 @@ func (browser *Browser) countListed(ctx context.Context, query ListQuery) (int64
 		total += count
 	}
 	return total, nil
+}
+
+// CountTitles is how many titles the libraries of reach hold: the films, series and other videos a
+// list of every kind holds with no query and no filter, as List's Total counts them, so a library's
+// count beside its name is its page's (D722 §5).
+func (browser *Browser) CountTitles(ctx context.Context, reach auth.Reach) (int64, error) {
+	return browser.countListed(ctx, ListQuery{Kinds: ListKinds(), Reach: reach})
 }
 
 // eitherWay is one list's two queries, its rows read one way and the other (D366 §2): forward in

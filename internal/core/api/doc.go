@@ -357,6 +357,15 @@
 //     A list of one library is of one the user reaches, and a search finds only what they reach
 //     (D349). Enforced by TestBrowse_OneLibrarysListAndALibraryNotReached.
 //
+//   - Each library says how many titles it holds, to every person who reaches it, and the count
+//     is its page's: the total of the list of everything in it (D722 §5). Enforced by
+//     TestLibraries_EachSaysHowManyTitlesItsPageLists.
+//
+//   - A person's preferences carry their order of libraries, every library they reach, and a
+//     write of one is whole or a 422 at body.libraryOrder (D722 §4). Enforced by
+//     TestMyPreferences_TheLibraryOrderIsEveryLibraryThePersonReaches and
+//     TestMyPreferences_ALibraryOrderOfLibrariesNotReachedIsRefused.
+//
 //   - Home's rows, Continue Watching and the newest films and series (GET /home, D476 §6), draw on
 //     every library the person reaches less those they left out of Home, apart from those left out
 //     of Films and Series; an item two libraries reach is on Home while either is left in (D366

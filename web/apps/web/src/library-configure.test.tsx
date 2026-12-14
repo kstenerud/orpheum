@@ -35,6 +35,7 @@ function library(id: number, name: string, kind: LibraryBody["kind"]): LibraryBo
   return {
     id,
     name,
+    titleCount: 0,
     kind,
     metadataSource: "tmdb",
     changeDetection: "watch",
@@ -51,6 +52,7 @@ const preferences = {
   isAutoplayOn: true,
   soundRange: "full" as const,
   leftOutOfHomeLibraryIds: [3],
+  libraryOrder: { libraryIds: [], favoriteCount: 0 },
 };
 
 /** Who is signed in, carrying the person's choices (D480 §2). */

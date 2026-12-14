@@ -66,6 +66,15 @@
 //   - Show debug tools is the person's, off until they turn it on, on every device they sign in on
 //     (the owner, 2026-10-29). Enforced by TestSwitches_ShowDebugToolsIsKeptAsThePersonLeftIt and
 //     TestPreferences_ShowDebugToolsIsOffUntilThePersonTurnsItOnAndFollowsThem (internal/core/api).
+//   - A person's order of libraries is every library they reach and no other, whatever they kept:
+//     with nothing kept, by name and all favourites; else as kept, a library they have not placed
+//     at the foot of their favourites and one they no longer reach left out. An order is kept
+//     whole or refused: one naming a library they do not reach, naming one twice, or with a count
+//     of favourites that is not a count of its libraries (D722 §4). Enforced by
+//     TestLibraryOrder_IsAlwaysEveryLibraryThePersonReaches,
+//     TestSetLibraryOrder_RefusesAnOrderThatIsNotOneOfTheLibrariesReached,
+//     TestMyPreferences_TheLibraryOrderIsEveryLibraryThePersonReaches and
+//     TestMyPreferences_ALibraryOrderOfLibrariesNotReachedIsRefused (internal/core/api).
 //   - The libraries a person leaves out of Home are their own choice, none until made (D366 §5);
 //     the libraries once left out of Films and Series, pages D722 took away, leave nothing out of
 //     any list where a row of them is still stored. Enforced by

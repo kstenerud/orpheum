@@ -50,6 +50,15 @@ type MyPreferencesBody struct {
 	SubtitleStyle string `doc:"The device asking's default subtitle style, for a film or series with none chosen; absent until chosen, so the client's own holds" enum:"automatic,simple,full" json:"subtitleStyle,omitempty" required:"false"` //nolint:lll // one struct tag
 	// LeftOutOfHomeLibraryIDs are the libraries the person leaves out of Home (D366 §5).
 	LeftOutOfHomeLibraryIDs []int64 `doc:"The libraries left out of Home, whose rows draw on every other library the person reaches" json:"leftOutOfHomeLibraryIds"` //nolint:lll // one struct tag
+	// LibraryOrder is the person's order of the libraries they reach, every one of them (D722 §4).
+	LibraryOrder LibraryOrderBody `json:"libraryOrder"`
+}
+
+// LibraryOrderBody is a person's order of libraries: the first favoriteCount of libraryIds are their
+// favourites, which stand in the navigation (D722 §4).
+type LibraryOrderBody struct {
+	LibraryIDs    []int64 `doc:"The libraries in the person's order: as answered, every library they reach, one they have not placed at the foot of the favourites" json:"libraryIds" maxItems:"1000"` //nolint:lll // one struct tag
+	FavoriteCount int     `doc:"How many of the first of libraryIds are favourites" json:"favoriteCount" minimum:"0"`
 }
 
 // MyPreferencesOutput are a person's own choices.
@@ -126,8 +135,8 @@ func (server *Server) registerPreferences() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "setMyPreferences", Method: http.MethodPut, Path: "/me/preferences",
 		Summary: "Keep a person's own choices, which hold in every file they play: the boost, levelling, " +
-			"autoplay; the sound range and subtitle style of the device asking; and whether their pages " +
-			"show debug tools",
+			"autoplay; the sound range and subtitle style of the device asking; whether their pages " +
+			"show debug tools; the libraries left out of Home; and their order of libraries",
 		Tags: []string{tagPlayback}, DefaultStatus: http.StatusNoContent,
 		Extensions: callableBy(capabilitySignedIn),
 	}, server.setMyPreferences)
@@ -144,7 +153,7 @@ func (server *Server) getMyPreferences(ctx context.Context, input *Authorization
 	if err != nil {
 		return nil, err
 	}
-	body, err := server.myPreferencesBody(ctx, dependencies, principal.UserID, principal.DeviceID)
+	body, err := server.myPreferencesBody(ctx, dependencies, principal)
 	if err != nil {
 		return nil, err
 	}
@@ -154,8 +163,9 @@ func (server *Server) getMyPreferences(ctx context.Context, input *Authorization
 // myPreferencesBody is a person's own choices, as GET /me/preferences answers them and GET /me
 // carries them (D480 §2), with the sound range of the device asking, deviceID (D336 §5).
 func (server *Server) myPreferencesBody(
-	ctx context.Context, dependencies *Dependencies, userID, deviceID int64,
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal,
 ) (MyPreferencesBody, error) {
+	userID, deviceID := principal.UserID, principal.DeviceID
 	switches, err := dependencies.Preferences.Switches(ctx, userID)
 	if err != nil {
 		return MyPreferencesBody{}, server.playbackError(ctx, "read a person's own choices", err)
@@ -172,11 +182,55 @@ func (server *Server) myPreferencesBody(
 	if err != nil {
 		return MyPreferencesBody{}, server.playbackError(ctx, "read the subtitle style of a person's device", err)
 	}
+	libraryOrder, err := server.libraryOrderBody(ctx, dependencies, principal)
+	if err != nil {
+		return MyPreferencesBody{}, err
+	}
 	return MyPreferencesBody{
 		IsDialogueBoostOn: switches.IsDialogueBoostOn, IsLevellingOn: switches.IsLevellingOn,
 		IsAutoplayOn: switches.IsAutoplayOn, SoundRange: string(soundRange),
 		LeftOutOfHomeLibraryIDs: leftOutOfHome, SubtitleStyle: string(subtitleStyle),
+		LibraryOrder: libraryOrder,
 	}, nil
+}
+
+// libraryOrderBody is the person's order of the libraries they reach, every one of them (D722 §4).
+func (server *Server) libraryOrderBody(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal,
+) (LibraryOrderBody, error) {
+	reached, err := dependencies.Libraries.ReachedByName(ctx, principal.Reach)
+	if err != nil {
+		return LibraryOrderBody{}, server.logInternalError(ctx, "list the libraries a person reaches", err)
+	}
+	order, err := dependencies.Preferences.LibraryOrder(ctx, principal.UserID, reached)
+	if err != nil {
+		return LibraryOrderBody{}, server.playbackError(ctx, "read a person's order of libraries", err)
+	}
+	return LibraryOrderBody{LibraryIDs: order.LibraryIDs, FavoriteCount: order.FavoriteCount}, nil
+}
+
+// setLibraryOrder keeps the person's order of libraries, when one is given: whole, and refused
+// when it is not an order of libraries they reach (D722 §4).
+func (server *Server) setLibraryOrder(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, given *LibraryOrderBody,
+) error {
+	if given == nil {
+		return nil
+	}
+	reached, err := dependencies.Libraries.ReachedByName(ctx, principal.Reach)
+	if err != nil {
+		return server.logInternalError(ctx, "list the libraries a person reaches", err)
+	}
+	err = dependencies.Preferences.SetLibraryOrder(ctx, principal.UserID,
+		preferences.LibraryOrder{LibraryIDs: given.LibraryIDs, FavoriteCount: given.FavoriteCount}, reached)
+	if errors.Is(err, preferences.ErrLibraryOrder) {
+		return invalidRequestAt(http.StatusUnprocessableEntity, "body.libraryOrder",
+			"each library once, only libraries the person reaches, and no more favourites than libraries")
+	}
+	if err != nil {
+		return server.playbackError(ctx, "keep a person's order of libraries", err)
+	}
+	return nil
 }
 
 func playbackPreferencesBody(prefs preferences.Preferences) PlaybackPreferencesBody {
@@ -216,6 +270,9 @@ type SetMyPreferencesInput struct {
 		// LeftOutOfHomeLibraryIDs, when given, are the libraries the person leaves out of Home (D366
 		// §5), all of them: an empty list leaves none out.
 		LeftOutOfHomeLibraryIDs []int64 `json:"leftOutOfHomeLibraryIds,omitempty" maxItems:"1000" required:"false"`
+		// LibraryOrder, when given, is the person's order of libraries, whole (D722 §4): a library it
+		// does not name is unplaced, and stands at the foot of the favourites.
+		LibraryOrder *LibraryOrderBody `json:"libraryOrder,omitempty" required:"false"`
 	}
 }
 
@@ -262,6 +319,9 @@ func (server *Server) setMyPreferences(ctx context.Context, input *SetMyPreferen
 		if err := dependencies.Preferences.SetLeftOutOfHome(ctx, principal.UserID, leftOut); err != nil {
 			return nil, server.playbackError(ctx, "keep the libraries a person left out of Home", err)
 		}
+	}
+	if err := server.setLibraryOrder(ctx, dependencies, principal, input.Body.LibraryOrder); err != nil {
+		return nil, err
 	}
 	return &struct{}{}, nil
 }

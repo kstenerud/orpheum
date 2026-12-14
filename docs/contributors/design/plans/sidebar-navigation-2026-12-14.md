@@ -233,6 +233,16 @@ every control is. 9 to 21: as recommended.
 - **Home's "See all" is removed** (the owner): the Newest films and Newest series rows gather from
   every library, and with the Films and Series views gone no one library is all of them. The rows
   themselves stay on Home (the owner). In slice 1.
+- **Slice 2 is built** (2026-12-14): on main, not released. A person's preferences (`GET /me`,
+  `GET /me/preferences`) carry `libraryOrder`, `{libraryIds, favoriteCount}`, always every library
+  they reach; `PUT /me/preferences` takes one whole, and it may name fewer libraries than they
+  reach, those unnamed standing as unplaced. Each library (`GET /libraries`, the shell) carries
+  `titleCount`, counted by the queries its page's total is counted by, so the two cannot differ.
+  **For the owner to weigh:** that count costs about 60 ms for a library of 3,500 films and 25 ms
+  for one of 200 series at the reference scale on the sandbox, on every read of the libraries, the
+  shell's first read among them. Should it show on a NAS, the count can be kept as the scan files
+  titles and read from there; not built, since it is a second way to count (principles: one way)
+  until the cost is seen.
 - **Agreed by the owner, in slice 1:** a title page's genre link goes to the library the person
   came through, else the title's first; Up with no trail goes to the Libraries page; a library of a
   kind with no icon of its own shows the general Libraries icon.
