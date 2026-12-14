@@ -154,3 +154,35 @@ costs.
 `make check` (median 118 s against 90 s) and `make spot` (median 24 s; 249 of 990 over 30 s) were
 not looked at again; [make-check-time-2026-11-12.md](make-check-time-2026-11-12.md) is the last
 look at the first.
+
+## 4. The batch's full run, 2026-12-14, and a budget proposed from it (D717 §4, D718 §3)
+
+The run D718 §3 waited for: one full `make check-pr` over a batch of 30 commits, on nv3090 with
+staging idle. It took **1,143 s**, against the 420 s the `Makefile` holds (`CHECK_PR_BUDGET_S`).
+
+| Step | Seconds |
+| --- | --- |
+| The tiers that run together (integration, acceptance, the browser tier, the lints) | 237 |
+| Revert-red, alone after them | 891 |
+| The rest | 15 |
+
+Revert-red probed 22 files on six trees, 3,136 s of probing in all. Its length was one tree's:
+`web/apps/web/src/scroll-into-view.ts` took 592 s, because nearly every test of the client imports
+it, so "the tests related to it" is nearly the whole suite: 284 s that found no red, then 273 s
+with the browser tests, which did. Three more files took 320 to 360 s each for the same
+reason. The other trees were busy 29% to 80% of the run.
+
+It failed on one file, `web/apps/web/src/home.css`: the batch changed only a comment in it, inside
+a `fix` commit, so no test can fail for it. Every other step passed.
+
+**What this says about a budget.** The run's length follows the slowest file more than the count of
+files, and a file is slow when most tests import it. A count is still what can be known before
+the run. So:
+
+1. **Proposed budget: 300 s for the tiers, and for revert-red 300 s and 30 s more for each file it
+   probes.** For this run that is 300 + 960 = 1,260 s, which its 1,143 s met; a batch of five files
+   gets 750 s. A run over it names the step that grew, as now.
+2. **Proposed with it: revert-red names a file whose own probe passes 300 s**, in its account of
+   the run, since such a file is what sets the run's length. This run had four.
+
+Neither is made: the budget is a gate edit, which waits for the owner's `Gate-Changed:` wording.
