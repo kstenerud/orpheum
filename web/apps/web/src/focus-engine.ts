@@ -87,6 +87,24 @@ export function nearestInDirection<T>(
 const offTheLineWeight = 30;
 
 /**
+ * The candidate Down from the box from lands on in the row under it (D714 §2): of those wholly below
+ * from, the line nearest along (each level with the nearest, its box reaching above the nearest's
+ * bottom), and in that line the nearest across, however far across it lies, the first of equals;
+ * undefined where none lies below. So a row shorter than from's line, its posters all to one side,
+ * is still the row Down lands in, never skipped for a longer one further down.
+ */
+export function nearestInRowBelow<T>(from: Box, candidates: readonly Placed<T>[]): T | undefined {
+  const nearestLine = nearestBy({ from, direction: "down" }, candidates, (along) => along);
+  const lineBox = candidates.find((candidate) => candidate.item === nearestLine)?.box;
+  if (lineBox === undefined) {
+    return undefined;
+  }
+  return nearestBy({ from, direction: "down" }, candidates, (_along, across, to) =>
+    to.top < lineBox.bottom ? across : undefined,
+  );
+}
+
+/**
  * The candidate an arrow in direction falls back to where nothing lies in line that way (R6 of
  * ui-audit-2026-11-04.md): the nearest whose box lies wholly past from's edge that way, at any step
  * across, which weighs offTheLineWeight steps along for Left and Right and acrossWeight for Up and
@@ -107,17 +125,20 @@ export function nearestOffTheLine<T>(
 
 /**
  * The candidate wholly past from's edge in direction (a box may touch it) that scoreOf scores least
- * by its gap along and its gap across, the first of equals; one scored undefined is none.
+ * by its gap along, its gap across and its box, the first of equals; one scored undefined is none.
  */
 function nearestBy<T>(
   { from, direction }: { readonly from: Box; readonly direction: Direction },
   candidates: readonly Placed<T>[],
-  scoreOf: (along: number, across: number) => number | undefined,
+  scoreOf: (along: number, across: number, to: Box) => number | undefined,
 ): T | undefined {
   let best: { readonly item: T; readonly score: number } | undefined;
   for (const candidate of candidates) {
     const along = gapAlong(from, candidate.box, direction);
-    const score = along < 0 ? undefined : scoreOf(along, gapAcross(from, candidate.box, direction));
+    const score =
+      along < 0
+        ? undefined
+        : scoreOf(along, gapAcross(from, candidate.box, direction), candidate.box);
     if (score !== undefined && (best === undefined || score < best.score)) {
       best = { item: candidate.item, score };
     }
@@ -485,16 +506,63 @@ function containerAround(element: Element, root: Element): Element {
 export const growsAttribute = "data-focus-grows";
 
 /**
+ * The attribute on a page's top line, its heading and its tools (Home's gear, a listing's Sort and
+ * filter): Down from a control in it lands in the row under it, whatever the row's length, on its
+ * nearest control across (D714 §2), not in a longer row further down where the one under it is
+ * short or lies to one side. The row under it is the focus container (or the page's content) holding
+ * the first control after the line in the document's order, so the alphabet rail beside a list,
+ * which follows the list, is not it.
+ */
+export const topLineAttribute = "data-focus-top-line";
+
+/** Whether element is one of line's own controls: in no focus container inside line. */
+function isLooseIn(element: Element, line: Element): boolean {
+  const container = element.parentElement?.closest(`[${focusContainerAttribute}]`);
+  return container === null || container === undefined || container.contains(line);
+}
+
+/**
+ * Where Down from from lands in the row under the page's top line from is loose in
+ * (topLineAttribute), inside root; undefined where from is in no top line in root or nothing that can
+ * take focus follows the line, the search then made as for any arrow.
+ */
+function inRowUnderTopLine(from: HTMLElement, root: Element): HTMLElement | undefined {
+  const line = from.closest(`[${topLineAttribute}]`);
+  if (line === null || !root.contains(line) || !isLooseIn(from, line)) {
+    return undefined;
+  }
+  const first = firstFocusTargetIn(
+    root,
+    (element) =>
+      !line.contains(element) &&
+      (line.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+  );
+  if (first === undefined) {
+    return undefined;
+  }
+  const box = searchBoxOf(from);
+  return nearestThatCanTakeFocus(
+    candidatesFor(from, containerAround(first, root), undefined),
+    (pool) => nearestInRowBelow(box, pool),
+  );
+}
+
+/**
  * The element an arrow in direction moves focus to from from, by engine, within root: the nearest
  * that way inside from's container, else inside the container around that, then the page's content,
  * out to root; undefined where none lies that way in root. from itself where a container it searched
- * empty is still growing that way (growsAttribute): focus stays.
+ * empty is still growing that way (growsAttribute): focus stays. Down from a page's top line lands in
+ * the row under it first (topLineAttribute, inRowUnderTopLine).
  */
 export function nextInContainers(
   from: HTMLElement,
   direction: Direction,
   { root, engine }: { readonly root: Element; readonly engine: FocusEngine },
 ): HTMLElement | undefined {
+  const underTopLine = direction === "down" ? inRowUnderTopLine(from, root) : undefined;
+  if (underTopLine !== undefined) {
+    return underTopLine;
+  }
   let scope = containerAround(from, root);
   let searched: Element | undefined;
   for (;;) {

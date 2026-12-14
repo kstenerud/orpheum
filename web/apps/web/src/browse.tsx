@@ -19,7 +19,7 @@ import {
 } from "./rail-letters.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { PosterClock } from "./icons.tsx";
-import { growsAttribute } from "./focus-engine.ts";
+import { growsAttribute, topLineAttribute } from "./focus-engine.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import {
   toComePlaceAttribute,
@@ -378,7 +378,8 @@ export function Browse(props: {
     <RailStandContext value={rail.standAt}>
       <section className="browse browse__layout" aria-labelledby="browse-heading">
         <div ref={listRef}>
-          <div className="browse__bar">
+          {/* The page's top line: Down lands in the list's first row however short (D714 §2). */}
+          <div className="browse__bar" {...{ [topLineAttribute]: "" }}>
             <h1 id="browse-heading">{t(props.kind === "film" ? "nav.films" : "nav.series")}</h1>
             {/* Its tools on the bar's line after its name, so Up from the list's first row meets them,
               whichever poster it leaves, and Up again the banner (the owner, 2026-11-04: Up goes to

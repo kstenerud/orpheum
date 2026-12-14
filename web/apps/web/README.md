@@ -1243,7 +1243,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   a form noted for the core's log at its debug level (`noteForTheLog`; the owner's Fire TV,
   2026-10-30; `src/form-ok.test.ts`, `src/realm-sign-in.browser.test.tsx`; VQ199). An arrow inside a
   text field's value or a range's is the field's; one with nowhere to go is the browser's. The
-  first arrow starts in the main content, not the banner; an arrow into a container or the main
+  first arrow starts in the main content, not the banner; Down from a page's top line, its heading
+  and its tools (`topLineAttribute`: Home's, Films' and Series', a library's), lands in the row under
+  it whatever that row's length, on its nearest control across, never a longer row further down nor
+  the alphabet rail beside a list (D714 §2; `nearestInRowBelow`, `src/focus-engine.test.ts`,
+  `src/top-line.browser.test.tsx`); an arrow into a container or the main
   content goes back to what last had focus there; the focused element is scrolled into view no
   further than it must be, clear of the sticky banner, and Up or Down over more than half a screen
   of text scrolls through it a step at a time before the control past it takes focus, as Up or

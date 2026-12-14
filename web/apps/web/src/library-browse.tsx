@@ -17,6 +17,7 @@ import {
 } from "./rail-letters.ts";
 import { listsKept, PosterGrid } from "./browse.tsx";
 import { EndOfList } from "./end-of-list.tsx";
+import { topLineAttribute } from "./focus-engine.ts";
 import { Loaded } from "./loaded.tsx";
 import { useListDrawsToFocusNoted } from "./input-told.ts";
 import { useItemsInView } from "./items-in-view.ts";
@@ -335,7 +336,7 @@ function LibraryBrowseBar(props: {
   const { state, resolved } = props;
   const chosen = props.libraryOptions.find((library) => library.id === resolved.libraryId);
   return (
-    <div className="browse__bar" data-focus-container="">
+    <div className="browse__bar" data-focus-container="" {...{ [topLineAttribute]: "" }}>
       <h1 id="browse-heading">{resolved.currentLabel}</h1>
       <ListingTools>
         {resolved.showsFolders ? (

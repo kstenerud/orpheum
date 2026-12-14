@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   isArrowTheFields,
   nearestInDirection,
+  nearestInRowBelow,
   nearestOffTheLine,
   type Box,
   type Caret,
@@ -83,6 +84,36 @@ describe("the geometric focus search", () => {
   it("from a header tile goes down to the tile beneath it, not the first of the row", () => {
     const header: Box = { left: 360, top: -200, right: 460, bottom: -120 };
     expect(nearestInDirection(header, grid, "down")).toBe("0,3");
+  });
+});
+
+describe("Down from a page's top line (D714 §2)", () => {
+  /** A tool at the far right of the top line, over the grid's columns. */
+  const farRight: Box = { left: 1000, top: -200, right: 1060, bottom: -160 };
+  /** A row of two at the left, over the grid. */
+  const shortRow: Placed<string>[] = [0, 1].map((column) => ({
+    item: `short ${String(column)}`,
+    box: { left: column * 120, top: -120, right: column * 120 + 100, bottom: -20 },
+  }));
+
+  it("lands in the short row under it, on its nearest across, not a longer row further down", () => {
+    const page = [...shortRow, ...grid];
+    // The search for any arrow skips the short row for the grid's tile straight below.
+    expect(nearestInDirection(farRight, page, "down")).toBe("0,3");
+    expect(nearestInRowBelow(farRight, page)).toBe("short 1");
+  });
+
+  it("lands in a full row on the tile beneath it, and finds nothing where nothing lies below", () => {
+    expect(nearestInRowBelow({ ...farRight, left: 360, right: 460 }, grid)).toBe("0,3");
+    expect(nearestInRowBelow({ ...farRight, top: 400, bottom: 440 }, grid)).toBeUndefined();
+  });
+
+  it("takes for the row each tile level with the nearest below, a tile a little lower among them", () => {
+    const lower: Placed<string> = {
+      item: "lower",
+      box: { left: 900, top: -110, right: 1000, bottom: -10 },
+    };
+    expect(nearestInRowBelow(farRight, [...shortRow, lower])).toBe("lower");
   });
 });
 

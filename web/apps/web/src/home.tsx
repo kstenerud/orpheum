@@ -7,6 +7,7 @@ import { use, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EntryPoster, type BrowseKind } from "./browse.tsx";
+import { topLineAttribute } from "./focus-engine.ts";
 import { ContinueWatching } from "./continue-watching.tsx";
 import { useHomeRead, type HomeRows } from "./home-read.ts";
 import { useRememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";
@@ -40,7 +41,7 @@ export function Home(): JSX.Element {
   useWarmsPlay();
   return (
     <section className="home" aria-labelledby="home-heading">
-      <div className="home__bar" data-focus-container="">
+      <div className="home__bar" data-focus-container="" {...{ [topLineAttribute]: "" }}>
         <Cluster space="4">
           <h1 id="home-heading" className="home__heading">
             {t("home.heading")}
