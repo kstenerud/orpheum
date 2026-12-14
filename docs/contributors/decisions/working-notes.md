@@ -39421,6 +39421,17 @@ plays with comb lines on movement.
      Real films with such detail could be converted needlessly; a converted film looks the same
      but costs an encode. **Proposed:** keep the threshold, and walk a sample of real progressive
      films on staging (VQ493) before trusting it.
+   - **Measured on staging, 2026-12-14 (the lead):** the same run on 61 of the owner's videos, every
+     ninetieth of the library, 60 of them not known interlaced. 56 were found neither, with no
+     repeated field anywhere. Four were found woven: one with every picture top first at all five
+     places; one with all 51 pictures woven at two places and progressive at the rest; one with two
+     thirds top first at three places; one with 26 of 51 at a single place. Enlarged frames of the
+     last, where a mouth moves, show no comb lines: it is probably a false finding, and the two
+     before it are not proven either way by still frames. A film found woven loses its copied
+     picture and is encoded at every play, so a false finding costs every play of it. **Proposed,
+     for the owner, before this is deployed:** either the finding needs more than half at two
+     places or more (which drops the one at a single place), or the look first only records what
+     it found, and the owner judges the films it names before any converts.
    - A woven picture marked progressive is deinterlaced by `bwdif` with `parity=auto`, which takes a
      frame flagged progressive as top first, so a bottom-first film found woven would be deinterlaced
      with the wrong parity. **Proposed:** the conversion passes the field order kept (`parity=bff`),
