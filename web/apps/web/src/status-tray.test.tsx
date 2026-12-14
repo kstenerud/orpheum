@@ -3,17 +3,18 @@
 
 import "./i18n.ts";
 
-import { act } from "react";
+import { act, type JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 
 import { resumes } from "./router.ts";
+import { useAttentionCount } from "./attention-count.ts";
 import type { AttentionItem, AttentionPageKey } from "./attention-pages.ts";
 import { hostedDetailsKey } from "./hosted-details.ts";
 import { heldAnswer } from "./use-resource.ts";
 import { LiveProvider } from "./live.tsx";
 import { NeedsAttention } from "./needs-attention.tsx";
 import { NowPlayingPlace } from "./now-playing.tsx";
-import { CastSignOverTheFilm, StatusTray } from "./status-tray.tsx";
+import { CastSignOverTheFilm, CastsKeptOnEveryPage } from "./status-tray.tsx";
 import { areTrayDialogsLoaded } from "./tray-dialog-code.tsx";
 import {
   buttonNamed,
@@ -53,6 +54,16 @@ const nothingWrong = {
   stoodAsideAt: 0,
 };
 const somethingWrong = { ...nothingWrong, waitingRootCount: 1, unreadCount: 2 };
+
+/** How many things need the admin, as the navigation's Attention counts them (D722 §8). */
+function Counted(): JSX.Element {
+  return <output>{useAttentionCount(true)}</output>;
+}
+
+/** The count Counted shows. */
+function countIn(container: Element): string | undefined {
+  return container.querySelector("output")?.textContent;
+}
 /** A page's line of what needs the admin that says the text given. */
 function lineSaying(container: Element, text: string): Element | undefined {
   return [...container.querySelectorAll("li")].find((each) => each.textContent.includes(text));
@@ -87,24 +98,17 @@ const hostedSession = {
 // The starts of a cast and of Watch Together left the tray for a title's page and the player, and
 // what is on for the bar along the bottom (D722 §6, §7; now-playing.test.tsx, title-starts.test.tsx).
 it("shows no sign of Cast or of Watch Together, to one who may host or not, a cast or a session on or not (D722 §6)", async () => {
-  mounted = await mount(withServices(<StatusTray isAdmin={false} />, servedBy({})));
-  expect(
-    mounted.container.querySelectorAll(".status-tray :is(a, button, [role=button])"),
-  ).toHaveLength(0);
+  mounted = await mount(withServices(<CastsKeptOnEveryPage />, servedBy({})));
+  expect(mounted.container.querySelectorAll(":is(a, button, [role=button])")).toHaveLength(0);
   mounted.unmount();
   window.sessionStorage.setItem(
     "orpheum.together.host",
     JSON.stringify({ sessionId: 7, credential: "host-credential" }),
   );
   mounted = await mount(
-    withServices(
-      <StatusTray isAdmin={false} />,
-      servedBy({ "GET /together/7": [200, hostedSession] }),
-    ),
+    withServices(<CastsKeptOnEveryPage />, servedBy({ "GET /together/7": [200, hostedSession] })),
   );
-  expect(
-    mounted.container.querySelectorAll(".status-tray :is(a, button, [role=button])"),
-  ).toHaveLength(0);
+  expect(mounted.container.querySelectorAll(":is(a, button, [role=button])")).toHaveLength(0);
 });
 
 // The owner, 2026-11-04: the film fills the window over the tray (D418 §1), so Cast's sign shows over
@@ -165,7 +169,7 @@ it("loads the code of the dialogs that start a cast and Watch Together ahead onc
   mounted = await mount(
     withServices(
       <LiveProvider>
-        <StatusTray isAdmin={false} />
+        <CastsKeptOnEveryPage />
       </LiveProvider>,
       services,
     ),
@@ -193,23 +197,17 @@ it("forgets, at each test's mount, the hosted details an earlier test's bar fetc
   expect(heldAnswer(hostedDetailsKey(17))).toBeUndefined();
 });
 
-it("shows an admin the yellow sign when something needs them, leading to the page of it, and not otherwise", async () => {
+it("counts for an admin what needs them, each thing of a server before the pages, and none where nothing does (D722 §8)", async () => {
   mounted = await mount(
-    withServices(
-      <StatusTray isAdmin />,
-      servedBy({ "GET /needs-attention": [200, somethingWrong] }),
-    ),
+    withServices(<Counted />, servedBy({ "GET /needs-attention": [200, somethingWrong] })),
   );
-  const link = mounted.container.querySelector('[aria-label="Something needs your attention"]');
-  expect(link?.getAttribute("href")).toBe("/needs-attention");
-  expect(link?.querySelector(".warning-icon")).not.toBeNull();
+  expect(countIn(mounted.container)).toBe("3");
+  expect(mounted.container.querySelector("a")).toBeNull();
   mounted.unmount();
   mounted = await mount(
-    withServices(<StatusTray isAdmin />, servedBy({ "GET /needs-attention": [200, nothingWrong] })),
+    withServices(<Counted />, servedBy({ "GET /needs-attention": [200, nothingWrong] })),
   );
-  expect(
-    mounted.container.querySelector('[aria-label="Something needs your attention"]'),
-  ).toBeNull();
+  expect(countIn(mounted.container)).toBe("0");
 });
 
 it("lists what needs the admin by the page it is fixed on, in the menu's order, each line leading to its place, the problems marked (D538 §12)", async () => {
@@ -281,12 +279,12 @@ it("says nothing needs the admin while no page has anything of a kind it knows (
   }
 });
 
-it("lights the admin's sign from the pages where the server says them, whatever its counts say (D538 §12)", async () => {
-  const signOf = async (counts: object): Promise<Element | null> => {
+it("counts what needs the admin from the pages where the server says them, a waiting update among them, whatever its counts say (D538 §12, D722 §8)", async () => {
+  const signOf = async (counts: object): Promise<string | undefined> => {
     mounted = await mount(
-      withServices(<StatusTray isAdmin />, servedBy({ "GET /needs-attention": [200, counts] })),
+      withServices(<Counted />, servedBy({ "GET /needs-attention": [200, counts] })),
     );
-    const found = mounted.container.querySelector('[aria-label="Something needs your attention"]');
+    const found = countIn(mounted.container);
     mounted.unmount();
     mounted = undefined;
     return found;
@@ -298,11 +296,11 @@ it("lights the admin's sign from the pages where the server says them, whatever 
         update: [{ kind: "updateAvailable", isProblem: false, version: "v0.4.0" }],
       }),
     }),
-  ).not.toBeNull();
-  expect(await signOf({ ...somethingWrong, pages: pagesOf({}) })).toBeNull();
+  ).toBe("1");
+  expect(await signOf({ ...somethingWrong, pages: pagesOf({}) })).toBe("0");
 });
 
-it("reads what needs the admin once for the tray's sign and the page of it together (D478)", async () => {
+it("reads what needs the admin once for the navigation's count and the page of it together (D478)", async () => {
   const heard: Heard[] = [];
   const counts = {
     ...somethingWrong,
@@ -315,16 +313,14 @@ it("reads what needs the admin once for the tray's sign and the page of it toget
   mounted = await mount(
     withServices(
       <>
-        <StatusTray isAdmin />
+        <Counted />
         <NeedsAttention />
       </>,
       servedBy({ "GET /needs-attention": [200, counts] }, heard),
     ),
   );
   expect(mounted.container.textContent).toContain("Films: 2 files or folders could not be read.");
-  expect(
-    mounted.container.querySelector('[aria-label="Something needs your attention"]'),
-  ).not.toBeNull();
+  expect(countIn(mounted.container)).toBe("1");
   expect(heard.filter((each) => each.methodAndPath === "GET /needs-attention")).toHaveLength(1);
 });
 
@@ -362,13 +358,12 @@ it("tells an admin of a film whose video has no sound, by name, leading to it (t
   expect(mounted.container.textContent).toContain(": its video has no sound track");
 });
 
-it("shows an admin the yellow sign while failures of unknown cause pile up, with nothing else to say, leading to Needs attention (D517 §2)", async () => {
+it("counts for an admin failures of unknown cause piling up, with nothing else to say (D517 §2)", async () => {
   const piling = { ...nothingWrong, unknownFailureAlertCount: 1 };
   mounted = await mount(
-    withServices(<StatusTray isAdmin />, servedBy({ "GET /needs-attention": [200, piling] })),
+    withServices(<Counted />, servedBy({ "GET /needs-attention": [200, piling] })),
   );
-  const link = mounted.container.querySelector('[aria-label="Something needs your attention"]');
-  expect(link?.getAttribute("href")).toBe("/needs-attention");
+  expect(countIn(mounted.container)).toBe("1");
 });
 
 it("tells an admin of a library whose rescan gave up, leading to the library (the owner, 2026-11-13)", async () => {
@@ -410,14 +405,12 @@ it("says how many more there are than Needs attention lists by name (D432 §4)",
   );
   expect(mounted.container.textContent).toContain("And 100 more films with no sound track.");
   mounted.unmount();
-  // A server before the pages lights the sign from its counts.
+  // A server before the pages is counted from its counts.
   const countedOnly = { ...nothingWrong, filmsWithoutSoundCount: 1 };
   mounted = await mount(
-    withServices(<StatusTray isAdmin />, servedBy({ "GET /needs-attention": [200, countedOnly] })),
+    withServices(<Counted />, servedBy({ "GET /needs-attention": [200, countedOnly] })),
   );
-  expect(
-    mounted.container.querySelector('[aria-label="Something needs your attention"]'),
-  ).not.toBeNull();
+  expect(countIn(mounted.container)).toBe("1");
 });
 
 it("tells an admin of a newer version, leading to Update", async () => {
@@ -471,13 +464,12 @@ it("tells a refused copy's admin that another copy serves, leading to Network to
   );
 });
 
-it("tells an admin the key was changed by a copy of an old one, lighting the sign, leading to Network (D618 §3)", async () => {
+it("tells an admin the key was changed by a copy of an old one, counting it, leading to Network (D618 §3)", async () => {
   const found = { ...nothingWrong, rekeyEquivocatedAt: 1_790_000_000_000 };
   mounted = await mount(
-    withServices(<StatusTray isAdmin />, servedBy({ "GET /needs-attention": [200, found] })),
+    withServices(<Counted />, servedBy({ "GET /needs-attention": [200, found] })),
   );
-  const sign = mounted.container.querySelector('[aria-label="Something needs your attention"]');
-  expect(sign).not.toBeNull();
+  expect(countIn(mounted.container)).toBe("1");
   mounted.unmount();
   const network: AttentionItem[] = [
     { kind: "rekeyEquivocated", isProblem: true, since: 1_790_000_000_000 },

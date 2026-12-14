@@ -19,7 +19,6 @@ export const enStatus = {
     castAsLastHeard: "{{said}}, as last heard: reconnecting to the server",
     onAirPlay: "Playing on AirPlay",
     close: "Close",
-    needsAttention: "Something needs your attention",
   },
   needsAttention: {
     heading: "Needs attention",

@@ -216,7 +216,7 @@ describe("App", () => {
     const services = { ...servedBy(answers, heard, "token"), pathMoves: moves };
     const mounted = await mount(withServices(<App />, services));
     const page = mounted.container;
-    const hasSign = (): boolean => page.querySelector(".status-tray__button--warning") !== null;
+    const hasSign = (): boolean => page.querySelector(".navigation__item--attention") !== null;
     const askedMe = (): number =>
       heard.filter((request) => request.methodAndPath === "GET /me").length;
     expect(hasSign()).toBe(false);
@@ -254,7 +254,7 @@ describe("App", () => {
       withServices(<App />, { ...servedBy(answers, [], "token"), pathMoves: moves }),
     );
     const hasSign = (): boolean =>
-      mounted.container.querySelector(".status-tray__button--warning") !== null;
+      mounted.container.querySelector(".navigation__item--attention") !== null;
     expect(hasSign()).toBe(true);
     act(() => {
       moves.moved();
@@ -293,11 +293,11 @@ describe("App", () => {
       );
       const mounted = await mount(withServices(<App />, services));
       const text = mounted.container.textContent;
-      const hasSign = mounted.container.querySelector(".status-tray__button--warning") !== null;
+      const hasSign = mounted.container.querySelector(".navigation__item--attention") !== null;
       mounted.unmount();
       return { text, hasSign, asked: heard.map((request) => request.methodAndPath) };
     };
-    // The tray's sign says it alone: the reminder under the bar said it twice (the owner, 2026-10-12).
+    // The navigation's Attention says it alone: the reminder under the bar said it twice (the owner, 2026-10-12).
     const admin = await pageFor(true);
     expect(admin.hasSign).toBe(true);
     expect(admin.text).not.toContain("offline since");
@@ -336,7 +336,7 @@ describe("App", () => {
       "token",
     );
     const mounted = await mount(withServices(<App />, services));
-    const sign = mounted.container.querySelector(".status-tray__button--warning");
+    const sign = mounted.container.querySelector(".navigation__item--attention");
     expect(sign).not.toBeNull();
     await click(sign);
     // The page's code loads later (later-screens.tsx): wait for it, not for one render.

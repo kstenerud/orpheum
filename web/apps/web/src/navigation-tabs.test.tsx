@@ -28,13 +28,14 @@ const four = [...three, { id: 4, name: "Concerts", kind: "film" }];
 function shellAt(
   path: string,
   libraries: readonly object[],
-  props: Partial<AppShellProps> = {},
+  given: Partial<AppShellProps> & { readonly needsAttention?: object } = {},
 ): {
   readonly tree: JSX.Element;
   readonly services: ReturnType<typeof testServices>;
 } {
+  const { needsAttention, ...props } = given;
   const services = testServices("token", path);
-  const shell = { libraries } as unknown as ShellBody;
+  const shell = { libraries, needsAttention } as unknown as ShellBody;
   const tree = withServices(
     <ShellReadContext value={{ state: "read", shell }}>
       <AppShell
@@ -137,18 +138,48 @@ describe("a phone's bar of tabs (D722 §1)", () => {
   });
 });
 
+describe("a phone's Attention (D722 §8)", () => {
+  atPhoneWidth({ vi, beforeEach, afterEach });
+
+  /** Two things needing an admin, as the shell's first read says them. */
+  const twoThings = { pages: { system: { isProblem: true, itemCount: 2, items: [] } } };
+
+  it("marks the Menu tab while something needs an admin, the tab saying how much, and the drawer it opens holds the row in words", async () => {
+    const mounted = await mount(
+      shellAt("/browse?library=1", three, { isAdmin: true, needsAttention: twoThings }).tree,
+    );
+    const menu = tab(mounted, "Menu");
+    expect(menu.querySelector(".navigation__attention-mark .warning-icon")).not.toBeNull();
+    expect(menu.getAttribute("aria-label")).toBe("Open menu, 2 things need attention");
+    await click(menu);
+    const row = mounted.container.querySelector('.navigation__panel a[href="/needs-attention"]');
+    expect(row?.textContent).toBe("2 things need attention");
+    mounted.unmount();
+  });
+
+  it("leaves the Menu tab unmarked while nothing needs the admin, and for anyone else", async () => {
+    const quiet = await mount(shellAt("/browse?library=1", three, { isAdmin: true }).tree);
+    expect(tab(quiet, "Menu").querySelector(".navigation__attention-mark")).toBeNull();
+    expect(tab(quiet, "Menu").getAttribute("aria-label")).toBe("Open menu");
+    quiet.unmount();
+    const viewer = await mount(
+      shellAt("/browse?library=1", three, { isAdmin: false, needsAttention: twoThings }).tree,
+    );
+    expect(tab(viewer, "Menu").querySelector(".navigation__attention-mark")).toBeNull();
+    viewer.unmount();
+  });
+});
+
 describe("a phone's drawer (D722 §1)", () => {
   atPhoneWidth({ vi, beforeEach, afterEach });
 
   it("opens at the Menu tab, marked while it is open, focus in it, the page inert and the bar still in reach, and closes at the tab again", async () => {
     const mounted = await mount(shellAt("/browse?library=1", three).tree);
     expect(isShown(mounted, ".navigation__panel")).toBe(false);
-    expect(isShown(mounted, ".navigation__drawer-signs")).toBe(false);
     const menu = tab(mounted, "Menu");
     expect(menu.getAttribute("aria-expanded")).toBe("false");
     await click(menu);
     expect(isShown(mounted, ".navigation__panel")).toBe(true);
-    expect(isShown(mounted, ".navigation__drawer-signs")).toBe(true);
     expect(menu.getAttribute("aria-expanded")).toBe("true");
     expect(tabNames(mounted)[0]).toBe("Menu (here)");
     expect(
@@ -160,7 +191,6 @@ describe("a phone's drawer (D722 §1)", () => {
     ]);
     await click(menu);
     expect(isShown(mounted, ".navigation__panel")).toBe(false);
-    expect(isShown(mounted, ".navigation__drawer-signs")).toBe(false);
     expect(isInert(mounted, "main")).toBe(false);
     expect(document.activeElement).toBe(menu);
     mounted.unmount();

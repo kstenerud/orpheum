@@ -29,7 +29,7 @@ import {
   linkCastSession,
 } from "./google-cast.ts";
 import { LiveProvider } from "./live.tsx";
-import { StatusTray } from "./status-tray.tsx";
+import { CastsKeptOnEveryPage } from "./status-tray.tsx";
 import { PlayActions } from "./title-starts.tsx";
 import {
   bodyField,
@@ -154,7 +154,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <StatusTray isAdmin={false} />
+          <CastsKeptOnEveryPage />
           <PlayActions fileId={4} itemId={2} resumeMs={0} />
         </LiveProvider>,
         services,
@@ -416,7 +416,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
       mounted = await mount(
         withServices(
           <LiveProvider>
-            <StatusTray isAdmin={false} />
+            <CastsKeptOnEveryPage />
             <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
           </LiveProvider>,
           services,
@@ -528,7 +528,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <StatusTray isAdmin={false} />
+          <CastsKeptOnEveryPage />
         </LiveProvider>,
         services,
       ),

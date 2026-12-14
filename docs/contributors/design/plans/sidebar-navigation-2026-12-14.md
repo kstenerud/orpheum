@@ -414,6 +414,25 @@ every control is. 9 to 21: as recommended.
     page: the bar's code and words load only once something is on, but it shares the transport
     with the Play page, and the shared parts compress worse apart (the reason is beside the
     ceilings, `web/apps/web/src/home-imports.test.ts`).
+- **Slice 10 is built** (2026-12-14): on main, not released. While anything needs an admin, a
+  waiting update among it, the rail carries an amber "Attention" above Manage, named "N things
+  need attention" and leading straight to the page of them; the open panel and a phone's drawer
+  hold the same in words as a row above Manage; a phone's Menu tab carries the warning's mark.
+  Nobody but an admin sees any of it, and nobody else's page asks the server for it. The tray is
+  gone from the navigation: what it kept running on every page (a cast's end, its rejoining, the
+  card's closing as the page moves) is mounted with the navigation instead.
+  **Built where the handoff is silent, or to stand until a later slice, for the owner to change at
+  a look:**
+  - a **television** shows nothing of what needs an admin: the warning at its panel's head went
+    with the tray, and the handoff lists no admin's place on a television but Update, whose "New"
+    pill stays;
+  - the count is of things, as the page of them lists them: a server before the pages is counted
+    from its counts;
+  - the Menu tab says the count after what it does ("Open menu, 2 things need attention"), the
+    mark alone being nothing to a screen reader;
+  - the Manage places still carry their own warning and "! Update" marks, under the rail's Manage
+    and in the panel, until slice 11 makes them the Manage page's list with its pill;
+  - the UI gallery's sample of the old tray stays until slice 12 removes the banner's remnants.
 - **Agreed by the owner, in slice 1:** a title page's genre link goes to the library the person
   came through, else the title's first; Up with no trail goes to the Libraries page; a library of a
   kind with no icon of its own shows the general Libraries icon.

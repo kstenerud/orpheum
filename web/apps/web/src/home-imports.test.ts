@@ -466,13 +466,17 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // chunk of its own where the Play page's chunk held them, and several small chunks compress worse
 // than one (about 5 kB of the page that plays). Meant: the alternative is a second copy of the transport
 // in the bar's chunk, which a person with a cast on would load twice.
+// And 2026-12-14 an eighth time, every other page 366 to 367 kB: the navigation's Attention, its
+// count, the panel's row and the mark on a phone's Menu tab (attention-count.ts and the
+// navigation's forms; D722 §8), meant: a few lines more than the tray's warning sign they replace,
+// which took the heaviest page, System, over a whole kB.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 301,
   /** Every other page that plays nothing. */
-  other: 366,
+  other: 367,
   /** A page that plays: it carries hls.js and the player. */
   playing: 701,
 } as const;

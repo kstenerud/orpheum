@@ -38,7 +38,7 @@ function answering(reached: readonly unknown[]): (request: Request) => Promise<R
       : Promise.reject(new TypeError("Failed to fetch: a test has no network"));
 }
 
-/** What the shell says needs an admin: one thing, so an admin's panel has its warning sign. */
+/** What the shell says needs an admin: one thing, of which a television's panel shows no sign. */
 const needsAttention = {
   pages: {
     system: {
@@ -141,7 +141,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     "draws the rail and its open panel as shares of the width on $name, clear of the screen's edges, every row on the screen",
     async ({ width, height }) => {
       await page.viewport(width, height);
-      // An admin, whose warning is the one sign left at the panel's head (D722 §6).
+      // An admin, with something needing them.
       mounted = await mount(shell({ isAdmin: true }));
       await expect.poll(() => railItems().length).toBe(5);
       // Of a screen 1920 wide: the rail 128, its items 64 square 48 from the left.
@@ -193,12 +193,8 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
         expect(box.bottom, row.textContent).toBeLessThanOrEqual(height * 0.95 + 0.5);
         floor = box.bottom;
       }
-      // The signs stand at the head's end, inside the panel and clear of the wordmark.
-      const signs = boxOf(".navigation__panel-signs .status-tray");
-      expect(signs.width).toBeGreaterThan(0);
-      expect(signs.right).toBeLessThanOrEqual(panel.right);
-      expect(signs.left).toBeGreaterThanOrEqual(boxOf(".navigation__wordmark").right);
-      expect(signs.bottom).toBeLessThanOrEqual(boxOf(rows[0]).top + 0.5);
+      // A television's panel carries no sign of what needs an admin (D722 §8, §11).
+      expect(document.querySelector(".navigation__panel .warning-icon")).toBeNull();
     },
   );
 

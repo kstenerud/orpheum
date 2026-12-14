@@ -215,16 +215,25 @@ The web client: the browser and phone interface, served embedded by the core. MP
   browser that refuses it keeps the snooze for the page's life), and a new fix shows at once.
   Nobody else is shown it, nor is the server asked for them. A newer release with no security fix
   is no banner, only the settings page's Updates row. `src/security-update-note.test.tsx`.
-- **Failures of unknown cause piling up light an admin's warning sign and have no banner** (D517;
-  `NeedsAttentionSign`, `src/status-tray.tsx`): while any kind's alert is raised, GET /needs-attention
-  says `unknownFailureAlertCount` above 0 and the sign shows, leading to Needs attention, which
-  lists them below. `src/status-tray.test.tsx`.
+- **Failures of unknown cause piling up raise an admin's Attention and have no banner** (D517,
+  D722 §8; `useAttentionCount`, `src/attention-count.ts`): while any kind's alert is raised,
+  GET /needs-attention says `unknownFailureAlertCount` above 0 and the navigation's Attention
+  counts it, leading to Needs attention, which lists them below. `src/status-tray.test.tsx`.
+- **What needs an admin is said by the navigation, to an admin alone** (D722 §8;
+  `src/attention-count.ts`, `src/navigation-rail.tsx`, `src/navigation-panel.tsx`,
+  `src/navigation-parts.tsx`): while anything does, a waiting update among it, the rail carries
+  an amber Attention named "N things need attention", straight to the page of them; the open
+  panel and a phone's drawer hold a row saying the same, and a phone's Menu tab carries the
+  warning's mark and says the count after what it does. A television shows none of it. Nobody
+  else's page asks the server for it. `src/navigation-rail.test.tsx`,
+  `src/navigation-tabs.test.tsx`, `src/navigation-television.browser.test.tsx`,
+  `src/app.test.tsx`.
 - **Needs attention lists what needs the admin by the page it is fixed on** (D538 §12;
   `src/needs-attention.tsx`, `src/attention-lines.ts`): GET /needs-attention's `pages`, one
   section to a page in the menu's order, named as the menu names it, with the way to it, then one
   line to each item, a link to the exact place, a problem with the warning icon. A kind this app
-  does not know is skipped; with nothing, it says "Nothing needs your attention." The admin's sign
-  lights from the pages where the server sends them, and each Manage place in the menu is marked
+  does not know is skipped; with nothing, it says "Nothing needs your attention." The navigation's
+  Attention counts from the pages where the server sends them, and each Manage place in the menu is marked
   while its page has anything, the icon at its end and ", needs attention" in its name, no number
   (`src/app-shell-menu-place.tsx`). `src/status-tray.test.tsx`, `src/app-shell-menu-place.test.tsx`.
 - **Needs attention lists the failures of unknown cause in full** (D509 §4, D511 §6;
@@ -911,7 +920,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   answer as the session changes. Two readers of a key load the same thing; an answer good once (a
   playback opened, a pairing, a grant) is its reader's alone (`isSingleUse`). A page asks for
   nothing the client holds: the shell's person (`MeContext`) and libraries, the page's roles, the
-  tray's counts, and what a write answered (`handAnswer`).
+  navigation's count of what needs an admin, and what a write answered (`handAnswer`).
   `src/use-resource.test.ts`, `src/remembered.test.ts`, `src/account.test.tsx`,
   `src/library-pages.test.tsx`, `src/roles-section.test.tsx`, `src/status-tray.test.tsx`,
   `src/play-castee-controls.test.tsx`, `src/watch-together.test.tsx`.

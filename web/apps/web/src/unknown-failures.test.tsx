@@ -245,7 +245,7 @@ describe("the Needs attention page's failures of unknown cause", () => {
     );
     const shell = mounted;
     await settleUntil(
-      () => shell.container.querySelector('[aria-label="Something needs your attention"]') !== null,
+      () => shell.container.querySelector('[aria-label="1 thing needs attention"]') !== null,
     );
     expect(shell.container.querySelector("main")?.textContent).toBe("screen");
     expect(shell.container.textContent).not.toContain("piling up");

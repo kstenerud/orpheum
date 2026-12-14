@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import "./status-tray.css";
-
 import type { CastSending, CastToReceive } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { useRef, useState, type JSX, type Ref } from "react";
@@ -9,17 +7,12 @@ import { useTranslation } from "react-i18next";
 
 import { useIsOnAirPlay } from "./airplay-here.ts";
 import { IconButton } from "./icon-button.tsx";
-import { CastIcon, WarningIcon } from "./icons.tsx";
-import { Link } from "./link.tsx";
-import { hasCopyWarning } from "./copy-warning.ts";
+import { CastIcon } from "./icons.tsx";
 import {
   useEndsTheCastSessionWithItsCast,
   useEndsTheConnectingOnceTaken,
   useRejoinsTheCastSessionOfItsCast,
 } from "./google-cast.ts";
-import { useNeedsAttention } from "./needs-attention-read.ts";
-import { isAnythingNeeded } from "./attention-pages.ts";
-import { useShellPart } from "./shell-read.ts";
 import { useClosesTheCardAsThePageMoves, useLoadsStartDialogsAhead } from "./session-card-open.ts";
 import { CastDialog, preloadTrayDialogs } from "./tray-dialog-code.tsx";
 import { GrownFromOpener } from "./popover.tsx";
@@ -28,24 +21,19 @@ import { signMark } from "./sign-mark.tsx";
 import { useLive } from "./page-live.ts";
 
 /**
- * The status tray, on every page with navigation. For an admin, the warning sign leads to what needs
- * them, when anything does; it alone is yellow (D278). The starts of a cast and of Watch Together
- * left it for a title's page and the player (D722 §6), and what is on for the bar along the bottom
- * (D722 §7, now-playing.tsx); it still keeps what a Google Cast device's cast needs of every page,
- * and loads the code of the dialogs those starts open ahead of a press.
+ * What a cast needs of every page with navigation, and nothing drawn: what a Google Cast device's
+ * cast needs kept, the session's card closed as the page moves, and the code of the dialogs a title's
+ * starts open loaded ahead of a press. The status tray that kept them is gone: its starts left for a
+ * title's page and the player (D722 §6), what is on for the bar along the bottom (D722 §7,
+ * now-playing.tsx), and the admin's warning for the navigation's Attention (D722 §8).
  */
-export function StatusTray(props: { readonly isAdmin: boolean }): JSX.Element {
-  const { t } = useTranslation();
+export function CastsKeptOnEveryPage(): null {
   useEndsTheCastSessionWithItsCast(); // a Google Cast device's, its Cast menu closed once it took it
   useEndsTheConnectingOnceTaken(); // a Google Cast device's connect, its cast's page taking over
   useRejoinsTheCastSessionOfItsCast(); // Chrome's own Stop ends it again, the page loaded again or resumed
   useClosesTheCardAsThePageMoves();
   useLoadsStartDialogsAhead(preloadTrayDialogs);
-  return (
-    <section className="status-tray icon-tray" aria-label={t("status.tray")}>
-      {props.isAdmin ? <NeedsAttentionSign /> : null}
-    </section>
-  );
+  return null;
 }
 
 /**
@@ -181,64 +169,5 @@ function CastDialogLoaded(props: { readonly onClose: () => void }): JSX.Element 
     <LaterScreen resetKey="cast-dialog">
       <CastDialog onClose={props.onClose} />
     </LaterScreen>
-  );
-}
-
-/**
- * For an admin, the warning sign when anything needs them, leading to the page that lists it: the
- * shell's read says it first (D476). Failures of unknown cause piling up light it too, with no banner
- * of their own (D517 §2).
- */
-function NeedsAttentionSign(): JSX.Element | null {
-  const [counts] = useNeedsAttention({
-    given: useShellPart((shell) => shell.needsAttention),
-  });
-  if (counts.state !== "loaded") {
-    return null;
-  }
-  // Said by page (D538 §12), the sign counts from the pages; a server before them, from its counts.
-  if (counts.value.pages !== undefined) {
-    return isAnythingNeeded(counts.value.pages) ? <NeedsAttentionLink /> : null;
-  }
-  const {
-    rootCount,
-    diskCount,
-    waitingRootCount,
-    unreadCount,
-    matchCount,
-    seriesReadWronglyCount,
-    filmsWithoutSoundCount,
-    rescansGivenUp,
-    unknownFailureAlertCount,
-  } = counts.value;
-  if (
-    rootCount +
-      diskCount +
-      waitingRootCount +
-      unreadCount +
-      matchCount +
-      seriesReadWronglyCount +
-      filmsWithoutSoundCount +
-      (rescansGivenUp?.length ?? 0) +
-      unknownFailureAlertCount ===
-      0 &&
-    !hasCopyWarning(counts.value)
-  ) {
-    return null;
-  }
-  return <NeedsAttentionLink />;
-}
-
-/** The warning sign itself, leading to the page that lists what needs the admin. */
-function NeedsAttentionLink(): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <Link
-      to={{ screen: "needs-attention" }}
-      className="icon-button status-tray__button status-tray__button--warning"
-      label={t("status.needsAttention")}
-    >
-      <WarningIcon />
-    </Link>
   );
 }

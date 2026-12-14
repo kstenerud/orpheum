@@ -19,14 +19,15 @@ import { NavigationPanel } from "./navigation-panel.tsx";
 import {
   isAtLibrary,
   librariesShown,
+  attentionSaid,
   MenuButton,
-  PanelSigns,
   type NavigationDrawn,
   useNavigationDrawn,
   type NavigationProps,
 } from "./navigation-parts.tsx";
 import { useRoute } from "./services.ts";
 import { ShellReadContext } from "./shell-read.ts";
+import { CastsKeptOnEveryPage } from "./status-tray.tsx";
 
 /**
  * The navigation of a window narrower than 600 px that is no television's, a phone held upright
@@ -61,6 +62,7 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
       aria-label={t("nav.label")}
       inert={isFirstReadWaited}
     >
+      <CastsKeptOnEveryPage />
       <NavigationPanel
         isOpen={partOpen === "panel"}
         onClose={closes("panel")}
@@ -71,11 +73,6 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
         onLibrariesOpen={() => {
           onPartOpenChange("libraries");
         }}
-      />
-      <PanelSigns
-        className="navigation__drawer-signs"
-        isPanelOpen={partOpen === "panel"}
-        isAdmin={props.isAdmin}
       />
       <LibrariesList
         isOpen={partOpen === "libraries"}
@@ -97,7 +94,8 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
 }
 
 /**
- * The bar itself: Menu, the places, and Libraries where the form has it (librariesRef). Menu and
+ * The bar itself: Menu, marked while anything needs an admin (D722 §8), the places, and Libraries
+ * where the form has it (librariesRef). Menu and
  * Libraries each open their part and close it; a place's tab, or Back on the bar, closes whichever
  * is open. What it covers of the page's bottom no control is left focused under
  * (coversBottomAttribute).
@@ -109,6 +107,7 @@ function TabsBar(props: {
   readonly menuRef: RefObject<HTMLDivElement | null>;
   readonly librariesRef: RefObject<HTMLDivElement | null> | undefined;
 }): JSX.Element {
+  const { t } = useTranslation();
   const { drawn, partOpen, onPartOpenChange, menuRef, librariesRef } = props;
   const barRef = useRef<HTMLDivElement>(null);
   const opensOrCloses = (part: NavigationPartOpen) => (): void => {
@@ -134,6 +133,9 @@ function TabsBar(props: {
         isOpen={partOpen === "panel"}
         onPress={opensOrCloses("panel")}
         className={tabClass(partOpen === "panel")}
+        attentionSaid={
+          drawn.attentionCount > 0 ? attentionSaid(t, drawn.attentionCount) : undefined
+        }
       />
       <PlaceTabs drawn={drawn} />
       {librariesRef === undefined ? null : (

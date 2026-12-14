@@ -92,16 +92,11 @@
   white-space: nowrap;
 }
 
-/* The Cast and Watch Together signs, at the rail's foot until the bar for what plays elsewhere
-   takes them (D722 §7): one over the other, in the rail's middle. */
-.navigation__signs {
-  display: flex;
-  flex: none;
-  justify-content: center;
-}
-
-.navigation__signs .status-tray {
-  flex-direction: column;
+/* Attention, an admin's while anything needs them (D722 §8): its word in the warning's colour,
+   under the warning's own icon, where it is the place the person is at too. */
+.navigation__item--attention,
+.navigation__item--attention.navigation__item--current {
+  color: var(--color-warning);
 }
 
 .navigation__divider {

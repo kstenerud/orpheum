@@ -57,14 +57,6 @@ export function itemsOf(pages: AttentionPages | undefined, key: AttentionPageKey
   return pages?.[key]?.items ?? [];
 }
 
-/**
- * Whether anything needs the admin on any page: what lights the tray's warning sign, where the
- * server says it by page (D538 §12).
- */
-export function isAnythingNeeded(pages: AttentionPages): boolean {
-  return attentionPageOrder.some((key) => itemCountOf(pages, key) > 0);
-}
-
 /** How many things need the admin on a page; 0 where nothing does. */
 export function itemCountOf(pages: AttentionPages | undefined, key: AttentionPageKey): number {
   return pages?.[key]?.itemCount ?? 0;

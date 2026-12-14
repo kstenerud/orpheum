@@ -144,9 +144,7 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
       const isOverlaysPlay = (each: Element): boolean =>
         each.closest(".player-overlay") !== null &&
         ["Play", "Pause"].includes(each.getAttribute("aria-label") ?? "");
-      const buttons = [
-        ...mounted.container.querySelectorAll(".icon-button, .status-tray__button--warning"),
-      ];
+      const buttons = [...mounted.container.querySelectorAll(".icon-button")];
       const sizes = buttons.filter((each) => !isOverlaysPlay(each)).map(sizeOf);
       expect(sizes.length).toBeGreaterThan(5);
       expect(new Set(sizes)).toEqual(new Set(["44×44"]));

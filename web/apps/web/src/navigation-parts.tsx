@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { Dispatch, JSX, RefObject, SetStateAction } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { useAccountRowsDrawn, type AccountActions, type AccountRowDrawn } from "./account-menu.tsx";
+import { useAttentionCount } from "./attention-count.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
-import { MenuIcon } from "./icons.tsx";
+import { MenuIcon, WarningIcon } from "./icons.tsx";
 import { sortedLibraries, useLibrariesReached, type LibraryBody } from "./libraries-reached.ts";
 import { useLibraryOrderMoving, type LibraryOrderMoving } from "./library-order-moving.ts";
 import type { NavigationPartOpen } from "./navigation-behaviour.ts";
@@ -18,7 +20,6 @@ import {
   type NavigationPlace,
 } from "./navigation-places.ts";
 import { useRoute } from "./services.ts";
-import { StatusTray } from "./status-tray.tsx";
 
 /*
  * What the navigation's rail (navigation-rail.tsx), a phone's tabs (navigation-tabs.tsx) and the
@@ -34,55 +35,54 @@ export interface NavigationDrawn {
   /** The libraries the person reaches, by name; none until they are read. */
   readonly libraries: readonly LibraryBody[];
   readonly accountRows: readonly AccountRowDrawn[];
+  /** How many things need the admin's attention; none for anyone else (D722 §8). */
+  readonly attentionCount: number;
+}
+
+/** What Attention says of count things: how many need attention, one in its own words. */
+export function attentionSaid(t: TFunction, count: number): string {
+  return count === 1 ? t("nav.attentionCountOne") : t("nav.attentionCount", { count });
 }
 
 /**
  * The Menu button, the rail's, the open panel's and a phone's first tab: it says which it does,
  * opening or closing, and whether the panel is open (the handoff's rail). It is a rail's item
- * unless told its classes.
+ * unless told its classes. A phone's carries the warning's mark while attentionSaid is given, the
+ * drawer it opens holding Attention's row (D722 §8), and says so after what it does.
  */
 export function MenuButton({
   ref,
   isOpen,
   onPress,
   className = "navigation__item navigation__menu-button",
+  attentionSaid: attention,
 }: {
   readonly ref?: RefObject<HTMLDivElement | null>;
   readonly isOpen: boolean;
   readonly onPress: () => void;
   readonly className?: string;
+  readonly attentionSaid?: string | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const does = isOpen ? t("nav.closeMenu") : t("nav.openMenu");
+  const said = attention === undefined ? does : t("nav.menuWithAttention", { does, attention });
   return (
     <ButtonByRole
       ref={ref}
       className={className}
-      aria-label={does}
-      title={does}
+      aria-label={said}
+      title={said}
       aria-expanded={isOpen}
       onClick={onPress}
     >
       <MenuIcon />
+      {attention === undefined ? null : (
+        <span className="navigation__attention-mark">
+          <WarningIcon />
+        </span>
+      )}
       <span className="navigation__name">{t("nav.menu")}</span>
     </ButtonByRole>
-  );
-}
-
-/**
- * An admin's warning at the head of a panel that opens over the content with no rail's foot to keep
- * it, a phone's drawer and a television's panel (the status tray, which also keeps what a cast needs
- * of every page). Hidden with the panel. className is where the form's stylesheet stands it.
- */
-export function PanelSigns(props: {
-  readonly className: string;
-  readonly isPanelOpen: boolean;
-  readonly isAdmin: boolean;
-}): JSX.Element {
-  return (
-    <div className={props.className} hidden={!props.isPanelOpen}>
-      <StatusTray isAdmin={props.isAdmin} />
-    </div>
   );
 }
 
@@ -154,9 +154,10 @@ export function useNavigationDrawn(
     libraries.map((library) => library.id),
     props.onLibraryOrderChange ?? keepNoChange,
   );
+  const attentionCount = useAttentionCount(props.isAdmin && hasManage);
   const places = navigationPlaces(
     form,
-    { isAdmin: hasManage, needsAttention: false },
+    { isAdmin: hasManage, needsAttention: attentionCount > 0 },
     { order: moving.order, roomForFavorites },
   );
   const rows = accountRows(form, {
@@ -170,6 +171,7 @@ export function useNavigationDrawn(
     current: currentPlace(places, route),
     libraries,
     accountRows: useAccountRowsDrawn(rows, props),
+    attentionCount,
   };
   return { drawn, moving };
 }

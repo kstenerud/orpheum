@@ -57,6 +57,19 @@
   content: "";
 }
 
+/* The warning's mark on the Menu tab while anything needs an admin (D722 §8): small, at the tab's
+   top beside its icon, the drawer's Attention row saying what it stands for. */
+.navigation__attention-mark {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-3);
+}
+
+.navigation__attention-mark .warning-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
 /* ---- The drawer and the sheet, which stop at the bar ---- */
 
 .navigation--tabs .navigation__backdrop,
@@ -78,29 +91,4 @@
   border-block-start: 1px solid var(--color-border);
   border-inline-end: 0;
   border-radius: var(--radius-control) var(--radius-control) 0 0;
-}
-
-/* The signs over the open drawer's head, at its end, level with its Menu button. The box lets a
-   press through to the head under it; the signs take their own. */
-.navigation__drawer-signs {
-  position: fixed;
-  z-index: var(--layer-overlay);
-  inset: var(--space-3) auto auto 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  box-sizing: border-box;
-  width: var(--navigation-drawer-width);
-  max-width: 100%;
-  height: 3.5rem;
-  padding-inline-end: calc(var(--space-2) * 1.25);
-  pointer-events: none;
-}
-
-.navigation__drawer-signs[hidden] {
-  display: none;
-}
-
-.navigation__drawer-signs .status-tray {
-  pointer-events: auto;
 }

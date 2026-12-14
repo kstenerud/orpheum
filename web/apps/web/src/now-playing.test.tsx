@@ -14,7 +14,7 @@ import { currentNotice } from "./notice.ts";
 import { NowPlayingPlace } from "./now-playing.tsx";
 import { resumes } from "./router.ts";
 import { openSessionCard, sessionCardShown } from "./session-card-open.ts";
-import { StatusTray } from "./status-tray.tsx";
+import { CastsKeptOnEveryPage } from "./status-tray.tsx";
 import { cast, filmReads, sending, welcome } from "./test-castee.tsx";
 import {
   buttonNamed,
@@ -84,7 +84,7 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <StatusTray isAdmin={false} />
+          <CastsKeptOnEveryPage />
           <NowPlayingPlace form={form} />
         </LiveProvider>,
         { ...services, openTogetherSocket: sockets.openSocket },

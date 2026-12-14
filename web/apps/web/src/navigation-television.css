@@ -55,7 +55,6 @@
   padding-inline-start: var(--navigation-television-margin);
 }
 
-/* As tall as the signs over its end (.navigation__panel-signs), so the first row starts under them. */
 .navigation--television .navigation__panel-head {
   box-sizing: content-box;
   min-height: 3.5rem;
@@ -66,38 +65,13 @@
   padding-block-start: 5vh;
 }
 
-/* The wordmark a share of the width as the panel is (26 of 1920), so the signs at the head's end
-   stand clear of it on a 960-pixel page as on a set's own. */
+/* The wordmark a share of the width as the panel is (26 of 1920). */
 .navigation--television .navigation__wordmark {
   height: 1.354vw;
 }
 
 .navigation--television .navigation__row {
   min-height: var(--navigation-television-item);
-}
-
-/* The Cast and Watch Together signs over the open panel's head, at its end (navigation-parts.tsx's
-   PanelSigns). The box lets a press through to the head under it; the signs take their own. */
-.navigation__panel-signs {
-  position: fixed;
-  z-index: var(--layer-overlay);
-  inset: 5vh auto auto 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  box-sizing: border-box;
-  width: var(--navigation-panel-width);
-  height: 3.5rem;
-  padding-inline-end: calc(var(--space-2) * 1.25);
-  pointer-events: none;
-}
-
-.navigation__panel-signs[hidden] {
-  display: none;
-}
-
-.navigation__panel-signs .status-tray {
-  pointer-events: auto;
 }
 
 /* What is open over the content is a box for hearing its keys alone, and lays nothing out. */

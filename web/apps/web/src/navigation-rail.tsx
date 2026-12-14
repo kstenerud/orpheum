@@ -10,7 +10,7 @@ import { ButtonByRole } from "./button-by-role.tsx";
 import { DropDown } from "./drop-down.tsx";
 import { focusContainerAttribute } from "./focus-engine.ts";
 import { openingMark } from "./focus-navigation.ts";
-import { HomeIcon, LibrariesIcon, ManageIcon } from "./icons.tsx";
+import { HomeIcon, LibrariesIcon, ManageIcon, WarningIcon } from "./icons.tsx";
 import { LibrariesList } from "./libraries-list.tsx";
 import type { LibraryBody } from "./libraries-reached.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
@@ -21,6 +21,7 @@ import { NavigationPanel } from "./navigation-panel.tsx";
 import {
   isAtLibrary,
   librariesShown,
+  attentionSaid,
   MenuButton,
   type NavigationDrawn,
   useNavigationDrawn,
@@ -28,7 +29,7 @@ import {
 } from "./navigation-parts.tsx";
 import { useRoute } from "./services.ts";
 import { ShellReadContext } from "./shell-read.ts";
-import { StatusTray } from "./status-tray.tsx";
+import { CastsKeptOnEveryPage } from "./status-tray.tsx";
 
 /**
  * The navigation of a window at least 600 px wide that is no television's (D722 §1): a rail at the
@@ -55,6 +56,7 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
       aria-label={t("nav.label")}
       inert={isFirstReadWaited}
     >
+      <CastsKeptOnEveryPage />
       <div className="navigation__rail" inert={isAtPanel} {...{ [focusContainerAttribute]: "" }}>
         <MenuButton
           ref={menuButtonRef}
@@ -87,9 +89,8 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
 
 /**
  * The rail's places below its Menu button, in navigation-places.ts's order: Home, the favorites
- * there is room for and Libraries in the area that is measured for them; then, at its foot, the
- * Cast and Watch Together signs until the bar for what plays elsewhere takes them (D722 §7), Manage
- * and Account.
+ * there is room for and Libraries in the area that is measured for them; then, at its foot,
+ * Attention while anything needs an admin, Manage and Account.
  */
 function RailPlaces(props: {
   readonly rail: NavigationProps;
@@ -117,9 +118,9 @@ function RailPlaces(props: {
           }}
         />
       </div>
-      <div className="navigation__signs">
-        <StatusTray isAdmin={rail.isAdmin} />
-      </div>
+      {has("attention") ? (
+        <RailAttention count={drawn.attentionCount} isCurrent={isAt("attention")} />
+      ) : null}
       {has("manage") ? (
         <>
           <div className="navigation__divider" aria-hidden="true" />
@@ -240,6 +241,28 @@ function RailLibraries({
     >
       {content}
     </ButtonByRole>
+  );
+}
+
+/**
+ * The rail's Attention, an admin's, there only while something needs them (D722 §8): the warning's
+ * icon over the word, in the warning's colour, its name saying how many things. It leads straight
+ * to what needs attention.
+ */
+function RailAttention(props: {
+  readonly count: number;
+  readonly isCurrent: boolean;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <Link
+      to={{ screen: "needs-attention" }}
+      className={`${itemClass(props.isCurrent)} navigation__item--attention`}
+      isCurrent={props.isCurrent}
+      label={attentionSaid(t, props.count)}
+    >
+      <ItemContent icon={<WarningIcon />} name={t("nav.attention")} />
+    </Link>
   );
 }
 

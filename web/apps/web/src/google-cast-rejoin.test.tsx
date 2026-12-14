@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isCastSessionLost } from "./cast-session-lost.ts";
 import { castToAGoogleCastDevice, endCastSessionOf } from "./google-cast.ts";
 import { LiveProvider } from "./live.tsx";
-import { StatusTray } from "./status-tray.tsx";
+import { CastsKeptOnEveryPage } from "./status-tray.tsx";
 import {
   bodyField,
   mount,
@@ -188,7 +188,7 @@ describe("the Cast session of a cast this device sends, rejoined (the owner, 202
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <StatusTray isAdmin={false} />
+          <CastsKeptOnEveryPage />
         </LiveProvider>,
         {
           ...servedBy(answers, heard, "token"),
@@ -310,7 +310,7 @@ describe("a Cast session the page holds while the server says this device sends 
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <StatusTray isAdmin={false} />
+          <CastsKeptOnEveryPage />
         </LiveProvider>,
         {
           ...servedBy({}, [], "token"),

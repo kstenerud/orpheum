@@ -112,7 +112,9 @@ describe("the shell's one read (D476, principles §30)", () => {
     const { heard, send } = serverHeard("now");
     const mounted = await mount(withServices(<App />, testServices("token", "/", send)));
     await settleUntil(() => heard.includes("GET /home"));
-    await settleUntil(() => mounted.container.querySelector(".status-tray") !== null);
+    await settleUntil(
+      () => mounted.container.querySelector("nav.navigation:not([inert])") !== null,
+    );
     expect(heard.filter((each) => /^GET \/me(\?|$)/u.test(each))).toEqual(["GET /me?shell=true"]);
     expect(
       heard.filter((each) => carriedApart.some((path) => each.startsWith(`GET ${path}`))),
@@ -165,7 +167,7 @@ describe("the shell's one read (D476, principles §30)", () => {
   });
 
   it("draws the navigation once it answers, an admin's places and signs in that draw, from it alone", async () => {
-    // An admin something needs, as the read says: the warning sign is theirs (status-tray.tsx).
+    // An admin something needs, as the read says: the navigation's Attention is theirs (D722 §8).
     const needsAttention = { ...shell.needsAttention, matchCount: 1 };
     const needed = {
       ...admin,

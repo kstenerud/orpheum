@@ -24,12 +24,13 @@ const libraries = [
 function shellAt(
   path: string,
   props: Partial<AppShellProps> = {},
+  needsAttention?: object,
 ): {
   readonly tree: JSX.Element;
   readonly services: ReturnType<typeof testServices>;
 } {
   const services = testServices("token", path);
-  const shell = { libraries } as unknown as ShellBody;
+  const shell = { libraries, needsAttention } as unknown as ShellBody;
   const tree = withServices(
     <ShellReadContext value={{ state: "read", shell }}>
       <AppShell
@@ -156,6 +157,84 @@ describe("the navigation's rail (D722 §1)", () => {
     const nav = mounted.container.querySelector("nav");
     expect(nav?.classList.contains("navigation--waiting")).toBe(true);
     expect(nav?.hasAttribute("inert")).toBe(true);
+    mounted.unmount();
+  });
+});
+
+/** What needs an admin as the shell's first read says it: each page's count of things. */
+function needing(counts: Readonly<Record<string, number>>): object {
+  const pages = Object.fromEntries(
+    Object.entries(counts).map(([page, itemCount]) => [
+      page,
+      { isProblem: false, itemCount, items: [] },
+    ]),
+  );
+  return { pages };
+}
+
+describe("the rail's Attention (D722 §8)", () => {
+  const attention = (mounted: Mounted): Element | null =>
+    mounted.container.querySelector(".navigation__rail .navigation__item--attention");
+
+  it("stands above Manage for an admin while something needs them, named by its count, leading straight to it, with a row in words in the panel", async () => {
+    const mounted = await mount(
+      shellAt("/browse?library=1", { isAdmin: true }, needing({ system: 2, titlesToCheck: 1 }))
+        .tree,
+    );
+    expect(railNames(mounted)).toEqual([
+      "Menu",
+      "Home",
+      "Series",
+      "Films (here)",
+      "Libraries",
+      "Attention",
+      "Manage",
+      "Account",
+    ]);
+    const item = attention(mounted);
+    expect(item?.getAttribute("aria-label")).toBe("3 things need attention");
+    expect(item?.getAttribute("href")).toBe("/needs-attention");
+    expect(item?.querySelector(".warning-icon")).not.toBeNull();
+    await click(buttonNamed(mounted.container, "Open menu"));
+    const row = panelOpened(mounted).querySelector('a[href="/needs-attention"]');
+    expect(row?.textContent).toBe("3 things need attention");
+    expect(row?.querySelector(".warning-icon")).not.toBeNull();
+    mounted.unmount();
+  });
+
+  it("is raised by a waiting update alone, one thing said as one", async () => {
+    const mounted = await mount(
+      shellAt("/browse?library=1", { isAdmin: true }, needing({ update: 1 })).tree,
+    );
+    expect(attention(mounted)?.getAttribute("aria-label")).toBe("1 thing needs attention");
+    mounted.unmount();
+  });
+
+  it("is gone while nothing needs the admin, from the rail and the panel, and is never anyone else's", async () => {
+    const quiet = await mount(
+      shellAt("/browse?library=1", { isAdmin: true }, needing({ system: 0 })).tree,
+    );
+    expect(attention(quiet)).toBeNull();
+    await click(buttonNamed(quiet.container, "Open menu"));
+    expect(panelOpened(quiet).querySelector('a[href="/needs-attention"]')).toBeNull();
+    quiet.unmount();
+    const viewer = await mount(
+      shellAt("/browse?library=1", { isAdmin: false }, needing({ system: 2 })).tree,
+    );
+    expect(attention(viewer)).toBeNull();
+    viewer.unmount();
+  });
+
+  it("is where the person is at the page of what needs them", async () => {
+    const mounted = await mount(
+      shellAt(
+        "/needs-attention",
+        { isAdmin: true, currentScreen: "needs-attention" },
+        needing({ system: 1 }),
+      ).tree,
+    );
+    expect(railNames(mounted)).toContain("Attention (here)");
+    expect(railNames(mounted)).toContain("Manage");
     mounted.unmount();
   });
 });

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { AccountRowContent } from "./account-menu.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
-import { HomeIcon, LibrariesIcon, ManageIcon } from "./icons.tsx";
+import { HomeIcon, LibrariesIcon, ManageIcon, WarningIcon } from "./icons.tsx";
 import { useCommands } from "./input-told.ts";
 import { opensLibrariesListAttribute } from "./libraries-list-input.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
@@ -17,6 +17,7 @@ import {
   usePressCloses,
 } from "./navigation-behaviour.ts";
 import {
+  attentionSaid,
   isAtLibrary,
   librariesShown,
   MenuButton,
@@ -96,7 +97,7 @@ export function PanelWordmark(props: { readonly realm: string | undefined }): JS
 
 /**
  * The panel's places, in the handoff's order: Home, the favorites the rail shows and Libraries;
- * Manage for an admin; and the person's own at its foot. Libraries and Manage are headings over
+ * Attention while anything needs an admin, and Manage for one; and the person's own at its foot. Libraries and Manage are headings over
  * their places until each has a list or a page of its own to go to (D722 §5, §9).
  */
 function PanelPlaces(props: {
@@ -130,6 +131,7 @@ function PanelPlaces(props: {
       ) : (
         <PanelLibrariesRow drawn={drawn} onOpen={props.onLibrariesOpen} />
       )}
+      <PanelAttention count={drawn.attentionCount} />
       {props.managePlaces.length === 0 ? null : (
         <PanelSection icon={<ManageIcon />} name={t("nav.manage")}>
           {props.managePlaces}
@@ -152,6 +154,28 @@ function PanelPlaces(props: {
         ))}
       </ul>
     </>
+  );
+}
+
+/**
+ * The panel's Attention, a phone's drawer's too (D722 §8): how many things need the admin, in
+ * words, after the warning's icon, leading straight to them. Nothing while nothing does.
+ */
+function PanelAttention(props: { readonly count: number }): JSX.Element | null {
+  const { t } = useTranslation();
+  const route = useRoute();
+  if (props.count === 0) {
+    return null;
+  }
+  return (
+    <ul className="navigation__rows">
+      <PanelRow
+        to={{ screen: "needs-attention" }}
+        icon={<WarningIcon />}
+        name={attentionSaid(t, props.count)}
+        isCurrent={route.screen === "needs-attention"}
+      />
+    </ul>
   );
 }
 
