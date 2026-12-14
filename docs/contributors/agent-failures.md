@@ -65,6 +65,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   and a proposal is not made on a cause not yet confirmed.
 
 
+### A126 — Sent the owner to compare a deinterlace on staging by a production file id (2026-12-14)
+
+- **What happened:** for the send_field comparison the lead named "film 3133" from
+  failing-files.md, whose row says "production", and asked the owner to play it on staging, where
+  ids differ. The owner looked twice at a progressive film no build deinterlaces, then once more
+  at another found by name, also progressive, before the lead read the log and the probe and gave
+  a file of staging coded as fields (3119).
+- **Caught by:** the lead, in the log (`decodedOn=gpu`, `ladderQuality=picture`), after the owner
+  said the two looks could not be told apart.
+- **Gate:** none (A8). The rule is A125's again: before the owner is asked to look, the lead
+  checks on the machine the owner will use that the thing shown is the thing in question; here,
+  the file's probe on staging and one encode run of the trial build, read before the owner plays.
+
 ### A125 — Handed the owner a trial video of nineteen trials having looked at two (2026-12-13)
 
 - **What happened:** the lead built the subtitle trial, looked at two of its nineteen trials on its
