@@ -39151,11 +39151,20 @@ recommendations", then "yes" to what moving one row of 46 showed was still missi
 - 1: `web/apps/web/src/layout.browser.test.tsx` ("sets its children together at the row's end
   where asked", "spreads its children from the row's start to its end where asked", "centres each
   child in the column where asked", "is a div unless told otherwise, and the element asked for
-  where it is")
+  where it is", in both "Cluster" and "Stack's alignment and element")
+- 2: `web/apps/web/src/settings.browser.test.tsx`, `web/apps/web/src/together-over-the-film.test.tsx`,
+  `web/apps/web/src/together-viewer-bar.test.tsx`, which find the moved rows by role or name;
+  what moved and what stays, in
+  [layout-sweep-2026-12-14.md](../design/research/layout-sweep-2026-12-14.md)
+- 3: `web/apps/web/src/button-rows.browser.test.tsx` ("stands a banner's actions 12 px apart" and
+  the four rows after it), `web/apps/web/src/together-viewer-bar.browser.test.tsx`
 
-**Status:** Decided 2026-12-14. §1 has code for `Cluster`'s justify and `Stack`'s align and
-element: `web/apps/web/src/layout.tsx`. §2–§4 are not built yet, nor is §1's choice of
-element for `Cluster`.
+**Status:** Decided 2026-12-14. §1 has code: `Cluster`'s justify and element, `Stack`'s align and
+element (`web/apps/web/src/layout.tsx`). §2 has code: the rows a part can say moved, those held by
+a `ref`, an element's own attributes, a `>` selector or a margin stay (the sweep's inventory). §3
+has code for six of the seven rows; the remote pad's menus stay 8 px apart, since at 12 a Watch
+Together session's six buttons no longer fit one line on a phone held upright, the owner's to
+settle. §4 is not built yet.
 
 ## D717 — check-pr says an untested file at once, starts revert-red beside the tests, and records every step
 

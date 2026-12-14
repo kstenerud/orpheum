@@ -30,6 +30,12 @@ Two pieces of work came of it:
    still takes no element. Each row the sweep had left was read again by the sweep's rule, nothing
    to move a pixel; the inventory says what each now lacks. One more moved; most of the rows the new
    choices fit are still held by a test, a `>` selector, a margin or an element of their own.
+4. **D716 §1–§3** (the owner, 2026-12-14). `Cluster` takes `element` too (`div` by default, `p`,
+   `li`, `header`: only what the rows below needed). The rows it then fits moved, and a test that
+   selected one by its class selects it by role or name instead (D716 §2). A row of buttons stands
+   12 px apart (D716 §3): six of the seven at 8 px were widened, measured in
+   `web/apps/web/src/button-rows.browser.test.tsx` and, for the guest's top bar,
+   `together-viewer-bar.browser.test.tsx`. The inventory's outcomes below say which.
 
 ## How the candidates were found
 
@@ -54,51 +60,53 @@ step 2 and a column gap of step 4.
 | app-shell.css | `.app-shell__watching` | 1 | Left: does not wrap; scrolls across (`overflow-x: auto`) |
 | app-shell.css | `.app-shell__end` | 0 | Left: a gap of 0 is no step of the scale |
 | app-shell.css | `.app-shell__note` | 2 / 3 | Left: two gaps; padding, border and margin on the element; holds text |
-| banner.css | `.banner__actions` | 2 | Left: a `span`; `.banner__actions > a` in banner.css and overlay-parts.browser.test.tsx |
+| banner.css | `.banner__actions` | 3 | Left, **widened** to 12 px (D716 §3): a `span`; `.banner__actions > a` in banner.css and overlay-parts.browser.test.tsx |
 | browse.css | `.browse__bar` | 3 / 4 | Left: two gaps; `justify-content: space-between`; margin |
-| cast.css | `.cast-remote__buttons` | 2 | Left: exactly `Cluster justify="end"` now, but the element carries `data-focus-container`, `aria-disabled` and a click handler, and play-castee-start.test.tsx and play-castee-controls.test.tsx select it |
+| cast.css | `.cast-remote__buttons` | 3 | Left, **widened** to 12 px (D716 §3): exactly `Cluster justify="end"`, but the element carries `data-focus-container`, `aria-disabled` and a click handler, which the part does not take, and play-castee-start.test.tsx and play-castee-controls.test.tsx read its `aria-disabled` |
 | continue-watching.css | `.continue-watching__hidden` | 2 | Left: a line of text with its button; margin and colour on the element |
 | file-browser.css | `.file-browser__bar` | 3 | Left: does not wrap; `min-block-size` |
-| file-browser.css | `.file-browser__crumbs ol` | 1 | Left: an `ol` with list styles |
+| file-browser.css | `.file-browser__crumbs ol` | 1 | Left: an `ol` whose list styles the rule resets, and it holds a `ref` (`useIsFolded` measures it), which the part does not take |
 | file-browser.css | `.file-browser__details` | 2 | Left: does not wrap; `flex: none` |
 | file-browser.css | `.file-browser--with-side .file-browser__side` | 2 | Left: set only under a modifier; `flex: none` and a width |
 | film-volume-slider.css | `.film-volume` | 3 | Left: does not wrap |
 | form-row.css | `.form-row` | 2 / 4 | Left: two gaps |
-| libraries.css | `.libraries__actions` | 2 | Left: a `p` with the browser's margins; a `Cluster`'s `div` may not sit inside a `p`; holds outputs too |
-| loader-households.css | `.loader-households li` | 2 | Left: an `li`, and `Cluster` takes no element (`justify="space-between"` now fits) |
+| libraries.css | `.libraries__actions` | 3 | **Moved** (D716 §2) and **widened** (§3): a `Cluster element="p" space="3"` |
+| loader-households.css | `.loader-households li` | 2 | **Moved** (D716 §2): a `Cluster element="li" justify="space-between"`, in loader-at-loader-origin.tsx and loader-activate.tsx; the tests select it through the list's class, which stays |
 | listing-tools.css | `.list-criteria` | 3 | Left: a pop-up's panel with its own width and padding |
 | more-actions.css | `.page-actions` | 2 / 3 | Left: two gaps; margin |
 | more-actions.css | `.more-actions__offers` | 3 | Left: `Stack align="start"` now fits, but the element carries a margin |
-| offer-card.css | `.offer-card__buttons` | 2 | Left: no `align-items` (stretch), where `Cluster` centres; over the film |
+| offer-card.css | `.offer-card__buttons` | 3 | Left, **widened** to 12 px (D716 §3): no `align-items` (stretch), where `Cluster` centres; over the film |
 | page-controls.css | `.page-controls__offers` | 3 | Left: the player's page controls; descendant rules in page-controls.css and page-controls.test.tsx select it |
 | page.css | `.page__heading-row` | 2 / 4 | Left: two gaps; `justify-content: space-between`; a heading with the actions |
 | page.css | `.page__actions` | 3 | Left: a container query sets its `flex-basis`; layout-parts.browser.test.tsx selects it |
 | play.css | `.play__link-debug` | 2 | Left: link-debug-tools.test.tsx selects the class, and its check of absence would pass vacuously without it |
-| remote-pad.css | `.remote-pad__menus` | 2 | Left: `justify="end"` now fits, but computed padding and custom properties; play-castee.css selects it with `>`; four tests select it |
+| remote-pad.css | `.remote-pad__menus` | 2 | Left, **not widened**: `justify="end"` fits, but computed padding and custom properties; play-castee.css selects it with `>`; four tests select it. At 12 px a Watch Together session's six buttons no longer fit one line on a phone 390 wide (play-layout.browser.test.tsx, "has room in the pad's menus' row …"), which the owner's to settle |
 | section.css | `.section__header` | 1 / 4 | Left: two gaps; `justify-content: space-between`; margin |
 | section.css | `.section__actions` | 3 | Left: `.section__actions > a`; a container query; layout-parts.browser.test.tsx selects it |
-| series.css | `.series__season-head` | 3 | Left: `Cluster align="baseline" justify="space-between"` now fits, but `.series__season-head > .watched-marking` in series.css and title-head.browser.test.tsx selects it |
-| settings.css | `.settings__field` | 2 | Left: exactly `Cluster align="end"`, but settings.browser.test.tsx selects `.settings__field` and `.settings__field > :last-child` |
+| series.css | `.series__season-head` | 3 | Left: `Cluster align="baseline" justify="space-between"` fits, but `.series__season-head > .watched-marking` in series.css selects through it (title-head.browser.test.tsx selects it too) |
+| settings.css | `.settings__field` | 2 | **Moved** (D716 §2): a `Cluster align="end"`; settings.browser.test.tsx finds What it is for by its role and name, and the row as its parent |
 | status-note.css | `.status-line` | 2 / 3 | Left: two gaps; margin; a container |
 | subtitles.css | `.subtitles` | 2 / 4 | Left: two gaps |
-| system-problem-reports.css | `.system-problem-reports__sound-offset`, `__download`, `__downloaded` | 2 | Left: `Stack align="start"` now fits, but margin; system-problem-reports.test.tsx and its browser test select `__sound-offset` |
+| system-problem-reports.css | `.system-problem-reports__sound-offset`, `__download`, `__downloaded` | 2 | Left: `Stack align="start"` fits, but the rule's margin, shared with the two downloads; system-problem-reports.test.tsx counts the `__sound-offset` rows, one a suggesting report, which no role or name says |
 | system-problem-reports.css | `.system-problem-reports__forms` | 3 | Left: no `align-items` (stretch) |
 | system.css | `.system__heading-row` | 2 / 4 | Left: two gaps |
 | together-on-the-remote.css | `.together-on-the-remote` | 2 | **Moved** (with the new choices): a `Stack align="start"`; a plain `div`; no other selector, test, query or television rule names it |
-| together-on-the-remote.css | `.together-on-the-remote__buttons` | 2 | Left: does not wrap |
-| together-viewer.css | `.together-viewer__bar` | 3 | Left: a `header` holding the logo and a heading; tests select it |
-| together-viewer.css | `.together-viewer__bar-actions` | 2 | Left: `margin-inline-start: auto` as the bar's flex item; together-viewer-bar.browser.test.tsx selects `… button:first-child` |
-| ui-gallery.css | `.ui-gallery__buttons`, `.ui-gallery__icons` | 3 | Left: `p` elements; the gallery's own frame |
+| together-on-the-remote.css | `.together-on-the-remote__buttons` | 3 | Left, **widened** to 12 px (D716 §3): does not wrap |
+| together-viewer.css | `.together-viewer__bar` | 3 | **Moved** (D716 §2): a `Cluster element="header" space="3"`; its tests select the `header` |
+| together-viewer.css | `.together-viewer__bar-actions` | 3 | Left, **widened** to 12 px (D716 §3): `margin-inline-start: auto` as the bar's flex item; together-viewer-bar.browser.test.tsx selects `… button:first-child` |
+| ui-gallery.css | `.ui-gallery__buttons` | 3 | **Moved** (D716 §2): two `Cluster element="p" space="3"` |
+| ui-gallery.css | `.ui-gallery__icons` | 3 | Left: app-shell.browser.test.tsx selects `.ui-gallery__icons svg` |
 | users.css | `.people__actions` | 3 | Left: no `align-items` (stretch); margin |
 | watch-together.css | `.watch-together__actions` | 3 | Left: no `align-items` (stretch); margin |
-| watch-together.css | `.watch-together__people-head` | 3 | Left: exactly `Cluster justify="space-between"` now, but together-over-the-film.test.tsx selects it |
+| watch-together.css | `.watch-together__people-head` | 3 | **Moved** (D716 §2): a `Cluster justify="space-between"`; together-over-the-film.test.tsx finds the People heading by its text |
 | watch-together.css | `.watch-together li` | 2 / 4 | Left: an `li`; two gaps; `justify-content: space-between`; padding and background |
 | your-devices.css | `.your-devices__device` | 1 / 4 | Left: two gaps; a device's line of text with its buttons |
 
 **Moved: 1 class, 2 elements (with the fix, 2 classes and 4 elements); with the new choices, 1 class
-and 1 element more. Left: 45.** The rows that are a `p`, an `li`, an `ol` or a `header`
-(`.libraries__actions`, `.ui-gallery__buttons`, `.loader-households li`, `.file-browser__crumbs ol`,
-`.together-viewer__bar`) are rows, and only `Stack` takes an element.
+and 1 element more; with D716 §2, 6 classes and 9 elements more. Left: 40.** Of the rows held by an
+element or a test, `.file-browser__crumbs ol` (a `ref`), `.cast-remote__buttons` (its attributes),
+`.remote-pad__menus`, `.series__season-head` (a `>` selector) and
+`.system-problem-reports__sound-offset` (a margin, and a test counting the rows) stay.
 
 The sweep left these out, by the brief:
 
@@ -115,18 +123,14 @@ The sweep left these out, by the brief:
 - **Text and pages:** banners, notes, headings, `.problem-report` (a form of text and a field),
   `.credentials-form`, `.together-viewer__continue`, `.poster--blank`, and the rest of the 131.
 
-**Unsure, and so left:** `.settings__field` matches `Cluster align="end"` exactly, and
-`.watch-together__people-head` `Cluster justify="space-between"`. Only their tests' selectors keep
-them, and moving them means changing those tests, which is the owner's call.
-`.offer-card__buttons`, `.people__actions`, `.watch-together__actions` and
+**Unsure, and so left:** `.offer-card__buttons`, `.people__actions`, `.watch-together__actions` and
 `.system-problem-reports__forms` hold buttons of one height and would most likely look the same as
 a `Cluster`. A button whose label wraps would then centre where it now stretches, so they were left.
 
-**Kept by the brief:** most of the rows left have a gap of 8 px (step 2), the gap the owner found
-too close at the device activation. The same complaint plausibly applies to `.banner__actions`,
-`.cast-remote__buttons`, `.offer-card__buttons`, `.libraries__actions`, `.together-on-the-remote__buttons`,
-`.together-viewer__bar-actions` and `.remote-pad__menus`. Moving them onto a part at step 3 would
-change their look, which is the owner's to choose, not a refactor's.
+**Widened (D716 §3):** `.banner__actions`, `.cast-remote__buttons`, `.offer-card__buttons`,
+`.libraries__actions`, `.together-on-the-remote__buttons` and `.together-viewer__bar-actions` stand
+12 px apart. `.remote-pad__menus` stays at 8 px: at 12, a Watch Together session's six buttons no longer fit
+the row on a phone 390 wide, and play-layout.browser.test.tsx holds them to one line. Its padding or the six-in-a-line promise is the owner's to change.
 
 ## A check that refuses a new hand-set gap between controls
 
