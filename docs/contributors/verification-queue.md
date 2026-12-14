@@ -5337,7 +5337,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   5. Cast again and turn the television off. Report the cause of the phone's next
      `playbackStarted`: it must still be `castOver`.
   (`web/apps/web/src/start-window.test.ts`, `web/apps/web/src/play-castee-ends.test.tsx`)
-- [ ] **VQ480** — A Watch Together guest's Chromecast shows the subtitles chosen on the guest's
+- [x] **VQ480** — A Watch Together guest's Chromecast shows the subtitles chosen on the guest's
   phone (playback-assembled-once.md §4 B4, built in "feat(cast-receiver): a Watch Together guest's
   Chromecast shows the subtitles chosen on the guest's cast's controls"). The menu and the
   receiver's panel are tested; only a television shows the text. On staging, as a guest by link,
@@ -5351,6 +5351,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. With subtitles on, let the host move the group to the next film. Report whether the
      television starts it with none shown.
   (`web/apps/cast-receiver/src/guest-part.test.ts`, `web/apps/web/src/together-viewer-cast.test.tsx`)
+  **Walked by the owner, 2026-12-13:** "I checked VQ480 last night and it looked good."
 - [x] **VQ481** — A node on a machine with an Intel card chooses VAAPI from the released image
   (the libmfx removal took `libva-drm2` with it, and every VAAPI trial aborted). Only the image on
   a machine with a card shows it. On staging, after `./staging up`, the node's start line
@@ -5625,7 +5626,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
     not do things that could hurt performance on weaker hardware. I'm happy with us doing a
     best-effort solution." So the hand-over stays as built: no second video playing beside the
     first, no further tuning. Closed.
-- [ ] **VQ489** — A pause only pauses (D701): it shows no overlay, a brief "Paused" mark instead;
+- [x] **VQ489** — A pause only pauses (D701): it shows no overlay, a brief "Paused" mark instead;
   the overlay hides after its time paused or playing; JASSUB's subtitles stay their size under it;
   and a mouse shows it only over the video's frame ("feat(web): a pause only pauses, marked a
   moment, and the overlay hides on its time paused or playing"). On staging, any film with Full
@@ -5648,6 +5649,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   8. With TalkBack or a screen reader on, pause. Report whether it says "Paused" once.
   (`web/apps/web/src/player-overlay-pause.test.tsx`, `web/apps/web/src/pause-mark.test.ts`,
   `web/apps/web/src/pause-mark-shown.browser.test.tsx`)
+  **Walked by the owner, 2026-12-14:** "VQ489 looks good."
 - [ ] **VQ490** — A cast taken over by another sender and stopped from Orpheum's panel (D686), the
   case left of the rounds on the Mac. On staging, with the Chromecast, an Android phone and a
   Mac's Chrome:
