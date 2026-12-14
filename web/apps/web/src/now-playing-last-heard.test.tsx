@@ -7,14 +7,14 @@ import { act } from "react";
 import { afterEach, expect, it } from "vitest";
 
 import { LiveProvider } from "./live.tsx";
-import { StatusTray } from "./status-tray.tsx";
-import { mount, servedBy, type Mounted } from "./test-dom.tsx";
+import { NowPlayingPlace } from "./now-playing.tsx";
+import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
 
 // VQ477: the tray's Cast sign stayed full blue on what the server last said while the live connection
-// was down, a cast perhaps long over; now it is drawn faint and named as last heard until the server
-// says it again on the connection up now.
+// was down, a cast perhaps long over; it was drawn faint and named as last heard until the server said
+// it again on the connection up now. The sign of a cast on is the bar's now (D722 §6), drawn so there.
 
 let mounted: Mounted | undefined;
 
@@ -33,22 +33,31 @@ const ready = {
   isAccepted: true,
 };
 
-const casting = "Casting to Fire TV, ready";
-const castingAsLastHeard = "Casting to Fire TV, ready, as last heard: reconnecting to the server";
+/** The bar's sign of the cast as a test reads it. */
+interface SignRead {
+  readonly name: string | null;
+  readonly look: "lit" | "faint" | "none";
+  readonly said: string | null;
+}
+const lit: SignRead = { name: "Casting to Fire TV: the session card", look: "lit", said: null };
+const faint: SignRead = {
+  ...lit,
+  look: "faint",
+  said: "As last heard: reconnecting to the server",
+};
+const none: SignRead = { name: null, look: "none", said: null };
 
-/** The tray's Cast sign: its name and its look, lit (blue), faint (as last heard), or plain. */
-function castSign(): { readonly name: string | null; readonly look: string } {
-  const button = [
-    ...(mounted?.container.querySelectorAll(".status-tray :is(button, [role=button])") ?? []),
-  ].at(-1);
-  const classes = button?.classList;
-  let look = "plain";
-  if (classes?.contains("icon-button--as-last-heard") === true) {
-    look = "faint";
-  } else if (classes?.contains("icon-button--running") === true) {
-    look = "lit";
+/** The bar's sign of the cast: its name, its look, lit or faint (as last heard), and what it says of it; none with no bar. */
+function castSign(): SignRead {
+  const sign = mounted?.container.querySelector(".now-playing .now-playing__sign");
+  if (sign === null || sign === undefined) {
+    return none;
   }
-  return { name: button?.getAttribute("aria-label") ?? null, look };
+  return {
+    name: sign.getAttribute("aria-label"),
+    look: sign.classList.contains("now-playing__sign--last-heard") ? "faint" : "lit",
+    said: sign.getAttribute("title"),
+  };
 }
 
 /** The window's page event of type, not persisted, and its renders. */
@@ -59,34 +68,38 @@ function pageEvent(type: "pagehide" | "pageshow"): Promise<void> {
   });
 }
 
-/** The tray on a page whose live connection opened; the fake server. */
+/** The bar's place on a page whose live connection opened; the fake server of that connection. */
 async function trayMounted(): Promise<FakeTogetherServer> {
   const server = fakeTogetherServer();
   mounted = await mount(
     withServices(
       <LiveProvider>
-        <StatusTray isAdmin={false} canHostWatchTogether={false} />
+        <NowPlayingPlace form="rail" />
       </LiveProvider>,
-      { ...servedBy({}, [], "token"), openTogetherSocket: server.openSocket },
+      {
+        ...servedBy({ "GET /me/casts": [200, { casts: [] }] }, [], "token"),
+        openTogetherSocket: server.openSocket,
+      },
     ),
   );
   return server;
 }
 
-/** The tray on a page whose live connection the server has told the devices and the cast it sends. */
+/** The bar on a page whose live connection the server has told the devices and the cast it sends. */
 async function trayCasting(): Promise<FakeTogetherServer> {
   const server = await trayMounted();
   await server.accept();
   await server.say({ type: "devices", deviceIds: [1, 2] });
   await server.say({ type: "sending", sending: ready });
-  expect(castSign()).toEqual({ name: casting, look: "lit" });
+  await settleUntil(() => castSign() !== none); // the bar's code loaded
+  expect(castSign()).toEqual(lit);
   return server;
 }
 
 /** The page put away, its live connection closed, and shown again, a new socket opening. */
 async function putAwayAndShownAgain(server: FakeTogetherServer): Promise<void> {
   await pageEvent("pagehide");
-  expect(castSign()).toEqual({ name: castingAsLastHeard, look: "faint" });
+  expect(castSign()).toEqual(faint);
   await act(async () => {
     document.dispatchEvent(new Event("visibilitychange"));
     await Promise.resolve();
@@ -96,29 +109,29 @@ async function putAwayAndShownAgain(server: FakeTogetherServer): Promise<void> {
   await server.accept();
   // The server says the devices a moment before what this device sends: the cast is not yet its word.
   await server.say({ type: "devices", deviceIds: [1, 2] });
-  expect(castSign()).toEqual({ name: castingAsLastHeard, look: "faint" });
+  expect(castSign()).toEqual(faint);
 }
 
-it("draws Cast's sign faint, named as last heard, while the connection is down, and lit again once the server says the cast goes on", async () => {
+it("draws the bar's sign of the cast faint, saying as last heard, while the connection is down, and lit again once the server says the cast goes on", async () => {
   const server = await trayCasting();
   await putAwayAndShownAgain(server);
   await server.say({ type: "sending", sending: ready });
-  expect(castSign()).toEqual({ name: casting, look: "lit" });
+  expect(castSign()).toEqual(lit);
 });
 
-it("unlights Cast's sign once the server, connected again, says the cast it was faint for is over", async () => {
+it("takes the bar away once the server, connected again, says the cast its sign was faint for is over", async () => {
   const server = await trayCasting();
   await putAwayAndShownAgain(server);
   await server.say({ type: "sending" });
-  expect(castSign()).toEqual({ name: "Cast to a device", look: "plain" });
+  expect(castSign()).toEqual(none);
 });
 
-it("never draws Cast's sign faint on a page loaded before the server has said anything", async () => {
+it("never draws the cast's sign faint on a page loaded before the server has said anything", async () => {
   const server = await trayMounted();
-  expect(castSign()).toEqual({ name: "Cast to a device", look: "plain" });
+  expect(castSign()).toEqual(none);
   await server.accept();
   await server.say({ type: "devices", deviceIds: [1, 2] });
-  expect(castSign()).toEqual({ name: "Cast to a device", look: "plain" });
+  expect(castSign()).toEqual(none);
   await server.say({ type: "sending", sending: ready });
-  expect(castSign()).toEqual({ name: casting, look: "lit" });
+  expect(castSign()).toEqual(lit);
 });

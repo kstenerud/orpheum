@@ -188,7 +188,7 @@ describe("the Cast session of a cast this device sends, rejoined (the owner, 202
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <StatusTray isAdmin={false} canHostWatchTogether={false} />
+          <StatusTray isAdmin={false} />
         </LiveProvider>,
         {
           ...servedBy(answers, heard, "token"),
@@ -310,7 +310,7 @@ describe("a Cast session the page holds while the server says this device sends 
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <StatusTray isAdmin={false} canHostWatchTogether={false} />
+          <StatusTray isAdmin={false} />
         </LiveProvider>,
         {
           ...servedBy({}, [], "token"),

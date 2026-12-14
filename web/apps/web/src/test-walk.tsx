@@ -31,7 +31,7 @@ import { routeOfHref } from "./router.ts";
 import { ServicesContext, type Services } from "./services.ts";
 import type { ShellBody } from "./shell-read.ts";
 import { testServices } from "./test-services.tsx";
-import { closeTrayDialog } from "./tray-dialog.ts";
+import { closeSessionCard } from "./session-card-open.ts";
 import { resetLazyScreensOnMount } from "./screen-code-load.ts";
 
 /** What the stand-in server answers, by "METHOD /path", the path as the API names it. */
@@ -203,14 +203,14 @@ export interface Walking {
 
 /**
  * Mounts the whole client over services, as client-main.tsx does, with no tray dialog open: which is
- * open is the tab's (tray-dialog.ts), so one an earlier walk left open, Cast's, would otherwise open
+ * open is the tab's (session-card-open.ts), so one an earlier walk left open, Cast's, would otherwise open
  * over this one's page and hold its focus; and with the tab's state reset (resetLazyScreensOnMount),
  * so a page never shows, while it loads, what an earlier walk's page left under the same id (Firefox,
  * 2026-11-04). test-dom.tsx's mount does the same.
  */
 export async function mountApp(services: Services): Promise<Walking> {
   resetLazyScreensOnMount();
-  closeTrayDialog();
+  closeSessionCard();
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false);
   const failedVideos = new WeakSet<HTMLVideoElement>();
   const hear = (event: Event): void => {

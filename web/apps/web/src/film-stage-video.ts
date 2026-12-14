@@ -5,7 +5,7 @@ import { healPageAudio, startGateOf } from "@orpheum/sdk";
 import { useEffect, useLayoutEffect, type RefObject } from "react";
 
 import { isThisHandheld } from "./handheld.ts";
-import { stopSeekAheadOf } from "./seek-ahead.ts";
+import { stopSeekAheadOf } from "./seek-ahead-video.ts";
 import { noteIfStartRefused } from "./start-refused.ts";
 
 // What the film's stage (film-player.tsx Stage) has its video do and keep as it plays: the screen

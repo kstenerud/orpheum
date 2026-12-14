@@ -6,7 +6,8 @@ import { createContext, use, type Context, type RefObject } from "react";
 import { isChromecastConnecting, useChromecastConnecting } from "./google-cast-connecting.ts";
 import { answerPlayerCommand, type CommandRights } from "./player-commands.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
-import { askedByOf, seekAheadOf, seekAimedEvent } from "./seek-ahead.ts";
+import { askedByOf, seekAimedEvent } from "./seek-ahead.ts";
+import { seekAheadOf } from "./seek-ahead-video.ts";
 import { useVideoStanding, type StandingTaken, type VideoStanding } from "./video-standing.ts";
 import { useVideoSound } from "./video-sound.ts";
 

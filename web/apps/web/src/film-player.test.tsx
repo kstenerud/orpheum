@@ -9,7 +9,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Stage } from "./film-player.tsx";
 import { answerPlayerCommand } from "./player-commands.ts";
-import { seekAheadOf, seekAskedEvent, seekRestMs } from "./seek-ahead.ts";
+import { seekAskedEvent, seekRestMs } from "./seek-ahead.ts";
+import { seekAheadOf } from "./seek-ahead-video.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 
 /** The player's stage, its own video in it, or keptVideo where given, as the page keeps one. */

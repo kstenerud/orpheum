@@ -19,7 +19,6 @@ import {
 } from "./navigation-places.ts";
 import { useRoute } from "./services.ts";
 import { StatusTray } from "./status-tray.tsx";
-import { useTrayDialog } from "./tray-dialog.ts";
 
 /*
  * What the navigation's rail (navigation-rail.tsx), a phone's tabs (navigation-tabs.tsx) and the
@@ -71,24 +70,18 @@ export function MenuButton({
 }
 
 /**
- * The Cast and Watch Together signs, and an admin's warning, at the head of a panel that opens over
- * the content with no rail's foot to keep them, a phone's drawer and a television's panel, until
- * the bar for what plays elsewhere takes them (D722 §7). They stand over the panel, not in it: a
- * sign's dialog is drawn beside the sign, and a press in the panel closes it, which would take the
- * dialog with it. Hidden with the panel, but for a dialog of theirs open then
- * (old-address-leaving.ts opens Watch Together's from a page). className is where the form's
- * stylesheet stands them.
+ * An admin's warning at the head of a panel that opens over the content with no rail's foot to keep
+ * it, a phone's drawer and a television's panel (the status tray, which also keeps what a cast needs
+ * of every page). Hidden with the panel. className is where the form's stylesheet stands it.
  */
 export function PanelSigns(props: {
   readonly className: string;
   readonly isPanelOpen: boolean;
   readonly isAdmin: boolean;
-  readonly canHostWatchTogether: boolean;
 }): JSX.Element {
-  const hasDialogOpen = useTrayDialog() !== undefined;
   return (
-    <div className={props.className} hidden={!props.isPanelOpen && !hasDialogOpen}>
-      <StatusTray isAdmin={props.isAdmin} canHostWatchTogether={props.canHostWatchTogether} />
+    <div className={props.className} hidden={!props.isPanelOpen}>
+      <StatusTray isAdmin={props.isAdmin} />
     </div>
   );
 }
@@ -112,7 +105,6 @@ export function isAtLibrary(drawn: NavigationDrawn, library: LibraryBody): boole
 /** What the navigation is drawn for, whatever its form. */
 export interface NavigationProps extends AccountActions {
   readonly isAdmin: boolean;
-  readonly canHostWatchTogether: boolean;
   /** The person's order of their libraries, once their own answer has it (D722 §4). */
   readonly libraryOrder: LibraryOrder | undefined;
   /** The person signed in, once known. */

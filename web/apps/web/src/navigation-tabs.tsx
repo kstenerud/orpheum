@@ -76,7 +76,6 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
         className="navigation__drawer-signs"
         isPanelOpen={partOpen === "panel"}
         isAdmin={props.isAdmin}
-        canHostWatchTogether={props.canHostWatchTogether}
       />
       <LibrariesList
         isOpen={partOpen === "libraries"}

@@ -10,15 +10,16 @@ const loadCastDialog = async (): Promise<{ default: typeof CastDialogComponent }
 });
 
 /**
- * The status tray's two dialogs (D384 §2), each in a chunk of its own, as a later screen's code is
+ * The two dialogs that start a cast and a Watch Together session (D384 §2, D722 §6; the status
+ * tray's, until its signs left it), each in a chunk of its own, as a later screen's code is
  * (later-screens.tsx), shown in a LaterScreen: the casting and Watch Together code each holds is no
  * part of the script every page loads first. Their code is loaded ahead once the first page has
- * shown and the browser is idle (useLoadsTrayDialogsAhead, tray-dialog.ts), so a first press opens the dialog at
+ * shown and the browser is idle (useLoadsStartDialogsAhead, session-card-open.ts), so a first press opens the dialog at
  * once: it had shown "Loading…" in place of the sign until the code came (the owner, 2026-11-03,
- * plans/toolkit.md item 10). Kept apart from later-screens.tsx, whose screens draw the shell the tray
- * is in.
+ * plans/toolkit.md item 10). Kept apart from later-screens.tsx, whose screens draw the shell that
+ * loads them ahead.
  *
- * Watch Together's is in together-dialog-code.tsx, which the tray and the sign over the film import
+ * Watch Together's is in together-dialog-code.tsx, which a title's page and the sign over the film import
  * (D433).
  * Cast's is `let`, not `const`, for resetTrayDialogsForTests, as later-screens.tsx's are.
  */

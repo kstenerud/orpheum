@@ -5942,3 +5942,41 @@ item, and the owner is given only the steps that table says the lead cannot do (
      arrival takes longer than on the build before it.
   (`web/apps/web/src/navigation-television.tsx`, `web/apps/web/src/navigation-television-input.ts`,
   `web/apps/web/src/focus-engine.ts`)
+- [ ] **VQ498** — The bar of what plays elsewhere and its session card (D722 §6, §7) with real
+  devices: the tests answer a cast and a session from a faked server, and only two devices show a
+  press on the bar reaching the other, and the bar against a phone's own bars. The lead walks it
+  on staging once the build with the bar is there: the Fire TV stick (.150) in Silk as the
+  receiver, the Pixel 3a in Chrome and a desktop Chromium as senders, a second desktop browser as
+  a guest, a screenshot after each step.
+  1. On the desktop, open a film's page with nothing cast and no session. Report whether Play,
+     "Play on…" and "Watch together" stand in one row, and no bar at the bottom.
+  2. Press "Play on…" and choose the stick. Report whether the stick plays the film, the dialog
+     closes, the page stays the film's, its Play now reads "Play on" with the stick's name, and
+     "Play on…" and "Watch together" are gone.
+  3. Go to Home. Report whether a bar stands along the bottom with the film's poster and name, a
+     step back, pause, a step forward, a timeline that moves, and a sign with the stick's name.
+  4. Press Pause on the bar, then Play, then drag the timeline forward. Report whether the stick
+     follows each within a second or two.
+  5. Press the sign with the stick's name. Report whether a card opens over Home, the page not
+     moving, with what plays, Change device and Stop casting. Press Stop casting. Report whether
+     the stick goes home, the card closes and the bar goes.
+  6. On the Pixel, held upright, do steps 1 to 3. Report whether the bar stands just above the
+     tabs with the film's name, "On" and the stick's name, and Pause; whether a thin line of
+     progress shows; and whether anything of it is under the browser's bar or covers a tab.
+  7. On the Pixel, tap the bar. Report whether the card opens as a sheet from the bottom. Tap
+     "Back to the player". Report whether the Play page opens with the remote for the stick.
+  8. On the Pixel, open a library and scroll. Report whether the alphabet at the right ends above
+     the bar, and whether the last row of posters is wholly above it.
+  9. Stop the cast. On the desktop, open a film's page, press "Watch together", then "Start a
+     session", make a link and close the dialog. Report whether the dialog stayed open while the
+     session started, and whether the page's Play now reads "Watch together".
+  10. Join by the link in the second browser. On the host, press the film's "Watch together" to
+     play it, wait for the guest to play, then go to Home. Report whether the bar shows the film,
+     the controls and a sign with 2; press Pause on it and report whether the guest pauses.
+  11. Press the sign with 2. Report whether the card names the guest and offers Invite; press
+     Invite and report whether Watch Together's dialog opens with End the session in it.
+  12. With the session on, cast from the host to the stick by the sign over the film. Report
+     whether the bar on Home then shows both signs, and whether Play on another film's page
+     reads "Watch together on" with the stick's name.
+  (`web/apps/web/src/now-playing-bar.tsx`, `web/apps/web/src/now-playing-card.tsx`,
+  `web/apps/web/src/title-starts.tsx`)

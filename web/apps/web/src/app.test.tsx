@@ -547,7 +547,7 @@ describe("App", () => {
     mounted.unmount();
   });
 
-  it("turns Watch Together's sign blue, on every screen, while this tab hosts a session, with no top-bar item (D364 §12)", async () => {
+  it("shows the bar of what plays, with Watch Together's sign, while this tab hosts a session, and no sign in the tray (D722 §6)", async () => {
     window.sessionStorage.clear();
     const services = servedBy(
       {
@@ -585,25 +585,30 @@ describe("App", () => {
       "token",
     );
     const mounted = await mount(withServices(<App />, services));
+    const bar = (): Element | null => mounted.container.querySelector(".now-playing");
     const sign = (): Element | null =>
-      mounted.container.querySelector(
-        ".status-tray :is(button, [role=button])[aria-label^='Watch Together']",
-      );
+      mounted.container.querySelector(".now-playing__sign[aria-label^='Watching together']");
     expect(
       mounted.container.querySelector(".app-shell__watching a[href='/watch-together']"),
     ).toBeNull();
-    expect(sign()?.className).not.toContain("icon-button--running");
+    expect(
+      mounted.container.querySelector(".status-tray [aria-label^='Watch Together']"),
+    ).toBeNull();
+    expect(bar()).toBeNull();
     await act(async () => {
       keepMembership(tabStorage(), "host", { sessionId: 3, credential: "host-credential" });
       await Promise.resolve();
     });
-    expect(sign()?.className).toContain("icon-button--running");
-    expect(sign()?.getAttribute("aria-label")).toBe("Watch Together is on: its controls");
+    await settleUntil(() => sign() !== null);
+    expect(bar()?.getAttribute("aria-label")).toBe("Now playing");
+    expect(sign()?.getAttribute("aria-label")).toBe(
+      "Watching together, 1 in the session: the session card",
+    );
     await act(async () => {
       forgetMembership(tabStorage(), "host");
       await Promise.resolve();
     });
-    expect(sign()?.className).not.toContain("icon-button--running");
+    expect(bar()).toBeNull();
     mounted.unmount();
   });
 });

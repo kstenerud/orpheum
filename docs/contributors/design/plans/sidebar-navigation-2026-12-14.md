@@ -371,6 +371,49 @@ every control is. 9 to 21: as recommended.
     icon of the rail is level with it. A desktop's rail is not marked so; say if it should be;
   - the UI gallery's sample of the tray keeps four classes named for the banner, and
     `--banner-height` stays at 0, until slices 9 and 12.
+- **Slice 9 is built** (2026-12-14): on main, not released. A title's page has "Play on…" and, to
+  a person who may host, "Watch together" beside Play; with a cast or a session on, both are gone
+  and Play reads "Play on ‹device›", "Watch together" or "Watch together on ‹device›" (question 6).
+  While this device sends a cast a receiver has taken, or is in a session, a bar stands along the
+  bottom of every page but a Play page: the film, which leads to its Play page, where every
+  control is (question 8); step back, pause and step forward and the timeline, the Play page's
+  own remote; and a sign for the cast and one for the session, which open the session card (what
+  plays, Change device and Stop casting, who is in the session, a host's Invite and a guest's
+  Leave, and the way back to the player). A phone's bar is one press over its tabs, with Pause
+  and a line of progress, and its card a sheet. The tray's Cast and Watch Together signs are gone;
+  the tray keeps an admin's warning until slice 10. VQ498 walks it on the stick, the Pixel and
+  two desktop browsers.
+  **Built where the handoff is silent, or to stand until a later slice, for the owner to change at
+  a look:**
+  - a device **receiving** a cast has no sign of it off its own pages: the tray's sign that said
+    "Cast from ‹device›" went with the tray's, and the bar is the sender's;
+  - a television draws no bar: a title's page starts a cast or a session there, and the player's
+    own signs stand over a film;
+  - the bar is not drawn on a guest's own `/together` page, which waits for the group's film;
+  - a guest's bar holds a connection to the session for as long as it stands, and a guest who is
+    browsing is taken home and told why when the session ends;
+  - the card is a dialog in the middle of a desktop's window, as every dialog is; the mockup
+    draws it as a popover above the bar;
+  - Change device moves the film from where it stood at the press, paused where it is on the
+    device it leaves;
+  - a host's Invite opens the whole of Watch Together's dialog, where the session is also ended,
+    not the invitation alone;
+  - the number on the session's sign is the people in the session, the host among them; a
+    phone's "With N" is the others;
+  - a session's bar has a poster and a length only where the group names the title it plays;
+  - "Watch together" on a title's page opens the session's dialog and starts nothing on that
+    title: the title is played into the session by its Play, which then reads "Watch together";
+  - a start stays under its own open dialog until that closes, so a session started in the
+    dialog does not take the dialog away;
+  - the row's order is Play, Start over, "Play on…", "Watch together", then Next episode; a
+    series' own Play of its next episode reads as it did;
+  - an old `/watch-together` address with no session on goes home and opens nothing;
+  - a phone's alphabet rail and the bar are both at the right of the bottom, and may meet
+    (VQ498's step 8);
+  - the page-weight ceilings rose 2 kB for the entry and every other page and 5 kB for a Play
+    page: the bar's code and words load only once something is on, but it shares the transport
+    with the Play page, and the shared parts compress worse apart (the reason is beside the
+    ceilings, `web/apps/web/src/home-imports.test.ts`).
 - **Agreed by the owner, in slice 1:** a title page's genre link goes to the library the person
   came through, else the title's first; Up with no trail goes to the Libraries page; a library of a
   kind with no icon of its own shows the general Libraries icon.

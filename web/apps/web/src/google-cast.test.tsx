@@ -30,6 +30,7 @@ import {
 } from "./google-cast.ts";
 import { LiveProvider } from "./live.tsx";
 import { StatusTray } from "./status-tray.tsx";
+import { PlayActions } from "./title-starts.tsx";
 import {
   bodyField,
   buttonWithText,
@@ -153,7 +154,8 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <StatusTray isAdmin={false} canHostWatchTogether={false} />
+          <StatusTray isAdmin={false} />
+          <PlayActions fileId={4} itemId={2} resumeMs={0} />
         </LiveProvider>,
         services,
       ),
@@ -161,13 +163,8 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     await server.accept();
     await server.say({ type: "sending" });
     expect(senderScripts()).toBe(0);
-    const sign = mounted.container.querySelector<HTMLButtonElement>(
-      ':is(button, [role=button])[aria-label="Cast to a device"]',
-    );
-    await act(async () => {
-      sign?.click();
-      await Promise.resolve();
-    });
+    // The menu is opened from a title's page, by its "Play on…" (D722 §7).
+    await click(buttonWithText(mounted.container, "Play on…"));
     await settleUntil(() => senderScripts() === 1);
     expect(senderScripts()).toBe(1);
   });
@@ -419,7 +416,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
       mounted = await mount(
         withServices(
           <LiveProvider>
-            <StatusTray isAdmin={false} canHostWatchTogether={false} />
+            <StatusTray isAdmin={false} />
             <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
           </LiveProvider>,
           services,
@@ -531,7 +528,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <StatusTray isAdmin={false} canHostWatchTogether={false} />
+          <StatusTray isAdmin={false} />
         </LiveProvider>,
         services,
       ),

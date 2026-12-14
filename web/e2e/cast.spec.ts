@@ -3,7 +3,7 @@
 /**
  * Casting between two of a person's own devices, a session with a device (D364; D337, D338): two
  * browsers signed in as the owner are two devices; one plays a film and casts to the other from the
- * status tray's Cast, which asks nothing there (D468) and plays it with a television's controls
+ * Cast sign over its film, which asks nothing there (D468) and plays it with a television's controls
  * while the first is its remote, the page it cast from staying where it is (D384 §2); every film the
  * first then plays goes to the second, which waits full screen and ready between them; the receiver
  * goes home as the cast ends by the remote's Stop casting or the receiver's own Stop casting here,
@@ -71,12 +71,13 @@ async function setHidden(page: Page, isHidden: boolean): Promise<void> {
 
 /**
  * The page's Cast sign, white while nothing is cast and blue while a cast is on, a button that opens
- * Cast's dialog (D384 §2): the status tray's, the remote's in its menus' row, or the overlay's on the
- * Play page, which draws neither rail nor bar (D722 §12) and keeps its overlay in the page while hidden.
+ * Cast's dialog (D384 §2): the remote's in its menus' row, or the overlay's on the Play page, which
+ * draws neither rail nor bar (D722 §12) and keeps its overlay in the page while hidden. Off the Play
+ * page a cast is started from a title's page and found again by the bar (D722 §6).
  */
 function castSign(page: Page): ReturnType<Page["locator"]> {
   return page
-    .locator(".status-tray, .remote-pad__menus, .player-overlay")
+    .locator(".remote-pad__menus, .player-overlay")
     .locator("[role=button][aria-label='Cast to a device'], [role=button][aria-label^='Casting']");
 }
 
@@ -93,7 +94,8 @@ function castRemoteFilm(sender: Page, film: string): ReturnType<Page["getByRole"
 }
 
 /**
- * Signs two devices in, plays the film (the warm-up's unless named) on the first and casts to the second from the tray's Cast,
+ * Signs two devices in, plays the film (the warm-up's unless named) on the first and casts to the
+ * second from the Cast sign over it,
  * the film moving with it: the second takes it as it is handed and plays it; then runs what
  * the test does with them, and closes both, so a device of one test is never another's to cast to.
  */
@@ -186,10 +188,10 @@ test(
       );
       await expect.poll(async () => await isPlaying(receiver), { timeout: 30_000 }).toBe(true);
 
-      // The remote is found again from any page by the tray's sign, which goes to it, on the film's
-      // page (D364 §8, D384 §2).
+      // The remote is found again from any page by the bar of what plays elsewhere, whose film
+      // goes to it, on the film's Play page (D364 §8, D722 §6).
       await sender.goto(new URL("/browse?library=1", sender.url()).href);
-      await castSign(sender).click();
+      await sender.locator("a.now-playing__film").click();
       await expect(castRemote(sender)).toBeVisible({ timeout: 10_000 });
       // The remote has joined its session again, which says how the receiver plays: "On: ‹device›"
       // comes first, from the live connection, and a cast ended as the remote said hello was
@@ -228,7 +230,8 @@ test(
           // the name and type of anything currently reachable").
           const third = await thirdContext.newPage();
           await signIn(third);
-          await castSign(third).click();
+          await openFilm(third, minuteFilm);
+          await third.getByRole("button", { name: "Play on…", exact: true }).click();
           const listed = third
             .getByRole("dialog", { name: "Cast" })
             .locator(".cast-to__devices li");

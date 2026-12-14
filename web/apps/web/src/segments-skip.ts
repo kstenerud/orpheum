@@ -3,7 +3,8 @@
 import type { components } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { askedByOf, seekAheadOf } from "./seek-ahead.ts";
+import { askedByOf } from "./seek-ahead.ts";
+import { seekAheadOf } from "./seek-ahead-video.ts";
 import { hearStanding } from "./video-standing.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 

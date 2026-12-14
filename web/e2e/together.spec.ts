@@ -26,6 +26,7 @@ import {
   join,
   offsetMs,
   pageWithMicrophone,
+  sessionSign,
   startSessionWithLink,
   talkAlone,
   talkBothWays,
@@ -215,12 +216,13 @@ test(
       await join(guest, link);
       await hostPlays(host, warmUpFilm);
       await expect.poll(() => isPlaying(guest), { timeout: 30_000 }).toBe(true);
-      // The host leaves the film for home; its blue sign in the tray opens Watch Together's dialog
-      // over the page, never a page of its own (D384 §2).
+      // The host leaves the film for home; the bar's sign there opens the session card over the
+      // page, and its Invite Watch Together's dialog, neither a page of its own (D384 §2, D722 §7).
       await host.goto(new URL("/", host.url()).href);
-      const sign = host.locator(".status-tray [role=button][aria-label^='Watch Together']");
-      await expect(sign).toHaveClass(/icon-button--running/u);
-      await sign.click();
+      await sessionSign(host).click();
+      const card = host.getByRole("dialog", { name: "What is playing" });
+      await expect(card.getByRole("link", { name: "Back to the player" })).toBeVisible();
+      await card.getByRole("button", { name: "Invite", exact: true }).click();
       await expect(host.locator("video")).toHaveCount(0);
       expect(new URL(host.url()).pathname).toBe("/");
       await expect(host.getByRole("link", { name: "Back to the film" })).toBeVisible();

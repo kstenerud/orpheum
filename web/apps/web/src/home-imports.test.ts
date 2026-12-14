@@ -163,7 +163,12 @@ describe("what the tests' shared helpers load", () => {
     expect(helpers).toContain("./test-dom.tsx");
     const reached = helpers.flatMap((helper) => {
       const loadedBy = loadedAtStart(helper);
-      return ["./later-screens.tsx", "./tray-dialog-code.tsx", "./together-dialog-code.tsx"]
+      return [
+        "./later-screens.tsx",
+        "./tray-dialog-code.tsx",
+        "./together-dialog-code.tsx",
+        "./now-playing-code.tsx",
+      ]
         .filter((path) => loadedBy.has(path))
         .map((path) => chainTo(loadedBy, path));
     });
@@ -450,15 +455,26 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // 299 kB and the page that plays 695 to 696 kB: the focus engine's mark of what stands at a side
 // of the screen (focus-engine.ts's atTheSide), by which Left reaches that rail, a few lines that
 // took each over a whole kB.
+// And 2026-12-14 a seventh time, the entry 299 to 301 kB, every other page 364 to 366 kB and the
+// page that plays 696 to 701 kB: the bar of what plays elsewhere and its session card (D722 §6, §7).
+// Investigated before raising, the page that plays having jumped: the bar's own code and words are
+// no part of any of these, loading once a cast or a session is on (now-playing-code.tsx,
+// now-playing-words.ts). What the entry gained is the bar's place and the card's state
+// (now-playing.tsx, session-card-open.ts), a little more than the tray's signs it lost. The rest is
+// no code at all: the bar shares the transport, the remote's source and the film of a cast with the
+// Play page (player-controls.tsx, remote-source.ts, castee-film.tsx), so the bundler gives each a
+// chunk of its own where the Play page's chunk held them, and several small chunks compress worse
+// than one (about 5 kB of the page that plays). Meant: the alternative is a second copy of the transport
+// in the bar's chunk, which a person with a cast on would load twice.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 299,
+  "apps/web/src/client-main.tsx": 301,
   /** Every other page that plays nothing. */
-  other: 364,
+  other: 366,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 696,
+  playing: 701,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

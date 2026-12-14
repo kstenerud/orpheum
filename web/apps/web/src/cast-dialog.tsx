@@ -20,28 +20,33 @@ import { useClosesOnceTaken } from "./cast-dialog-closing.ts";
 import { useLive } from "./page-live.ts";
 
 /**
- * Cast's dialog, which the tray's Cast opens over whatever page is shown and which never moves it
- * (D384 §2): with no cast, the devices to cast to, a cast started there moving the film of the Play
+ * Cast's dialog, which a title's "Play on…", the sign over a film and the session card's Change
+ * device open over whatever page is shown and which never moves it (D384 §2, D722 §6): with no cast, the devices to cast to, a cast started there moving the film of the Play
  * page it opened over to the receiver at its position (D364 §1), but a guest's group's film, which
  * goes with no film, the receiver following the group in the guest's part (D371 §4); with one, what
  * plays where, the way back to its film's page, whose video's area is the cast's remote, and Stop
  * casting.
  */
-export function CastDialog(props: { readonly onClose: () => void }): JSX.Element {
+export function CastDialog(props: {
+  readonly onClose: () => void;
+  /** The film a cast started here moves, where the page that opened it names one: a title's page (D722 §7). */
+  readonly film?: CastFilm | undefined;
+}): JSX.Element {
   const { t } = useTranslation();
   const route = useRoute();
   const { sending, isSendingKnown } = useLive();
   const fileId = route.screen === "play" ? route.fileId : undefined;
   const itemId = route.screen === "play" ? route.itemId : undefined; // what it plays as (B0 question 20)
   const film = (): CastFilm | undefined =>
-    fileId === undefined || isTheGroupsFilmShown()
+    props.film ??
+    (fileId === undefined || isTheGroupsFilmShown()
       ? undefined
       : {
           fileId,
           itemId,
           start: startAtOrResume(positionPlayedHere(fileId)),
           isPaused: isPausedHere(fileId),
-        };
+        });
   const taken = sending?.isAccepted === true ? sending : undefined;
   useClosesOnceTaken(taken?.castId, props.onClose);
   if (taken !== undefined) {

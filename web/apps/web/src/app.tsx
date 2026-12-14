@@ -437,12 +437,12 @@ function nonLibraryScreen(route: Route): JSX.Element | undefined {
     return <SoundTiming />;
   }
   if (route.screen === "watch-together") {
-    // Watch Together is a dialog (D384 §2): its old address goes to the group's film, or home.
+    // Watch Together has no page (D384 §2, D722 §7): its old address goes to the group's film, or home.
     return <TogetherLeft />;
   }
   if (route.screen === "together") {
-    // A signed-in guest's page, in the shell: the tray, the menu and Your account stay theirs while
-    // they are in a session, and they may go anywhere and come back by the tray (D372 §9). Its live
+    // A signed-in guest's page, in the shell: the navigation and Your account stay theirs while they
+    // are in a session, and they may go anywhere and come back by the bar (D372 §9, D722 §6). Its live
     // connection, the shell's, says whether this device casts the film to another (D371 §4).
     return <TogetherViewer />;
   }

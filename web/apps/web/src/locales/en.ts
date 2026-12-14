@@ -438,6 +438,11 @@ const enOwn = {
     none: "No report yet.",
   },
   title: {
+    // Its starts elsewhere, and Play's word while a cast or a session this tab hosts is on (D722 §8).
+    playOnADevice: "Play on…",
+    watchTogether: "Watch together",
+    playOn: "Play on {{name}}",
+    watchTogetherOn: "Watch together on {{name}}",
     runtime: "{{minutes}} min",
     season: "Season {{season}}",
     seasons: "Seasons",
@@ -679,7 +684,7 @@ const enOwn = {
  * server once translations exist. Keys name what the text is for, never what it says. The
  * gallery's, the settings pages', a credited person's page's, the devices pages', the player's and
  * the casting pages' words come with their screens' code (gallery-words.ts,
- * settings-words.ts, credits-words.ts, devices-words.ts, play-words.ts, cast-words.ts), not here. Its
+ * settings-words.ts, credits-words.ts, devices-words.ts, play-words.ts, cast-words.ts, now-playing-words.ts), not here. Its
  * type is its parts' together: their keys never overlap.
  */
 export const en: typeof enTogether &

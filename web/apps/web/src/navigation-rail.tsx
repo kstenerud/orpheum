@@ -118,7 +118,7 @@ function RailPlaces(props: {
         />
       </div>
       <div className="navigation__signs">
-        <StatusTray isAdmin={rail.isAdmin} canHostWatchTogether={rail.canHostWatchTogether} />
+        <StatusTray isAdmin={rail.isAdmin} />
       </div>
       {has("manage") ? (
         <>

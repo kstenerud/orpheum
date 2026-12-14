@@ -7,8 +7,8 @@ import { act } from "react";
 import { afterEach, expect, it } from "vitest";
 
 import { LiveProvider } from "./live.tsx";
-import { StatusTray } from "./status-tray.tsx";
-import { mount, servedBy, type Mounted } from "./test-dom.tsx";
+import { NowPlayingPlace } from "./now-playing.tsx";
+import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 
@@ -19,11 +19,11 @@ afterEach(() => {
   mounted = undefined;
 });
 
-/** Whether the tray's sign labelled label is lit, or undefined where there is none. */
-function isLit(label: string): boolean | undefined {
+/** The name of the bar's sign of the cast, or undefined with no bar. */
+function castSign(): string | null | undefined {
   return mounted?.container
-    .querySelector(`.status-tray :is(button, [role=button])[aria-label="${label}"]`)
-    ?.classList.contains("icon-button--running");
+    .querySelector(".now-playing .now-playing__sign")
+    ?.getAttribute("aria-label");
 }
 
 /** The window's page event of type, persisted or not, and its renders. */
@@ -37,14 +37,18 @@ function pageEvent(type: "pagehide" | "pageshow", isPersisted: boolean): Promise
 // The owner, 2026-12-06 (VQ477): a phone casting was locked, the cast ended meanwhile, and once unlocked
 // the tray's Cast sign stayed blue until the page was reloaded: the page had been put away with a
 // pagehide and handed back with no persisted pageshow, and its live connection waited for one for good.
-it("unlights Cast's sign once a page put away and shown again hears that the cast it sent is over", async () => {
+// The sign of a cast on is the bar's now (D722 §6).
+it("takes the cast's bar away once a page put away and shown again hears that the cast it sent is over", async () => {
   const server = fakeTogetherServer();
   mounted = await mount(
     withServices(
       <LiveProvider>
-        <StatusTray isAdmin={false} canHostWatchTogether />
+        <NowPlayingPlace form="rail" />
       </LiveProvider>,
-      { ...servedBy({}, [], "token"), openTogetherSocket: server.openSocket },
+      {
+        ...servedBy({ "GET /me/casts": [200, { casts: [] }] }, [], "token"),
+        openTogetherSocket: server.openSocket,
+      },
     ),
   );
   await server.accept();
@@ -61,7 +65,8 @@ it("unlights Cast's sign once a page put away and shown again hears that the cas
       isAccepted: true,
     },
   });
-  expect(isLit("Casting to Fire TV, ready")).toBe(true);
+  await settleUntil(() => castSign() !== undefined); // the bar's code loaded
+  expect(castSign()).toBe("Casting to Fire TV: the session card");
   await pageEvent("pagehide", false); // the phone locked
   await act(async () => {
     document.dispatchEvent(new Event("visibilitychange")); // unlocked: the page visible again
@@ -71,5 +76,6 @@ it("unlights Cast's sign once a page put away and shown again hears that the cas
   expect(server.openedCount()).toBe(2);
   await server.accept();
   await server.say({ type: "sending" });
-  expect(isLit("Cast to a device")).toBe(false);
+  expect(castSign()).toBeUndefined();
+  expect(mounted.container.querySelector(".now-playing")).toBeNull();
 });

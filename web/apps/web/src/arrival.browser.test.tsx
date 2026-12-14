@@ -129,30 +129,33 @@ describe("a page's arrival", () => {
     walking = undefined;
   });
 
-  // First, so a Cast dialog it left open would hold the focus of every page after it, as one did
-  // before test-walk.tsx's mountApp closed the tray's dialog (tray-dialog.ts keeps it for the tab).
+  // Opened from a title's page, by its "Play on…" (D722 §7).
   it("is Cast's first device, once its list is read, not its Close", async () => {
     await page.viewport(1280, 800);
     const server = fakeTogetherServer();
     walking = await mountApp({
-      ...walkServices({
-        ...signedIn,
-        "GET /me/devices": {
-          devices: [device(1, "Laptop", true), device(2, "Fire TV"), device(3, "Pixel")],
+      ...walkServices(
+        {
+          ...signedIn,
+          "GET /items/103": filmDetail(103, "Film 3"),
+          "GET /me/devices": {
+            devices: [device(1, "Laptop", true), device(2, "Fire TV"), device(3, "Pixel")],
+          },
         },
-      }),
+        "/titles/103",
+      ),
       openTogetherSocket: server.openSocket,
     });
     // The live connection opens once the page knows who is signed in (D469 §4).
     await expect.poll(() => server.openedCount()).toBeGreaterThan(0);
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1, 2, 3], inFrontDeviceIds: [1, 2, 3] });
-    await expect
-      .poll(() => isDrawn(':is(button, [role=button])[aria-label="Cast to a device"]'))
-      .toBe(true);
-    document
-      .querySelector<HTMLElement>(':is(button, [role=button])[aria-label="Cast to a device"]')
-      ?.focus();
+    const playOn = (): HTMLElement | undefined =>
+      [...document.querySelectorAll<HTMLElement>("button.title__action")].find(
+        (button) => button.textContent === "Play on…",
+      );
+    await expect.poll(() => playOn() !== undefined).toBe(true);
+    playOn()?.focus();
     await userEvent.keyboard("{Enter}");
     await expect.poll(() => isDrawn("dialog")).toBe(true);
     // The devices are listed once the live connection says what this device casts: nothing.
@@ -249,7 +252,8 @@ describe("a page's arrival", () => {
       ),
     );
     await arrivesIn(".title-head__actions");
-    await userEvent.keyboard("{ArrowRight}");
+    // Past the starts of a cast and of a session, which stand after Play (D722 §7).
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
     expect(focusedName()).toBe("Next episode");
     await userEvent.keyboard("{Enter}");
     await expect

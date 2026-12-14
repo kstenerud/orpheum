@@ -154,8 +154,8 @@ const loadSoundTiming = async (): Promise<{ default: typeof SoundTimingComponent
  * all in the one script every page loaded before it drew, most of it hls.js, which a TV parses
  * slowly (the audit of 2026-10-25, W1); app.tsx shows each in a LaterScreen: Loading… meanwhile,
  * and a page that says so, with Reload, when its code does not load (screen-load.tsx). A screen
- * here is one the app reaches as a route, never one a home page draws; the status tray's dialogs load
- * so too, as it opens them (tray-dialog-code.tsx). So do About, Your account, This device, a credited
+ * here is one the app reaches as a route, never one a home page draws; the dialogs that start a cast and a
+ * session load so too, as a press opens them (tray-dialog-code.tsx). So do About, Your account, This device, a credited
  * person's page, a library's own browsing, the old addresses that send a person on, Register and Sign
  * in (the web client's architecture audit of 2026-11-10, Startup 3): a signed-in start draws none of
  * them, and a signed-out one asks for Sign in's code as soon as it knows (usePreloadsSignIn).
@@ -254,7 +254,7 @@ export let SoundTiming: LazyScreenOf<typeof SoundTimingComponent> = lazyScreen(
 /**
  * How long a page shows before the code of the pages it leads to is asked for, in ms: past the page's
  * own code and first requests, which it never delays, and well before a person reaches the next. A
- * justified constant, as the tray's dialogs' (tray-dialog-code.tsx).
+ * justified constant, as the start dialogs' (tray-dialog-code.tsx).
  */
 const loadAheadAfterMs = 1000;
 

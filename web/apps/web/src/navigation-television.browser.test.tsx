@@ -38,6 +38,17 @@ function answering(reached: readonly unknown[]): (request: Request) => Promise<R
       : Promise.reject(new TypeError("Failed to fetch: a test has no network"));
 }
 
+/** What the shell says needs an admin: one thing, so an admin's panel has its warning sign. */
+const needsAttention = {
+  pages: {
+    system: {
+      isProblem: true,
+      itemCount: 1,
+      items: [{ kind: "workFailing", isProblem: true, count: 4, windowHours: 24 }],
+    },
+  },
+};
+
 let pagePresses = 0;
 
 /** A television's shell at Home over reached, a button at the top left of its page. */
@@ -50,7 +61,7 @@ function shell(
     <ShellReadContext
       value={
         read === "read"
-          ? { state: "read", shell: { libraries: reached } as unknown as ShellBody }
+          ? { state: "read", shell: { libraries: reached, needsAttention } as unknown as ShellBody }
           : { state: "waiting" }
       }
     >
@@ -130,7 +141,8 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     "draws the rail and its open panel as shares of the width on $name, clear of the screen's edges, every row on the screen",
     async ({ width, height }) => {
       await page.viewport(width, height);
-      mounted = await mount(shell());
+      // An admin, whose warning is the one sign left at the panel's head (D722 §6).
+      mounted = await mount(shell({ isAdmin: true }));
       await expect.poll(() => railItems().length).toBe(5);
       // Of a screen 1920 wide: the rail 128, its items 64 square 48 from the left.
       const share = width / 1920;
@@ -245,22 +257,6 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     expect(isPanelOpen()).toBe(false);
   });
 
-  // D364 §12: a sign whose function is off is white and still; only one that is on breathes.
-  it("keeps a status sign whose function is off still at the open panel's head, its icon unanimated", async () => {
-    await page.viewport(960, 480);
-    mounted = await mount(shell());
-    await expect.poll(() => railItems().length).toBe(5);
-    await openPanel();
-    const offs = document.querySelectorAll(
-      ".navigation__panel-signs .status-tray .icon-button:not(.icon-button--running) svg",
-    );
-    expect(offs.length).toBeGreaterThan(0);
-    for (const icon of offs) {
-      expect(getComputedStyle(icon).animationName).toBe("none");
-    }
-  });
-
-  // The owner, 2026-10-28, of the menu the panel replaces: it "should be modal".
   it("takes a press on the dimmed page itself, closing the panel and pressing nothing under it", async () => {
     await page.viewport(960, 480);
     mounted = await mount(shell());

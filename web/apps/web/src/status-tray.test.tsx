@@ -12,22 +12,17 @@ import { hostedDetailsKey } from "./hosted-details.ts";
 import { heldAnswer } from "./use-resource.ts";
 import { LiveProvider } from "./live.tsx";
 import { NeedsAttention } from "./needs-attention.tsx";
-import { currentNotice } from "./notice.ts";
+import { NowPlayingPlace } from "./now-playing.tsx";
 import { CastSignOverTheFilm, StatusTray } from "./status-tray.tsx";
 import { areTrayDialogsLoaded } from "./tray-dialog-code.tsx";
-import { closeTrayDialog } from "./tray-dialog.ts";
 import {
   buttonNamed,
-  buttonWithText,
-  click,
   fire,
   mount,
-  refusal,
   servedBy,
   settleUntil,
   type Heard,
   type Mounted,
-  pressToStartTheCast,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
@@ -89,79 +84,27 @@ const hostedSession = {
   members: [{ id: 1, name: "Karl", isHost: true, devices: [] }],
 };
 
-/**
- * The tray's sign named label: white (off) or blue (on), and where it leads, a link's address, or null
- * for a button, which opens its dialog over the page (D384 §2).
- */
-function sign(label: string): { readonly isOn: boolean; readonly href: string | null } | undefined {
-  const found = mounted?.container.querySelector(
-    `.status-tray a[aria-label="${label}"], .status-tray [role=button][aria-label="${label}"]`,
-  );
-  return found === null || found === undefined
-    ? undefined
-    : {
-        isOn: found.classList.contains("icon-button--running"),
-        href: found.getAttribute("href"),
-      };
-}
-
-it("always shows Cast's sign, white, a button that opens its dialog, and Watch Together's to one who may host (D364 §12, §13; D384 §2)", async () => {
-  mounted = await mount(
-    withServices(<StatusTray isAdmin={false} canHostWatchTogether={false} />, servedBy({})),
-  );
-  expect(sign("Cast to a device")).toEqual({ isOn: false, href: null });
-  expect(sign("Watch Together")).toBeUndefined();
+// The starts of a cast and of Watch Together left the tray for a title's page and the player, and
+// what is on for the bar along the bottom (D722 §6, §7; now-playing.test.tsx, title-starts.test.tsx).
+it("shows no sign of Cast or of Watch Together, to one who may host or not, a cast or a session on or not (D722 §6)", async () => {
+  mounted = await mount(withServices(<StatusTray isAdmin={false} />, servedBy({})));
+  expect(
+    mounted.container.querySelectorAll(".status-tray :is(a, button, [role=button])"),
+  ).toHaveLength(0);
   mounted.unmount();
-  mounted = await mount(
-    withServices(<StatusTray isAdmin={false} canHostWatchTogether />, servedBy({})),
+  window.sessionStorage.setItem(
+    "orpheum.together.host",
+    JSON.stringify({ sessionId: 7, credential: "host-credential" }),
   );
-  expect(sign("Watch Together")).toEqual({ isOn: false, href: null });
-});
-
-/** Presses the tray's sign named label and waits for its dialog's code to load and open. */
-async function openDialogOf(label: string): Promise<HTMLDialogElement> {
-  const button = mounted?.container.querySelector<HTMLButtonElement>(
-    `.status-tray [role=button][aria-label="${label}"]`,
-  );
-  await act(async () => {
-    button?.click();
-    await Promise.resolve();
-  });
-  await settleUntil(() => document.querySelector("dialog[open]") !== null);
-  const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
-  if (dialog === null) {
-    throw new Error(`no dialog opened by ${label}`);
-  }
-  return dialog;
-}
-
-// The owner's S23, 2026-10-30: Cast left the Watch Together page for a casting page of its own.
-it("has Cast's sign open its dialog over the page, which stays where it is, offering the devices to cast its film to (D384 §2, D364 §1)", async () => {
-  const server = fakeTogetherServer();
-  const services = {
-    ...servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token"),
-    openTogetherSocket: server.openSocket,
-  };
-  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   mounted = await mount(
     withServices(
-      <LiveProvider>
-        <StatusTray isAdmin={false} canHostWatchTogether={false} />
-      </LiveProvider>,
-      services,
+      <StatusTray isAdmin={false} />,
+      servedBy({ "GET /together/7": [200, hostedSession] }),
     ),
   );
-  await server.accept();
-  await server.say({ type: "sending" });
-  const dialog = await openDialogOf("Cast to a device");
-  await settleUntil(() => dialog.textContent.includes("None of your other devices"));
-  expect(dialog.textContent).toContain("Cast to");
-  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
-  // No Done (the owner, 2026-11-23: "The cast menu doesn't need a 'Done' button"): Escape closes it.
-  expect(buttonNamed(dialog, "Done")).toBeUndefined();
-  await fire(dialog, new Event("cancel", { cancelable: true }));
-  expect(document.querySelector("dialog[open]")).toBeNull();
-  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
+  expect(
+    mounted.container.querySelectorAll(".status-tray :is(a, button, [role=button])"),
+  ).toHaveLength(0);
 });
 
 // The owner, 2026-11-04: the film fills the window over the tray (D418 §1), so Cast's sign shows over
@@ -210,21 +153,10 @@ it("has Cast's sign over the film open its dialog in the player, telling the ove
   expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
 });
 
-/** The page's text but any dialog's: what shows in place of a sign while its dialog's code loads. */
-function textOutsideDialogs(): string {
-  const page = document.body.cloneNode(true);
-  if (!(page instanceof HTMLElement)) {
-    return "";
-  }
-  for (const dialog of page.querySelectorAll("dialog")) {
-    dialog.remove();
-  }
-  return page.textContent;
-}
-
 // The owner, 2026-11-03 (plans/toolkit.md item 10): a first press of Cast or Watch Together showed
-// "Loading…" in place of the sign, and the dialog some time later.
-it("loads Cast's and Watch Together's dialogs' code ahead once the page has shown, so a first press opens each at once, never Loading… in the sign's place", async () => {
+// "Loading…" in place of the sign, and the dialog some time later. The starts are on a title's page
+// now (D722 §7, title-starts.tsx); the tray still loads their code ahead.
+it("loads the code of the dialogs that start a cast and Watch Together ahead once the page has shown, so a first press of a start opens it at once", async () => {
   const server = fakeTogetherServer();
   const services = {
     ...servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token"),
@@ -233,7 +165,7 @@ it("loads Cast's and Watch Together's dialogs' code ahead once the page has show
   mounted = await mount(
     withServices(
       <LiveProvider>
-        <StatusTray isAdmin={false} canHostWatchTogether />
+        <StatusTray isAdmin={false} />
       </LiveProvider>,
       services,
     ),
@@ -241,139 +173,16 @@ it("loads Cast's and Watch Together's dialogs' code ahead once the page has show
   expect(areTrayDialogsLoaded()).toBe(false); // not part of what the first page loads
   await server.accept();
   await settleUntil(areTrayDialogsLoaded); // no press: loaded once the page has shown
-  for (const label of ["Cast to a device", "Watch Together"]) {
-    act(() => {
-      mounted?.container
-        .querySelector<HTMLButtonElement>(`.status-tray [role=button][aria-label="${label}"]`)
-        ?.click();
-    });
-    expect(document.querySelector("dialog[open]")).not.toBeNull();
-    expect(textOutsideDialogs()).not.toContain("Loading…");
-    act(() => {
-      closeTrayDialog();
-    });
-  }
 });
 
-it("turns Watch Together's sign blue for the host and for a signed-in guest, a button that opens its dialog over the page (D364 §13, §14; D384 §2)", async () => {
-  window.sessionStorage.setItem(
-    "orpheum.together.host",
-    JSON.stringify({ sessionId: 7, credential: "host-credential" }),
-  );
-  const services = servedBy({ "GET /together/7": [200, hostedSession] });
-  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
-  mounted = await mount(
-    withServices(<StatusTray isAdmin={false} canHostWatchTogether />, services),
-  );
-  expect(sign("Watch Together is on: its controls")).toEqual({ isOn: true, href: null });
-  const dialog = await openDialogOf("Watch Together is on: its controls");
-  expect(dialog.textContent).toContain("Your session is on.");
-  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
-  // Its way back to the film moves the page, and the dialog closes with it.
-  await act(async () => {
-    services.navigation.go({ screen: "play", fileId: 4, start: resumes });
-    await Promise.resolve();
-  });
-  expect(document.querySelector("dialog[open]")).toBeNull();
-  mounted.unmount();
-  window.sessionStorage.clear();
-  window.localStorage.setItem(
-    "orpheum.together.viewer",
-    JSON.stringify({ sessionId: 8, credential: "guest-credential" }),
-  );
-  // A role that may not host still sees the session it is in, and returns to it by the sign.
-  mounted = await mount(
-    withServices(<StatusTray isAdmin={false} canHostWatchTogether={false} />, servedBy({})),
-  );
-  expect(sign("Watch Together is on: its controls")).toEqual({ isOn: true, href: null });
-  window.localStorage.clear();
-});
-
-// The owner, 2026-10-30: the session ended from its dialog, Watch Together's dialog showed again; and
-// the host's film played on alone (D389 §1).
-it("closes Watch Together's dialog as the session is ended from it, nothing opening it again, and goes home with no word (D385's Also, D389 §1)", async () => {
-  window.sessionStorage.setItem(
-    "orpheum.together.host",
-    JSON.stringify({ sessionId: 7, credential: "host-credential" }),
-  );
-  const heard: Heard[] = [];
-  const services = servedBy(
-    { "GET /together/7": [200, hostedSession], "DELETE /together/7": [204, undefined] },
-    heard,
-    "token",
-  );
-  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
-  mounted = await mount(
-    withServices(<StatusTray isAdmin={false} canHostWatchTogether />, services),
-  );
-  const dialog = await openDialogOf("Watch Together is on: its controls");
-  await click(buttonWithText(dialog, "End the session"));
-  await click(buttonWithText(dialog, "End it"));
-  await settleUntil(() => heard.some((each) => each.methodAndPath === "DELETE /together/7"));
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-  expect(document.querySelector("dialog[open]")).toBeNull();
-  expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
-  expect(sign("Watch Together")).toEqual({ isOn: false, href: null });
-  expect(services.navigation.route()).toEqual({ screen: "home" });
-  expect(currentNotice()).toBeUndefined();
-});
-
-// Principles §28: the answer to an end that ended it lost, the second try is answered 404; it showed
-// a problem and said the session ended elsewhere.
-it("takes a session the server no longer has as ended, as its end is tried again, going home with no word", async () => {
-  window.sessionStorage.setItem(
-    "orpheum.together.host",
-    JSON.stringify({ sessionId: 7, credential: "host-credential" }),
-  );
-  const heard: Heard[] = [];
-  const services = servedBy(
-    { "GET /together/7": [200, hostedSession], "DELETE /together/7": refusal(404, "notFound") },
-    heard,
-    "token",
-  );
-  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
-  mounted = await mount(
-    withServices(<StatusTray isAdmin={false} canHostWatchTogether />, services),
-  );
-  const dialog = await openDialogOf("Watch Together is on: its controls");
-  await click(buttonWithText(dialog, "End the session"));
-  await click(buttonWithText(dialog, "End it"));
-  await settleUntil(() => heard.some((each) => each.methodAndPath === "DELETE /together/7"));
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-  expect(document.querySelector("dialog[open]")).toBeNull();
-  expect(services.navigation.route()).toEqual({ screen: "home" });
-  expect(currentNotice()).toBeUndefined();
-});
-
-it("has the hosted session's details at hand as the sign shows, so its page shows them at once (the owner, 2026-10-12)", async () => {
-  window.sessionStorage.setItem(
-    "orpheum.together.host",
-    JSON.stringify({ sessionId: 17, credential: "host-credential" }),
-  );
-  const heard: Heard[] = [];
-  mounted = await mount(
-    withServices(
-      <StatusTray isAdmin={false} canHostWatchTogether />,
-      servedBy({ "GET /together/17": [200, { ...hostedSession, sessionId: 17 }] }, heard),
-    ),
-  );
-  expect(heard.map((each) => each.methodAndPath)).toContain("GET /together/17");
-  expect(heldAnswer<{ sessionId: number }>(hostedDetailsKey(17))?.sessionId).toBe(17);
-  window.sessionStorage.clear();
-});
-
-it("forgets, at each test's mount, the hosted details an earlier test's tray fetched, as a new tab would", async () => {
+it("forgets, at each test's mount, the hosted details an earlier test's bar fetched, as a new tab would", async () => {
   window.sessionStorage.setItem(
     "orpheum.together.host",
     JSON.stringify({ sessionId: 17, credential: "host-credential" }),
   );
   mounted = await mount(
     withServices(
-      <StatusTray isAdmin={false} canHostWatchTogether />,
+      <NowPlayingPlace form="rail" />,
       servedBy({ "GET /together/17": [200, { ...hostedSession, sessionId: 17 }] }),
     ),
   );
@@ -384,109 +193,10 @@ it("forgets, at each test's mount, the hosted details an earlier test's tray fet
   expect(heldAnswer(hostedDetailsKey(17))).toBeUndefined();
 });
 
-it("turns Cast's sign blue while this device casts, naming the receiver and what plays, leading to the film's remote, whose sign opens the dialog saying where, with Stop casting (D364 §7; D384 §2)", async () => {
-  const server = fakeTogetherServer();
-  const heard: Heard[] = [];
-  const services = {
-    ...servedBy(
-      { "POST /me/casts/5/end": [200, { positionMs: 0, isPlaying: false }] },
-      heard,
-      "token",
-    ),
-    openTogetherSocket: server.openSocket,
-  };
-  mounted = await mount(
-    withServices(
-      <LiveProvider>
-        <StatusTray isAdmin={false} canHostWatchTogether />
-      </LiveProvider>,
-      services,
-    ),
-  );
-  await server.accept();
-  await server.say({ type: "devices", deviceIds: [1, 2] }); // connected, vouching for what it says
-  const casting = {
-    castId: 5,
-    receiverDeviceId: 2,
-    receiverName: "Fire TV",
-    fileId: 3,
-    itemName: "Metropolis",
-    durationMs: 0,
-    isAccepted: true,
-  };
-  await server.say({ type: "sending", sending: { ...casting, fileId: 0, itemName: "" } });
-  expect(sign("Casting to Fire TV, ready")).toEqual({ isOn: true, href: null });
-  await server.say({ type: "sending", sending: casting });
-  expect(sign("Casting Metropolis to Fire TV")).toEqual({ isOn: true, href: null });
-  // The owner, 2026-11-23: "the cast button in the top bar no longer shows a submenu, but rather
-  // brings us back to the casting page": the film's Play page, the cast's remote.
-  await act(async () => {
-    mounted?.container
-      .querySelector<HTMLButtonElement>(
-        '.status-tray [role=button][aria-label="Casting Metropolis to Fire TV"]',
-      )
-      ?.click();
-    await Promise.resolve();
-  });
-  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 3, start: resumes });
-  expect(document.querySelector("dialog[open]")).toBeNull();
-  // On its page already, the sign opens the dialog.
-  const again = await openDialogOf("Casting Metropolis to Fire TV");
-  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 3, start: resumes });
-  // Its dialog says only where the film plays (the owner, 2026-11-23: "only where we're casting to").
-  expect(again.querySelector("#cast-on-heading")?.textContent).toBe("Playing on Fire TV");
-  expect(again.textContent).not.toContain("Metropolis");
-  expect(buttonWithText(again, "Back to the film")).toBeUndefined(); // on its page already
-  await act(async () => {
-    buttonWithText(again, "Stop casting")?.click();
-    await Promise.resolve();
-  });
-  await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /me/casts/5/end"));
-  expect(heard.find((each) => each.methodAndPath === "POST /me/casts/5/end")?.body).toEqual({
-    reason: "stopped",
-  });
-  await server.say({ type: "sending" });
-  expect(sign("Cast to a device")).toEqual({ isOn: false, href: null });
-});
-
-// The owner's 11-20 batch, finding 5: Firefox on Linux, cast to and out of full screen, showed
-// nothing in the tray saying so.
-it("turns Cast's sign blue on a device being cast to, naming the device that casts, or another of the person's where its name is not known", async () => {
-  const server = fakeTogetherServer();
-  const services = {
-    ...servedBy({ "POST /me/casts/5/accept": [200, { castId: 5 }] }, [], "token"),
-    openTogetherSocket: server.openSocket,
-  };
-  mounted = await mount(
-    withServices(
-      <LiveProvider>
-        <StatusTray isAdmin={false} canHostWatchTogether={false} />
-      </LiveProvider>,
-      services,
-    ),
-  );
-  await server.accept();
-  await server.say({ type: "devices", deviceIds: [1, 2] }); // connected, vouching for what it says
-  const handed = {
-    castId: 5,
-    membershipCredential: "cast",
-    fileId: 0,
-    itemName: "",
-    fromDeviceId: 2,
-    fromDeviceName: "Mac",
-  };
-  await server.say({ type: "receive", receive: handed });
-  expect(sign("Cast to a device")).toEqual({ isOn: false, href: null }); // asked, not yet receiving
-  await pressToStartTheCast();
-  expect(sign("Cast from Mac")).toEqual({ isOn: true, href: null });
-  await server.say({ type: "receive", receive: { ...handed, fileId: 3, fromDeviceName: "" } });
-  expect(sign("Cast from another of your devices")).toEqual({ isOn: true, href: null });
-});
-
 it("shows an admin the yellow sign when something needs them, leading to the page of it, and not otherwise", async () => {
   mounted = await mount(
     withServices(
-      <StatusTray isAdmin canHostWatchTogether={false} />,
+      <StatusTray isAdmin />,
       servedBy({ "GET /needs-attention": [200, somethingWrong] }),
     ),
   );
@@ -495,10 +205,7 @@ it("shows an admin the yellow sign when something needs them, leading to the pag
   expect(link?.querySelector(".warning-icon")).not.toBeNull();
   mounted.unmount();
   mounted = await mount(
-    withServices(
-      <StatusTray isAdmin canHostWatchTogether={false} />,
-      servedBy({ "GET /needs-attention": [200, nothingWrong] }),
-    ),
+    withServices(<StatusTray isAdmin />, servedBy({ "GET /needs-attention": [200, nothingWrong] })),
   );
   expect(
     mounted.container.querySelector('[aria-label="Something needs your attention"]'),
@@ -577,10 +284,7 @@ it("says nothing needs the admin while no page has anything of a kind it knows (
 it("lights the admin's sign from the pages where the server says them, whatever its counts say (D538 §12)", async () => {
   const signOf = async (counts: object): Promise<Element | null> => {
     mounted = await mount(
-      withServices(
-        <StatusTray isAdmin canHostWatchTogether={false} />,
-        servedBy({ "GET /needs-attention": [200, counts] }),
-      ),
+      withServices(<StatusTray isAdmin />, servedBy({ "GET /needs-attention": [200, counts] })),
     );
     const found = mounted.container.querySelector('[aria-label="Something needs your attention"]');
     mounted.unmount();
@@ -611,7 +315,7 @@ it("reads what needs the admin once for the tray's sign and the page of it toget
   mounted = await mount(
     withServices(
       <>
-        <StatusTray isAdmin canHostWatchTogether={false} />
+        <StatusTray isAdmin />
         <NeedsAttention />
       </>,
       servedBy({ "GET /needs-attention": [200, counts] }, heard),
@@ -661,10 +365,7 @@ it("tells an admin of a film whose video has no sound, by name, leading to it (t
 it("shows an admin the yellow sign while failures of unknown cause pile up, with nothing else to say, leading to Needs attention (D517 §2)", async () => {
   const piling = { ...nothingWrong, unknownFailureAlertCount: 1 };
   mounted = await mount(
-    withServices(
-      <StatusTray isAdmin canHostWatchTogether={false} />,
-      servedBy({ "GET /needs-attention": [200, piling] }),
-    ),
+    withServices(<StatusTray isAdmin />, servedBy({ "GET /needs-attention": [200, piling] })),
   );
   const link = mounted.container.querySelector('[aria-label="Something needs your attention"]');
   expect(link?.getAttribute("href")).toBe("/needs-attention");
@@ -712,10 +413,7 @@ it("says how many more there are than Needs attention lists by name (D432 §4)",
   // A server before the pages lights the sign from its counts.
   const countedOnly = { ...nothingWrong, filmsWithoutSoundCount: 1 };
   mounted = await mount(
-    withServices(
-      <StatusTray isAdmin canHostWatchTogether={false} />,
-      servedBy({ "GET /needs-attention": [200, countedOnly] }),
-    ),
+    withServices(<StatusTray isAdmin />, servedBy({ "GET /needs-attention": [200, countedOnly] })),
   );
   expect(
     mounted.container.querySelector('[aria-label="Something needs your attention"]'),
@@ -776,10 +474,7 @@ it("tells a refused copy's admin that another copy serves, leading to Network to
 it("tells an admin the key was changed by a copy of an old one, lighting the sign, leading to Network (D618 §3)", async () => {
   const found = { ...nothingWrong, rekeyEquivocatedAt: 1_790_000_000_000 };
   mounted = await mount(
-    withServices(
-      <StatusTray isAdmin canHostWatchTogether={false} />,
-      servedBy({ "GET /needs-attention": [200, found] }),
-    ),
+    withServices(<StatusTray isAdmin />, servedBy({ "GET /needs-attention": [200, found] })),
   );
   const sign = mounted.container.querySelector('[aria-label="Something needs your attention"]');
   expect(sign).not.toBeNull();

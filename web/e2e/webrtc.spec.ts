@@ -75,16 +75,24 @@ test(
     const sockets: string[] = [];
     host.on("websocket", (socket) => sockets.push(socket.url()));
 
-    // Watch Together's sign opens its dialog over the page (D384 §2).
-    await host.getByRole("button", { name: "Watch Together", exact: true }).click();
+    // A film's page starts a session, its Watch together opening the dialog over it (D722 §6),
+    // reached with no load of a page, which would leave the WebRTC path.
+    await openFilmsFromTheNavigation(host);
+    const card = host
+      .locator(".poster-grid a.poster-card__link")
+      .filter({ hasText: new RegExp(warmUpFilm, "u") });
+    await expect(card).toBeVisible({ timeout: 60_000 });
+    await card.click();
+    const watchTogether = host.getByRole("button", { name: "Watch together", exact: true });
+    await watchTogether.click();
     const start = host.getByRole("button", { name: "Start a session" });
     const end = host.getByRole("button", { name: "End the session" });
     await expect(start.or(end)).toBeVisible();
     if (await end.isVisible()) {
       await end.click();
       await host.getByRole("button", { name: "End it" }).click();
-      // Ending it closes the dialog (D385's Also): the sign opens it again to start one.
-      await host.getByRole("button", { name: "Watch Together", exact: true }).click();
+      // Ending it closes the dialog (D385's Also): the page's start opens it again to start one.
+      await watchTogether.click();
     }
     await start.click();
     // Inviting is a button that opens a dialog of its own (D281 §5).
@@ -105,12 +113,6 @@ test(
     await guest.goto(link);
     await join(guest, link);
 
-    await openFilmsFromTheNavigation(host);
-    const card = host
-      .locator(".poster-grid a.poster-card__link")
-      .filter({ hasText: new RegExp(warmUpFilm, "u") });
-    await expect(card).toBeVisible({ timeout: 60_000 });
-    await card.click();
     await playFromTheStart(host).click();
     await expect(playerVideo(host)).toHaveCount(1, { timeout: 30_000 });
     await signOverTheFilm(host, "Watch Together is on: its controls");

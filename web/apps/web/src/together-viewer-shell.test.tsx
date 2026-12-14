@@ -20,13 +20,14 @@ import {
   settleUntil,
   type Answers,
   type Heard,
+  type Mounted,
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
 import { TogetherNews } from "./together-news.tsx";
 import { SessionPeople } from "./together-people.tsx";
-import { currentTrayDialog } from "./tray-dialog.ts";
+import { sessionCardShown } from "./session-card-open.ts";
 import type { SessionDetails } from "./hosted-details.ts";
 import { atPhoneWidth } from "./test-phone-width.ts";
 
@@ -154,7 +155,9 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     expect(container.querySelector("nav.navigation")).not.toBeNull();
     expect(container.querySelectorAll("main")).toHaveLength(1);
     expect(container.querySelector("dialog")).toBeNull();
-    expect(currentTrayDialog()).toBeUndefined();
+    expect(sessionCardShown()).toBeUndefined();
+    // No bar of what plays elsewhere on the session's own page: it is the session's device here.
+    expect(container.querySelector(".now-playing")).toBeNull();
     const hellos = sockets.session.heard.filter((each) => each["type"] === "hello");
     // The guest's page is a video device by its credential; its voice says hello beside it.
     expect(hellos).toContainEqual(
@@ -167,7 +170,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     });
     await settleUntil(() => services.navigation.route().screen === "play");
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
-    expect(currentTrayDialog()).toBeUndefined();
+    expect(sessionCardShown()).toBeUndefined();
     mounted.unmount();
   });
 
@@ -195,81 +198,70 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     await settleUntil(() => services.navigation.route().screen === "play");
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
     expect(container.querySelector("dialog")).toBeNull();
-    expect(currentTrayDialog()).toBeUndefined();
+    expect(sessionCardShown()).toBeUndefined();
     expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("viewer-credential");
     mounted.unmount();
   });
 
-  it("goes elsewhere in the app a member still, and comes back by the tray's dialog to the Play page of the group's film (D384 §2)", async () => {
-    const { services, sockets } = signedInGuest("/about");
-    const mounted = await mount(withServices(<App />, services));
-    await sockets.live.accept();
-    await settleUntil(
-      () =>
-        mounted.container.querySelector(
-          '.status-tray :is(button, [role=button])[aria-label="Watch Together is on: its controls"]',
-        ) !== null,
-    );
-    await click(
-      mounted.container.querySelector(
-        '.status-tray :is(button, [role=button])[aria-label="Watch Together is on: its controls"]',
-      ),
-    );
-    await settleUntil(() => sockets.session.openedCount() > 0);
-    await sockets.session.acceptEach();
-    await sockets.session.say({
+  /** The bar's sign of the session a guest is in, which opens the session card (D722 §7). */
+  const sign = '.now-playing button[aria-label$=": the session card"]';
+
+  /** A signed-in guest on the About page, the bar shown and its session saying film 5 plays. */
+  async function guestElsewhere(answers: Answers = {}): Promise<{
+    readonly made: ReturnType<typeof signedInGuest>;
+    readonly mounted: Mounted;
+  }> {
+    const made = signedInGuest("/about", answers);
+    const mounted = await mount(withServices(<App />, made.services));
+    await made.sockets.live.accept();
+    await settleUntil(() => made.sockets.session.openedCount() > 0);
+    await made.sockets.session.acceptEach();
+    await made.sockets.session.say({
       ...welcome,
       group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 },
     });
+    await settleUntil(() => mounted.container.querySelector(sign) !== null);
+    return { made, mounted };
+  }
+
+  it("goes elsewhere in the app a member still, and comes back by the session card to the Play page of the group's film (D722 §7)", async () => {
+    const { made, mounted } = await guestElsewhere();
+    const { services } = made;
+    await click(mounted.container.querySelector(sign));
     expect(services.navigation.route()).toEqual({ screen: "about" });
-    await click(buttonWithText(mounted.container, "Back to the film"));
+    await click(document.querySelector("dialog[open] a.session-card__back"));
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
     expect(mounted.container.querySelector("dialog[open]")).toBeNull();
     expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("viewer-credential");
     mounted.unmount();
   });
 
-  it("leaves from the tray's dialog, Leave beside Back to the film: home, told so, the membership forgotten, the dialog closed (the owner's 11-20 finding 2, 2026-11-07)", async () => {
-    const { services, sockets, heard } = signedInGuest("/about", {
-      "POST /together/leave": [204, undefined],
-    });
-    const mounted = await mount(withServices(<App />, services));
-    await sockets.live.accept();
-    const sign =
-      '.status-tray :is(button, [role=button])[aria-label="Watch Together is on: its controls"]';
-    await settleUntil(() => mounted.container.querySelector(sign) !== null);
+  it("leaves from the session card, Leave above the way back to the player: home, told so, the membership forgotten, the card closed (the owner's 11-20 finding 2, 2026-11-07)", async () => {
+    const { made, mounted } = await guestElsewhere({ "POST /together/leave": [204, undefined] });
+    const { services, heard } = made;
     await click(mounted.container.querySelector(sign));
-    await settleUntil(() => sockets.session.openedCount() > 0);
-    await sockets.session.acceptEach();
-    await sockets.session.say({
-      ...welcome,
-      group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 },
-    });
-    expect(buttonWithText(mounted.container, "Back to the film")).toBeDefined();
+    expect(document.querySelector("dialog[open] a.session-card__back")).not.toBeNull();
     await click(buttonWithText(mounted.container, "Leave"));
     await settleUntil(() => services.navigation.route().screen === "home");
     expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/leave");
     expect(currentNotice()?.text).toBe("You left the Watch Together session.");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
-    expect(mounted.container.querySelector('dialog[aria-label="Watch Together"]')).toBeNull();
+    expect(sessionCardShown()).toBeUndefined();
+    expect(document.querySelector('dialog[aria-label="What is playing"]')).toBeNull();
     mounted.unmount();
   });
 
-  it("ends a session the server no longer has from the tray's dialog: home, told so, the membership forgotten, the dialog closed (the owner's S23, 2026-10-30)", async () => {
+  it("ends a session the server no longer has as the bar asks after it: home, the membership forgotten, no card, the bar gone (the owner's S23, 2026-10-30)", async () => {
     const { services, sockets } = signedInGuest("/about");
     const mounted = await mount(withServices(<App />, services));
     await sockets.live.accept();
-    const sign =
-      '.status-tray :is(button, [role=button])[aria-label="Watch Together is on: its controls"]';
-    await settleUntil(() => mounted.container.querySelector(sign) !== null);
-    await click(mounted.container.querySelector(sign));
     await settleUntil(() => sockets.session.openedCount() > 0);
     await sockets.session.accept();
     await sockets.session.refuse();
     await settleUntil(() => services.navigation.route().screen === "home");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
-    expect(mounted.container.querySelector('dialog[aria-label="Watch Together"]')).toBeNull();
-    expect(mounted.container.querySelector(sign)).toBeNull();
+    expect(sessionCardShown()).toBeUndefined();
+    expect(mounted.container.querySelector(".now-playing")).toBeNull();
     mounted.unmount();
   });
 

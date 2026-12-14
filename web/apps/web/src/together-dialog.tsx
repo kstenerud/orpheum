@@ -24,8 +24,8 @@ import { WatchTogetherControls } from "./watch-together.tsx";
 import { StatusNote } from "./status-note.tsx";
 
 /**
- * Watch Together's dialog, which the tray's Watch Together opens over whatever page is shown and which
- * never moves it (D384 §2; the owner: "Watch together keeps track of the shared video being played
+ * Watch Together's dialog, which a title's Watch together, the session card's Invite and the sign over
+ * a film open over whatever page is shown and which never moves it (D384 §2, D722 §6; the owner: "Watch together keeps track of the shared video being played
  * and offers a way to get back to it, but ultimately there is one playback page that everything goes
  * through"): for one who may host, starting a session and running it, what plays with the way back
  * to its film's Play page and Stop for everyone, voice and the volumes, the people and Invite, and
@@ -39,7 +39,7 @@ export function TogetherDialog(props: {
   readonly onClose: () => void;
   /**
    * Where the session's panel is moved, under what plays, when the sign over the playing film
-   * opens the dialog (D433 §2, together-over-the-film.tsx); nothing from the tray. With it, the panel
+   * opens the dialog (D433 §2, together-over-the-film.tsx); nothing from a title's page or the card. With it, the panel
    * holds Talk and the volumes, which the host's controls then leave to it, and the guest's Leave; a
    * guest, at the group's film already, is offered no way back to it.
    */

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The English catalogue's status part: the status tray at the banner's end (status), the page
+ * The English catalogue's status part: the status tray (status), the page
  * of what needs the admin (needsAttention), D280, its failures of unknown cause (unknownFailures,
  * D509, D511), and the job view (jobs), kept apart so the catalogue fits in one read (en.ts).
  */

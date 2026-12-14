@@ -12,7 +12,6 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
 import { camelKey } from "./catalogue-key.ts";
-import { clockText } from "./date-time-text.ts";
 import { TitlePeople } from "./credits.tsx";
 import { channelsText } from "./tracks-note.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
@@ -29,7 +28,8 @@ import { StatusNotes } from "./status-cues.tsx";
 import { isPictureAlone, Poster, WideArt } from "./poster.tsx";
 import { GenreLinks, TitleHead } from "./title-head.tsx";
 import { Link } from "./link.tsx";
-import { fromTheStart, resumes, type Route } from "./router.ts";
+import { resumes, type Route } from "./router.ts";
+import { PlayActions } from "./title-starts.tsx";
 import { useEpisodeReached } from "./episode-page-reached.ts";
 import { i18n } from "./i18n.ts";
 import { UpTrail, useLibraryContext } from "./up-trail.tsx";
@@ -42,7 +42,7 @@ import {
   type Upward,
 } from "./upward.ts";
 import { IconButton } from "./icon-button.tsx";
-import { NextIcon, PlayIcon, PreviousIcon } from "./player-icons.tsx";
+import { NextIcon, PreviousIcon } from "./player-icons.tsx";
 import { usePageInterest } from "./page-interest.ts";
 import { useServices } from "./services.ts";
 import { useWarmsUp } from "./film-warm-up.ts";
@@ -256,40 +256,6 @@ function SequenceMove(props: {
         }
       }}
     />
-  );
-}
-
-/**
- * The actions row's main one: Play, or, where its person stopped partway, Resume with the point,
- * which plays from there as Play always has (the server's resume position), and Start over, from its
- * start; Play's triangle before its word (plans/info-page-revamp.md).
- */
-function PlayActions(props: {
-  readonly fileId: number;
-  /** The title the page shows, which its file plays as (B0 question 20). */
-  readonly itemId: number;
-  readonly resumeMs: number;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { fileId, itemId, resumeMs } = props;
-  const isResuming = resumeMs > 0;
-  return (
-    <>
-      <Link to={{ screen: "play", fileId, itemId, start: resumes }} className="title__play">
-        <PlayIcon className="title__play-icon" />
-        {isResuming
-          ? t("title.resumeFrom", { at: clockText(resumeMs, i18n.language) })
-          : t("title.play")}
-      </Link>
-      {isResuming ? (
-        <Link
-          to={{ screen: "play", fileId, itemId, start: fromTheStart }}
-          className="title__action"
-        >
-          {t("play.startOver")}
-        </Link>
-      ) : null}
-    </>
   );
 }
 

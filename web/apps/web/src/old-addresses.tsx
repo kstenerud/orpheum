@@ -21,8 +21,8 @@ export function CastingLeft(): null {
 /**
  * An address of Watch Together's page, which D384 §2 made a dialog, as a history entry may hold one:
  * once the session this browser is in says what it plays, the Play page of the group's film in its
- * place, the one page that plays it; with nothing playing, no session or one ended, home, Watch
- * Together's dialog open over it. A signed-in guest's own page (/together) goes elsewhere: to the
+ * place, the one page that plays it; with nothing playing, no session or one ended, home, the
+ * session card open over it while a session is on (D722 §7). A signed-in guest's own page (/together) goes elsewhere: to the
  * group's film, or a page waiting for it (ToTheGroupsFilm), never the dialog.
  */
 export function TogetherLeft(): null {

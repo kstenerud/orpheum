@@ -133,30 +133,45 @@ The web client: the browser and phone interface, served embedded by the core. MP
   fixed items keeps Home and Libraries whole and scrolls. Its panel scrolls under its head, opens
   with the place the person is at in view (`useCurrentRowShown`) and keeps a focused row in view.
   `src/navigation-rail.browser.test.tsx`.
-- **Watch Together and Cast are their status tray signs, never top-bar places** (D364 §12–§14):
-  both always in the tray, Cast's to everyone and Watch Together's to a person who may host or a
-  signed-in guest in a session, white while their function is off and blue, pulsing gently unless
-  less motion is asked for or a film's player is on the page, while it is on. Cast's, showing a cast
-  the live connection does not vouch for now (down, or not yet told again on the socket open now,
-  `useLive().isSendingToldNow`), is drawn faint after a second's wait and named as last heard
-  (VQ477; `src/status-tray-last-heard.test.tsx`). **Each opens its dialog
-  over the page, which never moves** (D384 §2; `src/tray-dialog.ts`, one open at a time, closed as
-  the page moves to another address): Watch Together's (`src/together-dialog.tsx`) starts a session
-  or runs it, what plays with the way back to its film's Play page and Stop for everyone, voice and
-  the volumes, the people and Invite, and ending it, which closes the dialog, nothing opening it
-  again (D385's Also), or, for a signed-in guest, the way back to the group's film; Cast's (`src/cast-dialog.tsx`) the devices to cast to, taking the film of the Play
-  page it is pressed on, but a guest's group's film, which it leaves to the group: the cast carries
-  no film and says the guest's membership, the receiver following the group in the guest's part
-  (D371 §4; `src/together-viewer-cast.test.tsx`; VQ193), or, with a cast on, what plays where, the way back to its film's page and
-  Stop casting; it closes once a cast started from it is taken. There is no Watch Together page nor
-  casting page: an old `/watch-together` address goes to the Play page of the group's film, else
-  home with the dialog open (a guest's `/together` never opens it), and `/casting` to the Play page of the cast's film, else home
-  (`src/old-addresses.tsx`). Each dialog's code is a chunk of its own, loaded ahead once the first
-  page has shown and the browser is idle (`src/tray-dialog-code.tsx`, through `screen-load.tsx`'s
-  `preloadableScreen`), so a first press opens it at once, never "Loading…" in the sign's place
-  (the owner, 2026-11-03; VQ254). `src/status-tray.test.tsx`, `src/app-shell.test.tsx`, `src/app.test.tsx`,
-  `src/ui-gallery.test.tsx`, `src/player-widgets.browser.test.tsx`. Over a film in full screen,
-  which hides the tray, Watch Together's sign is in the overlay's buttons row, after the menus and
+- **A cast and a Watch Together session start on a title's page, and what is on stands in the bar
+  along the bottom** (D722 §6, §7, replacing the status tray's two signs of D364 §12–§14). A title's
+  page has, beside Play, "Play on…", which lists the devices and casts the title to the one picked
+  (`src/cast-dialog.tsx`), and, to a person who may host, "Watch together", which opens the session's
+  dialog (`src/together-dialog.tsx`); with either on, both starts are gone and Play says where and
+  with whom it plays: "Play on ‹device›", "Watch together", "Watch together on ‹device›"
+  (`src/title-starts.tsx`; `src/title-starts.test.tsx`). A start stays under its own open dialog
+  until that closes, so the dialog is not taken away by the session or cast started in it. **The bar
+  of what plays elsewhere** (`src/now-playing.tsx`, which places it; `src/now-playing-bar.tsx`) is
+  drawn on every page but a Play page, a guest's `/together` and a television, while this device
+  sends a cast a receiver has taken, or its tab hosts a session or its person is a guest in one: the
+  film's poster and name, which lead to its Play page, where every control is; step back, play and
+  step forward and the timeline, the same `PlayerControls` over the same source as the Play page's
+  remote (`src/now-playing-read.tsx`, `src/castee-film.tsx`, `remote-source.ts`), so a press there
+  is a press here; then the cast's sign, by its device's name, and the session's, by its count of
+  people. A phone's is one press with the film's name, "On ‹device›" and "With N", Pause, and a thin
+  line of how far the film is. A cast the live connection does not vouch for now (down, or not yet
+  told again on the socket open now, `useLive().isSendingToldNow`) is drawn faint after a second's
+  wait and named as last heard (VQ477; `src/now-playing-last-heard.test.tsx`). **Either sign opens
+  the session card over the page, which never moves** (`src/now-playing-card.tsx`,
+  `src/session-card-open.ts`, one for the tab, closed as the page moves to another address): what
+  plays and how far, with Pause; the cast's part, with Change device, which lists the devices and
+  moves the cast, and Stop casting; the session's part, who is in it, a host's Invite, which opens
+  Watch Together's dialog, where a session is run (what plays with the way back to its film's Play
+  page and Stop for everyone, voice and the volumes, the people and Invite, and ending it, which
+  closes the dialog, D385's Also), and a guest's Leave; and the way back to the player. The bar's
+  code and words are a chunk of their own, asked for only once a cast or a session is on
+  (`src/now-playing-code.tsx`, `src/now-playing-words.ts`); the two start dialogs' code is loaded
+  ahead once the first page has shown and the browser is idle (`src/tray-dialog-code.tsx`, through
+  `screen-load.tsx`'s `preloadableScreen`), so a first press opens one at once, never "Loading…"
+  (the owner, 2026-11-03; VQ254). A cast started on a guest's Play page of the group's film leaves
+  the film to the group: it carries no film and says the guest's membership, the receiver following
+  the group in the guest's part (D371 §4; `src/together-viewer-cast.test.tsx`; VQ193). There is no
+  Watch Together page nor casting page: an old `/watch-together` address goes to the Play page of
+  the group's film, else home (a guest's `/together` waits for the group's film), and `/casting` to
+  the Play page of the cast's film, else home (`src/old-addresses.tsx`).
+  `src/now-playing.test.tsx`, `src/now-playing-returned.test.tsx`, `src/status-tray.test.tsx`,
+  `src/app.test.tsx`, `src/player-widgets.browser.test.tsx`. Over a film in full screen,
+  which draws neither rail nor bar, Watch Together's sign is in the overlay's buttons row, after the menus and
   before Cast's and full screen (D538 §7), and opens the same dialog
   over the film (`src/together-over-the-film.tsx`, D433): blue while a session's panel is drawn,
   which moves in under the controls, and, with no session, white to a person who may host and is
@@ -435,11 +450,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   them leave and join; from the join on, the pages asking what the group plays ask that held
   session (`AsksWhatPlays`), so the join opens one connection, not a panel per page (found
   2026-12-04); leaving, the session's end or going elsewhere closes them (the owner,
-  2026-12-04; VQ462); another film plays as their own, still a member; they come back by the tray's Watch
-  Together dialog's way back to the film, connecting again by the membership their browser keeps and
+  2026-12-04; VQ462); another film plays as their own, still a member; they come back by the bar's film,
+  or its card's way back to the player, connecting again by the membership their browser keeps and
   catching up. Their way in, `/together`, where their join lands, goes to that Play page once
   joined, or, while the group plays nothing, waits on that page, saying so, for the host to start a
-  film, then moves to its Play page; no dialog opens but from the tray's sign (`ToTheGroupsFilm`;
+  film, then moves to its Play page; no dialog opens there (`ToTheGroupsFilm`;
   the owner, 2026-10-30; VQ193). A member with no device on the session's page is said away, in
   who is here and on the host's list of people. A guest by link alone comes back by the same link in
   the same browser (D267 §1). `src/together-viewer-shell.test.tsx`; on devices, VQ172. Their session ended, a guest by link alone is told so on that page; a
@@ -485,7 +500,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **Casting is a session with a device: whatever the person plays goes there while it lasts, and
   the receiver keeps a television's controls** (D364, revising D337, D338 and D358;
   plans/cast-to-device.md): every signed-in page holds a live connection (`src/live.tsx`) that says
-  whether its tab is in front and is told the cast its device sends. Cast's dialog (the tray's Cast)
+  whether its tab is in front and is told the cast its device sends. Cast's dialog (a title's "Play on…", the sign over a film and the card's Change device)
   lists the person's other devices open now, by name and last use, saying of one with no Orpheum tab
   in front that one must be brought to the front, and showing one receiving a cast unavailable, its
   button disabled, a cast to it refused as "‹Device› is showing another cast" (D386 §1: no device
@@ -1372,7 +1387,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   a microphone (`SessionTalk`, `src/has-microphone.ts`, D440 §3). The per-person volumes and the
   film's leave the session's panel while it is in Watch Together's dialog, the row carrying them
   (`OnlyOnThePanelsPage`, `src/together-panel-place.tsx`, D440 §8 amending D281 §5); the panel at
-  home, where no row is drawn, and the tray's dialog keep them. `src/volume-row.test.tsx`,
+  home, where no row is drawn, and the dialog opened off a film keep them. `src/volume-row.test.tsx`,
   `src/has-microphone.test.ts`, `src/together-over-the-film.test.tsx`. A television's player opens full screen; on every other
   device the stage fills the window only in full screen, the page's top bar shown above it out of
   it (D555 §9, `src/play-layout.browser.test.tsx`). On a phone held upright out of full screen
@@ -1650,7 +1665,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   `timeline.tsx`, `icon-button.tsx` and `player-icons.tsx`; every other icon is in `icons.tsx`), `autoplay-setting.tsx` (the person's autoplay, on their account), `library-configure.tsx` (a library's Configure: the person's own Show on Home, D366 §5), `upward.ts` (where each page sits, D367), `up-trail.tsx` (the trail and Up), `episode-reached.ts` (the episode a series' page returns to), `route-chooser.tsx` (a drop-down of routes, or of choices a page keeps), `drop-down-place.ts` (where a drop-down's list opens), `phone-width.ts` (a phone's width, the stylesheets' breakpoint), `drop-down.tsx` (the one drop-down: a chooser's and the menu's, a pop-up holding a list), `popover.tsx` (a pop-up at its button, as wide as what it holds, with no Close, D408 §2), `stepper.tsx` (the one way to set a number: a field between − and +, D538 §9), `switch.tsx` (a setting applied at once), `checkbox.tsx` (a form's checkbox and radio rows), `ui-gallery-forms.tsx` (the gallery's form parts), `test-parts.ts` (what the form parts' browser tests share), `list-box.tsx` (a pop-up's list and its options, a place of context either side of the one focused, D408 §3), `copy-button.tsx` (the one Copy: its button, and its note saying the text was copied or the copy refused), `layout.tsx` (the layout primitives, `Stack` and `Cluster`, their gaps from the space scale), `page.tsx`, `section.tsx` and `action-row.tsx` (the layout parts: a page, its sections, the buttons that end them, D538 §1), `pill.tsx` and `offer-card.tsx` (a note and an offer over a film), `grid-list.tsx` (a list whose rows share lined-up columns, each one pressable), `modal-layer.ts` (what a dialog and a pop-up share: the browser's modal, its closes, focus given back), `sort-choices.ts` (each sort either way, D366 §2), `watched-mark.tsx` (the watched check, and marking by hand with its Undo, D370), `watching.ts` (the film a tab watches: its page's warm-up
   and letting go of the last film's playbacks, D258), `sound.tsx` (the switches of the person's own choices: the boost, levelling),
   `audio-tracks.tsx` (the audio track menu, D230), `ladder-sound.ts` (each ladder sound's level, the boost's centre, and a track chosen in a file played as it is; which ladder sound plays is the player's), `watch-together.tsx` (the host's Watch Together
-  controls, in the tray's dialog: links with notes, members, ending it), `together-viewer.tsx` (a viewer's page, joined by
+  controls, in Watch Together's dialog: links with notes, members, ending it), `together-viewer.tsx` (a viewer's page, joined by
   their link), `together-what-plays.tsx` (asking a guest's session what it plays),
   `together-leave.tsx` (a guest's Leave), `together-host.tsx` (the host's player in their session), `together-news.tsx` and
   `together-events.ts` (who is here and the named events), `use-together.ts` (the session's

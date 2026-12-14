@@ -8,9 +8,8 @@ import { useRef, useState, type JSX, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useIsOnAirPlay } from "./airplay-here.ts";
-import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { IconButton } from "./icon-button.tsx";
-import { CastIcon, TogetherIcon, WarningIcon } from "./icons.tsx";
+import { CastIcon, WarningIcon } from "./icons.tsx";
 import { Link } from "./link.tsx";
 import { hasCopyWarning } from "./copy-warning.ts";
 import {
@@ -20,150 +19,33 @@ import {
 } from "./google-cast.ts";
 import { useNeedsAttention } from "./needs-attention-read.ts";
 import { isAnythingNeeded } from "./attention-pages.ts";
-import { resumes } from "./router.ts";
-import { useServices } from "./services.ts";
 import { useShellPart } from "./shell-read.ts";
-import {
-  closeTrayDialog,
-  openTrayDialog,
-  useClosesTheDialogAsThePageMoves,
-  useLoadsTrayDialogsAhead,
-  useTrayDialog,
-} from "./tray-dialog.ts";
-import { useMembership } from "./together-membership.ts";
-import { TogetherDialog } from "./together-dialog-code.tsx";
+import { useClosesTheCardAsThePageMoves, useLoadsStartDialogsAhead } from "./session-card-open.ts";
 import { CastDialog, preloadTrayDialogs } from "./tray-dialog-code.tsx";
 import { GrownFromOpener } from "./popover.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { signMark } from "./sign-mark.tsx";
-import { usePrefetchedHostedDetails } from "./hosted-details.ts";
 import { useLive } from "./page-live.ts";
 
 /**
- * The status tray at the banner's end (D280), on every screen. Watch Together's and Cast's icons are
- * always in it, the entry points to both, each opening its dialog over the page (D384 §2), white while their function is off and blue, pulsing
- * gently, while it is on (D364 §12, §13); Watch Together's is shown to a person who may host it, and
- * to a signed-in guest in a session (§14). Cast's is on too on a device being cast to, saying from
- * which device (the owner's 11-20 batch, finding 5). For an admin, the warning sign leads to what needs them,
- * when anything does; it alone is yellow (D278).
+ * The status tray, on every page with navigation. For an admin, the warning sign leads to what needs
+ * them, when anything does; it alone is yellow (D278). The starts of a cast and of Watch Together
+ * left it for a title's page and the player (D722 §6), and what is on for the bar along the bottom
+ * (D722 §7, now-playing.tsx); it still keeps what a Google Cast device's cast needs of every page,
+ * and loads the code of the dialogs those starts open ahead of a press.
  */
-export function StatusTray(props: {
-  readonly isAdmin: boolean;
-  /** Whether the person's role may host Watch Together, whose icon then shows while it is off. */
-  readonly canHostWatchTogether: boolean;
-}): JSX.Element {
+export function StatusTray(props: { readonly isAdmin: boolean }): JSX.Element {
   const { t } = useTranslation();
-  const isHosting = useMembership(tabStorage, "host") !== undefined;
-  const isViewing = useMembership(browserStorage, "viewer") !== undefined;
-  const { sending, receiving } = useLive();
   useEndsTheCastSessionWithItsCast(); // a Google Cast device's, its Cast menu closed once it took it
   useEndsTheConnectingOnceTaken(); // a Google Cast device's connect, its cast's page taking over
   useRejoinsTheCastSessionOfItsCast(); // Chrome's own Stop ends it again, the page loaded again or resumed
-  useClosesTheDialogAsThePageMoves();
-  useLoadsTrayDialogsAhead(preloadTrayDialogs);
+  useClosesTheCardAsThePageMoves();
+  useLoadsStartDialogsAhead(preloadTrayDialogs);
   return (
     <section className="status-tray icon-tray" aria-label={t("status.tray")}>
       {props.isAdmin ? <NeedsAttentionSign /> : null}
-      {props.canHostWatchTogether || isHosting || isViewing ? (
-        <TogetherSign isHosting={isHosting} isViewing={isViewing} />
-      ) : null}
-      <CastSign sending={sending} receiving={receiving} />
     </section>
   );
-}
-
-/**
- * Watch Together's sign (D364 §13, D384 §2): it opens Watch Together's dialog over the page, to start
- * a session or run it, or, for a signed-in guest, to go back to the group's film, and never moves the
- * page; blue while a session is on. The hosted session's details are fetched as it shows, so its
- * dialog shows them at once (hosted-details.ts).
- */
-function TogetherSign(props: {
-  readonly isHosting: boolean;
-  readonly isViewing: boolean;
-}): JSX.Element {
-  const { t } = useTranslation();
-  usePrefetchedHostedDetails();
-  const isOn = props.isHosting || props.isViewing;
-  const openerRef = useRef<HTMLDivElement>(null);
-  return (
-    <>
-      <IconButton
-        ref={openerRef}
-        label={t(isOn ? "status.togetherOn" : "status.together")}
-        icon={<TogetherIcon />}
-        mark={signMark(isOn)}
-        onClick={() => {
-          openTrayDialog("together");
-        }}
-      />
-      {useTrayDialog() === "together" ? (
-        <GrownFromOpener openerRef={openerRef} tab={<TogetherIcon />}>
-          <LaterScreen resetKey="together-dialog">
-            <TogetherDialog onClose={closeTrayDialog} />
-          </LaterScreen>
-        </GrownFromOpener>
-      ) : null}
-    </>
-  );
-}
-
-/**
- * Cast's sign (D364 §13, D384 §2): it opens Cast's dialog over the page, to choose a device or stop,
- * and never moves the page; blue while a cast is on, named by its receiver and what plays, or, on the
- * device cast to, by the device casting. While a film plays on the receiver it goes to that film's
- * Play page instead, the cast's remote, whose Cast sign over the film opens the dialog (the owner,
- * 2026-11-23: "the cast button in the top bar no longer shows a submenu, but rather brings us back to
- * the casting page"); with nothing on there, the dialog, to stop or choose.
- */
-function CastSign(props: {
-  readonly sending: CastSending | undefined;
-  readonly receiving: CastToReceive | undefined;
-}): JSX.Element {
-  const openerRef = useRef<HTMLDivElement>(null);
-  const toTheRemote = useToTheRemote(props.sending);
-  return (
-    <>
-      <CastSignButton
-        openerRef={openerRef}
-        sending={props.sending}
-        receiving={props.receiving}
-        isOverVideo={false}
-        onOpen={() => {
-          if (toTheRemote?.() !== true) {
-            openTrayDialog("cast");
-          }
-        }}
-      />
-      {useTrayDialog() === "cast" ? (
-        <GrownFromOpener openerRef={openerRef} tab={<CastIcon />}>
-          <CastDialogLoaded onClose={closeTrayDialog} />
-        </GrownFromOpener>
-      ) : null}
-    </>
-  );
-}
-
-/**
- * The way to the remote of the cast this device sends, the Play page of the film on its receiver,
- * which is the cast's remote (play-or-send-on.tsx's PlayOrSendOn), true where it went there; false where the
- * page shown is it already, whose Cast is the dialog, Stop casting in it. Undefined while nothing
- * plays there, or this device sends no cast.
- */
-function useToTheRemote(sending: CastSending | undefined): (() => boolean) | undefined {
-  const { navigation } = useServices();
-  if (sending === undefined || sending.fileId === 0) {
-    return undefined;
-  }
-  const { fileId } = sending;
-  return () => {
-    const shown = navigation.route();
-    if (shown.screen === "play" && shown.fileId === fileId) {
-      return false;
-    }
-    navigation.go({ screen: "play", fileId, start: resumes });
-    return true;
-  };
 }
 
 /**

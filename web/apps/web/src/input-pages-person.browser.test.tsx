@@ -15,9 +15,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { chooseOk, okChoice } from "./controller-choice.ts";
-import { closeTrayDialog } from "./tray-dialog.ts";
 import { createSession } from "./session.ts";
-import { screens, signedIn, devices, remoteWalk } from "./test-walk.tsx";
+import { screens, signedIn, devices, filmDetail, remoteWalk } from "./test-walk.tsx";
 import {
   focusedName,
   isFocusIn,
@@ -126,13 +125,14 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     expect(document.activeElement?.getAttribute("type")).toBe("password");
   });
 
-  it("starts Watch Together by OK in its dialog, opened over home from its old address, reaches every control of its session, and Back closes its invitation (D384 §2)", async () => {
+  it("starts Watch Together by OK in its dialog, opened from a title's page, reaches every control of its session, and Back closes its invitation (D384 §2, D722 §7)", async () => {
     window.sessionStorage.clear();
     await page.viewport(width, height);
     walking = await mountApp(
       walkServices(
         {
           ...signedIn,
+          "GET /items/103": filmDetail(103, "Film 3"),
           "GET /me/together": { sessions: [] },
           // POST /together answers the session's details, which GET /together/3 reads again (D478).
           "POST /together": {
@@ -143,12 +143,20 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
           },
           "GET /together/3": hostedSession,
         },
-        "/watch-together",
+        "/titles/103",
       ),
     );
+    const start = (): HTMLElement | undefined =>
+      [...document.querySelectorAll<HTMLElement>("button.title__action")].find(
+        (button) => button.textContent === "Watch together",
+      );
+    await expect.poll(() => start() !== undefined).toBe(true);
+    start()?.focus();
+    await press("{Enter}");
     // Its code loads as the dialog is first shown (later-screens.tsx).
     await drawn('dialog[aria-label="Watch Together"][open]');
-    expect(walking.services.navigation.route()).toEqual({ screen: "home" });
+    const title = { screen: "title", itemId: 103 };
+    expect(walking.services.navigation.route()).toMatchObject(title);
     try {
       expect(await pressUntil("{ArrowDown}", () => focusedName() === "Start a session")).toBe(true);
       await press("{Enter}");
@@ -165,10 +173,9 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       expect(isFocusIn(".watch-together__dialog")).toBe(true);
       await press("{Escape}");
       await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(1);
-      expect(walking.services.navigation.route()).toEqual({ screen: "home" });
+      expect(walking.services.navigation.route()).toMatchObject(title);
     } finally {
       window.sessionStorage.clear();
-      closeTrayDialog(); // the next test's app opens with none
     }
   });
 });

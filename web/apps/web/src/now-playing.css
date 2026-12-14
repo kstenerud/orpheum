@@ -1,0 +1,216 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * The bar of what plays elsewhere (D722 §6) and its session card (§7). Wide, it runs along the
+ * bottom of the window beside the rail; on a phone it stands just over the bar of tabs. The frame
+ * keeps the page clear of it while it is there.
+ */
+
+.app-shell--rail:has(.now-playing),
+.app-shell--tabs:has(.now-playing) {
+  --now-playing-height: 5rem;
+}
+
+.app-shell--rail:has(.now-playing) {
+  padding-block-end: var(--now-playing-height);
+}
+
+.app-shell--tabs:has(.now-playing) {
+  --now-playing-height: 4rem;
+
+  padding-block-end: calc(
+    var(--navigation-bottom-room) + var(--now-playing-height) + var(--space-2)
+  );
+}
+
+.now-playing {
+  position: fixed;
+  z-index: var(--layer-sticky);
+  inset: auto 0 0 var(--navigation-rail-width);
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--now-playing-height);
+  padding: 0 var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+}
+
+.now-playing--compact {
+  inset: auto var(--space-2) calc(var(--navigation-bottom-room) + var(--space-2));
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-raised);
+}
+
+.now-playing__film,
+.now-playing__open {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.now-playing__open {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+}
+
+.now-playing__thumb {
+  flex: none;
+  width: 2.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+}
+
+.now-playing__words {
+  display: grid;
+  min-width: 0;
+}
+
+.now-playing__title {
+  overflow: hidden;
+  font-weight: var(--font-weight-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.now-playing__state {
+  display: flex;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--color-accent);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+.now-playing__state-part {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-width: 0;
+}
+
+.now-playing__controls {
+  min-width: 0;
+}
+
+.now-playing__signs {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.now-playing__sign {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  color: var(--color-accent);
+}
+
+.now-playing__sign--last-heard {
+  color: var(--color-muted);
+}
+
+.now-playing__sign-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.now-playing__progress {
+  display: block;
+  width: 100%;
+  height: 0.1875rem;
+  border: 0;
+  appearance: none;
+  background: var(--color-border);
+  accent-color: var(--color-accent);
+}
+
+.now-playing--compact > .now-playing__progress {
+  position: absolute;
+  inset: auto 0 0;
+}
+
+.now-playing__progress::-webkit-progress-bar {
+  background: var(--color-border);
+}
+
+.now-playing__progress::-webkit-progress-value {
+  background: var(--color-accent);
+}
+
+.now-playing__progress::-moz-progress-bar {
+  background: var(--color-accent);
+}
+
+.session-card {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.session-card__head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.session-card__poster {
+  flex: none;
+  width: 3.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+}
+
+.session-card__film {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.session-card__title {
+  margin: 0;
+  font-weight: var(--font-weight-strong);
+}
+
+.session-card__place,
+.session-card__note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.session-card__part {
+  display: grid;
+  gap: var(--space-3);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.session-card__where {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-body);
+}
+
+.session-card__back {
+  justify-self: start;
+}

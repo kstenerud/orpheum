@@ -8,7 +8,7 @@
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 import { test } from "./browser-map.ts";
-import { openFilm, playerVideo, playFromTheStart, serverUrl, signOverTheFilm } from "./pages.ts";
+import { openAnyFilm, openFilm, playerVideo, playFromTheStart, signOverTheFilm } from "./pages.ts";
 
 /** D243 §9: voice one-way under 300 ms, and audible loss under 2%. */
 const voiceOneWayAtMostMs = 300;
@@ -38,17 +38,37 @@ export async function offsetMs(host: Page, guest: Page): Promise<number> {
 }
 
 /**
- * Opens Watch Together's dialog over the host's home page by the tray's sign (D384 §2), which is
- * where its session is started and run.
+ * Opens Watch Together's dialog over a film's page, where a session is started (D722 §6), and
+ * where the bar of one this tab hosts stands, its card leading to the dialog that runs it (§7).
  */
 async function openTogether(host: Page): Promise<void> {
-  await host.goto(`${serverUrl()}/`);
+  await openAnyFilm(host);
   await openTogetherHere(host);
 }
 
-/** Opens Watch Together's dialog over the host's page as it is, by the tray's sign. */
+/** The sign of the bar of what plays elsewhere that opens the session card of a session that is on. */
+export function sessionSign(page: Page): ReturnType<Page["locator"]> {
+  return page.locator(".now-playing__sign[aria-label^='Watching together']");
+}
+
+/**
+ * Opens Watch Together's dialog over a film's page as it is: by the page's Watch together while
+ * this tab hosts no session, and by the bar's sign and its card's Invite while it hosts one, the
+ * page's start gone then (D722 §6, §7).
+ */
 async function openTogetherHere(host: Page): Promise<void> {
-  await host.locator(".status-tray [role=button][aria-label^='Watch Together']").click();
+  const start = host.getByRole("button", { name: "Watch together", exact: true });
+  const sign = sessionSign(host);
+  await expect(start.or(sign)).toBeVisible({ timeout: 30_000 });
+  if (await sign.isVisible()) {
+    await sign.click();
+    await host
+      .getByRole("dialog", { name: "What is playing" })
+      .getByRole("button", { name: "Invite", exact: true })
+      .click();
+  } else {
+    await start.click();
+  }
   await expect(host.getByRole("dialog", { name: "Watch Together" })).toBeVisible();
 }
 
@@ -60,9 +80,7 @@ async function endFromTheDialog(host: Page): Promise<void> {
   await host.getByRole("button", { name: "End the session" }).click();
   await host.getByRole("button", { name: "End it" }).click();
   await expect(host.getByRole("dialog", { name: "Watch Together" })).toHaveCount(0);
-  await expect(
-    host.locator(".status-tray [role=button][aria-label='Watch Together']"),
-  ).toBeVisible();
+  await expect(sessionSign(host)).toHaveCount(0);
 }
 
 /** The host's session, started in Watch Together's dialog, with one link made for Anna. */

@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 
 import type { Services } from "./services.ts";
 import { testServices } from "./test-services.tsx";
-import { closeTrayDialog } from "./tray-dialog.ts";
+import { closeSessionCard } from "./session-card-open.ts";
 import { resetLazyScreensOnMount } from "./screen-code-load.ts";
 
 /**
@@ -223,12 +223,12 @@ export interface Mounted {
  * screens of later-screens.tsx cold (resetLazyScreensOnMount), so a test never passes only
  * because an earlier one in its file already warmed the same lazy-loaded screen or tray dialog
  * (tray-dialog-code.tsx), and with no tray dialog open, as an earlier one may have left one
- * (tray-dialog.ts).
+ * (session-card-open.ts).
  */
 export async function mount(tree: ReactNode): Promise<Mounted> {
   mountsSoFar += 1;
   resetLazyScreensOnMount();
-  closeTrayDialog();
+  closeSessionCard();
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   document.body.append(container);

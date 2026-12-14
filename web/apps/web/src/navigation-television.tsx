@@ -165,7 +165,6 @@ function TelevisionOver({
           className="navigation__panel-signs"
           isPanelOpen={partOpen === "panel"}
           isAdmin={navigation.isAdmin}
-          canHostWatchTogether={navigation.canHostWatchTogether}
         />
       </div>
     </>

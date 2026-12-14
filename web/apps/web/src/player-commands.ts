@@ -26,7 +26,8 @@ import { stepSound, volumeAfter } from "./volume-step.ts";
 import { useCommands, useMediaPlayPause, useMediaSeeks } from "./input-told.ts";
 import type { Command } from "./input-buttons.ts";
 import type { CommandHold, CommandSource, MediaTracks } from "./input-commands.ts";
-import { askedByOf, seekAheadOf, seekStepMs } from "./seek-ahead.ts";
+import { askedByOf, seekStepMs } from "./seek-ahead.ts";
+import { seekAheadOf } from "./seek-ahead-video.ts";
 import { monotonicMs } from "./use-together.ts";
 import { focusWithNoRing } from "./focus-navigation.ts";
 

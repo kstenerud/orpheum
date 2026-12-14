@@ -41,6 +41,19 @@ export async function openSeries(page: Page, name: string): Promise<void> {
   await openFromItsList(page, "series", name);
 }
 
+/**
+ * Opens the page of whichever film its library lists first, once the scan has found one: for what a
+ * film's page offers whatever the film, as its start of a Watch Together session is (D722 §6).
+ */
+export async function openAnyFilm(page: Page): Promise<void> {
+  const card = page.locator(".poster-grid a.poster-card__link").first();
+  await expect(async () => {
+    await page.goto(`${serverUrl()}/browse?library=${String(libraryIds.films)}`);
+    await expect(card).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 60_000 });
+  await card.click();
+}
+
 /** Opens the page of the title named name from its library, its card in the grid, once it is there. */
 async function openFromItsList(page: Page, list: "films" | "series", name: string): Promise<void> {
   const card = page
@@ -80,10 +93,16 @@ export async function openFilmsFromTheNavigation(page: Page): Promise<void> {
 /**
  * The film page's link that plays the film from its start: Play, or Start over beside Resume where
  * the film was played before. The tests share one server and its films, so a film another test
- * played shows Resume and Start over in Play's place (check-pr, 2026-11-04).
+ * played shows Resume and Start over in Play's place (check-pr, 2026-11-04). While a session or a
+ * cast is on Play says so in its own words (D722 §8), Start over still after it where there is one:
+ * so the last of them.
  */
 export function playFromTheStart(page: Page): Locator {
-  return page.getByRole("link", { name: /^(Play|Start over)$/u });
+  return page
+    .getByRole("link", {
+      name: /^(Play|Start over|Watch together|Play on .+|Watch together on .+)$/u,
+    })
+    .last();
 }
 
 /** A request for one of a film's chunks, which a film page makes only for a film on its ladder. */

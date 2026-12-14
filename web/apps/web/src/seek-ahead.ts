@@ -12,7 +12,6 @@
  * (the owner, 2026-10-29).
  */
 
-import { seekTo } from "@orpheum/player";
 import { useEffect, useState } from "react";
 
 import { mediaRepeatWithinMs, onCommandRelease, type CommandHold } from "./input-commands.ts";
@@ -337,51 +336,6 @@ export function soughtByOf(event: Event): string | undefined {
 
 /** The event a video is sent as the place its player shows changes (seekAheadOf). */
 export const seekAimedEvent = "orpheum-seek-aimed";
-
-/** Each video's seek being chosen. */
-const videoAheads = new WeakMap<HTMLVideoElement, SeekAhead>();
-
-/**
- * The seek being chosen on video, one for every press and bar that seeks it: an arrow's command
- * (player-commands.ts) and its timeline (useVideoTarget), so a press on one ends what the other
- * chose. It tells the video seekAimedEvent as the place shown changes, and takes the video's seeked
- * as its seek landed; the player stops it as it lets the video go (stopSeekAheadOf).
- */
-export function seekAheadOf(video: HTMLVideoElement): SeekAhead {
-  const known = videoAheads.get(video);
-  if (known !== undefined) {
-    return known;
-  }
-  const ahead = new SeekAhead({
-    seek: (atMs, askedBy) => {
-      if (askedBy !== undefined) {
-        video.dispatchEvent(new CustomEvent(seekAskedEvent, { detail: askedBy }));
-      }
-      seekTo(video, atMs);
-    },
-    changed: () => {
-      video.dispatchEvent(new Event(seekAimedEvent));
-    },
-    releases: video.ownerDocument.defaultView ?? undefined,
-  });
-  // Any seek landing ends the wait, a Watch Together follower's own undoing a seek too.
-  video.addEventListener("seeked", () => {
-    if (!video.seeking) {
-      ahead.landed();
-    }
-  });
-  videoAheads.set(video, ahead);
-  return ahead;
-}
-
-/**
- * Stops the seek being chosen on video, if any, making no seek: its player lets the video go
- * (Stage, film-player.tsx). A seek a press aimed waits for the presses to rest, and with nothing to
- * stop it, it outlived the player and seeked a video no page showed (check-pr, 2026-11-18).
- */
-export function stopSeekAheadOf(video: HTMLVideoElement): void {
-  videoAheads.get(video)?.stop();
-}
 
 /**
  * A seek being chosen for a film another device plays, its seek a command (a remote's): drawn again
