@@ -216,6 +216,31 @@ every control is. 9 to 21: as recommended.
 
 **Later, not in this work:** a search across libraries, results in a table (the owner, 2026-12-14).
 
+**Found and decided since (2026-12-14):**
+
+- **Question 9, a held Select on a TV: it can be told from a press.** Silk sends a held OK as
+  unmarked `keydown`s, the first 433 ms after the press and then about every 35 ms
+  (idiosyncrasies.md, "Silk on Fire TV sends a held OK's repeats as fresh presses"), and the input
+  layer's `createKeyHolds` already tells them as a hold (`CommandHold`); a card's "…" already opens
+  by a long press of Select (D597), so the question's "no held button does anything" was wrong. The
+  list's rows read the hold from there, and a row opens its library on release, not on the press,
+  or a hold would open the library first. A Select injected by adb reached no listener of the page
+  in Silk on the test stick, so the walk of it needs the remote in a hand: a VQ item with slice 5.
+- **Home's "See all" is removed** (the owner): the Newest films and Newest series rows gather from
+  every library, and with the Films and Series views gone no one library is all of them. The rows
+  themselves stay on Home (the owner). In slice 1.
+- **Agreed by the owner, in slice 1:** a title page's genre link goes to the library the person
+  came through, else the title's first; Up with no trail goes to the Libraries page; a library of a
+  kind with no icon of its own shows the general Libraries icon.
+- **Posters a row may need revisiting** (the owner): the rail is always present beside the page on
+  a desktop, a television and a phone on its side, and D697 §3 reckons a poster's width from the
+  whole screen less the margins, the alphabet rail's gutter and the gaps, with no rail in it. Left
+  alone, a full-screen window shows one poster fewer a row than the count the person set. The lead
+  proposes, for slice 4 and the owner's eye: the reckoning takes the rail's width off as it takes
+  the margins, so the count set is the count seen and each poster is a little narrower; the
+  owner's numbers of D697 §1 (a television 4, 7, 11; a desktop 5, 9, 14) are then looked at again
+  on the devices, since they were chosen without a rail.
+
 **Settled by the remade handoff:** the tray's place (the Attention item, the bar and the card); a
 Home entry, the wordmark not a link; the form by the window's width, about 600 px, in any
 orientation; a waiting update as one of the warnings; the libraries' list in place of "most
