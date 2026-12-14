@@ -39142,11 +39142,32 @@ option 2).
    `id` leaves an installed client the same app. The browser's prompt itself is the owner's to
    see, a `VQ` item for a Mac's Chrome.
 
-**Status:** Decided 2026-12-14. It is not built yet. §6 is checked (the research's §6): Chrome 159
-has the call by default, and `"id": "/"` is the id Chrome computes and recommends. §1 needs no
-change to the loader: its page is the client's own, served with the client's manifest, so the
-client's `id` is the loader's origin's too. The prompt and an installed app kept the same are
-`VQ492`.
+**Proven by:**
+
+- 1: `web/apps/web/src/app-manifest.test.ts` ("names the app by the id a browser computed for it
+  before it had one"); the loader serves the client's own page and manifest, so it has nothing of
+  its own to change (the research's §3)
+- 2: `web/apps/web/src/this-device.test.tsx` ("offers to install, saying what installing gives,
+  where the browser has the call", "asks nothing as the page arrives, and asks once, in the press
+  itself, with no argument", "says nothing when the person says no")
+- 3: `web/apps/web/src/this-device.test.tsx` ("draws no button where the browser has no install
+  call", "draws no button where the page is already the installed app", "draws no button inside a
+  frame")
+- 4: `web/apps/web/src/this-device.test.tsx` ("asks nothing as the page arrives, and asks once, in
+  the press itself, with no argument")
+- 5: nothing to prove: neither is made
+- 6: the research's §6 ("Checked, 2026-12-14"); the prompt itself is `VQ492`
+
+**Status:** Decided 2026-12-14. §1 to §4 have code: `"id": "/"` in the client's manifest
+(`web/apps/web/public/manifest.webmanifest`), the id Chrome computed and recommends (the research's
+§6), and no change to the loader, whose page is the client's own, served with the client's
+manifest; the button and its line on This device (`web/apps/web/src/app-install.ts`,
+`web/apps/web/src/this-device.tsx`), with the words the owner accepted (2026-12-14): "Install
+Orpheum" and "Orpheum gets its own window and its own icon." Walked by the lead on staging
+(2026-12-14) in Chrome for Testing 159: the button and the line stand on one row, the same under
+reduced motion, the press reaches `navigator.install()` with the press's activation, and nothing
+on the page changes; no button in Chromium 153 nor in Firefox. A headless Chrome shows no prompt,
+so the prompt, and an installed app kept the same, are the owner's to see: `VQ492`.
 
 ## D716 — The layout parts take a justify, an align and an element, button rows stand 12 px apart, and a check refuses a rule that repeats a part
 
