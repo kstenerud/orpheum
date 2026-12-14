@@ -12,12 +12,17 @@
    **Queued for the owner to order later:** the rest of the plan file and inventory-2026-10-27.md.
    **Superseded (owner 2026-10-30, D385):** a receiver taking control back ends the cast and goes home; the sender plays on.
    **Closed:** the 12-11, 12-12 and 12-13 batches and D671's and D675's builds (the plan file's "The
-   order of what is left"), released from v0.8.40 on. Left of them, none started and none ordered:
-   woven fields (the plan file's "Next batch: woven fields"); the `send_field` staging build for the
-   owner to compare; a paused guest's interval reports, the owner's to decide; D671's walk on
-   staging; VQ484 and VQ491, open. The lost-playback walk was skipped (the owner, 2026-12-11).
-3. **Now:** new work on the owner's word (Diagnostics, D341, D345, the queued items), and code-fixing batches from
-   docs/contributors/code-debt.md when the owner schedules one.
+   order of what is left"), released from v0.8.40 on. Left of them, not ordered: a paused guest's
+   interval reports, the owner's to decide; VQ491, open. The lost-playback walk was skipped (the
+   owner, 2026-12-11).
+3. **Now (the owner's "go", 2026-12-14):** the 12-14 batch, in this order: woven fields (the plan
+   file's "Next batch: woven fields"), with D671's walk on staging and the owed checks the lead can
+   walk on staging and its own devices (VQ81's disk case, 97, 115, 120, 195, 198, 207, 215, 225, 226,
+   230, 484) alongside it, each first checked against today's code; then the `send_field` staging
+   build for the owner to compare, and main's build put back after; then one numbered runbook of the
+   checks only the owner can make.
+   **After it:** new work on the owner's word (Diagnostics, D341, D345, the queued items), and
+   code-fixing batches from docs/contributors/code-debt.md when the owner schedules one.
 
 **Batching (owner 2026-10-27):** a bug found mid-batch that seriously hurts using the app is folded into the
 current batch; any other bug or request is filed under "Next batch" in the plan file (with its evidence),
