@@ -39167,7 +39167,8 @@ Orpheum" and "Orpheum gets its own window and its own icon." Walked by the lead 
 (2026-12-14) in Chrome for Testing 159: the button and the line stand on one row, the same under
 reduced motion, the press reaches `navigator.install()` with the press's activation, and nothing
 on the page changes; no button in Chromium 153 nor in Firefox. A headless Chrome shows no prompt,
-so the prompt, and an installed app kept the same, are the owner's to see: `VQ492`.
+so the prompt, and an installed app kept the same, were the owner's to see: `VQ492`, which passed
+on the owner's Mac (2026-12-14).
 
 ## D716 — The layout parts take a justify, an align and an element, button rows stand 12 px apart, and a check refuses a rule that repeats a part
 
