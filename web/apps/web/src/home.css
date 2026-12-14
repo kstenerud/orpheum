@@ -2,7 +2,8 @@
 
 /* Home's name and its gear at the far right of the line, as the listing pages' tools stand
    (Cluster's space-between, home.tsx; D714 §1). A remote's Down from the gear lands in the first
-   row however few posters that holds (topLineAttribute, D714 §2). */
+   row however few posters that holds (topLineAttribute, D714 §2). The rule itself is only the
+   gap under that line. */
 .home__bar {
   margin-block-end: var(--space-4);
 }
