@@ -2276,7 +2276,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   annotated tag whose message has a line `Security: <a test sentence>`, and approve the run. Passes
   when the run's "Write the release" step names the tag, the digest and the security line, its
   artifact `release-record` downloads, its digest matches the one the image push printed, and
-  `discovery-sign sign-release` on the Mac shows the same release and signs it. Without
+  `discovery-sign release <version>` on the Mac shows the same release and signs it. Without
   `PUBLISHER_PLACE` the two steps are skipped and the image publishes as before.
   (`.github/workflows/release-image.yml`)
 - [ ] **VQ232** — Chrome on the Mac reads over WebRTC near Firefox's rate (D397). Deploy the core and
@@ -5743,8 +5743,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   television in Berlin, at the owner's next visit. On production or staging, on Films:
   1. Sit in the far seat. At the default poster size, report whether the titles under the posters
      read easily.
-  2. Open the gear, "Poster size", and press − to the fewest posters a row. Report the same.
-  3. Press + to the most a row. Report whether the titles can still be read, or are too small.
+  2. Open the gear ("Display"), "Poster size", and press + to the fewest posters a row. Report the
+     same.
+  3. Press − to the most a row. Report whether the titles can still be read, or are too small.
 - [x] **VQ492** — The Install button and the browser's prompt (D715), on the owner's Mac, in
   Chrome 158 or later, by the public address, once the build with the button is on staging:
   1. If Orpheum is already installed from Chrome's menu, leave it installed. Open the client in a
