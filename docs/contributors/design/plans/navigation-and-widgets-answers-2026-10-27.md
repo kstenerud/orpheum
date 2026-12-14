@@ -8302,3 +8302,20 @@ To build, in this order unless a fault found on the way comes first:
 Not measured, to propose when there is room: the Pixel and the Chromecast at the three rates; the
 stick by subtitle style on the remade trials.
 
+
+## Next batch: a film in a window that already fills the screen (the owner, 2026-12-14)
+
+- **Seen by the owner** on their Mac, in the installed client (D715) put in the Mac's own full
+  screen: Esc does not leave that full screen, and on every page but one it is Back. On the Play
+  page it takes the film out of the page's full screen instead, to the smaller layout, in a window
+  that still fills the screen.
+- **Chosen by the owner** ("Option 1, next batch"): where the window itself already fills the
+  screen, the Play page's player fills the window as it does on a television (D418 §1,
+  `keepFillingTheWindow` in `web/apps/web/src/film-fullscreen.ts`), its controls over the picture,
+  and uses the page's full screen for nothing, so Esc is Back there as everywhere. Not chosen:
+  keeping Esc by the browser's keyboard lock (Chrome and Edge alone, and a held Esc still leaves).
+- **To check before the decision is recorded:** whether a page can tell that its window fills the
+  screen, in a tab and in an installed window, in Chrome, Safari and Firefox (unverified: a
+  `display-mode` media query is believed to say so); and what the full-screen button then does.
+- **Not possible, as far as is known (unverified):** a client that opens in full screen by
+  itself; a browser gives full screen to a press alone.
