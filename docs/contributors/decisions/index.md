@@ -719,11 +719,12 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D711](working-notes.md#d711--simples-clock-has-one-step-for-every-device-closing-d691-4-and-d693-2) Simple's clock has one step for every device, closing D691 §4 and D693 §2
 - [D712](working-notes.md#d712--a-click-or-a-tap-outside-the-overlays-frame-shows-no-overlay-amending-d701-5) A click or a tap outside the overlay's frame shows no overlay, amending D701 §5
 - [D713](working-notes.md#d713--going-up-a-row-of-posters-is-shown-with-its-own-heading) Going Up, a row of posters is shown with its own heading
-- [D714](working-notes.md#d714--homes-gear-stands-at-the-far-right-and-down-from-a-pages-top-line-lands-in-the-row-under-it) Home's gear stands at the far right, and Down from a page's top line lands in the row under it
+- [D714](working-notes.md#d714--homes-gear-stands-at-the-far-right-and-down-from-a-pages-top-line-lands-in-the-row-under-it) Home's gear stands at the far right, and Down from a page's top line lands in the row under it — *revisited by D719*
 - [D715](working-notes.md#d715--the-installed-client-is-the-loaders-origins-app-with-an-install-button-on-this-device-shown-only-where-it-works) The installed client is the loader's origin's app, with an Install button on This device shown only where it works
 - [D716](working-notes.md#d716--the-layout-parts-take-a-justify-an-align-and-an-element-button-rows-stand-12-px-apart-and-a-check-refuses-a-rule-that-repeats-a-part) The layout parts take a justify, an align and an element, button rows stand 12 px apart, and a check refuses a rule that repeats a part
 - [D717](working-notes.md#d717--check-pr-says-an-untested-file-at-once-starts-revert-red-beside-the-tests-and-records-every-step) check-pr says an untested file at once, starts revert-red beside the tests, and records every step — *revisited by D718*
 - [D718](working-notes.md#d718--revert-red-stays-alone-in-check-pr-d717-2-is-withdrawn) Revert-red stays alone in check-pr: D717 §2 is withdrawn
+- [D719](working-notes.md#d719--down-and-up-between-rows-of-posters-go-to-the-next-row-whatever-its-length-amending-d714-2) Down and Up between rows of posters go to the next row, whatever its length, amending D714 §2
 
 ## Archived
 

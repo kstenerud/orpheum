@@ -39277,3 +39277,22 @@ owner's `Gate-Changed` wording before its commit.
 3. **D717 §4's budget is set from the next large batch's measured run**, as it stands without §2.
 
 **Status:** Decided 2026-12-14. Nothing to build: the `Makefile` keeps revert-red after the tiers.
+
+## D719 — Down and Up between rows of posters go to the next row, whatever its length, amending D714 §2
+
+**Decided** (2026-12-14), the owner's "Option 1, this batch" to the lead's proposal. On Home with
+a remote, Down from a poster far along a long row passed over a shorter row under it: the search
+took the poster straight below, two rows down, and as that one stood more than half a screen away
+and out of the window, the page scrolled and focus stayed where it was; the next Down landed two
+rows down, and Up did the same the other way. The one poster of the short row could be reached
+only from the long row's left end (the plan, "Down past a row shorter than the one above"). D714
+§2 had settled the same for a page's top line alone.
+
+1. **Down from an item of a row of posters lands in the row under it, whatever that row's
+   length:** on its nearest item across, which is its last where the row is shorter.
+2. **Up does the same to the row above.** From the first row, Up goes on to the page's top line as
+   before.
+3. **No row is passed over by an arrow.** What an arrow does where the next row stands far off and
+   out of the window (it scrolls to read on the way) is unchanged.
+
+**Status:** Decided 2026-12-14. It is not built yet.
