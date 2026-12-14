@@ -39175,13 +39175,19 @@ recommendations", then "yes" to what moving one row of 46 showed was still missi
   [layout-sweep-2026-12-14.md](../design/research/layout-sweep-2026-12-14.md)
 - 3: `web/apps/web/src/button-rows.browser.test.tsx` ("stands a banner's actions 12 px apart" and
   the four rows after it), `web/apps/web/src/together-viewer-bar.browser.test.tsx`
+- 4: `scripts/tests/test_check_layout_repeats.py`
+  (`test_a_rule_that_sets_a_parts_declarations_and_no_others_is_the_part_again`,
+  `test_the_list_round_trips_and_admits_no_new_rule_and_keeps_no_line_of_a_rule_that_is_gone`)
 
 **Status:** Decided 2026-12-14. §1 has code: `Cluster`'s justify and element, `Stack`'s align and
 element (`web/apps/web/src/layout.tsx`). §2 has code: the rows a part can say moved, those held by
 a `ref`, an element's own attributes, a `>` selector or a margin stay (the sweep's inventory). §3
 has code for six of the seven rows; the remote pad's menus stay 8 px apart, since at 12 a Watch
 Together session's six buttons no longer fit one line on a phone held upright, and the owner
-left them at 8 px (2026-12-14). §4 is not built yet.
+left them at 8 px (2026-12-14). §4 has code: `make check-layout-repeats`
+(`scripts/check_layout_repeats.py`), in `make check`, from a list of the 14 rules that stand
+(`scripts/layout_repeats.allow`); a rule that sets anything more than a part does passes, a row
+with a margin added among them, which is the check's known gap.
 
 ## D717 — check-pr says an untested file at once, starts revert-red beside the tests, and records every step
 

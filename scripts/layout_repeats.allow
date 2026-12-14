@@ -1,0 +1,17 @@
+# The CSS rules that set exactly what Cluster or Stack set (scripts/check_layout_repeats.py), as
+# they stood when the check came: <path from web/> | <selector>. The list only shrinks: draw the
+# row with the part, then run `python3 scripts/check_layout_repeats.py --write`.
+apps/web/src/action-row.css | .action-row__buttons
+apps/web/src/banner.css | .banner__actions
+apps/web/src/cast.css | .cast-remote__buttons
+apps/web/src/offer-card.css | .offer-card__buttons
+apps/web/src/page-controls.css | .page-controls__offers
+apps/web/src/page.css | .page__actions
+apps/web/src/play.css | .play__link-debug
+apps/web/src/player-controls.css | .player-controls__buttons
+apps/web/src/problem-report.css | .problem-report
+apps/web/src/section.css | .section__actions
+apps/web/src/series.css | .series__season-head
+apps/web/src/system-problem-reports.css | .system-problem-reports__forms
+apps/web/src/ui-gallery.css | .ui-gallery__icons
+apps/web/src/ui-gallery.css | .ui-gallery__pills, .ui-gallery__prompts, .ui-gallery__offers
