@@ -7,6 +7,7 @@ import { ChannelClosedError } from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { rowHeadingAttribute } from "./focus-engine.ts";
 import { resumes } from "./router.ts";
 import { AppShell } from "./app-shell.tsx";
 import { Home } from "./home.tsx";
@@ -84,6 +85,27 @@ describe("home (the owner, 2026-10-25)", () => {
     newestFilms: [entry(8, "Nosferatu")],
     newestSeries: [entry(9, "Test Show")],
   };
+
+  it("names each row's own heading, shown with the row as an arrow moves up to it (the owner, 2026-12-14)", async () => {
+    const services = servedBy(
+      {
+        "GET /home": [200, withNextUp],
+        "GET /libraries": [200, { libraries: [{ id: 1, name: "Films", kind: "film" }] }],
+      },
+      [],
+      "token",
+    );
+    mounted = await mount(withServices(<Home />, services));
+    const rows = [...mounted.container.querySelectorAll(".poster-row")];
+    const named = rows.map((row) => {
+      const id = row.getAttribute(rowHeadingAttribute) ?? "";
+      const heading = document.getElementById(id);
+      // The heading is the row's own: in the row's section, not another row's.
+      expect(heading?.closest("section")).toBe(row.closest("section"));
+      return heading?.tagName;
+    });
+    expect(named).toEqual(["H2", "H2", "H2", "H2"]);
+  });
 
   it("shows Next up second, each card playing its episode at once when chosen (plans/b1.md §A)", async () => {
     const services = servedBy(

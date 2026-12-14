@@ -2,11 +2,11 @@
 
 /**
  * Scrolling the element focus moved to into view (focus-navigation.ts): no further than it must be,
- * clear of the banner over the page's top and of the window's bottom edge, and to the page's top
- * where it shows there.
+ * clear of the banner over the page's top and of the window's bottom edge, a row moved up to with its
+ * heading, and to the page's top where it shows there.
  */
 
-import { coversTopAttribute } from "./focus-engine.ts";
+import { coversTopAttribute, rowHeadingAttribute } from "./focus-engine.ts";
 
 /**
  * The room kept between a focused element and the banner over it, or the window's bottom edge under
@@ -28,14 +28,45 @@ export function clearOfTheBannerPx(
 
 /**
  * Scrolls element into view and clear of a banner (scrollIntoViewGently): no further than it must
- * be, but for a scroll up, which goes on to the page's top where element shows whole there.
+ * be, but for a scroll up, which goes on to show the heading of a row moved up to, and to the page's
+ * top where element shows whole there.
  */
 function scrollClear(element: HTMLElement, isMovedTo: boolean): void {
   const from = window.scrollY;
   scrollNoFurtherThanItMust(element, isMovedTo);
   if (window.scrollY < from) {
+    withItsRowsHeading(element, isMovedTo);
     toThePagesTopWhereItShowsThere(element);
   }
+}
+
+/**
+ * Where focus was moved up to element in a row of posters whose heading is named
+ * (rowHeadingAttribute), scrolls up on until the heading too is clear of the banner: a scroll no
+ * further than element needed left the row's heading under the banner (the owner, 2026-12-14). It
+ * goes no further than keeps element's focus ring whole above the window's bottom edge.
+ */
+function withItsRowsHeading(element: HTMLElement, isMovedTo: boolean): void {
+  const heading = isMovedTo ? headingOfTheRowAround(element) : undefined;
+  if (heading === undefined) {
+    return;
+  }
+  const short = clearOfTheBannerPx() - heading.getBoundingClientRect().top;
+  const shownTo = document.documentElement.clientHeight - roomAroundFocusPx;
+  const room = shownTo - element.getBoundingClientRect().bottom;
+  const by = Math.min(short, room);
+  if (by > 0) {
+    window.scrollBy({ top: -by });
+  }
+}
+
+/** The heading the row of posters around element names as its own (rowHeadingAttribute), if any. */
+function headingOfTheRowAround(element: HTMLElement): HTMLElement | undefined {
+  const id = element.closest(`[${rowHeadingAttribute}]`)?.getAttribute(rowHeadingAttribute);
+  if (id === undefined || id === null) {
+    return undefined;
+  }
+  return document.getElementById(id) ?? undefined;
 }
 
 /**

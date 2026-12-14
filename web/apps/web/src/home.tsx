@@ -158,7 +158,7 @@ function NewestRow(props: {
   return (
     <section className="home__row" aria-labelledby={headingId}>
       <NewestHeading kind={kind} headingId={headingId} />
-      <PosterRow isArrival>
+      <PosterRow isArrival headingId={headingId}>
         {entries.map((entry: Entry) => (
           <EntryPoster key={entry.id} kind={kind} entry={entry} />
         ))}

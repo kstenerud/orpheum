@@ -15,6 +15,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { growsAttribute } from "./focus-engine.ts";
 import { arrivalMark, beforeArrivalMark, readThroughMark } from "./focus-navigation.ts";
+import { PosterRow } from "./poster-row.tsx";
 import { scrollIntoViewGently } from "./scroll-into-view.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
@@ -449,6 +450,58 @@ describe("Up to a row the page's top shows whole (the lead's Fire TV, 2026-12-13
     window.scrollTo(0, 500);
     scrollIntoViewGently(second, true);
     expect(second.getBoundingClientRect().top).toBe(72);
+  });
+});
+
+/** A page of text, then a row of posters under its heading, the banner over the page's top. */
+const rowUnderItsHeadingPage = (
+  <main style={{ height: "1600px" }}>
+    <div data-focus-covers-top="" style={{ position: "fixed", top: 0, height: "60px" }} />
+    <p style={{ margin: 0, height: "400px" }}>Above.</p>
+    <section aria-labelledby="row-heading">
+      <h2 id="row-heading" style={{ margin: 0, height: "24px" }}>
+        Row
+      </h2>
+      <PosterRow headingId="row-heading">
+        <li>
+          <a href="#card" style={{ display: "block", width: "120px", height: "180px" }}>
+            card
+          </a>
+        </li>
+      </PosterRow>
+    </section>
+  </main>
+);
+
+describe("Up to a row of posters under its heading (the owner, 2026-12-14)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+    window.scrollTo(0, 0);
+  });
+
+  /** The card and the row's heading, the page scrolled so the card's top is above the banner's edge. */
+  async function scrolledPastTheRow(): Promise<{ card: HTMLElement; heading: Element }> {
+    await page.viewport(960, 480);
+    mounted = await mount(withServices(rowUnderItsHeadingPage));
+    const card = page.getByRole("link", { name: "card" }).element() as HTMLElement;
+    window.scrollTo(0, 400);
+    return { card, heading: page.getByRole("heading", { name: "Row" }).element() };
+  }
+
+  it("scrolls on until the row's heading is clear of the banner, not only as far as the card needs", async () => {
+    const { card, heading } = await scrolledPastTheRow();
+    scrollIntoViewGently(card, true);
+    expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(72);
+    // Not to the page's top: the row does not show whole there.
+    expect(window.scrollY).toBeGreaterThan(0);
+  });
+
+  it("scrolls no further than the card needs where focus was not moved to it", async () => {
+    const { card } = await scrolledPastTheRow();
+    scrollIntoViewGently(card, false);
+    expect(card.getBoundingClientRect().top).toBe(72);
   });
 });
 

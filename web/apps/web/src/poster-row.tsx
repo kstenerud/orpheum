@@ -5,6 +5,7 @@ import "./poster-row.css";
 import { useRef, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
+import { rowHeadingAttribute } from "./focus-engine.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { IconButton } from "./icon-button.tsx";
 import { useIsMousePointer } from "./input-mode.ts";
@@ -32,6 +33,11 @@ export function PosterRow(props: {
   readonly className?: string | undefined;
   /** The list's name, where no heading names it. */
   readonly label?: string | undefined;
+  /**
+   * The id of the heading over the row, where one names it: moving up to the row shows the heading
+   * with it, clear of the banner (rowHeadingAttribute).
+   */
+  readonly headingId?: string | undefined;
   readonly listRef?: RefObject<HTMLUListElement | null> | undefined;
   /** Whether its first poster is where focus goes as its page opens (focus-navigation.ts). */
   readonly isArrival?: boolean | undefined;
@@ -55,6 +61,7 @@ export function PosterRow(props: {
         aria-label={props.label}
         data-focus-container=""
         {...(props.isArrival === true ? arrivalMark : {})}
+        {...(props.headingId === undefined ? {} : { [rowHeadingAttribute]: props.headingId })}
       >
         {props.children}
       </ul>

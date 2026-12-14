@@ -261,6 +261,13 @@ export function firstFocusTargetIn(
 export const coversTopAttribute = "data-focus-covers-top";
 
 /**
+ * The attribute on a row of posters naming, by its id, the heading over the row: a scroll up to an
+ * element in the row goes on until the heading too is clear of the banner (scroll-into-view.ts; the
+ * owner, 2026-12-14). PosterRow sets it from its headingId.
+ */
+export const rowHeadingAttribute = "data-focus-row-heading";
+
+/**
  * The attribute on a row of controls the search reads as one line: each control by its own left and
  * right and the row's top and bottom, so one taller than the rest, the overlay's larger play and
  * pause (D555 §8), is no nearer to an arrow from above or below it, which keeps to the row's first

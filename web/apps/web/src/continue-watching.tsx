@@ -127,7 +127,7 @@ export function ContinueWatchingView(props: {
           </button>
         </output>
       )}
-      <PosterRow isArrival>
+      <PosterRow isArrival headingId={headingIds[kind]}>
         {rows.map((row) => (
           <ContinueWatchingRowView key={row.id} row={row} name={nameOf(row)} onHide={hide} />
         ))}
