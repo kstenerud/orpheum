@@ -24,7 +24,6 @@ import type { PlayerSound } from "./playback-target.ts";
 import { PlayerMenus } from "./player-menus.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { onTelevisionNow } from "./test-television.ts";
 
 /**
  * The room a pop-up keeps from the screen's edge (tokens.css's --screen-edge-room, 0.5rem), where a
@@ -35,9 +34,6 @@ const screenEdgeRoomPx = 8;
 /** A menu's least width and its widest, 16rem and 24rem (D538, D408 §7). */
 const narrowestPx = 256;
 const widestPx = 384;
-/** A pop-up's border, either side of what it holds (popover.css). */
-const borderPx = 1;
-
 /** How far layout's rounding may put a box. */
 const roundingPx = 1;
 
@@ -118,53 +114,6 @@ function expectClearOfTheEdges(box: DOMRect, width: number, height: number): voi
 }
 
 describe("a pop-up's width, laid out by a real browser", () => {
-  // The owner, 2026-11-03: "The top-right menu is too narrow, and causes word wrap on the
-  // selectable items." Sized to fit the room left of its place at the screen's right edge, it
-  // shrank below its entries.
-  // At least 16rem wide (D538), each choice the menu's width.
-  it("opens the banner's menu at the screen's top right at least as wide as its widest choice, none wrapping", async () => {
-    // A television's page, where the navigation is still the banner (D722 §1).
-    onTelevisionNow(vi);
-    await page.viewport(599, 800);
-    mounted = await mount(
-      withServices(
-        <AppShell
-          isAdmin={true}
-          canHostWatchTogether={true}
-          currentScreen="browse"
-          onSignOut={() => undefined}
-          onSwitchHousehold={() => undefined}
-          signedInAs={{ name: "owner", deviceName: "the living room's television" }}
-          realm="staging"
-        >
-          <p>screen</p>
-        </AppShell>,
-      ),
-    );
-    await userEvent.click(page.getByRole("button", { name: "Menu" }));
-    const entries = [...popUp().querySelectorAll<HTMLElement>(".list-box__option")];
-    expect(entries.length).toBeGreaterThan(2);
-    const widest = Math.max(...entries.map((entry) => unwrappedSizeOf(entry).width));
-    // The menu grows out of its button (the owner, 2026-11-23): its box is its panel, inside the
-    // pop-up with the tab, and the panel's borders hold the choices.
-    const panel = popUp().querySelector(".popover__panel");
-    if (panel === null) {
-      throw new Error("the banner's menu draws no panel");
-    }
-    const inside = panel.clientWidth;
-    expect(inside).toBeGreaterThanOrEqual(
-      Math.max(widest, narrowestPx - 2 * borderPx) - roundingPx,
-    );
-    for (const entry of entries) {
-      const laid = boxOf(entry);
-      expect(laid.width, entry.textContent).toBeCloseTo(inside, 0);
-      expect(laid.height, entry.textContent).toBeCloseTo(unwrappedSizeOf(entry).height, 0);
-    }
-    // The panel stands clear of the screen's edges; its tab lies on the Menu button, at the banner's
-    // top, where the button is.
-    expectClearOfTheEdges(boxOf(panel), window.innerWidth, window.innerHeight);
-  });
-
   it("opens the rail's Account menu beside the rail, its foot no lower than the screen's edge allows (D722 §10)", async () => {
     await page.viewport(1280, 800);
     mounted = await mount(
@@ -194,44 +143,6 @@ describe("a pop-up's width, laid out by a real browser", () => {
     for (const row of rows) {
       expect(boxOf(row).height, row.textContent).toBeCloseTo(unwrappedSizeOf(row).height, 0);
     }
-  });
-
-  // The owner, 2026-11-03: "the part that says 'admin on Firefox on Mac' is fine to wrap, since it's
-  // just informative content. It's the stuff underneath that I don't want wrapping."
-  it("wraps who is signed in where to the width its choices set, never widening the menu for it", async () => {
-    onTelevisionNow(vi);
-    await page.viewport(599, 800);
-    mounted = await mount(
-      withServices(
-        <AppShell
-          isAdmin={false}
-          canHostWatchTogether={false}
-          currentScreen="browse"
-          onSignOut={() => undefined}
-          signedInAs={{
-            name: "owner",
-            deviceName: "Firefox on the Mac in the study at the top of the stairs",
-          }}
-        >
-          <p>screen</p>
-        </AppShell>,
-      ),
-    );
-    await userEvent.click(page.getByRole("button", { name: "Menu" }));
-    const choices = [...popUp().querySelectorAll<HTMLElement>(".list-box__option")];
-    const widest = Math.max(...choices.map((choice) => unwrappedSizeOf(choice).width));
-    // Its choices set its width, or its least, 16rem (D538), whichever is wider.
-    const inside = Math.max(widest, narrowestPx - 2 * borderPx);
-    for (const choice of choices) {
-      expect(boxOf(choice).width, choice.textContent).toBeCloseTo(inside, 0);
-    }
-    const who = popUp().querySelector<HTMLElement>(".app-shell__who");
-    if (who === null) {
-      throw new Error("no line says who is signed in");
-    }
-    const oneLine = unwrappedSizeOf(who).height;
-    expect(boxOf(who).width).toBeCloseTo(inside, 0);
-    expect(boxOf(who).height).toBeGreaterThan(oneLine * 1.5);
   });
 
   // The owner, 2026-11-03: it "shouldn't widen unnecessarily for an extremely long item (that could

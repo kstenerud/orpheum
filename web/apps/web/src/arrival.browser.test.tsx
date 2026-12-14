@@ -112,15 +112,9 @@ function announced(): string {
   return region?.getAttribute("aria-live") === "polite" ? region.textContent : "";
 }
 
-/**
- * Whether the navigation's Home has focus, where it starts as the app opens: the rail's, or the
- * banner's mark on a television, which keeps its banner (D722).
- */
+/** Whether the navigation's Home has focus, where it starts as the app opens: the rail's. */
 function isOnHomeMark(): boolean {
-  return (
-    document.activeElement?.matches('header .app-shell__home, .navigation__rail a[href="/"]') ===
-    true
-  );
+  return document.activeElement?.matches('.navigation__rail a[href="/"]') === true;
 }
 
 /** Waits until what has focus is inside what selector names. */
@@ -486,17 +480,27 @@ describe("focus a script gives before any key or controller has pressed", () => 
     await expect.poll(() => walking?.services.navigation.route().screen).toBe("home");
   });
 
-  it("is the top bar's Home mark at the app's opening, ringed on a television, Down from it reaching the page", async () => {
+  // A television's rail opens its panel as focus reaches it (D722 §11), so the app opens there with
+  // focus on the page and the panel closed; Left from the page's edge is the way to the panel.
+  it("is the page's own arrival at the app's opening on a television, ringed, the panel closed until Left from the page's edge opens it", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(fireTvSilk);
     await page.viewport(960, 480);
     await asAtFirstLoad();
     walking = await mountApp(walkServices(watchingOne, "/"));
     await expect.poll(() => isDrawn(".continue-watching .poster-card__link")).toBe(true);
-    await expect.poll(isOnHomeMark, { message: focused() }).toBe(true);
+    await expect
+      .poll(() => isFocusOnFirst(".continue-watching .poster-card__link"), { message: focused() })
+      .toBe(true);
     expect(drawsRing(document.activeElement)).toBe(true);
-    await userEvent.keyboard("{ArrowDown}");
-    await expect.poll(() => isFocusIn("main"), { message: focused() }).toBe(true);
+    const onPage = document.activeElement;
+    expect(isDrawn(".navigation__panel")).toBe(false);
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect.poll(() => isFocusIn(".navigation__panel"), { message: focused() }).toBe(true);
+    expect(document.activeElement?.getAttribute("href")).toBe("/");
     expect(drawsRing(document.activeElement)).toBe(true);
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(() => document.activeElement === onPage, { message: focused() }).toBe(true);
+    expect(isDrawn(".navigation__panel")).toBe(false);
   });
 
   it("leaves no ring on the picture of the film a pointer opened from it", async () => {

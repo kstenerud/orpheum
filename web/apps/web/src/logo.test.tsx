@@ -8,13 +8,12 @@
 
 import "./i18n.ts";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import wordmarkFile from "./assets/orpheum-logo.svg?raw";
 import { AppShell } from "./app-shell.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";
 import { mount } from "./test-dom.tsx";
-import { onTelevision } from "./test-television.ts";
 import { withServices } from "./test-services.tsx";
 
 /** The width and height an SVG file's viewBox gives it. */
@@ -68,21 +67,5 @@ describe("the shell's wordmark, drawn its shape before its file arrives", () => 
     } finally {
       mounted.unmount();
     }
-  });
-
-  describe("in a phone's window, which keeps the banner (D722 §1)", () => {
-    onTelevision({ vi, beforeEach, afterEach });
-
-    it("gives the banner's wordmark its viewBox's size", async () => {
-      const mounted = await mount(shell);
-      try {
-        const image = mounted.container.querySelector<HTMLImageElement>(
-          "img.app-shell__logo--wordmark",
-        );
-        expect(sizeOf(image)).toEqual(viewBoxSize(wordmarkFile));
-      } finally {
-        mounted.unmount();
-      }
-    });
   });
 });

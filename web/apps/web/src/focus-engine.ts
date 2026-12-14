@@ -713,11 +713,32 @@ function inNextRow(
 }
 
 /**
+ * The attribute on what stands down one side of the screen, its value the side: a television's rail
+ * of navigation at the "left" (navigation-television.tsx, D722 §11). An arrow towards that side which
+ * finds nothing that way anywhere in the region goes to it, whatever line the arrow left: Left from
+ * the first poster of a row reaches the rail though none of its icons is level with the row, where
+ * a row's control otherwise keeps to its line (nearestInDirection).
+ */
+export const sideAttribute = "data-focus-side";
+
+/** The first control of what stands at the side direction points to in root, from outside it. */
+function atTheSide(from: Element, direction: Direction, root: Element): HTMLElement | undefined {
+  for (const side of root.querySelectorAll(`[${sideAttribute}="${direction}"]`)) {
+    const first = side.contains(from) ? undefined : firstFocusTargetIn(side);
+    if (first !== undefined) {
+      return first;
+    }
+  }
+  return undefined;
+}
+
+/**
  * The element an arrow in direction moves focus to from from, by engine, within root: the nearest
  * that way inside from's container, else inside the container around that, then the page's content,
  * out to root; undefined where none lies that way in root. from itself where a container it searched
  * empty is still growing that way (growsAttribute): focus stays. Down from a page's top line, and
- * Down or Up from a row of posters, lands in the next row first (inNextRow).
+ * Down or Up from a row of posters, lands in the next row first (inNextRow). Where nothing lies that way
+ * in root, what stands at that side of the screen takes the arrow (sideAttribute).
  */
 export function nextInContainers(
   from: HTMLElement,
@@ -732,8 +753,11 @@ export function nextInContainers(
   let searched: Element | undefined;
   for (;;) {
     const next = engine.next(from, direction, { region: scope, searched });
-    if (next !== undefined || scope === root) {
+    if (next !== undefined) {
       return next;
+    }
+    if (scope === root) {
+      return atTheSide(from, direction, root);
     }
     if (scope.getAttribute(growsAttribute) === direction) {
       return from;

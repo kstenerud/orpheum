@@ -1,0 +1,144 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * A television's navigation (navigation-television.tsx, D722 §11): the rail and its panel
+ * (navigation-rail.css) as shares of the screen's width, since a television's panel is one picture
+ * scaled and its CSS pixels vary by set (D692). Of a screen 1920 wide the handoff drew the rail 128
+ * with items of 64, the panel 512 with rows at least 64 tall, and a margin of 48 at the left and 5%
+ * of the height above and below, clear of what a set's edge may cut off.
+ */
+
+.app-shell--television {
+  --navigation-rail-width: 6.667vw;
+  --navigation-panel-width: 26.667vw;
+  --navigation-television-margin: 2.5vw;
+  --navigation-television-item: 3.333vw;
+
+  /* The content stands clear of the rail, as beside a desktop's (app-shell.css). */
+  padding-inline-start: var(--navigation-rail-width);
+}
+
+.navigation--television .navigation__rail {
+  gap: 0.417vw;
+  padding: 5vh
+    calc(
+      var(--navigation-rail-width) - var(--navigation-television-margin) -
+        var(--navigation-television-item)
+    )
+    5vh var(--navigation-television-margin);
+}
+
+.navigation--television .navigation__area {
+  gap: 0.417vw;
+  min-height: calc(2 * var(--navigation-television-item) + 0.417vw);
+}
+
+/* An item is its icon alone: the panel names the places as soon as focus is on the rail. */
+.navigation--television .navigation__item {
+  width: var(--navigation-television-item);
+  min-height: var(--navigation-television-item);
+  padding: 0;
+}
+
+.navigation--television .navigation__item > svg {
+  width: 1.667vw;
+  height: 1.667vw;
+}
+
+.navigation--television .navigation__panel,
+.navigation--television .libraries-list {
+  padding-block-end: 5vh;
+}
+
+/* The panel stands over the rail, so its rows start at the rail's own margin. */
+.navigation--television .navigation__panel {
+  padding-inline-start: var(--navigation-television-margin);
+}
+
+/* As tall as the signs over its end (.navigation__panel-signs), so the first row starts under them. */
+.navigation--television .navigation__panel-head {
+  box-sizing: content-box;
+  min-height: 3.5rem;
+  padding-block-start: 5vh;
+}
+
+.navigation--television .libraries-list {
+  padding-block-start: 5vh;
+}
+
+/* The wordmark a share of the width as the panel is (26 of 1920), so the signs at the head's end
+   stand clear of it on a 960-pixel page as on a set's own. */
+.navigation--television .navigation__wordmark {
+  height: 1.354vw;
+}
+
+.navigation--television .navigation__row {
+  min-height: var(--navigation-television-item);
+}
+
+/* The Cast and Watch Together signs over the open panel's head, at its end (navigation-parts.tsx's
+   PanelSigns). The box lets a press through to the head under it; the signs take their own. */
+.navigation__panel-signs {
+  position: fixed;
+  z-index: var(--layer-overlay);
+  inset: 5vh auto auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  width: var(--navigation-panel-width);
+  height: 3.5rem;
+  padding-inline-end: calc(var(--space-2) * 1.25);
+  pointer-events: none;
+}
+
+.navigation__panel-signs[hidden] {
+  display: none;
+}
+
+.navigation__panel-signs .status-tray {
+  pointer-events: auto;
+}
+
+/* What is open over the content is a box for hearing its keys alone, and lays nothing out. */
+.navigation__open {
+  display: contents;
+}
+
+/* For an admin while an update waits: Update, marked new, and under it where they administer. */
+.navigation__notes {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 calc(var(--space-2) * 1.25);
+  list-style: none;
+}
+
+.navigation__update {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--navigation-television-item);
+}
+
+.navigation__new {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
+
+/* Where they administer, said quietly: the shell's note without its box (app-shell.css). */
+.navigation__notes > .app-shell__note {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
+}

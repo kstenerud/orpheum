@@ -1,0 +1,284 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * A television's navigation laid out by a real browser (navigation-television.css, D722 §11): the
+ * rail and its panel as shares of the screen's width, on a Fire TV's 960-pixel page as on a set's
+ * 1920, clear of the edges a set may cut off, every row of the open panel on the screen, and the
+ * dimmed page taking a press itself.
+ */
+
+import "./tokens.css";
+import "./base.css";
+import "./i18n.ts";
+
+import type { JSX } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+
+import { AppShell, type AppShellProps } from "./app-shell.tsx";
+import { ShellReadContext, type ShellBody } from "./shell-read.ts";
+import { mount, type Mounted } from "./test-dom.tsx";
+import { testServices, withServices } from "./test-services.tsx";
+import { onTelevision } from "./test-television.ts";
+
+onTelevision({ vi, beforeEach, afterEach });
+
+/** Three libraries the person reaches, the first two of them favorites. */
+const libraries = [
+  { id: 1, name: "Films", kind: "film" },
+  { id: 2, name: "Series", kind: "series" },
+  { id: 3, name: "Documentaries", kind: "film" },
+];
+
+/** The server of these tests: it lists reached each time the shell asks, and answers nothing else. */
+function answering(reached: readonly unknown[]): (request: Request) => Promise<Response> {
+  return (request) =>
+    new URL(request.url).pathname.endsWith("/libraries")
+      ? Promise.resolve(Response.json({ libraries: reached }))
+      : Promise.reject(new TypeError("Failed to fetch: a test has no network"));
+}
+
+let pagePresses = 0;
+
+/** A television's shell at Home over reached, a button at the top left of its page. */
+function shell(
+  props: Partial<AppShellProps> = {},
+  reached: readonly unknown[] = libraries,
+  read: "waiting" | "read" = "read",
+): JSX.Element {
+  return withServices(
+    <ShellReadContext
+      value={
+        read === "read"
+          ? { state: "read", shell: { libraries: reached } as unknown as ShellBody }
+          : { state: "waiting" }
+      }
+    >
+      <AppShell
+        isAdmin={false}
+        canHostWatchTogether={true}
+        currentScreen="home"
+        onSignOut={() => undefined}
+        signedInAs={{ name: "partner", deviceName: undefined }}
+        realm="lakehouse"
+        libraryOrder={{ libraryIds: [2, 1, 3], favoriteCount: 2 }}
+        {...props}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            pagePresses += 1;
+          }}
+        >
+          On the page
+        </button>
+      </AppShell>
+    </ShellReadContext>,
+    testServices("token", "/", answering(reached)),
+  );
+}
+
+let mounted: Mounted | undefined;
+
+beforeEach(() => {
+  pagePresses = 0;
+});
+
+afterEach(async () => {
+  mounted?.unmount();
+  mounted = undefined;
+  await page.viewport(1280, 720);
+});
+
+/** Where the one element selector names is drawn; it fails the test when there is none. */
+function boxOf(selector: string | Element | null | undefined): DOMRect {
+  const element = typeof selector === "string" ? document.querySelector(selector) : selector;
+  if (element === null || element === undefined) {
+    throw new Error(
+      `nothing is drawn for ${typeof selector === "string" ? selector : "the element asked for"}`,
+    );
+  }
+  return element.getBoundingClientRect();
+}
+
+/** The rail's items, top to bottom. */
+function railItems(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>(".navigation__rail .navigation__item")];
+}
+
+/** The open panel's rows, top to bottom. */
+function panelRows(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>(".navigation__panel .navigation__row")];
+}
+
+/** Whether the panel is drawn. */
+function isPanelOpen(): boolean {
+  return document.querySelector<HTMLElement>(".navigation__panel")?.hidden === false;
+}
+
+/** Opens the panel as a remote does: by focus reaching the rail. */
+async function openPanel(): Promise<void> {
+  railItems()[0]?.focus();
+  await expect.poll(isPanelOpen).toBe(true);
+}
+
+describe("a television's navigation, laid out by a real browser (D722 §11)", () => {
+  it.each([
+    { name: "a Fire TV's page", width: 960, height: 480 },
+    { name: "a set's own 1920", width: 1920, height: 1080 },
+  ])(
+    "draws the rail and its open panel as shares of the width on $name, clear of the screen's edges, every row on the screen",
+    async ({ width, height }) => {
+      await page.viewport(width, height);
+      mounted = await mount(shell());
+      await expect.poll(() => railItems().length).toBe(5);
+      // Of a screen 1920 wide: the rail 128, its items 64 square 48 from the left.
+      const share = width / 1920;
+      const rail = boxOf(".navigation__rail");
+      expect(rail.left).toBe(0);
+      expect(rail.width).toBeCloseTo(128 * share, 0);
+      for (const item of railItems()) {
+        const box = boxOf(item);
+        expect(box.left, item.title).toBeCloseTo(48 * share, 0);
+        expect(box.width, item.title).toBeCloseTo(64 * share, 0);
+        expect(box.height, item.title).toBeCloseTo(64 * share, 0);
+        // A twentieth of the height above and below is a set's to cut off.
+        expect(box.top, item.title).toBeGreaterThanOrEqual(height * 0.05 - 0.5);
+        expect(box.bottom, item.title).toBeLessThanOrEqual(height * 0.95 + 0.5);
+      }
+      const tops = railItems().map((item) => boxOf(item));
+      for (const [index, box] of tops.slice(1).entries()) {
+        expect(box.top).toBeGreaterThanOrEqual((tops[index]?.bottom ?? 0) - 0.5);
+      }
+      // The page stands beside the rail, not under it.
+      expect(boxOf("main").left).toBeGreaterThanOrEqual(rail.right - 0.5);
+
+      await openPanel();
+      const panel = boxOf(".navigation__panel");
+      expect(panel.left).toBe(0);
+      expect(panel.width).toBeCloseTo(512 * share, 0);
+      const rows = panelRows();
+      expect(rows.map((row) => row.textContent)).toEqual([
+        "Home",
+        "Series",
+        "Films",
+        "Libraries",
+        "This device",
+        "Account",
+      ]);
+      // On the place the person is at, with nothing of the panel scrolled away.
+      expect(document.activeElement).toBe(rows[0]);
+      expect(document.querySelector(".navigation__panel")?.scrollTop).toBe(0);
+      const head = boxOf(".navigation__panel-head");
+      expect(boxOf(".navigation__brand").top).toBeGreaterThanOrEqual(height * 0.05 - 0.5);
+      let floor = head.bottom;
+      for (const row of rows) {
+        const box = boxOf(row);
+        expect(box.left, row.textContent).toBeCloseTo(48 * share, 0);
+        expect(box.right, row.textContent).toBeLessThanOrEqual(panel.right);
+        expect(box.height, row.textContent).toBeGreaterThanOrEqual(64 * share - 0.5);
+        expect(box.top, row.textContent).toBeGreaterThanOrEqual(floor - 0.5);
+        expect(box.bottom, row.textContent).toBeLessThanOrEqual(height * 0.95 + 0.5);
+        floor = box.bottom;
+      }
+      // The signs stand at the head's end, inside the panel and clear of the wordmark.
+      const signs = boxOf(".navigation__panel-signs .status-tray");
+      expect(signs.width).toBeGreaterThan(0);
+      expect(signs.right).toBeLessThanOrEqual(panel.right);
+      expect(signs.left).toBeGreaterThanOrEqual(boxOf(".navigation__wordmark").right);
+      expect(signs.bottom).toBeLessThanOrEqual(boxOf(rows[0]).top + 0.5);
+    },
+  );
+
+  // The owner, 2026-11-13: "It shouldn't be necessary to render the admin things separately." While
+  // the first read is waited on, the navigation keeps its room and shows none of its places (D476 §3).
+  it("keeps the rail's room while the first read is waited on, drawing none of its places", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(shell());
+    await expect.poll(() => railItems().length).toBe(5);
+    const drawnWidth = boxOf(".navigation__rail").width;
+    const pageLeft = boxOf("main").left;
+    mounted.unmount();
+    mounted = await mount(shell({}, libraries, "waiting"));
+    const home = railItems()[0];
+    expect(home === undefined ? "" : getComputedStyle(home).visibility).toBe("hidden");
+    expect(boxOf(".navigation__rail").width).toBeCloseTo(drawnWidth, 0);
+    expect(boxOf("main").left).toBeCloseTo(pageLeft, 0);
+  });
+
+  // The owner, 2026-10-28: "The icons on the right highlight on mouse-over while the ones on the
+  // left do not." Libraries, a button by role where the person has two (button-by-role.tsx), is
+  // drawn the size of the link it is with one, its ground raised under a pointer as a link's is.
+  it("draws Libraries' button as any place's icon, and raises the ground behind every item a pointer is over", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(shell({ libraryOrder: undefined }, [libraries[0]]));
+    const link = (): Element | null =>
+      document.querySelector(
+        '.navigation__rail a.navigation__item[aria-haspopup], .navigation__rail a.navigation__item[href="/browse?library=1"]:last-of-type',
+      );
+    await expect.poll(link).not.toBeNull();
+    const linked = boxOf(link());
+    mounted.unmount();
+    mounted = await mount(shell());
+    const button = (): Element | null =>
+      document.querySelector('.navigation__rail [role="button"].navigation__item');
+    await expect.poll(button).not.toBeNull();
+    expect(boxOf(button()).width).toBeCloseTo(linked.width, 0);
+    expect(boxOf(button()).height).toBeCloseTo(linked.height, 0);
+    // Not Home, the place the person is at, whose ground is raised at rest.
+    const items = railItems().slice(1);
+    expect(items).toHaveLength(4);
+    let raised: string | undefined;
+    for (const item of items) {
+      expect(getComputedStyle(item).backgroundColor, item.title).toBe("rgba(0, 0, 0, 0)");
+      await userEvent.hover(item);
+      await expect
+        .poll(() => getComputedStyle(item).backgroundColor, { message: item.title })
+        .not.toBe("rgba(0, 0, 0, 0)");
+      raised ??= getComputedStyle(item).backgroundColor;
+      await expect
+        .poll(() => getComputedStyle(item).backgroundColor, { message: item.title })
+        .toBe(raised);
+      await userEvent.unhover(item);
+    }
+    // A pointer over an item opens nothing: the panel is focus's to open.
+    expect(isPanelOpen()).toBe(false);
+  });
+
+  // D364 §12: a sign whose function is off is white and still; only one that is on breathes.
+  it("keeps a status sign whose function is off still at the open panel's head, its icon unanimated", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(shell());
+    await expect.poll(() => railItems().length).toBe(5);
+    await openPanel();
+    const offs = document.querySelectorAll(
+      ".navigation__panel-signs .status-tray .icon-button:not(.icon-button--running) svg",
+    );
+    expect(offs.length).toBeGreaterThan(0);
+    for (const icon of offs) {
+      expect(getComputedStyle(icon).animationName).toBe("none");
+    }
+  });
+
+  // The owner, 2026-10-28, of the menu the panel replaces: it "should be modal".
+  it("takes a press on the dimmed page itself, closing the panel and pressing nothing under it", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(shell());
+    await expect.poll(() => railItems().length).toBe(5);
+    await openPanel();
+    const far = { x: 900, y: 400 };
+    const backdrop = document.querySelector(".navigation__backdrop");
+    expect(document.elementFromPoint(far.x, far.y)).toBe(backdrop);
+    // The page's button is beside the rail, under the panel: a press there reaches the panel alone.
+    const under = boxOf(
+      [...document.querySelectorAll("main button")].find(
+        (each) => each.textContent === "On the page",
+      ),
+    );
+    const over = document.elementFromPoint(under.left + 2, under.top + 2);
+    expect(over?.closest(".navigation__panel, .navigation__backdrop")).not.toBeNull();
+    await userEvent.click(document.body, { position: far });
+    await expect.poll(isPanelOpen).toBe(false);
+    expect(pagePresses).toBe(0);
+  });
+});

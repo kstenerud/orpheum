@@ -4,13 +4,14 @@
 import "./i18n.ts";
 
 import { reportFailure } from "@orpheum/sdk";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { deviceFacts } from "./device-facts.ts";
 import { playbackNow } from "./reported-playback.ts";
 import {
   bodyField,
+  buttonNamed,
   buttonWithText,
   click,
   enter,
@@ -22,7 +23,6 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { onTelevision } from "./test-television.ts";
 
 let mounted: Mounted | undefined;
 
@@ -61,18 +61,23 @@ function dialogOf(on: Mounted): HTMLElement | null {
   return on.container.querySelector<HTMLElement>('dialog[aria-label="Report a problem"]');
 }
 
-/** Opens the menu, chooses Report a problem, and writes words in its dialog. */
+/** The row named name of the open Account menu. */
+function accountRow(container: HTMLElement, name: string): HTMLElement | undefined {
+  return [...container.querySelectorAll<HTMLElement>('dialog [role="menuitem"]')].find(
+    (row) => row.textContent === name,
+  );
+}
+
+/** Opens the rail's Account menu, chooses Report a problem, and writes words in its dialog. */
 async function reportFromTheMenu(on: Mounted, words: string): Promise<HTMLElement | null> {
-  await click(on.container.querySelector(".app-shell__menu-button"));
-  await click(buttonWithText(on.container, "Report a problem"));
+  await click(buttonNamed(on.container, "Account"));
+  await click(accountRow(on.container, "Report a problem"));
   const dialog = dialogOf(on);
   await enter(dialog?.querySelector("textarea"), words);
   return dialog;
 }
 
 describe("Report a problem (D524 §2)", () => {
-  // The banner is a phone's and a television's: a wider window has the navigation's rail (D722 §1).
-  onTelevision({ vi, beforeEach, afterEach });
   it("sends the person's words from the menu with the page and the device's facts, and says it went", async () => {
     const heard: Heard[] = [];
     const on = await shell({ "POST /problem-reports": [201, { id: 7 }] }, heard);
@@ -160,13 +165,13 @@ describe("Report a problem (D524 §2)", () => {
 
   it("is not offered to a page with no one signed in, whom the server refuses", async () => {
     const on = await shell({}, []);
-    await click(on.container.querySelector(".app-shell__menu-button"));
-    expect(buttonWithText(on.container, "Report a problem")).toBeDefined();
+    await click(buttonNamed(on.container, "Account"));
+    expect(accountRow(on.container, "Report a problem")).toBeDefined();
     on.unmount();
     mounted = undefined;
     const signedOut = await shell({}, [], false);
-    await click(signedOut.container.querySelector(".app-shell__menu-button"));
-    expect(buttonWithText(signedOut.container, "Report a problem")).toBeUndefined();
+    await click(buttonNamed(signedOut.container, "Account"));
+    expect(accountRow(signedOut.container, "Report a problem")).toBeUndefined();
   });
 });
 

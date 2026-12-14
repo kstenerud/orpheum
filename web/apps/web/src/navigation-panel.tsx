@@ -85,7 +85,7 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
 }
 
 /** The wordmark at the panel's head, the household signed in to under it. */
-function PanelWordmark(props: { readonly realm: string | undefined }): JSX.Element {
+export function PanelWordmark(props: { readonly realm: string | undefined }): JSX.Element {
   return (
     <div className="navigation__brand">
       <img className="navigation__wordmark" {...wordmark} alt={productName} />
@@ -156,7 +156,7 @@ function PanelPlaces(props: {
 }
 
 /** A place of the panel: its icon, then its name, marked where the person is at it. */
-function PanelRow(props: {
+export function PanelRow(props: {
   readonly to: Route;
   readonly icon: JSX.Element;
   readonly name: string;

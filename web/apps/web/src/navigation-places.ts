@@ -19,9 +19,10 @@ export type NavigationForm = "rail" | "tabs" | "television";
  * The shell's class under each form that stands beside or under the screen (app-shell.css), each
  * written whole so that what reads the stylesheets against the code finds it (e2e/shell.spec.ts).
  */
-export const shellClassOf: Readonly<Record<"rail" | "tabs", string>> = {
+export const shellClassOf: Readonly<Record<NavigationForm, string>> = {
   rail: "app-shell app-shell--rail",
   tabs: "app-shell app-shell--tabs",
+  television: "app-shell app-shell--television",
 };
 
 /**
@@ -163,12 +164,14 @@ export interface AccountAudience {
   readonly showsDeveloperPages: boolean;
   /** Whether the person signed in through a household they can leave for another (D308 §8). */
   readonly canSwitchHousehold: boolean;
+  /** Whether anyone is signed in: the server refuses a problem's report from no one (D524 §2). */
+  readonly isSignedIn: boolean;
 }
 
 /**
  * The account's rows, in order. A television's are This device and Account (the handoff's panel).
- * Elsewhere (D722 §10): Account, This device, About, Report a problem, Switch household where the
- * person can, and Sign out; the UI gallery stands after About for a developer who does not
+ * Elsewhere (D722 §10): Account, This device, About, Report a problem for someone signed in, Switch
+ * household where the person can, and Sign out; the UI gallery stands after About for a developer who does not
  * administer, an admin finding it at the foot of Manage (D722 §9).
  */
 export function accountRows(
@@ -182,7 +185,9 @@ export function accountRows(
   if (audience.showsDeveloperPages && !audience.isAdmin) {
     rows.push("uiGallery");
   }
-  rows.push("reportProblem");
+  if (audience.isSignedIn) {
+    rows.push("reportProblem");
+  }
   if (audience.canSwitchHousehold) {
     rows.push("switchHousehold");
   }

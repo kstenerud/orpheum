@@ -5,7 +5,7 @@ import "./i18n.ts";
 
 import { act, use, type JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { localNetworkNoteDismissedKey } from "./local-network-note.tsx";
@@ -14,20 +14,29 @@ import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { buttonNamed, buttonWithText, click, fire, mount, settleUntil } from "./test-dom.tsx";
 import { fakePlace, testServices, withServices } from "./test-services.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
-import { onTelevision } from "./test-television.ts";
 
 const ignore = (): void => undefined;
 
 /**
- * What a shell draws with its menu open, whose places are drawn only while it is (drop-down.tsx):
- * the whole page, the open list among it.
+ * What a shell draws with its rail's Manage open, whose places are drawn only while it is
+ * (drop-down.tsx): the whole page, the open list among it. A shell with no Manage is drawn as it is.
  */
-async function drawnWithMenuOpen(shell: JSX.Element): Promise<string> {
+async function drawnWithManageOpen(shell: JSX.Element): Promise<string> {
   const mounted = await mount(withServices(shell));
-  await click(mounted.container.querySelector(".app-shell__menu-button"));
+  const manage = buttonNamed(mounted.container, "Manage");
+  if (manage !== undefined) {
+    await click(manage);
+  }
   const markup = mounted.container.innerHTML;
   mounted.unmount();
   return markup;
+}
+
+/** The row named name of the open Account menu. */
+function accountRow(container: HTMLElement, name: string): HTMLElement | undefined {
+  return [...container.querySelectorAll<HTMLElement>('dialog [role="menuitem"]')].find(
+    (row) => row.textContent === name,
+  );
 }
 
 /** Draws what a screen is told of starting Watch Together, as the sign over the film reads it. */
@@ -36,7 +45,6 @@ function CanStartProbe(): JSX.Element {
 }
 
 describe("AppShell", () => {
-  onTelevision({ vi, beforeEach, afterEach });
   it("tells its screen whether the person may start Watch Together, as its tray offers it (D440 §6)", () => {
     for (const canHostWatchTogether of [true, false]) {
       const markup = renderToStaticMarkup(
@@ -56,43 +64,9 @@ describe("AppShell", () => {
     }
   });
 
-  it("renders a banner with the product name and the menu, and one main landmark", async () => {
-    const shell = (
-      <AppShell
-        isAdmin={false}
-        canHostWatchTogether={true}
-        currentScreen="browse"
-        onSignOut={ignore}
-        signedInAs={{ name: "partner", deviceName: "Firefox on Mac" }}
-      >
-        <p>screen</p>
-      </AppShell>
-    );
-    const markup = renderToStaticMarkup(withServices(shell));
-    const open = await drawnWithMenuOpen(shell);
-    expect(markup.match(/<main/gu)).toHaveLength(1);
-    expect(markup).toMatch(
-      /<header class="app-shell__banner" data-focus-container="" data-focus-covers-top=""><nav class="app-shell__nav" aria-label="Main"><div class="app-shell__places"><p class="app-shell__title" data-focus-start="opening"><a href="\/" class="app-shell__home"><img class="app-shell__logo app-shell__logo--wordmark" src="[^"]*orpheum-logo\.svg" width="5491.8" height="897.4" alt="Orpheum"\/><img class="app-shell__logo app-shell__logo--mark" src="\/favicon\.svg" alt="Orpheum"\/><\/a><\/p>/u,
-    );
-    // A place for watching is its icon, named for a screen reader and a pointer's hover (2026-10-28):
-    // the libraries', the one left since Films and Series went (D722).
-    expect(markup).toContain(
-      '<li aria-current="page"><a href="/browse" class="app-shell__place-icon" aria-label="Libraries" title="Libraries"><svg',
-    );
-    expect(markup).not.toMatch(/aria-label="(Films|Series)"/u);
-    // No Watch Together or Cast in the top bar: their signs in the status tray (D364 §12).
-    expect(markup).not.toContain('<a href="/watch-together">Watch Together</a>');
-    // Each an icon button in an icon tray, as a listing's tools are (the owner, 2026-10-30).
-    expect(markup).toContain('<div class="icon-button" aria-label="Watch Together"');
-    expect(markup).toContain('<div class="icon-button" aria-label="Cast to a device"');
-    expect(open).not.toContain("/libraries");
-    expect(open).not.toContain("/jobs");
-    expect(open).toContain("partner on Firefox on Mac");
-  });
-
   it("tells an admin away from home where they administer, under Manage, in place of its places (D297 §6)", async () => {
     const shell = async (administersFromHomeAt: string | undefined): Promise<string> =>
-      await drawnWithMenuOpen(
+      await drawnWithManageOpen(
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
@@ -115,49 +89,7 @@ describe("AppShell", () => {
     expect(await shell(undefined)).not.toContain("You administer this server");
   });
 
-  it("shows the realm its person signed in to in the banner, and none where there is none (D297 §5)", () => {
-    const shell = (realm: string | undefined): string =>
-      renderToStaticMarkup(
-        withServices(
-          <AppShell
-            isAdmin={false}
-            canHostWatchTogether={false}
-            currentScreen="browse"
-            onSignOut={ignore}
-            signedInAs={{ name: "karl", deviceName: undefined }}
-            realm={realm}
-          >
-            <p>screen</p>
-          </AppShell>,
-        ),
-      );
-    expect(shell("karlnas.live")).toContain(
-      '<span class="app-shell__realm" title="Signed in to the household karlnas.live">karlnas.live</span>',
-    );
-    expect(shell(undefined)).not.toContain("app-shell__realm");
-  });
-
-  it("marks home by its logo, underlined there, with no Home entry of its own (the owner, 2026-10-25)", () => {
-    const shellAt = (currentScreen: "home" | "browse"): string =>
-      renderToStaticMarkup(
-        withServices(
-          <AppShell
-            isAdmin={false}
-            canHostWatchTogether={true}
-            currentScreen={currentScreen}
-            onSignOut={ignore}
-            signedInAs={{ name: "partner", deviceName: "Firefox on Mac" }}
-          >
-            <p>screen</p>
-          </AppShell>,
-        ),
-      );
-    expect(shellAt("home")).toContain('<a href="/" class="app-shell__home" aria-current="page">');
-    expect(shellAt("browse")).toContain('<a href="/" class="app-shell__home">');
-    expect(shellAt("home")).not.toMatch(/>Home</u);
-  });
-
-  it("takes a person home when the logo is clicked", async () => {
+  it("takes a person home at the rail's Home", async () => {
     const services = testServices(undefined, "/about");
     const mounted = await mount(
       withServices(
@@ -173,7 +105,7 @@ describe("AppShell", () => {
         services,
       ),
     );
-    await click(mounted.container.querySelector(".app-shell__home"));
+    await click(mounted.container.querySelector('.navigation__rail a[href="/"]'));
     expect(services.navigation.route()).toEqual({ screen: "home" });
     mounted.unmount();
   });
@@ -183,7 +115,7 @@ describe("AppShell", () => {
   it("links an admin to their account at the discovery, last under Manage, where the shell's read says one is", async () => {
     const drawn = async (isAdmin: boolean, adminAccountAt: string): Promise<Document> => {
       const shell = { adminAccountAt } as unknown as ShellBody;
-      const markup = await drawnWithMenuOpen(
+      const markup = await drawnWithManageOpen(
         <ShellReadContext value={{ state: "read", shell }}>
           <AppShell
             isAdmin={isAdmin}
@@ -220,7 +152,7 @@ describe("AppShell", () => {
   });
 
   it("shows the admin's destinations to an admin", async () => {
-    const markup = await drawnWithMenuOpen(
+    const markup = await drawnWithManageOpen(
       <AppShell
         isAdmin={true}
         canHostWatchTogether={true}
@@ -256,43 +188,6 @@ describe("AppShell", () => {
     expect(markup).toContain('href="/browse"');
   });
 
-  it("keeps the places for watching in view, and the admin's, under Manage, and the person's in one menu at the end", async () => {
-    const shell = (
-      <AppShell
-        isAdmin={true}
-        canHostWatchTogether={true}
-        currentScreen="jobs"
-        onSignOut={ignore}
-        signedInAs={{ name: "karl", deviceName: undefined }}
-      >
-        <p>screen</p>
-      </AppShell>
-    );
-    const markup = renderToStaticMarkup(withServices(shell));
-    const watching = /<ul class="app-shell__watching">(.*?)<\/ul>/u.exec(markup)?.[1] ?? "";
-    // The libraries' place, and no Films or Series, which D722 took away.
-    expect(watching).toContain('href="/browse"');
-    expect(watching).not.toMatch(/href="\/(films|series)/u);
-    expect(watching).not.toContain('href="/watch-together"');
-    expect(watching).not.toContain('href="/jobs"');
-    // One menu, behind its icon, marked as where one is (the owner, 2026-10-11).
-    expect(markup.match(/class="app-shell__menu-button"/gu)).toHaveLength(1);
-    // The status tray sits just before it, the two together at the banner's end at every width.
-    expect(markup).toMatch(
-      /<div class="app-shell__end"><section class="status-tray icon-tray".*?<\/section><div class="app-shell__menu/u,
-    );
-    // The chooser's drop-down, its button the menu's icon alone, with no chevron (the owner,
-    // 2026-10-28: "the only real difference being that there's no extra visual indicator that it's
-    // a dropdown").
-    expect(markup).toMatch(
-      /<div class="app-shell__menu app-shell__menu--current"><div class="app-shell__menu-button" aria-haspopup="dialog" aria-expanded="false" aria-label="Menu" title="Menu" role="button" tabindex="0"><svg[^>]*class="icon app-shell__menu-icon"[^]*?<\/svg><\/div><\/div>/u,
-    );
-    expect(markup).not.toContain("route-chooser__chevron");
-    expect(await drawnWithMenuOpen(shell)).toMatch(
-      /<ul class="list-box"><li class="list-box__note"><div class="app-shell__who">karl<\/div><\/li><li class="app-shell__section">Manage<\/li>.*href="\/jobs".*class="app-shell__divider".*href="\/this-device".*href="\/account".*href="\/about".*Sign out/u,
-    );
-  });
-
   it("lists Network under Manage, after System and before Update (D528 §1, D538 §11)", async () => {
     const shell = (
       <AppShell
@@ -305,7 +200,7 @@ describe("AppShell", () => {
         <p>screen</p>
       </AppShell>
     );
-    const menu = await drawnWithMenuOpen(shell);
+    const menu = await drawnWithManageOpen(shell);
     expect(menu).toMatch(
       /href="\/system"[^]*?href="\/network"[^>]*>[^]*?Network[^]*?href="\/update"/u,
     );
@@ -315,7 +210,7 @@ describe("AppShell", () => {
     const drawnAt = (
       currentScreen: "library" | "new-library" | "files" | "users",
     ): Promise<string> =>
-      drawnWithMenuOpen(
+      drawnWithManageOpen(
         <AppShell
           isAdmin={true}
           canHostWatchTogether={true}
@@ -331,18 +226,17 @@ describe("AppShell", () => {
       expect(markup).toMatch(
         /<a href="\/libraries" class="list-box__option" aria-current="page">/u,
       );
-      expect(markup).toContain('class="app-shell__menu app-shell__menu--current"');
     }
     expect(await drawnAt("users")).not.toMatch(
       /<a href="\/libraries" class="list-box__option" aria-current="page">/u,
     );
   });
 
-  it("offers the pages for development under their own heading only when asked to (the owner, 2026-10-17)", async () => {
+  it("offers an admin the pages for development at the foot of Manage only when asked to (the owner, 2026-10-17; D722 §9)", async () => {
     const markupWith = async (showsDeveloperPages: boolean): Promise<string> =>
-      await drawnWithMenuOpen(
+      await drawnWithManageOpen(
         <AppShell
-          isAdmin={false}
+          isAdmin={true}
           canHostWatchTogether={false}
           currentScreen="browse"
           onSignOut={ignore}
@@ -353,9 +247,8 @@ describe("AppShell", () => {
         </AppShell>,
       );
     expect(await markupWith(true)).toMatch(
-      /<li class="app-shell__section">Development<\/li><li class="list-box__entry"><a href="\/ui-gallery"[^>]*>UI gallery<\/a><\/li><li class="app-shell__divider".*href="\/this-device"/u,
+      /href="\/update"[^]*<a href="\/ui-gallery"[^>]*>UI gallery<\/a>/u,
     );
-    expect(await markupWith(false)).not.toContain("Development");
     expect(await markupWith(false)).not.toContain('href="/ui-gallery"');
   });
 
@@ -380,8 +273,8 @@ describe("AppShell", () => {
         switched += 1;
       }),
     );
-    await click(shown.container.querySelector(".app-shell__menu-button"));
-    await click(buttonWithText(shown.container, "Switch household"));
+    await click(buttonNamed(shown.container, "Account"));
+    await click(accountRow(shown.container, "Switch household"));
     shown.unmount();
     expect(switched).toBe(1);
   });
@@ -406,8 +299,8 @@ describe("AppShell", () => {
     );
     const asked = (): HTMLElement | null =>
       shown.container.querySelector<HTMLElement>('dialog[aria-label="Sign out of this device?"]');
-    await click(shown.container.querySelector(".app-shell__menu-button"));
-    await click(buttonWithText(shown.container, "Sign out"));
+    await click(buttonNamed(shown.container, "Account"));
+    await click(accountRow(shown.container, "Sign out"));
     expect(signedOut).toBe(0);
     const question = asked();
     expect(question?.tagName).toBe("DIALOG");
@@ -415,29 +308,11 @@ describe("AppShell", () => {
     await click(buttonWithText(question ?? shown.container, "Cancel"));
     expect(asked()).toBeNull();
     expect(signedOut).toBe(0);
-    await click(shown.container.querySelector(".app-shell__menu-button"));
-    await click(buttonWithText(shown.container, "Sign out"));
+    await click(buttonNamed(shown.container, "Account"));
+    await click(accountRow(shown.container, "Sign out"));
     await click(buttonWithText(asked() ?? shown.container, "Sign out"));
     shown.unmount();
     expect(signedOut).toBe(1);
-  });
-
-  it("offers no Manage to someone who is not an admin", async () => {
-    const markup = await drawnWithMenuOpen(
-      <AppShell
-        isAdmin={false}
-        canHostWatchTogether={false}
-        currentScreen="browse"
-        onSignOut={ignore}
-        signedInAs={undefined}
-      >
-        <p>screen</p>
-      </AppShell>,
-    );
-    expect(markup).not.toContain("Manage");
-    expect(markup).not.toContain("app-shell__divider");
-    expect(markup).toContain('aria-label="Menu" title="Menu"');
-    expect(markup).toContain('role="button" tabindex="0">Sign out</div>');
   });
 
   it("closes a menu when one of its places is chosen, on a press outside it, and on Escape, drawing no Close", async () => {
@@ -456,7 +331,7 @@ describe("AppShell", () => {
         services,
       ),
     );
-    const button = mounted.container.querySelector(".app-shell__menu-button");
+    const button = buttonNamed(mounted.container, "Manage");
     const list = (): HTMLDialogElement | null => mounted.container.querySelector("dialog");
     await click(button);
     expect(button?.getAttribute("aria-expanded")).toBe("true");
@@ -484,7 +359,7 @@ describe("AppShell", () => {
     const mounted = await mount(
       withServices(
         <AppShell
-          isAdmin={false}
+          isAdmin={true}
           canHostWatchTogether={true}
           currentScreen="about"
           onSignOut={ignore}
@@ -495,7 +370,7 @@ describe("AppShell", () => {
         services,
       ),
     );
-    const button = mounted.container.querySelector<HTMLElement>(".app-shell__menu-button");
+    const button = buttonNamed(mounted.container, "Manage");
     act(() => {
       button?.focus();
     });
@@ -531,7 +406,7 @@ describe("AppShell", () => {
     const mounted = await mount(
       withServices(
         <AppShell
-          isAdmin={false}
+          isAdmin={true}
           canHostWatchTogether={true}
           currentScreen="about"
           onSignOut={ignore}
@@ -542,7 +417,7 @@ describe("AppShell", () => {
         { ...testServices("token"), navigation },
       ),
     );
-    await click(mounted.container.querySelector(".app-shell__menu-button"));
+    await click(buttonNamed(mounted.container, "Manage"));
     expect(mounted.container.querySelector("dialog")).not.toBeNull();
     await act(async () => {
       place.history.back();
@@ -575,7 +450,7 @@ describe("AppShell", () => {
         </AppShell>,
       ),
     );
-    const button = mounted.container.querySelector<HTMLElement>(".app-shell__menu-button");
+    const button = buttonNamed(mounted.container, "Manage");
     for (const key of ["ArrowLeft", "ArrowRight"]) {
       act(() => {
         button?.focus();

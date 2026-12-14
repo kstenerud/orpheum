@@ -65,6 +65,12 @@ export interface Navigation {
    * the discovery's account page that links the server (D527 §2.1).
    */
   readonly leave: (url: string) => void;
+  /**
+   * Leaves this app for what the browser showed before it: one step back past every entry of this
+   * app's, once no held entry is in the history. Nothing where the app's first entry is the tab's
+   * first, there being nothing to step to: a television's "Leave Orpheum?" (D722 §11).
+   */
+  readonly leaveApp: () => void;
   readonly subscribe: (listener: () => void) => () => void;
   /**
    * Tells listener just before go leaves the current entry, while what the page shows is still
@@ -238,12 +244,20 @@ export function createNavigation(
         place.location.assign(url);
       });
     },
+    leaveApp: () => {
+      held.whenNoneLaid(() => {
+        place.history.go(-(depthOf(place.history.state) + 1));
+      });
+    },
     onPersonsStep: held.onPersonsStep,
   };
 }
 
 /** What navigates among the pages' own entries: Navigation but for what the held entries do. */
-type PageNavigation = Omit<Navigation, "holdBack" | "whenNoneHeld" | "onPersonsStep" | "leave">;
+type PageNavigation = Omit<
+  Navigation,
+  "holdBack" | "whenNoneHeld" | "onPersonsStep" | "leave" | "leaveApp"
+>;
 
 /**
  * An address a page had before it moved (router.ts's moves: /remote-access, D538 §11; /films and

@@ -3845,6 +3845,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
      Report whether focus moves to the Films icon (not off the page).
   6. On Films, press OK on a poster to open its film, then Back. Report whether Films shows with
      that poster focused, and whether opening a film from the list felt any slower than before.
+  Superseded by VQ497 (D722 §11): a television has no banner, and Back in a top-level page opens
+  the navigation's panel.
 - [ ] **VQ376** — Film 200 plays through on the Fire TV without the stalls it had (D532; the owner,
   2026-11-21). Only the Fire TV's buffer limit makes it step between the film's own picture and
   720p, which no test's browser does. On staging, with "feat(playback): a player says ahead of time
@@ -5912,3 +5914,31 @@ item, and the owner is given only the steps that table says the lead cannot do (
      whether anything is cut off or overlaps.
   8. Turn it upright again. Report whether the bar is back and the page is where it was.
   (`web/apps/web/src/navigation-tabs.tsx`, `web/apps/web/src/navigation-tabs.css`)
+- [ ] **VQ497** — A television's rail and panel by the remote (D722 §11), on the Fire TV in Silk:
+  Silk's Back is a step of the history, which no test's browser sends as Silk does, and only the
+  stick shows what leaving the app does. The lead walks it on its own stick (.150) by adb's keys,
+  a screenshot after each, on staging once the build with the television's rail is there, signed
+  in as someone who reaches four libraries or more:
+  1. Open Home. Report whether a rail of icons stands at the left with no names and no banner
+     above, focus on the page and not on the rail, and nothing cut off at the screen's edges.
+  2. Press Left until focus leaves the page. Report whether the panel opens with the places
+     named, focus on Home's row, the page dimmed, and how many presses it took from the first
+     poster.
+  3. Press Right. Report whether the panel closes and focus is back on the poster it left.
+  4. Press Back. Report whether the panel opens and the page stays Home. Press Back again. Report
+     whether "Leave Orpheum?" is asked with Cancel focused. Press OK on Cancel, then Right. Report
+     whether the page is as it was.
+  5. Press Back twice and choose Leave. Report what Silk shows: the page before the app, an empty
+     tab, or the app still.
+  6. Open a library from the panel, press Down onto a poster in its third row or lower, then
+     Left to the rail. Report whether the panel opens on that library's row. Choose Libraries,
+     then press Back. Report whether the list closes to the panel and no question is asked.
+  7. On Home, on a library's page and on This device, press Up from the topmost control. Report
+     where focus goes on each.
+  8. Open a film from a library and press Back. Report whether the library shows again with that
+     poster focused, with no panel opened.
+  9. With a trace recording, open and close the panel five times, and open three top-level pages
+     one after another. Report the longest frame while the panel opens, and whether a page's
+     arrival takes longer than on the build before it.
+  (`web/apps/web/src/navigation-television.tsx`, `web/apps/web/src/navigation-television-input.ts`,
+  `web/apps/web/src/focus-engine.ts`)

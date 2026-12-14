@@ -334,6 +334,43 @@ every control is. 9 to 21: as recommended.
   - at 360 px a person who is no admin sees no favorite on the rail, where the handoff's mockup
     shows one: the Cast sign stands where it would, until slice 9;
   - the panel's head (its Menu button and the house's name) stays as the panel scrolls.
+- **Slice 8 is built** (2026-12-14): on main, not released. A television has a rail of icons at
+  the left in the banner's place (Home, the favorites, Libraries, Account), 6.667% of the width,
+  with a panel of 26.667% that opens over the page as focus reaches the rail and names each
+  place; the page under it is dimmed and inert. Left from a page's edge reaches the rail; Right,
+  a choice of a place or a press on the dimmed page closes the panel, focus back where it was.
+  Back in a top-level page opens the panel on the place the person is at; Back with the panel
+  open asks "Leave Orpheum?", Cancel focused; Back in the list of libraries goes to the panel.
+  Silk's Back, a step of the history, is answered the same by an entry held for it. The side
+  margin is 2.5% of the width (D722 §11, amending D692). VQ497 walks it on the Fire TV in Silk,
+  and takes VQ375's place.
+  **Built where the handoff is silent, or to stand until a later slice, for the owner to change at
+  a look:**
+  - confirming "Leave Orpheum?" steps back past every entry of the app, which is all a page can
+    do; what Silk shows then is VQ497's to report;
+  - Up from the top of a page with nothing above it may reach the rail, where Up finds nothing
+    else; on Home it goes to the gear;
+  - the Cast and Watch Together signs and an admin's warning stand over the open panel's head, and
+    nowhere while it is closed, until slice 9's bar takes them;
+  - a television's panel has This device and Account and no Manage, Sign out, Report a problem or
+    About; Account's page keeps what it had;
+  - the panel's text is at the app's television sizes, not the mockup's; its wordmark alone is a
+    share of the width;
+  - an admin with an update waiting is told so in the panel, with the address they administer
+    at, and has no Update page to go to;
+  - an entry of the history is held on every top-level page for Silk's Back; what it costs each
+    arrival is timed in VQ497;
+  - holding Select to move a row of the list of libraries is not built: ⋯ and Move stand, as on a
+    desktop;
+  - the app opens on a television with focus on the page's own arrival and the panel closed, not
+    on the rail's Home, since focus on the rail opens the panel;
+  - a poster's caption is 17.15% of its width from eight a row on, where it was 16%: the same 18 px
+    at seven a row beside the rail;
+  - Left with nothing more to the left of focus goes to the rail by a mark of what stands at a
+    side of the screen, new in the focus engine: a poster row keeps Left to its own line, and no
+    icon of the rail is level with it. A desktop's rail is not marked so; say if it should be;
+  - the UI gallery's sample of the tray keeps four classes named for the banner, and
+    `--banner-height` stays at 0, until slices 9 and 12.
 - **Agreed by the owner, in slice 1:** a title page's genre link goes to the library the person
   came through, else the title's first; Up with no trail goes to the Libraries page; a library of a
   kind with no icon of its own shows the general Libraries icon.

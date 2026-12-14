@@ -413,3 +413,38 @@ describe("the person's own steps through the history", () => {
     expect(steps).toBe(1);
   });
 });
+
+describe("leaving the app (D722 §11)", () => {
+  /** A place whose tab showed another site's page before this app's first entry. */
+  const openedFromElsewhere = (): ReturnType<typeof fakePlace> => {
+    const place = fakePlace("/elsewhere");
+    place.history.pushState(null, "", "/");
+    return place;
+  };
+
+  it("steps back past every entry of the app's, to what the browser showed before", () => {
+    const place = openedFromElsewhere();
+    const navigation = createNavigation(place, false);
+    navigation.go({ screen: "browse", library: 1 });
+    navigation.go({ screen: "title", itemId: 12 });
+    navigation.leaveApp();
+    expect(place.location.pathname).toBe("/elsewhere");
+  });
+
+  it("lets go of what is open over the page first, whose entry is none of the app's pages", () => {
+    const place = openedFromElsewhere();
+    const navigation = createNavigation(place, false);
+    navigation.go({ screen: "browse", library: 1 });
+    navigation.holdBack(() => undefined);
+    navigation.leaveApp();
+    expect(place.location.pathname).toBe("/elsewhere");
+  });
+
+  it("stays where the app's first entry is the tab's first", () => {
+    const place = fakePlace("/");
+    const navigation = createNavigation(place, false);
+    navigation.go({ screen: "browse", library: 1 });
+    navigation.leaveApp();
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
+  });
+});

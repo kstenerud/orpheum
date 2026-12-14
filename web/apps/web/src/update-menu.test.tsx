@@ -4,13 +4,20 @@
 import "./i18n.ts";
 
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
-import { click, mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
+import {
+  buttonNamed,
+  click,
+  mount,
+  servedBy,
+  settleUntil,
+  type Heard,
+  type Mounted,
+} from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { updateReadEveryMs, type Update } from "./update-read.ts";
-import { onTelevision } from "./test-television.ts";
 
 let mounted: Mounted | undefined;
 
@@ -73,9 +80,9 @@ function updateEntry(shown: Mounted): string | undefined {
   return shown.container.querySelector('.list-box a[href="/update"]')?.textContent;
 }
 
-/** Opens the shell's menu, which draws its places only while it is open (drop-down.tsx). */
+/** Opens the rail's Manage, which draws its places only while it is open (drop-down.tsx). */
 async function openMenu(shown: Mounted): Promise<void> {
-  await click(shown.container.querySelector(".app-shell__menu-button"));
+  await click(buttonNamed(shown.container, "Manage"));
 }
 
 /** Runs the shell's timers on by ms, as its ten-minute read waits. */
@@ -93,8 +100,6 @@ const updateReads = (heard: readonly Heard[]): number =>
 // shell reads the update state again when the page is shown again and every ten minutes, so the mark
 // comes without a page change.
 describe("the menu's Update", () => {
-  // The banner is a phone's and a television's: a wider window has the navigation's rail (D722 §1).
-  onTelevision({ vi, beforeEach, afterEach });
   it("is always there for an admin, marked once a read finds an update, read again when the page is shown", async () => {
     const heard: Heard[] = [];
     mounted = await mountShell([latest, newer], heard);

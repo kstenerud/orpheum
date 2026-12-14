@@ -46,7 +46,7 @@ const televisionCaption = {
   "--poster-caption-least": "0.6875rem",
   "--poster-caption-own": "1.125rem",
   "--poster-caption-most": "1.5rem",
-  "--poster-caption-share": "0.16",
+  "--poster-caption-share": "0.1715",
 };
 
 /** How many posters the grid's first row has. */
@@ -88,10 +88,11 @@ describe("the text under a poster (tokens.css; the owner, 2026-12-13)", () => {
     const probe = document.createElement("p");
     probe.style.fontSize = "var(--font-size-poster-caption)";
     document.body.append(probe);
-    expect(captionAt(113, probe)).toBe(18);
-    expect(captionAt(97, probe)).toBeCloseTo(15.52, 1);
-    expect(captionAt(67, probe)).toBe(11);
-    expect(captionAt(207, probe)).toBeCloseTo(20.7, 1);
+    // A poster's widths at seven, eight, eleven and four a row of a 960-pixel page (magnification.ts).
+    expect(captionAt(105, probe)).toBe(18);
+    expect(captionAt(90, probe)).toBeCloseTo(15.44, 1);
+    expect(captionAt(62, probe)).toBe(11);
+    expect(captionAt(193, probe)).toBeCloseTo(19.3, 1);
     expect(captionAt(300, probe)).toBe(24);
   });
 });
@@ -113,9 +114,14 @@ describe("a device's posters a row, drawn (the owner, 2026-12-13)", () => {
     applyMagnificationHere();
     walking = await mountApp(walkServices(filmsOnly));
     await expect.poll(() => isDrawn(".poster-grid .poster-card__link")).toBe(true);
-    const banner = (): number =>
-      document.querySelector(".app-shell__banner")?.getBoundingClientRect().height ?? 0;
-    const before = { root: sizeOf("html"), rail: sizeOf(".alphabet-rail"), banner: banner() };
+    const navigation = (): number =>
+      document.querySelector(".navigation__rail")?.getBoundingClientRect().width ?? 0;
+    const before = {
+      root: sizeOf("html"),
+      rail: sizeOf(".alphabet-rail"),
+      navigation: navigation(),
+    };
+    expect(before.navigation).toBeGreaterThan(0);
     expect(postersAcross()).toBe(7);
     expect(sizeOf(".poster-card__name")).toBe(18);
     chooseMagnification(11);
@@ -126,7 +132,7 @@ describe("a device's posters a row, drawn (the owner, 2026-12-13)", () => {
     expect(sizeOf(".poster-card__name")).toBeGreaterThan(18);
     expect(sizeOf("html")).toBe(before.root);
     expect(sizeOf(".alphabet-rail")).toBe(before.rail);
-    expect(banner()).toBe(before.banner);
+    expect(navigation()).toBe(before.navigation);
   });
 
   it("fits a phone's own three posters a row, down to 360 pixels wide (the owner, 2026-10-27)", async () => {

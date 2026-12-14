@@ -442,15 +442,23 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // place the person is at in view, its head staying as it scrolls, and the rail scrolling where a
 // window is too short for it (navigation-behaviour.ts and navigation-rail.css; D722 §1), meant: a
 // hook of a few lines and a few rules, which took the heaviest page, System, over a whole kB.
+// And 2026-12-14 a sixth time, the entry 297 to 298 kB, every other page 363 to 364 kB and the page
+// that plays 694 to 695 kB: a television's navigation, the rail and panel answering the remote and
+// the question before leaving (navigation-television.tsx, navigation-television-input.ts and its
+// styles; D722 §11), meant: a form of the shell's navigation as a phone's tabs are, with the
+// banner's own code gone in the same change, and it pulls in no dependency. The entry then 298 to
+// 299 kB and the page that plays 695 to 696 kB: the focus engine's mark of what stands at a side
+// of the screen (focus-engine.ts's atTheSide), by which Left reaches that rail, a few lines that
+// took each over a whole kB.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 297,
+  "apps/web/src/client-main.tsx": 299,
   /** Every other page that plays nothing. */
-  other: 363,
+  other: 364,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 694,
+  playing: 696,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

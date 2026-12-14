@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The realm sign-in, its banner and the loader's household list as a real browser lays them out
+ * The realm sign-in, the household at the head of the navigation and the loader's household list as a real browser lays them out
  * (vitest's browser mode): the browser tier's realm test checked these after a whole sign-in
  * through a discovery, where a stylesheet alone decides them (the owner, 2026-10-18).
  */
@@ -11,7 +11,7 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { AppShell } from "./app-shell.tsx";
@@ -20,7 +20,6 @@ import { HouseholdList } from "./loader-at-loader-origin.tsx";
 import { RealmSignIn } from "./realm-sign-in.tsx";
 import { mount } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { onTelevisionNow } from "./test-television.ts";
 
 const ignore = (): void => undefined;
 
@@ -76,9 +75,7 @@ describe("the realm's pages, laid out by a real browser", () => {
     }
   });
 
-  it("keeps the realm in the banner on one line, however narrow the banner (D297 §5)", async () => {
-    // A television's page, where the navigation is still the banner (D722 §1).
-    const television = onTelevisionNow(vi);
+  it("keeps the realm at the head of the navigation's panel on one line, cut short where it is too long (D297 §5)", async () => {
     const mounted = await mount(
       withServices(
         <AppShell
@@ -93,10 +90,10 @@ describe("the realm's pages, laid out by a real browser", () => {
         </AppShell>,
       ),
     );
-    const realm = mounted.container.querySelector(".app-shell__realm");
+    const realm = mounted.container.querySelector(".navigation__panel .navigation__realm");
+    expect(realm?.textContent).toBe("karlnas");
     expect(realm === null ? "" : getComputedStyle(realm).whiteSpace).toBe("nowrap");
     mounted.unmount();
-    television.mockRestore();
   });
 
   it("lists each household with a small Forget at its row's end, level with its name (the owner, 2026-10-17)", async () => {

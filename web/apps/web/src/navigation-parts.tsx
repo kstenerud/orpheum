@@ -18,6 +18,8 @@ import {
   type NavigationPlace,
 } from "./navigation-places.ts";
 import { useRoute } from "./services.ts";
+import { StatusTray } from "./status-tray.tsx";
+import { useTrayDialog } from "./tray-dialog.ts";
 
 /*
  * What the navigation's rail (navigation-rail.tsx), a phone's tabs (navigation-tabs.tsx) and the
@@ -65,6 +67,29 @@ export function MenuButton({
       <MenuIcon />
       <span className="navigation__name">{t("nav.menu")}</span>
     </ButtonByRole>
+  );
+}
+
+/**
+ * The Cast and Watch Together signs, and an admin's warning, at the head of a panel that opens over
+ * the content with no rail's foot to keep them, a phone's drawer and a television's panel, until
+ * the bar for what plays elsewhere takes them (D722 §7). They stand over the panel, not in it: a
+ * sign's dialog is drawn beside the sign, and a press in the panel closes it, which would take the
+ * dialog with it. Hidden with the panel, but for a dialog of theirs open then
+ * (old-address-leaving.ts opens Watch Together's from a page). className is where the form's
+ * stylesheet stands them.
+ */
+export function PanelSigns(props: {
+  readonly className: string;
+  readonly isPanelOpen: boolean;
+  readonly isAdmin: boolean;
+  readonly canHostWatchTogether: boolean;
+}): JSX.Element {
+  const hasDialogOpen = useTrayDialog() !== undefined;
+  return (
+    <div className={props.className} hidden={!props.isPanelOpen && !hasDialogOpen}>
+      <StatusTray isAdmin={props.isAdmin} canHostWatchTogether={props.canHostWatchTogether} />
+    </div>
   );
 }
 
@@ -146,6 +171,7 @@ export function useNavigationDrawn(
     isAdmin: hasManage,
     showsDeveloperPages: props.showsDeveloperPages,
     canSwitchHousehold: props.onSwitchHousehold !== undefined,
+    isSignedIn: props.signedInAs !== undefined,
   });
   const drawn = {
     places,

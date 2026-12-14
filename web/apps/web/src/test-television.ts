@@ -9,19 +9,15 @@ import type { afterEach, beforeEach, vi } from "vitest";
 const televisionAgent =
   "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.36 WebAppManager";
 
-/**
- * Makes the test that calls it run on a television from here on, until the answer's mockRestore:
- * for a file one test of which is the banner's.
- */
-export function onTelevisionNow(mock: typeof vi): { mockRestore: () => void } {
+/** Makes the test that calls it run on a television from here on, until the answer's mockRestore. */
+function onTelevisionNow(mock: typeof vi): { mockRestore: () => void } {
   return mock.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(televisionAgent);
 }
 
 /**
  * Makes each test of the file it is called in run on a television (input-mode.ts's isOnTelevision
- * answered yes), where the shell still draws its banner (D722 §1): the tests of the banner, until
- * a television's rail takes its place. The test file passes vitest's own, which no file but a
- * test's may import.
+ * answered yes), where the shell draws a television's navigation (D722 §11). The test file passes
+ * vitest's own, which no file but a test's may import.
  */
 export function onTelevision(vitest: {
   readonly vi: typeof vi;

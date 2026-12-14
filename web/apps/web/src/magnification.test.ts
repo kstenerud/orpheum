@@ -153,12 +153,12 @@ describe("a device's posters a row (the owner, 2026-12-13)", () => {
     expect(rootPosterWidth()).toBe("117px");
   });
 
-  it("draws a television's posters by its page's width, less a margin of a share of it", () => {
+  it("draws a television's posters by its page's width, less a margin and the navigation's rail, each a share of it", () => {
     device({ screen: [1920, 1080], isTelevision: true, pageWidth: 960 });
     applyMagnificationHere();
-    expect(rootPosterWidth()).toBe("113px");
-    expect([posterWidth(8, "television", 16), posterWidth(11, "television", 16)]).toEqual([97, 67]);
-    expect(posterWidth(4, "television", 16)).toBe(207);
+    expect(rootPosterWidth()).toBe("105px");
+    expect([posterWidth(8, "television", 16), posterWidth(11, "television", 16)]).toEqual([90, 62]);
+    expect(posterWidth(4, "television", 16)).toBe(193);
   });
 
   it("draws the posters again as the window is resized", () => {
@@ -174,13 +174,13 @@ describe("a device's posters a row (the owner, 2026-12-13)", () => {
     const root = document.createElement("div");
     device({ screen: [1920, 1080], isTelevision: true, pageWidth: 960 });
     applyMagnificationHere(root);
-    expect(root.style.getPropertyValue("--space-page")).toBe("3vw");
-    expect(televisionPageMargin).toBe("3vw");
+    expect(root.style.getPropertyValue("--space-page")).toBe("2.5vw");
+    expect(televisionPageMargin).toBe("2.5vw");
     expect(captionProperties.map((name) => root.style.getPropertyValue(name))).toEqual([
       "0.6875rem",
       "1.125rem",
       "1.5rem",
-      "0.16",
+      "0.1715",
     ]);
     vi.restoreAllMocks();
     device({ screen: [1920, 1080] });

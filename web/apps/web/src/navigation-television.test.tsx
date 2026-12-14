@@ -1,0 +1,311 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * A television's navigation (navigation-television.tsx, D722 §11): the rail of icons, the panel that
+ * opens as focus reaches it, and what the remote's Right and Back do, a key's Back and Silk's, which
+ * is a step of the history.
+ */
+
+import "./i18n.ts";
+
+import { act, type JSX } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AppShell, type AppShellProps } from "./app-shell.tsx";
+import { createNavigation } from "./navigation.ts";
+import type { Services } from "./services.ts";
+import { ShellReadContext, type ShellBody } from "./shell-read.ts";
+import {
+  buttonNamed,
+  buttonWithText,
+  click,
+  fire,
+  mount,
+  servedBy,
+  settleUntil,
+  type Mounted,
+} from "./test-dom.tsx";
+import { fakePlace, testServices, withServices, type FakePlace } from "./test-services.tsx";
+import { onTelevision } from "./test-television.ts";
+
+onTelevision({ vi, beforeEach, afterEach });
+
+let mounted: Mounted | undefined;
+
+afterEach(() => {
+  mounted?.unmount();
+  mounted = undefined;
+});
+
+const ignore = (): void => undefined;
+
+/** Three libraries the person reaches, the first two of them favorites. */
+const libraries = [
+  { id: 1, name: "Films", kind: "film" },
+  { id: 2, name: "Series", kind: "series" },
+  { id: 3, name: "Documentaries", kind: "film" },
+];
+
+/** A television's shell for services, its first read answered, a button on its page. */
+function shellFor(services: Services, props: Partial<AppShellProps> = {}): JSX.Element {
+  return withServices(
+    <ShellReadContext value={{ state: "read", shell: { libraries } as unknown as ShellBody }}>
+      <AppShell
+        isAdmin={false}
+        canHostWatchTogether={false}
+        currentScreen="browse"
+        onSignOut={ignore}
+        signedInAs={{ name: "partner", deviceName: undefined }}
+        realm="lakehouse"
+        libraryOrder={{ libraryIds: [2, 1, 3], favoriteCount: 2 }}
+        {...props}
+      >
+        <button type="button">On the page</button>
+      </AppShell>
+    </ShellReadContext>,
+    services,
+  );
+}
+
+/** A television's shell at path, with the place its history is kept in. */
+async function shownAt(
+  path: string,
+  props: Partial<AppShellProps> = {},
+): Promise<{ readonly shown: Mounted; readonly place: FakePlace; readonly services: Services }> {
+  const place = fakePlace(path);
+  const services = { ...testServices("token", path), navigation: createNavigation(place, true) };
+  mounted = await mount(shellFor(services, props));
+  return { shown: mounted, place, services };
+}
+
+/** The open panel, or undefined while it is closed. */
+function openPanel(shown: Mounted): HTMLElement | undefined {
+  const panel = shown.container.querySelector<HTMLElement>(".navigation__panel");
+  return panel?.hidden === false ? panel : undefined;
+}
+
+/** The open list of libraries, or undefined while it is closed. */
+function openList(shown: Mounted): HTMLElement | undefined {
+  const list = shown.container.querySelector<HTMLElement>(".libraries-list");
+  return list?.hidden === false ? list : undefined;
+}
+
+/** The button on the page, with focus put on it as a person arriving has. */
+function focusThePage(shown: Mounted): HTMLElement {
+  const button = buttonWithText(shown.container, "On the page");
+  if (button === undefined) {
+    throw new Error("the page has no button");
+  }
+  act(() => {
+    button.focus();
+  });
+  return button;
+}
+
+/** Moves focus to the rail's item named name, as Left from the page's edge does. */
+function focusRailItem(shown: Mounted, name: string): void {
+  const item = [
+    ...shown.container.querySelectorAll<HTMLElement>(".navigation__rail .navigation__item"),
+  ].find((each) => (each.getAttribute("aria-label") ?? each.getAttribute("title")) === name);
+  if (item === undefined) {
+    throw new Error(`the rail has no ${name}`);
+  }
+  act(() => {
+    item.focus();
+  });
+}
+
+/**
+ * Presses and lets go a key of the remote where focus is: by its name, or by its keyCode alone as a
+ * set sends. The letting go matters: a Back still down acts once, however long it is held.
+ */
+async function press(key: string, keyCode = 0): Promise<void> {
+  const init = { key, keyCode, bubbles: true, cancelable: true };
+  await fire(document.activeElement, new KeyboardEvent("keydown", init));
+  await fire(document.activeElement, new KeyboardEvent("keyup", init));
+}
+
+/** The question asked now, or undefined where none is. */
+function question(): string | undefined {
+  return document.querySelector("dialog[open] h2")?.textContent;
+}
+
+describe("a television's rail (D722 §11)", () => {
+  it("stands in place of the banner: Home, the favorites, Libraries and Account, each an icon named, and no Menu or Manage", async () => {
+    const { shown } = await shownAt("/browse?library=1", { isAdmin: true });
+    expect(shown.container.querySelector("header")).toBeNull();
+    expect(shown.container.querySelector("nav.navigation--television")).not.toBeNull();
+    const items = shown.container.querySelectorAll(".navigation__rail .navigation__item");
+    expect(
+      Array.from(items, (item) => item.getAttribute("aria-label") ?? item.getAttribute("title")),
+    ).toEqual(["Home", "Series", "Films", "Libraries", "Account"]);
+    expect(Array.from(items, (item) => item.textContent)).toEqual(["", "", "", "", ""]);
+    expect(buttonNamed(shown.container, "Open menu")).toBeUndefined();
+    expect(buttonNamed(shown.container, "Manage")).toBeUndefined();
+  });
+});
+
+describe("a television's panel (D722 §11)", () => {
+  it("opens as focus reaches the rail, on the place the person is at, the page behind it inert", async () => {
+    const { shown } = await shownAt("/browse?library=1");
+    focusThePage(shown);
+    expect(openPanel(shown)).toBeUndefined();
+    focusRailItem(shown, "Home");
+    const panel = openPanel(shown);
+    expect(panel?.textContent).toContain("lakehouse");
+    expect(document.activeElement?.getAttribute("href")).toBe("/browse?library=1");
+    expect(shown.container.querySelector("main")?.hasAttribute("inert")).toBe(true);
+  });
+
+  it("names the places and the person's own, and offers no Manage, Sign out or report", async () => {
+    const { shown } = await shownAt("/", { isAdmin: true, onSwitchHousehold: ignore });
+    focusRailItem(shown, "Home");
+    const panel = openPanel(shown);
+    expect(Array.from(panel?.querySelectorAll("a") ?? [], (a) => a.getAttribute("href"))).toEqual([
+      "/",
+      "/browse?library=2",
+      "/browse?library=1",
+      "/this-device",
+      "/account",
+    ]);
+    expect(buttonWithText(shown.container, "Libraries")).toBeDefined();
+    expect(panel?.textContent).not.toMatch(/Manage|Sign out|Report a problem|About/u);
+    expect(document.activeElement?.getAttribute("href")).toBe("/");
+  });
+
+  it("closes at Right, focus back on what had it", async () => {
+    const { shown } = await shownAt("/browse?library=1");
+    const onPage = focusThePage(shown);
+    focusRailItem(shown, "Home");
+    expect(openPanel(shown)).toBeDefined();
+    await press("ArrowRight");
+    expect(openPanel(shown)).toBeUndefined();
+    expect(document.activeElement).toBe(onPage);
+    expect(shown.container.querySelector("main")?.hasAttribute("inert")).toBe(false);
+  });
+
+  it("closes at a choice of a place, which it goes to", async () => {
+    const { shown, services } = await shownAt("/browse?library=1");
+    focusRailItem(shown, "Home");
+    await click(openPanel(shown)?.querySelector('a[href="/browse?library=2"]'));
+    expect(openPanel(shown)).toBeUndefined();
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 2 });
+  });
+
+  it("opens the list of libraries at its Libraries, which Back closes to the panel again", async () => {
+    const { shown } = await shownAt("/browse?library=3");
+    focusRailItem(shown, "Home");
+    const librariesRow = buttonWithText(shown.container, "Libraries");
+    // In a library the rail does not show, the person is at Libraries.
+    expect(document.activeElement).toBe(librariesRow);
+    await click(librariesRow);
+    expect(openList(shown)).toBeDefined();
+    expect(openPanel(shown)).toBeUndefined();
+    // webOS's Back, a keyCode with no name.
+    await press("Unidentified", 461);
+    expect(openList(shown)).toBeUndefined();
+    expect(openPanel(shown)).toBeDefined();
+    expect(question()).toBeUndefined();
+  });
+});
+
+describe("Back on a television (D722 §11)", () => {
+  it("opens the panel in a top-level page, and asks before leaving with the panel open", async () => {
+    const { shown, services } = await shownAt("/");
+    const leaveApp = vi.spyOn(services.navigation, "leaveApp").mockImplementation(ignore);
+    const onPage = focusThePage(shown);
+    await press("GoBack");
+    expect(openPanel(shown)).toBeDefined();
+    expect(document.activeElement?.getAttribute("href")).toBe("/");
+    await press("GoBack");
+    expect(question()).toBe("Leave Orpheum?");
+    // Cancel has focus, and keeps the person in the app, the panel still open.
+    expect(document.activeElement?.textContent).toBe("Cancel");
+    await click(document.activeElement);
+    expect(question()).toBeUndefined();
+    expect(openPanel(shown)).toBeDefined();
+    expect(leaveApp).not.toHaveBeenCalled();
+    await press("ArrowRight");
+    expect(document.activeElement).toBe(onPage);
+  });
+
+  it("leaves the app once the person confirms", async () => {
+    const { shown, services } = await shownAt("/");
+    const leaveApp = vi.spyOn(services.navigation, "leaveApp").mockImplementation(ignore);
+    focusThePage(shown);
+    await press("GoBack");
+    await press("GoBack");
+    await click(buttonWithText(document.body, "Leave"));
+    expect(leaveApp).toHaveBeenCalledTimes(1);
+  });
+
+  it("is the page's own on a page under the top level, where it opens nothing", async () => {
+    const { shown, services } = await shownAt("/browse?library=1");
+    act(() => {
+      services.navigation.go({ screen: "about" });
+    });
+    focusThePage(shown);
+    await press("GoBack");
+    expect(openPanel(shown)).toBeUndefined();
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
+  });
+
+  // Silk sends no key for Back: it steps the history (idiosyncrasies.md), so an entry is held for it.
+  it("answers Silk's Back, a step of the history, the same: the panel, then the question, the page kept", async () => {
+    const { shown, place, services } = await shownAt("/");
+    focusThePage(shown);
+    act(() => {
+      place.history.back();
+    });
+    expect(openPanel(shown)).toBeDefined();
+    expect(services.navigation.route()).toEqual({ screen: "home" });
+    act(() => {
+      place.history.back();
+    });
+    expect(question()).toBe("Leave Orpheum?");
+    expect(services.navigation.route()).toEqual({ screen: "home" });
+  });
+});
+
+describe("a television's note of an update (D722 §11)", () => {
+  const newer = {
+    version: "v0.3.3",
+    latest: "v0.3.4",
+    command: "sh",
+    checkedAt: 1_793_000_360_000,
+  };
+  const attention = {
+    rootCount: 0,
+    diskCount: 0,
+    waitingRootCount: 0,
+    unreadCount: 0,
+    matchCount: 0,
+    seriesReadWronglyCount: 0,
+    filmsWithoutSoundCount: 0,
+    unknownFailureAlertCount: 0,
+  };
+
+  it("tells an admin in the panel that an update waits and where they administer, with no page of it to go to", async () => {
+    const services = servedBy({
+      "GET /libraries": [200, { libraries }],
+      "GET /needs-attention": [200, attention],
+      "GET /system/update": [200, newer],
+    });
+    mounted = await mount(
+      shellFor(services, { isAdmin: true, administersFromHomeAt: "https://home.example" }),
+    );
+    const shown = mounted;
+    const note = (): Element | null => shown.container.querySelector(".navigation__notes");
+    await settleUntil(() => note() !== null);
+    expect(note()?.textContent).toContain("Update");
+    expect(note()?.textContent).toContain("New");
+    expect(note()?.textContent).toContain("https://home.example");
+    expect(shown.container.querySelector('a[href="/update"]')).toBeNull();
+  });
+
+  it("says nothing of one to someone who is not an admin", async () => {
+    const { shown } = await shownAt("/");
+    expect(shown.container.querySelector(".navigation__notes")).toBeNull();
+  });
+});

@@ -84,18 +84,18 @@ The web client: the browser and phone interface, served embedded by the core. MP
   screen shows `problemText`'s sentence, never the server's message; an outside provider's
   refusal is told by its reason (`providerProblemText`), with who can fix it.
   `no-restricted-syntax` on `error.error.message`; `src/screen-refusals.test.tsx`.
-- **The shell renders a banner with the product name and the menu, and one `main` landmark;**
-  an admin's destinations show to an admin only (the server refuses them to anyone else). The
-  menu's Sign out asks first, in the shared modal dialog, Sign out
-  or Cancel, and only its Sign out signs out (the owner, 2026-10-30). **The banner's places, signs
-  and menu draw together once the shell's first read answers** (D476), the admin's among them, from
-  that answer alone; the banner keeps its room meanwhile and the screen reads and draws as it would
-  (the owner, 2026-11-13: "It shouldn't be necessary to render the admin things separately").
-  `src/app-shell.test.tsx`, `src/app-shell.browser.test.tsx`,
-  `src/app-shell-read.test.tsx`.
-- **A window at least 600 px wide that is no television's has the navigation's rail in the
-  banner's place** (D722 §1, §10), and a television keeps the banner until its own form is
-  built. The rail is the one `nav`, at the left: Menu, Home, the person's favorites
+- **The shell renders its navigation, the one `nav`, and one `main` landmark;** an admin's
+  destinations show to an admin only (the server refuses them to anyone else). Sign out asks
+  first, in the shared modal dialog, Sign out or Cancel, and only its Sign out signs out (the
+  owner, 2026-10-30). **The navigation's places and signs draw together once the shell's first
+  read answers** (D476), the admin's among them, from that answer alone; the navigation keeps its
+  room meanwhile and the screen reads and draws as it would (the owner, 2026-11-13: "It shouldn't
+  be necessary to render the admin things separately"). No form of it is a banner: the page
+  starts at the window's top (`--banner-height` is 0). `src/app-shell.test.tsx`,
+  `src/app-shell.browser.test.tsx`, `src/app-shell-read.test.tsx`,
+  `src/navigation-television.browser.test.tsx`.
+- **A window at least 600 px wide that is no television's has the navigation's rail at the
+  left** (D722 §1, §10). The rail is the one `nav`, at the left: Menu, Home, the person's favorites
   there is room for, Libraries, Manage for an admin and Account, each an icon over its name, the
   place the person is at marked; what is in it is `navigation-places.ts`'s answer and nothing in
   the drawing decides it. Menu opens the panel over the content: focus goes into it, the page and
@@ -927,15 +927,25 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   base laid under a page it opened on. `src/navigation.test.ts`, `src/upward.test.ts` (the research's
   scenarios over the history), `src/up-trail.test.tsx`, `src/play.test.tsx`,
   `src/input-player.browser.test.tsx`, `src/up-trail.browser.test.tsx`.
-- **Back on a list first takes focus up to the banner's place for it** (the owner, 2026-11-21:
-  "Pressing back while on a film list should bring the cursor to the top bar, over whichever item
-  the view belongs to"): on a library's list, the one list left (D722), Back with focus anywhere but
-  the banner focuses the banner's place marked current (Libraries, its menu's button where it is
-  one), shown as an arrow's focus is, and goes nowhere; from the banner, Back goes back
-  as on any other page. On a television, Silk's Back, a step of the history, is taken by an entry
-  held over the list's while focus is outside the banner (`holdBack`), let go as focus enters it and
-  held again for each view of the list; a computer's history holds none, its browser's Back leaving
-  the list at once (`src/banner-back.ts`). `src/banner-back.test.tsx`; on a device, VQ375.
+- **A television's navigation is a rail of icons at the left whose panel opens as focus reaches
+  it** (D722 §11): Home, the favorites there is room for, Libraries and Account, each an icon named
+  for a reader and none worded; the panel names them, with This device, under the wordmark and the
+  household, and offers no Manage, Sign out, About or report. The rail and the panel are shares of
+  the screen's width (128 and 512 of 1920, items of 64, a margin of 48 at the left and a twentieth
+  of the height above and below: `navigation-television.css`), so a Fire TV's 960-pixel page and a
+  set's own draw them alike. The rail is marked as the screen's left side (`data-focus-side`,
+  `focus-engine.ts`): Left with nothing left of focus anywhere on the page goes to it, though no
+  icon is level with the row left. Focus on the rail opens the panel, focus on the row of the place
+  the person is at and the page `inert` under it; Right closes it, focus back on what had it; a
+  choice closes it; a press on the dimmed page closes it and presses nothing. The app opens with
+  focus on the page's own arrival and the panel closed. **Back** in a top-level page (Home, a
+  library, Libraries) opens the panel; with the panel open it asks "Leave Orpheum?", Cancel
+  focused; with the list of libraries open it goes back to the panel; on any other page it is the
+  page's own. Silk's Back is a step of the history and no key, so an entry is held for it wherever
+  Back does one of these (`holdBack`), laid again after each. For an admin while an update waits,
+  the panel says so and where they administer, with no page of it to go to.
+  `src/navigation-television.test.tsx`, `src/navigation-television.browser.test.tsx`,
+  `src/arrival.browser.test.tsx`, `src/focus-navigation.browser.test.tsx`; on a device, VQ497.
 - **Back or Forward never starts a film** (D383 §1): a Play page the browser's history returns to,
   by a popstate or by loading the page again (`isLoadedByHistory`), shows in its entry's place its
   title's page, which the Play page noted on its entry once its playback named it
@@ -1219,7 +1229,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   loader, before either draws. Set on This device or from the gear of a page of posters (Home,
   a library; `src/magnification-setting.tsx`), it takes effect at once. A poster's
   img tells the browser the width drawn (`posterTileSizes`, `src/art-shown.ts`). A television's
-  page margin at each side is 3% of its screen's width (`televisionPageMargin`, D692).
+  page margin at each side is 2.5% of its screen's width (`televisionPageMargin`, D692 as D722
+  §11 amends it), and its posters give up the rail's share of the width too.
   `src/magnification.test.ts`, `src/client-start-magnification.test.tsx`,
   `src/loader-main.test.tsx`, `src/this-device.test.tsx`, `src/poster.test.tsx`.
 - **A television keeps its arrow keys** (D697 §7, `isTelevisionsDeadEnd` in

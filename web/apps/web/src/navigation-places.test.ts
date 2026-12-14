@@ -148,7 +148,12 @@ describe("a phone's tabs", () => {
 });
 
 describe("the account's rows", () => {
-  const person = { isAdmin: false, showsDeveloperPages: false, canSwitchHousehold: false };
+  const person = {
+    isAdmin: false,
+    showsDeveloperPages: false,
+    canSwitchHousehold: false,
+    isSignedIn: true,
+  };
 
   it("are Account, This device, About, Report a problem and Sign out", () => {
     expect(accountRows("rail", person)).toEqual([
@@ -172,6 +177,15 @@ describe("the account's rows", () => {
     ]);
   });
 
+  it("offer no report of a problem where no one is signed in, whom the server refuses (D524 §2)", () => {
+    expect(accountRows("rail", { ...person, isSignedIn: false })).toEqual([
+      "account",
+      "thisDevice",
+      "about",
+      "signOut",
+    ]);
+  });
+
   it("have the UI gallery for a developer who does not administer, and not for an admin", () => {
     expect(accountRows("rail", { ...person, showsDeveloperPages: true })).toContain("uiGallery");
     expect(
@@ -186,6 +200,7 @@ describe("the account's rows", () => {
         isAdmin: true,
         showsDeveloperPages: true,
         canSwitchHousehold: true,
+        isSignedIn: true,
       }),
     ).toEqual(["thisDevice", "account"]);
   });

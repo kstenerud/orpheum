@@ -13,7 +13,7 @@ import type { CSSProperties, JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { growsAttribute } from "./focus-engine.ts";
+import { growsAttribute, sideAttribute } from "./focus-engine.ts";
 import { arrivalMark, beforeArrivalMark, readThroughMark } from "./focus-navigation.ts";
 import { PosterRow } from "./poster-row.tsx";
 import { scrollIntoViewGently } from "./scroll-into-view.ts";
@@ -160,6 +160,54 @@ describe("an arrow with nothing in line that way", () => {
     document.querySelector<HTMLElement>('a[href="#four"]')?.focus();
     await userEvent.keyboard("{ArrowRight}");
     expect(document.activeElement?.textContent).toBe("four");
+  });
+});
+
+/**
+ * A rail of icons down the screen's left, marked as its side, beside a page whose one row of posters
+ * stands lower than either icon: a television's navigation (navigation-television.tsx).
+ */
+const sidePage = (
+  <div style={{ position: "relative", height: "460px" }}>
+    <nav data-focus-container="" {...{ [sideAttribute]: "left" }}>
+      <a href="#home" style={placedAt(0, 0)}>
+        home
+      </a>
+      <a href="#account" style={placedAt(0, 430)}>
+        account
+      </a>
+    </nav>
+    <main>
+      <ul data-focus-container="">
+        {["one", "two"].map((name, index) => (
+          <li key={name} style={placedAt(200 + index * 140, 160)}>
+            <a href={`#${name}`}>{name}</a>
+          </li>
+        ))}
+      </ul>
+    </main>
+  </div>
+);
+
+describe("an arrow towards what stands at a side of the screen (D722 §11)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("goes to it from a row with none of it in line, and only once the row has nothing more that way", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(withServices(sidePage));
+    document.querySelector<HTMLElement>('a[href="#two"]')?.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(document.activeElement?.textContent).toBe("one");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(document.activeElement?.textContent).toBe("home");
+    // Not the other way: nothing stands at the right, and the row's end keeps focus.
+    document.querySelector<HTMLElement>('a[href="#two"]')?.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement?.textContent).toBe("two");
   });
 });
 

@@ -96,9 +96,17 @@ export function magnificationInEffect(
 
 /**
  * A television's page margin at each side (D692): a share of the screen's width, since a panel that
- * trims its picture's edges trims a share of it. The owner's choice, 3%.
+ * trims its picture's edges trims a share of it. 2.5%, the margin its navigation's rail keeps at
+ * the left (D722 §11, answer 15), where it was the owner's 3%.
  */
-export const televisionPageMargin = "3vw";
+export const televisionPageMargin = "2.5vw";
+
+/**
+ * What of a television's width a row of posters does not have, as shares of it: the page's margin
+ * (televisionPageMargin) and the navigation's rail at the left (navigation-television.css's
+ * `--navigation-rail-width`, a justified copy a stylesheet cannot share).
+ */
+const televisionShares = { margin: 0.025, rail: 128 / 1920 };
 
 /**
  * What of a kind of device's screen a row of posters does not have, and the gap between two, in rem.
@@ -106,7 +114,8 @@ export const televisionPageMargin = "3vw";
  * the count fits on any window as tall; a shorter one spreads the spare room between the posters.
  * The rail is the navigation's at the page's left (tokens.css's `--navigation-rail-width`, a
  * justified copy a stylesheet cannot share), where the kind's own form has one: the counts stay as
- * they were and the posters give up its width between them (D722 §13).
+ * they were and the posters give up its width between them (D722 §13). A television's margin and
+ * rail are shares of its width (televisionShares), so none in rem here.
  */
 const rowRoomOf: Readonly<
   Record<DeviceKind, { margin: number; gutter: number; gap: number; rail: number }>
@@ -134,23 +143,25 @@ function referenceWidth(kind: DeviceKind): number {
 export function posterWidth(count: number, kind: DeviceKind, rem: number): number {
   const across = referenceWidth(kind);
   const room = rowRoomOf[kind];
-  const margin = kind === "television" ? across * 0.03 : room.margin * rem;
-  const taken = (room.rail + room.gutter + (count - 1) * room.gap) * rem;
-  const free = across - margin - taken;
+  const isTelevision = kind === "television";
+  const margin = isTelevision ? across * televisionShares.margin : room.margin * rem;
+  const rail = isTelevision ? across * televisionShares.rail : room.rail * rem;
+  const taken = (room.gutter + (count - 1) * room.gap) * rem;
+  const free = across - margin - rail - taken;
   return Math.floor(free / count);
 }
 
 /**
  * A television's text under a poster (tokens.css): 18 px at its own seven a row and up to 24 at
  * fewer; from eight a row on it shrinks with the poster, by the share 18 px is of the poster's width
- * at seven a row on a 960-pixel page (113 px), down to 11 px (the owner, 2026-12-13, on a 32-inch
+ * at seven a row on a 960-pixel page beside the navigation's rail (105 px, D722 §11), down to 11 px (the owner, 2026-12-13, on a 32-inch
  * television: "it needs to shrink some as the number of posters increases, starting at 8").
  */
 const televisionCaption: readonly (readonly [string, string])[] = [
   ["--poster-caption-least", "0.6875rem"],
   ["--poster-caption-own", "1.125rem"],
   ["--poster-caption-most", "1.5rem"],
-  ["--poster-caption-share", "0.16"],
+  ["--poster-caption-share", "0.1715"],
 ];
 
 /** Whether the window's resizing is listened to yet. */

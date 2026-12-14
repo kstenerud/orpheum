@@ -4,12 +4,11 @@
 import "./i18n.ts";
 
 import type { components } from "@orpheum/sdk";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { App } from "./app.tsx";
-import { click, mount, settleUntil } from "./test-dom.tsx";
+import { buttonNamed, click, mount, settleUntil } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
-import { onTelevision } from "./test-television.ts";
 
 /** What the shell reads as it starts, as GET /me?shell=true and a sign-in carry it (D476). */
 const shell = {
@@ -109,7 +108,6 @@ function serverHeard(
 }
 
 describe("the shell's one read (D476, principles §30)", () => {
-  onTelevision({ vi, beforeEach, afterEach });
   it("is GET /me with what the shell reads as it starts, and the shell asks none of those apart", async () => {
     const { heard, send } = serverHeard("now");
     const mounted = await mount(withServices(<App />, testServices("token", "/", send)));
@@ -146,7 +144,7 @@ describe("the shell's one read (D476, principles §30)", () => {
     mounted.unmount();
   });
 
-  it("keeps an admin's places in the menu before it answers, for a session last known as an admin's", async () => {
+  it("keeps an admin's places under Manage before it answers, for a session last known as an admin's", async () => {
     // "Not known yet" drawn as "not an admin" added an admin's controls a moment after a reload.
     const hasAdminPlaces = async (wasAdmin: boolean): Promise<boolean> => {
       const { heard, send } = serverHeard("never");
@@ -154,7 +152,10 @@ describe("the shell's one read (D476, principles §30)", () => {
       services.session.noteKnownAs("person", wasAdmin);
       const mounted = await mount(withServices(<App />, services));
       await settleUntil(() => heard.includes("GET /home"));
-      await click(mounted.container.querySelector(".app-shell__menu-button"));
+      const manage = buttonNamed(mounted.container, "Manage");
+      if (manage !== undefined) {
+        await click(manage);
+      }
       const isThere = document.querySelector('a[href="/jobs"]') !== null;
       mounted.unmount();
       return isThere;
@@ -163,7 +164,7 @@ describe("the shell's one read (D476, principles §30)", () => {
     expect(await hasAdminPlaces(false)).toBe(false);
   });
 
-  it("draws the banner once it answers, an admin's places and signs in that draw, from it alone", async () => {
+  it("draws the navigation once it answers, an admin's places and signs in that draw, from it alone", async () => {
     // An admin something needs, as the read says: the warning sign is theirs (status-tray.tsx).
     const needsAttention = { ...shell.needsAttention, matchCount: 1 };
     const needed = {
@@ -176,13 +177,13 @@ describe("the shell's one read (D476, principles §30)", () => {
     services.session.noteKnownAs("person");
     const mounted = await mount(withServices(<App />, services));
     await settleUntil(() => heard.includes("GET /home"));
-    const nav = (): Element | null => mounted.container.querySelector(".app-shell__nav");
-    // Drawn before the answer, the banner showed everyone's places, and the admin's a moment after.
+    const nav = (): Element | null => mounted.container.querySelector("nav.navigation");
+    // Drawn before the answer, the navigation showed everyone's places, and the admin's a moment after.
     expect(nav()?.hasAttribute("inert")).toBe(true);
     answerMe();
     await settleUntil(() => nav()?.hasAttribute("inert") === false);
     expect(mounted.container.querySelector('a[href="/needs-attention"]')).not.toBeNull();
-    await click(mounted.container.querySelector(".app-shell__menu-button"));
+    await click(buttonNamed(mounted.container, "Manage"));
     expect(mounted.container.querySelector('a[href="/users"]')).not.toBeNull();
     expect(heard.filter((each) => /^GET \/me(\?|$)/u.test(each))).toEqual(["GET /me?shell=true"]);
     expect(

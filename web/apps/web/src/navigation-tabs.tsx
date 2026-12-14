@@ -20,14 +20,13 @@ import {
   isAtLibrary,
   librariesShown,
   MenuButton,
+  PanelSigns,
   type NavigationDrawn,
   useNavigationDrawn,
   type NavigationProps,
 } from "./navigation-parts.tsx";
 import { useRoute } from "./services.ts";
 import { ShellReadContext } from "./shell-read.ts";
-import { StatusTray } from "./status-tray.tsx";
-import { useTrayDialog } from "./tray-dialog.ts";
 
 /**
  * The navigation of a window narrower than 600 px that is no television's, a phone held upright
@@ -73,8 +72,9 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
           onPartOpenChange("libraries");
         }}
       />
-      <DrawerSigns
-        isDrawerOpen={partOpen === "panel"}
+      <PanelSigns
+        className="navigation__drawer-signs"
+        isPanelOpen={partOpen === "panel"}
         isAdmin={props.isAdmin}
         canHostWatchTogether={props.canHostWatchTogether}
       />
@@ -152,26 +152,6 @@ function TabsBar(props: {
 /** The class of a tab, marked where it is the place the person is at, or the drawer it has open. */
 function tabClass(isCurrent: boolean): string {
   return isCurrent ? "navigation__tab navigation__tab--current" : "navigation__tab";
-}
-
-/**
- * The Cast and Watch Together signs, and an admin's warning, at the open drawer's head until the
- * bar for what plays elsewhere takes them (D722 §7). They stand over the drawer, not in it: a
- * sign's dialog is drawn beside the sign, and a press in the drawer closes it, which would take the
- * dialog with it. Hidden with the drawer, but for a dialog of theirs open then
- * (old-address-leaving.ts opens Watch Together's from a page).
- */
-function DrawerSigns(props: {
-  readonly isDrawerOpen: boolean;
-  readonly isAdmin: boolean;
-  readonly canHostWatchTogether: boolean;
-}): JSX.Element {
-  const hasDialogOpen = useTrayDialog() !== undefined;
-  return (
-    <div className="navigation__drawer-signs" hidden={!props.isDrawerOpen && !hasDialogOpen}>
-      <StatusTray isAdmin={props.isAdmin} canHostWatchTogether={props.canHostWatchTogether} />
-    </div>
-  );
 }
 
 /**

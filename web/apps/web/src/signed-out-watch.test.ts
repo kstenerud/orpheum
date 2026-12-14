@@ -42,6 +42,7 @@ function recordingNavigation(went: Route[]): Navigation {
     fragment: () => "",
     query: () => "",
     leave: () => undefined,
+    leaveApp: () => undefined,
     subscribe: () => () => undefined,
     beforeLeaving: () => () => undefined,
     noteOnEntry: () => undefined,
