@@ -8319,3 +8319,23 @@ stick by subtitle style on the remade trials.
   `display-mode` media query is believed to say so); and what the full-screen button then does.
 - **Not possible, as far as is known (unverified):** a client that opens in full screen by
   itself; a browser gives full screen to a press alone.
+
+## Next batch: Down past a row shorter than the one above (the lead's walk, 2026-12-14)
+
+Found walking D713 and D714 on the Fire TV stick, not asked for by the owner and not started.
+
+- **What was seen.** On Home, Continue watching held twenty posters and Next up one. Down from the
+  seventh poster of Continue watching did not move focus: the page scrolled most of a screen, and
+  the poster with focus was left above the window. The next Down moved focus to the newest films,
+  two rows down. Up from there did the same in reverse. From the first column every row was
+  reached.
+- **Why.** An arrow weighs a step across twice a step along (`acrossWeight`,
+  `web/apps/web/src/focus-engine.ts`), so the poster straight below in a later row beats the one
+  poster of the short row far to the left. That poster is then more than half a screen away and
+  off the screen, so the reading step scrolls the page first (`isReadOnTheWay`,
+  `web/apps/web/src/focus-navigation.ts`), which was written for text between two controls.
+- **It is older than D714.** D714 §2 made Down from a page's top line land in the row under it
+  whatever the row's length; rows of posters under each other were not in it.
+- **Proposed, for the owner to decide:** Down and Up from a row of posters land in the next row
+  that way, on its nearest poster across, as D714 §2 does for the top line; so no row is skipped
+  and focus never stands outside the window.

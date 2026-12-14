@@ -39058,7 +39058,9 @@ was not on.
   film and no overlay, so nothing hears a press for one)
 
 **Status:** Decided 2026-12-14. It has code: `PointerReader` in
-`web/apps/web/src/player-taps.ts`. The owner has not looked yet.
+`web/apps/web/src/player-taps.ts`. Walked by the lead on staging (2026-12-14, desktop Chromium, a
+window of 1280 × 900, with and without reduced motion): a click left of, right of, above and under
+the frame showed nothing, one on it showed the overlay. The owner has not looked yet.
 
 ## D713 — Going Up, a row of posters is shown with its own heading
 
@@ -39086,7 +39088,9 @@ heading under the banner.
 
 **Status:** Decided 2026-12-14. It has code: `withItsRowsHeading` in
 `web/apps/web/src/scroll-into-view.ts`, `rowHeadingAttribute` in
-`web/apps/web/src/focus-engine.ts`. The lead has not walked it on a television yet.
+`web/apps/web/src/focus-engine.ts`. Walked by the lead on staging (2026-12-14, the Fire TV stick,
+Silk at 960 × 480): Up to a poster of Next up and of the newest films left each row's heading 12 px
+under the banner, the poster whole in the window. The owner has not looked yet.
 
 ## D714 — Home's gear stands at the far right, and Down from a page's top line lands in the row under it
 
@@ -39119,7 +39123,10 @@ nothing under it where the first row was shorter than the line.
 `nextInContainers` in `web/apps/web/src/focus-engine.ts`; the top line marked in
 `web/apps/web/src/home.tsx`, `web/apps/web/src/browse.tsx` and
 `web/apps/web/src/library-browse.tsx`; Home's gear placed by `Cluster`'s `justify` in
-`web/apps/web/src/home.tsx`. The lead has not walked it on a television yet.
+`web/apps/web/src/home.tsx`. Walked by the lead on staging (2026-12-14, the Fire TV stick, Silk at
+960 × 480): Home's gear ends at the line's right edge; Down from it and from Films' tools landed in
+the row under them; Left from Films' leftmost tool stayed on it. Staging's first row is longer than
+the line, so the short row of §2 was seen only in its tests. The owner has not looked yet.
 
 ## D715 — The installed client is the loader's origin's app, with an Install button on This device shown only where it works
 
