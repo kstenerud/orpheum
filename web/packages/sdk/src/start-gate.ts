@@ -183,6 +183,8 @@ export class StartGate {
   readonly #followings = new Set<() => boolean>();
   /** While any of these says so, the element is asked to play by its group, though it is paused. */
   readonly #askings = new Set<() => boolean>();
+  /** Where the element's playback puts it as it starts, in seconds, until a seek (startsAt). */
+  #startsAtS: number | undefined = undefined;
 
   constructor(media: GatedMedia) {
     this.#media = media;
@@ -276,16 +278,41 @@ export class StartGate {
     return this.isWaiting() || [...this.#askings].some((isAsking) => isAsking());
   }
 
+  /**
+   * Holds every play while the element stands before positionS, where its playback puts it by a
+   * seek of its own as it starts (hls.js, once its first chunk is in), until the element seeks:
+   * what is loaded before that place, the start of the chunk it lies in, is not where the film
+   * starts, and a play made on it played the chunk's start until the seek came (a cast taken back
+   * 4.4 s in played from 0:00 for a fifth of a second, CI, 2026-12-14). Returns the end of it.
+   */
+  startsAt(positionS: number): () => void {
+    this.#startsAtS = positionS;
+    return () => {
+      if (this.#startsAtS === positionS) {
+        this.#startsAtS = undefined;
+      }
+    };
+  }
+
+  /** Whether the element stands before where its playback is still to put it (startsAt). */
+  #isBeforeItsStart(): boolean {
+    return this.#startsAtS !== undefined && this.#media.currentTime < this.#startsAtS;
+  }
+
   #isFollowing(): boolean {
     return [...this.#followings].some((isFollowing) => isFollowing());
   }
 
   /**
    * Whether enough is loaded ahead to play by ready (hasRefilled, as a follower after a seek), or
-   * the browser loads no more while the element is paused, so waiting gains nothing.
+   * the browser loads no more while the element is paused, so waiting gains nothing; never while
+   * the element stands before where its playback starts it (startsAt).
    */
   #isReady(ready: ReadyAhead): boolean {
     const media = this.#media;
+    if (this.#isBeforeItsStart()) {
+      return false;
+    }
     return (
       media.networkState === networkIdle || hasRefilled(startingOnFirstLoaded(media), ready.aheadMs)
     );
@@ -354,6 +381,7 @@ export class StartGate {
     const isThePlayers = this.#isNextSeekThePlayers;
     this.#isNextSeekThePlayers = false;
     this.#wait = undefined;
+    this.#startsAtS = undefined;
     const media = this.#media;
     if (
       isThePlayers ||

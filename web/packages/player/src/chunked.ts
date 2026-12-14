@@ -784,7 +784,7 @@ export function playChunked(
   );
   const stopListening = stopsAsAirPlayTakesOver({ hls, video }, options, stops);
   hls.loadSource(url);
-  const detach = attachedStartingItself(hls, video);
+  const detach = attachedStartingItself(hls, video, options.startPositionS);
   return {
     ...soundChoice,
     destroy: () => {

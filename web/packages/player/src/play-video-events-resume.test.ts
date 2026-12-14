@@ -49,7 +49,7 @@ describe("a video resuming partway through its film", () => {
 
   it("is left to its chunked playback, which starts it there itself", () => {
     const { video, reporter } = loadedVideo();
-    const detach = attachedStartingItself(hlsStandIn, video); // the chunked playback's own attach
+    const detach = attachedStartingItself(hlsStandIn, video, 538.079); // the chunked playback's own attach
     const reporting = reportVideoEvents(video, reporter, {
       mediaToken: "token",
       resumePositionMs: 538_079,

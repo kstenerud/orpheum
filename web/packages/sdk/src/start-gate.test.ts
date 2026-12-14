@@ -100,6 +100,47 @@ describe("a player alone starts only once what it loaded outlasts its next chunk
     expect(gate.lastWait()).toBeUndefined();
   });
 
+  it("does not play a video that stands before where its playback starts it, though its chunk's start is loaded, until its playback has put it there", () => {
+    // A cast taken back 4.4 s in (CI, 2026-12-14): the chunk the place lies in loaded from its
+    // start, the video at 0 until hls.js seeks it; played then, it played the film's start.
+    const media = new FakeMedia();
+    media.currentTime = 0;
+    media.loaded = [[0.08, 12.08]];
+    media.readyState = 4;
+    tellNextChunkLoadMs(media, () => ({ loadMs: 500, from: "confident" }));
+    const play = countedPlay(media);
+    const gate = startGateOf(media);
+    gate.startsAt(4.4);
+    gate.play(play.how);
+    vi.advanceTimersByTime(startCheckEveryMs * 3);
+    expect(play.plays()).toBe(0);
+    expect(gate.isWaiting()).toBe(true);
+    media.currentTime = 4.42;
+    media.dispatchEvent(new Event("seeking"));
+    vi.advanceTimersByTime(startCheckEveryMs);
+    expect(play.plays()).toBe(1);
+  });
+
+  it("plays a video sought by its person before its playback put it where it starts, and one whose playback is over", () => {
+    const media = new FakeMedia();
+    media.currentTime = 0;
+    media.loaded = [[0.08, 12.08]];
+    media.readyState = 4;
+    tellNextChunkLoadMs(media, () => ({ loadMs: 500, from: "confident" }));
+    const play = countedPlay(media);
+    const gate = startGateOf(media);
+    gate.startsAt(4.4);
+    media.currentTime = 1;
+    media.dispatchEvent(new Event("seeking"));
+    gate.play(play.how);
+    expect(play.plays()).toBe(1);
+    media.pause();
+    const stop = gate.startsAt(8);
+    stop();
+    gate.play(play.how);
+    expect(play.plays()).toBe(2);
+  });
+
   it("starts a film from its beginning, its first picture loaded from 0.08 s, not from 0", () => {
     // Season 2's first episode on the Mac and a film on the Fire TV never started by themselves
     // (staging, 2026-10-28: buffered 0.08–12.08 s, the position 0): the start read nothing loaded

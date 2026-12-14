@@ -263,7 +263,9 @@ events, streams and `WebSocket`.
   group's pause, never to a play already paused again as it is heard (the web app's press kept for
   its start), and stands aside while its element follows a group, which it does only once its
   session's welcome says so: before it, a play waits as a leader's does (a Fire TV's cast played at
-  once, with nothing loaded, and then led). A leader says it buffers, and does not play, while its
+  once, with nothing loaded, and then led). It makes no play while its element stands before
+  where its playback starts it by a seek of its own (`startsAt`, set by the player's chunked
+  playback): the chunk's start loaded before that place is not where the film starts. A leader says it buffers, and does not play, while its
   start waits. A paused element is asked to play (`isAskedToPlay`) while its gate's play waits or
   while it follows a group that plays or waits, and only then is its slow load a stall (the
   player's `watchStalls`). `src/start-gate.test.ts`, `src/together-refill.test.ts`.

@@ -3564,6 +3564,24 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
   position by 0.0834 to match buffer start" and sought in under a second. With the 20 ms, a chunk known to
   sum above started in its own chunk three times of three, playing 2.0 to 3.0 s after the press.
 
+### hls.js puts the video at its start a moment after the start's chunk begins to load, and it can be played before
+
+- **Technology:** hls.js 1.7.4, `stream-controller` (`seekToStartPos`, at a tick after the first append),
+  with `progressive` loading.
+- **Symptom:** a cast taken back 4.4 s into a film played the film from 0:00 for about a fifth of a second
+  before it stood where the cast was (CI's end-to-end job, 2026-12-14, `web/e2e/cast.spec.ts`; one run of
+  two there, none of 16 on the lead's machine).
+- **Cause:** the chunk a start lies in is appended from its own start, and the video stands at 0 until
+  hls.js seeks it at its next tick. In between, the browser holds loaded video from the chunk's start and
+  says it can play; a play made then plays from there until the seek.
+- **What we do:** the start gate makes no play while its video stands before where its playback starts
+  it, until the video seeks: `StartGate.startsAt` in `web/packages/sdk/src/start-gate.ts`, set by
+  `attachedStartingItself` (`web/packages/player/src/starts-itself.ts`).
+- **Evidence:** [measured] 2026-12-14, Chromium with its processor slowed eight times: playing at 0.00 to
+  0.02 with 0.08 to 1.75 loaded, the seek to 5.07 about 40 ms later. With the hold, the cast spec passed 9
+  of 9 on two cores, and the lead's Fire TV Stick on staging stood at its place before any play (resumes at
+  two places and a start from 0), playing on at the press with no wait.
+
 ### hls.js reports a fragment the browser held nothing of, then does nothing about it
 
 - **Technology:** hls.js 1.7.3, `bufferAppendNoProgress`.

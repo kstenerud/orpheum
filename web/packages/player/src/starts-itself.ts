@@ -8,6 +8,8 @@
  * hole: 1.2 s of a start at a chunk's start, whose picture's first frame is one frame after it (the
  * lead's Fire TV Stick, 2026-12-06, D626).
  */
+import { startGateOf, type GatedMedia } from "@orpheum/sdk";
+
 const startedByHls = new WeakSet<object>();
 
 /** What attaching reads of hls.js: its attaching to a video, and its end. */
@@ -17,16 +19,20 @@ interface Attaching<Video extends object> {
 }
 
 /**
- * Attaches hls to video, marked as started where asked by it until the playback is over; returns how
- * to end the playback: the mark dropped and hls destroyed.
+ * Attaches hls to video, marked as started where asked by it, at startPositionS, until the playback
+ * is over, and no play made on it before it stands there (StartGate.startsAt); returns how to end
+ * the playback: the mark dropped and hls destroyed.
  */
-export function attachedStartingItself<Video extends object>(
+export function attachedStartingItself<Video extends GatedMedia>(
   hls: Attaching<Video>,
   video: Video,
+  startPositionS: number,
 ): () => void {
   startedByHls.add(video);
+  const stopHolding = startGateOf(video).startsAt(startPositionS);
   hls.attachMedia(video);
   return () => {
+    stopHolding();
     startedByHls.delete(video);
     hls.destroy();
   };
