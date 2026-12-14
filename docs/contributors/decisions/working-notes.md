@@ -38016,7 +38016,13 @@ the core as its second way: the owner, "go with your recommendation", which was 
 `castStoppedWithItsReceiver` in `web/packages/sdk/src/live-connection.ts`; `castSentNow` and
 `endLinked` in `web/apps/web/src/google-cast.ts`, `CastChannel.stopWithItsCast` in
 `web/apps/web/src/cast-sdk.ts`; and the receiver's `RegularCasts` in
-`web/apps/cast-receiver/src/regular-cast.ts` (`leavesItsStopToItsSenderMs`).
+`web/apps/cast-receiver/src/regular-cast.ts` (`leavesItsStopToItsSenderMs`). The owner,
+2026-12-14: §3's wait of two seconds before the receiver goes home is kept and the question
+closed ("When I used cast from the mac while testing the subtitle stuff before going to bed, I
+didn't observe a stale stop in the menu on chrome through many runs."); the `Test-Weakened`
+wording on this decision's commit is accepted as committed; a sixth round on the Mac is dropped,
+the takeover case staying an ordinary item of the verification queue; and no report is filed with
+Chromium.
 
 ## D687 — Simple turns a subtitle line by its file's rotation about the screen's axis, once, as the line is drawn
 
@@ -38324,14 +38330,17 @@ resolution the screen is in pixels."
 1. **What is set** (replacing D694 §2's 50% to 200% and D696 §2's factor): how many posters stand
    in a row across the device's whole screen. Each kind of device has its fewest, its own and its
    most, the owner's numbers from looking: a phone 2, 3, 5; a television 4, 7, 11; a desktop 5, 9,
-   14. A tablet's, 3, 5, 8, is the lead's guess, the owner having none to look at; it is open
-   until one is on hand.
+   14. A tablet's, 3, 5, 8, is the lead's guess, the owner having none to look at; it stands as a
+   guess (the owner, 2026-12-14), no longer an open question, and is looked at when a tablet is
+   on hand.
 2. **The kind of device:** a television by its browser's name (as D688 §3); else a desktop unless
    its main pointer is a finger; then a phone where the screen's short side is under 600 CSS
    pixels, a tablet otherwise.
 3. **A poster's width is fixed for the device**, the owner's condition: "the posters themselves
    don't size differently when the window resizes on a device (i.e. changing the browser window
-   size on the desktop, and possibly also when rotating a phone/tablet)." It is reckoned once, in
+   size on the desktop, and possibly also when rotating a phone/tablet)." The "possibly" is
+   settled (the owner, 2026-12-14): a phone or a tablet turned keeps its poster's size and shows
+   more a row sideways. It is reckoned once, in
    pixels, from the screen and not the window: a desktop's screen width, a phone's or tablet's
    short side, a television's page; less the page's margins, the alphabet rail's gutter at its
    widest and the gaps. A narrower window shows fewer posters a row, each as large; a grid's spare
@@ -38369,8 +38378,10 @@ resolution the screen is in pixels."
 
 **Status:** Decided 2026-12-13. It has code: `web/apps/web/src/magnification.ts`. The owner looked
 on a phone, a desktop browser and a television ("Phone looks good, as does the browser", "Looks
-good on the TV") and could not make the freeze happen again. Not looked at: a tablet, a phone
-turned sideways.
+good on the TV") and could not make the freeze happen again. Of §4's text on a larger screen, the
+owner, 2026-12-14: "I did look at the 55 inch TV and it still looked fine." Not looked at: a
+tablet, a phone turned sideways, and the 65 inch television in Berlin from its far seat, which
+waits for the owner's next visit (the verification queue); the numbers stand until then.
 
 ## D698 — A release's client of a protocol version the core no longer speaks passes the cross-release test by its refusal, amending D586 §2
 
@@ -38563,7 +38574,8 @@ film's end nor a start gate's wait.
 
 **Status:** Decided 2026-12-13. It has code: `usePauseMark` in `web/apps/web/src/pause-mark.ts`,
 `answerOfPlayersKey` and `hideAfter` in `web/apps/web/src/player-overlay-state.ts`,
-`useOpensAtThePointer` in `web/apps/web/src/player-taps.ts`. The owner has not looked yet. §4's
+`useOpensAtThePointer` in `web/apps/web/src/player-taps.ts`. The owner has not looked yet. D712
+narrows a click and a tap as §5 narrows a move. §4's
 page caption stays too: its lift (`setCoveredShare`, the overlay's measured share) is removed.
 
 ## D702 — Simple draws a colour and a size set inside a line, amending D656
@@ -38591,9 +38603,10 @@ all red, and its line of three sizes, drawn in one: "Go ahead with your drawing 
 
 **Status:** Decided 2026-12-13. It has code: `lineLookOf` and `partsOf` in
 `web/packages/player/src/subtitle-colours.ts`, `drawLineParts` and `splitIntoRuns` in
-`web/packages/player/src/caption-runs.ts`. §2 is not built: a colour or a size over a line's time
-waits on a Fire TV stick's measure (D699 §5), and a line in layers is still drawn once. The owner
-has not looked yet.
+`web/packages/player/src/caption-runs.ts`. §2's colour and size over a line's time are built
+since, the browser's to animate (D707). A line in layers is still drawn once, and stays so: the
+owner, 2026-12-14, "yes" to leaving it, Simple drawing a line once. The owner has looked at the
+trial's lines (D707, D709).
 
 ## D703 — Simple draws a placed line's edge as wide as its file says, and a regular line's no thinner than its own, amending D656
 
@@ -38886,7 +38899,9 @@ proposal" (2026-12-13).
 1. **A steady time.** The caption counts the video's time by the wall's clock from a reading of
    `currentTime`, at the video's rate, and takes a new reading where the two can part (a seek, a
    pause, a play, a wait for data, a change of rate) and when a reading of `currentTime` is further
-   from it than a justified bound. While the video's time stands, so does it. Everything the
+   from it than a justified bound. Among readings it follows the furthest one: a reading behind
+   the steady time does not pull it back while the video plays (the owner, 2026-12-14, accepting
+   the refinement as within this section). While the video's time stands, so does it. Everything the
    caption times reads it: which cues are due, the timer's wait, what a line's animation is aimed
    at.
 2. **The track's cues, read by the caption.** Which cues are shown is worked out from the track's
@@ -39017,3 +39032,133 @@ clock stepping every 50 ms, and the pictures it loses at 30 a second are lost wi
 
 **Status:** Decided 2026-12-14. Nothing to build: the step is D693's, already the same for every
 device.
+
+## D712 — A click or a tap outside the overlay's frame shows no overlay, amending D701 §5
+
+**Decided** (2026-12-14), the owner's "yes" to the lead's proposal. D701 §5 narrowed a mouse's
+move to the frame the overlay is drawn over; a click or a tap anywhere on the page still showed
+it, so a press beside the player in a desktop's window brought up controls over a video the press
+was not on.
+
+1. **A click or a tap shows the overlay only inside the frame it is drawn over**, the same frame
+   as D701 §5's. One outside it is the page's own and shows nothing.
+2. **Select and the arrows are unchanged:** a key has no place on the page, and shows the overlay
+   as before.
+3. **An upright phone is untouched:** its controls stand outside the video and are no overlay
+   (D639), so nothing there is narrowed.
+
+**Status:** Decided 2026-12-14. It is not built yet.
+
+## D713 — Going Up, a row of posters is shown with its own heading
+
+**Decided** (2026-12-14), the owner's "yes" to the lead's proposal, and to its reading "only when
+an arrow moved focus Up to it". A row's heading stands 24 px above its posters and the room kept
+under the banner is 12 px, so a scroll up no further than the poster needed left the row's
+heading under the banner.
+
+1. **Where an arrow moves focus up to a poster in a row that names its heading, the page scrolls
+   on until the heading is clear of the banner**, never so far that the poster's focus ring leaves
+   the window's bottom edge.
+2. **Only a move by an arrow does it.** A scroll made for any other reason goes no further than
+   the element needs, and a page come back to keeps its window (D637).
+3. **A row names its heading itself** (`data-focus-row-heading` on its list, the heading's id):
+   Home's newest rows, Continue watching and Next up. A row with no heading of its own names none.
+
+**Proven by:**
+
+- 1: `web/apps/web/src/focus-navigation.browser.test.tsx` ("scrolls on until the row's heading is
+  clear of the banner, not only as far as the card needs")
+- 2: `web/apps/web/src/focus-navigation.browser.test.tsx` ("scrolls no further than the card needs
+  where focus was not moved to it")
+- 3: `web/apps/web/src/home.test.tsx` ("names each row's own heading, shown with the row as an
+  arrow moves up to it")
+
+**Status:** Decided 2026-12-14. It has code: `withItsRowsHeading` in
+`web/apps/web/src/scroll-into-view.ts`, `rowHeadingAttribute` in
+`web/apps/web/src/focus-engine.ts`. The lead has not walked it on a television yet.
+
+## D714 — Home's gear stands at the far right, and Down from a page's top line lands in the row under it
+
+**Decided** (2026-12-14), the owner's "yes." to the lead's proposal. Home's gear, which opens
+"Poster size" (D697 §5), stood beside the page's heading, while Films, Series and a library's
+page have theirs at the far right; and Down from a tool at the right of a page's top line found
+nothing under it where the first row was shorter than the line.
+
+1. **Home's gear stands at the far right of its top line**, as on the listing pages.
+2. **Down from anything in a page's top line lands in the row under it, whatever the row's
+   length:** on the row's nearest item across. It is a rule for the arrow, not a matter of where
+   the tools stand.
+3. **To look at again once built:** Left from a listing's gear dropping focus to a poster (the
+   plan, "what the gear's walk on the stick found besides").
+
+**Status:** Decided 2026-12-14. It is not built yet.
+
+## D715 — The installed client is the loader's origin's app, with an Install button on This device shown only where it works
+
+**Decided** (2026-12-14), the owner's "go with your recommendations", on
+[install-button-2026-12-14.md](../design/research/install-button-2026-12-14.md) (its §4 and its
+option 2).
+
+1. **Whose app it is:** the origin's a person opens the client at, which by the public address is
+   the loader's (D308 §2). The loader's page links a manifest with an `id`; the client's own
+   manifest gets an `id` naming the app a browser already computes for it, so nobody's installed
+   client becomes another app.
+2. **A button on This device** installs it by `navigator.install()`, called in the press itself,
+   with one line beside it saying what installing gives.
+3. **It is shown only where it can work:** not where the browser has no `navigator.install`, not
+   where the page is already the installed app (`display-mode: standalone`), not inside a frame.
+4. **Never a prompt on arrival.**
+5. **Not now:** written steps for the browsers the button cannot help (the research's option 3),
+   until an iPad joins the households; and the `<install>` element.
+6. **Before building** (the research's §6): which Chrome has the call by default, and that the
+   `id` leaves an installed client the same app. The browser's prompt itself is the owner's to
+   see, a `VQ` item for a Mac's Chrome.
+
+**Status:** Decided 2026-12-14. It is not built yet.
+
+## D716 — The layout parts take a justify, an align and an element, button rows stand 12 px apart, and a check refuses a rule that repeats a part
+
+**Decided** (2026-12-14), the owner's, on the sweep's remains
+([layout-sweep-2026-12-14.md](../design/research/layout-sweep-2026-12-14.md)): "go with your
+recommendations", then "yes" to what moving one row of 46 showed was still missing.
+
+1. **`Cluster` takes a `justify`** (start, end, space-between) **and a choice of element; `Stack`
+   takes an `align`** (stretch, start, center, end) **and a choice of element.** A choice of
+   element is of a closed list, never a string.
+2. **A row a part can now say moves onto the part.** A test that selected the row by its class
+   selects it by role or name instead; `.settings__field` and `.watch-together__people-head` are
+   among them.
+3. **A row of buttons stands 12 px apart** (the scale's step 3), the QR confirmation's too. The
+   seven still at 8 px are widened: the banner's actions, the cast remote's buttons, the offer
+   card's, Libraries' actions, Watch Together on the remote, the Watch Together viewer's bar and
+   the remote pad's menus.
+4. **A check refuses a new CSS rule that sets exactly what `Cluster` or `Stack` sets**, from a
+   baseline of the rules that do today, which may only shrink. Built after 2.
+
+**Proven by:**
+
+- 1: `web/apps/web/src/layout.browser.test.tsx` ("sets its children together at the row's end
+  where asked", "spreads its children from the row's start to its end where asked", "centres each
+  child in the column where asked", "is a div unless told otherwise, and the element asked for
+  where it is")
+
+**Status:** Decided 2026-12-14. §1 has code for `Cluster`'s justify and `Stack`'s align and
+element: `web/apps/web/src/layout.tsx`. §2–§4 are not built yet, nor is §1's choice of
+element for `Cluster`.
+
+## D717 — check-pr says an untested file at once, starts revert-red beside the tests, and records every step
+
+**Decided** (2026-12-14), the owner's "go with your recommendations", on
+[check-pr-time-2026-12-14.md](../design/research/check-pr-time-2026-12-14.md): of a run of 973 s
+about 440 s went on proving that two files had no test, known to nobody until the run's end.
+
+1. **A file no test fails for is reported when its commit is probed** in the background, and
+   check-pr fails on it at its start, before any tier runs.
+2. **Revert-red's code part starts beside the test tiers**, niced. It stays only if a measure on
+   one large batch shows the whole run shorter and the tiers no less steady.
+3. **Every step of every run is recorded**, with its length, and the first 51 s of a run are
+   broken down into their steps.
+4. **A budget that grows with the batch** is set after those measures, not before.
+
+**Status:** Decided 2026-12-14. It is not built yet. Each is a change to a gate, the lead's alone, with
+the owner's `Gate-Changed` wording before its commit.

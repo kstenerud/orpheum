@@ -8264,3 +8264,41 @@ evidence); D656's karaoke and file colours, which need a file with karaoke timin
 
 **Not scheduled, by the owner's word:** the 32-bit ARM build ("saved for later"); the `/play/undefined`
 request ("leave it for now"); Simple's remaining effects ("leave them be"); VQ475 (the owner in Berlin).
+
+## The owner's answers of 2026-12-14, and what they leave to build
+
+Every question open on the morning of 2026-12-14 was answered that day. Closed with nothing to
+build:
+
+- **A cue's start and end off the clock:** left as it is.
+- **D702's line in layers for a soft edge:** left, Simple drawing a line once (D702's Status).
+- **The steady time following the furthest reading:** within D708 §1, now said there.
+- **D686:** the receiver's wait kept, the `Test-Weakened` wording accepted as committed, the sixth
+  round on the Mac dropped (the takeover case is VQ490), no report to Chromium (D686's Status).
+- **A tablet's range** stands as a guess, and **a turned phone keeps its poster's size** (D697 §1,
+  §3).
+- **A television's text from a far seat:** the numbers stand. The owner looked at the 55 inch
+  television ("it still looked fine"); the 65 inch one in Berlin waits for the next visit (VQ491;
+  the owner, 2026-12-14: "I can't check the berlin tv until later. We let it stand for now.").
+- **The QR confirmation's gap** stays 12 px (D716 §3).
+- **The clock's step by device:** one for all (D711).
+
+To build, in this order unless a fault found on the way comes first:
+
+1. The tokens `--duration-fading-mark` and `--easing-fading-mark` renamed by their role,
+   `--duration-linger` and `--easing-settle`; nothing seen changes.
+2. A click or a tap outside the overlay's frame shows no overlay (D712).
+3. The row's heading going Up (D713): built; to walk on the lead's stick.
+4. Home's gear at the far right, and Down from a page's top line (D714).
+5. The layout parts' remains (D716): `Cluster`'s element, the rows that then fit, the seven rows
+   widened to 12 px, then the check.
+6. The gallery's pause mark frame, stretched by its row, set to 16:9.
+7. check-pr's time (D717).
+8. The Install button (D715).
+9. The stick's lost pictures at 30 a second: the converted stream played in Silk without our
+   player, and the stream's timing read
+   ([stick-pictures-by-rate-2026-12-14.md](../research/stick-pictures-by-rate-2026-12-14.md) §2).
+
+Not measured, to propose when there is room: the Pixel and the Chromecast at the three rates; the
+stick by subtitle style on the remade trials.
+

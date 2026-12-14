@@ -644,7 +644,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D636](working-notes.md#d636--the-architecture-audits-design-items-what-is-mended-and-in-what-order) The architecture audit's design items: what is mended, and in what order
 - [D637](working-notes.md#d637--the-page-a-film-is-played-from-stays-under-its-play-page-hidden) The page a film is played from stays under its Play page, hidden
 - [D638](working-notes.md#d638--a-discovery-is-the-households-own-when-it-says-so-of-itself) A discovery is the household's own when it says so of itself
-- [D639](working-notes.md#d639--node-work-one-record-one-lease-one-preemption-one-limits-table-one-progress) Node work: one record, one lease, one preemption, one limits table, one progress
+- [D639](working-notes.md#d639--node-work-one-record-one-lease-one-preemption-one-limits-table-one-progress) Node work: one record, one lease, one preemption, one limits table, one progress — *revisited by D712*
 - [D640](working-notes.md#d640--work-a-node-lost-costs-no-attempt-and-five-losses-in-a-row-give-the-job-up-shown-on-system) Work a node lost costs no attempt, and five losses in a row give the job up, shown on System
 - [D641](working-notes.md#d641--a-position-in-a-title-already-watched-is-partway-only-short-of-both-finishes) A position in a title already watched is partway only short of both finishes
 - [D642](working-notes.md#d642--a-test-does-not-reach-into-the-code-it-states-what-it-expects) A test does not reach into the code: it states what it expects
@@ -706,8 +706,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D698](working-notes.md#d698--a-releases-client-of-a-protocol-version-the-core-no-longer-speaks-passes-the-cross-release-test-by-its-refusal-amending-d586-2) A release's client of a protocol version the core no longer speaks passes the cross-release test by its refusal, amending D586 §2
 - [D699](working-notes.md#d699--simple-hands-a-lines-fade-move-and-turn-to-the-browser-to-animate-amending-d689-d690-d691-and-d693) Simple hands a line's fade, move and turn to the browser to animate, amending D689, D690, D691 and D693
 - [D700](working-notes.md#d700--simple-draws-a-placed-line-where-its-file-says-moved-clear-of-nothing-amending-d660-and-d691) Simple draws a placed line where its file says, moved clear of nothing, amending D660 and D691
-- [D701](working-notes.md#d701--a-pause-only-pauses-it-shows-no-overlay-the-overlay-hides-when-idle-paused-or-playing-and-nothing-moves-a-subtitle-for-it-amending-d411-d652-d655-and-d657) A pause only pauses: it shows no overlay, the overlay hides when idle paused or playing, and nothing moves a subtitle for it, amending D411, D652, D655 and D657
-- [D702](working-notes.md#d702--simple-draws-a-colour-and-a-size-set-inside-a-line-amending-d656) Simple draws a colour and a size set inside a line, amending D656 — *revisited by D709*
+- [D701](working-notes.md#d701--a-pause-only-pauses-it-shows-no-overlay-the-overlay-hides-when-idle-paused-or-playing-and-nothing-moves-a-subtitle-for-it-amending-d411-d652-d655-and-d657) A pause only pauses: it shows no overlay, the overlay hides when idle paused or playing, and nothing moves a subtitle for it, amending D411, D652, D655 and D657 — *revisited by D712*
+- [D702](working-notes.md#d702--simple-draws-a-colour-and-a-size-set-inside-a-line-amending-d656) Simple draws a colour and a size set inside a line, amending D656 — *revisited by D707, D709*
 - [D703](working-notes.md#d703--simple-draws-a-placed-lines-edge-as-wide-as-its-file-says-and-a-regular-lines-no-thinner-than-its-own-amending-d656) Simple draws a placed line's edge as wide as its file says, and a regular line's no thinner than its own, amending D656 — *revisited by D705*
 - [D704](working-notes.md#d704--simple-joins-a-run-of-back-to-back-lines-of-the-same-words-into-one-the-browser-animates) Simple joins a run of back-to-back lines of the same words into one the browser animates
 - [D705](working-notes.md#d705--simple-draws-a-lines-shadow-a-boxed-styles-box-and-an-edge-set-inside-a-line-amending-d703-4) Simple draws a line's shadow, a boxed style's box, and an edge set inside a line, amending D703 §4
@@ -717,6 +717,12 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D709](working-notes.md#d709--simple-strikes-through-the-words-a-file-strikes-through-amending-d702) Simple strikes through the words a file strikes through, amending D702
 - [D710](working-notes.md#d710--simple-draws-a-drawings-outline-amending-d706-3) Simple draws a drawing's outline, amending D706 §3
 - [D711](working-notes.md#d711--simples-clock-has-one-step-for-every-device-closing-d691-4-and-d693-2) Simple's clock has one step for every device, closing D691 §4 and D693 §2
+- [D712](working-notes.md#d712--a-click-or-a-tap-outside-the-overlays-frame-shows-no-overlay-amending-d701-5) A click or a tap outside the overlay's frame shows no overlay, amending D701 §5
+- [D713](working-notes.md#d713--going-up-a-row-of-posters-is-shown-with-its-own-heading) Going Up, a row of posters is shown with its own heading
+- [D714](working-notes.md#d714--homes-gear-stands-at-the-far-right-and-down-from-a-pages-top-line-lands-in-the-row-under-it) Home's gear stands at the far right, and Down from a page's top line lands in the row under it
+- [D715](working-notes.md#d715--the-installed-client-is-the-loaders-origins-app-with-an-install-button-on-this-device-shown-only-where-it-works) The installed client is the loader's origin's app, with an Install button on This device shown only where it works
+- [D716](working-notes.md#d716--the-layout-parts-take-a-justify-an-align-and-an-element-button-rows-stand-12-px-apart-and-a-check-refuses-a-rule-that-repeats-a-part) The layout parts take a justify, an align and an element, button rows stand 12 px apart, and a check refuses a rule that repeats a part
+- [D717](working-notes.md#d717--check-pr-says-an-untested-file-at-once-starts-revert-red-beside-the-tests-and-records-every-step) check-pr says an untested file at once, starts revert-red beside the tests, and records every step
 
 ## Archived
 

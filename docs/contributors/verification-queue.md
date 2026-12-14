@@ -5648,3 +5648,19 @@ item, and the owner is given only the steps that table says the lead cannot do (
   8. With TalkBack or a screen reader on, pause. Report whether it says "Paused" once.
   (`web/apps/web/src/player-overlay-pause.test.tsx`, `web/apps/web/src/pause-mark.test.ts`,
   `web/apps/web/src/pause-mark-shown.browser.test.tsx`)
+- [ ] **VQ490** — A cast taken over by another sender and stopped from Orpheum's panel (D686), the
+  case left of the rounds on the Mac. On staging, with the Chromecast, an Android phone and a
+  Mac's Chrome:
+  1. Phone: cast a film to the Chromecast and let it play.
+  2. Mac's Chrome: open the same account, press Cast and take the Chromecast over with another
+     film.
+  3. Mac: press Stop in Orpheum's own cast panel. Report whether the television goes to the
+     receiver's home within a few seconds, and whether Chrome's own Cast menu then shows no cast
+     still running.
+  4. Phone: report whether its cast button shows no cast.
+- [ ] **VQ491** — A television's text under a poster from a far seat (D697 §4), on the 65 inch
+  television in Berlin, at the owner's next visit. On production or staging, on Films:
+  1. Sit in the far seat. At the default poster size, report whether the titles under the posters
+     read easily.
+  2. Open the gear, "Poster size", and press − to the fewest posters a row. Report the same.
+  3. Press + to the most a row. Report whether the titles can still be read, or are too small.
