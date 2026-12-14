@@ -246,6 +246,90 @@ every control is. 9 to 21: as recommended.
   before deciding whether D697 §1's numbers (a television 4, 7, 11; a desktop 5, 9, 14), chosen
   without a rail, change. Nothing of D697 is amended until then.
 
+**Settled by the remade handoff:** the tray's place (the Attention item, the bar and the card); a
+Home entry, the wordmark not a link; the form by the window's width, about 600 px, in any
+orientation; a waiting update as one of the warnings; the libraries' list in place of "most
+opened"; the Libraries drop-down's end; names in view on the rail; focus never resting on a TV's
+closed rail.
+
+## 4. Build order
+
+Every slice ships alone, keeps every route working, passes `make check` and adds tests that fail
+when reverted. Nothing is released to production until the last slice is in, since the signs and
+the banner change under people's hands in between. The lead's own devices: desktop Chromium,
+Firefox and WebKit through Playwright; the Fire TV stick (Silk, 960 × 480) and the Pixel 3a through
+the NUC7's adb; the iPhone. The owner judges the look, the words, his own TV and his Mac.
+
+**Slice 0. The decision and the parts.** The decision from the answers; ui.md's catalogue (rule 1)
+gains the navigation panel, the libraries list and the now-playing bar; rule 9 amended. Small.
+
+**Slice 1. Libraries as places.** `/films` and `/series` move to Home through `movedPath`, in one
+place with a note of when to delete. `Browse`'s gathering and `library=all` go; what the library page shares with
+`Browse` stays. `left_out_libraries` goes from the API, the store's reading and the Configure dialog. An
+icon for `other`, and one function from a kind to its icon and its words that answers a kind it
+does not know with the general library icon: tested with an invented kind, which is the whole of
+what music needs from the navigation. The banner still stands, without Films and Series. Tests: the
+two redirects; the kind function; the tests of Films and Series are removed with the pages, under
+`Test-Weakened` (the behaviour is gone on the owner's word). Medium.
+
+**Slice 2. The order of libraries, on the server.** Question 3's preference and question 4's count:
+`internal/core/preferences/`, the API's bodies, `make generate`. Tests: the complete-list rule (a
+new library, one no longer seen, nothing stored), the line's bounds, a write naming a library the
+person cannot see is refused. Medium.
+
+**Slice 3. What the navigation holds.** One list of destinations (Home, the favorites, Libraries,
+Attention, Manage, the account's rows) and one choice of form (rail, tabs or television) from the
+window's width and `input-mode.ts`, each a plain function; how many favorites fit, from a measured
+height or width, capped at five; the phone's tab rule. Nothing drawn yet. Tests: every audience,
+every form, the cap, the tab rule at three and four libraries, Libraries current in a library that
+is not shown. Small.
+
+**Slice 4. The desktop rail, the panel and the Account menu.** The
+rail with labels, the panel and its backdrop, focus in and back, Esc; `inert` on what is behind,
+not `showModal`, so the phone's bar can share it; the Account menu on the `DropDown`. The Cast and
+Watch Together signs stand at the rail's foot until slice 9 replaces them. `banner-height.ts` and
+`--banner-height` are retired; the tests that reach `.app-shell__` classes move to roles and names.
+Large: most of the churn is here.
+
+**Slice 5. The libraries list.** The flyout beside the rail and the sheet on a phone: rows, the
+line, the current library, a choice navigates and closes. Then moving: one model of a move (take,
+step, cross the line, drop, cancel) with a test of its own, driven by the pointer (a drag by
+mouse, press and hold by touch, written on pointer events, no package), by the row's menu and the
+arrows, and by named actions. A move is shown at once and written when dropped; a failed write puts
+the row back and says so. Large.
+
+**Slice 6. A phone upright.** The tabs, the drawer that stops at them, the two together as the
+modal area, the bottom room for the content and the alphabet rail, nothing focused under the bar.
+Walk: Pixel 3a and iPhone, turned both ways. Medium.
+
+**Slice 7. A phone on its side.** Fewer favorites by height, the scrolling panel. Small.
+
+**Slice 8. Television.** The rail and panel as shares of the width, opening when focus enters,
+Back per question 16 with `holdBack` for Silk, the libraries list beside the rail, moving per
+question 9. Built on the focus engine's containers, no global key handler. Walk: the stick, every
+top-level page, each Back, timed in a trace. Large.
+
+**Slice 9. Now playing.** The bar, the session card and the phone's sheet, from the same state the
+tray and the Play page's remote read (`page-live.ts`, `playing-here.ts`); the starts on a title's
+page per question 6; the tray's Cast and Watch Together signs and their dialogs removed, and
+`old-addresses.tsx` led to the card. Tests: the bar for a cast, a session, both and neither; the
+card's sections; a command from the bar reaches the device. Walk: a cast to the stick from the
+Pixel and from the desktop; a session of two. Large.
+
+**Slice 10. Attention and the update.** The amber item with its count in its name, the mark on the
+phone's Menu tab and the drawer's row; the menu's Update mark removed, the Manage list's pill kept.
+Small: the count is already the server's.
+
+**Slice 11. The Manage page.** `/manage`, the list beside the page, list then page on a phone, UI
+gallery and the discovery account at its end. Medium.
+
+**Slice 12. The old banner goes,** with what the slices left unused and the README invariants that
+name it. Small.
+
+Then the whole `make check-pr` once, a staging deploy, and a `VQ<n>` item for each behaviour only a
+device confirms (a TV's Back, edges and held Select; a phone's inset, rotation and press and hold).
+Part two follows with its own decision and plan.
+
 ## 5. Risks and unknowns
 
 - **TV speed.** Silk is slow; a write that restyles the whole page is costly (`banner-height.ts`'s
