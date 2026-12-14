@@ -39180,8 +39180,8 @@ recommendations", then "yes" to what moving one row of 46 showed was still missi
 element (`web/apps/web/src/layout.tsx`). §2 has code: the rows a part can say moved, those held by
 a `ref`, an element's own attributes, a `>` selector or a margin stay (the sweep's inventory). §3
 has code for six of the seven rows; the remote pad's menus stay 8 px apart, since at 12 a Watch
-Together session's six buttons no longer fit one line on a phone held upright, the owner's to
-settle. §4 is not built yet.
+Together session's six buttons no longer fit one line on a phone held upright, and the owner
+left them at 8 px (2026-12-14). §4 is not built yet.
 
 ## D717 — check-pr says an untested file at once, starts revert-red beside the tests, and records every step
 
@@ -39197,5 +39197,16 @@ about 440 s went on proving that two files had no test, known to nobody until th
    broken down into their steps.
 4. **A budget that grows with the batch** is set after those measures, not before.
 
-**Status:** Decided 2026-12-14. It is not built yet. Each is a change to a gate, the lead's alone, with
-the owner's `Gate-Changed` wording before its commit.
+**Proven by:**
+
+- 3: `scripts/tests/test_quiet_gate.py`
+  (`test_each_run_is_recorded_with_every_step_a_failed_one_and_one_that_ran_others_too`) and
+  `scripts/tests/test_check_pr_snapshot.py`
+  (`test_what_check_pr_runs_before_its_first_step_is_each_timed_under_its_own_name`,
+  `test_its_trees_set_up_is_a_step_of_the_runs_clock_where_a_quiet_gate_keeps_one`).
+
+**Status:** Decided 2026-12-14. §3 has code: a run's record keeps every step (`every_step` in
+`scripts/quiet_gate.py`), and what check-pr runs before its first step is timed under names of its
+own (the `Makefile`'s `PR_OPENING`, `scripts/check_pr_snapshot.py`). §1, §2 and §4 are not built yet.
+Each is a change to a gate, the lead's alone, with the owner's `Gate-Changed` wording before its
+commit.

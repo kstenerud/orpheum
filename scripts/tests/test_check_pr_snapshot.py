@@ -71,6 +71,23 @@ class ItsOwnTree(unittest.TestCase):
         # The working tree's edit is untouched.
         self.assertEqual((repo.root / "film.txt").read_text(), "edited, not committed\n")
 
+    def test_its_trees_set_up_is_a_step_of_the_runs_clock_where_a_quiet_gate_keeps_one(self):
+        """D717 §3: the time before check-pr's first step was in no record."""
+        repo = Repo({"Makefile": PROBE, "film.txt": "committed\n"})
+        repo.commit("a film")
+        clock = repo.root / ".git" / "clock"
+        command = [sys.executable, str(SCRIPTS / "check_pr_snapshot.py"), "probe", f"SOURCE={repo.root}"]
+        quiet = {k: v for k, v in os.environ.items() if k not in ("STEP_CLOCK", "STEP_CLOCK_STEP")}
+        subprocess.run(command, cwd=repo.root, capture_output=True, text=True, check=True,
+                       env=quiet | {"STEP_CLOCK": str(clock), "STEP_CLOCK_STEP": "check-pr-verbose"})
+        target, began, ended, code, _level, parent = clock.read_text().splitlines()[0].split("\t")
+        self.assertEqual((target, code, parent), ("check-pr-opening-own-tree", "0", "check-pr-verbose"))
+        self.assertGreater(float(ended), float(began))
+        # Outside a quiet gate there is no clock, and nothing is written.
+        clock.unlink()
+        subprocess.run(command, cwd=repo.root, capture_output=True, text=True, check=True, env=quiet)
+        self.assertFalse(clock.exists())
+
     def test_a_held_lock_is_a_run_except_in_a_tree_kept_in_the_git_directory(self):
         repo = Repo({"film.txt": "x\n"})
         repo.commit("a film")
@@ -98,6 +115,25 @@ class TheMakefileHandsItOver(unittest.TestCase):
             recipe = re.search(rf"^{target}:.*\n\t(.*)", self.MAKEFILE, re.M)
             self.assertIsNotNone(recipe, target)
             self.assertIn(f"$(CHECK_PR_IN_ITS_TREE) {target} BASE=", recipe.group(1), target)
+
+    def test_what_check_pr_runs_before_its_first_step_is_each_timed_under_its_own_name(self):
+        """D717 §3: 51 s of a run before its first step were one line to the clock."""
+        recipe = self.MAKEFILE.split("\ncheck-pr-verbose:", 1)[1].split("\n\n", 1)[0]
+        opening = recipe.split("check_pr_steps.py start", 1)[0]
+        ran = re.findall(r"scripts/(\w+)\.py", opening.split("documentation_only.py", 1)[1])
+        self.assertEqual(ran, ["disk_guard", "check_vulns", "check_base_packages_age", "tree_state"])
+        timed = re.findall(r"\$\(PR_OPENING\) (check-pr-opening-[\w-]+) -c '\$\(PYTHON\) scripts/(\w+)\.py", opening)
+        self.assertEqual([script for _, script in timed], ran, "each of them runs through the clock")
+        self.assertEqual(len({name for name, _ in timed}), len(ran), "under a name of its own")
+
+    def test_the_clock_called_as_a_command_times_it_under_its_name_and_hands_it_its_argument(self):
+        with tempfile.TemporaryDirectory() as folder:
+            clock = Path(folder) / "clock"
+            done = subprocess.run([str(SCRIPTS / "step_clock.sh"), "check-pr-opening-tree-state", "-c",
+                                   'echo "saved $1"; exit 3', "-", "a state"], capture_output=True, text=True,
+                                  check=False, env={"PATH": os.environ["PATH"], "STEP_CLOCK": str(clock)})
+            self.assertEqual((done.returncode, done.stdout), (3, "saved a state\n"))
+            self.assertEqual(clock.read_text().split("\t")[0::3][:2], ["check-pr-opening-tree-state", "3"])
 
     def test_the_hand_over_runs_outside_its_tree_and_not_inside_under_makes_shell_flags(self):
         defined = re.search(r"^CHECK_PR_IN_ITS_TREE = (.*)$", self.MAKEFILE, re.M)

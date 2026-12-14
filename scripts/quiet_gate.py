@@ -26,7 +26,7 @@ first: the run names a file in STEP_CLOCK, the Makefile then runs every recipe l
 line's start to its last line's end. Without it no cut to the gate could be ranked by measurement
 (gate-throughput G0; the owner, 2026-11-13).
 
-Each run is also recorded, its time and its longest steps, in the git common directory's
+Each run is also recorded, its time, its longest steps and every step's time (D717 §3), in the git common directory's
 `gate-logs/runs.jsonl` (scripts/gate_runs.py), and its line says how long it took, and when that was
 over its budget, which steps took it there: make check took 92 to 236 s a day's median over the week
 to 2026-11-21, against its 90 s, and nothing said so (the owner, 2026-11-21: "we should also be
@@ -188,6 +188,15 @@ def leaf_steps(spans: list[Span], ran_others: set[str] | None = None) -> list[tu
     return [(span[0], span[2]) for span in spans if not any(runs_within(span, other) for other in spans)]
 
 
+def every_step(clock: str) -> list[list[object]]:
+    """Every step of a run for its record, in the order they started: [target, the seconds from the
+    run's start it began at, its seconds, whether a line of it failed]. The record's longest steps
+    (leaf_steps) leave out a step that ran a sub-make, and a run's longest step was one: revert-red's
+    code part, 538 s of a run of 973 s, in no record (D717 §3)."""
+    started = sorted(step_times(clock), key=lambda step: (step[1], step[0]))
+    return [[target, round(began, 1), round(seconds, 1), failed] for target, began, seconds, failed in started]
+
+
 def failed_steps(clock: str) -> list[str]:
     """The steps a line of whose recipe failed, in the order they ended, each once, without those
     that ran a sub-make: such a step fails because a step under it did. A step stopped by
@@ -343,6 +352,7 @@ def main(argv: list[str]) -> int:
                       "loadBefore": load_before, "loadAfter": gate_runs.load(),
                       "cpu": gate_runs.cpu_used(cpu_before),
                       "steps": [[target, round(took, 1)] for target, took in leaves[:gate_runs.STEPS_KEPT]],
+                      "everyStep": every_step(clocked),
                       **failure})
     if code == 0:
         last = next((line for line in reversed(output.splitlines()) if line.strip()), "")

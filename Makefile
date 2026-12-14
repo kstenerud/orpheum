@@ -390,17 +390,20 @@ check-pr-locked: browsers
 # with the base resolved here, in the working tree.
 CHECK_PR_IN_ITS_TREE = if [ -z "$${ORPHEUM_CHECK_PR_TREE:-}" ]; then exec $(PYTHON) scripts/check_pr_snapshot.py
 
+# What check-pr runs before its first step, each timed under its own name in the run's record: the recipe is one line to the clock, and 51 s of a run were in no record (D717 §3); its tree's set-up is timed by scripts/check_pr_snapshot.py.
+PR_OPENING = scripts/step_clock.sh
+
 .PHONY: check-pr-verbose
 check-pr-verbose: ## Branch gates against BASE (default: where the last pass ended, or the owner's mark), its tiers from the quickest, every one run to its end, a failed one too (D679), revert-red last, each part once the tier its probes run has passed, in check-pr's own tree; a pass marks HEAD as checked
 	@base="$$($(RESOLVE_BASE))"; $(CHECK_PR_IN_ITS_TREE) check-pr-verbose BASE="$$base"; fi; \
 	  started="$$(date +%s)"; head="$$(git rev-parse HEAD)"; \
 	  if $(PYTHON) scripts/documentation_only.py --base "$$base"; then \
 	    exec $(MAKE) --no-print-directory check-pr-documentation BASE="$$base"; fi; \
-	  $(PYTHON) scripts/disk_guard.py; \
-	  $(PYTHON) scripts/check_vulns.py; \
-	  $(PYTHON) scripts/check_base_packages_age.py; \
+	  $(PR_OPENING) check-pr-opening-disk-guard -c '$(PYTHON) scripts/disk_guard.py'; \
+	  $(PR_OPENING) check-pr-opening-vulns -c '$(PYTHON) scripts/check_vulns.py'; \
+	  $(PR_OPENING) check-pr-opening-base-packages-age -c '$(PYTHON) scripts/check_base_packages_age.py'; \
 	  state="$$(git rev-parse --git-common-dir)/check-pr/tree-state"; mkdir -p "$$(dirname "$$state")"; \
-	  $(PYTHON) scripts/tree_state.py --save "$$state"; \
+	  $(PR_OPENING) check-pr-opening-tree-state -c '$(PYTHON) scripts/tree_state.py --save "$$1"' - "$$state"; \
 	  $(PYTHON) scripts/check_pr_steps.py start --base "$$base"; \
 	  { failed=0; \
 	    $(MAKE) --no-print-directory -j$(CHECK_JOBS) -k --output-sync=target BASE="$$base" \

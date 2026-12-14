@@ -45,6 +45,8 @@ IN_TREE = "ORPHEUM_CHECK_PR_TREE"
 # What a fresh checkout lacks and check-pr's steps read, or write for the working tree to read (every
 # suite's timings): ignored, so the tree keeps the links.
 SHARED = (".tools", ".dev/browser-map", ".dev/browser-films", TIMINGS)
+# The tree's set-up, as the run's step clock names it.
+SET_UP_STEP = "check-pr-opening-own-tree"
 # The make variables of the make that ran this one, which name its jobserver's descriptors.
 MAKE_STATE = ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES")
 
@@ -105,6 +107,22 @@ def link_shared(source: Path, tree: Path) -> None:
         link.symlink_to(have.resolve())
 
 
+def clock_the_set_up(began: float, ended: float) -> None:
+    """Writes the tree's set-up into the run's step clock (scripts/step_clock.sh's line, under the
+    step that started it), where a quiet gate keeps one: it is part of the time before check-pr's first
+    step, which no record broke down (D717 §3)."""
+    clock = os.environ.get("STEP_CLOCK")
+    if not clock:
+        return
+    line = "\t".join((SET_UP_STEP, f"{began:.6f}", f"{ended:.6f}", "0", os.environ.get("MAKELEVEL", "0"),
+                      os.environ.get("STEP_CLOCK_STEP", "")))
+    try:
+        with open(clock, "a", encoding="utf-8") as out:
+            out.write(line + "\n")
+    except OSError:
+        pass
+
+
 def main(argv: list[str]) -> int:
     if not argv:
         print("usage: check_pr_snapshot.py <make target> [VARIABLE=value...]", file=sys.stderr)
@@ -126,10 +144,11 @@ def main(argv: list[str]) -> int:
         record = {"head": head, "target": argv[0], "started": time.strftime("%Y-%m-%d %H:%M:%S %Z")}
         (folder / "running").write_text(json.dumps(record) + "\n", encoding="utf-8")
         tree = folder / "tree"
-        began = time.monotonic()
+        began, began_at = time.monotonic(), time.time()
         revert_red_trees.set_kept_tree(source, tree, head)
         (source / TIMINGS).mkdir(parents=True, exist_ok=True)
         link_shared(source, tree)
+        clock_the_set_up(began_at, time.time())
         print(f"check-pr: checking {head[:12]} in its own tree, {tree}, set up in "
               f"{time.monotonic() - began:.0f} s (not in check-pr's own time); the working tree is free to "
               "edit, and tests and commits wait for it (the hooks refuse them until it ends).", flush=True)

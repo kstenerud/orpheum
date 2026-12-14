@@ -284,6 +284,21 @@ class Running(unittest.TestCase):
         self.assertEqual([(r["target"], r["exit"], [step for step, _ in r["steps"]]) for r in recorded],
                          [("gate", 0, ["slow"])])
 
+    def test_each_run_is_recorded_with_every_step_a_failed_one_and_one_that_ran_others_too(self):
+        """D717 §3: a run's longest step, which ran others, was in no record."""
+        makefile = (f"SHELL := {STEP_CLOCK_SH}\n.SHELLFLAGS = $@ -eu -o pipefail -c\n"
+                    "gate:\n\t@$(MAKE) --no-print-directory -k outer fine\n"
+                    "outer:\n\t@$(MAKE) --no-print-directory inner\ninner:\n\t@sleep 0.2\n\t@false\n"
+                    "fine:\n\t@true\n")
+        code, _, log = self.run_gate(makefile)
+        self.assertNotEqual(code, 0)
+        recorded = json.loads(log.with_name("runs.jsonl").read_text().splitlines()[0])
+        steps = {target: (seconds, failed) for target, _, seconds, failed in recorded["everyStep"]}
+        self.assertEqual({target: failed for target, (_, failed) in steps.items()},
+                         {"gate": True, "outer": True, "inner": True, "fine": False})
+        self.assertGreaterEqual(steps["outer"][0], 0.2, "the step that ran inner has its own length")
+        self.assertEqual([step[0] for step in recorded["everyStep"]][0], "gate", "in the order they started")
+
     def test_a_failed_runs_record_names_the_step_and_the_test_that_failed(self):
         """A record of times alone could not say what fails most (the test audit of 2026-12-12, A3)."""
         makefile = (f"SHELL := {STEP_CLOCK_SH}\n.SHELLFLAGS = $@ -eu -o pipefail -c\n"

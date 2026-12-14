@@ -10,7 +10,9 @@ Each run of `make check` and `make check-pr` (scripts/quiet_gate.py) and of `mak
 every worktree's runs and every way of starting one (the Stop hook, the pre-commit hook, an agent, the
 owner's terminal) land in one record: when it started, its seconds and exit, the worktree, the load
 before and after, the CPU seconds the gate, the sandbox's other work and the host's other work used
-over it (cpu_used), its longest steps, and when it failed, the steps that failed and the first tests
+over it (cpu_used), its longest steps, every step with when it began, its seconds and whether it
+failed (everyStep, D717 §3: the longest steps leave out a step that ran others, revert-red's parts among
+them), and when it failed, the steps that failed and the first tests
 that did (failedSteps, failedTests): a record of times alone could not say which test fails most, so
 the order of a gate's steps could not follow it (the test audit of 2026-12-12, proposal A3). The Stop hook's `.claude/.cache/gate-runs.jsonl` measures the
 turn's wait instead, the lock and the image's start included.
