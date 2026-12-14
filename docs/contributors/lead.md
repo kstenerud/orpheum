@@ -32,6 +32,22 @@ cache reads were 85% of the bill, agents 77% of it.
   Opus agents took the whole 5-hour quota and 20% of the week; 2026-10-31: fifteen took the week to
   91%).
 - **No polling loops**, for agents or for gates: wait for the notification.
+- **Measured again 2026-12-14**
+  ([`token-use-audit-2026-12-14.md`](design/research/token-use-audit-2026-12-14.md)): one lead session
+  of 2,546 calls was 73% of two days' use, compacted 45 times, each leaving about 85k; two thirds of
+  its cost was re-reading the context. From it:
+  - **A batch's end is a session's end.** A compaction is for the middle of a phase, never a way to
+    keep one session for days.
+  - **What a compaction loads again stays small:** a line of the memory index is one line of at most
+    200 characters, a handoff's history stays in its file, and a summary points at `CLAUDE.md` and
+    this file rather than saying their rules again.
+  - **`make spot` passes before a turn ends**, and no scratch edit is left in the tree: 102 turns
+    ended into a red gate, each several calls at the full context.
+  - **A turn does not end moments before a background task does:** the next read with it, or other
+    work until it ends. 199 wake-ups read the whole context for one line.
+  - **A device walk is one script that prints a verdict**, kept on the machine that runs it, not a
+    probe at each step.
+  - **A single replacement is an Edit**, a script only for many at once.
 - **The hooks hold the limits, not memory:** the prompt hook warns past 120k of context and asks for a compaction
   at the next phase boundary (one costs about $0.50, paid back over about 25 calls: never mid-step or
   before a short stretch), an agent launch
