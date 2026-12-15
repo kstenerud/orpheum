@@ -8630,7 +8630,10 @@ Each leaves everything in reach, so each is filed, not started (the batching rul
     Pixel and the iPhone on staging (2026-12-15, sessions 1 and 10), not started; causes not
     looked for. (a) A `voiceMeasured` line read zero in every value while the relay's own record
     and the receiving phone counted some 470 packets of voice arriving; whether a call never made
-    again reads right was not compared. (b) In each session one side's `voiceMeasured` line said
+    again reads right was not compared. The other direction, walked later the same day once the
+    iPhone took a real tap on Talk: the Pixel counted 239 packets and 18 kB of the iPhone's voice
+    through the relay in some 25 s, and its own count of the sound's energy stayed zero, so
+    whether it was heard is for an ear to say. (b) In each session one side's `voiceMeasured` line said
     `path=direct` for a call the relay carried. (c) The account of session 1 listed both its
     pairs as in progress beside an ICE state of connected; session 10's named the pair that
     succeeded. (d) D727 §2's memory is kept by the partner's device id, which changes with each
