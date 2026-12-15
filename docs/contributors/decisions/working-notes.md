@@ -39654,8 +39654,11 @@ and §10 and D724 §3 to §5.
 1. **The admin's pages are at `/admin`, and the person's own Manage takes `/manage`.** Nothing
    leads from the old address to the new. The owner: "We won't worry about someone's page
    reloading to the new place."
-2. **The account at the open rail's foot leads to a page, "Switch user or sign out".** It shows
-   the person's name and, under it, "at" and the household. The page says who is signed in and
+2. **The account at the open rail's foot leads to a page, "Switch user or sign out".** It is a
+   row of the panel's own height: the person's circle where the rows' icons stand, and beside it,
+   in a slightly smaller type so that both fit, the person's name over "at" and the household
+   (the owner: "the whole avatar row would end up basically the same height as any other rail
+   row"). The page says who is signed in and
    offers a full sign-out; Sign out leaves the list of the person's own pages on the rail, and a
    phone's drawer keeps its row. The owner first asked for a pop-up there and changed it the same
    day: "clicking the avatar button brings you to the 'switch user or sign out' page, which
