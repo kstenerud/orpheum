@@ -8634,8 +8634,12 @@ Each leaves everything in reach, so each is filed, not started (the batching rul
     `path=direct` for a call the relay carried. (c) The account of session 1 listed both its
     pairs as in progress beside an ICE state of connected; session 10's named the pair that
     succeeded. (d) D727 §2's memory is kept by the partner's device id, which changes with each
-    session, so the second session waited its 3 s again: the owner's to say whether the memory
-    should be the person's or the device's across sessions. Sound from the iPhone to the Pixel
+    session, so the second session waited its 3 s again. The owner, 2026-12-15, asked whether
+    the memory should outlast a session, by the person: "yes". Not built: a session's roster
+    names a member by an id made for that session and a name, so nothing the page is told says
+    two sessions' members are one person. To propose with it: what does (an account's user id
+    for a person signed in, and for a guest joined by a link nothing but the name), or the page
+    remembering instead that it needed the relay at all on this network. Sound from the iPhone to the Pixel
     through the relay was not tried: Safari's microphone prompt needs a real tap, and the
     iPhone's WebDriverAgent signature has lapsed.
 
