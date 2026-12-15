@@ -41,7 +41,7 @@
   cursor: pointer;
 }
 
-/* Where the person is, or the drawer the Menu tab has open: the accent, and a short bar of it at
+/* Where the person is, or the drawer the More tab has open: the accent, and a short bar of it at
    the tab's top (D722 §12). */
 .navigation__tab--current {
   color: var(--color-accent);
@@ -57,7 +57,7 @@
   content: "";
 }
 
-/* The warning's mark on the Menu tab while anything needs an admin (D722 §8): small, at the tab's
+/* The warning's mark on the More tab while anything needs an admin (D722 §8): small, at the tab's
    top beside its icon, the drawer's Attention row saying what it stands for. */
 .navigation__attention-mark {
   position: absolute;

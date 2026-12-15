@@ -148,8 +148,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   closes at Libraries again, Escape and a press outside. `src/library-move.test.ts`,
   `src/libraries-list.test.tsx`.
 - **A window narrower than 600 px that is no television's has a bar of tabs at the bottom, and
-  the panel as a drawer that stops at the bar** (D722 §1): Menu, Home, and every library of a
-  person who reaches three or fewer, else their first two favorites and Libraries. Menu opens the
+  the panel as a drawer that stops at the bar** (D722 §1): More (D725 §3), Home, and every library of a
+  person who reaches three or fewer, else their first two favorites and Libraries. More opens the
   drawer and closes it; a place's tab, and Back on the bar, close whichever part is open. While
   the drawer or the list of libraries is open the content alone is `inert`: the bar stays in
   reach, so the two together are what a key and a press reach. Libraries opens the list as a sheet
@@ -255,7 +255,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/attention-count.ts`, `src/navigation-rail.tsx`, `src/navigation-panel.tsx`,
   `src/navigation-parts.tsx`): while anything does, a waiting update among it, the rail carries
   an amber Attention named "N things need attention", straight to the page of them; the open
-  panel and a phone's drawer hold a row saying the same, and a phone's Menu tab carries the
+  panel and a phone's drawer hold a row saying the same, and a phone's More tab carries the
   warning's mark and says the count after what it does. A television shows none of it. Nobody
   else's page asks the server for it. `src/navigation-rail.test.tsx`,
   `src/navigation-tabs.test.tsx`, `src/navigation-television.browser.test.tsx`,

@@ -467,7 +467,7 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // than one (about 5 kB of the page that plays). Meant: the alternative is a second copy of the transport
 // in the bar's chunk, which a person with a cast on would load twice.
 // And 2026-12-14 an eighth time, every other page 366 to 367 kB: the navigation's Attention, its
-// count, the panel's row and the mark on a phone's Menu tab (attention-count.ts and the
+// count, the panel's row and the mark on a phone's More tab (attention-count.ts and the
 // navigation's forms; D722 §8), meant: a few lines more than the tray's warning sign they replace,
 // which took the heaviest page, System, over a whole kB.
 // And 2026-12-14 a ninth time, the entry 301 to 302 kB, every other page 367 to 368 kB and the page

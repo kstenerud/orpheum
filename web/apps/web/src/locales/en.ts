@@ -55,7 +55,7 @@ const enOwn = {
     manage: "Manage",
     develop: "Development",
     uiGallery: "UI gallery",
-    menu: "Menu",
+    more: "More",
     openMenu: "Open menu",
     closeMenu: "Close menu",
     menuWithAttention: "{{does}}, {{attention}}",

@@ -45,7 +45,7 @@ export function attentionSaid(t: TFunction, count: number): string {
 }
 
 /**
- * The Menu button, the rail's, the open panel's and a phone's first tab: it says which it does,
+ * The Menu button, the rail's, the open panel's and a phone's first tab, which is named More (D725 §3): it says which it does,
  * opening or closing, and whether the panel is open (the handoff's rail). It is a rail's item
  * unless told its classes: a chevron alone, which points the way the panel goes, in the one place
  * in the rail and in the panel; a phone's tab is the three lines over the word. A phone's carries the warning's mark while attentionSaid is given, the
@@ -82,7 +82,7 @@ export function MenuButton({
           <WarningIcon />
         </span>
       )}
-      {className === undefined ? null : <span className="navigation__name">{t("nav.menu")}</span>}
+      {className === undefined ? null : <span className="navigation__name">{t("nav.more")}</span>}
     </ButtonByRole>
   );
 }

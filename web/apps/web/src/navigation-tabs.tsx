@@ -31,9 +31,9 @@ import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 
 /**
  * The navigation of a window narrower than 600 px that is no television's, a phone held upright
- * (D722 §1): a bar of tabs fixed at the bottom, Menu first, and the panel as a drawer that stops at
+ * (D722 §1): a bar of tabs fixed at the bottom, More first (D725 §3), and the panel as a drawer that stops at
  * the bar, so the bar stays in reach beside it: the two are what a key and a press reach while the
- * drawer is open, the content alone inert (app-shell.tsx). Menu opens the drawer and closes it;
+ * drawer is open, the content alone inert (app-shell.tsx). More opens the drawer and closes it;
  * any other tab goes to its place and closes what is open. The list of the person's libraries is a
  * sheet over the bar, opened at the Libraries tab, or from the drawer's Libraries row where every
  * library is a tab. Its places are navigation-places.ts's answer, drawn; nothing here decides what
@@ -94,8 +94,8 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
 }
 
 /**
- * The bar itself: Menu, marked while anything needs an admin (D722 §8), the places, and Libraries
- * where the form has it (librariesRef). Menu and
+ * The bar itself: More, marked while anything needs an admin (D722 §8), the places, and Libraries
+ * where the form has it (librariesRef). More and
  * Libraries each open their part and close it; a place's tab, or Back on the bar, closes whichever
  * is open. What it covers of the page's bottom no control is left focused under
  * (coversBottomAttribute).
@@ -156,7 +156,7 @@ function tabClass(isCurrent: boolean): string {
 }
 
 /**
- * The tabs that are places, after Menu: Home, where focus starts as the app opens (openingMark),
+ * The tabs that are places, after More: Home, where focus starts as the app opens (openingMark),
  * and the libraries the bar shows, each its kind's icon over its name.
  */
 function PlaceTabs(props: { readonly drawn: NavigationDrawn }): JSX.Element {
