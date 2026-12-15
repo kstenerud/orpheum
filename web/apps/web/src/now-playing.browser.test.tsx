@@ -7,6 +7,8 @@
 import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
+import "./app-shell.css";
+import "./browse.css";
 
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
@@ -28,8 +30,11 @@ describe("the bar of what plays elsewhere, laid out (D722 §6)", () => {
     window.localStorage.clear();
   });
 
-  /** The wide bar in the frame's place for it, a cast on and its session welcomed. */
-  async function castingBar(): Promise<HTMLElement> {
+  /**
+   * The bar in the frame's place for it, the frame in form with an alphabet rail in its page, a
+   * cast on and its session welcomed.
+   */
+  async function castingBar(form: "rail" | "tabs" = "rail"): Promise<HTMLElement> {
     const services = servedBy(
       {
         "GET /me/casts": [200, { casts: [cast] }],
@@ -42,10 +47,13 @@ describe("the bar of what plays elsewhere, laid out (D722 §6)", () => {
     const sockets = liveAndSession();
     mounted = await mount(
       withServices(
-        <div className="app-shell--rail">
+        <div className={`app-shell--${form}`}>
+          <main className="app-shell__main">
+            <ol className="alphabet-rail" />
+          </main>
           <LiveProvider>
             <CastsKeptOnEveryPage />
-            <NowPlayingPlace form="rail" />
+            <NowPlayingPlace form={form} />
           </LiveProvider>
         </div>,
         { ...services, openTogetherSocket: sockets.openSocket },
@@ -58,7 +66,9 @@ describe("the bar of what plays elsewhere, laid out (D722 §6)", () => {
     await settleUntil(() => container.querySelector(".now-playing") !== null);
     await sockets.session.accept();
     await sockets.session.say(welcome);
-    await settleUntil(() => container.querySelector(".now-playing input[type=range]") !== null);
+    await settleUntil(
+      () => container.querySelector(".now-playing :is(input[type=range], progress)") !== null,
+    );
     const bar = container.querySelector<HTMLElement>(".now-playing");
     if (bar === null) {
       throw new Error("no bar drawn");
@@ -85,5 +95,18 @@ describe("the bar of what plays elsewhere, laid out (D722 §6)", () => {
       expect(at.top, part.className).toBeGreaterThanOrEqual(box.top);
       expect(at.bottom, part.className).toBeLessThanOrEqual(box.bottom);
     }
+  });
+
+  // Staging, 2026-12-15, the Pixel 3a's Chrome: with a cast on, the alphabet's W, X and Y stood
+  // under the bar, out of sight and out of a finger's reach.
+  it.each([
+    ["rail", 1280, 800],
+    ["tabs", 392, 675],
+  ] as const)("leaves the alphabet rail ending above it, the frame in %s", async (form, w, h) => {
+    await page.viewport(w, h);
+    const bar = await castingBar(form);
+    const alphabet = document.querySelector<HTMLElement>(".alphabet-rail");
+    expect(alphabet?.getBoundingClientRect().height).toBeGreaterThan(200);
+    expect(alphabet?.getBoundingClientRect().bottom).toBeLessThan(bar.getBoundingClientRect().top);
   });
 });

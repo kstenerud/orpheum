@@ -6,22 +6,22 @@
  * keeps the page clear of it while it is there.
  */
 
-/* Wide, as tall as its buttons over its timeline, each a control's height, and a little over. */
-.app-shell--rail:has(.now-playing),
-.app-shell--tabs:has(.now-playing) {
-  --now-playing-height: calc(2 * var(--size-control) + var(--space-2));
-}
-
+/* Wide, as tall as its buttons over its timeline, each a control's height, and a little over. What
+   it takes of the window's foot is --now-playing-room, which the page and the alphabet rail
+   (browse.css) keep clear of. */
 .app-shell--rail:has(.now-playing) {
-  padding-block-end: var(--now-playing-height);
+  --now-playing-height: calc(2 * var(--size-control) + var(--space-2));
+  --now-playing-room: var(--now-playing-height);
+
+  padding-block-end: var(--now-playing-room);
 }
 
+/* Over a phone's tabs, a gap under it. */
 .app-shell--tabs:has(.now-playing) {
   --now-playing-height: 4rem;
+  --now-playing-room: calc(var(--now-playing-height) + var(--space-2));
 
-  padding-block-end: calc(
-    var(--navigation-bottom-room) + var(--now-playing-height) + var(--space-2)
-  );
+  padding-block-end: calc(var(--navigation-bottom-room) + var(--now-playing-room));
 }
 
 .now-playing {

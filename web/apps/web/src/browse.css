@@ -18,8 +18,8 @@
  * owner, 2026-10-25): the rail in a gutter of its own on the right, centred there; the left keeps
  * the page's own margin, no wider (the owner, 2026-10-27: a phone fitted two posters a row, and with
  * the rail there the mirrored gutter is not missed); it runs from the window's top to the bottom of what the browser shows (svh: Silk's address bar
- * takes part of the screen), or to a phone's bar of tabs (--navigation-bottom-room), a gap each
- * end, and sticks there as the page scrolls. Its letters are sized to fill it, never past its
+ * takes part of the screen), or to a phone's bar of tabs (--navigation-bottom-room), or to the bar of
+ * what plays elsewhere over either (--now-playing-room, now-playing.css), a gap each end, and sticks there as the page scrolls. Its letters are sized to fill it, never past its
  * background (the owner's Fire TV: Y and Z ran off it), with as much room showing above the first
  * and below the last as at their sides.
  */
@@ -28,7 +28,9 @@
   /* The gap at each end, a share of the window's height, so it looks alike on a Fire TV's short page
      and a desktop's tall one (the owner, 2026-10-25: heavier on the Fire TV at a fixed 16 pixels). */
   --rail-gap: clamp(0.25rem, 1.6svh, 1.5rem);
-  --rail-height: calc(100svh - var(--navigation-bottom-room, 0px) - 2 * var(--rail-gap));
+  --rail-height: calc(
+    100svh - var(--navigation-bottom-room, 0px) - var(--now-playing-room, 0px) - 2 * var(--rail-gap)
+  );
   /* 27 letters at a line-height of 1.2, and the room at each end (twice --rail-end). */
   --rail-font: clamp(0.5rem, calc(var(--rail-height) / 33.1), 1.25rem);
   /* The room at each end, which with a letter's line spacing above the first and below the last
