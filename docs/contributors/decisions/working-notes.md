@@ -39711,3 +39711,74 @@ on staging ("I don't see the 'at <household>' part").
 - 2: web/apps/web/src/navigation-rail.test.tsx ("offers Switch household beside Sign out where there is another to go to, and leaves for it at a press (D726 §2)"), web/apps/web/src/navigation-places.test.ts ("leave Switch household, as Sign out, to Switch user or sign out on the rail (D726 §2)")
 
 **Status:** built (2026-12-15).
+
+## D727 — A Watch Together voice call that does not connect directly goes through the relay, between two clients of one household, and says why it did, amending D558 §4
+
+**Decided** (2026-12-15), by the owner, after voice calls between two phones on one Wi-Fi failed
+six times in production and twice on staging with every pair of candidates left unanswered, for a
+reason not yet found. It **amends** D558 §4 (the relay passes traffic only between a household's
+core and its clients) and D560 §2 (a datagram leaves a relayed socket only for the same
+household's other role). It keeps D558 §5 (the relay is the last resort) and follows D559 §1's
+way of asking a relay.
+
+The owner: "Yes, we should allow voice to go via the relay, but I want to make sure it's not
+going through unnecessarily." And of the calls that do: "For anything that ends up resorting to
+the relay, I want solid logs to be sent as well so that we can diagnose why. I don't mind if the
+payload gets a bit big during beta, since relaying should be the exception. Once we've collected a
+lot of instances of relaying, it should help us tell if they were justified or not."
+
+§1 and §5 are the owner's. §2 to §4 and §6 are the lead's proposal of how, the owner's to confirm
+or overturn.
+
+1. **The relay passes a household's datagrams between two of its clients, as it does between a
+   client and its core.** Nothing else opens: both ends hold a credential the discovery made for
+   that household, and a datagram for any other household's allocation, or for anything that is
+   not an allocation, is dropped and counted as before. A guest who joined by a link is such a
+   client: the device has a locator of the household's and already receives the household's
+   client credential by it.
+2. **A call first tries without a relay.** When it has not connected 3 seconds after it was
+   accepted, the call is made again with the relays' servers beside the others, both ends
+   together; ICE still prefers a direct pair there, so the relay carries the call only where no
+   direct pair answers. The page remembers for its life that a call to that partner needed the
+   relay; that memory is voice's own, apart from the one its connection to the core keeps (D559
+   §1), since two phones in one room and a phone and its core are different paths. The 3 seconds
+   is D559 §1's figure; the calls that connected on 2026-12-15 took between 0.1 and 5 seconds, so
+   it may ask the relay for a call that would have connected, which §5's account shows.
+3. **A call asks the relay's UDP address before its TLS one** (D561 §2), and its allocations
+   count against its device's client credential and its household (D559 §3's limits, unchanged).
+4. **Voice's bytes are counted with the household's** (D558 §8) and pass the household's rate
+   like any other; an Opus voice is some tens of kilobits a second.
+5. **Every call the relay was asked for sends the core an account of why, and of what came of
+   it:** what the attempt without the relay read of itself when it was given up (its ICE and
+   gathering states, each side's candidates by kind, every pair tried and its state, how long it
+   had), the same of the attempt with the relay, which pair carried the call (direct or relayed)
+   and how long that took, and the browser's family and the kind of network where the browser
+   says it. Kinds, states and counts alone, as a failed call's note has them: no address, port or
+   name. The core logs it as one line a call, and the shareable problem report carries it.
+6. **The core's own voice relay (D243 §8) stays as it is,** built and unconfigured where the core
+   has no public address of its own (D558 §12).
+
+**Not decided:** leaving the relay in the middle of a call when a direct path opens later (D558
+§5's second half). A call is made again whenever the session's people change, and tries direct
+first each time the page has no memory of needing the relay; whether more is wanted is read from
+§5's accounts.
+
+**Status:** decided. Nothing has code.
+
+## D728 — In a window too short for the open rail's rows, the whole panel scrolls
+
+**Decided** (2026-12-15), by the owner, on the fix for a phone held on its side, where the open
+rail's libraries had been left in a slot one row high ("fix(web): the open rail scrolls its rows
+as one in a short window, so a phone on its side reaches the libraries"). It adds to D724.
+
+The owner: "When the window is way short like in landscape mode, it's ok to have it scroll.
+Landscape mode on a phone is already awkward so we make do as best we can."
+
+1. **Where the rows do not fit, they scroll as one under the panel's head,** Attention, Admin and
+   Manage with the places; who is signed in stays at the foot. A window tall enough for every row
+   is as D724 has it.
+
+**Proven by:**
+- 1: web/apps/web/src/navigation-rail.browser.test.tsx ("opens for an admin with things to attend to with Home and Libraries in view, its rows scrolling three at once or more")
+
+**Status:** decided. §1 has code.
