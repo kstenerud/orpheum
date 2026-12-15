@@ -8,8 +8,8 @@ import { useAccountRowsDrawn, type AccountActions, type AccountRowDrawn } from "
 import { useAttentionCount } from "./attention-count.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { ExpandIcon, MenuIcon, WarningIcon } from "./icons.tsx";
-import { sortedLibraries, useLibrariesReached, type LibraryBody } from "./libraries-reached.ts";
-import { useLibraryOrderMoving, type LibraryOrderMoving } from "./library-order-moving.ts";
+import { useLibrariesSorted, type LibraryBody } from "./libraries-reached.ts";
+import type { LibraryOrderMoving } from "./library-order-moving.ts";
 import type { NavigationPartOpen } from "./navigation-behaviour.ts";
 import {
   accountRows,
@@ -105,8 +105,11 @@ export function isAtLibrary(drawn: NavigationDrawn, library: LibraryBody): boole
 /** What the navigation is drawn for, whatever its form. */
 export interface NavigationProps extends AccountActions {
   readonly isAdmin: boolean;
-  /** The person's order of their libraries, once their own answer has it (D722 §4). */
-  readonly libraryOrder: LibraryOrder | undefined;
+  /**
+   * The person's order of their libraries as drawn now, and its changing, the shell's one
+   * (library-order-moving.ts): Your libraries changes it, and the navigation follows at once.
+   */
+  readonly moving: LibraryOrderMoving;
   /** The person signed in, once known. */
   readonly signedInAs: string | undefined;
   /** The household signed in to, which is the realm (D722 §10). */
@@ -114,22 +117,9 @@ export interface NavigationProps extends AccountActions {
   readonly showsDeveloperPages: boolean;
   /** Whether the person has Admin, the page of an admin's pages (D722 §9, D725 §1). */
   readonly hasAdmin: boolean;
-  /** Writes the person's order as they changed it; a navigation given none keeps no change. */
-  readonly onLibraryOrderChange: ((order: LibraryOrder) => Promise<void>) | undefined;
   readonly partOpen: NavigationPartOpen;
   /** Says which part is open now: a part, or what follows from the one open as it is heard. */
   readonly onPartOpenChange: Dispatch<SetStateAction<NavigationPartOpen>>;
-}
-
-/** The libraries the person reaches, in the order the server names them; none until they are read. */
-function useLibraries(): readonly LibraryBody[] {
-  const libraries = useLibrariesReached();
-  return libraries.state === "loaded" ? sortedLibraries(libraries.value) : [];
-}
-
-/** A shell given no way to write the order keeps no change: the row goes back, and says so. */
-function keepNoChange(): Promise<void> {
-  return Promise.reject(new Error("this shell was given no way to write the order"));
 }
 
 /**
@@ -142,15 +132,10 @@ export function useNavigationDrawn(
   form: NavigationForm,
   props: NavigationProps,
   roomForFavorites: number,
-): { readonly drawn: NavigationDrawn; readonly moving: LibraryOrderMoving } {
+): { readonly drawn: NavigationDrawn; readonly order: LibraryOrder } {
   const route = useRoute();
-  const libraries = useLibraries();
-  const { hasAdmin } = props;
-  const moving = useLibraryOrderMoving(
-    props.libraryOrder,
-    libraries.map((library) => library.id),
-    props.onLibraryOrderChange ?? keepNoChange,
-  );
+  const libraries = useLibrariesSorted();
+  const { hasAdmin, moving } = props;
   const attentionCount = useAttentionCount(props.isAdmin && hasAdmin);
   const places = navigationPlaces(
     form,
@@ -169,5 +154,5 @@ export function useNavigationDrawn(
     accountRows: useAccountRowsDrawn(rows, props),
     attentionCount,
   };
-  return { drawn, moving };
+  return { drawn, order: moving.order };
 }

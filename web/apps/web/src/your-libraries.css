@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* Your libraries (your-libraries.tsx): a column at reading width, a row a library's. */
+.your-libraries {
+  max-width: var(--size-reading);
+}
+
+/* A fieldset, which groups a row's controls under its library's name: none of its own frame. */
+.your-libraries__row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A library's link: its kind's icon, then its name over its kind. */
+.your-libraries__row .libraries-list__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--size-control);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+}
+
+@media (hover: hover) {
+  .your-libraries__row .libraries-list__link:hover {
+    background: var(--color-surface-raised);
+  }
+}
+
+.your-libraries__names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.your-libraries__name {
+  overflow-wrap: anywhere;
+}
+
+.your-libraries__kind {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+/* Show on Home is as wide as its words, not the row. */
+.your-libraries__row .switch {
+  flex: none;
+  width: auto;
+}

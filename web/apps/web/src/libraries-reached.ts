@@ -34,6 +34,12 @@ export function sortedLibraries<Library extends LibraryBody>(
   return [...loaded].sort((first, second) => first.name.localeCompare(second.name));
 }
 
+/** The libraries the person reaches, sorted (sortedLibraries); none until they are read. */
+export function useLibrariesSorted(): readonly LibraryBody[] {
+  const libraries = useLibrariesReached();
+  return libraries.state === "loaded" ? sortedLibraries(libraries.value) : [];
+}
+
 /** A reading of the libraries, and a way to read them again, as after starting a rescan. */
 export interface LibrariesRead<Library extends LibraryBody = LibraryBody> {
   readonly libraries: Resource<readonly Library[]>;

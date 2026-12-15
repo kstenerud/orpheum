@@ -30,6 +30,7 @@
     "^/account/?$",
     "^/this-device/?$",
     "^/this-device/sound-timing/?$",
+    "^/your-libraries/?$",
     "^/register/?$",
     "^/together/?$",
     "^/watch-together/?$",

@@ -267,9 +267,9 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
 
   // The owner on a Fire TV, 2026-10-28: "Left/right didn't close it", focus on the Close. The rail's
   // Libraries opens the list beside the rail (D722 §5), which closes at Left from a row's link,
-  // towards the rail; Right goes to the row's menu. It scrolls within its height (the owner,
-  // 2026-10-28).
-  it("closes the rail's list of libraries by Left from its first row, focus on its button, Right reaching the row's menu, its rows scrolling within its height", async () => {
+  // towards the rail; a row has no menu, the list changing nothing (the owner, 2026-12-15). It
+  // scrolls within its height (the owner, 2026-10-28).
+  it("closes the rail's list of libraries by Left from its first row, focus on its button, its rows scrolling within its height", async () => {
     await page.viewport(width, height);
     walking = await mountApp(walkServices(manyLibraries, "/"));
     await drawn('.navigation__rail [role="button"]');
@@ -282,11 +282,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await press("{Enter}");
     await drawn(".libraries-list:not([hidden]) a");
     await expect.poll(() => isFocusOnLinkTo("/browse?library=1")).toBe(true);
-    await press("{ArrowRight}");
-    expect(document.activeElement?.classList.contains("libraries-list__more")).toBe(true);
     expect(list()).not.toBeNull();
-    await press("{ArrowLeft}");
-    expect(isFocusOnLinkTo("/browse?library=1")).toBe(true);
     await press("{ArrowLeft}");
     await expect.poll(list).toBeNull();
     await expect.poll(() => document.activeElement).toBe(icon);

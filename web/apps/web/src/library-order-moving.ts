@@ -5,10 +5,10 @@
  * the server's answer, a move under way over it, and a change dropped but not yet answered. A move
  * is shown at once and written when dropped; a write the server refuses puts the library back and
  * says why. The moves themselves are library-move.ts's; what drives them (a pointer, the keys) is
- * libraries-list-input.ts's.
+ * library-order-input.ts's, on Your libraries (your-libraries.tsx).
  */
 
-import { useCallback, useRef, useState } from "react";
+import { createContext, useCallback, useRef, useState, type Context } from "react";
 
 import {
   hasMoved,
@@ -56,6 +56,14 @@ export interface LibraryOrderMoving {
   /** Writes the order `to` makes of the one drawn: a named action's, with no move between. */
   readonly change: (to: (order: LibraryOrder) => LibraryOrder) => void;
 }
+
+/**
+ * The shell's one order and its changing (app-shell.tsx): the navigation draws from it and Your
+ * libraries changes it, so the rail follows a move at once. Undefined outside a shell.
+ */
+export const LibraryOrderMovingContext: Context<LibraryOrderMoving | undefined> = createContext<
+  LibraryOrderMoving | undefined
+>(undefined);
 
 /**
  * The order to draw with no move under way, over the server's answer `answered`, and the writing of

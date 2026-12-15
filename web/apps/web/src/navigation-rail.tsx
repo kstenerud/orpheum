@@ -48,7 +48,7 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
   const areaRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLDivElement>(null);
   const librariesRef = useRef<HTMLDivElement>(null);
-  const { drawn, moving } = useNavigationDrawn("rail", props, useFavoritesRoom(areaRef));
+  const { drawn, order } = useNavigationDrawn("rail", props, useFavoritesRoom(areaRef));
   const isAtPanel = props.partOpen === "panel";
   // A part closes only itself: the panel's Libraries row opens the list as it closes the panel.
   const closes = (part: NavigationPartOpen) => (): void => {
@@ -94,7 +94,7 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
         onClose={closes("libraries")}
         openerRef={librariesRef}
         libraries={drawn.libraries}
-        moving={moving}
+        order={order}
         currentLibraryId={route.screen === "browse" ? route.library : undefined}
       />
     </nav>

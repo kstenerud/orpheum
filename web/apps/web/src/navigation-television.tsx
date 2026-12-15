@@ -16,8 +16,8 @@ import { opensLibrariesListAttribute } from "./libraries-list-input.ts";
 import { LibrariesList } from "./libraries-list.tsx";
 import type { LibraryBody } from "./libraries-reached.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
-import type { LibraryOrderMoving } from "./library-order-moving.ts";
 import { Link } from "./link.tsx";
+import type { LibraryOrder } from "./navigation-places.ts";
 import { useFavoritesRoom } from "./navigation-behaviour.ts";
 import { PanelRow, PanelWordmark } from "./navigation-panel.tsx";
 import {
@@ -64,7 +64,7 @@ export function NavigationTelevision(props: NavigationTelevisionProps): JSX.Elem
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLDivElement>(null);
-  const { drawn, moving } = useNavigationDrawn("television", props, useFavoritesRoom(areaRef));
+  const { drawn, order } = useNavigationDrawn("television", props, useFavoritesRoom(areaRef));
   useTelevisionNavigation(
     { nav: navRef, rail: railRef, open: openRef, panel: panelRef, backdrop: backdropRef },
     {
@@ -98,7 +98,7 @@ export function NavigationTelevision(props: NavigationTelevisionProps): JSX.Elem
         panelRef={panelRef}
         navigation={props}
         drawn={drawn}
-        moving={moving}
+        order={order}
       />
       {isLeaveAsked ? (
         <LeaveAsked
@@ -129,14 +129,14 @@ function TelevisionOver({
   panelRef,
   navigation,
   drawn,
-  moving,
+  order,
 }: {
   readonly backdropRef: RefObject<HTMLDivElement | null>;
   readonly openRef: RefObject<HTMLDivElement | null>;
   readonly panelRef: RefObject<HTMLDivElement | null>;
   readonly navigation: NavigationTelevisionProps;
   readonly drawn: NavigationDrawn;
-  readonly moving: LibraryOrderMoving;
+  readonly order: LibraryOrder;
 }): JSX.Element {
   const route = useRoute();
   const librariesRowRef = useRef<HTMLDivElement>(null);
@@ -150,7 +150,7 @@ function TelevisionOver({
         }}
         openerRef={librariesRowRef}
         libraries={drawn.libraries}
-        moving={moving}
+        order={order}
         currentLibraryId={route.screen === "browse" ? route.library : undefined}
       />
       <div ref={backdropRef} className="navigation__backdrop" hidden={partOpen !== "panel"} />

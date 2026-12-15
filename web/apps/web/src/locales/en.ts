@@ -78,6 +78,8 @@ const enOwn = {
     addToFavorites: "Add to favorites",
     removeFromFavorites: "Remove from favorites",
     orderNotKept: "The order was not kept. {{why}}",
+    edit: "Edit",
+    editLibraries: "Edit your libraries",
   },
   signIn: {
     heading: "Sign in",

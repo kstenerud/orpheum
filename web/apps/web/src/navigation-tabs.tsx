@@ -46,7 +46,7 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
   const isFirstReadWaited = use(ShellReadContext).state === "waiting";
   const menuRef = useRef<HTMLDivElement>(null);
   const librariesRef = useRef<HTMLDivElement>(null);
-  const { drawn, moving } = useNavigationDrawn("tabs", props, 0);
+  const { drawn, order } = useNavigationDrawn("tabs", props, 0);
   const { partOpen, onPartOpenChange } = props;
   const hasLibrariesTab = drawn.places.some((place) => place.kind === "libraries");
   // A part closes only itself: the press that opens the other is heard by it as a press outside.
@@ -81,7 +81,7 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
         onClose={closes("libraries")}
         openerRef={hasLibrariesTab ? librariesRef : menuRef}
         libraries={drawn.libraries}
-        moving={moving}
+        order={order}
         currentLibraryId={route.screen === "browse" ? route.library : undefined}
       />
       <TabsBar

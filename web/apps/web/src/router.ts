@@ -190,6 +190,8 @@ export type Route =
   /** One's account; with scanned, a device's QR code was scanned, to activate it there (D321). */
   | { readonly screen: "account"; readonly scanned?: Scanned }
   | { readonly screen: "this-device" }
+  /** The person's own order of their libraries and what shows on Home (your-libraries.tsx). */
+  | { readonly screen: "your-libraries" }
   /** This device's sound timing test, which sets its sound offset (the owner, 2026-11-06). */
   | { readonly screen: "sound-timing" }
   | { readonly screen: "register" }
@@ -283,6 +285,7 @@ const shapes: readonly Shape[] = [
   },
   { pattern: /^\/account\/?$/u, toRoute: (_, search) => accountRoute(search) },
   { pattern: /^\/this-device\/?$/u, toRoute: () => ({ screen: "this-device" }) },
+  { pattern: /^\/your-libraries\/?$/u, toRoute: () => ({ screen: "your-libraries" }) },
   {
     pattern: /^\/this-device\/sound-timing\/?$/u,
     toRoute: () => ({ screen: "sound-timing" }),

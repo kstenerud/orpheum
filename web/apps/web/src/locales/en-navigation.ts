@@ -24,6 +24,13 @@ export const enNavigation = {
     larger: "Larger posters",
     default: "Default",
   },
+  yourLibraries: {
+    heading: "Your libraries",
+    explain:
+      "Your favorites stand in the menu, the rest only in Libraries. The order and what shows on Home are yours alone.",
+    onlyInLibraries: "Only in Libraries",
+    kindOther: "Other videos",
+  },
   libraryConfigure: {
     open: "Configure",
     heading: "{{library}}",

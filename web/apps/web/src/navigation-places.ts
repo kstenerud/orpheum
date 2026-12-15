@@ -262,6 +262,7 @@ const ownScreens: readonly Route["screen"][] = [
   "account",
   "this-device",
   "sound-timing",
+  "your-libraries",
   "about",
 ];
 

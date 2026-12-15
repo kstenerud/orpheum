@@ -46,6 +46,7 @@ import {
   System,
   Network,
   ThisDevice,
+  YourLibraries,
   Title,
   TogetherLeft,
   TogetherViewer,
@@ -428,16 +429,25 @@ function creditedScreen(route: Route): JSX.Element | undefined {
   ) : undefined;
 }
 
-/**
- * The screens anyone signed in may see beyond the library: their account, Watch Together (the
- * server refuses a session to a role that may not host), the sound timing test, About and Privacy.
- */
-function nonLibraryScreen(route: Route): JSX.Element | undefined {
+/** A person's own pages: their account, this device, and Your libraries (the owner, 2026-12-15). */
+function ownScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "account") {
     return <Account />;
   }
   if (route.screen === "this-device") {
     return <ThisDevice />;
+  }
+  return route.screen === "your-libraries" ? <YourLibraries /> : undefined;
+}
+
+/**
+ * The screens anyone signed in may see beyond the library: their account, Watch Together (the
+ * server refuses a session to a role that may not host), the sound timing test, About and Privacy.
+ */
+function nonLibraryScreen(route: Route): JSX.Element | undefined {
+  const own = ownScreen(route);
+  if (own !== undefined) {
+    return own;
   }
   if (route.screen === "sound-timing") {
     return <SoundTiming />;

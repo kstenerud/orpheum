@@ -142,17 +142,21 @@ The web client: the browser and phone interface, served embedded by the core. MP
   while an update waits, its name then saying so. An admin away from home is told where they
   administer in the list's place. `src/listed-pages-frame.test.tsx`, `src/update-menu.test.tsx`,
   `src/navigation-places.test.ts`, `src/app-shell.test.tsx`.
-- **The rail's Libraries opens the list of the person's libraries, where they move them** (D722
-  §4, §5, D723 §5): the favorites, the line "Only in this list", the rest, each by its name and no
-  count of its titles, which the admin's Libraries page shows; a row is a link to its library,
-  and a choice closes the list. A move is one model's (`src/library-move.ts`: take, step, cross the
+- **The rail's Libraries opens the list of the person's libraries, which changes nothing; its Edit
+  leads to Your libraries, where they move them** (D722 §4, §5, D723 §5; the owner, 2026-12-15:
+  "Libraries shouldn't be editable from the popup"): the list holds the favorites, the line "Only
+  in this list", the rest, each by its name and no count of its titles, which the admin's
+  Libraries page shows; a row is a link to its library, and a choice, Edit's too, closes the list.
+  The list is not a dialog: the page is `inert` under it, and it closes at Libraries again, Escape
+  and a press outside. Your libraries (`/your-libraries`, `src/your-libraries.tsx`) draws the same
+  rows, each with its kind in words and its Show on Home (`src/library-shown-choice.ts`), the line
+  "Only in Libraries" between. A move is one model's (`src/library-move.ts`: take, step, cross the
   line, place, drop, cancel), whatever drives it: a mouse's drag, a finger's held press, the keys
-  after the row's Move, or a named action of the row's menu
-  (`src/libraries-list-input.ts`). It is drawn at once, in the rail too, and written whole by
-  `PUT /me/preferences` when dropped; a write the server refuses puts the row back and says why
-  (`src/library-order-moving.ts`). The list is not a dialog: the page is `inert` under it, and it
-  closes at Libraries again, Escape and a press outside. `src/library-move.test.ts`,
-  `src/libraries-list.test.tsx`.
+  after the row's Move, or a named action of the row's menu (`src/library-order-input.ts`). The
+  shell holds the one move (`LibraryOrderMovingContext`), so it is drawn at once, in the rail too,
+  and written whole by `PUT /me/preferences` when dropped; a write the server refuses puts the row
+  back and says why (`src/library-order-moving.ts`). `src/library-move.test.ts`,
+  `src/libraries-list.test.tsx`, `src/your-libraries.test.tsx`.
 - **A window narrower than 600 px that is no television's has a bar of tabs at the bottom, and
   the panel as a drawer that stops at the bar** (D722 §1): More (D725 §3), Home, and every library of a
   person who reaches three or fewer, else their first two favorites and Libraries. More opens the

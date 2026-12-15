@@ -37,6 +37,7 @@ import type { Register as RegisterComponent } from "./register.tsx";
 import type { SignIn as SignInComponent } from "./sign-in.tsx";
 import type { SoundTiming as SoundTimingComponent } from "./sound-timing.tsx";
 import type { ThisDevice as ThisDeviceComponent } from "./this-device.tsx";
+import type { YourLibraries as YourLibrariesComponent } from "./your-libraries.tsx";
 
 import { lazyScreen, preloadableScreen, type LazyScreenOf, type ScreenOf } from "./screen-load.tsx";
 import { useLoadsWhenIdle, usePreloadsWhile, type AheadStep } from "./later-screens-ahead.ts";
@@ -140,6 +141,9 @@ const loadSignIn = async (): Promise<{ default: typeof SignInComponent }> => ({
 });
 const loadThisDevice = async (): Promise<{ default: typeof ThisDeviceComponent }> => ({
   default: (await import("./this-device.tsx")).ThisDevice,
+});
+const loadYourLibraries = async (): Promise<{ default: typeof YourLibrariesComponent }> => ({
+  default: (await import("./your-libraries.tsx")).YourLibraries,
 });
 const loadSoundTiming = async (): Promise<{ default: typeof SoundTimingComponent }> => ({
   default: (await import("./sound-timing.tsx")).SoundTiming,
@@ -245,6 +249,10 @@ export let SignIn: ScreenOf<typeof SignInComponent> = signIn.component;
 export let ThisDevice: LazyScreenOf<typeof ThisDeviceComponent> = lazyScreen(
   "this-device",
   loadThisDevice,
+);
+export let YourLibraries: LazyScreenOf<typeof YourLibrariesComponent> = lazyScreen(
+  "your-libraries",
+  loadYourLibraries,
 );
 export let SoundTiming: LazyScreenOf<typeof SoundTimingComponent> = lazyScreen(
   "sound-timing",
@@ -371,5 +379,6 @@ export function resetLazyScreensForTests(): void {
   SignIn = signIn.component;
   ThisDevice = lazyScreen("this-device", loadThisDevice);
   SoundTiming = lazyScreen("sound-timing", loadSoundTiming);
+  YourLibraries = lazyScreen("your-libraries", loadYourLibraries);
 }
 resetOnEachTestMount(resetLazyScreensForTests);

@@ -6,6 +6,38 @@
   inset-inline-start: var(--navigation-rail-width);
 }
 
+/* The list's head: its heading, and Edit at the end, which leads to Your libraries. */
+.libraries-list__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+
+.libraries-list__head .libraries-list__heading {
+  margin: 0;
+}
+
+.libraries-list__edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-control);
+  min-height: var(--size-control);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--color-accent);
+  font-size: var(--font-size-small);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .libraries-list__edit:hover {
+    background: var(--color-surface-raised);
+  }
+}
+
 .libraries-list__heading {
   margin: 0 0 var(--space-2);
   padding: 0 calc(var(--space-2) * 1.25);
@@ -69,8 +101,7 @@
   content: "";
 }
 
-.libraries-list__hint,
-.libraries-list__refusal {
+.libraries-list__hint {
   margin: 0;
   padding: var(--space-2) calc(var(--space-2) * 1.25) 0;
   color: var(--color-muted);

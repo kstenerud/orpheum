@@ -12,7 +12,12 @@ import { ListedPagesFrame } from "./listed-pages-frame.tsx";
 import { ListedPage, ListedPageRow } from "./listed-page.tsx";
 import { OwnFrame } from "./own-frame.tsx";
 import { useOpensFirstPage } from "./listed-pages-start.ts";
-import { LibrariesReachedContext, useLibrariesRead } from "./libraries-reached.ts";
+import {
+  LibrariesReachedContext,
+  useLibrariesRead,
+  useLibrariesSorted,
+} from "./libraries-reached.ts";
+import { LibraryOrderMovingContext, useLibraryOrderMoving } from "./library-order-moving.ts";
 import type { NavigationPartOpen } from "./navigation-behaviour.ts";
 import type { NavigationProps } from "./navigation-parts.tsx";
 import {
@@ -142,6 +147,11 @@ export interface AppShellProps {
   readonly children: ReactNode;
 }
 
+/** A shell given no way to write the order keeps no change: the row goes back, and says so. */
+function keepNoChange(): Promise<void> {
+  return Promise.reject(new Error("this shell was given no way to write the order"));
+}
+
 /**
  * The frame every screen renders in: the navigation, and one main landmark holding the screen. The
  * navigation's form follows the window's width and the device (D722 §1): a rail at the left of a
@@ -199,14 +209,18 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
   const own = useOwnDialogs(props.onSignOut);
   const hasNavigation = props.currentScreen !== "play";
   const hasAdmin = props.isAdmin || props.administersFromHomeAt !== undefined;
+  const moving = useLibraryOrderMoving(
+    props.libraryOrder,
+    useLibrariesSorted().map((library) => library.id),
+    props.onLibraryOrderChange ?? keepNoChange,
+  );
   const navigation: NavigationProps = {
     isAdmin: props.isAdmin,
-    libraryOrder: props.libraryOrder,
+    moving,
     signedInAs: props.signedInAs?.name,
     realm: props.realm,
     showsDeveloperPages: props.showsDeveloperPages === true,
     hasAdmin: hasAdmin && props.form !== "television",
-    onLibraryOrderChange: props.onLibraryOrderChange,
     partOpen,
     onPartOpenChange: setPartOpen,
     onSignOutAsked: own.onSignOutAsked,
@@ -225,7 +239,9 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
       <ShellMain isAdmin={props.isAdmin} isInert={hasNavigation && partOpen !== undefined}>
         <CanStartTogetherContext value={props.canHostWatchTogether}>
           <PageHasTopBarContext value={false}>
-            <FramedScreen {...props} hasAdmin={hasAdmin} navigation={navigation} />
+            <LibraryOrderMovingContext value={moving}>
+              <FramedScreen {...props} hasAdmin={hasAdmin} navigation={navigation} />
+            </LibraryOrderMovingContext>
           </PageHasTopBarContext>
         </CanStartTogetherContext>
       </ShellMain>
