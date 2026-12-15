@@ -52,7 +52,7 @@ const enOwn = {
     switchHousehold: "Switch household",
     atHousehold: "at {{household}}",
     whoLeadsTo: "{{name}}: switch user or sign out",
-    admin: "Admin",
+    admin: "Server",
     manage: "Manage",
     develop: "Development",
     uiGallery: "UI gallery",

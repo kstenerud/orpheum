@@ -67,7 +67,7 @@ describe("AppShell", () => {
         </AppShell>,
       );
     const away = await shell("https://192-168-1-250.k7xq2.orpheum-core.com:8443");
-    expect(away).toContain("Admin");
+    expect(away).toContain("Server");
     expect(away).toContain(
       'You administer this server from home, at <a href="https://192-168-1-250.k7xq2.orpheum-core.com:8443">',
     );

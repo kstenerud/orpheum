@@ -71,11 +71,11 @@ describe("Admin in a window with room (D722 §9)", () => {
   it("names itself over two columns: the list of its pages in order, the one shown marked, and that page beside it", async () => {
     const mounted = await mount(shellAt("/system", "system").tree);
     const frame = mounted.container.querySelector("main .listed-pages--beside");
-    expect(frame?.querySelector("p.listed-pages__name")?.textContent).toBe("Admin");
+    expect(frame?.querySelector("p.listed-pages__name")?.textContent).toBe("Server");
     // The page keeps its own heading: Admin's name is no second one.
     expect(frame?.querySelector("h1")).toBeNull();
     expect(frame?.querySelector("nav.listed-pages__list")?.getAttribute("aria-label")).toBe(
-      "Admin",
+      "Server",
     );
     expect(listed(mounted)).toEqual([...everyPage, "https://account.example"]);
     const current = mounted.container.querySelectorAll('.listed-pages__list [aria-current="page"]');
@@ -132,7 +132,7 @@ describe("Admin in a window with room (D722 §9)", () => {
   it("leads to itself from the rail and the panel by one link, marked on any of its pages, its pages listed in neither", async () => {
     const mounted = await mount(shellAt("/libraries/1", "library").tree);
     const inRail = mounted.container.querySelector('.navigation__rail a[href="/admin"]');
-    expect(inRail?.textContent).toBe("Admin");
+    expect(inRail?.textContent).toBe("Server");
     expect(inRail?.getAttribute("aria-current")).toBe("page");
     const inPanel = mounted.container.querySelectorAll('.navigation__panel a[href="/admin"]');
     expect(inPanel).toHaveLength(1);
@@ -180,7 +180,7 @@ describe("Admin on a phone (D722 §9)", () => {
     const mounted = await mount(tree);
     expect(services.navigation.route()).toEqual({ screen: "admin" });
     const frame = mounted.container.querySelector("main .listed-pages--alone");
-    expect(frame?.querySelector("h1.listed-pages__name")?.textContent).toBe("Admin");
+    expect(frame?.querySelector("h1.listed-pages__name")?.textContent).toBe("Server");
     expect(listed(mounted)).toEqual([...everyPage, "https://account.example"]);
     const arrows = mounted.container.querySelectorAll(
       ".listed-pages__list .listed-pages__row .listed-pages__row-arrow svg",
@@ -197,7 +197,7 @@ describe("Admin on a phone (D722 §9)", () => {
     const mounted = await mount(shellAt("/system", "system").tree);
     expect(mounted.container.querySelector(".listed-pages__list")).toBeNull();
     const up = mounted.container.querySelector("main .up-trail a");
-    expect(up?.textContent).toBe("‹ Admin");
+    expect(up?.textContent).toBe("‹ Server");
     expect(up?.getAttribute("href")).toBe("/admin");
     expect(
       up?.compareDocumentPosition(mounted.container.querySelector("main .screen") as Node),

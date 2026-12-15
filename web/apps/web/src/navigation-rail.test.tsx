@@ -138,7 +138,7 @@ describe("the navigation's rail (D722 §1)", () => {
       "Open menu",
       "Home",
       "Libraries (here)",
-      "Admin",
+      "Server",
       "Manage",
       "P",
     ]);
@@ -202,7 +202,7 @@ describe("the rail's Attention (D722 §8)", () => {
       "Films (here)",
       "Libraries",
       "Attention",
-      "Admin",
+      "Server",
       "Manage",
       "P",
     ]);
@@ -249,7 +249,7 @@ describe("the rail's Attention (D722 §8)", () => {
       ).tree,
     );
     expect(railNames(mounted)).toContain("Attention (here)");
-    expect(railNames(mounted)).toContain("Admin");
+    expect(railNames(mounted)).toContain("Server");
     mounted.unmount();
   });
 });

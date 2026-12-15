@@ -212,10 +212,10 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     // Focus on the rail's last item brings the rail's foot into view, no item of it cut off.
     const items = document.querySelectorAll<HTMLElement>(".navigation__rail .navigation__item");
     items[items.length - 1]?.focus();
-    await expect.poll(() => itemsWhole().slice(-3)).toEqual(["Admin", "Manage", "P"]);
+    await expect.poll(() => itemsWhole().slice(-3)).toEqual(["Server", "Manage", "P"]);
     // A taller window has them all with nothing to scroll.
     await page.viewport(turnedPhone.width, 560);
-    await expect.poll(() => isRailWhole(["Admin", "Manage", "P"])).toBe(true);
+    await expect.poll(() => isRailWhole(["Server", "Manage", "P"])).toBe(true);
   });
 
   it("scrolls its rows as one between the panel's head and who is signed in, which stay, the place the person is at in view as it opens", async () => {
@@ -248,7 +248,7 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
       "Home",
       "Libraries",
       "4 things need attention",
-      "Admin",
+      "Server",
       "Manage",
     ]);
     expect(rows.at(-1)?.getAttribute("href")).toBe("/switch-user");
@@ -335,7 +335,7 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     await page.viewport(desktop.width, desktop.height);
     mounted = await mount(shell(1, true));
     await expect.poll(() => iconPlace(".navigation__rail", "Manage")).toBeDefined();
-    const names = ["Home", "Admin", "Manage"];
+    const names = ["Home", "Server", "Manage"];
     const columnOf = (place: string | undefined): string | undefined => place?.split(", ")[0];
     const onRail = names.map((name) => columnOf(iconPlace(".navigation__rail", name)));
     const opener = iconPlace(".navigation__rail", "Open menu");

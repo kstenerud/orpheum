@@ -348,7 +348,7 @@ to its log at every start: restart `orpheum-core`, or run
 `docker exec orpheum-core orpheum setup-code --instance /var/lib/orpheum/core`, which prints the code
 and the links to open. Open one in a browser on your home network.
 
-### Admin is refused: "only from the home network"
+### Server is refused: "only from the home network"
 
 The server counts a browser as at home by its address; through a VPN, or from another network of
 yours, it does not. Open it on the machine itself at `http://127.0.0.1:8441`
