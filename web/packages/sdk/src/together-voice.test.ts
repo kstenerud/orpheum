@@ -584,12 +584,17 @@ describe("voice in a Watch Together session (watch-together.md, Voice)", () => {
     failed.calls[0]!.setup.events.onState("failed");
     await settle();
     expect(notesOf(failed.server, "voiceOff")).toEqual([]);
-    expect(notesOf(failed.server, "voiceCall")).toContainEqual({
+    // Each field written out, so the note's type is held to carrying them: a spread is not checked.
+    const failedNote: PlayerNote = {
       kind: "voiceCall",
       partnerDeviceId: 30,
       why: "failed",
-      ...diagnosedCall,
-    });
+      iceState: diagnosedCall.iceState,
+      ownCandidates: diagnosedCall.ownCandidates,
+      partnerCandidates: diagnosedCall.partnerCandidates,
+      candidatePairs: diagnosedCall.candidatePairs,
+    };
+    expect(notesOf(failed.server, "voiceCall")).toContainEqual(failedNote);
   });
 
   it("notes a call the connect timer failed with what the call read of itself before it closed", async () => {
