@@ -39764,7 +39764,12 @@ which production and staging share ("yes to both").
 first each time the page has no memory of needing the relay; whether more is wanted is read from
 §5's accounts.
 
-**Status:** decided. Nothing has code.
+**Status:** decided. §1, §2, §4 and §5 have code, and of §3 the UDP address asked first; its TLS
+address is asked only by a call made with the memory of §2, never within the one call. §2's memory
+is kept by the partner's device id, which a new session changes, so it lasts a session and not the
+page's life. A walk on two phones on staging (2026-12-15), their direct candidates dropped by a
+script: the call was made again 3 s after its answer, connected through the relay in half a second,
+and logged one account; with nothing dropped it connected directly and logged none. Not released.
 
 ## D728 — In a window too short for the open rail's rows, the whole panel scrolls
 

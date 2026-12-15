@@ -8626,6 +8626,18 @@ Each leaves everything in reach, so each is filed, not started (the batching rul
    read first: how long the controls over the film stay after Play is pressed now and what
    decided that wait, and whether it holds for every way of resuming (the button, a tap on the
    film, a key, a remote).
+23. **What a relayed voice call says of itself is partly wrong.** Seen in the walk of D727 on the
+    Pixel and the iPhone on staging (2026-12-15, sessions 1 and 10), not started; causes not
+    looked for. (a) A `voiceMeasured` line read zero in every value while the relay's own record
+    and the receiving phone counted some 470 packets of voice arriving; whether a call never made
+    again reads right was not compared. (b) In each session one side's `voiceMeasured` line said
+    `path=direct` for a call the relay carried. (c) The account of session 1 listed both its
+    pairs as in progress beside an ICE state of connected; session 10's named the pair that
+    succeeded. (d) D727 §2's memory is kept by the partner's device id, which changes with each
+    session, so the second session waited its 3 s again: the owner's to say whether the memory
+    should be the person's or the device's across sessions. Sound from the iPhone to the Pixel
+    through the relay was not tried: Safari's microphone prompt needs a real tap, and the
+    iPhone's WebDriverAgent signature has lapsed.
 
 ## Next batch: installed web apps on other platforms (the owner, 2026-12-15)
 
