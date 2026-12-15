@@ -205,9 +205,11 @@ describe("the admin's Libraries pages (D361)", () => {
 
   it("a library deleted leaves the banner's Libraries menu at once, not after a reload", async () => {
     const services = servedBy({
-      // The shell's reading, which the library's page shares, reads it once; the second is read again.
+      // The page's reading with its counts and the shell's are read once each, then both again.
       "GET /libraries": [
         [200, { libraries: [films] }],
+        [200, { libraries: [films] }],
+        [200, { libraries: [] }],
         [200, { libraries: [] }],
       ],
       "GET /nodes": [200, { nodes: [] }],
@@ -231,15 +233,27 @@ describe("the admin's Libraries pages (D361)", () => {
     expect(page.querySelector(".menu-names")?.textContent).toBe("");
   });
 
-  it("lists the shell's reading of the libraries, reading and polling them no more (D478)", async () => {
+  it("lists the libraries with their titles counted in a reading of its own, the shell's reading counting none (D723 §5)", async () => {
     const heard: Heard[] = [];
-    const services = servedBy({ "GET /libraries": [200, { libraries: [films] }] }, heard);
+    const services = servedBy(
+      { "GET /libraries": [200, { libraries: [{ ...films, titleCount: 7 }] }] },
+      heard,
+    );
     mounted = await mount(withServices(<UnderTheShellsReading />, services));
+    await settleAnswers();
     expect(mounted.container.querySelector("li.libraries__library h2")?.textContent).toBe("Films");
-    expect(heard.filter((each) => each.methodAndPath === "GET /libraries")).toHaveLength(1);
+    expect(mounted.container.querySelector(".libraries__summary")?.textContent).toContain(
+      "Titles: 7",
+    );
+    expect(
+      heard
+        .filter((each) => each.methodAndPath === "GET /libraries")
+        .map((each) => each.query ?? "")
+        .sort(),
+    ).toEqual(["", "?titleCounts=true"]);
   });
 
-  it("shows a library's page from the shell's reading of the libraries, reading them no more (D478)", async () => {
+  it("shows a library's page from the Libraries page's reading of them, the shell's counting none (D723 §5)", async () => {
     const heard: Heard[] = [];
     const services = servedBy(
       { "GET /libraries": [200, { libraries: [films] }], "GET /nodes": [200, { nodes: [] }] },
@@ -255,7 +269,12 @@ describe("the admin's Libraries pages (D361)", () => {
     );
     await settleAnswers();
     expect(mounted.container.textContent).toContain("Delete the library…");
-    expect(heard.filter((each) => each.methodAndPath === "GET /libraries")).toHaveLength(1);
+    expect(
+      heard
+        .filter((each) => each.methodAndPath === "GET /libraries")
+        .map((each) => each.query ?? "")
+        .sort(),
+    ).toEqual(["", "?titleCounts=true"]);
   });
 
   it("lists each library at a glance, leading to its own page to manage it", async () => {

@@ -41,13 +41,6 @@
   text-decoration: none;
 }
 
-.libraries-list__count {
-  margin-inline-start: auto;
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
-  font-variant-numeric: tabular-nums;
-}
-
 /* The row being moved: lifted off the list, as the handoff drew it. */
 .libraries-list__row--moving {
   position: relative;

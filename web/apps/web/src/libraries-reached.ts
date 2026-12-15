@@ -5,11 +5,12 @@
  * (D349 §9.1): one way to read them for all, and their order, the person's locale's alphabetical.
  * The shell reads them once for every one of them under it (LibrariesReachedContext), so the
  * server is asked and polled once, not once per reader (the web client's architecture audit of
- * 2026-11-10, Startup 10).
+ * 2026-11-10, Startup 10). The admin's Libraries pages read them with what they show besides, each
+ * library's folders, files and titles, in a reading of their own (useLibrariesManagedRead, D723 §5).
  */
 
 import type { components } from "@orpheum/sdk";
-import { createContext, use, useMemo, type Context } from "react";
+import { createContext, use, useCallback, useMemo, type Context } from "react";
 
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
@@ -17,17 +18,25 @@ import { useServices } from "./services.ts";
 import { useShellPart } from "./shell-read.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
-/** A library, as the server sends it. */
-export type LibraryBody = components["schemas"]["LibraryBody"];
+/**
+ * A library, as the shell's read says it: its id, name and kind, what lays a page out, and nothing
+ * the admin's pages read besides (D723 §5).
+ */
+export type LibraryBody = components["schemas"]["LibraryReachedBody"];
+
+/** A library, as the admin's Libraries pages read it: its folders, files and titles counted. */
+export type LibraryManaged = components["schemas"]["LibraryBody"];
 
 /** The libraries the person reaches, in their locale's alphabetical order (D349 §9.1). */
-export function sortedLibraries(loaded: readonly LibraryBody[]): LibraryBody[] {
+export function sortedLibraries<Library extends LibraryBody>(
+  loaded: readonly Library[],
+): Library[] {
   return [...loaded].sort((first, second) => first.name.localeCompare(second.name));
 }
 
-/** The libraries' one reading, and a way to read them again, as after starting a rescan. */
-export interface LibrariesRead {
-  readonly libraries: Resource<readonly LibraryBody[]>;
+/** A reading of the libraries, and a way to read them again, as after starting a rescan. */
+export interface LibrariesRead<Library extends LibraryBody = LibraryBody> {
+  readonly libraries: Resource<readonly Library[]>;
   readonly readAgain: () => void;
 }
 
@@ -44,14 +53,35 @@ export function useLibrariesReached(): Resource<readonly LibraryBody[]> {
   return useLibrariesReachedRead().libraries;
 }
 
-/**
- * The libraries' shared reading with the way to read it again: the admin's Libraries page reads the
- * shell's, one poll, not one of its own beside it (D478).
- */
-export function useLibrariesReachedRead(): LibrariesRead {
+/** The libraries' shared reading with the way to read it again. */
+function useLibrariesReachedRead(): LibrariesRead {
   const shared = use(LibrariesReachedContext);
   const own = useLibrariesRead(shared === undefined);
   return shared ?? own;
+}
+
+/**
+ * The libraries as the admin's Libraries page and a library's own page read them: each with its
+ * folders, its files by filing and how many titles it holds, counted only while one of them is open,
+ * not in the shell's read nor its poll (D723 §5). Reading it again reads the shared reading again
+ * too, which the navigation lists from.
+ */
+export function useLibrariesManagedRead(): LibrariesRead<LibraryManaged> {
+  const { api } = useServices();
+  const poller = useBackgroundChangesPoller();
+  const readSharedAgain = useReadLibrariesAgain();
+  const [libraries, readOwnAgain] = useResource(
+    "libraries-managed",
+    async (): Promise<readonly LibraryManaged[]> =>
+      dataOrThrow(await api.GET("/libraries", { params: { query: { titleCounts: true } } }))
+        .libraries ?? [],
+    { poller },
+  );
+  const readAgain = useCallback((): void => {
+    readOwnAgain();
+    readSharedAgain();
+  }, [readOwnAgain, readSharedAgain]);
+  return useMemo(() => ({ libraries, readAgain }), [libraries, readAgain]);
 }
 
 /** A read the shared one makes needless: it never answers, so it asks nothing and sets nothing. */

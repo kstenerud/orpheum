@@ -16,7 +16,7 @@ import { problemText } from "./problem.ts";
 import { IsAdminContext } from "./is-admin.ts";
 
 /** A library, as the server sends it. */
-type LibraryBody = components["schemas"]["LibraryBody"];
+type LibraryBody = components["schemas"]["LibraryReachedBody"];
 
 /**
  * A library's Configure, on its own list of the Libraries page, for everyone (the owner, 2026-10-27):

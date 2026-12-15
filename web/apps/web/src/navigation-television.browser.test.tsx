@@ -38,16 +38,8 @@ function answering(reached: readonly unknown[]): (request: Request) => Promise<R
       : Promise.reject(new TypeError("Failed to fetch: a test has no network"));
 }
 
-/** What the shell says needs an admin: one thing, of which a television's panel shows no sign. */
-const needsAttention = {
-  pages: {
-    system: {
-      isProblem: true,
-      itemCount: 1,
-      items: [{ kind: "workFailing", isProblem: true, count: 4, windowHours: 24 }],
-    },
-  },
-};
+/** How many things the shell says need an admin: one, of which a television's panel shows no sign. */
+const attentionCount = 1;
 
 let pagePresses = 0;
 
@@ -61,7 +53,7 @@ function shell(
     <ShellReadContext
       value={
         read === "read"
-          ? { state: "read", shell: { libraries: reached, needsAttention } as unknown as ShellBody }
+          ? { state: "read", shell: { libraries: reached, attentionCount } as unknown as ShellBody }
           : { state: "waiting" }
       }
     >

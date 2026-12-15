@@ -77,3 +77,29 @@ func TestAttentionPages_UpdateNoticesAPinnedTag(t *testing.T) {
 		t.Errorf("with the tag 0.8.0 pinned: %+v; want one notice of it", items)
 	}
 }
+
+// The count an admin's shell carries is the items of every page (D723 §5); where the pages could not
+// be read, the counts beside them, a warning of a copy as one more, as the navigation counted them
+// before the pages (attention-count.ts).
+func TestAttentionCount_IsEveryPagesItemsOrTheCountsWithoutThem(t *testing.T) {
+	t.Parallel()
+	body := NeedsAttentionBody{
+		RootCount: 1, DiskCount: 2, WaitingRootCount: 3, UnreadCount: 4, MatchCount: 5, SeriesReadWronglyCount: 6,
+		FilmsWithoutSoundCount: 7, RescansGivenUp: []RescanGivenUpBody{{}, {}}, UnknownFailureAlertCount: 8,
+	}
+	if got := attentionCountOf(&body); got != 38 {
+		t.Errorf("without the pages, the count = %d; want the counts', 38", got)
+	}
+	body.CopyRefusedAt = 9000
+	if got := attentionCountOf(&body); got != 39 {
+		t.Errorf("without the pages, a copy refused, the count = %d; want 39, the copy one more", got)
+	}
+	body.Pages = &AttentionPagesBody{
+		TitlesToCheck: &AttentionPageBody{ItemCount: 1}, LibrarySetup: &AttentionPageBody{ItemCount: 2},
+		Settings: &AttentionPageBody{ItemCount: 3}, System: &AttentionPageBody{ItemCount: 4},
+		Network: &AttentionPageBody{ItemCount: 5}, Update: &AttentionPageBody{ItemCount: 6},
+	}
+	if got := attentionCountOf(&body); got != 21 {
+		t.Errorf("with the pages, the count = %d; want their items, 21", got)
+	}
+}

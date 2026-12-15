@@ -28,14 +28,14 @@ const four = [...three, { id: 4, name: "Concerts", kind: "film" }];
 function shellAt(
   path: string,
   libraries: readonly object[],
-  given: Partial<AppShellProps> & { readonly needsAttention?: object } = {},
+  given: Partial<AppShellProps> & { readonly attentionCount?: number } = {},
 ): {
   readonly tree: JSX.Element;
   readonly services: ReturnType<typeof testServices>;
 } {
-  const { needsAttention, ...props } = given;
+  const { attentionCount, ...props } = given;
   const services = testServices("token", path);
-  const shell = { libraries, needsAttention } as unknown as ShellBody;
+  const shell = { libraries, attentionCount } as unknown as ShellBody;
   const tree = withServices(
     <ShellReadContext value={{ state: "read", shell }}>
       <AppShell
@@ -141,12 +141,12 @@ describe("a phone's bar of tabs (D722 §1)", () => {
 describe("a phone's Attention (D722 §8)", () => {
   atPhoneWidth({ vi, beforeEach, afterEach });
 
-  /** Two things needing an admin, as the shell's first read says them. */
-  const twoThings = { pages: { system: { isProblem: true, itemCount: 2, items: [] } } };
+  /** Two things needing an admin, as the shell's first read counts them (D723 §5). */
+  const twoThings = 2;
 
   it("marks the More tab while something needs an admin, the tab saying how much, and the drawer it opens holds the row in words", async () => {
     const mounted = await mount(
-      shellAt("/browse?library=1", three, { isAdmin: true, needsAttention: twoThings }).tree,
+      shellAt("/browse?library=1", three, { isAdmin: true, attentionCount: twoThings }).tree,
     );
     const menu = tab(mounted, "More");
     expect(menu.querySelector(".navigation__attention-mark .warning-icon")).not.toBeNull();
@@ -163,7 +163,7 @@ describe("a phone's Attention (D722 §8)", () => {
     expect(tab(quiet, "More").getAttribute("aria-label")).toBe("Open menu");
     quiet.unmount();
     const viewer = await mount(
-      shellAt("/browse?library=1", three, { isAdmin: false, needsAttention: twoThings }).tree,
+      shellAt("/browse?library=1", three, { isAdmin: false, attentionCount: twoThings }).tree,
     );
     expect(tab(viewer, "More").querySelector(".navigation__attention-mark")).toBeNull();
     viewer.unmount();

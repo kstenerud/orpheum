@@ -39608,7 +39608,13 @@ admin's also reads the lists of what needs attention.
 **Not part of this:** the connection's own setup, about 480 ms of the reload, of which some 320 ms
 pass before the offer is sent; filed under the plan file's "Next batch".
 
-**Status:** decided; not built.
+**Proven by:**
+- 5: internal/core/api/me_shell_test.go ("TestMe_TheShellsLibrariesAreEachItsIDNameAndKindAlone"), internal/core/api/library_browsing_test.go ("TestLibraries_EachSaysHowManyTitlesItsPageLists"), internal/core/api/needs_attention_pages_test.go ("TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks"), internal/core/api/needs_attention_pages_internal_test.go ("TestAttentionCount_IsEveryPagesItemsOrTheCountsWithoutThem"), web/apps/web/src/libraries-list.test.tsx ("opens beside the rail at Libraries: every library by its name and no count of its titles, the favorites above the line, the one the person is in marked"), web/apps/web/src/library-pages.test.tsx ("lists the libraries with their titles counted in a reading of its own, the shell's reading counting none (D723 §5)")
+
+**Status:** decided; §5 built (2026-12-15), the rest not built. The shell still runs every read of
+what needs an admin to count it; only the lists left its answer. The admin's Libraries pages read
+`GET /libraries?titleCounts=true` beside the shell's reading, so on those pages the libraries are
+read twice, where D478 had them read once.
 
 ## D724 — The rail opens by a chevron, what was Manage is Admin, and the person's own pages are Manage, a frame like Admin's, amending D722
 

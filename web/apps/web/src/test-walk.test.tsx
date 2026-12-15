@@ -65,18 +65,22 @@ describe("a walk's stand-in server (D476)", () => {
     const answer = ask(aLibrary, "/me?shell=true") as { body: Record<string, unknown> };
     expect(answer.body["name"]).toBe("Karl");
     const shell = answer.body["shell"] as Record<string, unknown>;
+    // Each library by its id, name and kind alone (D723 §5).
     expect(shell["libraries"]).toEqual(
-      (aLibrary["GET /libraries"] as { libraries: unknown }).libraries,
+      (
+        aLibrary["GET /libraries"] as { libraries: { id: number; name: string; kind: string }[] }
+      ).libraries.map(({ id, name, kind }) => ({ id, name, kind })),
     );
     expect(shell["clientSettings"]).toHaveProperty("screenRefreshFirstWaitSeconds");
     // Nothing of an admin's for a person who is not one.
-    expect(shell).not.toHaveProperty("needsAttention");
+    expect(shell).not.toHaveProperty("attentionCount");
     expect(shell).not.toHaveProperty("update");
   });
 
-  it("gives an admin's shell what needs an admin and the update state", () => {
+  it("gives an admin's shell how many things need an admin, not what, and the update state", () => {
     const answer = ask(anAdmin, "/me?shell=true") as { body: { shell: Record<string, unknown> } };
-    expect(answer.body.shell).toHaveProperty("needsAttention");
+    expect(answer.body.shell).toHaveProperty("attentionCount");
+    expect(answer.body.shell).not.toHaveProperty("needsAttention");
     expect(answer.body.shell).toHaveProperty("update");
   });
 

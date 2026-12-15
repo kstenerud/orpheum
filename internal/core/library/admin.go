@@ -347,18 +347,32 @@ func (admin *Admin) List(ctx context.Context, reach auth.Reach) ([]Summary, erro
 	return summaries, nil
 }
 
-// ReachedByName are the ids of the live libraries reach reaches, by name, in List's order: what a
-// person's order of libraries is made complete from (D722 §4).
-func (admin *Admin) ReachedByName(ctx context.Context, reach auth.Reach) ([]int64, error) {
+// Reached is every live library reach reaches, by name, in List's order, with none of what List
+// adds of each: in one statement, as the shell's read says them (D723 §5).
+func (admin *Admin) Reached(ctx context.Context, reach auth.Reach) ([]sqlcgen.ListLibrariesRow, error) {
 	libraries, err := admin.database.Read().ListLibraries(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list libraries: %w", err)
 	}
-	reached := make([]int64, 0, len(libraries))
+	reached := make([]sqlcgen.ListLibrariesRow, 0, len(libraries))
 	for _, library := range libraries {
 		if reach.Reaches(&library.ID) {
-			reached = append(reached, library.ID)
+			reached = append(reached, library)
 		}
+	}
+	return reached, nil
+}
+
+// ReachedByName are the ids of the live libraries reach reaches, by name, in List's order: what a
+// person's order of libraries is made complete from (D722 §4).
+func (admin *Admin) ReachedByName(ctx context.Context, reach auth.Reach) ([]int64, error) {
+	libraries, err := admin.Reached(ctx, reach)
+	if err != nil {
+		return nil, err
+	}
+	reached := make([]int64, 0, len(libraries))
+	for _, library := range libraries {
+		reached = append(reached, library.ID)
 	}
 	return reached, nil
 }

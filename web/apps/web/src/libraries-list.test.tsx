@@ -15,7 +15,7 @@ import { testServices, withServices } from "./test-services.tsx";
 
 const ignore = (): void => undefined;
 
-/** Four libraries the person reaches, with how many titles each holds. */
+/** Four libraries the person reaches, each with how many titles it holds, as a server before D723 §5 sent it. */
 const libraries = [
   { id: 1, name: "Films", kind: "film", titleCount: 120 },
   { id: 2, name: "Series", kind: "series", titleCount: 31 },
@@ -217,7 +217,7 @@ afterEach(() => {
 });
 
 describe("the list of a person's libraries (D722 §5)", () => {
-  it("opens beside the rail at Libraries: every library with its count, the favorites above the line, the one the person is in marked", async () => {
+  it("opens beside the rail at Libraries: every library by its name and no count of its titles, the favorites above the line, the one the person is in marked", async () => {
     const { mounted } = await shellAt("/browse?library=3");
     expect(openList(mounted)).toBeUndefined();
     const libraries = buttonNamed(mounted.container, "Libraries");
@@ -226,7 +226,7 @@ describe("the list of a person's libraries (D722 §5)", () => {
     expect(libraries?.getAttribute("aria-expanded")).toBe("true");
     expect(listDrawn(mounted)).toBe("Series Films | Documentaries Concerts");
     expect(list.textContent).toContain("Only in this list");
-    expect(rowLink(mounted, "Films").textContent).toBe("Films120");
+    expect(rowLink(mounted, "Films").textContent).toBe("Films");
     const here = list.querySelector('a[aria-current="page"]');
     expect(here?.getAttribute("href")).toBe("/browse?library=3");
     // Focus opens on the library the person is in; the page is out of reach and the rail is not.

@@ -99,8 +99,10 @@ func TestContinueWatching_HoldsAnOtherVideoPartwayThrough(t *testing.T) {
 	}
 }
 
-// Each library says how many titles it holds, to every person who reaches it, and the count is its
-// page's: the total of the list of everything in it (D722 §5).
+// Each library says how many titles it holds, to every person who reaches it, when asked
+// (titleCounts, for the admin's Libraries page), and the count is its page's: the total of the list of
+// everything in it (D722 §5). Unasked, as the libraries the shell's read and its poll carry, none is
+// counted (D723 §5).
 func TestLibraries_EachSaysHowManyTitlesItsPageLists(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -111,7 +113,7 @@ func TestLibraries_EachSaysHowManyTitlesItsPageLists(t *testing.T) {
 	var listed struct {
 		Libraries []api.LibraryBody `json:"libraries"`
 	}
-	harness.readJSON(t, "/libraries", partner, &listed)
+	harness.readJSON(t, "/libraries?titleCounts=true", partner, &listed)
 	if len(listed.Libraries) != 2 {
 		t.Fatalf("GET /libraries = %+v; want two libraries", listed.Libraries)
 	}
@@ -120,16 +122,30 @@ func TestLibraries_EachSaysHowManyTitlesItsPageLists(t *testing.T) {
 			Total int64 `json:"total"`
 		}
 		harness.readJSON(t, fmt.Sprintf("/items?limit=1&library=%d", library.ID), partner, &page)
-		if page.Total == 0 || library.TitleCount != page.Total {
-			t.Errorf("library %d (%s) says %d titles; want its page's total, %d, and more than none",
+		if library.TitleCount == nil || page.Total == 0 || *library.TitleCount != page.Total {
+			t.Errorf("library %d (%s) says %v titles; want its page's total, %d, and more than none",
 				library.ID, library.Name, library.TitleCount, page.Total)
 		}
 	}
-	var me struct {
+	var unasked struct {
+		Libraries []api.LibraryBody `json:"libraries"`
+	}
+	harness.readJSON(t, "/libraries", partner, &unasked)
+	for _, library := range unasked.Libraries {
+		if library.TitleCount != nil {
+			t.Errorf("unasked, library %d says %d titles; want none counted", library.ID, *library.TitleCount)
+		}
+	}
+	var answer struct {
 		Shell api.ShellBody `json:"shell"`
 	}
-	harness.readJSON(t, "/me?shell=true", partner, &me)
-	if !reflect.DeepEqual(me.Shell.Libraries, listed.Libraries) {
-		t.Errorf("GET /me?shell=true's libraries = %+v; want GET /libraries' %+v", me.Shell.Libraries, listed.Libraries)
+	harness.readJSON(t, "/me?shell=true", partner, &answer)
+	want := make([]api.LibraryReachedBody, 0, len(listed.Libraries))
+	for _, library := range listed.Libraries {
+		want = append(want, api.LibraryReachedBody{ID: library.ID, Name: library.Name, Kind: library.Kind})
+	}
+	if !reflect.DeepEqual(answer.Shell.Libraries, want) {
+		t.Errorf("GET /me?shell=true's libraries = %+v; want GET /libraries' by id, name and kind, %+v",
+			answer.Shell.Libraries, want)
 	}
 }

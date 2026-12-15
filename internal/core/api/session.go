@@ -78,16 +78,19 @@ type UserBody struct {
 	Shell *ShellBody `json:"shell,omitempty"`
 }
 
-// ShellBody is what a client's shell reads as it starts (D476).
+// ShellBody is what a client's shell reads as it starts (D476): only what lays a page out (D723 §5).
 type ShellBody struct {
 	// ClientSettings is GET /client-settings's answer.
 	ClientSettings ClientSettingsBody `json:"clientSettings"`
-	// Libraries is GET /libraries' list: the libraries the person reaches, for the banner's menu.
-	Libraries []LibraryBody `json:"libraries"`
-	// NeedsAttention is GET /needs-attention's answer, and Update GET /system/update's: only where the
-	// person administers (isAdmin), as those endpoints refuse anyone else.
-	NeedsAttention *NeedsAttentionBody `json:"needsAttention,omitempty"`
-	Update         *UpdateBody         `json:"update,omitempty"`
+	// Libraries are the libraries the person reaches, in GET /libraries' order, each with no more than
+	// the navigation lists it by: no count of its titles, nor an admin's roots and files (D723 §5).
+	Libraries []LibraryReachedBody `json:"libraries"`
+	// AttentionCount is how many things need the admin, as the navigation's Attention says it, and not
+	// GET /needs-attention's lists, which the pages that show them read (D723 §5); Update is GET
+	// /system/update's answer. Both only where the person administers (isAdmin), as those endpoints
+	// refuse anyone else.
+	AttentionCount *int        `doc:"How many things need the admin, as the navigation says it" json:"attentionCount,omitempty"` //nolint:lll // one struct tag
+	Update         *UpdateBody `json:"update,omitempty"`
 	// AdminAccountAt is GET /system/discovery's accountOrigin, also only where the person administers:
 	// where the household's admin keeps their account at the discovery, which the menu links to (the
 	// owner, 2026-11-20), or "" when the server is connected to no discovery that has one.
@@ -491,8 +494,8 @@ func (server *Server) shellBody(
 	return shell
 }
 
-// readShell is the client settings and the libraries reached, and where the person administers, what
-// needs them, the update state and where their account at the discovery is.
+// readShell is the client settings and the libraries reached, and where the person administers, how
+// many things need them, the update state and where their account at the discovery is.
 func (server *Server) readShell(
 	ctx context.Context, dependencies *Dependencies, principal auth.Principal,
 ) (*ShellBody, error) {
@@ -500,7 +503,7 @@ func (server *Server) readShell(
 	if err != nil {
 		return nil, err
 	}
-	libraries, err := server.librariesBody(ctx, dependencies, principal)
+	libraries, err := server.librariesReachedBody(ctx, dependencies, principal)
 	if err != nil {
 		return nil, err
 	}
@@ -512,7 +515,8 @@ func (server *Server) readShell(
 	if err != nil {
 		return nil, err
 	}
-	shell.NeedsAttention, shell.Update = &attention.Body, &knownUpdateOutput(dependencies).Body
+	count := attentionCountOf(&attention.Body)
+	shell.AttentionCount, shell.Update = &count, &knownUpdateOutput(dependencies).Body
 	accountAt := ""
 	if dependencies.Discovery != nil {
 		accountAt = dependencies.Discovery.Status().AccountOrigin

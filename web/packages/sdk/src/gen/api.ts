@@ -4709,9 +4709,9 @@ export interface components {
             roots?: components["schemas"]["RootBody"][] | null;
             /**
              * Format: int64
-             * @description How many films, series and other videos it holds, as its page lists them (D722 §5)
+             * @description How many films, series and other videos it holds, as its page lists them: only when asked (titleCounts, D723 §5)
              */
-            titleCount: number;
+            titleCount?: number;
         };
         LibraryChangeBody: {
             /** Format: int64 */
@@ -4737,6 +4737,13 @@ export interface components {
             favoriteCount: number;
             /** @description The libraries in the person's order: as answered, every library they reach, one they have not placed at the foot of the favourites */
             libraryIds: number[] | null;
+        };
+        LibraryReachedBody: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "film" | "series" | "other";
+            name: string;
         };
         LibraryRescanBody: {
             /** @description Whether a rescan of it waits for its scan before it lists its films and series */
@@ -6251,9 +6258,13 @@ export interface components {
         };
         ShellBody: {
             adminAccountAt?: string;
+            /**
+             * Format: int64
+             * @description How many things need the admin, as the navigation says it
+             */
+            attentionCount?: number;
             clientSettings: components["schemas"]["ClientSettingsBody"];
-            libraries: components["schemas"]["LibraryBody"][] | null;
-            needsAttention?: components["schemas"]["NeedsAttentionBody"];
+            libraries: components["schemas"]["LibraryReachedBody"][] | null;
             update?: components["schemas"]["UpdateBody"];
         };
         ShownSeasonBody: {
@@ -9823,7 +9834,10 @@ export interface operations {
     };
     listLibraries: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Also how many titles each holds, as the admin's Libraries page shows it: counted for this read alone (D723 §5) */
+                titleCounts?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

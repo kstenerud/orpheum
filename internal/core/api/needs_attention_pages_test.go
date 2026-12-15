@@ -79,7 +79,7 @@ func TestNeedsAttention_PagesListEachPlaceOfflineWithItsMachineAndPath(t *testin
 
 // D538 §12: System's items put its problems before its checks: the jobs failed within the job
 // health window (the Jobs page's count) are a problem; the doctor's warnings after them are not.
-// An admin's shell read carries the same pages, so the menu marks System in the one read.
+// An admin's shell read carries how many items the pages hold in all, and not the pages (D723 §5).
 func TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -99,8 +99,8 @@ func TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks(t *testing.T) 
 			t.Errorf("System's item %d = %+v; want only the doctor's warnings after the problem", index+1, item)
 		}
 	}
-	if system := shellSystemPage(t, harness, admin); system == nil || system.Items[0].Kind != "workFailing" {
-		t.Errorf("GET /me?shell=true's System page = %+v; want work failing first", system)
+	if got, want := shellAttentionCount(t, harness, admin), itemsInAll(attentionPages(t, harness, admin)); got != want {
+		t.Errorf("GET /me?shell=true's attention count = %d; want every page's items, %d", got, want)
 	}
 }
 
@@ -153,20 +153,37 @@ func diskFullOn(t *testing.T, page *api.AttentionPageBody) *api.AttentionItemBod
 	return full
 }
 
-// shellSystemPage is the System page of what needs the admin as an admin's shell read says it.
-func shellSystemPage(t *testing.T, harness testHarness, token string) *api.AttentionPageBody {
+// itemsInAll is how many items every page of pages holds.
+func itemsInAll(pages *api.AttentionPagesBody) int {
+	count := 0
+	for _, page := range []*api.AttentionPageBody{
+		pages.TitlesToCheck, pages.LibrarySetup, pages.Settings, pages.System, pages.Network, pages.Update,
+	} {
+		if page != nil {
+			count += page.ItemCount
+		}
+	}
+	return count
+}
+
+// shellAttentionCount is how many things need the admin as an admin's shell read says it.
+func shellAttentionCount(t *testing.T, harness testHarness, token string) int {
 	t.Helper()
 	var shell struct {
-		Shell struct {
-			NeedsAttention *api.NeedsAttentionBody `json:"needsAttention"`
-		} `json:"shell"`
+		Shell map[string]json.RawMessage `json:"shell"`
 	}
 	got := harness.do(t, http.MethodGet, "/me?shell=true", token, nil)
-	if err := json.Unmarshal([]byte(got.body), &shell); err != nil || shell.Shell.NeedsAttention == nil ||
-		shell.Shell.NeedsAttention.Pages == nil {
-		t.Fatalf("GET /me?shell=true = %d %s; want its needsAttention's pages", got.status, got.body)
+	if err := json.Unmarshal([]byte(got.body), &shell); err != nil {
+		t.Fatalf("GET /me?shell=true = %d %s", got.status, got.body)
 	}
-	return shell.Shell.NeedsAttention.Pages.System
+	if lists, has := shell.Shell["needsAttention"]; has {
+		t.Errorf("GET /me?shell=true carries needsAttention %s; want its count alone (D723 §5)", lists)
+	}
+	var count int
+	if err := json.Unmarshal(shell.Shell["attentionCount"], &count); err != nil {
+		t.Fatalf("GET /me?shell=true's attentionCount = %s: %v", shell.Shell["attentionCount"], err)
+	}
+	return count
 }
 
 // failTwoJobs fails two read-through jobs for good, two hours before now.

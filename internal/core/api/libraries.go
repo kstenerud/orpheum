@@ -80,7 +80,7 @@ type LibraryBody struct {
 	CheckEveryHours    int64            `doc:"Hours between checks, kept whatever changeDetection is; used for interval (D541)" json:"checkEveryHours"` //nolint:lll // one struct tag
 	IsWritable         bool             `json:"isWritable"`
 	CreatedAt          int64            `json:"createdAt"`
-	TitleCount         int64            `doc:"How many films, series and other videos it holds, as its page lists them (D722 §5)" json:"titleCount"` //nolint:lll // one struct tag
+	TitleCount         *int64           `doc:"How many films, series and other videos it holds, as its page lists them: only when asked (titleCounts, D723 §5)" json:"titleCount,omitempty"` //nolint:lll // one struct tag
 	Roots              []RootBody       `json:"roots,omitempty"`
 	FileCountsByFiling map[string]int64 `doc:"Live files by filing (D163)" json:"fileCountsByFiling,omitempty"`
 	// Rescan is, for an admin, how far its rescans in progress are; absent when none is (D357 §5).
@@ -395,12 +395,19 @@ func (server *Server) listNodes(ctx context.Context, input *AuthorizationHeader)
 	return output, nil
 }
 
-func (server *Server) listLibraries(ctx context.Context, input *AuthorizationHeader) (*LibrariesOutput, error) {
+// ListLibrariesInput asks for the libraries the person reaches, and, for the admin's Libraries page,
+// how many titles each holds.
+type ListLibrariesInput struct {
+	AuthorizationHeader
+	HasTitleCounts bool `doc:"Also how many titles each holds, as the admin's Libraries page shows it: counted for this read alone (D723 §5)" query:"titleCounts"` //nolint:lll // one struct tag
+}
+
+func (server *Server) listLibraries(ctx context.Context, input *ListLibrariesInput) (*LibrariesOutput, error) {
 	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}
-	libraries, err := server.librariesBody(ctx, dependencies, principal)
+	libraries, err := server.librariesBody(ctx, dependencies, principal, input.HasTitleCounts)
 	if err != nil {
 		return nil, err
 	}
@@ -409,10 +416,35 @@ func (server *Server) listLibraries(ctx context.Context, input *AuthorizationHea
 	return output, nil
 }
 
-// librariesBody is the libraries the person reaches, as GET /libraries and the shell's read of /me
-// say them (D476): their roots and scans only where an admin administers.
-func (server *Server) librariesBody(
+// LibraryReachedBody is a library as the shell's read lists it: what the navigation lists it by,
+// and nothing that costs a read of its own (D723 §5).
+type LibraryReachedBody struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	Kind string `enum:"film,series,other" json:"kind"`
+}
+
+// librariesReachedBody is the libraries the person reaches, as the shell's read of /me says them
+// (D723 §5): in GET /libraries' order, read in one statement.
+func (server *Server) librariesReachedBody(
 	ctx context.Context, dependencies *Dependencies, principal auth.Principal,
+) ([]LibraryReachedBody, error) {
+	reached, err := dependencies.Libraries.Reached(ctx, principal.Reach)
+	if err != nil {
+		return nil, server.libraryError(ctx, "list the libraries reached", err)
+	}
+	libraries := make([]LibraryReachedBody, 0, len(reached))
+	for _, each := range reached {
+		libraries = append(libraries, LibraryReachedBody{ID: each.ID, Name: each.Name, Kind: saidKind(each.Kind)})
+	}
+	return libraries, nil
+}
+
+// librariesBody is the libraries the person reaches, as GET /libraries says them: their roots and
+// scans only where an admin administers, and how many titles each holds only where hasTitleCounts,
+// as counting them is three statements a library (D723 §5).
+func (server *Server) librariesBody(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, hasTitleCounts bool,
 ) ([]LibraryBody, error) {
 	summaries, err := dependencies.Libraries.List(ctx, principal.Reach)
 	if err != nil {
@@ -434,8 +466,12 @@ func (server *Server) librariesBody(
 			IsWritable:      summary.IsWritable == 1,
 			CreatedAt:       summary.CreatedAt,
 		}
-		if body.TitleCount, err = dependencies.Browser.CountTitles(ctx, auth.LibrariesOnly(summary.ID)); err != nil {
-			return nil, server.libraryError(ctx, "count a library's titles", err)
+		if hasTitleCounts {
+			count, countErr := dependencies.Browser.CountTitles(ctx, auth.LibrariesOnly(summary.ID))
+			if countErr != nil {
+				return nil, server.libraryError(ctx, "count a library's titles", countErr)
+			}
+			body.TitleCount = &count
 		}
 		// Roots are shown where the admin administers, never from away (the Plex-chain review's T2).
 		if administersHere(ctx, principal) {

@@ -41,6 +41,7 @@ export const enLibraries = {
     summaryShows: "Series",
     summaryOther: "Other videos",
     summaryFolders: "Folders: {{count}}",
+    summaryTitles: "Titles: {{count}}",
     summaryWatched: "watched for changes",
     summaryInterval: "checked every {{hours}} hours",
     summaryManual: "scanned when you ask",

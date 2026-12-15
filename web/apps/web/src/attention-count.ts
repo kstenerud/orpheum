@@ -3,8 +3,8 @@
 /**
  * How many things need the admin (D722 §8): what the navigation's Attention says in its name, and
  * shows only while it is more than none. A waiting update is one of them, the server counting it on
- * Update's page (D538 §12). It reads what the Needs attention page does, under its one key
- * (needs-attention-read.ts), which the shell's read says first (D476).
+ * Update's page (D538 §12). The shell's read says it first, as a count (D476, D723 §5); what the
+ * Needs attention page reads, under its one key (needs-attention-read.ts), says it after.
  */
 
 import { attentionPageOrder, itemCountOf } from "./attention-pages.ts";
@@ -16,7 +16,7 @@ import { useShellPart } from "./shell-read.ts";
  * How many things counts says need the admin: the items of every page, where the server says them by
  * page; from a server before the pages, its counts, a refused copy as one more.
  */
-function attentionCountOf(counts: NeedsAttentionCounts): number {
+export function attentionCountOf(counts: NeedsAttentionCounts): number {
   const { pages } = counts;
   if (pages !== undefined) {
     return attentionPageOrder.reduce((sum, page) => sum + itemCountOf(pages, page), 0);
@@ -36,12 +36,23 @@ function attentionCountOf(counts: NeedsAttentionCounts): number {
 }
 
 /**
- * How many things need the admin now; none until it is read, and none for someone who administers
- * nothing, of whom nothing is asked of the server: their read waits on an answer never given, which
- * is how a resource is kept from reading (useResource's given).
+ * How many things need the admin now: the tab's answer of what needs them where it holds one, as the
+ * Needs attention page and the Admin pages' marks read it; else the count the shell's read carries,
+ * which carries no lists (D723 §5), asking nothing; else, where the read carried none, its own read.
+ * None until either answers, and none for someone who administers nothing, of whom nothing is asked
+ * of the server: their read waits on an answer never given, which is how a resource is kept from
+ * reading (useResource's given), and shows the tab's answer alone.
  */
 export function useAttentionCount(isAdmin: boolean): number {
-  const given = useShellPart((shell) => shell.needsAttention);
-  const [counts] = useNeedsAttention({ given: isAdmin ? given : "waiting" });
-  return counts.state === "loaded" ? attentionCountOf(counts.value) : 0;
+  const fromShell = useShellPart((shell) => shell.attentionCount);
+  const [counts] = useNeedsAttention({
+    given: isAdmin && fromShell === undefined ? undefined : "waiting",
+  });
+  if (!isAdmin) {
+    return 0;
+  }
+  if (counts.state === "loaded") {
+    return attentionCountOf(counts.value);
+  }
+  return fromShell === undefined || fromShell === "waiting" ? 0 : fromShell.value;
 }

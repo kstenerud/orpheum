@@ -4495,7 +4495,7 @@
             ]
           },
           "titleCount": {
-            "description": "How many films, series and other videos it holds, as its page lists them (D722 §5)",
+            "description": "How many films, series and other videos it holds, as its page lists them: only when asked (titleCounts, D723 §5)",
             "format": "int64",
             "type": "integer"
           }
@@ -4508,8 +4508,7 @@
           "changeDetection",
           "checkEveryHours",
           "isWritable",
-          "createdAt",
-          "titleCount"
+          "createdAt"
         ],
         "type": "object"
       },
@@ -4585,6 +4584,36 @@
         "required": [
           "libraryIds",
           "favoriteCount"
+        ],
+        "type": "object"
+      },
+      "LibraryReachedBody": {
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "film",
+              "series",
+              "other"
+            ],
+            "type": "string",
+            "x-extensible-enum": [
+              "film",
+              "series",
+              "other"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
         ],
         "type": "object"
       },
@@ -9018,20 +9047,22 @@
           "adminAccountAt": {
             "type": "string"
           },
+          "attentionCount": {
+            "description": "How many things need the admin, as the navigation says it",
+            "format": "int64",
+            "type": "integer"
+          },
           "clientSettings": {
             "$ref": "#/components/schemas/ClientSettingsBody"
           },
           "libraries": {
             "items": {
-              "$ref": "#/components/schemas/LibraryBody"
+              "$ref": "#/components/schemas/LibraryReachedBody"
             },
             "type": [
               "array",
               "null"
             ]
-          },
-          "needsAttention": {
-            "$ref": "#/components/schemas/NeedsAttentionBody"
           },
           "update": {
             "$ref": "#/components/schemas/UpdateBody"
@@ -16261,6 +16292,18 @@
     "/libraries": {
       "get": {
         "operationId": "listLibraries",
+        "parameters": [
+          {
+            "description": "Also how many titles each holds, as the admin's Libraries page shows it: counted for this read alone (D723 §5)",
+            "explode": false,
+            "in": "query",
+            "name": "titleCounts",
+            "schema": {
+              "description": "Also how many titles each holds, as the admin's Libraries page shows it: counted for this read alone (D723 §5)",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

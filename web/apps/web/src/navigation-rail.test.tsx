@@ -177,15 +177,13 @@ describe("the navigation's rail (D722 §1)", () => {
   });
 });
 
-/** The part of the shell's first read that says what needs an admin: each page's count of things. */
+/**
+ * The part of the shell's first read that says what needs an admin: how many things, every page's
+ * counted together, and not the pages (D723 §5).
+ */
 function needing(counts: Readonly<Record<string, number>>): object {
-  const pages = Object.fromEntries(
-    Object.entries(counts).map(([page, itemCount]) => [
-      page,
-      { isProblem: false, itemCount, items: [] },
-    ]),
-  );
-  return { needsAttention: { pages } };
+  const attentionCount = Object.values(counts).reduce((sum, itemCount) => sum + itemCount, 0);
+  return { attentionCount };
 }
 
 describe("the rail's Attention (D722 §8)", () => {

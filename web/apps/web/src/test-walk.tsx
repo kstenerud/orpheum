@@ -12,6 +12,7 @@ import { act } from "react";
 import type { expect as vitestExpect } from "vitest";
 import { createRoot } from "react-dom/client";
 
+import { attentionCountOf } from "./attention-count.ts";
 import { railLetters } from "./rail-letters.ts";
 import { App } from "./app.tsx";
 import { focusTargetsIn } from "./focus-engine.ts";
@@ -121,19 +122,21 @@ const noUpdate: components["schemas"]["UpdateBody"] = { checkedAt: 0, version: "
 /**
  * What the shell reads as it starts (D476), made from what the walk serves for those reads apart,
  * shaped by the SDK's type so the compiler holds it to the real core's: the client settings the walk
- * gives over the defaults, its libraries, and, for an admin, what needs one and the update state.
+ * gives over the defaults, its libraries by their id, name and kind, and, for an admin, how many
+ * things need one and the update state (D723 §5).
  */
 function shellOf(answers: WalkAnswers, isAdmin: boolean): ShellBody {
   const listed: unknown = Reflect.get(objectOf(answers["GET /libraries"]), "libraries");
+  const libraries: ShellBody["libraries"] = Array.isArray(listed) ? listed : [];
   const shell: ShellBody = {
     clientSettings: { ...clientSettings, ...objectOf(answers["GET /client-settings"]) },
-    libraries: Array.isArray(listed) ? listed : [],
+    libraries: libraries.map(({ id, name, kind }) => ({ id, name, kind })),
   };
   if (isAdmin) {
-    shell.needsAttention = {
+    shell.attentionCount = attentionCountOf({
       ...nothingNeedsAttention,
       ...objectOf(answers["GET /needs-attention"]),
-    };
+    });
     shell.update = { ...noUpdate, ...objectOf(answers["GET /system/update"]) };
   }
   return shell;

@@ -21,16 +21,7 @@ const shell = {
     readyAheadOfNextChunkPercent: 150,
   },
   libraries: [{ id: 1, name: "Films", kind: "film" }],
-  needsAttention: {
-    rootCount: 0,
-    diskCount: 0,
-    waitingRootCount: 0,
-    unreadCount: 0,
-    matchCount: 0,
-    seriesReadWronglyCount: 0,
-    filmsWithoutSoundCount: 0,
-    unknownFailureAlertCount: 0,
-  },
+  attentionCount: 0,
   update: { isAvailable: false },
   adminAccountAt: "",
 };
@@ -164,10 +155,9 @@ describe("the shell's one read (D476, principles §30)", () => {
 
   it("draws the navigation once it answers, an admin's places and signs in that draw, from it alone", async () => {
     // An admin something needs, as the read says: the navigation's Attention is theirs (D722 §8).
-    const needsAttention = { ...shell.needsAttention, matchCount: 1 };
     const needed = {
       ...admin,
-      shell: { ...shell, needsAttention },
+      shell: { ...shell, attentionCount: 1 },
     } as unknown as components["schemas"]["UserBody"];
     const { heard, send, answerMe } = serverHeard("later", needed);
     // A session its last read said is a person's, as a reload of one is.

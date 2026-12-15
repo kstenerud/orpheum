@@ -141,7 +141,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   administer in the list's place. `src/listed-pages-frame.test.tsx`, `src/update-menu.test.tsx`,
   `src/navigation-places.test.ts`, `src/app-shell.test.tsx`.
 - **The rail's Libraries opens the list of the person's libraries, where they move them** (D722
-  §4, §5): the favorites, the line "Only in this list", the rest; a row is a link to its library,
+  §4, §5, D723 §5): the favorites, the line "Only in this list", the rest, each by its name and no
+  count of its titles, which the admin's Libraries page shows; a row is a link to its library,
   and a choice closes the list. A move is one model's (`src/library-move.ts`: take, step, cross the
   line, place, drop, cancel), whatever drives it: a mouse's drag, a finger's held press, the keys
   after the row's Move, or a named action of the row's menu
@@ -260,7 +261,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   an amber Attention named "N things need attention", straight to the page of them; the open
   panel and a phone's drawer hold a row saying the same, and a phone's More tab carries the
   warning's mark and says the count after what it does. A television shows none of it. Nobody
-  else's page asks the server for it. `src/navigation-rail.test.tsx`,
+  else's page asks the server for it. The shell's first read carries an admin's count
+  (`attentionCount`), not the lists, which Needs attention and Admin's list read themselves (D723
+  §5). `src/navigation-rail.test.tsx`,
   `src/navigation-tabs.test.tsx`, `src/navigation-television.browser.test.tsx`,
   `src/app.test.tsx`.
 - **Needs attention lists what needs the admin by the page it is fixed on** (D538 §12;
@@ -955,7 +958,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   answer as the session changes. Two readers of a key load the same thing; an answer good once (a
   playback opened, a pairing, a grant) is its reader's alone (`isSingleUse`). A page asks for
   nothing the client holds: the shell's person (`MeContext`) and libraries, the page's roles, the
-  navigation's count of what needs an admin, and what a write answered (`handAnswer`).
+  navigation's count of what needs an admin, and what a write answered (`handAnswer`). The
+  admin's Libraries pages alone read the libraries again, with their title counts, which the
+  shell's read does not carry (`useLibrariesManagedRead`, D723 §5).
   `src/use-resource.test.ts`, `src/remembered.test.ts`, `src/account.test.tsx`,
   `src/library-pages.test.tsx`, `src/roles-section.test.tsx`, `src/cast-start-sign.test.tsx`,
   `src/play-castee-controls.test.tsx`, `src/watch-together.test.tsx`.

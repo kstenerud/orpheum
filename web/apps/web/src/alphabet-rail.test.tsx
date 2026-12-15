@@ -58,7 +58,7 @@ function RoutedBrowse(): JSX.Element {
 const reached = [
   { id: 1, name: "Films", kind: "film", metadataSource: "tmdb", isWritable: true, createdAt: 0 },
   { id: 2, name: "Shows", kind: "series", metadataSource: "tmdb", isWritable: true, createdAt: 0 },
-] satisfies Partial<LibraryBody>[];
+] satisfies (Partial<LibraryBody> & Record<string, unknown>)[];
 const twoLibraries: Answer = [200, { libraries: reached }];
 
 /** The test's server, at Films' page (D722: a library's page is the one list), answering answers. */
@@ -280,7 +280,7 @@ function FirstFrame(): null {
 
 /** The libraries as the shell holds them before a page under it draws (D476). */
 const shellsLibraries: LibrariesRead = {
-  libraries: { state: "loaded", value: reached as LibraryBody[] },
+  libraries: { state: "loaded", value: reached },
   readAgain: () => undefined,
 };
 

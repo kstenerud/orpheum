@@ -63,7 +63,7 @@ func (browser *Browser) countListed(ctx context.Context, query ListQuery) (int64
 
 // CountTitles is how many titles the libraries of reach hold: the films, series and other videos a
 // list of every kind holds with no query and no filter, as List's Total counts them, so a library's
-// count beside its name is its page's (D722 §5).
+// count on the admin's Libraries page is its page's (D722 §5, D723 §5).
 func (browser *Browser) CountTitles(ctx context.Context, reach auth.Reach) (int64, error) {
 	return browser.countListed(ctx, ListQuery{Kinds: ListKinds(), Reach: reach})
 }

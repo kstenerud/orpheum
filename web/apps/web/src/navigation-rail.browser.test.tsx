@@ -59,9 +59,7 @@ function answersLibraries(request: Request): Promise<Response> {
 }
 
 /** What the first read says needs an admin: four things, so Attention stands in the rail. */
-const needingFour = {
-  needsAttention: { pages: { system: { isProblem: false, itemCount: 4, items: [] } } },
-};
+const needingFour = { attentionCount: 4 };
 
 /**
  * The shell at library's page for an admin or not, its first read answered, with what it says

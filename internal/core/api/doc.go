@@ -357,9 +357,16 @@
 //     A list of one library is of one the user reaches, and a search finds only what they reach
 //     (D349). Enforced by TestBrowse_OneLibrarysListAndALibraryNotReached.
 //
-//   - Each library says how many titles it holds, to every person who reaches it, and the count
-//     is its page's: the total of the list of everything in it (D722 §5). Enforced by
+//   - Each library says how many titles it holds, to every person who reaches it, when asked
+//     (GET /libraries?titleCounts=true, the admin's Libraries page), and the count is its page's:
+//     the total of the list of everything in it (D722 §5). Unasked, as the shell's read and the
+//     libraries' poll ask, none is counted (D723 §5). Enforced by
 //     TestLibraries_EachSaysHowManyTitlesItsPageLists.
+//
+//   - The shell's read carries only what lays a page out (D723 §5): each library's id, name and
+//     kind, and for an admin how many things need them, not the lists. Enforced by
+//     TestMe_TheShellsReadCarriesWhatTheShellReadsApart and
+//     TestMe_TheShellsLibrariesAreEachItsIDNameAndKindAlone.
 //
 //   - A person's preferences carry their order of libraries, every library they reach, and a
 //     write of one is whole or a 422 at body.libraryOrder (D722 §4). Enforced by

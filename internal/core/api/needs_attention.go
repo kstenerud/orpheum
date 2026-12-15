@@ -184,6 +184,31 @@ func (server *Server) needsAttention(
 	return output, nil
 }
 
+// attentionCountOf is how many things body says need the admin, as the navigation's Attention says
+// it and the shell's read carries it (D722 §8, D723 §5): the items of every page; where the pages could
+// not be read, the counts beside them, a warning of a copy as one more. The web client counts its own
+// reads of GET /needs-attention the same way (attention-count.ts).
+func attentionCountOf(body *NeedsAttentionBody) int {
+	if pages := body.Pages; pages != nil {
+		count := 0
+		for _, page := range []*AttentionPageBody{
+			pages.TitlesToCheck, pages.LibrarySetup, pages.Settings, pages.System, pages.Network, pages.Update,
+		} {
+			if page != nil {
+				count += page.ItemCount
+			}
+		}
+		return count
+	}
+	count := body.RootCount + body.DiskCount + body.WaitingRootCount + body.UnreadCount + body.MatchCount +
+		body.SeriesReadWronglyCount + body.FilmsWithoutSoundCount + len(body.RescansGivenUp) +
+		body.UnknownFailureAlertCount
+	if body.StoodAsideAt > 0 || body.CopyRefusedAt > 0 || body.RekeyEquivocatedAt > 0 {
+		count++
+	}
+	return count
+}
+
 // addFailures counts into body the kinds of work whose failures of unknown cause alert, and the files
 // that failed since the admin userID last looked (D583 §3).
 func (server *Server) addFailures(

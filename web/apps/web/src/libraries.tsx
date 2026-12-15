@@ -19,7 +19,7 @@ import { folderNesting, type FolderNesting } from "./folder-nesting.ts";
 import { Cluster } from "./layout.tsx";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
-import { useLibrariesReachedRead } from "./libraries-reached.ts";
+import { useLibrariesManagedRead } from "./libraries-reached.ts";
 
 /** A library, as an admin sees it. */
 export type Library = components["schemas"]["LibraryBody"];
@@ -78,8 +78,9 @@ function changeDetectionText(t: TFunction, library: Library): string {
 }
 
 /**
- * A library at a glance (D361 §1): what it holds, how many folders it reads, how it notices changes,
- * and whether a scan of it runs now.
+ * A library at a glance (D361 §1): what it holds, how many titles, which the navigation's list of
+ * libraries leaves to this page (D723 §5), how many folders it reads, how it notices changes, and
+ * whether a scan of it runs now.
  */
 export function LibrarySummary(props: { readonly library: Library }): JSX.Element {
   const { t } = useTranslation();
@@ -87,6 +88,9 @@ export function LibrarySummary(props: { readonly library: Library }): JSX.Elemen
   const roots = library.roots ?? [];
   const parts = [
     t(kindKeys[library.kind]),
+    ...(library.titleCount === undefined
+      ? []
+      : [t("libraries.summaryTitles", { count: library.titleCount })]),
     t("libraries.summaryFolders", { count: roots.length }),
     changeDetectionText(t, library),
     ...(roots.some((root) => root.scan !== undefined) ? [t("libraries.summaryScanning")] : []),
@@ -201,8 +205,8 @@ export function RescanEverything(props: {
  */
 export function Libraries(): JSX.Element {
   const { t } = useTranslation();
-  // The shell's reading, polled once for the page and the banner alike (D478).
-  const { libraries, readAgain: reload } = useLibrariesReachedRead();
+  // A reading of its own, each library's titles counted, which the shell's carries not (D723 §5).
+  const { libraries, readAgain: reload } = useLibrariesManagedRead();
   return (
     <section className="libraries" aria-labelledby="libraries-heading">
       <h1 id="libraries-heading">{t("libraries.heading")}</h1>

@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
 import { FormRow } from "./form-row.tsx";
-import type { Library } from "./libraries.tsx";
+import type { LibraryBody as Library } from "./libraries-reached.ts";
 import { useLibrariesReached } from "./libraries-reached.ts";
 import { Loaded } from "./loaded.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";

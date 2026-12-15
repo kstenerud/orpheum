@@ -14,7 +14,6 @@ import { RowArrowIcon, WarningIcon } from "./icons.tsx";
 import { Link } from "./link.tsx";
 import { useNeedsAttention } from "./needs-attention-read.ts";
 import type { Route } from "./router.ts";
-import { useShellPart } from "./shell-read.ts";
 import { isUpdateKnown, useUpdate } from "./update.tsx";
 
 /** One of the pages a frame's list names, Admin's or Manage's (listed-pages-frame.tsx), as the list draws it. */
@@ -126,15 +125,14 @@ export function ListedPageRow(props: {
 /**
  * An admin's place things can need them on, marked while any does (D538 §12): the warning icon
  * after its name, and ", needs attention" after it for a screen reader; no number. It reads what
- * the navigation's Attention does, which the shell's read says first (D476).
+ * the Needs attention page does, itself: the shell's read carries how many things need the admin,
+ * not by page (D723 §5).
  */
 function MarkedPlace(
   props: Omit<ListedPageTold, "isAdmins"> & { readonly page: AttentionPageKey },
 ): JSX.Element {
   const { t } = useTranslation();
-  const [counts] = useNeedsAttention({
-    given: useShellPart((shell) => shell.needsAttention),
-  });
+  const [counts] = useNeedsAttention();
   const isNeeded = counts.state === "loaded" && itemCountOf(counts.value.pages, props.page) > 0;
   return (
     <ListedPageRow

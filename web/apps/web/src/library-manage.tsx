@@ -25,7 +25,7 @@ import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { RepointDialog } from "./repoint-root.tsx";
 import { RescanQuestion } from "./rescan-action.tsx";
 import { RootWarning } from "./root-warning.tsx";
-import { useLibrariesReachedRead } from "./libraries-reached.ts";
+import { useLibrariesManagedRead } from "./libraries-reached.ts";
 import { UpTrail } from "./up-trail.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
 import { StatusNote, useSaveState, type SaveTold } from "./status-note.tsx";
@@ -588,13 +588,13 @@ function placesOf(nodes: readonly LibraryNode[]): Place[] {
 
 /**
  * One library's own page, where the admin manages it (D361 §2), at `/libraries/<id>`: its trail up
- * to the list (D367 §8), and the library, from the shell's reading of the list and kept up to date as
+ * to the list (D367 §8), and the library, from the Libraries page's reading of the list and kept up to date as
  * it is; an id no library has says so.
  */
 export function LibraryPage(props: { readonly libraryId: number }): JSX.Element {
   const { t } = useTranslation();
-  // The shell's one reading, as the Libraries page lists (D478), not one of its own beside it.
-  const { libraries, readAgain: reload } = useLibrariesReachedRead();
+  // The Libraries page's reading (D478, D723 §5), not one of its own beside it.
+  const { libraries, readAgain: reload } = useLibrariesManagedRead();
   const actions = useLibraryActions(props.libraryId, reload);
   // The one read of the nodes, the create-library page's too (useNodesRead).
   const nodes = useNodesRead();

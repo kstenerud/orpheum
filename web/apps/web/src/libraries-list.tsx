@@ -35,7 +35,7 @@ export interface LibrariesListProps {
 
 /**
  * The list of a person's libraries, opened beside the rail (D722 §5): every library a row of its
- * kind's icon, its name and how many titles it holds, the favorites above a line and the rest below
+ * kind's icon and its name, no count of its titles (D723 §5), the favorites above a line and the rest below
  * it, the library the person is in marked. A choice goes to the library and closes the list. A row
  * moves by a pointer, by the keys after its menu's Move, and by its menu's named actions
  * (libraries-list-input.ts); across the line a library becomes a favorite or stops being one. It is
@@ -118,7 +118,6 @@ function LibraryRow(props: {
       >
         <LibraryKindGlyph kind={library.kind} className="navigation__icon" />
         <span className="navigation__row-name">{library.name}</span>
-        <span className="libraries-list__count">{library.titleCount}</span>
       </Link>
       <MoreActions
         actions={useRowActions(library.id, moving)}
