@@ -39637,4 +39637,11 @@ D722 §1 and §10.
 **Not decided:** whether `/manage` becomes `/admin`; whether Sign out stands apart; the phone's
 and the television's forms of the two.
 
-**Status:** decided; not built.
+**Proven by:**
+- 1: web/apps/web/src/navigation-rail.test.tsx ("is opened by a double chevron with no name that points on, and closed by one that points back (D724 §1)")
+- 2: web/apps/web/src/navigation-rail.browser.test.tsx ("has the open panel's chevron where the rail's stands, and each icon under it in the rail's column: Home, and Admin and Manage at the foot (D724 §2)"), web/apps/web/src/navigation-rail.test.tsx ("opens at the chevron with focus in it, the page behind it and the rail inert, each place where the rail has it, and who is signed in at its foot")
+- 3: web/apps/web/src/manage-frame.test.tsx ("names itself over two columns: the list of its pages in order, the one shown marked, and that page beside it"), web/apps/web/src/navigation-rail.browser.test.tsx ("runs the line between Admin's list and a short page beside it to the window's foot (D724 §3)")
+- 4: web/apps/web/src/navigation-rail.test.tsx ("the person's own pages on the rail (D724 §4)"), web/apps/web/src/input-pages.browser.test.tsx ("opens the person's own pages from the rail's Manage by OK, goes down their list to This device, and Back returns the way it came")
+- 5: web/apps/web/src/navigation-rail.test.tsx ("opens at the chevron with focus in it, the page behind it and the rail inert, each place where the rail has it, and who is signed in at its foot"), web/e2e/through-discovery-realm.spec.ts
+
+**Status:** built (2026-12-15).
