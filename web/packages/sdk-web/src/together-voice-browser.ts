@@ -7,6 +7,8 @@ import {
   type MicrophoneProcessing,
   setPageAudio,
   type VoiceCall,
+  type VoiceCallDiagnosis,
+  voiceCallDiagnosisOf,
   type VoiceCallSetup,
   type VoiceCallState,
   type VoiceCallStats,
@@ -331,11 +333,28 @@ async function measureCall(
   playback: VoicePlayback,
   playedLevel: number,
 ): Promise<VoiceCallStats> {
+  return voiceCallStatsOf(await reportsOf(peer), playback, playedLevel);
+}
+
+/** Each of peer's statistics' reports, as a plain record. */
+async function reportsOf(peer: RTCPeerConnection): Promise<Record<string, unknown>[]> {
   const reports: Record<string, unknown>[] = [];
   (await peer.getStats()).forEach((report: Record<string, unknown>) => {
     reports.push({ ...report });
   });
-  return voiceCallStatsOf(reports, playback, playedLevel);
+  return reports;
+}
+
+/** What a failed call reads of itself: peer's ICE states now, its statistics, and its ICE servers. */
+async function diagnoseCall(
+  peer: RTCPeerConnection,
+  iceServers: VoiceCallSetup<MediaStream>["iceServers"],
+): Promise<VoiceCallDiagnosis> {
+  const states = {
+    iceConnectionState: peer.iceConnectionState,
+    iceGatheringState: peer.iceGatheringState,
+  };
+  return voiceCallDiagnosisOf(await reportsOf(peer), states, iceServers);
 }
 
 /** Sends microphone on sender, raised to a speaking level where the browser's levelling is off; or nothing. */
@@ -376,9 +395,13 @@ class BrowserCall implements VoiceCall<MediaStream> {
   #microphone: MediaStream | undefined;
   #gain = 1;
   #played: PlayedVoice | undefined;
+  readonly #iceServers: VoiceCallSetup<MediaStream>["iceServers"];
+  /** The diagnosis being read, which the peer's close waits for: a closed peer's statistics may be empty. */
+  #diagnosing: Promise<VoiceCallDiagnosis> | undefined;
 
   constructor(setup: VoiceCallSetup<MediaStream>, ways: BrowserCallWays) {
     this.#ways = ways;
+    this.#iceServers = setup.iceServers;
     this.#microphone = setup.microphone;
     this.#peer = new RTCPeerConnection({
       iceServers: [...setup.iceServers],
@@ -461,12 +484,26 @@ class BrowserCall implements VoiceCall<MediaStream> {
       this.#played?.playedLevel() ?? 0,
     );
 
+  readonly diagnose = async (): Promise<VoiceCallDiagnosis> => {
+    this.#diagnosing = diagnoseCall(this.#peer, this.#iceServers);
+    return await this.#diagnosing;
+  };
+
   readonly close = (): void => {
     if (this.#transceiver !== undefined) {
       this.#ways.sending.delete(this.#transceiver.sender);
     }
     this.#played?.stop();
-    this.#peer.close();
+    const peer = this.#peer;
+    if (this.#diagnosing === undefined) {
+      peer.close();
+      return;
+    }
+    void this.#diagnosing
+      .catch(() => undefined)
+      .finally(() => {
+        peer.close();
+      });
   };
 }
 

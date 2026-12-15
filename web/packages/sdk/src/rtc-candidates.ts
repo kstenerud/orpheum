@@ -27,6 +27,20 @@ function urlsOf(rtcConfig: RtcConfig): string[] {
   );
 }
 
+/**
+ * A configuration's ICE server URLs by scheme and count, never a URL's host or a credential: "stun
+ * 2, stuns 0, turn 1, turns 0".
+ */
+export function iceServersText(rtcConfig: RtcConfig): string {
+  const urls = urlsOf(rtcConfig);
+  return ["stun", "stuns", "turn", "turns"]
+    .map((scheme) => {
+      const count = urls.filter((url) => url.toLowerCase().startsWith(`${scheme}:`)).length;
+      return `${scheme} ${String(count)}`;
+    })
+    .join(", ");
+}
+
 /** rtcConfig with only the URLs keep keeps, and a server left with none dropped. */
 function withUrlsKept(rtcConfig: RtcConfig, keep: (url: string) => boolean): RtcConfig {
   const iceServers = (rtcConfig.iceServers ?? []).flatMap((server) => {
@@ -92,7 +106,7 @@ function candidateKindsOf(sdp: string): CandidateKind[] {
 }
 
 /** The family of a candidate's address: an mDNS name (ending .local), IPv6 or IPv4. */
-function familyOf(address: string): CandidateKind["family"] {
+export function familyOf(address: string): CandidateKind["family"] {
   if (/\.local\.?$/i.test(address)) {
     return "mDNS";
   }

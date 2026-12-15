@@ -536,6 +536,28 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     this.#connection?.note({ kind: "voiceCall", partnerDeviceId, why });
   }
 
+  /**
+   * Tells the core's log a call failed, with what it read of itself as it failed: asked
+   * before the call is closed and noted once read; noted without it where no call was made yet, or
+   * it could not read.
+   */
+  #noteFailed(entry: CallEntry<Microphone>): void {
+    const partnerDeviceId = entry.deviceId;
+    const diagnosing = entry.call?.diagnose();
+    if (diagnosing === undefined) {
+      this.#noteStep(partnerDeviceId, "failed");
+      return;
+    }
+    void diagnosing.then(
+      (diagnosis) => {
+        this.#connection?.note({ kind: "voiceCall", partnerDeviceId, why: "failed", ...diagnosis });
+      },
+      () => {
+        this.#noteStep(partnerDeviceId, "failed");
+      },
+    );
+  }
+
   #send(entry: CallEntry<Microphone>, signal: VoiceSignal): void {
     if (!entry.isClosed) {
       this.#connection?.sendVoiceSignal(entry.deviceId, signal);
@@ -551,20 +573,22 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     if (entry.isClosed) {
       return;
     }
-    if (state !== "connecting" && entry.partner().state !== state) {
+    if (state === "failed") {
+      // Read before #makeAgain closes it.
+      this.#noteFailed(entry);
+      this.#makeAgain(entry);
+      return;
+    }
+    if (state === "connected" && entry.partner().state !== state) {
       this.#noteStep(entry.deviceId, state);
       const connection = this.#connection;
-      if (state === "connected" && connection !== undefined) {
+      if (connection !== undefined) {
         // The first measure soon after: a call that carries silence, or plays to no one, is said
         // before its people give up on it (the owner's test, 2026-10-08: calls of 8 s).
         setTimeout(() => {
           this.#reportCall(connection, entry);
         }, voiceFirstStatsAfterMs);
       }
-    }
-    if (state === "failed") {
-      this.#makeAgain(entry);
-      return;
     }
     if (state === "connected") {
       this.#failures.delete(entry.deviceId);

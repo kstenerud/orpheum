@@ -8,6 +8,7 @@
 import type { PlaybackReport } from "./together.ts";
 import type { MicrophoneMeasured } from "./together-voice-level.ts";
 import type { VoiceCallStats } from "./together-voice-stats.ts";
+import type { VoiceCallDiagnosis } from "./together-voice-diagnosis.ts";
 
 /** Where this device's player is, as it tells the group. */
 export interface PlayerState {
@@ -102,7 +103,9 @@ export function stateFlagsOf(state: PlayerState): Readonly<Record<string, true>>
  *   been pressed (pageActivation): it plays muted and its page offers the tap (playedMutedEvent);
  * - voiceStats: a voice call with partnerDeviceId, as its receiver measured it (D262 §1);
  * - voiceCall: a voice call with partnerDeviceId took a step, why: VoiceCallStep, so a call that
- *   never connects says how far it got (a browser tier's run, 2026-10-07, where nothing did);
+ *   never connects says how far it got (a browser tier's run, 2026-10-07, where nothing did); its
+ *   "failed" step carries what the call read of itself as it failed (VoiceCallDiagnosis), where it
+ *   read it;
  * - voiceOff: voice turned off, why: the person left ("left") or a call could not connect
  *   ("unreachable");
  * - voiceTalk: the person's microphone opened ("talking"), closed ("stopped"), muted or unmuted
@@ -240,7 +243,11 @@ export type PlayerNote =
           readonly partnerGain?: number;
         };
     }
-  | { readonly kind: "voiceCall"; readonly partnerDeviceId: number; readonly why: VoiceCallStep }
+  | ({
+      readonly kind: "voiceCall";
+      readonly partnerDeviceId: number;
+      readonly why: VoiceCallStep;
+    } & Partial<VoiceCallDiagnosis>)
   | { readonly kind: "voiceOff"; readonly why: "left" | "unreachable" }
   | { readonly kind: "voiceTalk"; readonly why: "talking" | "stopped" | "muted" | "unmuted" }
   | {

@@ -187,9 +187,10 @@ func (current *session) logAtInfo(ctx context.Context, who *member, from *device
 		current.logVoice(ctx, who, from, *note.Voice)
 		return true
 	case NoteVoiceCall:
+		attributes := append(current.deviceAttributes(who, from), slogx.EventKey, eventVoiceCallStep,
+			"partnerDeviceId", note.PartnerDeviceID, "step", note.Why)
 		current.logger.InfoContext(ctx, "watch together: a voice call took a step",
-			append(current.deviceAttributes(who, from), slogx.EventKey, eventVoiceCallStep,
-				"partnerDeviceId", note.PartnerDeviceID, "step", note.Why)...)
+			append(attributes, callDiagnosisAttributes(note)...)...)
 		return true
 	case NotePonged:
 		current.logger.InfoContext(ctx, "watch together: a player's pong said where the group is",
@@ -371,6 +372,23 @@ func (current *session) logVoice(ctx context.Context, who *member, from *device,
 	attributes = withPresent(attributes, "hasNoiseSuppression", voice.HasNoiseSuppression)
 	attributes = withPresent(attributes, "hasAutoGainControl", voice.HasAutoGainControl)
 	current.logger.InfoContext(ctx, "watch together: a voice call measured", attributes...)
+}
+
+// callDiagnosisAttributes is what a failed voice call read of itself as it failed (PlayerNote's
+// IceState and its like), each text it carries after its key; none for a call that read nothing.
+func callDiagnosisAttributes(note *PlayerNote) []any {
+	var attributes []any
+	for _, field := range []struct{ key, text string }{
+		{"iceState", note.IceState},
+		{"ownCandidates", note.OwnCandidates},
+		{"partnerCandidates", note.PartnerCandidates},
+		{"candidatePairs", note.CandidatePairs},
+	} {
+		if field.text != "" {
+			attributes = append(attributes, field.key, field.text)
+		}
+	}
+	return attributes
 }
 
 // withPresent is attributes with key and value's value after them, or as they were where value is absent.

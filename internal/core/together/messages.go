@@ -346,6 +346,16 @@ type PlayerNote struct {
 	Voice *VoiceStats `json:"voice,omitempty"`
 	// PartnerDeviceID is the other device of a voiceCall note's call; its Why, the step.
 	PartnerDeviceID int64 `json:"partnerDeviceId,omitempty"`
+	// IceState, OwnCandidates, PartnerCandidates and CandidatePairs are a voiceCall note's whose Why is
+	// "failed", read from its call before it closed: its ICE and gathering states and its ICE servers
+	// by scheme and count, each side's candidates by type, family and protocol with their counts, and
+	// the pairs it tried with each one's state. Kinds, states and counts alone, never an address, a
+	// port, an mDNS name or a server's host. Six calls that each went offered, answered and accepted
+	// failed at the connect timer, and their lines said nothing of why (production, 2026-12-15).
+	IceState          string `json:"iceState,omitempty"`
+	OwnCandidates     string `json:"ownCandidates,omitempty"`
+	PartnerCandidates string `json:"partnerCandidates,omitempty"`
+	CandidatePairs    string `json:"candidatePairs,omitempty"`
 	// RoundTripMs is a ponged note's pong's round trip; AheadOfExpectedMs, how far ahead of where the
 	// follower expected the group the pong said it is (behind when negative); its Why, whether the
 	// pong placed the group anew ("placed") or not ("kept").

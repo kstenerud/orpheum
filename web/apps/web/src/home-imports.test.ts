@@ -486,13 +486,17 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // with it, and who is signed in at the open rail's foot (D724 §5). Meant: the frame decides before
 // any of the person's pages has loaded, as Manage's does; the menu it replaces weighed nothing of
 // its own, a drop-down other pages still open.
+// And 2026-12-15 a twelfth time, the entry 303 to 304 kB and System 369 to 370 kB, the page that plays
+// still within 704: what a failed voice call reads of itself for the core's log, each side's candidates
+// and the pairs it tried by kind and count (together-voice-diagnosis.ts), some hundred lines. Meant:
+// voice is in the entry, and six calls that failed at the connect timer said nothing of why.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 303,
+  "apps/web/src/client-main.tsx": 304,
   /** Every other page that plays nothing. */
-  other: 369,
+  other: 370,
   /** A page that plays: it carries hls.js and the player. */
   playing: 704,
 } as const;

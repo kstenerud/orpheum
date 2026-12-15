@@ -29,6 +29,7 @@ import {
   type VoiceMicrophone,
   type VoiceTrack,
 } from "./together-voice-call.ts";
+import type { VoiceCallDiagnosis } from "./together-voice-diagnosis.ts";
 import type { IceServer } from "./rtc-types.ts";
 
 /** Processing with gain control and noise suppression, no echo cancelling. */
@@ -105,6 +106,14 @@ const measuredCall: VoiceCallStats = {
   playedLevel: 0.11,
 };
 
+/** What every fake call reads of itself as it fails. */
+const diagnosedCall: VoiceCallDiagnosis = {
+  iceState: "ice checking, gathering complete; servers stun 1, stuns 0, turn 0, turns 0",
+  ownCandidates: "1 host mDNS udp, 1 srflx IPv4 udp",
+  partnerCandidates: "1 srflx IPv4 udp",
+  candidatePairs: "1 failed srflx→srflx udp",
+};
+
 /** A call as a test sees it: what it was made with and what was done to it. */
 interface FakeCall extends VoiceCall {
   readonly setup: VoiceCallSetup<FakeMicrophone>;
@@ -146,6 +155,11 @@ function fakeCall(setup: VoiceCallSetup<FakeMicrophone>): FakeCall {
       return Promise.resolve();
     },
     measure: () => Promise.resolve(measuredCall),
+    diagnose: () => {
+      // Read before it closes, as a closed peer's statistics may be empty.
+      steps.push(call.isClosed ? "diagnose closed" : "diagnose");
+      return Promise.resolve(diagnosedCall);
+    },
     setGain: (gain) => {
       call.gain = gain;
     },
@@ -568,12 +582,33 @@ describe("voice in a Watch Together session (watch-together.md, Voice)", () => {
     expect(notesOf(left.server, "voiceOff")).toEqual([{ kind: "voiceOff", why: "left" }]);
     const failed = await talking();
     failed.calls[0]!.setup.events.onState("failed");
+    await settle();
     expect(notesOf(failed.server, "voiceOff")).toEqual([]);
     expect(notesOf(failed.server, "voiceCall")).toContainEqual({
       kind: "voiceCall",
       partnerDeviceId: 30,
       why: "failed",
+      ...diagnosedCall,
     });
+  });
+
+  it("notes a call the connect timer failed with what the call read of itself before it closed", async () => {
+    vi.useFakeTimers();
+    const { server, calls } = await talking();
+    await vi.advanceTimersByTimeAsync(callConnectsWithinMs);
+    const failures = notesOf(server, "voiceCall").filter(
+      (note) => (note as { why: string }).why === "failed",
+    );
+    expect(failures).toEqual(
+      expect.arrayContaining([
+        { kind: "voiceCall", partnerDeviceId: 30, why: "failed", ...diagnosedCall },
+        { kind: "voiceCall", partnerDeviceId: 15, why: "failed", ...diagnosedCall },
+      ]),
+    );
+    expect(failures).toHaveLength(2);
+    expect(calls[0]!.steps).toContain("diagnose");
+    expect(calls[0]!.steps).not.toContain("diagnose closed");
+    expect(calls[0]!.isClosed).toBe(true);
   });
 
   it("tells the core's log each step a call takes, and a signal it drops", async () => {

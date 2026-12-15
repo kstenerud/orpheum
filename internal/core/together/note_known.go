@@ -193,7 +193,7 @@ func (note PlayerNote) isKnownVoice() bool {
 	case NoteVoiceTalk:
 		return slices.Contains([]string{"talking", "stopped", "muted", "unmuted"}, note.Why)
 	case NoteVoiceCall:
-		return note.PartnerDeviceID > 0 && isVoiceCallStep(note.Why)
+		return note.PartnerDeviceID > 0 && isVoiceCallStep(note.Why) && note.isKnownCallDiagnosis()
 	case NoteNudged, NoteSought, NoteChunkLoaded, NoteQualitySwitched, NoteReconnected, NotePonged,
 		NotePlayedMuted, NoteUnmuted, NoteDiagnosis, NoteLeaderCommand, NoteOwnMarkExpired,
 		NoteCorrectsBySeeks, NoteLoadHeld, NoteContinueAsked, NoteFullScreen, NoteTakenBack,
@@ -202,6 +202,16 @@ func (note PlayerNote) isKnownVoice() bool {
 		NoteDevicesMove: // not voice's: isKnown reads them
 	}
 	return false
+}
+
+// isKnownCallDiagnosis is whether a voiceCall note's diagnosis is one the server logs: none, or, on
+// its "failed" step alone, each text no longer than diagnosisTextMost.
+func (note PlayerNote) isKnownCallDiagnosis() bool {
+	texts := []string{note.IceState, note.OwnCandidates, note.PartnerCandidates, note.CandidatePairs}
+	if note.Why != "failed" {
+		return !slices.ContainsFunc(texts, func(text string) bool { return text != "" })
+	}
+	return !slices.ContainsFunc(texts, func(text string) bool { return !chars.AtMost(text, diagnosisTextMost) })
 }
 
 // isKnownDiagnosis is whether a diagnosis or leaderCommand note is one the server logs: why it was sent, a

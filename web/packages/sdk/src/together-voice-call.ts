@@ -2,6 +2,7 @@
 
 import type { MicrophoneMeasured } from "./together-voice-level.ts";
 import type { VoiceCallStats } from "./together-voice-stats.ts";
+import type { VoiceCallDiagnosis } from "./together-voice-diagnosis.ts";
 import type { RosterMember } from "./together.ts";
 import type { IceServer } from "./rtc-types.ts";
 
@@ -96,6 +97,11 @@ export interface VoiceCall<Microphone extends VoiceMicrophone = VoiceMicrophone>
   readonly setGain: (gain: number) => void;
   /** The call as its receiver measured it so far (D262 §1). */
   readonly measure: () => Promise<VoiceCallStats>;
+  /**
+   * What the call reads of itself as it fails, for the core's log: asked before it is closed, and
+   * a close that follows waits for the reading.
+   */
+  readonly diagnose: () => Promise<VoiceCallDiagnosis>;
   readonly close: () => void;
 }
 

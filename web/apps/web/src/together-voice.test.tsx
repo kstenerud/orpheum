@@ -103,6 +103,7 @@ function fakeDevices(openMicrophone?: () => Promise<MediaStream>): FakeDevices {
             call.gain = gain;
           },
           measure: () => Promise.reject(new Error("not measured here")),
+          diagnose: () => Promise.reject(new Error("not diagnosed here")),
           close: () => undefined,
         };
         calls.push(call);

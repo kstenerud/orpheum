@@ -218,6 +218,46 @@ func TestHub_LogsAVoiceCallsStepsAndRefusesAnUnknownOne(t *testing.T) {
 	}
 }
 
+// A voice call's failed step carries what the call read of itself as it failed, logged on the step's
+// line: six calls that failed at the connect timer said nothing of why (production, 2026-12-15). A
+// diagnosis longer than diagnosisTextMost, or on any step but "failed", is refused.
+func TestHub_LogsAFailedVoiceCallsDiagnosisAndRefusesOneOutOfPlace(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	device, box := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
+	stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: &PlayerNote{
+		Kind: NoteVoiceCall, PartnerDeviceID: 4, Why: "failed",
+		IceState:      "ice checking, gathering complete; servers stun 2, turn 0, turns 0",
+		OwnCandidates: "1 host mDNS udp, 1 srflx IPv4 udp", PartnerCandidates: "1 srflx IPv6 udp",
+		CandidatePairs: "1 failed srflx→srflx udp",
+	}})
+	line := testutil.LineWith(t, stage.logs.String(), "voiceCallStep")
+	for _, want := range []string{
+		"step=failed",
+		`iceState="ice checking, gathering complete; servers stun 2, turn 0, turns 0"`,
+		`ownCandidates="1 host mDNS udp, 1 srflx IPv4 udp"`,
+		`partnerCandidates="1 srflx IPv6 udp"`,
+		`candidatePairs="1 failed srflx→srflx udp"`,
+	} {
+		if !strings.Contains(line, want) {
+			t.Errorf("the failed step's line does not say %s:\n%s", want, line)
+		}
+	}
+	tooLong := strings.Repeat("x", diagnosisTextMost+1)
+	outOfPlace := []*PlayerNote{
+		{Kind: NoteVoiceCall, PartnerDeviceID: 4, Why: "failed", IceState: tooLong},
+		{Kind: NoteVoiceCall, PartnerDeviceID: 4, Why: "failed", CandidatePairs: tooLong},
+		{Kind: NoteVoiceCall, PartnerDeviceID: 4, Why: "offered", OwnCandidates: "1 host IPv4 udp"},
+		{Kind: NoteVoiceCall, PartnerDeviceID: 4, Why: "connected", PartnerCandidates: "1 host IPv4 udp"},
+	}
+	for _, note := range outOfPlace {
+		stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: note})
+		if rejected := box.last(MessageError); rejected.ErrorCode() != codeInvalid {
+			t.Errorf("note %+v answered %+v; want rejected as invalid", note, rejected)
+		}
+	}
+}
+
 // Each pong a follower hears is logged at info with where it said the group is against where the
 // follower expected it, and whether it placed the group anew: a steady offset on a person's link,
 // and two devices' clock skew, are read from the log (D264, D268 §1).
