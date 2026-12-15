@@ -8662,3 +8662,32 @@ Each leaves everything in reach, so each is filed, not started (the batching rul
 The owner: "One thing for a later batch: I want to explore supporting PWAs on other platforms."
 An exploration, not ordered: which platforms beside the ones the installed client runs on now
 (D715) can install it, and what each lacks.
+
+## The navigation's second pass (the owner, 2026-12-15, ordered for the night)
+
+The owner, on going to bed: "Continue with whatever you can tonight, with whatever batching works
+best. I have some other changes I want regarding the UI revamp". Ordered, so built now and not
+filed for a later batch; each in the owner's words:
+
+1. "Rename 'Admin' to 'Server'."
+2. "The '>>' button opens the wide rail, which is fine. On the wide rail, remove '<<' and make the
+   Orpheum logo tappable, bringing you to the about page. Later, we'll make that a general info
+   page about Orpheum with important links, followed by what's in the about section now." The
+   info page is for later, not ordered.
+3. "The phone view should show the same rail widget as the desktop (right now it has a bespoke
+   rail), as a popup from the 'More' button (like it does now), but with the 'More' button on
+   the far right instead of left." This takes in item 20 of the batch above.
+4. "Libraries shouldn't be editable from the popup. Instead make an edit button at the top that
+   brings you to a library edit page where you can set the ordering, hide from the home page,
+   etc."
+5. "rename 'n things need attention' to 'n issues'. Then the expanded rail can be made thinner
+   since the orpheum logo can start at the same point as the icons now that the '<<' button will
+   be gone."
+
+Also decided the same evening, of D723's first slice: the count of what needs an admin is the
+server's to work out ("Agreed. The server should be the one to compute it."): the answer of what
+needs attention carries the total the shell's read does, and the client reads it, summing for
+itself only an older server's answer.
+
+What the lead chose where the words were silent is listed under each as it is built, for the
+owner to overrule.
