@@ -6182,5 +6182,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   where it was at Escape; 4 two libraries of three tried took their titles off Home's rows and
   gave them back, the third had none there. The walk found a long name folded to three lines
   beside Show on Home at a phone's width: since then the name has its own line there
-  (`your-libraries.browser.test.tsx`). Open: the iPhone, and a desk's mouse.
+  (`your-libraries.browser.test.tsx`), seen on the Pixel and, read from the page, on the iPhone in
+  Safari. Open: the iPhone's steps by a finger (its touch runner did not answer that night), and a
+  desk's mouse.
   (`web/apps/web/src/your-libraries.tsx`, `web/apps/web/src/library-order-input.ts`)
