@@ -39605,6 +39605,12 @@ admin's also reads the lists of what needs attention.
    connection goes on telling what changes. The core knows the asking device by its session
    (D217 §8). In the first build (the owner, 2026-12-15).
 
+7. **The count of what needs an admin is the server's to work out** (the owner, 2026-12-15, of §5's
+   first build, which had the rule once in the core for the shell and once in the client for its
+   own reads of what needs attention: "Agreed. The server should be the one to compute it."). The
+   answer of what needs attention carries the total the shell's read does, from the core's one
+   rule; the client reads it, and sums for itself only the answer of a server before this.
+
 **Not part of this:** the connection's own setup, about 480 ms of the reload, of which some 320 ms
 pass before the offer is sent; filed under the plan file's "Next batch".
 
@@ -39612,7 +39618,7 @@ pass before the offer is sent; filed under the plan file's "Next batch".
 - 5: internal/core/api/me_shell_test.go ("TestMe_TheShellsLibrariesAreEachItsIDNameAndKindAlone"), internal/core/api/library_browsing_test.go ("TestLibraries_EachSaysHowManyTitlesItsPageLists"), internal/core/api/needs_attention_pages_test.go ("TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks"), internal/core/api/needs_attention_pages_internal_test.go ("TestAttentionCount_IsEveryPagesItemsOrTheCountsWithoutThem"), web/apps/web/src/libraries-list.test.tsx ("opens beside the rail at Libraries: every library by its name and no count of its titles, the favorites above the line, the one the person is in marked"), web/apps/web/src/library-pages.test.tsx ("lists the libraries with their titles counted in a reading of its own, the shell's reading counting none (D723 §5)")
 - 1, 3, 6, the core's side: internal/core/api/start_test.go ("TestStart_AnswersTheCompatibilityManifestAndPageAsTheirOwnEndpointsDo", "TestStart_TheFirstReadIsMeWithTheShellAndHomeAsTheirEndpointsAnswer", "TestStart_ATitlesOrASeriesPageCarriesTheItemAsGetItemsAnswersIt", "TestStart_SaysTheCastThisDeviceSendsAndTheSessionsAsMeTogetherDoes"), internal/core/api/start_screens_internal_test.go ("TestStart_NamesTheScreensTheClientRoutes"), web/apps/web/src/core-twins.test.ts ("routes each address whose screen a start names to that screen, its id and its season")
 
-**Status:** decided; §5 built (2026-12-15); §1–§4 and §6 not built, but for the core's side of §1, §3
+**Status:** decided; §5 built (2026-12-15); §7 not built; §1–§4 and §6 not built, but for the core's side of §1, §3
 and §6 (2026-12-15): `GET /start` answers the compatibility answer, the signed manifest, the client's
 page and, for a session, the first read (who is signed in with the shell, the screen's data for Home,
 a title's page and a series' page, the cast this device sends and the person's sessions), and every
