@@ -5919,6 +5919,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   6. Passed: a tap opens the library.
   A row dragged up keeps its hover's color on the Pixel after the drop until the next tap
   (Chrome's hover that stays after a touch): filed under the plan file's "Next batch".
+  Since 2026-12-15 the moving is on the page Your libraries, reached by the list's Edit; VQ501
+  walks it there.
 - [ ] **VQ496** — A phone's tabs and drawer (D722 §1) on a real phone: the tests lay the bar out in
   desktop browsers at a phone's width, and only a phone shows it against the browser's own bars,
   the home indicator and a turn of the device. On staging, once the build with the tabs is there,
@@ -6146,14 +6148,31 @@ item, and the owner is given only the steps that table says the lead cannot do (
   lead's walks of VQ495, VQ496 and VQ499 put touches in by adb and WebDriverAgent and read
   screenshots, which show neither how a held row feels under a finger that trembles, nor a mark
   at arm's length, nor a motion's smoothness. The owner, on the Samsung S23 in Chrome, on staging:
-  1. Hold the phone upright and open Home. Tap Libraries in the bar at the bottom.
+  1. Hold the phone upright and open Home. Tap Libraries in the bar at the bottom, then Edit at the
+     top of the list. The page Your libraries opens.
   2. Press a library's row, hold it for a second without lifting, then slide it across the line
-     "Only in this list" and lift. Report whether the row lifted on the hold, followed the finger
+     "Only in Libraries" and lift. Report whether the row lifted on the hold, followed the finger
      across the line, and whether the tabs at the bottom changed at once.
   3. Do the same three more times, quickly and slowly. Report any time the row was dropped early,
-     the list scrolled instead, or the phone's own menu opened.
-  4. Close the list, tap Menu, and tap the dimmed page to close the drawer. Report whether the
-     drawer's opening and closing looked smooth.
+     the page scrolled instead, or the phone's own menu opened.
+  4. Tap More at the far right of the bar, and tap the dimmed page to close the panel. Report
+     whether its opening and closing looked smooth.
   5. Signed in as an admin while something needs attention: hold the phone at arm's length on
-     Home. Report whether the Menu tab's amber mark can be told from the tabs with none.
-  (`web/apps/web/src/libraries-list-input.ts`, `web/apps/web/src/navigation-tabs.tsx`)
+     Home. Report whether the More tab's amber mark can be told from the tabs with none.
+  (`web/apps/web/src/library-order-input.ts`, `web/apps/web/src/navigation-tabs.tsx`)
+  Rewritten 2026-12-15 for the navigation's second pass (the plan file,
+  navigation-and-widgets-answers-2026-10-27.md): the moving left the list for the page Your
+  libraries, and the phone's Menu became More, its last tab.
+- [ ] **VQ501** — Your libraries (the navigation's second pass, item 4) on a real phone and a real
+  mouse: VQ495 walked the moving where it was, in the list, and the page carries it by the same
+  input with its keys now heard by the whole page. The lead, on staging, on the Pixel 3a and the
+  iPhone, and a desktop Chromium:
+  1. Open the libraries list and press Edit. Report whether Your libraries opens and the list
+     closes.
+  2. Carry a row across the line "Only in Libraries" by the mouse, and on each phone by a held
+     finger. Report whether the rail or the tabs change at once.
+  3. Press a row's "…", choose Move, press Down twice and Enter; then again and Escape. Report
+     whether the row lands, and at Escape goes back.
+  4. Turn a row's Show on Home off, open Home, and report whether the library's shelf is gone;
+     turn it on again.
+  (`web/apps/web/src/your-libraries.tsx`, `web/apps/web/src/library-order-input.ts`)

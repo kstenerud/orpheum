@@ -8721,3 +8721,26 @@ rail's lacks, and where each went, for the owner to overrule:
 **Also built the same night:** the answer of what needs an admin carries the server's total (D723
 §7), and the client starts from the first read a page's start hands it (D723 §2, §6), which weighs
 1 kB on each of the three page-size ceilings, raised with the reason in the test.
+
+**Built, item 4 (2026-12-15, on main and staging):** the libraries list only leads to libraries: no
+row menu, no drag, no hint. At its head is Edit ("Edit your libraries" to a screen reader), which
+opens the page Your libraries at `/your-libraries`, framed as the person's other pages are. Each
+row there is the library's icon, name and kind in words, a Show on Home switch and the "…" of
+moves; ordering is by drag, by a finger's hold and carry, by the keys after Move and by the named
+moves, across the line of favorites as before. What was chosen where the words were silent, for
+the owner to overrule:
+
+- "Hide from the home page" is the Show on Home each library's settings dialog already had; the
+  dialog keeps its own, and the switch applies at once, with no Save.
+- The page is reached by the list's Edit alone, with Manage marked as where one is; it has no row
+  under Manage.
+- The line between the favorites and the rest reads "Only in Libraries"; the kinds read Films,
+  Series and Other videos; the page's words of explanation are the agent's.
+- The move keys listen on the whole page while a row is carried, since a press does not focus a
+  row on Safari.
+- Owed: the verification queue's entries that walk moving a row in the list describe the old
+  place, and no device has walked the page.
+
+**D723 measured on staging (the Pixel, through the public name, Home reloaded four times):** one
+start request of some 350 ms, and none for who is signed in, Home or the sessions; first content
+at about 0.4 s and Home's largest paint at about 1.3 s.
