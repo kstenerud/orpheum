@@ -753,6 +753,11 @@ func serveClient(server *api.Server, clientFiles fs.FS, hasClient bool) error {
 			return err
 		}
 		server.SetClientManifest(manifest)
+		page, err := fs.ReadFile(clientFiles, "index.html")
+		if err != nil {
+			return fmt.Errorf("read the client's page: %w", err)
+		}
+		server.SetClientPage(page) // which the start request carries (D723 §1)
 	}
 	server.Mux().Handle("/", webclient.Handler(clientFiles, api.Prefix))
 	return nil

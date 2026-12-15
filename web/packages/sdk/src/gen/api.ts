@@ -2351,6 +2351,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A page's start in one request: the compatibility answer, the signed client manifest, the client's page and, for a session, the client's first read (D723)
+         * @description The query carries the compatibility question's keys as GET /compat reads them. A core of no client answers neither manifest nor page; a token the core does not know gets no first read, and the client's own read says why.
+         */
+        get: operations["start"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/system": {
         parameters: {
             query?: never;
@@ -3199,6 +3219,19 @@ export interface components {
             isVip: boolean;
             /** Format: int64 */
             remainingDownloads: number;
+        };
+        AnswerV1: {
+            /** Format: int64 */
+            compat: number;
+            name?: string;
+            recover: string;
+            release: string;
+            role: string;
+            speaks: {
+                [key: string]: number[] | null;
+            };
+            verdict: string;
+            words: string;
         };
         ArtBody: {
             backdropSha256?: string;
@@ -6363,6 +6396,13 @@ export interface components {
             videoWidth: number;
             /** Format: double */
             volume: number;
+        };
+        StartBody: {
+            clientManifest?: components["schemas"]["ClientManifestBody"];
+            clientPage?: string;
+            compat: components["schemas"]["AnswerV1"];
+            /** @description A StartFirstReadBody's JSON, which the loader hands on unread to the client (D723 §2); absent for no session the core knows */
+            firstRead?: string;
         };
         StartCastInputBody: {
             /**
@@ -12687,6 +12727,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: {
+                /** @description The page's address on this core's client, its path and its query, which says the screen it opens (D723 §3) */
+                address?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartBody"];
                 };
             };
             /** @description Error */

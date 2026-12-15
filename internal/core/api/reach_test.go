@@ -292,6 +292,9 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 		// signed-in person may play it, and the system library alone is exempt
 		// (TestReachFile_ASystemVideoIsReachedByAnyoneAndNothingElseIs; D435 §6).
 		"getSystemVideo",
+		// A start's first read carries Home and an item as getHome and getItem answer them, through
+		// the same homeBody and itemDetailBody, which check the reach (D723 §1).
+		"start",
 	}
 	isAdminOnly := adminOnlyHandlers(t)
 	harness := newHarness(t)

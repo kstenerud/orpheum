@@ -39610,8 +39610,14 @@ pass before the offer is sent; filed under the plan file's "Next batch".
 
 **Proven by:**
 - 5: internal/core/api/me_shell_test.go ("TestMe_TheShellsLibrariesAreEachItsIDNameAndKindAlone"), internal/core/api/library_browsing_test.go ("TestLibraries_EachSaysHowManyTitlesItsPageLists"), internal/core/api/needs_attention_pages_test.go ("TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks"), internal/core/api/needs_attention_pages_internal_test.go ("TestAttentionCount_IsEveryPagesItemsOrTheCountsWithoutThem"), web/apps/web/src/libraries-list.test.tsx ("opens beside the rail at Libraries: every library by its name and no count of its titles, the favorites above the line, the one the person is in marked"), web/apps/web/src/library-pages.test.tsx ("lists the libraries with their titles counted in a reading of its own, the shell's reading counting none (D723 §5)")
+- 1, 3, 6, the core's side: internal/core/api/start_test.go ("TestStart_AnswersTheCompatibilityManifestAndPageAsTheirOwnEndpointsDo", "TestStart_TheFirstReadIsMeWithTheShellAndHomeAsTheirEndpointsAnswer", "TestStart_ATitlesOrASeriesPageCarriesTheItemAsGetItemsAnswersIt", "TestStart_SaysTheCastThisDeviceSendsAndTheSessionsAsMeTogetherDoes"), internal/core/api/start_screens_internal_test.go ("TestStart_NamesTheScreensTheClientRoutes"), web/apps/web/src/core-twins.test.ts ("routes each address whose screen a start names to that screen, its id and its season")
 
-**Status:** decided; §5 built (2026-12-15), the rest not built. The shell still runs every read of
+**Status:** decided; §5 built (2026-12-15); §1–§4 and §6 not built, but for the core's side of §1, §3
+and §6 (2026-12-15): `GET /start` answers the compatibility answer, the signed manifest, the client's
+page and, for a session, the first read (who is signed in with the shell, the screen's data for Home,
+a title's page and a series' page, the cast this device sends and the person's sessions), and every
+endpoint before it answers as it did. What waits is the loader's making the request and handing the
+first read on (§1, §2, §4), and the client's starting from it (§2). The shell still runs every read of
 what needs an admin to count it; only the lists left its answer. The admin's Libraries pages read
 `GET /libraries?titleCounts=true` beside the shell's reading, so on those pages the libraries are
 read twice, where D478 had them read once.

@@ -46,6 +46,7 @@ func (server *Server) registerClientSettings() {
 		Extensions: callableBy(capabilitySignedIn),
 	}, server.getClientSettings)
 	server.registerClientManifest()
+	server.registerStart()
 	server.registerRekeys()
 }
 

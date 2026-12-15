@@ -251,7 +251,9 @@ func TestAirPlay_AGrantIsBoundToTheConnectionsAddressAndNoHeaders(t *testing.T) 
 // D154 §6, as D473 §1 amends it: no endpoint reads a token from a query string or path segment,
 // except the media endpoints under /g/, which accept only an AirPlay grant. Every operation a request
 // with no credential may call, and which reads a path or query parameter, is one of those two, or the
-// reachability echo, whose nonce is no credential: it grants nothing, and is echoed back alone.
+// reachability echo, whose nonce is no credential: it grants nothing, and is echoed back alone; or the
+// start, whose query is the page's address and the compatibility question, and whose session is the
+// Authorization header's (D723 §1).
 func TestAirPlay_OnlyTheMediaUnderGTakesACredentialInThePath(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -277,6 +279,7 @@ func TestAirPlay_OnlyTheMediaUnderGTakesACredentialInThePath(t *testing.T) {
 		"GET /bytes/media/g/{grant}/master.m3u8",
 		"GET /bytes/media/g/{grant}/{streamName}/{fileName}",
 		"GET /reachability/{nonce}",
+		"GET /start",
 	}
 	if !slices.Equal(found, want) {
 		t.Errorf("the operations callable with no credential that read the path or query: %v; want %v", found, want)

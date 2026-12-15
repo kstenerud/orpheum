@@ -50,13 +50,30 @@ func (server *Server) getClientManifest(_ context.Context, _ *struct{}) (*Client
 	if err != nil {
 		return nil, err
 	}
-	if len(server.clientManifest) == 0 || dependencies.Discovery == nil {
+	body, isSigned := server.signedClientManifest(dependencies)
+	if !isSigned {
 		return nil, newError(http.StatusNotFound, CodeNotFound, "this server serves no client to sign")
 	}
+	return &ClientManifestOutput{Body: body}, nil
+}
+
+// signedClientManifest is the client's manifest signed by the core's identity key, as GET
+// /client-manifest and the start request answer it; false when there is no client, or no key to
+// sign it by.
+func (server *Server) signedClientManifest(dependencies *Dependencies) (ClientManifestBody, bool) {
+	if len(server.clientManifest) == 0 || dependencies.Discovery == nil {
+		return ClientManifestBody{}, false
+	}
 	signature, publicKey := dependencies.Discovery.SignedClientManifest(server.clientManifest)
-	return &ClientManifestOutput{Body: ClientManifestBody{
+	return ClientManifestBody{
 		Manifest:  base64.RawURLEncoding.EncodeToString(server.clientManifest),
 		Signature: base64.RawURLEncoding.EncodeToString(signature),
 		PublicKey: base64.RawURLEncoding.EncodeToString(publicKey),
-	}}, nil
+	}, true
+}
+
+// SetClientPage is the page of the client this binary serves, index.html as "/" serves it, which the
+// start request carries beside its manifest (D723 §1); none, and it carries none.
+func (server *Server) SetClientPage(page []byte) {
+	server.clientPage = page
 }

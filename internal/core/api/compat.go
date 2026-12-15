@@ -31,7 +31,8 @@ func (server *Server) ServeCompat(release string, client compat.Speaks) {
 		},
 	}
 	maps.Copy(statement.Speaks, client)
-	answer := compat.Handler(statement, coreWords(release))
+	server.compatStatement, server.compatWords = &statement, coreWords(release)
+	answer := compat.Handler(statement, server.compatWords)
 	server.mux.Handle("GET "+compat.Path, http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		server.logAsker(request)
 		answer.ServeHTTP(writer, request)

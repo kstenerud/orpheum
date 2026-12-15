@@ -5,6 +5,8 @@ package api
 import (
 	"context"
 	"slices"
+
+	"github.com/kstenerud/orpheum/internal/core/auth"
 )
 
 // MyTogetherBody is one session the person is in, where it is, and, for one they joined whose part is
@@ -20,9 +22,12 @@ type MyTogetherBody struct {
 
 // MyTogetherOutput is every session the signed-in person is in.
 type MyTogetherOutput struct {
-	Body struct {
-		Sessions []MyTogetherBody `json:"sessions"`
-	}
+	Body MyTogetherOutputBody
+}
+
+// MyTogetherOutputBody is GET /me/together's answer, which a start carries too (D723 §6).
+type MyTogetherOutputBody struct {
+	Sessions []MyTogetherBody `json:"sessions"`
 }
 
 // listMyTogether is the sessions the signed-in person is in, as host or as a member who joined
@@ -33,12 +38,22 @@ func (server *Server) listMyTogether(ctx context.Context, input *AuthorizationHe
 	if err != nil {
 		return nil, err
 	}
+	body, err := server.myTogetherBody(ctx, dependencies, principal)
+	if err != nil {
+		return nil, err
+	}
+	return &MyTogetherOutput{Body: body}, nil
+}
+
+// myTogetherBody is the sessions principal is in, as listMyTogether says them.
+func (server *Server) myTogetherBody(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal,
+) (MyTogetherOutputBody, error) {
 	mine, err := dependencies.Together.Mine(ctx, principal.UserID)
 	if err != nil {
-		return nil, server.togetherError(ctx, "list your sessions", err)
+		return MyTogetherOutputBody{}, server.togetherError(ctx, "list your sessions", err)
 	}
-	output := &MyTogetherOutput{}
-	output.Body.Sessions = make([]MyTogetherBody, 0, len(mine))
+	output := MyTogetherOutputBody{Sessions: make([]MyTogetherBody, 0, len(mine))}
 	for _, each := range mine {
 		body := MyTogetherBody{
 			SessionID: each.SessionID, MemberID: each.MemberID, IsHost: each.IsHost,
@@ -47,10 +62,10 @@ func (server *Server) listMyTogether(ctx context.Context, input *AuthorizationHe
 		if len(each.Devices) > 0 {
 			body.DeviceName, err = server.deviceNamed(ctx, dependencies, principal.UserID, each.Devices)
 			if err != nil {
-				return nil, err
+				return MyTogetherOutputBody{}, err
 			}
 		}
-		output.Body.Sessions = append(output.Body.Sessions, body)
+		output.Sessions = append(output.Sessions, body)
 	}
 	return output, nil
 }

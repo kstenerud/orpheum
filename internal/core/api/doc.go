@@ -41,6 +41,19 @@
 //     TestCompat_TheCoreSpeaksTheAPIItsPrefixNames,
 //     TestCompat_TheCoreStatesTheLoaderInterfaceItsClientSpeaks.
 //
+//   - A page's start is one request, GET /start (D723 §1): each part of its answer is what that
+//     part's own endpoint answers, read by the same code (the compatibility answer, the signed
+//     manifest, the client's page, GET /me?shell=true, GET /home, GET /items/{id}, GET /me/together,
+//     the live connection's first sending message), so the two cannot differ; a session the core does
+//     not know gets no first read, and a part that cannot be read is left out for the client to read.
+//     The first read travels as bytes the loader hands on unread (D723 §2). The core names the screen
+//     of an address as the client's router does, by testdata/start-screens.json, which the client's
+//     twin test reads too (D723 §3, D642). TestStart_AnswersTheCompatibilityManifestAndPageAsTheirOwnEndpointsDo,
+//     TestStart_TheFirstReadIsMeWithTheShellAndHomeAsTheirEndpointsAnswer,
+//     TestStart_ATitlesOrASeriesPageCarriesTheItemAsGetItemsAnswersIt,
+//     TestStart_SaysTheCastThisDeviceSendsAndTheSessionsAsMeTogetherDoes,
+//     TestStart_NamesTheScreensTheClientRoutes.
+//
 //   - The plain-HTTP listener answers only the names a household reaches it by (its addresses,
 //     localhost, names public DNS never answers, the configured names and the core's names at its
 //     discovery) and refuses any other with 421, against DNS rebinding (S15). Enforced by

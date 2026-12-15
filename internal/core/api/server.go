@@ -16,6 +16,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
+	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/discovery/strangerreport"
 	"github.com/kstenerud/orpheum/internal/core/artwork"
 	"github.com/kstenerud/orpheum/internal/core/auth"
@@ -212,11 +213,18 @@ type Server struct {
 	namedLoaderOrigin atomic.Pointer[string]
 	// clientManifest is the manifest of the client this binary serves (SetClientManifest).
 	clientManifest []byte
-	humaAPI        huma.API
-	mux            *http.ServeMux
-	logger         *slog.Logger
-	health         health
-	dependencies   atomic.Pointer[Dependencies]
+	// clientPage is that client's page, index.html, as "/" serves it (SetClientPage).
+	clientPage []byte
+	// compatStatement and compatWords are what ServeCompat answers compat.Path with, which the start
+	// request answers too (D723 §1); nil before ServeCompat.
+	compatStatement *compat.Statement
+	compatWords     compat.Words
+
+	humaAPI      huma.API
+	mux          *http.ServeMux
+	logger       *slog.Logger
+	health       health
+	dependencies atomic.Pointer[Dependencies]
 	// clientScript is the served web client's script, set before the server serves.
 	clientScript string
 	// home is the rule of where an admin administers from (SetHome; D297 §6, D452); none until named.

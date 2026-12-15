@@ -1,0 +1,38 @@
+{
+  "about": "The addresses whose screen a start names (D723 §3), each with the screen, id and season the client's router names for it, which TestStart_NamesTheScreensTheClientRoutes holds the core to and web/apps/web/src/core-twins.test.ts holds the client's parseRoute to (D642); and addresses the core names no screen of, which the client reads as before.",
+  "screens": [
+    { "address": "/", "screen": "home" },
+    { "address": "/?season=3", "screen": "home" },
+    { "address": "/titles/17", "screen": "title", "id": 17 },
+    { "address": "/titles/17?season=3", "screen": "title", "id": 17 },
+    { "address": "/titles/9007199254740991", "screen": "title", "id": 9007199254740991 },
+    { "address": "/series/23", "screen": "series-page", "id": 23 },
+    { "address": "/series/23?season=0", "screen": "series-page", "id": 23, "season": 0 },
+    { "address": "/series/23?season=4", "screen": "series-page", "id": 23, "season": 4 },
+    { "address": "/series/23?season=9999", "screen": "series-page", "id": 23, "season": 9999 },
+    { "address": "/series/23?season=007", "screen": "series-page", "id": 23, "season": 7 },
+    { "address": "/series/23?sort=name&season=4", "screen": "series-page", "id": 23, "season": 4 },
+    { "address": "/series/23?season=4&season=5", "screen": "series-page", "id": 23, "season": 4 }
+  ],
+  "unknown": [
+    "",
+    "/settings",
+    "/titles",
+    "/titles/",
+    "/titles/0",
+    "/titles/017",
+    "/titles/17/",
+    "/titles/17x",
+    "/titles/12345678901234567",
+    "/titles/9007199254740992",
+    "/series/23?season=",
+    "/series/23?season=-1",
+    "/series/23?season=10000",
+    "/series/23?season=1e2",
+    "/series/23?season=%204",
+    "/series/23?season=4%",
+    "/series/0",
+    "/films",
+    "/series"
+  ]
+}

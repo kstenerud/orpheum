@@ -45,16 +45,19 @@ type InProgressBody struct {
 // then the newest films and the newest series, each of the libraries the person keeps on Home (D366
 // §5).
 type HomeOutput struct {
-	Body struct {
-		ContinueWatching []InProgressBody `json:"continueWatching"`
-		// NextUp is each series' next episode for the person, where they finished one and are partway
-		// through none: library.Browser.NextUpRow.
-		NextUp []InProgressBody `json:"nextUp"`
-		// NewestFilms and NewestSeries are the newest films and series, newest first, at most 18 of
-		// each, as GET /items?sort=added lists them.
-		NewestFilms  []ItemEntryBody `maxItems:"18" json:"newestFilms"`
-		NewestSeries []ItemEntryBody `maxItems:"18" json:"newestSeries"`
-	}
+	Body HomeOutputBody
+}
+
+// HomeOutputBody is GET /home's answer, which a start at Home carries too (D723 §1).
+type HomeOutputBody struct {
+	ContinueWatching []InProgressBody `json:"continueWatching"`
+	// NextUp is each series' next episode for the person, where they finished one and are partway
+	// through none: library.Browser.NextUpRow.
+	NextUp []InProgressBody `json:"nextUp"`
+	// NewestFilms and NewestSeries are the newest films and series, newest first, at most 18 of
+	// each, as GET /items?sort=added lists them.
+	NewestFilms  []ItemEntryBody `maxItems:"18" json:"newestFilms"`
+	NewestSeries []ItemEntryBody `maxItems:"18" json:"newestSeries"`
 }
 
 // HideInput hides a work from Continue Watching or Next Up, or undoes that.
@@ -91,34 +94,45 @@ func (server *Server) getHome(ctx context.Context, input *struct{ AuthorizationH
 	if err != nil {
 		return nil, err
 	}
+	body, err := server.homeBody(ctx, dependencies, principal)
+	if err != nil {
+		return nil, err
+	}
+	return &HomeOutput{Body: body}, nil
+}
+
+// homeBody is the home screen as principal sees it, GET /home's answer and a start's at Home.
+func (server *Server) homeBody(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal,
+) (HomeOutputBody, error) {
 	if dependencies.Trakt != nil {
 		dependencies.Trakt.HomeOpened(principal.UserID) // asks the next tick, never waits on Trakt (D622)
 	}
 	reach, err := server.homeReach(ctx, dependencies, principal)
 	if err != nil {
-		return nil, err
+		return HomeOutputBody{}, err
 	}
 	rows, err := dependencies.Browser.ContinueWatching(ctx, principal.UserID, reach)
 	if err != nil {
-		return nil, server.libraryError(ctx, "list Continue Watching", err)
+		return HomeOutputBody{}, server.libraryError(ctx, "list Continue Watching", err)
 	}
 	nextUp, err := dependencies.Browser.NextUpRow(ctx, principal.UserID, reach)
 	if err != nil {
-		return nil, server.libraryError(ctx, "list Next Up", err)
+		return HomeOutputBody{}, server.libraryError(ctx, "list Next Up", err)
 	}
-	output := &HomeOutput{}
+	body := HomeOutputBody{}
 	nodeName := server.nodeNamer(ctx, dependencies)
-	output.Body.ContinueWatching = inProgressBodies(rows, nodeName)
-	output.Body.NextUp = inProgressBodies(nextUp, nodeName)
-	output.Body.NewestFilms, err = server.homeNewest(ctx, dependencies, principal, reach, library.ListFilms)
+	body.ContinueWatching = inProgressBodies(rows, nodeName)
+	body.NextUp = inProgressBodies(nextUp, nodeName)
+	body.NewestFilms, err = server.homeNewest(ctx, dependencies, principal, reach, library.ListFilms)
 	if err != nil {
-		return nil, err
+		return HomeOutputBody{}, err
 	}
-	output.Body.NewestSeries, err = server.homeNewest(ctx, dependencies, principal, reach, library.ListSeries)
+	body.NewestSeries, err = server.homeNewest(ctx, dependencies, principal, reach, library.ListSeries)
 	if err != nil {
-		return nil, err
+		return HomeOutputBody{}, err
 	}
-	return output, nil
+	return body, nil
 }
 
 // inProgressBodies are rows of Continue Watching or Next Up as GET /home sends them.

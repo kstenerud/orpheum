@@ -94,29 +94,41 @@ func (server *Server) getItem(ctx context.Context, input *ItemDetailInput) (*Ite
 	if err != nil {
 		return nil, err
 	}
-	isCollection, err := dependencies.Browser.IsCollection(ctx, input.ID)
-	if err != nil {
-		return nil, server.libraryError(ctx, "read an item's kind", err)
-	}
-	output := &ItemDetailOutput{}
-	if isCollection {
-		output.Body.Series, err = server.seriesBody(ctx, dependencies, principal, input.ID, input.Season)
-	} else {
-		output.Body.Title, err = server.titleBody(ctx, dependencies, principal, input.ID)
-	}
+	body, err := server.itemDetailBody(ctx, dependencies, principal, input.ID, input.Season)
 	if err != nil {
 		return nil, err
+	}
+	return &ItemDetailOutput{Body: body}, nil
+}
+
+// itemDetailBody is item id's detail as principal sees it, a series' at season (-1 for its default):
+// GET /items/{id}'s answer and a start's at a title's or a series' page (D723 §1).
+func (server *Server) itemDetailBody(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, id, season int64,
+) (ItemDetailBody, error) {
+	isCollection, err := dependencies.Browser.IsCollection(ctx, id)
+	if err != nil {
+		return ItemDetailBody{}, server.libraryError(ctx, "read an item's kind", err)
+	}
+	body := ItemDetailBody{}
+	if isCollection {
+		body.Series, err = server.seriesBody(ctx, dependencies, principal, id, season)
+	} else {
+		body.Title, err = server.titleBody(ctx, dependencies, principal, id)
+	}
+	if err != nil {
+		return ItemDetailBody{}, err
 	}
 	isLinked, err := server.isTraktLinked(ctx, dependencies, principal)
 	if err != nil {
-		return nil, err
+		return ItemDetailBody{}, err
 	}
-	if output.Body.Series != nil {
-		output.Body.Series.IsTraktLinked = isLinked
+	if body.Series != nil {
+		body.Series.IsTraktLinked = isLinked
 	} else {
-		output.Body.Title.IsTraktLinked = isLinked
+		body.Title.IsTraktLinked = isLinked
 	}
-	return output, nil
+	return body, nil
 }
 
 // isTraktLinked is whether principal's Trakt is linked and on, a link needing linking again

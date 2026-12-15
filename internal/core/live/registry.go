@@ -373,6 +373,19 @@ func (registry *Registry) CastsOf(userID, deviceID int64) []Cast {
 	return casts
 }
 
+// SendingOf is the cast userID's device deviceID sends, as the live connection's first sending message
+// says it (sendingMessage); nil when it sends none. A start's first read carries it, so a page opens
+// knowing what it casts before its connection is up (D723 §6).
+func (registry *Registry) SendingOf(userID, deviceID int64) *Sending {
+	registry.mutex.Lock()
+	defer registry.mutex.Unlock()
+	owner := registry.people[userID]
+	if owner == nil {
+		return nil
+	}
+	return registry.sendingMessage(owner, deviceID).Sending
+}
+
 // End ends the cast castID, at the asking of userID's device deviceID, its sender or its receiver,
 // for reason (together's CastStopped and the rest), and returns it for its session to be ended. Of
 // two devices ending it at once, the first ends it and the second is told ErrNoCast, the cast gone:

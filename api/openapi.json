@@ -234,6 +234,57 @@
         ],
         "type": "object"
       },
+      "AnswerV1": {
+        "properties": {
+          "compat": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "recover": {
+            "type": "string"
+          },
+          "release": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "speaks": {
+            "additionalProperties": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "verdict": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "compat",
+          "role",
+          "release",
+          "speaks",
+          "verdict",
+          "words",
+          "recover"
+        ],
+        "type": "object"
+      },
       "ArtBody": {
         "properties": {
           "backdropSha256": {
@@ -9379,6 +9430,27 @@
           "isMuted",
           "volume",
           "isPageHidden"
+        ],
+        "type": "object"
+      },
+      "StartBody": {
+        "properties": {
+          "clientManifest": {
+            "$ref": "#/components/schemas/ClientManifestBody"
+          },
+          "clientPage": {
+            "type": "string"
+          },
+          "compat": {
+            "$ref": "#/components/schemas/AnswerV1"
+          },
+          "firstRead": {
+            "description": "A StartFirstReadBody's JSON, which the loader hands on unread to the client (D723 §2); absent for no session the core knows",
+            "type": "string"
+          }
+        },
+        "required": [
+          "compat"
         ],
         "type": "object"
       },
@@ -20564,6 +20636,60 @@
         },
         "security": [],
         "summary": "Create the first admin with the one-time setup code from the log",
+        "tags": [
+          "Setup and auth"
+        ],
+        "x-orpheum-capability": "none"
+      }
+    },
+    "/start": {
+      "get": {
+        "description": "The query carries the compatibility question's keys as GET /compat reads them. A core of no client answers neither manifest nor page; a token the core does not know gets no first read, and the client's own read says why.",
+        "operationId": "start",
+        "parameters": [
+          {
+            "description": "The page's address on this core's client, its path and its query, which says the screen it opens (D723 §3)",
+            "explode": false,
+            "in": "query",
+            "name": "address",
+            "schema": {
+              "description": "The page's address on this core's client, its path and its query, which says the screen it opens (D723 §3)",
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartBody"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "A page's start in one request: the compatibility answer, the signed client manifest, the client's page and, for a session, the client's first read (D723)",
         "tags": [
           "Setup and auth"
         ],
