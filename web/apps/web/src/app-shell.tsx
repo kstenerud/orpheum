@@ -10,6 +10,7 @@ import { ConfirmDialog } from "./confirm-button.tsx";
 import { isOnTelevision } from "./input-mode.ts";
 import { ManageFrame } from "./manage-frame.tsx";
 import { ManagePlace, ManageRow } from "./manage-place.tsx";
+import { OwnFrame } from "./own-frame.tsx";
 import { useOpensFirstManagePage } from "./manage-start.ts";
 import { LibrariesReachedContext, useLibrariesRead } from "./libraries-reached.ts";
 import type { NavigationPartOpen } from "./navigation-behaviour.ts";
@@ -17,6 +18,7 @@ import type { NavigationProps } from "./navigation-parts.tsx";
 import {
   firstManagePage,
   isManageScreen,
+  isOwnScreen,
   navigationForm,
   shellClassOf,
   type LibraryOrder,
@@ -220,7 +222,7 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
       <ShellMain isAdmin={props.isAdmin} isInert={hasNavigation && partOpen !== undefined}>
         <CanStartTogetherContext value={props.canHostWatchTogether}>
           <PageHasTopBarContext value={false}>
-            <ManageScreen {...props} hasManage={hasManage} />
+            <ManageScreen {...props} hasManage={hasManage} navigation={navigation} />
           </PageHasTopBarContext>
         </CanStartTogetherContext>
       </ShellMain>
@@ -241,7 +243,11 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
  * server answers.
  */
 function ManageScreen(
-  props: AppShellProps & { readonly form: NavigationForm; readonly hasManage: boolean },
+  props: AppShellProps & {
+    readonly form: NavigationForm;
+    readonly hasManage: boolean;
+    readonly navigation: NavigationProps;
+  },
 ): JSX.Element {
   const isListAlone = usePhoneWindow();
   const isFramed =
@@ -250,6 +256,17 @@ function ManageScreen(
     isManageScreen(props.currentScreen, props.hasManage);
   const hasListToShow = isFramed && (isListAlone || !props.isAdmin);
   useOpensFirstManagePage(props.currentScreen === "manage" && !hasListToShow);
+  if (props.form === "rail" && isOwnScreen(props.currentScreen, props.hasManage)) {
+    return (
+      <OwnFrame
+        navigation={props.navigation}
+        hasManage={props.hasManage}
+        currentScreen={props.currentScreen}
+      >
+        {props.children}
+      </OwnFrame>
+    );
+  }
   if (!isFramed) {
     return <>{props.children}</>;
   }
@@ -287,8 +304,8 @@ function NavigationOf(props: {
 
 /**
  * What the rows of the person's own ask that is no page, and the dialogs that answer: Sign out's
- * question first (SignOutAsked), and the problem report (D524 §2). One answer for the navigation's menu
- * and the rail's Account menu and panel.
+ * question first (SignOutAsked), and the problem report (D524 §2). One answer for a phone's drawer
+ * and the list of the person's own pages (own-frame.tsx).
  */
 function useOwnDialogs(onSignOut: () => void): {
   readonly onSignOutAsked: () => void;

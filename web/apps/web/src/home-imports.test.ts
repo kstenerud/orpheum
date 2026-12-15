@@ -479,15 +479,21 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // forward onto its entry and pushes none (navigation-held-entries.ts), some thirty lines that took
 // an entry already at its ceiling's edge over the next whole kB. Meant: the navigation is in the
 // entry by nature, and without the lines a television's second Back leaves the app.
+// And 2026-12-15 an eleventh time, the heaviest of the other pages, System, 368 to 369 kB and the
+// page that plays 703 to 704 kB, the entry still within 303: the frame of the person's own pages
+// (own-frame.tsx, D724 §4), which the shell draws around them as it does an admin's and so loads
+// with it, and who is signed in at the open rail's foot (D724 §5). Meant: the frame decides before
+// any of the person's pages has loaded, as Manage's does; the menu it replaces weighed nothing of
+// its own, a drop-down other pages still open.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 303,
   /** Every other page that plays nothing. */
-  other: 368,
+  other: 369,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 703,
+  playing: 704,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

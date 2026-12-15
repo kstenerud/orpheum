@@ -9,6 +9,7 @@ import {
   itemCountOf,
   type AttentionPageKey,
 } from "./attention-pages.ts";
+import { ButtonByRole } from "./button-by-role.tsx";
 import { RowArrowIcon, WarningIcon } from "./icons.tsx";
 import { Link } from "./link.tsx";
 import { useNeedsAttention } from "./needs-attention-read.ts";
@@ -57,7 +58,9 @@ export function ManagePlace(props: ManagePlaceTold): JSX.Element {
 
 /** Where a row of the list leads: a page of the app, or a page elsewhere, opened in a tab of its own. */
 type ManageRowDoes =
-  { readonly to: Route; readonly isCurrent: boolean } | { readonly outside: string };
+  | { readonly to: Route; readonly isCurrent: boolean }
+  | { readonly outside: string }
+  | { readonly onChoose: () => void };
 
 /**
  * A row of Manage's list: its name, what marks it, and the arrow a phone's list ends each row with
@@ -81,6 +84,15 @@ export function ManageRow(props: {
       </span>
     </>
   );
+  if ("onChoose" in does) {
+    return (
+      <li>
+        <ButtonByRole className="manage__row" onClick={does.onChoose}>
+          {content}
+        </ButtonByRole>
+      </li>
+    );
+  }
   if ("outside" in does) {
     return (
       <li>

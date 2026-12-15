@@ -41,7 +41,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   question 16). A section's page arrives on the setting its address names, else on its first
   setting (revamp question 20). `src/settings.test.tsx`, `src/settings-pages.browser.test.tsx`.
 - **Anyone signed in reports a problem to the household's admin, who alone reads it** (D524 §2,
-  §4): _Report a problem_ is in the account menu for a person signed in and in the player's ⁝, which
+  §4): _Report a problem_ is among the person's own rows for a person signed in and in the player's ⁝, which
   adds where the film stood as it was chosen; it sends their words, the page, the device's facts
   and the page's own recent failures (`recentFailures`, D590 §2) (`src/problem-report.tsx`). The System page lists the reports, and each downloads shareable or
   full at a press of one or the other, neither the default, the other library's names only in the
@@ -55,7 +55,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`src/navigation-places.ts`, D722 §1, §4, §8–§11): the form is a television's whatever its width,
   tabs at a phone's width, else the rail; a rail and a television's show the first favorites that
   fit, five at most, then Libraries, and a rail alone has an admin's Attention, while something
-  needs it, and Manage; a phone's tabs are every library while there are three at most, else the
+  needs it, and Admin; a phone's tabs are every library while there are three at most, else the
   first two favorites and Libraries; in a library with no place of its own, Libraries is where the
   person is. It reads neither the window nor the user agent. `src/navigation-places.test.ts`.
 - **Imports packages by name, never another app.** `app-not-to-other-app` and
@@ -95,26 +95,37 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/app-shell.browser.test.tsx`, `src/app-shell-read.test.tsx`,
   `src/navigation-television.browser.test.tsx`.
 - **A window at least 600 px wide that is no television's has the navigation's rail at the
-  left** (D722 §1, §10). The rail is the one `nav`, at the left: Menu, Home, the person's favorites
-  there is room for, Libraries, Manage for an admin and Account, each an icon over its name, the
-  place the person is at marked; what is in it is `navigation-places.ts`'s answer and nothing in
-  the drawing decides it. Menu opens the panel over the content: focus goes into it, the page and
-  the rail behind it are `inert` (never `showModal`), and it closes at its Menu button, at Escape,
-  at a press on its backdrop and at any choice in it, focus back on the rail's Menu. Account opens
-  a menu (`role="menu"`, the shared drop-down beside the rail) of who is signed in, to which
-  household, and the person's own rows, Sign out past a line and asking first. The rail keeps its
-  room, hidden and inert, until the shell's first read answers, and is not drawn on the Play page.
-  `src/navigation-rail.test.tsx`; the place beside an opener, `src/drop-down-place.test.ts`.
-- **Manage is a page, its list beside the page chosen** (D722 §9; `src/manage-frame.tsx`, drawn
+  left** (D722 §1, D724). The rail is the one `nav`, at the left: a double chevron with no name
+  that opens the panel (D724 §1), Home, the person's favorites there is room for, Libraries, Admin
+  for an admin and Manage, the person's own pages, each an icon over its name, the place the
+  person is at marked; what is in it is `navigation-places.ts`'s answer and nothing in the drawing
+  decides it. The chevron opens the panel over the content: focus goes into it, the page and the
+  rail behind it are `inert` (never `showModal`), and it closes at its own chevron, which points
+  back, at Escape, at a press on its backdrop and at any choice in it, focus back on the rail's.
+  The panel has each place where the rail has it, its name beside its icon (D724 §2), the places
+  between its head and its foot scrolling where they are many; at its foot, under Admin and
+  Manage, it says who is signed in and to which household, which is information and leads nowhere
+  (D724 §5). The rail keeps its room, hidden and inert, until the shell's first read answers, and
+  is not drawn on the Play page. `src/navigation-rail.test.tsx`,
+  `src/navigation-rail.browser.test.tsx`.
+- **The person's own pages open in the frame an admin's have, on the rail** (D724 §4;
+  `src/own-frame.tsx`, drawn by `app-shell.tsx` around every screen `navigation-places.ts`'s
+  `isOwnScreen` names): the rail's Manage is a link to the Account page and opens no menu; the
+  frame is named Manage, and its list is the person's own rows (`accountRows`), the pages first,
+  the one shown `aria-current="page"`, then what is no page, Sign out last and asking first. A
+  phone's drawer lists the same rows at its foot, and a television's panel its own.
+  `src/navigation-rail.test.tsx`, `src/manage-frame.test.tsx`, `src/app-shell.test.tsx`,
+  `src/input-pages.browser.test.tsx`.
+- **Admin is a page, its list beside the page chosen** (D722 §9, named Admin by D724 §3; `src/manage-frame.tsx`, drawn
   by `app-shell.tsx` around every screen `navigation-places.ts`'s `isManageScreen` names). In a
-  window with room: Manage's name, no heading, since the page keeps its own; then the list of an
+  window with room: Admin's name, no heading, since the page keeps its own; then the list of an
   admin's pages in order, the admin's account at the discovery and the developer audience's UI
   gallery at its end, the one shown `aria-current="page"`; and the page beside it, unchanged.
   `/manage` there is replaced in the history by the list's first page (`src/manage-start.ts`), as
-  it is on a television, which has no Manage, and for whoever has none. On a phone, upright or on
+  it is on a television, which has no Admin, and for whoever has none. On a phone, upright or on
   its side (`phone-width.ts`'s `usePhoneWindow`: a phone's width, or a window under 500 px high),
-  `/manage` is the list alone under Manage as the heading, and a page the list names
-  (`isListedByManage`) stands whole under "‹ Manage"; a page beneath one keeps its own trail,
+  `/manage` is the list alone under Admin as the heading, and a page the list names
+  (`isListedByManage`) stands whole under "‹ Admin"; a page beneath one keeps its own trail,
   one way up. The rail, the panel and the drawer lead to it by one link, marked on any of its
   pages, and list none of them; no tab is marked there. Update's row carries the "Update" pill
   while an update waits, its name then saying so. An admin away from home is told where they
@@ -1214,7 +1225,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   `src/library-kind.test.tsx`,
   `src/library-browse.browser.test.tsx`, `src/input-pages.browser.test.tsx`; on devices, VQ72,
   VQ181.
-- **A chooser and the Account menu are one drop-down** (`src/drop-down.tsx`, the owner, 2026-10-28):
+- **A chooser and a page's "…" are one drop-down** (`src/drop-down.tsx`, the owner, 2026-10-28):
   a button, the chooser's with its chevron and the menu's its icon alone, that opens a pop-up
   (`popover.tsx`, modal by `modal-layer.ts` as a dialog is) holding a list of places
   (`list-box.tsx`), with no Close (the owner, 2026-11-02; D408 §2); a press outside it closes it and
@@ -1562,8 +1573,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   `GridRow` and `GridCell` (needs a match). "a grid list" in `src/grid-list.browser.test.tsx`.
 - **A list's entries take no class from their user** (R5): a look one list needs is a named variant
   of the component, which any list may use (`ListEntry`'s `isInsetAsChoices`, the steppers'
-  `isInAList`), or the user's own element inside it (the Account menu's who is signed in, inside its
-  `ListNote`); no stylesheet reaches into another component's classes from outside it.
+  `isInAList`), or the user's own element inside it; no stylesheet reaches into another component's classes from outside it.
   `src/list-box.test.tsx`, `src/player-menus.browser.test.tsx`, `src/popover.browser.test.tsx`.
   `IconButton` takes none: its looks are `isOverVideo`, `isOnCard` and `mark` (`"running"`, `"applied"`).
   `ModalDialog` takes none either: its looks are `isWide` and `mark` (`"warning"`), a look one dialog

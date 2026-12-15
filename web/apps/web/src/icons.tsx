@@ -99,6 +99,26 @@ export function MenuIcon(): JSX.Element {
   );
 }
 
+/** A double chevron: the rail's mark for opening its panel (on) and the panel's for closing it (back). */
+export function ExpandIcon(props: { readonly direction: "back" | "on" }): JSX.Element {
+  return (
+    <Icon className="navigation__menu-icon">
+      <path
+        d={
+          props.direction === "back"
+            ? "M12 5.5 5.5 12l6.5 6.5M18.5 5.5 12 12l6.5 6.5"
+            : "M5.5 5.5 12 12l-6.5 6.5M12 5.5 18.5 12 12 18.5"
+        }
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Icon>
+  );
+}
+
 /** Three dots one above the other: the mark of a page's menu of rarely used actions. */
 export function MoreIcon(): JSX.Element {
   return (
@@ -621,7 +641,7 @@ export function ManageIcon(): JSX.Element {
   );
 }
 
-/** A head and shoulders: the person's own, the Account menu and their account's page. */
+/** A head and shoulders: the person's own pages, and their account's among them. */
 export function AccountIcon(): JSX.Element {
   return <NavigationIcon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" />;
 }

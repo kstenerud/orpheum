@@ -105,7 +105,7 @@ export type NavigationPlace =
   | { readonly kind: "attention" }
   /** The admin's pages (D722 §9). */
   | { readonly kind: "manage" }
-  /** The person's own: the Account menu (D722 §10). */
+  /** The person's own pages, named Manage (D724 §4). */
   | { readonly kind: "account" };
 
 /** Who the navigation is drawn for. */
@@ -147,7 +147,7 @@ export function navigationPlaces(
   return places;
 }
 
-/** A row of the person's own, in the Account menu and the panel's foot (D722 §9, §10). */
+/** A row of the person's own, in the list of their pages and a phone's drawer (D722 §9, D724 §4). */
 export type AccountRow =
   | "account"
   | "thisDevice"
@@ -218,6 +218,11 @@ const manageScreens: readonly Route["screen"][] = [
 
 /** The first page of Manage's list, which Manage's own address opens in a window with room. */
 export const firstManagePage: Route = { screen: "identify" };
+
+/** Whether screen is one of the person's own pages, which their list stands beside (own-frame.tsx). */
+export function isOwnScreen(screen: Route["screen"], hasManage: boolean): boolean {
+  return accountScreens.includes(screen) || (!hasManage && screen === "ui-gallery");
+}
 
 /**
  * Whether screen is one of Manage's, which its list stands beside (manage-frame.tsx): an admin's

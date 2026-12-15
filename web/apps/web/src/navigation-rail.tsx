@@ -5,11 +5,10 @@ import "./navigation-rail.css";
 import { use, useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AccountMenu } from "./account-menu.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { focusContainerAttribute } from "./focus-engine.ts";
 import { openingMark } from "./focus-navigation.ts";
-import { HomeIcon, LibrariesIcon, ManageIcon, WarningIcon } from "./icons.tsx";
+import { AccountIcon, HomeIcon, LibrariesIcon, ManageIcon, WarningIcon } from "./icons.tsx";
 import { LibrariesList } from "./libraries-list.tsx";
 import type { LibraryBody } from "./libraries-reached.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
@@ -79,6 +78,7 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
         onClose={close}
         openerRef={menuButtonRef}
         realm={props.realm}
+        who={{ name: props.signedInAs, realm: props.realm }}
         drawn={drawn}
         hasManage={props.hasManage}
       />
@@ -126,11 +126,7 @@ function RailPlaces(props: {
           <RailManage isCurrent={isAt("manage")} />
         </>
       ) : null}
-      <AccountMenu
-        who={{ name: rail.signedInAs, realm: rail.realm }}
-        rows={drawn.accountRows}
-        isCurrent={isAt("account")}
-      />
+      <RailOwn isCurrent={isAt("account")} />
     </>
   );
 }
@@ -269,6 +265,20 @@ function RailAttention(props: {
  * The rail's Manage, an admin's: a link to Manage's page, which lists its pages beside the one
  * chosen (D722 §9). Marked on any of them.
  */
+/** The person's own pages, which open in their frame at the first of them (own-frame.tsx). */
+function RailOwn(props: { readonly isCurrent: boolean }): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <Link
+      to={{ screen: "account" }}
+      className={itemClass(props.isCurrent)}
+      isCurrent={props.isCurrent}
+    >
+      <ItemContent icon={<AccountIcon />} name={t("nav.ownPages")} />
+    </Link>
+  );
+}
+
 function RailManage(props: { readonly isCurrent: boolean }): JSX.Element {
   const { t } = useTranslation();
   return (

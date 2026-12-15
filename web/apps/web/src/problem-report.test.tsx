@@ -11,11 +11,11 @@ import { deviceFacts } from "./device-facts.ts";
 import { playbackNow } from "./reported-playback.ts";
 import {
   bodyField,
-  buttonNamed,
   buttonWithText,
   click,
   enter,
   mount,
+  ownRowNamed,
   refusal,
   servedBy,
   type Answers,
@@ -39,7 +39,7 @@ async function shell(answers: Answers, heard: Heard[], isSignedIn = true): Promi
       <AppShell
         isAdmin={false}
         canHostWatchTogether={false}
-        currentScreen="browse"
+        currentScreen="account"
         onSignOut={() => undefined}
         signedInAs={isSignedIn ? { name: "karl", deviceName: "Laptop" } : undefined}
       >
@@ -61,17 +61,9 @@ function dialogOf(on: Mounted): HTMLElement | null {
   return on.container.querySelector<HTMLElement>('dialog[aria-label="Report a problem"]');
 }
 
-/** The row named name of the open Account menu. */
-function accountRow(container: HTMLElement, name: string): HTMLElement | undefined {
-  return [...container.querySelectorAll<HTMLElement>('dialog [role="menuitem"]')].find(
-    (row) => row.textContent === name,
-  );
-}
-
-/** Opens the rail's Account menu, chooses Report a problem, and writes words in its dialog. */
+/** Chooses Report a problem in the list of the person's own pages, and writes words in its dialog. */
 async function reportFromTheMenu(on: Mounted, words: string): Promise<HTMLElement | null> {
-  await click(buttonNamed(on.container, "Account"));
-  await click(accountRow(on.container, "Report a problem"));
+  await click(ownRowNamed(on.container, "Report a problem"));
   const dialog = dialogOf(on);
   await enter(dialog?.querySelector("textarea"), words);
   return dialog;
@@ -165,13 +157,12 @@ describe("Report a problem (D524 §2)", () => {
 
   it("is not offered to a page with no one signed in, whom the server refuses", async () => {
     const on = await shell({}, []);
-    await click(buttonNamed(on.container, "Account"));
-    expect(accountRow(on.container, "Report a problem")).toBeDefined();
+    expect(ownRowNamed(on.container, "Report a problem")).toBeDefined();
     on.unmount();
     mounted = undefined;
     const signedOut = await shell({}, [], false);
-    await click(buttonNamed(signedOut.container, "Account"));
-    expect(accountRow(signedOut.container, "Report a problem")).toBeUndefined();
+    expect(ownRowNamed(signedOut.container, "About")).toBeDefined();
+    expect(ownRowNamed(signedOut.container, "Report a problem")).toBeUndefined();
   });
 });
 

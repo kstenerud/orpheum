@@ -19,6 +19,7 @@ import {
   CastIcon,
   ChevronDownIcon,
   Clapperboard,
+  ExpandIcon,
   EyeIcon,
   FilmsIcon,
   FolderIcon,
@@ -221,6 +222,8 @@ function Icons(): JSX.Element {
       </p>
       <p className="ui-gallery__icons">
         <MenuIcon />
+        <ExpandIcon direction="on" />
+        <ExpandIcon direction="back" />
         <TogetherIcon />
         <CastIcon />
         <MicrophoneIcon isOn={true} />

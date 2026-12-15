@@ -3,10 +3,10 @@
 /**
  * The app's pages walked with a remote's keys in a real browser, at a Fire TV's page in Silk (960 ×
  * 480 CSS pixels below its address bar) and a desktop's window (controller-input-2026-10-25.md
- * §6.3): the Account menu, a film's and a series' pages, search, This device and sign-in, each
+ * §6.3): the person's own pages, a page's menu, a film's and a series' pages, search, This device and sign-in, each
  * arrived at, every control on it reached by arrows, one chosen, and Back finding focus where it was.
  *
- * Here the Account menu and a title's pages; input-pages-lists.browser.test.tsx and
+ * Here the person's own pages and a title's pages; input-pages-lists.browser.test.tsx and
  * input-pages-person.browser.test.tsx walk the rest, the answers and keys all three take in
  * test-walk.tsx (split for the browser run's time, make-check-time-2026-11-12.md §2 and §3).
  */
@@ -41,7 +41,6 @@ import {
   filmDetail,
   films,
   focusedName,
-  isDrawn,
   isFocusIn,
   isFocusOnFirst,
   mountAfterTheOpening,
@@ -58,6 +57,16 @@ const { press, pressUntil, drawn, unreachedInMain } = remoteWalk({
   },
 });
 
+/** A film's page's "…", once drawn: the menu these walks open, a page's own (more-actions.tsx). */
+async function itsMore(): Promise<HTMLElement> {
+  await drawn("main .more-actions__button");
+  const more = document.querySelector<HTMLElement>("main .more-actions__button");
+  if (more === null) {
+    throw new Error("the page has no …");
+  }
+  return more;
+}
+
 describe.each(screens)("the pages by a remote's keys, on $name", ({ width, height }) => {
   let walking: Walking | undefined;
   afterEach(() => {
@@ -65,7 +74,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     walking = undefined;
   });
 
-  it("opens the rail's Account menu by OK, goes down its places to This device, and Back returns to its button", async () => {
+  it("opens the person's own pages from the rail's Manage by OK, goes down their list to This device, and Back returns the way it came", async () => {
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(
       walkServices({ ...signedIn, "GET /me/devices": { devices: [] } }),
@@ -73,25 +82,37 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     // The page opens with focus on its first poster, its arrival (ui-audit-2026-11-04.md R3).
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
     expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"))).toBe(true);
-    expect(await pressUntil("{ArrowDown}", () => focusedName() === "Account")).toBe(true);
+    expect(await pressUntil("{ArrowDown}", () => focusedName() === "Manage")).toBe(true);
+    // A link to the person's own pages, which opens no menu over the page (D724 §4).
     await press("{Enter}");
-    expect(isDrawn("dialog")).toBe(true);
-    expect(await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/this-device"))).toBe(true);
+    await drawn(".manage__list");
+    expect(document.querySelector("dialog")).toBeNull();
+    // Focus stays on the rail's item, as at any of the rail's places. Up first: an arrow keeps to
+    // its line, and no row of the list is level with the rail's foot.
+    expect(await pressUntil("{ArrowUp}{ArrowRight}", () => isFocusIn(".manage__list"))).toBe(true);
+    expect(
+      await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/this-device") || !isFocusIn("main")),
+    ).toBe(true);
+    expect(isFocusOnLinkTo("/this-device")).toBe(true);
     await press("{Enter}");
     await drawn("#this-device-heading");
+    // Back retraces the pages: to Account, focus on the row chosen there, then to the library's
+    // page, focus on the rail's Manage.
+    await press("{Escape}");
+    await expect.poll(() => walking?.services.navigation.route()).toEqual({ screen: "account" });
+    await expect.poll(() => isFocusOnLinkTo("/this-device")).toBe(true);
     await press("{Escape}");
     await drawn(".poster-grid .poster-card__link");
-    await expect.poll(focusedName).toBe("Account");
-    expect(document.querySelector("dialog")).toBeNull();
+    await expect.poll(focusedName).toBe("Manage");
   });
 
-  it("closes the open menu by Back, keeping its icon, before going anywhere", async () => {
+  it("closes a page's open menu by Back, keeping its icon, before going anywhere", async () => {
     await page.viewport(width, height);
-    walking = await mountAfterTheOpening(walkServices(signedIn));
-    // The page opens with focus on its first poster, its arrival (ui-audit-2026-11-04.md R3).
-    await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
-    await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"));
-    await pressUntil("{ArrowDown}", () => focusedName() === "Account");
+    walking = await mountAfterTheOpening(
+      walkServices({ ...signedIn, "GET /items/103": filmDetail(103, "Film 3") }, "/titles/103"),
+    );
+    const more = await itsMore();
+    more.focus();
     await press("{Enter}");
     // Down waits for the menu: under load a Down sent with the Enter can come before it draws.
     await drawn("dialog ul");
@@ -99,51 +120,52 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     expect(isFocusIn("dialog ul")).toBe(true);
     await press("{Escape}");
     expect(document.querySelector("dialog")).toBeNull();
-    expect(focusedName()).toBe("Account");
-    expect(walking.services.navigation.route()).toEqual({ screen: "browse", library: 1 });
+    expect(document.activeElement).toBe(more);
+    expect(walking.services.navigation.route()).toEqual({ screen: "title", itemId: 103 });
   });
 
   // The owner's Fire TV, 2026-10-28: Silk's remote Back is a step of the history, never a key; "with
   // the chooser widget I can only exit without choosing by pressing the back button, which actually
   // brings me back a page."
-  it("closes the open menu by the browser's own Back, a history step, keeping its icon and the page", async () => {
+  it("closes a page's open menu by the browser's own Back, a history step, keeping its icon and the page", async () => {
     await page.viewport(width, height);
     const place = fakePlace("/");
     const navigation = createNavigation(place, false);
-    // A library's page opened from Home after the app's opening, as a pointer opens it, so that it arrives.
-    walking = await mountApp({ ...walkServices(signedIn), navigation });
-    navigation.go({ screen: "browse", library: 1 });
-    // The page opens with focus on its first poster, its arrival (ui-audit-2026-11-04.md R3).
-    await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
-    await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"));
-    await pressUntil("{ArrowDown}", () => focusedName() === "Account");
+    // A film's page opened from Home after the app's opening, as a pointer opens it.
+    walking = await mountApp({
+      ...walkServices({ ...signedIn, "GET /items/103": filmDetail(103, "Film 3") }),
+      navigation,
+    });
+    navigation.go({ screen: "title", itemId: 103 });
+    const more = await itsMore();
+    more.focus();
     await press("{Enter}");
     await drawn("dialog ul");
     await press("{ArrowDown}");
     expect(isFocusIn("dialog ul")).toBe(true);
     place.history.back();
     await expect.poll(() => document.querySelector("dialog")).toBeNull();
-    expect(focusedName()).toBe("Account");
-    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
+    expect(document.activeElement).toBe(more);
+    expect(navigation.route()).toEqual({ screen: "title", itemId: 103 });
     expect(navigation.behind()).toEqual([{ screen: "home" }]);
   });
 
-  it("closes the open menu by Left and by Right, focus on its icon, Down still moving within it", async () => {
+  it("closes a page's open menu by Left and by Right, focus on its icon, Down still moving within it", async () => {
     await page.viewport(width, height);
-    walking = await mountAfterTheOpening(walkServices(signedIn));
-    // The page opens with focus on its first poster, its arrival (ui-audit-2026-11-04.md R3).
-    await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
-    await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"));
-    await pressUntil("{ArrowDown}", () => focusedName() === "Account");
+    walking = await mountAfterTheOpening(
+      walkServices({ ...signedIn, "GET /items/103": filmDetail(103, "Film 3") }, "/titles/103"),
+    );
+    const more = await itsMore();
+    more.focus();
     for (const arrow of ["{ArrowLeft}", "{ArrowRight}"]) {
       await press("{Enter}{ArrowDown}{ArrowDown}");
       expect(isFocusIn("dialog ul"), arrow).toBe(true);
       await press(arrow);
       expect(document.querySelector("dialog"), arrow).toBeNull();
       // Focus goes back to the icon once the dialog has closed, a frame after the press.
-      await expect.poll(focusedName, { message: arrow }).toBe("Account");
+      await expect.poll(() => document.activeElement, { message: arrow }).toBe(more);
     }
-    expect(walking.services.navigation.route()).toEqual({ screen: "browse", library: 1 });
+    expect(walking.services.navigation.route()).toEqual({ screen: "title", itemId: 103 });
   });
 
   it("reaches every control of a film's page, its own Back first", async () => {

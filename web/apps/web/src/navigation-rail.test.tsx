@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { act, type JSX } from "react";
+import type { JSX } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { AppShell, type AppShellProps } from "./app-shell.tsx";
@@ -51,14 +51,18 @@ function shellAt(
   return { tree, services };
 }
 
-/** The rail's places as a person reads them down it: each item's name, a current one marked. */
+/**
+ * The rail's places as a person reads them down it: each item's name, or what the chevron, which
+ * has none, says to a screen reader; a current one marked.
+ */
 function railNames(mounted: Mounted): string[] {
   const items = mounted.container.querySelectorAll(".navigation__rail .navigation__item");
   return Array.from(items, (item) => {
     const isCurrent =
       item.getAttribute("aria-current") === "page" ||
       item.classList.contains("navigation__item--current");
-    return `${item.textContent}${isCurrent ? " (here)" : ""}`;
+    const name = item.textContent === "" ? item.getAttribute("aria-label") : item.textContent;
+    return `${name ?? ""}${isCurrent ? " (here)" : ""}`;
   });
 }
 
@@ -83,19 +87,19 @@ function isInert(mounted: Mounted, selector: string): boolean {
 }
 
 describe("the navigation's rail (D722 §1)", () => {
-  it("stands in place of the banner in a window wider than a phone's: Menu, Home, the favorites in the person's order, Libraries and Account", async () => {
+  it("stands in place of the banner in a window wider than a phone's: the chevron, Home, the favorites in the person's order, Libraries and Manage", async () => {
     const mounted = await mount(shellAt("/browse?library=1").tree);
     expect(mounted.container.querySelector("header")).toBeNull();
     expect(mounted.container.querySelector("nav")?.getAttribute("aria-label")).toBe("Main");
     expect(mounted.container.querySelectorAll("main")).toHaveLength(1);
     // The third library is no favorite: it is reached through Libraries.
     expect(railNames(mounted)).toEqual([
-      "Menu",
+      "Open menu",
       "Home",
       "Series",
       "Films (here)",
       "Libraries",
-      "Account",
+      "Manage",
     ]);
     // Two libraries of a kind differ by name alone, so each says its whole name to a hover.
     const favorite = mounted.container.querySelector(
@@ -108,12 +112,12 @@ describe("the navigation's rail (D722 §1)", () => {
   it("marks Libraries while the person is in a library the rail does not show, and Home at home", async () => {
     const inThird = await mount(shellAt("/browse?library=3").tree);
     expect(railNames(inThird)).toEqual([
-      "Menu",
+      "Open menu",
       "Home",
       "Series",
       "Films",
       "Libraries (here)",
-      "Account",
+      "Manage",
     ]);
     inThird.unmount();
     const atHome = await mount(shellAt("/", { currentScreen: "home" }).tree);
@@ -121,11 +125,17 @@ describe("the navigation's rail (D722 §1)", () => {
     atHome.unmount();
   });
 
-  it("shows no favorites to a person whose answer carries no order, and Manage to an admin alone", async () => {
+  it("shows no favorites to a person whose answer carries no order, and Admin to an admin alone", async () => {
     const mounted = await mount(
       shellAt("/browse?library=1", { libraryOrder: undefined, isAdmin: true }).tree,
     );
-    expect(railNames(mounted)).toEqual(["Menu", "Home", "Libraries (here)", "Manage", "Account"]);
+    expect(railNames(mounted)).toEqual([
+      "Open menu",
+      "Home",
+      "Libraries (here)",
+      "Admin",
+      "Manage",
+    ]);
     mounted.unmount();
   });
 
@@ -176,20 +186,20 @@ describe("the rail's Attention (D722 §8)", () => {
   const attention = (mounted: Mounted): Element | null =>
     mounted.container.querySelector(".navigation__rail .navigation__item--attention");
 
-  it("stands above Manage for an admin while something needs them, named by its count, leading straight to it, with a row in words in the panel", async () => {
+  it("stands above Admin for an admin while something needs them, named by its count, leading straight to it, with a row in words in the panel", async () => {
     const mounted = await mount(
       shellAt("/browse?library=1", { isAdmin: true }, needing({ system: 2, titlesToCheck: 1 }))
         .tree,
     );
     expect(railNames(mounted)).toEqual([
-      "Menu",
+      "Open menu",
       "Home",
       "Series",
       "Films (here)",
       "Libraries",
       "Attention",
+      "Admin",
       "Manage",
-      "Account",
     ]);
     const item = attention(mounted);
     expect(item?.getAttribute("aria-label")).toBe("3 things need attention");
@@ -234,13 +244,13 @@ describe("the rail's Attention (D722 §8)", () => {
       ).tree,
     );
     expect(railNames(mounted)).toContain("Attention (here)");
-    expect(railNames(mounted)).toContain("Manage");
+    expect(railNames(mounted)).toContain("Admin");
     mounted.unmount();
   });
 });
 
 describe("the rail's panel (D722 §1)", () => {
-  it("opens at Menu with focus in it, the page behind it and the rail inert, and names every place", async () => {
+  it("opens at the chevron with focus in it, the page behind it and the rail inert, each place where the rail has it, and who is signed in at its foot", async () => {
     const mounted = await mount(shellAt("/browse?library=1", { isAdmin: true }).tree);
     expect(openPanel(mounted)).toBeUndefined();
     const menu = buttonNamed(mounted.container, "Open menu");
@@ -251,22 +261,27 @@ describe("the rail's panel (D722 §1)", () => {
     expect(close?.getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(close);
     expect([isInert(mounted, "main"), isInert(mounted, ".navigation__rail")]).toEqual([true, true]);
-    expect(panel.textContent).toContain("lakehouse");
+    const who = panel.querySelector(".navigation__who");
+    expect([who?.textContent, who?.querySelector("a, button, [role]")]).toEqual([
+      "Ppartnerlakehouse",
+      null,
+    ]);
+    // The household is said once, at the foot, not under the wordmark too.
+    expect(panel.querySelector(".navigation__realm")).toBeNull();
     const links = Array.from(panel.querySelectorAll("a"), (link) => link.getAttribute("href"));
     // Home and the favorites, the library the rail does not show under Libraries, an admin's
-    // Manage, one row leading to its page (D722 §9), then the person's own.
+    // Admin, one row leading to its page (D722 §9), then the person's own, one row too (D724 §4).
     expect(links.slice(0, 4)).toEqual([
       "/",
       "/browse?library=2",
       "/browse?library=1",
       "/browse?library=3",
     ]);
-    expect(links.slice(4, -3)).toEqual(["/manage"]);
-    expect(links.slice(-3)).toEqual(["/account", "/this-device", "/about"]);
+    expect(links.slice(4)).toEqual(["/manage", "/account"]);
     expect(panel.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe(
       "/browse?library=1",
     );
-    expect(buttonNamed(panel, "Sign out")).toBeDefined();
+    expect(buttonNamed(panel, "Sign out")).toBeUndefined();
     mounted.unmount();
   });
 
@@ -293,6 +308,24 @@ describe("the rail's panel (D722 §1)", () => {
     mounted.unmount();
   });
 
+  it("is opened by a double chevron with no name that points on, and closed by one that points back (D724 §1)", async () => {
+    const mounted = await mount(shellAt("/browse?library=1").tree);
+    const opener = buttonNamed(mounted.container, "Open menu");
+    /** How far the chevron of button points on: from where its first stroke starts to its tip. */
+    const pointsOnBy = (button: HTMLElement | undefined): number => {
+      const drawn = button?.querySelector(".navigation__menu-icon path")?.getAttribute("d") ?? "";
+      const stroke = /^M(?<from>[\d.]+) [\d.]+ (?<tip>[\d.]+) 12/u.exec(drawn)?.groups;
+      return Number(stroke?.["tip"]) - Number(stroke?.["from"]);
+    };
+    expect([opener?.textContent, opener?.querySelector(".navigation__name")]).toEqual(["", null]);
+    expect(pointsOnBy(opener)).toBeGreaterThan(0);
+    await click(opener);
+    const closer = buttonNamed(panelOpened(mounted), "Close menu");
+    expect(closer?.textContent).toBe("");
+    expect(pointsOnBy(closer)).toBeLessThan(0);
+    mounted.unmount();
+  });
+
   it("goes where a place chosen in it leads, and closes", async () => {
     const { tree, services } = shellAt("/browse?library=1");
     const mounted = await mount(tree);
@@ -302,56 +335,65 @@ describe("the rail's panel (D722 §1)", () => {
     expect(openPanel(mounted)).toBeUndefined();
     mounted.unmount();
   });
+});
 
-  it("asks before it signs out from its Sign out, the panel closed behind the question", async () => {
+/** The names of the rows of the frame's list, a marked one said so. */
+function frameRows(mounted: Mounted): string[] {
+  return Array.from(mounted.container.querySelectorAll(".manage__row"), (row) => {
+    const isCurrent = row.getAttribute("aria-current") === "page";
+    return `${row.textContent}${isCurrent ? " (here)" : ""}`;
+  });
+}
+
+describe("the person's own pages on the rail (D724 §4)", () => {
+  const atAccount = (props: Partial<AppShellProps> = {}): ReturnType<typeof shellAt> =>
+    shellAt("/account", { currentScreen: "account", ...props });
+
+  it("are led to by the rail's Manage, a link and no menu, marked on any of them", async () => {
+    const { tree, services } = shellAt("/browse?library=1");
+    const mounted = await mount(tree);
+    const own = mounted.container.querySelector('.navigation__rail a[href="/account"]');
+    expect([own?.textContent, own?.getAttribute("aria-haspopup")]).toEqual(["Manage", null]);
+    await click(own);
+    expect(services.navigation.route()).toEqual({ screen: "account" });
+    mounted.unmount();
+    const onDevice = await mount(shellAt("/this-device", { currentScreen: "this-device" }).tree);
+    expect(railNames(onDevice)).toContain("Manage (here)");
+    onDevice.unmount();
+  });
+
+  it("stand in a frame as Admin's do: named Manage, the person's rows listed with the page shown marked, and that page beside them", async () => {
+    const { tree, services } = atAccount();
+    const mounted = await mount(tree);
+    expect(mounted.container.querySelector(".manage__name")?.textContent).toBe("Manage");
+    expect(frameRows(mounted)).toEqual([
+      "Account (here)",
+      "This device",
+      "About",
+      "Report a problem",
+      "Sign out",
+    ]);
+    expect(mounted.container.querySelector("main")?.textContent).toContain("screen");
+    await click(mounted.container.querySelector('.manage__row[href="/this-device"]'));
+    expect(services.navigation.route()).toEqual({ screen: "this-device" });
+    mounted.unmount();
+  });
+
+  it("asks before it signs out from the list's Sign out", async () => {
     const onSignOut = vi.fn();
-    const mounted = await mount(shellAt("/browse?library=1", { onSignOut }).tree);
-    await click(buttonNamed(mounted.container, "Open menu"));
-    await click(buttonNamed(openPanel(mounted) ?? mounted.container, "Sign out"));
-    expect(openPanel(mounted)).toBeUndefined();
+    const mounted = await mount(atAccount({ onSignOut }).tree);
+    await click(buttonNamed(mounted.container, "Sign out"));
     expect(onSignOut).not.toHaveBeenCalled();
     const question = mounted.container.querySelector("dialog");
     await click(buttonNamed(question ?? mounted.container, "Sign out"));
     expect(onSignOut).toHaveBeenCalledTimes(1);
     mounted.unmount();
   });
-});
-
-describe("the Account menu (D722 §10)", () => {
-  it("opens at Account as a menu: who is signed in and to which household, then the person's own rows", async () => {
-    const { tree, services } = shellAt("/browse?library=1");
-    const mounted = await mount(tree);
-    const account = buttonNamed(mounted.container, "Account");
-    expect(account?.getAttribute("aria-haspopup")).toBe("menu");
-    await click(account);
-    const menu = mounted.container.querySelector('dialog [role="menu"]');
-    expect(menu?.textContent).toContain("partner");
-    expect(menu?.textContent).toContain("lakehouse");
-    const rows = Array.from(
-      menu?.querySelectorAll('[role="menuitem"]') ?? [],
-      (row) => row.textContent,
-    );
-    expect(rows).toEqual(["Account", "This device", "About", "Report a problem", "Sign out"]);
-    const device = Array.from(menu?.querySelectorAll('[role="menuitem"]') ?? []).find(
-      (row) => row.textContent === "This device",
-    );
-    act(() => {
-      if (device instanceof HTMLElement) {
-        device.focus();
-      }
-    });
-    await click(device);
-    expect(services.navigation.route()).toEqual({ screen: "this-device" });
-    expect(mounted.container.querySelector("dialog")).toBeNull();
-    mounted.unmount();
-  });
 
   it("offers to switch household only where there is another to go to, and the development pages only when asked", async () => {
-    const rowsOf = async (props: Partial<AppShellProps>): Promise<(string | null)[]> => {
-      const mounted = await mount(shellAt("/browse?library=1", props).tree);
-      await click(buttonNamed(mounted.container, "Account"));
-      const rows = mounted.container.querySelectorAll('dialog [role="menuitem"]');
-      const names = Array.from(rows, (row) => row.textContent);
+    const rowsOf = async (props: Partial<AppShellProps>): Promise<string[]> => {
+      const mounted = await mount(atAccount(props).tree);
+      const names = frameRows(mounted);
       mounted.unmount();
       return names;
     };

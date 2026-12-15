@@ -9,10 +9,16 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { localNetworkNoteDismissedKey } from "./local-network-note.tsx";
-import { createNavigation } from "./navigation.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
-import { buttonNamed, buttonWithText, click, fire, mount, settleUntil } from "./test-dom.tsx";
-import { fakePlace, testServices, withServices } from "./test-services.tsx";
+import {
+  buttonNamed,
+  buttonWithText,
+  click,
+  mount,
+  ownRowNamed,
+  settleUntil,
+} from "./test-dom.tsx";
+import { testServices, withServices } from "./test-services.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 
 const ignore = (): void => undefined;
@@ -26,13 +32,6 @@ async function drawnOnManage(shell: JSX.Element): Promise<string> {
   const markup = mounted.container.innerHTML;
   mounted.unmount();
   return markup;
-}
-
-/** The row named name of the open Account menu. */
-function accountRow(container: HTMLElement, name: string): HTMLElement | undefined {
-  return [...container.querySelectorAll<HTMLElement>('dialog [role="menuitem"]')].find(
-    (row) => row.textContent === name,
-  );
 }
 
 /** Draws what a screen is told of starting Watch Together, as the sign over the film reads it. */
@@ -255,7 +254,7 @@ describe("AppShell", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="browse"
+          currentScreen="account"
           onSignOut={ignore}
           signedInAs={undefined}
           onSwitchHousehold={onSwitchHousehold}
@@ -269,8 +268,7 @@ describe("AppShell", () => {
         switched += 1;
       }),
     );
-    await click(buttonNamed(shown.container, "Account"));
-    await click(accountRow(shown.container, "Switch household"));
+    await click(ownRowNamed(shown.container, "Switch household"));
     shown.unmount();
     expect(switched).toBe(1);
   });
@@ -283,7 +281,7 @@ describe("AppShell", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="browse"
+          currentScreen="account"
           onSignOut={() => {
             signedOut += 1;
           }}
@@ -295,8 +293,7 @@ describe("AppShell", () => {
     );
     const asked = (): HTMLElement | null =>
       shown.container.querySelector<HTMLElement>('dialog[aria-label="Sign out of this device?"]');
-    await click(buttonNamed(shown.container, "Account"));
-    await click(accountRow(shown.container, "Sign out"));
+    await click(ownRowNamed(shown.container, "Sign out"));
     expect(signedOut).toBe(0);
     const question = asked();
     expect(question?.tagName).toBe("DIALOG");
@@ -304,165 +301,10 @@ describe("AppShell", () => {
     await click(buttonWithText(question ?? shown.container, "Cancel"));
     expect(asked()).toBeNull();
     expect(signedOut).toBe(0);
-    await click(buttonNamed(shown.container, "Account"));
-    await click(accountRow(shown.container, "Sign out"));
+    await click(ownRowNamed(shown.container, "Sign out"));
     await click(buttonWithText(asked() ?? shown.container, "Sign out"));
     shown.unmount();
     expect(signedOut).toBe(1);
-  });
-
-  it("closes a menu when one of its places is chosen, on a press outside it, and on Escape, drawing no Close", async () => {
-    const services = testServices("token", "/browse?library=1");
-    const mounted = await mount(
-      withServices(
-        <AppShell
-          isAdmin={true}
-          canHostWatchTogether={true}
-          currentScreen="browse"
-          onSignOut={ignore}
-          signedInAs={undefined}
-        >
-          <p>screen</p>
-        </AppShell>,
-        services,
-      ),
-    );
-    const button = buttonNamed(mounted.container, "Account");
-    const list = (): HTMLDialogElement | null => mounted.container.querySelector("dialog");
-    await click(button);
-    expect(button?.getAttribute("aria-expanded")).toBe("true");
-    await click(list()?.querySelector('a[href="/about"]'));
-    expect(list()).toBeNull();
-    expect(services.navigation.route()).toEqual({ screen: "about" });
-    // A press outside it lands on its backdrop, the page behind being the browser's inert.
-    await click(button);
-    await fire(list(), new MouseEvent("click", { bubbles: true, clientX: 500, clientY: 500 }));
-    expect(list()).toBeNull();
-    expect(services.navigation.route()).toEqual({ screen: "about" });
-    await click(button);
-    // A pop-up, not a dialog: no Close (D408 §2).
-    expect(buttonNamed(mounted.container, "Close")).toBeUndefined();
-    // Escape, which the browser tells a modal dialog as its cancel.
-    await fire(list(), new Event("cancel", { cancelable: true }));
-    expect(list()).toBeNull();
-    expect(services.navigation.route()).toEqual({ screen: "about" });
-    mounted.unmount();
-  });
-
-  it("closes the open menu on a remote's Back, its icon keeping focus, before Back goes anywhere", async () => {
-    const services = testServices("token", "/browse?library=1");
-    services.navigation.go({ screen: "about" });
-    const mounted = await mount(
-      withServices(
-        <AppShell
-          isAdmin={true}
-          canHostWatchTogether={true}
-          currentScreen="about"
-          onSignOut={ignore}
-          signedInAs={undefined}
-        >
-          <p>screen</p>
-        </AppShell>,
-        services,
-      ),
-    );
-    const button = buttonNamed(mounted.container, "Account");
-    act(() => {
-      button?.focus();
-    });
-    await click(button);
-    const place = mounted.container.querySelector('dialog [role="menuitem"]');
-    act(() => {
-      if (place instanceof HTMLElement) {
-        place.focus();
-      }
-    });
-    await fire(
-      place,
-      new KeyboardEvent("keydown", {
-        key: "Unidentified",
-        keyCode: 461,
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
-    expect(mounted.container.querySelector("dialog")).toBeNull();
-    expect(document.activeElement).toBe(button);
-    expect(services.navigation.route()).toEqual({ screen: "about" });
-    mounted.unmount();
-  });
-
-  // The owner's Fire TV, 2026-10-28: Silk's Back is the history's, never a key; "with the chooser
-  // widget I can only exit without choosing by pressing the back button, which actually brings me
-  // back a page."
-  it("closes the open menu on the browser's own Back, a step of the history, and the page stays", async () => {
-    const place = fakePlace("/browse?library=1");
-    const navigation = createNavigation(place, false);
-    navigation.go({ screen: "about" });
-    const mounted = await mount(
-      withServices(
-        <AppShell
-          isAdmin={true}
-          canHostWatchTogether={true}
-          currentScreen="about"
-          onSignOut={ignore}
-          signedInAs={undefined}
-        >
-          <p>screen</p>
-        </AppShell>,
-        { ...testServices("token"), navigation },
-      ),
-    );
-    await click(buttonNamed(mounted.container, "Account"));
-    expect(mounted.container.querySelector("dialog")).not.toBeNull();
-    await act(async () => {
-      place.history.back();
-      await Promise.resolve();
-    });
-    expect(mounted.container.querySelector("dialog")).toBeNull();
-    expect(navigation.route()).toEqual({ screen: "about" });
-    expect(navigation.behind()).toEqual([{ screen: "browse", library: 1 }]);
-    // The next Back leaves the page, as it would have with the menu never opened.
-    await act(async () => {
-      place.history.back();
-      await Promise.resolve();
-    });
-    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
-    mounted.unmount();
-  });
-
-  // The owner, 2026-10-28: "moving left/right while in a chooser or menu closes it".
-  it("closes the open menu on Left or Right, focus back on its icon, Up and Down moving within it", async () => {
-    const mounted = await mount(
-      withServices(
-        <AppShell
-          isAdmin={true}
-          canHostWatchTogether={true}
-          currentScreen="browse"
-          onSignOut={ignore}
-          signedInAs={undefined}
-        >
-          <p>screen</p>
-        </AppShell>,
-      ),
-    );
-    const button = buttonNamed(mounted.container, "Account");
-    for (const key of ["ArrowLeft", "ArrowRight"]) {
-      act(() => {
-        button?.focus();
-      });
-      await click(button);
-      const first = mounted.container.querySelector<HTMLElement>('dialog [role="menuitem"]');
-      act(() => {
-        first?.focus();
-      });
-      const arrow = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
-      await fire(first, arrow);
-      expect(mounted.container.querySelector("dialog"), key).toBeNull();
-      expect(arrow.defaultPrevented, key).toBe(true);
-      expect(document.activeElement, key).toBe(button);
-    }
-    mounted.unmount();
   });
 
   it("says why the browser asks for the local network while it waits on the person, and goes once they answer or dismiss it (W2c item 8)", async () => {

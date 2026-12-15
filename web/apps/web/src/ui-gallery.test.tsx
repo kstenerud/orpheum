@@ -44,6 +44,8 @@ it("shows every icon the app draws together, each drawn by Icon (the owner, 2026
     "waiting-icon",
     "watched-icon",
     "navigation__menu-icon",
+    "navigation__menu-icon",
+    "navigation__menu-icon",
     "sign-icon",
     "sign-icon",
     "together-voice__icon",

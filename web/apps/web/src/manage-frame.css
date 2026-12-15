@@ -9,10 +9,20 @@
   line-height: var(--line-height-heading);
 }
 
+/* Beside its list a page reaches the window's foot however little it holds, and the line between
+   them with it (the owner, 2026-12-15): Manage is as tall as the window under the screen's top
+   margin (app-shell.css), and takes the screen's bottom margin for the page's own. */
+.manage--beside {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--space-4) - var(--now-playing-room, 0px));
+  margin-block-end: calc(-1 * var(--space-7));
+}
+
 /* The list at the left, a line between it and the page, which takes the rest. */
 .manage__columns {
   display: flex;
-  align-items: flex-start;
+  flex: 1;
   gap: var(--space-6);
 }
 
@@ -20,13 +30,14 @@
   position: sticky;
   inset-block-start: var(--space-4);
   flex: none;
+  align-self: flex-start;
   width: 13.75rem;
 }
 
 .manage__page {
   flex: 1;
   min-width: 0;
-  min-height: 60vh;
+  padding-block-end: var(--space-7);
   padding-inline-start: var(--space-6);
   border-inline-start: 1px solid var(--color-border);
 }
@@ -52,6 +63,17 @@
   border-radius: var(--radius-control);
   color: var(--color-text);
   text-decoration: none;
+  cursor: pointer;
+}
+
+/* A row that does something and is no page (own-frame.tsx): a row like the others, not a button's
+   box. */
+.manage__row[role="button"] {
+  justify-content: flex-start;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+  text-align: start;
 }
 
 .manage__row:hover,

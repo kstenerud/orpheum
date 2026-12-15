@@ -5,9 +5,7 @@ import "./account-menu.css";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DropDown } from "./drop-down.tsx";
 import { AboutPlaceIcon, AccountIcon, SignOutIcon, ThisDeviceIcon } from "./icons.tsx";
-import { ListNote, ListOption } from "./list-box.tsx";
 import type { AccountRow } from "./navigation-places.ts";
 import type { Route } from "./router.ts";
 
@@ -41,8 +39,8 @@ const rowPages: Readonly<
 };
 
 /**
- * The account's rows (navigation-places.ts's accountRows) as they are drawn, the Account menu's and
- * the open panel's alike: one answer for both, so neither names a row the other does not.
+ * The account's rows (navigation-places.ts's accountRows) as they are drawn, the own pages' list's and
+ * a phone's drawer's alike: one answer for both, so neither names a row the other does not.
  */
 export function useAccountRowsDrawn(
   rows: readonly AccountRow[],
@@ -83,66 +81,17 @@ export function useAccountRowsDrawn(
   });
 }
 
-/** Who the Account menu is for: the person signed in and the household, which is the realm. */
+/** Who the open rail says is signed in: the person and the household, which is the realm. */
 export interface AccountMenuWho {
   readonly name: string | undefined;
   readonly realm: string | undefined;
 }
 
 /**
- * The Account menu (D722 §10): the rail's Account item opens it beside the rail, its foot level
- * with the item's. It says who is signed in and to which household, then holds the person's own
- * rows. It is the drop-down (drop-down.tsx) told to a screen reader as a menu, so the arrows move
- * in it, Escape and a press outside close it and focus returns to Account, as any pop-up's does.
+ * Who is signed in and to which household, at the open rail's foot (D724): the person's initial in
+ * a circle, their name, and the household under it.
  */
-export function AccountMenu(props: {
-  readonly who: AccountMenuWho;
-  readonly rows: readonly AccountRowDrawn[];
-  readonly isCurrent: boolean;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const label = t("nav.accountMenu");
-  return (
-    <DropDown
-      label={label}
-      opener={
-        <>
-          <AccountIcon />
-          <span className="navigation__name">{label}</span>
-        </>
-      }
-      openerClassName={
-        props.isCurrent ? "navigation__item navigation__item--current" : "navigation__item"
-      }
-      openerNaming={{}}
-      isFromItsTop
-      isMenu
-      isBesideOpener
-    >
-      {props.who.name === undefined ? null : (
-        <ListNote>
-          <AccountWho name={props.who.name} realm={props.who.realm} />
-        </ListNote>
-      )}
-      {props.rows.flatMap((drawn) => [
-        // Sign out stands apart from the pages above it, past a line (the handoff's Account menu).
-        ...(drawn.row === "signOut"
-          ? [
-              <ListNote key="before-sign-out">
-                <div className="account-menu__line" aria-hidden="true" />
-              </ListNote>,
-            ]
-          : []),
-        <ListOption key={drawn.row} {...drawn.does}>
-          <AccountRowContent drawn={drawn} />
-        </ListOption>,
-      ])}
-    </DropDown>
-  );
-}
-
-/** The menu's head: the person's initial in a circle, their name, and the household under it. */
-function AccountWho(props: {
+export function AccountWho(props: {
   readonly name: string;
   readonly realm: string | undefined;
 }): JSX.Element {

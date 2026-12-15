@@ -17,7 +17,6 @@ import { createRef, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { AppShell } from "./app-shell.tsx";
 import { DropDown } from "./drop-down.tsx";
 import { ListOption } from "./list-box.tsx";
 import type { PlayerSound } from "./playback-target.ts";
@@ -75,15 +74,6 @@ function popUp(): HTMLDialogElement {
   return dialog;
 }
 
-/** An entry's own size laid out unwrapped, its width max-content for the measure alone. */
-function unwrappedSizeOf(entry: HTMLElement): { width: number; height: number } {
-  const { style } = entry;
-  style.setProperty("width", "max-content");
-  const { width, height } = entry.getBoundingClientRect();
-  style.removeProperty("width");
-  return { width, height };
-}
-
 /** A drop-down menu at a spot on the screen, its entries those given. */
 function menuAt(spot: Readonly<Record<string, string>>, entries: readonly string[]): ReactNode {
   return withServices(
@@ -114,39 +104,6 @@ function expectClearOfTheEdges(box: DOMRect, width: number, height: number): voi
 }
 
 describe("a pop-up's width, laid out by a real browser", () => {
-  it("opens the rail's Account menu beside the rail, its foot no lower than the screen's edge allows (D722 §10)", async () => {
-    await page.viewport(1280, 800);
-    mounted = await mount(
-      withServices(
-        <AppShell
-          isAdmin={true}
-          canHostWatchTogether={true}
-          currentScreen="browse"
-          onSignOut={() => undefined}
-          onSwitchHousehold={() => undefined}
-          signedInAs={{ name: "owner", deviceName: undefined }}
-          realm="staging"
-        >
-          <p>screen</p>
-        </AppShell>,
-      ),
-    );
-    await userEvent.click(page.getByRole("button", { name: "Account" }));
-    // Beside its button, the menu is its dialog's own box: it grows out of no tab.
-    const panel = popUp();
-    const rail = document.querySelector(".navigation__rail");
-    expect(panel.getAttribute("data-placed")).toBe("beside");
-    expect(boxOf(panel).left).toBeGreaterThanOrEqual(boxOf(rail).right - roundingPx);
-    expectClearOfTheEdges(boxOf(panel), window.innerWidth, window.innerHeight);
-    const rows = [...popUp().querySelectorAll<HTMLElement>('[role="menuitem"]')];
-    expect(rows.length).toBeGreaterThan(3);
-    for (const row of rows) {
-      expect(boxOf(row).height, row.textContent).toBeCloseTo(unwrappedSizeOf(row).height, 0);
-      // A menu's item that is no link is a div, which no browser gives the pointer's hand.
-      expect(getComputedStyle(row).cursor, row.textContent).toBe("pointer");
-    }
-  });
-
   // The owner, 2026-11-03: it "shouldn't widen unnecessarily for an extremely long item (that could
   // word-wrap to look nicer)"; at most 24rem (D538).
   it("caps a menu with a very long entry at 24rem, the entry wrapping", async () => {

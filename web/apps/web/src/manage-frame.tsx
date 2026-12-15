@@ -15,6 +15,8 @@ interface ManageFrameTold {
   readonly places: readonly JSX.Element[];
   /** Whether the window is a phone's, upright or on its side, with no room for the list beside a page. */
   readonly isListAlone: boolean;
+  /** Its name where it is not Manage's own: the person's own pages' (own-frame.tsx). */
+  readonly name?: string;
   /** The page shown: one of Manage's, or nothing at Manage's own address. */
   readonly children: ReactNode;
 }
@@ -28,7 +30,7 @@ interface ManageFrameTold {
 export function ManageFrame(props: ManageFrameTold): JSX.Element {
   const { t } = useTranslation();
   const route = useRoute();
-  const name = t("nav.manage");
+  const name = props.name ?? t("nav.manage");
   if (!props.isListAlone) {
     return (
       <div className="manage manage--beside">

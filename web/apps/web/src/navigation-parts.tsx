@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useAccountRowsDrawn, type AccountActions, type AccountRowDrawn } from "./account-menu.tsx";
 import { useAttentionCount } from "./attention-count.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
-import { MenuIcon, WarningIcon } from "./icons.tsx";
+import { ExpandIcon, MenuIcon, WarningIcon } from "./icons.tsx";
 import { sortedLibraries, useLibrariesReached, type LibraryBody } from "./libraries-reached.ts";
 import { useLibraryOrderMoving, type LibraryOrderMoving } from "./library-order-moving.ts";
 import type { NavigationPartOpen } from "./navigation-behaviour.ts";
@@ -47,14 +47,15 @@ export function attentionSaid(t: TFunction, count: number): string {
 /**
  * The Menu button, the rail's, the open panel's and a phone's first tab: it says which it does,
  * opening or closing, and whether the panel is open (the handoff's rail). It is a rail's item
- * unless told its classes. A phone's carries the warning's mark while attentionSaid is given, the
+ * unless told its classes: a chevron alone, which points the way the panel goes, in the one place
+ * in the rail and in the panel; a phone's tab is the three lines over the word. A phone's carries the warning's mark while attentionSaid is given, the
  * drawer it opens holding Attention's row (D722 §8), and says so after what it does.
  */
 export function MenuButton({
   ref,
   isOpen,
   onPress,
-  className = "navigation__item navigation__menu-button",
+  className,
   attentionSaid: attention,
 }: {
   readonly ref?: RefObject<HTMLDivElement | null>;
@@ -69,19 +70,19 @@ export function MenuButton({
   return (
     <ButtonByRole
       ref={ref}
-      className={className}
+      className={className ?? "navigation__item navigation__menu-button"}
       aria-label={said}
       title={said}
       aria-expanded={isOpen}
       onClick={onPress}
     >
-      <MenuIcon />
+      {className === undefined ? <ExpandIcon direction={isOpen ? "back" : "on"} /> : <MenuIcon />}
       {attention === undefined ? null : (
         <span className="navigation__attention-mark">
           <WarningIcon />
         </span>
       )}
-      <span className="navigation__name">{t("nav.menu")}</span>
+      {className === undefined ? null : <span className="navigation__name">{t("nav.menu")}</span>}
     </ButtonByRole>
   );
 }

@@ -103,6 +103,12 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     // The device's name: the field beside the code.
     expect(document.activeElement?.getAttribute("maxlength")).toBe("100");
     await press("{ArrowRight}");
+    // Activate stands beside the name, or under the code where the frame of the person's own
+    // pages (D724 §4) leaves the form no room for it on their line (Firefox at a Fire TV's width):
+    // there it is Down from the code, the field over it.
+    if (focusedName() !== "Activate") {
+      await press("{ArrowLeft}{ArrowDown}");
+    }
     expect(focusedName()).toBe("Activate");
     expect(document.querySelectorAll(".your-devices__device")).toHaveLength(5);
     expect(await pressUntil("{ArrowDown}", () => focusedName() === "All devices (7)", 30)).toBe(

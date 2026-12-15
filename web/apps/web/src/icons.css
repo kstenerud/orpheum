@@ -18,7 +18,7 @@
   vertical-align: -0.2em;
 }
 
-/* The navigation's line icons (icons.tsx), in its rail, its panel and the Account menu. */
+/* The navigation's line icons (icons.tsx), in its rail, its panel and the frames' lists. */
 .navigation__icon {
   flex: none;
   width: 1.5rem;

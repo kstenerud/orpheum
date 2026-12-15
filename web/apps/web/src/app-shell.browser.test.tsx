@@ -159,6 +159,7 @@ describe("the shell's Sign out, in a real browser", () => {
   // The owner, 2026-10-30: "Selecting 'sign out' should open a confirmation." A remote answers it as
   // any other modal: focus in the question on Cancel, first, its Sign out marked dangerous (D421), and
   // Back (Escape) declining it.
+  // Sign out is a row of the person's own pages' list (D724 §4).
   it("asks before it signs out, focus in the question, Escape keeping the person in", async () => {
     await page.viewport(1280, 720);
     let signedOut = 0;
@@ -166,7 +167,7 @@ describe("the shell's Sign out, in a real browser", () => {
       <AppShell
         isAdmin={false}
         canHostWatchTogether={false}
-        currentScreen="browse"
+        currentScreen="account"
         onSignOut={() => {
           signedOut += 1;
         }}
@@ -177,15 +178,13 @@ describe("the shell's Sign out, in a real browser", () => {
       async (mounted) => {
         const asked = (): Element | null =>
           mounted.container.querySelector('dialog[aria-label="Sign out of this device?"]');
-        await userEvent.click(page.getByRole("button", { name: "Account" }));
-        await userEvent.click(page.getByRole("menuitem", { name: "Sign out" }));
+        await userEvent.click(page.getByRole("button", { name: "Sign out" }));
         await expect.poll(asked).not.toBeNull();
         expect(asked()?.contains(document.activeElement)).toBe(true);
         await userEvent.keyboard("{Escape}");
         await expect.poll(asked).toBeNull();
         expect(signedOut).toBe(0);
-        await userEvent.click(page.getByRole("button", { name: "Account" }));
-        await userEvent.click(page.getByRole("menuitem", { name: "Sign out" }));
+        await userEvent.click(page.getByRole("button", { name: "Sign out" }));
         await expect.poll(asked).not.toBeNull();
         expect(document.activeElement?.textContent).toBe("Cancel");
         await userEvent.keyboard("{ArrowRight}");

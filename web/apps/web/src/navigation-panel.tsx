@@ -3,9 +3,9 @@
 import { useRef, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AccountRowContent } from "./account-menu.tsx";
+import { AccountRowContent, AccountWho, type AccountMenuWho } from "./account-menu.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
-import { HomeIcon, LibrariesIcon, ManageIcon, WarningIcon } from "./icons.tsx";
+import { AccountIcon, HomeIcon, LibrariesIcon, ManageIcon, WarningIcon } from "./icons.tsx";
 import { useCommands } from "./input-told.ts";
 import { opensLibrariesListAttribute } from "./libraries-list-input.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
@@ -36,6 +36,11 @@ interface NavigationPanelProps {
   readonly openerRef: RefObject<HTMLElement | null>;
   /** The household signed in to, said under the wordmark (D722 §10). */
   readonly realm: string | undefined;
+  /**
+   * The rail's panel alone: who is signed in and to which household, said at its foot (D724 §5).
+   * A phone's drawer lists the person's own rows at its foot.
+   */
+  readonly who?: AccountMenuWho | undefined;
   readonly drawn: NavigationDrawn;
   /** Manage's places as a list's entries; none for someone with no Manage. */
   /** Whether the person has Manage, a row to its page (D722 §9). */
@@ -72,16 +77,28 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
   return (
     <>
       <div ref={backdropRef} className="navigation__backdrop" hidden={!props.isOpen} />
-      <div ref={panelRef} className="navigation__panel" hidden={!props.isOpen}>
+      <div
+        ref={panelRef}
+        className={
+          props.who === undefined
+            ? "navigation__panel"
+            : "navigation__panel navigation__panel--rail"
+        }
+        hidden={!props.isOpen}
+      >
         <div className="navigation__panel-head">
           <MenuButton ref={closeRef} isOpen onPress={props.onClose} />
-          <PanelWordmark realm={props.realm} />
+          <PanelWordmark realm={props.who === undefined ? props.realm : undefined} />
         </div>
-        <PanelPlaces
-          drawn={props.drawn}
-          hasManage={props.hasManage}
-          onLibrariesOpen={props.onLibrariesOpen}
-        />
+        {props.who === undefined ? (
+          <PanelPlaces
+            drawn={props.drawn}
+            hasManage={props.hasManage}
+            onLibrariesOpen={props.onLibrariesOpen}
+          />
+        ) : (
+          <RailPanelPlaces drawn={props.drawn} hasManage={props.hasManage} who={props.who} />
+        )}
       </div>
     </>
   );
@@ -152,6 +169,65 @@ function PanelPlaces(props: {
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+/**
+ * The rail's panel's places, each where the rail has it, its name now beside its icon (the owner,
+ * 2026-12-15: "When I expand the rail, things jump to new places"): Home, the favorites the rail
+ * shows and Libraries, over the libraries it does not, in the area that scrolls; and at its foot,
+ * as at the rail's, Attention, Admin and Manage, over who is signed in.
+ */
+function RailPanelPlaces(props: {
+  readonly drawn: NavigationDrawn;
+  readonly hasManage: boolean;
+  readonly who: AccountMenuWho;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { drawn } = props;
+  return (
+    <>
+      <div className="navigation__panel-area">
+        <ul className="navigation__rows">
+          <PanelRow
+            to={{ screen: "home" }}
+            icon={<HomeIcon />}
+            name={t("nav.home")}
+            isCurrent={drawn.current?.kind === "home"}
+          />
+          {librariesShown(drawn).map((library) => (
+            <PanelRow
+              key={library.id}
+              to={{ screen: "browse", library: library.id }}
+              icon={<LibraryKindGlyph kind={library.kind} className="navigation__icon" />}
+              name={library.name}
+              isCurrent={isAtLibrary(drawn, library)}
+            />
+          ))}
+        </ul>
+        <PanelLibraries drawn={drawn} />
+      </div>
+      <PanelAttention count={drawn.attentionCount} />
+      {props.hasManage ? (
+        <>
+          <div className="navigation__divider" aria-hidden="true" />
+          <PanelManage />
+        </>
+      ) : null}
+      <ul className="navigation__rows">
+        <PanelRow
+          to={{ screen: "account" }}
+          icon={<AccountIcon />}
+          name={t("nav.ownPages")}
+          isCurrent={drawn.current?.kind === "account"}
+        />
+      </ul>
+      {props.who.name === undefined ? null : (
+        <div className="navigation__who">
+          <AccountWho name={props.who.name} realm={props.who.realm} />
+        </div>
+      )}
     </>
   );
 }

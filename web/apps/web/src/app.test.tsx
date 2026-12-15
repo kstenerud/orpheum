@@ -15,10 +15,10 @@ import { tabStorage } from "./browser-storage.ts";
 import { dataCapsKey, deviceDataCaps } from "./data-cap.ts";
 import {
   bodyField,
-  buttonNamed,
   buttonWithText,
   click,
   mount,
+  ownRowNamed,
   refusal,
   servedBy,
   settleUntil,
@@ -61,15 +61,17 @@ const backgroundAnswers: Answers = {
     },
   ],
   "GET /me/together": [200, { sessions: [] }],
+  // The Account page, which the tests that sign out pass through (D724 §4).
+  "GET /me/devices": [200, { devices: [] }],
 };
 
 /**
- * Signs out by the navigation's panel: its Sign out, which asks first, then the question's own
- * Sign out.
+ * Signs out by the person's own pages: the rail's Manage, the list's Sign out, which asks first,
+ * then the question's own Sign out.
  */
 async function signOutByMenu(container: HTMLElement): Promise<void> {
-  await click(buttonNamed(container, "Open menu"));
-  await click(buttonWithText(container, "Sign out"));
+  await click(container.querySelector('.navigation__rail a[href="/account"]'));
+  await click(ownRowNamed(container, "Sign out"));
   const asked = container.querySelector<HTMLElement>(
     'dialog[aria-label="Sign out of this device?"]',
   );
@@ -356,6 +358,7 @@ describe("App", () => {
       const services = servedBy(
         {
           "GET /me/together": [200, { sessions: [] }],
+          "GET /me/devices": [200, { devices: [] }],
           "GET /libraries": [200, { libraries: [] }],
           "GET /me": [200, { id: 1, name: "owner", role: "user", isAdmin: false }],
           "GET /home": [200, { continueWatching: [] }],
@@ -378,10 +381,9 @@ describe("App", () => {
         "token",
       );
       const mounted = await mount(withServices(<App />, services));
-      // The Account menu's rows are drawn while it is open (drop-down.tsx).
-      await click(buttonNamed(mounted.container, "Account"));
-      const rows = mounted.container.querySelectorAll('dialog [role="menuitem"]');
-      const hasGallery = Array.from(rows).some((row) => row.textContent === "UI gallery");
+      await click(mounted.container.querySelector('.navigation__rail a[href="/account"]'));
+      expect(ownRowNamed(mounted.container, "About")).toBeDefined();
+      const hasGallery = ownRowNamed(mounted.container, "UI gallery") !== undefined;
       mounted.unmount();
       return hasGallery;
     };

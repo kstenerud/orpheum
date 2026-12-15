@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* The Account menu's head (account-menu.tsx): the initial in a circle, the name and the household. */
+/* Who is signed in, at the open rail's foot (account-menu.tsx): the initial in a circle, the name and the household. */
 .account-menu__who {
   display: flex;
   align-items: center;
@@ -55,9 +55,4 @@
 .account-menu__no-icon {
   flex: none;
   width: 1.5rem;
-}
-
-/* The line between the person's pages and Sign out. */
-.account-menu__line {
-  border-block-start: 1px solid var(--color-border);
 }

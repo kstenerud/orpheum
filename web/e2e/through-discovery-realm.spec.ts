@@ -53,9 +53,9 @@ test("a person with no link signs in at a paid discovery's page by realm, name a
     await page.getByLabel("Password", { exact: true }).fill(owner.password);
     await page.getByLabel("Remember my household").check();
     await page.getByRole("button", { name: "Sign in" }).click();
-    // The household is said under the wordmark of the rail's open panel (D722 §10).
+    // The household is said with the person's name at the foot of the rail's open panel (D724 §5).
     await page.getByRole("button", { name: "Open menu" }).click({ timeout: 60_000 });
-    await expect(page.locator(".navigation__realm")).toHaveText("karlnas");
+    await expect(page.locator(".navigation__who")).toContainText("karlnas");
     await page.keyboard.press("Escape");
     expect(new URL(page.url()).hostname.endsWith(".localhost")).toBe(true);
     await expect(page.locator(".navigation__area .navigation__icon").first()).toBeVisible();
