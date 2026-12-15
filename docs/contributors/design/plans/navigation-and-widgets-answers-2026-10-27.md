@@ -8611,6 +8611,16 @@ Each leaves everything in reach, so each is filed, not started (the batching rul
    It amends D725's placing, so it is recorded as a new decision when built. To settle then:
    whether the drawer More opens comes in from the right as well.
 
+21. **Watch Together and a cast as the overlay other screens have: a design cycle.** The owner,
+   2026-12-15, asked about "Watch together" beside Play during a cast (VQ498 step 2) and Watch
+   Together's button on the cast's remote (item 18): "I'm not sure about the watch together and
+   cast stuff. I think probably it would be best to have them as the same overlay you get on
+   other screens, with the actual watch together or cast page showing the remaining controls (if
+   any). But I'd need to see some examples first, so we can do that as a design cycle." Not
+   started. It begins with examples for the owner to look at
+   ([design-cycle.md](../../standards/design-cycle.md)), and it answers item 18 and VQ498 step
+   2, which stay open until then.
+
 ## Next batch: installed web apps on other platforms (the owner, 2026-12-15)
 
 The owner: "One thing for a later batch: I want to explore supporting PWAs on other platforms."
