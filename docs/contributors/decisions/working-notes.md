@@ -39709,3 +39709,5 @@ on staging ("I don't see the 'at <household>' part").
 **Proven by:**
 - 1: web/apps/web/src/navigation-rail.test.tsx ("is led to by the person's circle at the rail's foot, named with who it is (D726 §1)")
 - 2: web/apps/web/src/navigation-rail.test.tsx ("offers Switch household beside Sign out where there is another to go to, and leaves for it at a press (D726 §2)"), web/apps/web/src/navigation-places.test.ts ("leave Switch household, as Sign out, to Switch user or sign out on the rail (D726 §2)")
+
+**Status:** built (2026-12-15).

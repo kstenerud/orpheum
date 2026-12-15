@@ -8587,6 +8587,13 @@ Each leaves everything in reach, so each is filed, not started (the batching rul
    `input-pages-person.browser.test.tsx`: the code and the name fill the line, Activate stands
    under the code, and from the name neither Right nor Down finds it; Left then Down does.
    Chromium at the same width keeps all three on one line.
+18. **Watch Together's sign on the cast's remote is not found.** The owner, 2026-12-15, casting in
+   a session: "I have no way to get from the cast page to the watch together controls." The way
+   is there: the last button of the remote's row of menus, blue while the session is on, opens
+   Watch Together's dialog with the session's panel (`page-controls.tsx`, `TogetherButton`). An
+   icon alone among four others, it was not read as that. Proposed, not decided: on the cast's
+   remote, with no film under it and room to spare, the button says "Watch together" in words.
+   Not checked on a device.
 
 ## Next batch: installed web apps on other platforms (the owner, 2026-12-15)
 
