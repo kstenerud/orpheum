@@ -29,7 +29,7 @@ import { PlayerOverlay } from "./player-overlay.tsx";
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { StillWatching } from "./still-watching.tsx";
 import { mount, pressToStartTheCast, servedBy, type Mounted } from "./test-dom.tsx";
-import { focusedName, isRingShown, tapOn } from "./test-parts.ts";
+import { focusedName, isOverlapping, isRingShown, tapOn } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
 import type { Upward } from "./upward.ts";
@@ -180,13 +180,6 @@ function heldByAFinger(): void {
     }
     return list;
   });
-}
-
-/** Whether two boxes share any of the screen, more than a rounding's half pixel. */
-function isOverlapping(one: DOMRect, other: DOMRect): boolean {
-  const across = Math.min(one.right, other.right) - Math.max(one.left, other.left);
-  const down = Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top);
-  return across > 0.5 && down > 0.5;
 }
 
 /** Each control drawn and seen in container, outside the notes, by its name and box. */

@@ -3,13 +3,20 @@
 /**
  * What the browser tests of the form's parts share (D538; stepper.tsx, switch.tsx, checkbox.tsx,
  * field.tsx, submit-button.tsx): the widths a part is looked at in, a finger's tap, and whether the
- * focus ring shows on what has focus.
+ * focus ring shows on what has focus; and, for any browser test, whether two boxes overlap.
  */
 
 import { act } from "react";
 
 /** The widths a part is looked at in: a phone's, a computer's and a television's page (D538). */
 export const partWidths = [360, 1280, 1920] as const;
+
+/** Whether two boxes share any of the screen, more than a rounding's half pixel. */
+export function isOverlapping(one: DOMRect, other: DOMRect): boolean {
+  const across = Math.min(one.right, other.right) - Math.max(one.left, other.left);
+  const down = Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top);
+  return across > 0.5 && down > 0.5;
+}
 
 /** A finger's tap on element: a touch's pointer down and up, then the click the browser makes of it. */
 export function tapOn(element: Element | null | undefined): void {
