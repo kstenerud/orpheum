@@ -8,10 +8,10 @@ import { useTranslation } from "react-i18next";
 import { ProblemReportDialog } from "./problem-report.tsx";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { isOnTelevision } from "./input-mode.ts";
-import { ManageFrame } from "./manage-frame.tsx";
-import { ManagePlace, ManageRow } from "./manage-place.tsx";
+import { ListedPagesFrame } from "./listed-pages-frame.tsx";
+import { ListedPage, ListedPageRow } from "./listed-page.tsx";
 import { OwnFrame } from "./own-frame.tsx";
-import { useOpensFirstPage } from "./manage-start.ts";
+import { useOpensFirstPage } from "./listed-pages-start.ts";
 import { LibrariesReachedContext, useLibrariesRead } from "./libraries-reached.ts";
 import type { NavigationPartOpen } from "./navigation-behaviour.ts";
 import type { NavigationProps } from "./navigation-parts.tsx";
@@ -290,13 +290,13 @@ function FramedScreen(
   }
   const links = placesOf(props);
   return (
-    <ManageFrame
+    <ListedPagesFrame
       name={t("nav.admin")}
       places={[...adminPlaces(props, links("admin")), ...links("develop")]}
       isListAlone={isListAlone}
     >
       {props.children}
-    </ManageFrame>
+    </ListedPagesFrame>
   );
 }
 
@@ -441,7 +441,7 @@ function AdminAccountPlace(): JSX.Element | null {
   if (accountAt === "") {
     return null;
   }
-  return <ManageRow does={{ outside: accountAt }} name={t("nav.adminAccount")} />;
+  return <ListedPageRow does={{ outside: accountAt }} name={t("nav.adminAccount")} />;
 }
 
 /**
@@ -477,7 +477,7 @@ function AdministerFromHome(props: { readonly address: string }): JSX.Element {
   );
 }
 
-/** One of Admin's places, a row of its list, by its name (manage-place.tsx). */
+/** One of Admin's places, a row of its list, by its name (listed-page.tsx). */
 function MenuPlace(props: {
   readonly destination: Destination;
   readonly isCurrent: boolean;
@@ -485,7 +485,7 @@ function MenuPlace(props: {
   const { t } = useTranslation();
   const { destination } = props;
   return (
-    <ManagePlace
+    <ListedPage
       route={destination.route}
       name={t(`nav.${destination.labelKey}`)}
       isAdmins={destination.audience === "admin"}

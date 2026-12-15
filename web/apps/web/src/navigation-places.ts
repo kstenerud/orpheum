@@ -236,7 +236,7 @@ export function isOwnScreen(screen: Route["screen"], hasAdmin: boolean): boolean
 }
 
 /**
- * Whether screen is one of Admin's, which its list stands beside (manage-frame.tsx): an admin's
+ * Whether screen is one of Admin's, which its list stands beside (listed-pages-frame.tsx): an admin's
  * page, and the UI gallery for one who has Admin, who finds it at the list's end.
  */
 export function isAdminScreen(screen: Route["screen"], hasAdmin: boolean): boolean {

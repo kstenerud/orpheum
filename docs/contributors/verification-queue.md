@@ -6122,7 +6122,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
      Libraries and no "‹ Manage" above it.
   7. Clear what needed attention. Report whether the mark, the row and the rail's item go without
      a reload, and within how long.
-  (`web/apps/web/src/manage-frame.tsx`, `web/apps/web/src/navigation-tabs.tsx`,
+  (`web/apps/web/src/listed-pages-frame.tsx`, `web/apps/web/src/navigation-tabs.tsx`,
   `web/apps/web/src/navigation-parts.tsx`)
   **Walked 2026-12-15 (the lead, on staging as an admin with six things needing attention: steps 1
   to 6 on the Pixel 3a's Chrome and the iPhone's Safari, step 7 in a desktop Chromium). Open on

@@ -18,7 +18,7 @@ const ignore = (): void => undefined;
 
 /**
  * What a shell draws on one of Admin's pages, in a window with room: the whole page, Admin's list
- * beside the screen among it (manage-frame.tsx, D722 §9).
+ * beside the screen among it (listed-pages-frame.tsx, D722 §9).
  */
 async function drawnOnAdmin(shell: JSX.Element): Promise<string> {
   const mounted = await mount(withServices(shell));
@@ -212,11 +212,11 @@ describe("AppShell", () => {
     for (const screen of ["library", "new-library", "files"] as const) {
       const markup = await drawnAt(screen);
       expect(markup).toMatch(
-        /<a href="\/libraries" class="manage__row manage__row--current" aria-current="page">/u,
+        /<a href="\/libraries" class="listed-pages__row listed-pages__row--current" aria-current="page">/u,
       );
     }
     expect(await drawnAt("users")).not.toMatch(
-      /<a href="\/libraries" class="manage__row manage__row--current" aria-current="page">/u,
+      /<a href="\/libraries" class="listed-pages__row listed-pages__row--current" aria-current="page">/u,
     );
   });
 

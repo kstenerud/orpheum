@@ -2,7 +2,7 @@
 
 // @vitest-environment happy-dom
 /**
- * Admin as a page (manage-frame.tsx, D722 §9): the list of an admin's pages beside the one chosen
+ * Admin as a page (listed-pages-frame.tsx, D722 §9): the list of an admin's pages beside the one chosen
  * in a window with room, the list alone and then the page on a phone, and none on a television.
  */
 import "./i18n.ts";
@@ -51,7 +51,7 @@ function shellAt(
 
 /** Where the rows of Admin's list lead, in the list's order. */
 function listed(mounted: Mounted): (string | null)[] {
-  const rows = mounted.container.querySelectorAll(".manage__list .manage__row");
+  const rows = mounted.container.querySelectorAll(".listed-pages__list .listed-pages__row");
   return Array.from(rows, (row) => row.getAttribute("href"));
 }
 
@@ -70,16 +70,20 @@ const everyPage = [
 describe("Admin in a window with room (D722 §9)", () => {
   it("names itself over two columns: the list of its pages in order, the one shown marked, and that page beside it", async () => {
     const mounted = await mount(shellAt("/system", "system").tree);
-    const frame = mounted.container.querySelector("main .manage--beside");
-    expect(frame?.querySelector("p.manage__name")?.textContent).toBe("Admin");
+    const frame = mounted.container.querySelector("main .listed-pages--beside");
+    expect(frame?.querySelector("p.listed-pages__name")?.textContent).toBe("Admin");
     // The page keeps its own heading: Admin's name is no second one.
     expect(frame?.querySelector("h1")).toBeNull();
-    expect(frame?.querySelector("nav.manage__list")?.getAttribute("aria-label")).toBe("Admin");
+    expect(frame?.querySelector("nav.listed-pages__list")?.getAttribute("aria-label")).toBe(
+      "Admin",
+    );
     expect(listed(mounted)).toEqual([...everyPage, "https://account.example"]);
-    const current = mounted.container.querySelectorAll('.manage__list [aria-current="page"]');
+    const current = mounted.container.querySelectorAll('.listed-pages__list [aria-current="page"]');
     expect(Array.from(current, (row) => row.getAttribute("href"))).toEqual(["/system"]);
-    expect(current[0]?.classList.contains("manage__row--current")).toBe(true);
-    expect(frame?.querySelector(".manage__columns > .manage__page > .screen")).not.toBeNull();
+    expect(current[0]?.classList.contains("listed-pages__row--current")).toBe(true);
+    expect(
+      frame?.querySelector(".listed-pages__columns > .listed-pages__page > .screen"),
+    ).not.toBeNull();
     // One way up: no "‹ Admin" where the list stands beside the page.
     expect(mounted.container.querySelector(".up-trail")).toBeNull();
     mounted.unmount();
@@ -96,7 +100,9 @@ describe("Admin in a window with room (D722 §9)", () => {
     ]);
     // The gallery is one of Admin's pages for whoever has Admin: framed, and marked.
     expect(
-      mounted.container.querySelector('.manage__list [aria-current="page"]')?.getAttribute("href"),
+      mounted.container
+        .querySelector('.listed-pages__list [aria-current="page"]')
+        ?.getAttribute("href"),
     ).toBe("/ui-gallery");
     mounted.unmount();
   });
@@ -113,13 +119,13 @@ describe("Admin in a window with room (D722 §9)", () => {
 
   it("keeps a page that is none of Admin's out of its frame", async () => {
     const mounted = await mount(shellAt("/browse?library=1", "browse").tree);
-    expect(mounted.container.querySelector(".manage")).toBeNull();
+    expect(mounted.container.querySelector(".listed-pages")).toBeNull();
     expect(mounted.container.querySelector("main .screen")).not.toBeNull();
     mounted.unmount();
     // One of the person's own stands in their frame (D724 §4), which lists none of the admin's.
     const own = await mount(shellAt("/about", "about").tree);
-    expect(own.container.querySelector(".manage__name")?.textContent).toBe("Manage");
-    expect(own.container.querySelector('.manage__list a[href="/jobs"]')).toBeNull();
+    expect(own.container.querySelector(".listed-pages__name")?.textContent).toBe("Manage");
+    expect(own.container.querySelector('.listed-pages__list a[href="/jobs"]')).toBeNull();
     own.unmount();
   });
 
@@ -150,7 +156,7 @@ describe("Admin in a window with room (D722 §9)", () => {
     });
     const mounted = await mount(tree);
     expect(services.navigation.route()).toEqual({ screen: "admin" });
-    expect(mounted.container.querySelector(".manage__list")?.textContent).toContain(
+    expect(mounted.container.querySelector(".listed-pages__list")?.textContent).toContain(
       "You administer this server from home",
     );
     expect(listed(mounted)).toEqual([]);
@@ -160,7 +166,7 @@ describe("Admin in a window with room (D722 §9)", () => {
   it("sends whoever has no Admin on from its address, to the page the server answers for", async () => {
     const { tree, services } = shellAt("/admin", "admin", { isAdmin: false });
     const mounted = await mount(tree);
-    expect(mounted.container.querySelector(".manage")).toBeNull();
+    expect(mounted.container.querySelector(".listed-pages")).toBeNull();
     expect(services.navigation.route()).toEqual({ screen: "identify" });
     mounted.unmount();
   });
@@ -173,14 +179,14 @@ describe("Admin on a phone (D722 §9)", () => {
     const { tree, services } = shellAt("/admin", "admin");
     const mounted = await mount(tree);
     expect(services.navigation.route()).toEqual({ screen: "admin" });
-    const frame = mounted.container.querySelector("main .manage--alone");
-    expect(frame?.querySelector("h1.manage__name")?.textContent).toBe("Admin");
+    const frame = mounted.container.querySelector("main .listed-pages--alone");
+    expect(frame?.querySelector("h1.listed-pages__name")?.textContent).toBe("Admin");
     expect(listed(mounted)).toEqual([...everyPage, "https://account.example"]);
     const arrows = mounted.container.querySelectorAll(
-      ".manage__list .manage__row .manage__row-arrow svg",
+      ".listed-pages__list .listed-pages__row .listed-pages__row-arrow svg",
     );
     expect(arrows).toHaveLength(everyPage.length + 1);
-    expect(mounted.container.querySelector('.manage__list [aria-current="page"]')).toBeNull();
+    expect(mounted.container.querySelector('.listed-pages__list [aria-current="page"]')).toBeNull();
     expect(mounted.container.querySelector("main .screen")).toBeNull();
     expect(mounted.container.querySelector(".navigation__tab--current")).toBeNull();
     expect(mounted.container.querySelector('.navigation__tabs [aria-current="page"]')).toBeNull();
@@ -189,7 +195,7 @@ describe("Admin on a phone (D722 §9)", () => {
 
   it("shows a page its list names whole, under a link up to Admin, and no list beside it", async () => {
     const mounted = await mount(shellAt("/system", "system").tree);
-    expect(mounted.container.querySelector(".manage__list")).toBeNull();
+    expect(mounted.container.querySelector(".listed-pages__list")).toBeNull();
     const up = mounted.container.querySelector("main .up-trail a");
     expect(up?.textContent).toBe("‹ Admin");
     expect(up?.getAttribute("href")).toBe("/admin");
@@ -208,7 +214,7 @@ describe("Admin on a phone (D722 §9)", () => {
       const mounted = await mount(shellAt(path, screen).tree);
       expect(mounted.container.querySelector("main .screen"), path).not.toBeNull();
       expect(mounted.container.querySelector("main .up-trail"), path).toBeNull();
-      expect(mounted.container.querySelector(".manage__list"), path).toBeNull();
+      expect(mounted.container.querySelector(".listed-pages__list"), path).toBeNull();
       mounted.unmount();
     }
   });
@@ -231,7 +237,7 @@ describe("Admin on a phone on its side (D722 §9)", () => {
     const { tree, services } = shellAt("/admin", "admin");
     const mounted = await mount(tree);
     expect(mounted.container.querySelector(".navigation__rail")).not.toBeNull();
-    expect(mounted.container.querySelector("main .manage--alone")).not.toBeNull();
+    expect(mounted.container.querySelector("main .listed-pages--alone")).not.toBeNull();
     expect(services.navigation.route()).toEqual({ screen: "admin" });
     mounted.unmount();
   });
@@ -242,7 +248,7 @@ describe("Admin on a television (D722 §9, §11)", () => {
 
   it("is no page: an admin's page typed there opens as it is, and Admin's own address opens the first", async () => {
     const typed = await mount(shellAt("/system", "system").tree);
-    expect(typed.container.querySelector(".manage")).toBeNull();
+    expect(typed.container.querySelector(".listed-pages")).toBeNull();
     expect(typed.container.querySelector("main .screen")).not.toBeNull();
     expect(typed.container.querySelector('a[href="/admin"]')).toBeNull();
     typed.unmount();
@@ -262,7 +268,7 @@ describe("Manage's own address (D725 §1)", () => {
     const mounted = await mount(tree);
     expect(services.navigation.route()).toEqual({ screen: "account" });
     expect(services.navigation.behind()).toEqual([{ screen: "about" }]);
-    expect(mounted.container.querySelector("main .manage__name")?.textContent).toBe("Manage");
+    expect(mounted.container.querySelector("main .listed-pages__name")?.textContent).toBe("Manage");
     mounted.unmount();
   });
 
@@ -289,7 +295,7 @@ describe("Manage's own address on a phone (D725 §1)", () => {
     const { tree, services } = shellAt("/manage", "manage");
     const mounted = await mount(tree);
     expect(services.navigation.route()).toEqual({ screen: "account" });
-    expect(mounted.container.querySelector("main .manage")).toBeNull();
+    expect(mounted.container.querySelector("main .listed-pages")).toBeNull();
     mounted.unmount();
   });
 });

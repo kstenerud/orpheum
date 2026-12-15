@@ -122,15 +122,15 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`accountRows`), the pages first, the one shown `aria-current="page"`, then what is no page; Sign
   out is not among them, being on Switch user or sign out (D725 §2). A phone's drawer lists the same
   rows at its foot, Sign out last and asking first, and a television's panel its own.
-  `src/navigation-rail.test.tsx`, `src/manage-frame.test.tsx`, `src/app-shell.test.tsx`,
+  `src/navigation-rail.test.tsx`, `src/listed-pages-frame.test.tsx`, `src/app-shell.test.tsx`,
   `src/input-pages.browser.test.tsx`.
 - **Admin is a page, its list beside the page chosen** (D722 §9, named Admin by D724 §3, at `/admin`
-  by D725 §1; `src/manage-frame.tsx`, drawn by `app-shell.tsx` around every screen
+  by D725 §1; `src/listed-pages-frame.tsx`, drawn by `app-shell.tsx` around every screen
   `navigation-places.ts`'s `isAdminScreen` names). In a
   window with room: Admin's name, no heading, since the page keeps its own; then the list of an
   admin's pages in order, the admin's account at the discovery and the developer audience's UI
   gallery at its end, the one shown `aria-current="page"`; and the page beside it, unchanged.
-  `/admin` there is replaced in the history by the list's first page (`src/manage-start.ts`), as
+  `/admin` there is replaced in the history by the list's first page (`src/listed-pages-start.ts`), as
   it is on a television, which has no Admin, and for whoever has none. On a phone, upright or on
   its side (`phone-width.ts`'s `usePhoneWindow`: a phone's width, or a window under 500 px high),
   `/admin` is the list alone under Admin as the heading, and a page the list names
@@ -138,7 +138,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   one way up. The rail, the panel and the drawer lead to it by one link, marked on any of its
   pages, and list none of them; no tab is marked there. Update's row carries the "Update" pill
   while an update waits, its name then saying so. An admin away from home is told where they
-  administer in the list's place. `src/manage-frame.test.tsx`, `src/update-menu.test.tsx`,
+  administer in the list's place. `src/listed-pages-frame.test.tsx`, `src/update-menu.test.tsx`,
   `src/navigation-places.test.ts`, `src/app-shell.test.tsx`.
 - **The rail's Libraries opens the list of the person's libraries, where they move them** (D722
   §4, §5): the favorites, the line "Only in this list", the rest; a row is a link to its library,
@@ -270,7 +270,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   does not know is skipped; with nothing, it says "Nothing needs your attention." The navigation's
   Attention counts from the pages where the server sends them, and each place in Admin's list is marked
   while its page has anything, the icon at its end and ", needs attention" in its name, no number
-  (`src/manage-place.tsx`). `src/cast-start-sign.test.tsx`, `src/manage-place.test.tsx`.
+  (`src/listed-page.tsx`). `src/cast-start-sign.test.tsx`, `src/listed-page.test.tsx`.
 - **Needs attention lists the failures of unknown cause in full** (D509 §4, D511 §6;
   `src/unknown-failures.tsx`): one entry per kind, its count in the last hour and since the start,
   when one last failed and whether its alert is raised, opening on each failure's subject, times,

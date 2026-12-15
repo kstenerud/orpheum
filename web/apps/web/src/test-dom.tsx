@@ -409,9 +409,9 @@ export function buttonNamed(container: HTMLElement, name: string): HTMLElement |
  * (OwnFrame, D724 §4); undefined where no page of theirs is shown or the list has no such row.
  */
 export function ownRowNamed(container: HTMLElement, name: string): HTMLElement | undefined {
-  return [...container.querySelectorAll<HTMLElement>(".manage__list .manage__row")].find(
-    (row) => row.textContent === name,
-  );
+  return [
+    ...container.querySelectorAll<HTMLElement>(".listed-pages__list .listed-pages__row"),
+  ].find((row) => row.textContent === name);
 }
 
 /** The switch (switch.tsx) named name in container, as a screen reader names it. */

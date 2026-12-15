@@ -386,7 +386,7 @@ describe("the rail's panel (D722 §1)", () => {
 
 /** The names of the rows of the frame's list, a marked one said so. */
 function frameRows(mounted: Mounted): string[] {
-  return Array.from(mounted.container.querySelectorAll(".manage__row"), (row) => {
+  return Array.from(mounted.container.querySelectorAll(".listed-pages__row"), (row) => {
     const isCurrent = row.getAttribute("aria-current") === "page";
     return `${row.textContent}${isCurrent ? " (here)" : ""}`;
   });
@@ -412,7 +412,7 @@ describe("the person's own pages on the rail (D724 §4)", () => {
   it("stand in a frame as Admin's do: named Manage, the person's rows listed with the page shown marked, and that page beside them", async () => {
     const { tree, services } = atAccount();
     const mounted = await mount(tree);
-    expect(mounted.container.querySelector(".manage__name")?.textContent).toBe("Manage");
+    expect(mounted.container.querySelector(".listed-pages__name")?.textContent).toBe("Manage");
     expect(frameRows(mounted)).toEqual([
       "Account (here)",
       "This device",
@@ -420,7 +420,7 @@ describe("the person's own pages on the rail (D724 §4)", () => {
       "Report a problem",
     ]);
     expect(mounted.container.querySelector("main")?.textContent).toContain("screen");
-    await click(mounted.container.querySelector('.manage__row[href="/this-device"]'));
+    await click(mounted.container.querySelector('.listed-pages__row[href="/this-device"]'));
     expect(services.navigation.route()).toEqual({ screen: "this-device" });
     mounted.unmount();
   });
@@ -512,7 +512,7 @@ describe("Switch user or sign out (D725 §2)", () => {
     const main = mounted.container.querySelector("main");
     expect(main?.querySelector("h1")?.textContent).toBe("Switch user or sign out");
     expect(main?.querySelector(".account-menu__who")?.textContent).toBe("Ppartnerat lakehouse");
-    expect(main?.querySelector(".manage__name")).toBeNull();
+    expect(main?.querySelector(".listed-pages__name")).toBeNull();
     expect(railNames(mounted).filter((name) => name.endsWith("(here)"))).toEqual([]);
     expect(Array.from(main?.querySelectorAll("button") ?? [], (b) => b.textContent)).toEqual([
       "Sign out",

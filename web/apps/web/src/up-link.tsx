@@ -38,7 +38,7 @@ export function UpLink(props: {
 
 /**
  * The one link up to a page's parent, "‹ Show": a television's whole trail, and on a phone the way
- * from a page of Manage's back to its list (manage-frame.tsx, D722 §9).
+ * from a page of a frame's back to its list (listed-pages-frame.tsx, D722 §9).
  */
 export function UpToParent(props: { readonly parent: Crumb }): JSX.Element {
   const { t } = useTranslation();

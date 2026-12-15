@@ -52,7 +52,7 @@ The handoff is the specification; this is only what the plan below leans on.
   …" with the realm, Manage's places (each marked when its page needs attention), the admin's
   account at the discovery, Develop, This device, Account, About, Report a problem (D524), Switch
   household (D308, under a loader), Sign out (asks first). The admin away from home sees the
-  `AdministerFromHome` note instead of Manage (D297 §6). Menu rows: `manage-place.tsx` (`app-shell-menu-place.tsx` before slice 11).
+  `AdministerFromHome` note instead of Manage (D297 §6). Menu rows: `listed-page.tsx` (`app-shell-menu-place.tsx` before slice 11).
 - **What the shell's first read draws together** (D476): the banner waits inert, keeping its room.
 - **Banner helpers:** `banner-height.ts` (keeps `--banner-height`, read by `browse.css` for the
   alphabet rail and `play-castee.css`), `banner-back.ts` (Back on Films, Series or Libraries focuses

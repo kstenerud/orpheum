@@ -472,7 +472,7 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // navigation's forms; D722 §8), meant: a few lines more than the tray's warning sign they replace,
 // which took the heaviest page, System, over a whole kB.
 // And 2026-12-14 a ninth time, the entry 301 to 302 kB, every other page 367 to 368 kB and the page
-// that plays 701 to 703 kB: Manage's frame (manage-frame.tsx, D722 §9), which the shell draws around
+// that plays 701 to 703 kB: Admin's frame (listed-pages-frame.tsx, D722 §9), which the shell draws around
 // an admin's pages and so loads with it, with its link up (up-link.tsx) in a chunk the trail shares.
 // Meant: the frame decides before any admin's page has loaded, and it had first drawn the libraries'
 // words in with the trail (307 kB), which the split of the link from the trail took out again.

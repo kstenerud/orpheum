@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* Manage (manage-frame.tsx, D722 §9): its name over the list of an admin's pages, the page chosen
+/* The frame of Admin and of Manage (listed-pages-frame.tsx, D722 §9): its name over the list of an admin's pages, the page chosen
    beside the list in a window with room, the list alone on a phone. */
-.manage__name {
+.listed-pages__name {
   margin-block: var(--space-2) var(--space-4);
   font-size: var(--font-size-h1);
   font-weight: var(--font-weight-title);
@@ -12,7 +12,7 @@
 /* Beside its list a page reaches the window's foot however little it holds, and the line between
    them with it (the owner, 2026-12-15): Manage is as tall as the window under the screen's top
    margin (app-shell.css), and takes the screen's bottom margin for the page's own. */
-.manage--beside {
+.listed-pages--beside {
   display: flex;
   flex-direction: column;
   min-height: calc(100svh - var(--space-4) - var(--now-playing-room, 0px));
@@ -20,13 +20,13 @@
 }
 
 /* The list at the left, a line between it and the page, which takes the rest. */
-.manage__columns {
+.listed-pages__columns {
   display: flex;
   flex: 1;
   gap: var(--space-6);
 }
 
-.manage--beside .manage__list {
+.listed-pages--beside .listed-pages__list {
   position: sticky;
   inset-block-start: var(--space-4);
   flex: none;
@@ -34,7 +34,7 @@
   width: 13.75rem;
 }
 
-.manage__page {
+.listed-pages__page {
   flex: 1;
   min-width: 0;
   padding-block-end: var(--space-7);
@@ -42,7 +42,7 @@
   border-inline-start: 1px solid var(--color-border);
 }
 
-.manage__rows {
+.listed-pages__rows {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -52,7 +52,7 @@
 }
 
 /* A page of the list, drawn as a row of the navigation's panel is (navigation-rail.css). */
-.manage__row {
+.listed-pages__row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -68,7 +68,7 @@
 
 /* A row that does something and is no page (own-frame.tsx): a row like the others, not a button's
    box. */
-.manage__row[role="button"] {
+.listed-pages__row[role="button"] {
   justify-content: flex-start;
   border: 0;
   background: none;
@@ -76,18 +76,18 @@
   text-align: start;
 }
 
-.manage__row:hover,
-.manage__row--current {
+.listed-pages__row:hover,
+.listed-pages__row--current {
   background: var(--color-surface-raised);
 }
 
 /* The page shown: the accent, and a bar of it at the row's inside edge. */
-.manage__row--current {
+.listed-pages__row--current {
   box-shadow: inset 3px 0 0 var(--color-accent);
   color: var(--color-accent);
 }
 
-.manage__row-name {
+.listed-pages__row-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -95,13 +95,13 @@
   white-space: nowrap;
 }
 
-.manage__mark {
+.listed-pages__mark {
   display: inline-flex;
   flex: none;
 }
 
 /* "Update", on the Update row while an update waits: the accent's ground, the one mark of it here. */
-.manage__pill {
+.listed-pages__pill {
   flex: none;
   padding: 2px var(--space-2);
   border-radius: var(--radius-pill);
@@ -112,29 +112,29 @@
 }
 
 /* The arrow that ends each row of a phone's list; beside a page a row leads nowhere new. */
-.manage__row-arrow {
+.listed-pages__row-arrow {
   display: none;
   flex: none;
   color: var(--color-muted);
 }
 
 /* A phone's list: each page a row the window's width, a line between rows, no gap. */
-.manage--alone .manage__rows {
+.listed-pages--alone .listed-pages__rows {
   gap: 0;
   border-block-start: 1px solid var(--color-border);
 }
 
-.manage--alone .manage__row {
+.listed-pages--alone .listed-pages__row {
   min-height: 3.25rem;
   border-block-end: 1px solid var(--color-border);
   border-radius: 0;
 }
 
-.manage--alone .manage__row-arrow {
+.listed-pages--alone .listed-pages__row-arrow {
   display: inline-flex;
 }
 
-.manage--alone .manage__row-arrow > svg {
+.listed-pages--alone .listed-pages__row-arrow > svg {
   width: 1.125rem;
   height: 1.125rem;
 }

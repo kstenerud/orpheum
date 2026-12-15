@@ -304,8 +304,8 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     it(`runs the line between ${name}'s list and a short page beside it to the window's foot (D724 §3)`, async () => {
       await page.viewport(desktop.width, desktop.height);
       mounted = await mount(shell(1, true, at));
-      await expect.poll(() => document.querySelector(".manage__page")).not.toBeNull();
-      const beside = document.querySelector(".manage__page");
+      await expect.poll(() => document.querySelector(".listed-pages__page")).not.toBeNull();
+      const beside = document.querySelector(".listed-pages__page");
       expect(getComputedStyle(beside ?? document.body).borderInlineStartWidth).toBe("1px");
       // The page holds one line of words, far short of the window.
       expect(beside?.firstElementChild?.getBoundingClientRect().height).toBeLessThan(100);

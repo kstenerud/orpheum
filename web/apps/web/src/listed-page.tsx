@@ -17,8 +17,8 @@ import type { Route } from "./router.ts";
 import { useShellPart } from "./shell-read.ts";
 import { isUpdateKnown, useUpdate } from "./update.tsx";
 
-/** One of the pages Manage's list names (manage-frame.tsx), as the list draws it. */
-interface ManagePlaceTold {
+/** One of the pages a frame's list names, Admin's or Manage's (listed-pages-frame.tsx), as the list draws it. */
+interface ListedPageTold {
   readonly route: Route;
   /** Its name in the catalogue's words. */
   readonly name: string;
@@ -39,35 +39,35 @@ function attentionPageOf(route: Route, isAdmins: boolean): AttentionPageKey | un
 }
 
 /**
- * One of the pages Manage's list names (D722 §9): a row of the list by its name, marked the page
+ * One of the pages a frame's list names (D722 §9): a row of the list by its name, marked the page
  * shown as a row of the navigation's panel is. Update carries its pill while an update waits
  * (UpdatePlace); any other where things can need the admin, the warning's icon (MarkedPlace).
  */
-export function ManagePlace(props: ManagePlaceTold): JSX.Element {
+export function ListedPage(props: ListedPageTold): JSX.Element {
   const { route, name, isCurrent } = props;
   if (props.isAdmins && route.screen === "update") {
     return <UpdatePlace route={route} name={name} isCurrent={isCurrent} />;
   }
   const page = attentionPageOf(route, props.isAdmins);
   return page === undefined ? (
-    <ManageRow does={{ to: route, isCurrent }} name={name} />
+    <ListedPageRow does={{ to: route, isCurrent }} name={name} />
   ) : (
     <MarkedPlace route={route} name={name} isCurrent={isCurrent} page={page} />
   );
 }
 
 /** Where a row of the list leads: a page of the app, or a page elsewhere, opened in a tab of its own. */
-type ManageRowDoes =
+type ListedPageRowDoes =
   | { readonly to: Route; readonly isCurrent: boolean }
   | { readonly outside: string }
   | { readonly onChoose: () => void };
 
 /**
- * A row of Manage's list: its name, what marks it, and the arrow a phone's list ends each row with
- * (manage-frame.css shows it where the list stands alone).
+ * A row of a frame's list: its name, what marks it, and the arrow a phone's list ends each row with
+ * (listed-pages-frame.css shows it where the list stands alone).
  */
-export function ManageRow(props: {
-  readonly does: ManageRowDoes;
+export function ListedPageRow(props: {
+  readonly does: ListedPageRowDoes;
   readonly name: string;
   /** What a screen reader hears in place of its name and marks. */
   readonly spoken?: string | undefined;
@@ -77,9 +77,9 @@ export function ManageRow(props: {
   const { does } = props;
   const content = (
     <>
-      <span className="manage__row-name">{props.name}</span>
+      <span className="listed-pages__row-name">{props.name}</span>
       {props.children}
-      <span className="manage__row-arrow">
+      <span className="listed-pages__row-arrow">
         <RowArrowIcon direction="on" />
       </span>
     </>
@@ -87,7 +87,7 @@ export function ManageRow(props: {
   if ("onChoose" in does) {
     return (
       <li>
-        <ButtonByRole className="manage__row" onClick={does.onChoose}>
+        <ButtonByRole className="listed-pages__row" onClick={does.onChoose}>
           {content}
         </ButtonByRole>
       </li>
@@ -96,7 +96,12 @@ export function ManageRow(props: {
   if ("outside" in does) {
     return (
       <li>
-        <a href={does.outside} className="manage__row" target="_blank" rel="noreferrer noopener">
+        <a
+          href={does.outside}
+          className="listed-pages__row"
+          target="_blank"
+          rel="noreferrer noopener"
+        >
           {content}
         </a>
       </li>
@@ -106,7 +111,9 @@ export function ManageRow(props: {
     <li>
       <Link
         to={does.to}
-        className={does.isCurrent ? "manage__row manage__row--current" : "manage__row"}
+        className={
+          does.isCurrent ? "listed-pages__row listed-pages__row--current" : "listed-pages__row"
+        }
         isCurrent={does.isCurrent}
         label={props.spoken}
       >
@@ -122,7 +129,7 @@ export function ManageRow(props: {
  * the navigation's Attention does, which the shell's read says first (D476).
  */
 function MarkedPlace(
-  props: Omit<ManagePlaceTold, "isAdmins"> & { readonly page: AttentionPageKey },
+  props: Omit<ListedPageTold, "isAdmins"> & { readonly page: AttentionPageKey },
 ): JSX.Element {
   const { t } = useTranslation();
   const [counts] = useNeedsAttention({
@@ -130,17 +137,17 @@ function MarkedPlace(
   });
   const isNeeded = counts.state === "loaded" && itemCountOf(counts.value.pages, props.page) > 0;
   return (
-    <ManageRow
+    <ListedPageRow
       does={{ to: props.route, isCurrent: props.isCurrent }}
       name={props.name}
       spoken={isNeeded ? t("attention.needsAttention", { name: props.name }) : undefined}
     >
       {isNeeded ? (
-        <span className="manage__mark">
+        <span className="listed-pages__mark">
           <WarningIcon />
         </span>
       ) : null}
-    </ManageRow>
+    </ListedPageRow>
   );
 }
 
@@ -149,17 +156,17 @@ function MarkedPlace(
  * one mark of it outside what needs attention, and says so to a screen reader; no warning's icon
  * beside the pill.
  */
-function UpdatePlace(props: Omit<ManagePlaceTold, "isAdmins">): JSX.Element {
+function UpdatePlace(props: Omit<ListedPageTold, "isAdmins">): JSX.Element {
   const { t } = useTranslation();
   const update = useUpdate(true);
   const isKnown = isUpdateKnown(update.state === "loaded" ? update.value : undefined);
   return (
-    <ManageRow
+    <ListedPageRow
       does={{ to: props.route, isCurrent: props.isCurrent }}
       name={props.name}
       spoken={isKnown ? t("nav.updateWaits", { name: props.name }) : undefined}
     >
-      {isKnown ? <span className="manage__pill">{t("nav.updatePill")}</span> : null}
-    </ManageRow>
+      {isKnown ? <span className="listed-pages__pill">{t("nav.updatePill")}</span> : null}
+    </ListedPageRow>
   );
 }

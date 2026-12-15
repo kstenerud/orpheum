@@ -4,8 +4,8 @@ import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useAccountRowsDrawn, type AccountRowDrawn } from "./account-menu.tsx";
-import { ManageFrame } from "./manage-frame.tsx";
-import { ManageRow } from "./manage-place.tsx";
+import { ListedPagesFrame } from "./listed-pages-frame.tsx";
+import { ListedPageRow } from "./listed-page.tsx";
 import type { NavigationProps } from "./navigation-parts.tsx";
 import { accountRows } from "./navigation-places.ts";
 import type { Route } from "./router.ts";
@@ -34,7 +34,7 @@ export function OwnFrame(props: {
     navigation,
   );
   return (
-    <ManageFrame
+    <ListedPagesFrame
       name={t("nav.manage")}
       places={rows.map((drawn) => (
         <OwnRow key={drawn.row} drawn={drawn} currentScreen={props.currentScreen} />
@@ -42,7 +42,7 @@ export function OwnFrame(props: {
       isListAlone={false}
     >
       {props.children}
-    </ManageFrame>
+    </ListedPagesFrame>
   );
 }
 
@@ -53,9 +53,9 @@ function OwnRow(props: {
 }): JSX.Element {
   const { does, name } = props.drawn;
   if ("onChoose" in does) {
-    return <ManageRow does={does} name={name} />;
+    return <ListedPageRow does={does} name={name} />;
   }
   // The timing of sound is a page beneath This device.
   const shown = props.currentScreen === "sound-timing" ? "this-device" : props.currentScreen;
-  return <ManageRow does={{ to: does.to, isCurrent: does.to.screen === shown }} name={name} />;
+  return <ListedPageRow does={{ to: does.to, isCurrent: does.to.screen === shown }} name={name} />;
 }

@@ -35,11 +35,11 @@ describe("Manage's places", () => {
       ),
     );
     const menu = mounted.container;
-    const settings = menu.querySelector('.manage__list a[href="/settings"]');
+    const settings = menu.querySelector('.listed-pages__list a[href="/settings"]');
     expect(settings?.getAttribute("aria-label")).toBe("Settings, needs attention");
-    expect(settings?.querySelector(".manage__mark .warning-icon")).not.toBeNull();
+    expect(settings?.querySelector(".listed-pages__mark .warning-icon")).not.toBeNull();
     expect(settings?.textContent).toBe("Settings");
-    const system = menu.querySelector('.manage__list a[href="/system"]');
+    const system = menu.querySelector('.listed-pages__list a[href="/system"]');
     expect(system?.getAttribute("aria-label")).toBeNull();
     expect(system?.querySelector(".warning-icon")).toBeNull();
     mounted.unmount();

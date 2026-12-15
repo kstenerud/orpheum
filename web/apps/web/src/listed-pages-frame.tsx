@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import "./manage-frame.css";
+import "./listed-pages-frame.css";
 
 import type { JSX, ReactNode } from "react";
 
@@ -9,8 +9,8 @@ import { useRoute } from "./services.ts";
 import { UpToParent } from "./up-link.tsx";
 
 /** What the frame is drawn with. */
-interface ManageFrameTold {
-  /** The list's rows (manage-place.tsx), or what stands in their place. */
+interface ListedPagesFrameTold {
+  /** The list's rows (listed-page.tsx), or what stands in their place. */
   readonly places: readonly JSX.Element[];
   /** Whether the window is a phone's, upright or on its side, with no room for the list beside a page. */
   readonly isListAlone: boolean;
@@ -27,24 +27,24 @@ interface ManageFrameTold {
  * Admin's list alone at Admin's own address, and each page whole with "‹ Admin" above its heading
  * where the list names it; a page beneath one keeps its own trail, which leads up to that.
  */
-export function ManageFrame(props: ManageFrameTold): JSX.Element {
+export function ListedPagesFrame(props: ListedPagesFrameTold): JSX.Element {
   const route = useRoute();
   const { name } = props;
   if (!props.isListAlone) {
     return (
-      <div className="manage manage--beside">
-        <p className="manage__name">{name}</p>
-        <div className="manage__columns">
+      <div className="listed-pages listed-pages--beside">
+        <p className="listed-pages__name">{name}</p>
+        <div className="listed-pages__columns">
           <ManageList name={name} places={props.places} />
-          <div className="manage__page">{props.children}</div>
+          <div className="listed-pages__page">{props.children}</div>
         </div>
       </div>
     );
   }
   if (route.screen === "admin") {
     return (
-      <div className="manage manage--alone">
-        <h1 className="manage__name">{name}</h1>
+      <div className="listed-pages listed-pages--alone">
+        <h1 className="listed-pages__name">{name}</h1>
         <ManageList name={name} places={props.places} />
       </div>
     );
@@ -71,8 +71,8 @@ function ManageList(props: {
   readonly places: readonly JSX.Element[];
 }): JSX.Element {
   return (
-    <nav className="manage__list" aria-label={props.name}>
-      <ul className="manage__rows">{props.places}</ul>
+    <nav className="listed-pages__list" aria-label={props.name}>
+      <ul className="listed-pages__rows">{props.places}</ul>
     </nav>
   );
 }

@@ -69,13 +69,13 @@ async function mountShell(updates: readonly Update[], heard: Heard[]): Promise<M
 
 /** Update's row in Manage's list beside the page: its text, the pill's word after its name. */
 function updateEntry(shown: Mounted): string | undefined {
-  return shown.container.querySelector('.manage__list a[href="/update"]')?.textContent;
+  return shown.container.querySelector('.listed-pages__list a[href="/update"]')?.textContent;
 }
 
 /** What a screen reader hears of Update's row, where it says more than the row's text. */
 function updateSaid(shown: Mounted): string | null | undefined {
   return shown.container
-    .querySelector('.manage__list a[href="/update"]')
+    .querySelector('.listed-pages__list a[href="/update"]')
     ?.getAttribute("aria-label");
 }
 
@@ -107,9 +107,9 @@ describe("Manage's Update", () => {
       await Promise.resolve();
     });
     await settleUntil(() => updateEntry(shown) === "UpdateUpdate");
-    expect(shown.container.querySelector('a[href="/update"] .manage__pill')?.textContent).toBe(
-      "Update",
-    );
+    expect(
+      shown.container.querySelector('a[href="/update"] .listed-pages__pill')?.textContent,
+    ).toBe("Update");
     expect(updateSaid(shown)).toBe("Update, an update is waiting");
     expect(updateReads(heard)).toBe(2);
   });

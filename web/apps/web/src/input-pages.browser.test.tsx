@@ -85,11 +85,13 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     expect(await pressUntil("{ArrowDown}", () => focusedName() === "Manage")).toBe(true);
     // A link to the person's own pages, which opens no menu over the page (D724 §4).
     await press("{Enter}");
-    await drawn(".manage__list");
+    await drawn(".listed-pages__list");
     expect(document.querySelector("dialog")).toBeNull();
     // Focus stays on the rail's item, as at any of the rail's places. Up first: an arrow keeps to
     // its line, and no row of the list is level with the rail's foot.
-    expect(await pressUntil("{ArrowUp}{ArrowRight}", () => isFocusIn(".manage__list"))).toBe(true);
+    expect(await pressUntil("{ArrowUp}{ArrowRight}", () => isFocusIn(".listed-pages__list"))).toBe(
+      true,
+    );
     expect(
       await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/this-device") || !isFocusIn("main")),
     ).toBe(true);
