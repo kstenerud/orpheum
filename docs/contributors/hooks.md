@@ -50,7 +50,9 @@
   then at each doubling (300, 600, …), so a night's work is told a few times and not at every mark, and
   `on_stop_calls.py` tells the owner the count in one line at the end of a turn that passed 150. It says
   and never refuses: a refusal mid-work costs a call itself (the owner, 2026-12-15).
-  `scripts/token_usage.py` is the ledger, read at a batch's end.
+  `scripts/token_usage.py` is the ledger, read at a batch's end; while the owner has the audit made
+  daily, `on_session_start.py` says when the day's entry is not yet in
+  [`token-audit-log.md`](design/research/token-audit-log.md).
 - **One test run at a time** (the owner, 2026-11-04): `make check`, `make spot`, check-pr, revert-red,
   the background probe and a test command typed in a session (`go test`, `vitest`, `npm test`,
   `playwright`, …, which `pre_bash.py` runs through `scripts/gate_lock.py`, in its own shell, so a `cd`
