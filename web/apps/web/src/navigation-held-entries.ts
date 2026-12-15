@@ -18,6 +18,11 @@ export interface Place {
     go(delta: number): void;
     pushState(data: unknown, unused: string, url: string): void;
     replaceState(data: unknown, unused: string, url: string): void;
+    /**
+     * Whether the browser puts the window back where the current entry was left when a step
+     * reaches it: the entry's own, which one pushed over it starts with.
+     */
+    scrollRestoration: "auto" | "manual";
   };
   addEventListener(type: "popstate", listener: () => void): void;
 }
@@ -63,6 +68,12 @@ function heldDepthOf(state: unknown): number {
  * entry, still ahead in the history, and pushes none: Chromium has its Back button skip an entry
  * whose page pushed another with no press since a Back (idiosyncrasies.md, "Chromium's Back skips
  * an entry that pushed"), so a television's second Back would leave the app.
+ *
+ * While a held entry lies over the page's own, neither has the browser put the window back where it
+ * was as the entry was left (scrollRestoration): the page has been scrolled since, a television's
+ * top-level page holding one from its arrival, and a step among them would take the window back to
+ * where the hold was laid (the stick's Silk, 2026-12-15: Left from a library's sixth row opened the
+ * panel with the page at its top, the poster left out of sight).
  */
 export class HeldEntries {
   /** The place as the pages' navigation sees it: its popstate told after the held entries'. */
@@ -88,7 +99,7 @@ export class HeldEntries {
     this.#place = place;
     this.place = {
       location: place.location,
-      history: this.#pagesHistory(place.history),
+      history: this.#pagesHistory(),
       addEventListener: (_type, listener) => {
         this.#rereadRoute = listener;
       },
@@ -109,7 +120,8 @@ export class HeldEntries {
    * The history as the pages' navigation works it: the place's, but a move through it by go is the
    * pages' own step (Up's way back), never the person's.
    */
-  #pagesHistory(history: Place["history"]): Place["history"] {
+  #pagesHistory(): Place["history"] {
+    const { history } = this.#place;
     return {
       get state(): unknown {
         return history.state;
@@ -128,6 +140,12 @@ export class HeldEntries {
       },
       replaceState: (data, unused, url) => {
         history.replaceState(data, unused, url);
+      },
+      get scrollRestoration(): "auto" | "manual" {
+        return history.scrollRestoration;
+      },
+      set scrollRestoration(to: "auto" | "manual") {
+        history.scrollRestoration = to;
       },
     };
   }
@@ -153,6 +171,7 @@ export class HeldEntries {
   whenNoneLaid(action: () => void): void {
     this.#holds.length = 0;
     if (!this.#isStepping && this.#laid() === 0) {
+      this.#restoreWhereNothingIsHeld();
       action();
       return;
     }
@@ -185,6 +204,20 @@ export class HeldEntries {
     this.#place.history.go(-steps);
   }
 
+  /**
+   * Has the browser put the window back where the entry the history stands on was left only where
+   * nothing is held over it: the page's own entry under a hold, and each held entry, which starts
+   * as the one it is pushed over, are left where they are. The page's own is given back to the
+   * browser before the app moves on from it, for the Back that returns to it from another page.
+   */
+  #restoreWhereNothingIsHeld(): void {
+    const { history } = this.#place;
+    const restoring = this.#holds.length > 0 || this.#laid() > 0 ? "manual" : "auto";
+    if (history.scrollRestoration !== restoring) {
+      history.scrollRestoration = restoring;
+    }
+  }
+
   /** Lays as many held entries as there are holds, or, while a step is under way, nothing until it ends. */
   #keepLaid(): void {
     if (this.#isStepping) {
@@ -195,6 +228,7 @@ export class HeldEntries {
       return;
     }
     const { history, location } = this.#place;
+    this.#restoreWhereNothingIsHeld();
     for (let height = this.#laid() + 1; height <= this.#holds.length; height += 1) {
       const state: unknown = history.state;
       const page = typeof state === "object" && state !== null ? state : {};
@@ -259,6 +293,7 @@ export class HeldEntries {
     if (isPersons) {
       tellEach(this.#personsStepListeners);
     }
+    this.#restoreWhereNothingIsHeld();
     tellEach(this.#waiting.splice(0));
     this.#keepLaid();
   }

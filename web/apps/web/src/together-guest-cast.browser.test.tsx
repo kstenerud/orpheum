@@ -69,6 +69,12 @@ function servicesTellingSteps(): ReturnType<typeof testServices> {
       replaceState: (data: unknown, unused: string, to: string): void => {
         history.replaceState(data, unused, to);
       },
+      get scrollRestoration(): "auto" | "manual" {
+        return history.scrollRestoration;
+      },
+      set scrollRestoration(to: "auto" | "manual") {
+        history.scrollRestoration = to;
+      },
     },
   };
   return { ...testServices(), navigation: createNavigation(telling) };

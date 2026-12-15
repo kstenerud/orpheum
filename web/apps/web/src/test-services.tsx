@@ -20,6 +20,8 @@ export interface FakePlace extends Place {
   back(to: string): void;
   /** Each other site's page the app left for (Navigation's leave), oldest first. */
   readonly left: readonly string[];
+  /** Each entry's scrollRestoration, in the history's order. */
+  readonly restorations: readonly ("auto" | "manual")[];
 }
 
 /** A location at the test's origin, which keeps in left each other site's page it leaves for. */
@@ -39,50 +41,58 @@ function leavingLocation(left: string[]): FakePlace["location"] & {
   };
 }
 
+/** Shows to at location, an address read against where it stands; the address whole. */
+function showAt(location: Place["location"], to: string): string {
+  const next = new URL(to, testOrigin + location.pathname);
+  Object.assign(location, { pathname: next.pathname, search: next.search, hash: next.hash });
+  return next.pathname + next.search + next.hash;
+}
+
 /** A place at start, the first address in its history. */
 export function fakePlace(start: string): FakePlace {
   const left: string[] = [];
   const location = leavingLocation(left);
-  const addresses: string[] = [];
-  const states: unknown[] = [];
+  const addresses: string[] = [showAt(location, start)];
+  const states: unknown[] = [null];
+  const restorations: ("auto" | "manual")[] = ["auto"];
   // The entry shown, which moves back by the history's own back.
   let at = 0;
   let popstate = (): void => undefined;
-  const show = (to: string): string => {
-    const next = new URL(to, testOrigin + location.pathname);
-    location.pathname = next.pathname;
-    location.search = next.search;
-    location.hash = next.hash;
-    return next.pathname + next.search + next.hash;
+  const show = (to: string): string => showAt(location, to);
+  const step = (to: number): void => {
+    if (to !== at && to >= 0 && to < addresses.length) {
+      at = to;
+      show(addresses[at] ?? "/");
+      popstate();
+    }
   };
-  addresses.push(show(start));
-  states.push(null);
   return {
     location,
     addresses,
     left,
+    restorations,
     history: {
       get state() {
         return states[at] ?? null;
       },
+      get scrollRestoration() {
+        return restorations[at] ?? "auto";
+      },
+      set scrollRestoration(to) {
+        restorations[at] = to;
+      },
       back: () => {
-        if (at > 0) {
-          at -= 1;
-          show(addresses[at] ?? "/");
-          popstate();
-        }
+        step(at - 1);
       },
       go: (delta) => {
-        const to = at + delta;
-        if (delta !== 0 && to >= 0 && to < addresses.length) {
-          at = to;
-          show(addresses[at] ?? "/");
-          popstate();
-        }
+        step(at + delta);
       },
       pushState: (data, _unused, to) => {
         addresses.length = at + 1;
         states.length = at + 1;
+        restorations.length = at + 1;
+        // A pushed entry starts as the one it is pushed over, as a browser's does.
+        restorations.push(restorations[at] ?? "auto");
         addresses.push(show(to));
         states.push(data);
         at += 1;
@@ -111,12 +121,13 @@ export function steppingLater(place: FakePlace): {
   readonly settle: () => void;
 } {
   const queued: (() => void)[] = [];
+  const { history } = place;
   return {
     place: {
       location: place.location,
       history: {
         get state() {
-          return place.history.state;
+          return history.state;
         },
         back: () => {
           queued.push(() => {
@@ -133,6 +144,12 @@ export function steppingLater(place: FakePlace): {
         },
         replaceState: (data, unused, url) => {
           place.history.replaceState(data, unused, url);
+        },
+        get scrollRestoration() {
+          return history.scrollRestoration;
+        },
+        set scrollRestoration(to) {
+          history.scrollRestoration = to;
         },
       },
       addEventListener: (type, listener) => {

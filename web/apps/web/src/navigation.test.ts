@@ -397,6 +397,29 @@ describe("an entry held over the page while something is open over it", () => {
     expect(navigation.route()).toEqual({ screen: "home" });
   });
 
+  // The stick's Silk, 2026-12-15: Left from a library's sixth row opened the panel with the page at
+  // its top, the browser having put the window back where the page's entry was left as the hold
+  // was laid.
+  it("has the browser put the window back on neither it nor the page's own, and on the page's own again once the app moves on", () => {
+    const place = fakePlace("/");
+    const navigation = createNavigation(place, false);
+    navigation.go({ screen: "browse", library: 1 });
+    expect(place.restorations).toEqual(["auto", "auto"]);
+    navigation.holdBack(() => undefined);
+    expect(place.restorations).toEqual(["auto", "manual", "manual"]);
+    // The browser's Back closes the hold, and another is laid by a step forward: neither moves it.
+    place.history.back();
+    navigation.holdBack(() => undefined);
+    expect(place.restorations).toEqual(["auto", "manual", "manual"]);
+    navigation.go({ screen: "title", itemId: 7 });
+    expect(place.addresses).toEqual(["/", "/browse?library=1", "/titles/7"]);
+    expect(place.restorations).toEqual(["auto", "auto", "auto"]);
+    // A hold let go where the page stays is the browser's to put back again too.
+    const letGo = navigation.holdBack(() => undefined);
+    letGo();
+    expect(place.restorations.slice(0, 3)).toEqual(["auto", "auto", "auto"]);
+  });
+
   it("is stepped off when the page is opened again on it, as by a reload with a list open", () => {
     const place = fakePlace("/");
     createNavigation(place, false).go({ screen: "browse", library: 1 });

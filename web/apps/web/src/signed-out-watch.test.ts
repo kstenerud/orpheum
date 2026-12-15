@@ -155,6 +155,12 @@ describe("a sign-out with a question held over the page (the owner's Fire TV, 20
         replaceState: (data, unused, url) => {
           later.place.history.replaceState(data, unused, url);
         },
+        get scrollRestoration() {
+          return later.place.history.scrollRestoration;
+        },
+        set scrollRestoration(to) {
+          later.place.history.scrollRestoration = to;
+        },
       },
     };
     const navigation = createNavigation(counted, false);
