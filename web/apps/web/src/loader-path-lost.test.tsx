@@ -41,6 +41,7 @@ afterEach(() => {
 
 /** The path the manifest is asked at. */
 const manifestPath = "/api/v1/client-manifest";
+const startPath = "/api/v1/start";
 
 /** What rtc-request says of a channel closed before its answer ended. */
 function channelClosed(): Error {
@@ -137,7 +138,7 @@ describe("the loader's page while its path is lost (§28)", () => {
     const parts = loaderParts(async (core) => {
       const connection = askedOn.push([]);
       const carried = connection === 1 ? losingTheManifest(served.send) : served.send;
-      const run = await checkedClient({
+      const { run } = await checkedClient({
         send: (request) => {
           askedOn[connection - 1]?.push(new URL(request.url).pathname);
           return carried(request);
@@ -164,10 +165,10 @@ describe("the loader's page while its path is lost (§28)", () => {
     expect(mountedOn).toEqual([2]);
     // The manifest is asked for again, on the new connection.
     // The core is asked whether it works with this loader on each connection, alongside the
-    // manifest (D586 §6).
+    // manifest (D586 §6), once this core, too old for the one start, answers it 404 (D723 §4).
     expect(askedOn).toEqual([
-      [compatPath, manifestPath],
-      [compatPath, manifestPath, "/"],
+      [startPath, compatPath, manifestPath],
+      [startPath, compatPath, manifestPath, "/"],
     ]);
   });
 

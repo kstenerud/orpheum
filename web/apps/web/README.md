@@ -769,7 +769,12 @@ The web client: the browser and phone interface, served embedded by the core. MP
   for another once a link binds it anew (D603; `loader-one-origin.ts`; `loader-config.test.ts`,
   `loader-main-one-origin.test.tsx`), and the loader there goes nowhere it already is; the core's client runs only once its manifest holds under the key the link, the hand-off
   or this origin named, its version is not one the discovery refuses and its page is the one it
-  signed; and the loader clears every cookie it can see. A loader's page opened over plain http at
+  signed; and the loader clears every cookie it can see. The loader asks the core once to start
+  (D723 §1; `core-start.ts`), and checks that one answer's compatibility answer, manifest and page by
+  the same code as each asked apart, as it asks a core that answers no start (§4); it hands the
+  first read on as the core's text, unread (§2), and tells the start the page's address only for a
+  screen whose data a start carries, rebuilt from its route, so an invitation's secret in another
+  address's query never leaves in it (`loader-run-client.test.ts`). A loader's page opened over plain http at
   a host it is served at over https moves to that address before it starts anything, since a page
   on plain http has no service worker and no key store and showed nothing (`secure-address.ts`;
   `secure-address.test.ts`, `loader-main-plain-http.test.tsx`). A person signed out at a client origin

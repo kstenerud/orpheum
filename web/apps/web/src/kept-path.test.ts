@@ -301,8 +301,11 @@ describe("the kept path", () => {
         setNeededHidden: (isNeeded) => {
           neededHidden.push(isNeeded);
         },
+        firstRead: '{"the core\'s text": "unread"} ',
       },
     );
+    // The first read the core's start answered goes to the client as the core's text (D723 §2).
+    expect(loader.firstRead).toBe('{"the core\'s text": "unread"} ');
     // What the client's page needs while hidden reaches the loader's transport (D482).
     const isNeeded = (): boolean => true;
     loader.setNeededHidden?.(isNeeded);

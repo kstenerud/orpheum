@@ -19,7 +19,7 @@ import {
   type ClientPart,
   type RunParts,
 } from "./loader-run-client.ts";
-import { clientPage, coreServing } from "./test-signed-core.ts";
+import { clientPage, coreServing, coreStarting, startPath } from "./test-signed-core.ts";
 
 /** The parts of a run against core, the worker's word and the parts mounted heard. */
 function partsOf(
@@ -48,7 +48,7 @@ describe("the core's client, as the loader runs it (D308 §6)", () => {
   it("runs only its own styles and scripts, once its manifest holds under the held key", async () => {
     const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
     forgetSteps();
-    const run = await checkedClient(partsOf(await coreServing(clientPage), heard));
+    const { run } = await checkedClient(partsOf(await coreServing(clientPage), heard));
     // Told in what happened, should the page fail after.
     expect(stepsSoFar().map((step) => step.replace(/^\d+ ms /, ""))).toEqual([
       "loading the core's client",
@@ -229,5 +229,152 @@ describe("the core's client, as the loader runs it (D308 §6)", () => {
       setTimeout(resolve, 0);
     });
     expect(failed).toEqual(["/assets/index-b.js?client"]);
+  });
+});
+
+/** The core's answer to the question, with verdict. */
+function compatAnswering(verdict: string): Record<string, unknown> {
+  return {
+    compat: 1,
+    role: "core",
+    release: "v9.9.9",
+    speaks: { loader: [2, 2] },
+    verdict,
+    words: `the core's words for ${verdict}`,
+    recover: "",
+  };
+}
+
+/** The paths of requests, in the order they were sent. */
+function pathsOf(asked: readonly Request[]): readonly string[] {
+  return asked.map((request) => new URL(request.url).pathname);
+}
+
+describe("the core's client, from the core's one start (D723)", () => {
+  it("asks the core once, with the session's token, and hands on its first read as the core's text, unread (§1, §2)", async () => {
+    const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
+    const served = await coreServing(clientPage);
+    const asked: Request[] = [];
+    // Not even JSON: the loader neither parses nor checks it; the client does (first-read.ts).
+    const firstRead = '{"me":  {"id": 1},  "unread": true  ';
+    const send = coreStarting(served, { compat: compatAnswering("ok"), firstRead, asked });
+    const checked = await checkedClient({
+      ...partsOf({ ...served, send }, heard),
+      token: () => "the-session's-token",
+      location: { pathname: "/titles/7", search: "" },
+    });
+    expect(pathsOf(asked)).toEqual([startPath]);
+    expect(asked[0]?.headers.get("Authorization")).toBe("Bearer the-session's-token");
+    const question = new URL(asked[0]?.url ?? "").searchParams;
+    expect([question.get("role"), question.get("name"), question.get("address")]).toEqual([
+      "loader",
+      "orpheum-loader",
+      "/titles/7",
+    ]);
+    expect(checked.firstRead).toBe(firstRead);
+    expect(heard.told.map((message) => message.files.map((file) => file.path))).toEqual([
+      ["index.html"],
+    ]);
+    checked.run(loader as unknown as OrpheumLoader);
+    expect(heard.mounted).toHaveLength(1);
+  });
+
+  it("sends no token where the origin holds none, and no address but the screen's, its season alone", async () => {
+    const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
+    const served = await coreServing(clientPage);
+    const sent: { readonly url: string; readonly authorization: string | null }[] = [];
+    for (const location of [
+      // An invitation's secret, on a screen whose data no start carries.
+      { pathname: "/together", search: "?invite=the-invitation-secret" },
+      { pathname: "/register", search: "?code=the-invitation-secret" },
+      { pathname: "/account", search: "?code=the-invitation-secret&key=the-key-secret" },
+      // A screen it carries, with parameters beside its own.
+      { pathname: "/series/3", search: "?season=2&code=the-invitation-secret" },
+      { pathname: "/titles/5", search: "?code=the-invitation-secret" },
+      { pathname: "/", search: "?code=the-invitation-secret" },
+    ]) {
+      const asked: Request[] = [];
+      const send = coreStarting(served, { compat: compatAnswering("ok"), asked });
+      await checkedClient({ ...partsOf({ ...served, send }, heard), location });
+      sent.push({
+        url: asked[0]?.url ?? "",
+        authorization: asked[0]?.headers.get("Authorization") ?? null,
+      });
+    }
+    expect(sent.map((request) => request.url).filter((url) => url.includes("secret"))).toEqual([]);
+    expect(sent.map((request) => new URL(request.url).searchParams.get("address"))).toEqual([
+      null,
+      null,
+      null,
+      "/series/3?season=2",
+      "/titles/5",
+      "/",
+    ]);
+    expect(sent.map((request) => request.authorization)).toEqual(Array(6).fill(null));
+  });
+
+  it("asks each part apart, with no first read, where the core answers no start of its shape (§4)", async () => {
+    const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
+    const served = await coreServing(clientPage);
+    const answers: readonly (readonly [string, FetchRequest])[] = [
+      ["a core before the start", served.send],
+      ["a failed request", () => Promise.reject(new TypeError("the channel closed"))],
+      ["an answer not a start's", () => Promise.resolve(Response.json({ compat: "ok" }))],
+    ];
+    const outcomes: Record<string, unknown> = {};
+    for (const [core, answer] of answers) {
+      const asked: Request[] = [];
+      const send: FetchRequest = async (request) => {
+        asked.push(request);
+        return new URL(request.url).pathname === startPath
+          ? await answer(request)
+          : await served.send(request);
+      };
+      const checked = await checkedClient({
+        ...partsOf({ ...served, send }, heard),
+        token: () => "the-session's-token",
+      });
+      outcomes[core] = { asked: pathsOf(asked), firstRead: checked.firstRead };
+    }
+    const apart = {
+      asked: [startPath, compatPath, "/api/v1/client-manifest", "/"],
+      firstRead: undefined,
+    };
+    expect(outcomes).toEqual({
+      "a core before the start": apart,
+      "a failed request": apart,
+      "an answer not a start's": apart,
+    });
+  });
+
+  it("refuses from the start as asked apart: another key's manifest, a changed page, a version refused, a refusing answer, and asks nothing more", async () => {
+    const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
+    const served = await coreServing(clientPage);
+    const changed = await coreServing(clientPage.replace("index-b", "index-evil"));
+    const runs: {
+      readonly core: Awaited<ReturnType<typeof coreServing>>;
+      readonly verdict: string;
+      readonly fingerprint: string;
+      readonly refused: readonly string[];
+    }[] = [
+      { core: served, verdict: "ok", fingerprint: "another-core's-fingerprint", refused: [] },
+      { core: changed, verdict: "ok", fingerprint: changed.fingerprint, refused: [] },
+      { core: served, verdict: "ok", fingerprint: served.fingerprint, refused: ["v0.2.0-nas.9"] },
+      { core: served, verdict: "askerTooOld", fingerprint: served.fingerprint, refused: [] },
+    ];
+    const outcomes: string[] = [];
+    for (const run of runs) {
+      const asked: Request[] = [];
+      const send = coreStarting(run.core, { compat: compatAnswering(run.verdict), asked });
+      try {
+        await checkedClient(partsOf({ send, fingerprint: run.fingerprint }, heard, run.refused));
+        outcomes.push("ran");
+      } catch (problem: unknown) {
+        outcomes.push(problem instanceof ClientRefused ? problem.reason : String(problem));
+      }
+      expect(pathsOf(asked)).toEqual([startPath]);
+    }
+    expect(outcomes).toEqual(["unsigned", "pageChanged", "refusedVersion", "incompatible"]);
+    expect(heard.told).toEqual([]);
   });
 });

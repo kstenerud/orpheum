@@ -77,8 +77,11 @@ function verdictOf(text: unknown): CompatVerdict {
   return verdicts.find((verdict) => verdict === text) ?? "unknown";
 }
 
-/** The question as the answerer reads it from a GET's query. */
-function queryOf(question: CompatQuestion): string {
+/**
+ * The question as the answerer reads it from a GET's query: GET /compat's, and the core's start's
+ * beside its own keys (D723 §1).
+ */
+export function compatQueryOf(question: CompatQuestion): string {
   const speaks = Object.entries(question.speaks)
     .map(([name, [oldest, newest]]) => `${name}:${String(oldest)}-${String(newest)}`)
     .join(",");
@@ -102,7 +105,7 @@ export async function askCompat(
   asking: CompatAsking = {},
 ): Promise<CompatResult> {
   const send = asking.fetch ?? fetch;
-  const url = `${baseUrl.replace(/\/+$/u, "")}${compatPath}?${queryOf(question)}`;
+  const url = `${baseUrl.replace(/\/+$/u, "")}${compatPath}?${compatQueryOf(question)}`;
   try {
     const response = await send(url, { signal: asking.signal ?? null, cache: "no-store" });
     if (!response.ok) {

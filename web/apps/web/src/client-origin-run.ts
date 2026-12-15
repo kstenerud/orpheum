@@ -257,10 +257,13 @@ export function loaderOver(
     readonly reaching: Reaching;
     /** Takes the client's word on what its page needs while hidden (D482). */
     readonly setNeededHidden: (isNeeded: () => boolean) => void;
+    /** The first read the core's start answered, its text, handed on unread (D723 §2). */
+    readonly firstRead?: string | undefined;
   },
 ): OrpheumLoader {
-  const { core, session, kept, reaching, setNeededHidden } = reached;
+  const { core, session, kept, reaching, setNeededHidden, firstRead } = reached;
   return {
+    firstRead,
     major: loaderMajor,
     minor: loaderMinor,
     core,
@@ -439,10 +442,12 @@ async function runClient(
     keepCore(at.storage, core);
     await kept.carried;
     markControlled(tabStorage());
-    const run = await checkedClient({
+    const checked = await checkedClient({
       send: kept.fetch,
       fingerprint: core.fingerprint,
       follow: followingKept(at, core, kept.fetch),
+      token: session.token,
+      location: at.location,
       refusedVersions: () => refusedClientVersions({ clientApi: at.config.clientApi }),
       inertPage: document,
       mount: (loader, parts) => {
@@ -459,7 +464,16 @@ async function runClient(
     at.unmount();
     leaveWhenSignedOut(session, { core, at, go: goBy });
     ways.shows.whenPathRefused(kept, core);
-    run(loaderOver(at, { core, session, kept, reaching, setNeededHidden: ways.setNeededHidden }));
+    checked.run(
+      loaderOver(at, {
+        core,
+        session,
+        kept,
+        reaching,
+        setNeededHidden: ways.setNeededHidden,
+        firstRead: checked.firstRead,
+      }),
+    );
   } catch (cause: unknown) {
     await ways.shows.failed(cause, { at, kept, session });
   }

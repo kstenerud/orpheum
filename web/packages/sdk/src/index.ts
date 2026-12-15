@@ -76,7 +76,7 @@ export {
   type DirectEnding,
   type DirectOutcome,
 } from "./direct-path.ts";
-export { askCompat, compatAnswerOf, compatPath, compatVersion } from "./compat.ts";
+export { askCompat, compatAnswerOf, compatPath, compatQueryOf, compatVersion } from "./compat.ts";
 export { readFirstRead } from "./first-read.ts";
 export type { FirstRead, FirstReadOutcome, FirstScreen, PlaysElsewhere } from "./first-read.ts";
 export type {

@@ -23,6 +23,14 @@ export const clientPage: string =
 export async function coreServing(page: string): Promise<{
   readonly send: FetchRequest;
   readonly fingerprint: string;
+  /** The signed manifest, as GET /client-manifest answers it. */
+  readonly manifestBody: {
+    readonly manifest: string;
+    readonly signature: string;
+    readonly publicKey: string;
+  };
+  /** The page it serves at "/". */
+  readonly page: string;
 }> {
   const keys = await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"]);
   const publicKey = new Uint8Array(await crypto.subtle.exportKey("raw", keys.publicKey));
@@ -39,19 +47,48 @@ export async function coreServing(page: string): Promise<{
   const signature = new Uint8Array(
     await crypto.subtle.sign("Ed25519", keys.privateKey, clientManifestMessage(manifest)),
   );
+  const manifestBody = {
+    manifest: base64url(manifest),
+    signature: base64url(signature),
+    publicKey: base64url(publicKey),
+  };
   const send: FetchRequest = (request) => {
     const path = new URL(request.url).pathname;
     if (path === "/api/v1/client-manifest") {
-      return Promise.resolve(
-        Response.json({
-          manifest: base64url(manifest),
-          signature: base64url(signature),
-          publicKey: base64url(publicKey),
-        }),
-      );
+      return Promise.resolve(Response.json(manifestBody));
     }
     return Promise.resolve(path === "/" ? new Response(page) : new Response("", { status: 404 }));
   };
   const fingerprint = base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", publicKey)));
-  return { send, fingerprint };
+  return { send, fingerprint, manifestBody, page };
+}
+
+/** The path of the core's one start (D723 §1). */
+export const startPath = "/api/v1/start";
+
+/**
+ * A core of D723 that answers its start, as served answers each part, with the compatibility answer
+ * compat and the first read firstRead, else as served does; each request it is sent is kept in
+ * asked.
+ */
+export function coreStarting(
+  served: Awaited<ReturnType<typeof coreServing>>,
+  start: {
+    readonly compat: Record<string, unknown>;
+    readonly firstRead?: string;
+    readonly asked: Request[];
+  },
+): FetchRequest {
+  return async (request) => {
+    start.asked.push(request);
+    if (new URL(request.url).pathname !== startPath) {
+      return await served.send(request);
+    }
+    return Response.json({
+      compat: start.compat,
+      clientManifest: served.manifestBody,
+      clientPage: base64url(new TextEncoder().encode(served.page)),
+      ...(start.firstRead === undefined ? {} : { firstRead: start.firstRead }),
+    });
+  };
 }

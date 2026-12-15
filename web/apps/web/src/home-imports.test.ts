@@ -501,6 +501,11 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // handed out a part at a time to the reads that would have asked for it (first-read.ts here and in
 // the sdk, D723 §2). Meant: the start is in the entry by nature, and the read saves the requests the
 // shell and the first screen waited on.
+// And 2026-12-15 a fifteenth time, the page that plays 708 to 709 kB, the entry and the other pages
+// still within theirs: the loader's one start request at a client origin (core-start.ts and the
+// checks it shares with the requests asked apart, loader-run-client.ts; D723 §1, §4), some hundred
+// and fifty lines that took a page at its ceiling's edge over the next whole kB. Meant: the start
+// saves the separate requests for the compatibility answer, the manifest and the client's page.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
@@ -509,7 +514,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 374,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 708,
+  playing: 709,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

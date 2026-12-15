@@ -13,6 +13,7 @@ import {
   apiPrefix,
   askCompat,
   type CompatAnswered,
+  type CompatQuestion,
   type CompatResult,
   type CompatRole,
   type CompatSpeaks,
@@ -69,6 +70,26 @@ const pageTimers: CompatTimers = {
   },
 };
 
+/** Who asks, as askCoreCompat and the loader's start (core-start.ts) are told it. */
+export interface CompatAsker {
+  readonly role: CompatRole;
+  /** The asker's name (D675 §6): pageClientName, or loaderName for the loader, its own client. */
+  readonly name: string;
+  readonly speaks: CompatSpeaks;
+  /** The page whose build names the asker's release. */
+  readonly page: Document;
+}
+
+/** The question asker asks: its role, its name, the page's build as its release, what it speaks. */
+export function questionOf(asker: CompatAsker): CompatQuestion {
+  return {
+    role: asker.role,
+    name: asker.name,
+    release: buildOfPage(asker.page) ?? "unnamed",
+    speaks: asker.speaks,
+  };
+}
+
 /**
  * Asks the core over send, the loader's path, or, undefined, the page's own fetch, as role, the
  * name and the page's build as its release; gives up after compatWaitMs, which comes back as could not ask.
@@ -76,14 +97,7 @@ const pageTimers: CompatTimers = {
  */
 export async function askCoreCompat(
   send: FetchRequest | undefined,
-  asker: {
-    readonly role: CompatRole;
-    /** The asker's name (D675 §6): pageClientName, or loaderName for the loader, its own client. */
-    readonly name: string;
-    readonly speaks: CompatSpeaks;
-    /** The page whose build names the asker's release. */
-    readonly page: Document;
-  },
+  asker: CompatAsker,
   timers: CompatTimers = pageTimers,
 ): Promise<CompatResult> {
   const giveUp = new AbortController();
@@ -93,12 +107,7 @@ export async function askCoreCompat(
   try {
     return await askCompat(
       "",
-      {
-        role: asker.role,
-        name: asker.name,
-        release: buildOfPage(asker.page) ?? "unnamed",
-        speaks: asker.speaks,
-      },
+      questionOf(asker),
       send === undefined
         ? { signal: giveUp.signal }
         : {
