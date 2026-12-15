@@ -489,7 +489,7 @@ function castingScreen(route: Route): JSX.Element | undefined {
   return route.screen === "cast-ready" ? <CastReady /> : undefined;
 }
 
-/** The admin's screens, Manage's own first (D722 §9); the server refuses them to anyone else. */
+/** The admin's screens, Admin's own first (D722 §9); the server refuses them to anyone else. */
 function adminScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "identify") {
     return <Identify />;
@@ -509,7 +509,9 @@ function adminScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "needs-attention") {
     return <NeedsAttention />;
   }
-  return usersScreen(route) ?? workScreen(route) ?? librariesScreen(route) ?? manageScreen(route);
+  return (
+    usersScreen(route) ?? workScreen(route) ?? librariesScreen(route) ?? frameAddressScreen(route)
+  );
 }
 
 /** The admin's screens of the people: the list, and one person's page. */
@@ -523,15 +525,16 @@ function usersScreen(route: Route): JSX.Element | undefined {
 }
 
 /**
- * Manage's own address (D722 §9), which is the shell's to draw: its list on a phone, and in a window
- * with room its first page in the address's place (app-shell.tsx's ManageScreen). No page of its own.
+ * A frame's own address, which is the shell's to draw (app-shell.tsx's FramedScreen): Admin's, its
+ * list on a phone and in a window with room its first page in the address's place (D722 §9); and
+ * Manage's, its first page in the address's place in every form (D725 §1). No page of its own.
  */
-function manageScreen(route: Route): JSX.Element | undefined {
-  return route.screen === "manage" ? <ManageOwnAddress /> : undefined;
+function frameAddressScreen(route: Route): JSX.Element | undefined {
+  return route.screen === "admin" || route.screen === "manage" ? <FrameOwnAddress /> : undefined;
 }
 
-/** Nothing: what Manage's own address shows under the shell's frame. */
-function ManageOwnAddress(): null {
+/** Nothing: what a frame's own address shows under the shell's frame. */
+function FrameOwnAddress(): null {
   return null;
 }
 

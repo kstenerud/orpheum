@@ -24,10 +24,10 @@ import { CanStartTogetherContext } from "./together-can-start.ts";
 const ignore = (): void => undefined;
 
 /**
- * What a shell draws on one of Manage's pages, in a window with room: the whole page, Manage's list
+ * What a shell draws on one of Admin's pages, in a window with room: the whole page, Admin's list
  * beside the screen among it (manage-frame.tsx, D722 §9).
  */
-async function drawnOnManage(shell: JSX.Element): Promise<string> {
+async function drawnOnAdmin(shell: JSX.Element): Promise<string> {
   const mounted = await mount(withServices(shell));
   const markup = mounted.container.innerHTML;
   mounted.unmount();
@@ -59,13 +59,13 @@ describe("AppShell", () => {
     }
   });
 
-  it("tells an admin away from home where they administer, under Manage, in place of its places (D297 §6)", async () => {
+  it("tells an admin away from home where they administer, under Admin, in place of its places (D297 §6)", async () => {
     const shell = async (administersFromHomeAt: string | undefined): Promise<string> =>
-      await drawnOnManage(
+      await drawnOnAdmin(
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="manage"
+          currentScreen="admin"
           onSignOut={ignore}
           signedInAs={{ name: "karl", deviceName: undefined }}
           administersFromHomeAt={administersFromHomeAt}
@@ -74,7 +74,7 @@ describe("AppShell", () => {
         </AppShell>,
       );
     const away = await shell("https://192-168-1-250.k7xq2.orpheum-core.com:8443");
-    expect(away).toContain("Manage");
+    expect(away).toContain("Admin");
     expect(away).toContain(
       'You administer this server from home, at <a href="https://192-168-1-250.k7xq2.orpheum-core.com:8443">',
     );
@@ -107,10 +107,10 @@ describe("AppShell", () => {
 
   // An admin who connected the server to a discovery with accounts reaches theirs from the menu
   // (the owner, 2026-11-20).
-  it("links an admin to their account at the discovery, last under Manage, where the shell's read says one is", async () => {
+  it("links an admin to their account at the discovery, last under Admin, where the shell's read says one is", async () => {
     const drawn = async (isAdmin: boolean, adminAccountAt: string): Promise<Document> => {
       const shell = { adminAccountAt } as unknown as ShellBody;
-      const markup = await drawnOnManage(
+      const markup = await drawnOnAdmin(
         <ShellReadContext value={{ state: "read", shell }}>
           <AppShell
             isAdmin={isAdmin}
@@ -132,7 +132,7 @@ describe("AppShell", () => {
     expect(link?.getAttribute("href")).toBe("https://account.example");
     expect(link?.getAttribute("target")).toBe("_blank");
     expect(link?.getAttribute("rel")).toBe("noreferrer noopener");
-    // Last under Manage: the entry before it is Update, Manage's last place.
+    // Last under Admin: the entry before it is Update, Admin's last place.
     expect(
       link?.closest("li")?.previousElementSibling?.querySelector("a")?.getAttribute("href"),
     ).toBe("/update");
@@ -147,7 +147,7 @@ describe("AppShell", () => {
   });
 
   it("shows the admin's destinations to an admin", async () => {
-    const markup = await drawnOnManage(
+    const markup = await drawnOnAdmin(
       <AppShell
         isAdmin={true}
         canHostWatchTogether={true}
@@ -183,7 +183,7 @@ describe("AppShell", () => {
     expect(markup).toContain('href="/browse"');
   });
 
-  it("lists Network under Manage, after System and before Update (D528 §1, D538 §11)", async () => {
+  it("lists Network under Admin, after System and before Update (D528 §1, D538 §11)", async () => {
     const shell = (
       <AppShell
         isAdmin={true}
@@ -195,17 +195,17 @@ describe("AppShell", () => {
         <p>screen</p>
       </AppShell>
     );
-    const menu = await drawnOnManage(shell);
+    const menu = await drawnOnAdmin(shell);
     expect(menu).toMatch(
       /href="\/system"[^]*?href="\/network"[^>]*>[^]*?Network[^]*?href="\/update"/u,
     );
   });
 
-  it("marks Libraries under Manage on the screens beneath it: a library's own page, creating one, its files", async () => {
+  it("marks Libraries under Admin on the screens beneath it: a library's own page, creating one, its files", async () => {
     const drawnAt = (
       currentScreen: "library" | "new-library" | "files" | "users",
     ): Promise<string> =>
-      drawnOnManage(
+      drawnOnAdmin(
         <AppShell
           isAdmin={true}
           canHostWatchTogether={true}
@@ -227,9 +227,9 @@ describe("AppShell", () => {
     );
   });
 
-  it("offers an admin the pages for development at the foot of Manage only when asked to (the owner, 2026-10-17; D722 §9)", async () => {
+  it("offers an admin the pages for development at the foot of Admin only when asked to (the owner, 2026-10-17; D722 §9)", async () => {
     const markupWith = async (showsDeveloperPages: boolean): Promise<string> =>
-      await drawnOnManage(
+      await drawnOnAdmin(
         <AppShell
           isAdmin={true}
           canHostWatchTogether={false}

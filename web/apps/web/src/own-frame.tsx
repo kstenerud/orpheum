@@ -11,13 +11,14 @@ import { accountRows } from "./navigation-places.ts";
 import type { Route } from "./router.ts";
 
 /**
- * The person's own pages in the frame an admin's have (the owner, 2026-12-15: "the account thing
- * should open the same way as the manage thing"): the frame's name, then the list of the person's
- * own rows at the left, the pages first and what is no page after, with the page chosen beside it.
+ * The person's own pages, Manage (D724 §4, D725 §1), in the frame an admin's have (the owner,
+ * 2026-12-15: "the account thing should open the same way as the manage thing"): the frame's name,
+ * then the list of the person's own rows at the left, the pages first and what is no page after,
+ * with the page chosen beside it.
  */
 export function OwnFrame(props: {
   readonly navigation: NavigationProps;
-  readonly hasManage: boolean;
+  readonly hasAdmin: boolean;
   readonly currentScreen: Route["screen"];
   readonly children: ReactNode;
 }): JSX.Element {
@@ -25,7 +26,7 @@ export function OwnFrame(props: {
   const { navigation } = props;
   const rows = useAccountRowsDrawn(
     accountRows("rail", {
-      isAdmin: props.hasManage,
+      isAdmin: props.hasAdmin,
       showsDeveloperPages: navigation.showsDeveloperPages,
       canSwitchHousehold: navigation.onSwitchHousehold !== undefined,
       isSignedIn: navigation.signedInAs !== undefined,
@@ -34,7 +35,7 @@ export function OwnFrame(props: {
   );
   return (
     <ManageFrame
-      name={t("nav.ownPages")}
+      name={t("nav.manage")}
       places={rows.map((drawn) => (
         <OwnRow key={drawn.row} drawn={drawn} currentScreen={props.currentScreen} />
       ))}

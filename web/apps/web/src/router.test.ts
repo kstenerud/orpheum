@@ -49,6 +49,7 @@ describe("parseRoute and routeHref", () => {
       { screen: "browse", query: "glass runner & co" },
       { screen: "identify" },
       { screen: "network" },
+      { screen: "admin" },
       { screen: "manage" },
       { screen: "libraries" },
       { screen: "library", libraryId: 3 },
@@ -151,6 +152,13 @@ describe("parseRoute and routeHref", () => {
     expect(parseRoute("/lab", "")).toEqual({ screen: "not-found" });
     expect(parseRoute("/lab/sound", "")).toEqual({ screen: "not-found" });
     expect(parseRoute("/lab/extend/player", "")).toEqual({ screen: "not-found" });
+  });
+
+  it("gives the admin's pages /admin and the person's own /manage (D725 §1)", () => {
+    expect(parseRoute("/admin", "")).toEqual({ screen: "admin" });
+    expect(routeHref({ screen: "admin" })).toBe("/admin");
+    expect(parseRoute("/manage", "")).toEqual({ screen: "manage" });
+    expect(routeHref({ screen: "manage" })).toBe("/manage");
   });
 });
 

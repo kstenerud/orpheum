@@ -7,8 +7,8 @@ import {
   currentPlace,
   favoritesRoom,
   hasLibrariesPlace,
-  isListedByManage,
-  isManageScreen,
+  isListedByAdmin,
+  isAdminScreen,
   navigationForm,
   navigationPlaces,
   shownLibraryIds,
@@ -73,9 +73,9 @@ describe("the favorites a rail has room for", () => {
 });
 
 describe("the places of a rail", () => {
-  it("are Home, the favorites that fit, Libraries and Account for one who does not administer", () => {
+  it("are Home, the favorites that fit, Libraries and Manage for one who does not administer", () => {
     expect(words("rail", seven, viewer)).toBe(
-      "home, library 4, library 2, library 9, library 1, library 7, libraries, account",
+      "home, library 4, library 2, library 9, library 1, library 7, libraries, manage",
     );
   });
 
@@ -88,34 +88,34 @@ describe("the places of a rail", () => {
 
   it("show no library below the line, whatever the room", () => {
     expect(shownLibraryIds("rail", three, 5)).toEqual([4]);
-    expect(words("rail", three, viewer)).toBe("home, library 4, libraries, account");
+    expect(words("rail", three, viewer)).toBe("home, library 4, libraries, manage");
   });
 
-  it("have Manage for an admin, and Attention before it only while something needs it", () => {
-    expect(words("rail", three, admin)).toBe("home, library 4, libraries, manage, account");
+  it("have Admin for an admin, then Manage, and Attention before it only while something needs it", () => {
+    expect(words("rail", three, admin)).toBe("home, library 4, libraries, admin, manage");
     expect(words("rail", three, adminWarned)).toBe(
-      "home, library 4, libraries, attention, manage, account",
+      "home, library 4, libraries, attention, admin, manage",
     );
     expect(words("rail", three, { isAdmin: false, needsAttention: true })).toBe(
-      "home, library 4, libraries, account",
+      "home, library 4, libraries, manage",
     );
   });
 
-  it("are Home, Libraries and Account with no favorite and with no library", () => {
+  it("are Home, Libraries and Manage with no favorite and with no library", () => {
     expect(words("rail", { libraryIds: [4, 2], favoriteCount: 0 }, viewer)).toBe(
-      "home, libraries, account",
+      "home, libraries, manage",
     );
-    expect(words("rail", none, viewer)).toBe("home, libraries, account");
+    expect(words("rail", none, viewer)).toBe("home, libraries, manage");
   });
 });
 
 describe("the places of a television's rail", () => {
-  it("are Home, the favorites that fit, Libraries and Account, with no admin's place", () => {
+  it("are Home, the favorites that fit, Libraries and Manage, with no admin's place", () => {
     expect(words("television", seven, { ...adminWarned, roomForFavorites: 3 })).toBe(
-      "home, library 4, library 2, library 9, libraries, account",
+      "home, library 4, library 2, library 9, libraries, manage",
     );
     expect(words("television", seven, { ...viewer, roomForFavorites: 3 })).toBe(
-      "home, library 4, library 2, library 9, libraries, account",
+      "home, library 4, library 2, library 9, libraries, manage",
     );
   });
 });
@@ -142,7 +142,7 @@ describe("a phone's tabs", () => {
     );
   });
 
-  it("take no count of a rail's room, and hold no admin's place nor Account: the drawer does", () => {
+  it("take no count of a rail's room, and hold no admin's place nor Manage: the drawer does", () => {
     expect(words("tabs", three, { ...adminWarned, roomForFavorites: 0 })).toBe(
       "home, library 4, library 2, library 9",
     );
@@ -229,7 +229,7 @@ describe("the place the person is at", () => {
     expect(word(currentPlace(tabsOfThree, { screen: "browse", library: 77 }))).toBe("none");
   });
 
-  it("is Manage at each of the admin's pages, and Attention at what needs attention", () => {
+  it("is Admin at each of the admin's pages, and Attention at what needs attention", () => {
     for (const route of [
       { screen: "identify" },
       { screen: "libraries" },
@@ -246,20 +246,21 @@ describe("the place the person is at", () => {
       { screen: "update" },
       { screen: "ui-gallery" },
     ] as const) {
-      expect(word(currentPlace(rail, route)), route.screen).toBe("manage");
+      expect(word(currentPlace(rail, route)), route.screen).toBe("admin");
     }
     expect(word(currentPlace(rail, { screen: "needs-attention" }))).toBe("attention");
   });
 
-  it("is Account at the person's own pages, and at the UI gallery for one without Manage", () => {
+  it("is Manage at the person's own pages, Manage's own address among them, and at the UI gallery for one without Admin", () => {
     for (const route of [
+      { screen: "manage" },
       { screen: "account" },
       { screen: "this-device" },
       { screen: "sound-timing" },
       { screen: "about" },
       { screen: "ui-gallery" },
     ] as const) {
-      expect(word(currentPlace(viewersRail, route)), route.screen).toBe("account");
+      expect(word(currentPlace(viewersRail, route)), route.screen).toBe("manage");
     }
   });
 
@@ -270,14 +271,15 @@ describe("the place the person is at", () => {
   });
 });
 
-describe("Manage's pages (D722 §9)", () => {
-  it("are an admin's, Manage's own address among them, and the UI gallery for whoever has Manage", () => {
-    for (const screen of ["manage", "identify", "library", "user", "settings", "update"] as const) {
-      expect(isManageScreen(screen, false), screen).toBe(true);
+describe("Admin's pages (D722 §9, D725 §1)", () => {
+  it("are an admin's, Admin's own address among them, and the UI gallery for whoever has Admin", () => {
+    for (const screen of ["admin", "identify", "library", "user", "settings", "update"] as const) {
+      expect(isAdminScreen(screen, false), screen).toBe(true);
     }
-    expect(isManageScreen("ui-gallery", true)).toBe(true);
-    expect(isManageScreen("ui-gallery", false)).toBe(false);
-    expect(isManageScreen("about", true)).toBe(false);
+    expect(isAdminScreen("ui-gallery", true)).toBe(true);
+    expect(isAdminScreen("ui-gallery", false)).toBe(false);
+    expect(isAdminScreen("about", true)).toBe(false);
+    expect(isAdminScreen("manage", true)).toBe(false);
     expect(
       word(
         currentPlace(
@@ -285,18 +287,18 @@ describe("Manage's pages (D722 §9)", () => {
             order: seven,
             roomForFavorites: 2,
           }),
-          { screen: "manage" },
+          { screen: "admin" },
         ),
       ),
-    ).toBe("manage");
+    ).toBe("admin");
   });
 
-  it("are named by its list where each is a page of its own, never a page beneath one or Manage itself", () => {
-    expect(isListedByManage({ screen: "system" })).toBe(true);
-    expect(isListedByManage({ screen: "ui-gallery" })).toBe(true);
-    expect(isListedByManage({ screen: "settings" })).toBe(true);
-    expect(isListedByManage({ screen: "settings", page: "keys" })).toBe(false);
-    expect(isListedByManage({ screen: "library", libraryId: 1 })).toBe(false);
-    expect(isListedByManage({ screen: "manage" })).toBe(false);
+  it("are named by its list where each is a page of its own, never a page beneath one or Admin itself", () => {
+    expect(isListedByAdmin({ screen: "system" })).toBe(true);
+    expect(isListedByAdmin({ screen: "ui-gallery" })).toBe(true);
+    expect(isListedByAdmin({ screen: "settings" })).toBe(true);
+    expect(isListedByAdmin({ screen: "settings", page: "keys" })).toBe(false);
+    expect(isListedByAdmin({ screen: "library", libraryId: 1 })).toBe(false);
+    expect(isListedByAdmin({ screen: "admin" })).toBe(false);
   });
 });

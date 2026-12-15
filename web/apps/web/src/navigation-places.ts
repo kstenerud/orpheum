@@ -103,10 +103,10 @@ export type NavigationPlace =
   | { readonly kind: "libraries" }
   /** What needs an admin's attention, there only while something does (D722 §8). */
   | { readonly kind: "attention" }
-  /** The admin's pages (D722 §9). */
-  | { readonly kind: "manage" }
-  /** The person's own pages, named Manage (D724 §4). */
-  | { readonly kind: "account" };
+  /** The admin's pages, named Admin (D722 §9, D724 §3, D725 §1). */
+  | { readonly kind: "admin" }
+  /** The person's own pages, named Manage (D724 §4, D725 §1). */
+  | { readonly kind: "manage" };
 
 /** Who the navigation is drawn for. */
 export interface NavigationAudience {
@@ -119,8 +119,9 @@ export interface NavigationAudience {
  * The places of a form's bar, in order (D722 §1, §8, §11): Home, the libraries shown
  * (shownLibraryIds, of libraries' order and the favorites there is room for), Libraries where the
  * form has it; then, on a rail, Attention for an admin while
- * something needs it, Manage for an admin and Account; on a television Account alone, no admin's
- * page being listed there. A phone's tabs end at the libraries: the rest is in its drawer.
+ * something needs it, Admin for an admin and Manage, the person's own; on a television Manage
+ * alone, no admin's page being listed there. A phone's tabs end at the libraries: the rest is in
+ * its drawer.
  */
 export function navigationPlaces(
   form: NavigationForm,
@@ -141,9 +142,9 @@ export function navigationPlaces(
     if (audience.needsAttention) {
       places.push({ kind: "attention" });
     }
-    places.push({ kind: "manage" });
+    places.push({ kind: "admin" });
   }
-  places.push({ kind: "account" });
+  places.push({ kind: "manage" });
   return places;
 }
 
@@ -196,11 +197,11 @@ export function accountRows(
 }
 
 /**
- * The admin's pages, Manage's own first, at any of which Manage is the place the person is at
- * (D722 §9).
+ * The admin's pages, Admin's own address first, at any of which Admin is the place the person is
+ * at (D722 §9).
  */
-const manageScreens: readonly Route["screen"][] = [
-  "manage",
+const adminScreens: readonly Route["screen"][] = [
+  "admin",
   "identify",
   "libraries",
   "library",
@@ -216,23 +217,29 @@ const manageScreens: readonly Route["screen"][] = [
   "update",
 ];
 
-/** The first page of Manage's list, which Manage's own address opens in a window with room. */
-export const firstManagePage: Route = { screen: "identify" };
+/** The first page of Admin's list, which Admin's own address opens in a window with room. */
+export const firstAdminPage: Route = { screen: "identify" };
+
+/**
+ * The first of the person's own pages, which Manage's own address opens in every form (D725 §1):
+ * its list never stands alone, and a phone's and a television's have no frame of their own pages.
+ */
+export const firstOwnPage: Route = { screen: "account" };
 
 /** Whether screen is one of the person's own pages, which their list stands beside (own-frame.tsx). */
-export function isOwnScreen(screen: Route["screen"], hasManage: boolean): boolean {
-  return accountScreens.includes(screen) || (!hasManage && screen === "ui-gallery");
+export function isOwnScreen(screen: Route["screen"], hasAdmin: boolean): boolean {
+  return ownScreens.includes(screen) || (!hasAdmin && screen === "ui-gallery");
 }
 
 /**
- * Whether screen is one of Manage's, which its list stands beside (manage-frame.tsx): an admin's
- * page, and the UI gallery for one who has Manage, who finds it at the list's end.
+ * Whether screen is one of Admin's, which its list stands beside (manage-frame.tsx): an admin's
+ * page, and the UI gallery for one who has Admin, who finds it at the list's end.
  */
-export function isManageScreen(screen: Route["screen"], hasManage: boolean): boolean {
-  return manageScreens.includes(screen) || (hasManage && screen === "ui-gallery");
+export function isAdminScreen(screen: Route["screen"], hasAdmin: boolean): boolean {
+  return adminScreens.includes(screen) || (hasAdmin && screen === "ui-gallery");
 }
 
-/** The screens Manage's list names, each a page of its own. */
+/** The screens Admin's list names, each a page of its own. */
 const listedScreens: readonly Route["screen"][] = [
   "identify",
   "libraries",
@@ -246,18 +253,22 @@ const listedScreens: readonly Route["screen"][] = [
 ];
 
 /**
- * Whether route is a page Manage's list names, whose way up is the list itself: not a page beneath
+ * Whether route is a page Admin's list names, whose way up is the list itself: not a page beneath
  * one, a library's or a setting's, which has a trail of its own up to the page the list names.
  */
-export function isListedByManage(route: Route): boolean {
+export function isListedByAdmin(route: Route): boolean {
   if (route.screen === "settings") {
     return route.page === undefined;
   }
   return listedScreens.includes(route.screen);
 }
 
-/** The person's own pages, at any of which Account is the place the person is at. */
-const accountScreens: readonly Route["screen"][] = [
+/**
+ * The person's own pages, Manage's own address first, at any of which Manage is the place the
+ * person is at.
+ */
+const ownScreens: readonly Route["screen"][] = [
+  "manage",
   "account",
   "this-device",
   "sound-timing",
@@ -266,8 +277,8 @@ const accountScreens: readonly Route["screen"][] = [
 
 /**
  * Which of places the person at route is at, if any: Home at Home; in a library, its own place
- * when it is shown, else Libraries, which leads to it; Attention at what needs attention; Manage at
- * an admin's page, and at the UI gallery for one who has Manage; Account at the person's own pages
+ * when it is shown, else Libraries, which leads to it; Attention at what needs attention; Admin at
+ * an admin's page, and at the UI gallery for one who has Admin; Manage at the person's own pages
  * and at the gallery otherwise. Any other page, a title's or a person's, is at none.
  */
 export function currentPlace(
@@ -286,13 +297,13 @@ export function currentPlace(
     return own ?? ofKind("libraries");
   }
   if (route.screen === "needs-attention") {
-    return ofKind("attention") ?? ofKind("manage");
+    return ofKind("attention") ?? ofKind("admin");
   }
   if (route.screen === "ui-gallery") {
-    return ofKind("manage") ?? ofKind("account");
+    return ofKind("admin") ?? ofKind("manage");
   }
-  if (manageScreens.includes(route.screen)) {
-    return ofKind("manage");
+  if (adminScreens.includes(route.screen)) {
+    return ofKind("admin");
   }
-  return accountScreens.includes(route.screen) ? ofKind("account") : undefined;
+  return ownScreens.includes(route.screen) ? ofKind("manage") : undefined;
 }

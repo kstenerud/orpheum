@@ -108,24 +108,28 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (D724 §5). The rail keeps its room, hidden and inert, until the shell's first read answers, and
   is not drawn on the Play page. `src/navigation-rail.test.tsx`,
   `src/navigation-rail.browser.test.tsx`.
-- **The person's own pages open in the frame an admin's have, on the rail** (D724 §4;
+- **The person's own pages open in the frame an admin's have, on the rail** (D724 §4, D725 §1;
   `src/own-frame.tsx`, drawn by `app-shell.tsx` around every screen `navigation-places.ts`'s
-  `isOwnScreen` names): the rail's Manage is a link to the Account page and opens no menu; the
-  frame is named Manage, and its list is the person's own rows (`accountRows`), the pages first,
-  the one shown `aria-current="page"`, then what is no page, Sign out last and asking first. A
-  phone's drawer lists the same rows at its foot, and a television's panel its own.
+  `isOwnScreen` names): the rail's and the panel's Manage are a link to `/manage` and open no
+  menu, marked on any of the person's own pages; `/manage` is replaced in the history by the first
+  of them, Account (`firstOwnPage`), in every form, a phone and a television having no frame of
+  the person's own. The frame is named Manage, and its list is the person's own rows
+  (`accountRows`), the pages first, the one shown `aria-current="page"`, then what is no page, Sign
+  out last and asking first. A phone's drawer lists the same rows at its foot, and a television's
+  panel its own.
   `src/navigation-rail.test.tsx`, `src/manage-frame.test.tsx`, `src/app-shell.test.tsx`,
   `src/input-pages.browser.test.tsx`.
-- **Admin is a page, its list beside the page chosen** (D722 §9, named Admin by D724 §3; `src/manage-frame.tsx`, drawn
-  by `app-shell.tsx` around every screen `navigation-places.ts`'s `isManageScreen` names). In a
+- **Admin is a page, its list beside the page chosen** (D722 §9, named Admin by D724 §3, at `/admin`
+  by D725 §1; `src/manage-frame.tsx`, drawn by `app-shell.tsx` around every screen
+  `navigation-places.ts`'s `isAdminScreen` names). In a
   window with room: Admin's name, no heading, since the page keeps its own; then the list of an
   admin's pages in order, the admin's account at the discovery and the developer audience's UI
   gallery at its end, the one shown `aria-current="page"`; and the page beside it, unchanged.
-  `/manage` there is replaced in the history by the list's first page (`src/manage-start.ts`), as
+  `/admin` there is replaced in the history by the list's first page (`src/manage-start.ts`), as
   it is on a television, which has no Admin, and for whoever has none. On a phone, upright or on
   its side (`phone-width.ts`'s `usePhoneWindow`: a phone's width, or a window under 500 px high),
-  `/manage` is the list alone under Admin as the heading, and a page the list names
-  (`isListedByManage`) stands whole under "‹ Admin"; a page beneath one keeps its own trail,
+  `/admin` is the list alone under Admin as the heading, and a page the list names
+  (`isListedByAdmin`) stands whole under "‹ Admin"; a page beneath one keeps its own trail,
   one way up. The rail, the panel and the drawer lead to it by one link, marked on any of its
   pages, and list none of them; no tab is marked there. Update's row carries the "Update" pill
   while an update waits, its name then saying so. An admin away from home is told where they
@@ -259,7 +263,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   section to a page in the menu's order, named as the menu names it, with the way to it, then one
   line to each item, a link to the exact place, a problem with the warning icon. A kind this app
   does not know is skipped; with nothing, it says "Nothing needs your attention." The navigation's
-  Attention counts from the pages where the server sends them, and each place in Manage's list is marked
+  Attention counts from the pages where the server sends them, and each place in Admin's list is marked
   while its page has anything, the icon at its end and ", needs attention" in its name, no number
   (`src/manage-place.tsx`). `src/cast-start-sign.test.tsx`, `src/manage-place.test.tsx`.
 - **Needs attention lists the failures of unknown cause in full** (D509 §4, D511 §6;

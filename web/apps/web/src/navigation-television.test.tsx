@@ -142,7 +142,7 @@ describe("a television's rail (D722 §11)", () => {
     ).toEqual(["Home", "Series", "Films", "Libraries", "Account"]);
     expect(Array.from(items, (item) => item.textContent)).toEqual(["", "", "", "", ""]);
     expect(buttonNamed(shown.container, "Open menu")).toBeUndefined();
-    expect(shown.container.querySelector('a[href="/manage"]')).toBeNull();
+    expect(shown.container.querySelector('a[href="/admin"]')).toBeNull();
   });
 });
 

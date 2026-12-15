@@ -277,7 +277,7 @@ describe("the rail's panel (D722 §1)", () => {
       "/browse?library=1",
       "/browse?library=3",
     ]);
-    expect(links.slice(4)).toEqual(["/manage", "/account"]);
+    expect(links.slice(4)).toEqual(["/admin", "/manage"]);
     expect(panel.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe(
       "/browse?library=1",
     );
@@ -352,10 +352,10 @@ describe("the person's own pages on the rail (D724 §4)", () => {
   it("are led to by the rail's Manage, a link and no menu, marked on any of them", async () => {
     const { tree, services } = shellAt("/browse?library=1");
     const mounted = await mount(tree);
-    const own = mounted.container.querySelector('.navigation__rail a[href="/account"]');
+    const own = mounted.container.querySelector('.navigation__rail a[href="/manage"]');
     expect([own?.textContent, own?.getAttribute("aria-haspopup")]).toEqual(["Manage", null]);
     await click(own);
-    expect(services.navigation.route()).toEqual({ screen: "account" });
+    expect(services.navigation.route()).toEqual({ screen: "manage" });
     mounted.unmount();
     const onDevice = await mount(shellAt("/this-device", { currentScreen: "this-device" }).tree);
     expect(railNames(onDevice)).toContain("Manage (here)");

@@ -2,19 +2,20 @@
 
 import { useEffect } from "react";
 
-import { firstManagePage } from "./navigation-places.ts";
+import type { Route } from "./router.ts";
 import { useServices } from "./services.ts";
 
 /**
- * Manage's own address in a window with room for its list beside a page (D722 §9): while isWanted,
- * the first page of the list takes the address's place in the history, never a new entry, so Back
- * does not return to an address that would only send the person on again.
+ * A frame's own address, Admin's in a window with room for its list beside a page (D722 §9) and
+ * Manage's in every form (D725 §1): while a first page is given, it takes the address's place in
+ * the history, never a new entry, so Back does not return to an address that would only send the
+ * person on again.
  */
-export function useOpensFirstManagePage(isWanted: boolean): void {
+export function useOpensFirstPage(first: Route | undefined): void {
   const { navigation } = useServices();
   useEffect(() => {
-    if (isWanted) {
-      navigation.replace(firstManagePage);
+    if (first !== undefined) {
+      navigation.replace(first);
     }
-  }, [isWanted, navigation]);
+  }, [first, navigation]);
 }

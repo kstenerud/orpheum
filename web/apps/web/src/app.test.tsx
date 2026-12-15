@@ -70,7 +70,7 @@ const backgroundAnswers: Answers = {
  * then the question's own Sign out.
  */
 async function signOutByMenu(container: HTMLElement): Promise<void> {
-  await click(container.querySelector('.navigation__rail a[href="/account"]'));
+  await click(container.querySelector('.navigation__rail a[href="/manage"]'));
   await click(ownRowNamed(container, "Sign out"));
   const asked = container.querySelector<HTMLElement>(
     'dialog[aria-label="Sign out of this device?"]',
@@ -381,7 +381,7 @@ describe("App", () => {
         "token",
       );
       const mounted = await mount(withServices(<App />, services));
-      await click(mounted.container.querySelector('.navigation__rail a[href="/account"]'));
+      await click(mounted.container.querySelector('.navigation__rail a[href="/manage"]'));
       expect(ownRowNamed(mounted.container, "About")).toBeDefined();
       const hasGallery = ownRowNamed(mounted.container, "UI gallery") !== undefined;
       mounted.unmount();

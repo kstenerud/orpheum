@@ -154,7 +154,7 @@ describe("the shell's one read (D476, principles §30)", () => {
       services.session.noteKnownAs("person", wasAdmin);
       const mounted = await mount(withServices(<App />, services));
       await settleUntil(() => heard.includes("GET /home"));
-      const isThere = mounted.container.querySelector('.navigation a[href="/manage"]') !== null;
+      const isThere = mounted.container.querySelector('.navigation a[href="/admin"]') !== null;
       mounted.unmount();
       return isThere;
     };
@@ -181,7 +181,7 @@ describe("the shell's one read (D476, principles §30)", () => {
     answerMe();
     await settleUntil(() => nav()?.hasAttribute("inert") === false);
     expect(mounted.container.querySelector('a[href="/needs-attention"]')).not.toBeNull();
-    expect(mounted.container.querySelector('.navigation a[href="/manage"]')).not.toBeNull();
+    expect(mounted.container.querySelector('.navigation a[href="/admin"]')).not.toBeNull();
     expect(heard.filter((each) => /^GET \/me(\?|$)/u.test(each))).toEqual(["GET /me?shell=true"]);
     expect(
       heard.filter((each) => carriedApart.some((path) => each.startsWith(`GET ${path}`))),

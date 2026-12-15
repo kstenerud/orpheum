@@ -80,7 +80,7 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
         realm={props.realm}
         who={{ name: props.signedInAs, realm: props.realm }}
         drawn={drawn}
-        hasManage={props.hasManage}
+        hasAdmin={props.hasAdmin}
       />
     </nav>
   );
@@ -120,13 +120,13 @@ function RailPlaces(props: {
       {has("attention") ? (
         <RailAttention count={drawn.attentionCount} isCurrent={isAt("attention")} />
       ) : null}
-      {has("manage") ? (
+      {has("admin") ? (
         <>
           <div className="navigation__divider" aria-hidden="true" />
-          <RailManage isCurrent={isAt("manage")} />
+          <RailAdmin isCurrent={isAt("admin")} />
         </>
       ) : null}
-      <RailOwn isCurrent={isAt("account")} />
+      <RailManage isCurrent={isAt("manage")} />
     </>
   );
 }
@@ -262,23 +262,26 @@ function RailAttention(props: {
 }
 
 /**
- * The rail's Manage, an admin's: a link to Manage's page, which lists its pages beside the one
- * chosen (D722 §9). Marked on any of them.
+ * The rail's Admin, an admin's: a link to Admin's address, which lists its pages beside the one
+ * chosen (D722 §9, D725 §1). Marked on any of them.
  */
-/** The person's own pages, which open in their frame at the first of them (own-frame.tsx). */
-function RailOwn(props: { readonly isCurrent: boolean }): JSX.Element {
+function RailAdmin(props: { readonly isCurrent: boolean }): JSX.Element {
   const { t } = useTranslation();
   return (
     <Link
-      to={{ screen: "account" }}
+      to={{ screen: "admin" }}
       className={itemClass(props.isCurrent)}
       isCurrent={props.isCurrent}
     >
-      <ItemContent icon={<AccountIcon />} name={t("nav.ownPages")} />
+      <ItemContent icon={<ManageIcon />} name={t("nav.admin")} />
     </Link>
   );
 }
 
+/**
+ * The rail's Manage, the person's own pages: a link to Manage's address, which opens in their
+ * frame at the first of them (own-frame.tsx, D725 §1). Marked on any of them.
+ */
 function RailManage(props: { readonly isCurrent: boolean }): JSX.Element {
   const { t } = useTranslation();
   return (
@@ -287,7 +290,7 @@ function RailManage(props: { readonly isCurrent: boolean }): JSX.Element {
       className={itemClass(props.isCurrent)}
       isCurrent={props.isCurrent}
     >
-      <ItemContent icon={<ManageIcon />} name={t("nav.manage")} />
+      <ItemContent icon={<AccountIcon />} name={t("nav.manage")} />
     </Link>
   );
 }

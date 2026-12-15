@@ -23,7 +23,7 @@ import {
   MenuButton,
   type NavigationDrawn,
 } from "./navigation-parts.tsx";
-import { isManageScreen } from "./navigation-places.ts";
+import { isAdminScreen } from "./navigation-places.ts";
 import { productName } from "./product-name.ts";
 import type { Route } from "./router.ts";
 import { useRoute } from "./services.ts";
@@ -42,9 +42,8 @@ interface NavigationPanelProps {
    */
   readonly who?: AccountMenuWho | undefined;
   readonly drawn: NavigationDrawn;
-  /** Manage's places as a list's entries; none for someone with no Manage. */
-  /** Whether the person has Manage, a row to its page (D722 §9). */
-  readonly hasManage: boolean;
+  /** Whether the person has Admin, a row to its page (D722 §9, D725 §1). */
+  readonly hasAdmin: boolean;
   /**
    * A phone's drawer alone (D722 §1, §5): opens the list of the person's libraries from its
    * Libraries row, which then stands in place of the heading over the libraries not shown.
@@ -93,11 +92,11 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
         {props.who === undefined ? (
           <PanelPlaces
             drawn={props.drawn}
-            hasManage={props.hasManage}
+            hasAdmin={props.hasAdmin}
             onLibrariesOpen={props.onLibrariesOpen}
           />
         ) : (
-          <RailPanelPlaces drawn={props.drawn} hasManage={props.hasManage} who={props.who} />
+          <RailPanelPlaces drawn={props.drawn} hasAdmin={props.hasAdmin} who={props.who} />
         )}
       </div>
     </>
@@ -116,13 +115,14 @@ export function PanelWordmark(props: { readonly realm: string | undefined }): JS
 
 /**
  * The panel's places, in the handoff's order: Home, the favorites the rail shows and Libraries;
- * Attention while anything needs an admin, and Manage for one; and the person's own at its foot. Manage is a row
- * to its page (D722 §9); Libraries is a heading over the libraries the rail does not show.
+ * Attention while anything needs an admin, and Admin for one; and the person's own at its foot.
+ * Admin is a row to its page (D722 §9); Libraries is a heading over the libraries the rail does not
+ * show.
  */
 function PanelPlaces(props: {
   readonly drawn: NavigationDrawn;
-  /** Whether the person has Manage, a row to its page (D722 §9). */
-  readonly hasManage: boolean;
+  /** Whether the person has Admin, a row to its page (D722 §9, D725 §1). */
+  readonly hasAdmin: boolean;
   readonly onLibrariesOpen: (() => void) | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -152,7 +152,7 @@ function PanelPlaces(props: {
         <PanelLibrariesRow drawn={drawn} onOpen={props.onLibrariesOpen} />
       )}
       <PanelAttention count={drawn.attentionCount} />
-      {props.hasManage ? <PanelManage /> : null}
+      {props.hasAdmin ? <PanelAdmin /> : null}
       <div className="navigation__gap" />
       <ul className="navigation__rows navigation__rows--own" aria-label={t("nav.own")}>
         {drawn.accountRows.map((row) => (
@@ -181,7 +181,7 @@ function PanelPlaces(props: {
  */
 function RailPanelPlaces(props: {
   readonly drawn: NavigationDrawn;
-  readonly hasManage: boolean;
+  readonly hasAdmin: boolean;
   readonly who: AccountMenuWho;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -209,18 +209,18 @@ function RailPanelPlaces(props: {
         <PanelLibraries drawn={drawn} />
       </div>
       <PanelAttention count={drawn.attentionCount} />
-      {props.hasManage ? (
+      {props.hasAdmin ? (
         <>
           <div className="navigation__divider" aria-hidden="true" />
-          <PanelManage />
+          <PanelAdmin />
         </>
       ) : null}
       <ul className="navigation__rows">
         <PanelRow
-          to={{ screen: "account" }}
+          to={{ screen: "manage" }}
           icon={<AccountIcon />}
-          name={t("nav.ownPages")}
-          isCurrent={drawn.current?.kind === "account"}
+          name={t("nav.manage")}
+          isCurrent={drawn.current?.kind === "manage"}
         />
       </ul>
       {props.who.name === undefined ? null : (
@@ -255,19 +255,19 @@ function PanelAttention(props: { readonly count: number }): JSX.Element | null {
 }
 
 /**
- * The panel's Manage, for whoever has it (D722 §9): one row to Manage's page, which lists its pages,
- * marked at any of them.
+ * The panel's Admin, for whoever has it (D722 §9, D725 §1): one row to Admin's page, which lists its
+ * pages, marked at any of them.
  */
-function PanelManage(): JSX.Element {
+function PanelAdmin(): JSX.Element {
   const { t } = useTranslation();
   const route = useRoute();
   return (
     <ul className="navigation__rows">
       <PanelRow
-        to={{ screen: "manage" }}
+        to={{ screen: "admin" }}
         icon={<ManageIcon />}
-        name={t("nav.manage")}
-        isCurrent={isManageScreen(route.screen, true)}
+        name={t("nav.admin")}
+        isCurrent={isAdminScreen(route.screen, true)}
       />
     </ul>
   );

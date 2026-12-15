@@ -2,7 +2,7 @@
 
 // @vitest-environment happy-dom
 /**
- * Manage as a page (manage-frame.tsx, D722 §9): the list of an admin's pages beside the one chosen
+ * Admin as a page (manage-frame.tsx, D722 §9): the list of an admin's pages beside the one chosen
  * in a window with room, the list alone and then the page on a phone, and none on a television.
  */
 import "./i18n.ts";
@@ -49,7 +49,7 @@ function shellAt(
   return { tree, services };
 }
 
-/** Where the rows of Manage's list lead, in the list's order. */
+/** Where the rows of Admin's list lead, in the list's order. */
 function listed(mounted: Mounted): (string | null)[] {
   const rows = mounted.container.querySelectorAll(".manage__list .manage__row");
   return Array.from(rows, (row) => row.getAttribute("href"));
@@ -67,12 +67,12 @@ const everyPage = [
   "/update",
 ];
 
-describe("Manage in a window with room (D722 §9)", () => {
+describe("Admin in a window with room (D722 §9)", () => {
   it("names itself over two columns: the list of its pages in order, the one shown marked, and that page beside it", async () => {
     const mounted = await mount(shellAt("/system", "system").tree);
     const frame = mounted.container.querySelector("main .manage--beside");
     expect(frame?.querySelector("p.manage__name")?.textContent).toBe("Admin");
-    // The page keeps its own heading: Manage's name is no second one.
+    // The page keeps its own heading: Admin's name is no second one.
     expect(frame?.querySelector("h1")).toBeNull();
     expect(frame?.querySelector("nav.manage__list")?.getAttribute("aria-label")).toBe("Admin");
     expect(listed(mounted)).toEqual([...everyPage, "https://account.example"]);
@@ -80,7 +80,7 @@ describe("Manage in a window with room (D722 §9)", () => {
     expect(Array.from(current, (row) => row.getAttribute("href"))).toEqual(["/system"]);
     expect(current[0]?.classList.contains("manage__row--current")).toBe(true);
     expect(frame?.querySelector(".manage__columns > .manage__page > .screen")).not.toBeNull();
-    // One way up: no "‹ Manage" where the list stands beside the page.
+    // One way up: no "‹ Admin" where the list stands beside the page.
     expect(mounted.container.querySelector(".up-trail")).toBeNull();
     mounted.unmount();
   });
@@ -94,7 +94,7 @@ describe("Manage in a window with room (D722 §9)", () => {
       "https://account.example",
       "/ui-gallery",
     ]);
-    // The gallery is one of Manage's pages for whoever has Manage: framed, and marked.
+    // The gallery is one of Admin's pages for whoever has Admin: framed, and marked.
     expect(
       mounted.container.querySelector('.manage__list [aria-current="page"]')?.getAttribute("href"),
     ).toBe("/ui-gallery");
@@ -102,16 +102,16 @@ describe("Manage in a window with room (D722 §9)", () => {
   });
 
   it("opens its first page at its own address, in that address's place in the history", async () => {
-    const { tree, services } = shellAt("/about", "manage");
-    services.navigation.go({ screen: "manage" });
+    const { tree, services } = shellAt("/about", "admin");
+    services.navigation.go({ screen: "admin" });
     const mounted = await mount(tree);
     expect(services.navigation.route()).toEqual({ screen: "identify" });
-    // Back leaves Manage: its own address is no step of its own to come back to.
+    // Back leaves Admin: its own address is no step of its own to come back to.
     expect(services.navigation.behind()).toEqual([{ screen: "about" }]);
     mounted.unmount();
   });
 
-  it("keeps a page that is none of Manage's out of its frame", async () => {
+  it("keeps a page that is none of Admin's out of its frame", async () => {
     const mounted = await mount(shellAt("/browse?library=1", "browse").tree);
     expect(mounted.container.querySelector(".manage")).toBeNull();
     expect(mounted.container.querySelector("main .screen")).not.toBeNull();
@@ -125,10 +125,10 @@ describe("Manage in a window with room (D722 §9)", () => {
 
   it("leads to itself from the rail and the panel by one link, marked on any of its pages, its pages listed in neither", async () => {
     const mounted = await mount(shellAt("/libraries/1", "library").tree);
-    const inRail = mounted.container.querySelector('.navigation__rail a[href="/manage"]');
+    const inRail = mounted.container.querySelector('.navigation__rail a[href="/admin"]');
     expect(inRail?.textContent).toBe("Admin");
     expect(inRail?.getAttribute("aria-current")).toBe("page");
-    const inPanel = mounted.container.querySelectorAll('.navigation__panel a[href="/manage"]');
+    const inPanel = mounted.container.querySelectorAll('.navigation__panel a[href="/admin"]');
     expect(inPanel).toHaveLength(1);
     expect(inPanel[0]?.getAttribute("aria-current")).toBe("page");
     expect(mounted.container.querySelector('.navigation a[href="/jobs"]')).toBeNull();
@@ -137,19 +137,19 @@ describe("Manage in a window with room (D722 §9)", () => {
     const away = await mount(shellAt("/about", "about").tree);
     expect(
       away.container
-        .querySelector('.navigation__rail a[href="/manage"]')
+        .querySelector('.navigation__rail a[href="/admin"]')
         ?.hasAttribute("aria-current"),
     ).toBe(false);
     away.unmount();
   });
 
-  it("tells an admin away from home where they administer in the list's place, at Manage's own address", async () => {
-    const { tree, services } = shellAt("/manage", "manage", {
+  it("tells an admin away from home where they administer in the list's place, at Admin's own address", async () => {
+    const { tree, services } = shellAt("/admin", "admin", {
       isAdmin: false,
       administersFromHomeAt: "",
     });
     const mounted = await mount(tree);
-    expect(services.navigation.route()).toEqual({ screen: "manage" });
+    expect(services.navigation.route()).toEqual({ screen: "admin" });
     expect(mounted.container.querySelector(".manage__list")?.textContent).toContain(
       "You administer this server from home",
     );
@@ -157,8 +157,8 @@ describe("Manage in a window with room (D722 §9)", () => {
     mounted.unmount();
   });
 
-  it("sends whoever has no Manage on from its address, to the page the server answers for", async () => {
-    const { tree, services } = shellAt("/manage", "manage", { isAdmin: false });
+  it("sends whoever has no Admin on from its address, to the page the server answers for", async () => {
+    const { tree, services } = shellAt("/admin", "admin", { isAdmin: false });
     const mounted = await mount(tree);
     expect(mounted.container.querySelector(".manage")).toBeNull();
     expect(services.navigation.route()).toEqual({ screen: "identify" });
@@ -166,13 +166,13 @@ describe("Manage in a window with room (D722 §9)", () => {
   });
 });
 
-describe("Manage on a phone (D722 §9)", () => {
+describe("Admin on a phone (D722 §9)", () => {
   atPhoneWidth({ vi, beforeEach, afterEach });
 
   it("is its list alone at its own address: its name the page's heading, each page a row with an arrow, and no tab marked", async () => {
-    const { tree, services } = shellAt("/manage", "manage");
+    const { tree, services } = shellAt("/admin", "admin");
     const mounted = await mount(tree);
-    expect(services.navigation.route()).toEqual({ screen: "manage" });
+    expect(services.navigation.route()).toEqual({ screen: "admin" });
     const frame = mounted.container.querySelector("main .manage--alone");
     expect(frame?.querySelector("h1.manage__name")?.textContent).toBe("Admin");
     expect(listed(mounted)).toEqual([...everyPage, "https://account.example"]);
@@ -187,12 +187,12 @@ describe("Manage on a phone (D722 §9)", () => {
     mounted.unmount();
   });
 
-  it("shows a page its list names whole, under a link up to Manage, and no list beside it", async () => {
+  it("shows a page its list names whole, under a link up to Admin, and no list beside it", async () => {
     const mounted = await mount(shellAt("/system", "system").tree);
     expect(mounted.container.querySelector(".manage__list")).toBeNull();
     const up = mounted.container.querySelector("main .up-trail a");
     expect(up?.textContent).toBe("‹ Admin");
-    expect(up?.getAttribute("href")).toBe("/manage");
+    expect(up?.getAttribute("href")).toBe("/admin");
     expect(
       up?.compareDocumentPosition(mounted.container.querySelector("main .screen") as Node),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -214,7 +214,7 @@ describe("Manage on a phone (D722 §9)", () => {
   });
 });
 
-describe("Manage on a phone on its side (D722 §9)", () => {
+describe("Admin on a phone on its side (D722 §9)", () => {
   beforeEach(() => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === "(max-height: 499px)",
@@ -228,27 +228,79 @@ describe("Manage on a phone on its side (D722 §9)", () => {
   });
 
   it("has the rail beside it and still its list alone, a short window having no room for both", async () => {
-    const { tree, services } = shellAt("/manage", "manage");
+    const { tree, services } = shellAt("/admin", "admin");
     const mounted = await mount(tree);
     expect(mounted.container.querySelector(".navigation__rail")).not.toBeNull();
     expect(mounted.container.querySelector("main .manage--alone")).not.toBeNull();
-    expect(services.navigation.route()).toEqual({ screen: "manage" });
+    expect(services.navigation.route()).toEqual({ screen: "admin" });
     mounted.unmount();
   });
 });
 
-describe("Manage on a television (D722 §9, §11)", () => {
+describe("Admin on a television (D722 §9, §11)", () => {
   onTelevision({ vi, beforeEach, afterEach });
 
-  it("is no page: an admin's page typed there opens as it is, and Manage's own address opens the first", async () => {
+  it("is no page: an admin's page typed there opens as it is, and Admin's own address opens the first", async () => {
     const typed = await mount(shellAt("/system", "system").tree);
     expect(typed.container.querySelector(".manage")).toBeNull();
     expect(typed.container.querySelector("main .screen")).not.toBeNull();
-    expect(typed.container.querySelector('a[href="/manage"]')).toBeNull();
+    expect(typed.container.querySelector('a[href="/admin"]')).toBeNull();
     typed.unmount();
-    const { tree, services } = shellAt("/manage", "manage");
+    const { tree, services } = shellAt("/admin", "admin");
     const mounted = await mount(tree);
     expect(services.navigation.route()).toEqual({ screen: "identify" });
+    mounted.unmount();
+  });
+});
+
+// D725 §1: Manage, the person's own pages, has /manage; it opens their first page in every form,
+// its list never standing alone, in the address's place in the history.
+describe("Manage's own address (D725 §1)", () => {
+  it("opens the person's first page in their frame on a rail, Back leaving it", async () => {
+    const { tree, services } = shellAt("/about", "manage", { isAdmin: false });
+    services.navigation.go({ screen: "manage" });
+    const mounted = await mount(tree);
+    expect(services.navigation.route()).toEqual({ screen: "account" });
+    expect(services.navigation.behind()).toEqual([{ screen: "about" }]);
+    expect(mounted.container.querySelector("main .manage__name")?.textContent).toBe("Manage");
+    mounted.unmount();
+  });
+
+  it("is marked on the rail and in the panel at any of the person's own pages, an admin's too", async () => {
+    const mounted = await mount(shellAt("/this-device", "this-device").tree);
+    const inRail = mounted.container.querySelector('.navigation__rail a[href="/manage"]');
+    expect([inRail?.textContent, inRail?.getAttribute("aria-current")]).toEqual(["Manage", "page"]);
+    const inPanel = mounted.container.querySelectorAll('.navigation__panel a[href="/manage"]');
+    expect(inPanel).toHaveLength(1);
+    expect(inPanel[0]?.getAttribute("aria-current")).toBe("page");
+    expect(
+      mounted.container
+        .querySelector('.navigation__rail a[href="/admin"]')
+        ?.hasAttribute("aria-current"),
+    ).toBe(false);
+    mounted.unmount();
+  });
+});
+
+describe("Manage's own address on a phone (D725 §1)", () => {
+  atPhoneWidth({ vi, beforeEach, afterEach });
+
+  it("opens the person's first page, there being no list of their own pages to stand alone", async () => {
+    const { tree, services } = shellAt("/manage", "manage");
+    const mounted = await mount(tree);
+    expect(services.navigation.route()).toEqual({ screen: "account" });
+    expect(mounted.container.querySelector("main .manage")).toBeNull();
+    mounted.unmount();
+  });
+});
+
+describe("Manage's own address on a television (D725 §1)", () => {
+  onTelevision({ vi, beforeEach, afterEach });
+
+  it("opens the person's first page", async () => {
+    const { tree, services } = shellAt("/manage", "manage");
+    const mounted = await mount(tree);
+    expect(services.navigation.route()).toEqual({ screen: "account" });
     mounted.unmount();
   });
 });

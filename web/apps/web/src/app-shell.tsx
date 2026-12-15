@@ -11,13 +11,14 @@ import { isOnTelevision } from "./input-mode.ts";
 import { ManageFrame } from "./manage-frame.tsx";
 import { ManagePlace, ManageRow } from "./manage-place.tsx";
 import { OwnFrame } from "./own-frame.tsx";
-import { useOpensFirstManagePage } from "./manage-start.ts";
+import { useOpensFirstPage } from "./manage-start.ts";
 import { LibrariesReachedContext, useLibrariesRead } from "./libraries-reached.ts";
 import type { NavigationPartOpen } from "./navigation-behaviour.ts";
 import type { NavigationProps } from "./navigation-parts.tsx";
 import {
-  firstManagePage,
-  isManageScreen,
+  firstAdminPage,
+  firstOwnPage,
+  isAdminScreen,
   isOwnScreen,
   navigationForm,
   shellClassOf,
@@ -38,7 +39,7 @@ import { useShellPart } from "./shell-read.ts";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { UpdateProvider } from "./update.tsx";
 
-/** A place Manage leads to, and whether this person may go there. */
+/** A place Admin leads to, and whether this person may go there. */
 interface Destination {
   readonly route: Route;
   /** The key of the destination's name in the catalogue, under nav. */
@@ -55,10 +56,10 @@ interface Destination {
     | "uiGallery";
   /** Who it shows to: an admin, or anyone while the admin has the pages for development turned on. */
   readonly audience: "admin" | "developer";
-  /** Which list it stands in: the admin's area under Manage, or the pages for development. */
-  readonly group: "manage" | "develop";
+  /** Which list it stands in: the admin's area under Admin, or the pages for development. */
+  readonly group: "admin" | "develop";
   /**
-   * The screens beneath it, at which it is marked as the page shown too: Libraries under Manage
+   * The screens beneath it, at which it is marked as the page shown too: Libraries under Admin
    * over a library's own page, the page creating one and a library's files.
    */
   readonly beneath?: readonly Route["screen"][];
@@ -70,32 +71,32 @@ function isAt(destination: Destination, screen: Route["screen"]): boolean {
 }
 
 const destinations: readonly Destination[] = [
-  { route: firstManagePage, labelKey: "identify", audience: "admin", group: "manage" },
+  { route: firstAdminPage, labelKey: "identify", audience: "admin", group: "admin" },
   {
     route: { screen: "libraries" },
     labelKey: "libraries",
     audience: "admin",
-    group: "manage",
+    group: "admin",
     beneath: ["library", "new-library", "files"],
   },
-  { route: { screen: "users" }, labelKey: "users", audience: "admin", group: "manage" },
-  { route: { screen: "settings" }, labelKey: "settings", audience: "admin", group: "manage" },
-  { route: { screen: "jobs" }, labelKey: "jobs", audience: "admin", group: "manage" },
+  { route: { screen: "users" }, labelKey: "users", audience: "admin", group: "admin" },
+  { route: { screen: "settings" }, labelKey: "settings", audience: "admin", group: "admin" },
+  { route: { screen: "jobs" }, labelKey: "jobs", audience: "admin", group: "admin" },
   {
     route: { screen: "failed-files" },
     labelKey: "failedFiles",
     audience: "admin",
-    group: "manage",
+    group: "admin",
   },
-  { route: { screen: "system" }, labelKey: "system", audience: "admin", group: "manage" },
+  { route: { screen: "system" }, labelKey: "system", audience: "admin", group: "admin" },
   {
     route: { screen: "network" },
     labelKey: "network",
     audience: "admin",
-    group: "manage",
+    group: "admin",
   },
   // Always there, with its pill while an update is known (D462 §8, D722 §9).
-  { route: { screen: "update" }, labelKey: "update", audience: "admin", group: "manage" },
+  { route: { screen: "update" }, labelKey: "update", audience: "admin", group: "admin" },
   {
     route: { screen: "ui-gallery" },
     labelKey: "uiGallery",
@@ -128,7 +129,7 @@ export interface AppShellProps {
   readonly onSwitchHousehold?: (() => void) | undefined;
   /**
    * For an admin who does not administer here, away from home (D297 §6): the server's home address,
-   * where they do, or "" when it has none ready; undefined for anyone else. Under Manage the menu
+   * where they do, or "" when it has none ready; undefined for anyone else. Under Admin the menu
    * then says so, in place of places it cannot offer.
    */
   readonly administersFromHomeAt?: string | undefined;
@@ -156,7 +157,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
   );
 }
 
-/** A group's places as they are drawn for the person, each a row of Manage's list. */
+/** A group's places as they are drawn for the person, each a row of Admin's list. */
 function placesOf(shell: AppShellProps): (group: Destination["group"]) => JSX.Element[] {
   return (group) =>
     destinations
@@ -187,22 +188,22 @@ function hasBarOfWhatPlays(screen: Route["screen"]): boolean {
  * phone's tabs (navigation-tabs.tsx) or a television's rail (navigation-television.tsx), the screen
  * beside or over it, no bar over it. While the panel or the list of libraries is open the screen is
  * inert under it, so a key and a press stay in what is open. No Play page has any. Whoever has
- * Manage, an admin or one away from home, has its frame around each of its pages (ManageScreen,
- * D722 §9); a television has no Manage, and says where an admin administers under its note of an
+ * Admin, an admin or one away from home, has its frame around each of its pages (FramedScreen,
+ * D722 §9); a television has no Admin, and says where an admin administers under its note of an
  * update (D722 §11).
  */
 function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm }): JSX.Element {
   const [partOpen, setPartOpen] = useState<NavigationPartOpen>(undefined);
   const own = useOwnDialogs(props.onSignOut);
   const hasNavigation = props.currentScreen !== "play";
-  const hasManage = props.isAdmin || props.administersFromHomeAt !== undefined;
+  const hasAdmin = props.isAdmin || props.administersFromHomeAt !== undefined;
   const navigation: NavigationProps = {
     isAdmin: props.isAdmin,
     libraryOrder: props.libraryOrder,
     signedInAs: props.signedInAs?.name,
     realm: props.realm,
     showsDeveloperPages: props.showsDeveloperPages === true,
-    hasManage: hasManage && props.form !== "television",
+    hasAdmin: hasAdmin && props.form !== "television",
     onLibraryOrderChange: props.onLibraryOrderChange,
     partOpen,
     onPartOpenChange: setPartOpen,
@@ -222,7 +223,7 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
       <ShellMain isAdmin={props.isAdmin} isInert={hasNavigation && partOpen !== undefined}>
         <CanStartTogetherContext value={props.canHostWatchTogether}>
           <PageHasTopBarContext value={false}>
-            <ManageScreen {...props} hasManage={hasManage} navigation={navigation} />
+            <FramedScreen {...props} hasAdmin={hasAdmin} navigation={navigation} />
           </PageHasTopBarContext>
         </CanStartTogetherContext>
       </ShellMain>
@@ -235,32 +236,34 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
 }
 
 /**
- * The screen, in Manage's frame where it is one of Manage's pages and the person has Manage (D722
- * §9): the list of its pages, the pages for development and the admin's account at the discovery at
- * its end, or for an admin away from home where they administer instead. A phone, upright or on its
- * side, has the list alone at Manage's own address; a window with room opens the first page there,
- * as does anyone the frame is not drawn for, a television or someone with no Manage, whom the
- * server answers.
+ * The screen in its frame: on a rail, the person's own pages in Manage's (own-frame.tsx, D724 §4);
+ * an admin's in Admin's where the person has Admin (D722 §9): the list of its pages, the pages for
+ * development and the admin's account at the discovery at its end, or for an admin away from home
+ * where they administer instead. A phone, upright or on its side, has Admin's list alone at
+ * Admin's own address; a window with room opens the first page there, as does anyone the frame is
+ * not drawn for, a television or someone with no Admin, whom the server answers. Manage's own
+ * address opens its first page in every form, whose list never stands alone (D725 §1).
  */
-function ManageScreen(
+function FramedScreen(
   props: AppShellProps & {
     readonly form: NavigationForm;
-    readonly hasManage: boolean;
+    readonly hasAdmin: boolean;
     readonly navigation: NavigationProps;
   },
 ): JSX.Element {
+  const { t } = useTranslation();
   const isListAlone = usePhoneWindow();
   const isFramed =
-    props.hasManage &&
+    props.hasAdmin &&
     props.form !== "television" &&
-    isManageScreen(props.currentScreen, props.hasManage);
+    isAdminScreen(props.currentScreen, props.hasAdmin);
   const hasListToShow = isFramed && (isListAlone || !props.isAdmin);
-  useOpensFirstManagePage(props.currentScreen === "manage" && !hasListToShow);
-  if (props.form === "rail" && isOwnScreen(props.currentScreen, props.hasManage)) {
+  useOpensFirstPage(firstPageOf(props.currentScreen, hasListToShow));
+  if (props.form === "rail" && isOwnScreen(props.currentScreen, props.hasAdmin)) {
     return (
       <OwnFrame
         navigation={props.navigation}
-        hasManage={props.hasManage}
+        hasAdmin={props.hasAdmin}
         currentScreen={props.currentScreen}
       >
         {props.children}
@@ -273,12 +276,24 @@ function ManageScreen(
   const links = placesOf(props);
   return (
     <ManageFrame
-      places={[...managePlaces(props, links("manage")), ...links("develop")]}
+      name={t("nav.admin")}
+      places={[...adminPlaces(props, links("admin")), ...links("develop")]}
       isListAlone={isListAlone}
     >
       {props.children}
     </ManageFrame>
   );
+}
+
+/**
+ * The page a frame's own address opens in its place, if it opens one: Admin's first where its list
+ * is not shown alone, Manage's first always (D725 §1).
+ */
+function firstPageOf(screen: Route["screen"], hasListToShow: boolean): Route | undefined {
+  if (screen === "admin") {
+    return hasListToShow ? undefined : firstAdminPage;
+  }
+  return screen === "manage" ? firstOwnPage : undefined;
 }
 
 /** The navigation in its form's shape; a television's with where an admin administers from. */
@@ -399,7 +414,7 @@ function ShellMain(props: {
 }
 
 /**
- * The admin's way to their account at the discovery, in Manage's list, opened in a tab of its own:
+ * The admin's way to their account at the discovery, in Admin's list, opened in a tab of its own:
  * where the server is connected to a discovery that keeps its households' admin accounts, and
  * nothing otherwise (the owner, 2026-11-20). Where it is comes in the shell's first read alone: a
  * read that carried none offers none, and the System page still links to Network.
@@ -415,10 +430,10 @@ function AdminAccountPlace(): JSX.Element | null {
 }
 
 /**
- * Manage's places: the admin's, their account at the discovery last, or for an admin away from home
+ * Admin's places: the admin's, their account at the discovery last, or for an admin away from home
  * where they administer instead.
  */
-function managePlaces(
+function adminPlaces(
   shell: Pick<AppShellProps, "isAdmin" | "administersFromHomeAt">,
   places: JSX.Element[],
 ): JSX.Element[] {
@@ -447,7 +462,7 @@ function AdministerFromHome(props: { readonly address: string }): JSX.Element {
   );
 }
 
-/** One of Manage's places, a row of its list, by its name (manage-place.tsx). */
+/** One of Admin's places, a row of its list, by its name (manage-place.tsx). */
 function MenuPlace(props: {
   readonly destination: Destination;
   readonly isCurrent: boolean;

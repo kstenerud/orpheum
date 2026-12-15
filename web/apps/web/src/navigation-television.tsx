@@ -218,7 +218,7 @@ function TelevisionRail({
   readonly onLibrariesOpen: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const isAt = (kind: "home" | "libraries" | "account"): boolean => drawn.current?.kind === kind;
+  const isAt = (kind: "home" | "libraries" | "manage"): boolean => drawn.current?.kind === kind;
   return (
     <div
       ref={ref}
@@ -254,8 +254,8 @@ function TelevisionRail({
       </div>
       <Link
         to={{ screen: "account" }}
-        className={itemClass(isAt("account"))}
-        isCurrent={isAt("account")}
+        className={itemClass(isAt("manage"))}
+        isCurrent={isAt("manage")}
         label={t("nav.accountMenu")}
       >
         <AccountIcon />
@@ -369,7 +369,7 @@ function OwnRows(props: { readonly drawn: NavigationDrawn }): JSX.Element {
           <li key={row.row}>
             <Link
               to={row.does.to}
-              className={ownRowClass(row.row === "account" && drawn.current?.kind === "account")}
+              className={ownRowClass(row.row === "account" && drawn.current?.kind === "manage")}
             >
               <AccountRowContent drawn={row} />
             </Link>

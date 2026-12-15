@@ -113,8 +113,8 @@ export interface NavigationProps extends AccountActions {
   /** The household signed in to, which is the realm (D722 §10). */
   readonly realm: string | undefined;
   readonly showsDeveloperPages: boolean;
-  /** Whether the person has Manage, the page of an admin's pages (D722 §9). */
-  readonly hasManage: boolean;
+  /** Whether the person has Admin, the page of an admin's pages (D722 §9, D725 §1). */
+  readonly hasAdmin: boolean;
   /** Writes the person's order as they changed it; a navigation given none keeps no change. */
   readonly onLibraryOrderChange: ((order: LibraryOrder) => Promise<void>) | undefined;
   readonly partOpen: NavigationPartOpen;
@@ -146,20 +146,20 @@ export function useNavigationDrawn(
 ): { readonly drawn: NavigationDrawn; readonly moving: LibraryOrderMoving } {
   const route = useRoute();
   const libraries = useLibraries();
-  const { hasManage } = props;
+  const { hasAdmin } = props;
   const moving = useLibraryOrderMoving(
     props.libraryOrder,
     libraries.map((library) => library.id),
     props.onLibraryOrderChange ?? keepNoChange,
   );
-  const attentionCount = useAttentionCount(props.isAdmin && hasManage);
+  const attentionCount = useAttentionCount(props.isAdmin && hasAdmin);
   const places = navigationPlaces(
     form,
-    { isAdmin: hasManage, needsAttention: attentionCount > 0 },
+    { isAdmin: hasAdmin, needsAttention: attentionCount > 0 },
     { order: moving.order, roomForFavorites },
   );
   const rows = accountRows(form, {
-    isAdmin: hasManage,
+    isAdmin: hasAdmin,
     showsDeveloperPages: props.showsDeveloperPages,
     canSwitchHousehold: props.onSwitchHousehold !== undefined,
     isSignedIn: props.signedInAs !== undefined,
