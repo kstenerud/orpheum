@@ -6173,6 +6173,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
      finger. Report whether the rail or the tabs change at once.
   3. Press a row's "…", choose Move, press Down twice and Enter; then again and Escape. Report
      whether the row lands, and at Escape goes back.
-  4. Turn a row's Show on Home off, open Home, and report whether the library's shelf is gone;
+  4. Turn a row's Show on Home off, open Home, and report whether the library's titles have left
+     Home's rows (Home has no shelf a library; a library with nothing on Home shows no change);
      turn it on again.
+  Walked on the Pixel 3a on staging (2026-12-15, the lead, the touches and keys sent through the
+  browser's own input): 1 yes, the list closes; 2 a row held and carried lands under the line, and
+  two favorites exchanged change the tabs at once; 3 the row lands two down at Enter and is back
+  where it was at Escape; 4 two libraries of three tried took their titles off Home's rows and
+  gave them back, the third had none there. The walk found a long name folded to three lines
+  beside Show on Home at a phone's width: since then the name has its own line there
+  (`your-libraries.browser.test.tsx`). Open: the iPhone, and a desk's mouse.
   (`web/apps/web/src/your-libraries.tsx`, `web/apps/web/src/library-order-input.ts`)
