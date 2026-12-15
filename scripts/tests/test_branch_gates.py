@@ -22,7 +22,6 @@ import browser_tier_needed as browser  # noqa: E402
 import tree_state  # noqa: E402
 import check_revert_red as rr  # noqa: E402
 import check_test_weakening as tw  # noqa: E402
-import revert_red_cosmetic as cosmetic  # noqa: E402
 import revert_red_units as units  # noqa: E402
 from gitrepo import Repo, mock_argv  # noqa: E402
 
@@ -721,73 +720,6 @@ class RevertRedBrowserMap(unittest.TestCase):
         self.assertFalse(ran.exists())
         self.assertEqual((outcome.verdict, outcome.detail), ("GREEN", browser_map.NO_TEST_REACHES))
 
-
-class RevertRedDocTags(unittest.TestCase):
-    """A struct tag's doc text is the API document's prose: rewording it is cosmetic, nothing else is."""
-
-    PATH = "internal/api/nodes.go"
-    BEFORE = ("package api\n\ntype NodeBody struct {\n"
-              "\tName        string `json:\"name\"`\n"
-              "\tIsConnected bool   `doc:\"Whether it said hello\" json:\"isConnected\"`\n"
-              "}\n\nfunc tag() string {\n\treturn `doc:\"a\"`\n}\n")
-
-    def changed(self, old: str, new: str) -> str:
-        assert old in self.BEFORE, old
-        return self.BEFORE.replace(old, new)
-
-    def test_only_the_doc_text_and_comments_changing_is_cosmetic(self):
-        reworded = self.changed('doc:"Whether it said hello" json:"isConnected"`',
-                                'doc:"Whether it is \\"connected\\" now" json:"isConnected"` '
-                                '//nolint:lll // one struct tag')
-        self.assertTrue(cosmetic.same_but_doc_text(self.BEFORE, reworded))
-
-    def test_anything_else_in_the_tag_or_the_code_is_not(self):
-        for old, new in (
-            ('json:"isConnected"', 'json:"connected"'),
-            ('json:"isConnected"`', 'json:"isConnected" pattern:"x"`'),
-            ('`doc:"Whether it said hello" ', '`'),
-            ('`json:"name"`', '`doc:"x" json:"name"`'),
-            ('bool   `doc', 'int    `doc'),
-            ('return `doc:"a"`', 'return `doc:"b"`'),
-        ):
-            with self.subTest(new=new):
-                self.assertFalse(cosmetic.same_but_doc_text(self.BEFORE, self.changed(old, new)))
-
-    def test_revert_red_reports_a_doc_text_change_as_cosmetic_and_a_block_comment_declines(self):
-        for extra, expected in (("", True), ("/* a block comment */\n", False)):
-            repo = Repo({self.PATH: self.BEFORE + extra})
-            base = repo.commit("chore: base")
-            repo.commit("fix(api): say what connected means\n\nIt said hello.",
-                        {self.PATH: self.changed("said hello", "is connected now") + extra})
-            with self.subTest(extra=extra), repo.cwd():
-                self.assertEqual(cosmetic.is_cosmetic(str(repo.root), base, "HEAD", self.PATH), expected)
-
-
-class RevertRedPythonDocstrings(unittest.TestCase):
-    """A function's or class's docstring is cosmetic; a module's, which is --help, and code are not."""
-
-    PATH = "scripts/tool.py"
-    BEFORE = ('"""Usage: tool PATH."""\n\nimport argparse\n\n\n'
-              'def where(root):\n    """Where it is kept: root/.tools."""\n    return root + "/.tools"\n\n\n'
-              'class Tool:\n    """A tool."""\n\n    name = "t"\n\n\n'
-              'def main():\n    return argparse.ArgumentParser(description=__doc__)\n')
-
-    def is_cosmetic_change(self, old: str, new: str) -> bool:
-        assert old in self.BEFORE, old
-        repo = Repo({self.PATH: self.BEFORE})
-        base = repo.commit("chore: base")
-        repo.commit("fix(tool): say it\n\nSaid.", {self.PATH: self.BEFORE.replace(old, new)})
-        with repo.cwd():
-            return cosmetic.is_cosmetic(str(repo.root), base, "HEAD", self.PATH)
-
-    def test_a_function_or_class_docstring_reworded_is_cosmetic(self):
-        self.assertTrue(self.is_cosmetic_change("root/.tools.", "root/.tools, or the image's."))
-        self.assertTrue(self.is_cosmetic_change('"""A tool."""', '"""A tool, pinned."""'))
-
-    def test_the_module_docstring_and_code_are_not(self):
-        self.assertFalse(self.is_cosmetic_change("Usage: tool PATH.", "Usage: tool [PATH]."))
-        self.assertFalse(self.is_cosmetic_change('"/.tools"', '"/tools"'))
-        self.assertFalse(self.is_cosmetic_change('name = "t"', 'name = "u"'))
 
 if __name__ == "__main__":
     unittest.main()

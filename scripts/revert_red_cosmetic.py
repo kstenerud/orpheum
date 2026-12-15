@@ -1,17 +1,55 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: Whether a file's change cannot affect behaviour (comments, formatting, a struct tag's
-# ABOUTME: doc text), so revert-red reports it COSMETIC rather than probing it (check_revert_red.py).
+# ABOUTME: doc text), in Go, Python, TypeScript and CSS, so revert-red reports it COSMETIC rather than
+# ABOUTME: probing it (check_revert_red.py).
 """Changes no test could notice, which revert-red reports rather than probes."""
 
 from __future__ import annotations
 
 import ast
+import json
 import re
 import subprocess
 from pathlib import Path
 
+from emitted_js import WEB
+
 GO_SOURCE = re.compile(r"\.go$")
 PY_SOURCE = re.compile(r"\.py$")
+TS_SOURCE = re.compile(r"\.tsx?$")
+CSS_SOURCE = re.compile(r"\.css$")
+
+# A comment a tool reads: a changed line holding one is never cosmetic, whatever the tokens say.
+DIRECTIVE = re.compile(r"@ts-|@vitest-|@jest-|eslint-|prettier-ignore|stylelint-|@__|v8 ignore|istanbul ignore|"
+                       r"@vite-ignore|webpack[A-Z]|@jsx|///\s*<|@license|@preserve|SPDX-")
+
+# Reads {"fileName", "before", "after"} from stdin; prints "same" when both versions parse and hold the
+# same tokens, comments being none of a token: types, strings and JSX text are all compared.
+_SAME_TOKENS = r"""
+const ts = require("typescript");
+const input = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+const kind = input.fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+const tokens = (text) => {
+  const file = ts.createSourceFile(input.fileName, text, ts.ScriptTarget.Latest, true, kind);
+  if (file.parseDiagnostics.length > 0) return null;
+  const out = [];
+  const walk = (node) => {
+    if (node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode) return;
+    const children = node.getChildren(file);
+    if (children.length === 0) out.push(node.kind + ":" + node.getText(file));
+    else children.forEach(walk);
+  };
+  walk(file);
+  return out.join("\u0000");
+};
+const before = tokens(input.before), after = tokens(input.after);
+process.stdout.write(before !== null && before === after ? "same" : "different");
+"""
+
+# A CSS string or comment, whichever starts first: a `/*` inside a string is no comment.
+CSS_STRING_OR_COMMENT = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|/\*.*?\*/', re.S)
+# An unquoted url() holding `/*`, where CSS reads no comment and the pattern above would.
+CSS_BARE_URL_WITH_COMMENT_MARK = re.compile(r"url\(\s*[^\"')\s][^)]*/\*")
 
 # A Go struct field with a tag: its name(s) and type (or an embedded type), the tag, and at most
 # a line comment after it. `return` is excluded: `return `...`` is the one statement of that shape.
@@ -71,7 +109,27 @@ def is_cosmetic(tree: str, base: str, head: str, path: str) -> bool:
       what a person is shown. A docstring of a function or class is read by nothing in
       them; one rewording a renamed path in fetch_ffmpeg.py's `tools_dir` failed a
       check-pr as a change no test covered (2026-10-06).
+    * **TypeScript**: TypeScript's own parser reads both versions without error and finds the same
+      tokens in each (`_SAME_TOKENS`), a comment being trivia between tokens and none itself. A type
+      is a token, so a change of types is still probed. No changed line may hold a comment a tool
+      reads (`DIRECTIVE`: `@ts-expect-error`, an eslint or vitest pragma). A missing node or
+      typescript declines.
+    * **CSS**: the two versions are the same text once comments are taken out and white space
+      outside strings is run together (`_css_code`), under the same guard on directives. Two
+      comments reworded in system-problem-reports.tsx and icons.css failed a 15-minute check-pr as
+      changes no test covered (2026-12-15).
     """
+    if TS_SOURCE.search(path) or CSS_SOURCE.search(path):
+        changed = changed_lines(base, head, path, cwd=tree)
+        shown = [_git("show", f"{rev}:{path}", cwd=tree) for rev in (base, head)]
+        if not changed or any(DIRECTIVE.search(line) for line in changed) or any(s.returncode != 0 for s in shown):
+            return False
+        before, after = shown[0].stdout, shown[1].stdout
+        if TS_SOURCE.search(path):
+            return same_tokens(path, before, after)
+        code = _css_code(before)
+        return code is not None and code == _css_code(after)
+
     if GO_SOURCE.search(path):
         before = _git("show", f"{base}:{path}", cwd=tree).stdout
         after = _git("show", f"{head}:{path}", cwd=tree).stdout
@@ -91,6 +149,33 @@ def is_cosmetic(tree: str, base: str, head: str, path: str) -> bool:
         return before == after
 
     return False
+
+
+def same_tokens(path: str, before: str, after: str) -> bool:
+    """Whether two versions of a TypeScript source parse to the same tokens, comments apart."""
+    try:
+        done = subprocess.run(["node", "-e", _SAME_TOKENS], cwd=WEB, capture_output=True, text=True, check=False,
+                              input=json.dumps({"fileName": Path(path).name, "before": before, "after": after}),
+                              timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return done.returncode == 0 and done.stdout == "same"
+
+
+def _css_code(text: str) -> str | None:
+    """A stylesheet without its comments, white space outside its strings run together; None when
+    what is a comment cannot be told."""
+    if CSS_BARE_URL_WITH_COMMENT_MARK.search(text):
+        return None
+    parts, end = [], 0
+    for found in CSS_STRING_OR_COMMENT.finditer(text):
+        parts.append(" ".join(text[end:found.start()].split()))
+        if not found.group().startswith("/*"):
+            parts.append(found.group())
+        end = found.end()
+    parts.append(" ".join(text[end:].split()))
+    code = " ".join(part for part in parts if part)
+    return None if "/*" in parts[-1] else code
 
 
 def _code_of(source: str) -> str:
