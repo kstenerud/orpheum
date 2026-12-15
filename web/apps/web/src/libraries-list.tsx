@@ -66,9 +66,16 @@ export function LibrariesList(props: LibrariesListProps): JSX.Element {
       <div ref={listRef} className="libraries-list" hidden={!props.isOpen}>
         <h2 className="libraries-list__heading">{t("nav.libraries")}</h2>
         <ol className="libraries-list__rows">
-          {rows.slice(0, favoriteCount).map(row)}
-          <li className={lineClass}>{t("nav.onlyInThisList")}</li>
-          {rows.slice(favoriteCount).map(row)}
+          {/* One keyed run, the line in it: a row carried across the line stays the element it was,
+              which a finger's touch keeps telling of its moves (idiosyncrasies.md, "A touch whose
+              element left the page"). */}
+          {[
+            ...rows.slice(0, favoriteCount).map(row),
+            <li key="line" className={lineClass}>
+              {t("nav.onlyInThisList")}
+            </li>,
+            ...rows.slice(favoriteCount).map(row),
+          ]}
         </ol>
         <div className="navigation__gap" />
         {moving.refusal === undefined ? null : (

@@ -43,6 +43,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Back from a film in Firefox, Home stood 14 px lower in its window than it was left; its page was 14 px shorter while the rows above the window were skipped. | [Firefox drops a skipped scroll container's own padding from its height](#firefox-drops-a-skipped-scroll-containers-own-padding-from-its-height) |
 | A copied H.264 picture played jittery, frames dropped, in Chrome or Firefox with plenty loaded ahead. | [A browser plays an H.264 picture coded as interlaced fields with frames dropped and judder, and never deinterlaces it](#a-browser-plays-an-h264-picture-coded-as-interlaced-fields-with-frames-dropped-and-judder-and-never-deinterlaces-it) |
 | Chrome on a Mac gave up a film's own picture at a seek: the video errored, hls.js said `mediaSourceRequiresReset`, "The HTMLMediaElement.error attribute is not null". | [Chrome on a Mac errors the video on an H.264 picture coded as fields, where elsewhere it plays it with judder](#chrome-on-a-mac-errors-the-video-on-an-h264-picture-coded-as-fields-where-elsewhere-it-plays-it-with-judder) |
+| On a phone upright, a row carried by a held finger snapped back as it crossed a line in its list, and the page scrolled or pulled to refresh. | [A touch whose element left the page tells the page nothing more, and the browser takes the gesture](#a-touch-whose-element-left-the-page-tells-the-page-nothing-more-and-the-browser-takes-the-gesture) |
 | A mouse's wheel over a list's rows scrolled nothing; over the scroll bar beside them it scrolled. | [A scroll container with nothing to scroll holds the wheel](#a-scroll-container-with-nothing-to-scroll-holds-the-wheel) |
 | On an iPhone, in Chrome too, the Cast menu offers no Chromecast. | [No browser on iOS has Google's Cast sender](#no-browser-on-ios-has-googles-cast-sender) |
 | On an NVENC node a run failed at once with exit status 234, "OpenEncodeSessionEx failed", while other runs played. | [A consumer NVIDIA card opens only a few NVENC sessions at once](#a-consumer-nvidia-card-opens-only-a-few-nvenc-sessions-at-once) |
@@ -1385,6 +1386,31 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   the page over CDP, a slow drag by `adb shell input motionevent DOWN/MOVE/UP` for 6 to 11 s, in the
   browser's full screen and not; the overlay hid 0.3 s after a seek landed mid-drag, and with the
   link throttled to 1.5 Mb/s the film stood paused 8.5 s after the lift before playing on by itself.
+
+### A touch whose element left the page tells the page nothing more, and the browser takes the gesture
+
+- **Symptom:** on a phone held upright, a library's row pressed, held and carried in the list of
+  libraries followed the finger until it crossed the line between the favorites and the rest;
+  there the row snapped back, nothing was saved, and Chrome's toolbar slid in or its pull to
+  refresh showed (the Pixel 3a, staging, 2026-12-15, three tries of three). Moves that stayed on
+  one side of the line were kept.
+- **Cause:** a touch's events go to the element the touch began on for as long as the touch lasts
+  (Touch Events, "the target of this event must be the same Element on which the touch point
+  started"), and an element taken out of the document has no ancestors for them to bubble to: the
+  list's `touchmove` listener, which cancels each move so the page does not scroll, heard no more
+  of them. The browser then scrolled the page with the finger and took the gesture back with
+  `pointercancel`. The row left the document because React keys children within one array only: the
+  favorites and the rest were two arrays about the line, so a row crossing it was unmounted and
+  drawn again as a new element. A mouse has no such tie to an element, so a desktop never showed
+  it; nor did the phone on its side, why not looked into no further.
+- **What we do:** the list's rows and its line are one keyed run (`libraries-list.tsx`), so React
+  moves a carried row and never remounts it. A list that carries a row by touch keeps the row the
+  element it was pressed as: never two arrays, a conditional wrapper or a portal about it.
+- **Evidence:** [repro] the Pixel 3a's Chrome over CDP with touches injected by `adb`, staging's
+  build, 2026-12-15. [docs] <https://w3c.github.io/touch-events/#event-touchmove>. [others]
+  WebKit bug 164875, "Touchmove events do not fire when target is removed"
+  (<https://bugs.webkit.org/show_bug.cgi?id=164875>), whose reporter saw the same in Chrome on
+  Android; Mozilla bug 1695574 for a pointer's events from a touch.
 
 ### A step through the history cancels a link's navigation that has begun
 

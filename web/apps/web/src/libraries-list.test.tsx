@@ -395,8 +395,16 @@ describe("moving a library in the list by a pointer (D722 §5)", () => {
       const scroll = new Event("touchmove", { bubbles: true, cancelable: true });
       await fireNow(rowLink(mounted, "Series"), scroll);
       expect(scroll.defaultPrevented).toBe(true);
+      const pressedLink = rowLink(mounted, "Series");
       await fireNow(window, finger("pointermove", middleOfEntry(4) + 5));
       expect(listDrawn(mounted)).toBe("Films | Documentaries Concerts [Series]");
+      // Across the line the row is the element the finger pressed, still in the list: a touch tells
+      // its moves to the element it began on, and one gone from the page no longer reaches the
+      // list, so the browser scrolls and takes the gesture back (a Pixel's Chrome, 2026-12-15).
+      expect(rowLink(mounted, "Series")).toBe(pressedLink);
+      const scrollAcross = new Event("touchmove", { bubbles: true, cancelable: true });
+      await fireNow(pressedLink, scrollAcross);
+      expect(scrollAcross.defaultPrevented).toBe(true);
       await fireNow(window, finger("pointerup", middleOfEntry(4) + 5));
       await hold(1);
     } finally {
