@@ -8594,6 +8594,16 @@ Each leaves everything in reach, so each is filed, not started (the batching rul
    icon alone among four others, it was not read as that. Proposed, not decided: on the cast's
    remote, with no film under it and room to spare, the button says "Watch together" in words.
    Not checked on a device.
+19. **One page joins a session as several devices, and the others call devices that never
+   answer.** Found 2026-12-15 while walking voice on staging, Android Chrome hosting and an
+   iPhone joining: the host's one page connected three devices of the role `panel` in the same
+   millisecond, twice, the second time with every other tab closed. Only one takes part in
+   voice; the joiner's page made a call to each of the other two, which was never offered and
+   failed at the connect timer with `iceState="ice new, gathering new"` and no candidates, again
+   and again. Production's log of the same day shows the same: two `panel` devices of the host
+   connecting at once, and offers to four more devices that no one answered. The call that
+   matters connects all the same, so this hurts no one's use; it costs a timer and log lines for
+   each extra device. Not diagnosed: why one page holds more than one panel connection.
 
 ## Next batch: installed web apps on other platforms (the owner, 2026-12-15)
 
