@@ -6,9 +6,10 @@
  * keeps the page clear of it while it is there.
  */
 
+/* Wide, as tall as its buttons over its timeline, each a control's height, and a little over. */
 .app-shell--rail:has(.now-playing),
 .app-shell--tabs:has(.now-playing) {
-  --now-playing-height: 5rem;
+  --now-playing-height: calc(2 * var(--size-control) + var(--space-2));
 }
 
 .app-shell--rail:has(.now-playing) {
@@ -105,6 +106,12 @@
 
 .now-playing__controls {
   min-width: 0;
+}
+
+/* The buttons stand on the timeline with nothing between: each is as tall as a touch's target, and
+   the player's own gap between them would take the timeline past the bar's foot. */
+.now-playing__controls .player-controls {
+  gap: 0;
 }
 
 .now-playing__signs {
