@@ -8643,7 +8643,14 @@ Each leaves everything in reach, so each is filed, not started (the batching rul
     accounts of D727 §5 to show relayed pairs repeating. To read first when it is taken up:
     whether the core sees each client's public address on every path it is reached by (one
     reached through the relay may show the relay's), else what names a network to it; how a
-    fact is keyed without an address being kept (D727 §5 keeps none); and how long one lasts. Sound from the iPhone to the Pixel
+    fact is keyed without an address being kept (D727 §5 keeps none); and how long one lasts. The owner, later the same day: a fact might last "maybe a day? or 3 days? Not sure. Since a
+    direct connection is always tried, a long timeout isn't so much of a problem", and "This
+    could also be used to identify relay-requiring connections between the core and the client
+    for video." For the second, to read first: a device's connection to its core keeps its own
+    memory for the page's life (`rungNeededHere`, `rtc-ladder.ts`), and a device that needs the
+    relay to reach its core at all cannot be told by that core before it has reached it, so who
+    tells it (the discovery, which answers first, or the device's own storage) is part of the
+    question. Sound from the iPhone to the Pixel
     through the relay was not tried: Safari's microphone prompt needs a real tap, and the
     iPhone's WebDriverAgent signature has lapsed.
 
