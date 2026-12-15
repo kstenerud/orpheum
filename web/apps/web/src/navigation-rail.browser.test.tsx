@@ -19,7 +19,7 @@ import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 
-/** The open panel and the area of it that scrolls (D724 §2). */
+/** The open panel and the area of its places, Home to Libraries (D724 §2). */
 function openedPanel(): { readonly panel: HTMLElement; readonly area: HTMLElement } {
   const panel = document.querySelector<HTMLElement>(".navigation__panel");
   const area = panel?.querySelector<HTMLElement>(".navigation__panel-area");
@@ -58,17 +58,28 @@ function answersLibraries(request: Request): Promise<Response> {
     : Promise.reject(new TypeError("Failed to fetch: a test has no network"));
 }
 
+/** What the first read says needs an admin: four things, so Attention stands in the rail. */
+const needingFour = {
+  needsAttention: { pages: { system: { isProblem: false, itemCount: 4, items: [] } } },
+};
+
 /**
- * The shell at library's page for an admin or not, its first read answered; or at another screen,
- * at its address.
+ * The shell at library's page for an admin or not, its first read answered, with what it says
+ * needs the admin; or at another screen, at its address.
  */
 function shell(
   library: number,
   isAdmin: boolean,
-  at?: { readonly screen: "system" | "account"; readonly path: string },
+  more: {
+    readonly at?: { readonly screen: "system" | "account"; readonly path: string };
+    readonly needing?: object;
+  } = {},
 ): JSX.Element {
+  const { at, needing } = more;
   return withServices(
-    <ShellReadContext value={{ state: "read", shell: { libraries } as unknown as ShellBody }}>
+    <ShellReadContext
+      value={{ state: "read", shell: { libraries, ...needing } as unknown as ShellBody }}
+    >
       <AppShell
         isAdmin={isAdmin}
         canHostWatchTogether={isAdmin}
@@ -119,17 +130,51 @@ function isRailWhole(foot: readonly string[]): boolean {
 }
 
 /**
- * Whether element is whole where the panel shows it: inside the area between the panel's head and
- * its foot, which scrolls (D724 §2), for a row of that area, and inside the panel for the rest.
+ * The band of the window in which element can show: inside the window and every box around it that
+ * scrolls, under the panel's head and over who is signed in, which stay as the panel scrolls, for
+ * an element of neither.
  */
+function shownBand(element: Element): { readonly top: number; readonly bottom: number } {
+  let [top, bottom] = [0, window.innerHeight];
+  for (let box = element.parentElement; box !== null; box = box.parentElement) {
+    if (["auto", "scroll"].includes(getComputedStyle(box).overflowY)) {
+      const rect = box.getBoundingClientRect();
+      [top, bottom] = [Math.max(top, rect.top), Math.min(bottom, rect.bottom)];
+    }
+  }
+  const panel = element.closest(".navigation__panel");
+  const head = staysOver(element, panel?.querySelector(".navigation__panel-head"));
+  const who = staysOver(element, panel?.querySelector(".navigation__who"));
+  return {
+    top: Math.max(top, head?.bottom ?? top),
+    bottom: Math.min(bottom, who?.top ?? bottom),
+  };
+}
+
+/** Where part of the panel that stays as it scrolls stands, if it is there and element is not in it. */
+function staysOver(element: Element, part: Element | null | undefined): DOMRect | undefined {
+  return part === null || part === undefined || part.contains(element)
+    ? undefined
+    : part.getBoundingClientRect();
+}
+
+/** Whether element is whole where the panel shows it, nothing that stays over it (shownBand). */
 function isInViewInPanel(element: Element | null): boolean {
-  const panel = document.querySelector(".navigation__panel");
-  if (element === null || panel === null) {
+  if (element === null) {
     return false;
   }
-  const within = (element.closest(".navigation__panel-area") ?? panel).getBoundingClientRect();
+  const band = shownBand(element);
   const box = element.getBoundingClientRect();
-  return box.top >= within.top - 0.5 && box.bottom <= within.bottom + 0.5;
+  return box.top >= band.top - 0.5 && box.bottom <= band.bottom + 0.5;
+}
+
+/** The open panel's rows a key or a press reaches, its head's button aside. */
+function panelRows(): Element[] {
+  return Array.from(
+    document.querySelectorAll(
+      ".navigation__panel :is(a, [role='button']):not(.navigation__menu-button)",
+    ),
+  );
 }
 
 describe("the rail in a phone's window on its side, laid out by a real browser (D722 §1)", () => {
@@ -175,14 +220,14 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     await expect.poll(() => isRailWhole(["Admin", "Manage", "P"])).toBe(true);
   });
 
-  it("scrolls its places between the panel's head and its foot, which stay, the place the person is at in view as it opens", async () => {
+  it("scrolls its rows as one between the panel's head and who is signed in, which stay, the place the person is at in view as it opens", async () => {
     await page.viewport(shortWindow.width, shortWindow.height);
     mounted = await mount(shell(6, true));
     await expect.poll(() => document.querySelector(".navigation__rail")).not.toBeNull();
     await userEvent.click(page.getByRole("button", { name: "Open menu" }));
     const { panel, area } = openedPanel();
-    expect(area.scrollHeight).toBeGreaterThan(area.clientHeight);
-    expect(panel.scrollHeight).toBe(panel.clientHeight);
+    expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight);
+    expect(area.scrollHeight).toBe(area.clientHeight);
     const current = panel.querySelector(".navigation__row--current");
     // A library the rail does not show is not in the panel (D725 §4): Libraries is where they are.
     expect(current?.textContent).toBe("Libraries");
@@ -191,6 +236,31 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     expect(panel.contains(document.activeElement)).toBe(true);
     expect(isInViewInPanel(document.activeElement)).toBe(true);
     expect(isInViewInPanel(panel.querySelector(".navigation__who"))).toBe(true);
+  });
+
+  it("opens for an admin with things to attend to with Home and Libraries in view, its rows scrolling three at once or more", async () => {
+    await page.viewport(800, 360);
+    mounted = await mount(shell(1, true, { needing: needingFour }));
+    await expect.poll(() => document.querySelector(".navigation__item--attention")).not.toBeNull();
+    await userEvent.click(page.getByRole("button", { name: "Open menu" }));
+    const rows = panelRows();
+    // Home, the favorites the rail has room for (none here), Libraries, then the foot's rows and
+    // who is signed in, a link to Switch user or sign out.
+    expect(rows.slice(0, -1).map((row) => row.textContent)).toEqual([
+      "Home",
+      "Libraries",
+      "4 things need attention",
+      "Admin",
+      "Manage",
+    ]);
+    expect(rows.at(-1)?.getAttribute("href")).toBe("/switch-user");
+    const [home, libraries] = rows;
+    // Libraries, marked for library 1, which the rail does not show, is in view, and Home with it.
+    await expect.poll(() => isInViewInPanel(libraries ?? null)).toBe(true);
+    expect(isInViewInPanel(home ?? null)).toBe(true);
+    // The rows scroll where three of them have room at once, not behind a slot of one.
+    const band = shownBand(home ?? document.body);
+    expect(band.bottom - band.top).toBeGreaterThanOrEqual(3 * 44);
   });
 
   it("keeps the row an arrow moves to in view, down to the panel's last and back up to its first", async () => {
@@ -322,7 +392,7 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
   ] as const) {
     it(`runs the line between ${name}'s list and a short page beside it to the window's foot (D724 §3)`, async () => {
       await page.viewport(desktop.width, desktop.height);
-      mounted = await mount(shell(1, true, at));
+      mounted = await mount(shell(1, true, { at }));
       await expect.poll(() => document.querySelector(".listed-pages__page")).not.toBeNull();
       const beside = document.querySelector(".listed-pages__page");
       expect(getComputedStyle(beside ?? document.body).borderInlineStartWidth).toBe("1px");

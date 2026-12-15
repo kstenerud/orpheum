@@ -259,8 +259,8 @@
 /* ---- The rail's panel: each place where the rail has it ---- */
 
 /* The rail's own paddings, gaps and item heights, so an icon stands at the same place in both and
-   only its name moves, from under it to beside it (the owner, 2026-12-15). The area between the
-   head and the foot scrolls where a short window has no room for them; the foot stays. */
+   only its name moves, from under it to beside it (the owner, 2026-12-15). Where a short window has
+   no room for its rows, they scroll between the head and who is signed in, which stay. */
 .navigation__panel--rail {
   --rail-icon-inset: calc(
     (var(--navigation-rail-width) - 1px) / 2 - 0.75rem - var(--space-1) * 1.5
@@ -279,14 +279,15 @@
   width: calc(var(--navigation-rail-width) - 1px - var(--space-1) * 3);
 }
 
+/* The places, taking the height the foot leaves, which sends the foot down; never shorter than its
+   rows, so where a short window (a phone on its side) has no room for them all, the whole panel
+   scrolls under its head, the places and the foot's rows as one, and no place is left in a slot of
+   one row's height (the owner, 2026-12-15: "no way to access any library"). */
 .navigation__panel-area {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: var(--space-1);
-  min-height: var(--size-control);
-  overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 .navigation__panel--rail .navigation__rows {
@@ -312,10 +313,20 @@
    household, both a size smaller so the two lines keep to a row's height, each cut short with an
    ellipsis. */
 .navigation__who {
+  position: sticky;
+  z-index: var(--layer-raised);
+  bottom: 0;
   flex: none;
   margin-block-start: var(--space-1);
   padding-block-start: var(--space-2);
   border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* It stays at the foot, over the panel's padding there, as the rows scroll under it, and a row
+   scrolled to shows clear of it. */
+.navigation__panel--rail {
+  scroll-padding-block-end: calc(var(--size-control) + var(--space-2) + 1px + var(--space-3));
 }
 
 .navigation__row--who,
