@@ -8605,6 +8605,12 @@ Each leaves everything in reach, so each is filed, not started (the batching rul
    matters connects all the same, so this hurts no one's use; it costs a timer and log lines for
    each extra device. Not diagnosed: why one page holds more than one panel connection.
 
+20. **More moves to the right in portrait.** The owner, 2026-12-15, while testing on a phone:
+   "I think we should move the more button from the left side to the right in portrait mode",
+   and that it can wait. A phone's tab bar has More as its first tab (D725); this puts it last.
+   It amends D725's placing, so it is recorded as a new decision when built. To settle then:
+   whether the drawer More opens comes in from the right as well.
+
 ## Next batch: installed web apps on other platforms (the owner, 2026-12-15)
 
 The owner: "One thing for a later batch: I want to explore supporting PWAs on other platforms."
