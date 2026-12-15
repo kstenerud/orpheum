@@ -10,7 +10,7 @@ const loadNowPlaying = async (): Promise<{ default: typeof NowPlayingComponent }
 
 /**
  * The bar of what plays elsewhere and its session card (now-playing-bar.tsx), in a chunk of its own,
- * as the dialogs that start a cast and a session are (tray-dialog-code.tsx): the session and remote
+ * as the dialogs that start a cast and a session are (start-dialog-code.tsx): the session and remote
  * code it holds is no part of the script every page loads first, and is asked for only once a cast or
  * a session is on (now-playing.tsx). `let`, not `const`, for resetNowPlayingForTests, as
  * later-screens.tsx's are.

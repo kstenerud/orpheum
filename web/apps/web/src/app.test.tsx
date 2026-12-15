@@ -588,11 +588,9 @@ describe("App", () => {
     const bar = (): Element | null => mounted.container.querySelector(".now-playing");
     const sign = (): Element | null =>
       mounted.container.querySelector(".now-playing__sign[aria-label^='Watching together']");
+    expect(mounted.container.querySelector(".navigation a[href='/watch-together']")).toBeNull();
     expect(
-      mounted.container.querySelector(".app-shell__watching a[href='/watch-together']"),
-    ).toBeNull();
-    expect(
-      mounted.container.querySelector(".status-tray [aria-label^='Watch Together']"),
+      mounted.container.querySelector(".navigation [aria-label^='Watch Together']"),
     ).toBeNull();
     expect(bar()).toBeNull();
     await act(async () => {

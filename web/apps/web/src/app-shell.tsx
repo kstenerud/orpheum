@@ -5,7 +5,6 @@ import "./app-shell.css";
 import { createContext, useState, type Context, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useNoBannerHeight } from "./banner-height.ts";
 import { ProblemReportDialog } from "./problem-report.tsx";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { isOnTelevision } from "./input-mode.ts";
@@ -193,7 +192,6 @@ function hasBarOfWhatPlays(screen: Route["screen"]): boolean {
 function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm }): JSX.Element {
   const [partOpen, setPartOpen] = useState<NavigationPartOpen>(undefined);
   const own = useOwnDialogs(props.onSignOut);
-  useNoBannerHeight();
   const hasNavigation = props.currentScreen !== "play";
   const hasManage = props.isAdmin || props.administersFromHomeAt !== undefined;
   const navigation: NavigationProps = {

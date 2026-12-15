@@ -3,7 +3,7 @@
 /* Each icon's own size and colours (icons.tsx), wherever it is drawn: where a screen sets one
    apart, by its place in that screen, the rule is the screen's own sheet's. */
 
-.app-shell__menu-icon {
+.navigation__menu-icon {
   width: 1.5rem;
   height: 1.5rem;
 }
@@ -70,7 +70,7 @@
   block-size: 1.25rem;
 }
 
-.status-tray__icon {
+.sign-icon {
   width: 1.5rem;
   height: 1.5rem;
 }

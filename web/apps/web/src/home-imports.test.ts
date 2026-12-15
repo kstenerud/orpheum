@@ -165,7 +165,7 @@ describe("what the tests' shared helpers load", () => {
       const loadedBy = loadedAtStart(helper);
       return [
         "./later-screens.tsx",
-        "./tray-dialog-code.tsx",
+        "./start-dialog-code.tsx",
         "./together-dialog-code.tsx",
         "./now-playing-code.tsx",
       ]

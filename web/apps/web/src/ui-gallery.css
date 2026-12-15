@@ -75,29 +75,6 @@
   width: 5rem;
 }
 
-/* The banner's end, as the banner draws it, for each sign its tray can show. */
-.ui-gallery__banner {
-  display: flex;
-  justify-content: flex-end;
-  max-width: 24rem;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-}
-
-.ui-gallery__tray h3 {
-  margin-block-end: var(--space-2);
-}
-
-/* The menu's three lines, where its summary would hold them. */
-.ui-gallery__menu-mark {
-  display: flex;
-  align-items: center;
-  padding-inline: var(--space-2);
-  color: var(--color-muted);
-}
-
 /* A page's parts drawn in a frame of their own, so a Page's width limit shows inside the gallery. */
 .ui-gallery__frame {
   padding: var(--space-4);

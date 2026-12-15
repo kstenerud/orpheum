@@ -91,7 +91,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   read answers** (D476), the admin's among them, from that answer alone; the navigation keeps its
   room meanwhile and the screen reads and draws as it would (the owner, 2026-11-13: "It shouldn't
   be necessary to render the admin things separately"). No form of it is a banner: the page
-  starts at the window's top (`--banner-height` is 0). `src/app-shell.test.tsx`,
+  starts at the window's top. `src/app-shell.test.tsx`,
   `src/app-shell.browser.test.tsx`, `src/app-shell-read.test.tsx`,
   `src/navigation-television.browser.test.tsx`.
 - **A window at least 600 px wide that is no television's has the navigation's rail at the
@@ -176,7 +176,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   closes the dialog, D385's Also), and a guest's Leave; and the way back to the player. The bar's
   code and words are a chunk of their own, asked for only once a cast or a session is on
   (`src/now-playing-code.tsx`, `src/now-playing-words.ts`); the two start dialogs' code is loaded
-  ahead once the first page has shown and the browser is idle (`src/tray-dialog-code.tsx`, through
+  ahead once the first page has shown and the browser is idle (`src/start-dialog-code.tsx`, through
   `screen-load.tsx`'s `preloadableScreen`), so a first press opens one at once, never "Loading…"
   (the owner, 2026-11-03; VQ254). A cast started on a guest's Play page of the group's film leaves
   the film to the group: it carries no film and says the guest's membership, the receiver following
@@ -184,7 +184,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   Watch Together page nor casting page: an old `/watch-together` address goes to the Play page of
   the group's film, else home (a guest's `/together` waits for the group's film), and `/casting` to
   the Play page of the cast's film, else home (`src/old-addresses.tsx`).
-  `src/now-playing.test.tsx`, `src/now-playing-returned.test.tsx`, `src/status-tray.test.tsx`,
+  `src/now-playing.test.tsx`, `src/now-playing-returned.test.tsx`, `src/cast-start-sign.test.tsx`,
   `src/app.test.tsx`, `src/player-widgets.browser.test.tsx`. Over a film in full screen,
   which draws neither rail nor bar, Watch Together's sign is in the overlay's buttons row, after the menus and
   before Cast's and full screen (D538 §7), and opens the same dialog
@@ -233,7 +233,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **Failures of unknown cause piling up raise an admin's Attention and have no banner** (D517,
   D722 §8; `useAttentionCount`, `src/attention-count.ts`): while any kind's alert is raised,
   GET /needs-attention says `unknownFailureAlertCount` above 0 and the navigation's Attention
-  counts it, leading to Needs attention, which lists them below. `src/status-tray.test.tsx`.
+  counts it, leading to Needs attention, which lists them below. `src/cast-start-sign.test.tsx`.
 - **What needs an admin is said by the navigation, to an admin alone** (D722 §8;
   `src/attention-count.ts`, `src/navigation-rail.tsx`, `src/navigation-panel.tsx`,
   `src/navigation-parts.tsx`): while anything does, a waiting update among it, the rail carries
@@ -250,7 +250,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   does not know is skipped; with nothing, it says "Nothing needs your attention." The navigation's
   Attention counts from the pages where the server sends them, and each place in Manage's list is marked
   while its page has anything, the icon at its end and ", needs attention" in its name, no number
-  (`src/manage-place.tsx`). `src/status-tray.test.tsx`, `src/manage-place.test.tsx`.
+  (`src/manage-place.tsx`). `src/cast-start-sign.test.tsx`, `src/manage-place.test.tsx`.
 - **Needs attention lists the failures of unknown cause in full** (D509 §4, D511 §6;
   `src/unknown-failures.tsx`): one entry per kind, its count in the last hour and since the start,
   when one last failed and whether its alert is raised, opening on each failure's subject, times,
@@ -937,7 +937,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   nothing the client holds: the shell's person (`MeContext`) and libraries, the page's roles, the
   navigation's count of what needs an admin, and what a write answered (`handAnswer`).
   `src/use-resource.test.ts`, `src/remembered.test.ts`, `src/account.test.tsx`,
-  `src/library-pages.test.tsx`, `src/roles-section.test.tsx`, `src/status-tray.test.tsx`,
+  `src/library-pages.test.tsx`, `src/roles-section.test.tsx`, `src/cast-start-sign.test.tsx`,
   `src/play-castee-controls.test.tsx`, `src/watch-together.test.tsx`.
 - **A cast's page keeps the credential it was handed, and sends it back** (the owner, 2026-12-03):
   the tab keeps each cast's session id and credential in its own storage (`src/together-storage.ts`)
@@ -1165,7 +1165,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
 - **A list's sort and filters are kept for the way back to it, in its address alone** (D470): never
   on the person's account. Back returns to the list as it was left; Up from anything opened from it,
   however far down, goes back to the list behind by its whole address (`upward.ts`'s `libraryCrumb`,
-  `navigation.ts`'s `below`); the banner's libraries are bare addresses, the lists at their defaults
+  `navigation.ts`'s `below`); the navigation's libraries are bare addresses, the lists at their defaults
   (Films and Series are gone, D722). `src/upward.test.ts`, `src/up-trail.test.tsx`, `src/app-shell.test.tsx`.
 - **A person configures each library for themselves on its own list** (the owner, 2026-10-27): a
   library's Configure on the Libraries page, for everyone, opens a dialog of their own choices, kept
@@ -1205,16 +1205,16 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   own, with a trail back out (D367); the view and the sort are each a focusable
   drop-down (`src/route-chooser.tsx`, over `drop-down.tsx`), since a native `<select>` is
   unreliable on a television's browser, its button marked by a down chevron as opening a list. The
-  page has no library chooser, its heading the library shown: **the banner's Libraries icon is a
-  menu of the person's libraries** (the owner, 2026-10-28; `app-shell.tsx`'s `LibrariesMenu`, over
-  `drop-down.tsx`), each by name and its kind's icon (`src/library-kind.tsx`, a kind not known here
-  the Libraries icon, D722), the one shown marked; with one library the
-  icon goes straight to its page, and with none, or before they are read, to `/browse`.
-  `src/library-browse.test.tsx`, `src/route-chooser.test.tsx`, `src/libraries-menu.test.tsx`,
+  page has no library chooser, its heading the library shown: **the navigation's Libraries opens a
+  list of the person's libraries** (the owner, 2026-10-28; D722 §5, `src/libraries-list.tsx`),
+  each by name and its kind's icon (`src/library-kind.tsx`, a kind not known here
+  the Libraries icon, D722), the one shown marked; with one library it
+  goes straight to that library's page.
+  `src/library-browse.test.tsx`, `src/route-chooser.test.tsx`, `src/libraries-list.test.tsx`,
   `src/library-kind.test.tsx`,
   `src/library-browse.browser.test.tsx`, `src/input-pages.browser.test.tsx`; on devices, VQ72,
   VQ181.
-- **A chooser and the banner's menu are one drop-down** (`src/drop-down.tsx`, the owner, 2026-10-28):
+- **A chooser and the Account menu are one drop-down** (`src/drop-down.tsx`, the owner, 2026-10-28):
   a button, the chooser's with its chevron and the menu's its icon alone, that opens a pop-up
   (`popover.tsx`, modal by `modal-layer.ts` as a dialog is) holding a list of places
   (`list-box.tsx`), with no Close (the owner, 2026-11-02; D408 §2); a press outside it closes it and
@@ -1338,7 +1338,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   command is offered first at what has focus, so an open menu or dialog answers Back before
   anything else; one no one answers moves real DOM focus by the geometric engine
   (`src/focus-navigation.ts`, `src/focus-engine.ts`), searching the marked container around focus
-  before the page (`data-focus-container`: the banner, a row or grid, the player, within an open dialog alone), presses
+  before the page (`data-focus-container`: the navigation, a row or grid, the player, within an open dialog alone), presses
   what has focus (a list's choices opened by a key, stepped through by a controller's OK, which
   cannot work a browser's own list), or goes back as the page's own Back does
   (`useBackTarget`, `src/play-up.tsx`). OK on a form's checkbox or radio ticks it and never submits the form,
@@ -1347,7 +1347,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   a form noted for the core's log at its debug level (`noteForTheLog`; the owner's Fire TV,
   2026-10-30; `src/form-ok.test.ts`, `src/realm-sign-in.browser.test.tsx`; VQ199). An arrow inside a
   text field's value or a range's is the field's; one with nowhere to go is the browser's. The
-  first arrow starts in the main content, not the banner; Down from a page's top line, its heading
+  first arrow starts in the main content, not the navigation; Down from a page's top line, its heading
   and its tools (`topLineAttribute`: Home's, a library's), lands in the row under
   it whatever that row's length, on its nearest control across, never a longer row further down nor
   the alphabet rail beside a list (D714 §2; `nearestInNextRow`, `src/focus-engine.test.ts`,
@@ -1488,10 +1488,11 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   `src/input-pages.browser.test.tsx`. _The fallback_ (R6): where nothing lies in line that way, an
   arrow from a control in no row or grid goes to the nearest off the line (`nearestOffTheLine`,
   `src/focus-engine.ts`), a grid's short last row keeping Right where it is (Q3); and an arrow
-  searches the page's main content whole before the banner, so Up from a list shorter than a row
-  reaches its tools before the bar (`containerAround`; the owner, 2026-11-04). `src/focus-engine.test.ts`,
-  `src/focus-navigation.browser.test.tsx`, "goes Up from a list shorter than a row to its tools, and
-  Up again to the banner (the owner, 2026-11-04)" in `src/input-pages.browser.test.tsx`. _Down from
+  searches the page's main content whole before the navigation, so Up from a list shorter than a row
+  reaches its tools first (`containerAround`; the owner, 2026-11-04). `src/focus-engine.test.ts`,
+  `src/focus-navigation.browser.test.tsx`, "goes Up from a list shorter than a row to its tools, where Up
+  again stays, and Left to the rail (the owner, 2026-11-04; D722)" in
+  `src/input-pages-lists.browser.test.tsx`. _Down from
   the way up_ does not pass the page's arrival (`beforeArrivalAttribute`, `src/focus-navigation.ts`):
   a title's Play is beside its poster and the nearest control straight below the trail is its list's,
   so Down went past the head; "Down from the way up" in `src/focus-navigation.browser.test.tsx`. _The walk_:
@@ -1561,7 +1562,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   `GridRow` and `GridCell` (needs a match). "a grid list" in `src/grid-list.browser.test.tsx`.
 - **A list's entries take no class from their user** (R5): a look one list needs is a named variant
   of the component, which any list may use (`ListEntry`'s `isInsetAsChoices`, the steppers'
-  `isInAList`), or the user's own element inside it (the banner's who is signed in, inside its
+  `isInAList`), or the user's own element inside it (the Account menu's who is signed in, inside its
   `ListNote`); no stylesheet reaches into another component's classes from outside it.
   `src/list-box.test.tsx`, `src/player-menus.browser.test.tsx`, `src/popover.browser.test.tsx`.
   `IconButton` takes none: its looks are `isOverVideo`, `isOnCard` and `mark` (`"running"`, `"applied"`).
@@ -1612,7 +1613,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   Radio rows are a fieldset its legend names, Tab entering at the choice. Nothing applies until
   the form's Save; a setting applied at once is a Switch. `src/choices.browser.test.tsx`.
 - **The player is drawn from one set of widgets** (D369 §1): a button that is an icon alone is an
-  `IconButton` (`src/icon-button.tsx`), one size, 2.75rem, the status tray's too; a film's timeline
+  `IconButton` (`src/icon-button.tsx`), one size, 2.75rem; a film's timeline
   is a `Timeline` (`src/timeline.tsx`), in milliseconds, touched anywhere, drawn over a playback
   target by `TargetTimeline` (`src/target-timeline.tsx`) in the bar and the overlay, over the
   video and the castee alike; and the controls over a film or for one elsewhere are one bar, `PlayerControls`

@@ -101,26 +101,6 @@ describe("the shell, laid out by a real browser", () => {
     });
   });
 
-  it("draws the gallery's status trays at a banner's end, in one row, as the banner does (D280)", async () => {
-    await drawn(<UiGallery />, ({ container }) => {
-      const banners = [...container.querySelectorAll(".ui-gallery__banner")];
-      expect(banners.length).toBeGreaterThan(1);
-      for (const banner of banners) {
-        const box = boxOf(banner);
-        // A banner's width, not the page's, so its end is where a banner's is.
-        expect(box.width).toBeLessThanOrEqual(24 * 16 + 1);
-        const realm = boxOf(banner.querySelector(".app-shell__realm"));
-        const menu = boxOf(banner.querySelector(".ui-gallery__menu-mark"));
-        // The menu last, at the banner's end inside its padding, level with the realm beside it.
-        expect(box.right - menu.right).toBeLessThan(20);
-        expect(menu.left).toBeGreaterThan(realm.right - 1);
-        expect(Math.abs(menu.top + menu.height / 2 - (realm.top + realm.height / 2))).toBeLessThan(
-          3,
-        );
-      }
-    });
-  });
-
   it("colours each status cue by its tokens wherever it is drawn, and every other icon as its words", async () => {
     // The cues' colours, the tokens' (tokens.css), now set by each cue's region (the owner, 2026-10-27).
     const cues: readonly (readonly [string, "fill" | "stroke", string])[] = [

@@ -20,7 +20,7 @@ import { EndsUnderTheHeading } from "./ends-place.tsx";
 import { startChromecastConnecting } from "./google-cast-connecting.ts";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
 import { PageHasTopBarContext } from "./page-top-bar.ts";
-import { castSignOverTheFilm } from "./status-tray.tsx";
+import { castSignOverTheFilm } from "./cast-start-sign.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { PlayUpwardContext } from "./play-up.tsx";

@@ -143,7 +143,7 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     const stage = document.querySelector(".film-player__stage");
     toggleFullScreen(stage, document);
     const isNavigationShown = (): boolean =>
-      [...document.querySelectorAll(".navigation, .app-shell__banner")].some(
+      [...document.querySelectorAll(".navigation")].some(
         (part) => getComputedStyle(part).visibility !== "hidden",
       );
     expect(isNavigationShown()).toBe(false);

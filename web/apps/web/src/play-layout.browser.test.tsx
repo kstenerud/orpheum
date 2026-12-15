@@ -116,9 +116,9 @@ function boxOf(part: string): DOMRect {
   return element.getBoundingClientRect();
 }
 
-/** Whether the shell draws any navigation with the page: a rail, a bar of tabs or a banner. */
+/** Whether the shell draws any navigation with the page: a rail or a bar of tabs. */
 function hasNavigation(): boolean {
-  return document.querySelector(".navigation, .app-shell__banner") !== null;
+  return document.querySelector(".navigation") !== null;
 }
 
 /**

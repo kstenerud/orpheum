@@ -28,7 +28,7 @@ import {
 } from "./navigation-parts.tsx";
 import { useRoute } from "./services.ts";
 import { ShellReadContext } from "./shell-read.ts";
-import { CastsKeptOnEveryPage } from "./status-tray.tsx";
+import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 
 /**
  * The navigation of a window at least 600 px wide that is no television's (D722 §1): a rail at the

@@ -2603,7 +2603,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   fresh tab of a phone and then of the Fire TV in Silk (after a deploy, so nothing is cached), open
   the home page, wait a few seconds, then press the tray's Cast sign; close it and press Watch
   Together's. Passes when: neither sign is ever replaced by "Loading…" and each dialog opens on the
-  press. Note how long after the page showed the press came. (`web/apps/web/src/tray-dialog-code.tsx`,
+  press. Note how long after the page showed the press came. (`web/apps/web/src/start-dialog-code.tsx`,
   `screen-load.tsx`'s `preloadableScreen`)
 - [ ] **VQ253** — the menus that were native selects work by remote (plans/toolkit.md step 6). On
   the Fire TV in Silk, play a film with two audio tracks and several subtitle tracks out of full

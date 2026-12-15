@@ -14,7 +14,7 @@ import {
   useRejoinsTheCastSessionOfItsCast,
 } from "./google-cast.ts";
 import { useClosesTheCardAsThePageMoves, useLoadsStartDialogsAhead } from "./session-card-open.ts";
-import { CastDialog, preloadTrayDialogs } from "./tray-dialog-code.tsx";
+import { CastDialog, preloadStartDialogs } from "./start-dialog-code.tsx";
 import { GrownFromOpener } from "./popover.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { signMark } from "./sign-mark.tsx";
@@ -23,7 +23,7 @@ import { useLive } from "./page-live.ts";
 /**
  * What a cast needs of every page with navigation, and nothing drawn: what a Google Cast device's
  * cast needs kept, the session's card closed as the page moves, and the code of the dialogs a title's
- * starts open loaded ahead of a press. The status tray that kept them is gone: its starts left for a
+ * starts open loaded ahead of a press. The status tray that kept them is gone (D722): its starts left for a
  * title's page and the player (D722 §6), what is on for the bar along the bottom (D722 §7,
  * now-playing.tsx), and the admin's warning for the navigation's Attention (D722 §8).
  */
@@ -32,13 +32,13 @@ export function CastsKeptOnEveryPage(): null {
   useEndsTheConnectingOnceTaken(); // a Google Cast device's connect, its cast's page taking over
   useRejoinsTheCastSessionOfItsCast(); // Chrome's own Stop ends it again, the page loaded again or resumed
   useClosesTheCardAsThePageMoves();
-  useLoadsStartDialogsAhead(preloadTrayDialogs);
+  useLoadsStartDialogsAhead(preloadStartDialogs);
   return null;
 }
 
 /**
  * Cast's sign over the playing film, at the end of the player's top row (D422): the
- * film fills the window and hides the page, the tray with it (D418 §1), so a cast is started from
+ * film fills the window and hides the page, the navigation with it (D418 §1), so a cast is started from
  * here. Its dialog is drawn inside the player, where the hidden page's would not show; while it is
  * open, onOpenChange holds the overlay shown and gives the dialog its presses, as the menus do.
  */
@@ -163,7 +163,7 @@ function castSignLabel(
     : t("status.castFrom", { name: receiving.fromDeviceName });
 }
 
-/** Cast's dialog, its code loaded apart (tray-dialog-code.tsx). */
+/** Cast's dialog, its code loaded apart (start-dialog-code.tsx). */
 function CastDialogLoaded(props: { readonly onClose: () => void }): JSX.Element {
   return (
     <LaterScreen resetKey="cast-dialog">

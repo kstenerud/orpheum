@@ -15,28 +15,6 @@
   font-family: var(--font-body);
 }
 
-/* What the UI gallery's sample of the status tray still stands in (ui-gallery.tsx): the tray's
-   signs between a realm and a menu's mark, as a bar's end, until the bar for what plays elsewhere
-   takes the signs (D722 §7). */
-.app-shell__end {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 0;
-  margin-inline-start: auto;
-}
-
-.app-shell__realm {
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
-  margin-inline-end: var(--space-2);
-  white-space: nowrap;
-}
-
-.app-shell__menu {
-  flex: none;
-}
-
 .app-shell__place-glyph {
   width: 1.5rem;
   height: 1.5rem;

@@ -310,7 +310,7 @@ events, streams and `WebSocket`.
   back with no persisted `pageshow`, and a connection waiting for one stayed shut until a reload (the
   owner, 2026-12-06: a phone's Cast sign stayed blue). A page unloaded, or kept in that cache, runs
   nothing, so nothing connects while it is away. `src/together-connection-shown.test.ts`,
-  `src/live-connection-shown.test.ts`, `apps/web/src/status-tray-returned.test.tsx`; in a browser,
+  `src/live-connection-shown.test.ts`, `apps/web/src/now-playing-returned.test.tsx`; in a browser,
   VQ170, VQ477.
 - **A follower whose page is shown again is put where its group is at once** (`apply`, as each change
   of its group puts it), not left paused where it was hidden; a refusal of any kind of its play

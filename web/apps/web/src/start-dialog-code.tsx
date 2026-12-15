@@ -10,8 +10,7 @@ const loadCastDialog = async (): Promise<{ default: typeof CastDialogComponent }
 });
 
 /**
- * The two dialogs that start a cast and a Watch Together session (D384 §2, D722 §6; the status
- * tray's, until its signs left it), each in a chunk of its own, as a later screen's code is
+ * The two dialogs that start a cast and a Watch Together session (D384 §2, D722 §6), each in a chunk of its own, as a later screen's code is
  * (later-screens.tsx), shown in a LaterScreen: the casting and Watch Together code each holds is no
  * part of the script every page loads first. Their code is loaded ahead once the first page has
  * shown and the browser is idle (useLoadsStartDialogsAhead, session-card-open.ts), so a first press opens the dialog at
@@ -21,18 +20,18 @@ const loadCastDialog = async (): Promise<{ default: typeof CastDialogComponent }
  *
  * Watch Together's is in together-dialog-code.tsx, which a title's page and the sign over the film import
  * (D433).
- * Cast's is `let`, not `const`, for resetTrayDialogsForTests, as later-screens.tsx's are.
+ * Cast's is `let`, not `const`, for resetStartDialogsForTests, as later-screens.tsx's are.
  */
 let castDialog = preloadableScreen("cast-dialog", loadCastDialog);
 export let CastDialog: ScreenOf<typeof CastDialogComponent> = castDialog.component;
 
 /** Loads both dialogs' code ahead, once per page load; a failure is left to the press. */
-export async function preloadTrayDialogs(): Promise<void> {
+export async function preloadStartDialogs(): Promise<void> {
   await Promise.all([castDialog.preload(), preloadTogetherDialog()]);
 }
 
 /** Whether both dialogs' code has loaded, so a press opens either at once. */
-export function areTrayDialogsLoaded(): boolean {
+export function areStartDialogsLoaded(): boolean {
   return castDialog.isLoaded() && isTogetherDialogLoaded();
 }
 
@@ -40,8 +39,8 @@ export function areTrayDialogsLoaded(): boolean {
  * Test-only: gives Cast's dialog a fresh, unloaded wrapper, as resetLazyScreensForTests does the
  * screens (later-screens.tsx). Never called by runtime code.
  */
-function resetTrayDialogsForTests(): void {
+function resetStartDialogsForTests(): void {
   castDialog = preloadableScreen("cast-dialog", loadCastDialog);
   CastDialog = castDialog.component;
 }
-resetOnEachTestMount(resetTrayDialogsForTests);
+resetOnEachTestMount(resetStartDialogsForTests);

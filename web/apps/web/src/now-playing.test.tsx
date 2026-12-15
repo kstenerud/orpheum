@@ -14,7 +14,7 @@ import { currentNotice } from "./notice.ts";
 import { NowPlayingPlace } from "./now-playing.tsx";
 import { resumes } from "./router.ts";
 import { openSessionCard, sessionCardShown } from "./session-card-open.ts";
-import { CastsKeptOnEveryPage } from "./status-tray.tsx";
+import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 import { cast, filmReads, sending, welcome } from "./test-castee.tsx";
 import {
   buttonNamed,

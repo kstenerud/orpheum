@@ -155,7 +155,7 @@ const loadSoundTiming = async (): Promise<{ default: typeof SoundTimingComponent
  * slowly (the audit of 2026-10-25, W1); app.tsx shows each in a LaterScreen: Loading… meanwhile,
  * and a page that says so, with Reload, when its code does not load (screen-load.tsx). A screen
  * here is one the app reaches as a route, never one a home page draws; the dialogs that start a cast and a
- * session load so too, as a press opens them (tray-dialog-code.tsx). So do About, Your account, This device, a credited
+ * session load so too, as a press opens them (start-dialog-code.tsx). So do About, Your account, This device, a credited
  * person's page, a library's own browsing, the old addresses that send a person on, Register and Sign
  * in (the web client's architecture audit of 2026-11-10, Startup 3): a signed-in start draws none of
  * them, and a signed-out one asks for Sign in's code as soon as it knows (usePreloadsSignIn).
@@ -254,7 +254,7 @@ export let SoundTiming: LazyScreenOf<typeof SoundTimingComponent> = lazyScreen(
 /**
  * How long a page shows before the code of the pages it leads to is asked for, in ms: past the page's
  * own code and first requests, which it never delays, and well before a person reaches the next. A
- * justified constant, as the start dialogs' (tray-dialog-code.tsx).
+ * justified constant, as the start dialogs' (start-dialog-code.tsx).
  */
 const loadAheadAfterMs = 1000;
 
@@ -330,7 +330,7 @@ export function isSignInLoaded(): boolean {
  * test-dom's mount() meets each cold, its code loading and its Suspense fallback showing, regardless
  * of what an earlier test in the same file already resolved. Without this, a test could pass only
  * because an earlier one in its file had already warmed the same singleton (the shared module state
- * found for status-tray.tsx's own lazy import, test-architecture-2026-10-26.md; here the same risk
+ * found for cast-start-sign.tsx's own lazy import, test-architecture-2026-10-26.md; here the same risk
  * for every screen in this file, none of which has hit it yet). Never called by runtime code.
  */
 export function resetLazyScreensForTests(): void {

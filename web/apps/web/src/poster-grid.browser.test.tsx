@@ -227,8 +227,7 @@ describe("the films' grid in a window the size of a Fire TV's page", () => {
       await expect.poll(() => isDrawn(".alphabet-rail__letter")).toBe(true);
       window.scrollTo(0, 0);
       const rail = boxOf(".alphabet-rail");
-      const banner = document.querySelector(".app-shell__banner")?.getBoundingClientRect();
-      expect(rail.top).toBeGreaterThanOrEqual(banner?.bottom ?? 0);
+      expect(rail.top).toBeGreaterThanOrEqual(0);
       expect(rail.bottom).toBeLessThanOrEqual(window.innerHeight);
       expect(boxOf(".alphabet-rail > li:first-child").top).toBeGreaterThanOrEqual(rail.top);
       expect(boxOf(".alphabet-rail > li:last-child").bottom).toBeLessThanOrEqual(rail.bottom);

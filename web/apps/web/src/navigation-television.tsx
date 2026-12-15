@@ -31,7 +31,7 @@ import { useTelevisionNavigation } from "./navigation-television-input.ts";
 import type { Route } from "./router.ts";
 import { useRoute, useServices } from "./services.ts";
 import { ShellReadContext } from "./shell-read.ts";
-import { CastsKeptOnEveryPage } from "./status-tray.tsx";
+import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 import { isUpdateKnown, useUpdate } from "./update.tsx";
 
 /** What a television's navigation is drawn for: the navigation's, and its note of an update. */

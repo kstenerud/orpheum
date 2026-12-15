@@ -9,10 +9,10 @@ const loadTogetherDialog = async (): Promise<{ default: typeof TogetherDialogCom
 });
 
 /**
- * Watch Together's dialog in a chunk of its own, one of the two that start (tray-dialog-code.tsx), apart
+ * Watch Together's dialog in a chunk of its own, one of the two that start (start-dialog-code.tsx), apart
  * from Cast's so that the sign over the film (together-over-the-film.tsx, D433) opens the same
  * dialog without reaching casting's code: through it, the player would import itself (the
- * no-circular rule). The shell loads it ahead with Cast's (status-tray.tsx).
+ * no-circular rule). The shell loads it ahead with Cast's (cast-start-sign.tsx).
  *
  * `let`, not `const`, for resetTogetherDialogForTests, as later-screens.tsx's are.
  */

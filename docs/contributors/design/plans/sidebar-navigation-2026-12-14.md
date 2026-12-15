@@ -455,6 +455,18 @@ every control is. 9 to 21: as recommended.
   - the list ends with the admin's account at the discovery, then the UI gallery, as D722 §9
     orders them (answers 12 and 13 each said "last"); the account opens in a new tab;
   - the list stays in view as the page beside it scrolls.
+- **Slice 12 is built** (2026-12-14): on main, not released. What the old banner left behind is
+  gone: its height (`--banner-height` and the file that set it to nothing), its stylesheet rules,
+  the status tray's stylesheet and words, and the UI gallery's sample of the tray, which drew a
+  thing the app no longer has. What outlived the tray is named for what it is now: the cast sign a
+  title's start shows is `cast-start-sign.tsx`, the starts' dialogs load through
+  `start-dialog-code.tsx`, and the Menu and sign icons carry `navigation__menu-icon` and
+  `sign-icon`. The tests that measured from the banner's bottom measure from the window's top or
+  the navigation, and the README's invariants name the navigation where they named the banner.
+  **Left, for the owner's word:** the focus engine still has its way to keep a focused element
+  clear of something fixed over the page's top (`coversTopAttribute`, focus-engine.ts and
+  scroll-into-view.ts), which nothing in the app sets now; its tests use a stand-in. Taking it
+  out removes those tests, so it is proposed, not done.
 - **Agreed by the owner, in slice 1:** a title page's genre link goes to the library the person
   came through, else the title's first; Up with no trail goes to the Libraries page; a library of a
   kind with no icon of its own shows the general Libraries icon.

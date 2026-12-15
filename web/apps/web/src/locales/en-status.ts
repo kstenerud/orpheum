@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The English catalogue's status part: the status tray (status), the page
+ * The English catalogue's status part: the signs of what is on (status), the page
  * of what needs the admin (needsAttention), D280, its failures of unknown cause (unknownFailures,
  * D509, D511), and the job view (jobs), kept apart so the catalogue fits in one read (en.ts).
  */
 export const enStatus = {
   status: {
-    tray: "What is on",
     together: "Watch Together",
     togetherOn: "Watch Together is on: its controls",
     togetherElsewhere: "Watch Together is on, on another of your devices",
@@ -18,7 +17,6 @@ export const enStatus = {
     castFromAnother: "Cast from another of your devices",
     castAsLastHeard: "{{said}}, as last heard: reconnecting to the server",
     onAirPlay: "Playing on AirPlay",
-    close: "Close",
   },
   needsAttention: {
     heading: "Needs attention",

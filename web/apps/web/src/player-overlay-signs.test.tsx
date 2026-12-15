@@ -10,7 +10,7 @@ import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { fillsWindowClass } from "./film-fullscreen.ts";
 import { PageHasTopBarContext } from "./page-top-bar.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
-import { castSignOverTheFilm } from "./status-tray.tsx";
+import { castSignOverTheFilm } from "./cast-start-sign.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { TogetherPanel } from "./together-over-the-film.tsx";

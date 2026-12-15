@@ -29,7 +29,7 @@ import {
   linkCastSession,
 } from "./google-cast.ts";
 import { LiveProvider } from "./live.tsx";
-import { CastsKeptOnEveryPage } from "./status-tray.tsx";
+import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 import { PlayActions } from "./title-starts.tsx";
 import {
   bodyField,

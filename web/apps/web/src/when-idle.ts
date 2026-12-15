@@ -2,7 +2,7 @@
 
 /**
  * The one way the page waits for the browser to be idle before work that can wait: the Play page's
- * code warmed (warm-play.ts), the starts' dialogs loaded ahead (tray-dialog-code.tsx), later
+ * code warmed (warm-play.ts), the starts' dialogs loaded ahead (start-dialog-code.tsx), later
  * screens' code loaded ahead (later-screens-ahead.ts). Safari (the
  * 17.1 floor) and the older TV engines have no requestIdleCallback; there a timer's next turn stands
  * in for it.

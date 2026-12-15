@@ -127,9 +127,8 @@ describe.each(screens)("the app by a remote's keys, on $name", ({ width, height 
       // A row the browser skipped is laid out a frame after the press, and focus is scrolled to it
       // again then (scrollIntoViewGently).
       await expect.poll(isFocusInView).toBe(true);
-      const banner = document.querySelector(".app-shell__banner")?.getBoundingClientRect();
       const box = document.activeElement?.getBoundingClientRect();
-      expect(box?.top).toBeGreaterThanOrEqual(banner?.bottom ?? 0);
+      expect(box?.top).toBeGreaterThanOrEqual(0);
     }
     expect(focusedTile()).toMatch(/^Film \d+$/u);
   });

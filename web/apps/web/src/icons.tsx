@@ -93,7 +93,7 @@ export function LibrariesIcon(props: { readonly className: string }): JSX.Elemen
 /** Three lines: the menu's mark, its name for a screen reader. */
 export function MenuIcon(): JSX.Element {
   return (
-    <Icon className="app-shell__menu-icon">
+    <Icon className="navigation__menu-icon">
       <path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z" />
     </Icon>
   );
@@ -229,7 +229,7 @@ export function TickIcon(): JSX.Element {
  */
 export function TogetherIcon(): JSX.Element {
   return (
-    <Icon className="status-tray__icon">
+    <Icon className="sign-icon">
       <path
         fillRule="evenodd"
         d="M4 2h16a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm6 2.8v5.4l4.6-2.7z"
@@ -248,7 +248,7 @@ export function TogetherIcon(): JSX.Element {
  */
 export function CastIcon(): JSX.Element {
   return (
-    <Icon className="status-tray__icon">
+    <Icon className="sign-icon">
       <path
         fillRule="evenodd"
         d="M7 2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10.5a1 1 0 0 1-1-1v-1.4a3.1 3.1 0 0 0-3.1-3.1H6a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2zM12.8 5.8v5.4l4.6-2.7z"

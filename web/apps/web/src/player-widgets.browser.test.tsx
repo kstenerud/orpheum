@@ -9,7 +9,6 @@
 import "./tokens.css";
 import "./base.css";
 import "./cast.css";
-import "./status-tray.css";
 import "./title.css";
 import "./offer-card.css";
 import "./i18n.ts";
@@ -572,11 +571,11 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
   it("draws nothing of the page under a stage filling the window, nor a pulse beside a film, and shows the page as it was after (the efficiency audit, finding 3)", async () => {
     await drawn(
       <>
-        <header className="app-shell__banner">
+        <nav className="navigation">
           <button type="button" className="icon-button icon-button--running">
             <svg className="icon" aria-label="Watch Together" />
           </button>
-        </header>
+        </nav>
         <main>
           <input aria-label="kept" defaultValue="typed" />
           <div className="film-player__stage">
@@ -593,15 +592,15 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
         expect(
           getComputedStyle(found(mounted.container, ".icon-button--running > .icon")).animationName,
         ).toBe("none");
-        expect(visibilityOf(".app-shell__banner")).toBe("visible");
+        expect(visibilityOf(".navigation")).toBe("visible");
         const stage = found(mounted.container, ".film-player__stage");
         stage.classList.add("film-player__stage--fills-window");
-        expect(visibilityOf(".app-shell__banner")).toBe("hidden");
+        expect(visibilityOf(".navigation")).toBe("hidden");
         expect(visibilityOf("input")).toBe("hidden");
         expect(visibilityOf(".film-player__video")).toBe("visible");
         expect(visibilityOf(".corner-notes")).toBe("visible");
         stage.classList.remove("film-player__stage--fills-window");
-        expect(visibilityOf(".app-shell__banner")).toBe("visible");
+        expect(visibilityOf(".navigation")).toBe("visible");
         expect(found(mounted.container, "input")).toHaveProperty("value", "typed");
       },
     );

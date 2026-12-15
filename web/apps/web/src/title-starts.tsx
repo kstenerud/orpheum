@@ -5,7 +5,7 @@
  * whom it plays while a cast or a Watch Together session is on; Start over; and, while neither is
  * on, the two ways to start one, "Play on…", which shows the devices and casts this title to the one
  * picked, and "Watch together", which opens the session's dialog. Each dialog is in a chunk
- * of its own (tray-dialog-code.tsx). A start stays under its own open dialog until that closes: gone
+ * of its own (start-dialog-code.tsx). A start stays under its own open dialog until that closes: gone
  * with the session or cast started in it, it would take the dialog with it.
  */
 
@@ -26,7 +26,7 @@ import { LaterScreen } from "./screen-load.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { TogetherDialog } from "./together-dialog-code.tsx";
 import { useMembership } from "./together-membership.ts";
-import { CastDialog } from "./tray-dialog-code.tsx";
+import { CastDialog } from "./start-dialog-code.tsx";
 
 /** The title a page's starts play: its file, the title it plays as, and where its person stopped. */
 interface Started {

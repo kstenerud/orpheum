@@ -118,7 +118,7 @@ const startDialogsIdleWithinMs = 2000;
 
 /**
  * Loads the code of the dialogs that start a cast and Watch Together with preloadStartDialogs
- * (tray-dialog-code.tsx's) once the page using it has shown for startDialogsAheadAfterMs and the
+ * (start-dialog-code.tsx's) once the page using it has shown for startDialogsAheadAfterMs and the
  * browser is idle; a page left before then loads nothing.
  */
 export function useLoadsStartDialogsAhead(preloadStartDialogs: () => Promise<void>): void {

@@ -217,7 +217,7 @@ export async function loadScreenCode<T>(
 const lazyResets = new Set<() => void>();
 
 /**
- * Test-only: a module of lazy screens (later-screens.tsx, tray-dialog-code.tsx), or one holding
+ * Test-only: a module of lazy screens (later-screens.tsx, start-dialog-code.tsx), or one holding
  * what the tab remembers of its pages (remembered.ts's rememberedInTheSession, episode-reached.ts,
  * use-resource.ts), gives its reset here as
  * it loads, so a mount meets its screens cold and its pages unremembered without test-dom importing

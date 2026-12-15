@@ -3,7 +3,6 @@
 import "./ui-gallery.css";
 import "./app-shell.css";
 import "./poster.css";
-import "./status-tray.css";
 
 import "./gallery-words.ts";
 
@@ -133,8 +132,7 @@ const states: readonly { readonly key: string; readonly subject: CueSubject }[] 
 
 /**
  * The client's own parts, drawn with made-up data, to see how they look before a library has them
- * (the owner, 2026-10-17: "a demo page … that shows the UI elements"): the banner's status tray
- * with each sign it can show, each status cue over posters pale, mid, dark and busy, the notes a
+ * (the owner, 2026-10-17: "a demo page … that shows the UI elements"): each status cue over posters pale, mid, dark and busy, the notes a
  * page says them with, the icons alone, the buttons, the pop-ups and layouts the widgets are built
  * from (D408) and the player's widgets (D369 §1). It reads nothing from the server; the menu
  * leads to it while the admin has the pages for development on, and its address is /ui-gallery.
@@ -145,7 +143,6 @@ export function UiGallery(): JSX.Element {
     <article className="ui-gallery">
       <h1>{t("gallery.heading")}</h1>
       <p>{t("gallery.what")}</p>
-      <BannerTrays />
       {tones.map((tone) => (
         <PostersOfTone key={tone} tone={tone} />
       ))}
@@ -167,69 +164,6 @@ export function UiGallery(): JSX.Element {
       <OverlayParts />
       <PlayerWidgets />
     </article>
-  );
-}
-
-/**
- * Which signs a banner's tray shows, each with its name's key: Watch Together's and Cast's always,
- * each off or on (D364 §12).
- */
-const trays: readonly {
-  readonly key: string;
-  readonly needsAttention: boolean;
-  readonly isTogetherOn: boolean;
-  readonly isCastOn: boolean;
-}[] = [
-  { key: "gallery.trayOff", needsAttention: false, isTogetherOn: false, isCastOn: false },
-  { key: "gallery.trayNeedsAttention", needsAttention: true, isTogetherOn: false, isCastOn: false },
-  { key: "gallery.trayTogether", needsAttention: false, isTogetherOn: true, isCastOn: false },
-  { key: "gallery.trayCasting", needsAttention: false, isTogetherOn: false, isCastOn: true },
-  { key: "gallery.trayBoth", needsAttention: true, isTogetherOn: true, isCastOn: true },
-];
-
-/** A tray sign's classes, off or on, as the tray draws them (status-tray.tsx). */
-function traySignClass(isOn: boolean): string {
-  return isOn ? "icon-button icon-button--running" : "icon-button";
-}
-
-/**
- * The banner's end as each sign of its status tray shows there (D280): beside the realm and the
- * menu, in the tray's own classes, the signs drawn without what they do.
- */
-function BannerTrays(): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <section aria-labelledby="gallery-trays">
-      <h2 id="gallery-trays">{t("gallery.trays")}</h2>
-      {trays.map((tray) => (
-        <div key={tray.key} className="ui-gallery__tray">
-          <h3>{t(tray.key)}</h3>
-          <div className="ui-gallery__banner">
-            <div className="app-shell__end">
-              <span className="app-shell__realm">{t("gallery.realm")}</span>
-              <span className="status-tray icon-tray">
-                {tray.needsAttention ? (
-                  <span className="icon-button status-tray__button status-tray__button--warning">
-                    <WarningIcon />
-                  </span>
-                ) : null}
-                <span className={traySignClass(tray.isTogetherOn)}>
-                  <TogetherIcon />
-                </span>
-                <span className={traySignClass(tray.isCastOn)}>
-                  <CastIcon />
-                </span>
-              </span>
-              <span className="app-shell__menu">
-                <span className="ui-gallery__menu-mark">
-                  <MenuIcon />
-                </span>
-              </span>
-            </div>
-          </div>
-        </div>
-      ))}
-    </section>
   );
 }
 
@@ -331,7 +265,7 @@ function Icons(): JSX.Element {
 }
 
 /**
- * The icons of the banner's places, a listing's tools, a row's arrows, a stepper's signs,
+ * The icons of the navigation's places, a listing's tools, a row's arrows, a stepper's signs,
  * Cast's menu and a poster.
  */
 function PlacesAndToolsIcons(): JSX.Element {

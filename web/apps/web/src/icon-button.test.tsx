@@ -13,7 +13,7 @@ import { IconButton } from "./icon-button.tsx";
 import { PlayIcon } from "./player-icons.tsx";
 import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
-import { castSignOverTheFilm } from "./status-tray.tsx";
+import { castSignOverTheFilm } from "./cast-start-sign.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 

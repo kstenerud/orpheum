@@ -14,8 +14,8 @@ import { heldAnswer } from "./use-resource.ts";
 import { LiveProvider } from "./live.tsx";
 import { NeedsAttention } from "./needs-attention.tsx";
 import { NowPlayingPlace } from "./now-playing.tsx";
-import { CastSignOverTheFilm, CastsKeptOnEveryPage } from "./status-tray.tsx";
-import { areTrayDialogsLoaded } from "./tray-dialog-code.tsx";
+import { CastSignOverTheFilm, CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
+import { areStartDialogsLoaded } from "./start-dialog-code.tsx";
 import {
   buttonNamed,
   fire,
@@ -95,7 +95,7 @@ const hostedSession = {
   members: [{ id: 1, name: "Karl", isHost: true, devices: [] }],
 };
 
-// The starts of a cast and of Watch Together left the tray for a title's page and the player, and
+// The starts of a cast and of Watch Together left the old banner's tray for a title's page and the player, and
 // what is on for the bar along the bottom (D722 §6, §7; now-playing.test.tsx, title-starts.test.tsx).
 it("shows no sign of Cast or of Watch Together, to one who may host or not, a cast or a session on or not (D722 §6)", async () => {
   mounted = await mount(withServices(<CastsKeptOnEveryPage />, servedBy({})));
@@ -111,7 +111,7 @@ it("shows no sign of Cast or of Watch Together, to one who may host or not, a ca
   expect(mounted.container.querySelectorAll(":is(a, button, [role=button])")).toHaveLength(0);
 });
 
-// The owner, 2026-11-04: the film fills the window over the tray (D418 §1), so Cast's sign shows over
+// The owner, 2026-11-04: the film fills the window over what was the tray (D418 §1), so Cast's sign shows over
 // the film too, its dialog drawn there, the overlay held shown while it is open.
 it("has Cast's sign over the film open its dialog in the player, telling the overlay it is open until it closes, the page staying where it is", async () => {
   const server = fakeTogetherServer();
@@ -159,7 +159,7 @@ it("has Cast's sign over the film open its dialog in the player, telling the ove
 
 // The owner, 2026-11-03 (plans/toolkit.md item 10): a first press of Cast or Watch Together showed
 // "Loading…" in place of the sign, and the dialog some time later. The starts are on a title's page
-// now (D722 §7, title-starts.tsx); the tray still loads their code ahead.
+// now (D722 §7, title-starts.tsx); every page with navigation still loads their code ahead.
 it("loads the code of the dialogs that start a cast and Watch Together ahead once the page has shown, so a first press of a start opens it at once", async () => {
   const server = fakeTogetherServer();
   const services = {
@@ -174,9 +174,9 @@ it("loads the code of the dialogs that start a cast and Watch Together ahead onc
       services,
     ),
   );
-  expect(areTrayDialogsLoaded()).toBe(false); // not part of what the first page loads
+  expect(areStartDialogsLoaded()).toBe(false); // not part of what the first page loads
   await server.accept();
-  await settleUntil(areTrayDialogsLoaded); // no press: loaded once the page has shown
+  await settleUntil(areStartDialogsLoaded); // no press: loaded once the page has shown
 });
 
 it("forgets, at each test's mount, the hosted details an earlier test's bar fetched, as a new tab would", async () => {

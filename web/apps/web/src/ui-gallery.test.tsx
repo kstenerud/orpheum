@@ -43,9 +43,9 @@ it("shows every icon the app draws together, each drawn by Icon (the owner, 2026
     "still-reading-icon",
     "waiting-icon",
     "watched-icon",
-    "app-shell__menu-icon",
-    "status-tray__icon",
-    "status-tray__icon",
+    "navigation__menu-icon",
+    "sign-icon",
+    "sign-icon",
     "together-voice__icon",
     "together-voice__icon",
     "settings__icon",
@@ -93,28 +93,6 @@ it("shows each icon of icons.tsx and of player-icons.tsx in its icons section (t
       expect(gallery, `${file}'s ${name}`).toMatch(new RegExp(`<${name}\\b`, "u"));
     }
   }
-});
-
-it("shows the banner's status tray with each sign it can show, Watch Together's and Cast's always, off or on, beside the menu (D364 §12)", () => {
-  const markup = renderToStaticMarkup(withServices(<UiGallery />));
-  const trays = [...markup.matchAll(/<div class="ui-gallery__banner">(.*?)<\/div><\/div>/gu)].map(
-    (match) => match[1] ?? "",
-  );
-  expect(trays).toHaveLength(5);
-  const signs = trays.map((tray) => [
-    tray.includes("status-tray__button--warning"),
-    [...tray.matchAll(/class="icon-button( icon-button--running)?"/gu)]
-      .map((match) => (match[1] === undefined ? "off" : "on"))
-      .join(" "),
-    tray.includes("app-shell__menu-icon"),
-  ]);
-  expect(signs).toEqual([
-    [false, "off off", true],
-    [true, "off off", true],
-    [false, "on off", true],
-    [false, "off on", true],
-    [true, "on on", true],
-  ]);
 });
 
 it("shows the player's widgets, drawn by the components themselves (D369 §1)", () => {

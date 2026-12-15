@@ -221,8 +221,8 @@ export interface Mounted {
 /**
  * Renders a tree into the document, and lets its first requests answer. Each mount meets the
  * screens of later-screens.tsx cold (resetLazyScreensOnMount), so a test never passes only
- * because an earlier one in its file already warmed the same lazy-loaded screen or tray dialog
- * (tray-dialog-code.tsx), and with no tray dialog open, as an earlier one may have left one
+ * because an earlier one in its file already warmed the same lazy-loaded screen or start's dialog
+ * (start-dialog-code.tsx), and with no start's dialog open, as an earlier one may have left one
  * (session-card-open.ts).
  */
 export async function mount(tree: ReactNode): Promise<Mounted> {
