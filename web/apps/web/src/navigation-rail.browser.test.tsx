@@ -32,6 +32,12 @@ function openedPanel(): { readonly panel: HTMLElement; readonly area: HTMLElemen
 /** A phone on its side, a small one's window. */
 const turnedPhone = { width: 760, height: 360 };
 
+/**
+ * A window too short for the open panel's rows, which hold no library the rail does not show
+ * (D725 §4) and so fit in a turned phone's: the least in which its places scroll.
+ */
+const shortWindow = { width: 760, height: 300 };
+
 /** Six libraries, the first five of them the person's favorites. */
 const libraries = [
   { id: 1, name: "Films", kind: "film" },
@@ -169,7 +175,7 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
   });
 
   it("scrolls its places between the panel's head and its foot, which stay, the place the person is at in view as it opens", async () => {
-    await page.viewport(turnedPhone.width, turnedPhone.height);
+    await page.viewport(shortWindow.width, shortWindow.height);
     mounted = await mount(shell(6, true));
     await expect.poll(() => document.querySelector(".navigation__rail")).not.toBeNull();
     await userEvent.click(page.getByRole("button", { name: "Open menu" }));
@@ -177,7 +183,8 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     expect(area.scrollHeight).toBeGreaterThan(area.clientHeight);
     expect(panel.scrollHeight).toBe(panel.clientHeight);
     const current = panel.querySelector(".navigation__row--current");
-    expect(current?.textContent).toBe("Shorts");
+    // A library the rail does not show is not in the panel (D725 §4): Libraries is where they are.
+    expect(current?.textContent).toBe("Libraries");
     await expect.poll(() => isInViewInPanel(current)).toBe(true);
     // Its Menu button, where focus is, has stayed in view with it, and so has who is signed in.
     expect(panel.contains(document.activeElement)).toBe(true);
@@ -186,16 +193,17 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
   });
 
   it("keeps the row an arrow moves to in view, down to the panel's last and back up to its first", async () => {
-    await page.viewport(turnedPhone.width, turnedPhone.height);
+    await page.viewport(shortWindow.width, shortWindow.height);
     mounted = await mount(shell(1, true));
     await expect.poll(() => document.querySelector(".navigation__rail")).not.toBeNull();
     await userEvent.click(page.getByRole("button", { name: "Open menu" }));
-    // Every row of the panel a key reaches: its places, then Admin's link, the person's own Manage
-    // and, at the foot, who is signed in, a link to Switch user or sign out (D725 §2).
+    // Every row of the panel a key reaches: Home and Libraries, the window too short for a favorite,
+    // then Admin's link, the person's own Manage and, at the foot, who is signed in, a link to
+    // Switch user or sign out (D725 §2).
     const rows = document.querySelectorAll(
       ".navigation__panel :is(a, [role='button']):not(.navigation__menu-button)",
     );
-    expect(rows.length).toBeGreaterThan(8);
+    expect(rows.length).toBe(5);
     const [first, last] = [rows[0], rows[rows.length - 1]];
     expect([first?.textContent, rows[rows.length - 2]?.textContent]).toEqual(["Home", "Manage"]);
     expect(last?.getAttribute("href")).toBe("/switch-user");
