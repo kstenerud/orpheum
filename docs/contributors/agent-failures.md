@@ -65,6 +65,17 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   and a proposal is not made on a cause not yet confirmed.
 
 
+### A129 — Asked the owner to clear the session before D723, a wait already found worthless (2026-12-15)
+
+- **What happened:** the lead listed "`/clear` for D723" among what waited on the owner, and had
+  carried "start it in a fresh session" in its handoff note all day. The owner: "We've already
+  established that /clear doesn't buy us much after the last changes to the base context and
+  limit." A plan made before those changes was kept and repeated after them, and work the owner
+  had decided stood waiting on a step with no worth.
+- **Caught by:** the owner, reading the list.
+- **Gate:** none (A8). The handoff note no longer makes a fresh session a condition of any work;
+  decided work starts when what is before it is done.
+
 ### A128 — Named Brave the cause of a voice call not connecting from one call that connected (2026-12-15)
 
 - **What happened:** two phones' voice calls on staging failed to connect; the lead asked for one
