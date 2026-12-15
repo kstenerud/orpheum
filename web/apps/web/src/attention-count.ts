@@ -13,10 +13,15 @@ import { useNeedsAttention, type NeedsAttentionCounts } from "./needs-attention-
 import { useShellPart } from "./shell-read.ts";
 
 /**
- * How many things counts says need the admin: the items of every page, where the server says them by
- * page; from a server before the pages, its counts, a refused copy as one more.
+ * How many things counts says need the admin: the total the server worked out, by the rule the shell's
+ * count is (D723 §7). Only a server's answer from before it carries none, and is counted here as that
+ * server's own rule did: the items of every page, where it says them by page; from a server before the
+ * pages, its counts, a refused copy as one more.
  */
 export function attentionCountOf(counts: NeedsAttentionCounts): number {
+  if (counts.attentionCount !== undefined) {
+    return counts.attentionCount;
+  }
   const { pages } = counts;
   if (pages !== undefined) {
     return attentionPageOrder.reduce((sum, page) => sum + itemCountOf(pages, page), 0);

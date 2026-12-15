@@ -75,6 +75,11 @@ type NeedsAttentionBody struct {
 	// reading them answers as it did. It reads what the System, Update and Network pages read, so
 	// it is absent when any of that cannot be read, the counts still answering.
 	Pages *AttentionPagesBody `json:"pages,omitempty"`
+	// AttentionCount is how many things need the admin in all, as the navigation's Attention says it
+	// and the shell's read carries it, by the one rule of attentionCountOf (D723 §7). The client reads
+	// it and counts for itself only a server's answer from before it, which has none: so the schema
+	// leaves it optional, though this server always sends it.
+	AttentionCount int `doc:"How many things need the admin in all, as the navigation says it" json:"attentionCount" required:"false"` //nolint:lll // one struct tag
 }
 
 // SeriesReadWronglyBody is a series some of whose episodes' file names were likely read wrongly.
@@ -181,13 +186,14 @@ func (server *Server) needsAttention(
 	}
 	output.Body.Pages = server.attentionPages(ctx, dependencies, &output.Body,
 		attentionPlaces{offline: offline, waiting: waiting, unread: unread})
+	output.Body.AttentionCount = attentionCountOf(&output.Body)
 	return output, nil
 }
 
 // attentionCountOf is how many things body says need the admin, as the navigation's Attention says
 // it and the shell's read carries it (D722 §8, D723 §5): the items of every page; where the pages could
-// not be read, the counts beside them, a warning of a copy as one more. The web client counts its own
-// reads of GET /needs-attention the same way (attention-count.ts).
+// not be read, the counts beside them, a warning of a copy as one more. GET /needs-attention carries it
+// too, so the client counts for itself only a server's answer from before it (D723 §7, attention-count.ts).
 func attentionCountOf(body *NeedsAttentionBody) int {
 	if pages := body.Pages; pages != nil {
 		count := 0

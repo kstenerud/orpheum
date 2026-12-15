@@ -4930,6 +4930,11 @@ export interface components {
             card: string;
         };
         NeedsAttentionBody: {
+            /**
+             * Format: int64
+             * @description How many things need the admin in all, as the navigation says it
+             */
+            attentionCount?: number;
             /** Format: int64 */
             copyRefusedAt: number;
             copyRefusedFrom: string;

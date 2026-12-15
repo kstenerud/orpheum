@@ -79,7 +79,8 @@ func TestNeedsAttention_PagesListEachPlaceOfflineWithItsMachineAndPath(t *testin
 
 // D538 §12: System's items put its problems before its checks: the jobs failed within the job
 // health window (the Jobs page's count) are a problem; the doctor's warnings after them are not.
-// An admin's shell read carries how many items the pages hold in all, and not the pages (D723 §5).
+// An admin's shell read carries how many items the pages hold in all, and not the pages (D723 §5);
+// GET /needs-attention carries the same total beside them (D723 §7).
 func TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -102,6 +103,23 @@ func TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks(t *testing.T) 
 	if got, want := shellAttentionCount(t, harness, admin), itemsInAll(attentionPages(t, harness, admin)); got != want {
 		t.Errorf("GET /me?shell=true's attention count = %d; want every page's items, %d", got, want)
 	}
+	if got, want := needsAttentionCount(t, harness, admin), shellAttentionCount(t, harness, admin); got != want {
+		t.Errorf("GET /needs-attention's attentionCount = %d; want the shell's, %d", got, want)
+	}
+}
+
+// needsAttentionCount is the total GET /needs-attention says needs the admin; the test fails where it
+// says none (D723 §7).
+func needsAttentionCount(t *testing.T, harness testHarness, token string) int {
+	t.Helper()
+	got := harness.do(t, http.MethodGet, "/needs-attention", token, nil)
+	var body struct {
+		AttentionCount *int `json:"attentionCount"`
+	}
+	if err := json.Unmarshal([]byte(got.body), &body); err != nil || body.AttentionCount == nil {
+		t.Fatalf("GET /needs-attention = %d %s; want its attentionCount", got.status, got.body)
+	}
+	return *body.AttentionCount
 }
 
 // D543: a machine whose prepared directory is parked for want of room, a run refused for its disk,
