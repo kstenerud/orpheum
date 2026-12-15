@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import type { Target } from "@orpheum/sdk";
+import { heldRelayCredentials, holdRelayCredentials, type Target } from "@orpheum/sdk";
 import { reachCore, webrtcAfterMs, type Reached, type Reaching } from "./discovery-start.ts";
 
 const fingerprint = "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
@@ -42,6 +42,20 @@ describe("the paths a core is reached by after the first (webrtc-transport.md W2
       kind: "direct",
       origin: ipv6,
     });
+  });
+
+  it("holds the relay credentials the discovery gave for the core, for the page's voice calls (D727 §1)", async () => {
+    const hostedRelay = { urls: ["turn:relay.test:3478"], username: "h", credential: "c" };
+    holdRelayCredentials(undefined);
+    await reachCore(
+      {
+        clientApi: "https://discovery.example/client/v1",
+        fetch: () => Promise.resolve(new Response("{}", { status: 200 })),
+      },
+      { ...target, iceServers: [hostedRelay] },
+    );
+    expect(heldRelayCredentials()?.config).toEqual({ iceServers: [hostedRelay] });
+    holdRelayCredentials(undefined);
   });
 
   it("never tries a LAN name the browser was told to refuse, and leaves it out of the look while it asks (W2c item 1)", async () => {

@@ -5,6 +5,8 @@ import "./i18n.ts";
 
 import {
   coreProtocolVersion,
+  holdRelayCredentials,
+  relayCredentialsOf,
   startingTuning,
   type MicrophoneProcessing,
   type SyncTuning,
@@ -245,6 +247,50 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     });
     expect(mounted.container.textContent).toContain("Voice: hearing Karl");
     mounted.unmount();
+  });
+
+  it("makes a call its partner offers through the relay again with the relay the page reached its core by (D727 §2)", async () => {
+    const hostedRelay = {
+      urls: ["turn:relay.test:3478"],
+      username: "h",
+      credential: "c",
+      expiresAt: Math.floor(Date.now() / 1000) + 900,
+    };
+    holdRelayCredentials(
+      relayCredentialsOf(
+        {
+          clientApi: "https://discovery.example/client/v1",
+          fetch: () => Promise.reject(new Error("unasked")),
+        },
+        {
+          coreId: "k7xq2",
+          fingerprint: "",
+          held: { bootstrapToken: "a-bootstrap-token" },
+          key: new Uint8Array(32),
+          iceServers: [hostedRelay],
+          directUrls: [],
+          lanUrls: [],
+        },
+      ),
+    );
+    try {
+      const devices = fakeDevices();
+      const { services, server } = voiceServices(devices);
+      const mounted = await mount(withServices(<Voice />, services));
+      await server.accept();
+      await server.say(welcome);
+      expect(devices.calls).toHaveLength(1);
+      // Karl's device 4, the lower id, offers; its offer names the relay's first rung.
+      await server.say({ type: "rtc", fromDeviceId: 4, sdp: "karl-offer", relay: 1 });
+      expect(devices.calls).toHaveLength(2);
+      expect(devices.calls[1]!.setup.iceServers.map((server) => server.urls)).toEqual([
+        relay.urls,
+        hostedRelay.urls,
+      ]);
+      mounted.unmount();
+    } finally {
+      holdRelayCredentials(undefined);
+    }
   });
 
   it("says the page's name and release, its build, in the voice connection's hello (D675 §6)", async () => {
