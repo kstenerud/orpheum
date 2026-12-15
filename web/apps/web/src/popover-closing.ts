@@ -143,7 +143,7 @@ export function useChoiceCloses(ref: RefObject<HTMLElement | null>, close: () =>
       const keeper = target.closest(`[${keepsOpenAttribute}]`);
       if (
         target.closest("dialog") === popover &&
-        target.closest('a, button, [role="button"], [role="menuitem"]') !== null &&
+        target.closest('a, button, [role="button"]') !== null &&
         (keeper === null || !popover.contains(keeper))
       ) {
         close();
