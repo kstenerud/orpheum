@@ -60,6 +60,9 @@ cache reads were 85% of the bill, agents 77% of it.
   - **The lead's calls are counted for it** since the owner's last message, and said at 150 and at each
     doubling, and to the owner at the turn's end ([`hooks.md`](hooks.md), "On cost"). After a week,
     the counts say whether more than saying is worth building.
+- **A token audit is made each day** while the owner asks for it (2026-12-15), and written into
+  [`token-audit-log.md`](design/research/token-audit-log.md): what was changed, and what the next day's
+  measurement showed of each change. Its "How a day's entry is made" is the method.
 - **The hooks hold the limits, not memory:** the prompt hook warns past 120k of context and asks for a compaction
   at the next phase boundary (one costs about $0.50, paid back over about 25 calls: never mid-step or
   before a short stretch), an agent launch
