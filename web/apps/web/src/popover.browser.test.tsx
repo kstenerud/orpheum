@@ -142,6 +142,8 @@ describe("a pop-up's width, laid out by a real browser", () => {
     expect(rows.length).toBeGreaterThan(3);
     for (const row of rows) {
       expect(boxOf(row).height, row.textContent).toBeCloseTo(unwrappedSizeOf(row).height, 0);
+      // A menu's item that is no link is a div, which no browser gives the pointer's hand.
+      expect(getComputedStyle(row).cursor, row.textContent).toBe("pointer");
     }
   });
 
