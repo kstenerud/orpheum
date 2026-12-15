@@ -65,6 +65,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   and a proposal is not made on a cause not yet confirmed.
 
 
+### A128 — Named Brave the cause of a voice call not connecting from one call that connected (2026-12-15)
+
+- **What happened:** two phones' voice calls on staging failed to connect; the lead asked for one
+  more call with the guest on Chrome instead of Brave, the owner reported it connected, and the lead
+  told the owner "the failure to connect is Brave's". The guest had used Brave again. The log could
+  not have told the lead: Brave's user agent reads as Chrome's. The lead also drew a cause from one
+  trial, after two theories of the same hour (hidden addresses, Tailscale) had each been refuted
+  by the next call.
+- **Caught by:** the owner, passing on what the guest said.
+- **Gate:** none (A8). The rule: a cause is told as settled only when the failure and the success
+  have each been seen more than once with one thing changed, and what was changed is confirmed
+  with whoever changed it; until then it is told as "one call", not as the cause.
+
 ### A127 — Reported the household under the name as built without saying when it is absent (2026-12-15)
 
 - **What happened:** the lead's report of D725 said the open rail's row shows the name over "at"
