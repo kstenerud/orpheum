@@ -39551,3 +39551,90 @@ order as the server keeps and answers it, `TestLibraryOrder_IsAlwaysEveryLibrary
 `TestLibraries_EachSaysHowManyTitlesItsPageLists`; for §1's form, the places each form holds, §4's
 five at most and the phone's tabs, the web client's `navigation-places.test.ts`; the rest has
 nothing yet, and each slice names its tests as it lands.
+
+## D723 — A page's start is one request to the core, whose answer carries the client and everything the first page lays itself out by, amending D476, D486 and D586
+
+**Decided** (2026-12-15), proposed by the lead on the owner's words that day: "The initial fetch should be
+the one that gets everything the UI needs to lay itself out, before anything gets drawn", "it
+should be a single fetch, not a series", and, of the direction below, "This is the direction I
+want". The owner confirmed the parts that day. It applies
+[principles §30](../principles/README.md) and amends D476 §3, D486 §3 and D586 §6.
+
+What was measured on staging, a reload over WebRTC from home: once the connection is up the page
+waits on three round trips to the core in a row. The loader asks the compatibility question (D586
+§6), the client's manifest and the discovery's floor together (D486 §3); then the client's page;
+then the client, once its code runs, reads `/me?shell=true`, `/home` and `/me/together` together
+(D476 §3). Home drew at about 740 ms and the rail, which waits for the shell, at 1060 ms for a
+member and 1380 ms for an admin. `/me?shell=true` took 400 to 700 ms at the server: it counts each
+library's films, series and other titles in three statements a library, and the count of series
+walks every episode of every series for each library that holds none (28 ms a library, of 14); an
+admin's also reads the lists of what needs attention.
+
+1. **The loader makes one request of the core to start**, carrying the session's token where the
+   origin keeps one and the address the page opened at. Its answer carries the compatibility
+   answer, the signed manifest and the client's page, checked as now (D308 §6, D586 §6), and,
+   for a session the core knows, the first read: who is signed in, the shell, and the essential
+   data of the screen the address opens.
+2. **The loader does not read the first read.** It hands it on, as the bytes the core sent, for
+   the client to read: a loader is the discovery's and may be of another release than the core's
+   client (the owner's production, 2026-11-29). The client starts from it and makes no first read
+   of its own; nothing is drawn before it, and the shell and the screen are drawn together. This
+   amends D476 §3, under which the screen read alongside `/me` and drew before it answered.
+3. **The core says which screen an address opens**, for it serves its own client, of its own
+   release. An address it does not know opens with the shell alone, and the screen reads as now.
+4. **The discovery's floor stays its own request**, asked alongside (D486 §3): it is another
+   server's. A core too old for the start request answers that it knows none, and the loader asks
+   as before. A loader too old to make it asks as before too, and a client handed no first read
+   makes its own: the loader ships with the discovery and the client with the core, each
+   released apart.
+5. **The shell carries only what lays a page out.** A library's id, name and kind, and no count
+   of its titles: the list of libraries the navigation opens shows none (the owner, 2026-12-15:
+   "we don't need the library contents counts off the rail. That can be in the library management
+   page"), which amends D722 §5; the admin's Libraries page reads the counts itself, with the
+   file counts and roots it already shows. For an admin, how many things need attention, not
+   their lists.
+6. **What plays elsewhere is part of the first read**, for it decides whether the bar of what
+   plays elsewhere (D722 §6) stands, and the bar takes room from the page (the owner, 2026-12-15).
+   Today the bar learns of a cast from the live connection's first message, and of a session
+   from what the browser keeps, put right by `/me/together` (a part on no device had back, a
+   session the server no longer has forgotten): each after the first draw. The first read says
+   whether this device is sending a cast, as the live connection's first message does, and
+   which sessions the person is in, as `/me/together` does. D476 §5 kept that read out of `/me`
+   because `/me` is asked again at every check and each read may hand a credential; the start
+   request is asked once a page load, as `/me/together` is now, so it hands no more. The live
+   connection goes on telling what changes. The core knows the asking device by its session
+   (D217 §8). In the first build (the owner, 2026-12-15).
+
+**Not part of this:** the connection's own setup, about 480 ms of the reload, of which some 320 ms
+pass before the offer is sent; filed under the plan file's "Next batch".
+
+**Status:** decided; not built.
+
+## D724 — The rail opens by a chevron, what was Manage is Admin, and the person's own pages are Manage, a frame like Admin's, amending D722
+
+**Decided** (2026-12-15), by the owner over a cycle of looks on staging
+([design-cycle.md](../standards/design-cycle.md)), with "yes" to the look as it stood. It amends
+D722 §1 and §10.
+
+1. **The rail's first item is a double chevron with no name**, pointing on to open the panel and
+   back to close it, in the same place in both. The phone's tab keeps its three lines and its
+   name.
+2. **The open panel has each place where the rail has it**: the rail's own paddings and gaps,
+   its chevron where the rail's stands and every icon in the rail's column, so only a place's
+   name moves, from under its icon to beside it. A row is a control's height, a little less than
+   the rail's item, which holds a name under its icon.
+3. **The admin's pages are named Admin**, at the address they had, `/manage`. The line between
+   their list and the page beside it runs to the window's foot whatever the page's height.
+4. **The person's own pages are named Manage and open as Admin's do**: on the rail, a frame with
+   their list beside the page chosen, in the place of the menu D722 §10 gave the rail's Account
+   item. The owner: "They both accomplish similar things (opening up more complex functionality)
+   so they should use similar mechanisms." A phone's drawer and a television keep their rows as
+   D722 had them.
+5. **Who is signed in and to which household stand at the open rail's foot**, as information and
+   no place: the person's initial in a circle, their name, the household under it. The household
+   no longer stands under the wordmark in the rail's panel; a phone's drawer keeps it there.
+
+**Not decided:** whether `/manage` becomes `/admin`; whether Sign out stands apart; the phone's
+and the television's forms of the two.
+
+**Status:** decided; not built.

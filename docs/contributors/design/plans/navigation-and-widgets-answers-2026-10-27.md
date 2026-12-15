@@ -8563,3 +8563,27 @@ Each leaves everything in reach, so each is filed, not started (the batching rul
    Home tab. The drawer scrolls, and the row is reached so.
 13. **The bar's Pause is not a button element.** On a phone it is a `div` with `role="button"`,
    to be read against how the app's other buttons are made.
+14. **A reload spends about 480 ms setting the connection up before the loader's first request.**
+   Staging over WebRTC from home, 2026-12-15, by the page's own clock: the loader's code ran to
+   105 ms, the connection was up at 585 ms, and some 320 ms of that passed between the answer to
+   `/client/v1/paths` and the offer being sent, where `rtc-connect.ts` waits for the browser to
+   have gathered every candidate. To read first: whether the offer can go with the candidates it
+   has and the rest follow. Apart from D723, which is about the requests made once it is up.
+15. **Right from the rail's Admin or Manage reaches nothing where the frame's list is short.** A
+   desktop's window and a television's, 2026-12-15, in `input-pages.browser.test.tsx`'s walk of
+   the person's own pages: after OK on the rail's Manage, focus stays on the rail's item at its
+   foot, and twelve presses of Right never entered the frame's list, no row of which is level
+   with the item (an arrow keeps to its line, `focus-engine.ts`). The walk goes Up, then Right.
+   To read first: whether OK on the rail's item should carry focus into the list, as a
+   television's panel does into a page.
+16. **Down from the open panel's chevron lands on the first row in view, not on Home, where the
+   panel's places have scrolled.** A phone's window on its side, 760 by 360, at the sixth
+   library's page, 2026-12-15, in `navigation-rail.browser.test.tsx`: the area between the
+   panel's head and foot opens scrolled to where the person is (D724 §2), and Down takes the
+   nearest row under the chevron, the first in view. Up from there reaches Home.
+17. **Activate wraps under the code where the Manage frame leaves the form no room, and no arrow
+   from the device's name reaches it.** Firefox, a window 960 px wide, the account page in the
+   frame of the person's own pages (D724 §4), 2026-12-15, in
+   `input-pages-person.browser.test.tsx`: the code and the name fill the line, Activate stands
+   under the code, and from the name neither Right nor Down finds it; Left then Down does.
+   Chromium at the same width keeps all three on one line.
