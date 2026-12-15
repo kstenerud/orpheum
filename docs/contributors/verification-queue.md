@@ -5980,3 +5980,26 @@ item, and the owner is given only the steps that table says the lead cannot do (
      reads "Watch together on" with the stick's name.
   (`web/apps/web/src/now-playing-bar.tsx`, `web/apps/web/src/now-playing-card.tsx`,
   `web/apps/web/src/title-starts.tsx`)
+- [ ] **VQ499** — Attention and Manage (D722 §8, §9) on a real phone: the tests draw both at a
+  phone's width in desktop browsers, and only a phone shows the mark on the Menu tab at its real
+  size, and Manage's list against the browser's own bars upright and on its side. The lead walks
+  it on staging once the build with Manage's page is there, on the Pixel 3a in Chrome and then on
+  the iPhone in Safari, signed in as an admin, a screenshot after each step, with one thing
+  needing attention (a library's place offline will do):
+  1. Hold the phone upright and open Home. Report whether the Menu tab carries an amber mark, and
+     whether it can be told from a tab with none at arm's length.
+  2. Tap Menu. Report whether the drawer has an amber Attention row with a count, above Manage.
+     Tap it. Report whether Needs attention opens and lists the thing.
+  3. Tap Menu, then Manage. Report whether a page headed Manage lists the admin's pages, each a
+     row as wide as the screen with an arrow, the last row wholly above the tabs, and which row
+     carries a warning mark.
+  4. Tap System. Report whether the page opens whole under "‹ Manage", with no list beside it.
+     Tap "‹ Manage". Report whether the list is back.
+  5. On the list, turn the phone on its side. Report whether the rail stands at the left with an
+     amber Attention item, and the list still stands alone, nothing cut off.
+  6. Tap Libraries in the list, then a library. Report whether its page has its own way up to
+     Libraries and no "‹ Manage" above it.
+  7. Clear what needed attention. Report whether the mark, the row and the rail's item go without
+     a reload, and within how long.
+  (`web/apps/web/src/manage-frame.tsx`, `web/apps/web/src/navigation-tabs.tsx`,
+  `web/apps/web/src/navigation-parts.tsx`)
