@@ -39645,3 +39645,25 @@ and the television's forms of the two.
 - 5: web/apps/web/src/navigation-rail.test.tsx ("opens at the chevron with focus in it, the page behind it and the rail inert, each place where the rail has it, and who is signed in at its foot"), web/e2e/through-discovery-realm.spec.ts
 
 **Status:** built (2026-12-15).
+
+## D725 — Admin is at `/admin` and Manage at `/manage`, Sign out is in a pop-up at the account's foot, a phone's tab says More, and the open rail lists favorites alone, amending D722 and D724
+
+**Decided** (2026-12-15), by the owner, answering what D724 left not decided. It amends D722 §5
+and §10 and D724 §3 to §5.
+
+1. **The admin's pages are at `/admin`, and the person's own Manage takes `/manage`.** Nothing
+   leads from the old address to the new. The owner: "We won't worry about someone's page
+   reloading to the new place."
+2. **The account at the open rail's foot is pressed for a pop-up that holds Sign out.** It shows
+   the person's name and, under it, "at" and the household. Sign out leaves the list of the
+   person's own pages on the rail; a phone's drawer keeps its row. The direction, not built: a
+   photo where the initial is, and with a PIN's sign-in a second choice, to switch users, among
+   those the device knows across households.
+3. **A phone's tab that opens its drawer says "More".**
+4. **The open rail shows the favorites and no other library.** Its Libraries is pressed like the
+   rail's: the panel closes and the list of libraries opens beside the rail.
+
+**Not decided:** the phone's and the television's forms of Admin and Manage, which keep what
+they have.
+
+**Status:** decided (2026-12-15), not yet in the code.

@@ -8587,3 +8587,9 @@ Each leaves everything in reach, so each is filed, not started (the batching rul
    `input-pages-person.browser.test.tsx`: the code and the name fill the line, Activate stands
    under the code, and from the name neither Right nor Down finds it; Left then Down does.
    Chromium at the same width keeps all three on one line.
+
+## Next batch: installed web apps on other platforms (the owner, 2026-12-15)
+
+The owner: "One thing for a later batch: I want to explore supporting PWAs on other platforms."
+An exploration, not ordered: which platforms beside the ones the installed client runs on now
+(D715) can install it, and what each lacks.
