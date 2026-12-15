@@ -104,8 +104,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   back, at Escape, at a press on its backdrop and at any choice in it, focus back on the rail's.
   The panel has each place where the rail has it, its name beside its icon (D724 §2), the places
   between its head and its foot scrolling where they are many; at its foot, under Admin and
-  Manage, it says who is signed in and to which household, which is information and leads nowhere
-  (D724 §5). The rail keeps its room, hidden and inert, until the shell's first read answers, and
+  Manage, it says who is signed in and to which household, one row of the others' height, the
+  initial's circle where their icons stand and the two lines beside it cut short, never wrapped: a
+  link to Switch user or sign out (D725 §2, `src/switch-user.tsx`), a page in no frame that names
+  them and offers Sign out, asking first, and closes the panel. The rail keeps its room, hidden and inert, until the shell's first read answers, and
   is not drawn on the Play page. `src/navigation-rail.test.tsx`,
   `src/navigation-rail.browser.test.tsx`.
 - **The person's own pages open in the frame an admin's have, on the rail** (D724 §4, D725 §1;
@@ -114,9 +116,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   menu, marked on any of the person's own pages; `/manage` is replaced in the history by the first
   of them, Account (`firstOwnPage`), in every form, a phone and a television having no frame of
   the person's own. The frame is named Manage, and its list is the person's own rows
-  (`accountRows`), the pages first, the one shown `aria-current="page"`, then what is no page, Sign
-  out last and asking first. A phone's drawer lists the same rows at its foot, and a television's
-  panel its own.
+  (`accountRows`), the pages first, the one shown `aria-current="page"`, then what is no page; Sign
+  out is not among them, being on Switch user or sign out (D725 §2). A phone's drawer lists the same
+  rows at its foot, Sign out last and asking first, and a television's panel its own.
   `src/navigation-rail.test.tsx`, `src/manage-frame.test.tsx`, `src/app-shell.test.tsx`,
   `src/input-pages.browser.test.tsx`.
 - **Admin is a page, its list beside the page chosen** (D722 §9, named Admin by D724 §3, at `/admin`

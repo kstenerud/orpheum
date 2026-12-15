@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AppShell, type AppShellProps } from "./app-shell.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
-import { buttonNamed, click, fire, mount, type Mounted } from "./test-dom.tsx";
+import { buttonNamed, click, fire, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 
 const ignore = (): void => undefined;
@@ -262,9 +262,9 @@ describe("the rail's panel (D722 §1)", () => {
     expect(document.activeElement).toBe(close);
     expect([isInert(mounted, "main"), isInert(mounted, ".navigation__rail")]).toEqual([true, true]);
     const who = panel.querySelector(".navigation__who");
-    expect([who?.textContent, who?.querySelector("a, button, [role]")]).toEqual([
-      "Ppartnerlakehouse",
-      null,
+    expect([who?.textContent, who?.querySelector("a")?.getAttribute("href")]).toEqual([
+      "Ppartnerat lakehouse",
+      "/switch-user",
     ]);
     // The household is said once, at the foot, not under the wordmark too.
     expect(panel.querySelector(".navigation__realm")).toBeNull();
@@ -277,7 +277,7 @@ describe("the rail's panel (D722 §1)", () => {
       "/browse?library=1",
       "/browse?library=3",
     ]);
-    expect(links.slice(4)).toEqual(["/admin", "/manage"]);
+    expect(links.slice(4)).toEqual(["/admin", "/manage", "/switch-user"]);
     expect(panel.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe(
       "/browse?library=1",
     );
@@ -371,7 +371,6 @@ describe("the person's own pages on the rail (D724 §4)", () => {
       "This device",
       "About",
       "Report a problem",
-      "Sign out",
     ]);
     expect(mounted.container.querySelector("main")?.textContent).toContain("screen");
     await click(mounted.container.querySelector('.manage__row[href="/this-device"]'));
@@ -379,9 +378,16 @@ describe("the person's own pages on the rail (D724 §4)", () => {
     mounted.unmount();
   });
 
-  it("asks before it signs out from the list's Sign out", async () => {
+  it("asks before it signs out from Switch user or sign out's Sign out, the list having none (D725 §2)", async () => {
     const onSignOut = vi.fn();
-    const mounted = await mount(atAccount({ onSignOut }).tree);
+    const onAccount = await mount(atAccount().tree);
+    expect(frameRows(onAccount)).not.toContain("Sign out");
+    onAccount.unmount();
+    const mounted = await mount(
+      shellAt("/switch-user", { currentScreen: "switch-user", onSignOut }).tree,
+    );
+    // The page's code loads as it is opened (later-screens.tsx).
+    await settleUntil(() => mounted.container.querySelector("main h1") !== null);
     await click(buttonNamed(mounted.container, "Sign out"));
     expect(onSignOut).not.toHaveBeenCalled();
     const question = mounted.container.querySelector("dialog");
@@ -400,5 +406,45 @@ describe("the person's own pages on the rail (D724 §4)", () => {
     expect(await rowsOf({})).not.toContain("Switch household");
     expect(await rowsOf({ onSwitchHousehold: ignore })).toContain("Switch household");
     expect(await rowsOf({ showsDeveloperPages: true })).toContain("UI gallery");
+  });
+});
+
+describe("Switch user or sign out (D725 §2)", () => {
+  it("is led to by who is signed in at the open panel's foot, the panel closing as at any of its rows", async () => {
+    const { tree, services } = shellAt("/browse?library=1");
+    const mounted = await mount(tree);
+    await click(buttonNamed(mounted.container, "Open menu"));
+    const who = panelOpened(mounted).querySelector(".navigation__who a");
+    expect([who?.getAttribute("href"), who?.getAttribute("aria-haspopup")]).toEqual([
+      "/switch-user",
+      null,
+    ]);
+    await click(who);
+    expect(services.navigation.route()).toEqual({ screen: "switch-user" });
+    expect(openPanel(mounted)).toBeUndefined();
+    mounted.unmount();
+  });
+
+  it("is headed so, names who is signed in and at which household, in no frame and at no place, and its one button asks to sign out", async () => {
+    const onSignOut = vi.fn();
+    const mounted = await mount(
+      shellAt("/switch-user", { currentScreen: "switch-user", onSignOut }).tree,
+    );
+    // The page's code loads as it is opened (later-screens.tsx).
+    await settleUntil(() => mounted.container.querySelector("main h1") !== null);
+    const main = mounted.container.querySelector("main");
+    expect(main?.querySelector("h1")?.textContent).toBe("Switch user or sign out");
+    expect(main?.querySelector(".account-menu__who")?.textContent).toBe("Ppartnerat lakehouse");
+    expect(main?.querySelector(".manage__name")).toBeNull();
+    expect(railNames(mounted).filter((name) => name.endsWith("(here)"))).toEqual([]);
+    expect(Array.from(main?.querySelectorAll("button") ?? [], (b) => b.textContent)).toEqual([
+      "Sign out",
+    ]);
+    await click(buttonNamed(main ?? mounted.container, "Sign out"));
+    expect(mounted.container.querySelector("dialog")?.getAttribute("aria-label")).toBe(
+      "Sign out of this device?",
+    );
+    expect(onSignOut).not.toHaveBeenCalled();
+    mounted.unmount();
   });
 });

@@ -35,6 +35,8 @@ import { usePhoneWidth, usePhoneWindow } from "./phone-width.ts";
 import { ShellBanners } from "./shell-banners.tsx";
 import { useReadsAheadOnPress } from "./read-on-press.ts";
 import type { Route } from "./router.ts";
+import { SwitchUser } from "./later-screens.tsx";
+import { LaterScreen } from "./screen-load.tsx";
 import { useShellPart } from "./shell-read.ts";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { UpdateProvider } from "./update.tsx";
@@ -242,7 +244,8 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
  * where they administer instead. A phone, upright or on its side, has Admin's list alone at
  * Admin's own address; a window with room opens the first page there, as does anyone the frame is
  * not drawn for, a television or someone with no Admin, whom the server answers. Manage's own
- * address opens its first page in every form, whose list never stands alone (D725 §1).
+ * address opens its first page in every form, whose list never stands alone (D725 §1). Switch user
+ * or sign out stands in no frame, the shell drawing it for the Sign out it asks (D725 §2).
  */
 function FramedScreen(
   props: AppShellProps & {
@@ -259,6 +262,17 @@ function FramedScreen(
     isAdminScreen(props.currentScreen, props.hasAdmin);
   const hasListToShow = isFramed && (isListAlone || !props.isAdmin);
   useOpensFirstPage(firstPageOf(props.currentScreen, hasListToShow));
+  if (props.currentScreen === "switch-user") {
+    return (
+      <LaterScreen resetKey="switch-user">
+        <SwitchUser
+          name={props.signedInAs?.name}
+          realm={props.realm}
+          onSignOutAsked={props.navigation.onSignOutAsked}
+        />
+      </LaterScreen>
+    );
+  }
   if (props.form === "rail" && isOwnScreen(props.currentScreen, props.hasAdmin)) {
     return (
       <OwnFrame

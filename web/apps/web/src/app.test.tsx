@@ -61,17 +61,17 @@ const backgroundAnswers: Answers = {
     },
   ],
   "GET /me/together": [200, { sessions: [] }],
-  // The Account page, which the tests that sign out pass through (D724 §4).
-  "GET /me/devices": [200, { devices: [] }],
 };
 
 /**
- * Signs out by the person's own pages: the rail's Manage, the list's Sign out, which asks first,
- * then the question's own Sign out.
+ * Signs out by the open rail: who is signed in at its foot, then Switch user or sign out's Sign out,
+ * which asks first (D725 §2), then the question's own Sign out.
  */
 async function signOutByMenu(container: HTMLElement): Promise<void> {
-  await click(container.querySelector('.navigation__rail a[href="/manage"]'));
-  await click(ownRowNamed(container, "Sign out"));
+  await click(container.querySelector('.navigation__rail [aria-label="Open menu"]'));
+  await click(container.querySelector('.navigation__who a[href="/switch-user"]'));
+  const main = container.querySelector("main");
+  await click(main === null ? undefined : buttonWithText(main, "Sign out"));
   const asked = container.querySelector<HTMLElement>(
     'dialog[aria-label="Sign out of this device?"]',
   );

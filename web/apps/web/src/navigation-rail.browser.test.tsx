@@ -190,13 +190,15 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     mounted = await mount(shell(1, true));
     await expect.poll(() => document.querySelector(".navigation__rail")).not.toBeNull();
     await userEvent.click(page.getByRole("button", { name: "Open menu" }));
-    // Every row of the panel a key reaches: its places, then Admin's link and the person's own Manage.
+    // Every row of the panel a key reaches: its places, then Admin's link, the person's own Manage
+    // and, at the foot, who is signed in, a link to Switch user or sign out (D725 §2).
     const rows = document.querySelectorAll(
       ".navigation__panel :is(a, [role='button']):not(.navigation__menu-button)",
     );
     expect(rows.length).toBeGreaterThan(8);
     const [first, last] = [rows[0], rows[rows.length - 1]];
-    expect([first?.textContent, last?.textContent]).toEqual(["Home", "Manage"]);
+    expect([first?.textContent, rows[rows.length - 2]?.textContent]).toEqual(["Home", "Manage"]);
+    expect(last?.getAttribute("href")).toBe("/switch-user");
     // Down from the panel's button goes to the first row in view, the area scrolled to where the
     // person is; from there each press moves to a row that is in view, down to the last.
     for (const press of rows.keys()) {
@@ -222,6 +224,15 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
 
 /** A desktop's window, with room for the whole rail and for a frame's list beside its page. */
 const desktop = { width: 1280, height: 800 };
+
+/** The element within matching selector, which the test cannot go on without. */
+function found(within: Element, selector: string): Element {
+  const element = within.querySelector(selector);
+  if (element === null) {
+    throw new Error(`nothing matches ${selector}`);
+  }
+  return element;
+}
 
 /** Where the icon of the rail's or the panel's place named name stands, as "left, top". */
 function iconPlace(within: string, name: string): string | undefined {
@@ -255,6 +266,26 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     await userEvent.click(page.getByRole("button", { name: "Open menu" }));
     await expect.poll(() => iconPlace(".navigation__panel", "Close menu")).toBe(opener);
     expect(names.map((name) => columnOf(iconPlace(".navigation__panel", name)))).toEqual(onRail);
+  });
+
+  it("has who is signed in at the open panel's foot as a row of Home's height, its circle centred in the icons' column, its two lines cut short and not wrapped (D725 §2)", async () => {
+    await page.viewport(desktop.width, desktop.height);
+    mounted = await mount(shell(1, true));
+    await userEvent.click(page.getByRole("button", { name: "Open menu" }));
+    const panel = openedPanel().panel;
+    const home = found(panel, 'a[href="/"]');
+    const who = found(panel, ".navigation__who a");
+    const centre = (box: DOMRect): number => Math.round(box.left + box.width / 2);
+    expect(who.getBoundingClientRect().height).toBe(home.getBoundingClientRect().height);
+    expect(centre(found(who, ".account-menu__initial").getBoundingClientRect())).toBe(
+      centre(found(home, "svg").getBoundingClientRect()),
+    );
+    // A name far longer than the row is cut with an ellipsis on its one line, the row's height kept.
+    const name = found(who, ".account-menu__name");
+    name.textContent = "a name far longer than any panel is wide, and longer still".repeat(2);
+    expect(who.getBoundingClientRect().height).toBe(home.getBoundingClientRect().height);
+    expect(getComputedStyle(name).textOverflow).toBe("ellipsis");
+    expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
   });
 
   for (const [name, at] of [

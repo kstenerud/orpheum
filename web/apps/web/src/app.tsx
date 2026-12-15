@@ -368,7 +368,8 @@ export function Screen(props: { readonly route: Route }): JSX.Element {
     (route: Route) =>
       viewerScreen(route) ??
       nonLibraryScreen(route) ??
-      adminScreen(route) ?? <p>{t("shell.notFound")}</p>,
+      adminScreen(route) ??
+      shellDrawnScreen(route) ?? <p>{t("shell.notFound")}</p>,
     [t],
   );
   // The page a film is played from stays under its Play page, hidden (D637).
@@ -509,9 +510,7 @@ function adminScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "needs-attention") {
     return <NeedsAttention />;
   }
-  return (
-    usersScreen(route) ?? workScreen(route) ?? librariesScreen(route) ?? frameAddressScreen(route)
-  );
+  return usersScreen(route) ?? workScreen(route) ?? librariesScreen(route);
 }
 
 /** The admin's screens of the people: the list, and one person's page. */
@@ -525,16 +524,19 @@ function usersScreen(route: Route): JSX.Element | undefined {
 }
 
 /**
- * A frame's own address, which is the shell's to draw (app-shell.tsx's FramedScreen): Admin's, its
- * list on a phone and in a window with room its first page in the address's place (D722 §9); and
- * Manage's, its first page in the address's place in every form (D725 §1). No page of its own.
+ * A screen the shell draws itself (app-shell.tsx's FramedScreen): a frame's own address, Admin's,
+ * its list on a phone and in a window with room its first page in the address's place (D722 §9),
+ * and Manage's, its first page in the address's place in every form (D725 §1); and Switch user or
+ * sign out, which shows who is signed in and asks the shell's Sign out (D725 §2).
  */
-function frameAddressScreen(route: Route): JSX.Element | undefined {
-  return route.screen === "admin" || route.screen === "manage" ? <FrameOwnAddress /> : undefined;
+function shellDrawnScreen(route: Route): JSX.Element | undefined {
+  return route.screen === "admin" || route.screen === "manage" || route.screen === "switch-user" ? (
+    <ShellDrawn />
+  ) : undefined;
 }
 
-/** Nothing: what a frame's own address shows under the shell's frame. */
-function FrameOwnAddress(): null {
+/** Nothing: what a screen the shell draws itself shows here. */
+function ShellDrawn(): null {
   return null;
 }
 

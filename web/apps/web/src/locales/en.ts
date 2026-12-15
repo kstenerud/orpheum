@@ -50,6 +50,7 @@ const enOwn = {
     leave: "Leave",
     updateNew: "New",
     switchHousehold: "Switch household",
+    atHousehold: "at {{household}}",
     admin: "Admin",
     manage: "Manage",
     develop: "Development",
@@ -322,6 +323,9 @@ const enOwn = {
     thanksHeading: "Built on",
     thanksIntro: "{{product}} stands on the work of these projects, with thanks.",
     privacy: "Privacy",
+  },
+  switchUser: {
+    heading: "Switch user or sign out",
   },
   privacy: {
     heading: "Privacy",

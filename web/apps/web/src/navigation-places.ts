@@ -172,7 +172,7 @@ export interface AccountAudience {
 /**
  * The account's rows, in order. A television's are This device and Account (the handoff's panel).
  * Elsewhere (D722 §10): Account, This device, About, Report a problem for someone signed in, Switch
- * household where the person can, and Sign out; the UI gallery stands after About for a developer who does not
+ * household where the person can, and on a phone's drawer Sign out; the UI gallery stands after About for a developer who does not
  * administer, an admin finding it at the foot of Manage (D722 §9).
  */
 export function accountRows(
@@ -192,7 +192,10 @@ export function accountRows(
   if (audience.canSwitchHousehold) {
     rows.push("switchHousehold");
   }
-  rows.push("signOut");
+  // On the rail Sign out is on Switch user or sign out, reached from who is signed in (D725 §2).
+  if (form === "tabs") {
+    rows.push("signOut");
+  }
   return rows;
 }
 

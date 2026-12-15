@@ -58,6 +58,7 @@ describe("parseRoute and routeHref", () => {
       { screen: "user", userId: 5 },
       { screen: "person", personId: 41 },
       { screen: "about" },
+      { screen: "switch-user" },
       { screen: "privacy" },
       { screen: "welcome" },
       { screen: "welcome", step: "discovery" },

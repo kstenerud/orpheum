@@ -334,22 +334,39 @@
   display: none;
 }
 
-/* Who is signed in and to which household, at the open rail's foot: information, not a place (the
-   owner, 2026-12-15). Its initial stands in the rail's column of icons. */
+/* Who is signed in and to which household, at the open rail's foot: a row as the others are, to
+   Switch user or sign out (D725 §2). Its circle stands centred in the rail's column of icons, a
+   little wider than an icon and where a picture may later stand; beside it the name over the
+   household, both a size smaller so the two lines keep to a row's height, each cut short with an
+   ellipsis. */
 .navigation__who {
   flex: none;
   margin-block-start: var(--space-1);
   padding-block-start: var(--space-2);
-  padding-inline: max(0px, calc(var(--rail-icon-inset) + 0.75rem - var(--size-control) / 2))
-    var(--space-2);
   border-block-start: 1px solid var(--color-border);
 }
 
-.navigation__who .account-menu__who {
-  gap: calc(
-    var(--rail-icon-inset) + var(--space-1) * 1.5 + var(--space-2) -
-      (var(--size-control) - 1.5rem) / 2
-  );
+.navigation__row--who {
+  --who-circle: calc(var(--size-control) - var(--space-2));
+}
+
+.navigation__row--who .account-menu__who {
+  display: contents;
+}
+
+.navigation__row--who .account-menu__initial {
+  width: var(--who-circle);
+  height: var(--who-circle);
+  margin-inline: calc((1.5rem - var(--who-circle)) / 2);
+}
+
+.navigation__row--who .account-menu__name,
+.navigation__row--who .account-menu__realm {
+  overflow: hidden;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The warning's icon, narrower than the rest, takes their room, centred in it as in the rail's

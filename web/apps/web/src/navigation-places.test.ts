@@ -157,19 +157,18 @@ describe("the account's rows", () => {
     isSignedIn: true,
   };
 
-  it("are Account, This device, About, Report a problem and Sign out", () => {
+  it("are Account, This device, About and Report a problem, and on a phone's drawer Sign out (D725 §2)", () => {
     expect(accountRows("rail", person)).toEqual([
       "account",
       "thisDevice",
       "about",
       "reportProblem",
-      "signOut",
     ]);
-    expect(accountRows("tabs", person)).toEqual(accountRows("rail", person));
+    expect(accountRows("tabs", person)).toEqual([...accountRows("rail", person), "signOut"]);
   });
 
   it("have Switch household before Sign out for one who can", () => {
-    expect(accountRows("rail", { ...person, canSwitchHousehold: true })).toEqual([
+    expect(accountRows("tabs", { ...person, canSwitchHousehold: true })).toEqual([
       "account",
       "thisDevice",
       "about",
@@ -180,7 +179,7 @@ describe("the account's rows", () => {
   });
 
   it("offer no report of a problem where no one is signed in, whom the server refuses (D524 §2)", () => {
-    expect(accountRows("rail", { ...person, isSignedIn: false })).toEqual([
+    expect(accountRows("tabs", { ...person, isSignedIn: false })).toEqual([
       "account",
       "thisDevice",
       "about",

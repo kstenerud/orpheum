@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* Who is signed in, at the open rail's foot (account-menu.tsx): the initial in a circle, the name and the household. */
+/* Who is signed in (account-menu.tsx): the initial in a circle, the name and the household. */
 .account-menu__who {
   display: flex;
   align-items: center;

@@ -512,6 +512,7 @@ export const personPages: readonly string[] = [
   "/cast-ready",
   "/register#a-link-secret",
   "/privacy",
+  "/switch-user",
   "/not-a-page",
 ];
 

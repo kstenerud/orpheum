@@ -22,6 +22,7 @@ import type { CreateLibraryPage as CreateLibraryPageComponent } from "./create-l
 import type { Welcome as WelcomeComponent } from "./welcome.tsx";
 import type { Files as FilesComponent } from "./files.tsx";
 import type { About as AboutComponent } from "./about.tsx";
+import type { SwitchUser as SwitchUserComponent } from "./switch-user.tsx";
 import type {
   Privacy as PrivacyComponent,
   PrivacyPage as PrivacyPageComponent,
@@ -110,6 +111,9 @@ const loadFiles = async (): Promise<{ default: typeof FilesComponent }> => ({
 });
 const loadAbout = async (): Promise<{ default: typeof AboutComponent }> => ({
   default: (await import("./about.tsx")).About,
+});
+const loadSwitchUser = async (): Promise<{ default: typeof SwitchUserComponent }> => ({
+  default: (await import("./switch-user.tsx")).SwitchUser,
 });
 const loadPrivacy = async (): Promise<{ default: typeof PrivacyComponent }> => ({
   default: (await import("./privacy.tsx")).Privacy,
@@ -216,6 +220,11 @@ export let CreateLibraryPage: LazyScreenOf<typeof CreateLibraryPageComponent> = 
 export let Welcome: LazyScreenOf<typeof WelcomeComponent> = lazyScreen("welcome", loadWelcome);
 export let Files: LazyScreenOf<typeof FilesComponent> = lazyScreen("files", loadFiles);
 export let About: LazyScreenOf<typeof AboutComponent> = lazyScreen("about", loadAbout);
+/** Switch user or sign out (D725 §2), loaded as its link is followed. */
+export let SwitchUser: LazyScreenOf<typeof SwitchUserComponent> = lazyScreen(
+  "switch-user",
+  loadSwitchUser,
+);
 /** Privacy in the shell, signed in; PrivacyPage is the same page signed out, with no shell. */
 export let Privacy: LazyScreenOf<typeof PrivacyComponent> = lazyScreen("privacy", loadPrivacy);
 export let PrivacyPage: LazyScreenOf<typeof PrivacyPageComponent> = lazyScreen(
@@ -359,6 +368,7 @@ export function resetLazyScreensForTests(): void {
   Welcome = lazyScreen("welcome", loadWelcome);
   Files = lazyScreen("files", loadFiles);
   About = lazyScreen("about", loadAbout);
+  SwitchUser = lazyScreen("switch-user", loadSwitchUser);
   Privacy = lazyScreen("privacy", loadPrivacy);
   PrivacyPage = lazyScreen("privacy-page", loadPrivacyPage);
   Account = lazyScreen("account", loadAccount);

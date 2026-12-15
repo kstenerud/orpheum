@@ -281,7 +281,7 @@ describe("AppShell", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="account"
+          currentScreen="switch-user"
           onSignOut={() => {
             signedOut += 1;
           }}
@@ -291,9 +291,13 @@ describe("AppShell", () => {
         </AppShell>,
       ),
     );
+    // Sign out is on Switch user or sign out (D725 §2), whose code loads as it opens.
+    await settleUntil(() => shown.container.querySelector("main h1") !== null);
+    const signOut = (): HTMLElement | undefined =>
+      buttonNamed(shown.container.querySelector("main") ?? shown.container, "Sign out");
     const asked = (): HTMLElement | null =>
       shown.container.querySelector<HTMLElement>('dialog[aria-label="Sign out of this device?"]');
-    await click(ownRowNamed(shown.container, "Sign out"));
+    await click(signOut());
     expect(signedOut).toBe(0);
     const question = asked();
     expect(question?.tagName).toBe("DIALOG");
@@ -301,7 +305,7 @@ describe("AppShell", () => {
     await click(buttonWithText(question ?? shown.container, "Cancel"));
     expect(asked()).toBeNull();
     expect(signedOut).toBe(0);
-    await click(ownRowNamed(shown.container, "Sign out"));
+    await click(signOut());
     await click(buttonWithText(asked() ?? shown.container, "Sign out"));
     shown.unmount();
     expect(signedOut).toBe(1);

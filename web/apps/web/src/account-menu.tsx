@@ -88,26 +88,30 @@ export interface AccountMenuWho {
 }
 
 /**
- * Who is signed in and to which household, at the open rail's foot (D724): the person's initial in
- * a circle, their name, and the household under it.
+ * Who is signed in and to which household (D724, D725 §2): the person's initial in a circle, where
+ * a picture of them may later stand, their name, and "at" the household under it. The open rail's
+ * foot draws it as a row leading to Switch user or sign out, and that page draws it too.
  */
 export function AccountWho(props: {
   readonly name: string;
   readonly realm: string | undefined;
 }): JSX.Element {
+  const { t } = useTranslation();
   const [initial] = Array.from(props.name.trim());
   return (
-    <div className="account-menu__who">
+    <span className="account-menu__who">
       <span className="account-menu__initial" aria-hidden="true">
         {(initial ?? "").toLocaleUpperCase()}
       </span>
       <span className="account-menu__names">
         <span className="account-menu__name">{props.name}</span>
         {props.realm === undefined ? null : (
-          <span className="account-menu__realm">{props.realm}</span>
+          <span className="account-menu__realm">
+            {t("nav.atHousehold", { household: props.realm })}
+          </span>
         )}
       </span>
-    </div>
+    </span>
   );
 }
 

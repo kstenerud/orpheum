@@ -225,7 +225,9 @@ function RailPanelPlaces(props: {
       </ul>
       {props.who.name === undefined ? null : (
         <div className="navigation__who">
-          <AccountWho name={props.who.name} realm={props.who.realm} />
+          <Link to={{ screen: "switch-user" }} className="navigation__row navigation__row--who">
+            <AccountWho name={props.who.name} realm={props.who.realm} />
+          </Link>
         </div>
       )}
     </>

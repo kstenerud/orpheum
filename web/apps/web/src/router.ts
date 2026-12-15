@@ -142,6 +142,8 @@ export type Route =
   | { readonly screen: "new-library" }
   | { readonly screen: "files"; readonly libraryId: number }
   | { readonly screen: "about" }
+  /** Switch user or sign out, reached from who is signed in at the open rail's foot (D725 §2). */
+  | { readonly screen: "switch-user" }
   /** What the project and a server send, and to whom: readable signed out, linked from About. */
   | { readonly screen: "privacy" }
   /**
@@ -244,6 +246,7 @@ const shapes: readonly Shape[] = [
     toRoute: (libraryId) => ({ screen: "files", libraryId }),
   },
   { pattern: /^\/about\/?$/u, toRoute: () => ({ screen: "about" }) },
+  { pattern: /^\/switch-user\/?$/u, toRoute: () => ({ screen: "switch-user" }) },
   { pattern: /^\/privacy\/?$/u, toRoute: () => ({ screen: "privacy" }) },
   { pattern: /^\/welcome\/?$/u, toRoute: () => ({ screen: "welcome" }) },
   ...welcomeSteps.map((step) => ({
