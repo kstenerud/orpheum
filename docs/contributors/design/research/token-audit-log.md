@@ -6,6 +6,10 @@ down towards an optimum." This is that document. An entry is one day's: what the
 what was changed because of it, and, written the day after, what the next measurement showed of
 each change. A change that showed nothing is said so and taken out or kept with its reason.
 
+Audit: daily since 2026-12-15. The session-start hook reads this line and the last dated entry below,
+and says when a day's entry is owed; when the owner ends the daily audit, the line becomes
+"Audit: ended" and its date.
+
 ## How a day's entry is made
 
 1. `python3 scripts/token_usage.py --since <the last entry's end> --top 20`: the sessions, their
@@ -27,6 +31,69 @@ A period's length differs, so the rate is what compares.
 | 12-14 11:00 to 12-15 08:00 | 21 | 53M | 2.5M | 75% | 2,485 | 118 | 83k | 74 | 49% of the lead's calls |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
+
+## Before the daily audit
+
+Filled in afterwards (the owner, 2026-12-15: "backfill it with things we've already done … It's
+fine if the older info is incomplete") from the plan file's "Token use"
+([`navigation-and-widgets-answers-2026-10-27.md`](../plans/navigation-and-widgets-answers-2026-10-27.md)),
+`lead.md` §1 and the commits' subjects. No measurement was made between 2026-10-31 and 2026-12-14,
+so what was seen of these changes is what the 12-14 audit happened to show, six weeks and much
+other change later.
+
+### 2026-10-26
+
+**Found** (not measured; the owner's report): one turn took the whole 5-hour quota and 20% of the
+week. Seven Opus agents ran at once for about two hours, each 160 to 600 tool calls on a context of
+280k to 750k, and broken gates had them retry whole `make check` runs.
+
+**Changed:** rules alone: at most two or three agents at once; the model picked by the job; no
+polling loops; a gate blocker fixed once and the gate run once; a fresh session for a new phase.
+
+**Seen after (2026-10-31):** not followed. The 11-01 batch ran 15 agents, all Opus, once four at a
+time, each with its own full `make check`, and the lead's session ran all day on a 1M context; the
+week reached 91%, 13% of it in one day.
+
+### 2026-10-31
+
+**Found** (measured from the transcripts of 10-26 to 10-31; one lead session, 190 agents): cache
+reads were 85% of the bill, the agents 77% of it and the lead 23%. The lead's 4,888 calls re-read
+a context of about 400k on average, 895k at its peak; a build agent ran 200 to 640 calls with its
+context climbing to 400k to 960k. What filled an agent's context was many small shell reads
+(`cat`/`sed`/`head` 38% of the carried cost, `grep` 27%), not big files.
+
+**Changed:**
+
+1. The environment, set by the owner: a compaction window of 200k
+   (`CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000`), Sonnet as the agents' default model, the claude.ai
+   MCP servers off, shell output and file reads capped at 10,000.
+2. The limits moved from rules to hooks ("feat(hooks): token limits held by the hooks, a usage
+   ledger, and a docs-only Stop fallback" and the hook commits of that day): a launch names its
+   model, a fourth agent is refused, an agent that can edit gets its own worktree, an agent is told
+   to stop at 150 calls, the prompt hook says when the context passes 120k and asks for a
+   compaction at the next phase boundary. `scripts/token_usage.py` became the ledger.
+3. The memory moved to the repositories, `MEMORY.md` kept as pointers.
+4. Rules in `lead.md` §1: fewer, fuller calls; wide sweeps to an Explore agent; a fresh session
+   per phase.
+
+**Seen after (2026-12-14, the next measurement):**
+
+1. The agents' share fell from 77% to 27%, and an agent's calls from 200 to 640 to 65 to 129: the
+   hooks' limits held. Three agents passed their budget, by 18 to 33 calls.
+2. The lead's context fell from about 400k to about 125k a call: the compaction window held.
+3. The Sonnet default did not show: all 14 agents of the period were Opus, each launch naming it.
+4. The rules without a hook did not hold: the lead's session ran for days, and reading "a slice at
+   a time" was a third of its cost. With the agents cut, the lead became 73% of the use.
+
+### 2026-11-05
+
+**Changed** (no measurement behind it; two of three schema rounds had stopped at a flat 150 with
+work left): an agent's budget is the one its brief states (`Call budget: N`), it is warned at four
+fifths, and a resumed agent is told its total ("build(hooks): give each agent the call budget its
+brief states").
+
+**Seen after (2026-12-14 and 12-15):** of 14 agents three passed their budgets, and of 13 one (313
+of 300). Whether the stated budgets are sized well has not been looked at.
 
 ## 2026-12-14
 
@@ -65,6 +132,11 @@ lead's cost, were the lead building eight slices of a plan itself.
 2. Rules in `lead.md` §1: what is needed is fetched in one message of parallel Read calls; a plan's
    slices are built by agents.
 
+3. Revert-red reads a comment reworded in a TypeScript or CSS file as cosmetic, as it did in Go and
+   Python (`scripts/revert_red_cosmetic.py`): two such comments had failed a 15-minute check-pr,
+   whose every re-run is the lead's calls too.
+4. The session-start hook says when this log's last entry is a day old.
+
 **Seen after (2026-12-16):** to be written.
 
 ## Held back, to weigh against what is seen
@@ -72,6 +144,3 @@ lead's cost, were the lead building eight slices of a plan itself.
 - A refusal of `sed -n` and `cat` in the shell, or a tool of its own for small reads (the owner,
   2026-12-15, "just spitballing"): not built; a week of counts first.
 - Cheaper models for mechanical builds (the 12-14 audit's idea 7): not tried.
-- Revert-red reads a comment-only change to a TypeScript or CSS file as a change no test covers
-  (`scripts/revert_red_cosmetic.py` knows Go and Python alone): it failed a 15-minute check-pr on
-  2026-12-15 for two comments. Proposed to the owner, a gate change.
