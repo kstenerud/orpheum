@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { createTogetherVoice, type TogetherVoice, type VoiceSnapshot } from "@orpheum/sdk";
+import {
+  createTogetherVoice,
+  heldRelayCredentials,
+  type TogetherVoice,
+  type VoiceSnapshot,
+} from "@orpheum/sdk";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { builtScriptOf } from "./app-update.ts";
+import { connectionOf } from "./data-cap.ts";
+import { browserFamily } from "./path-choice.ts";
 import { useServices } from "./services.ts";
 import { useIceServersFetch } from "./together-ice.ts";
 import type { Membership } from "./together-storage.ts";
@@ -56,6 +63,12 @@ export function useVoice(
         monotonicMs,
         fetchIceServers,
         devices,
+        // A call not connected directly asks the household's relay, and says why (D727 §2, §5).
+        relay: {
+          credentials: heldRelayCredentials,
+          browser: browserFamily(navigator.userAgent),
+          network: () => connectionOf(navigator),
+        },
         page: document,
         // Left, its socket closes at once; back from the back/forward cache, it connects again.
         leftPage: window,

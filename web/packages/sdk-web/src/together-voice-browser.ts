@@ -7,7 +7,7 @@ import {
   type MicrophoneProcessing,
   setPageAudio,
   type VoiceCall,
-  type VoiceCallDiagnosis,
+  type VoiceCallReading,
   voiceCallDiagnosisOf,
   type VoiceCallSetup,
   type VoiceCallState,
@@ -350,7 +350,7 @@ async function reportsOf(peer: RTCPeerConnection): Promise<Record<string, unknow
 async function diagnoseCall(
   peer: RTCPeerConnection,
   iceServers: VoiceCallSetup<MediaStream>["iceServers"],
-): Promise<VoiceCallDiagnosis> {
+): Promise<VoiceCallReading> {
   const states = {
     iceConnectionState: peer.iceConnectionState,
     iceGatheringState: peer.iceGatheringState,
@@ -398,7 +398,7 @@ class BrowserCall implements VoiceCall<MediaStream> {
   #played: PlayedVoice | undefined;
   readonly #iceServers: VoiceCallSetup<MediaStream>["iceServers"];
   /** The diagnosis being read, which the peer's close waits for: a closed peer's statistics may be empty. */
-  #diagnosing: Promise<VoiceCallDiagnosis> | undefined;
+  #diagnosing: Promise<VoiceCallReading> | undefined;
 
   constructor(setup: VoiceCallSetup<MediaStream>, ways: BrowserCallWays) {
     this.#ways = ways;
@@ -485,7 +485,7 @@ class BrowserCall implements VoiceCall<MediaStream> {
       this.#played?.playedLevel() ?? 0,
     );
 
-  readonly diagnose = async (): Promise<VoiceCallDiagnosis> => {
+  readonly diagnose = async (): Promise<VoiceCallReading> => {
     this.#diagnosing = diagnoseCall(this.#peer, this.#iceServers);
     return await this.#diagnosing;
   };

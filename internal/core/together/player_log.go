@@ -186,11 +186,8 @@ func (current *session) logAtInfo(ctx context.Context, who *member, from *device
 	case NoteVoiceStats:
 		current.logVoice(ctx, who, from, *note.Voice)
 		return true
-	case NoteVoiceCall:
-		attributes := append(current.deviceAttributes(who, from), slogx.EventKey, eventVoiceCallStep,
-			"partnerDeviceId", note.PartnerDeviceID, "step", note.Why)
-		current.logger.InfoContext(ctx, "watch together: a voice call took a step",
-			append(attributes, callDiagnosisAttributes(note)...)...)
+	case NoteVoiceCall, NoteVoiceRelayed:
+		current.logCall(ctx, who, from, note)
 		return true
 	case NotePonged:
 		current.logger.InfoContext(ctx, "watch together: a player's pong said where the group is",
@@ -346,7 +343,7 @@ func (current *session) logSound(ctx context.Context, who *member, from *device,
 	case NoteNudged, NoteSought, NoteChunkLoaded, NoteQualitySwitched, NoteReconnected, NoteVoiceStats,
 		NoteVoiceCall, NoteVoiceOff, NoteVoiceTalk, NotePonged, NoteOwnMarkExpired, NoteCorrectsBySeeks,
 		NoteLoadHeld, NoteDiagnosis, NoteLeaderCommand, NoteGroupFollowed, NoteBuffering,
-		NoteSoundMoved: // logAtInfo logs them
+		NoteSoundMoved, NoteVoiceRelayed: // logAtInfo logs them
 	}
 }
 

@@ -35,7 +35,7 @@ func (note PlayerNote) isKnown() bool {
 	case NoteQualitySwitched:
 		return note.Track == "" && chars.AtMost(note.Why, diagnosisTextMost) &&
 			chars.AtMost(note.LinkSamples, diagnosisTextMost)
-	case NoteVoiceStats, NoteVoiceOff, NoteVoiceCall, NoteVoiceTalk:
+	case NoteVoiceStats, NoteVoiceOff, NoteVoiceCall, NoteVoiceTalk, NoteVoiceRelayed:
 		return note.isKnownVoice()
 	case NotePonged, NoteOwnMarkExpired, NoteCorrectsBySeeks, NoteLoadHeld, NoteGroupFollowed,
 		NotePersonsMarkExpired, NoteDevicesMove:
@@ -108,7 +108,8 @@ func (note PlayerNote) isKnownSound() bool {
 		NoteVoiceStats, NoteVoiceCall, NoteVoiceOff, NoteVoiceTalk, NoteDiagnosis, NoteLeaderCommand,
 		NoteOwnMarkExpired, NoteCorrectsBySeeks, NoteLoadHeld, NoteFullScreen, NoteTakenBack,
 		NoteGroupFollowed, NoteBuffering, NoteSoundMoved, NotePlayedWhileHeld,
-		NoteShownAgain, NotePlayRefused, NotePersonsMarkExpired, NoteDevicesMove: // isKnown reads them
+		NoteShownAgain, NotePlayRefused, NotePersonsMarkExpired, NoteDevicesMove,
+		NoteVoiceRelayed: // isKnown reads them
 	}
 	return false
 }
@@ -177,7 +178,7 @@ func (note PlayerNote) isKnownFollowing() bool {
 		NoteVoiceCall, NoteVoiceOff, NoteVoiceTalk, NotePlayedMuted, NoteUnmuted, NoteDiagnosis,
 		NoteLeaderCommand, NoteContinueAsked, NoteFullScreen, NoteTakenBack, NotePlayedWithSound,
 		NoteBuffering, NoteSoundMoved, NotePlayedWhileHeld, NoteShownAgain,
-		NotePlayRefused: // isKnown reads them
+		NotePlayRefused, NoteVoiceRelayed: // isKnown reads them
 	}
 	return false
 }
@@ -194,6 +195,8 @@ func (note PlayerNote) isKnownVoice() bool {
 		return slices.Contains([]string{"talking", "stopped", "muted", "unmuted"}, note.Why)
 	case NoteVoiceCall:
 		return note.PartnerDeviceID > 0 && isVoiceCallStep(note.Why) && note.isKnownCallDiagnosis()
+	case NoteVoiceRelayed:
+		return note.isKnownRelayed()
 	case NoteNudged, NoteSought, NoteChunkLoaded, NoteQualitySwitched, NoteReconnected, NotePonged,
 		NotePlayedMuted, NoteUnmuted, NoteDiagnosis, NoteLeaderCommand, NoteOwnMarkExpired,
 		NoteCorrectsBySeeks, NoteLoadHeld, NoteContinueAsked, NoteFullScreen, NoteTakenBack,
@@ -208,7 +211,7 @@ func (note PlayerNote) isKnownVoice() bool {
 // its "failed" step alone, each text no longer than diagnosisTextMost.
 func (note PlayerNote) isKnownCallDiagnosis() bool {
 	texts := []string{note.IceState, note.OwnCandidates, note.PartnerCandidates, note.CandidatePairs}
-	if note.Why != "failed" {
+	if note.Why != wordFailed {
 		return !slices.ContainsFunc(texts, func(text string) bool { return text != "" })
 	}
 	return !slices.ContainsFunc(texts, func(text string) bool { return !chars.AtMost(text, diagnosisTextMost) })

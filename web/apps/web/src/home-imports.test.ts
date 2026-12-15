@@ -490,15 +490,21 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // still within 704: what a failed voice call reads of itself for the core's log, each side's candidates
 // and the pairs it tried by kind and count (together-voice-diagnosis.ts), some hundred lines. Meant:
 // voice is in the entry, and six calls that failed at the connect timer said nothing of why.
+// And 2026-12-15 a thirteenth time, the entry 304 to 307 kB, System 370 to 373 kB and the page that
+// plays 704 to 707 kB: a voice call not connected 3 s after its offer was accepted made again through
+// the hosted relay, remembered per partner, and its account for the core's log (together-voice-relay.ts
+// and the call's and session's lines for it, D727 §2, §5), some three hundred lines in all, the ladder
+// and the relay's credentials already in the entry. Meant: voice is in the entry, and a call that does
+// not connect directly had no way through.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 304,
+  "apps/web/src/client-main.tsx": 307,
   /** Every other page that plays nothing. */
-  other: 370,
+  other: 373,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 704,
+  playing: 707,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

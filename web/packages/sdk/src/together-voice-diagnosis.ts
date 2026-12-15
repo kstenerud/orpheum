@@ -22,6 +22,15 @@ export interface VoiceCallDiagnosis {
   readonly candidatePairs: string;
 }
 
+/**
+ * A call's diagnosis with the pair that carries it: an account of a call that asked the relay says
+ * which pair carried it, direct or relayed (D727 §5).
+ */
+export interface VoiceCallReading extends VoiceCallDiagnosis {
+  /** The pair carrying the call, own→partner by type, with its protocol: "relay→host udp", or "none". */
+  readonly carriedBy: string;
+}
+
 /** The most characters of each of a diagnosis's texts, as the core takes them (diagnosisTextMost). */
 export const voiceCallDiagnosisTextMost = 300;
 
@@ -63,8 +72,8 @@ function candidateKindOf(candidate: Record<string, unknown> | undefined): string
   return `${oneOf(candidate["candidateType"], candidateTypes)} ${family} ${oneOf(candidate["protocol"], protocols)}`;
 }
 
-/** The pair's type on each end and its protocol, with its state: "failed host→srflx udp". */
-function pairKindOf(
+/** The pair's type on each end and its protocol: "host→srflx udp". */
+function pairEndsOf(
   pair: Record<string, unknown>,
   byId: ReadonlyMap<unknown, Record<string, unknown>>,
 ): string {
@@ -72,7 +81,32 @@ function pairKindOf(
   const partner = byId.get(pair["remoteCandidateId"]);
   const typeOf = (candidate: Record<string, unknown> | undefined): string =>
     oneOf(candidate?.["candidateType"], candidateTypes);
-  return `${oneOf(pair["state"], pairStates)} ${typeOf(own)}→${typeOf(partner)} ${oneOf(own?.["protocol"], protocols)}`;
+  return `${typeOf(own)}→${typeOf(partner)} ${oneOf(own?.["protocol"], protocols)}`;
+}
+
+/** The pair's ends with its state: "failed host→srflx udp". */
+function pairKindOf(
+  pair: Record<string, unknown>,
+  byId: ReadonlyMap<unknown, Record<string, unknown>>,
+): string {
+  return `${oneOf(pair["state"], pairStates)} ${pairEndsOf(pair, byId)}`;
+}
+
+/**
+ * The pair carrying the call, by its ends (pairEndsOf), or "none": the one its transport selected
+ * (Chrome, Safari), else the one marked selected (Firefox), else a nominated one that succeeded.
+ */
+function carryingPairOf(
+  reports: readonly Record<string, unknown>[],
+  byId: ReadonlyMap<unknown, Record<string, unknown>>,
+): string {
+  const transport = reports.find((report) => report["type"] === "transport");
+  const pairs = reports.filter((report) => report["type"] === "candidate-pair");
+  const carrying =
+    byId.get(transport?.["selectedCandidatePairId"]) ??
+    pairs.find((pair) => pair["selected"] === true) ??
+    pairs.find((pair) => pair["nominated"] === true && pair["state"] === "succeeded");
+  return carrying === undefined ? "none" : pairEndsOf(carrying, byId);
 }
 
 /** Each kind with its count, in the order first seen, at most most of them: "2 host IPv4 udp, …". */
@@ -91,7 +125,7 @@ function countsText(kinds: readonly string[], most = Number.POSITIVE_INFINITY): 
 }
 
 /**
- * What a failed call reads of itself (VoiceCallDiagnosis): from its peer connection's states, the
+ * What a call reads of itself (VoiceCallReading): from its peer connection's states, the
  * ICE servers it was given, and its statistics' candidate and candidate-pair reports, each text cut
  * to voiceCallDiagnosisTextMost.
  */
@@ -99,7 +133,7 @@ export function voiceCallDiagnosisOf(
   reports: readonly Record<string, unknown>[],
   states: CallIceStates,
   iceServers: readonly IceServer[],
-): VoiceCallDiagnosis {
+): VoiceCallReading {
   const ofType = (type: string): Record<string, unknown>[] =>
     reports.filter((report) => report["type"] === type);
   const byId = new Map(reports.map((report) => [report["id"], report]));
@@ -122,5 +156,6 @@ export function voiceCallDiagnosisOf(
       ),
       voiceCallDiagnosisTextMost,
     ),
+    carriedBy: carryingPairOf(reports, byId),
   };
 }

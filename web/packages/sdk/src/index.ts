@@ -56,6 +56,7 @@ export {
 export {
   connectThrough,
   provingOf,
+  relayCredentialsOf,
   signallerOf,
   targetOfGuestGrant,
   targetOfSession,
@@ -460,7 +461,20 @@ export {
 export type { MicrophoneMeasured } from "./together-voice-level.ts";
 export { refusedPlaybackOf, voiceCallStatsOf } from "./together-voice-stats.ts";
 export { voiceCallDiagnosisOf } from "./together-voice-diagnosis.ts";
-export type { VoiceCallDiagnosis } from "./together-voice-diagnosis.ts";
+export type { VoiceCallDiagnosis, VoiceCallReading } from "./together-voice-diagnosis.ts";
+export {
+  heldRelayCredentials,
+  holdRelayCredentials,
+  voiceRelayAfterMs,
+} from "./together-voice-relay.ts";
+export type {
+  VoiceAttempt,
+  VoiceBrowser,
+  VoiceEffectiveType,
+  VoiceNetworkType,
+  VoiceRelay,
+  VoiceRelayAccount,
+} from "./together-voice-relay.ts";
 export type { VoiceCallStats, VoicePlayback } from "./together-voice-stats.ts";
 export type {
   DataChannelState,

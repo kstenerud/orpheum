@@ -93,7 +93,26 @@ describe("voiceCallDiagnosisOf", () => {
       ownCandidates: "1 host mDNS udp, 1 srflx IPv4 udp, 1 host IPv6 tcp",
       partnerCandidates: "1 srflx IPv4 udp, 1 prflx hidden udp",
       candidatePairs: "1 failed host→srflx udp, 2 failed srflx→srflx udp, 1 other host→prflx tcp",
+      carriedBy: "none",
     });
+  });
+
+  it("names the pair carrying the call by its ends: the transport's, else the one marked selected", () => {
+    const carried = (extra: Record<string, unknown>[]): string =>
+      voiceCallDiagnosisOf([...reports, ...extra], states, iceServers).carriedBy;
+    expect(carried([{ type: "transport", selectedCandidatePairId: "P2" }])).toBe("srflx→srflx udp");
+    expect(
+      carried([
+        {
+          id: "P5",
+          type: "candidate-pair",
+          localCandidateId: "L3",
+          remoteCandidateId: "R2",
+          state: "succeeded",
+          selected: true,
+        },
+      ]),
+    ).toBe("host→prflx tcp");
   });
 
   it("holds no address, port, mDNS name, server host or credential", () => {
@@ -128,6 +147,7 @@ describe("voiceCallDiagnosisOf", () => {
       ownCandidates: "none",
       partnerCandidates: "none",
       candidatePairs: "none",
+      carriedBy: "none",
     });
   });
 

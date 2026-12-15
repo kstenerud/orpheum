@@ -2,9 +2,28 @@
 
 import type { MicrophoneMeasured } from "./together-voice-level.ts";
 import type { VoiceCallStats } from "./together-voice-stats.ts";
-import type { VoiceCallDiagnosis } from "./together-voice-diagnosis.ts";
+import type { VoiceCallReading } from "./together-voice-diagnosis.ts";
 import type { RosterMember } from "./together.ts";
 import type { IceServer } from "./rtc-types.ts";
+import {
+  voiceRelayAfterMs,
+  type VoiceAttempt,
+  type VoiceRelayAccount,
+} from "./together-voice-relay.ts";
+
+/**
+ * Why a call asked the relay, and its attempt without it as it was given up where it made one, read
+ * as it was closed.
+ */
+export interface RelayAsked {
+  readonly asked: VoiceRelayAccount["asked"];
+  readonly withoutRelay?: Promise<VoiceAttempt> | undefined;
+}
+
+/** A call's relay rung, and why it asked the relay where it is the offer's to account for (D727). */
+export interface CallRelay extends Partial<RelayAsked> {
+  readonly need: number;
+}
 
 /**
  * Why the microphone did not open: the person or the browser refused it, there is none, another
@@ -98,10 +117,10 @@ export interface VoiceCall<Microphone extends VoiceMicrophone = VoiceMicrophone>
   /** The call as its receiver measured it so far (D262 §1). */
   readonly measure: () => Promise<VoiceCallStats>;
   /**
-   * What the call reads of itself as it fails, for the core's log: asked before it is closed, and
-   * a close that follows waits for the reading.
+   * What the call reads of itself as it fails, or as it is given up for one through the relay, for
+   * the core's log: asked before it is closed, and a close that follows waits for the reading.
    */
-  readonly diagnose: () => Promise<VoiceCallDiagnosis>;
+  readonly diagnose: () => Promise<VoiceCallReading>;
   readonly close: () => void;
 }
 
@@ -202,6 +221,17 @@ export class CallEntry<Microphone extends VoiceMicrophone = VoiceMicrophone> {
   hasAnswered = false;
   /** Fails the call that has not connected in time (callConnectsWithinMs). */
   connectTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Makes the call again with the relay, its attempt without it not connected (voiceRelayAfterMs). */
+  #relayTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The relay rung the call asks (rungsOf's need): 0 asks none (D727 §2). */
+  need = 0;
+  /** When the call's attempt began, on the monotonic clock: what its account's ms count from. */
+  madeAtMs = 0;
+  /**
+   * Why a call that asks the relay asked it, and the attempt without it given up (D727 §5): the
+   * account sent once this call connects or fails; undefined for a call that asks none, or answers.
+   */
+  #relayAsked: RelayAsked | undefined;
   readonly #onFailed: () => void;
   #work: Promise<void> = Promise.resolve();
 
@@ -232,7 +262,29 @@ export class CallEntry<Microphone extends VoiceMicrophone = VoiceMicrophone> {
   close(): void {
     this.isClosed = true;
     clearTimeout(this.connectTimer);
+    clearTimeout(this.#relayTimer);
     this.call?.close();
+  }
+
+  /** Asks the relay rung of relay's need, none where undefined, and keeps why where this offers. */
+  askRelay(relay: CallRelay | undefined): void {
+    this.need = relay?.need ?? 0;
+    this.#relayAsked =
+      this.isOffering && relay?.asked !== undefined
+        ? { asked: relay.asked, withoutRelay: relay.withoutRelay }
+        : undefined;
+  }
+
+  /** Why the call asked the relay, once: undefined after, so its account is sent once. */
+  takeRelayAsked(): RelayAsked | undefined {
+    const asked = this.#relayAsked;
+    this.#relayAsked = undefined;
+    return asked;
+  }
+
+  /** Runs giveUp voiceRelayAfterMs from now, unless the call is closed first. */
+  waitForRelay(giveUp: () => void): void {
+    this.#relayTimer = setTimeout(giveUp, voiceRelayAfterMs);
   }
 
   setState(state: VoiceCallState): void {

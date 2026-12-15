@@ -55,7 +55,7 @@ export interface Climbing {
  * in words (none for the first), and the need it stands for, which a page whose connection connected
  * by it starts its later ones at: 0 asks no relay, 1 the relay over UDP alone, 2 its every address.
  */
-interface Rung {
+export interface Rung {
   readonly config: RtcConfig;
   /** The rung's configuration out of another, its credentials fetched again (D564 §3). */
   readonly configOf: (rtcConfig: RtcConfig) => RtcConfig;
@@ -74,8 +74,11 @@ function ladderOf(rtcConfig: RtcConfig): readonly Rung[] {
   return rungsOf(rtcConfig).map((rung) => ({ ...rung, config: rung.configOf(rtcConfig) }));
 }
 
-/** ladderOf's rungs, each with how its configuration is made out of the whole one. */
-function rungsOf(rtcConfig: RtcConfig): readonly Omit<Rung, "config">[] {
+/**
+ * ladderOf's rungs, each with how its configuration is made out of the whole one: a voice call climbs
+ * them too, its relay asked beside its own servers (D727 §2, §3).
+ */
+export function rungsOf(rtcConfig: RtcConfig): readonly Omit<Rung, "config">[] {
   return [
     { configOf: withoutRelayServers, need: 0 },
     ...(hasUdpRelayServer(rtcConfig)

@@ -196,21 +196,10 @@ const (
 	// NoteLoadHeld is a ready player holding its loading while its group waits ("held"), or going on
 	// as it plays ("goesOn"), so the others have the upload (D283 §2).
 	NoteLoadHeld NoteKind = "loadHeld"
-	// NoteVoiceStats is a voice call's receiver's own statistics, every ten seconds (D262 §1).
-	NoteVoiceStats NoteKind = "voiceStats"
-	// NoteVoiceCall is a step a voice call took, so a call that never connects says how far it got.
-	NoteVoiceCall NoteKind = "voiceCall"
 	// NotePonged is a pong a follower heard: where it said the group is against where the follower
 	// expected it, and whether it placed the group anew (D264, D268 §1). A placing kept for minutes
 	// has residuals that are the two clocks' skew.
 	NotePonged NoteKind = "ponged"
-	// NoteVoiceOff is voice turning off, and why: the person left ("left"), or a call could not
-	// connect ("unreachable"). Calls of 8 s ended with nothing to say whether a person or a failure
-	// ended them (the owner's test, 2026-10-08).
-	NoteVoiceOff NoteKind = "voiceOff"
-	// NoteVoiceTalk is a person's microphone, while they hear voice: opened ("talking"), closed
-	// ("stopped"), muted or unmuted (D281 §2, §3).
-	NoteVoiceTalk NoteKind = "voiceTalk"
 	// NotePlayedMuted is a browser refusing to start the film with sound for want of a recent tap,
 	// and the player playing it muted, Page what the page's activation was then; NoteUnmuted, the
 	// person's tap turning the sound on, By how they pressed (the owner's test, 2026-10-08, where a
@@ -344,7 +333,8 @@ type PlayerNote struct {
 	OfflineMs int64 `json:"offlineMs,omitempty"`
 	// Voice is a voiceStats note's call, as its receiver measured it (D262 §1).
 	Voice *VoiceStats `json:"voice,omitempty"`
-	// PartnerDeviceID is the other device of a voiceCall note's call; its Why, the step.
+	// PartnerDeviceID is the other device of a voiceCall or voiceRelayed note's call; a voiceCall's
+	// Why, the step.
 	PartnerDeviceID int64 `json:"partnerDeviceId,omitempty"`
 	// IceState, OwnCandidates, PartnerCandidates and CandidatePairs are a voiceCall note's whose Why is
 	// "failed", read from its call before it closed: its ICE and gathering states and its ICE servers
@@ -356,6 +346,8 @@ type PlayerNote struct {
 	OwnCandidates     string `json:"ownCandidates,omitempty"`
 	PartnerCandidates string `json:"partnerCandidates,omitempty"`
 	CandidatePairs    string `json:"candidatePairs,omitempty"`
+	// RelayAccount is a voiceRelayed note's account of a call that asked the relay (D727 §5).
+	RelayAccount *VoiceRelayAccount `json:"relayAccount,omitempty"`
 	// RoundTripMs is a ponged note's pong's round trip; AheadOfExpectedMs, how far ahead of where the
 	// follower expected the group the pong said it is (behind when negative); its Why, whether the
 	// pong placed the group anew ("placed") or not ("kept").
@@ -569,11 +561,12 @@ type Inbound struct {
 	Sound *SoundChoice `json:"sound,omitempty"`
 	// Picture is a picture message's choice.
 	Picture *PictureChoice `json:"picture,omitempty"`
-	// ToDeviceID, SDP and Candidate are an rtc message's: voice signalling relayed to another
-	// member's device.
+	// ToDeviceID, SDP, Candidate and Relay are an rtc message's: voice signalling relayed to another
+	// member's device, Relay the rung of the relay an offer asks, so its answer asks it too (D727 §2).
 	ToDeviceID int64  `json:"toDeviceId,omitempty"`
 	SDP        string `json:"sdp,omitempty"`
 	Candidate  string `json:"candidate,omitempty"`
+	Relay      int64  `json:"relay,omitempty"`
 	// keyframeMs is the keyframe at or before a seek's PositionMs, when isKeyframeKnown: the hub
 	// finds it before it is held (Handle); never on the wire.
 	keyframeMs      int64
@@ -618,6 +611,7 @@ type Outbound struct {
 	FromDeviceID int64  `json:"fromDeviceId,omitempty"`
 	SDP          string `json:"sdp,omitempty"`
 	Candidate    string `json:"candidate,omitempty"`
+	Relay        int64  `json:"relay,omitempty"`
 	// Ended's reason, and a cast's end's place: where its castee said its film stood as it ended the
 	// cast itself (EndCastAt), absent where it said not.
 	Reason string     `json:"reason,omitempty"`

@@ -409,9 +409,12 @@ export type TogetherServerMessage =
 
 /**
  * One piece of voice signalling between two devices, which the server relays without reading
- * (D193 §4): a session description, or one ICE candidate as its JSON text.
+ * (D193 §4): a session description, or one ICE candidate as its JSON text. An offer made with the
+ * relay's servers says the rung it asks (relay, the ladder's need, 1 or 2), so its answer is made
+ * with them too (D727 §2); absent for one made without.
  */
-export type VoiceSignal = { readonly sdp: string } | { readonly candidate: string };
+export type VoiceSignal =
+  { readonly sdp: string; readonly relay?: number } | { readonly candidate: string };
 
 /** A rights object, as the server's Rights sends every field of it. */
 const rightsSchema: GenericSchema<unknown, PlaybackRights> = object({
@@ -505,7 +508,7 @@ const rosterSchema: GenericSchema<unknown, readonly RosterMember[]> = array(
 
 /**
  * An rtc message's signalling, as the server's Outbound relays it: sdp or candidate, the other
- * omitted (omitempty); one carrying neither is refused.
+ * omitted (omitempty), an offer's relay with its sdp; one carrying neither is refused.
  */
 const rtcSchema: GenericSchema<unknown, TogetherServerMessage> = pipe(
   object({
@@ -513,12 +516,13 @@ const rtcSchema: GenericSchema<unknown, TogetherServerMessage> = pipe(
     fromDeviceId: number(),
     sdp: optional(string(), ""),
     candidate: optional(string(), ""),
+    relay: optional(number(), 0),
   }),
   check((rtc) => rtc.sdp !== "" || rtc.candidate !== "", "an sdp or a candidate"),
-  transform(({ fromDeviceId, sdp, candidate }): TogetherServerMessage => ({
+  transform(({ fromDeviceId, sdp, candidate, relay }): TogetherServerMessage => ({
     type: "rtc",
     fromDeviceId,
-    signal: sdp === "" ? { candidate } : { sdp },
+    signal: sdp === "" ? { candidate } : { sdp, ...(relay > 0 && { relay }) },
   })),
 );
 

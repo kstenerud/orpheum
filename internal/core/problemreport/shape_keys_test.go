@@ -102,6 +102,9 @@ var reviewedShapeValues = map[string]reviewedShape{
 		"internal/core/api/server.go: outcome",
 		// A realm sign-in's outcome: the realmOutcome constants beside it (2026-12-01).
 		"internal/core/discovery/realm.go: outcome",
+		// A relayed voice call's outcome, "connected" or "failed": isKnownRelayed refuses a note
+		// with any other before it is logged (D727 §5, 2026-12-15).
+		"internal/core/together/voice_relayed.go: account.Outcome",
 		// A scan's end: the outcome constants of complete.go (proposals-2026-12-02 E5).
 		"internal/core/library/scans_records.go: ended.Outcome",
 	}},

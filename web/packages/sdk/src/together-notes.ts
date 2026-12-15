@@ -9,6 +9,7 @@ import type { PlaybackReport } from "./together.ts";
 import type { MicrophoneMeasured } from "./together-voice-level.ts";
 import type { VoiceCallStats } from "./together-voice-stats.ts";
 import type { VoiceCallDiagnosis } from "./together-voice-diagnosis.ts";
+import type { VoiceRelayAccount } from "./together-voice-relay.ts";
 
 /** Where this device's player is, as it tells the group. */
 export interface PlayerState {
@@ -106,6 +107,9 @@ export function stateFlagsOf(state: PlayerState): Readonly<Record<string, true>>
  *   never connects says how far it got (a browser tier's run, 2026-10-07, where nothing did); its
  *   "failed" step carries what the call read of itself as it failed (VoiceCallDiagnosis), where it
  *   read it;
+ * - voiceRelayed: a voice call with partnerDeviceId asked the relay, and connected or failed through
+ *   it: its relayAccount says why, what each attempt read of itself, which pair carried it, and the
+ *   browser and network, kinds and counts alone (D727 §5);
  * - voiceOff: voice turned off, why: the person left ("left") or a call could not connect
  *   ("unreachable");
  * - voiceTalk: the person's microphone opened ("talking"), closed ("stopped"), muted or unmuted
@@ -248,6 +252,11 @@ export type PlayerNote =
       readonly partnerDeviceId: number;
       readonly why: VoiceCallStep;
     } & Partial<VoiceCallDiagnosis>)
+  | {
+      readonly kind: "voiceRelayed";
+      readonly partnerDeviceId: number;
+      readonly relayAccount: VoiceRelayAccount;
+    }
   | { readonly kind: "voiceOff"; readonly why: "left" | "unreachable" }
   | { readonly kind: "voiceTalk"; readonly why: "talking" | "stopped" | "muted" | "unmuted" }
   | {

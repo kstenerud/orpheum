@@ -11,6 +11,7 @@ import {
   stopTracks,
   type MicrophoneProcessing,
   type PartnerDevice,
+  type CallRelay,
   type VoiceCallState,
   type VoiceDevices,
   type VoiceFailure,
@@ -31,6 +32,15 @@ import {
   type VoiceSignal,
 } from "./together.ts";
 import type { IceServer } from "./rtc-types.ts";
+import type { VoiceCallDiagnosis, VoiceCallReading } from "./together-voice-diagnosis.ts";
+import {
+  attemptOf,
+  networkOf,
+  relayNeedOf,
+  relayServersOf,
+  relayWordOf,
+  type VoiceRelay,
+} from "./together-voice-relay.ts";
 
 /**
  * Whether this person talks: not, opening the microphone, talking, or stopped by a failure (the
@@ -114,7 +124,21 @@ export interface TogetherVoiceOptions<Microphone extends VoiceMicrophone> extend
   /** The relay's ICE servers for this membership (GET /together/{id}/ice). */
   readonly fetchIceServers: () => Promise<readonly IceServer[]>;
   readonly devices: VoiceDevices<Microphone>;
+  /**
+   * The hosted relay a call that has not connected without it asks (D727 §2), and what its account
+   * says of the page (§5); absent, or without credentials, every call is made as ever.
+   */
+  readonly relay?: VoiceRelay | undefined;
 }
+
+/** A diagnosis of a call that could not read itself: its account still goes (D727 §5). */
+const unreadCall: VoiceCallReading = {
+  iceState: "unread",
+  ownCandidates: "unread",
+  partnerCandidates: "unread",
+  candidatePairs: "unread",
+  carriedBy: "none",
+};
 
 /**
  * The most the others' voices are made louder than they came: a microphone with no gain control
@@ -170,6 +194,11 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   #measuring: ReturnType<typeof setInterval> | undefined;
   /** How many times in a row each partner device's call has failed (D281 §6). */
   readonly #failures = new Map<number, number>();
+  /**
+   * The relay rung each partner device's call connected through, for the session's life: its later
+   * calls ask it at once. Voice's own, apart from the page's connection to its core (D727 §2).
+   */
+  readonly #relayNeeded = new Map<number, number>();
 
   constructor(options: TogetherVoiceOptions<Microphone>) {
     this.#options = options;
@@ -447,9 +476,11 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   /**
    * A call with partner, made once the ICE servers are known, after afterMs when it is made again;
    * the lower device id offers. Signalling heard meanwhile waits its turn on it. One not connected
-   * within callConnectsWithinMs is failed, and so made again (D281 §6).
+   * within callConnectsWithinMs is failed, and so made again (D281 §6). It asks the relay rung
+   * relay's need, the relay's servers beside its own, where the credentials name it; one this device
+   * offers asks, where none is given, the rung its partner's calls last connected through (D727 §2).
    */
-  #startCall(partner: PartnerDevice, afterMs = 0): CallEntry<Microphone> {
+  #startCall(partner: PartnerDevice, afterMs = 0, relay?: CallRelay): CallEntry<Microphone> {
     const entry = new CallEntry<Microphone>(
       partner,
       (this.#ownDeviceId ?? 0) < partner.deviceId,
@@ -457,6 +488,9 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
         this.#setState(entry, "failed");
       },
     );
+    const asking = relay ?? (entry.isOffering ? this.#rememberedRelay(entry.deviceId) : undefined);
+    entry.askRelay(asking);
+    entry.madeAtMs = this.#options.monotonicMs() + afterMs;
     entry.connectTimer = setTimeout(() => {
       if (entry.partner().state !== "connected") {
         this.#setState(entry, "failed");
@@ -472,11 +506,13 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
         await waitMs(afterMs);
       }
       const servers = await iceServers;
+      const relayServers = await this.#relayServers(entry.need);
       if (entry.isClosed) {
         return;
       }
+      entry.madeAtMs = this.#options.monotonicMs();
       const call = this.#options.devices.startCall({
-        iceServers: servers,
+        iceServers: [...servers, ...relayServers],
         // Its person talking by the time the call is made sends from the start.
         microphone: this.#microphone,
         events: {
@@ -491,11 +527,93 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       entry.call = call;
       call.setGain(this.#gainOf(entry.memberId));
       if (entry.isOffering) {
-        this.#send(entry, { sdp: await call.offer() });
+        // The offer says its rung, so its answer is made with the relay's servers too (D727 §2).
+        const sdp = await call.offer();
+        this.#send(entry, entry.need > 0 ? { sdp, relay: entry.need } : { sdp });
         this.#noteStep(entry.deviceId, "offered");
       }
     });
     return entry;
+  }
+
+  /** The rung a call this device offers to deviceId asks first: the one its calls connected through. */
+  #rememberedRelay(deviceId: number): CallRelay | undefined {
+    const remembered = this.#relayNeeded.get(deviceId);
+    const need =
+      remembered === undefined
+        ? undefined
+        : relayNeedOf(this.#options.relay?.credentials(), remembered);
+    return need === undefined ? undefined : { need, asked: "remembered" };
+  }
+
+  /** The relay's servers of the rung of need, none for 0 or without credentials, or where they fail. */
+  async #relayServers(need: number): Promise<readonly IceServer[]> {
+    const credentials = this.#options.relay?.credentials();
+    if (need === 0 || credentials === undefined) {
+      return [];
+    }
+    // Credentials that cannot be fetched again leave the call to its own servers.
+    return await relayServersOf(credentials, need).catch(() => []);
+  }
+
+  /**
+   * Makes a call this device offered again with the relay's servers beside its own, once it has not
+   * connected voiceRelayAfterMs after its offer was accepted and the credentials name a relay: a
+   * call made again, not a failure, its attempt without the relay read as it was given up for the
+   * account (D727 §2, §5).
+   */
+  #askRelayLater(entry: CallEntry<Microphone>): void {
+    const need = relayNeedOf(this.#options.relay?.credentials(), 1);
+    if (entry.need > 0 || need === undefined) {
+      return;
+    }
+    entry.waitForRelay(() => {
+      if (entry.isClosed || entry.partner().state === "connected") {
+        return;
+      }
+      const hadMs = this.#options.monotonicMs() - entry.madeAtMs;
+      const withoutRelay = this.#readCall(entry).then((reading) => attemptOf(reading, hadMs));
+      entry.close();
+      const relayed = this.#startCall(entry, 0, { need, asked: "late", withoutRelay });
+      this.#calls.set(entry.deviceId, relayed);
+      this.#change({ ...this.#snapshot, partners: this.#partners() });
+    });
+  }
+
+  /** What the call reads of itself, asked before it is closed; unreadCall where it cannot read. */
+  #readCall(entry: CallEntry<Microphone>): Promise<VoiceCallReading> {
+    return (entry.call?.diagnose() ?? Promise.resolve(unreadCall)).catch(() => unreadCall);
+  }
+
+  /**
+   * Tells the core's log, once, the account of a call that asked the relay, as it connected or
+   * failed: read before it is closed (D727 §5). Only the offering side sends it, one a call.
+   */
+  #noteRelayed(entry: CallEntry<Microphone>, outcome: "connected" | "failed"): void {
+    const asked = entry.takeRelayAsked();
+    const relay = this.#options.relay;
+    if (asked === undefined || relay === undefined) {
+      return;
+    }
+    const hadMs = this.#options.monotonicMs() - entry.madeAtMs;
+    void Promise.all([this.#readCall(entry), asked.withoutRelay]).then(
+      ([reading, withoutRelay]) => {
+        this.#connection?.note({
+          kind: "voiceRelayed",
+          partnerDeviceId: entry.deviceId,
+          relayAccount: {
+            asked: asked.asked,
+            relay: relayWordOf(entry.need),
+            outcome,
+            withoutRelay,
+            withRelay: attemptOf(reading, hadMs),
+            carriedBy: reading.carriedBy,
+            browser: relay.browser,
+            ...networkOf(relay.network()),
+          },
+        });
+      },
+    );
   }
 
   /** Signalling from another device, taken in turn on its call; none from a device not called. */
@@ -505,10 +623,12 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       this.#noteStep(fromDeviceId, "signalDropped");
       return;
     }
-    if ("sdp" in signal && !entry.isOffering && entry.hasAnswered) {
-      // The other made the call again, after a failure this side did not see: so does this one.
+    const need = "sdp" in signal ? (signal.relay ?? 0) : entry.need;
+    if (!entry.isOffering && (("sdp" in signal && entry.hasAnswered) || need !== entry.need)) {
+      // The other made the call again, after a failure this side did not see, or with another relay
+      // rung, its servers asked on both ends together (D727 §2): so does this one.
       entry.close();
-      entry = this.#startCall(entry);
+      entry = this.#startCall(entry, 0, { need });
       this.#calls.set(fromDeviceId, entry);
     }
     const heard = entry;
@@ -523,6 +643,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       } else if (heard.isOffering) {
         await call.accept(signal.sdp);
         this.#noteStep(heard.deviceId, "accepted");
+        this.#askRelayLater(heard);
       } else {
         heard.hasAnswered = true;
         this.#send(heard, { sdp: await call.answer(signal.sdp) });
@@ -549,8 +670,18 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       return;
     }
     void diagnosing.then(
-      (diagnosis) => {
-        this.#connection?.note({ kind: "voiceCall", partnerDeviceId, why: "failed", ...diagnosis });
+      (diagnosis: VoiceCallDiagnosis) => {
+        // Its four kinds and counts alone: the pair that carried it is the relay's account's.
+        const { iceState, ownCandidates, partnerCandidates, candidatePairs } = diagnosis;
+        this.#connection?.note({
+          kind: "voiceCall",
+          partnerDeviceId,
+          why: "failed",
+          iceState,
+          ownCandidates,
+          partnerCandidates,
+          candidatePairs,
+        });
       },
       () => {
         this.#noteStep(partnerDeviceId, "failed");
@@ -576,11 +707,16 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     if (state === "failed") {
       // Read before #makeAgain closes it.
       this.#noteFailed(entry);
+      this.#noteRelayed(entry, "failed");
       this.#makeAgain(entry);
       return;
     }
     if (state === "connected" && entry.partner().state !== state) {
       this.#noteStep(entry.deviceId, state);
+      this.#noteRelayed(entry, "connected");
+      if (entry.isOffering && entry.need > 0) {
+        this.#relayNeeded.set(entry.deviceId, entry.need);
+      }
       const connection = this.#connection;
       if (connection !== undefined) {
         // The first measure soon after: a call that carries silence, or plays to no one, is said
@@ -606,7 +742,10 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     const failures = (this.#failures.get(failed.deviceId) ?? 0) + 1;
     this.#failures.set(failed.deviceId, failures);
     const afterMs = callRetryWaitsMs[Math.min(failures, callRetryWaitsMs.length) - 1] ?? 0;
-    this.#calls.set(failed.deviceId, this.#startCall(failed, afterMs));
+    // One this device answers keeps its rung, the offer that comes saying whether it changed; one it
+    // offers asks the rung its partner's calls last connected through, if any (D727 §2).
+    const relay = failed.isOffering ? undefined : { need: failed.need };
+    this.#calls.set(failed.deviceId, this.#startCall(failed, afterMs, relay));
     this.#change({ ...this.#snapshot, partners: this.#partners() });
   }
 

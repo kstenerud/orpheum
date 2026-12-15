@@ -14,11 +14,13 @@ import {
   connectThrough,
   firstDirectPath,
   handOffOfferKey,
+  holdRelayCredentials,
   locate,
   offerKey,
   pathsOf,
   probeIpv6,
   realmName,
+  relayCredentialsOf,
   realmSignIn,
   type DirectOutcome,
   type HeldSession,
@@ -303,6 +305,9 @@ export async function reachCore(
     connect = connectThrough,
   }: ReachWays = {},
 ): Promise<Reaching> {
+  // The household's relay credentials, which a voice call that has not connected directly asks the
+  // relay by (D727 §1, §2).
+  holdRelayCredentials(relayCredentialsOf(client, target));
   const notLan = (urls: readonly string[]): readonly string[] =>
     urls.filter((url) => !target.lanUrls.includes(url));
   const webrtc = webrtcThrough(client, target, { isNeededHidden, connect });

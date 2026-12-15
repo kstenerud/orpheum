@@ -126,7 +126,7 @@ func (current *session) relay(from *device, message Inbound) {
 		if to, found := each.devices[message.ToDeviceID]; found {
 			to.send(Outbound{
 				Type: MessageRTC, FromDeviceID: from.id,
-				SDP: message.SDP, Candidate: message.Candidate,
+				SDP: message.SDP, Candidate: message.Candidate, Relay: message.Relay,
 			})
 			return
 		}

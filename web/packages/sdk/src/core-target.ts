@@ -22,6 +22,7 @@ import {
 import type { DirectOutcome } from "./direct-path.ts";
 import type { KeyFollowing } from "./discovery.ts";
 import { connectRtc, type Signaller } from "./rtc-connect.ts";
+import { RelayCredentials } from "./rtc-relay-credentials.ts";
 import type { RtcTransport } from "./rtc-transport.ts";
 import type { IceServer, NewPeer } from "./rtc-types.ts";
 import type { ShownPage } from "./shown-page.ts";
@@ -195,6 +196,17 @@ export function connectThrough(
     signallerOf(client, target),
     { iceServers: target.iceServers },
     { newPeer, page, isNeededHidden, iceServersAgain: () => iceServersOf(client, target) },
+  );
+}
+
+/**
+ * The relay credentials the device holds for the target's household, fetched again from the
+ * discovery once stale (D564 §3): a voice call that has not connected directly asks the relay by
+ * them (D727 §1, §2).
+ */
+export function relayCredentialsOf(client: DiscoveryClient, target: Target): RelayCredentials {
+  return new RelayCredentials({ iceServers: target.iceServers }, () =>
+    iceServersOf(client, target),
   );
 }
 

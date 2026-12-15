@@ -158,7 +158,7 @@ function fakeCall(setup: VoiceCallSetup<FakeMicrophone>): FakeCall {
     diagnose: () => {
       // Read before it closes, as a closed peer's statistics may be empty.
       steps.push(call.isClosed ? "diagnose closed" : "diagnose");
-      return Promise.resolve(diagnosedCall);
+      return Promise.resolve({ ...diagnosedCall, carriedBy: "none" });
     },
     setGain: (gain) => {
       call.gain = gain;

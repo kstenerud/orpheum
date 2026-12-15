@@ -139,6 +139,13 @@ func TestHub_RelaysVoiceSignallingToTheDeviceItNames(t *testing.T) {
 	if relayed := guestBox.last(MessageRTC); relayed.SDP != "offer" || relayed.FromDeviceID != host.DeviceID {
 		t.Errorf("relayed %+v; want the host's offer", relayed)
 	}
+	// An offer made with the relay's servers says its rung, so its answer is made with them too (D727 §2).
+	stage.hub.Handle(t.Context(), host, Inbound{
+		Type: MessageRTC, ToDeviceID: guestDevice.DeviceID, SDP: "offer through the relay", Relay: 1,
+	})
+	if relayed := guestBox.last(MessageRTC); relayed.Relay != 1 {
+		t.Errorf("relayed %+v; want the offer's relay rung", relayed)
+	}
 }
 
 // The host changes what plays, to a film they may play; one they may not is refused as not found,
