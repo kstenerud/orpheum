@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: PostToolUse hook on every tool: counts a subagent's tool calls against the budget its brief
-# ABOUTME: states, warns it to land the stage it is in, and past the budget tells it to commit, report and stop.
+# ABOUTME: states, warns it to land the stage it is in, and past the budget tells it to commit, report and stop;
+# ABOUTME: and counts the lead's own since the owner's last message, telling it the count at its mark.
 """Build agents ran 200-640 tool calls each, their context growing with every one, and every call re-reads
 it all (the token measurement, 2026-10-31). A brief states its budget (scripts/call_budget.py; DEFAULT_BUDGET
 when it states none). Stopped at the budget mid-stage, two schema agents left work uncommitted for a
@@ -16,6 +17,7 @@ from pathlib import Path
 
 import agents
 import hooklib
+import lead_calls
 from call_budget import CEILING_TIMES, DEFAULT_BUDGET, stated_budgets
 
 CALL_REMINDER = 25
@@ -83,6 +85,11 @@ def main() -> None:
     event = hooklib.read_event()
     agent_id = event.get("agent_id")
     if not agents.is_agent_id(agent_id):
+        # The lead's own call: counted since the owner's last message, and said at its mark (lead_calls.py).
+        said = None if agent_id else lead_calls.count(
+            str(event.get("session_id") or ""), str(event.get("tool_name") or ""), event.get("tool_input"))
+        if said:
+            json.dump({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": said}}, sys.stdout)
         return
     agent_id = str(agent_id)
     calls, reminded = agents.count_call(agent_id)

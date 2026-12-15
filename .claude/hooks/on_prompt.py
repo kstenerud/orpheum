@@ -14,6 +14,7 @@ from pathlib import Path
 
 import agents
 import hooklib
+import lead_calls
 
 STANDING_ORDERS = hooklib.ROOT / ".claude" / "standing-orders.md"
 # A page at most: it rides on every prompt that shows it.
@@ -123,6 +124,8 @@ def sweep() -> str:
 
 def main() -> None:
     event = hooklib.read_event()
+    if not event.get("agent_id"):
+        lead_calls.reset(str(event.get("session_id") or ""))
     try:
         swept = sweep()
     except (OSError, subprocess.SubprocessError) as failed:  # a failed sweep says so, never stops the prompt

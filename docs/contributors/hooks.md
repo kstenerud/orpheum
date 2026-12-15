@@ -45,7 +45,12 @@
 - **On cost** (docs/contributors/lead.md §1–2): the prompt hook shows the standing orders only when they
   changed or a compaction dropped them, and says when the context passes 120k; `pre_agent.py` refuses an
   agent launch naming no model, a fourth running, or one that can edit without a worktree; `on_tool_done.py` warns an agent at four fifths of the call budget its brief states (`Call budget: N`, 150 if none) and past it tells it
-  to commit, report and stop. `scripts/token_usage.py` is the ledger, read at a batch's end.
+  to commit, report and stop. The lead's own calls are counted since the owner's last message
+  (`lead_calls.py`), and how many of them only read: `on_tool_done.py` tells the lead its count at 150 and
+  then at each doubling (300, 600, …), so a night's work is told a few times and not at every mark, and
+  `on_stop_calls.py` tells the owner the count in one line at the end of a turn that passed 150. It says
+  and never refuses: a refusal mid-work costs a call itself (the owner, 2026-12-15).
+  `scripts/token_usage.py` is the ledger, read at a batch's end.
 - **One test run at a time** (the owner, 2026-11-04): `make check`, `make spot`, check-pr, revert-red,
   the background probe and a test command typed in a session (`go test`, `vitest`, `npm test`,
   `playwright`, …, which `pre_bash.py` runs through `scripts/gate_lock.py`, in its own shell, so a `cd`

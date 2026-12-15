@@ -60,6 +60,10 @@
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/on_stop.py\"",
             "timeout": 600,
             "statusMessage": "Running the gate (make check)..."
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/on_stop_calls.py\""
           }
         ]
       }

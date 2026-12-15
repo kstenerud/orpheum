@@ -33,7 +33,9 @@ refuses or blocks and its message is not enough. In short:
   list is `scripts/gate_paths.py`.
 - **Before an agent launch** (docs/contributors/lead.md §1–2): one naming no model, a fourth running,
   or one that can edit without a worktree is refused; an agent is warned at four fifths of the call
-  budget its brief states (`Call budget: N`, 150 if none) and told to stop past it.
+  budget its brief states (`Call budget: N`, 150 if none) and told to stop past it. Your own calls since
+  the owner's last message are counted too: you are told the count at 150 and at each doubling, and the
+  owner at the turn's end.
 - **One test run at a time**, across every worktree: a run that finds the lock held says what holds
   it and waits (`python3 scripts/gate_lock.py --held` prints the holder). A foreground command
   refused for the wait: run it in the background, or with the longer timeout it names.
