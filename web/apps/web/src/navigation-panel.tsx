@@ -20,7 +20,6 @@ import {
   attentionSaid,
   isAtLibrary,
   librariesShown,
-  MenuButton,
   type NavigationDrawn,
 } from "./navigation-parts.tsx";
 import { isAdminScreen } from "./navigation-places.ts";
@@ -55,16 +54,17 @@ interface NavigationPanelProps {
  * The rail's open panel (D722 §1): the places by name, over the content, which a backdrop dims and
  * `inert` (app-shell.tsx) keeps a key and a press out of, so focus stays in the panel while it is
  * open; no `showModal`, so a phone's drawer is the same panel (navigation-tabs.tsx), stopping at
- * the tabs, which stay in reach. It opens with focus on its Menu
- * button and closes at that button, at Escape or Back, at a press on the backdrop and at any choice
- * in it, focus then back on the rail's Menu button. It is drawn once and hidden while closed, and
- * nothing slides or fades (D722 §12).
+ * the tabs, which stay in reach. It has no button of its own to close it (the owner, 2026-12-15:
+ * "On the wide rail, remove '<<'"): it opens with focus on its first control, the wordmark, a link
+ * to the About page, and closes at Escape or Back, at a press on the backdrop and at any choice in
+ * it, the wordmark among them, focus then back on what opened it. It is drawn once and hidden while
+ * closed, and nothing slides or fades (D722 §12).
  */
 export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
   const panelRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLDivElement>(null);
+  const firstRef = useRef<HTMLAnchorElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
-  useFocusFollowsOpening(props.isOpen, { inside: closeRef, opener: props.openerRef });
+  useFocusFollowsOpening(props.isOpen, { inside: firstRef, opener: props.openerRef });
   useCurrentRowShown(panelRef, props.isOpen);
   useCommands(panelRef, (detail, event) => {
     if (detail.command === "back" && props.isOpen) {
@@ -86,8 +86,10 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
         hidden={!props.isOpen}
       >
         <div className="navigation__panel-head">
-          <MenuButton ref={closeRef} isOpen onPress={props.onClose} />
-          <PanelWordmark realm={props.who === undefined ? props.realm : undefined} />
+          <PanelWordmark
+            realm={props.who === undefined ? props.realm : undefined}
+            aboutRef={firstRef}
+          />
         </div>
         {props.who === undefined ? (
           <PanelPlaces
@@ -108,12 +110,32 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
   );
 }
 
-/** The wordmark at the panel's head, the household signed in to under it. */
-export function PanelWordmark(props: { readonly realm: string | undefined }): JSX.Element {
+/**
+ * The wordmark at the panel's head, the household signed in to under it. Where aboutRef is given,
+ * the wordmark is a link to the About page, named for where it leads (the owner, 2026-12-15: "make
+ * the Orpheum logo tappable, bringing you to the about page").
+ */
+export function PanelWordmark(props: {
+  readonly realm: string | undefined;
+  readonly aboutRef?: RefObject<HTMLAnchorElement | null>;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { realm, aboutRef } = props;
   return (
     <div className="navigation__brand">
-      <img className="navigation__wordmark" {...wordmark} alt={productName} />
-      {props.realm === undefined ? null : <span className="navigation__realm">{props.realm}</span>}
+      {aboutRef === undefined ? (
+        <img className="navigation__wordmark" {...wordmark} alt={productName} />
+      ) : (
+        <Link
+          ref={aboutRef}
+          to={{ screen: "about" }}
+          className="navigation__logo"
+          label={t("nav.logoToAbout", { product: productName })}
+        >
+          <img className="navigation__wordmark" {...wordmark} alt={""} />
+        </Link>
+      )}
+      {realm === undefined ? null : <span className="navigation__realm">{realm}</span>}
     </div>
   );
 }

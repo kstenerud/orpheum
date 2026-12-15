@@ -99,9 +99,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   that opens the panel (D724 §1), Home, the person's favorites there is room for, Libraries, Admin
   for an admin and Manage, the person's own pages, each an icon over its name, the place the
   person is at marked; what is in it is `navigation-places.ts`'s answer and nothing in the drawing
-  decides it. The chevron opens the panel over the content: focus goes into it, the page and the
-  rail behind it are `inert` (never `showModal`), and it closes at its own chevron, which points
-  back, at Escape, at a press on its backdrop and at any choice in it, focus back on the rail's.
+  decides it. The chevron opens the panel over the content: focus goes to its first control, the
+  wordmark, a link to the About page named for it, which starts where the rows' icons do; the page
+  and the rail behind it are `inert` (never `showModal`), and it has no button of its own to close
+  it (the owner, 2026-12-15): it closes at Escape, at a press on its backdrop and at any choice in
+  it, the wordmark among them, focus back on the rail's.
   The panel has each place where the rail has it, its name beside its icon (D724 §2), the places
   between its head and its foot scrolling where they are many, and no library the rail does not
   show (D725 §4): its Libraries row closes the panel and opens the list of libraries beside the
@@ -258,7 +260,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **What needs an admin is said by the navigation, to an admin alone** (D722 §8;
   `src/attention-count.ts`, `src/navigation-rail.tsx`, `src/navigation-panel.tsx`,
   `src/navigation-parts.tsx`): while anything does, a waiting update among it, the rail carries
-  an amber Attention named "N things need attention", straight to the page of them; the open
+  an amber Attention named "N issues" ("1 issue"), straight to the page of them; the open
   panel and a phone's drawer hold a row saying the same, and a phone's More tab carries the
   warning's mark and says the count after what it does. A television shows none of it. Nobody
   else's page asks the server for it. The shell's first read carries an admin's count

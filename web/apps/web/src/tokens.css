@@ -182,6 +182,11 @@
      rail's is also what the content stands clear of, and magnification.ts takes off a row's room. */
   --navigation-rail-width: 4.75rem;
   --navigation-panel-width: 17.5rem;
+  /* The rail's open panel alone, 208 px: its widest ordinary part, the wordmark at its head, which
+     starts where the icons do, with about as much room after it as the icons have before them
+     (the owner, 2026-12-15: "the expanded rail can be made thinner"). The list of libraries keeps
+     the panel's width above, for its names and its moves. */
+  --navigation-rail-panel-width: 13rem;
   /* A phone's bar of tabs and its drawer (navigation-tabs.css, D722 §1): 72 px, over the room the
      phone keeps at its bottom edge, and 300 px. */
   --navigation-tabs-height: 4.5rem;

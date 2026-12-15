@@ -150,10 +150,10 @@ describe("a phone's Attention (D722 §8)", () => {
     );
     const menu = tab(mounted, "More");
     expect(menu.querySelector(".navigation__attention-mark .warning-icon")).not.toBeNull();
-    expect(menu.getAttribute("aria-label")).toBe("Open menu, 2 things need attention");
+    expect(menu.getAttribute("aria-label")).toBe("Open menu, 2 issues");
     await click(menu);
     const row = mounted.container.querySelector('.navigation__panel a[href="/needs-attention"]');
-    expect(row?.textContent).toBe("2 things need attention");
+    expect(row?.textContent).toBe("2 issues");
     mounted.unmount();
   });
 
@@ -192,6 +192,27 @@ describe("a phone's drawer (D722 §1)", () => {
     await click(menu);
     expect(isShown(mounted, ".navigation__panel")).toBe(false);
     expect(isInert(mounted, "main")).toBe(false);
+    expect(document.activeElement).toBe(menu);
+    mounted.unmount();
+  });
+
+  it("opens with focus on its wordmark, a link to the About page that closes it, and closes at Back in it, focus back on More", async () => {
+    const { tree, services } = shellAt("/browse?library=1", three);
+    const mounted = await mount(tree);
+    const menu = tab(mounted, "More");
+    await click(menu);
+    const logo = document.activeElement;
+    expect([logo?.getAttribute("href"), logo?.getAttribute("aria-label")]).toEqual([
+      "/about",
+      "About Orpheum",
+    ]);
+    await pressEscape();
+    expect(isShown(mounted, ".navigation__panel")).toBe(false);
+    expect(document.activeElement).toBe(menu);
+    await click(menu);
+    await click(document.activeElement);
+    expect(services.navigation.route()).toEqual({ screen: "about" });
+    expect(isShown(mounted, ".navigation__panel")).toBe(false);
     expect(document.activeElement).toBe(menu);
     mounted.unmount();
   });

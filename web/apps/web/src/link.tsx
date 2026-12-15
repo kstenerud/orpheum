@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { JSX, MouseEvent, ReactNode } from "react";
+import type { JSX, MouseEvent, ReactNode, Ref } from "react";
 
 import { routeHref, type Route } from "./router.ts";
 import { useServices } from "./services.ts";
@@ -25,31 +25,35 @@ export function Link(props: {
   readonly menu?:
     { readonly "aria-haspopup": "dialog"; readonly "aria-keyshortcuts": string } | undefined;
   readonly children: ReactNode;
+  /** The link itself, for whatever puts focus on it. */
+  readonly ref?: Ref<HTMLAnchorElement> | undefined;
 }): JSX.Element {
   const { navigation } = useServices();
+  const { ref, to, className, label, isCurrent, isReplacing, menu, children } = props;
   const follow = (event: MouseEvent<HTMLAnchorElement>): void => {
     const isPlain =
       event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
     if (isPlain) {
       event.preventDefault();
-      if (props.isReplacing === true) {
-        navigation.replace(props.to);
+      if (isReplacing === true) {
+        navigation.replace(to);
       } else {
-        navigation.go(props.to);
+        navigation.go(to);
       }
     }
   };
   return (
     <a
-      href={routeHref(props.to)}
-      className={props.className}
-      aria-label={props.label}
-      title={props.label}
-      aria-current={props.isCurrent === true ? "page" : undefined}
-      {...props.menu}
+      ref={ref}
+      href={routeHref(to)}
+      className={className}
+      aria-label={label}
+      title={label}
+      aria-current={isCurrent === true ? "page" : undefined}
+      {...menu}
       onClick={follow}
     >
-      {props.children}
+      {children}
     </a>
   );
 }

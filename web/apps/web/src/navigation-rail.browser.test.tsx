@@ -166,12 +166,10 @@ function isInViewInPanel(element: Element | null): boolean {
   return box.top >= band.top - 0.5 && box.bottom <= band.bottom + 0.5;
 }
 
-/** The open panel's rows a key or a press reaches, its head's button aside. */
+/** The open panel's rows a key or a press reaches, its head's wordmark aside. */
 function panelRows(): Element[] {
   return Array.from(
-    document.querySelectorAll(
-      ".navigation__panel :is(a, [role='button']):not(.navigation__menu-button)",
-    ),
+    document.querySelectorAll(".navigation__panel :is(a, [role='button']):not(.navigation__logo)"),
   );
 }
 
@@ -230,7 +228,7 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     // A library the rail does not show is not in the panel (D725 §4): Libraries is where they are.
     expect(current?.textContent).toBe("Libraries");
     await expect.poll(() => isInViewInPanel(current)).toBe(true);
-    // Its Menu button, where focus is, has stayed in view with it, and so has who is signed in.
+    // Its wordmark, where focus is, has stayed in view with it, and so has who is signed in.
     expect(panel.contains(document.activeElement)).toBe(true);
     expect(isInViewInPanel(document.activeElement)).toBe(true);
     expect(isInViewInPanel(panel.querySelector(".navigation__who"))).toBe(true);
@@ -247,7 +245,7 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     expect(rows.slice(0, -1).map((row) => row.textContent)).toEqual([
       "Home",
       "Libraries",
-      "4 things need attention",
+      "4 issues",
       "Server",
       "Manage",
     ]);
@@ -269,15 +267,15 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     // Every row of the panel a key reaches: Home and Libraries, the window too short for a favorite,
     // then Admin's link, the person's own Manage and, at the foot, who is signed in, a link to
     // Switch user or sign out (D725 §2).
-    const rows = document.querySelectorAll(
-      ".navigation__panel :is(a, [role='button']):not(.navigation__menu-button)",
-    );
+    const rows = panelRows();
     expect(rows.length).toBe(5);
     const [first, last] = [rows[0], rows[rows.length - 1]];
     expect([first?.textContent, rows[rows.length - 2]?.textContent]).toEqual(["Home", "Manage"]);
     expect(last?.getAttribute("href")).toBe("/switch-user");
-    // Down from the panel's button goes to the first row in view, the area scrolled to where the
+    // Down from the panel's wordmark goes to the first row in view, the area scrolled to where the
     // person is; from there each press moves to a row that is in view, down to the last.
+    const logo = document.querySelector(".navigation__panel .navigation__logo");
+    expect(document.activeElement).toBe(logo);
     for (const press of rows.keys()) {
       if (document.activeElement === last) {
         break;
@@ -296,6 +294,9 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
       expect(isInViewInPanel(document.activeElement), `Up, press ${String(press)}`).toBe(true);
     }
     expect(document.activeElement).toBe(first);
+    // And Up once more, to the wordmark, a link to the About page, as a remote reaches every row.
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(logo);
   });
 });
 
@@ -331,7 +332,7 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     await page.viewport(desktop.width, desktop.height);
   });
 
-  it("has the open panel's chevron where the rail's stands, and each icon under it in the rail's column: Home, and Admin and Manage at the foot (D724 §2)", async () => {
+  it("has the open panel's wordmark start at the rail's column of icons, and each icon under it in that column: Home, and Admin and Manage at the foot (D724 §2)", async () => {
     await page.viewport(desktop.width, desktop.height);
     mounted = await mount(shell(1, true));
     await expect.poll(() => iconPlace(".navigation__rail", "Manage")).toBeDefined();
@@ -341,8 +342,36 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     const opener = iconPlace(".navigation__rail", "Open menu");
     expect(onRail).toEqual(names.map(() => columnOf(opener)));
     await userEvent.click(page.getByRole("button", { name: "Open menu" }));
-    await expect.poll(() => iconPlace(".navigation__panel", "Close menu")).toBe(opener);
+    const logo = found(openedPanel().panel, ".navigation__logo .navigation__wordmark");
+    // The wordmark starts where the icons do, the chevron gone from before it (the owner, 2026-12-15).
+    await expect
+      .poll(() => String(Math.round(logo.getBoundingClientRect().left)))
+      .toBe(columnOf(opener));
     expect(names.map((name) => columnOf(iconPlace(".navigation__panel", name)))).toEqual(onRail);
+  });
+
+  it("is as narrow as its wordmark and its ordinary rows let it be, a long library name cut short (the owner, 2026-12-15)", async () => {
+    await page.viewport(desktop.width, desktop.height);
+    mounted = await mount(shell(1, true, { needing: needingFour }));
+    await userEvent.click(page.getByRole("button", { name: "Open menu" }));
+    const panel = openedPanel().panel;
+    // tokens.css, --navigation-rail-panel-width: 208 px, where it was 280.
+    await expect.poll(() => panel.getBoundingClientRect().width).toBe(208);
+    const logo = found(panel, ".navigation__wordmark").getBoundingClientRect();
+    expect(logo.right).toBeLessThanOrEqual(panel.getBoundingClientRect().right - 1 - 6);
+    // No ordinary row's name is cut short.
+    for (const name of ["Home", "Libraries", "4 issues", "Server", "Manage"]) {
+      const row = Array.from(panel.querySelectorAll(".navigation__row-name")).find(
+        (shown) => shown.textContent === name,
+      );
+      expect(row, name).toBeDefined();
+      expect(row?.scrollWidth, name).toBeLessThanOrEqual(row?.clientWidth ?? 0);
+    }
+    // A library's long name is cut with an ellipsis on its one line, as before.
+    const library = found(panel, 'a[href="/browse?library=1"] .navigation__row-name');
+    library.textContent = "a library's name far longer than the panel is wide";
+    expect(getComputedStyle(library).textOverflow).toBe("ellipsis");
+    expect(library.scrollWidth).toBeGreaterThan(library.clientWidth);
   });
 
   it("has who is signed in at the open panel's foot as a row of Home's height, its circle centred in the icons' column, its two lines cut short and not wrapped (D725 §2)", async () => {

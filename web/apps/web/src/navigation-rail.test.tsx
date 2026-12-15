@@ -207,12 +207,12 @@ describe("the rail's Attention (D722 §8)", () => {
       "P",
     ]);
     const item = attention(mounted);
-    expect(item?.getAttribute("aria-label")).toBe("3 things need attention");
+    expect(item?.getAttribute("aria-label")).toBe("3 issues");
     expect(item?.getAttribute("href")).toBe("/needs-attention");
     expect(item?.querySelector(".warning-icon")).not.toBeNull();
     await click(buttonNamed(mounted.container, "Open menu"));
     const row = panelOpened(mounted).querySelector('a[href="/needs-attention"]');
-    expect(row?.textContent).toBe("3 things need attention");
+    expect(row?.textContent).toBe("3 issues");
     expect(row?.querySelector(".warning-icon")).not.toBeNull();
     mounted.unmount();
   });
@@ -221,7 +221,7 @@ describe("the rail's Attention (D722 §8)", () => {
     const mounted = await mount(
       shellAt("/browse?library=1", { isAdmin: true }, needing({ update: 1 })).tree,
     );
-    expect(attention(mounted)?.getAttribute("aria-label")).toBe("1 thing needs attention");
+    expect(attention(mounted)?.getAttribute("aria-label")).toBe("1 issue");
     mounted.unmount();
   });
 
@@ -262,9 +262,9 @@ describe("the rail's panel (D722 §1)", () => {
     expect(menu?.getAttribute("aria-expanded")).toBe("false");
     await click(menu);
     const panel = panelOpened(mounted);
-    const close = buttonNamed(panel, "Close menu");
-    expect(close?.getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement).toBe(close);
+    // Focus on its first control, the wordmark, a link to the About page.
+    expect(document.activeElement).toBe(panel.querySelector("a"));
+    expect(document.activeElement?.getAttribute("href")).toBe("/about");
     expect([isInert(mounted, "main"), isInert(mounted, ".navigation__rail")]).toEqual([true, true]);
     const who = panel.querySelector(".navigation__who");
     expect([who?.textContent, who?.querySelector("a")?.getAttribute("href")]).toEqual([
@@ -277,6 +277,7 @@ describe("the rail's panel (D722 §1)", () => {
     // Home and the favorites, and no library the rail does not show (D725 §4); an admin's Admin,
     // one row leading to its page (D722 §9), then the person's own, one row too (D724 §4).
     expect(links).toEqual([
+      "/about",
       "/",
       "/browse?library=2",
       "/browse?library=1",
@@ -291,16 +292,13 @@ describe("the rail's panel (D722 §1)", () => {
     mounted.unmount();
   });
 
-  it("closes at its Menu button, at a press on its backdrop and at Escape, focus back on the rail's Menu", async () => {
+  it("closes at a press on its backdrop and at Escape, focus back on the rail's Menu", async () => {
     const mounted = await mount(shellAt("/browse?library=1").tree);
     const menu = buttonNamed(mounted.container, "Open menu");
     const isClosedWithFocusBack = (): boolean =>
       openPanel(mounted) === undefined &&
       document.activeElement === menu &&
       !isInert(mounted, "main");
-    await click(menu);
-    await click(buttonNamed(mounted.container, "Close menu"));
-    expect(isClosedWithFocusBack()).toBe(true);
     await click(menu);
     expect(openPanel(mounted)).toBeDefined();
     await click(mounted.container.querySelector(".navigation__backdrop"));
@@ -314,7 +312,7 @@ describe("the rail's panel (D722 §1)", () => {
     mounted.unmount();
   });
 
-  it("is opened by a double chevron with no name that points on, and closed by one that points back (D724 §1)", async () => {
+  it("is opened by a double chevron with no name that points on, and has no button of its own to close it (D724 §1)", async () => {
     const mounted = await mount(shellAt("/browse?library=1").tree);
     const opener = buttonNamed(mounted.container, "Open menu");
     /** How far the chevron of button points on: from where its first stroke starts to its tip. */
@@ -326,9 +324,28 @@ describe("the rail's panel (D722 §1)", () => {
     expect([opener?.textContent, opener?.querySelector(".navigation__name")]).toEqual(["", null]);
     expect(pointsOnBy(opener)).toBeGreaterThan(0);
     await click(opener);
-    const closer = buttonNamed(panelOpened(mounted), "Close menu");
-    expect(closer?.textContent).toBe("");
-    expect(pointsOnBy(closer)).toBeLessThan(0);
+    // The owner, 2026-12-15: "On the wide rail, remove '<<'".
+    const panel = panelOpened(mounted);
+    expect(buttonNamed(panel, "Close menu")).toBeUndefined();
+    expect(panel.querySelector(".navigation__menu-button, .navigation__menu-icon")).toBeNull();
+    mounted.unmount();
+  });
+
+  it("has the wordmark as its first control, a link named for the About page it leads to, which closes it", async () => {
+    const { tree, services } = shellAt("/browse?library=1");
+    const mounted = await mount(tree);
+    const menu = buttonNamed(mounted.container, "Open menu");
+    await click(menu);
+    const logo = panelOpened(mounted).querySelector(":is(a, [role='button'])");
+    expect([
+      logo?.getAttribute("href"),
+      logo?.getAttribute("aria-label"),
+      logo?.querySelector("img.navigation__wordmark")?.getAttribute("alt"),
+    ]).toEqual(["/about", "About Orpheum", ""]);
+    await click(logo);
+    expect(services.navigation.route()).toEqual({ screen: "about" });
+    expect(openPanel(mounted)).toBeUndefined();
+    expect(document.activeElement).toBe(menu);
     mounted.unmount();
   });
 
