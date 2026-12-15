@@ -98,6 +98,7 @@ describe("one tap for the film's sound and the voices (the owner, 2026-10-13)", 
           readied += 1;
         },
         isWaiting: () => isWaiting,
+        hasRefused: () => false,
         playNow: () => {
           played += 1;
         },
@@ -125,6 +126,42 @@ describe("one tap for the film's sound and the voices (the owner, 2026-10-13)", 
     stop();
     clickAll();
     expect(readied).toBe(2);
+  });
+
+  it("plays a voice refused though the tap's touch resumed Web Audio before its click", () => {
+    // A phone's tap: the touch's start resumes Web Audio (resumeAtTaps), and its click comes after,
+    // Web Audio running by then. Chrome feeds Web Audio a remote stream only while an element plays
+    // it, and an Android guest whose refused element was never played again heard no one (the
+    // owner's test, 2026-12-15).
+    let state: AudioContextState = "suspended";
+    const waiting = new TapWaiting(() => ({ state, resume: () => Promise.resolve() }));
+    let retried = 0;
+    waiting.refused({} as HTMLMediaElement, () => {
+      retried += 1;
+    });
+    const clicks = new Set<() => void>();
+    playWaitingAtTaps(
+      {
+        prepareToHear: () => undefined,
+        isWaiting: waiting.isWaiting,
+        hasRefused: waiting.hasRefused,
+        playNow: waiting.playNow,
+      },
+      {
+        addEventListener: (_type, listener) => {
+          clicks.add(listener);
+        },
+        removeEventListener: (_type, listener) => {
+          clicks.delete(listener);
+        },
+      },
+    );
+    state = "running"; // resumed at the touch's start
+    waiting.changed();
+    for (const click of clicks) {
+      click();
+    }
+    expect(retried).toBe(1);
   });
 });
 

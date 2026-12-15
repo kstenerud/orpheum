@@ -16,6 +16,7 @@ import {
   voiceCodecOrder,
   type VoiceDevices,
   type VoicePlayback,
+  refusedPlaybackOf,
   withOpusSettings,
 } from "@orpheum/sdk";
 
@@ -114,6 +115,9 @@ export class TapWaiting {
   };
 
   readonly isRefused = (element: HTMLMediaElement): boolean => this.#retries.has(element);
+
+  /** Whether a voice's element was refused: silence though Web Audio runs (refusedPlaybackOf). */
+  readonly hasRefused = (): boolean => this.#retries.size > 0;
 
   readonly refused = (element: HTMLMediaElement, retry: () => void): void => {
     this.#retries.set(element, retry);
@@ -273,10 +277,7 @@ function playVoice(
       gain = next;
       route();
     },
-    playback: () =>
-      waiting.isRefused(element) && playbackOf(context) !== "webAudio"
-        ? "elementBlocked"
-        : playbackOf(context),
+    playback: () => refusedPlaybackOf(playbackOf(context), waiting.isRefused(element)),
     playedLevel: () => played?.take() ?? 0,
     stop: () => {
       played?.close();
@@ -585,12 +586,14 @@ export function resumeAtTaps(
  * owner, 2026-10-13: "Is there a way to make it so that the iphone user only needs to tap once to
  * hear both video and voice?"), and iOS lets audio start only from a tap, a voice that starts later
  * playing through the Web Audio the tap started. A click, not a touch's start, which iOS does not
- * let play. Returns the stopping.
+ * let play. A refused voice too though Web Audio runs, as a tap resumes it at the touch's start
+ * (resumeAtTaps; an Android guest heard no one, the owner's test, 2026-12-15). Returns the stopping.
  */
 export function playWaitingAtTaps(
   voice: {
     readonly prepareToHear: () => void;
     readonly isWaiting: () => boolean;
+    readonly hasRefused: () => boolean;
     readonly playNow: () => void;
   },
   page: {
@@ -600,7 +603,7 @@ export function playWaitingAtTaps(
 ): () => void {
   const tapped = (): void => {
     voice.prepareToHear();
-    if (voice.isWaiting()) {
+    if (voice.isWaiting() || voice.hasRefused()) {
       voice.playNow();
     }
   };
@@ -711,6 +714,7 @@ class BrowserDevices implements BrowserVoiceDevices {
           {
             prepareToHear: this.prepareToHear,
             isWaiting: this.#waiting.isWaiting,
+            hasRefused: this.#waiting.hasRefused,
             playNow: this.#waiting.playNow,
           },
           document,

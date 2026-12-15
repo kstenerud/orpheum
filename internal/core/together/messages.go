@@ -446,9 +446,10 @@ type VoiceStats struct {
 	// what its microphone sent were; Playback, how it plays what it gets: "webAudio", or its audio
 	// element while Web Audio is "elementSuspended", "elementInterrupted", "elementClosed", or absent
 	// ("element"); or "elementBlocked", its element refused for want of a tap while Web Audio does not
-	// run, so no one hears it (the owner's test, 2026-10-11). A call that carries silence, or plays
-	// to no one, says so (the owner's test, 2026-10-08, where an iPhone and an Android phone
-	// connected and neither heard the other).
+	// run, so no one hears it (the owner's test, 2026-10-11); or "webAudioElementBlocked", refused
+	// while Web Audio runs, which Chrome then feeds nothing (the owner's test, 2026-12-15). A call
+	// that carries silence, or plays to no one, says so (the owner's test, 2026-10-08, where an
+	// iPhone and an Android phone connected and neither heard the other).
 	ReceivedLevel float64 `json:"receivedLevel"`
 	SentLevel     float64 `json:"sentLevel"`
 	Playback      string  `json:"playback"`

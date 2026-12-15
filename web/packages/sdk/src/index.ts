@@ -458,7 +458,7 @@ export {
   voiceLevellingAtStart,
 } from "./together-voice-level.ts";
 export type { MicrophoneMeasured } from "./together-voice-level.ts";
-export { voiceCallStatsOf } from "./together-voice-stats.ts";
+export { refusedPlaybackOf, voiceCallStatsOf } from "./together-voice-stats.ts";
 export { voiceCallDiagnosisOf } from "./together-voice-diagnosis.ts";
 export type { VoiceCallDiagnosis } from "./together-voice-diagnosis.ts";
 export type { VoiceCallStats, VoicePlayback } from "./together-voice-stats.ts";

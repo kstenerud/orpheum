@@ -161,6 +161,23 @@ func TestHub_LogsAVoiceCallsStatisticsAndRefusesThemWithoutAKnownPath(t *testing
 	}
 }
 
+// A voice whose element was refused while Web Audio runs is logged as such: Chrome feeds Web Audio
+// nothing then, and an Android guest heard no one while its statistics said "webAudio" (the owner's
+// test, 2026-12-15).
+func TestHub_LogsAVoiceRefusedWhileWebAudioRuns(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	device, _ := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
+	stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: &PlayerNote{
+		Kind:  NoteVoiceStats,
+		Voice: &VoiceStats{PartnerDeviceID: 4, Path: "direct", Playback: "webAudioElementBlocked"},
+	}})
+	line := testutil.LineWith(t, stage.logs.String(), "voiceMeasured")
+	if !strings.Contains(line, "playback=webAudioElementBlocked") {
+		t.Errorf("the log does not say the voice's element was refused:\n%s", stage.logs.String())
+	}
+}
+
 // A voice call's statistics say what the page's own levelling did to its microphone and what the
 // browser applied, as the page sends them, so a pause's noise raised says whether the levelling raised
 // it (the research on the room's noise, 2026-12-04, §5 step 1); a page that does not say logs none.

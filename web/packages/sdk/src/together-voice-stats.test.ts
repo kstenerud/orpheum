@@ -2,7 +2,16 @@
 
 import { describe, expect, it } from "vitest";
 
-import { voiceCallStatsOf } from "./together-voice-stats.ts";
+import { refusedPlaybackOf, voiceCallStatsOf } from "./together-voice-stats.ts";
+
+describe("a voice's playback, its element refused to play", () => {
+  it("says so, Web Audio running or not, which Chrome then feeds nothing", () => {
+    expect(refusedPlaybackOf("webAudio", false)).toBe("webAudio");
+    expect(refusedPlaybackOf("elementSuspended", true)).toBe("elementBlocked");
+    // An Android guest heard no one while this read "webAudio" (the owner's test, 2026-12-15).
+    expect(refusedPlaybackOf("webAudio", true)).toBe("webAudioElementBlocked");
+  });
+});
 
 describe("a voice call's statistics (D262 §1)", () => {
   it("are read from the audio's reports and the chosen pair's local candidate", () => {

@@ -1843,6 +1843,10 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   too ([Stack Overflow
   41784137](https://stackoverflow.com/questions/41784137/webrtc-doesnt-work-with-audiocontext),
   [53325793](https://stackoverflow.com/questions/53325793/no-audio-from-webrct-stream-on-chrome-without-audio-tag)).
+  **[measured]** headless Chromium under Playwright on Linux (2026-12-15) fed Web Audio the remote stream
+  with its element refused and paused, so a browser test cannot show this silence; a phone does. An
+  Android guest whose element was refused heard no one while Web Audio ran (the owner's test, 2026-12-15):
+  a refused element is played again at a tap whatever Web Audio's state (`playWaitingAtTaps`).
 
 
 ### Safari on iOS keeps AirPlay's sound route after the page ends AirPlay, which only the person can end

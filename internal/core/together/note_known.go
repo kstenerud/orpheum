@@ -232,7 +232,8 @@ func (note PlayerNote) isKnownDiagnosis() bool {
 // VoicePlayback names them.
 func isVoicePlayback(word string) bool {
 	switch word {
-	case "webAudio", "elementSuspended", "elementInterrupted", "elementClosed", "element", "elementBlocked":
+	case "webAudio", "elementSuspended", "elementInterrupted", "elementClosed", "element", "elementBlocked",
+		"webAudioElementBlocked":
 		return true
 	}
 	return false

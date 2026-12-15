@@ -12,7 +12,24 @@ export type VoicePlayback =
   | "elementClosed"
   | "element"
   /** Its element refused to play for want of a tap, Web Audio not running: no one hears it. */
-  | "elementBlocked";
+  | "elementBlocked"
+  /**
+   * Web Audio runs, but its element refused to play for want of a tap: Chrome feeds a remote stream
+   * to Web Audio only while an element plays it, so no one hears it there (the owner's test,
+   * 2026-12-15, where this read "webAudio").
+   */
+  | "webAudioElementBlocked";
+
+/**
+ * How a voice plays as playback says, its element refused to play or not: refused, no one hears it,
+ * Web Audio running or not, as Chrome feeds Web Audio a remote stream only while an element plays it.
+ */
+export function refusedPlaybackOf(playback: VoicePlayback, isRefused: boolean): VoicePlayback {
+  if (!isRefused) {
+    return playback;
+  }
+  return playback === "webAudio" ? "webAudioElementBlocked" : "elementBlocked";
+}
 
 /**
  * A voice call as its receiver measured it since it began (D262 §1): how far its sound came (the
