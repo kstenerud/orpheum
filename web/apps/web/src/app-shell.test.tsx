@@ -10,14 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell.tsx";
 import { localNetworkNoteDismissedKey } from "./local-network-note.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
-import {
-  buttonNamed,
-  buttonWithText,
-  click,
-  mount,
-  ownRowNamed,
-  settleUntil,
-} from "./test-dom.tsx";
+import { buttonNamed, buttonWithText, click, mount, settleUntil } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 
@@ -254,7 +247,7 @@ describe("AppShell", () => {
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}
-          currentScreen="account"
+          currentScreen="switch-user"
           onSignOut={ignore}
           signedInAs={undefined}
           onSwitchHousehold={onSwitchHousehold}
@@ -262,14 +255,21 @@ describe("AppShell", () => {
           <p>screen</p>
         </AppShell>,
       );
-    expect(renderToStaticMarkup(shellWith(undefined))).not.toContain("Switch household");
-    const shown = await mount(
-      shellWith(() => {
-        switched += 1;
-      }),
-    );
-    await click(ownRowNamed(shown.container, "Switch household"));
-    shown.unmount();
+    // It is on Switch user or sign out, beside Sign out (D726 §2), whose code loads as it opens.
+    const offered = async (onSwitchHousehold: (() => void) | undefined) => {
+      const shown = await mount(shellWith(onSwitchHousehold));
+      await settleUntil(() => shown.container.querySelector("main h1") !== null);
+      const main = shown.container.querySelector("main") ?? shown.container;
+      return { shown, button: buttonNamed(main, "Switch household") };
+    };
+    const without = await offered(undefined);
+    expect(without.button).toBeUndefined();
+    without.shown.unmount();
+    const withIt = await offered(() => {
+      switched += 1;
+    });
+    await click(withIt.button);
+    withIt.shown.unmount();
     expect(switched).toBe(1);
   });
 

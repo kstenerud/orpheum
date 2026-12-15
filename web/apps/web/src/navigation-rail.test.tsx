@@ -103,6 +103,7 @@ describe("the navigation's rail (D722 §1)", () => {
       "Films (here)",
       "Libraries",
       "Manage",
+      "P",
     ]);
     // Two libraries of a kind differ by name alone, so each says its whole name to a hover.
     const favorite = mounted.container.querySelector(
@@ -121,6 +122,7 @@ describe("the navigation's rail (D722 §1)", () => {
       "Films",
       "Libraries (here)",
       "Manage",
+      "P",
     ]);
     inThird.unmount();
     const atHome = await mount(shellAt("/", { currentScreen: "home" }).tree);
@@ -138,6 +140,7 @@ describe("the navigation's rail (D722 §1)", () => {
       "Libraries (here)",
       "Admin",
       "Manage",
+      "P",
     ]);
     mounted.unmount();
   });
@@ -203,6 +206,7 @@ describe("the rail's Attention (D722 §8)", () => {
       "Attention",
       "Admin",
       "Manage",
+      "P",
     ]);
     const item = attention(mounted);
     expect(item?.getAttribute("aria-label")).toBe("3 things need attention");
@@ -439,15 +443,14 @@ describe("the person's own pages on the rail (D724 §4)", () => {
     mounted.unmount();
   });
 
-  it("offers to switch household only where there is another to go to, and the development pages only when asked", async () => {
+  it("leaves Switch household to Switch user or sign out (D726 §2), and lists the development pages only when asked", async () => {
     const rowsOf = async (props: Partial<AppShellProps>): Promise<string[]> => {
       const mounted = await mount(atAccount(props).tree);
       const names = frameRows(mounted);
       mounted.unmount();
       return names;
     };
-    expect(await rowsOf({})).not.toContain("Switch household");
-    expect(await rowsOf({ onSwitchHousehold: ignore })).toContain("Switch household");
+    expect(await rowsOf({ onSwitchHousehold: ignore })).not.toContain("Switch household");
     expect(await rowsOf({ showsDeveloperPages: true })).toContain("UI gallery");
   });
 });
@@ -465,6 +468,37 @@ describe("Switch user or sign out (D725 §2)", () => {
     await click(who);
     expect(services.navigation.route()).toEqual({ screen: "switch-user" });
     expect(openPanel(mounted)).toBeUndefined();
+    mounted.unmount();
+  });
+
+  it("is led to by the person's circle at the rail's foot, named with who it is (D726 §1)", async () => {
+    const { tree, services } = shellAt("/browse?library=1");
+    const mounted = await mount(tree);
+    const who = mounted.container.querySelector(".navigation__rail .navigation__item--who");
+    expect([who?.getAttribute("href"), who?.textContent, who?.getAttribute("aria-label")]).toEqual([
+      "/switch-user",
+      "P",
+      "partner: switch user or sign out",
+    ]);
+    expect(who).toBe(mounted.container.querySelector(".navigation__rail")?.lastElementChild);
+    await click(who);
+    expect(services.navigation.route()).toEqual({ screen: "switch-user" });
+    mounted.unmount();
+  });
+
+  it("offers Switch household beside Sign out where there is another to go to, and leaves for it at a press (D726 §2)", async () => {
+    const onSwitchHousehold = vi.fn();
+    const mounted = await mount(
+      shellAt("/switch-user", { currentScreen: "switch-user", onSwitchHousehold }).tree,
+    );
+    await settleUntil(() => mounted.container.querySelector("main h1") !== null);
+    const main = mounted.container.querySelector("main");
+    expect(Array.from(main?.querySelectorAll("button") ?? [], (b) => b.textContent)).toEqual([
+      "Switch household",
+      "Sign out",
+    ]);
+    await click(buttonNamed(main ?? mounted.container, "Switch household"));
+    expect(onSwitchHousehold).toHaveBeenCalledTimes(1);
     mounted.unmount();
   });
 

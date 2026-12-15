@@ -205,6 +205,12 @@ describe("the account's rows", () => {
       }),
     ).toEqual(["thisDevice", "account"]);
   });
+
+  it("leave Switch household, as Sign out, to Switch user or sign out on the rail (D726 §2)", () => {
+    const rows = accountRows("rail", { ...person, canSwitchHousehold: true });
+    expect(rows).not.toContain("switchHousehold");
+    expect(rows).not.toContain("signOut");
+  });
 });
 
 describe("the place the person is at", () => {

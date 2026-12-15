@@ -110,7 +110,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   Manage, it says who is signed in and to which household, one row of the others' height, the
   initial's circle where their icons stand and the two lines beside it cut short, never wrapped: a
   link to Switch user or sign out (D725 §2, `src/switch-user.tsx`), a page in no frame that names
-  them and offers Sign out, asking first, and closes the panel. The rail keeps its room, hidden and inert, until the shell's first read answers, and
+  them and offers Switch household, where the discovery has another to go to, and Sign out, asking first, and closes the panel. The closed rail has the circle alone at its foot, a link to the same page (D726). The rail keeps its room, hidden and inert, until the shell's first read answers, and
   is not drawn on the Play page. `src/navigation-rail.test.tsx`,
   `src/navigation-rail.browser.test.tsx`.
 - **The person's own pages open in the frame an admin's have, on the rail** (D724 §4, D725 §1;

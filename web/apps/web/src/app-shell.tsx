@@ -269,6 +269,7 @@ function FramedScreen(
           name={props.signedInAs?.name}
           realm={props.realm}
           onSignOutAsked={props.navigation.onSignOutAsked}
+          onSwitchHousehold={props.navigation.onSwitchHousehold}
         />
       </LaterScreen>
     );

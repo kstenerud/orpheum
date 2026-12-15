@@ -75,6 +75,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A Firefox browser test found the element it had just focused not `:focus-visible`, or its Enter clicked nothing; alone it passed. | [A page opening in Firefox takes the focus from the test frame opened before it](#a-page-opening-in-firefox-takes-the-focus-from-the-test-frame-opened-before-it) |
 | In a loaded machine's Firefox, an Enter on a focused button did nothing: no click, no dialog opened. | [Firefox now and then drops the click of an Enter on a button](#firefox-now-and-then-drops-the-click-of-an-enter-on-a-button) |
 | A Tab under load put focus on the overlay's button with no focus ring: not `:focus-visible` in Firefox. | [Firefox counts a script's focus as a key's only when focus was already shown](#firefox-counts-a-scripts-focus-as-a-keys-only-when-focus-was-already-shown) |
+| In Firefox, focus on a short window's last rail item left its foot under the window's edge; Chromium scrolled to it. | [Firefox leaves a focused element that shows in part unscrolled](#firefox-leaves-a-focused-element-that-shows-in-part-unscrolled) |
 | A Tab stopped on a tall dialog's body, focus drawn round nothing. | [A box that scrolls is a Tab stop of its own, in Chromium and Firefox](#a-box-that-scrolls-is-a-tab-stop-of-its-own-in-chromium-and-firefox) |
 | The browser test file after one that went full screen could not size the window. | [A real full-screen window outlasts its test file](#a-real-full-screen-window-outlasts-its-test-file) |
 | A browser test file's Play pages drew the top bar over an empty page and timed out, a different file each run, in either browser; each passed alone. | [A browser test file's tab and its storage outlive it, for the files after it in that tab](#a-browser-test-files-tab-and-its-storage-outlive-it-for-the-files-after-it-in-that-tab) |
@@ -2592,6 +2593,20 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   (2026-11-05). The app is unchanged: a person's Tab on a hidden overlay shows it, and the next Tab
   is a key's.
 - **Evidence:** "test(web): the browser tests find the gallery's bar, and outlast Firefox's slow runs"; the failure message (focus on Back 10 s, `:focus-visible false`).
+
+### Firefox leaves a focused element that shows in part unscrolled
+
+- **Technology:** Firefox (Playwright's, 2026-12-15): `focus()` and a Tab's focus in a box that
+  scrolls.
+- **Symptom:** in a window 360 px high the closed rail's last item, who is signed in, took focus with
+  its foot 14 px under the window's edge and the rail's `scrollTop` still 0; Chromium scrolled the
+  rail the 14 px.
+- **Cause:** focus scrolls an element into view only when none of it shows, in Firefox; Chromium
+  scrolls one that shows in part too. `scrollIntoView({ block: "nearest" })` moves it in both.
+- **What we do:** the rail brings the item that took focus whole into view itself
+  (`navigation-behaviour.ts`'s `keepingFocusedItemWhole`); the page's own moves of focus already do, through
+  `scrollIntoViewGently`. A new box that scrolls its controls needs one or the other.
+- **Evidence:** "feat(web): the closed rail ends with who is signed in, a circle leading to Switch user or sign out, where Switch household now is"; the measurement above, a probe in the rail's browser test; [www-style, Emilio Cobos Álvarez on Firefox not scrolling a partly visible element at focus](https://lists.w3.org/Archives/Public/public-css-archive/2020Feb/0408.html); [Mozilla bug 1848403](https://bugzilla.mozilla.org/show_bug.cgi?id=1848403).
 
 ### A box that scrolls is a Tab stop of its own, in Chromium and Firefox
 

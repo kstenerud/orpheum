@@ -154,3 +154,24 @@ export function useCurrentRowShown(panel: RefObject<HTMLElement | null>, isOpen:
  * at a time, and the content is inert under either.
  */
 export type NavigationPartOpen = "panel" | "libraries" | undefined;
+
+/**
+ * A ref for the closed rail: brings the item that took focus whole into view, no further than it
+ * must. Firefox leaves a focused item that shows in part where it is, so a short window's last item
+ * kept its foot under the window's edge (idiosyncrasies.md, "Firefox leaves a focused element that
+ * shows in part unscrolled"). Returns the ref's undoing.
+ */
+export function keepingFocusedItemWhole(rail: HTMLElement | null): (() => void) | undefined {
+  if (rail === null) {
+    return undefined;
+  }
+  const show = (event: FocusEvent): void => {
+    if (event.target instanceof Element) {
+      event.target.scrollIntoView({ block: "nearest" });
+    }
+  };
+  rail.addEventListener("focusin", show);
+  return () => {
+    rail.removeEventListener("focusin", show);
+  };
+}

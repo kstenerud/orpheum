@@ -65,6 +65,17 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   and a proposal is not made on a cause not yet confirmed.
 
 
+### A127 — Reported the household under the name as built without saying when it is absent (2026-12-15)
+
+- **What happened:** the lead's report of D725 said the open rail's row shows the name over "at"
+  and the household. The row shows the household only where the page was signed in through a
+  realm; the page the owner uses on staging knows none, so the owner saw the name alone and had
+  to ask. The agent's tests gave the shell a realm, and the lead read them and did not open
+  staging as the owner reaches it before reporting.
+- **Caught by:** the owner, on staging.
+- **Gate:** none (A8). A125's rule again: what the owner will look at is looked at first, on the
+  machine and by the route the owner uses. D726 records what is not decided.
+
 ### A126 — Sent the owner to compare a deinterlace on staging by a production file id (2026-12-14)
 
 - **What happened:** for the send_field comparison the lead named "film 3133" from

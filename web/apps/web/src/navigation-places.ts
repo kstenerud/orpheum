@@ -189,11 +189,12 @@ export function accountRows(
   if (audience.isSignedIn) {
     rows.push("reportProblem");
   }
-  if (audience.canSwitchHousehold) {
-    rows.push("switchHousehold");
-  }
-  // On the rail Sign out is on Switch user or sign out, reached from who is signed in (D725 §2).
+  // On the rail Switch household and Sign out are on Switch user or sign out, reached from who is
+  // signed in (D725 §2, D726 §2).
   if (form === "tabs") {
+    if (audience.canSwitchHousehold) {
+      rows.push("switchHousehold");
+    }
     rows.push("signOut");
   }
   return rows;

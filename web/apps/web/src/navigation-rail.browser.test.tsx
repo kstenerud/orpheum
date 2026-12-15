@@ -110,7 +110,8 @@ function itemsWhole(): string[] {
 
 /**
  * Whether every item of the rail is whole, and they are the chevron that opens the panel, which has
- * no name (D724 §1), Home, the favorites drawn, Libraries and the foot's items, in that order.
+ * no name (D724 §1), Home, the favorites drawn, Libraries and the foot's items, in that order, the
+ * last of them the circle of who is signed in, its text their initial (D726 §1).
  */
 function isRailWhole(foot: readonly string[]): boolean {
   const expected = ["", "Home", ...favoritesDrawn(), "Libraries", ...foot];
@@ -147,18 +148,18 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
       .toEqual(["Films", "Series", "Documentaries", "Concerts", "Animation"]);
     await page.viewport(turnedPhone.width, turnedPhone.height);
     await expect.poll(() => favoritesDrawn().length).toBeLessThan(5);
-    await expect.poll(() => isRailWhole(["Manage"])).toBe(true);
+    await expect.poll(() => isRailWhole(["Manage", "P"])).toBe(true);
     // A window a little taller has room for some of them, each whole, Libraries after them.
     await page.viewport(turnedPhone.width, 480);
     await expect.poll(() => favoritesDrawn().length).toBeGreaterThan(0);
     expect(favoritesDrawn().length).toBeLessThan(5);
-    await expect.poll(() => isRailWhole(["Manage"])).toBe(true);
+    await expect.poll(() => isRailWhole(["Manage", "P"])).toBe(true);
     // Turned back, it has its five again.
     await page.viewport(1280, 800);
     await expect.poll(() => favoritesDrawn().length).toBe(5);
   });
 
-  it("keeps Home and Libraries whole for an admin, and scrolls to Admin and Manage where the window is too short for them all", async () => {
+  it("keeps Home and Libraries whole for an admin, and scrolls to Admin, Manage and who is signed in where the window is too short for them all", async () => {
     await page.viewport(turnedPhone.width, turnedPhone.height);
     mounted = await mount(shell(1, true));
     await expect.poll(() => document.querySelector(".navigation__rail")).not.toBeNull();
@@ -168,10 +169,10 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     // Focus on the rail's last item brings the rail's foot into view, no item of it cut off.
     const items = document.querySelectorAll<HTMLElement>(".navigation__rail .navigation__item");
     items[items.length - 1]?.focus();
-    await expect.poll(() => itemsWhole().slice(-2)).toEqual(["Admin", "Manage"]);
+    await expect.poll(() => itemsWhole().slice(-3)).toEqual(["Admin", "Manage", "P"]);
     // A taller window has them all with nothing to scroll.
     await page.viewport(turnedPhone.width, 560);
-    await expect.poll(() => isRailWhole(["Admin", "Manage"])).toBe(true);
+    await expect.poll(() => isRailWhole(["Admin", "Manage", "P"])).toBe(true);
   });
 
   it("scrolls its places between the panel's head and its foot, which stay, the place the person is at in view as it opens", async () => {

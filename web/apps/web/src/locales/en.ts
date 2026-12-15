@@ -51,6 +51,7 @@ const enOwn = {
     updateNew: "New",
     switchHousehold: "Switch household",
     atHousehold: "at {{household}}",
+    whoLeadsTo: "{{name}}: switch user or sign out",
     admin: "Admin",
     manage: "Manage",
     develop: "Development",

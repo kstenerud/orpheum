@@ -39679,3 +39679,33 @@ they have.
 - 4: web/apps/web/src/navigation-rail.test.tsx ("has a Libraries row after the favorites, marked in a library the rail does not show, that closes it and opens the list of libraries with focus in the list, and back on the rail's Libraries when the list closes (D725 §4)"), web/apps/web/src/navigation-rail.test.tsx ("has a Libraries row that is a link to the one library of a person who reaches no other (D725 §4)")
 
 **Status:** built (2026-12-15).
+
+## D726 — Who is signed in stands at the closed rail's foot too, and Switch household is on Switch user or sign out, amending D725
+
+**Decided** (2026-12-15), by the owner, on seeing D725 built. It amends D725 §2 and D722 §10.
+
+1. **The person's circle stands at the rail's foot while the rail is closed, and is pressed like
+   the open rail's row.** The owner: "The avatar circle should still show in the collapsed view,
+   and be pushable." It is a link to Switch user or sign out, so Sign out is two presses away
+   with the rail closed: "One click to open the switch-user page, another click to log out (or
+   switch a user, once it's implemented)."
+2. **Switch household is on Switch user or sign out, beside Sign out, and no longer a row of
+   Manage on the rail.** It leaves for the discovery's list of households (D308 §8). The owner:
+   "If it's to sign out of this household and into another household, then it would be subsumed
+   into the whole multi-account page that the avatar button we just added would lead to." The
+   direction, not built: the page lists every account the device knows, as a television's
+   chooser of profiles does, a circle and a name each, "but organized per-household". A phone's
+   drawer keeps its Switch household row, as it keeps Sign out (D725's "Not decided").
+
+The owner also confirmed what D725's build left open: the address `/switch-user` ("is fine");
+`/manage` replacing itself with Account in every form ("Fine"); and the open rail showing the
+favorites the rail has room for, the rest reached through Libraries ("Yes").
+
+**Not decided:** what stands under the name where the page knows no household. The household is
+the realm the person signed in through; a page reached by a link, or at a discovery's client
+address with no realm kept, knows none, and the row then shows the name alone, as the owner saw
+on staging ("I don't see the 'at <household>' part").
+
+**Proven by:**
+- 1: web/apps/web/src/navigation-rail.test.tsx ("is led to by the person's circle at the rail's foot, named with who it is (D726 §1)")
+- 2: web/apps/web/src/navigation-rail.test.tsx ("offers Switch household beside Sign out where there is another to go to, and leaves for it at a press (D726 §2)"), web/apps/web/src/navigation-places.test.ts ("leave Switch household, as Sign out, to Switch user or sign out on the rail (D726 §2)")

@@ -12,8 +12,13 @@ import { AccountIcon, HomeIcon, LibrariesIcon, ManageIcon, WarningIcon } from ".
 import { LibrariesList } from "./libraries-list.tsx";
 import type { LibraryBody } from "./libraries-reached.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
+import { AccountCircle } from "./account-menu.tsx";
 import { Link } from "./link.tsx";
-import { useFavoritesRoom, type NavigationPartOpen } from "./navigation-behaviour.ts";
+import {
+  keepingFocusedItemWhole,
+  useFavoritesRoom,
+  type NavigationPartOpen,
+} from "./navigation-behaviour.ts";
 import type { NavigationPlace } from "./navigation-places.ts";
 import { NavigationPanel } from "./navigation-panel.tsx";
 import {
@@ -56,7 +61,12 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
       inert={isFirstReadWaited}
     >
       <CastsKeptOnEveryPage />
-      <div className="navigation__rail" inert={isAtPanel} {...{ [focusContainerAttribute]: "" }}>
+      <div
+        className="navigation__rail"
+        inert={isAtPanel}
+        ref={keepingFocusedItemWhole}
+        {...{ [focusContainerAttribute]: "" }}
+      >
         <MenuButton
           ref={menuButtonRef}
           isOpen={false}
@@ -133,6 +143,7 @@ function RailPlaces(props: {
         </>
       ) : null}
       <RailManage isCurrent={isAt("manage")} />
+      {rail.signedInAs === undefined ? null : <RailWho name={rail.signedInAs} />}
     </>
   );
 }
@@ -281,6 +292,27 @@ function RailAdmin(props: { readonly isCurrent: boolean }): JSX.Element {
     >
       <ItemContent icon={<ManageIcon />} name={t("nav.admin")} />
     </Link>
+  );
+}
+
+/**
+ * Who is signed in, at the rail's foot as at the open panel's (D726 §1): the person's circle alone,
+ * a link to Switch user or sign out, which names itself with the person's name to a screen reader
+ * and a hover.
+ */
+function RailWho(props: { readonly name: string }): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <>
+      <div className="navigation__divider" aria-hidden="true" />
+      <Link
+        to={{ screen: "switch-user" }}
+        className="navigation__item navigation__item--who"
+        label={t("nav.whoLeadsTo", { name: props.name })}
+      >
+        <AccountCircle name={props.name} />
+      </Link>
+    </>
   );
 }
 

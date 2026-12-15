@@ -88,6 +88,19 @@ export interface AccountMenuWho {
 }
 
 /**
+ * The person's circle: their initial, where a picture of them may later stand. It says nothing to a
+ * screen reader, which is told the name beside it or its link's.
+ */
+export function AccountCircle(props: { readonly name: string }): JSX.Element {
+  const [initial] = Array.from(props.name.trim());
+  return (
+    <span className="account-menu__initial" aria-hidden="true">
+      {(initial ?? "").toLocaleUpperCase()}
+    </span>
+  );
+}
+
+/**
  * Who is signed in and to which household (D724, D725 §2): the person's initial in a circle, where
  * a picture of them may later stand, their name, and "at" the household under it. The open rail's
  * foot draws it as a row leading to Switch user or sign out, and that page draws it too.
@@ -97,12 +110,9 @@ export function AccountWho(props: {
   readonly realm: string | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
-  const [initial] = Array.from(props.name.trim());
   return (
     <span className="account-menu__who">
-      <span className="account-menu__initial" aria-hidden="true">
-        {(initial ?? "").toLocaleUpperCase()}
-      </span>
+      <AccountCircle name={props.name} />
       <span className="account-menu__names">
         <span className="account-menu__name">{props.name}</span>
         {props.realm === undefined ? null : (

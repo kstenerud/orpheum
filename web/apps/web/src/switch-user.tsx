@@ -4,29 +4,38 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AccountWho } from "./account-menu.tsx";
+import { Cluster } from "./layout.tsx";
 import { Page } from "./page.tsx";
 
 /**
- * Switch user or sign out (D725 §2): who is signed in, the name and the household, then Sign out,
- * which asks first as every Sign out does. The people of this device to switch to stand above Sign
+ * Switch user or sign out (D725 §2): who is signed in, the name and the household, then Switch
+ * household where the discovery has another to go to (D726 §2) and Sign out, which asks first as
+ * every Sign out does. The people of this device to switch to stand above Sign
  * out once there are any; there are none yet. A page of the shell's own, in no frame and at no
- * navigation's place, reached from who is signed in at the open rail's foot. Its arrival is its one
+ * navigation's place, reached from who is signed in at the rail's foot, open or not. Its arrival is its first
  * control, as any page's is its first (focus-navigation.ts).
  */
 export function SwitchUser(props: {
   readonly name: string | undefined;
   readonly realm: string | undefined;
   readonly onSignOutAsked: () => void;
+  /** Leaves for the discovery's list of households (D308 §8); undefined where there is none to go to. */
+  readonly onSwitchHousehold: (() => void) | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   return (
     <Page heading={t("switchUser.heading")}>
       {props.name === undefined ? null : <AccountWho name={props.name} realm={props.realm} />}
-      <div>
+      <Cluster space="2">
+        {props.onSwitchHousehold === undefined ? null : (
+          <button type="button" onClick={props.onSwitchHousehold}>
+            {t("nav.switchHousehold")}
+          </button>
+        )}
         <button type="button" onClick={props.onSignOutAsked}>
           {t("nav.signOut")}
         </button>
-      </div>
+      </Cluster>
     </Page>
   );
 }
