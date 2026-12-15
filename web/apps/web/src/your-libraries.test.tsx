@@ -308,6 +308,7 @@ describe("moving a library on Your libraries by a pointer (D722 §5)", () => {
     expect(written).toEqual([{ libraryIds: [2, 4, 1, 3], favoriteCount: 3 }]);
     expect(listDrawn(mounted)).toBe("Series Concerts Films | Documentaries");
     expect(services.navigation.route()).toEqual({ screen: "your-libraries" });
+    expect(mounted.container.querySelector("h1")?.textContent).toBe("Your libraries");
     mounted.unmount();
   });
 
@@ -411,7 +412,7 @@ describe("moving a library on Your libraries by a pointer (D722 §5)", () => {
 
 describe("moving a library on Your libraries without a pointer (D722 §5)", () => {
   it("hands a row to the arrow keys at its menu's Move: they step it, across the line as a step, and Enter drops it", async () => {
-    const { mounted, written } = await pageShown();
+    const { mounted, services, written } = await pageShown();
     await chooseAction(mounted, "Documentaries", "Move");
     expect(listDrawn(mounted)).toBe("Series Films | [Documentaries] Concerts");
     expect(document.activeElement).toBe(rowLink(mounted, "Documentaries"));
@@ -428,6 +429,7 @@ describe("moving a library on Your libraries without a pointer (D722 §5)", () =
     await press("Enter");
     expect(written).toEqual([{ libraryIds: [2, 3, 1, 4], favoriteCount: 3 }]);
     expect(listDrawn(mounted)).toBe("Series Documentaries Films | Concerts");
+    expect(services.navigation.route()).toEqual({ screen: "your-libraries" });
     mounted.unmount();
   });
 
