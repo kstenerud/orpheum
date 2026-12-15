@@ -297,6 +297,25 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
   });
 
+  it("has who is signed in at the closed rail's foot as an item of a control's height, its circle the open panel's in size and centred under Home's icon (D726 §1)", async () => {
+    await page.viewport(desktop.width, desktop.height);
+    mounted = await mount(shell(1, true));
+    const rail = found(document.body, ".navigation__rail");
+    const who = found(rail, ".navigation__item--who");
+    const home = found(rail, 'a[href="/"]');
+    const circle = found(who, ".account-menu__initial").getBoundingClientRect();
+    const centre = (box: DOMRect): number => Math.round(box.left + box.width / 2);
+    // A control's height (tokens.css, --size-control), though it holds the circle alone.
+    expect(who.getBoundingClientRect().height).toBe(44);
+    expect(centre(circle)).toBe(centre(found(home, "svg").getBoundingClientRect()));
+    await userEvent.click(page.getByRole("button", { name: "Open menu" }));
+    const inPanel = found(openedPanel().panel, ".navigation__who .account-menu__initial");
+    expect([circle.width, circle.height]).toEqual([
+      inPanel.getBoundingClientRect().width,
+      inPanel.getBoundingClientRect().height,
+    ]);
+  });
+
   for (const [name, at] of [
     ["Admin", { screen: "system", path: "/system" }],
     ["Manage", { screen: "account", path: "/account" }],
