@@ -345,6 +345,58 @@ describe("an entry held over the page while something is open over it", () => {
     expect(navigation.behind()).toEqual([{ screen: "home" }]);
   });
 
+  // The stick's Silk, 2026-12-15: a television's second Back left the app, the panel's entry
+  // pushed again after the first having made the page's own one Chromium's Back button skips.
+  it("is gone forward onto, never pushed again, when held again after the browser's Back stepped off it", () => {
+    const place = fakePlace("/");
+    const navigation = createNavigation(place, false);
+    navigation.go({ screen: "browse", library: 1 });
+    const closed: string[] = [];
+    navigation.holdBack(() => {
+      closed.push("first");
+    });
+    let pushes = 0;
+    const pushState = place.history.pushState.bind(place.history);
+    place.history.pushState = (data, unused, url) => {
+      pushes += 1;
+      pushState(data, unused, url);
+    };
+    place.history.back();
+    expect(closed).toEqual(["first"]);
+    navigation.noteOnEntry("noted after the Back");
+    navigation.holdBack(() => {
+      closed.push("second");
+    });
+    expect(pushes).toBe(0);
+    expect(place.addresses).toEqual(["/", "/browse?library=1", "/browse?library=1"]);
+    // The entry gone onto carries what the page's own does now, and is held as one pushed is.
+    expect(navigation.entryNote()).toBe("noted after the Back");
+    expect(navigation.behind()).toEqual([{ screen: "home" }]);
+    place.history.back();
+    expect(closed).toEqual(["first", "second"]);
+    expect(navigation.route()).toEqual({ screen: "browse", library: 1 });
+    place.history.back();
+    expect(navigation.route()).toEqual({ screen: "home" });
+  });
+
+  it("is pushed after all where the entry ahead is no held one, the person having stepped back two", () => {
+    const place = fakePlace("/");
+    const navigation = createNavigation(place, false);
+    navigation.go({ screen: "browse", library: 1 });
+    navigation.holdBack(() => undefined);
+    place.history.go(-2);
+    expect(navigation.route()).toEqual({ screen: "home" });
+    let closed = 0;
+    navigation.holdBack(() => {
+      closed += 1;
+    });
+    expect(navigation.route()).toEqual({ screen: "home" });
+    expect(place.addresses).toEqual(["/", "/"]);
+    place.history.back();
+    expect(closed).toBe(1);
+    expect(navigation.route()).toEqual({ screen: "home" });
+  });
+
   it("is stepped off when the page is opened again on it, as by a reload with a list open", () => {
     const place = fakePlace("/");
     createNavigation(place, false).go({ screen: "browse", library: 1 });

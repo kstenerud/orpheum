@@ -475,11 +475,15 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // an admin's pages and so loads with it, with its link up (up-link.tsx) in a chunk the trail shares.
 // Meant: the frame decides before any admin's page has loaded, and it had first drawn the libraries'
 // words in with the trail (307 kB), which the split of the link from the trail took out again.
+// And 2026-12-15 a tenth time, the entry alone, 302 to 303 kB: a hold laid again after a Back goes
+// forward onto its entry and pushes none (navigation-held-entries.ts), some thirty lines that took
+// an entry already at its ceiling's edge over the next whole kB. Meant: the navigation is in the
+// entry by nature, and without the lines a television's second Back leaves the app.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 302,
+  "apps/web/src/client-main.tsx": 303,
   /** Every other page that plays nothing. */
   other: 368,
   /** A page that plays: it carries hls.js and the player. */

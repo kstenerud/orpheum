@@ -4,7 +4,8 @@ import { createApi } from "@orpheum/sdk";
 import type { JSX, ReactNode } from "react";
 
 import { InputLayer } from "./input-layer.tsx";
-import { createNavigation, type Place } from "./navigation.ts";
+import { createNavigation } from "./navigation.ts";
+import type { Place } from "./navigation-held-entries.ts";
 import { createSession } from "./session.ts";
 import { ServicesContext, type Services } from "./services.ts";
 

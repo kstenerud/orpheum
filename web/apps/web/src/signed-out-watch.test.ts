@@ -2,7 +2,8 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createNavigation, type Navigation, type Place } from "./navigation.ts";
+import { createNavigation, type Navigation } from "./navigation.ts";
+import type { Place } from "./navigation-held-entries.ts";
 import { resumes, type Route } from "./router.ts";
 import {
   checkSessionWhileShown,

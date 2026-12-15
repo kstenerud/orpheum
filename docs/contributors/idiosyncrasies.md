@@ -68,6 +68,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Opening a drop-down mid-page scrolled the page up to its top first; closing it scrolled back to the button, not to where the page was. | [A modal dialog given position relative is laid out at the page's top, not the screen's](#a-modal-dialog-given-position-relative-is-laid-out-at-the-pages-top-not-the-screens) |
 | In Firefox a click on a control drawn over the film opened no menu; the film popped out, its place saying "This video is playing in Picture-in-Picture mode". | [Firefox's picture-in-picture toggle takes a click through the page's own controls over a video](#firefoxs-picture-in-picture-toggle-takes-a-click-through-the-pages-own-controls-over-a-video) |
 | On a Fire TV in Silk, Left and Right in an open drop-down left it open, focus on a place, where Chromium and Firefox close it. | [Silk on Fire TV: Left and Right in an open drop-down did not close it (unexplained)](#silk-on-fire-tv-left-and-right-in-an-open-drop-down-did-not-close-it-unexplained) |
+| On a Fire TV in Silk, Back opened the navigation panel and a second Back, with no other key between, left the app for the page before it instead of asking "Leave Orpheum?". | [Chromium's Back skips an entry that pushed another with no press since a Back](#chromiums-back-skips-an-entry-that-pushed-another-with-no-press-since-a-back) |
 | A game controller paired to a Fire TV moved Silk's pointer, its D-pad did nothing, and its right stick left Silk for the home screen. | [Fire TV keeps a game controller's D-pad and sticks from a page in Silk](#fire-tv-keeps-a-game-controllers-d-pad-and-sticks-from-a-page-in-silk) |
 | On a Fire TV in Silk, the page said the browser was asking to reach devices on the network, and nothing asked. | [Silk on Fire TV leaves the local-network permission still to ask, and never asks](#silk-on-fire-tv-leaves-the-local-network-permission-still-to-ask-and-never-asks) |
 | A Firefox browser test found the element it had just focused not `:focus-visible`, or its Enter clicked nothing; alone it passed. | [A page opening in Firefox takes the focus from the test frame opened before it](#a-page-opening-in-firefox-takes-the-focus-from-the-test-frame-opened-before-it) |
@@ -1402,6 +1403,32 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   `https://orpheum.dev/?signedout=…` started at 6.16 s and a `historySameDocument` traversal at
   6.23 s replaced it; clicking the same link again from the console left at once. Chrome 156 under
   Playwright stayed signed out on the client origin for more than 12 s.
+
+### Chromium's Back skips an entry that pushed another with no press since a Back
+
+- **Symptom:** on the Fire TV stick in Silk (Chrome 138), Back at Home opened the navigation panel,
+  and a second Back with no other key pressed between left Home for the history's entry before it,
+  another document's even, where the app was to ask "Leave Orpheum?".
+- **Cause:** Chromium's history manipulation intervention. An entry whose document adds another
+  entry (`pushState`, or a navigation) with no user activation it still honours is marked, and
+  the browser's Back and Forward buttons skip a marked entry. After a step back or forward, an
+  activation from before the step no longer counts until the person presses or taps again, though
+  `navigator.userActivation.isActive` still reads true. The first Back stepped off the entry held
+  over the page (`navigation.ts`'s `holdBack`); the television's Back then held one again by
+  `pushState`, which marked Home's own entry, so the next Back passed over it. Only the browser's
+  buttons skip: `history.back()`, `go()` and `forward()` do not, and add no entry.
+- **What we do:** a hold laid again after the person's Back stepped off its entry goes forward
+  onto that entry, still ahead in the history, by `history.go(1)`, and gives it the page's state
+  by `replaceState`; it pushes only where no such entry is ahead (`HeldEntries` in `navigation-held-entries.ts`;
+  the test "is gone forward onto, never pushed again, when held again after the browser's Back
+  stepped off it").
+- **Evidence:** [repro] 2026-12-15, the stick's Silk over DevTools with the history's calls logged
+  to `sessionStorage`: Back, a popstate at Home's entry, `pushState` with
+  `userActivation.isActive` true, Back, and the document unloaded. A key pressed between the two
+  Backs, and the second Back asked. [source]
+  <https://chromium.googlesource.com/chromium/src/+/127.0.6533.99/docs/history_manipulation_intervention.md>
+  and the intent to ship,
+  <https://groups.google.com/a/chromium.org/g/blink-dev/c/T8d4_BRb2xQ>.
 
 ### Fire TV keeps a game controller's D-pad and sticks from a page in Silk
 

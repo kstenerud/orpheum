@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resumes } from "./router.ts";
 import { ControlledMode } from "./cast-receiver.tsx";
-import { createNavigation, type Place } from "./navigation.ts";
+import { createNavigation } from "./navigation.ts";
+import type { Place } from "./navigation-held-entries.ts";
 import type { Services } from "./services.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { fakePlace, steppingLater, testServices, withServices } from "./test-services.tsx";
