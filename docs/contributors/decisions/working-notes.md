@@ -39617,15 +39617,20 @@ pass before the offer is sent; filed under the plan file's "Next batch".
 **Proven by:**
 - 5: internal/core/api/me_shell_test.go ("TestMe_TheShellsLibrariesAreEachItsIDNameAndKindAlone"), internal/core/api/library_browsing_test.go ("TestLibraries_EachSaysHowManyTitlesItsPageLists"), internal/core/api/needs_attention_pages_test.go ("TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks"), internal/core/api/needs_attention_pages_internal_test.go ("TestAttentionCount_IsEveryPagesItemsOrTheCountsWithoutThem"), web/apps/web/src/libraries-list.test.tsx ("opens beside the rail at Libraries: every library by its name and no count of its titles, the favorites above the line, the one the person is in marked"), web/apps/web/src/library-pages.test.tsx ("lists the libraries with their titles counted in a reading of its own, the shell's reading counting none (D723 §5)")
 - 1, 3, 6, the core's side: internal/core/api/start_test.go ("TestStart_AnswersTheCompatibilityManifestAndPageAsTheirOwnEndpointsDo", "TestStart_TheFirstReadIsMeWithTheShellAndHomeAsTheirEndpointsAnswer", "TestStart_ATitlesOrASeriesPageCarriesTheItemAsGetItemsAnswersIt", "TestStart_SaysTheCastThisDeviceSendsAndTheSessionsAsMeTogetherDoes"), internal/core/api/start_screens_internal_test.go ("TestStart_NamesTheScreensTheClientRoutes"), web/apps/web/src/core-twins.test.ts ("routes each address whose screen a start names to that screen, its id and its season")
+- 2, 6, the client's side: web/apps/web/src/first-read.test.tsx ("draws the shell and Home in the first render, asking for neither, nor the sessions", "draws a title's page from it, asking nothing for the title", "draws a series' page from it, asking nothing for the series", "reads me, Home and the sessions with none handed", "refuses a read that does not fit whole, and reads as before", "reads the title where the read's screen is another's", "reads the series where the read's season is not the address's", "reads the sessions where the read carries nothing of what plays elsewhere"), web/packages/sdk/src/first-read.test.ts ("is read whole, each part with all the core said of it", "is refused whole where any part does not fit", "says where it was refused, never a value, which can name a film"), web/packages/sdk/src/live-connection.test.ts ("starts from the cast the page's start said this device sends, before any message (D723 §6)"), web/apps/web/src/client-reaches.test.ts ("takes the first read the loader hands, unread, and none from an older loader (D723 §2)")
 - 7: internal/core/api/needs_attention_pages_test.go ("TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks"), web/apps/web/src/attention-count.test.ts ("is the total the server worked out, whatever the parts beside it add up to", "is counted here only from a server's answer before the total, by that server's own rule")
 
-**Status:** decided; §5 built (2026-12-15); §7 built (2026-12-15): `GET /needs-attention` carries
-`attentionCount` from the core's one rule, and the client sums only an answer without it; §1–§4 and §6 not built, but for the core's side of §1, §3
-and §6 (2026-12-15): `GET /start` answers the compatibility answer, the signed manifest, the client's
+**Status:** decided; §1–§4 and §6 not built, but in the parts below; §5 and §7 built (2026-12-15).
+§7: `GET /needs-attention` carries `attentionCount` from the core's one rule, and the client sums only
+an answer without it. Built of §1, §3 and §6, the core's side (2026-12-15): `GET /start` answers the compatibility answer, the signed manifest, the client's
 page and, for a session, the first read (who is signed in with the shell, the screen's data for Home,
 a title's page and a series' page, the cast this device sends and the person's sessions), and every
-endpoint before it answers as it did. What waits is the loader's making the request and handing the
-first read on (§1, §2, §4), and the client's starting from it (§2). The shell still runs every read of
+endpoint before it answers as it did; and for the client's side of §2 and §6 (2026-12-15): a
+first read handed as the loader's `firstRead` (loader minor 9) is read whole by the SDK's schema or
+refused whole, and the shell, Home, a title's and a series' page, the person's sessions and the cast
+this device sends start from it, asking none of it; with none handed, one refused or a screen not the
+address's, the client reads as before. What waits is the loader's making the request and handing the
+first read on (§1, §2, §4). The shell still runs every read of
 what needs an admin to count it; only the lists left its answer. The admin's Libraries pages read
 `GET /libraries?titleCounts=true` beside the shell's reading, so on those pages the libraries are
 read twice, where D478 had them read once.

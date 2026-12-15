@@ -190,15 +190,20 @@ interface SignedInRead {
  * essential read (D476), and keeps what it said last while it is read again.
  */
 function useSignedInRead(): SignedInRead {
-  const { session } = useServices();
+  const { session, firstRead } = useServices();
+  const route = useRoute();
   // Read again on each path the page moves to: an admin administers only from home (D297 §6), and a
   // page that started on the core's public name and moved to its LAN name showed no admin until
   // reloaded (the owner's Chrome, 2026-10-15).
   const meKey = `me:${String(usePathMoveCount())}`;
   // The first read is the shell's one essential read, which carries what the shell reads as it starts
-  // (D476, principles §30); after a sign-in, its answer stands for that read, and none is made.
+  // (D476, principles §30); after a sign-in, its answer stands for that read, and none is made; so
+  // does the first read the page's start handed, with the screen's and the sessions' (D723 §2).
   const [firstMeKey] = useState(meKey);
-  const [handedUser] = useState(() => session.handedUser());
+  const [handedUser] = useState(() => {
+    firstRead?.handOnce(route);
+    return session.handedUser() ?? firstRead?.me();
+  });
   const isFirstRead = meKey === firstMeKey;
   const [meNow, readMeAgain] = useShellMeRead(meKey, {
     isShellRead: isFirstRead,

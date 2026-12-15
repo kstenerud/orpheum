@@ -463,6 +463,33 @@ describe("a page's live connection (D337 §2)", () => {
     expect(connection.snapshot()).toMatchObject({ sending: undefined, isSendingKnown: true });
   });
 
+  it("starts from the cast the page's start said this device sends, before any message (D723 §6)", () => {
+    const sending = {
+      castId: 7,
+      receiverDeviceId: 2,
+      receiverName: "Fire TV",
+      fileId: 3,
+      itemName: "Metropolis",
+      durationMs: 6_000_000,
+      isAccepted: true,
+      isGuestReceiver: false,
+    };
+    const said = createLiveConnection({
+      sessionToken: "session",
+      openSocket: fakeSockets().open,
+      monotonicMs,
+      sendingAtStart: { sending },
+    });
+    expect(said.snapshot()).toMatchObject({ sending, isSendingKnown: true });
+    const saidNone = createLiveConnection({
+      sessionToken: "session",
+      openSocket: fakeSockets().open,
+      monotonicMs,
+      sendingAtStart: { sending: undefined },
+    });
+    expect(saidNone.snapshot()).toMatchObject({ sending: undefined, isSendingKnown: true });
+  });
+
   // The core's word that a person stopped a cast with its receiver still its own comes in the very
   // sending message that ends it (D686 §1), so the page reads the end and the word in one change.
   it("keeps the cast said stopped with its receiver in the change that ends it, until the next sending message", () => {

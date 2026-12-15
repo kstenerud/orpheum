@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { Api, OpenTogetherSocket, PlayableFormats } from "@orpheum/sdk";
+import type {
+  Api,
+  CastSending,
+  components,
+  OpenTogetherSocket,
+  PlayableFormats,
+} from "@orpheum/sdk";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { createContext, use, useSyncExternalStore, type Context } from "react";
 
@@ -33,6 +39,24 @@ export interface ThroughDiscovery {
  * use, never logged, kept or put in an address (D154 §6).
  */
 export type AskGuestCastGrant = (receiverName: string) => Promise<string>;
+
+/**
+ * A first read the page's start handed the client (D723 §2), each part taken once, while its session
+ * stands; firstReadHanded (first-read.ts) makes it.
+ */
+export interface HandedFirstRead {
+  /** Who is signed in, with the shell: the first read of who is; undefined once another session is. */
+  readonly me: () => components["schemas"]["UserBody"] | undefined;
+  /**
+   * Hands the screen's data to its key's reader where it is the screen route shows, and has back the
+   * person's sessions, as the signed-in client first draws; once, nothing after.
+   */
+  readonly handOnce: (route: Route) => void;
+  /** Whether the sessions were had back from it (handOnce): true once, false after. */
+  readonly tookTheSessions: () => boolean;
+  /** What this device sends, as the start said it: once, undefined after or where it said nothing. */
+  readonly takeSending: () => { readonly sending: CastSending | undefined } | undefined;
+}
 
 export interface Services {
   readonly api: Api;
@@ -111,6 +135,11 @@ export interface Services {
    * browser back online; returns its removal. Undefined where nothing tells.
    */
   readonly onPathBack?: ((listener: () => void) => () => void) | undefined;
+  /**
+   * The first read the page's start handed the client, which it starts from (D723 §2); undefined
+   * where none was handed, or it was refused: the client then reads as before.
+   */
+  readonly firstRead?: HandedFirstRead | undefined;
   /**
    * The tab's debug link, its cap and its drop, which a debug tool on the player sets (D380);
    * undefined where nothing shapes the page's link, as in a test that gives none.

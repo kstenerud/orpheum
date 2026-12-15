@@ -40,6 +40,7 @@ import {
 import { pageClientName } from "./page-build.ts";
 import { storageIfAllowed, tabStorage } from "./browser-storage.ts";
 import { sendFailuresToCore } from "./failure-reports.ts";
+import { firstReadHanded } from "./first-read.ts";
 import { askGuestCastGrantOf } from "./google-cast.ts";
 import { followPressesForRefusals } from "./start-refused.ts";
 import { followPressesOfPlay } from "./video-pressed-for-play.ts";
@@ -221,6 +222,8 @@ function mountApp(parts: PageParts, sessionGiven: Session, given: Reaches): Api 
     codeAddress: reaches.codeAddress,
     onLocalNetworkAsking: reaches.onLocalNetworkAsking,
     onPathBack: reaches.onPathBack,
+    // The first read the core's start answered, which the client starts from (D723 §2).
+    firstRead: firstReadHanded(reaches.firstRead, session.token),
     linkDebug,
     liveOpen,
     hiddenNeed,

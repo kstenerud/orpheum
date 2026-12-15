@@ -202,6 +202,12 @@ export interface LiveConnectionOptions extends PageOfConnection {
   readonly monotonicMs: () => number;
   /** Whether the page's tab is in front now, said in each hello (D338 §2); in front when not given. */
   readonly isInFront?: (() => boolean) | undefined;
+  /**
+   * What this device sends as the page's start said it (D723 §6), where it said: the snapshot starts
+   * with it known, as after the first sending message, until the socket says afresh. Not given, it
+   * is unknown until then.
+   */
+  readonly sendingAtStart?: { readonly sending: CastSending | undefined } | undefined;
 }
 
 /** The WebSocket close code the server sends when it refuses the hello: a sign-in it does not know. */
@@ -247,7 +253,7 @@ const receiveSchema: GenericSchema<unknown, CastToReceive> = object({
  * A sending message's cast, as the core's live.Sending sends it: every field but isGuestReceiver,
  * which is omitted where false (omitempty).
  */
-const sendingSchema: GenericSchema<unknown, CastSending> = object({
+export const sendingSchema: GenericSchema<unknown, CastSending> = object({
   castId: number(),
   receiverDeviceId: number(),
   receiverName: string(),
@@ -406,6 +412,14 @@ class PageLiveConnection implements LiveConnection {
 
   constructor(options: LiveConnectionOptions) {
     this.#options = options;
+    const { sendingAtStart } = options;
+    if (sendingAtStart !== undefined) {
+      this.#snapshot = {
+        ...startingSnapshot,
+        sending: sendingAtStart.sending,
+        isSendingKnown: true,
+      };
+    }
   }
 
   readonly snapshot = (): LiveSnapshot => this.#snapshot;

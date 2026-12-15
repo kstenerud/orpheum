@@ -165,12 +165,14 @@ function usePageLiveConnection(): {
   readonly snapshot: LiveSnapshot | undefined;
 } {
   const token = useToken();
-  const { openTogetherSocket, onPathBack } = useServices();
+  const { openTogetherSocket, onPathBack, firstRead } = useServices();
   const connection = useMemo(
     (): LiveConnection | undefined =>
       token === undefined
         ? undefined
         : createLiveConnection({
+            // What this device sends, as the page's start said, until the socket says (D723 §6).
+            sendingAtStart: firstRead?.takeSending(),
             sessionToken: token,
             clientScript: builtScriptOf(document),
             ...pageClaims(document),
@@ -183,7 +185,7 @@ function usePageLiveConnection(): {
             pathBack: onPathBack,
             leftPage: window,
           }),
-    [token, openTogetherSocket, onPathBack],
+    [token, openTogetherSocket, onPathBack, firstRead],
   );
   useEffect(() => {
     connection?.open();

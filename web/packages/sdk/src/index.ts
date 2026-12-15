@@ -77,6 +77,8 @@ export {
   type DirectOutcome,
 } from "./direct-path.ts";
 export { askCompat, compatAnswerOf, compatPath, compatVersion } from "./compat.ts";
+export { readFirstRead } from "./first-read.ts";
+export type { FirstRead, FirstReadOutcome, FirstScreen, PlaysElsewhere } from "./first-read.ts";
 export type {
   CompatAnswered,
   CompatAsking,

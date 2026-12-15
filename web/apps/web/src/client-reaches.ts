@@ -38,6 +38,8 @@ export interface Reaches {
     ((listener: (isAsking: boolean) => void) => () => void) | undefined;
   /** Tells listener each time the way to the core may work again (Services.onPathBack). */
   readonly onPathBack: (listener: () => void) => () => void;
+  /** The first read the loader hands, the core's text, unread (OrpheumLoader.firstRead). */
+  readonly firstRead?: string | undefined;
 }
 
 /** Tells listener each time the browser comes back online; returns its removal. */
@@ -157,5 +159,7 @@ export function reachesUnderLoader(loader: OrpheumLoader, page: Document): Reach
     onLocalNetworkAsking: loader.onLocalNetworkAsking,
     // An older loader tells nothing of its path: the browser back online is all the client hears.
     onPathBack: loader.onPathBack ?? onBrowserOnline,
+    // An older loader hands none: the client reads as before.
+    firstRead: loader.firstRead,
   };
 }

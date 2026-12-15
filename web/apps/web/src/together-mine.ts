@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { Api } from "@orpheum/sdk";
+import type { Api, components } from "@orpheum/sdk";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
@@ -9,6 +9,9 @@ import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
 import { forgetMembership, keepMembership, readMembership } from "./together-storage.ts";
+
+/** One session the person is in, as GET /me/together lists it. */
+type MyTogether = components["schemas"]["MyTogetherBody"];
 
 /**
  * The session the person hosts on another device, as this tab hosts none, or, isGuest, the one they
@@ -187,8 +190,23 @@ export async function haveBackMySessions(api: Api): Promise<void> {
   // The session hosted as the server was asked: one started while it answered is not forgotten.
   const asked = readMembership(tabStorage(), "host");
   const { sessions } = dataOrThrow(await api.GET("/me/together"));
-  const listed = sessions ?? [];
-  forgetHostedIfGone(asked?.sessionId, listed);
+  haveBackListed(sessions ?? [], asked?.sessionId);
+}
+
+/**
+ * Has back the sessions the person is in as the page's start listed them (D723 §6), as
+ * haveBackMySessions does with GET /me/together's answer, asking nothing.
+ */
+export function haveBackSessionsListed(listed: readonly MyTogether[] | null): void {
+  haveBackListed(listed ?? [], readMembership(tabStorage(), "host")?.sessionId);
+}
+
+/**
+ * Has back the sessions listed, as haveBackMySessions does; askedHosting, the session this tab
+ * hosted as the server was asked, which is forgotten where listed lacks it.
+ */
+function haveBackListed(listed: readonly MyTogether[], askedHosting: number | undefined): void {
+  forgetHostedIfGone(askedHosting, listed);
   const hosted = listed.find((each) => each.isHost);
   noteHostedElsewhere(
     hosted === undefined || readMembership(tabStorage(), "host") !== undefined
@@ -251,15 +269,19 @@ function keepUnlessKept(each: {
 }
 
 /**
- * Has back the person's sessions as the signed-in client opens (haveBackMySessions): a session this
- * person is in follows them to this device (D267 §2); one not had back is offered again by the
- * screens that start or join one.
+ * Has back the person's sessions as the signed-in client opens (haveBackMySessions), unless the
+ * page's start listed them (HandedFirstRead): a session this person is in follows them to this device
+ * (D267 §2); one not had back is offered again by the screens that start or join one.
  */
 export function useHasBackMySessions(): void {
-  const { api } = useServices();
+  const { api, firstRead } = useServices();
   useEffect(() => {
+    // The page's start had them back already, as it drew (D723 §6): asked only past it.
+    if (firstRead?.tookTheSessions() === true) {
+      return;
+    }
     void haveBackMySessions(api).catch(() => undefined);
-  }, [api]);
+  }, [api, firstRead]);
 }
 
 /**

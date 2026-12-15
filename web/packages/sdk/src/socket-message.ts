@@ -70,7 +70,7 @@ export function readSocketMessage<M>(schemas: MessageSchemas<M>, text: string): 
 }
 
 /** What an issue faults, by where it is and what was wanted there, naming no value of the message. */
-function faultOf(issue: BaseIssue<unknown>): string {
+export function faultOf(issue: BaseIssue<unknown>): string {
   const wanted = issue.input === undefined ? "missing" : `expected ${issue.expected ?? issue.type}`;
   return `${pathOf(issue)}: ${wanted}`;
 }

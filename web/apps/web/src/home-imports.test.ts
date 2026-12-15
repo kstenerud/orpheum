@@ -496,15 +496,20 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // and the call's and session's lines for it, D727 §2, §5), some three hundred lines in all, the ladder
 // and the relay's credentials already in the entry. Meant: voice is in the entry, and a call that does
 // not connect directly had no way through.
+// And 2026-12-15 a fourteenth time, the entry 307 to 308 kB, System 373 to 374 kB and the page that
+// plays 707 to 708 kB: the first read a loader hands on, checked whole before any of it is used and
+// handed out a part at a time to the reads that would have asked for it (first-read.ts here and in
+// the sdk, D723 §2). Meant: the start is in the entry by nature, and the read saves the requests the
+// shell and the first screen waited on.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 307,
+  "apps/web/src/client-main.tsx": 308,
   /** Every other page that plays nothing. */
-  other: 373,
+  other: 374,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 707,
+  playing: 708,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

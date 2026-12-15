@@ -17,7 +17,7 @@ import type { Session } from "./session.ts";
 export const loaderMajor = 1;
 
 /** The loader interface's minor version: what this source adds within the major. */
-export const loaderMinor = 8;
+export const loaderMinor = 9;
 
 /**
  * The meta element the client's build writes into its page's head naming loaderMajor, which the
@@ -162,6 +162,12 @@ export interface OrpheumLoader {
   readonly setNeededHidden?: (isNeeded: () => boolean) => void;
   /** Goes to the discovery's list of households, this one among them (D308 §8). */
   readonly switchHousehold: () => void;
+  /**
+   * The first read the core's start answered with (D723 §1, §2), as the core's text, unread: the
+   * client starts from it and makes no first read of its own (first-read.ts). Undefined where the
+   * core answered none. Since minor 9: an older loader has none, and the client reads as before.
+   */
+  readonly firstRead?: string | undefined;
 }
 
 /** The window property the loader sets before it runs the client. */
