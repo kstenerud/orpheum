@@ -33,13 +33,6 @@ export function DropDown(props: {
   readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
   /** Whether its pop-up grows out of its button (PopoverButton's isGrownFromOpener): the player's menus. */
   readonly isGrownFromOpener?: boolean | undefined;
-  /**
-   * Whether it is a menu, told to a screen reader as one (ListBox's isMenu), its button saying it
-   * opens one: the Account menu (D722 §10).
-   */
-  readonly isMenu?: boolean | undefined;
-  /** Whether its pop-up stands beside its button (PopoverButton's isBesideOpener): the rail's menus. */
-  readonly isBesideOpener?: boolean | undefined;
   /** Its entries: ListOption and ListEntry (list-box.tsx). */
   readonly children: ReactNode;
 }): JSX.Element {
@@ -52,13 +45,9 @@ export function DropDown(props: {
       openerNaming={props.openerNaming}
       isFromItsTop={isFromItsTop}
       isGrownFromOpener={props.isGrownFromOpener}
-      isBesideOpener={props.isBesideOpener}
-      isMenu={props.isMenu}
       onOpenChange={props.onOpenChange}
     >
-      <ListBox isFromItsTop={isFromItsTop} isMenu={props.isMenu}>
-        {props.children}
-      </ListBox>
+      <ListBox isFromItsTop={isFromItsTop}>{props.children}</ListBox>
     </PopoverButton>
   );
 }

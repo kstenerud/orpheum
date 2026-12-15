@@ -8,13 +8,7 @@
 
 import { useEffect, type ReactNode, type RefObject } from "react";
 
-import {
-  besidePlace,
-  grownPlace,
-  listPlace,
-  overOpenerPlace,
-  type ScreenBox,
-} from "./drop-down-place.ts";
+import { grownPlace, listPlace, overOpenerPlace, type ScreenBox } from "./drop-down-place.ts";
 import { useLatest } from "./latest.ts";
 import { isPhoneWidth } from "./phone-width.ts";
 
@@ -67,29 +61,6 @@ export interface Placing {
    * button shows (Popover's tab, grownPlace): the player's menus over the film.
    */
   readonly isGrownFromOpener?: boolean | undefined;
-  /**
-   * Whether it stands beside its button, past the button's end, its foot at the button's
-   * (besidePlace): the menus of the navigation's rail, which runs down the screen's side (D722 §10).
-   */
-  readonly isBesideOpener?: boolean | undefined;
-}
-
-/**
- * Lays dialog, an open pop-up, beside the button that opened it (besidePlace), cut at the room's
- * top where it is taller, its list scrolling. Its `data-placed` says `beside`.
- */
-function layBeside(
-  dialog: HTMLDialogElement,
-  at: { readonly opener: DOMRect; readonly box: DOMRect; readonly room: ScreenBox },
-): void {
-  const place = besidePlace({ opener: at.opener, popUp: at.box, room: at.room });
-  dialog.setAttribute("data-placed", "beside");
-  dialog.style.setProperty("left", `${String(place.left)}px`);
-  dialog.style.setProperty("top", `${String(place.top)}px`);
-  if (place.height !== undefined) {
-    dialog.style.setProperty("max-height", `${String(place.height)}px`);
-  }
-  focusedIn(dialog)?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 /**
@@ -227,10 +198,6 @@ function layAwayFromOpener(
     layGrown(dialog, boxes);
     return true;
   }
-  if (at.isBesideOpener === true) {
-    layBeside(dialog, boxes);
-    return true;
-  }
   return layPartOverOpener(dialog, { partSelector: at.partOverOpener, ...boxes });
 }
 
@@ -284,15 +251,14 @@ function layAtOpener(
  * Lays the open pop-up at the button that opened it (layAtOpener), as it opens, after what it holds
  * has focused its current choice, and again as the screen changes size and as what it holds changes
  * in its place (tellPopoverContentChanged). The dialog's `data-placed`
- * says how: `at` a big screen's button, `over` a phone's, `grown` out of it (layPartOverOpener), or
- * `beside` it (layBeside).
+ * says how: `at` a big screen's button, `over` a phone's, or `grown` out of it (layPartOverOpener).
  */
 export function usePlacedAtOpener(
   ref: RefObject<HTMLDialogElement | null>,
   openerRef: RefObject<HTMLElement | null>,
   placing: Placing,
 ): void {
-  const { isFromItsTop, partOverOpener, isGrownFromOpener, isBesideOpener } = placing;
+  const { isFromItsTop, partOverOpener, isGrownFromOpener } = placing;
   useEffect(() => {
     const dialog = ref.current;
     if (dialog === null) {
@@ -305,7 +271,6 @@ export function usePlacedAtOpener(
           isFromItsTop,
           partOverOpener,
           isGrownFromOpener,
-          isBesideOpener,
         });
       }
     };
@@ -328,7 +293,7 @@ export function usePlacedAtOpener(
       dialog.removeEventListener(contentChangedEvent, lay);
       sized?.disconnect();
     };
-  }, [ref, openerRef, isFromItsTop, partOverOpener, isGrownFromOpener, isBesideOpener]);
+  }, [ref, openerRef, isFromItsTop, partOverOpener, isGrownFromOpener]);
 }
 
 /**

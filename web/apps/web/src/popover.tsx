@@ -142,7 +142,6 @@ export function Popover(props: PopoverProps): JSX.Element {
     isFromItsTop: props.isFromItsTop,
     partOverOpener: props.partOverOpener,
     isGrownFromOpener: isGrown,
-    isBesideOpener: props.isBesideOpener,
   });
   useGrownTabCloses(ref, isGrown, onClose);
   useStuckArrowTold(contentRef, isClosingRef);
@@ -191,10 +190,6 @@ export function PopoverButton(props: {
   readonly oneControl?: OneControl | undefined;
   /** Whether the pop-up grows out of the button, its tab showing what the button shows (Popover's tab). */
   readonly isGrownFromOpener?: boolean | undefined;
-  /** Whether the pop-up stands beside the button (Placing's isBesideOpener): the rail's menus. */
-  readonly isBesideOpener?: boolean | undefined;
-  /** Whether what it opens is a menu (ListBox's isMenu), which the button says in place of a dialog. */
-  readonly isMenu?: boolean | undefined;
   readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
   readonly children: ReactNode;
 }): JSX.Element {
@@ -205,7 +200,7 @@ export function PopoverButton(props: {
       <ButtonByRole
         ref={openerRef}
         className={props.openerClassName}
-        aria-haspopup={props.isMenu === true ? "menu" : "dialog"}
+        aria-haspopup="dialog"
         aria-expanded={isOpen}
         {...props.openerNaming}
         onClick={() => {
@@ -220,7 +215,6 @@ export function PopoverButton(props: {
           openerRef={openerRef}
           isFromItsTop={props.isFromItsTop}
           partOverOpener={props.partOverOpener}
-          isBesideOpener={props.isBesideOpener}
           oneControl={props.oneControl}
           tab={props.isGrownFromOpener === true ? props.opener : undefined}
           onClose={close}

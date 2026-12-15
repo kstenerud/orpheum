@@ -56,17 +56,6 @@ function useIsUnderASubmenu(): boolean {
  */
 const IsOnAPickerScreenContext = createContext(false);
 
-/**
- * Whether entries are a menu's (ListBox's isMenu): each choice is then a menu's item for a screen
- * reader, and its row no list item's.
- */
-const IsMenuContext = createContext(false);
-
-/** What an entry's row carries in a menu, where the row itself is nothing a screen reader counts. */
-function useRowRole(): { readonly role?: "none" } {
-  return use(IsMenuContext) ? { role: "none" } : {};
-}
-
 /** The entries (children) of a list or of an open submenu, one of whose submenus may hold their place. */
 function SubmenuScope(props: { readonly children: ReactNode }): JSX.Element {
   const [openId, setOpenId] = useState<string | undefined>(undefined);
@@ -87,22 +76,14 @@ function SubmenuScope(props: { readonly children: ReactNode }): JSX.Element {
 export function ListBox(props: {
   /** Whether it opens on its first entry, a menu's, which has no current choice. */
   readonly isFromItsTop: boolean;
-  /**
-   * Whether it is a menu, told to a screen reader as one, its choices its items: the Account menu
-   * (D722 §10). A chooser's list and the menus before it are a dialog's plain list.
-   */
-  readonly isMenu?: boolean | undefined;
   readonly children: ReactNode;
 }): JSX.Element {
   const ref = useRef<HTMLUListElement>(null);
   useFocusedEntryShown(ref);
   useCurrentEntryFocused(ref, props.isFromItsTop);
-  const isMenu = props.isMenu === true;
   return (
-    <ul ref={ref} className="list-box" role={isMenu ? "menu" : undefined}>
-      <IsMenuContext value={isMenu}>
-        <SubmenuScope>{props.children}</SubmenuScope>
-      </IsMenuContext>
+    <ul ref={ref} className="list-box">
+      <SubmenuScope>{props.children}</SubmenuScope>
     </ul>
   );
 }
@@ -126,7 +107,7 @@ interface ListOptionTold {
 export function ListOption(props: ListOptionTold & ListOptionDoes): JSX.Element {
   const isHidden = useIsUnderASubmenu();
   return (
-    <li className="list-box__entry" hidden={isHidden} {...useRowRole()}>
+    <li className="list-box__entry" hidden={isHidden}>
       <ListOptionControl {...props} />
     </li>
   );
@@ -140,7 +121,6 @@ type ListOptionDoes =
 
 /** A choice's control: its link or its button (ListOption). */
 function ListOptionControl(props: ListOptionTold & ListOptionDoes): JSX.Element {
-  const isMenuItem = use(IsMenuContext);
   if ("outside" in props) {
     return (
       <a
@@ -149,7 +129,6 @@ function ListOptionControl(props: ListOptionTold & ListOptionDoes): JSX.Element 
         target="_blank"
         rel="noreferrer noopener"
         aria-label={props.spoken}
-        role={isMenuItem ? "menuitem" : undefined}
       >
         {props.children}
       </a>
@@ -162,7 +141,6 @@ function ListOptionControl(props: ListOptionTold & ListOptionDoes): JSX.Element 
         className="list-box__option"
         isCurrent={props.isCurrent === true}
         isReplacing={props.isReplacing === true}
-        isMenuItem={isMenuItem}
         {...(props.spoken === undefined ? {} : { label: props.spoken })}
       >
         {props.children}
@@ -174,7 +152,6 @@ function ListOptionControl(props: ListOptionTold & ListOptionDoes): JSX.Element 
       className="list-box__option"
       aria-current={props.isCurrent === true ? "true" : undefined}
       aria-label={props.spoken}
-      isMenuItem={isMenuItem}
       onClick={props.onChoose}
     >
       {props.children}
@@ -231,7 +208,6 @@ export function ListNote(props: {
         props.isOneLine === true ? "list-box__note list-box__note--one-line" : "list-box__note"
       }
       hidden={isHidden}
-      {...useRowRole()}
     >
       {props.children}
     </li>

@@ -24,8 +24,6 @@ export function Link(props: {
    */
   readonly menu?:
     { readonly "aria-haspopup": "dialog"; readonly "aria-keyshortcuts": string } | undefined;
-  /** Whether it is a menu's item (list-box.tsx's menu), which a screen reader is told in place of a link. */
-  readonly isMenuItem?: boolean | undefined;
   readonly children: ReactNode;
 }): JSX.Element {
   const { navigation } = useServices();
@@ -48,7 +46,6 @@ export function Link(props: {
       aria-label={props.label}
       title={props.label}
       aria-current={props.isCurrent === true ? "page" : undefined}
-      role={props.isMenuItem === true ? "menuitem" : undefined}
       {...props.menu}
       onClick={follow}
     >

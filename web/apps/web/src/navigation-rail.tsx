@@ -89,7 +89,7 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
 /**
  * The rail's places below its Menu button, in navigation-places.ts's order: Home, the favorites
  * there is room for and Libraries in the area that is measured for them; then, at its foot,
- * Attention while anything needs an admin, Manage and Account.
+ * Attention while anything needs an admin, Admin and Manage.
  */
 function RailPlaces(props: {
   readonly rail: NavigationProps;

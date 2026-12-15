@@ -18,16 +18,10 @@ import type { ComponentPropsWithRef, JSX, KeyboardEvent } from "react";
  * (base.css's `button, :where([role="button"])`).
  */
 export function ButtonByRole(
-  props: Omit<ComponentPropsWithRef<"div">, "role" | "onKeyDown"> & {
-    /** Whether it is a menu's item (list-box.tsx's menu), which a screen reader is told in place of a button. */
-    readonly isMenuItem?: boolean | undefined;
-  },
+  props: Omit<ComponentPropsWithRef<"div">, "role" | "onKeyDown">,
 ): JSX.Element {
-  const { tabIndex, isMenuItem, ...rest } = props;
+  const { tabIndex, ...rest } = props;
   const tab = tabIndex ?? 0;
-  if (isMenuItem === true) {
-    return <div {...rest} role="menuitem" tabIndex={tab} onKeyDown={pressedBySpace} />;
-  }
   return (
     // eslint-disable-next-line jsx-a11y-x/prefer-tag-over-role -- a <button> focused by a key costs Silk on a Fire TV 300 ms of layout a move, 5 s the first (idiosyncrasies.md, "Silk lays the page out each time a key focuses a button")
     <div {...rest} role="button" tabIndex={tab} onKeyDown={pressedBySpace} />
