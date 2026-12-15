@@ -8706,3 +8706,18 @@ and the agent chose where the words were silent, for the owner to overrule:
   its own.
 - A library's name is cut at about 110px on the open rail: narrow, if the owner's libraries have
   long names; the width is one value to raise.
+
+**Built, item 3 (2026-12-15, on main; its lint, unit and browser tests passed, the whole gate runs
+with the batch):** on a phone More is the last tab, at the far right, and opens the rail's own
+panel from the right edge, down to the bar of tabs: the wordmark leading to About at its top, the
+same places in the same order, who is signed in at its foot. What the phone's own panel had and the
+rail's lacks, and where each went, for the owner to overrule:
+
+- Account is reached through Manage, and About through the wordmark.
+- Switch household and Sign out are on "Switch user or sign out", from the row of who is signed in;
+  the two tests of the phone's own Switch household row went with the row (`Test-Weakened:`).
+- This device, the UI gallery and Report a problem stay under Manage.
+
+**Also built the same night:** the answer of what needs an admin carries the server's total (D723
+§7), and the client starts from the first read a page's start hands it (D723 §2, §6), which weighs
+1 kB on each of the three page-size ceilings, raised with the reason in the test.
