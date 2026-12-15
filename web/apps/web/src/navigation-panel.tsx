@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useRef, type JSX, type ReactNode, type RefObject } from "react";
+import { useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AccountRowContent, AccountWho, type AccountMenuWho } from "./account-menu.tsx";
@@ -48,7 +48,7 @@ interface NavigationPanelProps {
    * A phone's drawer alone (D722 §1, §5): opens the list of the person's libraries from its
    * Libraries row, which then stands in place of the heading over the libraries not shown.
    */
-  readonly onLibrariesOpen?: (() => void) | undefined;
+  readonly onLibrariesOpen: () => void;
 }
 
 /**
@@ -96,7 +96,12 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
             onLibrariesOpen={props.onLibrariesOpen}
           />
         ) : (
-          <RailPanelPlaces drawn={props.drawn} hasAdmin={props.hasAdmin} who={props.who} />
+          <RailPanelPlaces
+            drawn={props.drawn}
+            hasAdmin={props.hasAdmin}
+            who={props.who}
+            onLibrariesOpen={props.onLibrariesOpen}
+          />
         )}
       </div>
     </>
@@ -116,14 +121,14 @@ export function PanelWordmark(props: { readonly realm: string | undefined }): JS
 /**
  * The panel's places, in the handoff's order: Home, the favorites the rail shows and Libraries;
  * Attention while anything needs an admin, and Admin for one; and the person's own at its foot.
- * Admin is a row to its page (D722 §9); Libraries is a heading over the libraries the rail does not
- * show.
+ * Admin is a row to its page (D722 §9); Libraries is a row that opens the list of them (D722 §5),
+ * and nothing for a person who reaches fewer than two libraries, who has no list.
  */
 function PanelPlaces(props: {
   readonly drawn: NavigationDrawn;
   /** Whether the person has Admin, a row to its page (D722 §9, D725 §1). */
   readonly hasAdmin: boolean;
-  readonly onLibrariesOpen: (() => void) | undefined;
+  readonly onLibrariesOpen: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const { drawn } = props;
@@ -146,10 +151,10 @@ function PanelPlaces(props: {
           />
         ))}
       </ul>
-      {props.onLibrariesOpen === undefined ? (
-        <PanelLibraries drawn={drawn} />
-      ) : (
-        <PanelLibrariesRow drawn={drawn} onOpen={props.onLibrariesOpen} />
+      {drawn.libraries.length < 2 ? null : (
+        <ul className="navigation__rows">
+          <LibrariesOpenerRow isCurrent={false} onOpen={props.onLibrariesOpen} />
+        </ul>
       )}
       <PanelAttention count={drawn.attentionCount} />
       {props.hasAdmin ? <PanelAdmin /> : null}
@@ -176,13 +181,16 @@ function PanelPlaces(props: {
 /**
  * The rail's panel's places, each where the rail has it, its name now beside its icon (the owner,
  * 2026-12-15: "When I expand the rail, things jump to new places"): Home, the favorites the rail
- * shows and Libraries, over the libraries it does not, in the area that scrolls; and at its foot,
- * as at the rail's, Attention, Admin and Manage, over who is signed in.
+ * shows and Libraries, in the area that scrolls; and at its foot, as at the rail's, Attention,
+ * Admin and Manage, over who is signed in. A library the rail does not show is not here either
+ * (D725 §4): Libraries leads to it, opening the list of them as the rail's does, or, for a person
+ * who reaches fewer than two, going where the rail's goes.
  */
 function RailPanelPlaces(props: {
   readonly drawn: NavigationDrawn;
   readonly hasAdmin: boolean;
   readonly who: AccountMenuWho;
+  readonly onLibrariesOpen: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const { drawn } = props;
@@ -205,8 +213,8 @@ function RailPanelPlaces(props: {
               isCurrent={isAtLibrary(drawn, library)}
             />
           ))}
+          <RailPanelLibraries drawn={drawn} onOpen={props.onLibrariesOpen} />
         </ul>
-        <PanelLibraries drawn={drawn} />
       </div>
       <PanelAttention count={drawn.attentionCount} />
       {props.hasAdmin ? (
@@ -297,83 +305,53 @@ export function PanelRow(props: {
 }
 
 /**
- * A phone's drawer's Libraries (D722 §5): a row that opens the list of the person's libraries as a
- * sheet over the tabs, the drawer closing as at any choice. Nothing for a person who reaches fewer
- * than two libraries, who has no list.
+ * The rail's panel's Libraries (D725 §4), as the rail's: a row that opens the list of the
+ * person's libraries, or, for a person who reaches fewer than two, a link to the one they reach or
+ * to the page that says there is none. Marked while the person is in a library the rail does not
+ * show.
  */
-function PanelLibrariesRow(props: {
+function RailPanelLibraries(props: {
   readonly drawn: NavigationDrawn;
   readonly onOpen: () => void;
-}): JSX.Element | null {
+}): JSX.Element {
   const { t } = useTranslation();
-  if (props.drawn.libraries.length < 2) {
-    return null;
+  const { drawn } = props;
+  const [only] = drawn.libraries;
+  const isCurrent = drawn.current?.kind === "libraries";
+  if (drawn.libraries.length >= 2) {
+    return <LibrariesOpenerRow isCurrent={isCurrent} onOpen={props.onOpen} />;
   }
   return (
-    <ul className="navigation__rows">
-      <li>
-        <ButtonByRole
-          className="navigation__row"
-          aria-haspopup="true"
-          onClick={props.onOpen}
-          {...{ [opensLibrariesListAttribute]: "" }}
-        >
-          <LibrariesIcon className="navigation__icon" />
-          <span className="navigation__row-name">{t("nav.libraries")}</span>
-        </ButtonByRole>
-      </li>
-    </ul>
-  );
-}
-
-/** A heading of the panel over the places under it: Libraries. */
-function PanelSection(props: {
-  readonly icon: JSX.Element;
-  readonly name: string;
-  readonly children: ReactNode;
-}): JSX.Element {
-  return (
-    <section className="navigation__section" aria-label={props.name}>
-      <div className="navigation__divider" aria-hidden="true" />
-      <p className="navigation__heading">
-        {props.icon}
-        <span className="navigation__row-name">{props.name}</span>
-      </p>
-      <ul className="navigation__under">{props.children}</ul>
-    </section>
+    <PanelRow
+      to={only === undefined ? { screen: "browse" } : { screen: "browse", library: only.id }}
+      icon={<LibrariesIcon className="navigation__icon" />}
+      name={t("nav.libraries")}
+      isCurrent={isCurrent}
+    />
   );
 }
 
 /**
- * The panel's Libraries: the libraries the rail does not show, each its page, under the heading;
- * nothing where the rail shows them all.
+ * The panel's Libraries where the person reaches two libraries or more (D722 §5, D725 §4): a row
+ * that opens the list of them, the panel closing as at any choice. Marked while the person is in a
+ * library the rail does not show, as the rail's is.
  */
-function PanelLibraries(props: { readonly drawn: NavigationDrawn }): JSX.Element | null {
+function LibrariesOpenerRow(props: {
+  readonly isCurrent: boolean;
+  readonly onOpen: () => void;
+}): JSX.Element {
   const { t } = useTranslation();
-  const route = useRoute();
-  const shown = new Set(librariesShown(props.drawn).map((library) => library.id));
-  const rest = props.drawn.libraries.filter((library) => !shown.has(library.id));
-  if (rest.length === 0) {
-    return null;
-  }
-  const at = route.screen === "browse" ? route.library : undefined;
   return (
-    <PanelSection icon={<LibrariesIcon className="navigation__icon" />} name={t("nav.libraries")}>
-      {rest.map((library) => (
-        <li key={library.id}>
-          <Link
-            to={{ screen: "browse", library: library.id }}
-            className={
-              at === library.id
-                ? "navigation__row navigation__row--under navigation__row--current"
-                : "navigation__row navigation__row--under"
-            }
-            isCurrent={at === library.id}
-          >
-            <span className="navigation__row-name">{library.name}</span>
-          </Link>
-        </li>
-      ))}
-    </PanelSection>
+    <li>
+      <ButtonByRole
+        className={props.isCurrent ? "navigation__row navigation__row--current" : "navigation__row"}
+        aria-haspopup="true"
+        onClick={props.onOpen}
+        {...{ [opensLibrariesListAttribute]: "" }}
+      >
+        <LibrariesIcon className="navigation__icon" />
+        <span className="navigation__row-name">{t("nav.libraries")}</span>
+      </ButtonByRole>
+    </li>
   );
 }

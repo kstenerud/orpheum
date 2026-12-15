@@ -39672,4 +39672,10 @@ and §10 and D724 §3 to §5.
 **Not decided:** the phone's and the television's forms of Admin and Manage, which keep what
 they have.
 
-**Status:** decided (2026-12-15), not yet in the code.
+**Proven by:**
+- 1: web/apps/web/src/router.test.ts ("gives the admin's pages /admin and the person's own /manage (D725 §1)")
+- 2: web/apps/web/src/navigation-rail.test.tsx ("is led to by who is signed in at the open panel's foot, the panel closing as at any of its rows"), web/apps/web/src/navigation-rail.test.tsx ("is headed so, names who is signed in and at which household, in no frame and at no place, and its one button asks to sign out")
+- 3: web/apps/web/src/navigation-tabs.test.tsx ("stands at the bottom in place of the rail: More, Home and every library of a person who reaches three, in their order")
+- 4: web/apps/web/src/navigation-rail.test.tsx ("has a Libraries row after the favorites, marked in a library the rail does not show, that closes it and opens the list of libraries with focus in the list, and back on the rail's Libraries when the list closes (D725 §4)"), web/apps/web/src/navigation-rail.test.tsx ("has a Libraries row that is a link to the one library of a person who reaches no other (D725 §4)")
+
+**Status:** built (2026-12-15).

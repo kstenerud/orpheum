@@ -13,7 +13,7 @@ import { LibrariesList } from "./libraries-list.tsx";
 import type { LibraryBody } from "./libraries-reached.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
 import { Link } from "./link.tsx";
-import { useFavoritesRoom } from "./navigation-behaviour.ts";
+import { useFavoritesRoom, type NavigationPartOpen } from "./navigation-behaviour.ts";
 import type { NavigationPlace } from "./navigation-places.ts";
 import { NavigationPanel } from "./navigation-panel.tsx";
 import {
@@ -45,8 +45,9 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
   const librariesRef = useRef<HTMLDivElement>(null);
   const { drawn, moving } = useNavigationDrawn("rail", props, useFavoritesRoom(areaRef));
   const isAtPanel = props.partOpen === "panel";
-  const close = (): void => {
-    props.onPartOpenChange(undefined);
+  // A part closes only itself: the panel's Libraries row opens the list as it closes the panel.
+  const closes = (part: NavigationPartOpen) => (): void => {
+    props.onPartOpenChange((now) => (now === part ? undefined : now));
   };
   return (
     <nav
@@ -65,22 +66,27 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
         />
         <RailPlaces rail={props} drawn={drawn} areaRef={areaRef} librariesRef={librariesRef} />
       </div>
-      <LibrariesList
-        isOpen={props.partOpen === "libraries"}
-        onClose={close}
-        openerRef={librariesRef}
-        libraries={drawn.libraries}
-        moving={moving}
-        currentLibraryId={route.screen === "browse" ? route.library : undefined}
-      />
+      {/* The panel before the list: each moves focus as it opens or closes, and when the panel's
+          Libraries opens the list, the list's move, the later, is the one that stays. */}
       <NavigationPanel
         isOpen={isAtPanel}
-        onClose={close}
+        onClose={closes("panel")}
         openerRef={menuButtonRef}
         realm={props.realm}
         who={{ name: props.signedInAs, realm: props.realm }}
         drawn={drawn}
         hasAdmin={props.hasAdmin}
+        onLibrariesOpen={() => {
+          props.onPartOpenChange("libraries");
+        }}
+      />
+      <LibrariesList
+        isOpen={props.partOpen === "libraries"}
+        onClose={closes("libraries")}
+        openerRef={librariesRef}
+        libraries={drawn.libraries}
+        moving={moving}
+        currentLibraryId={route.screen === "browse" ? route.library : undefined}
       />
     </nav>
   );

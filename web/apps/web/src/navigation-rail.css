@@ -192,8 +192,7 @@
   white-space: nowrap;
 }
 
-.navigation__rows,
-.navigation__under {
+.navigation__rows {
   display: flex;
   flex: none;
   flex-direction: column;
@@ -204,8 +203,7 @@
 }
 
 /* A place of the panel: its icon, then its name. */
-.navigation__row,
-.navigation__heading {
+.navigation__row {
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -246,14 +244,6 @@
   white-space: nowrap;
 }
 
-/* A place under a heading, set in to stand under the heading's name. */
-.navigation__row--under {
-  min-height: 2.25rem;
-  padding-inline-start: calc(var(--space-2) * 1.25 + 1.5rem + var(--space-4));
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
-}
-
 /* The space that sends the person's own rows to the panel's foot. */
 .navigation__gap {
   flex: 1;
@@ -270,7 +260,7 @@
 
 /* The rail's own paddings, gaps and item heights, so an icon stands at the same place in both and
    only its name moves, from under it to beside it (the owner, 2026-12-15). The area between the
-   head and the foot scrolls where the libraries under Libraries are many; the foot stays. */
+   head and the foot scrolls where a short window has no room for them; the foot stays. */
 .navigation__panel--rail {
   --rail-icon-inset: calc(
     (var(--navigation-rail-width) - 1px) / 2 - 0.75rem - var(--space-1) * 1.5
@@ -299,39 +289,21 @@
   scrollbar-width: thin;
 }
 
-.navigation__panel--rail .navigation__rows,
-.navigation__panel--rail .navigation__under {
+.navigation__panel--rail .navigation__rows {
   gap: var(--space-1);
 }
 
-.navigation__panel--rail .navigation__row,
-.navigation__panel--rail .navigation__heading {
+.navigation__panel--rail .navigation__row {
   flex: none;
   gap: calc(var(--rail-icon-inset) + var(--space-1) * 1.5 + var(--space-2));
   min-height: var(--size-control);
   padding-inline: var(--rail-icon-inset) var(--space-2);
 }
 
-.navigation__panel--rail .navigation__row--under {
-  min-height: 2.25rem;
-  padding-inline-start: calc(
-    2 * var(--rail-icon-inset) + 1.5rem + var(--space-1) * 1.5 + var(--space-2)
-  );
-}
-
-/* The head as tall as the rail's button, whatever the wordmark and the household under it take;
-   and no line over Libraries, which the rail has none over. */
+/* The head as tall as the rail's button, whatever the wordmark and the household under it take. */
 .navigation__panel--rail .navigation__panel-head {
   box-sizing: content-box;
   height: var(--size-control);
-}
-
-.navigation__panel--rail .navigation__section {
-  display: contents;
-}
-
-.navigation__panel--rail .navigation__section > .navigation__divider {
-  display: none;
 }
 
 /* Who is signed in and to which household, at the open rail's foot: a row as the others are, to

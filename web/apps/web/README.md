@@ -103,7 +103,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   rail behind it are `inert` (never `showModal`), and it closes at its own chevron, which points
   back, at Escape, at a press on its backdrop and at any choice in it, focus back on the rail's.
   The panel has each place where the rail has it, its name beside its icon (D724 §2), the places
-  between its head and its foot scrolling where they are many; at its foot, under Admin and
+  between its head and its foot scrolling where they are many, and no library the rail does not
+  show (D725 §4): its Libraries row closes the panel and opens the list of libraries beside the
+  rail, focus in the list and back on the rail's Libraries when the list closes, or is a link
+  for a person who reaches fewer than two; at its foot, under Admin and
   Manage, it says who is signed in and to which household, one row of the others' height, the
   initial's circle where their icons stand and the two lines beside it cut short, never wrapped: a
   link to Switch user or sign out (D725 §2, `src/switch-user.tsx`), a page in no frame that names

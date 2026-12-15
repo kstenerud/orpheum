@@ -20,17 +20,20 @@ const libraries = [
   { id: 3, name: "Documentaries", kind: "film" },
 ];
 
-/** A shell in a window no phone's and no television's, at path, its first read answered. */
+/**
+ * A shell in a window no phone's and no television's, at path, its first read answered: the three
+ * libraries, and what read says beside them or in their place.
+ */
 function shellAt(
   path: string,
   props: Partial<AppShellProps> = {},
-  needsAttention?: object,
+  read: object = {},
 ): {
   readonly tree: JSX.Element;
   readonly services: ReturnType<typeof testServices>;
 } {
   const services = testServices("token", path);
-  const shell = { libraries, needsAttention } as unknown as ShellBody;
+  const shell = { libraries, ...read } as unknown as ShellBody;
   const tree = withServices(
     <ShellReadContext value={{ state: "read", shell }}>
       <AppShell
@@ -171,7 +174,7 @@ describe("the navigation's rail (D722 §1)", () => {
   });
 });
 
-/** What needs an admin as the shell's first read says it: each page's count of things. */
+/** The part of the shell's first read that says what needs an admin: each page's count of things. */
 function needing(counts: Readonly<Record<string, number>>): object {
   const pages = Object.fromEntries(
     Object.entries(counts).map(([page, itemCount]) => [
@@ -179,7 +182,7 @@ function needing(counts: Readonly<Record<string, number>>): object {
       { isProblem: false, itemCount, items: [] },
     ]),
   );
-  return { pages };
+  return { needsAttention: { pages } };
 }
 
 describe("the rail's Attention (D722 §8)", () => {
@@ -269,15 +272,16 @@ describe("the rail's panel (D722 §1)", () => {
     // The household is said once, at the foot, not under the wordmark too.
     expect(panel.querySelector(".navigation__realm")).toBeNull();
     const links = Array.from(panel.querySelectorAll("a"), (link) => link.getAttribute("href"));
-    // Home and the favorites, the library the rail does not show under Libraries, an admin's
-    // Admin, one row leading to its page (D722 §9), then the person's own, one row too (D724 §4).
-    expect(links.slice(0, 4)).toEqual([
+    // Home and the favorites, and no library the rail does not show (D725 §4); an admin's Admin,
+    // one row leading to its page (D722 §9), then the person's own, one row too (D724 §4).
+    expect(links).toEqual([
       "/",
       "/browse?library=2",
       "/browse?library=1",
-      "/browse?library=3",
+      "/admin",
+      "/manage",
+      "/switch-user",
     ]);
-    expect(links.slice(4)).toEqual(["/admin", "/manage", "/switch-user"]);
     expect(panel.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe(
       "/browse?library=1",
     );
@@ -330,9 +334,48 @@ describe("the rail's panel (D722 §1)", () => {
     const { tree, services } = shellAt("/browse?library=1");
     const mounted = await mount(tree);
     await click(buttonNamed(mounted.container, "Open menu"));
-    await click(openPanel(mounted)?.querySelector('a[href="/browse?library=3"]'));
-    expect(services.navigation.route()).toEqual({ screen: "browse", library: 3 });
+    await click(openPanel(mounted)?.querySelector('a[href="/browse?library=2"]'));
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 2 });
     expect(openPanel(mounted)).toBeUndefined();
+    mounted.unmount();
+  });
+
+  it("has a Libraries row after the favorites, marked in a library the rail does not show, that closes it and opens the list of libraries with focus in the list, and back on the rail's Libraries when the list closes (D725 §4)", async () => {
+    const mounted = await mount(shellAt("/browse?library=3").tree);
+    const list = mounted.container.querySelector<HTMLElement>(".libraries-list");
+    await click(buttonNamed(mounted.container, "Open menu"));
+    const panel = panelOpened(mounted);
+    const rows = Array.from(panel.querySelectorAll(".navigation__panel-area .navigation__row"));
+    expect(rows.map((row) => row.textContent)).toEqual(["Home", "Series", "Films", "Libraries"]);
+    const row = buttonNamed(panel, "Libraries");
+    expect(row?.classList.contains("navigation__row--current")).toBe(true);
+    expect(list?.hidden).toBe(true);
+    await click(row);
+    expect(openPanel(mounted)).toBeUndefined();
+    expect([list?.hidden, list?.contains(document.activeElement)]).toEqual([false, true]);
+    expect(Array.from(list?.querySelectorAll("a") ?? [], (link) => link.textContent)).toContain(
+      "Documentaries",
+    );
+    await fire(
+      document.activeElement,
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
+    const rail = mounted.container.querySelector<HTMLElement>(".navigation__rail");
+    const railLibraries = rail === null ? undefined : buttonNamed(rail, "Libraries");
+    expect([list?.hidden, document.activeElement === railLibraries]).toEqual([true, true]);
+    mounted.unmount();
+  });
+
+  it("has a Libraries row that is a link to the one library of a person who reaches no other (D725 §4)", async () => {
+    const order = { libraryIds: [1], favoriteCount: 0 };
+    const { tree } = shellAt("/", { libraryOrder: order }, { libraries: libraries.slice(0, 1) });
+    const mounted = await mount(tree);
+    await click(buttonNamed(mounted.container, "Open menu"));
+    const row = panelOpened(mounted).querySelector(".navigation__panel-area li:last-child a");
+    expect([row?.textContent, row?.getAttribute("href")]).toEqual([
+      "Libraries",
+      "/browse?library=1",
+    ]);
     mounted.unmount();
   });
 });
