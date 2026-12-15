@@ -39727,8 +39727,9 @@ the relay, I want solid logs to be sent as well so that we can diagnose why. I d
 payload gets a bit big during beta, since relaying should be the exception. Once we've collected a
 lot of instances of relaying, it should help us tell if they were justified or not."
 
-§1 and §5 are the owner's. §2 to §4 and §6 are the lead's proposal of how, the owner's to confirm
-or overturn.
+§1 and §5 are the owner's. §2 to §4 and §6 are the lead's proposal of how, which the owner
+confirmed the same day, with the 3 seconds of §2 and the relay's redeploy on the edge server,
+which production and staging share ("yes to both").
 
 1. **The relay passes a household's datagrams between two of its clients, as it does between a
    client and its core.** Nothing else opens: both ends hold a credential the discovery made for
