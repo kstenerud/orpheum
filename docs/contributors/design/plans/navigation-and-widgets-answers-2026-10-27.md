@@ -8691,3 +8691,18 @@ itself only an older server's answer.
 
 What the lead chose where the words were silent is listed under each as it is built, for the
 owner to overrule.
+
+**Built, items 1, 2 and 5 (2026-12-15, on main, `make check` passed; not on staging):** the place
+reads Server in the rail, the open panel and the phone's drawer; the open rail has no "<<", its
+wordmark is a link named "About Orpheum" that closes the panel, and focus lands on it at opening;
+the count reads "n issues" or "1 issue"; the open rail went from 280px to 208px (13rem), the
+wordmark setting the width, a library's name getting some 110px before its ellipsis. What the lead
+and the agent chose where the words were silent, for the owner to overrule:
+
+- The address stays `/admin`; only the word changed. The television's navigation has no such place.
+- With "<<" gone the open rail closes at Escape, at Back, at a press outside it and at any choice,
+  as it did; the phone's drawer shares the panel, so it lost the button too.
+- The libraries list beside the rail keeps its 280px; only the open rail narrowed, by a width of
+  its own.
+- A library's name is cut at about 110px on the open rail: narrow, if the owner's libraries have
+  long names; the width is one value to raise.
