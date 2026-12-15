@@ -8621,6 +8621,12 @@ Each leaves everything in reach, so each is filed, not started (the batching rul
    ([design-cycle.md](../../standards/design-cycle.md)), and it answers item 18 and VQ498 step
    2, which stay open until then.
 
+22. **The overlay leaves at once when playback resumes.** The owner, 2026-12-15, for later: "I
+   think that when resuming playback, the overlay should disappear immediately." Not started. To
+   read first: how long the controls over the film stay after Play is pressed now and what
+   decided that wait, and whether it holds for every way of resuming (the button, a tap on the
+   film, a key, a remote).
+
 ## Next batch: installed web apps on other platforms (the owner, 2026-12-15)
 
 The owner: "One thing for a later batch: I want to explore supporting PWAs on other platforms."
