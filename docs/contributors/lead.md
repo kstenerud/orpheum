@@ -48,6 +48,18 @@ cache reads were 85% of the bill, agents 77% of it.
   - **A device walk is one script that prints a verdict**, kept on the machine that runs it, not a
     probe at each step.
   - **A single replacement is an Edit**, a script only for many at once.
+- **Measured a third time 2026-12-15**
+  ([`token-use-audit-2026-12-15.md`](design/research/token-use-audit-2026-12-15.md)): the rules above
+  were a day old and the lead's session was again three quarters of the use, 2,485 calls, half of them
+  small reads by the shell. A compaction now comes at about 116k and leaves about 48k, so the lever is
+  the number of calls, no longer the session's length. From it:
+  - **What is needed is fetched in one message of parallel Read calls**, with an offset and a limit, not
+    by a shell command per slice; a shell's batched output is cut at about 2 KB and read again.
+  - **A slice of a plan is built by an agent**, the lead reading its report: eight slices built by the
+    lead were 910 calls, 38% of the day.
+  - **The lead's calls are counted for it** since the owner's last message, and said at 150 and at each
+    doubling, and to the owner at the turn's end ([`hooks.md`](hooks.md), "On cost"). After a week,
+    the counts say whether more than saying is worth building.
 - **The hooks hold the limits, not memory:** the prompt hook warns past 120k of context and asks for a compaction
   at the next phase boundary (one costs about $0.50, paid back over about 25 calls: never mid-step or
   before a short stretch), an agent launch
