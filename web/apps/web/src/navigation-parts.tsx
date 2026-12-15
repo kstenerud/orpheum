@@ -160,7 +160,6 @@ export function useNavigationDrawn(
   const rows = accountRows(form, {
     isAdmin: hasAdmin,
     showsDeveloperPages: props.showsDeveloperPages,
-    canSwitchHousehold: props.onSwitchHousehold !== undefined,
     isSignedIn: props.signedInAs !== undefined,
   });
   const drawn = {

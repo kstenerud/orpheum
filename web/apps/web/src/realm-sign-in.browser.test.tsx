@@ -75,7 +75,7 @@ describe("the realm's pages, laid out by a real browser", () => {
     }
   });
 
-  it("keeps the realm at the head of the navigation's panel on one line, cut short where it is too long (D297 §5)", async () => {
+  it("keeps the realm at the foot of the navigation's panel on one line, cut short where it is too long (D297 §5)", async () => {
     const mounted = await mount(
       withServices(
         <AppShell
@@ -90,8 +90,8 @@ describe("the realm's pages, laid out by a real browser", () => {
         </AppShell>,
       ),
     );
-    const realm = mounted.container.querySelector(".navigation__panel .navigation__realm");
-    expect(realm?.textContent).toBe("karlnas");
+    const realm = mounted.container.querySelector(".navigation__panel .account-menu__realm");
+    expect(realm?.textContent).toBe("at karlnas");
     expect(realm === null ? "" : getComputedStyle(realm).whiteSpace).toBe("nowrap");
     mounted.unmount();
   });

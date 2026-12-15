@@ -47,11 +47,6 @@
   min-width: 0;
 }
 
-/* Sign out, set back from the pages above it. */
-.account-menu__row--leaving {
-  color: var(--color-muted);
-}
-
 .account-menu__no-icon {
   flex: none;
   width: 1.5rem;

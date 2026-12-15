@@ -82,7 +82,6 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
         isOpen={isAtPanel}
         onClose={closes("panel")}
         openerRef={menuButtonRef}
-        realm={props.realm}
         who={{ name: props.signedInAs, realm: props.realm }}
         drawn={drawn}
         hasAdmin={props.hasAdmin}

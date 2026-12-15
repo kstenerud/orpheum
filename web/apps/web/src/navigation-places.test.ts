@@ -153,38 +153,26 @@ describe("the account's rows", () => {
   const person = {
     isAdmin: false,
     showsDeveloperPages: false,
-    canSwitchHousehold: false,
     isSignedIn: true,
   };
 
-  it("are Account, This device, About and Report a problem, and on a phone's drawer Sign out (D725 §2)", () => {
+  it("are Account, This device, About and Report a problem, and on a phone's panel those its Manage and its wordmark cannot lead to (the owner, 2026-12-15)", () => {
     expect(accountRows("rail", person)).toEqual([
       "account",
       "thisDevice",
       "about",
       "reportProblem",
     ]);
-    expect(accountRows("tabs", person)).toEqual([...accountRows("rail", person), "signOut"]);
-  });
-
-  it("have Switch household before Sign out for one who can", () => {
-    expect(accountRows("tabs", { ...person, canSwitchHousehold: true })).toEqual([
-      "account",
+    expect(accountRows("tabs", person)).toEqual(["thisDevice", "reportProblem"]);
+    expect(accountRows("tabs", { ...person, showsDeveloperPages: true })).toEqual([
       "thisDevice",
-      "about",
+      "uiGallery",
       "reportProblem",
-      "switchHousehold",
-      "signOut",
     ]);
   });
 
   it("offer no report of a problem where no one is signed in, whom the server refuses (D524 §2)", () => {
-    expect(accountRows("tabs", { ...person, isSignedIn: false })).toEqual([
-      "account",
-      "thisDevice",
-      "about",
-      "signOut",
-    ]);
+    expect(accountRows("tabs", { ...person, isSignedIn: false })).toEqual(["thisDevice"]);
   });
 
   it("have the UI gallery for a developer who does not administer, and not for an admin", () => {
@@ -200,16 +188,9 @@ describe("the account's rows", () => {
       accountRows("television", {
         isAdmin: true,
         showsDeveloperPages: true,
-        canSwitchHousehold: true,
         isSignedIn: true,
       }),
     ).toEqual(["thisDevice", "account"]);
-  });
-
-  it("leave Switch household, as Sign out, to Switch user or sign out on the rail (D726 §2)", () => {
-    const rows = accountRows("rail", { ...person, canSwitchHousehold: true });
-    expect(rows).not.toContain("switchHousehold");
-    expect(rows).not.toContain("signOut");
   });
 });
 

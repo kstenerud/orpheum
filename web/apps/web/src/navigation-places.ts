@@ -148,32 +148,26 @@ export function navigationPlaces(
   return places;
 }
 
-/** A row of the person's own, in the list of their pages and a phone's drawer (D722 §9, D724 §4). */
-export type AccountRow =
-  | "account"
-  | "thisDevice"
-  | "about"
-  | "uiGallery"
-  | "reportProblem"
-  | "switchHousehold"
-  | "signOut";
+/** A row of the person's own, in the list of their pages and a phone's panel (D722 §9, D724 §4). */
+export type AccountRow = "account" | "thisDevice" | "about" | "uiGallery" | "reportProblem";
 
 /** Who the account's rows are drawn for. */
 export interface AccountAudience {
   readonly isAdmin: boolean;
   /** Whether the admin has the pages for development turned on. */
   readonly showsDeveloperPages: boolean;
-  /** Whether the person signed in through a household they can leave for another (D308 §8). */
-  readonly canSwitchHousehold: boolean;
   /** Whether anyone is signed in: the server refuses a problem's report from no one (D524 §2). */
   readonly isSignedIn: boolean;
 }
 
 /**
  * The account's rows, in order. A television's are This device and Account (the handoff's panel).
- * Elsewhere (D722 §10): Account, This device, About, Report a problem for someone signed in, Switch
- * household where the person can, and on a phone's drawer Sign out; the UI gallery stands after About for a developer who does not
- * administer, an admin finding it at the foot of Manage (D722 §9).
+ * Elsewhere (D722 §10): Account, This device, About, Report a problem for someone signed in; the UI
+ * gallery stands after About for a developer who does not administer, an admin finding it at the
+ * foot of Manage (D722 §9). Switch household and Sign out are on Switch user or sign out, reached
+ * from who is signed in (D725 §2, D726 §2). A phone's panel is the rail's (the owner, 2026-12-15),
+ * but a phone frames no list of own pages, so its rows are those its Manage and its wordmark cannot
+ * lead to: Account is where its Manage goes, and About where its wordmark does.
  */
 export function accountRows(
   form: NavigationForm,
@@ -182,20 +176,12 @@ export function accountRows(
   if (form === "television") {
     return ["thisDevice", "account"];
   }
-  const rows: AccountRow[] = ["account", "thisDevice", "about"];
+  const rows: AccountRow[] = form === "tabs" ? ["thisDevice"] : ["account", "thisDevice", "about"];
   if (audience.showsDeveloperPages && !audience.isAdmin) {
     rows.push("uiGallery");
   }
   if (audience.isSignedIn) {
     rows.push("reportProblem");
-  }
-  // On the rail Switch household and Sign out are on Switch user or sign out, reached from who is
-  // signed in (D725 §2, D726 §2).
-  if (form === "tabs") {
-    if (audience.canSwitchHousehold) {
-      rows.push("switchHousehold");
-    }
-    rows.push("signOut");
   }
   return rows;
 }

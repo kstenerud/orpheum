@@ -77,9 +77,11 @@
   inset: 0 0 var(--navigation-bottom-room);
 }
 
+/* The rail's open panel, as wide as on a desktop, against the right edge, by More (the owner,
+   2026-12-15). */
 .navigation--tabs .navigation__panel {
-  inset-block-end: var(--navigation-bottom-room);
-  width: var(--navigation-drawer-width);
+  inset: 0 0 var(--navigation-bottom-room) auto;
+  border-inline: 1px solid var(--color-border) 0;
 }
 
 /* The list of libraries, a sheet over the bar as wide as the window, no taller than leaves the

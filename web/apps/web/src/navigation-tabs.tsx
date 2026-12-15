@@ -31,8 +31,9 @@ import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 
 /**
  * The navigation of a window narrower than 600 px that is no television's, a phone held upright
- * (D722 §1): a bar of tabs fixed at the bottom, More first (D725 §3), and the panel as a drawer that stops at
- * the bar, so the bar stays in reach beside it: the two are what a key and a press reach while the
+ * (D722 §1): a bar of tabs fixed at the bottom, More last, at the far right (the owner, 2026-12-15: "with the
+ * 'More' button on the far right instead of left"), and the rail's open panel, against the right
+ * edge, stopping at the bar, so the bar stays in reach beside it: the two are what a key and a press reach while the
  * drawer is open, the content alone inert (app-shell.tsx). More opens the drawer and closes it;
  * any other tab goes to its place and closes what is open. The list of the person's libraries is a
  * sheet over the bar, opened at the Libraries tab, or from the drawer's Libraries row where every
@@ -67,8 +68,9 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
         isOpen={partOpen === "panel"}
         onClose={closes("panel")}
         openerRef={menuRef}
-        realm={props.realm}
+        who={{ name: props.signedInAs, realm: props.realm }}
         drawn={drawn}
+        ownRows={drawn.accountRows}
         hasAdmin={props.hasAdmin}
         onLibrariesOpen={() => {
           onPartOpenChange("libraries");
@@ -94,8 +96,8 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
 }
 
 /**
- * The bar itself: More, marked while anything needs an admin (D722 §8), the places, and Libraries
- * where the form has it (librariesRef). More and
+ * The bar itself: the places, Libraries where the form has it (librariesRef), and last More,
+ * marked while anything needs an admin (D722 §8). More and
  * Libraries each open their part and close it; a place's tab, or Back on the bar, closes whichever
  * is open. What it covers of the page's bottom no control is left focused under
  * (coversBottomAttribute).
@@ -128,15 +130,6 @@ function TabsBar(props: {
       className="navigation__tabs"
       {...{ [focusContainerAttribute]: "", [coversBottomAttribute]: "" }}
     >
-      <MenuButton
-        ref={menuRef}
-        isOpen={partOpen === "panel"}
-        onPress={opensOrCloses("panel")}
-        className={tabClass(partOpen === "panel")}
-        attentionSaid={
-          drawn.attentionCount > 0 ? attentionSaid(t, drawn.attentionCount) : undefined
-        }
-      />
       <PlaceTabs drawn={drawn} />
       {librariesRef === undefined ? null : (
         <LibrariesTab
@@ -146,6 +139,15 @@ function TabsBar(props: {
           onPress={opensOrCloses("libraries")}
         />
       )}
+      <MenuButton
+        ref={menuRef}
+        isOpen={partOpen === "panel"}
+        onPress={opensOrCloses("panel")}
+        className={tabClass(partOpen === "panel")}
+        attentionSaid={
+          drawn.attentionCount > 0 ? attentionSaid(t, drawn.attentionCount) : undefined
+        }
+      />
     </div>
   );
 }
@@ -156,7 +158,7 @@ function tabClass(isCurrent: boolean): string {
 }
 
 /**
- * The tabs that are places, after More: Home, where focus starts as the app opens (openingMark),
+ * The tabs that are places, first: Home, where focus starts as the app opens (openingMark),
  * and the libraries the bar shows, each its kind's icon over its name.
  */
 function PlaceTabs(props: { readonly drawn: NavigationDrawn }): JSX.Element {
@@ -191,7 +193,7 @@ function PlaceTabs(props: { readonly drawn: NavigationDrawn }): JSX.Element {
 }
 
 /**
- * The Libraries tab, the bar's last where not every library is a tab: it opens the list of the
+ * The Libraries tab, before More where not every library is a tab: it opens the list of the
  * person's libraries as a sheet over the bar (libraries-list.tsx, D722 §5), and closes it again.
  * Marked while the person is in a library the bar does not show.
  */

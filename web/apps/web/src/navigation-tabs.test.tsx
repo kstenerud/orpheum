@@ -98,12 +98,12 @@ async function pressEscape(): Promise<void> {
 describe("a phone's bar of tabs (D722 §1)", () => {
   atPhoneWidth({ vi, beforeEach, afterEach });
 
-  it("stands at the bottom in place of the rail: More, Home and every library of a person who reaches three, in their order", async () => {
+  it("stands at the bottom in place of the rail: Home and every library of a person who reaches three, in their order, and More last, at the far right (the owner, 2026-12-15)", async () => {
     const mounted = await mount(shellAt("/browse?library=1", three).tree);
     expect(mounted.container.querySelector("header")).toBeNull();
     expect(mounted.container.querySelector(".navigation__rail")).toBeNull();
     expect(mounted.container.querySelector("nav")?.getAttribute("aria-label")).toBe("Main");
-    expect(tabNames(mounted)).toEqual(["More", "Home", "Series", "Films (here)", "Documentaries"]);
+    expect(tabNames(mounted)).toEqual(["Home", "Series", "Films (here)", "Documentaries", "More"]);
     expect(
       mounted.container
         .querySelector('.navigation__tabs a[aria-current="page"]')
@@ -114,10 +114,10 @@ describe("a phone's bar of tabs (D722 §1)", () => {
 
   it("gives a person who reaches more than three their first two favorites and Libraries, marked in a library that is no tab", async () => {
     const atFavorite = await mount(shellAt("/browse?library=2", four).tree);
-    expect(tabNames(atFavorite)).toEqual(["More", "Home", "Series (here)", "Films", "Libraries"]);
+    expect(tabNames(atFavorite)).toEqual(["Home", "Series (here)", "Films", "Libraries", "More"]);
     atFavorite.unmount();
     const atAnother = await mount(shellAt("/browse?library=4", four).tree);
-    expect(tabNames(atAnother)).toEqual(["More", "Home", "Series", "Films", "Libraries (here)"]);
+    expect(tabNames(atAnother)).toEqual(["Home", "Series", "Films", "Libraries (here)", "More"]);
     atAnother.unmount();
   });
 
@@ -181,7 +181,7 @@ describe("a phone's drawer (D722 §1)", () => {
     await click(menu);
     expect(isShown(mounted, ".navigation__panel")).toBe(true);
     expect(menu.getAttribute("aria-expanded")).toBe("true");
-    expect(tabNames(mounted)[0]).toBe("More (here)");
+    expect(tabNames(mounted).at(-1)).toBe("More (here)");
     expect(
       mounted.container.querySelector(".navigation__panel")?.contains(document.activeElement),
     ).toBe(true);
@@ -214,6 +214,21 @@ describe("a phone's drawer (D722 §1)", () => {
     expect(services.navigation.route()).toEqual({ screen: "about" });
     expect(isShown(mounted, ".navigation__panel")).toBe(false);
     expect(document.activeElement).toBe(menu);
+    mounted.unmount();
+  });
+
+  it("is the rail's open panel: Manage, the person's own rows a phone's Manage cannot lead to, and who is signed in at its foot, leading to Switch user or sign out (the owner, 2026-12-15)", async () => {
+    const mounted = await mount(shellAt("/browse?library=1", three).tree);
+    await click(tab(mounted, "More"));
+    const panel = mounted.container.querySelector(".navigation__panel--rail");
+    expect(panel?.querySelector('a[href="/manage"]')?.textContent).toBe("Manage");
+    const own = panel?.querySelectorAll(".navigation__rows--own li") ?? [];
+    expect(Array.from(own, (row) => row.textContent)).toEqual(["This device", "Report a problem"]);
+    const who = panel?.querySelector(".navigation__who a");
+    expect([who?.getAttribute("href"), who?.textContent]).toEqual([
+      "/switch-user",
+      "Ppartnerat lakehouse",
+    ]);
     mounted.unmount();
   });
 

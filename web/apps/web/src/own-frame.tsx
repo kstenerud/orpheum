@@ -28,7 +28,6 @@ export function OwnFrame(props: {
     accountRows("rail", {
       isAdmin: props.hasAdmin,
       showsDeveloperPages: navigation.showsDeveloperPages,
-      canSwitchHousehold: navigation.onSwitchHousehold !== undefined,
       isSignedIn: navigation.signedInAs !== undefined,
     }),
     navigation,

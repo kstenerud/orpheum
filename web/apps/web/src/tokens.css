@@ -185,12 +185,12 @@
   /* The rail's open panel alone, 208 px: its widest ordinary part, the wordmark at its head, which
      starts where the icons do, with about as much room after it as the icons have before them
      (the owner, 2026-12-15: "the expanded rail can be made thinner"). The list of libraries keeps
-     the panel's width above, for its names and its moves. */
+     the panel's width above, for its names and its moves. A phone's panel is the same (the owner,
+     2026-12-15: "the same rail widget as the desktop"). */
   --navigation-rail-panel-width: 13rem;
-  /* A phone's bar of tabs and its drawer (navigation-tabs.css, D722 §1): 72 px, over the room the
-     phone keeps at its bottom edge, and 300 px. */
+  /* A phone's bar of tabs (navigation-tabs.css, D722 §1): 72 px, over the room the phone keeps at
+     its bottom edge. */
   --navigation-tabs-height: 4.5rem;
-  --navigation-drawer-width: 18.75rem;
   --popover-narrowest: 16rem;
   --popover-widest: 24rem;
 

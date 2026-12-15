@@ -5,7 +5,7 @@ import "./account-menu.css";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AboutPlaceIcon, AccountIcon, SignOutIcon, ThisDeviceIcon } from "./icons.tsx";
+import { AboutPlaceIcon, AccountIcon, ThisDeviceIcon } from "./icons.tsx";
 import type { AccountRow } from "./navigation-places.ts";
 import type { Route } from "./router.ts";
 
@@ -53,22 +53,14 @@ export function useAccountRowsDrawn(
     about: t("nav.about"),
     uiGallery: t("nav.uiGallery"),
     reportProblem: t("problemReport.open"),
-    switchHousehold: t("nav.switchHousehold"),
-    signOut: t("nav.signOut"),
-  };
-  const doing: Readonly<Record<"reportProblem" | "switchHousehold" | "signOut", () => void>> = {
-    reportProblem: actions.onReportProblem,
-    // A row accountRows gives only where there is a household to go to.
-    switchHousehold: actions.onSwitchHousehold ?? ((): void => undefined),
-    signOut: actions.onSignOutAsked,
   };
   return rows.map((row): AccountRowDrawn => {
-    if (row === "reportProblem" || row === "switchHousehold" || row === "signOut") {
+    if (row === "reportProblem") {
       return {
         row,
         name: names[row],
-        icon: row === "signOut" ? <SignOutIcon /> : undefined,
-        does: { onChoose: doing[row] },
+        icon: undefined,
+        does: { onChoose: actions.onReportProblem },
       };
     }
     const { to, icon: PageIcon } = rowPages[row];
@@ -132,13 +124,7 @@ export function AccountWho(props: {
 export function AccountRowContent(props: { readonly drawn: AccountRowDrawn }): JSX.Element {
   const { drawn } = props;
   return (
-    <span
-      className={
-        drawn.row === "signOut"
-          ? "account-menu__row account-menu__row--leaving"
-          : "account-menu__row"
-      }
-    >
+    <span className="account-menu__row">
       {drawn.icon ?? <span className="account-menu__no-icon" />}
       <span>{drawn.name}</span>
     </span>
