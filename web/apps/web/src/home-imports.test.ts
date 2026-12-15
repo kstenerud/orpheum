@@ -168,6 +168,7 @@ describe("what the tests' shared helpers load", () => {
         "./start-dialog-code.tsx",
         "./together-dialog-code.tsx",
         "./now-playing-code.tsx",
+        "./switch-user-code.tsx",
       ]
         .filter((path) => loadedBy.has(path))
         .map((path) => chainTo(loadedBy, path));

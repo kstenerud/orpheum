@@ -35,7 +35,7 @@ import { usePhoneWidth, usePhoneWindow } from "./phone-width.ts";
 import { ShellBanners } from "./shell-banners.tsx";
 import { useReadsAheadOnPress } from "./read-on-press.ts";
 import type { Route } from "./router.ts";
-import { SwitchUser } from "./later-screens.tsx";
+import { SwitchUser } from "./switch-user-code.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { useShellPart } from "./shell-read.ts";
 import { CanStartTogetherContext } from "./together-can-start.ts";
