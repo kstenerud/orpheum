@@ -5874,7 +5874,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   sound timing from its start, not from when its Sound menu first opens"): "Sound is now in sync
   at 0 on the sound test and when playing a film, and doesn't fall out of sync when opening the
   audio menu."
-- [ ] **VQ495** — Moving a library in the list of libraries (D722 §5) by a real mouse and a real
+- [x] **VQ495** — Moving a library in the list of libraries (D722 §5) by a real mouse and a real
   finger: the tests drive pointer events on a page with no layout, and only a device shows a
   finger's held press against the browser's own scroll, text selection and link menu. On staging,
   once the build with the list is there, signed in as someone who reaches three libraries or more:
@@ -5892,6 +5892,33 @@ item, and the owner is given only the steps that table says the lead cannot do (
      browser's own menu for a link opened instead.
   6. On the same device, tap a row without holding. Report whether it opens that library.
   (`web/apps/web/src/libraries-list-input.ts`, `web/apps/web/src/libraries-list.tsx`)
+  **Steps 1 to 4 walked 2026-12-15 (the lead, a desktop Chromium at 1280 by 800 driven by
+  Playwright's mouse and keys, on staging, signed in as someone who reaches six libraries), all
+  passed:**
+  1. Passed: the list opens 280 px wide beside the 76 px rail, the line "Only in this list" in it,
+     the page behind staying Home.
+  2. Passed: the row follows the pointer, the rail changes at once on the drop with no click
+     after it, the page does not move on and the list stays open. The rail shows the first five
+     of the six above the line.
+  3. Passed: the order as it was left.
+  4. Passed: the row moved with each of Down, Down and Up, Enter dropped it there, and the order
+     was kept over a reload.
+  **Steps 5 and 6 walked 2026-12-15 (the lead, the Pixel 3a's Chrome on its side and the iPhone's
+  Safari upright, touches put in by adb and by WebDriverAgent, on staging), passed after one fault
+  was fixed:**
+  5. A press held for about a second lifts the row, which then moves from place to place under the
+     finger and drops where the finger lifts; nothing scrolls, no text is selected and no menu of
+     the browser's opens. **Failed at first on the Pixel where the row crossed the line:** the row
+     was made anew on the line's other side, the touch's events went on to the element that had
+     left the page, and Chrome took the gesture and cancelled it (idiosyncrasies.md, "A touch
+     whose element left the page tells the page nothing more"). Fixed in "fix(web): a row carried
+     by a finger across the list's line stays the element it was, and the drag goes on"; after it
+     four drags across the line on the Pixel, two each way, each ended in the finger's lift with
+     no cancel, the order kept over a reload. The iPhone's Safari carried a row across the line
+     before the fix and after.
+  6. Passed: a tap opens the library.
+  A row dragged up keeps its hover's color on the Pixel after the drop until the next tap
+  (Chrome's hover that stays after a touch): filed under the plan file's "Next batch".
 - [ ] **VQ496** — A phone's tabs and drawer (D722 §1) on a real phone: the tests lay the bar out in
   desktop browsers at a phone's width, and only a phone shows it against the browser's own bars,
   the home indicator and a turn of the device. On staging, once the build with the tabs is there,
@@ -5914,7 +5941,27 @@ item, and the owner is given only the steps that table says the lead cannot do (
      whether anything is cut off or overlaps.
   8. Turn it upright again. Report whether the bar is back and the page is where it was.
   (`web/apps/web/src/navigation-tabs.tsx`, `web/apps/web/src/navigation-tabs.css`)
-- [ ] **VQ497** — A television's rail and panel by the remote (D722 §11), on the Fire TV in Silk:
+  **Walked 2026-12-15 (the lead, on staging: the Pixel 3a's Chrome, 392 by 675 CSS px upright, and
+  the iPhone 11 Pro Max's Safari, iOS 18.5; real touches by adb and WebDriverAgent). Open on step
+  8 on the iPhone; the rest passed, step 6 on the Pixel after a fix:**
+  1. Passed on both: five tabs at the bottom, nothing under the browser's bar or the home
+     indicator, no banner at the top. On the iPhone the bar stands from 646 to 718 CSS px.
+  2. Passed on both: the last row ends above the bar, 80 px above it on the iPhone.
+  3. Passed on both: the alphabet ends above the bar (94 px above on the iPhone) and its last
+     letter takes a tap.
+  4. Passed on both: the drawer, 300 px wide on the iPhone, opens from the left and stops at the
+     bar, the page dimmed, the tabs still taking taps.
+  5. Passed on both.
+  6. The iPhone passed. **The Pixel failed at first:** the row stopped at the line and Chrome
+     cancelled the touch (VQ495's step 5, fixed there); after the fix the row crosses both ways
+     and the tabs change at once.
+  7. The bar gives way to the rail on both, 76 px wide on the iPhone. The rail is taller than a
+     phone on its side: on the Pixel it scrolls; on the iPhone, with Safari's bar showing, Account
+     runs about 21 px past a window 364 px tall and the rail did not scroll. Filed under the plan
+     file's "Next batch".
+  8. The Pixel passed. **The iPhone failed:** a page left at 6000 px stood at 7548 px on its side
+     and 7928 px upright again. Filed under the plan file's "Next batch"; it stops nobody.
+- [x] **VQ497** — A television's rail and panel by the remote (D722 §11), on the Fire TV in Silk:
   Silk's Back is a step of the history, which no test's browser sends as Silk does, and only the
   stick shows what leaving the app does. The lead walks it on its own stick (.150) by adb's keys,
   a screenshot after each, on staging once the build with the television's rail is there, signed
@@ -5942,6 +5989,36 @@ item, and the owner is given only the steps that table says the lead cannot do (
      arrival takes longer than on the build before it.
   (`web/apps/web/src/navigation-television.tsx`, `web/apps/web/src/navigation-television-input.ts`,
   `web/apps/web/src/focus-engine.ts`)
+  **Walked 2026-12-15 (the lead, the stick's Silk, Chrome 138, on staging, adb's keys), passed after
+  two faults were fixed, each now in the gate:**
+  1. Passed: the rail at the left, no names, no banner, focus on Home's first poster, nothing cut.
+  2. Passed: one Left from the first poster; the panel 256 px wide, focus on Home's row.
+  3. Passed.
+  4. **Failed at first:** the second Back left the app. Chromium's Back button skips an entry that
+     pushed another with no press since a Back (idiosyncrasies.md), and the panel's entry was pushed
+     again after the first Back. Fixed in "fix(web): a television's second Back asks to leave, the
+     panel's entry gone forward onto and not pushed again"; after it the second Back asks with
+     Cancel focused, five Backs running go panel, question, panel, and OK on Cancel then Right
+     gives the page back as it was.
+  5. In a tab whose first entry is the app's, Leave closes the question and the app stays, the
+     panel open: a page can step back no further. With pages before the app's in the tab, Silk
+     shows the one before the app. For the owner: whether the first is good enough.
+  6. Passed in what it asks: one Left from a poster four rows down opens the panel on that
+     library's row; Libraries opens the list, Back closes it to the panel with no question, Back
+     again asks. **But the page jumped to its top** as the panel opened, and Right gave focus to a
+     poster far below the window: the browser put the window back where the page's entry was left
+     when the hold was laid. Fixed in "fix(web): a television's panel opens with the page where it
+     was, not at its top"; after it Left, Right, Back, Right and Back each leave the page at 881 px
+     and the poster in view.
+  7. Home: Up from the first poster goes to the control at the page's top right and stays there.
+     A library: to the chooser over the posters, and stays. This device: Up from its first button
+     reaches the rail, so the panel opens on This device's row (the plan's interim choice).
+  8. Passed: the library at the scroll it had, the poster focused, no panel.
+  9. The panel's opening: the longest frame 134 ms the first time, 67 to 84 ms the next four; its
+     closing 50 ms. A page's arrival: Home 617 ms for its longest frame; a library about 600 ms and
+     then its list filling in pieces (in-pieces.ts) of 130 to 260 ms each for about five seconds,
+     the layout forced in each growing from 45 to 87 ms. Not compared with the build before, which
+     staging no longer runs; the pieces are the list's own, not the navigation's.
 - [ ] **VQ498** — The bar of what plays elsewhere and its session card (D722 §6, §7) with real
   devices: the tests answer a cast and a session from a faked server, and only two devices show a
   press on the bar reaching the other, and the bar against a phone's own bars. The lead walks it
@@ -5980,6 +6057,50 @@ item, and the owner is given only the steps that table says the lead cannot do (
      reads "Watch together on" with the stick's name.
   (`web/apps/web/src/now-playing-bar.tsx`, `web/apps/web/src/now-playing-card.tsx`,
   `web/apps/web/src/title-starts.tsx`)
+  **Steps 1 to 5 and 9 to 12 walked 2026-12-15 (the lead, a desktop Chromium at 1280 by 800 driven
+  by Playwright as the sender and host, a second one as the guest, the stick's Silk as the
+  receiver, on staging), passed after one fault was fixed:**
+  1. Passed: Resume or Play, Start over, "Play on…" and "Watch together" in one row, no bar.
+  2. The stick played at once, the dialog closed, the page stayed the film's, and Play read "Play
+     on Silk on Fire TV". "Play on…" was gone; **"Watch together" stayed**, as
+     `title-starts.test.tsx` holds it, where this step expects it gone. For the owner: which is
+     meant.
+  3. Passed in what it shows: the poster, the name, the three buttons, a moving timeline and the
+     sign. **But the timeline ran past the window's foot:** the controls stood 100 px tall in a
+     bar of 80. Fixed in "fix(web): the wide bar of what plays elsewhere holds its timeline, which
+     ran past the window's foot", the bar now 96 px, where the handoff draws 80 with a thinner
+     timeline: the owner's to trim.
+  4. Passed: Pause and Play reached the stick in about half a second, and a drag of the timeline
+     moved it at once. Whether it played on after the seek was not read.
+  5. Passed: the card, 416 by 386 px, opens over Home with what plays, Change device and Stop
+     casting; Stop casting sent the stick home, and the card and the bar were gone within 2.5 s.
+  9. Passed: the dialog stayed open while the session started, and Play then read "Watch
+     together", "Play on…" staying beside it.
+  10. Passed: with the guest playing, the bar on Home showed the film, the controls and
+     "Watching together, 2 in the session"; Pause on it paused the guest within 0.7 s.
+  11. Passed: the card reads "Watching together with" the guest's name and offers Invite and Back
+     to the player; Invite opens Watch Together's dialog with End the session in it.
+  12. Passed: the sign over the film offered the stick; the bar on Home then showed both signs,
+     and another film's page read "Watch together on Silk on Fire TV". The session was paused,
+     so the stick was not seen playing it.
+  **Steps 6 to 8 walked 2026-12-15 (the lead, the Pixel 3a's Chrome upright, 392 by 675 CSS px,
+  real taps by adb, signed in as the stick's account), passed after one fault was fixed:**
+  6. At a phone's width the film's buttons stand in two rows, Play and "Play on…" over "Watch
+     together" and the menu; no bar. The cast: the dialog closed, the page stayed the film's, Play
+     read "Play on Silk on Fire TV", "Play on…" was gone and "Watch together" stayed (step 2's
+     question). The stick asked "Press OK to start", as Silk has it ask, and after OK stood paused
+     for about fifteen seconds, until Play on the Pixel's bar; then it played. Filed under the plan
+     file's "Next batch". On Home the bar, 377 by 64 px, stands from 531 to 595 px, the tabs from
+     603 to 675: over no tab and under nothing of Chrome's. It shows the film's name, "On Silk on
+     Fire TV" and Pause, and a line of progress 3 px tall along its foot, which moves.
+  7. Passed: a tap on the bar opens the card as a sheet from the bottom, 393 by 384 px, with what
+     plays, Pause, Change device, Stop casting, Back to the player and Done; Back to the player
+     opens the Play page as the stick's remote.
+  8. The last row of posters ends above the bar. **The alphabet did not:** it ran to 592 px, and
+     its W, X and Y stood under the bar, out of reach. Fixed in "fix(web): the alphabet ends above
+     the bar of what plays elsewhere, which covered its last letters", a wide window's too, where
+     the same held. Stop casting sent the stick home and the bar went.
+  Open on step 2's question, and on step 8 walked again on the Pixel with the fix on staging.
 - [ ] **VQ499** — Attention and Manage (D722 §8, §9) on a real phone: the tests draw both at a
   phone's width in desktop browsers, and only a phone shows the mark on the Menu tab at its real
   size, and Manage's list against the browser's own bars upright and on its side. The lead walks
@@ -6003,3 +6124,36 @@ item, and the owner is given only the steps that table says the lead cannot do (
      a reload, and within how long.
   (`web/apps/web/src/manage-frame.tsx`, `web/apps/web/src/navigation-tabs.tsx`,
   `web/apps/web/src/navigation-parts.tsx`)
+  **Walked 2026-12-15 (the lead, on staging as an admin with six things needing attention: steps 1
+  to 6 on the Pixel 3a's Chrome and the iPhone's Safari, step 7 in a desktop Chromium). Open on
+  step 5 on the iPhone; the rest passed:**
+  1. Passed on both: the Menu tab carries the amber mark, told from the others in a screenshot.
+     Arm's length is a person's to judge.
+  2. Passed on both.
+  3. Passed on both.
+  4. Passed on both.
+  5. The Pixel passed, its rail scrolling. **The iPhone failed** as in VQ496's step 7: the rail's
+     last item is cut off under Safari's bar and the rail does not scroll. The list stands alone on
+     both.
+  6. Passed on both.
+  7. One of the six was cleared, by opening the files that failed since the admin last looked: the
+     rail's item read five within a second, with no reload, and still five after one. A second
+     tab left on Home read six for the twenty seconds watched: it reads the count again only when
+     it next reads the server. All six cannot be cleared on staging without undoing what other
+     checks need, so the mark's going at none was not seen on a device; the tests
+     hold it (`navigation-tabs.test.tsx`, `navigation-rail.test.tsx`).
+- [ ] **VQ500** — The new navigation under a person's own finger and eye (D722 §1, §5, §8): the
+  lead's walks of VQ495, VQ496 and VQ499 put touches in by adb and WebDriverAgent and read
+  screenshots, which show neither how a held row feels under a finger that trembles, nor a mark
+  at arm's length, nor a motion's smoothness. The owner, on the Samsung S23 in Chrome, on staging:
+  1. Hold the phone upright and open Home. Tap Libraries in the bar at the bottom.
+  2. Press a library's row, hold it for a second without lifting, then slide it across the line
+     "Only in this list" and lift. Report whether the row lifted on the hold, followed the finger
+     across the line, and whether the tabs at the bottom changed at once.
+  3. Do the same three more times, quickly and slowly. Report any time the row was dropped early,
+     the list scrolled instead, or the phone's own menu opened.
+  4. Close the list, tap Menu, and tap the dimmed page to close the drawer. Report whether the
+     drawer's opening and closing looked smooth.
+  5. Signed in as an admin while something needs attention: hold the phone at arm's length on
+     Home. Report whether the Menu tab's amber mark can be told from the tabs with none.
+  (`web/apps/web/src/libraries-list-input.ts`, `web/apps/web/src/navigation-tabs.tsx`)

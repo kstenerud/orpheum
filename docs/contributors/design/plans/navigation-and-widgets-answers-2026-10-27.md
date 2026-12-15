@@ -8498,3 +8498,68 @@ navigation keeps the last libraries it read while a later read fails. Whether th
 `useResource` for every polled read (a failed poll keeping the value it shows) or in the
 navigation alone is to be looked at first. It hides nothing a person cannot reach again in
 seconds, so it is filed, not started (the batching rule).
+
+## Next batch: what a phone's walk of the new navigation showed that stops nobody (found 2026-12-15)
+
+Found walking VQ495, VQ496 and VQ499 on the Pixel 3a's Chrome on staging (touches injected by
+`adb`, the page read over CDP; screenshots on the NUC7 under `~/walk/shots/`, named `px-49x-…`).
+Each leaves everything in reach, so each is filed, not started (the batching rule).
+
+1. **The rail is taller than a phone on its side.** With eight libraries reached, five of them
+   favorites, the rail's items stood 397 px tall in a window 309 px tall (365 with Chrome's
+   toolbar away): Manage and Account were out of sight until the rail was scrolled, which it can
+   be. The handoff's drawing of a phone on its side shows the whole rail. To look at: what the
+   rail gives up first on a short window (the gap, the favorites past the third, its items'
+   height), which is the owner's to choose. An iPhone 11 Pro Max's Safari, the same day: with
+   Safari's top bar showing the window is 364 px tall and Account runs 21 px past its foot, its
+   label out of sight, and the walk's touches did not scroll the rail; with the bar away nothing
+   is cut off.
+2. **Two tabs read as current at once.** While the drawer is open the Menu tab and the page's own
+   tab are both marked; while the list of libraries is open, Home stays marked beside Libraries.
+3. **A row's highlight stays after it is dropped.** Twice, a library's row dropped after a drag
+   kept its pressed look until the next touch: likely the browser's `:hover` or `:active` left on
+   the element the finger last rested on. Read again after the drag's fix: after a drag up the
+   row's link matches `:hover` and holds focus (not `:focus-visible`), two seconds on; after a
+   drag down it is plain.
+4. **The drawer's rows are not aligned alike.** Its Libraries row, "Report a problem", "Switch
+   household" and "Sign out" are centred, its other rows start at the left.
+5. **"6 things need attention" heads a page of twelve items.** The drawer's count and the page it
+   opens count different things (the page listed twelve rows, four with a warning's icon). Which
+   is right is to be read from `attention` first; it may be the page's list that is loose.
+6. **Where the build differs from the handoff's drawings of a phone:** the drawer has no header
+   and no dividers, and its libraries are not a list under their row; the current tab has no bar
+   over it; Manage's rows read otherwise than the drawing's "Needs a match" and "Files that
+   failed", and there is no pill for an update; the list of libraries has a "…" where the drawing
+   has a grab handle, a dashed outline where it has a raised card, its line's label at the left
+   where it is centred, and its hint tells a mouse's way ("Drag to reorder…") where the drawing
+   tells a finger's ("Press and hold…"). The hint is the one that misleads on a phone.
+7. **An iPhone turned on its side and back is not where it was.** A library's page scrolled to
+   6000 px, the phone turned and turned back, stood at 7548, and at 7928 on a second try: several
+   rows of posters further on (Safari on iOS 18.5; the Pixel's Chrome kept its place, though from
+   193 px only). Not diagnosed. Safari anchors no scroll, and the rows above the window change
+   height twice as the posters a row change: where to look is what the grid does at a resize, and
+   whether it should hold the row at the window's top itself.
+8. **Lesser, on the iPhone:** the drawer's attention row has only its icon amber, its words plain;
+   "‹ Manage" is 69 by 20 px, small for a finger; Home's rows open part scrolled, a card cut at
+   the left edge; on its side the rail marks Libraries current on a library's page, where the
+   drawing marks the library; a held row fires the browser's own `dragstart` at about 670 ms, to
+   no harm seen.
+9. **Another tab's count of what needs attention stays as it was.** With one of six things
+   cleared in one tab, that tab's rail read five within a second; a second tab left on Home read
+   six for the twenty seconds watched (a desktop Chromium, staging). It reads the count again
+   only when it next reads the server.
+10. **Ending a session from a title's page leaves the host on Home.** Seen once on the desktop
+   walk of VQ498: End the session, pressed in Watch Together's dialog opened over a film's page,
+   left the host at `/`. To read first: whether that is the lobby's leaving meant for the Play
+   page, applied where the person never left the film's page.
+11. **A cast from the Pixel stood paused on the stick after its "Press OK to start".** VQ498's
+   step 6, the Pixel 3a's Chrome casting film 2 to the stick's Silk: after OK on the stick the
+   Play page stood paused at 18.5 s for about fifteen seconds, the Pixel's bar offering Play;
+   Play there started it. A cast from the desktop the same day played at once, Silk's question
+   not asked. To read first: what the receiver reports while Silk's question waits, and whether
+   the sender's state is paused by it.
+12. **The drawer's last row is under the tabs until it is scrolled.** The Pixel upright, 675 px
+   tall: "Sign out" stood from 598 to 642 px, the tabs' top at 603, and a tap there reached the
+   Home tab. The drawer scrolls, and the row is reached so.
+13. **The bar's Pause is not a button element.** On a phone it is a `div` with `role="button"`,
+   to be read against how the app's other buttons are made.
