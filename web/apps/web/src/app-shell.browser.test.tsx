@@ -18,7 +18,7 @@ import { page, userEvent } from "vitest/browser";
 import { AppShell } from "./app-shell.tsx";
 import { PosterGrid } from "./browse.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { testServices, withServices } from "./test-services.tsx";
 import { UiGallery } from "./ui-gallery.tsx";
 import type { Entry } from "./items-pages.ts";
 
@@ -34,12 +34,14 @@ function boxOf(element: Element | null | undefined): DOMRect {
   return element.getBoundingClientRect();
 }
 
-/** Runs check over what tree draws, then unmounts it. */
+/** Runs check over what tree draws, at the address path where one is given, then unmounts it. */
 async function drawn(
   tree: Parameters<typeof mount>[0],
   check: (mounted: Mounted) => Promise<void> | void,
+  path?: string,
 ): Promise<void> {
-  const mounted = await mount(withServices(tree));
+  const services = path === undefined ? undefined : testServices("token", path);
+  const mounted = await mount(withServices(tree, services));
   try {
     await check(mounted);
   } finally {
@@ -159,7 +161,7 @@ describe("the shell's Sign out, in a real browser", () => {
   // The owner, 2026-10-30: "Selecting 'sign out' should open a confirmation." A remote answers it as
   // any other modal: focus in the question on Cancel, first, its Sign out marked dangerous (D421), and
   // Back (Escape) declining it.
-  // Sign out is a row of the person's own pages' list (D724 §4).
+  // Sign out is the one button of Switch user or sign out (D725 §2), a page of the shell's own.
   it("asks before it signs out, focus in the question, Escape keeping the person in", async () => {
     await page.viewport(1280, 720);
     let signedOut = 0;
@@ -167,7 +169,7 @@ describe("the shell's Sign out, in a real browser", () => {
       <AppShell
         isAdmin={false}
         canHostWatchTogether={false}
-        currentScreen="account"
+        currentScreen="switch-user"
         onSignOut={() => {
           signedOut += 1;
         }}
@@ -199,6 +201,7 @@ describe("the shell's Sign out, in a real browser", () => {
           expect(signedOut).toBe(1);
         });
       },
+      "/switch-user",
     );
   });
 });
