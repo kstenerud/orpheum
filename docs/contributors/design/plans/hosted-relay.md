@@ -18,6 +18,11 @@
 A household's own relay, paired by its core and working with either discovery, is proposed in
 [household-relay.md](household-relay.md) (2026-11-30).
 
+**2026-12-15:** D727 §1 opens §2.2's rule to a household's two clients (a Watch Together voice
+call), at the household's rate (§2.3), counted in its daily total as bytes between clients beside
+the bytes each way (D727 §4). `internal/relay`'s doc.go states the rule as it now stands; this file
+keeps the first step's.
+
 ## What already carries it
 
 Neither the discovery's protocol nor the core's connection code changes for this step:

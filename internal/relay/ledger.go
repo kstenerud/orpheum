@@ -80,9 +80,11 @@ type household struct {
 	bucket *tokenbucket.Bucket
 	live   int
 	// The day's totals: allocations ended, bytes toward its clients and from them, datagrams dropped,
-	// and the bytes toward its clients over the last ten seconds.
+	// and the bytes toward its clients over the last ten seconds. betweenClients is the bytes one of
+	// its clients sent another (D727 §1), which toClients and fromClients each count too.
 	ended                  int
 	toClients, fromClients int64
+	betweenClients         int64
 	dropped                int64
 	window                 peakWindow
 }
@@ -290,8 +292,10 @@ func (ledger *ledger) transportOf(destination net.Addr) string {
 }
 
 // route is where a datagram from the allocation relayed through port to address may go, and
-// whether it may: only to a live allocation of the same household and the other role, and toward
-// a client within the household's rate. It counts what it lets through and what it drops.
+// whether it may: only to another live allocation of the same household that is not a core when
+// it is from one, and toward a client within the household's rate. It counts what it lets through
+// and what it drops: a datagram between two clients passes the rate once, as toward a client, and
+// is counted from a client, to a client and between clients (D727 §1, §4).
 func (ledger *ledger) route(port int, address net.Addr, size int) (net.Addr, bool) {
 	ledger.mutex.Lock()
 	reason := ""
@@ -328,15 +332,19 @@ func (ledger *ledger) route(port int, address net.Addr, size int) (net.Addr, boo
 	if target.credential.Role == relaycred.RoleClient {
 		held.toClients += int64(size)
 		held.window.add(now, int64(size))
-	} else {
+	}
+	if from.credential.Role == relaycred.RoleClient {
 		held.fromClients += int64(size)
+	}
+	if from.credential.Role == relaycred.RoleClient && target.credential.Role == relaycred.RoleClient {
+		held.betweenClients += int64(size)
 	}
 	return &net.UDPAddr{IP: ledger.bound, Port: target.port}, true
 }
 
 // arrived is what a datagram the allocation relayed through port read from source is from, as its
-// client is told, and whether it may be passed on: only from a live allocation of the same
-// household and the other role, which route sent toward the relayed sockets' own host.
+// client is told, and whether it may be passed on: only from an allocation otherEnd admits,
+// which route sent toward the relayed sockets' own host.
 func (ledger *ledger) arrived(port int, source net.Addr) (net.Addr, bool) {
 	ledger.mutex.Lock()
 	defer ledger.mutex.Unlock()
@@ -347,16 +355,18 @@ func (ledger *ledger) arrived(port int, source net.Addr) (net.Addr, bool) {
 	return &net.UDPAddr{IP: ledger.public, Port: from.port}, true
 }
 
-// otherEnd is the live allocation at address, on host, when it is of self's household and not of
-// its role; else nil. The caller holds the mutex.
+// otherEnd is the live allocation at address, on host, when it is another of self's household and
+// not both are cores: a client and its core, or two of its clients (D727 §1); else nil. Two
+// allocations of one client credential are two clients too: a person's two tabs. The caller holds
+// the mutex.
 func (ledger *ledger) otherEnd(self *allocation, address net.Addr, host net.IP) *allocation {
 	udp, isUDP := address.(*net.UDPAddr)
 	if self == nil || !isUDP || !udp.IP.Equal(host) {
 		return nil
 	}
 	other := ledger.byPort[udp.Port]
-	if other == nil || other.credential.Household != self.credential.Household ||
-		other.credential.Role == self.credential.Role {
+	if other == nil || other == self || other.credential.Household != self.credential.Household ||
+		(other.credential.Role == relaycred.RoleCore && self.credential.Role == relaycred.RoleCore) {
 		return nil
 	}
 	return other
@@ -446,13 +456,14 @@ func (ledger *ledger) turnDay(day time.Time) {
 			slog.String("day", day.Format(time.DateOnly)), slog.Int("allocationsEnded", held.ended),
 			slog.Int("allocationsLive", held.live),
 			slog.Int64("bytesToClients", held.toClients), slog.Int64("bytesFromClients", held.fromClients),
+			slog.Int64("bytesBetweenClients", held.betweenClients),
 			slog.Int64("peakKbpsToClients", held.window.peakKbps()), slog.Int64("dropped", held.dropped),
 		})
 		if held.live == 0 {
 			delete(ledger.households, name)
 			continue
 		}
-		held.ended, held.toClients, held.fromClients, held.dropped = 0, 0, 0, 0
+		held.ended, held.toClients, held.fromClients, held.betweenClients, held.dropped = 0, 0, 0, 0, 0
 		held.window.peak = 0
 	}
 	ledger.mutex.Unlock()
@@ -523,7 +534,7 @@ func (window *peakWindow) peakKbps() int64 {
 }
 
 // closedRelays makes pion's relayed sockets, each wrapped so that it reaches only its household's
-// other end.
+// other ends.
 type closedRelays struct {
 	*pionturn.RelayAddressGeneratorPortRange
 	ledger *ledger
@@ -542,7 +553,7 @@ func (relays *closedRelays) AllocatePacketConn(network string, requestedPort int
 	return closed, relayed, nil
 }
 
-// closedConn is a relayed socket whose datagrams go to and come from its household's other end
+// closedConn is a relayed socket whose datagrams go to and come from its household's other ends
 // alone.
 type closedConn struct {
 	net.PacketConn
@@ -569,7 +580,7 @@ func (conn *closedConn) WriteTo(payload []byte, address net.Addr) (int, error) {
 	return conn.PacketConn.WriteTo(payload, target)
 }
 
-// ReadFrom reads the next datagram from its household's other end, dropping any other.
+// ReadFrom reads the next datagram from one of its household's other ends, dropping any other.
 func (conn *closedConn) ReadFrom(buffer []byte) (int, net.Addr, error) {
 	for {
 		count, source, err := conn.PacketConn.ReadFrom(buffer)

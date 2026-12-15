@@ -74,7 +74,7 @@ What this shows:
 
   | Rule | Test |
   | --- | --- |
-  | one household's two ends only ([D558](../../decisions/working-notes.md) §4) | `TestRelay_ReachesNoOtherHouseholdNoOtherClientAndNothingNotAnAllocation` |
+  | one household's ends only ([D558](../../decisions/working-notes.md) §4; its two clients too since D727 §1) | `TestRelay_ReachesNoOtherHouseholdNoCoreFromACoreAndNothingNotAnAllocation` |
   | every permission granted ([D560](../../decisions/working-notes.md)) | `TestRelay_GrantsAPermissionForAnyAddressAndCarriesNothingThere` |
   | idle allocations ended ([D561](../../decisions/working-notes.md)) | `TestRelay_EndsAnAllocationItsOwnerSendsNothingThroughForAMinute` |
   | the rate | `TestRelay_DropsWhatIsBeyondTheHouseholdsRate` |

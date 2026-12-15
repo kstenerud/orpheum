@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package relay is the hosted TURN relay (D558), `orpheum relay`: a TURN server on UDP and TCP
-// 3478 and TLS on 443 that carries a household's core and its clients to each other when no direct
-// path holds, and nothing else. It admits the credentials the paid discovery makes
-// (discovery/relaycred), relays only between a household's two ends, at the household's rate, and
-// records what each allocation carried, never what it was.
+// 3478 and TLS on 443 that carries a household's core and its clients to each other, and its
+// clients to each other (D727 §1), when no direct path holds, and nothing else. It admits the
+// credentials the paid discovery makes (discovery/relaycred), relays only within a household, at
+// the household's rate, and records what each allocation carried, never what it was.
 //
 // In household mode (D604; docs/contributors/design/plans/household-relay.md §5) it is a
 // household's own relay instead: it has no secrets file and announces to no one, keeps its
@@ -16,10 +16,12 @@
 //   - A household's client and core reach each other both ways, over UDP, TCP and TLS. Enforced by
 //     TestRelay_CarriesAHouseholdsClientAndCoreBothWays and
 //     TestRelay_CarriesAnAllocationMadeOverTCPAndTLS.
-//   - A datagram leaves a relayed socket only for the relayed address of a live allocation of the
-//     same household and the other role, and enters one only from such an allocation; anything else
-//     is dropped and counted (D558 §4). Enforced by
-//     TestRelay_ReachesNoOtherHouseholdNoOtherClientAndNothingNotAnAllocation.
+//   - A household's two clients reach each other both ways, two allocations of one client
+//     credential too (D727 §1). Enforced by TestRelay_CarriesAHouseholdsTwoClientsBothWays.
+//   - A datagram leaves a relayed socket only for the relayed address of another live allocation
+//     of the same household, not a core's when it is from a core, and enters one only from such an
+//     allocation; anything else is dropped and counted (D558 §4, amended by D727 §1). Enforced by
+//     TestRelay_ReachesNoOtherHouseholdNoCoreFromACoreAndNothingNotAnAllocation.
 //   - A permission is granted for any address, and opens nothing: a browser asks one for each of
 //     the core's candidates, and Firefox drops its relayed candidates when one is refused (D560).
 //     Enforced by TestRelay_GrantsAPermissionForAnyAddressAndCarriesNothingThere.
@@ -30,8 +32,10 @@
 //     secrets; its username changed in any part fails. Enforced by
 //     TestRelay_AdmitsACredentialUnderAnyOfItsSecretsAndRefusesAnyOther.
 //   - The bytes toward a household's clients pass a token bucket at its credential's rate, on the
-//     injected clock; what it cannot pass is dropped (D558 §1). Enforced by
-//     TestRelay_DropsWhatIsBeyondTheHouseholdsRate.
+//     injected clock; what it cannot pass is dropped (D558 §1). What one of its clients sends
+//     another passes it once, and its day counts those bytes toward its clients, from them and
+//     between them (D727 §4). Enforced by TestRelay_DropsWhatIsBeyondTheHouseholdsRate and
+//     TestRelay_PassesWhatAHouseholdsClientsSendEachOtherAtItsRateOnceAndCountsIt.
 //   - Past 16 allocations a client credential, 64 a household or 128 a source address, an allocation
 //     is refused, with a line naming the limit. Enforced by TestRelay_RefusesPastEachLimit.
 //   - Each ended allocation is one line: its household, role, transport, source shortened to its
@@ -87,7 +91,7 @@
 // # Read before changing
 //
 //   - D558: the hosted relay, closed to a household's own two ends (§4), its rate (§1), what it
-//     records (§11, §14).
+//     records (§11, §14). D727 §1 and §4: a household's two clients reach each other, at its rate.
 //   - docs/contributors/design/plans/hosted-relay.md §1–2: the wire contract and the relay; §6
 //     and D567: the announcement.
 //   - D604 and docs/contributors/design/plans/household-relay.md §5: the household relay.

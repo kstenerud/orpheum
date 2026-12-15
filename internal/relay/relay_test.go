@@ -341,19 +341,37 @@ func TestRelay_CarriesAnAllocationMadeOverTCPAndTLS(t *testing.T) {
 	}
 }
 
-func TestRelay_ReachesNoOtherHouseholdNoOtherClientAndNothingNotAnAllocation(t *testing.T) {
+// A household's two clients reach each other (D727 §1); its two cores do not, nor does anything
+// reach another household, the allocation it came from, or what is not an allocation.
+func TestRelay_ReachesNoOtherHouseholdNoCoreFromACoreAndNothingNotAnAllocation(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	client := stage.mustAllocate(t, "udp", relaycred.RoleClient, "household-1", 100_000)
 	otherClient := stage.mustAllocate(t, "udp", relaycred.RoleClient, "household-1", 100_000)
+	core := stage.mustAllocate(t, "udp", relaycred.RoleCore, "household-1", 100_000)
+	secondCore := stage.mustAllocate(t, "udp", relaycred.RoleCore, "household-1", 100_000)
 	otherCore := stage.mustAllocate(t, "udp", relaycred.RoleCore, "household-2", 100_000)
+	otherHouseholdsClient := stage.mustAllocate(t, "udp", relaycred.RoleClient, "household-2", 100_000)
 	send(t, client, otherCore, []byte("to another household's core"))
 	if reason := stage.awaitDrop(t); reason != dropNotTheOtherEnd {
 		t.Errorf("to another household's core: dropped as %s", reason)
 	}
-	send(t, client, otherClient, []byte("to a client"))
+	send(t, client, otherHouseholdsClient, []byte("to another household's client"))
 	if reason := stage.awaitDrop(t); reason != dropNotTheOtherEnd {
-		t.Errorf("to a client: dropped as %s", reason)
+		t.Errorf("to another household's client: dropped as %s", reason)
+	}
+	send(t, core, secondCore, []byte("to a core"))
+	if reason := stage.awaitDrop(t); reason != dropNotTheOtherEnd {
+		t.Errorf("from a core to a core: dropped as %s", reason)
+	}
+	send(t, client, client, []byte("to itself"))
+	if reason := stage.awaitDrop(t); reason != dropNotTheOtherEnd {
+		t.Errorf("to the allocation it came from: dropped as %s", reason)
+	}
+	send(t, client, otherClient, []byte("to a client"))
+	got, from := receive(t, otherClient)
+	if got != "to a client" || from.String() != client.relayed.LocalAddr().String() {
+		t.Errorf("the household's other client read %q from %v, want it from %v", got, from, client.relayed.LocalAddr())
 	}
 
 	outside, err := (&net.ListenConfig{}).ListenPacket(t.Context(), "udp", "127.0.0.1:0")
@@ -379,8 +397,74 @@ func TestRelay_ReachesNoOtherHouseholdNoOtherClientAndNothingNotAnAllocation(t *
 	if reason := stage.awaitDrop(t); reason != dropNotTheOtherEnd {
 		t.Errorf("from a socket that is no allocation: dropped as %s", reason)
 	}
-	if dropped := stage.relay.Dropped(); dropped != 4 {
-		t.Errorf("%d dropped, want 4", dropped)
+	if dropped := stage.relay.Dropped(); dropped != 6 {
+		t.Errorf("%d dropped, want 6", dropped)
+	}
+}
+
+// Two of a household's clients reach each other both ways (D727 §1), and two allocations of one
+// client credential do too: a person's two tabs are two of its clients.
+func TestRelay_CarriesAHouseholdsTwoClientsBothWays(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	one := stage.mustAllocate(t, "udp", relaycred.RoleClient, "household-1", 100_000)
+	other := stage.mustAllocate(t, "tls", relaycred.RoleClient, "household-1", 100_000)
+	exchange(t, one, other)
+	username, password := stage.credential(t, relaycred.RoleClient, "household-1", 100_000, 0)
+	var tabs [2]end
+	for tab := range tabs {
+		made, err := stage.allocate(t, "udp", username, password)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := made.client.CreatePermission(&net.UDPAddr{IP: public, Port: 9}); err != nil {
+			t.Fatal(err)
+		}
+		tabs[tab] = made
+	}
+	exchange(t, tabs[0], tabs[1])
+	if dropped := stage.relay.Dropped(); dropped != 0 {
+		t.Errorf("%d datagrams dropped between a household's clients", dropped)
+	}
+}
+
+// What one of a household's clients sends another passes the household's rate once, and its day
+// counts it toward its clients, from them and between them (D727 §4).
+func TestRelay_PassesWhatAHouseholdsClientsSendEachOtherAtItsRateOnceAndCountsIt(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	// 8 kbit/s is 1000 bytes a second, and the bucket holds a second's: charged once, two 400 bytes
+	// pass and a third does not; charged twice, the second would not.
+	one := stage.mustAllocate(t, "udp", relaycred.RoleClient, "household-1", 8)
+	other := stage.mustAllocate(t, "udp", relaycred.RoleClient, "household-1", 8)
+	datagram := func(mark byte) []byte { return bytes.Repeat([]byte{mark}, 400) }
+	send(t, one, other, datagram('1'))
+	send(t, one, other, datagram('2'))
+	send(t, one, other, datagram('3'))
+	if reason := stage.awaitDrop(t); reason != dropBeyondTheRate {
+		t.Errorf("the third 400 bytes in a second at 1000 a second: dropped as %s", reason)
+	}
+	for _, want := range []byte("12") {
+		if got, _ := receive(t, other); got != string(datagram(want)) {
+			t.Errorf("the other client read %.1q…, want the datagram %c", got, want)
+		}
+	}
+	if dropped := stage.relay.Dropped(); dropped != 1 {
+		t.Errorf("%d dropped, want the third alone", dropped)
+	}
+
+	if !stage.clock.AwaitArmed(t.Context(), 2) {
+		t.Fatal("the day's timer and the idle keeper's are not armed")
+	}
+	stage.clock.Set(time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC))
+	day := stage.awaitLine(t, "relayHouseholdDay")
+	for key, value := range map[string]any{
+		"household": "household-1", "bytesToClients": 800.0, "bytesFromClients": 800.0,
+		"bytesBetweenClients": 800.0, "peakKbpsToClients": 1.0, "dropped": 1.0,
+	} {
+		if day[key] != value {
+			t.Errorf("the day's %s is %v, want %v", key, day[key], value)
+		}
 	}
 }
 
@@ -645,7 +729,7 @@ func TestRelay_RecordsAnEndedAllocationWithItsSourceShortenedAndItsTenSecondPeak
 	day := stage.awaitLine(t, "relayHouseholdDay")
 	for key, value := range map[string]any{
 		"household": "household-1", "day": "2026-11-26", "allocationsEnded": 2.0, "allocationsLive": 1.0,
-		"bytesToClients": 11000.0, "bytesFromClients": 5.0, "peakKbpsToClients": 8.0,
+		"bytesToClients": 11000.0, "bytesFromClients": 5.0, "bytesBetweenClients": 0.0, "peakKbpsToClients": 8.0,
 	} {
 		if day[key] != value {
 			t.Errorf("the day's %s is %v, want %v", key, day[key], value)
