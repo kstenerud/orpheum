@@ -447,6 +447,25 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     ]);
   });
 
+  // The owner, 2026-12-16: Needs attention's row says how many, in the warning's colours.
+  it("draws the count on Needs attention's row on the warning's ground, its figure centred", async () => {
+    await page.viewport(desktop.width, desktop.height);
+    const at = { screen: "system", path: "/system" } as const;
+    mounted = await mount(shell(1, true, { at, needing: needingFour }));
+    await expect
+      .poll(() => document.querySelector(".listed-pages__pill--attention"))
+      .not.toBeNull();
+    const pill = getComputedStyle(found(document.body, ".listed-pages__pill--attention"));
+    const probe = document.createElement("span");
+    probe.style.background = "var(--color-warning)";
+    probe.style.color = "var(--color-on-warning)";
+    document.body.append(probe);
+    const warning = getComputedStyle(probe);
+    expect([pill.backgroundColor, pill.color]).toEqual([warning.backgroundColor, warning.color]);
+    probe.remove();
+    expect(pill.textAlign).toBe("center");
+  });
+
   for (const [name, at] of [
     ["Admin", { screen: "system", path: "/system" }],
     ["Manage", { screen: "account", path: "/account" }],

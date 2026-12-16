@@ -105,6 +105,20 @@ describe("Your libraries", () => {
     expect(long?.shown.top).toBeGreaterThanOrEqual(long?.name.bottom ?? Infinity);
   });
 
+  // The owner, 2026-12-16: the list says what each part of it is, each line drawn as the other.
+  it("draws the line over the favorites as the line over the rest, a rule after its words", async () => {
+    mounted = await pageShownAt(1280);
+    const drawn = (selector: string): string[] => {
+      const line = mounted?.container.querySelector(selector) ?? document.body;
+      const words = getComputedStyle(line);
+      const rule = getComputedStyle(line, "::after");
+      return [words.display, words.color, words.fontSize, words.minHeight, rule.height];
+    };
+    const rest = drawn(".libraries-list__line");
+    expect(rest.at(-1)).toBe("1px");
+    expect(drawn(".libraries-list__head-line")).toEqual(rest);
+  });
+
   it("stands Show on Home beside the name at a desk's width", async () => {
     mounted = await pageShownAt(1280);
     const [, long] = rowsOf(mounted);
