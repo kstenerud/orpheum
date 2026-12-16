@@ -13,6 +13,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { alongsideAttribute, listAttribute } from "./focus-alongside.ts";
+import { rovingAttribute } from "./focus-engine.ts";
+import { standTabStopAt } from "./roving-tab-stop.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
@@ -125,6 +127,25 @@ describe("an arrow between a grid of posters and the alphabet rail beside it (th
     expect(focused()).toBe("A");
     await userEvent.keyboard("{ArrowLeft}");
     expect(focused()).toBe("sort");
+  });
+
+  it("goes from the tools to the rail's first letter where the rail's tab stop stands at another, a focused poster's", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(withServices(listPage));
+    const rail = document.querySelector("ol");
+    const railLetters = [...(rail?.querySelectorAll("button") ?? [])];
+    for (const letter of railLetters) {
+      letter.setAttribute(rovingAttribute, "");
+    }
+    const stop = railLetters[5];
+    if (rail === null || stop === undefined) {
+      throw new Error("no rail");
+    }
+    standTabStopAt(rail, stop);
+    expect(stop.tabIndex).toBe(0);
+    focusOn("sort");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focused()).toBe("A");
   });
 
   it("goes to a poster from the rail's first letter once a letter was moved to or pressed there", async () => {

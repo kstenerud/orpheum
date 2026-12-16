@@ -25,8 +25,9 @@ function moveStopTo(container: Element, control: HTMLElement): void {
 /**
  * Makes control, one of a roving tab stop's container's, the stop, until focus moves in the
  * container: the alphabet rail's letter of the poster focused beside it (the owner, 2026-11-11). An
- * arrow into the rail goes to the letter nearest the poster instead (alongsideAttribute; the owner,
- * 2026-12-16).
+ * arrow into the rail goes to the letter nearest the poster instead, or from elsewhere to its first
+ * (alongsideAttribute; the owner, 2026-12-16), so the stop is marked no arrow's entry: what stands
+ * alongside a list is entered before any entry is read (focus-navigation.ts's destinationOf).
  */
 export function standTabStopAt(container: Element, control: HTMLElement): void {
   if (!control.hasAttribute(rovingAttribute) || control.contains(document.activeElement)) {
