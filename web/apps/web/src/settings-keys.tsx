@@ -13,6 +13,7 @@ import { arrivalMark } from "./focus-navigation.ts";
 import { Cluster } from "./layout.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { useCommitsAsFocusLeaves, useSecretField } from "./secret-field.ts";
+import { isArrivalRow } from "./setting-field.ts";
 import { SettingInfo } from "./setting-info.tsx";
 import { shownSaveTold, StatusNote } from "./status-note.tsx";
 import { settingLabel } from "./setting-values.ts";
@@ -168,13 +169,13 @@ export function KeysView(props: {
 }): JSX.Element {
   return (
     <>
-      {props.secrets.map((secret) => (
+      {props.secrets.map((secret, index) => (
         <KeyRow
           key={secret.name}
           secret={secret}
           problem={props.problems.get(secret.name) ?? ""}
           isSaved={props.saved?.has(secret.name) ?? false}
-          isArrival={secret.name === props.arrival}
+          isArrival={isArrivalRow(props.arrival, secret.name, index)}
           onSave={props.onSave}
           onRemove={props.onRemove}
         />

@@ -70,6 +70,7 @@
 .navigation__item,
 .navigation__tab,
 .navigation__row,
+.listed-pages__row,
 .navigation__logo {
   display: flex;
   align-items: center;
@@ -256,7 +257,8 @@
 }
 
 .navigation__rows,
-.libraries-list__rows {
+.libraries-list__rows,
+.listed-pages__rows {
   display: flex;
   flex-direction: column;
   gap: calc(var(--space-1) / 2);
@@ -269,34 +271,45 @@
   flex: none;
 }
 
-/* A place of the panel: its icon, then its name. */
-.navigation__row {
-  gap: var(--space-4);
+/* A row of a list that marks the one the person is at, written once for both that are drawn so
+   (page-duplications.test.ts): a place of the panel, the list of libraries' among them, and a page
+   of a frame's list (listed-page.tsx). One that is a button by role starts at its first thing as a
+   link does, not centred as a button is. */
+.navigation__row,
+.listed-pages__row {
+  justify-content: flex-start;
   width: 100%;
-  min-height: var(--navigation-row-height, var(--size-control));
-  margin: 0;
+  min-height: var(--marked-row-height, var(--size-control));
   padding: 0 calc(var(--space-2) * 1.25);
   color: var(--color-text);
   text-align: start;
 }
 
-/* A row that is a button by role starts at its icon as a link does, not centred as a button is. */
+/* A place of the panel: its icon, then its name, at the sizes a television's navigation says. */
 .navigation__row {
-  justify-content: flex-start;
+  --marked-row-height: var(--navigation-row-height, var(--size-control));
+  --marked-row-bar: var(--navigation-bar, 3px);
+
+  gap: var(--space-4);
+  margin: 0;
 }
 
 :where(:root:not([data-input="touch"])) .navigation__row:hover,
-.navigation__row--current {
+:where(:root:not([data-input="touch"])) .listed-pages__row:hover,
+.navigation__row--current,
+.listed-pages__row--current {
   background: var(--color-surface-raised);
 }
 
 /* Where the person is: the accent, and a bar of it at the row's inside edge. */
-.navigation__row--current {
-  box-shadow: inset var(--navigation-bar, 3px) 0 0 var(--color-accent);
+.navigation__row--current,
+.listed-pages__row--current {
+  box-shadow: inset var(--marked-row-bar, 3px) 0 0 var(--color-accent);
   color: var(--color-accent);
 }
 
-.navigation__row-name {
+.navigation__row-name,
+.listed-pages__row-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

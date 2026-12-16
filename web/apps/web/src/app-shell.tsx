@@ -39,6 +39,7 @@ import { PageHasTopBarContext } from "./page-top-bar.ts";
 import { NoticeNote } from "./notice-note.tsx";
 import { usePhoneWindow } from "./phone-width.ts";
 import { ShellBanners } from "./shell-banners.tsx";
+import { signOutQuestion } from "./sign-out-question.ts";
 import { useReadsAheadOnPress } from "./read-on-press.ts";
 import type { Route } from "./router.ts";
 import { SwitchUser } from "./switch-user-code.tsx";
@@ -570,10 +571,8 @@ function SignOutAsked(props: {
   const { t } = useTranslation();
   return (
     <ConfirmDialog
-      question={t("nav.signOutAsked")}
-      consequence={t("nav.signOutConsequence")}
+      {...signOutQuestion(t)}
       confirmLabel={t("nav.signOut")}
-      isHarmless
       onConfirm={props.onSignOut}
       onClose={props.onCancel}
     />

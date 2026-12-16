@@ -10,7 +10,7 @@ import { ConfirmButton } from "./confirm-button.tsx";
 import { Field } from "./field.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { Cluster } from "./layout.tsx";
-import { useFocusKeptAtTheDefault, useSavedField } from "./setting-field.ts";
+import { isArrivalRow, useFocusKeptAtTheDefault, useSavedField } from "./setting-field.ts";
 import type { SettingsSection } from "./settings-pages.ts";
 import { SettingInfo } from "./setting-info.tsx";
 import { shownSaveTold, StatusNote } from "./status-note.tsx";
@@ -271,7 +271,7 @@ export function SectionSettingsView(props: {
           setting={setting}
           problem={props.problems.get(setting.key) ?? ""}
           isSaved={props.saved?.has(setting.key) ?? false}
-          isArrival={props.arrival === undefined ? index === 0 : setting.key === props.arrival}
+          isArrival={isArrivalRow(props.arrival, setting.key, index)}
           onSave={props.onSave}
           onReset={props.onReset}
         />

@@ -189,3 +189,13 @@ Nothing is started. In the order the lead would take them:
    drawing, a second sideways scroll, and two rules of a poster's sheets sharing more than three
    declarations. The ring's room and what is left undrawn (9, 10) are two ways for a reason, a
    row's being one box that scrolls: a row of `code-debt.md`, with what would end it.
+   **Pages, done** (§4's 12, 14 and 15): a page of a frame's list is drawn, and the one shown
+   marked, by the rules of the panel's row, which the list of libraries already used; the
+   settings' list is another look, a name over a line with no row marked, and keeps its own. The
+   question Sign out asks is said in one place (`signOutQuestion`), each confirm naming its
+   action where the list of dangerous actions reads it; Sign out is offered on Switch user or
+   sign out, and by the page a client that did not start shows, which has no shell. A row of a
+   settings page, a setting's and a key's, is where focus arrives by one rule (`isArrivalRow`),
+   so the keys' page arrives on its first key as a page of settings on its first setting.
+   `page-duplications.test.ts` fails a row marked current in another sheet or file, the
+   question's words or Sign out written elsewhere, and a row told its arrival by anything else.

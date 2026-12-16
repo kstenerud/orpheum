@@ -8924,7 +8924,7 @@ with a check that fails if what it removed comes back.
 - **5, done, D735:** the settings pages draw their head through `Page` and the one link up sets
   Back; `page-heads.test.ts` fails a heading or a way up written beside it. Four pages not yet on
   it are in `code-debt.md`.
-- **6, in hand:** the navigation's behaviour is written once (the room for favorites, the press
+- **6, done:** the navigation's behaviour is written once (the room for favorites, the press
   that closes, the memory of focus on the page, the answer to a command, the browser's Back) and
   `navigation-duplications.test.ts` fails any written again. So is its drawing (§4's 6 to 8): one
   component draws the places of a bar and of a panel, one frame the `nav` and the list of
@@ -8934,8 +8934,10 @@ with a check that fails if what it removed comes back.
   11): one drawing of the poster not yet here and one scroll of a row to a poster, so a season
   scrolled to stands clear of the row's fade (the audit's P6); `poster-duplications.test.ts`
   fails a second. The ring's room and what is left undrawn (9, 10) differ for a reason and are
-  a row of `code-debt.md`. Still to do, each with its check or its row in `code-debt.md`: the
-  pages (12, 14, 15).
+  a row of `code-debt.md`. The pages (12, 14, 15): a frame's list is drawn by the panel's row's
+  rules, the question Sign out asks is said once, and a setting's row and a key's are where
+  focus arrives by one rule, so the keys' page arrives on its first key;
+  `page-duplications.test.ts` fails a second of each.
 
 ### Next batch: whoever signs in as an admin administers, wherever they are (the owner, 2026-12-16)
 

@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { copyToClipboard } from "./clipboard.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import type { Session } from "./session.ts";
+import { signOutQuestion } from "./sign-out-question.ts";
 import { StatusNote } from "./status-note.tsx";
 import { CopyWhatHappened } from "./what-happened.tsx";
 import { reloadPage } from "./screen-code-load.ts";
@@ -67,10 +68,8 @@ function ClientNotStartedPage(props: {
       {props.signOut === undefined ? null : (
         <ConfirmButton
           label={t("nav.signOut")}
-          question={t("nav.signOutAsked")}
-          consequence={t("nav.signOutConsequence")}
+          {...signOutQuestion(t)}
           confirmLabel={t("nav.signOut")}
-          isHarmless
           onConfirm={props.signOut}
         />
       )}

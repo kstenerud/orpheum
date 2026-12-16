@@ -42,57 +42,16 @@
   border-inline-start: 1px solid var(--color-border);
 }
 
-.listed-pages__rows {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* A page of the list, drawn as a row of the navigation's panel is (navigation-rail.css). */
+/* A page of the list: a row of the navigation's panel, whose rules draw it, the page shown marked
+   as the place the person is at is (navigation-rail.css); its own are the room between its parts
+   and its name taking what the row has. */
 .listed-pages__row {
-  display: flex;
-  align-items: center;
   gap: var(--space-3);
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--size-control);
-  padding: 0 calc(var(--space-2) * 1.25);
-  border-radius: var(--radius-control);
-  color: var(--color-text);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-/* A row that does something and is no page (own-frame.tsx): a row like the others, not a button's
-   box. */
-.listed-pages__row[role="button"] {
-  justify-content: flex-start;
-  border: 0;
-  background: none;
-  font-weight: inherit;
-  text-align: start;
-}
-
-:where(:root:not([data-input="touch"])) .listed-pages__row:hover,
-.listed-pages__row--current {
-  background: var(--color-surface-raised);
-}
-
-/* The page shown: the accent, and a bar of it at the row's inside edge. */
-.listed-pages__row--current {
-  box-shadow: inset 3px 0 0 var(--color-accent);
-  color: var(--color-accent);
 }
 
 .listed-pages__row-name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .listed-pages__mark {

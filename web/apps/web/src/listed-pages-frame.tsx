@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import "./navigation-rail.css";
 import "./listed-pages-frame.css";
 
 import type { JSX, ReactNode } from "react";

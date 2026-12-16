@@ -70,3 +70,12 @@ export function useFocusKeptAtTheDefault(
     }
   }, [rowRef, isModified]);
 }
+
+/**
+ * Whether a row of a settings page, a setting's and a key's alike, is where focus arrives as the
+ * page opens: the row the page's address names, and with none named the page's first (the owner,
+ * 2026-11-23, revamp question 20). One rule for both lists of rows (page-duplications.test.ts).
+ */
+export function isArrivalRow(named: string | undefined, key: string, index: number): boolean {
+  return named === undefined ? index === 0 : key === named;
+}
