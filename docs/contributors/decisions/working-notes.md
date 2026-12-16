@@ -39912,10 +39912,12 @@ or manage or about, it doesn't move focus off the rail like it does on the TV."
 - 6: web/apps/web/src/navigation-rail.test.tsx ("marks the person's circle as where the person is, there and nowhere else")
 - 7: web/apps/web/src/input-pages.browser.test.tsx ("opens Switch user or sign out from the person's circle by OK with focus on the page, and Right from the rail goes back to it"); web/apps/web/src/input-pages.browser.test.tsx ("opens Server from the rail by OK with focus on the page, its address replaced by its first page's")
 
-**Status:** decided. §1 to §7 have code and are on staging. Two readings of §1 and §2 await the
-owner's word: a desktop's collapsed rail stays collapsed under arrows, its panel opening from Menu
-alone; and Right from a rail item with nothing level with it goes to what the page remembers, else
-its arrival. Not yet seen on a television by the owner after the last look.
+**Status:** decided. §1 to §7 have code and are on staging. The lead's two readings of §1 and §2
+the owner agreed to (2026-12-16: "Collapsed desktop rail: agreed. Right from a rail item with
+nothing level with it: Agreed."): a desktop's collapsed rail stays collapsed under arrows, its
+panel opening from Menu alone; and Right from a rail item with nothing level with it goes to what
+the page remembers, else its arrival. §7 is amended by D732 for Server's and Manage's frames. Not
+yet seen on a television by the owner after the last look.
 
 ## D731 — A desktop's and a phone's panel opens and closes as a television's does, amending D722 §1 and D730 §1
 
@@ -39948,5 +39950,34 @@ gave focus back to what opened it, and adds to D730 §1.
 - 4: web/apps/web/src/navigation-rail.test.tsx ("has a Libraries row after the favorites, marked in a library the rail does not show, that closes it and opens the list of libraries with focus in the list, and opens again with focus on that row when the list closes (D725 §4)"); web/apps/web/src/navigation-tabs.test.tsx ("opens the list of libraries from its Libraries row where every library is a tab: the drawer closed, focus in the list, and the drawer open again with focus on that row as the list closes")
 - 5: web/apps/web/src/navigation-tabs.test.tsx ("closes at the phone's own Back, a step of the history, the page kept: the drawer, and the list opened from it back to the drawer first")
 
-**Status:** decided. §1 to §5 have code. Not yet seen by the owner on a desktop or a phone; §3 is
-the lead's reading and awaits the owner's word.
+**Status:** decided. §1 to §5 have code. §3, the lead's reading, the owner agreed to (2026-12-16:
+"A pointer's close of the panel: agreed.").
+
+## D732 — Entering Server or Manage puts focus on its menu; choosing a row, or Right, moves it to the page, amending D730 §7
+
+**Decided** (2026-12-16), by the owner: "When entering server or manage, focus should land on the
+first item of the menu of each, not on the page that menu entry represents. If they press select on
+that menu item (even if already selected), it then moves focus to the page. They can also move
+focus to the page by pressing right." It amends D730 §7, by which a frame entered from the
+navigation gave focus to its page's marked arrival, and to the menu only where the page marked none;
+and it answers G2 and G3 of the audit of the forms
+(docs/contributors/design/research/ui-form-differences-audit-2026-12-16.md): a row chosen moved
+focus to the page for the pages that mark an arrival and left it on the row for the others.
+
+1. **A frame entered from the navigation takes focus on its menu**: on the row of the page it
+   shows, which is the first as Server or Manage opens; in every form that shows the menu.
+2. **Choosing a row of the menu moves focus to the page beside it**, by a key, a controller or a
+   press: to the page's marked arrival, else, once the page is drawn, to its first control. The row
+   of the page already shown does the same, though it opens nothing.
+3. **Right from a row of the menu moves focus to the page**: to what last had focus there, else to
+   where a row chosen would put it, whatever lies level with the row. Left from the page finds the
+   menu as before.
+4. A frame's page opened by its address, or by Back, is as before (the lead's reading: the owner
+   spoke of entering).
+
+**Proven by:**
+- 1: web/apps/web/src/listed-pages-focus.browser.test.tsx ("lands on the menu's first row as Manage is entered, not on the page it shows"); web/apps/web/src/input-pages.browser.test.tsx ("opens Server from the rail by OK with focus on its menu's first row, its address replaced by its first page's")
+- 2: web/apps/web/src/listed-pages-focus.browser.test.tsx ("moves to the page at Enter on the row already shown, and at Enter on another row")
+- 3: web/apps/web/src/listed-pages-focus.browser.test.tsx ("moves to the page at Right from a row of the menu, and back to it at Right again")
+
+**Status:** decided. §1 to §3 have code. Not yet seen by the owner.

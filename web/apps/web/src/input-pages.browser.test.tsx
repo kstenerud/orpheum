@@ -134,7 +134,8 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
 
   // The owner, 2026-12-16: "when I select server or manage or about, it doesn't move focus off the
   // rail like it does on the TV."
-  it("opens Server from the rail by OK with focus on the page, its address replaced by its first page's", async () => {
+  // Focus lands on Server's menu, not the page beside it (D732).
+  it("opens Server from the rail by OK with focus on its menu's first row, its address replaced by its first page's", async () => {
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(
       walkServices({ ...anAdmin, "GET /needs-attention": { pages: {} } }),
@@ -144,7 +145,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     expect(await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/admin"))).toBe(true);
     await press("{Enter}");
     await drawn(".listed-pages__list");
-    await expect.poll(() => isFocusIn("main")).toBe(true);
+    await expect.poll(() => isFocusOnFirst(".listed-pages__list .listed-pages__row")).toBe(true);
   });
 
   it("closes a page's open menu by Back, keeping its icon, before going anywhere", async () => {

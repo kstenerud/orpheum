@@ -4,6 +4,7 @@ import "./listed-pages-frame.css";
 
 import type { JSX, ReactNode } from "react";
 
+import { listedPagesMenuMark, listedPagesPageMark } from "./listed-pages-focus.ts";
 import type { Route } from "./router.ts";
 import { useRoute } from "./services.ts";
 import { UpToParent } from "./up-link.tsx";
@@ -27,7 +28,9 @@ interface ListedPagesFrameTold {
  * person's own on a rail (own-frame.tsx). In a window with room, its name, then the list of its
  * pages at the left with the page chosen beside it, unchanged. On a phone, upright or on its side,
  * Admin's list alone at Admin's own address, and each page whole with "‹ Admin" above its heading
- * where the list names it; a page beneath one keeps its own trail, which leads up to that.
+ * where the list names it; a page beneath one keeps its own trail, which leads up to that. Focus
+ * lands on the list as the frame is entered, and a row chosen or Right moves it to the page
+ * (listed-pages-focus.ts).
  */
 export function ListedPagesFrame(props: ListedPagesFrameTold): JSX.Element {
   const route = useRoute();
@@ -38,7 +41,9 @@ export function ListedPagesFrame(props: ListedPagesFrameTold): JSX.Element {
         <p className="listed-pages__name">{name}</p>
         <div className="listed-pages__columns">
           <ManageList name={name} places={props.places} />
-          <div className="listed-pages__page">{props.children}</div>
+          <div className="listed-pages__page" {...listedPagesPageMark}>
+            {props.children}
+          </div>
         </div>
       </div>
     );
@@ -73,7 +78,7 @@ function ManageList(props: {
   readonly places: readonly JSX.Element[];
 }): JSX.Element {
   return (
-    <nav className="listed-pages__list" aria-label={props.name}>
+    <nav className="listed-pages__list" aria-label={props.name} {...listedPagesMenuMark}>
       <ul className="listed-pages__rows">{props.places}</ul>
     </nav>
   );

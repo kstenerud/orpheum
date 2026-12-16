@@ -27,6 +27,7 @@ import {
   type ContainerMemory,
 } from "./focus-memory.ts";
 import type { Direction } from "./input-buttons.ts";
+import { menuRowIn, menuRowOf, pageBesideMenuOf } from "./listed-pages-focus.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { scrollIntoViewGently } from "./scroll-into-view.ts";
 
@@ -121,13 +122,23 @@ const stillLoading = `[${stillLoadingAttribute}], [aria-busy="true"], [${growsAt
 
 /**
  * Where focus goes as a page opens from the navigation (input-layer-run.ts), focus still on the
- * place that opened it, and where an arrow off the navigation
- * enters a page that remembers nothing: the page's marked arrival; else, once the page has drawn
+ * place that opened it, and where an arrow off the navigation enters a page that remembers nothing:
+ * in Server's and Manage's frames, the menu's row of the page shown (menuRowIn; the owner,
+ * 2026-12-16: "focus should land on the first item of the menu of each, not on the page that menu
+ * entry represents"); else the page's own (pageOwnArrivalIn).
+ */
+export function pageArrivalIn(page: ParentNode): HTMLElement | undefined {
+  return menuRowIn(page) ?? pageOwnArrivalIn(page);
+}
+
+/**
+ * Where focus goes in a page of its own content, and in the page a frame shows beside its menu as a
+ * row of the menu is chosen: the page's marked arrival; else, once the page has drawn
  * what it will, where its first arrow would start (startIn), for a page of a few controls marks no
  * arrival (About, Switch user or sign out, the Server and Manage pages), and focus stayed on a
  * desktop's rail with no arrow leading off it (the owner, 2026-12-16).
  */
-export function pageArrivalIn(page: ParentNode): HTMLElement | undefined {
+export function pageOwnArrivalIn(page: ParentNode): HTMLElement | undefined {
   const marked = arrivalIn(page);
   if (marked !== undefined || page.querySelector(stillLoading) !== null) {
     return marked;
@@ -383,7 +394,8 @@ function destinationOf(
   { region, moving }: { readonly region: HTMLElement; readonly moving: FocusMoving },
 ): HTMLElement | undefined {
   const engine = moving.engine ?? geometricFocus;
-  const alongside = alongsideWay(from, direction, { region, engine });
+  const alongside =
+    alongsideWay(from, direction, { region, engine }) ?? offTheMenu(from, direction, moving);
   if (alongside !== undefined) {
     return alongside;
   }
@@ -408,6 +420,23 @@ function destinationOf(
   }
   const kept = keptIn(entered, from, { region, moving });
   return kept !== undefined && liesThatWay(from, kept, direction) ? kept : next;
+}
+
+/**
+ * Where Right goes from a row of a frame's menu (listed-pages-focus.ts): into the page beside it,
+ * to what last had focus there, else where the page's focus arrives (the owner, 2026-12-16: "They
+ * can also move focus to the page by pressing right"), whatever lies level with the row.
+ */
+function offTheMenu(
+  from: HTMLElement,
+  direction: Direction,
+  moving: FocusMoving,
+): HTMLElement | undefined {
+  const page =
+    direction === "right" && menuRowOf(from) !== undefined ? pageBesideMenuOf(from) : undefined;
+  return page === undefined
+    ? undefined
+    : (moving.memory.rememberedIn(page) ?? pageOwnArrivalIn(page));
 }
 
 /** The direction that leads away from each side of the screen, into the page. */

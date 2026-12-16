@@ -8899,14 +8899,18 @@ two questions the owner answered: "1: yes. 2: Let's see it in action on the tv, 
 1. **Done, D731:** a desktop's and a phone's panel opens on the place the person is at and closes
    onto the page, the list of libraries opened from it closes back to it, and the browser's and a
    phone's Back closes what is open. The lead's reading in D731 §3 (a pointer's close moves nothing
-   on the page) awaits the owner's word.
+   on the page) the owner agreed to, with D730's two (2026-12-16).
 2. **Kept (the owner, 2026-12-16):** a library's page draws a blank poster for each entry whose
    page has not come ("feat(web): a library's page draws a blank poster for each entry whose page
    has not come"). The owner, after the look on the television: "The blank poster thing is useful,
    and improves performance on the TV. I even noticed it kicking in on the phone when I scrolled
    really fast."
 
-The audit's other proposals (2 to 6) are not ordered.
+3. **Done, D732 (the owner, 2026-12-16):** entering Server or Manage puts focus on its menu's
+   first row; Select on a row, the one shown too, or Right moves it to the page.
+
+The audit's other proposals (2 to 6) are not ordered; the owner asked for them explained, with the
+lead's recommendations (2026-12-16).
 
 ### Next batch: whoever signs in as an admin administers, wherever they are (the owner, 2026-12-16)
 

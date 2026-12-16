@@ -146,11 +146,15 @@ Nothing is started. In the order the lead would take them:
    D731, the television's two hooks for it now one (`usePanelFocus`). N4 and N9 stand.
 2. **Every page marks its arrival, or the frame marks its page** (G1 to G3, G7), so a page takes
    focus the same way however it was opened; and Sign out is marked dangerous.
+   **Taken up in part** (the owner, 2026-12-16): G2 and G3 are decided and built as D732: a frame
+   entered takes focus on its menu, and a row chosen or Right moves it to the page. G1 outside the
+   frames and G7 stand.
 3. **One answer to "which device"** (§3, G9, N10, P1): the input mode and the form as classes on
    the root, the stylesheets' queries replaced by them, and one phone width.
 4. **Remove what does nothing** (P3, P7, N8's comments), after the owner says whether the grid's
    own "more to come" is wanted back.
    The owner, 2026-12-16, of the grid's "more to come": "Let's see it in action on the tv, then
-   I'll decide." It is wired into a library's page and on staging for that look.
+   I'll decide." It was wired into a library's page, and after the look the owner kept it ("The
+   blank poster thing is useful, and improves performance on the TV"), so P3 is no longer dead.
 5. **Pages onto `Page`** (G6, G4), page by page.
 6. The rest of §4 as each file is next touched.

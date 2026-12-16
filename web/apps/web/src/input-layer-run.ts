@@ -21,12 +21,14 @@ import {
   arrivalOnceDrawn,
   arriveWhenDrawn,
   pageArrivalIn,
+  pageOwnArrivalIn,
   focusAfterNoPress,
   focusAndShow,
   openingArrivalIn,
 } from "./focus-navigation.ts";
 import { startInput, type Input } from "./input-commands.ts";
 import type { InputTold } from "./input-told.ts";
+import { isRowOfPageShown, menuRowOf, pageBesideMenuIn } from "./listed-pages-focus.ts";
 import type { Navigation } from "./navigation.ts";
 import { routeHref, type Route } from "./router.ts";
 import { scrollIntoViewGently } from "./scroll-into-view.ts";
@@ -196,6 +198,56 @@ function arrivalOpenedFrom(
 }
 
 /**
+ * The arrival of the page a frame shows beside its menu, a row of the menu chosen
+ * (listed-pages-focus.ts): the page's own, marked or its first control, so choosing a row always
+ * moves focus to its page (the owner, 2026-12-16). Where no page stands beside a menu, a phone's
+ * whole page opened from its list, the page's marked arrival as any opened from within a page.
+ */
+function arrivalBesideTheMenu(root: ParentNode): HTMLElement | undefined {
+  const page = pageBesideMenuIn(root);
+  return page === undefined ? arrivalIn(root) : pageOwnArrivalIn(page);
+}
+
+/**
+ * Watches for a row of a frame's menu being chosen, by a press, a key or a controller, each a
+ * click: tells onShownChosen where the row is of the page already shown, which opens nothing ("even
+ * if already selected", the owner, 2026-12-16), and answers the arrival of a page opened new with
+ * focus on openedFrom: the page's beside the menu where the last thing chosen was a row of one, else
+ * arrivalOpenedFrom's. Returns that answer and the stopping.
+ */
+function watchMenuChoices(onShownChosen: () => void): {
+  readonly arrivalOpenedFrom: (
+    openedFrom: Element | null,
+  ) => (root: ParentNode) => HTMLElement | undefined;
+  readonly stop: () => void;
+} {
+  let wasRow = false;
+  const chose = (press: MouseEvent): void => {
+    const row = press.target instanceof Element ? menuRowOf(press.target) : undefined;
+    wasRow = row !== undefined;
+    if (row !== undefined && isRowOfPageShown(row)) {
+      onShownChosen();
+    }
+  };
+  document.addEventListener("click", chose, true);
+  return {
+    arrivalOpenedFrom: (openedFrom) =>
+      wasRow ? arrivalBesideTheMenu : arrivalOpenedFrom(openedFrom, false),
+    stop: () => {
+      document.removeEventListener("click", chose, true);
+    },
+  };
+}
+
+/** Notes on the history entry being left what has focus, for Back to return it. */
+function noteFocusOnEntry(navigation: Navigation): void {
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && focused !== document.body) {
+    navigation.noteOnEntry(noteOf(focused, document.body));
+  }
+}
+
+/**
  * Notes on the history entry what has focus as go leaves it, and gives focus back to the element so
  * noted when Back returns to the entry, once its page draws it (focus-memory.ts), shown as a key's
  * is where a controller pressed Back. A page go opens starts at its top: the window kept the scroll
@@ -213,10 +265,7 @@ function keepFocusOnEntries(
   let isOpeningNew = false;
   const stopNoting = navigation.beforeLeaving(() => {
     isOpeningNew = true;
-    const focused = document.activeElement;
-    if (focused instanceof HTMLElement && focused !== document.body) {
-      navigation.noteOnEntry(noteOf(focused, document.body));
-    }
+    noteFocusOnEntry(navigation);
   });
   let shown = routeHref(navigation.route());
   // What had focus as the newest page opened (arrivalOpenedFrom).
@@ -235,6 +284,10 @@ function keepFocusOnEntries(
     input.lastSource() === undefined ? openingArrivalIn(root) : arrivalIn(root),
   );
   let stopAnnouncing = (): void => undefined;
+  const menuChoices = watchMenuChoices(() => {
+    stopRestoring();
+    stopRestoring = arrive(arrivalBesideTheMenu);
+  });
   const stopListening = navigation.subscribe(() => {
     const now = routeHref(navigation.route());
     const isNew = isOpeningNew;
@@ -249,7 +302,7 @@ function keepFocusOnEntries(
     if (isNew) {
       window.scrollTo({ top: 0, left: 0 });
       openedFrom = document.activeElement;
-      stopRestoring = arrive(arrivalOpenedFrom(openedFrom, false));
+      stopRestoring = arrive(menuChoices.arrivalOpenedFrom(openedFrom));
       return;
     }
     if (navigation.isReplacing()) {
@@ -262,6 +315,7 @@ function keepFocusOnEntries(
   return () => {
     stopNoting();
     stopListening();
+    menuChoices.stop();
     stopRestoring();
     stopAnnouncing();
   };
