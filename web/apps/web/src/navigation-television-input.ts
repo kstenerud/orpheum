@@ -9,12 +9,10 @@ import {
   type SetStateAction,
 } from "react";
 
-import { firstFocusTargetIn } from "./focus-engine.ts";
-import { focusAndShow } from "./focus-navigation.ts";
 import { useCommands } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import {
-  focusThePage,
+  usePanelFocus,
   useLinkPressCloses,
   usePressCloses,
   type NavigationPartOpen,
@@ -61,11 +59,6 @@ function isTopLevel(route: Route): boolean {
   return route.screen === "home" || route.screen === "browse";
 }
 
-/** The panel's row for the place the person is at, else its first. */
-function panelArrivalIn(panel: HTMLElement): HTMLElement | undefined {
-  return panel.querySelector<HTMLElement>(".navigation__row--current") ?? firstFocusTargetIn(panel);
-}
-
 /**
  * Opens the panel as focus reaches the rail, whose items carry no names (D722 §11), and notes what
  * had focus before, for when the panel closes. Not at a pointer's press on an item, which is a
@@ -107,47 +100,6 @@ function useFocusOpensPanel(
       document.removeEventListener("pointercancel", released);
     };
   }, [rail, cameFromRef, onPartOpenChange]);
-}
-
-/**
- * Focus follows what is open: into the panel as it opens over the page, on the row for the place
- * the person is at; back to the page as everything closes on the page it opened over. Closed at a
- * choice that went elsewhere, focus is the new page's own arrival's; and the list of libraries takes
- * and returns its own (libraries-list-input.ts), to the panel's Libraries row.
- */
-function useFocusFollowsParts(
-  parts: TelevisionNavigationParts,
-  cameFrom: CameFrom,
-  partOpen: NavigationPartOpen,
-): void {
-  const cameFromRef = useLatest(cameFrom);
-  const href = routeHref(useRoute());
-  const wasOpenRef = useRef<NavigationPartOpen>(undefined);
-  const openedAtRef = useRef("");
-  const { nav, panel } = parts;
-  useEffect(() => {
-    const was = wasOpenRef.current;
-    wasOpenRef.current = partOpen;
-    if (was === partOpen) {
-      return;
-    }
-    if (was === undefined) {
-      openedAtRef.current = href;
-    }
-    if (partOpen === undefined) {
-      if (href === openedAtRef.current) {
-        focusThePage(nav.current, cameFromRef.current.noted());
-      }
-      return;
-    }
-    const arrival =
-      was === undefined && partOpen === "panel" && panel.current !== null
-        ? panelArrivalIn(panel.current)
-        : undefined;
-    if (arrival !== undefined) {
-      focusAndShow(arrival, true);
-    }
-  }, [partOpen, href, nav, panel, cameFromRef]);
 }
 
 /**
@@ -285,7 +237,8 @@ export function useTelevisionNavigation(
     onPartOpenChange((now) => (now === "panel" ? undefined : now));
   };
   useFocusOpensPanel(parts.rail, cameFrom, onPartOpenChange);
-  useFocusFollowsParts(parts, cameFrom, partOpen);
+  // A television's panel is the remote's: whatever closed it, focus is shown where it goes.
+  usePanelFocus(parts.panel, { cameFrom: cameFrom.noted, isByKey: () => true }, partOpen);
   useFocusOnPageCloses(parts.nav, cameFrom, told);
   useBack(parts, cameFrom, told);
   useCommands(parts.open, (detail, event) => {

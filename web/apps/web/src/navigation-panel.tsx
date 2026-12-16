@@ -10,7 +10,7 @@ import { opensLibrariesListAttribute } from "./libraries-list-input.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
 import { Link } from "./link.tsx";
 import { wordmark } from "./logo.ts";
-import { useRailPanel } from "./navigation-behaviour.ts";
+import { useRailPanel, type NavigationPartOpen } from "./navigation-behaviour.ts";
 import {
   ServerPlaceIcon,
   isAtLibrary,
@@ -25,10 +25,9 @@ import { useRoute } from "./services.ts";
 
 /** What the open panel is told. */
 interface NavigationPanelProps {
-  readonly isOpen: boolean;
+  /** What of the navigation is open: the panel shows while it is the panel. */
+  readonly partOpen: NavigationPartOpen;
   readonly onClose: () => void;
-  /** The rail's Menu button, where focus returns as the panel closes. */
-  readonly openerRef: RefObject<HTMLElement | null>;
   /** Who is signed in and to which household, said at its foot (D724 §5). */
   readonly who: AccountMenuWho;
   readonly drawn: NavigationDrawn;
@@ -38,6 +37,8 @@ interface NavigationPanelProps {
   readonly panelRef?: RefObject<HTMLDivElement | null> | undefined;
   /** Opens the list of the person's libraries, from its Libraries row (D725 §4). */
   readonly onLibrariesOpen: () => void;
+  /** Its Libraries row, where focus returns as the list opened at it closes. */
+  readonly librariesRowRef?: RefObject<HTMLDivElement | null> | undefined;
 }
 
 /**
@@ -46,37 +47,35 @@ interface NavigationPanelProps {
  * content, which a backdrop dims and `inert` (app-shell.tsx) keeps a key and a press out of, so
  * focus stays in the panel while it is open; no `showModal`, so on a phone it stops at the tabs,
  * which stay in reach (navigation-tabs.tsx). It has no button of its own to close it (the owner, 2026-12-15:
- * "On the wide rail, remove '<<'"): it opens with focus on its first control, the wordmark, a link
- * to the About page, and closes at Escape or Back, at a press on the backdrop and at any choice in
- * it, the wordmark among them, focus then back on what opened it; and at Right, as a television's
- * does, focus then back on the page (focusThePage; the owner, 2026-12-16). It is drawn once and hidden while
- * closed, and nothing slides or fades (D722 §12).
+ * "On the wide rail, remove '<<'"). It opens and closes as a television's does (the owner,
+ * 2026-12-16): with focus on the row of the place the person is at; and it closes at Escape or
+ * Back, at Right, at a press on the backdrop and at any choice in it, focus then on the page, on
+ * what last had it there, or the chosen page's own (usePanelFocus). Its wordmark is a link to the
+ * About page. It is drawn once and hidden while closed, and nothing slides or fades (D722 §12).
  */
 export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
   const ownRef = useRef<HTMLDivElement>(null);
   const panelRef = props.panelRef ?? ownRef;
-  const firstRef = useRef<HTMLAnchorElement>(null);
+  const aboutRef = useRef<HTMLAnchorElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const isOpen = props.partOpen === "panel";
   useRailPanel(
-    { panel: panelRef, first: firstRef, backdrop: backdropRef, opener: props.openerRef },
-    { isOpen: props.isOpen, onClose: props.onClose },
+    { panel: panelRef, backdrop: backdropRef },
+    { partOpen: props.partOpen, onClose: props.onClose },
   );
   return (
     <>
-      <div ref={backdropRef} className="navigation__backdrop" hidden={!props.isOpen} />
-      <div
-        ref={panelRef}
-        className="navigation__panel navigation__panel--rail"
-        hidden={!props.isOpen}
-      >
+      <div ref={backdropRef} className="navigation__backdrop" hidden={!isOpen} />
+      <div ref={panelRef} className="navigation__panel navigation__panel--rail" hidden={!isOpen}>
         <div className="navigation__panel-head">
-          <PanelWordmark aboutRef={firstRef} />
+          <PanelWordmark aboutRef={aboutRef} />
         </div>
         <PanelPlaces
           drawn={props.drawn}
           hasAdmin={props.hasAdmin}
           who={props.who}
           onLibrariesOpen={props.onLibrariesOpen}
+          librariesRowRef={props.librariesRowRef}
         />
       </div>
     </>

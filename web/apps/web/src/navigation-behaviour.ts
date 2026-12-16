@@ -6,29 +6,31 @@
  * navigation-panel.tsx draw; they call these.
  */
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+} from "react";
 
-import { isFocusTarget } from "./focus-engine.ts";
+import { firstFocusTargetIn, isFocusTarget } from "./focus-engine.ts";
 import {
   arrivalIn,
   focusAndShow,
   focusRegion,
-  focusWithTheBrowsersRing,
+  focusWithNoRing,
   startIn,
 } from "./focus-navigation.ts";
 import { useCommands } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import { favoritesRoom } from "./navigation-places.ts";
+import { routeHref } from "./router.ts";
+import { useRoute, useServices } from "./services.ts";
 
 /** What a press in the panel chooses: a link or a button, each of which closes it. */
 const choiceSelector = 'a, button, [role="button"]';
-
-/** Puts focus on the control a ref holds, with the browser's ring, where there is one to focus. */
-function focusRef(ref: RefObject<HTMLElement | null>): void {
-  if (ref.current !== null) {
-    focusWithTheBrowsersRing(ref.current, { preventScroll: true });
-  }
-}
 
 /**
  * Closes the panel at a press on its backdrop and at a press on a link or a button in it: heard at the document, after what the press does, so a link's route is
@@ -39,7 +41,7 @@ export function usePressCloses(
     readonly panel: RefObject<HTMLElement | null>;
     readonly backdrop: RefObject<HTMLElement | null>;
   },
-  close: () => void,
+  close: (press: MouseEvent) => void,
 ): void {
   const closeRef = useLatest(close);
   const { panel, backdrop } = parts;
@@ -52,7 +54,7 @@ export function usePressCloses(
       const isChoice =
         panel.current?.contains(target) === true && target.closest(choiceSelector) !== null;
       if (isChoice || target === backdrop.current) {
-        closeRef.current();
+        closeRef.current(event);
       }
     };
     document.addEventListener("click", pressed);
@@ -132,33 +134,88 @@ function useLastFocusOnPage(inside: RefObject<HTMLElement | null>): RefObject<El
 }
 
 /**
- * Focus goes into the panel as it opens and back to its opener as it closes (the handoff's rail),
- * and nowhere at the first draw, where it is closed and nothing was opened. Where elsewhere is
- * given it is asked as the panel closes, the page no longer inert, and where it answers that it has
- * put focus itself the opener is left.
+ * Puts focus back on what had it on the page, where that can still take it, with no ring and the
+ * page not scrolled: where a panel closes at a pointer's press, which moves nothing on the page (a
+ * mouse's or a finger's close onto a page scrolled down would else jump it to its topmost poster).
  */
-function useFocusFollowsOpening(
-  isOpen: boolean,
-  places: {
-    readonly inside: RefObject<HTMLElement | null>;
-    readonly opener: RefObject<HTMLElement | null>;
-    readonly elsewhere?: () => boolean;
-  },
+function focusBackUnshown(nav: Element | null, cameFrom: Element | null): void {
+  if (
+    cameFrom instanceof HTMLElement &&
+    nav?.contains(cameFrom) !== true &&
+    isFocusTarget(cameFrom)
+  ) {
+    focusWithNoRing(cameFrom, { preventScroll: true });
+  }
+}
+
+/** How a panel's focus is returned as it closes on the page it opened over. */
+export interface PanelClosing {
+  /** What had focus on the page before the panel took it. */
+  readonly cameFrom: () => Element | null;
+  /** Whether a key closed it, not a pointer's press: asked once, as it closes. */
+  readonly isByKey: () => boolean;
+}
+
+/** The panel's row for the place the person is at, else its first control. */
+function panelArrivalIn(panel: HTMLElement): HTMLElement | undefined {
+  return panel.querySelector<HTMLElement>(".navigation__row--current") ?? firstFocusTargetIn(panel);
+}
+
+/**
+ * Focus follows what is open, on every form alike (the owner, 2026-12-16: the panel behaves as a
+ * television's does everywhere): into the panel as it opens over the page, on the row for the place
+ * the person is at; back to the page as everything closes on the page it opened over, to what
+ * had focus there, shown as a key's where a key closed it (focusThePage) and left unshown and
+ * unscrolled where a press did (focusBackUnshown). Closed at a choice that went elsewhere, focus is
+ * the new page's own arrival's; and the list of libraries takes and returns its own
+ * (libraries-list-input.ts).
+ */
+export function usePanelFocus(
+  panel: RefObject<HTMLElement | null>,
+  closing: PanelClosing,
+  partOpen: NavigationPartOpen,
 ): void {
-  const wasOpenRef = useRef(false);
-  const { inside, opener } = places;
-  const elsewhereRef = useLatest(places.elsewhere);
+  const closingRef = useLatest(closing);
+  const href = routeHref(useRoute());
+  const wasOpenRef = useRef<NavigationPartOpen>(undefined);
+  const openedAtRef = useRef("");
   useEffect(() => {
-    if (isOpen === wasOpenRef.current) {
-      return;
+    const was = wasOpenRef.current;
+    wasOpenRef.current = partOpen;
+    if (was === undefined) {
+      openedAtRef.current = href;
     }
-    wasOpenRef.current = isOpen;
-    if (isOpen) {
-      focusRef(inside);
-    } else if (elsewhereRef.current?.() !== true) {
-      focusRef(opener);
+    if (was === "panel" && partOpen === undefined) {
+      focusBackFrom(panel.current, closingRef.current, href === openedAtRef.current);
+    } else if (was === undefined && partOpen === "panel") {
+      const arrival = panel.current === null ? undefined : panelArrivalIn(panel.current);
+      if (arrival !== undefined) {
+        focusAndShow(arrival, true);
+      }
     }
-  }, [isOpen, inside, opener, elsewhereRef]);
+  }, [partOpen, href, panel, closingRef]);
+}
+
+/**
+ * Returns focus as panel closes with nothing left open: to the page where it is the page the panel
+ * opened over (isSamePage), shown as a key's where a key closed it and unshown where a press did.
+ */
+function focusBackFrom(
+  panel: HTMLElement | null,
+  closing: PanelClosing,
+  isSamePage: boolean,
+): void {
+  // Asked whatever the page: the asking is what forgets the key for the next close.
+  const isByKey = closing.isByKey();
+  if (!isSamePage) {
+    return;
+  }
+  const nav = panel?.closest("nav") ?? null;
+  if (isByKey) {
+    focusThePage(nav, closing.cameFrom());
+  } else {
+    focusBackUnshown(nav, closing.cameFrom());
+  }
 }
 
 /**
@@ -274,48 +331,127 @@ export function keepingFocusedItemWhole(rail: HTMLElement | null): (() => void) 
 /** The parts of the rail's open panel its behaviour reads. */
 interface RailPanelParts {
   readonly panel: RefObject<HTMLElement | null>;
-  /** Its first control, where focus goes as it opens. */
-  readonly first: RefObject<HTMLElement | null>;
   readonly backdrop: RefObject<HTMLElement | null>;
-  /** The rail's Menu button, where focus returns as it closes. */
-  readonly opener: RefObject<HTMLElement | null>;
 }
 
 /**
- * Everything the rail's open panel answers (navigation-panel.tsx): focus goes into it as it opens;
- * it closes at Back, focus then on what opened it, and at Right, focus then on the page
- * (focusThePage); at a press on its backdrop or on a place in it; and the row of the place the
- * person is at is shown as it opens.
+ * Everything the rail's open panel answers, a phone's too (navigation-panel.tsx): focus goes into it
+ * as it opens, on the row of the place the person is at, which is shown; it closes at Back and at
+ * Right, at a press on its backdrop or on a place in it, focus then on the page, on what last had
+ * it there (usePanelFocus).
  */
 export function useRailPanel(
   parts: RailPanelParts,
-  told: { readonly isOpen: boolean; readonly onClose: () => void },
+  told: { readonly partOpen: NavigationPartOpen; readonly onClose: () => void },
 ): void {
   const { panel } = parts;
+  const isOpen = told.partOpen === "panel";
   const lastOnPageRef = useLastFocusOnPage(panel);
-  const isLeftForPageRef = useRef(false);
-  useFocusFollowsOpening(told.isOpen, {
-    inside: parts.first,
-    opener: parts.opener,
-    elsewhere: () => {
-      const isLeftForPage = isLeftForPageRef.current;
-      isLeftForPageRef.current = false;
-      if (isLeftForPage) {
-        focusThePage(panel.current?.closest("nav") ?? null, lastOnPageRef.current);
-      }
-      return isLeftForPage;
+  // A press closes it unless a key is known to have: the tab that opened it and the browser's own
+  // Back close it too, and neither is a key on the page.
+  const isClosedByKeyRef = useRef(false);
+  useEffect(() => {
+    // A key's press of its Libraries row closed it for the list, not onto the page: forgotten here.
+    if (isOpen) {
+      isClosedByKeyRef.current = false;
+    }
+  }, [isOpen]);
+  usePanelFocus(
+    panel,
+    {
+      cameFrom: () => lastOnPageRef.current,
+      isByKey: () => {
+        const isByKey = isClosedByKeyRef.current;
+        isClosedByKeyRef.current = false;
+        return isByKey;
+      },
     },
-  });
-  useCurrentRowShown(panel, told.isOpen);
+    told.partOpen,
+  );
+  useCurrentRowShown(panel, isOpen);
   useCommands(panel, (detail, event) => {
-    if (!told.isOpen || event.defaultPrevented) {
+    if (!isOpen || event.defaultPrevented) {
       return;
     }
     if (detail.command === "back" || detail.command === "right") {
       event.preventDefault();
-      isLeftForPageRef.current = detail.command === "right";
+      isClosedByKeyRef.current = true;
       told.onClose();
     }
   });
-  usePressCloses({ panel, backdrop: parts.backdrop }, told.onClose);
+  usePressCloses({ panel, backdrop: parts.backdrop }, (press) => {
+    // A key's press of a row is a click that no pointer made, which says so by its count of none;
+    // the backdrop takes no focus, so no key presses it.
+    isClosedByKeyRef.current = press.detail === 0 && press.target !== parts.backdrop.current;
+    told.onClose();
+  });
+}
+
+/** What a rail's and a phone's navigation does with what is open over the content. */
+export interface OpenParts {
+  /** Whether the list of libraries was opened at the panel's Libraries row, and returns to it. */
+  readonly isListFromPanel: boolean;
+  /** Opens the list of libraries from the panel's Libraries row. */
+  readonly openListFromPanel: () => void;
+  readonly closePanel: () => void;
+  /** Closes the list of libraries: back to the panel it was opened from, else to the page. */
+  readonly closeList: () => void;
+}
+
+/**
+ * What is open over the content of a rail's and a phone's navigation, closed as a television's is
+ * (the owner, 2026-12-16; navigation-television-input.ts): the list of libraries opened from the
+ * panel closes back to the panel; a link pressed anywhere in the navigation closes everything; and
+ * the browser's own Back, a phone's among them, closes what is open before it leaves the page, an
+ * entry held for it (navigation.ts's holdBack) and laid again after each Back it took.
+ */
+export function useOpenParts(
+  nav: RefObject<HTMLElement | null>,
+  told: {
+    readonly partOpen: NavigationPartOpen;
+    readonly onPartOpenChange: Dispatch<SetStateAction<NavigationPartOpen>>;
+  },
+): OpenParts {
+  const { partOpen, onPartOpenChange } = told;
+  const { navigation } = useServices();
+  const [isListFromPanel, setIsListFromPanel] = useState(false);
+  // With everything closed the list was opened from nowhere: the next from the rail returns there.
+  if (partOpen === undefined && isListFromPanel) {
+    setIsListFromPanel(false);
+  }
+  const closePanel = (): void => {
+    onPartOpenChange((now) => (now === "panel" ? undefined : now));
+  };
+  const closeList = (): void => {
+    onPartOpenChange((now) => {
+      if (now !== "libraries") {
+        return now;
+      }
+      return isListFromPanel ? "panel" : undefined;
+    });
+  };
+  useLinkPressCloses(nav, () => {
+    onPartOpenChange(undefined);
+  });
+  const backRef = useLatest(partOpen === "libraries" ? closeList : closePanel);
+  const [holds, setHolds] = useState(0);
+  const isAnyOpen = partOpen !== undefined;
+  useEffect(() => {
+    if (!isAnyOpen) {
+      return undefined;
+    }
+    return navigation.holdBack(() => {
+      backRef.current();
+      setHolds((count) => count + 1);
+    });
+  }, [navigation, isAnyOpen, holds, backRef]);
+  return {
+    isListFromPanel,
+    openListFromPanel: () => {
+      setIsListFromPanel(true);
+      onPartOpenChange("libraries");
+    },
+    closePanel,
+    closeList,
+  };
 }

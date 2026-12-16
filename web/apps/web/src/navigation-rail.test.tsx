@@ -47,6 +47,7 @@ function shellAt(
         {...props}
       >
         <p>screen</p>
+        <button type="button" aria-label="On the page" />
       </AppShell>
     </ShellReadContext>,
     services,
@@ -255,9 +256,9 @@ describe("the rail's panel (D722 §1)", () => {
     expect(menu?.getAttribute("aria-expanded")).toBe("false");
     await click(menu);
     const panel = panelOpened(mounted);
-    // Focus on its first control, the wordmark, a link to the About page.
-    expect(document.activeElement).toBe(panel.querySelector("a"));
-    expect(document.activeElement?.getAttribute("href")).toBe("/about");
+    // Focus on the row of the place the person is at, as a television's (the owner, 2026-12-16).
+    expect(document.activeElement).toBe(panel.querySelector(".navigation__row--current"));
+    expect(document.activeElement?.getAttribute("href")).toBe("/browse?library=1");
     expect([isInert(mounted, "main"), isInert(mounted, ".navigation__rail")]).toEqual([true, true]);
     const who = panel.querySelector(".navigation__who");
     expect([who?.textContent, who?.querySelector("a")?.getAttribute("href")]).toEqual([
@@ -298,12 +299,14 @@ describe("the rail's panel (D722 §1)", () => {
     expect(await whoSaid(undefined)).toBe("Ppartner");
   });
 
-  it("closes at a press on its backdrop and at Escape, focus back on the rail's Menu", async () => {
+  it("closes at a press on its backdrop and at Escape, focus back on what had it on the page", async () => {
     const mounted = await mount(shellAt("/browse?library=1").tree);
     const menu = buttonNamed(mounted.container, "Open menu");
+    const onThePage = buttonNamed(mounted.container, "On the page");
+    onThePage?.focus();
     const isClosedWithFocusBack = (): boolean =>
       openPanel(mounted) === undefined &&
-      document.activeElement === menu &&
+      document.activeElement === onThePage &&
       !isInert(mounted, "main");
     await click(menu);
     expect(openPanel(mounted)).toBeDefined();
@@ -351,7 +354,8 @@ describe("the rail's panel (D722 §1)", () => {
     await click(logo);
     expect(services.navigation.route()).toEqual({ screen: "about" });
     expect(openPanel(mounted)).toBeUndefined();
-    expect(document.activeElement).toBe(menu);
+    // Focus is the chosen page's own to take (D730 §7), not the rail's Menu's.
+    expect(document.activeElement).not.toBe(menu);
     mounted.unmount();
   });
 
@@ -365,7 +369,7 @@ describe("the rail's panel (D722 §1)", () => {
     mounted.unmount();
   });
 
-  it("has a Libraries row after the favorites, marked in a library the rail does not show, that closes it and opens the list of libraries with focus in the list, and back on the rail's Libraries when the list closes (D725 §4)", async () => {
+  it("has a Libraries row after the favorites, marked in a library the rail does not show, that closes it and opens the list of libraries with focus in the list, and opens again with focus on that row when the list closes (D725 §4)", async () => {
     const mounted = await mount(shellAt("/browse?library=3").tree);
     const list = mounted.container.querySelector<HTMLElement>(".libraries-list");
     await click(buttonNamed(mounted.container, "Open menu"));
@@ -385,9 +389,9 @@ describe("the rail's panel (D722 §1)", () => {
       document.activeElement,
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
     );
-    const rail = mounted.container.querySelector<HTMLElement>(".navigation__rail");
-    const railLibraries = rail === null ? undefined : buttonNamed(rail, "Libraries");
-    expect([list?.hidden, document.activeElement === railLibraries]).toEqual([true, true]);
+    // Back to where the list was opened from (the owner, 2026-12-16), not to the rail's Libraries.
+    expect([list?.hidden, document.activeElement === row]).toEqual([true, true]);
+    expect(openPanel(mounted)).toBe(panel);
     mounted.unmount();
   });
 

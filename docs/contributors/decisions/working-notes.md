@@ -39916,3 +39916,37 @@ or manage or about, it doesn't move focus off the rail like it does on the TV."
 owner's word: a desktop's collapsed rail stays collapsed under arrows, its panel opening from Menu
 alone; and Right from a rail item with nothing level with it goes to what the page remembers, else
 its arrival. Not yet seen on a television by the owner after the last look.
+
+## D731 — A desktop's and a phone's panel opens and closes as a television's does, amending D722 §1 and D730 §1
+
+**Decided** (2026-12-16), by the owner, on the audit of where the forms differ unasked
+(docs/contributors/design/research/ui-form-differences-audit-2026-12-16.md, N1, N2, N3 and N5).
+Asked "Should the panel behave as the television's does everywhere (open on the current place,
+close onto the page)?", the owner: "yes". It amends D722 §1, whose panel opened on its wordmark and
+gave focus back to what opened it, and adds to D730 §1.
+
+1. **The panel opens with focus on the row of the place the person is at**, in every form; where no
+   row is marked, on its first control.
+2. **It closes onto the page.** Closed with the page it opened over still shown, focus goes to what
+   last had it there, else to the page's arrival (D730 §2); closed at a choice that leads elsewhere,
+   focus is the chosen page's own (D730 §7). It no longer goes back to Menu or to More.
+3. **A pointer's close moves nothing on the page** (the lead's reading of what a pointer demands,
+   for the owner to overrule): a press on the backdrop, on a row or on the tab that opened it puts
+   focus back on what had it with no ring and the page not scrolled, and where nothing had it,
+   nowhere. A person who scrolled down and pressed the backdrop would else be taken to the topmost
+   poster. A television's close is always the remote's, and shown.
+4. **The list of libraries opened from the panel's Libraries row closes back to the panel**, focus
+   on that row; opened from the rail's Libraries or a phone's Libraries tab, it closes to there, as
+   before.
+5. **The browser's and a phone's own Back closes what is open**, the page kept: the list first,
+   back to the panel where it was opened from it, then the panel.
+
+**Proven by:**
+- 1: web/apps/web/src/navigation-rail.test.tsx ("opens at the chevron with focus in it, the page behind it and the rail inert, each place where the rail has it, and who is signed in at its foot"); web/apps/web/src/navigation-rail.browser.test.tsx ("keeps the row an arrow moves to in view, down to the panel's last and back up to its first")
+- 2: web/apps/web/src/navigation-rail.test.tsx ("closes at a press on its backdrop and at Escape, focus back on what had it on the page"); web/apps/web/src/navigation-tabs.test.tsx ("opens with focus on the row of the place the person is at, closes at Back in it, focus back on the page, and has its wordmark a link to the About page that closes it")
+- 3: web/apps/web/src/navigation-rail.browser.test.tsx ("opens on the place the person is at and closes at Escape onto the page as at Right, and at a press on its backdrop with the page not scrolled and no ring drawn")
+- 4: web/apps/web/src/navigation-rail.test.tsx ("has a Libraries row after the favorites, marked in a library the rail does not show, that closes it and opens the list of libraries with focus in the list, and opens again with focus on that row when the list closes (D725 §4)"); web/apps/web/src/navigation-tabs.test.tsx ("opens the list of libraries from its Libraries row where every library is a tab: the drawer closed, focus in the list, and the drawer open again with focus on that row as the list closes")
+- 5: web/apps/web/src/navigation-tabs.test.tsx ("closes at the phone's own Back, a step of the history, the page kept: the drawer, and the list opened from it back to the drawer first")
+
+**Status:** decided. §1 to §5 have code. Not yet seen by the owner on a desktop or a phone; §3 is
+the lead's reading and awaits the owner's word.

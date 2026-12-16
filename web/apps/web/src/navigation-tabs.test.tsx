@@ -3,14 +3,15 @@
 
 import "./i18n.ts";
 
-import type { JSX } from "react";
+import { act, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell, type AppShellProps } from "./app-shell.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { click, fire, mount, type Mounted } from "./test-dom.tsx";
 import { atPhoneWidth } from "./test-phone-width.ts";
-import { testServices, withServices } from "./test-services.tsx";
+import { createNavigation } from "./navigation.ts";
+import { fakePlace, testServices, withServices, type FakePlace } from "./test-services.tsx";
 
 const ignore = (): void => undefined;
 
@@ -28,13 +29,20 @@ const four = [...three, { id: 4, name: "Concerts", kind: "film" }];
 function shellAt(
   path: string,
   libraries: readonly object[],
-  given: Partial<AppShellProps> & { readonly attentionCount?: number } = {},
+  given: Partial<AppShellProps> & {
+    readonly attentionCount?: number;
+    /** Where its history is kept, for a test that steps it back. */
+    readonly place?: FakePlace;
+  } = {},
 ): {
   readonly tree: JSX.Element;
   readonly services: ReturnType<typeof testServices>;
 } {
-  const { attentionCount, ...props } = given;
-  const services = testServices("token", path);
+  const { attentionCount, place, ...props } = given;
+  const services =
+    place === undefined
+      ? testServices("token", path)
+      : { ...testServices("token", path), navigation: createNavigation(place) };
   const shell = { libraries, attentionCount } as unknown as ShellBody;
   const tree = withServices(
     <ShellReadContext value={{ state: "read", shell }}>
@@ -49,6 +57,7 @@ function shellAt(
         {...props}
       >
         <p>screen</p>
+        <button type="button" aria-label="On the page" />
       </AppShell>
     </ShellReadContext>,
     services,
@@ -178,6 +187,8 @@ describe("a phone's drawer (D722 §1)", () => {
     const mounted = await mount(shellAt("/browse?library=1", three).tree);
     expect(isShown(mounted, ".navigation__panel")).toBe(false);
     const menu = tab(mounted, "More");
+    const onThePage = mounted.container.querySelector<HTMLElement>("main button");
+    onThePage?.focus();
     expect(menu.getAttribute("aria-expanded")).toBe("false");
     await click(menu);
     expect(isShown(mounted, ".navigation__panel")).toBe(true);
@@ -193,28 +204,36 @@ describe("a phone's drawer (D722 §1)", () => {
     await click(menu);
     expect(isShown(mounted, ".navigation__panel")).toBe(false);
     expect(isInert(mounted, "main")).toBe(false);
-    expect(document.activeElement).toBe(menu);
+    // Focus back on what had it on the page, as a television's panel returns it.
+    expect(document.activeElement).toBe(onThePage);
     mounted.unmount();
   });
 
-  it("opens with focus on its wordmark, a link to the About page that closes it, and closes at Back in it, focus back on More", async () => {
+  it("opens with focus on the row of the place the person is at, closes at Back in it, focus back on the page, and has its wordmark a link to the About page that closes it", async () => {
     const { tree, services } = shellAt("/browse?library=1", three);
     const mounted = await mount(tree);
     const menu = tab(mounted, "More");
+    const onThePage = mounted.container.querySelector<HTMLElement>("main button");
+    onThePage?.focus();
     await click(menu);
-    const logo = document.activeElement;
+    const row = document.activeElement;
+    expect([
+      row?.getAttribute("href"),
+      row?.classList.contains("navigation__row--current"),
+    ]).toEqual(["/browse?library=1", true]);
+    await pressEscape();
+    expect(isShown(mounted, ".navigation__panel")).toBe(false);
+    expect(document.activeElement).toBe(onThePage);
+    await click(menu);
+    const logo = mounted.container.querySelector(".navigation__panel .navigation__logo");
     expect([logo?.getAttribute("href"), logo?.getAttribute("aria-label")]).toEqual([
       "/about",
       "About Orpheum",
     ]);
-    await pressEscape();
-    expect(isShown(mounted, ".navigation__panel")).toBe(false);
-    expect(document.activeElement).toBe(menu);
-    await click(menu);
-    await click(document.activeElement);
+    await click(logo);
     expect(services.navigation.route()).toEqual({ screen: "about" });
     expect(isShown(mounted, ".navigation__panel")).toBe(false);
-    expect(document.activeElement).toBe(menu);
+    expect(document.activeElement).not.toBe(menu);
     mounted.unmount();
   });
 
@@ -249,7 +268,39 @@ describe("a phone's drawer (D722 §1)", () => {
     mounted.unmount();
   });
 
-  it("opens the list of libraries from its Libraries row where every library is a tab: the drawer closed, focus in the list, and back on More as the list closes", async () => {
+  // The owner, 2026-12-16: the panel behaves as the television's everywhere, whose Back closes it.
+  it("closes at the phone's own Back, a step of the history, the page kept: the drawer, and the list opened from it back to the drawer first", async () => {
+    const place = fakePlace("/browse?library=1");
+    const { tree, services } = shellAt("/browse?library=1", three, { place });
+    const mounted = await mount(tree);
+    const shownNow = (): readonly boolean[] => [
+      isShown(mounted, ".navigation__panel"),
+      isShown(mounted, ".libraries-list"),
+    ];
+    const back = (): void => {
+      act(() => {
+        place.history.back();
+      });
+    };
+    await click(tab(mounted, "More"));
+    back();
+    expect(shownNow()).toEqual([false, false]);
+    await click(tab(mounted, "More"));
+    await click(
+      mounted.container.querySelector<HTMLElement>(
+        ".navigation__panel [data-opens-libraries-list]",
+      ),
+    );
+    expect(shownNow()).toEqual([false, true]);
+    back();
+    expect(shownNow()).toEqual([true, false]);
+    back();
+    expect(shownNow()).toEqual([false, false]);
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
+    mounted.unmount();
+  });
+
+  it("opens the list of libraries from its Libraries row where every library is a tab: the drawer closed, focus in the list, and the drawer open again with focus on that row as the list closes", async () => {
     const mounted = await mount(shellAt("/browse?library=1", three).tree);
     const menu = tab(mounted, "More");
     await click(menu);
@@ -270,7 +321,8 @@ describe("a phone's drawer (D722 §1)", () => {
     ).toBe(true);
     await pressEscape();
     expect(isShown(mounted, ".libraries-list")).toBe(false);
-    expect(document.activeElement).toBe(menu);
+    expect([isShown(mounted, ".navigation__panel"), document.activeElement]).toEqual([true, row]);
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
     mounted.unmount();
   });
 });

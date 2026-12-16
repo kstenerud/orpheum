@@ -7,11 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { focusContainerAttribute, sideAttribute } from "./focus-engine.ts";
 import { LibrariesList } from "./libraries-list.tsx";
-import {
-  keepingFocusedItemWhole,
-  useFavoritesRoom,
-  type NavigationPartOpen,
-} from "./navigation-behaviour.ts";
+import { keepingFocusedItemWhole, useFavoritesRoom, useOpenParts } from "./navigation-behaviour.ts";
 import { NavigationPanel } from "./navigation-panel.tsx";
 import {
   MenuButton,
@@ -39,13 +35,12 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
   const menuButtonRef = useRef<HTMLDivElement>(null);
   const librariesRef = useRef<HTMLDivElement>(null);
   const { drawn, order } = useNavigationDrawn("rail", props, useFavoritesRoom(areaRef));
-  const isAtPanel = props.partOpen === "panel";
-  // A part closes only itself: the panel's Libraries row opens the list as it closes the panel.
-  const closes = (part: NavigationPartOpen) => (): void => {
-    props.onPartOpenChange((now) => (now === part ? undefined : now));
-  };
+  const navRef = useRef<HTMLElement>(null);
+  const panelLibrariesRef = useRef<HTMLDivElement>(null);
+  const parts = useOpenParts(navRef, props);
   return (
     <nav
+      ref={navRef}
       className={isFirstReadWaited ? "navigation navigation--waiting" : "navigation"}
       aria-label={t("nav.label")}
       inert={isFirstReadWaited}
@@ -61,20 +56,18 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
       {/* The panel before the list: each moves focus as it opens or closes, and when the panel's
           Libraries opens the list, the list's move, the later, is the one that stays. */}
       <NavigationPanel
-        isOpen={isAtPanel}
-        onClose={closes("panel")}
-        openerRef={menuButtonRef}
+        partOpen={props.partOpen}
+        onClose={parts.closePanel}
         who={{ name: props.signedInAs, realm: props.realm }}
         drawn={drawn}
         hasAdmin={props.hasAdmin}
-        onLibrariesOpen={() => {
-          props.onPartOpenChange("libraries");
-        }}
+        onLibrariesOpen={parts.openListFromPanel}
+        librariesRowRef={panelLibrariesRef}
       />
       <LibrariesList
         isOpen={props.partOpen === "libraries"}
-        onClose={closes("libraries")}
-        openerRef={librariesRef}
+        onClose={parts.closeList}
+        openerRef={parts.isListFromPanel ? panelLibrariesRef : librariesRef}
         libraries={drawn.libraries}
         order={order}
         currentLibraryId={route.screen === "browse" ? route.library : undefined}

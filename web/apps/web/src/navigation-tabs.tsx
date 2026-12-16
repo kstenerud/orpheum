@@ -10,7 +10,7 @@ import { coversBottomAttribute, focusContainerAttribute } from "./focus-engine.t
 import { useCommands } from "./input-told.ts";
 import { LibrariesList } from "./libraries-list.tsx";
 import {
-  useLinkPressCloses,
+  useOpenParts,
   usePanelFavoritesRoom,
   type NavigationPartOpen,
 } from "./navigation-behaviour.ts";
@@ -48,14 +48,15 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
   // The panel is the rail's, and lists the favorites a rail of its height would.
   const panelRef = useRef<HTMLDivElement>(null);
   const inPanel = useNavigationDrawn("rail", props, usePanelFavoritesRoom(panelRef)).drawn;
-  const { partOpen, onPartOpenChange } = props;
+  const { partOpen } = props;
   const hasLibrariesTab = drawn.places.some((place) => place.kind === "libraries");
-  // A part closes only itself: the press that opens the other is heard by it as a press outside.
-  const closes = (part: NavigationPartOpen) => (): void => {
-    onPartOpenChange((now) => (now === part ? undefined : now));
-  };
+  const navRef = useRef<HTMLElement>(null);
+  const panelLibrariesRef = useRef<HTMLDivElement>(null);
+  const parts = useOpenParts(navRef, props);
+  const listOpenerRef = hasLibrariesTab ? librariesRef : menuRef;
   return (
     <nav
+      ref={navRef}
       className={
         isFirstReadWaited
           ? "navigation navigation--tabs navigation--waiting"
@@ -66,21 +67,19 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
     >
       <CastsKeptOnEveryPage />
       <NavigationPanel
-        isOpen={partOpen === "panel"}
-        onClose={closes("panel")}
-        openerRef={menuRef}
+        partOpen={partOpen}
+        onClose={parts.closePanel}
         who={{ name: props.signedInAs, realm: props.realm }}
         drawn={inPanel}
         panelRef={panelRef}
         hasAdmin={props.hasAdmin}
-        onLibrariesOpen={() => {
-          onPartOpenChange("libraries");
-        }}
+        onLibrariesOpen={parts.openListFromPanel}
+        librariesRowRef={panelLibrariesRef}
       />
       <LibrariesList
         isOpen={partOpen === "libraries"}
-        onClose={closes("libraries")}
-        openerRef={hasLibrariesTab ? librariesRef : menuRef}
+        onClose={parts.closeList}
+        openerRef={parts.isListFromPanel ? panelLibrariesRef : listOpenerRef}
         libraries={drawn.libraries}
         order={order}
         currentLibraryId={route.screen === "browse" ? route.library : undefined}
@@ -115,9 +114,6 @@ function TabsBar(props: {
   const opensOrCloses = (part: NavigationPartOpen) => (): void => {
     onPartOpenChange((now) => (now === part ? undefined : part));
   };
-  useLinkPressCloses(barRef, () => {
-    onPartOpenChange(undefined);
-  });
   useCommands(barRef, (detail, event) => {
     if (detail.command === "back" && partOpen !== undefined && !event.defaultPrevented) {
       event.preventDefault();

@@ -235,7 +235,7 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     // A library the rail does not show is not in the panel (D725 §4): Libraries is where they are.
     expect(current?.textContent).toBe("Libraries");
     await expect.poll(() => isInViewInPanel(current)).toBe(true);
-    // Its wordmark, where focus is, has stayed in view with it.
+    // The row focus is on has stayed in view with it.
     expect(panel.contains(document.activeElement)).toBe(true);
     expect(isInViewInPanel(document.activeElement)).toBe(true);
     // Who is signed in is a row as the others are: below the window until the panel is scrolled
@@ -287,10 +287,11 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     const [first, last] = [rows[0], rows[rows.length - 1]];
     expect([first?.textContent, rows[rows.length - 2]?.textContent]).toEqual(["Home", "Manage"]);
     expect(last?.getAttribute("href")).toBe("/switch-user");
-    // Down from the panel's wordmark goes to the first row in view, the area scrolled to where the
-    // person is; from there each press moves to a row that is in view, down to the last.
+    // It opens on the row of the place the person is at, Libraries here, as a television's (the
+    // owner, 2026-12-16); from there each press moves to a row that is in view, down to the last.
     const logo = document.querySelector(".navigation__panel .navigation__logo");
-    expect(document.activeElement).toBe(logo);
+    expect(document.activeElement).toBe(rows[1]);
+    expect(isInViewInPanel(document.activeElement)).toBe(true);
     for (const press of rows.keys()) {
       if (document.activeElement === last) {
         break;
@@ -608,5 +609,41 @@ describe("the rail under a keyboard's arrows, in a real browser", () => {
     await userEvent.keyboard("{ArrowRight}");
     await expect.poll(() => panel()?.hidden).toBe(true);
     expect(document.activeElement?.textContent).toBe("Sort");
+  });
+
+  // The owner, 2026-12-16: the panel behaves as the television's everywhere. What a pointer demands:
+  // a press that closes it moves nothing on the page.
+  it("opens on the place the person is at and closes at Escape onto the page as at Right, and at a press on its backdrop with the page not scrolled and no ring drawn", async () => {
+    await shown();
+    const panel = (): HTMLElement | null => document.querySelector(".navigation__panel");
+    const menu = document.querySelector<HTMLElement>('.navigation__rail [aria-label="Open menu"]');
+    const backdrop = document.querySelector<HTMLElement>(".navigation__backdrop");
+    const scroller = document.scrollingElement;
+    if (menu === null || backdrop === null || scroller === null) {
+      throw new Error("the shell lacks its Menu button, its backdrop or a page that scrolls");
+    }
+    await userEvent.click(menu);
+    await expect.poll(() => panel()?.hidden).toBe(false);
+    expect(document.activeElement?.getAttribute("href")).toBe("/browse?library=2");
+    expect(document.activeElement?.matches(".navigation__row--current")).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => panel()?.hidden).toBe(true);
+    expect(document.activeElement?.textContent).toBe("first");
+    expect(document.activeElement?.matches(":focus-visible")).toBe(true);
+    // A press, in a window short enough to scroll: focus back on what had it, the page where the
+    // person scrolled it and no ring.
+    await page.viewport(1280, 240);
+    const sort = page.getByRole("button", { name: "Sort" }).element() as HTMLElement;
+    sort.focus({ preventScroll: true });
+    scroller.scrollTop = scroller.scrollHeight;
+    const scrolledTo = scroller.scrollTop;
+    expect(scrolledTo).toBeGreaterThan(0);
+    await userEvent.click(menu);
+    await expect.poll(() => panel()?.hidden).toBe(false);
+    await userEvent.click(backdrop, { position: { x: 900, y: 120 } });
+    await expect.poll(() => panel()?.hidden).toBe(true);
+    expect(document.activeElement).toBe(sort);
+    expect(sort.matches(":focus-visible")).toBe(false);
+    expect(scroller.scrollTop).toBe(scrolledTo);
   });
 });
