@@ -141,6 +141,10 @@ describe("Admin in a window with room (D722 §9)", () => {
     const inPanel = mounted.container.querySelectorAll('.navigation__panel a[href="/admin"]');
     expect(inPanel).toHaveLength(1);
     expect(inPanel[0]?.getAttribute("aria-current")).toBe("page");
+    // Its icon is the storage box with its status light, in the rail as in the panel.
+    for (const link of [inRail, inPanel[0]]) {
+      expect(link?.querySelector("svg path")?.getAttribute("d")).toContain("M7.5 15h.01");
+    }
     expect(mounted.container.querySelector('.navigation a[href="/jobs"]')).toBeNull();
     expect(mounted.container.querySelector(".navigation dialog")).toBeNull();
     mounted.unmount();

@@ -8754,3 +8754,6 @@ at about 0.4 s and Home's largest paint at about 1.3 s.
 - "under Manage, 'Account' should be 'Your account'". Built: the row of Manage's list says what
   its page's heading does. A television's panel and tab still say Account: the words were of
   Manage, and a television frames no Manage.
+- "Use this for the server icon" (an upload: a storage box of four bays, a status light, two feet).
+  Built: Server's row in the rail and the panel draws it in place of the gear it kept from the name
+  Manage. The listing tools' gear is another icon and stays. A television draws no icon for Server.
