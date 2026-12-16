@@ -4,7 +4,7 @@ import type { Dispatch, JSX, RefObject, SetStateAction } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
-import { useAccountRowsDrawn, type AccountActions, type AccountRowDrawn } from "./account-menu.tsx";
+import type { AccountActions } from "./account-menu.tsx";
 import { useAttentionCount } from "./attention-count.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { ExpandIcon, MenuIcon, ServerIcon, WarningIcon } from "./icons.tsx";
@@ -12,7 +12,6 @@ import { useLibrariesSorted, type LibraryBody } from "./libraries-reached.ts";
 import type { LibraryOrderMoving } from "./library-order-moving.ts";
 import type { NavigationPartOpen } from "./navigation-behaviour.ts";
 import {
-  accountRows,
   currentPlace,
   navigationPlaces,
   type LibraryOrder,
@@ -34,7 +33,6 @@ export interface NavigationDrawn {
   readonly current: NavigationPlace | undefined;
   /** The libraries the person reaches, by name; none until they are read. */
   readonly libraries: readonly LibraryBody[];
-  readonly accountRows: readonly AccountRowDrawn[];
   /** How many things need the admin's attention; none for anyone else (D722 §8). */
   readonly attentionCount: number;
 }
@@ -169,16 +167,10 @@ export function useNavigationDrawn(
     { isAdmin: hasAdmin },
     { order: moving.order, roomForFavorites },
   );
-  const rows = accountRows(form, {
-    isAdmin: hasAdmin,
-    showsDeveloperPages: props.showsDeveloperPages,
-    isSignedIn: props.signedInAs !== undefined,
-  });
   const drawn = {
     places,
     current: currentPlace(places, route),
     libraries,
-    accountRows: useAccountRowsDrawn(rows, props),
     attentionCount,
   };
   return { drawn, order: moving.order };
