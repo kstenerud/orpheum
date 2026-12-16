@@ -29,6 +29,7 @@ A period's length differs, so the rate is what compares.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 12-13 00:00 to 12-14 11:00 | 35 | 68M | 1.9M | 73% | 2,546 | 73 | 125k | 45 | 33% of the lead's cost |
 | 12-14 11:00 to 12-15 08:00 | 21 | 53M | 2.5M | 75% | 2,485 | 118 | 83k | 74 | 49% of the lead's calls |
+| 12-15 08:00 to 12-16 05:00 | 21 | 34M | 1.6M | 31% | 681 | 32 | 78k | 13 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -137,7 +138,26 @@ lead's cost, were the lead building eight slices of a plan itself.
    whose every re-run is the lead's calls too.
 4. The session-start hook says when this log's last entry is a day old.
 
-**Seen after (2026-12-16):** to be written.
+**Seen after (2026-12-16):** the lead's share fell from 75% to 31%, and its calls from 118 an hour
+to 32: the night's plan (D723's four slices, the navigation's second pass) was built by agents, 19
+of them, 69% of the use, where the day before the lead built eight slices itself. The whole rate
+fell from 2.5M weighted tokens an hour to 1.6M. Two agents of the 19 went past their budgets (200
+of 190, 187 of 180), each told to stop by the hook. The mean context of a lead's call stayed near
+80k. Which of changes 1 and 2 did it cannot be told apart: the count was said at every turn's end,
+and the rule was followed this once. Not explained: on 12-15 from 08:36 to 12:26 UTC the lead's
+2.45M, one agent's 2.39M and the audit's 1.0M predicted two or three points of the week's
+allowance, and nine were seen (66% to 75%).
+
+## 2026-12-16
+
+**Found:** the costliest sessions after the lead are the building agents at 170 to 195 calls each,
+every one at a peak context of 115k or so: an agent's cost is its calls too. The hook's file counts
+the lead's calls since the owner's last message only, so the share of calls that only read is not
+kept over a day.
+
+**Changed:** nothing.
+
+**Seen after (2026-12-17):** to be written.
 
 ## Held back, to weigh against what is seen
 
