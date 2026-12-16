@@ -132,6 +132,26 @@ export function scrollRowAPage(
   });
 }
 
+/**
+ * Scrolls a row sideways, and nothing else, as far as brings one of its posters wholly into view and
+ * clear of the edge fade (the row's scroll-padding), where a focused poster stands: no further than
+ * it must, and not at all where the poster stands clear already. The row alone scrolls, as
+ * scrollIntoView would scroll the page down to the row too, past what is above it on a short screen
+ * (the Fire TV, 2026-11-02).
+ */
+export function showPosterInRow(list: HTMLElement, poster: HTMLElement): void {
+  const style = getComputedStyle(list);
+  const boxStart = list.getBoundingClientRect().left + list.clientLeft;
+  const clearStart = boxStart + pixelsOf(style.scrollPaddingLeft);
+  const clearEnd = boxStart + list.clientWidth - pixelsOf(style.scrollPaddingRight);
+  const box = poster.getBoundingClientRect();
+  if (box.left < clearStart) {
+    list.scrollBy({ left: box.left - clearStart, behavior: "instant" });
+  } else if (box.right > clearEnd) {
+    list.scrollBy({ left: box.right - clearEnd, behavior: "instant" });
+  }
+}
+
 /** Scrolling on: the last poster wholly in view, else the one after the first in view. */
 function posterBroughtOn(
   posters: readonly DOMRect[],

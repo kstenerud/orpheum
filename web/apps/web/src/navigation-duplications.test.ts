@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { declarationsOf, sourcesHere, writtenBeside } from "./test-sources.ts";
+import { rulesOf, sourcesHere, writtenBeside, writtenTwice, type Rules } from "./test-sources.ts";
 
 type Sources = readonly (readonly [string, string])[];
 
@@ -184,38 +184,6 @@ describe("the navigation's behaviour is written once (the forms audit's §4, 202
     ]);
   });
 });
-
-/** A rule of a stylesheet as these checks read it: its selector, and what it declares. */
-type Rules = ReadonlyMap<string, readonly string[]>;
-
-/**
- * The rules of some stylesheets by selector, each with the at-rules around it, so a rule for a
- * narrow window is no second copy of the one it adjusts; a selector written twice is one rule.
- */
-function rulesOf(sheets: Sources): Rules {
-  const rules = new Map<string, string[]>();
-  for (const [, sheet] of sheets) {
-    for (const declaration of declarationsOf(sheet)) {
-      const rule = [...declaration.within, declaration.selector].join(" / ");
-      rules.set(rule, [...(rules.get(rule) ?? []), declaration.text.replaceAll(/\s+/gu, " ")]);
-    }
-  }
-  return rules;
-}
-
-/** How many declarations two rules may both write before they are one rule written twice. */
-const sharedAllowed = 3;
-
-/** Each pair of rules that write more of the same declarations than is allowed, and how many. */
-function writtenTwice(rules: Rules): string[] {
-  const all = [...rules];
-  return all.flatMap(([selector, declared], at) =>
-    all.slice(at + 1).flatMap(([other, declaredToo]) => {
-      const shared = declared.filter((text) => declaredToo.includes(text)).length;
-      return shared > sharedAllowed ? [`${selector} | ${other}: ${String(shared)}`] : [];
-    }),
-  );
-}
 
 /** The property a declaration sets. */
 function propertyOf(declaration: string): string {

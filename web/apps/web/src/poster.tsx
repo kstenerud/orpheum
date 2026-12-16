@@ -78,11 +78,7 @@ export function Poster(props: {
   // The image stays the one element when the clock goes, so it is not drawn again.
   return props.isTile === true ? (
     <>
-      {shown.isDrawn ? null : (
-        <span className="poster-waiting" aria-hidden="true">
-          <PosterClock />
-        </span>
-      )}
+      {shown.isDrawn ? null : <PosterWaiting />}
       {image}
     </>
   ) : (
@@ -174,5 +170,18 @@ export function WideArt(props: {
       onLoad={(event) => props.onLoaded?.(event.currentTarget)}
       onError={shown.onError}
     />
+  );
+}
+
+/**
+ * A poster not yet here, a clock on a poster's ground: behind a tile's image until it is drawn, and
+ * alone where a row or a grid keeps the place of an entry not yet read. The one drawing of it
+ * (poster-duplications.test.ts). It says nothing: what it stands in says what is awaited.
+ */
+export function PosterWaiting(): JSX.Element {
+  return (
+    <span className="poster-waiting" aria-hidden="true">
+      <PosterClock />
+    </span>
   );
 }

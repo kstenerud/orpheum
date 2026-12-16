@@ -8,7 +8,6 @@ import type { TFunction } from "i18next";
 
 import { RailStandContext } from "./rail-letters.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
-import { PosterClock } from "./icons.tsx";
 import { listAttribute } from "./focus-alongside.ts";
 import { growsAttribute } from "./focus-engine.ts";
 import { arrivalMark } from "./focus-navigation.ts";
@@ -22,7 +21,7 @@ import { dateText } from "./date-time-text.ts";
 import { unavailableText } from "./problem.ts";
 import { StatusTray } from "./status-cues.tsx";
 import { PosterCard, PosterDetail } from "./poster-card.tsx";
-import { isPictureAlone, Still } from "./poster.tsx";
+import { isPictureAlone, PosterWaiting, Still } from "./poster.tsx";
 import { itemRoute } from "./router.ts";
 import { useAskedWhenNear } from "./asked-when-near.ts";
 import { useTilesInView } from "./tile-interest.ts";
@@ -158,9 +157,7 @@ const PosterToCome = memo(function PosterToCome(props: {
     <li className="poster-card poster-card--to-come" {...{ [toComePlaceAttribute]: props.place }}>
       <ButtonByRole className="poster-card__link" aria-disabled="true" aria-label={props.label}>
         <span className="poster-card__art">
-          <span className="poster">
-            <PosterClock />
-          </span>
+          <PosterWaiting />
         </span>
         <span className="poster-card__name">{"\u00a0"}</span>
         <span className="poster-card__detail">{"\u00a0"}</span>

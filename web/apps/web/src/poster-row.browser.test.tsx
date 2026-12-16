@@ -11,12 +11,14 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
+import { useRef, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { EntryPoster } from "./browse.tsx";
 import { PosterRow } from "./poster-row.tsx";
 import { scrollIntoViewGently } from "./scroll-into-view.ts";
+import { useSeasonKeptInRow } from "./series-season-shown.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import type { Entry } from "./items-pages.ts";
@@ -304,5 +306,43 @@ describe("a poster row's Tab stop (the owner, 2026-11-11: one Tab stop per poste
     await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
     expect(document.activeElement).toBe(links[1]);
     expect(links.filter((link) => link.tabIndex >= 0)).toHaveLength(1);
+  });
+});
+
+/** A row of count seasons as a series' page draws it, the one numbered current marked as shown. */
+function SeasonsRow(props: { readonly count: number; readonly current: number }): JSX.Element {
+  const rowRef = useRef<HTMLUListElement>(null);
+  useSeasonKeptInRow(rowRef, props.current);
+  return (
+    <div style={{ width: "600px" }}>
+      <PosterRow listRef={rowRef}>
+        {Array.from({ length: props.count }, (_, index) => (
+          <li key={index} className="poster-card">
+            <a
+              href="#season"
+              aria-current={index + 1 === props.current ? "page" : undefined}
+              style={{ display: "block", height: "100px" }}
+            >
+              {String(index + 1)}
+            </a>
+          </li>
+        ))}
+      </PosterRow>
+    </div>
+  );
+}
+
+describe("the season a series' page shows, in its row of seasons (the forms audit's P6)", () => {
+  it("is scrolled in clear of the row's fade, as a poster the row scrolls to is", async () => {
+    await page.viewport(1000, 800);
+    await mount(<SeasonsRow count={12} current={9} />);
+    const list = drawnAt(".poster-row");
+    const fadeEnds =
+      list.getBoundingClientRect().right - parseFloat(getComputedStyle(list).scrollPaddingRight);
+    const season = drawnAt('[aria-current="page"]').getBoundingClientRect();
+    expect(list.scrollLeft).toBeGreaterThan(0);
+    expect(parseFloat(getComputedStyle(list).scrollPaddingRight)).toBeGreaterThan(30);
+    expect(season.right).toBeLessThanOrEqual(fadeEnds + 0.5);
+    expect(season.right).toBeGreaterThan(fadeEnds - 2);
   });
 });

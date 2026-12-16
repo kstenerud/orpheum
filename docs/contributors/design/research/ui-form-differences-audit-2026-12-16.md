@@ -183,3 +183,9 @@ Nothing is started. In the order the lead would take them:
    test fails a second `nav`, a second list, a place named or marked current outside the one
    component, two rules sharing more than three declarations, and a television's rule setting a
    property again.
+   **Posters** (§4's 9, 10 and 11): the poster not yet here is one component (`PosterWaiting`),
+   and a row scrolls to a poster in one place (`showPosterInRow`), so the season a series' page
+   shows stands clear of the row's fade (P6, done); `poster-duplications.test.ts` fails a second
+   drawing, a second sideways scroll, and two rules of a poster's sheets sharing more than three
+   declarations. The ring's room and what is left undrawn (9, 10) are two ways for a reason, a
+   row's being one box that scrolls: a row of `code-debt.md`, with what would end it.

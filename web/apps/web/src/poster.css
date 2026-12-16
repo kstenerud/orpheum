@@ -1,16 +1,30 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-.poster {
+/* A picture's ground: a poster's, the same under the clock of one not yet here (PosterWaiting),
+   and a 16:9 tile's in a poster's place (poster-card.css). */
+.poster,
+.poster-waiting,
+.poster-card__tile {
   display: grid;
-  place-items: center;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
   border-radius: var(--radius-card);
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-raised);
+}
+
+/* A poster's shape, and what stands in its middle where it has no picture. */
+.poster,
+.poster-waiting {
+  place-items: center;
+  aspect-ratio: 2 / 3;
   color: var(--color-muted);
+}
+
+/* A picture fills the width its place gives it, cut to its shape. */
+.poster,
+.poster-card__tile {
+  width: 100%;
+  height: auto;
+  object-fit: cover;
 }
 
 /* No poster: a quiet card with an open clapperboard, never a broken image. */
@@ -43,17 +57,8 @@
   min-height: 0;
 }
 
-/* Behind a tile's image, seen until the image is drawn over it; the image's own ground is none. */
-.poster-waiting {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 2 / 3;
-  border-radius: var(--radius-card);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-raised);
-  color: var(--color-muted);
-}
-
+/* Behind a tile's image, the clock is seen until the image is drawn over it; the image's own
+   ground is none. */
 .poster-waiting + img.poster {
   background: none;
 }

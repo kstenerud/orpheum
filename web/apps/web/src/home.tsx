@@ -11,10 +11,10 @@ import { topLineAttribute } from "./focus-engine.ts";
 import { ContinueWatching } from "./continue-watching.tsx";
 import { useHomeRead, type HomeRows } from "./home-read.ts";
 import { useRememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";
-import { PosterClock } from "./icons.tsx";
 import { useLibrariesReached } from "./libraries-reached.ts";
 import { MagnificationButton } from "./magnification-setting.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
+import { PosterWaiting } from "./poster.tsx";
 import { PosterRow } from "./poster-row.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { Resource } from "./use-resource.ts";
@@ -81,9 +81,7 @@ function WaitingRow(props: { readonly kind: HomeRowKind }): JSX.Element {
         {Array.from({ length: waitingPostersPerRow }, (_, index) => (
           <li key={index} className="poster-card">
             <span className="poster-card__art">
-              <span className="poster-waiting" aria-hidden="true">
-                <PosterClock />
-              </span>
+              <PosterWaiting />
             </span>
           </li>
         ))}

@@ -5,6 +5,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { episodeReachedOf, letGoOfEpisodeReached, type EpisodeReached } from "./episode-reached.ts";
 import { restoreWhenDrawn } from "./focus-memory.ts";
 import { focusAndShow } from "./focus-navigation.ts";
+import { showPosterInRow } from "./poster-row-ends.ts";
 import type { Navigation } from "./navigation.ts";
 import { routeHref } from "./router.ts";
 
@@ -12,9 +13,8 @@ import { routeHref } from "./router.ts";
 // view in its row of seasons.
 
 /**
- * The season shown in view, where the row scrolls sideways past it: the row alone scrolls, as
- * scrollIntoView would scroll the page down to the row too, past the series' name above it on a
- * short screen (the Fire TV, 2026-11-02).
+ * The season shown in view, where the row scrolls sideways past it, and clear of the row's fade as
+ * any poster the row scrolls to is (showPosterInRow).
  */
 export function useSeasonKeptInRow(
   rowRef: RefObject<HTMLUListElement | null>,
@@ -23,14 +23,8 @@ export function useSeasonKeptInRow(
   useEffect(() => {
     const row = rowRef.current;
     const current = row?.querySelector('[aria-current="page"]');
-    if (row === null || !(current instanceof HTMLElement)) {
-      return;
-    }
-    const [rowBox, box] = [row.getBoundingClientRect(), current.getBoundingClientRect()];
-    if (box.left < rowBox.left) {
-      row.scrollLeft -= rowBox.left - box.left;
-    } else if (box.right > rowBox.right) {
-      row.scrollLeft += box.right - rowBox.right;
+    if (row !== null && current instanceof HTMLElement) {
+      showPosterInRow(row, current);
     }
   }, [rowRef, seasonNumber]);
 }

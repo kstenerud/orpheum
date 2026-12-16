@@ -243,7 +243,7 @@ describe("a poster still to come", () => {
       value: { items: [metropolis], nextCursor: "c1", total: 2 },
     });
     expect(markup).toMatch(
-      /class="poster-card poster-card--to-come"[^]*?<span class="poster"><svg class="icon poster__clock"/u,
+      /class="poster-card poster-card--to-come"[^]*?<span class="poster-waiting" aria-hidden="true"><svg class="icon poster__clock"/u,
     );
   });
 });

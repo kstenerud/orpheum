@@ -8930,8 +8930,12 @@ with a check that fails if what it removed comes back.
   component draws the places of a bar and of a panel, one frame the `nav` and the list of
   libraries, and the stylesheets say what two parts share in one rule naming both, a television
   setting its sizes as custom properties alone; the same test fails a second copy of each. The
-  panel's Server row now says how much needs the admin (the audit's N8). Still to do, each with
-  its check or its row in `code-debt.md`: the posters (9 to 11) and the pages (12, 14, 15).
+  panel's Server row now says how much needs the admin (the audit's N8). The posters (§4's
+  11): one drawing of the poster not yet here and one scroll of a row to a poster, so a season
+  scrolled to stands clear of the row's fade (the audit's P6); `poster-duplications.test.ts`
+  fails a second. The ring's room and what is left undrawn (9, 10) differ for a reason and are
+  a row of `code-debt.md`. Still to do, each with its check or its row in `code-debt.md`: the
+  pages (12, 14, 15).
 
 ### Next batch: whoever signs in as an admin administers, wherever they are (the owner, 2026-12-16)
 
