@@ -8909,8 +8909,11 @@ two questions the owner answered: "1: yes. 2: Let's see it in action on the tv, 
 3. **Done, D732 (the owner, 2026-12-16):** entering Server or Manage puts focus on its menu's
    first row; Select on a row, the one shown too, or Right moves it to the page.
 
-The audit's other proposals (2 to 6) are not ordered; the owner asked for them explained, with the
-lead's recommendations (2026-12-16).
+**Ordered (the owner, 2026-12-16):** the audit's proposals 2 to 6, all of them, on the lead's
+explanation: "Agreed with all, except the remaining duplication should be done now. Anything that
+doesn't have a mechanical check on it will be missed by an LLM, so this would effectively never be
+done." (A130.) The order: 2 with 4, then 3, then 5 page by page, then 6 as a pass of its own, each
+with a check that fails if what it removed comes back.
 
 ### Next batch: whoever signs in as an admin administers, wherever they are (the owner, 2026-12-16)
 

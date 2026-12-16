@@ -65,6 +65,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   and a proposal is not made on a cause not yet confirmed.
 
 
+### A130 — Proposed a duplication be removed "as each file is next touched" (2026-12-16)
+
+- **What happened:** of the forms audit's sixth proposal, the duplications that show no symptom,
+  the lead recommended no pass of its own: fold each in when its file is next touched. The owner:
+  "Anything that doesn't have a mechanical check on it will be missed by an LLM, so this would
+  effectively never be done." The recommendation was a "remember to", which the owner had already
+  ruled out as a way of working, and no later session would have read the audit's list before
+  touching one of those files.
+- **Caught by:** the owner, reading the recommendation.
+- **Gate:** none for the recommendation (A8). The pass is ordered now, and each duplication
+  removed in it is closed by a check that fails if the second copy returns, where one can be
+  written; what cannot be checked is listed in code-debt.md and not left to memory.
+
 ### A129 — Asked the owner to clear the session before D723, a wait already found worthless (2026-12-15)
 
 - **What happened:** the lead listed "`/clear` for D723" among what waited on the owner, and had

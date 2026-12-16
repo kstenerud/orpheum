@@ -158,3 +158,6 @@ Nothing is started. In the order the lead would take them:
    blank poster thing is useful, and improves performance on the TV"), so P3 is no longer dead.
 5. **Pages onto `Page`** (G6, G4), page by page.
 6. The rest of §4 as each file is next touched.
+   **Ordered as a pass of its own** (the owner, 2026-12-16): "Anything that doesn't have a
+   mechanical check on it will be missed by an LLM, so this would effectively never be done."
+   Proposals 2 to 5 are ordered with it.
