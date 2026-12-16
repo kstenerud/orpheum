@@ -8891,6 +8891,22 @@ The direction-key walk (the owner, 2026-12-16), built, on staging and the cycle 
   between a television, a browser and a phone, and where their code repeats
   (docs/contributors/design/research/).
 
+### After the audit of the forms (the owner, 2026-12-16)
+
+The audit is docs/contributors/design/research/ui-form-differences-audit-2026-12-16.md. Of its
+two questions the owner answered: "1: yes. 2: Let's see it in action on the tv, then I'll decide."
+
+1. **Done, D731:** a desktop's and a phone's panel opens on the place the person is at and closes
+   onto the page, the list of libraries opened from it closes back to it, and the browser's and a
+   phone's Back closes what is open. The lead's reading in D731 §3 (a pointer's close moves nothing
+   on the page) awaits the owner's word.
+2. **On staging for the owner's look on the television, not decided:** a library's page draws a
+   blank poster for each entry whose page has not come ("feat(web): a library's page draws a blank
+   poster for each entry whose page has not come"). The owner says keep or delete after seeing it;
+   deleting takes the grid's `toCome`, `itemsToCome` and the counted read with it.
+
+The audit's other proposals (2 to 6) are not ordered.
+
 ### Next batch: whoever signs in as an admin administers, wherever they are (the owner, 2026-12-16)
 
 The owner: "I don't think there's any point in restricting administration based on where you are.
