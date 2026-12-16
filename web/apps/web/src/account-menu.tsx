@@ -73,12 +73,6 @@ export function useAccountRowsDrawn(
   });
 }
 
-/** Who the open rail says is signed in: the person and the household, which is the realm. */
-export interface AccountMenuWho {
-  readonly name: string | undefined;
-  readonly realm: string | undefined;
-}
-
 /**
  * The person's circle: their initial, where a picture of them may later stand. It says nothing to a
  * screen reader, which is told the name beside it or its link's.
