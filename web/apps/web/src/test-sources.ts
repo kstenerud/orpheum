@@ -60,3 +60,15 @@ export function declarationsOf(sheet: string): Declaration[] {
   }
   return found;
 }
+
+/** How many times each source writes what asks for, as "file: count", those in allowed left out. */
+export function writtenBeside(
+  sources: readonly (readonly [string, string])[],
+  asked: RegExp,
+  allowed: Readonly<Record<string, number>>,
+): string[] {
+  return sources
+    .map(([name, text]) => [name, text.match(asked)?.length ?? 0] as const)
+    .filter(([name, count]) => count !== (allowed[name] ?? 0))
+    .map(([name, count]) => `${name}: ${String(count)}`);
+}

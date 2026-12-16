@@ -7,7 +7,7 @@ import { use, useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { coversBottomAttribute, focusContainerAttribute } from "./focus-engine.ts";
-import { useCommands } from "./input-told.ts";
+import { useCommandAnswered } from "./input-told.ts";
 import { LibrariesList } from "./libraries-list.tsx";
 import {
   useOpenParts,
@@ -114,12 +114,13 @@ function TabsBar(props: {
   const opensOrCloses = (part: NavigationPartOpen) => (): void => {
     onPartOpenChange((now) => (now === part ? undefined : part));
   };
-  useCommands(barRef, (detail, event) => {
-    if (detail.command === "back" && partOpen !== undefined && !event.defaultPrevented) {
-      event.preventDefault();
+  useCommandAnswered(
+    barRef,
+    (command) => command === "back" && partOpen !== undefined,
+    () => {
       onPartOpenChange(undefined);
-    }
-  });
+    },
+  );
   return (
     <div
       ref={barRef}

@@ -8924,6 +8924,11 @@ with a check that fails if what it removed comes back.
 - **5, done, D735:** the settings pages draw their head through `Page` and the one link up sets
   Back; `page-heads.test.ts` fails a heading or a way up written beside it. Four pages not yet on
   it are in `code-debt.md`.
+- **6, in hand:** the navigation's behaviour is written once (the room for favorites, the press
+  that closes, the memory of focus on the page, the answer to a command, the browser's Back) and
+  `navigation-duplications.test.ts` fails any written again. Still to do, each with its check or
+  its row in `code-debt.md`: the navigation's drawing (§4's 6 to 8), the posters (9 to 11) and
+  the pages (12, 14, 15).
 
 ### Next batch: whoever signs in as an admin administers, wherever they are (the owner, 2026-12-16)
 

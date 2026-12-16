@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { sourcesHere } from "./test-sources.ts";
+import { sourcesHere, writtenBeside } from "./test-sources.ts";
 
 /**
  * The sources beside page.tsx that still write a page's heading themselves, each with how many and
@@ -52,18 +52,6 @@ const ownWaysUp: Readonly<Record<string, number>> = {
   // code-debt.md has it for Page.
   "create-library.tsx": 1,
 };
-
-/** How many times each source writes what asks for, as "file: count", those in allowed left out. */
-function writtenBeside(
-  sources: readonly (readonly [string, string])[],
-  asked: RegExp,
-  allowed: Readonly<Record<string, number>>,
-): string[] {
-  return sources
-    .map(([name, text]) => [name, text.match(asked)?.length ?? 0] as const)
-    .filter(([name, count]) => count !== (allowed[name] ?? 0))
-    .map(([name, count]) => `${name}: ${String(count)}`);
-}
 
 const heading = /<h1[\s>]/gu;
 const wayUp = /<(?:UpTrail|UpToParent)[\s/>]/gu;

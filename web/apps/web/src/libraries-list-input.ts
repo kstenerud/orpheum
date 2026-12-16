@@ -10,9 +10,9 @@
 import { useEffect, useRef, type RefObject } from "react";
 
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
-import { useCommands } from "./input-told.ts";
-import { useLatest } from "./latest.ts";
+import { useCommandAnswered } from "./input-told.ts";
 import { rowLinkClass } from "./library-row-marks.ts";
+import { usePressHeard } from "./press-heard.ts";
 
 /**
  * The attribute of a control that opens the list from outside its opener's place, the panel's
@@ -37,16 +37,11 @@ function isOnALink(target: EventTarget | null): boolean {
  * chooser or menu closes it").
  */
 function useListKeys(list: RefObject<HTMLElement | null>, close: () => void): void {
-  useCommands(list, (detail, event) => {
-    if (event.defaultPrevented) {
-      return;
-    }
-    const { command } = detail;
-    if (command === "back" || (command === "left" && isOnALink(event.target))) {
-      event.preventDefault();
-      close();
-    }
-  });
+  useCommandAnswered(
+    list,
+    (command, event) => command === "back" || (command === "left" && isOnALink(event.target)),
+    close,
+  );
 }
 
 /**
@@ -66,31 +61,19 @@ function isFocusTakenElsewhere(list: HTMLElement | null): boolean {
  * unless what closed it took focus.
  */
 function useListOpening(parts: LibrariesListParts, isOpen: boolean, close: () => void): void {
-  const closeRef = useLatest(close);
   const { list, opener } = parts;
-  useEffect(() => {
-    if (!isOpen) {
-      return undefined;
+  usePressHeard((target) => {
+    if (
+      opener.current?.contains(target) === true ||
+      target.closest(`[${opensLibrariesListAttribute}]`) !== null
+    ) {
+      return;
     }
-    const pressed = (event: MouseEvent): void => {
-      const { target } = event;
-      if (
-        !(target instanceof Element) ||
-        opener.current?.contains(target) === true ||
-        target.closest(`[${opensLibrariesListAttribute}]`) !== null
-      ) {
-        return;
-      }
-      const isInList = list.current?.contains(target) === true;
-      if (!isInList || isOnALink(target)) {
-        closeRef.current();
-      }
-    };
-    document.addEventListener("click", pressed);
-    return () => {
-      document.removeEventListener("click", pressed);
-    };
-  }, [isOpen, list, opener, closeRef]);
+    const isInList = list.current?.contains(target) === true;
+    if (!isInList || isOnALink(target)) {
+      close();
+    }
+  }, isOpen);
   const wasOpenRef = useRef(false);
   useEffect(() => {
     if (isOpen === wasOpenRef.current) {

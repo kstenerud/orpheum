@@ -184,6 +184,25 @@ export function useCommands(
 }
 
 /**
+ * Answers the commands offered at target that isAnswered says are its own, where nothing nearer
+ * what has focus answered them first: the command is taken, so nothing further out answers it too,
+ * and answer runs. What a part of the navigation does at a key is said this way and no other
+ * (navigation-duplications.test.ts).
+ */
+export function useCommandAnswered(
+  target: RefObject<Element | null> | "document",
+  isAnswered: (command: Command, event: Event) => boolean,
+  answer: (command: Command) => void,
+): void {
+  useCommands(target, (detail, event) => {
+    if (!event.defaultPrevented && isAnswered(detail.command, event)) {
+      event.preventDefault();
+      answer(detail.command);
+    }
+  });
+}
+
+/**
  * Draws a list, once it is read, through the entry whose link had focus when its page was left,
  * where Back returns to it, so the input layer's watch for that link (keepFocusOnEntries) finds it
  * and focuses it while the rest is still drawn in pieces: a series on the Series list's second page

@@ -13,6 +13,7 @@ import { focusTargetsIn, rowAttribute } from "./focus-engine.ts";
 import { caretOf } from "./focus-own-arrows.ts";
 import { directionOfKey, keyCodeOf } from "./input-buttons.ts";
 import { commandEventName } from "./input-commands.ts";
+import { usePressHeard } from "./press-heard.ts";
 
 /**
  * The attribute that marks a part of a pop-up whose buttons change something in it, a stepper's or
@@ -133,27 +134,20 @@ export function useFullScreenChangeCloses(close: () => void): void {
  * handling never ran and the browser followed it (the browser test, 2026-10-28).
  */
 export function useChoiceCloses(ref: RefObject<HTMLElement | null>, close: () => void): void {
-  useEffect(() => {
-    const chosen = (event: MouseEvent): void => {
-      const popover = ref.current;
-      const { target } = event;
-      if (popover === null || !(target instanceof Element)) {
-        return;
-      }
-      const keeper = target.closest(`[${keepsOpenAttribute}]`);
-      if (
-        target.closest("dialog") === popover &&
-        target.closest('a, button, [role="button"]') !== null &&
-        (keeper === null || !popover.contains(keeper))
-      ) {
-        close();
-      }
-    };
-    document.addEventListener("click", chosen);
-    return () => {
-      document.removeEventListener("click", chosen);
-    };
-  }, [ref, close]);
+  usePressHeard((target) => {
+    const popover = ref.current;
+    if (popover === null) {
+      return;
+    }
+    const keeper = target.closest(`[${keepsOpenAttribute}]`);
+    if (
+      target.closest("dialog") === popover &&
+      target.closest('a, button, [role="button"]') !== null &&
+      (keeper === null || !popover.contains(keeper))
+    ) {
+      close();
+    }
+  });
 }
 
 /**

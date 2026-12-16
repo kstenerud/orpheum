@@ -23,9 +23,10 @@ import {
   focusWithNoRing,
   startIn,
 } from "./focus-navigation.ts";
-import { useCommands } from "./input-told.ts";
+import { useCommandAnswered } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import { favoritesRoom } from "./navigation-places.ts";
+import { usePressHeard } from "./press-heard.ts";
 import { routeHref } from "./router.ts";
 import { useRoute, useServices } from "./services.ts";
 
@@ -43,25 +44,14 @@ export function usePressCloses(
   },
   close: (press: MouseEvent) => void,
 ): void {
-  const closeRef = useLatest(close);
   const { panel, backdrop } = parts;
-  useEffect(() => {
-    const pressed = (event: MouseEvent): void => {
-      const { target } = event;
-      if (!(target instanceof Element)) {
-        return;
-      }
-      const isChoice =
-        panel.current?.contains(target) === true && target.closest(choiceSelector) !== null;
-      if (isChoice || target === backdrop.current) {
-        closeRef.current(event);
-      }
-    };
-    document.addEventListener("click", pressed);
-    return () => {
-      document.removeEventListener("click", pressed);
-    };
-  }, [panel, backdrop, closeRef]);
+  usePressHeard((target, press) => {
+    const isChoice =
+      panel.current?.contains(target) === true && target.closest(choiceSelector) !== null;
+    if (isChoice || target === backdrop.current) {
+      close(press);
+    }
+  });
 }
 
 /**
@@ -70,23 +60,11 @@ export function usePressCloses(
  * it. Heard at the document, after the link's route is followed (usePressCloses).
  */
 export function useLinkPressCloses(bar: RefObject<HTMLElement | null>, close: () => void): void {
-  const closeRef = useLatest(close);
-  useEffect(() => {
-    const pressed = (event: MouseEvent): void => {
-      const { target } = event;
-      if (
-        target instanceof Element &&
-        bar.current?.contains(target) === true &&
-        target.closest("a") !== null
-      ) {
-        closeRef.current();
-      }
-    };
-    document.addEventListener("click", pressed);
-    return () => {
-      document.removeEventListener("click", pressed);
-    };
-  }, [bar, closeRef]);
+  usePressHeard((target) => {
+    if (bar.current?.contains(target) === true && target.closest("a") !== null) {
+      close();
+    }
+  });
 }
 
 /**
@@ -113,9 +91,12 @@ function focusThePage(nav: Element | null, cameFrom: Element | null): void {
 
 /**
  * What on the page last had focus, outside the navigation around inside: where a panel that closes
- * back to the page returns it (focusThePage).
+ * back to the page returns it (focusThePage). The one memory of it, every form's
+ * (navigation-duplications.test.ts).
  */
-function useLastFocusOnPage(inside: RefObject<HTMLElement | null>): RefObject<Element | null> {
+export function useLastFocusOnPage(
+  inside: RefObject<HTMLElement | null>,
+): RefObject<Element | null> {
   const lastRef = useRef<Element | null>(null);
   useEffect(() => {
     const focused = (event: FocusEvent): void => {
@@ -218,72 +199,86 @@ function focusBackFrom(
   }
 }
 
-/**
- * How many favorites the rail has room for (favoritesRoom): the height of the area its libraries
- * stand in, less Home's item and Libraries' own, which are always there, in items and the gaps
- * between them, measured again whenever the area's height changes. Where the area cannot be measured, the most a rail shows.
- */
-export function useFavoritesRoom(areaRef: RefObject<HTMLElement | null>): number {
-  const [room, setRoom] = useState(Number.POSITIVE_INFINITY);
-  useEffect(() => {
-    const area = areaRef.current;
-    if (area === null || typeof ResizeObserver === "undefined") {
-      return undefined;
-    }
-    const measure = (): void => {
-      const item = area.querySelector<HTMLElement>(".navigation__item");
-      const itemHeight = item?.offsetHeight ?? 0;
-      if (itemHeight === 0 || area.clientHeight === 0) {
-        return;
-      }
-      const gap = Number.parseFloat(getComputedStyle(area).rowGap);
-      const between = Number.isNaN(gap) ? 0 : gap;
-      const fixed = 2 * itemHeight + between;
-      setRoom(favoritesRoom(area.clientHeight - fixed, itemHeight + between));
-    };
-    // The observer measures once as it starts to watch, and again at each change of height.
-    const observer = new ResizeObserver(measure);
-    observer.observe(area);
-    return () => {
-      observer.disconnect();
-    };
-  }, [areaRef]);
-  return room;
+/** The area the libraries' places stand in, measured for how many favorites fit. */
+interface PlacesMeasured {
+  readonly area: HTMLElement;
+  /** One place of the area, each as tall as the others. */
+  readonly place: HTMLElement | null;
+  /** The height the area has for its places. */
+  readonly height: number;
 }
 
 /**
- * How many favorites a phone's panel has room for, by the rail's rule (favoritesRoom), a phone having
- * no rail to measure: the panel's height less all that is not its places' area, and less Home's row
- * and Libraries' own, in rows and the gaps between them, measured as the panel opens and whenever
- * its height changes. So the panel lists what a rail of its height would, not the tabs' two (the
- * owner, 2026-12-16).
+ * How many favorites fit (favoritesRoom) in what placesIn finds of the element watched: the height
+ * its area has, less Home's place and Libraries' own, which are always there, in places and the gaps
+ * between them, measured as it is first watched and again whenever its height changes. Where it
+ * cannot be measured, the most a rail shows. The one measuring: a rail and a phone's panel each say
+ * only where their places stand (navigation-duplications.test.ts).
  */
-export function usePanelFavoritesRoom(panelRef: RefObject<HTMLElement | null>): number {
+function useRoomFor(
+  watchedRef: RefObject<HTMLElement | null>,
+  placesIn: (watched: HTMLElement) => PlacesMeasured | undefined,
+): number {
   const [room, setRoom] = useState(Number.POSITIVE_INFINITY);
   useEffect(() => {
-    const panel = panelRef.current;
-    if (panel === null || typeof ResizeObserver === "undefined") {
+    const watched = watchedRef.current;
+    if (watched === null || typeof ResizeObserver === "undefined") {
       return undefined;
     }
     const measure = (): void => {
-      const area = panel.querySelector<HTMLElement>(".navigation__panel-area");
-      const rowHeight = area?.querySelector<HTMLElement>(".navigation__row")?.offsetHeight ?? 0;
-      if (area === null || rowHeight === 0 || panel.clientHeight === 0) {
+      const places = placesIn(watched);
+      const placeHeight = places?.place?.offsetHeight ?? 0;
+      if (places === undefined || placeHeight === 0 || watched.clientHeight === 0) {
         return;
       }
-      const gap = Number.parseFloat(getComputedStyle(area).rowGap);
+      const gap = Number.parseFloat(getComputedStyle(places.area).rowGap);
       const between = Number.isNaN(gap) ? 0 : gap;
-      const besideArea = panel.scrollHeight - area.offsetHeight;
-      const fixed = 2 * rowHeight + between;
-      setRoom(favoritesRoom(panel.clientHeight - besideArea - fixed, rowHeight + between));
+      const fixed = 2 * placeHeight + between;
+      setRoom(favoritesRoom(places.height - fixed, placeHeight + between));
     };
+    // The observer measures once as it starts to watch, and again at each change of height.
     const observer = new ResizeObserver(measure);
-    observer.observe(panel);
+    observer.observe(watched);
     return () => {
       observer.disconnect();
     };
-  }, [panelRef]);
+  }, [watchedRef, placesIn]);
   return room;
+}
+
+/** A rail's places: the area is what is watched, all its height the places'. */
+function railPlacesIn(area: HTMLElement): PlacesMeasured {
+  return {
+    area,
+    place: area.querySelector<HTMLElement>(".navigation__item"),
+    height: area.clientHeight,
+  };
+}
+
+/** A phone's panel's places: the panel's height less all that is not its places' area. */
+function panelPlacesIn(panel: HTMLElement): PlacesMeasured | undefined {
+  const area = panel.querySelector<HTMLElement>(".navigation__panel-area");
+  return area === null
+    ? undefined
+    : {
+        area,
+        place: area.querySelector<HTMLElement>(".navigation__row"),
+        height: panel.clientHeight - (panel.scrollHeight - area.offsetHeight),
+      };
+}
+
+/** How many favorites the rail has room for, by the height of the area its libraries stand in. */
+export function useFavoritesRoom(areaRef: RefObject<HTMLElement | null>): number {
+  return useRoomFor(areaRef, railPlacesIn);
+}
+
+/**
+ * How many favorites a phone's panel has room for, by the rail's rule, a phone having no rail to
+ * measure: so the panel lists what a rail of its height would, not the tabs' two (the owner,
+ * 2026-12-16).
+ */
+export function usePanelFavoritesRoom(panelRef: RefObject<HTMLElement | null>): number {
+  return useRoomFor(panelRef, panelPlacesIn);
 }
 
 /**
@@ -369,22 +364,42 @@ export function useRailPanel(
     told.partOpen,
   );
   useCurrentRowShown(panel, isOpen);
-  useCommands(panel, (detail, event) => {
-    if (!isOpen || event.defaultPrevented) {
-      return;
-    }
-    if (detail.command === "back" || detail.command === "right") {
-      event.preventDefault();
+  useCommandAnswered(
+    panel,
+    (command) => isOpen && (command === "back" || command === "right"),
+    () => {
       isClosedByKeyRef.current = true;
       told.onClose();
-    }
-  });
+    },
+  );
   usePressCloses({ panel, backdrop: parts.backdrop }, (press) => {
     // A key's press of a row is a click that no pointer made, which says so by its count of none;
     // the backdrop takes no focus, so no key presses it.
     isClosedByKeyRef.current = press.detail === 0 && press.target !== parts.backdrop.current;
     told.onClose();
   });
+}
+
+/**
+ * Answers the browser's own Back, a phone's and Silk's among them, which is a step of the history
+ * and no key (idiosyncrasies.md): while answer is given an entry is held for it (navigation.ts's
+ * holdBack), laid again after each Back it took, and again where the answer changes (at). The one
+ * holding of the navigation's, every form's (navigation-duplications.test.ts).
+ */
+export function useBrowserBackAnswered(answer: (() => void) | undefined, at = ""): void {
+  const { navigation } = useServices();
+  const answerRef = useLatest(answer);
+  const [holds, setHolds] = useState(0);
+  const isAnswered = answer !== undefined;
+  useEffect(() => {
+    if (!isAnswered) {
+      return undefined;
+    }
+    return navigation.holdBack(() => {
+      answerRef.current?.();
+      setHolds((count) => count + 1);
+    });
+  }, [navigation, isAnswered, at, holds, answerRef]);
 }
 
 /** What a rail's and a phone's navigation does with what is open over the content. */
@@ -413,7 +428,6 @@ export function useOpenParts(
   },
 ): OpenParts {
   const { partOpen, onPartOpenChange } = told;
-  const { navigation } = useServices();
   const [isListFromPanel, setIsListFromPanel] = useState(false);
   // With everything closed the list was opened from nowhere: the next from the rail returns there.
   if (partOpen === undefined && isListFromPanel) {
@@ -433,18 +447,8 @@ export function useOpenParts(
   useLinkPressCloses(nav, () => {
     onPartOpenChange(undefined);
   });
-  const backRef = useLatest(partOpen === "libraries" ? closeList : closePanel);
-  const [holds, setHolds] = useState(0);
-  const isAnyOpen = partOpen !== undefined;
-  useEffect(() => {
-    if (!isAnyOpen) {
-      return undefined;
-    }
-    return navigation.holdBack(() => {
-      backRef.current();
-      setHolds((count) => count + 1);
-    });
-  }, [navigation, isAnyOpen, holds, backRef]);
+  const closeOpen = partOpen === "libraries" ? closeList : closePanel;
+  useBrowserBackAnswered(partOpen === undefined ? undefined : closeOpen);
   return {
     isListFromPanel,
     openListFromPanel: () => {

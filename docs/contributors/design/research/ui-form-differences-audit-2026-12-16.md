@@ -170,3 +170,8 @@ Nothing is started. In the order the lead would take them:
    **Ordered as a pass of its own** (the owner, 2026-12-16): "Anything that doesn't have a
    mechanical check on it will be missed by an LLM, so this would effectively never be done."
    Proposals 2 to 5 are ordered with it.
+   **Navigation behaviour, done** (§4's 1, 2, 4 and 5): one measuring of the room for favorites,
+   one listener of a press that closes, one memory of where focus was on the page, one answer to
+   a command and one holding of the browser's Back; `navigation-duplications.test.ts` fails any
+   of them written again. §4's 3 was two by D731: the panel's and the television's are one, and
+   the list of libraries keeps its own, which opens a list and not a part.
