@@ -8900,10 +8900,11 @@ two questions the owner answered: "1: yes. 2: Let's see it in action on the tv, 
    onto the page, the list of libraries opened from it closes back to it, and the browser's and a
    phone's Back closes what is open. The lead's reading in D731 §3 (a pointer's close moves nothing
    on the page) awaits the owner's word.
-2. **On staging for the owner's look on the television, not decided:** a library's page draws a
-   blank poster for each entry whose page has not come ("feat(web): a library's page draws a blank
-   poster for each entry whose page has not come"). The owner says keep or delete after seeing it;
-   deleting takes the grid's `toCome`, `itemsToCome` and the counted read with it.
+2. **Kept (the owner, 2026-12-16):** a library's page draws a blank poster for each entry whose
+   page has not come ("feat(web): a library's page draws a blank poster for each entry whose page
+   has not come"). The owner, after the look on the television: "The blank poster thing is useful,
+   and improves performance on the TV. I even noticed it kicking in on the phone when I scrolled
+   really fast."
 
 The audit's other proposals (2 to 6) are not ordered.
 
