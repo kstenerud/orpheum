@@ -155,6 +155,7 @@ All of it was gathered **2026-09-17** unless a document says otherwise.
 | [token-use-audit-2026-12-14.md](token-use-audit-2026-12-14.md) | (2026-12-14) Where two days' tokens went: one lead session 73% of it, compacted 45 times, two thirds of its cost the context read again at each call; eight ways to use fewer, the rules from them in lead.md §1. |
 | [widget-scaling-across-devices-2026-12-13.md](widget-scaling-across-devices-2026-12-13.md) | (2026-12-13) How to size text, controls and posters across phones, laptops and televisions: visual angle, vendor TV guidance, what other products do, four options and a recommendation for the posters-a-row design cycle. |
 | [layout-sweep-2026-12-14.md](layout-sweep-2026-12-14.md) | (2026-12-14) The web client's hand-set rows and columns of controls, swept onto the layout parts `Stack` and `Cluster` where nothing moves a pixel: one moved, 46 left with their reasons, and a proposed check refusing a new hand-set gap. |
+| [ui-form-differences-audit-2026-12-16.md](ui-form-differences-audit-2026-12-16.md) | (2026-12-16) Where a television, a browser and a phone still behave differently in the navigation, the posters and the other pages without the device demanding it, where their code repeats, and why: four causes, some thirty differences, sixteen repetitions and six proposals. Research for the owner; nothing built |
 
 ## Method and its limits
 
