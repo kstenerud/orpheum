@@ -21,7 +21,11 @@ function reach(kind, names) {
 
 const effectHooks = "/^use(Layout|Insertion)?Effect$/";
 
-export default tseslint.config({
+// What is built is not walked, as in eslint.config.js: a build that rewrote apps/web/dist while
+// this ran took a file from under ESLint's walk of `apps`, and the gate failed on no finding.
+const built = { ignores: ["**/node_modules/", "**/dist/", "**/.tsbuild/", "**/coverage/"] };
+
+export default tseslint.config(built, {
   files: ["apps/**/*.tsx"],
   ignores: ["**/*.test.tsx", "**/test-*.tsx"],
   languageOptions: {
