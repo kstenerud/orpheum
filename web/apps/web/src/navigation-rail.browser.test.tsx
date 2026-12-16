@@ -363,6 +363,10 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
       .poll(() => String(Math.round(logo.getBoundingClientRect().left)))
       .toBe(columnOf(opener));
     expect(names.map((name) => columnOf(iconPlace(".navigation__panel", name)))).toEqual(onRail);
+    // Its link is as wide as a row, so the bar that marks focus stands where a row's does.
+    const link = found(openedPanel().panel, ".navigation__logo").getBoundingClientRect();
+    const row = found(openedPanel().panel, ".navigation__row").getBoundingClientRect();
+    expect([link.left, link.right]).toEqual([row.left, row.right]);
   });
 
   it("starts Switch user or sign out where About starts, its buttons a section's space under who is signed in (the owner, 2026-12-16)", async () => {
