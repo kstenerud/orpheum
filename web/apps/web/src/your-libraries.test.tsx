@@ -126,10 +126,15 @@ async function pageShown(server: Server = "keeps"): Promise<{
   return { mounted, services, written, put };
 }
 
-/** The page's rows and its line, in the order drawn. */
+/** The line over the favorites, which says what they are and is no place a row goes. */
+const headLine = ".libraries-list__head-line";
+
+/** The page's rows and the line between them, in the order drawn. */
 function entries(mounted: Mounted): HTMLElement[] {
   return Array.from(
-    mounted.container.querySelectorAll<HTMLElement>(".your-libraries .libraries-list__rows > li"),
+    mounted.container.querySelectorAll<HTMLElement>(
+      `.your-libraries .libraries-list__rows > li:not(${headLine})`,
+    ),
   );
 }
 
@@ -228,12 +233,14 @@ async function actionsOf(mounted: Mounted, name: string): Promise<string[]> {
 
 beforeEach(() => {
   // The test's page lays nothing out, so each entry of the list is given its place: one under the
-  // other in the order drawn, rowHeight apiece.
+  // other in the order drawn, rowHeight apiece, the line over the favorites above the first.
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function placed(
     this: Element,
   ) {
     const entry = this.closest(".libraries-list__rows > li");
-    const siblings = Array.from(entry?.parentElement?.children ?? []);
+    const siblings = Array.from(entry?.parentElement?.children ?? []).filter(
+      (sibling) => !sibling.matches(headLine),
+    );
     const index = entry === null ? 0 : siblings.indexOf(entry);
     return new DOMRect(60, listTop + index * rowHeight, 280, rowHeight);
   });
@@ -252,18 +259,21 @@ describe("Your libraries (the owner, 2026-12-15)", () => {
 
   it("shows every library by its name and its kind in words, the favorites above the line, each leading to the library", async () => {
     const { mounted, services } = await pageShown();
-    expect(mounted.container.querySelector("h1")?.textContent).toBe("Your libraries");
+    expect(mounted.container.querySelector("h1")?.textContent).toBe("Library ordering");
     expect(listDrawn(mounted)).toBe("Series Films | Documentaries Concerts");
-    expect(mounted.container.querySelector(".your-libraries")?.textContent).toContain(
-      "Only in Libraries",
-    );
+    // Two lines say what each part is, the first over the favorites (the owner, 2026-12-16).
+    const page = mounted.container.querySelector(".your-libraries");
+    expect(
+      page?.querySelector(`.libraries-list__rows > ${headLine}:first-child`)?.textContent,
+    ).toBe("Show in side bar");
+    expect(page?.querySelector(".libraries-list__line")?.textContent).toBe("Only in libraries");
+    expect(mounted.container.querySelector("main")?.textContent).toContain("Drag to reorder");
     const kinds = ["Series", "Films", "Documentaries", "Concerts"].map(
       (name) => row(mounted, name).querySelector(".your-libraries__kind")?.textContent,
     );
     expect(kinds).toEqual(["Series", "Films", "Films", "Other videos"]);
-    expect(mounted.container.textContent).toContain(
-      "Drag to reorder. Drag across the line to add to or remove from the menu.",
-    );
+    // The one sentence says it: the longer one under it is gone (the owner, 2026-12-16).
+    expect(mounted.container.textContent).not.toContain("Drag across the line");
     await click(rowLink(mounted, "Concerts"));
     expect(services.navigation.route()).toEqual({ screen: "browse", library: 4 });
     mounted.unmount();
@@ -308,7 +318,7 @@ describe("moving a library on Your libraries by a pointer (D722 §5)", () => {
     expect(written).toEqual([{ libraryIds: [2, 4, 1, 3], favoriteCount: 3 }]);
     expect(listDrawn(mounted)).toBe("Series Concerts Films | Documentaries");
     expect(services.navigation.route()).toEqual({ screen: "your-libraries" });
-    expect(mounted.container.querySelector("h1")?.textContent).toBe("Your libraries");
+    expect(mounted.container.querySelector("h1")?.textContent).toBe("Library ordering");
     mounted.unmount();
   });
 

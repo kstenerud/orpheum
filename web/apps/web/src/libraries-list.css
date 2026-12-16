@@ -84,6 +84,7 @@
 }
 
 /* The line between the favorites and the rest, named for what is under it. */
+.libraries-list__head-line,
 .libraries-list__line {
   display: flex;
   align-items: center;
@@ -94,6 +95,7 @@
   font-size: var(--font-size-small);
 }
 
+.libraries-list__head-line::after,
 .libraries-list__line::after {
   flex: 1;
   height: 1px;

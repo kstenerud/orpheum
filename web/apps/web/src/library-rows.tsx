@@ -20,6 +20,8 @@ export function LibraryRowsInOrder(props: {
   readonly row: (library: LibraryBody) => JSX.Element;
   /** What the line says of the libraries under it. */
   readonly lineWords: string;
+  /** What a line over the favorites says of them, where the page has one. */
+  readonly favoritesLineWords?: string;
 }): JSX.Element {
   const { order, row } = props;
   const rows = order.libraryIds.flatMap((id) => {
@@ -33,6 +35,14 @@ export function LibraryRowsInOrder(props: {
           which a finger's touch keeps telling of its moves (idiosyncrasies.md, "A touch whose
           element left the page"). */}
       {[
+        // Not the line's class: the order's input finds the one line by it.
+        ...(props.favoritesLineWords === undefined
+          ? []
+          : [
+              <li key="favorites-line" className="libraries-list__head-line">
+                {props.favoritesLineWords}
+              </li>,
+            ]),
         ...rows.slice(0, favoriteCount).map(row),
         <li key="line" className={lineClass}>
           {props.lineWords}

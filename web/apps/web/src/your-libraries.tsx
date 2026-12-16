@@ -61,12 +61,13 @@ function YourLibrariesOf(props: { readonly moving: LibraryOrderMoving }): JSX.El
       }
     >
       <div ref={listRef} className="your-libraries">
-        <p className="libraries-list__hint">
-          {moving.movedBy === "keys" ? t("nav.moveByKeysHint") : t("nav.moveHint")}
-        </p>
+        {moving.movedBy === "keys" ? (
+          <p className="libraries-list__hint">{t("nav.moveByKeysHint")}</p>
+        ) : null}
         <LibraryRowsInOrder
           order={moving.order}
           libraries={libraries}
+          favoritesLineWords={t("yourLibraries.showInSidebar")}
           lineWords={t("yourLibraries.onlyInLibraries")}
           row={(library) => <LibraryRow key={library.id} library={library} moving={moving} />}
         />
