@@ -39,10 +39,10 @@
   border-radius: var(--radius-pill);
 }
 
-@media (hover: hover) {
-  .checkbox__row:hover .checkbox__box:not(:checked, :disabled) {
-    border-color: var(--color-text);
-  }
+:where(:root:not([data-input="touch"]))
+  .checkbox__row:hover
+  .checkbox__box:not(:checked, :disabled) {
+  border-color: var(--color-text);
 }
 
 .checkbox__box:checked {

@@ -39,24 +39,20 @@
 }
 
 /* On a phone the art floats at the start and the words wrap around it, then use the full width. */
-@media (max-width: 599px) {
-  .title-head__body {
-    display: flow-root;
-  }
-
-  .title-head__body > :first-child {
-    float: inline-start;
-    width: 8.5rem;
-    margin-block-end: var(--space-3);
-    margin-inline-end: var(--space-4);
-  }
+:where([data-form="phone"]) .title-head__body {
+  display: flow-root;
 }
 
-@media (min-width: 600px) {
-  .title-head__body {
-    grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
-    gap: var(--space-6);
-  }
+:where([data-form="phone"]) .title-head__body > :first-child {
+  float: inline-start;
+  width: 8.5rem;
+  margin-block-end: var(--space-3);
+  margin-inline-end: var(--space-4);
+}
+
+:where(:root:not([data-form="phone"])) .title-head__body {
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
+  gap: var(--space-6);
 }
 
 .title-head__words h1 {

@@ -156,12 +156,10 @@
   cursor: pointer;
 }
 
-@media (hover: hover) {
-  .file-browser__row:hover,
-  .file-browser__crumb:hover,
-  .file-browser__back:hover {
-    background: var(--color-surface-raised);
-  }
+:where(:root:not([data-input="touch"])) .file-browser__row:hover,
+:where(:root:not([data-input="touch"])) .file-browser__crumb:hover,
+:where(:root:not([data-input="touch"])) .file-browser__back:hover {
+  background: var(--color-surface-raised);
 }
 
 .file-browser__text {

@@ -11,7 +11,7 @@
   color: var(--color-on-accent);
 }
 
-.watch-together__start:hover:not(:disabled) {
+:where(:root:not([data-input="touch"])) .watch-together__start:hover:not(:disabled) {
   background: var(--color-accent-hover);
 }
 

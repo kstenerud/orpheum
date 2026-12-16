@@ -15,10 +15,8 @@
   text-align: start;
 }
 
-@media (hover: hover) {
-  .switch:hover:not(:disabled) {
-    background: var(--color-surface-raised);
-  }
+:where(:root:not([data-input="touch"])) .switch:hover:not(:disabled) {
+  background: var(--color-surface-raised);
 }
 
 .switch__status {

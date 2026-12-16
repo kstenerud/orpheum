@@ -26,7 +26,7 @@
   text-decoration: none;
 }
 
-.series__episode:hover {
+:where(:root:not([data-input="touch"])) .series__episode:hover {
   background: var(--color-surface);
   color: inherit;
 }

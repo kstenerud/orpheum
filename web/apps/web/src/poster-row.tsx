@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { posterRowAttribute, rowHeadingAttribute } from "./focus-engine.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { IconButton } from "./icon-button.tsx";
-import { useIsMousePointer } from "./input-mode.ts";
+import { useInputMode } from "./input-mode.ts";
 import { RowArrowIcon } from "./icons.tsx";
 import {
   noEnds,
@@ -48,7 +48,7 @@ export function PosterRow(props: {
   const ownRef = useRef<HTMLUListElement>(null);
   const listRef = props.listRef ?? ownRef;
   const ends = useRowEnds(listRef);
-  const arrows = useIsMousePointer() ? ends : noEnds;
+  const arrows = useInputMode() === "mouse" ? ends : noEnds;
   useRovingTabStop(listRef);
   const scroll = (direction: RowDirection): void => {
     scrollRowAPage(listRef, direction);

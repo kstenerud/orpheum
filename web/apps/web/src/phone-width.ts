@@ -2,39 +2,29 @@
 
 import { useSyncExternalStore } from "react";
 
+import { matchesMedia, watchQuery } from "./input-mode.ts";
+
 /**
- * A phone's width, the media query of app-shell.css's own breakpoint (its `max-width: 599px` rules):
- * the shell's narrow banner, and a drop-down that opens as a pop-up over its button rather than at it
- * (drop-down.tsx). A justified constant, the stylesheets' breakpoint, which a stylesheet cannot share.
+ * A phone's width, under 600 pixels: what makes a device's form a phone's (device-on-root.ts, which
+ * writes it on the root for the stylesheets), and a drop-down open as a pop-up over its button
+ * rather than at it (drop-down.tsx). A justified constant, and the one place the width is written.
  */
 const phoneWidthQuery = "(max-width: 599px)";
 
 /** Whether the page is as narrow as a phone's now; false where the page cannot ask. */
 export function isPhoneWidth(): boolean {
-  return (
-    typeof globalThis.matchMedia === "function" && globalThis.matchMedia(phoneWidthQuery).matches
-  );
+  return matchesMedia(phoneWidthQuery);
 }
 
 /** Hears the page's width cross a phone's, where the page can ask; nothing to hear where it cannot. */
-function onPhoneWidthChange(changed: () => void): () => void {
-  if (typeof globalThis.matchMedia !== "function") {
-    return () => undefined;
-  }
-  const query = globalThis.matchMedia(phoneWidthQuery);
-  query.addEventListener("change", changed);
-  return () => {
-    query.removeEventListener("change", changed);
-  };
+export function watchPhoneWidth(changed: () => void): () => void {
+  return watchQuery(phoneWidthQuery, changed);
 }
 
-/**
- * Whether the page is as narrow as a phone's (isPhoneWidth), drawn again as its width crosses that:
- * a window dragged narrow, a phone turned on its side. What chooses the navigation's form (D722 §1).
- */
-export function usePhoneWidth(): boolean {
+/** Whether the page is as narrow as a phone's (isPhoneWidth), drawn again as its width crosses that. */
+function usePhoneWidth(): boolean {
   // Drawn to a string, as a test draws a page, it answers as it does in a window.
-  return useSyncExternalStore(onPhoneWidthChange, isPhoneWidth, isPhoneWidth);
+  return useSyncExternalStore(watchPhoneWidth, isPhoneWidth, isPhoneWidth);
 }
 
 /**
@@ -46,21 +36,12 @@ const shortWindowQuery = "(max-height: 499px)";
 
 /** Whether the window is as short as a phone's on its side now; false where the page cannot ask. */
 function isShortWindow(): boolean {
-  return (
-    typeof globalThis.matchMedia === "function" && globalThis.matchMedia(shortWindowQuery).matches
-  );
+  return matchesMedia(shortWindowQuery);
 }
 
 /** Hears the window's height cross a phone's on its side, where the page can ask. */
 function onShortWindowChange(changed: () => void): () => void {
-  if (typeof globalThis.matchMedia !== "function") {
-    return () => undefined;
-  }
-  const query = globalThis.matchMedia(shortWindowQuery);
-  query.addEventListener("change", changed);
-  return () => {
-    query.removeEventListener("change", changed);
-  };
+  return watchQuery(shortWindowQuery, changed);
 }
 
 /**

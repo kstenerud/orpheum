@@ -46,7 +46,8 @@
 }
 
 .together-voice__talk[aria-pressed="true"],
-.together-voice__talk[aria-pressed="true"]:hover:not(:disabled) {
+:where(:root:not([data-input="touch"]))
+  .together-voice__talk[aria-pressed="true"]:hover:not(:disabled) {
   border-color: var(--color-status);
   background: var(--color-status);
   color: var(--color-on-status);

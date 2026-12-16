@@ -32,10 +32,8 @@
   text-decoration: none;
 }
 
-@media (hover: hover) {
-  .libraries-list__edit:hover {
-    background: var(--color-surface-raised);
-  }
+:where(:root:not([data-input="touch"])) .libraries-list__edit:hover {
+  background: var(--color-surface-raised);
 }
 
 .libraries-list__heading {

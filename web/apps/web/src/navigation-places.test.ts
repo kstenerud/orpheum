@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { deviceForm } from "./device-on-root.ts";
 import {
   accountRows,
   currentPlace,
@@ -10,7 +11,7 @@ import {
   isListedByAdmin,
   isOwnScreen,
   isAdminScreen,
-  navigationForm,
+  navigationFormOf,
   navigationPlaces,
   shownLibraryIds,
   type LibraryOrder,
@@ -48,12 +49,17 @@ const three: LibraryOrder = { libraryIds: [4, 2, 9], favoriteCount: 1 };
 const four: LibraryOrder = { libraryIds: [4, 2, 9, 1], favoriteCount: 3 };
 const none: LibraryOrder = { libraryIds: [], favoriteCount: 0 };
 
+/** The navigation's form for a device that is or is not a television, at a phone's width or wider. */
+function formFor(device: Parameters<typeof deviceForm>[0]): string {
+  return navigationFormOf[deviceForm(device)];
+}
+
 describe("the navigation's form", () => {
   it("is a television's whatever the width, tabs at a phone's width, else the rail", () => {
-    expect(navigationForm({ isTelevision: true, isPhoneWidth: false })).toBe("television");
-    expect(navigationForm({ isTelevision: true, isPhoneWidth: true })).toBe("television");
-    expect(navigationForm({ isTelevision: false, isPhoneWidth: true })).toBe("tabs");
-    expect(navigationForm({ isTelevision: false, isPhoneWidth: false })).toBe("rail");
+    expect(formFor({ isTelevision: true, isPhoneWidth: false })).toBe("television");
+    expect(formFor({ isTelevision: true, isPhoneWidth: true })).toBe("television");
+    expect(formFor({ isTelevision: false, isPhoneWidth: true })).toBe("tabs");
+    expect(formFor({ isTelevision: false, isPhoneWidth: false })).toBe("rail");
   });
 });
 

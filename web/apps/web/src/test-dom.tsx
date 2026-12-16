@@ -4,6 +4,7 @@ import { apiPrefix } from "@orpheum/sdk";
 import { act, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { keepDeviceOnRoot } from "./device-on-root.ts";
 import type { Services } from "./services.ts";
 import { testServices } from "./test-services.tsx";
 import { closeSessionCard } from "./session-card-open.ts";
@@ -229,6 +230,9 @@ export async function mount(tree: ReactNode): Promise<Mounted> {
   mountsSoFar += 1;
   resetLazyScreensOnMount();
   closeSessionCard();
+  // The device a test has named since the last mount, a television's agent or another viewport, is
+  // on the root before the tree is drawn, as the app's own entry has it (device-on-root.ts).
+  keepDeviceOnRoot();
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   document.body.append(container);

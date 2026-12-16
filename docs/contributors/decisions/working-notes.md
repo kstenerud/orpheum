@@ -40003,3 +40003,34 @@ such a page took focus on its first control, whatever that was.
 - 2: web/apps/web/src/dangerous-choices.browser.test.tsx ("marks Switch user's Sign out a dangerous action, so focus arrives on what stands with it")
 
 **Status:** decided. §1 and §2 have code. Not yet seen by the owner.
+
+## D734 — One answer to which device, written on the document's root for the stylesheets, amending D722 §1
+
+**Decided** (2026-12-16), by the owner, of the third proposal of the audit of the forms
+(docs/contributors/design/research/ui-form-differences-audit-2026-12-16.md, §3, G9, N10, P1), as
+the lead explained it: "Agreed with all". The code asked which device this is in one place and the
+stylesheets asked media queries of their own, which disagreed with the code and with each other. It
+amends D722 §1 in where the navigation's form is decided, not in what it is.
+
+1. **The device is two answers, on the document's root.** How the person presses, `data-input`: a
+   remote's on a television, else a finger's or a mouse's by the main pointer. The device's form,
+   `data-form`: a television's whatever its width, else a phone's under 600 pixels and a desk's at
+   any wider. They are written before the first drawing and kept as the pointer or the width
+   changes. The navigation's form follows the device's: tabs on a phone, the rail on a desk.
+2. **A stylesheet reads the two attributes** and asks no media query of the pointer, of hovering or
+   of the window's width or height. Two sizes are excepted by name, each with its reason beside it:
+   the wide window's larger posters, and the player's controls in a short window. A part's own
+   container query is the part's, and stays. So a dialog takes its narrow form at the width the
+   navigation takes a phone's, where it was 24 pixels narrower.
+3. **A look under a pointer is any device's but a finger's**, every one of them: a row of the
+   navigation and a poster no longer keep the look after a tap, which the rules written outside a
+   query of hovering did. A television keeps it, for a remote that points. A row's arrows stay a
+   mouse's alone, by the same answer the code draws them by.
+4. **One subscription to a media query**, the input mode's, which a phone's width now uses too.
+
+**Proven by:**
+- 1: web/apps/web/src/device-on-root.browser.test.tsx ("follows the window across a phone's width without being asked again"); web/apps/web/src/device-on-root.browser.test.tsx ("is a television's at a phone's width too, pressed by its remote"); web/apps/web/src/device-on-root.test.ts ("is a television's whatever the width, a phone's at a phone's width, else a desk's")
+- 2: web/apps/web/src/device-on-root.test.ts ("leaves the pointer, hovering and a phone's width to the root's attributes in every stylesheet")
+- 3: web/apps/web/src/device-on-root.browser.test.tsx ("gives a button its look under a mouse, and none under a finger, which leaves it behind (D734 §3)")
+
+**Status:** decided. §1 to §4 have code. Not yet seen by the owner.

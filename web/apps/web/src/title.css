@@ -82,7 +82,7 @@
   text-decoration: none;
 }
 
-.title__play:hover {
+:where(:root:not([data-input="touch"])) .title__play:hover {
   background: var(--color-accent-hover);
   color: var(--color-on-accent);
 }
@@ -102,11 +102,9 @@
   text-decoration: none;
 }
 
-@media (hover: hover) {
-  .title__action:hover {
-    background: var(--color-border);
-    color: inherit;
-  }
+:where(:root:not([data-input="touch"])) .title__action:hover {
+  background: var(--color-border);
+  color: inherit;
 }
 
 .title__file code {

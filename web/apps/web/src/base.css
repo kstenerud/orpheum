@@ -68,7 +68,7 @@ a {
   text-underline-offset: 0.15em;
 }
 
-a:hover {
+:where(:root:not([data-input="touch"])) a:hover {
   color: var(--color-accent-hover);
 }
 
@@ -116,11 +116,9 @@ button,
 
 /* A hover is a pointer's: a phone's browser keeps a tapped button hovered, and Firefox for Android
    painted a pressed Talk button grey over its fill (the owner, 2026-10-11). */
-@media (hover: hover) {
-  button:hover:not(:disabled),
-  :where([role="button"]:hover:not([aria-disabled="true"])) {
-    background: var(--color-border);
-  }
+:where(:root:not([data-input="touch"])) button:hover:not(:disabled),
+:where(:root:not([data-input="touch"])) :where([role="button"]:hover:not([aria-disabled="true"])) {
+  background: var(--color-border);
 }
 
 button[type="submit"] {
@@ -129,7 +127,7 @@ button[type="submit"] {
   color: var(--color-on-accent);
 }
 
-button[type="submit"]:hover:not(:disabled) {
+:where(:root:not([data-input="touch"])) button[type="submit"]:hover:not(:disabled) {
   background: var(--color-accent-hover);
 }
 
@@ -241,7 +239,7 @@ button.irreversible {
   color: var(--color-on-irreversible);
 }
 
-button.irreversible:hover:not(:disabled) {
+:where(:root:not([data-input="touch"])) button.irreversible:hover:not(:disabled) {
   border-color: var(--color-irreversible-text);
   background: var(--color-irreversible);
 }

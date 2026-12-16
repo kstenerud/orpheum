@@ -66,7 +66,7 @@
   cursor: pointer;
 }
 
-.list-box__option:hover:not(:disabled),
+:where(:root:not([data-input="touch"])) .list-box__option:hover:not(:disabled),
 .list-box__option[aria-current="page"],
 .list-box__option[aria-current="true"] {
   background: var(--color-surface);

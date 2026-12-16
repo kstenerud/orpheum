@@ -57,8 +57,6 @@
   transition: background-color var(--duration-quick);
 }
 
-@media (hover: hover) {
-  .pill--action:hover:not(:disabled) {
-    background-image: linear-gradient(var(--color-video-control), var(--color-video-control));
-  }
+:where(:root:not([data-input="touch"])) .pill--action:hover:not(:disabled) {
+  background-image: linear-gradient(var(--color-video-control), var(--color-video-control));
 }

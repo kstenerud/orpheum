@@ -55,15 +55,13 @@
 
 /* On a phone, three posters a row (the owner, 2026-10-27): the rail's gutter narrower, and posters
    down to 88 pixels with an 8-pixel gap between columns, which fits three down to 360 pixels wide. */
-@media (max-width: 599px) {
-  .app-shell__main,
-  .browse__layout {
-    --gutter: calc(var(--rail-width) + 2 * var(--space-2));
-  }
+:where([data-form="phone"]) .app-shell__main,
+:where([data-form="phone"]) .browse__layout {
+  --gutter: calc(var(--rail-width) + 2 * var(--space-2));
+}
 
-  .browse__layout .poster-grid {
-    column-gap: var(--space-2);
-  }
+:where([data-form="phone"]) .browse__layout .poster-grid {
+  column-gap: var(--space-2);
 }
 
 /* The rail starts where it sticks, its gap under the banner, not the page's own top margin (space-4):
@@ -112,7 +110,7 @@
   line-height: 1.2;
 }
 
-.alphabet-rail__letter:hover:not(:disabled) {
+:where(:root:not([data-input="touch"])) .alphabet-rail__letter:hover:not(:disabled) {
   background: none;
   color: var(--color-text);
 }

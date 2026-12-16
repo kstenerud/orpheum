@@ -69,10 +69,8 @@
   transition: background-color var(--duration-quick);
 }
 
-@media (hover: hover) {
-  .offer-card__take:hover {
-    background: var(--color-video-control);
-  }
+:where(:root:not([data-input="touch"])) .offer-card__take:hover {
+  background: var(--color-video-control);
 }
 
 .offer-card__still {

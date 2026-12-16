@@ -17,10 +17,8 @@
 }
 
 /* A hover is a pointer's, as base.css's. */
-@media (hover: hover) {
-  .icon-button:hover:not([aria-disabled="true"]) {
-    background: var(--color-surface-raised);
-  }
+:where(:root:not([data-input="touch"])) .icon-button:hover:not([aria-disabled="true"]) {
+  background: var(--color-surface-raised);
 }
 
 /* What it does cannot be done now: faint, as a disabled button is (base.css), yet focusable. */
@@ -35,7 +33,7 @@
 }
 
 .icon-button--over-video,
-.icon-button--over-video:hover:not([aria-disabled="true"]) {
+:where(:root:not([data-input="touch"])) .icon-button--over-video:hover:not([aria-disabled="true"]) {
   border-radius: var(--radius-pill);
   background: var(--color-video-control);
   color: var(--color-on-video);
@@ -43,7 +41,8 @@
 
 /* On a card over a film (the up-next offer's ×): the card's ground, not the film's control ground. */
 .icon-button--over-video.icon-button--on-card,
-.icon-button--over-video.icon-button--on-card:hover:not([aria-disabled="true"]) {
+:where([data-input="mouse"])
+  .icon-button--over-video.icon-button--on-card:hover:not([aria-disabled="true"]) {
   background: var(--color-video-card);
 }
 

@@ -2,6 +2,7 @@
 
 import "./tokens.css";
 import "./base.css";
+import "./device-on-root.ts";
 import "./i18n.ts";
 
 import { StrictMode } from "react";

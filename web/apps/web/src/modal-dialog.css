@@ -95,15 +95,13 @@
    stacks under: the foot takes its narrow form with the dialog, as a sheet (below), and a remote's
    Left still goes from the main action to Cancel beside it (dialog-parts.browser.test.tsx). Kept
    by the owner (2026-11-28): a desktop's dialog is not a phone's sheet (standards: ui.md §1). */
-@media (width >= 36rem) {
-  .modal-dialog__foot .action-row__buttons {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
+:where(:root:not([data-form="phone"])) .modal-dialog__foot .action-row__buttons {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
 
-  .modal-dialog__foot .action-row__buttons > * {
-    width: auto;
-  }
+:where(:root:not([data-form="phone"])) .modal-dialog__foot .action-row__buttons > * {
+  width: auto;
 }
 
 /* On a phone, a sheet from the screen's bottom, the width of the screen, rising as it opens; its
@@ -115,28 +113,26 @@
   }
 }
 
-@media (width < 36rem) {
-  .modal-dialog,
-  .modal-dialog--wide,
-  .modal-dialog--large,
-  .modal-dialog--confirm {
-    width: 100%;
-    max-width: 100%;
-    margin: auto 0 0;
-    border-inline: none;
-    border-block-end: none;
-    border-radius: 0;
-    padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
-    animation: modal-dialog-rise var(--duration-slow) var(--easing-standard);
-  }
+:where([data-form="phone"]) .modal-dialog,
+:where([data-form="phone"]) .modal-dialog--wide,
+:where([data-form="phone"]) .modal-dialog--large,
+:where([data-form="phone"]) .modal-dialog--confirm {
+  width: 100%;
+  max-width: 100%;
+  margin: auto 0 0;
+  border-inline: none;
+  border-block-end: none;
+  border-radius: 0;
+  padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
+  animation: modal-dialog-rise var(--duration-slow) var(--easing-standard);
+}
 
-  .modal-dialog--parts[open] {
-    padding-block-end: 0;
-  }
+:where([data-form="phone"]) .modal-dialog--parts[open] {
+  padding-block-end: 0;
+}
 
-  .modal-dialog__foot.action-row {
-    padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
-  }
+:where([data-form="phone"]) .modal-dialog__foot.action-row {
+  padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
 }
 
 /* Focus resting on the dialog itself, every choice it offers dangerous (D421 §2), shows no ring:

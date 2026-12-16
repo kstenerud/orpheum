@@ -8919,6 +8919,8 @@ with a check that fails if what it removed comes back.
   way up; Switch user's Sign out is marked dangerous.
 - **4, done:** the rule that sized nothing in a library's page is removed, and the two comments
   naming Attention's row corrected.
+- **3, done, D734:** the device's two answers are on the document's root and every stylesheet reads
+  them; `device-on-root.test.ts` fails a stylesheet that asks the pointer or the width for itself.
 
 ### Next batch: whoever signs in as an admin administers, wherever they are (the owner, 2026-12-16)
 

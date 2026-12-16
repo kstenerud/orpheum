@@ -199,8 +199,8 @@ describe("a poster row on a device with no mouse (web architecture audit, 2026-1
 });
 
 /**
- * The page's answer to a mouse's media query, (hover: hover) and (pointer: fine), no until the test
- * attaches one; every other query the browser's own.
+ * The page's answer to the pointer's media query, (pointer: coarse), a finger's until the test
+ * attaches a mouse; every other query the browser's own.
  */
 function handMouseQuery(): { readonly attach: () => void } {
   const ownMatchMedia = window.matchMedia.bind(window);
@@ -215,9 +215,9 @@ function handMouseQuery(): { readonly attach: () => void } {
     },
   };
   // MediaQueryList's own name, which the code under test reads.
-  Object.defineProperty(query, "matches", { get: () => isAttached });
+  Object.defineProperty(query, "matches", { get: () => !isAttached });
   vi.stubGlobal("matchMedia", (text: string) =>
-    text === "(hover: hover) and (pointer: fine)" ? query : ownMatchMedia(text),
+    text === "(pointer: coarse)" ? query : ownMatchMedia(text),
   );
   return {
     attach: () => {

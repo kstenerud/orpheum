@@ -6,8 +6,9 @@ import { useSyncExternalStore } from "react";
 /*
  * The one source of how the person presses (interface rule 12, D538): a remote's d-pad, a finger or
  * a mouse. A single television flag stands for the d-pad, read from the user agent here alone; the
- * pointer and hover media queries tell a finger from a mouse. Components ask this module, never the
- * user agent or the pointer's queries themselves (input-mode.test.ts holds every source to it).
+ * pointer's media query tells a finger from a mouse. Components ask this module, never the
+ * user agent or the pointer's queries themselves (input-mode.test.ts holds every source to it), and
+ * a stylesheet reads the answer on the document's root (device-on-root.ts).
  */
 
 /** How the person presses: a remote's arrows and OK, a finger, or a mouse (or a trackpad). */
@@ -64,18 +65,10 @@ export function useIsTouchPointer(): boolean {
 }
 
 /**
- * A mouse's pointer, one that hovers and is fine, as the stylesheets' own `(hover: hover)` queries
- * say: a justified constant, a stylesheet's query, as phoneWidthQuery is.
+ * Tells changed as the page starts or stops matching media; returns the stopping. The one
+ * subscription to a media query, a phone's width too (phone-width.ts).
  */
-const mousePointerQuery = "(hover: hover) and (pointer: fine)";
-
-/** Whether the device's pointer is a mouse's now (mousePointerQuery). */
-function isMousePointer(): boolean {
-  return matchesMedia(mousePointerQuery);
-}
-
-/** Tells changed as the page starts or stops matching media; returns the stopping. */
-function watchQuery(media: string, changed: () => void): () => void {
+export function watchQuery(media: string, changed: () => void): () => void {
   if (typeof globalThis.matchMedia !== "function") {
     return () => undefined;
   }
@@ -84,19 +77,6 @@ function watchQuery(media: string, changed: () => void): () => void {
   return () => {
     query.removeEventListener("change", changed);
   };
-}
-
-/** Tells changed as the device's pointer becomes a mouse's or stops being one. */
-function watchMousePointer(changed: () => void): () => void {
-  return watchQuery(mousePointerQuery, changed);
-}
-
-/**
- * Whether the device's pointer is a mouse's (mousePointerQuery), kept as it changes: a tablet's
- * keyboard and trackpad attached; false where the page cannot ask.
- */
-export function useIsMousePointer(): boolean {
-  return useSyncExternalStore(watchMousePointer, isMousePointer, () => false);
 }
 
 /**
@@ -167,6 +147,11 @@ export function inputModeNow(): InputMode {
  */
 export function useInputMode(): InputMode {
   return useSyncExternalStore(watchTouchPointer, inputModeNow, () => "mouse");
+}
+
+/** Tells changed as how the person presses may have: the device's pointer changed. */
+export function watchInputMode(changed: () => void): () => void {
+  return watchTouchPointer(changed);
 }
 
 /** Whether this browser runs on a Fire TV: the SDK's, which the player sizes its buffer by too. */

@@ -66,8 +66,6 @@
 }
 
 /* On a phone the button is its icon and its summary alone: the summary says what it sets. */
-@media (max-width: 599px) {
-  .list-criteria__open {
-    display: none;
-  }
+:where([data-form="phone"]) .list-criteria__open {
+  display: none;
 }

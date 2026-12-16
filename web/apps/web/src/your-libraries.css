@@ -28,10 +28,8 @@
   color: var(--color-text);
 }
 
-@media (hover: hover) {
-  .your-libraries__row .libraries-list__link:hover {
-    background: var(--color-surface-raised);
-  }
+:where(:root:not([data-input="touch"])) .your-libraries__row .libraries-list__link:hover {
+  background: var(--color-surface-raised);
 }
 
 .your-libraries__names {
@@ -57,17 +55,15 @@
 
 /* A phone's width: the name has a line of its own, and Show on Home with the row's actions stand
    under it, so that a long name is not folded into the little left beside them. */
-@media (max-width: 599px) {
-  .your-libraries__row {
-    flex-wrap: wrap;
-    row-gap: 0;
-  }
+:where([data-form="phone"]) .your-libraries__row {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
 
-  .your-libraries__row .libraries-list__link {
-    flex-basis: 100%;
-  }
+:where([data-form="phone"]) .your-libraries__row .libraries-list__link {
+  flex-basis: 100%;
+}
 
-  .your-libraries__row .switch {
-    flex: 1;
-  }
+:where([data-form="phone"]) .your-libraries__row .switch {
+  flex: 1;
 }

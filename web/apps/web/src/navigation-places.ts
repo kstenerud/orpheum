@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { DeviceForm } from "./device-on-root.ts";
 import type { Route } from "./router.ts";
 
 /*
@@ -26,18 +27,15 @@ export const shellClassOf: Readonly<Record<NavigationForm, string>> = {
 };
 
 /**
- * The form for a device: a television's whatever its width, else tabs at a phone's width and the
- * rail at any wider (D722 §1), so a phone on its side has the rail.
+ * The navigation's form on each form of device (device-on-root.ts's deviceForm): a television's
+ * whatever its width, else tabs at a phone's width and the rail at any wider (D722 §1), so a phone
+ * on its side has the rail.
  */
-export function navigationForm(device: {
-  readonly isTelevision: boolean;
-  readonly isPhoneWidth: boolean;
-}): NavigationForm {
-  if (device.isTelevision) {
-    return "television";
-  }
-  return device.isPhoneWidth ? "tabs" : "rail";
-}
+export const navigationFormOf: Readonly<Record<DeviceForm, NavigationForm>> = {
+  television: "television",
+  phone: "tabs",
+  desk: "rail",
+};
 
 /** A person's order of the libraries they reach, the first favoriteCount their favorites (D722 §4). */
 export interface LibraryOrder {

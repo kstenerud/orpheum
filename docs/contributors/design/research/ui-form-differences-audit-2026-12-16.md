@@ -153,6 +153,9 @@ Nothing is started. In the order the lead would take them:
    arrival, in place of a mark on each.
 3. **One answer to "which device"** (§3, G9, N10, P1): the input mode and the form as classes on
    the root, the stylesheets' queries replaced by them, and one phone width.
+   **Done** (the owner, 2026-12-16) as D734: the two answers are attributes on the root, every
+   stylesheet reads them (`device-on-root.test.ts` fails one that asks for itself), and N10 and P1
+   are mended by it.
 4. **Remove what does nothing** (P3, P7, N8's comments), after the owner says whether the grid's
    own "more to come" is wanted back.
    The owner, 2026-12-16, of the grid's "more to come": "Let's see it in action on the tv, then

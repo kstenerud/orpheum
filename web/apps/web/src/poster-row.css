@@ -83,10 +83,8 @@
  * poster focus just brought in back under the edge fade, cut off: the Fire TV's Silk says its
  * pointer is coarse, but that it hovers.
  */
-@media (hover: none) and (pointer: coarse) {
-  .poster-row {
-    scroll-snap-type: x proximity;
-  }
+:where([data-input="touch"]) .poster-row {
+  scroll-snap-type: x proximity;
 }
 
 /* A poster row's frame: the row, and its arrows over its ends. */
@@ -114,11 +112,9 @@
   right: var(--space-1);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .poster-row__frame:hover > .poster-row__arrow,
-  .poster-row__frame:focus-within > .poster-row__arrow {
-    display: block;
-  }
+:where([data-input="mouse"]) .poster-row__frame:hover > .poster-row__arrow,
+:where([data-input="mouse"]) .poster-row__frame:focus-within > .poster-row__arrow {
+  display: block;
 }
 
 /* Over a poster's art: a raised round button, as plain as the app's others. */
@@ -128,6 +124,6 @@
   box-shadow: var(--shadow-raised);
 }
 
-.poster-row__arrow > .icon-button:hover:not([aria-disabled="true"]) {
+:where([data-input="mouse"]) .poster-row__arrow > .icon-button:hover:not([aria-disabled="true"]) {
   background: var(--color-border);
 }

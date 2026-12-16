@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { ProblemReportDialog } from "./problem-report.tsx";
 import { ConfirmDialog } from "./confirm-button.tsx";
-import { isOnTelevision } from "./input-mode.ts";
+import { useDeviceForm } from "./device-on-root.ts";
 import { ListedPagesFrame } from "./listed-pages-frame.tsx";
 import { ListedPage, ListedPageRow } from "./listed-page.tsx";
 import { OwnFrame } from "./own-frame.tsx";
@@ -26,7 +26,7 @@ import {
   isListedByAdmin,
   isAdminScreen,
   isOwnScreen,
-  navigationForm,
+  navigationFormOf,
   shellClassOf,
   type LibraryOrder,
   type NavigationForm,
@@ -37,7 +37,7 @@ import { NavigationTelevision } from "./navigation-television.tsx";
 import { NowPlayingPlace } from "./now-playing.tsx";
 import { PageHasTopBarContext } from "./page-top-bar.ts";
 import { NoticeNote } from "./notice-note.tsx";
-import { usePhoneWidth, usePhoneWindow } from "./phone-width.ts";
+import { usePhoneWindow } from "./phone-width.ts";
 import { ShellBanners } from "./shell-banners.tsx";
 import { useReadsAheadOnPress } from "./read-on-press.ts";
 import type { Route } from "./router.ts";
@@ -168,7 +168,7 @@ function keepNoChange(): Promise<void> {
  * panel (NavigationFrame). The server refuses a place to whoever it is not for, whatever shows here.
  */
 export function AppShell(props: AppShellProps): JSX.Element {
-  const form = navigationForm({ isTelevision: isOnTelevision(), isPhoneWidth: usePhoneWidth() });
+  const form = navigationFormOf[useDeviceForm()];
   return (
     <UpdateProvider isAdmin={props.isAdmin}>
       <SharesLibrariesReached>

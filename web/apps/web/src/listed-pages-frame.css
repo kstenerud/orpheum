@@ -76,7 +76,7 @@
   text-align: start;
 }
 
-.listed-pages__row:hover,
+:where(:root:not([data-input="touch"])) .listed-pages__row:hover,
 .listed-pages__row--current {
   background: var(--color-surface-raised);
 }

@@ -16,10 +16,8 @@
   line-height: 0;
 }
 
-@media (hover: hover) {
-  .warning-sign__button:hover:not(:disabled) {
-    background: var(--color-surface-raised);
-  }
+:where(:root:not([data-input="touch"])) .warning-sign__button:hover:not(:disabled) {
+  background: var(--color-surface-raised);
 }
 
 .warning-sign__detail {

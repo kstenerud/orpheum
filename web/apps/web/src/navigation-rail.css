@@ -67,7 +67,7 @@
   cursor: pointer;
 }
 
-.navigation__item:hover,
+:where(:root:not([data-input="touch"])) .navigation__item:hover,
 .navigation__item[aria-expanded="true"],
 .navigation__item--current {
   background: var(--color-surface-raised);
@@ -261,7 +261,7 @@
   cursor: pointer;
 }
 
-.navigation__row:hover,
+:where(:root:not([data-input="touch"])) .navigation__row:hover,
 .navigation__row--current {
   background: var(--color-surface-raised);
 }
