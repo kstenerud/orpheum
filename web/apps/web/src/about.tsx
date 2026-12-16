@@ -3,6 +3,7 @@
 import "./about.css";
 
 import type { JSX } from "react";
+import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
 import tmdbLogo from "./assets/tmdb-logo.svg";
@@ -43,8 +44,7 @@ export const acknowledgements: readonly Acknowledgement[] = [
 export function About(): JSX.Element {
   const { t } = useTranslation();
   return (
-    <section className="about" aria-labelledby="about-heading">
-      <h1 id="about-heading">{t("about.heading")}</h1>
+    <Page heading={t("about.heading")}>
       <h2>{t("about.tmdbHeading")}</h2>
       <img className="about__tmdb-logo" src={tmdbLogo} alt={t("about.tmdbLogo")} />
       <p>{t("about.tmdbNotice")}</p>
@@ -62,6 +62,6 @@ export function About(): JSX.Element {
       <p>
         <Link to={{ screen: "privacy" }}>{t("about.privacy")}</Link>
       </p>
-    </section>
+    </Page>
   );
 }

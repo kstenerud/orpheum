@@ -3,6 +3,7 @@
 import "./jobs.css";
 
 import { useRef, useState, type JSX } from "react";
+import { Page } from "./page.tsx";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -86,8 +87,7 @@ export function Jobs(props: { readonly isFailedOnly?: boolean }): JSX.Element {
     jobsRead.cancel(job.id);
   };
   return (
-    <section aria-labelledby="jobs-heading">
-      <h1 id="jobs-heading">{t("jobs.heading")}</h1>
+    <Page heading={t("jobs.heading")}>
       {failing.length === 0 ? null : (
         <Section heading={t("page.needsYou")}>
           <AttentionList items={failing} />
@@ -107,7 +107,7 @@ export function Jobs(props: { readonly isFailedOnly?: boolean }): JSX.Element {
           )}
         />
       </BusyGroup>
-    </section>
+    </Page>
   );
 }
 

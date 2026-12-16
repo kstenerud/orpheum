@@ -740,6 +740,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D732](working-notes.md#d732--entering-server-or-manage-puts-focus-on-its-menu-choosing-a-row-or-right-moves-it-to-the-page-amending-d730-7) Entering Server or Manage puts focus on its menu; choosing a row, or Right, moves it to the page, amending D730 §7
 - [D733](working-notes.md#d733--a-page-that-marks-no-arrival-takes-focus-past-a-dangerous-action-and-past-the-way-up-amending-d730-7) A page that marks no arrival takes focus past a dangerous action and past the way up, amending D730 §7
 - [D734](working-notes.md#d734--one-answer-to-which-device-written-on-the-documents-root-for-the-stylesheets-amending-d722-1) One answer to which device, written on the document's root for the stylesheets, amending D722 §1
+- [D735](working-notes.md#d735--one-component-draws-a-pages-head-the-settings-pages-onto-page-and-the-one-link-up-sets-back) One component draws a page's head: the settings pages onto Page, and the one link up sets Back
 
 ## Archived
 

@@ -8921,6 +8921,9 @@ with a check that fails if what it removed comes back.
   naming Attention's row corrected.
 - **3, done, D734:** the device's two answers are on the document's root and every stylesheet reads
   them; `device-on-root.test.ts` fails a stylesheet that asks the pointer or the width for itself.
+- **5, done, D735:** the settings pages draw their head through `Page` and the one link up sets
+  Back; `page-heads.test.ts` fails a heading or a way up written beside it. Four pages not yet on
+  it are in `code-debt.md`.
 
 ### Next batch: whoever signs in as an admin administers, wherever they are (the owner, 2026-12-16)
 

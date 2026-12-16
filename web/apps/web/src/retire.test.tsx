@@ -174,8 +174,10 @@ it("puts Scan now first on a library's page, focus arriving on it, its folders' 
     "GET /nodes": [200, { nodes: [] }],
   });
   mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
-  const page = mounted.container.querySelector("article.library");
-  const firstControl = page?.querySelector("button, a, select, input");
+  const page = mounted.container.querySelector("article.page");
+  const firstControl = [...(page?.querySelectorAll("button, a, select, input") ?? [])].find(
+    (control) => control.closest(".up-trail") === null,
+  );
   expect(firstControl?.textContent).toBe("Scan now");
   expect(firstControl?.getAttribute("data-focus-start")).toBe("arrival");
   expect(page?.textContent).not.toContain("Remove this folder from the library…");

@@ -279,7 +279,7 @@ it("shows a person's five latest devices with All devices, their actions in a ro
   );
   expect(page.querySelector(".your-devices__all summary")?.textContent).toBe("All devices (7)");
   // The actions sit in one row straight under the name, before the settings.
-  const row = page.querySelector("h1 + p + .person__actions");
+  const row = page.querySelector(".page__header + p + .person__actions");
   expect([...(row?.querySelectorAll("button") ?? [])].map((button) => button.textContent)).toEqual([
     "New reset password link",
     "Remove Dan…",

@@ -3,6 +3,7 @@
 import "./devices-words.ts";
 
 import { useState, type JSX } from "react";
+import { Page } from "./page.tsx";
 import type { Device } from "./accounts.ts";
 import { useTranslation } from "react-i18next";
 
@@ -194,8 +195,7 @@ export function ThisDevice(): JSX.Element {
   const { t } = useTranslation();
   const [devices] = useMyDevices();
   return (
-    <section className="this-device" aria-labelledby="this-device-heading">
-      <h1 id="this-device-heading">{t("thisDevice.heading")}</h1>
+    <Page heading={t("thisDevice.heading")}>
       <p>{t("thisDevice.explain")}</p>
       <Loaded
         resource={devices}
@@ -219,6 +219,6 @@ export function ThisDevice(): JSX.Element {
       <p>
         <Link to={{ screen: "account" }}>{t("thisDevice.elsewhere")}</Link>
       </p>
-    </section>
+    </Page>
   );
 }

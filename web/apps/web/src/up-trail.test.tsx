@@ -6,11 +6,13 @@ import "./i18n.ts";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { InputContext, type InputTold } from "./input-told.ts";
 import { createNavigation } from "./navigation.ts";
 import { Series, type SeriesDetail } from "./series.tsx";
 import { click, mount, servedBy, settleUntil, type Answers, type Mounted } from "./test-dom.tsx";
-import { fakePlace, withServices, type FakePlace } from "./test-services.tsx";
+import { fakePlace, testServices, withServices, type FakePlace } from "./test-services.tsx";
 import { Title, type TitleDetail } from "./title.tsx";
+import { UpToParent } from "./up-link.tsx";
 
 const film: TitleDetail = {
   id: 10,
@@ -208,5 +210,28 @@ describe("a series' trail", () => {
     expect(crumb(page, "Shows")?.getAttribute("href")).toBe(leftAt);
     await click(crumb(page, "Shows"));
     expect(`${place.location.pathname}${place.location.search}`).toBe(leftAt);
+  });
+});
+
+// D735 §3: the one link up sets the Back target wherever it is drawn, a frame's page on a phone too.
+describe("the one link up to a parent", () => {
+  it("tells the input layer where Back goes while it is drawn, and lets go as it leaves", async () => {
+    const told: InputTold = {
+      backUpRef: { current: undefined },
+      dispatch: () => false,
+      lastSource: () => undefined,
+    };
+    const parent = { label: "Server", to: { screen: "system" }, isIt: () => false } as const;
+    const drawn = await mount(
+      withServices(
+        <InputContext value={told}>
+          <UpToParent parent={parent} />
+        </InputContext>,
+        testServices("token", "/jobs"),
+      ),
+    );
+    expect(told.backUpRef.current).toEqual({ screen: "system" });
+    drawn.unmount();
+    expect(told.backUpRef.current).toBeUndefined();
   });
 });

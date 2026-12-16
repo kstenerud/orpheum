@@ -101,7 +101,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     ).toBe(true);
     expect(isFocusOnLinkTo("/this-device")).toBe(true);
     await press("{Enter}");
-    await drawn("#this-device-heading");
+    await drawn('.page a[href*="sound-timing"]');
     // Back retraces the pages: to the list, focus on the row chosen there, then to the library's
     // page, focus on the rail's Manage. The list stands beside Account, Manage's first page, but
     // alone in a window under 500 px tall, as a phone's on its side is (phone-width.ts; the owner,

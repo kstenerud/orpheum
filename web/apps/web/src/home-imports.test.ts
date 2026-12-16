@@ -506,13 +506,19 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // checks it shares with the requests asked apart, loader-run-client.ts; D723 §1, §4), some hundred
 // and fifty lines that took a page at its ceiling's edge over the next whole kB. Meant: the start
 // saves the separate requests for the compatibility answer, the manifest and the client's page.
+// And 2026-12-16, System 374 to 378 kB, the entry and the page that plays still within theirs: the
+// settings pages draw their heading through Page as the libraries' pages do (D735), and Page carries
+// the trail a page's way up is drawn with (up-trail.tsx with the link and the Back target it sets, some
+// 5 kB gzipped, in a chunk the libraries' pages already fetched). Measured: the rise is that chunk,
+// fetched once and shared by every page after. Meant: one component
+// draws every page's heading and way up, so the look and the focus order cannot differ by page.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 308,
   /** Every other page that plays nothing. */
-  other: 374,
+  other: 378,
   /** A page that plays: it carries hls.js and the player. */
   playing: 709,
 } as const;

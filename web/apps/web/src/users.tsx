@@ -6,6 +6,7 @@ import "./users.css";
 
 import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
+import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
 import { registrationUrl, type Account, type Invitation } from "./accounts.ts";
@@ -92,8 +93,7 @@ export function Users(): JSX.Element {
     setOpen(undefined);
   };
   return (
-    <section className="people" aria-labelledby="people-heading">
-      <h1 id="people-heading">{t("people.heading")}</h1>
+    <Page heading={t("people.heading")}>
       <Makers onOpen={setOpen} />
       <section aria-labelledby="people-accounts">
         <h2 id="people-accounts">{t("people.accounts")}</h2>
@@ -129,7 +129,7 @@ export function Users(): JSX.Element {
         onOpen={setOpen}
         onChanged={{ reloadAccounts, reloadInvitations, reloadRoles }}
       />
-    </section>
+    </Page>
   );
 }
 

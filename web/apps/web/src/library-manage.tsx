@@ -26,7 +26,7 @@ import { RepointDialog } from "./repoint-root.tsx";
 import { RescanQuestion } from "./rescan-action.tsx";
 import { RootWarning } from "./root-warning.tsx";
 import { useLibrariesManagedRead } from "./libraries-reached.ts";
-import { UpTrail } from "./up-trail.tsx";
+import { Page } from "./page.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
 import { StatusNote, useSaveState, type SaveTold } from "./status-note.tsx";
 import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
@@ -491,8 +491,7 @@ export function LibraryManagement(props: {
   const { t } = useTranslation();
   const { library } = props;
   return (
-    <article className="library" aria-labelledby="library-heading">
-      <h1 id="library-heading">{library.name}</h1>
+    <>
       <LibrarySummary library={library} />
       <LibraryButtons
         library={library}
@@ -522,7 +521,7 @@ export function LibraryManagement(props: {
         confirmLabel={t("libraries.deleteConfirm")}
         onConfirm={props.onDelete}
       />
-    </article>
+    </>
   );
 }
 
@@ -617,17 +616,15 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
       onGive={actions.giveRoot}
     />
   );
+  const name =
+    libraries.state === "loaded"
+      ? libraries.value.find((each) => each.id === props.libraryId)?.name
+      : undefined;
   return (
-    <section className="libraries">
-      <UpTrail
-        upward={{
-          crumbs: [adminLibrariesCrumb(t)],
-          here:
-            libraries.state === "loaded"
-              ? (libraries.value.find((each) => each.id === props.libraryId)?.name ?? "")
-              : "",
-        }}
-      />
+    <Page
+      heading={name ?? t("libraries.heading")}
+      upward={{ crumbs: [adminLibrariesCrumb(t)], here: name ?? "" }}
+    >
       <BusyGroup isBusy={actions.isActing}>
         <Loaded
           resource={libraries}
@@ -638,6 +635,6 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
         />
       </BusyGroup>
       <HeldConfirm held={actions.held} onClose={actions.dismiss} />
-    </section>
+    </Page>
   );
 }

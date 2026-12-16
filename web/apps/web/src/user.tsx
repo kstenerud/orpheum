@@ -17,6 +17,7 @@ import { fieldProblemText } from "./problem.ts";
 import { useMe } from "./signed-in-me.ts";
 import { rolesListedOf, useRolesRead } from "./roles.ts";
 import { useSectionGiven, UserSectionsContext } from "./page-sections.ts";
+import { Page } from "./page.tsx";
 import { RoleChooser } from "./people-dialogs.tsx";
 import { usePersonChanges, type PersonChanges } from "./person-changes.ts";
 import { usePersonRead } from "./person-read.ts";
@@ -52,7 +53,19 @@ export function UserPage(props: { readonly userId: number }): JSX.Element {
           <Loaded
             resource={person}
             render={(value) => (
-              <>
+              <Page
+                heading={value.user.name}
+                upward={{
+                  crumbs: [
+                    {
+                      label: t("people.heading"),
+                      to: { screen: "users" },
+                      isIt: (route) => route.screen === "users",
+                    },
+                  ],
+                  here: value.user.name,
+                }}
+              >
                 <PersonHead
                   person={value}
                   actions={actions}
@@ -73,7 +86,7 @@ export function UserPage(props: { readonly userId: number }): JSX.Element {
                   resource={devices}
                   render={(list) => <RecentDevices devices={list} onRemove={actions.remove} />}
                 />
-              </>
+              </Page>
             )}
           />
         </section>
@@ -285,7 +298,6 @@ function PersonHead(props: {
   const { user } = props.person;
   return (
     <>
-      <h1>{user.name}</h1>
       <p>{registrationText(t, user)}</p>
       <div className="page-actions person__actions">
         <NewLinkButton person={props.person} actions={props.actions} />

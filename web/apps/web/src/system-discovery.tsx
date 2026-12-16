@@ -5,6 +5,7 @@ import "./system-words.ts";
 import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { Fragment, useState, type JSX, type ReactNode } from "react";
+import { Page } from "./page.tsx";
 import { Trans, useTranslation } from "react-i18next";
 
 import { HomeAddress } from "./home-address.tsx";
@@ -69,8 +70,7 @@ export function SystemDiscovery(): JSX.Element {
     });
   };
   return (
-    <section aria-labelledby="system-discovery">
-      <h1 id="system-discovery">{t("system.discovery.heading")}</h1>
+    <Page heading={t("system.discovery.heading")}>
       <p>{t("system.discovery.what")}</p>
       {connecting.problem === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: connecting.problem }} />
@@ -93,7 +93,7 @@ export function SystemDiscovery(): JSX.Element {
           </>
         )}
       />
-    </section>
+    </Page>
   );
 }
 

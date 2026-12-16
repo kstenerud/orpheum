@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { useState, type JSX } from "react";
+import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
 import { dateTimeText } from "./date-time-text.ts";
@@ -191,14 +192,13 @@ export function Identify(): JSX.Element {
   const [chosen, setChosen] = useState<WaitingFilter | undefined>(undefined);
   const [lists, reload] = useWaitingLists();
   return (
-    <section aria-labelledby="identify-heading">
-      <h1 id="identify-heading">{t("identify.heading")}</h1>
+    <Page heading={t("identify.heading")}>
       <Loaded
         resource={lists}
         render={(value) => (
           <WaitingTabs lists={value} chosen={chosen} onChoose={setChosen} onChanged={reload} />
         )}
       />
-    </section>
+    </Page>
   );
 }

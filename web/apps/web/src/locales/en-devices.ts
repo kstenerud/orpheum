@@ -20,7 +20,6 @@ export const enDevices = {
     soundOffsetNotKept: "This device could not keep its sound timing: {{problem}}",
     soundTiming: {
       open: "Sound timing test",
-      back: "Back to This device",
       heading: "Sound timing",
       explain:
         "The test clip plays as your films do. Each second the picture flashes and a beep sounds. In the player's menu, move the sound earlier or later until each beep comes with its flash. The timing is kept with this device for every film.",

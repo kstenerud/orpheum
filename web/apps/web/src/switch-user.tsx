@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { JSX } from "react";
+import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
 import { AccountWho } from "./account-menu.tsx";
@@ -26,19 +27,20 @@ export function SwitchUser(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <section className="switch-user" aria-labelledby="switch-user-heading">
-      <h1 id="switch-user-heading">{t("switchUser.heading")}</h1>
-      {props.name === undefined ? null : <AccountWho name={props.name} realm={props.realm} />}
-      <Cluster space="2">
-        {props.onSwitchHousehold === undefined ? null : (
-          <button type="button" onClick={props.onSwitchHousehold}>
-            {t("nav.switchHousehold")}
+    <Page heading={t("switchUser.heading")}>
+      <div className="switch-user">
+        {props.name === undefined ? null : <AccountWho name={props.name} realm={props.realm} />}
+        <Cluster space="2">
+          {props.onSwitchHousehold === undefined ? null : (
+            <button type="button" onClick={props.onSwitchHousehold}>
+              {t("nav.switchHousehold")}
+            </button>
+          )}
+          <button type="button" {...dangerousMark} onClick={props.onSignOutAsked}>
+            {t("nav.signOut")}
           </button>
-        )}
-        <button type="button" {...dangerousMark} onClick={props.onSignOutAsked}>
-          {t("nav.signOut")}
-        </button>
-      </Cluster>
-    </section>
+        </Cluster>
+      </div>
+    </Page>
   );
 }

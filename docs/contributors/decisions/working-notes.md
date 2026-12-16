@@ -40034,3 +40034,35 @@ amends D722 §1 in where the navigation's form is decided, not in what it is.
 - 3: web/apps/web/src/device-on-root.browser.test.tsx ("gives a button its look under a mouse, and none under a finger, which leaves it behind (D734 §3)")
 
 **Status:** decided. §1 to §4 have code. Not yet seen by the owner.
+
+## D735 — One component draws a page's head: the settings pages onto Page, and the one link up sets Back
+
+**Decided** (2026-12-16), by the owner, of the fifth proposal of the audit of the forms
+(docs/contributors/design/research/ui-form-differences-audit-2026-12-16.md, §3, G6 and G4), as the
+lead explained it: "Agreed with all". Three pages drew their head through `Page` and some thirteen
+wrote a section and a heading of their own, so had no place for actions or a job's line, not
+`Page`'s width, and a way up placed by hand where they had one.
+
+1. **A page's heading and its way up are `Page`'s to draw.** About, Account, Switch user, Users, a
+   person's page, Jobs, the files that failed, System, the network's page, the update's, This
+   device, Sound timing, the libraries' list, a library's page, Files, Identify and Privacy draw
+   through it. A page whose head is part of another layout keeps its own, listed by name with its
+   reason: Home and a library's listing (the top line), a title (beside its poster), the playing
+   page, a guest's page, the signed-out forms and the first run, and a frame's list on a phone.
+2. **A page under another names it as its way up.** Sound timing's hand-written link back becomes
+   the trail to This device; a person's page gains the trail to Users; a library's page shows its
+   trail while it loads, as before.
+3. **The one link up sets where Back goes, wherever it is drawn.** A frame's page on a phone,
+   opened by its address, had the link to the frame's list but a remote's or a keyboard's Back with
+   nothing of the app behind did not go there: the trail set the target and the one link did not.
+   The link sets it now, and the trail of crumbs sets its own.
+4. **System's ceiling rises 374 to 378 kB**: `Page` carries the trail, some 5 kB in a chunk the
+   libraries' pages already fetched, and the settings pages now fetch it too.
+
+Four pages that could be on `Page` and are not yet are in docs/contributors/code-debt.md.
+
+**Proven by:**
+- 1: web/apps/web/src/page-heads.test.ts ("leaves every page's heading to Page but those listed with their reason"); web/apps/web/src/page-heads.test.ts ("leaves every page's way up to Page but those listed with their reason")
+- 3: web/apps/web/src/up-trail.test.tsx ("tells the input layer where Back goes while it is drawn, and lets go as it leaves")
+
+**Status:** decided. §1 to §4 have code. Not yet seen by the owner.

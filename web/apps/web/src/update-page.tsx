@@ -4,6 +4,7 @@ import "./settings-words.ts";
 
 import { ApiProblem } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
+import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
 import { CopyButton } from "./copy-button.tsx";
@@ -44,8 +45,7 @@ export function HowToUpdate(): JSX.Element {
   // What Check now answered, over the update read it was pressed on: shown until the next read.
   const [checked, setChecked] = useState<{ readonly over: Update; readonly answer: Update }>();
   return (
-    <section className="update" aria-labelledby="update-heading">
-      <h1 id="update-heading">{t("update.heading")}</h1>
+    <Page heading={t("update.heading")}>
       <Loaded
         resource={update}
         render={(value) => {
@@ -66,7 +66,7 @@ export function HowToUpdate(): JSX.Element {
         }}
       />
       <UpdateChecking />
-    </section>
+    </Page>
   );
 }
 

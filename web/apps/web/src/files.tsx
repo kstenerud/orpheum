@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { useState, type JSX } from "react";
+import { Page } from "./page.tsx";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -88,8 +89,7 @@ export function Files(props: { readonly libraryId: number }): JSX.Element {
   const { t } = useTranslation();
   const [filingFilter, setFilingFilter] = useState<FilingChoice>("");
   return (
-    <section aria-labelledby="files-heading">
-      <h1 id="files-heading">{t("files.heading")}</h1>
+    <Page heading={t("files.heading")}>
       <ActionChooser
         fieldLabel={t("common.show")}
         current={filingFilter === "" ? t("files.all") : filingName(t, filingFilter)}
@@ -107,7 +107,7 @@ export function Files(props: { readonly libraryId: number }): JSX.Element {
         libraryId={props.libraryId}
         filingFilter={filingFilter}
       />
-    </section>
+    </Page>
   );
 }
 

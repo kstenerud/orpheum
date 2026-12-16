@@ -144,12 +144,12 @@ describe("App", () => {
   it("shows Privacy signed out as a page of its own, and signed in in the shell (trakt.md)", async () => {
     const signedOut = await markupAt("/privacy", false);
     expect(signedOut).toContain('<main class="privacy-page">');
-    expect(signedOut).toContain('<h1 id="privacy-heading">Privacy</h1>');
+    expect(signedOut).toContain('class="page__heading">Privacy</h1>');
     expect(signedOut).not.toContain("credentials-form");
     expect(signedOut).not.toContain("app-shell");
     const signedIn = await markupAt("/privacy");
     expect(signedIn).toContain('class="app-shell ');
-    expect(signedIn).toContain('<h1 id="privacy-heading">Privacy</h1>');
+    expect(signedIn).toContain('class="page__heading">Privacy</h1>');
     expect(signedIn).not.toContain("privacy-page");
   });
 
@@ -163,19 +163,19 @@ describe("App", () => {
     const browse = await markupAt("/browse");
     expect(browse).toContain("Loading…");
     const libraries = await markupAt("/libraries");
-    expect(libraries).toContain('id="libraries-heading"');
+    expect(libraries).toContain('class="page__heading">Libraries</h1>');
     const files = await markupAt("/libraries/3/files");
-    expect(files).toContain('id="files-heading"');
+    expect(files).toContain('class="page__heading">What the scanner saw</h1>');
     const identify = await markupAt("/identify");
-    expect(identify).toContain('id="identify-heading"');
+    expect(identify).toContain('class="page__heading">Needs a match</h1>');
     const jobs = await markupAt("/jobs");
-    expect(jobs).toContain('id="jobs-heading"');
+    expect(jobs).toContain('class="page__heading">Jobs</h1>');
     const system = await markupAt("/system");
     expect(system).toContain("Loading…");
     expect(system).not.toContain("There is nothing at this address.");
     // Network, a page of its own (D528 §1), opened at its old address too (D538 §11).
     const network = await markupAt("/remote-access");
-    expect(network).toContain('<h1 id="system-discovery">Network</h1>');
+    expect(network).toContain('class="page__heading">Network</h1>');
     // The first-time pages (D527 §3), each at its own address.
     expect(await markupAt("/welcome")).toContain("<h1>Add your videos</h1>");
     expect(await markupAt("/welcome/discovery")).toContain("<h1>Watching away from home</h1>");

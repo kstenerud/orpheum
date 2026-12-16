@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { useState, type JSX } from "react";
+import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
 import { registrationUrl } from "./accounts.ts";
@@ -45,8 +46,7 @@ export function Account(): JSX.Element {
   const { me, readMeAgain: reloadMe } = useMe();
   const canManage = me.state === "loaded" && me.value.canManageAccount;
   return (
-    <section className="account" aria-labelledby="account-heading">
-      <h1 id="account-heading">{t("account.heading")}</h1>
+    <Page heading={t("account.heading")}>
       <SignedInAs me={me} />
       <NotOnThisDevice isShown={me.state === "loaded" && !canManage} />
       {canManage ? <ActivateHere onActivated={reload} /> : null}
@@ -62,7 +62,7 @@ export function Account(): JSX.Element {
       <TraktCardIfAllowed />
       <YourDevices devices={devices} onChanged={reload} canManage={canManage} />
       <DebugToolsSetting />
-    </section>
+    </Page>
   );
 }
 

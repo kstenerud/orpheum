@@ -27,12 +27,14 @@ export function UpTrail(props: { readonly upward: Upward }): JSX.Element | null 
 
 /** The trail of a page that has a parent. */
 function ShownTrail(props: { readonly upward: Upward; readonly parent: Crumb }): JSX.Element {
+  return isOnTelevision() ? <UpToParent parent={props.parent} /> : <CrumbTrail {...props} />;
+}
+
+/** The trail as a computer and a phone draw it: every ancestor a link, then the page itself. */
+function CrumbTrail(props: { readonly upward: Upward; readonly parent: Crumb }): JSX.Element {
   const { t } = useTranslation();
-  const { parent, upward } = props;
-  useBackTarget(parent.to);
-  if (isOnTelevision()) {
-    return <UpToParent parent={parent} />;
-  }
+  const { upward } = props;
+  useBackTarget(props.parent.to);
   return (
     <nav className="up-trail" aria-label={t("trail.label")} {...beforeArrivalMark}>
       <ol className="up-trail__crumbs">

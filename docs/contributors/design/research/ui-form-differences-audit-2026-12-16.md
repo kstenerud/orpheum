@@ -163,6 +163,9 @@ Nothing is started. In the order the lead would take them:
    blank poster thing is useful, and improves performance on the TV"), so P3 is no longer dead.
    **Done** (the owner, 2026-12-16): P7's rule is removed and N8's two comments corrected.
 5. **Pages onto `Page`** (G6, G4), page by page.
+   **Done** (the owner's order, 2026-12-16), D735: the settings pages draw through `Page`, the one
+   link up sets Back, and `page-heads.test.ts` fails a heading or a way up written beside it.
+   Four pages not yet on it are in `code-debt.md`.
 6. The rest of §4 as each file is next touched.
    **Ordered as a pass of its own** (the owner, 2026-12-16): "Anything that doesn't have a
    mechanical check on it will be missed by an LLM, so this would effectively never be done."

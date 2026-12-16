@@ -3,6 +3,7 @@
 import "./privacy.css";
 
 import type { JSX } from "react";
+import { Page } from "./page.tsx";
 import { Trans, useTranslation } from "react-i18next";
 
 import { issueTrackerOnGitHub, privacySections } from "./privacy-text.ts";
@@ -16,34 +17,35 @@ import { issueTrackerOnGitHub, privacySections } from "./privacy-text.ts";
 export function Privacy(): JSX.Element {
   const { t } = useTranslation();
   return (
-    <section className="privacy" aria-labelledby="privacy-heading">
-      <h1 id="privacy-heading">{t("privacy.heading")}</h1>
-      <p>{t("privacy.intro")}</p>
-      {privacySections.map((section) => (
-        <section key={section.heading}>
-          <h2>{t(`privacy.${section.heading}`)}</h2>
-          <ul>
-            {section.points.map((point) => (
-              <li key={point}>{t(`privacy.${point}`)}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
-      <h2>{t("privacy.questionsHeading")}</h2>
-      <p>
-        <Trans
-          t={t}
-          i18nKey="privacy.questions"
-          components={{
-            issues: (
-              <a href={issueTrackerOnGitHub} rel="noreferrer noopener" target="_blank">
-                {null}
-              </a>
-            ),
-          }}
-        />
-      </p>
-    </section>
+    <Page heading={t("privacy.heading")}>
+      <div className="privacy">
+        <p>{t("privacy.intro")}</p>
+        {privacySections.map((section) => (
+          <section key={section.heading}>
+            <h2>{t(`privacy.${section.heading}`)}</h2>
+            <ul>
+              {section.points.map((point) => (
+                <li key={point}>{t(`privacy.${point}`)}</li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <h2>{t("privacy.questionsHeading")}</h2>
+        <p>
+          <Trans
+            t={t}
+            i18nKey="privacy.questions"
+            components={{
+              issues: (
+                <a href={issueTrackerOnGitHub} rel="noreferrer noopener" target="_blank">
+                  {null}
+                </a>
+              ),
+            }}
+          />
+        </p>
+      </div>
+    </Page>
   );
 }
 

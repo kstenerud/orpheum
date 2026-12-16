@@ -13,7 +13,7 @@ describe("Privacy", () => {
   it("is headed by the page's one h1, then what a server sends, Trakt and where questions go", () => {
     const markup = renderToStaticMarkup(<Privacy />);
     expect(markup.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(markup).toContain('<h1 id="privacy-heading">Privacy</h1>');
+    expect(markup).toContain('class="page__heading">Privacy</h1>');
     expect(markup).toContain("<h2>What a server sends, and to whom</h2>");
     expect(markup).toContain("<h2>Trakt</h2>");
     expect(markup).toContain("<h2>Questions</h2>");

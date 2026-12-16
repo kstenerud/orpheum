@@ -7,6 +7,7 @@ import "./libraries.css";
 import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { useState, type JSX, type ReactNode } from "react";
+import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
 import { arrivalMark } from "./focus-navigation.ts";
@@ -208,8 +209,7 @@ export function Libraries(): JSX.Element {
   // A reading of its own, each library's titles counted, which the shell's carries not (D723 §5).
   const { libraries, readAgain: reload } = useLibrariesManagedRead();
   return (
-    <section className="libraries" aria-labelledby="libraries-heading">
-      <h1 id="libraries-heading">{t("libraries.heading")}</h1>
+    <Page heading={t("libraries.heading")}>
       <RescanEverything onStarted={reload}>
         <Link to={{ screen: "new-library" }} className="libraries__create">
           {t("libraries.createHeading")}
@@ -229,6 +229,6 @@ export function Libraries(): JSX.Element {
           )
         }
       />
-    </section>
+    </Page>
   );
 }

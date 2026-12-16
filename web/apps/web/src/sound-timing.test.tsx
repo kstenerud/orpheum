@@ -104,7 +104,7 @@ describe("the sound timing test (D435 §6)", () => {
     await settleUntil(() => page.container.querySelector('a[href^="/play/"]') !== null);
     await page.leave();
     await page.comeBack();
-    expect(page.container.querySelector("#sound-timing-heading")).not.toBeNull();
+    expect(page.container.querySelector("h1")).not.toBeNull();
     expect(page.container.querySelector('a[href^="/play/"]')).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import "./system-words.ts";
 import type { TFunction } from "i18next";
 import type { components } from "@orpheum/sdk";
 import type { JSX } from "react";
+import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
@@ -121,8 +122,7 @@ export function SystemView(props: {
   const { server } = props.report;
   const nodes = props.report.nodes ?? [];
   return (
-    <div className="system">
-      <h1>{t("system.heading")}</h1>
+    <Page heading={t("system.heading")}>
       <SystemContents entries={contentsEntries(t, nodes)} />
       <section aria-labelledby="system-server">
         <h2 id="system-server">{t("system.server")}</h2>
@@ -160,7 +160,7 @@ export function SystemView(props: {
           }}
         />
       ))}
-    </div>
+    </Page>
   );
 }
 

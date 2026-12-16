@@ -3,6 +3,7 @@
 import "./devices-words.ts";
 
 import type { JSX } from "react";
+import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
 import { resumes } from "./router.ts";
@@ -23,11 +24,19 @@ export function SoundTiming(): JSX.Element {
   const { t } = useTranslation();
   const clip = useSoundTimingClip();
   return (
-    <section className="this-device" aria-labelledby="sound-timing-heading">
-      <p>
-        <Link to={{ screen: "this-device" }}>{t("thisDevice.soundTiming.back")}</Link>
-      </p>
-      <h1 id="sound-timing-heading">{t("thisDevice.soundTiming.heading")}</h1>
+    <Page
+      heading={t("thisDevice.soundTiming.heading")}
+      upward={{
+        crumbs: [
+          {
+            label: t("thisDevice.heading"),
+            to: { screen: "this-device" },
+            isIt: (route) => route.screen === "this-device",
+          },
+        ],
+        here: t("thisDevice.soundTiming.heading"),
+      }}
+    >
       <p>{t("thisDevice.soundTiming.explain")}</p>
       <Loaded
         resource={clip}
@@ -43,6 +52,6 @@ export function SoundTiming(): JSX.Element {
           )
         }
       />
-    </section>
+    </Page>
   );
 }

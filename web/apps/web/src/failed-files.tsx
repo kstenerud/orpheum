@@ -3,6 +3,7 @@
 import "./failed-files.css";
 
 import { useState, type JSX } from "react";
+import { Page } from "./page.tsx";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -27,11 +28,10 @@ export function FailedFiles(): JSX.Element {
   const { files, lookAt } = useFailedFiles();
   useLooksAtFailuresShown(files, lookAt);
   return (
-    <section aria-labelledby="failed-files-heading">
-      <h1 id="failed-files-heading">{t("failedFiles.heading")}</h1>
+    <Page heading={t("failedFiles.heading")}>
       <p>{t("failedFiles.about")}</p>
       <Loaded resource={files} render={(value) => <FailedFileList files={value} />} />
-    </section>
+    </Page>
   );
 }
 
