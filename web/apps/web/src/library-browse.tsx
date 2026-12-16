@@ -53,7 +53,7 @@ import { ListCriteriaButton, ListingTools } from "./listing-tools.tsx";
 import { useServices } from "./services.ts";
 import { isByName, isSameChoice, orderOf, orderQuery, type SortChoice } from "./sort-choices.ts";
 import { useItemsPages, type ItemsQuery, type Entry } from "./items-pages.ts";
-import type { Pages } from "./use-pages.ts";
+import { itemsToCome, type Pages } from "./use-pages.ts";
 
 /** A subfolder of an other library's folder, as the server sends it. */
 
@@ -479,7 +479,7 @@ function useTitlesPages(list: {
     kept: listsKept,
     listKey: list.listKey,
     onGenres,
-    isCounted: false,
+    isCounted: true,
   });
 }
 
@@ -526,8 +526,14 @@ function LibraryGrid(props: {
           <p className="browse__empty">{emptyText(t, search, filters)}</p>
         ) : (
           <>
-            <PosterGrid entries={page.items} watchItemAt={watchItemAt} />
-            {page.nextCursor === "" ? null : (
+            <PosterGrid
+              entries={page.items}
+              watchItemAt={watchItemAt}
+              isLoadingMore={pages.isLoadingMore}
+              toCome={itemsToCome(page)}
+              onNearEnd={pages.loadMore}
+            />
+            {page.nextCursor === "" || itemsToCome(page) > 0 ? null : (
               <EndOfList onMore={pages.loadMore} isLoadingMore={pages.isLoadingMore} />
             )}
           </>

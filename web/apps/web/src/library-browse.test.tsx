@@ -383,6 +383,28 @@ describe("the Libraries page (D349)", () => {
     }
   });
 
+  it("draws a blank poster for each entry of the library whose page has not come, as its total says, and no end of the list until they have", async () => {
+    const blanksAndEnd = async (nextCursor: string): Promise<readonly number[]> => {
+      const shown = await mountBrowse(
+        { library: 1, sort: "name" },
+        {
+          "GET /libraries": [200, { libraries: [library(1, "Films")] }],
+          "GET /items": [200, { ...(titlesPage()[1] as object), nextCursor, total: 4 }],
+        },
+      );
+      await settleUntil(() => shown.container.querySelectorAll(".poster-card").length >= 1);
+      const counted = [
+        shown.container.querySelectorAll(".poster-card--to-come").length,
+        shown.container.querySelectorAll(".end-of-list").length,
+      ];
+      shown.unmount();
+      return counted;
+    };
+    expect(await blanksAndEnd("more")).toEqual([3, 0]);
+    // The last page come, the total is no longer a promise: no blank, whatever it said.
+    expect(await blanksAndEnd("")).toEqual([0, 0]);
+  });
+
   it("lists Z to A as its address says, with the rail's letters Z to A (D366 §2, §4)", async () => {
     const heard: Heard[] = [];
     mounted = await mountBrowse(
