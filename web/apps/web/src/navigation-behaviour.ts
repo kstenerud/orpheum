@@ -91,7 +91,7 @@ export function useLinkPressCloses(bar: RefObject<HTMLElement | null>, close: ()
  * alike: to what had it there, where that can still take it (which came from the page's top controls
  * goes back to them); else to the page's arrival, the topmost poster of Home and of a library (the
  * owner, 2026-12-16: "It should default to the topmost poster"); else to where the page's first
- * arrow would start.
+ * arrow would start, where that is on the page.
  */
 export function focusThePage(nav: Element | null, cameFrom: Element | null): void {
   const isBack =
@@ -100,7 +100,10 @@ export function focusThePage(nav: Element | null, cameFrom: Element | null): voi
   const place = isBack
     ? cameFrom
     : (arrivalIn(region.querySelector("main") ?? region) ?? startIn(region));
-  if (place !== undefined) {
+  // Never to the navigation itself: a page that is still read has nothing to focus, and focus on a
+  // television's rail opened the panel again, which stayed open as the page's own arrival took
+  // focus (the owner, 2026-12-16: "somehow the rail stayed expanded"). The arrival is the page's.
+  if (place !== undefined && nav?.contains(place) !== true) {
     focusAndShow(place, true);
   }
 }

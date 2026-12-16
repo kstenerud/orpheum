@@ -286,6 +286,22 @@ describe("Back on a television (D722 §11)", () => {
     expect(document.activeElement).toBe(onPage);
   });
 
+  // The owner, a television, 2026-12-16: "When I selected Films again, somehow the rail stayed
+  // expanded even though it navigated to the page and moved my focus there."
+  it("leaves its panel closed over a page that has nothing to focus yet, focus not on the rail", async () => {
+    const { shown } = await shownAt("/");
+    const onPage = buttonWithText(shown.container, "On the page");
+    await press("GoBack");
+    expect(openPanel(shown)).toBeDefined();
+    // The page is read again: nothing of it takes focus until it is drawn.
+    onPage?.setAttribute("disabled", "");
+    await press("ArrowRight");
+    expect(openPanel(shown)).toBeUndefined();
+    expect(document.activeElement?.closest(".navigation__rail")).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(openPanel(shown)).toBeUndefined();
+  });
+
   it("leaves the app once the person confirms", async () => {
     const { shown, services } = await shownAt("/");
     const leaveApp = vi.spyOn(services.navigation, "leaveApp").mockImplementation(ignore);
