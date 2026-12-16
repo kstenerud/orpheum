@@ -26,7 +26,7 @@ export interface CardMore {
  * way"): the poster, its name and the lines under it, a link to where it leads, the status cues'
  * tray over its top-right corner, and how far in it is watched as a bar along its bottom; and what a
  * list may add, Continue Watching's "…" holding its Hide. Its size is the list's: a grid's column,
- * a row's --size-poster-min.
+ * a row's --poster-width.
  *
  * Its "…" (D597) opens by a long press of OK on the card (useCardHold), and by the Menu key or
  * Shift+F10. Where a pointer or a finger presses it is a badge over the poster's top trailing

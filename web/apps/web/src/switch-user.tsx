@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AccountWho } from "./account-menu.tsx";
+import { dangerousMark } from "./focus-navigation.ts";
 import { Cluster } from "./layout.tsx";
 import "./switch-user.css";
 
@@ -13,7 +14,8 @@ import "./switch-user.css";
  * every Sign out does. The people of this device to switch to stand above Sign
  * out once there are any; there are none yet. A page of the shell's own, in no frame and at no
  * navigation's place, reached from who is signed in at the rail's foot, open or not. Its arrival is its first
- * control, as any page's is its first (focus-navigation.ts).
+ * control that is no dangerous action, as any page's is (focus-navigation.ts): Switch household where
+ * it is offered, and Sign out only where it stands alone (D733).
  */
 export function SwitchUser(props: {
   readonly name: string | undefined;
@@ -33,7 +35,7 @@ export function SwitchUser(props: {
             {t("nav.switchHousehold")}
           </button>
         )}
-        <button type="button" onClick={props.onSignOutAsked}>
+        <button type="button" {...dangerousMark} onClick={props.onSignOutAsked}>
           {t("nav.signOut")}
         </button>
       </Cluster>

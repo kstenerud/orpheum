@@ -136,14 +136,33 @@ export function pageArrivalIn(page: ParentNode): HTMLElement | undefined {
  * row of the menu is chosen: the page's marked arrival; else, once the page has drawn
  * what it will, where its first arrow would start (startIn), for a page of a few controls marks no
  * arrival (About, Switch user or sign out, the Server and Manage pages), and focus stayed on a
- * desktop's rail with no arrow leading off it (the owner, 2026-12-16).
+ * desktop's rail with no arrow leading off it (the owner, 2026-12-16). That first control is never
+ * a dangerous action where the page offers another, as a dialog's is not (choiceArrivalIn, D733),
+ * nor the way up (beforeArrivalAttribute) where the page has anything under it. A page of nothing
+ * else takes focus on what it has: a page has no frame for focus to rest on as a dialog has, and
+ * focus left on the navigation was the fault this rule mended.
  */
 export function pageOwnArrivalIn(page: ParentNode): HTMLElement | undefined {
   const marked = arrivalIn(page);
   if (marked !== undefined || page.querySelector(stillLoading) !== null) {
     return marked;
   }
-  return firstMarkedIn(page, `[${focusStartAttribute}]`) ?? firstFocusTargetIn(page);
+  return (
+    firstMarkedIn(page, `[${focusStartAttribute}]`) ??
+    firstFocusTargetIn(page, (target) => isSafeToArriveOn(target) && !isTheWayUp(target)) ??
+    firstFocusTargetIn(page, isSafeToArriveOn) ??
+    firstFocusTargetIn(page)
+  );
+}
+
+/** Whether focus may be put on target unasked: it is no dangerous action (D421 §3). */
+function isSafeToArriveOn(target: HTMLElement): boolean {
+  return target.closest(`[${dangerousActionAttribute}]`) === null;
+}
+
+/** Whether target is the page's way up, which stands before its arrival. */
+function isTheWayUp(target: HTMLElement): boolean {
+  return target.closest(`[${beforeArrivalAttribute}]`) !== null;
 }
 
 /**

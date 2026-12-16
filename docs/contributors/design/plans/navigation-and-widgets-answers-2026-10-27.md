@@ -8915,6 +8915,11 @@ doesn't have a mechanical check on it will be missed by an LLM, so this would ef
 done." (A130.) The order: 2 with 4, then 3, then 5 page by page, then 6 as a pass of its own, each
 with a check that fails if what it removed comes back.
 
+- **2, done, D733:** a page that marks no arrival takes focus past a dangerous action and past the
+  way up; Switch user's Sign out is marked dangerous.
+- **4, done:** the rule that sized nothing in a library's page is removed, and the two comments
+  naming Attention's row corrected.
+
 ### Next batch: whoever signs in as an admin administers, wherever they are (the owner, 2026-12-16)
 
 The owner: "I don't think there's any point in restricting administration based on where you are.

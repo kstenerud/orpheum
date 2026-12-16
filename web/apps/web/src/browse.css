@@ -78,12 +78,6 @@
   width: var(--rail-width);
 }
 
-@media (min-width: 600px) and (max-width: 1199px) {
-  .browse__layout .poster-grid {
-    --size-poster-min: 8rem;
-  }
-}
-
 .alphabet-rail {
   position: sticky;
   inset-block-start: var(--rail-gap);

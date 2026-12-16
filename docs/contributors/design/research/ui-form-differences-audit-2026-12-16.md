@@ -149,6 +149,8 @@ Nothing is started. In the order the lead would take them:
    **Taken up in part** (the owner, 2026-12-16): G2 and G3 are decided and built as D732: a frame
    entered takes focus on its menu, and a row chosen or Right moves it to the page. G1 outside the
    frames and G7 stand.
+   **Done** (the owner, 2026-12-16): G1 and G7 as D733, one rule for every page that marks no
+   arrival, in place of a mark on each.
 3. **One answer to "which device"** (§3, G9, N10, P1): the input mode and the form as classes on
    the root, the stylesheets' queries replaced by them, and one phone width.
 4. **Remove what does nothing** (P3, P7, N8's comments), after the owner says whether the grid's
@@ -156,6 +158,7 @@ Nothing is started. In the order the lead would take them:
    The owner, 2026-12-16, of the grid's "more to come": "Let's see it in action on the tv, then
    I'll decide." It was wired into a library's page, and after the look the owner kept it ("The
    blank poster thing is useful, and improves performance on the TV"), so P3 is no longer dead.
+   **Done** (the owner, 2026-12-16): P7's rule is removed and N8's two comments corrected.
 5. **Pages onto `Page`** (G6, G4), page by page.
 6. The rest of §4 as each file is next touched.
    **Ordered as a pass of its own** (the owner, 2026-12-16): "Anything that doesn't have a

@@ -73,7 +73,7 @@ export function attentionSaid(t: TFunction, count: number): string {
  * The Menu button, the rail's and a phone's first tab, which is named More (D725 §3): it says which it does,
  * opening or closing, and whether the panel is open (the handoff's rail). It is a rail's item
  * unless told its classes: a chevron alone, which points the way the panel goes; a phone's tab is the three lines over the word. A phone's carries the warning's mark while attentionSaid is given, the
- * drawer it opens holding Attention's row (D722 §8), and says so after what it does.
+ * drawer it opens holding Server's row, which carries the mark too (D722 §8), and says so after what it does.
  */
 export function MenuButton({
   ref,

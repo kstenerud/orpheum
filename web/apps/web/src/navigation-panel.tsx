@@ -116,7 +116,7 @@ export function PanelWordmark(props: {
 /**
  * A panel's places, a rail's, a phone's and a television's alike, each where the rail has it, its name now beside its icon (the owner,
  * 2026-12-15: "When I expand the rail, things jump to new places"): Home, the favorites the rail
- * shows and Libraries, in the area that scrolls; and at its foot, as at the rail's, Attention,
+ * shows and Libraries, in the area that scrolls; and at its foot, as at the rail's,
  * Admin and Manage, on a phone the own rows its Manage cannot lead to there, over who is signed
  * in. A library the rail does not show is not here either (D725 §4): Libraries leads to it, opening the list of them as the rail's does, or, for a person
  * who reaches fewer than two, going where the rail's goes.

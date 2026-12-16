@@ -9,10 +9,13 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
+import type { JSX } from "react";
 import { describe, expect, it } from "vitest";
 
 import { ConfirmDialog } from "./confirm-button.tsx";
+import { beforeArrivalMark, dangerousMark, pageOwnArrivalIn } from "./focus-navigation.ts";
 import { RepointDialog } from "./repoint-root.tsx";
+import { SwitchUser } from "./switch-user.tsx";
 import { buttonWithText, click, mount, servedBy, settleAnswers } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
@@ -87,6 +90,68 @@ describe("a dialog asking before a dangerous action (D421)", () => {
     const row = choicesShown();
     expect(row.indexOf("Keep it where it is")).toBeGreaterThanOrEqual(0);
     expect(row.indexOf("Keep it where it is")).toBeLessThan(row.indexOf("Use the new place"));
+    mounted.unmount();
+  });
+});
+
+describe("a page that marks no arrival (D733)", () => {
+  /** Where focus would arrive in the page drawn alone, by what the control says. */
+  async function arrivalOf(page: JSX.Element): Promise<string | null | undefined> {
+    const mounted = await mount(page);
+    const main = mounted.container.querySelector("main");
+    const arrival = main === null ? undefined : pageOwnArrivalIn(main)?.textContent;
+    mounted.unmount();
+    return arrival;
+  }
+
+  const wayUp = (
+    <nav {...beforeArrivalMark}>
+      <a href="/up">Up</a>
+    </nav>
+  );
+  const erase = (
+    <button type="button" {...dangerousMark}>
+      Erase
+    </button>
+  );
+
+  it("takes focus past a dangerous action and past the way up, on its first control after them", async () => {
+    const page = (
+      <main>
+        {wayUp}
+        {erase}
+        <button type="button">Rename</button>
+      </main>
+    );
+    expect(await arrivalOf(page)).toBe("Rename");
+  });
+
+  it("takes focus on the way up before a dangerous action, and on the action where it has nothing else", async () => {
+    const underTheWayUp = (
+      <main>
+        {wayUp}
+        {erase}
+      </main>
+    );
+    expect(await arrivalOf(underTheWayUp)).toBe("Up");
+    expect(await arrivalOf(<main>{erase}</main>)).toBe("Erase");
+  });
+
+  it("marks Switch user's Sign out a dangerous action, so focus arrives on what stands with it", async () => {
+    const page = (
+      <main>
+        <SwitchUser
+          name="ann"
+          realm={undefined}
+          onSignOutAsked={() => undefined}
+          onSwitchHousehold={() => undefined}
+        />
+      </main>
+    );
+    expect(await arrivalOf(page)).toBe("Switch household");
+    const mounted = await mount(page);
+    const signOut = buttonWithText(mounted.container, "Sign out");
+    expect(signOut?.closest("[data-dangerous-action]")).toBe(signOut);
     mounted.unmount();
   });
 });

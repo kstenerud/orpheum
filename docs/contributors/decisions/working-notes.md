@@ -39981,3 +39981,25 @@ focus to the page for the pages that mark an arrival and left it on the row for 
 - 3: web/apps/web/src/listed-pages-focus.browser.test.tsx ("moves to the page at Right from a row of the menu, and back to it at Right again")
 
 **Status:** decided. §1 to §3 have code. Not yet seen by the owner.
+
+## D733 — A page that marks no arrival takes focus past a dangerous action and past the way up, amending D730 §7
+
+**Decided** (2026-12-16), by the owner, of the second proposal of the audit of the forms
+(docs/contributors/design/research/ui-form-differences-audit-2026-12-16.md, G1 and G7), as the lead
+explained it: the pages that mark no arrival say where focus lands, and Sign out is marked dangerous
+"so focus never lands on it by default"; the owner: "Agreed with all". It amends D730 §7, by which
+such a page took focus on its first control, whatever that was.
+
+1. **One rule for every page that marks no arrival**, and no mark written page by page: its first
+   control that is neither a dangerous action (D421 §3) nor the way up; else the way up; else,
+   the page offering dangerous actions alone, the first of them. A dialog of dangerous choices
+   alone takes focus on itself (D421); a page has no such frame, and focus left on the navigation
+   was the fault D730 §7 mended.
+2. **Switch user's Sign out is marked a dangerous action.** It asks first, as every Sign out does;
+   the mark keeps focus from arriving on it where the page offers anything else.
+
+**Proven by:**
+- 1: web/apps/web/src/dangerous-choices.browser.test.tsx ("takes focus past a dangerous action and past the way up, on its first control after them"); web/apps/web/src/dangerous-choices.browser.test.tsx ("takes focus on the way up before a dangerous action, and on the action where it has nothing else")
+- 2: web/apps/web/src/dangerous-choices.browser.test.tsx ("marks Switch user's Sign out a dangerous action, so focus arrives on what stands with it")
+
+**Status:** decided. §1 and §2 have code. Not yet seen by the owner.
