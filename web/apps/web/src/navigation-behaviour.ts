@@ -16,6 +16,7 @@ import {
   focusWithTheBrowsersRing,
   startIn,
 } from "./focus-navigation.ts";
+import { useCommands } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import { favoritesRoom } from "./navigation-places.ts";
 
@@ -112,9 +113,7 @@ export function focusThePage(nav: Element | null, cameFrom: Element | null): voi
  * What on the page last had focus, outside the navigation around inside: where a panel that closes
  * back to the page returns it (focusThePage).
  */
-export function useLastFocusOnPage(
-  inside: RefObject<HTMLElement | null>,
-): RefObject<Element | null> {
+function useLastFocusOnPage(inside: RefObject<HTMLElement | null>): RefObject<Element | null> {
   const lastRef = useRef<Element | null>(null);
   useEffect(() => {
     const focused = (event: FocusEvent): void => {
@@ -138,7 +137,7 @@ export function useLastFocusOnPage(
  * given it is asked as the panel closes, the page no longer inert, and where it answers that it has
  * put focus itself the opener is left.
  */
-export function useFocusFollowsOpening(
+function useFocusFollowsOpening(
   isOpen: boolean,
   places: {
     readonly inside: RefObject<HTMLElement | null>;
@@ -235,7 +234,7 @@ export function usePanelFavoritesRoom(panelRef: RefObject<HTMLElement | null>): 
  * than it must: in a short window (a phone on its side) the panel scrolls under its head, and that
  * row may stand below what shows (D722 §1).
  */
-export function useCurrentRowShown(panel: RefObject<HTMLElement | null>, isOpen: boolean): void {
+function useCurrentRowShown(panel: RefObject<HTMLElement | null>, isOpen: boolean): void {
   useEffect(() => {
     if (isOpen) {
       const current = panel.current?.querySelector(".navigation__row--current");
@@ -270,4 +269,53 @@ export function keepingFocusedItemWhole(rail: HTMLElement | null): (() => void) 
   return () => {
     rail.removeEventListener("focusin", show);
   };
+}
+
+/** The parts of the rail's open panel its behaviour reads. */
+interface RailPanelParts {
+  readonly panel: RefObject<HTMLElement | null>;
+  /** Its first control, where focus goes as it opens. */
+  readonly first: RefObject<HTMLElement | null>;
+  readonly backdrop: RefObject<HTMLElement | null>;
+  /** The rail's Menu button, where focus returns as it closes. */
+  readonly opener: RefObject<HTMLElement | null>;
+}
+
+/**
+ * Everything the rail's open panel answers (navigation-panel.tsx): focus goes into it as it opens;
+ * it closes at Back, focus then on what opened it, and at Right, focus then on the page
+ * (focusThePage); at a press on its backdrop or on a place in it; and the row of the place the
+ * person is at is shown as it opens.
+ */
+export function useRailPanel(
+  parts: RailPanelParts,
+  told: { readonly isOpen: boolean; readonly onClose: () => void },
+): void {
+  const { panel } = parts;
+  const lastOnPageRef = useLastFocusOnPage(panel);
+  const isLeftForPageRef = useRef(false);
+  useFocusFollowsOpening(told.isOpen, {
+    inside: parts.first,
+    opener: parts.opener,
+    elsewhere: () => {
+      const isLeftForPage = isLeftForPageRef.current;
+      isLeftForPageRef.current = false;
+      if (isLeftForPage) {
+        focusThePage(panel.current?.closest("nav") ?? null, lastOnPageRef.current);
+      }
+      return isLeftForPage;
+    },
+  });
+  useCurrentRowShown(panel, told.isOpen);
+  useCommands(panel, (detail, event) => {
+    if (!told.isOpen || event.defaultPrevented) {
+      return;
+    }
+    if (detail.command === "back" || detail.command === "right") {
+      event.preventDefault();
+      isLeftForPageRef.current = detail.command === "right";
+      told.onClose();
+    }
+  });
+  usePressCloses({ panel, backdrop: parts.backdrop }, told.onClose);
 }

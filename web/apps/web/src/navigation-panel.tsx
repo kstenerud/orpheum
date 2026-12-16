@@ -6,18 +6,11 @@ import { useTranslation } from "react-i18next";
 import { AccountWho, type AccountMenuWho } from "./account-menu.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { AccountIcon, HomeIcon, LibrariesIcon } from "./icons.tsx";
-import { useCommands } from "./input-told.ts";
 import { opensLibrariesListAttribute } from "./libraries-list-input.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
 import { Link } from "./link.tsx";
 import { wordmark } from "./logo.ts";
-import {
-  focusThePage,
-  useCurrentRowShown,
-  useFocusFollowsOpening,
-  useLastFocusOnPage,
-  usePressCloses,
-} from "./navigation-behaviour.ts";
+import { useRailPanel } from "./navigation-behaviour.ts";
 import {
   ServerPlaceIcon,
   isAtLibrary,
@@ -64,32 +57,10 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
   const panelRef = props.panelRef ?? ownRef;
   const firstRef = useRef<HTMLAnchorElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
-  const lastOnPageRef = useLastFocusOnPage(panelRef);
-  const isLeftForPageRef = useRef(false);
-  useFocusFollowsOpening(props.isOpen, {
-    inside: firstRef,
-    opener: props.openerRef,
-    elsewhere: () => {
-      const isLeftForPage = isLeftForPageRef.current;
-      isLeftForPageRef.current = false;
-      if (isLeftForPage) {
-        focusThePage(panelRef.current?.closest("nav") ?? null, lastOnPageRef.current);
-      }
-      return isLeftForPage;
-    },
-  });
-  useCurrentRowShown(panelRef, props.isOpen);
-  useCommands(panelRef, (detail, event) => {
-    if (!props.isOpen || event.defaultPrevented) {
-      return;
-    }
-    if (detail.command === "back" || detail.command === "right") {
-      event.preventDefault();
-      isLeftForPageRef.current = detail.command === "right";
-      props.onClose();
-    }
-  });
-  usePressCloses({ panel: panelRef, backdrop: backdropRef }, props.onClose);
+  useRailPanel(
+    { panel: panelRef, first: firstRef, backdrop: backdropRef, opener: props.openerRef },
+    { isOpen: props.isOpen, onClose: props.onClose },
+  );
   return (
     <>
       <div ref={backdropRef} className="navigation__backdrop" hidden={!props.isOpen} />
