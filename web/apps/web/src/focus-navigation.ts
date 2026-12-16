@@ -113,8 +113,26 @@ export const stillLoadingMark: { readonly [stillLoadingAttribute]: "" } = {
  */
 export function arrivalOnceDrawn(): HTMLElement | undefined {
   const main = document.querySelector("main");
-  const stillLoading = `[${stillLoadingAttribute}], [aria-busy="true"], [${growsAttribute}]`;
   return main?.querySelector(stillLoading) === null ? arrivalIn(main) : undefined;
+}
+
+/** What is in a page that has not drawn what it will (stillLoadingAttribute). */
+const stillLoading = `[${stillLoadingAttribute}], [aria-busy="true"], [${growsAttribute}]`;
+
+/**
+ * Where focus goes as a page opens from the navigation (input-layer-run.ts), focus still on the
+ * place that opened it, and where an arrow off the navigation
+ * enters a page that remembers nothing: the page's marked arrival; else, once the page has drawn
+ * what it will, where its first arrow would start (startIn), for a page of a few controls marks no
+ * arrival (About, Switch user or sign out, the Server and Manage pages), and focus stayed on a
+ * desktop's rail with no arrow leading off it (the owner, 2026-12-16).
+ */
+export function pageArrivalIn(page: ParentNode): HTMLElement | undefined {
+  const marked = arrivalIn(page);
+  if (marked !== undefined || page.querySelector(stillLoading) !== null) {
+    return marked;
+  }
+  return firstMarkedIn(page, `[${focusStartAttribute}]`) ?? firstFocusTargetIn(page);
 }
 
 /**
@@ -415,7 +433,7 @@ function acrossFromTheSide(
     return undefined;
   }
   const page = region.querySelector("main") ?? region;
-  const kept = moving.memory.rememberedIn(page) ?? arrivalIn(page);
+  const kept = moving.memory.rememberedIn(page) ?? pageArrivalIn(page);
   return kept !== undefined && liesThatWay(from, kept, direction) ? kept : undefined;
 }
 

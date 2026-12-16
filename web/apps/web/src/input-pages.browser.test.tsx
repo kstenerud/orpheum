@@ -87,11 +87,15 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await press("{Enter}");
     await drawn(".listed-pages__list");
     expect(document.querySelector("dialog")).toBeNull();
-    // Focus stays on the rail's item, as at any of the rail's places. Up first: an arrow keeps to
-    // its line, and no row of the list is level with the rail's foot.
-    expect(await pressUntil("{ArrowUp}{ArrowRight}", () => isFocusIn(".listed-pages__list"))).toBe(
-      true,
-    );
+    // Focus goes to the page chosen (the owner, 2026-12-16: "it doesn't move focus off the rail
+    // like it does on the TV"): to the list where it stands alone, its first row, and where
+    // Account stands beside it to Account's own arrival, from which Left reaches the list.
+    await expect.poll(() => isFocusIn("main")).toBe(true);
+    if (!isFocusIn(".listed-pages__list")) {
+      expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".listed-pages__list"))).toBe(true);
+      // Left went to the row level with the field: back up to the list's first.
+      expect(await pressUntil("{ArrowUp}", () => isFocusOnFirst(".listed-pages__row"))).toBe(true);
+    }
     expect(
       await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/this-device") || !isFocusIn("main")),
     ).toBe(true);
@@ -110,6 +114,37 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await press("{Escape}");
     await drawn(".poster-grid .poster-card__link");
     await expect.poll(focusedName).toBe("Manage");
+  });
+
+  // The owner, 2026-12-16: "if I use the arrow keys and select the avatar icon, then press left, it
+  // stays on the rail and I can't press right to get off the rail".
+  it("opens Switch user or sign out from the person's circle by OK with focus on the page, and Right from the rail goes back to it", async () => {
+    await page.viewport(width, height);
+    walking = await mountAfterTheOpening(walkServices(signedIn));
+    await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
+    expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"))).toBe(true);
+    expect(await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/switch-user"))).toBe(true);
+    await press("{Enter}");
+    await drawn("main h1");
+    await expect.poll(focusedName).toBe("Sign out");
+    expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation"))).toBe(true);
+    expect(await pressUntil("{ArrowRight}", () => isFocusIn("main"))).toBe(true);
+    expect(focusedName()).toBe("Sign out");
+  });
+
+  // The owner, 2026-12-16: "when I select server or manage or about, it doesn't move focus off the
+  // rail like it does on the TV."
+  it("opens Server from the rail by OK with focus on the page, its address replaced by its first page's", async () => {
+    await page.viewport(width, height);
+    walking = await mountAfterTheOpening(
+      walkServices({ ...anAdmin, "GET /needs-attention": { pages: {} } }),
+    );
+    await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
+    expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"))).toBe(true);
+    expect(await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/admin"))).toBe(true);
+    await press("{Enter}");
+    await drawn(".listed-pages__list");
+    await expect.poll(() => isFocusIn("main")).toBe(true);
   });
 
   it("closes a page's open menu by Back, keeping its icon, before going anywhere", async () => {

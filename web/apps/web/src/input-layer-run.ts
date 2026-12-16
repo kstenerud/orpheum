@@ -20,6 +20,7 @@ import {
   arrivalIn,
   arrivalOnceDrawn,
   arriveWhenDrawn,
+  pageArrivalIn,
   focusAfterNoPress,
   focusAndShow,
   openingArrivalIn,
@@ -160,6 +161,41 @@ function arrivalFromNothing(root: ParentNode): HTMLElement | undefined {
 }
 
 /**
+ * Whether the page in root, opened from outside it by a place of the navigation, is still owed
+ * focus: focus is on that place yet, or on nothing, the panel that held the place having closed.
+ * The page takes it on its arrival or, marking none, on its first control (pageArrivalIn): a
+ * desktop's rail kept focus on the place chosen, with no arrow leading off it to a page that marks
+ * no arrival (the owner, 2026-12-16). What opened a page from within the page left went with that
+ * page, and focus then takes a marked arrival alone.
+ */
+function isOwedFromOutside(openedFrom: Element | null, root: ParentNode): boolean {
+  const focused = document.activeElement;
+  return (
+    openedFrom !== null &&
+    openedFrom.isConnected &&
+    !root.contains(openedFrom) &&
+    (focused === openedFrom || focused === null || focused === document.body)
+  );
+}
+
+/**
+ * The arrival of a page opened new with focus on openedFrom, and of one put in its place
+ * (isReplacing: the rail's Server, whose address is replaced by its first page's,
+ * listed-pages-start.ts, takes the arrival its address never gave; else arrivalFromNothing's).
+ */
+function arrivalOpenedFrom(
+  openedFrom: Element | null,
+  isReplacing: boolean,
+): (root: ParentNode) => HTMLElement | undefined {
+  return (root) => {
+    if (isOwedFromOutside(openedFrom, root)) {
+      return pageArrivalIn(root);
+    }
+    return isReplacing ? arrivalFromNothing(root) : arrivalIn(root);
+  };
+}
+
+/**
  * Notes on the history entry what has focus as go leaves it, and gives focus back to the element so
  * noted when Back returns to the entry, once its page draws it (focus-memory.ts), shown as a key's
  * is where a controller pressed Back. A page go opens starts at its top: the window kept the scroll
@@ -183,6 +219,8 @@ function keepFocusOnEntries(
     }
   });
   let shown = routeHref(navigation.route());
+  // What had focus as the newest page opened (arrivalOpenedFrom).
+  let openedFrom: Element | null = null;
   const arrive = (arrivalOf = arrivalIn): (() => void) =>
     arriveWhenDrawn(
       () => document.querySelector("main"),
@@ -210,13 +248,15 @@ function keepFocusOnEntries(
     stopAnnouncing = announceWhenDrawn(announce);
     if (isNew) {
       window.scrollTo({ top: 0, left: 0 });
-      stopRestoring = arrive();
+      openedFrom = document.activeElement;
+      stopRestoring = arrive(arrivalOpenedFrom(openedFrom, false));
       return;
     }
     if (navigation.isReplacing()) {
-      stopRestoring = arrive(arrivalFromNothing);
+      stopRestoring = arrive(arrivalOpenedFrom(openedFrom, true));
       return;
     }
+    openedFrom = null;
     stopRestoring = startOnEntry(navigation, input, arrive);
   });
   return () => {
