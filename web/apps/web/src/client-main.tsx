@@ -2,6 +2,7 @@
 
 import "./tokens.css";
 import "./base.css";
+// Named here though the shell's own import loads it too: the root says its device before anything draws.
 import "./device-on-root.ts";
 import "./i18n.ts";
 

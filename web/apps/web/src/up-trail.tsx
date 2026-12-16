@@ -25,7 +25,7 @@ export function UpTrail(props: { readonly upward: Upward }): JSX.Element | null 
   return parent === undefined ? null : <ShownTrail upward={props.upward} parent={parent} />;
 }
 
-/** The trail of a page that has a parent. */
+/** The trail of a page that has a parent; each form of it sets where Back goes for itself. */
 function ShownTrail(props: { readonly upward: Upward; readonly parent: Crumb }): JSX.Element {
   return isOnTelevision() ? <UpToParent parent={props.parent} /> : <CrumbTrail {...props} />;
 }
