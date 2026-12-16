@@ -10,10 +10,11 @@ import {
 } from "react";
 
 import { firstFocusTargetIn } from "./focus-engine.ts";
-import { focusAndShow, focusRegion, startIn } from "./focus-navigation.ts";
+import { focusAndShow } from "./focus-navigation.ts";
 import { useCommands } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import {
+  focusThePage,
   useLinkPressCloses,
   usePressCloses,
   type NavigationPartOpen,
@@ -106,19 +107,6 @@ function useFocusOpensPanel(
       document.removeEventListener("pointercancel", released);
     };
   }, [rail, cameFromRef, onPartOpenChange]);
-}
-
-/**
- * Where focus goes as the panel closes on the page it opened over: back to what had it, where that
- * is still on the page, else to where the page's first arrow would start.
- */
-function focusThePage(nav: HTMLElement | null, cameFrom: Element | null): void {
-  const isBack =
-    cameFrom instanceof HTMLElement && cameFrom.isConnected && nav?.contains(cameFrom) !== true;
-  const place = isBack ? cameFrom : startIn(focusRegion());
-  if (place !== undefined) {
-    focusAndShow(place, true);
-  }
 }
 
 /**

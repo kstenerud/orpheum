@@ -16,6 +16,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { About } from "./about.tsx";
 import { AppShell } from "./app-shell.tsx";
+import { arrivalMark } from "./focus-navigation.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
@@ -482,4 +483,126 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
       expect(document.documentElement.scrollHeight).toBe(window.innerHeight);
     });
   }
+});
+
+/**
+ * A page as Home and a library's are laid out: a control on its top line, level with the rail's
+ * first places, and its posters under it, the first of them the page's arrival.
+ */
+const postersPage = (
+  <div>
+    <div data-focus-container="" style={{ display: "flex", height: "12rem", alignItems: "center" }}>
+      <button type="button">Sort</button>
+    </div>
+    <ul data-focus-container="" style={{ display: "flex", gap: "1rem", marginTop: "12rem" }}>
+      <li {...arrivalMark}>
+        <a href="#first">first</a>
+      </li>
+      <li>
+        <a href="#second">second</a>
+      </li>
+    </ul>
+  </div>
+);
+
+/** The rail's item that leads to href. */
+function railItem(href: string): HTMLElement {
+  const item = document.querySelector<HTMLElement>(`.navigation__rail a[href="${href}"]`);
+  if (item === null) {
+    throw new Error(`the rail has no item to ${href}`);
+  }
+  return item;
+}
+
+/** The colour the browser makes of a token. */
+function colourOf(token: string): string {
+  const probe = document.createElement("span");
+  probe.style.color = `var(${token})`;
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+}
+
+/** A bar of colour at each side of an item, as the browser reports the shadows that draw it. */
+function barsOf(colour: string): string {
+  return `${colour} 3px 0px 0px 0px inset, ${colour} -3px 0px 0px 0px inset`;
+}
+
+// The owner, 2026-12-16: "the browser's rail needs to have the same navigation outline and behavior
+// as the tv does when navigating via arrow keys (expanded and collapsed)".
+describe("the rail under a keyboard's arrows, in a real browser", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  /** The shell at library 2's page, the posters' page in it, its rail drawn. */
+  async function shown(): Promise<void> {
+    await page.viewport(1280, 800);
+    mounted = await mount(shell(2, false, { screen: postersPage }));
+    await expect.poll(() => document.querySelector(".navigation__item--current")).not.toBeNull();
+  }
+
+  it("marks where the person is with a bar of the accent at each side, and what has focus with white bars and no ring", async () => {
+    await shown();
+    const here = railItem("/browse?library=2");
+    expect(getComputedStyle(here).boxShadow).toBe(barsOf(colourOf("--color-accent")));
+    expect(getComputedStyle(railItem("/")).boxShadow).toBe("none");
+    document.querySelector<HTMLElement>('a[href="#first"]')?.focus();
+    // Left enters the rail on the place the person is at, not on the item level with the poster.
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(here);
+    await userEvent.keyboard("{ArrowUp}");
+    const focused = document.activeElement as HTMLElement;
+    expect(focused).not.toBe(here);
+    expect(focused.matches(".navigation__item:focus-visible")).toBe(true);
+    const drawn = getComputedStyle(focused);
+    expect(drawn.outlineStyle).toBe("none");
+    expect(drawn.boxShadow).toBe(barsOf("rgb(255, 255, 255)"));
+    expect(drawn.backgroundColor).toBe(getComputedStyle(here).backgroundColor);
+  });
+
+  it("leaves the rail for the topmost poster, and for the top controls only where it came from them", async () => {
+    await shown();
+    // Nothing on the page has had focus: Home is level with Sort, which is the nearer.
+    railItem("/").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement?.textContent).toBe("first");
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement?.textContent).toBe("Sort");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(document.activeElement?.closest(".navigation__rail")).not.toBeNull();
+    // Nothing of the page is level with the place the person is at, where Left went.
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement?.textContent).toBe("Sort");
+  });
+
+  it("closes its open panel at Right, focus on the topmost poster, or on what had it on the page", async () => {
+    await shown();
+    const panel = (): HTMLElement | null => document.querySelector(".navigation__panel");
+    const menu = document.querySelector<HTMLElement>('.navigation__rail [aria-label="Open menu"]');
+    if (menu === null) {
+      throw new Error("the rail has no Menu button");
+    }
+    await userEvent.click(menu);
+    await expect.poll(() => panel()?.hidden).toBe(false);
+    // A row with focus is drawn as a television's: no ring, its ground raised, a white bar.
+    await userEvent.keyboard("{ArrowDown}");
+    const row = document.activeElement as HTMLElement;
+    expect(row.matches(".navigation__row:focus-visible")).toBe(true);
+    expect(getComputedStyle(row).outlineStyle).toBe("none");
+    expect(getComputedStyle(row).boxShadow).toBe("rgb(255, 255, 255) 3px 0px 0px 0px inset");
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(() => panel()?.hidden).toBe(true);
+    expect(document.activeElement?.textContent).toBe("first");
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement?.textContent).toBe("Sort");
+    await userEvent.click(menu);
+    await expect.poll(() => panel()?.hidden).toBe(false);
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(() => panel()?.hidden).toBe(true);
+    expect(document.activeElement?.textContent).toBe("Sort");
+  });
 });

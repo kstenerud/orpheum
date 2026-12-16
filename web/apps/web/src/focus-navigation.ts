@@ -15,6 +15,7 @@ import {
   isFocusTarget,
   nextInContainers,
   searchBoxOf,
+  sideAttribute,
   type FocusEngine,
 } from "./focus-engine.ts";
 import { caretOf, holdsArrowsAttribute } from "./focus-own-arrows.ts";
@@ -350,7 +351,11 @@ export interface FocusMoving {
 /**
  * Where an arrow in direction goes from from within region: the engine's choice, unless that enters
  * a container from outside it which marks its entry (entryAttribute) or remembers what last had focus
- * in it, which is then where it goes, the entry first.
+ * in it, which is then where it goes, the entry first. From what stands at a side of the screen
+ * (sideAttribute, the navigation's rail) into a page that remembers nothing, it goes to the page's
+ * arrival, the topmost poster of Home and of a library, not to the controls over it that are nearer
+ * (the owner, 2026-12-16: "It should default to the topmost poster"); one who came to the rail from
+ * those controls goes back to them, the page remembering them.
  */
 function destinationOf(
   from: HTMLElement,
@@ -362,7 +367,7 @@ function destinationOf(
     engine: moving.engine ?? geometricFocus,
   });
   if (next === undefined) {
-    return undefined;
+    return acrossFromTheSide(from, direction, { region, moving });
   }
   const passed = arrivalPassedOver(from, next, { direction, region });
   if (passed !== undefined) {
@@ -375,16 +380,57 @@ function destinationOf(
   if (entered === undefined) {
     return next;
   }
+  const kept = keptIn(entered, from, { region, moving });
+  return kept !== undefined && liesThatWay(from, kept, direction) ? kept : next;
+}
+
+/** The direction that leads away from each side of the screen, into the page. */
+const awayFrom: Readonly<Record<string, Direction>> = {
+  left: "right",
+  right: "left",
+  up: "down",
+  down: "up",
+};
+
+/**
+ * Where an arrow goes that leaves what stands at a side of the screen and finds nothing level with
+ * it (the rail's foot, beside a page shorter than the window): what the page remembers, else its
+ * arrival, as an arrow that found something does (keptIn).
+ */
+function acrossFromTheSide(
+  from: HTMLElement,
+  direction: Direction,
+  { region, moving }: { readonly region: HTMLElement; readonly moving: FocusMoving },
+): HTMLElement | undefined {
+  const side = from.closest(`[${sideAttribute}]`)?.getAttribute(sideAttribute);
+  if (side === undefined || side === null || awayFrom[side] !== direction) {
+    return undefined;
+  }
+  const page = region.querySelector("main") ?? region;
+  const kept = moving.memory.rememberedIn(page) ?? arrivalIn(page);
+  return kept !== undefined && liesThatWay(from, kept, direction) ? kept : undefined;
+}
+
+/**
+ * Where an arrow from from that enters entered goes, where that is not the engine's choice: its
+ * entry, else what it remembers, else, from what stands at a side of the screen, its arrival.
+ */
+function keptIn(
+  entered: Element,
+  from: HTMLElement,
+  { region, moving }: { readonly region: HTMLElement; readonly moving: FocusMoving },
+): HTMLElement | undefined {
   // An entry is its own container's, the nearest that remembers around it: the alphabet rail's
   // letter is where an arrow entering the rail goes, not one entering the page around the rail,
   // which goes back to what last had focus in the page (the list's tools, left for the banner).
   const entry = [...entered.querySelectorAll<HTMLElement>(`[${entryAttribute}]`)].find(
     (each) => rememberingAround(each, region)[0] === entered,
   );
-  const kept =
+  return (
     (entry !== undefined && isFocusTarget(entry) ? entry : undefined) ??
-    moving.memory.rememberedIn(entered);
-  return kept !== undefined && liesThatWay(from, kept, direction) ? kept : next;
+    moving.memory.rememberedIn(entered) ??
+    (from.closest(`[${sideAttribute}]`) === null ? undefined : arrivalIn(entered))
+  );
 }
 
 /**

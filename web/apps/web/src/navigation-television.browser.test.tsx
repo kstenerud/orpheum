@@ -136,17 +136,22 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
       // An admin, with something needing them.
       mounted = await mount(shell({ isAdmin: true }));
       await expect.poll(() => railItems().length).toBe(7);
-      // Of a screen 1920 wide: the rail 128, its items 64 square in its middle, 32 from the left
-      // (the owner, 2026-12-16: "too much padding on the left").
+      // Of a screen 1920 wide: the rail 128, its items 80 by 64 in its middle, 24 from the left,
+      // their bars standing 13 clear of an icon of 48 (the owner, 2026-12-16: "too close to the
+      // icon").
       const share = width / 1920;
       const rail = boxOf(".navigation__rail");
       expect(rail.left).toBe(0);
       expect(rail.width).toBeCloseTo(128 * share, 0);
       for (const item of railItems()) {
         const box = boxOf(item);
-        expect(box.left, item.title).toBeCloseTo(32 * share, 0);
-        expect(box.width, item.title).toBeCloseTo(64 * share, 0);
+        expect(box.left, item.title).toBeCloseTo(24 * share, 0);
+        expect(box.width, item.title).toBeCloseTo(80 * share, 0);
         expect(box.height, item.title).toBeCloseTo(64 * share, 0);
+        const icon = item.querySelector("svg");
+        if (icon !== null) {
+          expect(boxOf(icon).left - box.left, item.title).toBeCloseTo(16 * share, 0);
+        }
         // A twentieth of the height above and below is a set's to cut off.
         expect(box.top, item.title).toBeGreaterThanOrEqual(height * 0.05 - 0.5);
         expect(box.bottom, item.title).toBeLessThanOrEqual(height * 0.95 + 0.5);

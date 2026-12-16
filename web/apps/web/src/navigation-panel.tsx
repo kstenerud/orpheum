@@ -12,8 +12,10 @@ import { LibraryKindGlyph } from "./library-kind.tsx";
 import { Link } from "./link.tsx";
 import { wordmark } from "./logo.ts";
 import {
+  focusThePage,
   useCurrentRowShown,
   useFocusFollowsOpening,
+  useLastFocusOnPage,
   usePressCloses,
 } from "./navigation-behaviour.ts";
 import {
@@ -53,7 +55,8 @@ interface NavigationPanelProps {
  * which stay in reach (navigation-tabs.tsx). It has no button of its own to close it (the owner, 2026-12-15:
  * "On the wide rail, remove '<<'"): it opens with focus on its first control, the wordmark, a link
  * to the About page, and closes at Escape or Back, at a press on the backdrop and at any choice in
- * it, the wordmark among them, focus then back on what opened it. It is drawn once and hidden while
+ * it, the wordmark among them, focus then back on what opened it; and at Right, as a television's
+ * does, focus then back on the page (focusThePage; the owner, 2026-12-16). It is drawn once and hidden while
  * closed, and nothing slides or fades (D722 §12).
  */
 export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
@@ -61,11 +64,28 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
   const panelRef = props.panelRef ?? ownRef;
   const firstRef = useRef<HTMLAnchorElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
-  useFocusFollowsOpening(props.isOpen, { inside: firstRef, opener: props.openerRef });
+  const lastOnPageRef = useLastFocusOnPage(panelRef);
+  const isLeftForPageRef = useRef(false);
+  useFocusFollowsOpening(props.isOpen, {
+    inside: firstRef,
+    opener: props.openerRef,
+    elsewhere: () => {
+      const isLeftForPage = isLeftForPageRef.current;
+      isLeftForPageRef.current = false;
+      if (isLeftForPage) {
+        focusThePage(panelRef.current?.closest("nav") ?? null, lastOnPageRef.current);
+      }
+      return isLeftForPage;
+    },
+  });
   useCurrentRowShown(panelRef, props.isOpen);
   useCommands(panelRef, (detail, event) => {
-    if (detail.command === "back" && props.isOpen) {
+    if (!props.isOpen || event.defaultPrevented) {
+      return;
+    }
+    if (detail.command === "back" || detail.command === "right") {
       event.preventDefault();
+      isLeftForPageRef.current = detail.command === "right";
       props.onClose();
     }
   });

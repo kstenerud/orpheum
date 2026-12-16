@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { AccountCircle } from "./account-menu.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
+import { entryAttribute } from "./focus-engine.ts";
 import { openingMark } from "./focus-navigation.ts";
 import { AccountIcon, HomeIcon, LibrariesIcon } from "./icons.tsx";
 import { opensLibrariesListAttribute } from "./libraries-list-input.ts";
@@ -32,6 +33,11 @@ interface PlaceLook {
   readonly isNamed: boolean;
   /** Whether Home is where focus starts as the app opens (openingMark). */
   readonly isHomeOpening: boolean;
+  /**
+   * Whether an arrow entering the bar from the page lands on the place the person is at, as a
+   * television's panel opens on it (the owner, 2026-12-16: "the same ... behavior as the tv").
+   */
+  readonly isCurrentEntered: boolean;
 }
 
 /**
@@ -45,18 +51,21 @@ const placeLooks: Readonly<Record<NavigationForm, PlaceLook>> = {
     currentClass: "navigation__item navigation__item--current",
     isNamed: true,
     isHomeOpening: true,
+    isCurrentEntered: true,
   },
   tabs: {
     itemClass: "navigation__tab",
     currentClass: "navigation__tab navigation__tab--current",
     isNamed: true,
     isHomeOpening: true,
+    isCurrentEntered: false,
   },
   television: {
     itemClass: "navigation__item",
     currentClass: "navigation__item navigation__item--current",
     isNamed: false,
     isHomeOpening: false,
+    isCurrentEntered: false,
   },
 };
 
@@ -101,6 +110,7 @@ function PlaceItem(props: {
       to={props.to}
       className={itemClassOf(form, props.isCurrent)}
       isCurrent={props.isCurrent}
+      isEntry={props.isCurrent && placeLooks[form].isCurrentEntered}
       label={props.said ?? (placeLooks[form].isNamed ? undefined : name)}
     >
       <ItemContent form={form} icon={props.icon} name={name} />
@@ -207,6 +217,7 @@ function LibrariesPlace(
         navigation.onPartOpenChange((now) => (now === "libraries" ? undefined : "libraries"));
       }}
       {...said}
+      {...(isCurrent && placeLooks[form].isCurrentEntered ? { [entryAttribute]: "" } : {})}
       {...{ [opensLibrariesListAttribute]: "" }}
     >
       <ItemContent form={form} icon={icon} name={name} />

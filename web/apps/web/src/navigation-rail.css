@@ -77,6 +77,40 @@
   color: var(--color-accent);
 }
 
+/* Where the person is has a bar of the accent at each side of its item, which is its icon and, off
+   a television, its name (the owner, 2026-12-16). A television's bar is a share of its width
+   (navigation-television.css). */
+.navigation__item {
+  --navigation-bars:
+    inset var(--navigation-bar, 3px) 0 0 var(--navigation-bar-color),
+    inset calc(-1 * var(--navigation-bar, 3px)) 0 0 var(--navigation-bar-color);
+}
+
+.navigation__item--current {
+  --navigation-bar-color: var(--color-accent);
+
+  box-shadow: var(--navigation-bars);
+}
+
+/* What has focus looks as where the person is does, its bar white, on every rail and panel: the
+   ring around it was cut off by what stands beside it (the owner, 2026-12-16). Where the browser
+   asks for more contrast it keeps the ring as well (focus-ring-contrast.test.ts). */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  .navigation__item:focus-visible,
+  .navigation__row:focus-visible,
+  .navigation__logo:focus-visible {
+    outline: none;
+    background: var(--color-surface-raised);
+    box-shadow: inset var(--navigation-bar, 3px) 0 0 var(--focus-ring-outer-color);
+  }
+
+  .navigation__item:focus-visible {
+    --navigation-bar-color: var(--focus-ring-outer-color);
+
+    box-shadow: var(--navigation-bars);
+  }
+}
+
 /* The rail's first, a chevron alone that opens the panel, a little apart from the places under it. */
 .navigation__menu-button {
   min-height: var(--size-control);
@@ -231,7 +265,7 @@
 
 /* Where the person is: the accent, and a bar of it at the row's inside edge. */
 .navigation__row--current {
-  box-shadow: inset 3px 0 0 var(--color-accent);
+  box-shadow: inset var(--navigation-bar, 3px) 0 0 var(--color-accent);
   color: var(--color-accent);
 }
 

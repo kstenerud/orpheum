@@ -263,6 +263,16 @@ describe("Back on a television (D722 §11)", () => {
     expect(document.activeElement).toBe(onPage);
   });
 
+  it("puts focus on the page as the panel closes at Right, where nothing on the page had it", async () => {
+    const { shown } = await shownAt("/");
+    expect(document.activeElement).toBe(document.body);
+    await press("GoBack");
+    expect(openPanel(shown)).toBeDefined();
+    await press("ArrowRight");
+    expect(openPanel(shown)).toBeUndefined();
+    expect(document.activeElement?.textContent).toBe("On the page");
+  });
+
   it("leaves the app once the person confirms", async () => {
     const { shown, services } = await shownAt("/");
     const leaveApp = vi.spyOn(services.navigation, "leaveApp").mockImplementation(ignore);

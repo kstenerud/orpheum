@@ -5,7 +5,7 @@ import "./navigation-rail.css";
 import { use, useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { focusContainerAttribute } from "./focus-engine.ts";
+import { focusContainerAttribute, sideAttribute } from "./focus-engine.ts";
 import { LibrariesList } from "./libraries-list.tsx";
 import {
   keepingFocusedItemWhole,
@@ -105,7 +105,7 @@ function Rail({
       className="navigation__rail"
       inert={navigation.partOpen === "panel"}
       ref={keepingFocusedItemWhole}
-      {...{ [focusContainerAttribute]: "" }}
+      {...{ [focusContainerAttribute]: "", [sideAttribute]: "left" }}
     >
       <MenuButton
         ref={menuButtonRef}

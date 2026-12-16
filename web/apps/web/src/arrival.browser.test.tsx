@@ -405,13 +405,28 @@ const watchingOne: WalkAnswers = {
   }),
 };
 
-/** Whether element draws the focus ring (tokens.css): an outline or the ring's shadow. */
+/** The colour the browser makes of the accent, which marks the place the person is at. */
+function accentColour(): string {
+  const probe = document.createElement("span");
+  probe.style.color = "var(--color-accent)";
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+}
+
+/**
+ * Whether element draws focus (tokens.css, navigation-rail.css): an outline, the ring's shadow or a
+ * rail item's white bars. The accent's bars at the place the person is at are not focus's.
+ */
 function drawsRing(element: Element | null): boolean {
   if (element === null) {
     return false;
   }
   const style = getComputedStyle(element);
-  return style.outlineStyle !== "none" || style.boxShadow !== "none";
+  return (
+    style.outlineStyle !== "none" || style.boxShadow.replaceAll(accentColour(), "").includes("rgb")
+  );
 }
 
 /**

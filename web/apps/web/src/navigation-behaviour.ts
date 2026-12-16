@@ -8,7 +8,14 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { isFocusTarget } from "./focus-engine.ts";
+import {
+  arrivalIn,
+  focusAndShow,
+  focusRegion,
+  focusWithTheBrowsersRing,
+  startIn,
+} from "./focus-navigation.ts";
 import { useLatest } from "./latest.ts";
 import { favoritesRoom } from "./navigation-places.ts";
 
@@ -80,25 +87,76 @@ export function useLinkPressCloses(bar: RefObject<HTMLElement | null>, close: ()
 }
 
 /**
+ * Where focus goes as a panel closes back to the page it opened over, a television's and a rail's
+ * alike: to what had it there, where that can still take it (which came from the page's top controls
+ * goes back to them); else to the page's arrival, the topmost poster of Home and of a library (the
+ * owner, 2026-12-16: "It should default to the topmost poster"); else to where the page's first
+ * arrow would start.
+ */
+export function focusThePage(nav: Element | null, cameFrom: Element | null): void {
+  const isBack =
+    cameFrom instanceof HTMLElement && nav?.contains(cameFrom) !== true && isFocusTarget(cameFrom);
+  const region = focusRegion();
+  const place = isBack
+    ? cameFrom
+    : (arrivalIn(region.querySelector("main") ?? region) ?? startIn(region));
+  if (place !== undefined) {
+    focusAndShow(place, true);
+  }
+}
+
+/**
+ * What on the page last had focus, outside the navigation around inside: where a panel that closes
+ * back to the page returns it (focusThePage).
+ */
+export function useLastFocusOnPage(
+  inside: RefObject<HTMLElement | null>,
+): RefObject<Element | null> {
+  const lastRef = useRef<Element | null>(null);
+  useEffect(() => {
+    const focused = (event: FocusEvent): void => {
+      const { target } = event;
+      const nav = inside.current?.closest("nav");
+      if (target instanceof Element && nav?.contains(target) !== true) {
+        lastRef.current = target;
+      }
+    };
+    document.addEventListener("focusin", focused);
+    return () => {
+      document.removeEventListener("focusin", focused);
+    };
+  }, [inside]);
+  return lastRef;
+}
+
+/**
  * Focus goes into the panel as it opens and back to its opener as it closes (the handoff's rail),
- * and nowhere at the first draw, where it is closed and nothing was opened.
+ * and nowhere at the first draw, where it is closed and nothing was opened. Where elsewhere is
+ * given it is asked as the panel closes, the page no longer inert, and where it answers that it has
+ * put focus itself the opener is left.
  */
 export function useFocusFollowsOpening(
   isOpen: boolean,
   places: {
     readonly inside: RefObject<HTMLElement | null>;
     readonly opener: RefObject<HTMLElement | null>;
+    readonly elsewhere?: () => boolean;
   },
 ): void {
   const wasOpenRef = useRef(false);
   const { inside, opener } = places;
+  const elsewhereRef = useLatest(places.elsewhere);
   useEffect(() => {
     if (isOpen === wasOpenRef.current) {
       return;
     }
     wasOpenRef.current = isOpen;
-    focusRef(isOpen ? inside : opener);
-  }, [isOpen, inside, opener]);
+    if (isOpen) {
+      focusRef(inside);
+    } else if (elsewhereRef.current?.() !== true) {
+      focusRef(opener);
+    }
+  }, [isOpen, inside, opener, elsewhereRef]);
 }
 
 /**

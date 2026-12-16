@@ -15,8 +15,11 @@
      2026-12-16: "too much padding on the left"). */
   --navigation-television-margin: 1.667vw;
   --navigation-television-item: 3.333vw;
-  /* The bar at an item's inside edge: 3 of a Fire TV's 960. */
-  --navigation-television-bar: 0.3125vw;
+  /* An item of the closed rail is wider than it is tall, so the bars at its sides stand clear of
+     its icon (the owner, 2026-12-16: "too close to the icon"): 80 of 1920. */
+  --navigation-television-item-width: 4.167vw;
+  /* The bar at an item's edge (navigation-rail.css): 3 of a Fire TV's 960. */
+  --navigation-bar: 0.3125vw;
 
   /* The content stands clear of the rail, as beside a desktop's (app-shell.css). */
   padding-inline-start: var(--navigation-rail-width);
@@ -24,12 +27,7 @@
 
 .navigation--television .navigation__rail {
   gap: 0.417vw;
-  padding: 5vh
-    calc(
-      var(--navigation-rail-width) - var(--navigation-television-margin) -
-        var(--navigation-television-item)
-    )
-    5vh var(--navigation-television-margin);
+  padding: 5vh calc((var(--navigation-rail-width) - var(--navigation-television-item-width)) / 2);
 }
 
 .navigation--television .navigation__area {
@@ -39,7 +37,7 @@
 
 /* An item is its icon alone: the panel names the places as soon as focus is on the rail. */
 .navigation--television .navigation__item {
-  width: var(--navigation-television-item);
+  width: var(--navigation-television-item-width);
   min-height: var(--navigation-television-item);
   padding: 0;
 }
@@ -50,44 +48,6 @@
 .navigation--television .navigation__icon {
   width: 2.5vw;
   height: 2.5vw;
-}
-
-/* Where the person is has its bar on the rail too, as on a row of the panel. */
-.navigation--television .navigation__row--current {
-  box-shadow: inset var(--navigation-television-bar) 0 0 var(--color-accent);
-}
-
-/* An item of the closed rail is its icon alone, so its bar is at both of its sides (the owner,
-   2026-12-16). */
-.navigation--television .navigation__item {
-  --navigation-television-bars:
-    inset var(--navigation-television-bar) 0 0 var(--navigation-television-bar-color),
-    inset calc(-1 * var(--navigation-television-bar)) 0 0 var(--navigation-television-bar-color);
-}
-
-.navigation--television .navigation__item--current {
-  --navigation-television-bar-color: var(--color-accent);
-
-  box-shadow: var(--navigation-television-bars);
-}
-
-/* What has focus looks as where the person is does, its bar white: the ring around it was cut off
-   by what stands beside it (the owner, 2026-12-16). Where the browser asks for more contrast it
-   keeps the ring as well (focus-ring-contrast.test.ts). */
-@media (forced-colors: none) and (prefers-contrast: no-preference) {
-  .navigation--television .navigation__item:focus-visible,
-  .navigation--television .navigation__row:focus-visible,
-  .navigation--television .navigation__logo:focus-visible {
-    outline: none;
-    background: var(--color-surface-raised);
-    box-shadow: inset var(--navigation-television-bar) 0 0 var(--focus-ring-outer-color);
-  }
-
-  .navigation--television .navigation__item:focus-visible {
-    --navigation-television-bar-color: var(--focus-ring-outer-color);
-
-    box-shadow: var(--navigation-television-bars);
-  }
 }
 
 .navigation--television .navigation__panel,
