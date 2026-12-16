@@ -207,6 +207,21 @@ describe("a television's panel (D722 §11)", () => {
     expect(document.activeElement?.getAttribute("href")).toBe("/");
   });
 
+  // The owner, 2026-12-16: "The avatar icon doesn't show as selected when you go to the "switch user
+  // or sign out" page."
+  it("marks who is signed in as where the person is on Switch user or sign out, on the rail and in the panel, which opens on it", async () => {
+    const { shown } = await shownAt("/switch-user");
+    const item = shown.container.querySelector(".navigation__rail .navigation__item--who");
+    expect(item?.classList.contains("navigation__item--current")).toBe(true);
+    focusRailItem(shown, "Home");
+    const row = openPanel(shown)?.querySelector(".navigation__row--who");
+    expect([
+      row?.classList.contains("navigation__row--current"),
+      row?.getAttribute("aria-current"),
+    ]).toEqual([true, "page"]);
+    expect(document.activeElement).toBe(row);
+  });
+
   it("closes at Right, focus back on what had it", async () => {
     const { shown } = await shownAt("/browse?library=1");
     const onPage = focusThePage(shown);

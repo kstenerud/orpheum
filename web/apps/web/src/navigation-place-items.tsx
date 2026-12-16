@@ -22,6 +22,7 @@ import {
   type NavigationProps,
 } from "./navigation-parts.tsx";
 import type { Route } from "./router.ts";
+import { useRoute } from "./services.ts";
 
 /** How a form draws the items of its bar: all that differs between the three (placeLooks). */
 interface PlaceLook {
@@ -230,13 +231,16 @@ function LibrariesPlace(
  * shows "the same things the other devices do"): Admin for an admin, a link to its address, which
  * lists its pages (D722 §9, D725 §1), and says what needs them; Manage, the person's own pages
  * (D725 §1); and who is signed in, the person's circle alone, a link to Switch user or sign out
- * that names itself with the person's name (D726 §1).
+ * that names itself with the person's name (D726 §1), marked while the person is at that page.
  */
 function FootPlaces(props: PlacesProps): JSX.Element {
   const { t } = useTranslation();
   const { form, drawn } = props;
   const who = props.navigation.signedInAs;
   const isAt = (kind: NavigationPlace["kind"]): boolean => drawn.current?.kind === kind;
+  // Switch user or sign out is no place of the bar's order, yet the person is at it, and its
+  // circle says so as any item does (the owner, 2026-12-16).
+  const isAtWho = useRoute().screen === "switch-user";
   return (
     <>
       {drawn.places.some((place) => place.kind === "admin") ? (
@@ -264,7 +268,13 @@ function FootPlaces(props: PlacesProps): JSX.Element {
           <div className="navigation__divider" aria-hidden="true" />
           <Link
             to={{ screen: "switch-user" }}
-            className="navigation__item navigation__item--who"
+            className={
+              isAtWho
+                ? "navigation__item navigation__item--who navigation__item--current"
+                : "navigation__item navigation__item--who"
+            }
+            isCurrent={isAtWho}
+            isEntry={isAtWho && placeLooks[form].isCurrentEntered}
             label={t("nav.whoLeadsTo", { name: who })}
           >
             <AccountCircle name={who} />

@@ -195,7 +195,8 @@ export function PanelPlaces(props: {
 /**
  * The panel's foot, the rail's and a television's alike (the owner, 2026-12-16: a television shows
  * "the same things the other devices do"): Server for whoever has it, Manage, and who is signed in
- * and to which household, a row to Switch user or sign out.
+ * and to which household, a row to Switch user or sign out, marked while the person is at it (the
+ * owner, 2026-12-16).
  */
 function PanelFoot(props: {
   readonly drawn: NavigationDrawn;
@@ -204,6 +205,7 @@ function PanelFoot(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const { drawn } = props;
+  const isAtWho = useRoute().screen === "switch-user";
   return (
     <>
       {props.hasAdmin ? (
@@ -222,7 +224,15 @@ function PanelFoot(props: {
       </ul>
       {props.who.name === undefined ? null : (
         <div className="navigation__who">
-          <Link to={{ screen: "switch-user" }} className="navigation__row navigation__row--who">
+          <Link
+            to={{ screen: "switch-user" }}
+            className={
+              isAtWho
+                ? "navigation__row navigation__row--who navigation__row--current"
+                : "navigation__row navigation__row--who"
+            }
+            isCurrent={isAtWho}
+          >
             <AccountWho name={props.who.name} realm={props.who.realm} />
           </Link>
         </div>

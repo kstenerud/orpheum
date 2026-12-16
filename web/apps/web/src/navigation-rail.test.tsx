@@ -507,6 +507,23 @@ describe("Switch user or sign out (D725 §2)", () => {
     mounted.unmount();
   });
 
+  // The owner, 2026-12-16: "The avatar icon doesn't show as selected when you go to the "switch user
+  // or sign out" page."
+  it("marks the person's circle as where the person is, there and nowhere else", async () => {
+    const isMarked = async (path: string): Promise<(boolean | string | null)[]> => {
+      const mounted = await mount(shellAt(path).tree);
+      const who = mounted.container.querySelector(".navigation__rail .navigation__item--who");
+      const marks = [
+        who?.classList.contains("navigation__item--current") ?? false,
+        who?.getAttribute("aria-current") ?? null,
+      ];
+      mounted.unmount();
+      return marks;
+    };
+    expect(await isMarked("/switch-user")).toEqual([true, "page"]);
+    expect(await isMarked("/browse?library=1")).toEqual([false, null]);
+  });
+
   it("offers Switch household beside Sign out where there is another to go to, and leaves for it at a press (D726 §2)", async () => {
     const onSwitchHousehold = vi.fn();
     const mounted = await mount(
@@ -523,7 +540,7 @@ describe("Switch user or sign out (D725 §2)", () => {
     mounted.unmount();
   });
 
-  it("is headed so, names who is signed in and at which household, in no frame and at no place, and its one button asks to sign out", async () => {
+  it("is headed so, names who is signed in and at which household, in no frame and at no place but the person's circle, and its one button asks to sign out", async () => {
     const onSignOut = vi.fn();
     const mounted = await mount(
       shellAt("/switch-user", { currentScreen: "switch-user", onSignOut }).tree,
@@ -534,7 +551,7 @@ describe("Switch user or sign out (D725 §2)", () => {
     expect(main?.querySelector("h1")?.textContent).toBe("Switch user or sign out");
     expect(main?.querySelector(".account-menu__who")?.textContent).toBe("Ppartnerat lakehouse");
     expect(main?.querySelector(".listed-pages__name")).toBeNull();
-    expect(railNames(mounted).filter((name) => name.endsWith("(here)"))).toEqual([]);
+    expect(railNames(mounted).filter((name) => name.endsWith("(here)"))).toEqual(["P (here)"]);
     expect(Array.from(main?.querySelectorAll("button") ?? [], (b) => b.textContent)).toEqual([
       "Sign out",
     ]);
