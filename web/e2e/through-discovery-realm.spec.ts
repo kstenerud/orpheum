@@ -48,6 +48,8 @@ test("a person with no link signs in at a paid discovery's page by realm, name a
       .toBe(true);
     // The realm sign-in is at the loader's own origin, which hands the browser on to the core's.
     await page.goto(discovery.loaderOrigin);
+    // The loader's page says which device it is on its root, as the client's does (D734).
+    await expect(page.locator("html")).toHaveAttribute("data-form", "desk");
     await page.getByLabel("Household", { exact: true }).fill("KarlNAS");
     await page.getByLabel("Username", { exact: true }).fill(owner.name);
     await page.getByLabel("Password", { exact: true }).fill(owner.password);
@@ -56,9 +58,11 @@ test("a person with no link signs in at a paid discovery's page by realm, name a
     // The household is said with the person's name at the foot of the rail's open panel (D724 §5).
     await page.getByRole("button", { name: "Open menu" }).click({ timeout: 60_000 });
     await expect(page.locator(".navigation__who")).toContainText("karlnas");
-    await page.keyboard.press("Escape");
     expect(new URL(page.url()).hostname.endsWith(".localhost")).toBe(true);
     await expect(page.locator(".navigation__area .navigation__icon").first()).toBeVisible();
+    // The menu is left open: closing it steps back off the entry it holds in the history
+    // (modal-layer.ts), a step the browser takes a moment later, and one still on its way when the
+    // page is sent to the loader lands after it and takes the browser back to the app.
     // Back at the loader, the household is listed, and Forget forgets it; how the list is laid out
     // is realm-sign-in.browser.test.tsx's.
     await page.goto(`${discovery.loaderOrigin}/?households=`);
