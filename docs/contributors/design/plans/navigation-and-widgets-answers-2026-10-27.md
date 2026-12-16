@@ -8873,6 +8873,24 @@ similar behaviors, and somewhat different presentation methods". Built, and the 
   Not done: one set of size variables for both stylesheets.
 - Next round: the direction-key walk with the owner.
 
+The direction-key walk (the owner, 2026-12-16), built, on staging and the cycle closed (D730):
+
+- A desktop's rail takes arrows as a television's does, and its focus is drawn the same way.
+- An arrow leaving the navigation lands on the topmost poster, not the page's top controls.
+- Only Left reaches the navigation's rail; Up and Down from a control never open it.
+- A panel never stays open under focus on the page, and its closing never puts focus on the rail.
+- An arrow between posters and the alphabet rail goes to the nearest in height, with the way back
+  to the list's tools from the rail's first letter.
+- The person's circle is marked on Switch user or sign out.
+- A page chosen in the navigation takes focus, on a desktop as on a television.
+- Awaiting the owner's word: a desktop's collapsed rail stays collapsed under arrows; Right from a
+  rail item with nothing level with it goes to what the page remembers, else its arrival.
+- Known and told: Tab into the alphabet rail goes to the focused poster's letter; Down from a
+  grid's last row into the alphabet rail lands on its first letter.
+- Next, at the owner's word: the audit of how the rails, the posters and the other pages differ
+  between a television, a browser and a phone, and where their code repeats
+  (docs/contributors/design/research/).
+
 ### Next batch: whoever signs in as an admin administers, wherever they are (the owner, 2026-12-16)
 
 The owner: "I don't think there's any point in restricting administration based on where you are.

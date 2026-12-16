@@ -39861,3 +39861,58 @@ there are different versions of the rail that don't share code."
 
 **Status:** decided. §1 to §6 have code. Not yet seen on a television by the owner after the last
 look.
+
+## D730 — A desktop's rail takes arrows as a television's does, an arrow between posters and the letters goes to the nearest in height, and a page chosen in the navigation takes focus, amending D722 §11 and D729
+
+**Decided** (2026-12-16), by the owner, over the looks on staging that followed D729's in the same
+design cycle (docs/contributors/design/plans/navigation-and-widgets-answers-2026-10-27.md, "The
+direction-key cycle"). It amends D722 §11 and adds to D729.
+
+The owner: "the same ... behavior as the tv"; "Moving left from the alphabet rail should always go
+to a poster (the closest one in Y direction to where the focus was in the rail at the time).
+Similarly in the other direction, the focus should go to the letter closest to the center of the
+poster you moved off."; "Only left should ever expand the rail in the tv."; "when I select server
+or manage or about, it doesn't move focus off the rail like it does on the TV."
+
+1. **A desktop's rail is a container at the screen's left side, as a television's is.** Left from
+   the page enters it on the place the person is at. Right in its open panel closes it, focus on
+   what last had it on the page, else on the page's arrival. Its focus is drawn as a television's
+   (D729 §3), in the rail's own stylesheet for every form.
+2. **An arrow leaving the navigation lands on the topmost poster.** It enters a page that remembers
+   nothing at its arrival, and goes back to the page's top controls (view, sort, filter) only where
+   the page remembers them. Where nothing of the page is level with the rail's item, it goes to the
+   same place, not nowhere; and where the page marks no arrival and is drawn, to where its first
+   arrow would start.
+3. **Only the arrow towards a side of the screen reaches what stands at that side.** Up or Down
+   from a control with an item of the navigation over or under it stays where it is; on a
+   television Left alone opens the rail's panel.
+4. **A panel never stays open under focus on the page, and its closing never puts focus on the
+   navigation.** Focus arriving on the page while a television's panel is open closes the panel,
+   focus staying where it went. Where the page has nothing to focus yet, its arrival takes focus
+   once it is drawn.
+5. **An arrow between a grid's posters and its alphabet rail goes to the other's control nearest
+   in height,** whatever either last held: from a poster to the letter nearest its middle, from a
+   letter to the poster nearest it. From anywhere else an arrow enters the rail at its first
+   letter, and the arrow straight back returns to what it left while focus has stayed on that
+   letter unpressed (the owner: "it goes back the way it came ... Otherwise it goes to a poster").
+   Tab still enters the rail at the focused poster's letter (the owner, 2026-11-11).
+6. **The person's circle is marked as where the person is on Switch user or sign out,** on the
+   rail and in the panel, as any place's item is.
+7. **A page chosen in the navigation takes focus, on a desktop as on a television.** A page opened
+   from a place of the navigation, focus still on that place or on nothing, takes focus on its
+   arrival or, marking none and once drawn, on where its first arrow would start; a page put in
+   the place of one so opened (Server's and Manage's first pages) takes the same. A page opened
+   from within a page is as before: a marked arrival alone.
+
+**Proven by:**
+- 1, 2: web/apps/web/src/navigation-rail.browser.test.tsx ("leaves the rail for the topmost poster, and for the top controls only where it came from them"); web/apps/web/src/navigation-rail.browser.test.tsx ("closes its open panel at Right, focus on the topmost poster, or on what had it on the page"); web/apps/web/src/navigation-rail.browser.test.tsx ("marks where the person is with a bar of the accent at each side, and what has focus with white bars and no ring")
+- 3: web/apps/web/src/focus-navigation.browser.test.tsx ("goes to it from a row with none of it in line, and only once the row has nothing more that way")
+- 4: web/apps/web/src/navigation-television.test.tsx ("closes its panel where focus is on the page under it, focus staying where it went"); web/apps/web/src/navigation-television.test.tsx ("leaves its panel closed over a page that has nothing to focus yet, focus not on the rail")
+- 5: web/apps/web/src/focus-alongside.browser.test.tsx ("goes from a poster to the letter nearest its middle, once the row has no more posters that way"); web/apps/web/src/focus-alongside.browser.test.tsx ("goes from a letter to the poster nearest it in height, not the tools level with it nor the poster the grid last held"); web/apps/web/src/focus-alongside.browser.test.tsx ("goes from the tools to the rail's first letter, and straight back the way it came"); web/apps/web/src/focus-alongside.browser.test.tsx ("goes to a poster from the rail's first letter once a letter was moved to or pressed there")
+- 6: web/apps/web/src/navigation-rail.test.tsx ("marks the person's circle as where the person is, there and nowhere else")
+- 7: web/apps/web/src/input-pages.browser.test.tsx ("opens Switch user or sign out from the person's circle by OK with focus on the page, and Right from the rail goes back to it"); web/apps/web/src/input-pages.browser.test.tsx ("opens Server from the rail by OK with focus on the page, its address replaced by its first page's")
+
+**Status:** decided. §1 to §7 have code and are on staging. Two readings of §1 and §2 await the
+owner's word: a desktop's collapsed rail stays collapsed under arrows, its panel opening from Menu
+alone; and Right from a rail item with nothing level with it goes to what the page remembers, else
+its arrival. Not yet seen on a television by the owner after the last look.
