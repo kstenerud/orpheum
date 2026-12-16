@@ -95,6 +95,10 @@ type ShellBody struct {
 	// where the household's admin keeps their account at the discovery, which the menu links to (the
 	// owner, 2026-11-20), or "" when the server is connected to no discovery that has one.
 	AdminAccountAt *string `json:"adminAccountAt,omitempty"`
+	// Household is GET /system/discovery's realm, for everyone signed in: what the household is found
+	// by, which the navigation says beside who is signed in whichever way the page was reached (the
+	// owner, 2026-12-16); absent where the server has none.
+	Household string `json:"household,omitempty"`
 }
 
 // CurrentDeviceBody is the device a session is on; a client keeps its id to resume it (D221).
@@ -508,6 +512,9 @@ func (server *Server) readShell(
 		return nil, err
 	}
 	shell := &ShellBody{ClientSettings: settings, Libraries: libraries}
+	if dependencies.Discovery != nil {
+		shell.Household = dependencies.Discovery.Status().Realm
+	}
 	if !administersHere(ctx, principal) {
 		return shell, nil
 	}

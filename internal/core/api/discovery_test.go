@@ -292,6 +292,43 @@ func TestDiscovery_AnAdminEntersTheAccountsKeyAndTheCoreNamesTheAccount(t *testi
 	wantError(t, keyed("abcd-efgh-jkmn-pqrs", "owner-password"), http.StatusConflict, api.CodeConflict)
 }
 
+// The shell's first read says the household the server is found by to everyone signed in, so the
+// navigation says it whichever way the page was reached; a server with no discovery says none (the
+// owner, 2026-12-16).
+func TestDiscovery_TheShellsReadSaysTheHouseholdToEveryoneSignedIn(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	if _, err := harness.authService.CreateUser(t.Context(),
+		auth.NewUser{Name: "partner", Password: "partner-password", Role: auth.RoleUser}); err != nil {
+		t.Fatal(err)
+	}
+	partner := harness.signIn(t, "partner", "partner-password")
+	household := func() string {
+		t.Helper()
+		var answer struct {
+			Shell api.ShellBody `json:"shell"`
+		}
+		harness.readJSON(t, "/me?shell=true", partner, &answer)
+		return answer.Shell.Household
+	}
+	if got := household(); got != "" {
+		t.Errorf("with no discovery the shell's household = %q; want none", got)
+	}
+	fake, identity := enrollingDiscovery(t)
+	connected := harness.do(t, http.MethodPost, "/system/discovery", admin, connecting(fake.URL, identity))
+	if connected.status != http.StatusOK {
+		t.Fatalf("connecting = %d %s", connected.status, connected.body)
+	}
+	if claimed := harness.do(t, http.MethodPost, "/system/discovery/claim", admin,
+		map[string]any{"key": "abcd-efgh-jkmn-pqrs", "password": "owner-password"}); claimed.status != http.StatusOK {
+		t.Fatalf("the key = %d %s", claimed.status, claimed.body)
+	}
+	if got := household(); got != "karlnas" {
+		t.Errorf("a claimed core's shell says household %q to a person who is no admin; want karlnas", got)
+	}
+}
+
 // An admin asks what a discovery shows before enrolling: its identity and name, to compare with what
 // its operator shows; connecting with no identity, or another, is refused naming the field, and
 // enrols nothing (the root key audit's §3.8; D393 §4).

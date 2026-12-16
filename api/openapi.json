@@ -9111,6 +9111,9 @@
           "clientSettings": {
             "$ref": "#/components/schemas/ClientSettingsBody"
           },
+          "household": {
+            "type": "string"
+          },
           "libraries": {
             "items": {
               "$ref": "#/components/schemas/LibraryReachedBody"

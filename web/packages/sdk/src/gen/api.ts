@@ -6302,6 +6302,7 @@ export interface components {
              */
             attentionCount?: number;
             clientSettings: components["schemas"]["ClientSettingsBody"];
+            household?: string;
             libraries: components["schemas"]["LibraryReachedBody"][] | null;
             update?: components["schemas"]["UpdateBody"];
         };
