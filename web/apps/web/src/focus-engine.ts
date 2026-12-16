@@ -34,7 +34,7 @@ export interface Placed<T> {
 const acrossWeight = 2;
 
 /** The gap between from and to along direction, negative where to is not past from that way. */
-function gapAlong(from: Box, to: Box, direction: Direction): number {
+export function gapAlong(from: Box, to: Box, direction: Direction): number {
   switch (direction) {
     case "up":
       return from.top - to.bottom;
@@ -360,7 +360,9 @@ function searchBoxIn(element: Element, isCoveringTop: boolean): Box {
 export const geometricFocus: FocusEngine = {
   name: "geometric",
   next: (from, direction, { region, searched }) => {
-    const candidates = candidatesFor(from, region, searched);
+    const candidates = candidatesFor(from, region, searched).filter(
+      ({ item }) => !isAtAnotherSide(item, from, direction),
+    );
     const box = searchBoxOf(from);
     const inLine = nearestThatCanTakeFocus(candidates, (pool) =>
       nearestInDirection(box, pool, direction),
@@ -376,7 +378,7 @@ export const geometricFocus: FocusEngine = {
  * the arrows' order (isInArrowsOrder), but from, those inside it and those in searched; whether each
  * can take focus now is not asked (geometricFocus).
  */
-function candidatesFor(
+export function candidatesFor(
   from: Element,
   region: Element,
   searched: Element | undefined,
@@ -462,7 +464,7 @@ function sides(box: Box): Pick<Box, "left" | "right"> {
  * The element nearestOf chooses among candidates that can take focus now (isFocusTarget), asking it
  * only of each choice in turn: one that cannot is set aside and the choice made again without it.
  */
-function nearestThatCanTakeFocus(
+export function nearestThatCanTakeFocus(
   candidates: readonly Placed<HTMLElement>[],
   nearestOf: (pool: readonly Placed<HTMLElement>[]) => HTMLElement | undefined,
 ): HTMLElement | undefined {
@@ -720,6 +722,16 @@ function inNextRow(
  * a row's control otherwise keeps to its line (nearestInDirection).
  */
 export const sideAttribute = "data-focus-side";
+
+/**
+ * Whether control is in what stands at a side of the screen that direction does not point to, and
+ * from outside it: a rail at the left takes Left alone, never Up from a page's control under one of
+ * its icons (the owner, 2026-12-16: "Up from a control should not expand the rail").
+ */
+function isAtAnotherSide(control: Element, from: Element, direction: Direction): boolean {
+  const side = control.closest(`[${sideAttribute}]`);
+  return side !== null && side.getAttribute(sideAttribute) !== direction && !side.contains(from);
+}
 
 /** The first control of what stands at the side direction points to in root, from outside it. */
 function atTheSide(from: Element, direction: Direction, root: Element): HTMLElement | undefined {

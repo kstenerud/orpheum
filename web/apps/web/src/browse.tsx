@@ -9,6 +9,7 @@ import type { TFunction } from "i18next";
 import { RailStandContext } from "./rail-letters.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { PosterClock } from "./icons.tsx";
+import { listAttribute } from "./focus-alongside.ts";
 import { growsAttribute } from "./focus-engine.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import {
@@ -96,6 +97,7 @@ export function PosterGrid(props: {
         ref={gridRef}
         className="poster-grid"
         data-focus-container=""
+        {...{ [listAttribute]: "" }}
         {...(props.isLoadingMore === true ? { [growsAttribute]: "down" } : {})}
         {...arrivalMark}
       >

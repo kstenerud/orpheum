@@ -35,6 +35,22 @@ function navigationRight(): number {
   return document.querySelector(".navigation__rail")?.getBoundingClientRect().right ?? 0;
 }
 
+/** The rail's letter whose middle is nearest poster's in height. */
+function nearestLetterTo(poster: HTMLElement | undefined): string | undefined {
+  const middleOf = (element: Element): number => {
+    const box = element.getBoundingClientRect();
+    return (box.top + box.bottom) / 2;
+  };
+  if (poster === undefined) {
+    return undefined;
+  }
+  const middle = middleOf(poster);
+  const byNearness = [...document.querySelectorAll(".alphabet-rail__letter")].sort(
+    (a, b) => Math.abs(middleOf(a) - middle) - Math.abs(middleOf(b) - middle),
+  );
+  return byNearness[0]?.textContent;
+}
+
 describe("the films' grid in a window the size of a Fire TV's page", () => {
   let walking: Walking | undefined;
   afterEach(() => {
@@ -123,7 +139,7 @@ describe("the films' grid in a window the size of a Fire TV's page", () => {
     expect(inTabsOrder).toHaveLength(1);
   });
 
-  it("enters the alphabet rail at the letter of the poster just left, by an arrow or by Tab (the owner, 2026-11-11)", async () => {
+  it("enters the alphabet rail by an arrow at the letter nearest the poster just left, and by Tab at that poster's letter (the owner, 2026-12-16, 2026-11-11)", async () => {
     await page.viewport(960, 480);
     // Each film under a letter of its own, as a list by name says it: Film 1 under B, Film 2 under C.
     const lettered = films(12).map((film, index) => ({ ...film, letter: railLetters[index + 2] }));
@@ -142,7 +158,9 @@ describe("the films' grid in a window the size of a Fire TV's page", () => {
     // The first row's last poster, the fifth.
     links[4]?.focus();
     await userEvent.keyboard("{ArrowRight}");
-    expect(document.activeElement?.textContent).toBe("F");
+    const nearest = nearestLetterTo(links[4]);
+    expect(document.activeElement?.textContent).toBe(nearest);
+    expect(nearest).not.toBe("F");
     await userEvent.keyboard("{ArrowLeft}");
     expect(focusedTile()).toBe("Film 5");
     links[1]?.focus();

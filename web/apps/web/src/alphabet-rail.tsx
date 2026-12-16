@@ -4,6 +4,7 @@ import { useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ButtonByRole } from "./button-by-role.tsx";
+import { alongsideAttribute } from "./focus-alongside.ts";
 import { railLetters } from "./rail-letters.ts";
 import { useRovingTabStop } from "./roving-tab-stop.ts";
 
@@ -39,6 +40,7 @@ export function AlphabetRail(props: {
       className="alphabet-rail"
       aria-label={t("browse.alphabet")}
       data-focus-container=""
+      {...{ [alongsideAttribute]: "left" }}
     >
       {shown.map((letter) => (
         <li key={letter}>

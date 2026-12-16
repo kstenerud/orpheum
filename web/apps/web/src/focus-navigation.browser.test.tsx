@@ -204,6 +204,13 @@ describe("an arrow towards what stands at a side of the screen (D722 §11)", () 
     expect(document.activeElement?.textContent).toBe("one");
     await userEvent.keyboard("{ArrowLeft}");
     expect(document.activeElement?.textContent).toBe("home");
+    // Left alone reaches it (the owner, 2026-12-16: "Only left should ever expand the rail in the
+    // tv"): not Up or Down from a control with an icon of it over or under, off its line.
+    document.querySelector<HTMLElement>('a[href="#one"]')?.focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement?.textContent).toBe("one");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("one");
     // Not the other way: nothing stands at the right, and the row's end keeps focus.
     document.querySelector<HTMLElement>('a[href="#two"]')?.focus();
     await userEvent.keyboard("{ArrowRight}");

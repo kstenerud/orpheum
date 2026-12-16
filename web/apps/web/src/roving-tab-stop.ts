@@ -23,16 +23,16 @@ function moveStopTo(container: Element, control: HTMLElement): void {
 }
 
 /**
- * Makes control, one of a roving tab stop's container's, the stop, and where an arrow coming into
- * the container from outside goes (entryAttribute), until focus moves in the container: the
- * alphabet rail's letter of the poster focused beside it (the owner, 2026-11-11).
+ * Makes control, one of a roving tab stop's container's, the stop, until focus moves in the
+ * container: the alphabet rail's letter of the poster focused beside it (the owner, 2026-11-11). An
+ * arrow into the rail goes to the letter nearest the poster instead (alongsideAttribute; the owner,
+ * 2026-12-16).
  */
 export function standTabStopAt(container: Element, control: HTMLElement): void {
   if (!control.hasAttribute(rovingAttribute) || control.contains(document.activeElement)) {
     return;
   }
   moveStopTo(container, control);
-  control.setAttribute(entryAttribute, "");
 }
 
 /**

@@ -7,6 +7,7 @@
  * last had focus there, and the element moved to scrolled into view no further than it must be.
  */
 
+import { alongsideWay, firstAlongside, noteCameAlongside } from "./focus-alongside.ts";
 import {
   entryAttribute,
   firstFocusTargetIn,
@@ -355,19 +356,26 @@ export interface FocusMoving {
  * (sideAttribute, the navigation's rail) into a page that remembers nothing, it goes to the page's
  * arrival, the topmost poster of Home and of a library, not to the controls over it that are nearer
  * (the owner, 2026-12-16: "It should default to the topmost poster"); one who came to the rail from
- * those controls goes back to them, the page remembering them.
+ * those controls goes back to them, the page remembering them. An arrow between a list and what
+ * stands alongside it, the alphabet rail, is focus-alongside.ts's, before any of this.
  */
 function destinationOf(
   from: HTMLElement,
   direction: Direction,
   { region, moving }: { readonly region: HTMLElement; readonly moving: FocusMoving },
 ): HTMLElement | undefined {
-  const next = nextInContainers(from, direction, {
-    root: region,
-    engine: moving.engine ?? geometricFocus,
-  });
+  const engine = moving.engine ?? geometricFocus;
+  const alongside = alongsideWay(from, direction, { region, engine });
+  if (alongside !== undefined) {
+    return alongside;
+  }
+  const next = nextInContainers(from, direction, { root: region, engine });
   if (next === undefined) {
     return acrossFromTheSide(from, direction, { region, moving });
+  }
+  const first = firstAlongside(from, next);
+  if (first !== undefined) {
+    return first;
   }
   const passed = arrivalPassedOver(from, next, { direction, region });
   if (passed !== undefined) {
@@ -420,9 +428,9 @@ function keptIn(
   from: HTMLElement,
   { region, moving }: { readonly region: HTMLElement; readonly moving: FocusMoving },
 ): HTMLElement | undefined {
-  // An entry is its own container's, the nearest that remembers around it: the alphabet rail's
-  // letter is where an arrow entering the rail goes, not one entering the page around the rail,
-  // which goes back to what last had focus in the page (the list's tools, left for the banner).
+  // An entry is its own container's, the nearest that remembers around it: a rail's entry is
+  // where an arrow entering the rail goes, not one entering the page around the rail, which goes
+  // back to what last had focus in the page (the list's tools, left for the banner).
   const entry = [...entered.querySelectorAll<HTMLElement>(`[${entryAttribute}]`)].find(
     (each) => rememberingAround(each, region)[0] === entered,
   );
@@ -502,6 +510,7 @@ export function moveFocus(
     return true;
   }
   focusAndShow(next, isFromAController);
+  noteCameAlongside(from, next, direction);
   return true;
 }
 

@@ -15,8 +15,8 @@ import { clearOfTheBannerPx } from "./scroll-into-view.ts";
 import type { Pages } from "./use-pages.ts";
 
 /**
- * A list's alphabet rail, and how to stand it at a letter: its letter becomes the rail's Tab stop and
- * where an arrow entering the rail goes (standTabStopAt), unless focus is in the rail already. A
+ * A list's alphabet rail, and how to stand it at a letter: its letter becomes the rail's Tab stop
+ * (standTabStopAt), unless focus is in the rail already. A
  * letter the rail does not show (its letters still loading) leaves it as it is.
  */
 export function useRailStand(): {
