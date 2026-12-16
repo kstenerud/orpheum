@@ -3,17 +3,17 @@
 import "./navigation-rail.css";
 import "./navigation-tabs.css";
 
-import { use, useRef, type JSX, type RefObject } from "react";
+import { useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { coversBottomAttribute, focusContainerAttribute } from "./focus-engine.ts";
 import { useCommandAnswered } from "./input-told.ts";
-import { LibrariesList } from "./libraries-list.tsx";
 import {
   useOpenParts,
   usePanelFavoritesRoom,
   type NavigationPartOpen,
 } from "./navigation-behaviour.ts";
+import { NavigationFrame, NavigationLibrariesList } from "./navigation-frame.tsx";
 import { NavigationPanel } from "./navigation-panel.tsx";
 import {
   attentionSaid,
@@ -22,9 +22,7 @@ import {
   useNavigationDrawn,
   type NavigationProps,
 } from "./navigation-parts.tsx";
-import { MainPlaces } from "./navigation-place-items.tsx";
-import { useRoute } from "./services.ts";
-import { ShellReadContext } from "./shell-read.ts";
+import { MainPlaces, placeClassOf } from "./navigation-place-items.tsx";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 
 /**
@@ -36,53 +34,37 @@ import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
  * any other tab goes to its place and closes what is open. The list of the person's libraries is a
  * sheet over the bar, opened at the Libraries tab, or from the drawer's Libraries row where every
  * library is a tab. Its places are navigation-places.ts's answer, drawn; nothing here decides what
- * is in it. Until the shell's first read has answered it keeps its room, hidden and inert (D476).
+ * is in it. It is drawn in the frame every form's is (navigation-frame.tsx).
  */
 export function NavigationTabs(props: NavigationProps): JSX.Element {
-  const { t } = useTranslation();
-  const route = useRoute();
-  const isFirstReadWaited = use(ShellReadContext).state === "waiting";
   const menuRef = useRef<HTMLDivElement>(null);
   const librariesRef = useRef<HTMLDivElement>(null);
-  const { drawn, order } = useNavigationDrawn("tabs", props, 0);
+  const shown = useNavigationDrawn("tabs", props, 0);
+  const { drawn } = shown;
   // The panel is the rail's, and lists the favorites a rail of its height would.
   const panelRef = useRef<HTMLDivElement>(null);
   const inPanel = useNavigationDrawn("rail", props, usePanelFavoritesRoom(panelRef)).drawn;
-  const { partOpen } = props;
   const hasLibrariesTab = drawn.places.some((place) => place.kind === "libraries");
   const navRef = useRef<HTMLElement>(null);
   const panelLibrariesRef = useRef<HTMLDivElement>(null);
   const parts = useOpenParts(navRef, props);
   const listOpenerRef = hasLibrariesTab ? librariesRef : menuRef;
   return (
-    <nav
-      ref={navRef}
-      className={
-        isFirstReadWaited
-          ? "navigation navigation--tabs navigation--waiting"
-          : "navigation navigation--tabs"
-      }
-      aria-label={t("nav.label")}
-      inert={isFirstReadWaited}
-    >
+    <NavigationFrame ref={navRef} form="tabs">
       <CastsKeptOnEveryPage />
       <NavigationPanel
-        partOpen={partOpen}
+        navigation={props}
         onClose={parts.closePanel}
-        who={{ name: props.signedInAs, realm: props.realm }}
         drawn={inPanel}
         panelRef={panelRef}
-        hasAdmin={props.hasAdmin}
         onLibrariesOpen={parts.openListFromPanel}
         librariesRowRef={panelLibrariesRef}
       />
-      <LibrariesList
-        isOpen={partOpen === "libraries"}
+      <NavigationLibrariesList
+        navigation={props}
+        shown={shown}
         onClose={parts.closeList}
         openerRef={parts.isListFromPanel ? panelLibrariesRef : listOpenerRef}
-        libraries={drawn.libraries}
-        order={order}
-        currentLibraryId={route.screen === "browse" ? route.library : undefined}
       />
       <TabsBar
         drawn={drawn}
@@ -90,7 +72,7 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
         menuRef={menuRef}
         librariesRef={hasLibrariesTab ? librariesRef : undefined}
       />
-    </nav>
+    </NavigationFrame>
   );
 }
 
@@ -128,7 +110,7 @@ function TabsBar(props: {
       {...{ [focusContainerAttribute]: "", [coversBottomAttribute]: "" }}
     >
       <MainPlaces
-        form="tabs"
+        look="tabs"
         drawn={drawn}
         navigation={props.navigation}
         librariesRef={props.librariesRef}
@@ -137,16 +119,11 @@ function TabsBar(props: {
         ref={menuRef}
         isOpen={partOpen === "panel"}
         onPress={opensOrCloses("panel")}
-        className={tabClass(partOpen === "panel")}
+        className={placeClassOf("tabs", partOpen === "panel")}
         attentionSaid={
           drawn.attentionCount > 0 ? attentionSaid(t, drawn.attentionCount) : undefined
         }
       />
     </div>
   );
-}
-
-/** The class of a tab, marked where it is the place the person is at, or the drawer it has open. */
-function tabClass(isCurrent: boolean): string {
-  return isCurrent ? "navigation__tab navigation__tab--current" : "navigation__tab";
 }

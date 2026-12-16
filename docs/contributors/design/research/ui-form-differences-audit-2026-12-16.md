@@ -175,3 +175,11 @@ Nothing is started. In the order the lead would take them:
    a command and one holding of the browser's Back; `navigation-duplications.test.ts` fails any
    of them written again. §4's 3 was two by D731: the panel's and the television's are one, and
    the list of libraries keeps its own, which opens a list and not a part.
+   **Navigation drawing, done** (§4's 6, 7 and 8): the places of a bar and of a panel are one
+   component told a look (`navigation-place-items.tsx`), so the panel's Server row says the count
+   as the rail's does (N8); the `nav` and the list of libraries are drawn by one frame
+   (`navigation-frame.tsx`); and in the four stylesheets what two parts share is one rule naming
+   both, a television's sheet setting its sizes as custom properties the one rule reads. The same
+   test fails a second `nav`, a second list, a place named or marked current outside the one
+   component, two rules sharing more than three declarations, and a television's rule setting a
+   property again.

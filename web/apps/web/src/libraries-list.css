@@ -46,15 +46,6 @@
   text-transform: uppercase;
 }
 
-.libraries-list__rows {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--space-1) / 2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 /* A row is pressed and held, and dragged: neither selects its text nor asks for the link's menu. */
 .libraries-list__row {
   display: flex;

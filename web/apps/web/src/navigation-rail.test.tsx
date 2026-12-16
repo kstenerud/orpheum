@@ -211,6 +211,26 @@ describe("what needs an admin, on the rail (D722 §8; the owner, 2026-12-16)", (
     mounted.unmount();
   });
 
+  it("says how much needs them at the panel's Server row too, and nothing more than its name while nothing does", async () => {
+    const needed = await mount(
+      shellAt("/browse?library=1", { isAdmin: true }, needing({ system: 2, titlesToCheck: 1 }))
+        .tree,
+    );
+    await click(buttonNamed(needed.container, "Open menu"));
+    const row = panelOpened(needed).querySelector('a[href="/admin"]');
+    expect(row?.getAttribute("aria-label")).toBe("Server, 3 issues");
+    expect(row?.textContent).toContain("Server");
+    needed.unmount();
+    const quiet = await mount(
+      shellAt("/browse?library=1", { isAdmin: true }, needing({ system: 0 })).tree,
+    );
+    await click(buttonNamed(quiet.container, "Open menu"));
+    expect(panelOpened(quiet).querySelector('a[href="/admin"]')?.getAttribute("aria-label")).toBe(
+      "Server",
+    );
+    quiet.unmount();
+  });
+
   it("is raised by a waiting update alone, one thing said as one", async () => {
     const mounted = await mount(
       shellAt("/browse?library=1", { isAdmin: true }, needing({ update: 1 })).tree,

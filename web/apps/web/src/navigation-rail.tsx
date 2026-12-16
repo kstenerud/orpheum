@@ -2,12 +2,11 @@
 
 import "./navigation-rail.css";
 
-import { use, useRef, type JSX, type RefObject } from "react";
-import { useTranslation } from "react-i18next";
+import { useRef, type JSX, type RefObject } from "react";
 
 import { focusContainerAttribute, sideAttribute } from "./focus-engine.ts";
-import { LibrariesList } from "./libraries-list.tsx";
 import { keepingFocusedItemWhole, useFavoritesRoom, useOpenParts } from "./navigation-behaviour.ts";
+import { NavigationFrame, NavigationLibrariesList } from "./navigation-frame.tsx";
 import { NavigationPanel } from "./navigation-panel.tsx";
 import {
   MenuButton,
@@ -16,35 +15,25 @@ import {
   type NavigationProps,
 } from "./navigation-parts.tsx";
 import { RailPlaces } from "./navigation-place-items.tsx";
-import { useRoute } from "./services.ts";
-import { ShellReadContext } from "./shell-read.ts";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 
 /**
  * The navigation of a window at least 600 px wide that is no television's (D722 §1): a rail at the
  * left, each item an icon over its name (navigation-place-items.tsx), and a panel that opens over the content at its Menu
  * button. Its places are navigation-places.ts's answer, drawn; nothing here decides what is in it.
- * Until the shell's first read has answered it keeps its room, hidden and inert, as the banner did
- * (D476), so an admin's places come in one draw with the rest.
+ * It is drawn in the frame every form's is (navigation-frame.tsx).
  */
 export function NavigationRail(props: NavigationProps): JSX.Element {
-  const { t } = useTranslation();
-  const route = useRoute();
-  const isFirstReadWaited = use(ShellReadContext).state === "waiting";
   const areaRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLDivElement>(null);
   const librariesRef = useRef<HTMLDivElement>(null);
-  const { drawn, order } = useNavigationDrawn("rail", props, useFavoritesRoom(areaRef));
+  const shown = useNavigationDrawn("rail", props, useFavoritesRoom(areaRef));
+  const { drawn } = shown;
   const navRef = useRef<HTMLElement>(null);
   const panelLibrariesRef = useRef<HTMLDivElement>(null);
   const parts = useOpenParts(navRef, props);
   return (
-    <nav
-      ref={navRef}
-      className={isFirstReadWaited ? "navigation navigation--waiting" : "navigation"}
-      aria-label={t("nav.label")}
-      inert={isFirstReadWaited}
-    >
+    <NavigationFrame ref={navRef} form="rail">
       <CastsKeptOnEveryPage />
       <Rail
         navigation={props}
@@ -56,23 +45,19 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
       {/* The panel before the list: each moves focus as it opens or closes, and when the panel's
           Libraries opens the list, the list's move, the later, is the one that stays. */}
       <NavigationPanel
-        partOpen={props.partOpen}
+        navigation={props}
         onClose={parts.closePanel}
-        who={{ name: props.signedInAs, realm: props.realm }}
         drawn={drawn}
-        hasAdmin={props.hasAdmin}
         onLibrariesOpen={parts.openListFromPanel}
         librariesRowRef={panelLibrariesRef}
       />
-      <LibrariesList
-        isOpen={props.partOpen === "libraries"}
+      <NavigationLibrariesList
+        navigation={props}
+        shown={shown}
         onClose={parts.closeList}
         openerRef={parts.isListFromPanel ? panelLibrariesRef : librariesRef}
-        libraries={drawn.libraries}
-        order={order}
-        currentLibraryId={route.screen === "browse" ? route.library : undefined}
       />
-    </nav>
+    </NavigationFrame>
   );
 }
 

@@ -14,70 +14,40 @@
   /* Half of what the rail has beside an item, so its items stand in its middle (the owner,
      2026-12-16: "too much padding on the left"). */
   --navigation-television-margin: 1.667vw;
-  --navigation-television-item: 3.333vw;
+  --navigation-item-height: 3.333vw;
   /* An item of the closed rail is wider than it is tall, so the bars at its sides stand clear of
      its icon (the owner, 2026-12-16: "too close to the icon"): 80 of 1920. */
-  --navigation-television-item-width: 4.167vw;
+  --navigation-item-width: 4.167vw;
   /* The bar at an item's edge (navigation-rail.css): 3 of a Fire TV's 960. */
   --navigation-bar: 0.3125vw;
 
+  /* The rail's own sizes (navigation-rail.css), each a share of the width, set here and nowhere
+     again (navigation-duplications.test.ts): the room between items, an item's padding, none, for it is
+     its icon alone, the panel naming the places as soon as focus is on the rail; the room
+     above and below the rail, the panel and the list, clear of what a set's edge may cut off; the
+     rail's at its sides, which stands its items in its middle; where the panel's rows start, the
+     rail's own margin, for it stands over the rail; a row's height, an item's; and the wordmark's,
+     as tall on a Fire TV's 960 as on any other device, 26 (the owner, 2026-12-16: "still smaller
+     than the others"). */
+  --navigation-gap: 0.417vw;
+  --navigation-item-padding: 0;
+  --navigation-edge: 5vh;
+  --navigation-rail-inset: calc((var(--navigation-rail-width) - var(--navigation-item-width)) / 2);
+  --navigation-panel-start: var(--navigation-television-margin);
+  --navigation-row-height: var(--navigation-item-height);
+  --navigation-wordmark-height: 2.708vw;
   /* The content stands clear of the rail, as beside a desktop's (app-shell.css). */
   padding-inline-start: var(--navigation-rail-width);
 }
 
-.navigation--television .navigation__rail {
-  gap: 0.417vw;
-  padding: 5vh calc((var(--navigation-rail-width) - var(--navigation-television-item-width)) / 2);
-}
-
-.navigation--television .navigation__area {
-  gap: 0.417vw;
-  min-height: calc(2 * var(--navigation-television-item) + 0.417vw);
-}
-
-/* An item is its icon alone: the panel names the places as soon as focus is on the rail. */
-.navigation--television .navigation__item {
-  width: var(--navigation-television-item-width);
-  min-height: var(--navigation-television-item);
-  padding: 0;
-}
-
 /* An icon is one size on the rail and in the panel that opens over it (the owner, 2026-12-16: "They
    should be the same size"): 24 of a Fire TV's 960, as the panel drew it. */
-.navigation--television .navigation__item > svg,
-.navigation--television .navigation__icon {
-  width: 2.5vw;
-  height: 2.5vw;
-}
-
-.navigation--television .navigation__panel,
-.navigation--television .libraries-list {
-  padding-block-end: 5vh;
-}
-
-/* The panel stands over the rail, so its rows start at the rail's own margin. */
-.navigation--television .navigation__panel {
-  padding-inline-start: var(--navigation-television-margin);
+.navigation--television {
+  --navigation-icon-size: 2.5vw;
 }
 
 .navigation--television .navigation__panel-head {
-  box-sizing: content-box;
   min-height: 3.5rem;
-  padding-block-start: 5vh;
-}
-
-.navigation--television .libraries-list {
-  padding-block-start: 5vh;
-}
-
-/* The wordmark as tall on a Fire TV's 960 as on any other device, 26 (the owner, 2026-12-16:
-   "still smaller than the others"), and a share of the width as the panel is. */
-.navigation--television .navigation__wordmark {
-  height: 2.708vw;
-}
-
-.navigation--television .navigation__row {
-  min-height: var(--navigation-television-item);
 }
 
 /* What is open over the content is a box for hearing its keys alone, and lays nothing out. */

@@ -3,16 +3,16 @@
 import "./navigation-rail.css";
 import "./navigation-television.css";
 
-import { use, useRef, useState, type JSX, type RefObject } from "react";
+import { useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { focusContainerAttribute, sideAttribute } from "./focus-engine.ts";
 import { holdsArrowsAttribute } from "./focus-own-arrows.ts";
-import { LibrariesList } from "./libraries-list.tsx";
 import type { LibraryOrder } from "./navigation-places.ts";
 import { useFavoritesRoom } from "./navigation-behaviour.ts";
-import { PanelPlaces, PanelWordmark } from "./navigation-panel.tsx";
+import { NavigationFrame, NavigationLibrariesList } from "./navigation-frame.tsx";
+import { PanelContent } from "./navigation-panel.tsx";
 import {
   type NavigationDrawn,
   useNavigationDrawn,
@@ -20,8 +20,7 @@ import {
 } from "./navigation-parts.tsx";
 import { RailPlaces } from "./navigation-place-items.tsx";
 import { useTelevisionNavigation } from "./navigation-television-input.ts";
-import { useRoute, useServices } from "./services.ts";
-import { ShellReadContext } from "./shell-read.ts";
+import { useServices } from "./services.ts";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 
 /**
@@ -37,8 +36,6 @@ import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
  * shell's first read has answered it keeps its room, hidden and inert (D476).
  */
 export function NavigationTelevision(props: NavigationProps): JSX.Element {
-  const { t } = useTranslation();
-  const isFirstReadWaited = use(ShellReadContext).state === "waiting";
   const [isLeaveAsked, setIsLeaveAsked] = useState(false);
   const { partOpen, onPartOpenChange } = props;
   const navRef = useRef<HTMLElement>(null);
@@ -47,7 +44,7 @@ export function NavigationTelevision(props: NavigationProps): JSX.Element {
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLDivElement>(null);
-  const { drawn, order } = useNavigationDrawn("television", props, useFavoritesRoom(areaRef));
+  const shown = useNavigationDrawn("television", props, useFavoritesRoom(areaRef));
   useTelevisionNavigation(
     { nav: navRef, rail: railRef, open: openRef, panel: panelRef, backdrop: backdropRef },
     {
@@ -60,12 +57,7 @@ export function NavigationTelevision(props: NavigationProps): JSX.Element {
     },
   );
   return (
-    <nav
-      ref={navRef}
-      className={navigationClass(isFirstReadWaited)}
-      aria-label={t("nav.label")}
-      inert={isFirstReadWaited}
-    >
+    <NavigationFrame ref={navRef} form="television">
       {/* Inert while anything is open over the page, so focus stays in what is open. */}
       <div
         ref={railRef}
@@ -73,15 +65,14 @@ export function NavigationTelevision(props: NavigationProps): JSX.Element {
         inert={partOpen !== undefined}
         {...{ [focusContainerAttribute]: "", [sideAttribute]: "left" }}
       >
-        <RailPlaces form="television" drawn={drawn} navigation={props} areaRef={areaRef} />
+        <RailPlaces form="television" drawn={shown.drawn} navigation={props} areaRef={areaRef} />
       </div>
       <TelevisionOver
         backdropRef={backdropRef}
         openRef={openRef}
         panelRef={panelRef}
         navigation={props}
-        drawn={drawn}
-        order={order}
+        shown={shown}
       />
       {isLeaveAsked ? (
         <LeaveAsked
@@ -90,15 +81,8 @@ export function NavigationTelevision(props: NavigationProps): JSX.Element {
           }}
         />
       ) : null}
-    </nav>
+    </NavigationFrame>
   );
-}
-
-/** The class of a television's navigation, which keeps its room while the shell's first read waits. */
-function navigationClass(isFirstReadWaited: boolean): string {
-  return isFirstReadWaited
-    ? "navigation navigation--television navigation--waiting"
-    : "navigation navigation--television";
 }
 
 /**
@@ -111,30 +95,25 @@ function TelevisionOver({
   openRef,
   panelRef,
   navigation,
-  drawn,
-  order,
+  shown,
 }: {
   readonly backdropRef: RefObject<HTMLDivElement | null>;
   readonly openRef: RefObject<HTMLDivElement | null>;
   readonly panelRef: RefObject<HTMLDivElement | null>;
   readonly navigation: NavigationProps;
-  readonly drawn: NavigationDrawn;
-  readonly order: LibraryOrder;
+  readonly shown: { readonly drawn: NavigationDrawn; readonly order: LibraryOrder };
 }): JSX.Element {
-  const route = useRoute();
   const librariesRowRef = useRef<HTMLDivElement>(null);
   const { partOpen, onPartOpenChange } = navigation;
   return (
     <>
-      <LibrariesList
-        isOpen={partOpen === "libraries"}
+      <NavigationLibrariesList
+        navigation={navigation}
+        shown={shown}
         onClose={() => {
           onPartOpenChange((now) => (now === "libraries" ? "panel" : now));
         }}
         openerRef={librariesRowRef}
-        libraries={drawn.libraries}
-        order={order}
-        currentLibraryId={route.screen === "browse" ? route.library : undefined}
       />
       <div ref={backdropRef} className="navigation__backdrop" hidden={partOpen !== "panel"} />
       <div ref={openRef} className="navigation__open">
@@ -142,7 +121,7 @@ function TelevisionOver({
           ref={panelRef}
           librariesRowRef={librariesRowRef}
           navigation={navigation}
-          drawn={drawn}
+          drawn={shown.drawn}
         />
         <CastsKeptOnEveryPage />
       </div>
@@ -171,7 +150,7 @@ function LeaveAsked(props: { readonly onClose: () => void }): JSX.Element {
 
 /**
  * The panel, drawn once and hidden while closed (D722 §11): the wordmark, a link to About, and the
- * places and foot every panel has (PanelPlaces). It keeps every arrow pressed in it, the page under
+ * places and foot every panel has (PanelContent). It keeps every arrow pressed in it, the page under
  * it being out of a key's reach (holdsArrowsAttribute).
  */
 function TelevisionPanel({
@@ -185,7 +164,6 @@ function TelevisionPanel({
   readonly navigation: NavigationProps;
   readonly drawn: NavigationDrawn;
 }): JSX.Element {
-  const aboutRef = useRef<HTMLAnchorElement>(null);
   return (
     <div
       ref={ref}
@@ -193,13 +171,9 @@ function TelevisionPanel({
       hidden={navigation.partOpen !== "panel"}
       {...{ [focusContainerAttribute]: "", [holdsArrowsAttribute]: "" }}
     >
-      <div className="navigation__panel-head">
-        <PanelWordmark aboutRef={aboutRef} />
-      </div>
-      <PanelPlaces
+      <PanelContent
+        navigation={navigation}
         drawn={drawn}
-        hasAdmin={navigation.hasAdmin}
-        who={{ name: navigation.signedInAs, realm: navigation.realm }}
         onLibrariesOpen={() => {
           navigation.onPartOpenChange("libraries");
         }}

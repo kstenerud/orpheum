@@ -11,6 +11,7 @@ import { LibraryKindGlyph } from "./library-kind.tsx";
 import { libraryRowAttribute, rowLinkClass } from "./library-row-marks.ts";
 import { LibraryRowsInOrder } from "./library-rows.tsx";
 import { Link } from "./link.tsx";
+import { placeClassOf } from "./navigation-place-items.tsx";
 import type { LibraryOrder } from "./navigation-places.ts";
 
 /** What the list of a person's libraries is told. */
@@ -71,21 +72,17 @@ export function LibrariesList(props: LibrariesListProps): JSX.Element {
   );
 }
 
-/** A library's row: its link. */
+/** A library's row: its link, a row as a panel's place is. */
 function LibraryRow(props: {
   readonly library: LibraryBody;
   readonly isCurrent: boolean;
 }): JSX.Element {
   const { library, isCurrent } = props;
-  const linkClass = ["navigation__row", rowLinkClass];
-  if (isCurrent) {
-    linkClass.push("navigation__row--current");
-  }
   return (
     <li className="libraries-list__row" {...{ [libraryRowAttribute]: library.id }}>
       <Link
         to={{ screen: "browse", library: library.id }}
-        className={linkClass.join(" ")}
+        className={`${placeClassOf("panel", isCurrent)} ${rowLinkClass}`}
         isCurrent={isCurrent}
       >
         <LibraryKindGlyph kind={library.kind} className="navigation__icon" />

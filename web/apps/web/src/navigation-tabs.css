@@ -8,37 +8,20 @@
  */
 
 .navigation__tabs {
-  position: fixed;
   z-index: var(--layer-sticky);
   inset: auto 0 0;
-  display: flex;
   align-items: stretch;
-  box-sizing: border-box;
   height: var(--navigation-bottom-room);
   padding: 0 var(--space-1) env(safe-area-inset-bottom, 0);
   border-block-start: 1px solid var(--color-border);
-  background: var(--color-surface);
 }
 
 /* A tab: its icon over its name, as wide as each of the others, five at most. */
 .navigation__tab {
   position: relative;
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--space-1) / 2);
-  box-sizing: border-box;
   min-width: 0;
-  padding: 0 calc(var(--space-1) / 2);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
   color: var(--color-muted);
-  font-weight: normal;
-  text-decoration: none;
-  cursor: pointer;
 }
 
 /* Where the person is, or the drawer the More tab has open: the accent, and a short bar of it at

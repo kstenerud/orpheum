@@ -137,9 +137,14 @@ export interface PanelClosing {
   readonly isByKey: () => boolean;
 }
 
+/** The panel's row for the place the person is at, where it has one (navigation-place-items.tsx). */
+function currentRowIn(panel: HTMLElement): HTMLElement | undefined {
+  return panel.querySelector<HTMLElement>(".navigation__row--current") ?? undefined;
+}
+
 /** The panel's row for the place the person is at, else its first control. */
 function panelArrivalIn(panel: HTMLElement): HTMLElement | undefined {
-  return panel.querySelector<HTMLElement>(".navigation__row--current") ?? firstFocusTargetIn(panel);
+  return currentRowIn(panel) ?? firstFocusTargetIn(panel);
 }
 
 /**
@@ -289,7 +294,7 @@ export function usePanelFavoritesRoom(panelRef: RefObject<HTMLElement | null>): 
 function useCurrentRowShown(panel: RefObject<HTMLElement | null>, isOpen: boolean): void {
   useEffect(() => {
     if (isOpen) {
-      const current = panel.current?.querySelector(".navigation__row--current");
+      const current = panel.current === null ? undefined : currentRowIn(panel.current);
       current?.scrollIntoView({ block: "nearest" });
     }
   }, [panel, isOpen]);

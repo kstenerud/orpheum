@@ -8926,9 +8926,12 @@ with a check that fails if what it removed comes back.
   it are in `code-debt.md`.
 - **6, in hand:** the navigation's behaviour is written once (the room for favorites, the press
   that closes, the memory of focus on the page, the answer to a command, the browser's Back) and
-  `navigation-duplications.test.ts` fails any written again. Still to do, each with its check or
-  its row in `code-debt.md`: the navigation's drawing (§4's 6 to 8), the posters (9 to 11) and
-  the pages (12, 14, 15).
+  `navigation-duplications.test.ts` fails any written again. So is its drawing (§4's 6 to 8): one
+  component draws the places of a bar and of a panel, one frame the `nav` and the list of
+  libraries, and the stylesheets say what two parts share in one rule naming both, a television
+  setting its sizes as custom properties alone; the same test fails a second copy of each. The
+  panel's Server row now says how much needs the admin (the audit's N8). Still to do, each with
+  its check or its row in `code-debt.md`: the posters (9 to 11) and the pages (12, 14, 15).
 
 ### Next batch: whoever signs in as an admin administers, wherever they are (the owner, 2026-12-16)
 

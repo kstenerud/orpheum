@@ -21,8 +21,8 @@
 /* The navigation's line icons (icons.tsx), in its rail, its panel and the frames' lists. */
 .navigation__icon {
   flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: var(--navigation-icon-size, 1.5rem);
+  height: var(--navigation-icon-size, 1.5rem);
 }
 
 .listing-tools__icon {
