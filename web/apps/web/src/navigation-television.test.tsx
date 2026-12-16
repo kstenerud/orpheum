@@ -273,6 +273,19 @@ describe("Back on a television (D722 §11)", () => {
     expect(document.activeElement?.textContent).toBe("On the page");
   });
 
+  // The owner, a television, 2026-12-16: "the expanded rail got stuck. The d pad now moves the
+  // selection in the posters behind the rail".
+  it("closes its panel where focus is on the page under it, focus staying where it went", async () => {
+    const { shown } = await shownAt("/");
+    await press("GoBack");
+    expect(openPanel(shown)).toBeDefined();
+    const onPage = focusThePage(shown);
+    await vi.waitFor(() => {
+      expect(openPanel(shown)).toBeUndefined();
+    });
+    expect(document.activeElement).toBe(onPage);
+  });
+
   it("leaves the app once the person confirms", async () => {
     const { shown, services } = await shownAt("/");
     const leaveApp = vi.spyOn(services.navigation, "leaveApp").mockImplementation(ignore);

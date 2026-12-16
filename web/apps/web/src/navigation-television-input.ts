@@ -150,6 +150,42 @@ function useFocusFollowsParts(
   }, [partOpen, href, nav, panel, cameFromRef]);
 }
 
+/**
+ * Closes the panel where focus is on the page under it, however it came there: a television's page
+ * is not inert under the panel (app-shell.tsx), and with focus on it the remote moved among the
+ * posters behind an open panel, the rail inert and out of an arrow's reach (the owner, 2026-12-16:
+ * "the expanded rail got stuck"). Focus stays where it went, noted as where the panel closes to.
+ */
+function useFocusOnPageCloses(
+  nav: RefObject<HTMLElement | null>,
+  cameFrom: CameFrom,
+  told: Pick<TelevisionNavigationTold, "partOpen" | "onPartOpenChange">,
+): void {
+  const cameFromRef = useLatest(cameFrom);
+  const { partOpen, onPartOpenChange } = told;
+  useEffect(() => {
+    if (partOpen !== "panel") {
+      return undefined;
+    }
+    const focused = (event: FocusEvent): void => {
+      const { target } = event;
+      const region = nav.current?.parentElement;
+      const isOnPage =
+        target instanceof Element &&
+        nav.current?.contains(target) === false &&
+        region?.contains(target) === true;
+      if (isOnPage) {
+        cameFromRef.current.note(target);
+        onPartOpenChange((now) => (now === "panel" ? undefined : now));
+      }
+    };
+    document.addEventListener("focusin", focused);
+    return () => {
+      document.removeEventListener("focusin", focused);
+    };
+  }, [nav, cameFromRef, partOpen, onPartOpenChange]);
+}
+
 /** What Back does now, by what is open and where the person is; nothing on any other page. */
 type BackDoes = "closesList" | "asksToLeave" | "opensPanel" | undefined;
 
@@ -250,6 +286,7 @@ export function useTelevisionNavigation(
   };
   useFocusOpensPanel(parts.rail, cameFrom, onPartOpenChange);
   useFocusFollowsParts(parts, cameFrom, partOpen);
+  useFocusOnPageCloses(parts.nav, cameFrom, told);
   useBack(parts, cameFrom, told);
   useCommands(parts.open, (detail, event) => {
     if (detail.command === "right" && partOpen === "panel" && isOffered(event)) {
