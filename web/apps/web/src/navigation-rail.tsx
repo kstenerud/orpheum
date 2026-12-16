@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { focusContainerAttribute } from "./focus-engine.ts";
 import { openingMark } from "./focus-navigation.ts";
-import { AccountIcon, HomeIcon, LibrariesIcon, ManageIcon, WarningIcon } from "./icons.tsx";
+import { AccountIcon, HomeIcon, LibrariesIcon, ServerIcon, WarningIcon } from "./icons.tsx";
 import { LibrariesList } from "./libraries-list.tsx";
 import type { LibraryBody } from "./libraries-reached.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
@@ -289,7 +289,7 @@ function RailAdmin(props: { readonly isCurrent: boolean }): JSX.Element {
       className={itemClass(props.isCurrent)}
       isCurrent={props.isCurrent}
     >
-      <ItemContent icon={<ManageIcon />} name={t("nav.admin")} />
+      <ItemContent icon={<ServerIcon />} name={t("nav.admin")} />
     </Link>
   );
 }

@@ -10,7 +10,7 @@ import {
   type AccountRowDrawn,
 } from "./account-menu.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
-import { AccountIcon, HomeIcon, LibrariesIcon, ManageIcon, WarningIcon } from "./icons.tsx";
+import { AccountIcon, HomeIcon, LibrariesIcon, ServerIcon, WarningIcon } from "./icons.tsx";
 import { useCommands } from "./input-told.ts";
 import { opensLibrariesListAttribute } from "./libraries-list-input.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
@@ -254,7 +254,7 @@ function PanelAdmin(): JSX.Element {
     <ul className="navigation__rows">
       <PanelRow
         to={{ screen: "admin" }}
-        icon={<ManageIcon />}
+        icon={<ServerIcon />}
         name={t("nav.admin")}
         isCurrent={isAdminScreen(route.screen, true)}
       />

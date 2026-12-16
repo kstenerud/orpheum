@@ -30,7 +30,7 @@ import {
   HomeIcon,
   LibrariesIcon,
   MachineIcon,
-  ManageIcon,
+  ServerIcon,
   MenuIcon,
   MicrophoneIcon,
   MoreIcon,
@@ -279,7 +279,7 @@ function PlacesAndToolsIcons(): JSX.Element {
       <OtherVideosIcon className="app-shell__place-glyph" />
       <LibrariesIcon className="app-shell__place-glyph" />
       <HomeIcon />
-      <ManageIcon />
+      <ServerIcon />
       <AccountIcon />
       <ThisDeviceIcon />
       <AboutPlaceIcon />

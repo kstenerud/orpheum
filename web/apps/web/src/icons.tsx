@@ -634,10 +634,13 @@ export function HomeIcon(): JSX.Element {
   return <NavigationIcon d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />;
 }
 
-/** A gear, its teeth as spokes: Manage, the admin's pages. */
-export function ManageIcon(): JSX.Element {
+/**
+ * A storage box of four bays, a status light and two low feet: Server, the admin's pages (the
+ * owner's upload, 2026-12-16). The light is a dot the round line cap draws.
+ */
+export function ServerIcon(): JSX.Element {
   return (
-    <NavigationIcon d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
+    <NavigationIcon d="M5 3h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M7.5 6.5v5 M10.5 6.5v5 M13.5 6.5v5 M16.5 6.5v5 M7.5 15h.01 M5.5 19.5h3 M15.5 19.5h3" />
   );
 }
 
