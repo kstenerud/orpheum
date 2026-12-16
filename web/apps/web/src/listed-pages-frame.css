@@ -111,6 +111,14 @@
   font-weight: var(--font-weight-strong);
 }
 
+/* How many things need the admin, on Needs attention's row (the owner, 2026-12-16). */
+.listed-pages__pill--attention {
+  min-width: 1.5em;
+  background: var(--color-warning);
+  color: var(--color-on-warning);
+  text-align: center;
+}
+
 /* The arrow that ends each row of a phone's list; beside a page a row leads nowhere new. */
 .listed-pages__row-arrow {
   display: none;

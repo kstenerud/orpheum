@@ -144,7 +144,7 @@ describe("a phone's Attention (D722 §8)", () => {
   /** Two things needing an admin, as the shell's first read counts them (D723 §5). */
   const twoThings = 2;
 
-  it("marks the More tab while something needs an admin, the tab saying how much, and the drawer it opens holds the row in words", async () => {
+  it("marks the More tab while something needs an admin, the tab saying how much, and the drawer it opens has the sign on Server (the owner, 2026-12-16)", async () => {
     const mounted = await mount(
       shellAt("/browse?library=1", three, { isAdmin: true, attentionCount: twoThings }).tree,
     );
@@ -152,8 +152,9 @@ describe("a phone's Attention (D722 §8)", () => {
     expect(menu.querySelector(".navigation__attention-mark .warning-icon")).not.toBeNull();
     expect(menu.getAttribute("aria-label")).toBe("Open menu, 2 issues");
     await click(menu);
-    const row = mounted.container.querySelector('.navigation__panel a[href="/needs-attention"]');
-    expect(row?.textContent).toBe("2 issues");
+    const panel = mounted.container.querySelector(".navigation__panel");
+    expect(panel?.querySelector('a[href="/needs-attention"]')).toBeNull();
+    expect(panel?.querySelector('a[href="/admin"] .navigation__badge')?.textContent).toBe("!");
     mounted.unmount();
   });
 
@@ -217,13 +218,14 @@ describe("a phone's drawer (D722 §1)", () => {
     mounted.unmount();
   });
 
-  it("is the rail's open panel: Manage, the person's own rows a phone's Manage cannot lead to, and who is signed in at its foot, leading to Switch user or sign out (the owner, 2026-12-15)", async () => {
+  it("is the rail's open panel: Manage, none of the person's own rows, which Manage lists, and who is signed in its last row, leading to Switch user or sign out (the owner, 2026-12-16)", async () => {
     const mounted = await mount(shellAt("/browse?library=1", three).tree);
     await click(tab(mounted, "More"));
     const panel = mounted.container.querySelector(".navigation__panel--rail");
     expect(panel?.querySelector('a[href="/manage"]')?.textContent).toBe("Manage");
-    const own = panel?.querySelectorAll(".navigation__rows--own li") ?? [];
-    expect(Array.from(own, (row) => row.textContent)).toEqual(["This device", "Report a problem"]);
+    expect(panel?.querySelector(".navigation__rows--own")).toBeNull();
+    expect(panel?.querySelector('a[href="/this-device"]')).toBeNull();
+    expect(panel?.lastElementChild?.classList.contains("navigation__who")).toBe(true);
     const who = panel?.querySelector(".navigation__who a");
     expect([who?.getAttribute("href"), who?.textContent]).toEqual([
       "/switch-user",

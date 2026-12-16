@@ -218,7 +218,8 @@ describe("App", () => {
     const services = { ...servedBy(answers, heard, "token"), pathMoves: moves };
     const mounted = await mount(withServices(<App />, services));
     const page = mounted.container;
-    const hasSign = (): boolean => page.querySelector(".navigation__item--attention") !== null;
+    const hasSign = (): boolean =>
+      page.querySelector(".navigation__rail .navigation__badge") !== null;
     const askedMe = (): number =>
       heard.filter((request) => request.methodAndPath === "GET /me").length;
     expect(hasSign()).toBe(false);
@@ -256,7 +257,7 @@ describe("App", () => {
       withServices(<App />, { ...servedBy(answers, [], "token"), pathMoves: moves }),
     );
     const hasSign = (): boolean =>
-      mounted.container.querySelector(".navigation__item--attention") !== null;
+      mounted.container.querySelector(".navigation__rail .navigation__badge") !== null;
     expect(hasSign()).toBe(true);
     act(() => {
       moves.moved();
@@ -295,11 +296,12 @@ describe("App", () => {
       );
       const mounted = await mount(withServices(<App />, services));
       const text = mounted.container.textContent;
-      const hasSign = mounted.container.querySelector(".navigation__item--attention") !== null;
+      const hasSign =
+        mounted.container.querySelector(".navigation__rail .navigation__badge") !== null;
       mounted.unmount();
       return { text, hasSign, asked: heard.map((request) => request.methodAndPath) };
     };
-    // The navigation's Attention says it alone: the reminder under the bar said it twice (the owner, 2026-10-12).
+    // Server's sign in the navigation says it alone: the reminder under the bar said it twice (the owner, 2026-10-12).
     const admin = await pageFor(true);
     expect(admin.hasSign).toBe(true);
     expect(admin.text).not.toContain("offline since");
@@ -338,9 +340,10 @@ describe("App", () => {
       "token",
     );
     const mounted = await mount(withServices(<App />, services));
-    const sign = mounted.container.querySelector(".navigation__item--attention");
-    expect(sign).not.toBeNull();
-    await click(sign);
+    // Server says it by its icon's sign, and opens what needs the admin (the owner, 2026-12-16).
+    const server = mounted.container.querySelector('.navigation__rail a[href="/admin"]');
+    expect(server?.querySelector(".navigation__badge")).not.toBeNull();
+    await click(server);
     // The page's code loads later (later-screens.tsx): wait for it, not for one render.
     await settleUntil(() => !mounted.container.textContent.includes("Loading…"));
     expect(mounted.container.textContent).toContain(

@@ -7,7 +7,7 @@ import { useAccountRowsDrawn, type AccountRowDrawn } from "./account-menu.tsx";
 import { ListedPagesFrame } from "./listed-pages-frame.tsx";
 import { ListedPageRow } from "./listed-page.tsx";
 import type { NavigationProps } from "./navigation-parts.tsx";
-import { accountRows } from "./navigation-places.ts";
+import { accountRows, isListedByManage } from "./navigation-places.ts";
 import type { Route } from "./router.ts";
 
 /**
@@ -20,6 +20,8 @@ export function OwnFrame(props: {
   readonly navigation: NavigationProps;
   readonly hasAdmin: boolean;
   readonly currentScreen: Route["screen"];
+  /** Whether the window is a phone's: the list alone at Manage's own address, each page whole. */
+  readonly isListAlone: boolean;
   readonly children: ReactNode;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -38,7 +40,8 @@ export function OwnFrame(props: {
       places={rows.map((drawn) => (
         <OwnRow key={drawn.row} drawn={drawn} currentScreen={props.currentScreen} />
       ))}
-      isListAlone={false}
+      isListAlone={props.isListAlone}
+      list={{ at: "manage", names: isListedByManage }}
     >
       {props.children}
     </ListedPagesFrame>

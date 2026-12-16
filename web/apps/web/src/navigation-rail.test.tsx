@@ -186,34 +186,27 @@ function needing(counts: Readonly<Record<string, number>>): object {
   return { attentionCount };
 }
 
-describe("the rail's Attention (D722 §8)", () => {
-  const attention = (mounted: Mounted): Element | null =>
-    mounted.container.querySelector(".navigation__rail .navigation__item--attention");
+describe("what needs an admin, on the rail (D722 §8; the owner, 2026-12-16)", () => {
+  const server = (mounted: Mounted): Element | null =>
+    mounted.container.querySelector('.navigation__rail a[href="/admin"]');
+  const badge = (within: Element | null | undefined): Element | null =>
+    within?.querySelector(".navigation__badged .navigation__badge") ?? null;
 
-  it("stands above Admin for an admin while something needs them, named by its count, leading straight to it, with a row in words in the panel", async () => {
+  it("is a sign on Server's icon while something needs them, Server saying how much, with no place of its own, and the same sign in the panel", async () => {
     const mounted = await mount(
       shellAt("/browse?library=1", { isAdmin: true }, needing({ system: 2, titlesToCheck: 1 }))
         .tree,
     );
-    expect(railNames(mounted)).toEqual([
-      "Open menu",
-      "Home",
-      "Series",
-      "Films (here)",
-      "Libraries",
-      "Attention",
-      "Server",
-      "Manage",
-      "P",
-    ]);
-    const item = attention(mounted);
-    expect(item?.getAttribute("aria-label")).toBe("3 issues");
-    expect(item?.getAttribute("href")).toBe("/needs-attention");
-    expect(item?.querySelector(".warning-icon")).not.toBeNull();
+    expect(server(mounted)?.getAttribute("aria-label")).toBe("Server, 3 issues");
+    expect(badge(server(mounted))?.textContent).toBe("!");
+    expect(badge(server(mounted))?.getAttribute("aria-hidden")).toBe("true");
+    expect(
+      mounted.container.querySelector('.navigation__rail a[href="/needs-attention"]'),
+    ).toBeNull();
     await click(buttonNamed(mounted.container, "Open menu"));
-    const row = panelOpened(mounted).querySelector('a[href="/needs-attention"]');
-    expect(row?.textContent).toBe("3 issues");
-    expect(row?.querySelector(".warning-icon")).not.toBeNull();
+    const panel = panelOpened(mounted);
+    expect(panel.querySelector('a[href="/needs-attention"]')).toBeNull();
+    expect(badge(panel.querySelector('a[href="/admin"]'))).not.toBeNull();
     mounted.unmount();
   });
 
@@ -221,7 +214,7 @@ describe("the rail's Attention (D722 §8)", () => {
     const mounted = await mount(
       shellAt("/browse?library=1", { isAdmin: true }, needing({ update: 1 })).tree,
     );
-    expect(attention(mounted)?.getAttribute("aria-label")).toBe("1 issue");
+    expect(server(mounted)?.getAttribute("aria-label")).toBe("Server, 1 issue");
     mounted.unmount();
   });
 
@@ -229,18 +222,19 @@ describe("the rail's Attention (D722 §8)", () => {
     const quiet = await mount(
       shellAt("/browse?library=1", { isAdmin: true }, needing({ system: 0 })).tree,
     );
-    expect(attention(quiet)).toBeNull();
+    expect(badge(server(quiet))).toBeNull();
+    expect(server(quiet)?.getAttribute("aria-label")).toBe("Server");
     await click(buttonNamed(quiet.container, "Open menu"));
-    expect(panelOpened(quiet).querySelector('a[href="/needs-attention"]')).toBeNull();
+    expect(badge(panelOpened(quiet))).toBeNull();
     quiet.unmount();
     const viewer = await mount(
       shellAt("/browse?library=1", { isAdmin: false }, needing({ system: 2 })).tree,
     );
-    expect(attention(viewer)).toBeNull();
+    expect(badge(viewer.container)).toBeNull();
     viewer.unmount();
   });
 
-  it("is where the person is at the page of what needs them", async () => {
+  it("has Server where the person is at the page of what needs them", async () => {
     const mounted = await mount(
       shellAt(
         "/needs-attention",
@@ -248,8 +242,7 @@ describe("the rail's Attention (D722 §8)", () => {
         needing({ system: 1 }),
       ).tree,
     );
-    expect(railNames(mounted)).toContain("Attention (here)");
-    expect(railNames(mounted)).toContain("Server");
+    expect(server(mounted)?.getAttribute("aria-current")).toBe("page");
     mounted.unmount();
   });
 });
@@ -290,6 +283,19 @@ describe("the rail's panel (D722 §1)", () => {
     );
     expect(buttonNamed(panel, "Sign out")).toBeUndefined();
     mounted.unmount();
+  });
+
+  it("says the household the shell's read names where the person signed in by none, a link or a kept session, and the one signed in by before it (the owner, 2026-12-16)", async () => {
+    const whoSaid = async (realm: string | undefined, household?: string): Promise<string> => {
+      const mounted = await mount(shellAt("/", { realm }, { household }).tree);
+      await click(buttonNamed(mounted.container, "Open menu"));
+      const said = panelOpened(mounted).querySelector(".navigation__who")?.textContent ?? "";
+      mounted.unmount();
+      return said;
+    };
+    expect(await whoSaid(undefined, "hillside")).toBe("Ppartnerat hillside");
+    expect(await whoSaid("lakehouse", "hillside")).toBe("Ppartnerat lakehouse");
+    expect(await whoSaid(undefined)).toBe("Ppartner");
   });
 
   it("closes at a press on its backdrop and at Escape, focus back on the rail's Menu", async () => {
@@ -428,7 +434,12 @@ describe("the person's own pages on the rail (D724 §4)", () => {
     const { tree, services } = atAccount();
     const mounted = await mount(tree);
     expect(mounted.container.querySelector(".listed-pages__name")?.textContent).toBe("Manage");
-    expect(frameRows(mounted)).toEqual(["Your account (here)", "This device", "Report a problem"]);
+    expect(frameRows(mounted)).toEqual([
+      "Your account (here)",
+      "This device",
+      "Library ordering",
+      "Report a problem",
+    ]);
     expect(mounted.container.querySelector("main")?.textContent).toContain("screen");
     await click(mounted.container.querySelector('.listed-pages__row[href="/this-device"]'));
     expect(services.navigation.route()).toEqual({ screen: "this-device" });

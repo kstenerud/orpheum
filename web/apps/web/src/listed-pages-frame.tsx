@@ -4,7 +4,7 @@ import "./listed-pages-frame.css";
 
 import type { JSX, ReactNode } from "react";
 
-import { isListedByAdmin } from "./navigation-places.ts";
+import type { Route } from "./router.ts";
 import { useRoute } from "./services.ts";
 import { UpToParent } from "./up-link.tsx";
 
@@ -16,6 +16,8 @@ interface ListedPagesFrameTold {
   readonly isListAlone: boolean;
   /** Its name: Admin's, or Manage's around the person's own pages (own-frame.tsx, D725 §1). */
   readonly name: string;
+  /** The frame's own address, where a phone shows its list alone, and which of its pages the list names. */
+  readonly list: { readonly at: "admin" | "manage"; readonly names: (route: Route) => boolean };
   /** The page shown: one of the frame's, or nothing at Admin's own address. */
   readonly children: ReactNode;
 }
@@ -41,7 +43,7 @@ export function ListedPagesFrame(props: ListedPagesFrameTold): JSX.Element {
       </div>
     );
   }
-  if (route.screen === "admin") {
+  if (route.screen === props.list.at) {
     return (
       <div className="listed-pages listed-pages--alone">
         <h1 className="listed-pages__name">{name}</h1>
@@ -51,12 +53,12 @@ export function ListedPagesFrame(props: ListedPagesFrameTold): JSX.Element {
   }
   return (
     <>
-      {isListedByAdmin(route) ? (
+      {props.list.names(route) ? (
         <UpToParent
           parent={{
             label: name,
-            to: { screen: "admin" },
-            isIt: (behind) => behind.screen === "admin",
+            to: { screen: props.list.at },
+            isIt: (behind) => behind.screen === props.list.at,
           }}
         />
       ) : null}

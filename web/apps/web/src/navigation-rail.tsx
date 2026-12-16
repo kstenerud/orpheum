@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { focusContainerAttribute } from "./focus-engine.ts";
 import { openingMark } from "./focus-navigation.ts";
-import { AccountIcon, HomeIcon, LibrariesIcon, ServerIcon, WarningIcon } from "./icons.tsx";
+import { AccountIcon, HomeIcon, LibrariesIcon } from "./icons.tsx";
 import { LibrariesList } from "./libraries-list.tsx";
 import type { LibraryBody } from "./libraries-reached.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
@@ -24,7 +24,8 @@ import { NavigationPanel } from "./navigation-panel.tsx";
 import {
   isAtLibrary,
   librariesShown,
-  attentionSaid,
+  ServerPlaceIcon,
+  serverSaid,
   MenuButton,
   type NavigationDrawn,
   useNavigationDrawn,
@@ -132,13 +133,10 @@ function RailPlaces(props: {
           }}
         />
       </div>
-      {has("attention") ? (
-        <RailAttention count={drawn.attentionCount} isCurrent={isAt("attention")} />
-      ) : null}
       {has("admin") ? (
         <>
           <div className="navigation__divider" aria-hidden="true" />
-          <RailAdmin isCurrent={isAt("admin")} />
+          <RailAdmin isCurrent={isAt("admin")} attentionCount={drawn.attentionCount} />
         </>
       ) : null}
       <RailManage isCurrent={isAt("manage")} />
@@ -256,40 +254,25 @@ function RailLibraries({
 }
 
 /**
- * The rail's Attention, an admin's, there only while something needs them (D722 §8): the warning's
- * icon over the word, in the warning's colour, its name saying how many things. It leads straight
- * to what needs attention.
- */
-function RailAttention(props: {
-  readonly count: number;
-  readonly isCurrent: boolean;
-}): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <Link
-      to={{ screen: "needs-attention" }}
-      className={`${itemClass(props.isCurrent)} navigation__item--attention`}
-      isCurrent={props.isCurrent}
-      label={attentionSaid(t, props.count)}
-    >
-      <ItemContent icon={<WarningIcon />} name={t("nav.attention")} />
-    </Link>
-  );
-}
-
-/**
  * The rail's Admin, an admin's: a link to Admin's address, which lists its pages beside the one
  * chosen (D722 §9, D725 §1). Marked on any of them.
  */
-function RailAdmin(props: { readonly isCurrent: boolean }): JSX.Element {
+function RailAdmin(props: {
+  readonly isCurrent: boolean;
+  readonly attentionCount: number;
+}): JSX.Element {
   const { t } = useTranslation();
   return (
     <Link
       to={{ screen: "admin" }}
       className={itemClass(props.isCurrent)}
       isCurrent={props.isCurrent}
+      label={serverSaid(t, props.attentionCount)}
     >
-      <ItemContent icon={<ServerIcon />} name={t("nav.admin")} />
+      <ItemContent
+        icon={<ServerPlaceIcon attentionCount={props.attentionCount} />}
+        name={t("nav.admin")}
+      />
     </Link>
   );
 }

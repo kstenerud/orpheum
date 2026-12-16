@@ -135,6 +135,41 @@ export function useFavoritesRoom(areaRef: RefObject<HTMLElement | null>): number
 }
 
 /**
+ * How many favorites a phone's panel has room for, by the rail's rule (favoritesRoom), a phone having
+ * no rail to measure: the panel's height less all that is not its places' area, and less Home's row
+ * and Libraries' own, in rows and the gaps between them, measured as the panel opens and whenever
+ * its height changes. So the panel lists what a rail of its height would, not the tabs' two (the
+ * owner, 2026-12-16).
+ */
+export function usePanelFavoritesRoom(panelRef: RefObject<HTMLElement | null>): number {
+  const [room, setRoom] = useState(Number.POSITIVE_INFINITY);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (panel === null || typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+    const measure = (): void => {
+      const area = panel.querySelector<HTMLElement>(".navigation__panel-area");
+      const rowHeight = area?.querySelector<HTMLElement>(".navigation__row")?.offsetHeight ?? 0;
+      if (area === null || rowHeight === 0 || panel.clientHeight === 0) {
+        return;
+      }
+      const gap = Number.parseFloat(getComputedStyle(area).rowGap);
+      const between = Number.isNaN(gap) ? 0 : gap;
+      const besideArea = panel.scrollHeight - area.offsetHeight;
+      const fixed = 2 * rowHeight + between;
+      setRoom(favoritesRoom(panel.clientHeight - besideArea - fixed, rowHeight + between));
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    return () => {
+      observer.disconnect();
+    };
+  }, [panelRef]);
+  return room;
+}
+
+/**
  * Scrolls the panel's row for the place the person is at into view as the panel opens, no further
  * than it must: in a short window (a phone on its side) the panel scrolls under its head, and that
  * row may stand below what shows (D722 §1).

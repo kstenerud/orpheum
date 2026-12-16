@@ -14,7 +14,11 @@ import { useCommands } from "./input-told.ts";
 import { LibrariesList } from "./libraries-list.tsx";
 import { LibraryKindGlyph } from "./library-kind.tsx";
 import { Link } from "./link.tsx";
-import { useLinkPressCloses, type NavigationPartOpen } from "./navigation-behaviour.ts";
+import {
+  useLinkPressCloses,
+  usePanelFavoritesRoom,
+  type NavigationPartOpen,
+} from "./navigation-behaviour.ts";
 import { NavigationPanel } from "./navigation-panel.tsx";
 import {
   isAtLibrary,
@@ -47,6 +51,9 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
   const menuRef = useRef<HTMLDivElement>(null);
   const librariesRef = useRef<HTMLDivElement>(null);
   const { drawn, order } = useNavigationDrawn("tabs", props, 0);
+  // The panel is the rail's, and lists the favorites a rail of its height would.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const inPanel = useNavigationDrawn("rail", props, usePanelFavoritesRoom(panelRef)).drawn;
   const { partOpen, onPartOpenChange } = props;
   const hasLibrariesTab = drawn.places.some((place) => place.kind === "libraries");
   // A part closes only itself: the press that opens the other is heard by it as a press outside.
@@ -69,8 +76,8 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
         onClose={closes("panel")}
         openerRef={menuRef}
         who={{ name: props.signedInAs, realm: props.realm }}
-        drawn={drawn}
-        ownRows={drawn.accountRows}
+        drawn={inPanel}
+        panelRef={panelRef}
         hasAdmin={props.hasAdmin}
         onLibrariesOpen={() => {
           onPartOpenChange("libraries");

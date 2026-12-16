@@ -3,14 +3,9 @@
 import { useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import {
-  AccountRowContent,
-  AccountWho,
-  type AccountMenuWho,
-  type AccountRowDrawn,
-} from "./account-menu.tsx";
+import { AccountWho, type AccountMenuWho } from "./account-menu.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
-import { AccountIcon, HomeIcon, LibrariesIcon, ServerIcon, WarningIcon } from "./icons.tsx";
+import { AccountIcon, HomeIcon, LibrariesIcon } from "./icons.tsx";
 import { useCommands } from "./input-told.ts";
 import { opensLibrariesListAttribute } from "./libraries-list-input.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
@@ -22,7 +17,7 @@ import {
   usePressCloses,
 } from "./navigation-behaviour.ts";
 import {
-  attentionSaid,
+  ServerPlaceIcon,
   isAtLibrary,
   librariesShown,
   type NavigationDrawn,
@@ -47,7 +42,8 @@ interface NavigationPanelProps {
    * A phone's alone: the person's own rows its Manage cannot lead to there, drawn after Manage,
    * since a phone frames no list of own pages (app-shell.tsx).
    */
-  readonly ownRows?: readonly AccountRowDrawn[] | undefined;
+  /** The panel's element, for one who measures it (a phone's tabs, usePanelFavoritesRoom). */
+  readonly panelRef?: RefObject<HTMLDivElement | null> | undefined;
   /** Opens the list of the person's libraries, from its Libraries row (D725 §4). */
   readonly onLibrariesOpen: () => void;
 }
@@ -64,7 +60,8 @@ interface NavigationPanelProps {
  * closed, and nothing slides or fades (D722 §12).
  */
 export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
-  const panelRef = useRef<HTMLDivElement>(null);
+  const ownRef = useRef<HTMLDivElement>(null);
+  const panelRef = props.panelRef ?? ownRef;
   const firstRef = useRef<HTMLAnchorElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   useFocusFollowsOpening(props.isOpen, { inside: firstRef, opener: props.openerRef });
@@ -91,7 +88,6 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
           drawn={props.drawn}
           hasAdmin={props.hasAdmin}
           who={props.who}
-          ownRows={props.ownRows ?? []}
           onLibrariesOpen={props.onLibrariesOpen}
         />
       </div>
@@ -142,7 +138,6 @@ function RailPanelPlaces(props: {
   readonly drawn: NavigationDrawn;
   readonly hasAdmin: boolean;
   readonly who: AccountMenuWho;
-  readonly ownRows: readonly AccountRowDrawn[];
   readonly onLibrariesOpen: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -169,11 +164,10 @@ function RailPanelPlaces(props: {
           <RailPanelLibraries drawn={drawn} onOpen={props.onLibrariesOpen} />
         </ul>
       </div>
-      <PanelAttention count={drawn.attentionCount} />
       {props.hasAdmin ? (
         <>
           <div className="navigation__divider" aria-hidden="true" />
-          <PanelAdmin />
+          <PanelAdmin attentionCount={drawn.attentionCount} />
         </>
       ) : null}
       <ul className="navigation__rows">
@@ -184,7 +178,6 @@ function RailPanelPlaces(props: {
           isCurrent={drawn.current?.kind === "manage"}
         />
       </ul>
-      <PanelOwnRows rows={props.ownRows} />
       {props.who.name === undefined ? null : (
         <div className="navigation__who">
           <Link to={{ screen: "switch-user" }} className="navigation__row navigation__row--who">
@@ -196,65 +189,18 @@ function RailPanelPlaces(props: {
   );
 }
 
-/** A phone's own rows under the panel's Manage, which a phone frames no list of; nothing without them. */
-function PanelOwnRows(props: { readonly rows: readonly AccountRowDrawn[] }): JSX.Element | null {
-  const { t } = useTranslation();
-  if (props.rows.length === 0) {
-    return null;
-  }
-  return (
-    <ul className="navigation__rows navigation__rows--own" aria-label={t("nav.own")}>
-      {props.rows.map((row) => (
-        <li key={row.row}>
-          {"to" in row.does ? (
-            <Link to={row.does.to} className="navigation__row">
-              <AccountRowContent drawn={row} />
-            </Link>
-          ) : (
-            <ButtonByRole className="navigation__row" onClick={row.does.onChoose}>
-              <AccountRowContent drawn={row} />
-            </ButtonByRole>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/**
- * The panel's Attention (D722 §8): how many things need the admin, in
- * words, after the warning's icon, leading straight to them. Nothing while nothing does.
- */
-function PanelAttention(props: { readonly count: number }): JSX.Element | null {
-  const { t } = useTranslation();
-  const route = useRoute();
-  if (props.count === 0) {
-    return null;
-  }
-  return (
-    <ul className="navigation__rows">
-      <PanelRow
-        to={{ screen: "needs-attention" }}
-        icon={<WarningIcon />}
-        name={attentionSaid(t, props.count)}
-        isCurrent={route.screen === "needs-attention"}
-      />
-    </ul>
-  );
-}
-
 /**
  * The panel's Admin, for whoever has it (D722 §9, D725 §1): one row to Admin's page, which lists its
  * pages, marked at any of them.
  */
-function PanelAdmin(): JSX.Element {
+function PanelAdmin(props: { readonly attentionCount: number }): JSX.Element {
   const { t } = useTranslation();
   const route = useRoute();
   return (
     <ul className="navigation__rows">
       <PanelRow
         to={{ screen: "admin" }}
-        icon={<ServerIcon />}
+        icon={<ServerPlaceIcon attentionCount={props.attentionCount} />}
         name={t("nav.admin")}
         isCurrent={isAdminScreen(route.screen, true)}
       />

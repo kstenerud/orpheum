@@ -24,12 +24,14 @@ const ignore = (): void => undefined;
 function shellAt(
   path: string,
   currentScreen: Route["screen"],
-  props: Partial<AppShellProps> = {},
+  given: Partial<AppShellProps> & { readonly read?: Partial<ShellBody> } = {},
 ): { readonly tree: JSX.Element; readonly services: ReturnType<typeof testServices> } {
+  const { read, ...props } = given;
   const services = testServices("token", path);
   const shell = {
     libraries: [],
     adminAccountAt: "https://account.example",
+    ...read,
   } as unknown as ShellBody;
   const tree = withServices(
     <ShellReadContext value={{ state: "read", shell }}>
@@ -55,7 +57,9 @@ function listed(mounted: Mounted): (string | null)[] {
   return Array.from(rows, (row) => row.getAttribute("href"));
 }
 
+// What needs attention is the list's first row, and the page Server opens (the owner, 2026-12-16).
 const everyPage = [
+  "/needs-attention",
   "/identify",
   "/libraries",
   "/users",
@@ -68,6 +72,22 @@ const everyPage = [
 ];
 
 describe("Admin in a window with room (D722 §9)", () => {
+  it("says how many things need the admin on its first row, Needs attention, and nothing there while none does (the owner, 2026-12-16)", async () => {
+    const pillOf = async (attentionCount: number): Promise<(string | null | undefined)[]> => {
+      const mounted = await mount(shellAt("/system", "system", { read: { attentionCount } }).tree);
+      const row = mounted.container.querySelector('.listed-pages__list a[href="/needs-attention"]');
+      const said = [
+        row?.querySelector(".listed-pages__pill--attention")?.textContent,
+        row?.getAttribute("aria-label"),
+      ];
+      mounted.unmount();
+      return said;
+    };
+    expect(await pillOf(4)).toEqual(["4", "Needs attention, 4 issues"]);
+    expect(await pillOf(1)).toEqual(["1", "Needs attention, 1 issue"]);
+    expect(await pillOf(0)).toEqual([undefined, null]);
+  });
+
   it("names itself over two columns: the list of its pages in order, the one shown marked, and that page beside it", async () => {
     const mounted = await mount(shellAt("/system", "system").tree);
     const frame = mounted.container.querySelector("main .listed-pages--beside");
@@ -111,7 +131,7 @@ describe("Admin in a window with room (D722 §9)", () => {
     const { tree, services } = shellAt("/about", "admin");
     services.navigation.go({ screen: "admin" });
     const mounted = await mount(tree);
-    expect(services.navigation.route()).toEqual({ screen: "identify" });
+    expect(services.navigation.route()).toEqual({ screen: "needs-attention" });
     // Back leaves Admin: its own address is no step of its own to come back to.
     expect(services.navigation.behind()).toEqual([{ screen: "about" }]);
     mounted.unmount();
@@ -175,7 +195,7 @@ describe("Admin in a window with room (D722 §9)", () => {
     const { tree, services } = shellAt("/admin", "admin", { isAdmin: false });
     const mounted = await mount(tree);
     expect(mounted.container.querySelector(".listed-pages")).toBeNull();
-    expect(services.navigation.route()).toEqual({ screen: "identify" });
+    expect(services.navigation.route()).toEqual({ screen: "needs-attention" });
     mounted.unmount();
   });
 });
@@ -262,7 +282,7 @@ describe("Admin on a television (D722 §9, §11)", () => {
     typed.unmount();
     const { tree, services } = shellAt("/admin", "admin");
     const mounted = await mount(tree);
-    expect(services.navigation.route()).toEqual({ screen: "identify" });
+    expect(services.navigation.route()).toEqual({ screen: "needs-attention" });
     mounted.unmount();
   });
 });
@@ -299,11 +319,23 @@ describe("Manage's own address (D725 §1)", () => {
 describe("Manage's own address on a phone (D725 §1)", () => {
   atPhoneWidth({ vi, beforeEach, afterEach });
 
-  it("opens the person's first page, there being no list of their own pages to stand alone", async () => {
+  it("is the list of the person's own pages alone, which its panel has no rows for (the owner, 2026-12-16)", async () => {
     const { tree, services } = shellAt("/manage", "manage");
     const mounted = await mount(tree);
-    expect(services.navigation.route()).toEqual({ screen: "account" });
-    expect(mounted.container.querySelector("main .listed-pages")).toBeNull();
+    expect(services.navigation.route()).toEqual({ screen: "manage" });
+    const frame = mounted.container.querySelector("main .listed-pages--alone");
+    expect(frame?.querySelector("h1.listed-pages__name")?.textContent).toBe("Manage");
+    // Report a problem is a button, which leads nowhere: it opens the report over the page.
+    expect(listed(mounted)).toEqual(["/account", "/this-device", "/your-libraries", null]);
+    expect(mounted.container.querySelector("main .screen")).toBeNull();
+    mounted.unmount();
+  });
+
+  it("shows a page its list names whole, under a link up to Manage", async () => {
+    const mounted = await mount(shellAt("/this-device", "this-device").tree);
+    expect(mounted.container.querySelector(".listed-pages__list")).toBeNull();
+    const up = mounted.container.querySelector("main .up-trail a");
+    expect([up?.textContent, up?.getAttribute("href")]).toEqual(["‹ Manage", "/manage"]);
     mounted.unmount();
   });
 });

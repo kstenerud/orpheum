@@ -8757,3 +8757,49 @@ at about 0.4 s and Home's largest paint at about 1.3 s.
 - "Use this for the server icon" (an upload: a storage box of four bays, a status light, two feet).
   Built: Server's row in the rail and the panel draws it in place of the gear it kept from the name
   Manage. The listing tools' gear is another icon and stays. A television draws no icon for Server.
+
+### The design cycle of 2026-12-16 (the owner's looks, judged on staging)
+
+- "The 'Attention' link on the rail should be moved under 'Server' as 'Needs attention'. When there
+  are issues, the 'Server' icon on the rail should have a small ! icon badge on the top-right."
+  Built: the rail and the panel have no Attention place; Needs attention is the first row of
+  Server's list, always listed, with the count of what needs the admin beside its name while there
+  is any; Server's icon carries a "!" at its top right while anything does, and its name says so to
+  a screen reader. This amends D722 §8, which made Attention a place of its own.
+- "Actually it should always go to needs attention." Built: Server opens Needs attention, whether
+  or not anything needs the admin; on a phone Server still opens its list alone.
+- "'Your libraries' ... should be called 'Library ordering', and should also have its own entry
+  under 'Manage'". Built: the page's heading and Manage's new row say Library ordering. The list's
+  Edit button still says "Edit your libraries" to a screen reader: open with the owner.
+- "The 'Your favorites stand in the menu...' part should be changed to say 'Drag to reorder'
+  instead", with "two line separators: 'Show in side bar' and 'Only in libraries'". Built: the
+  page's explaining line says Drag to reorder; a line over the favorites says Show in side bar, and
+  the line under them Only in libraries. The hint for the keys shows only once a row is moved by
+  them.
+- "The 'Switch user or sign out' page should have the same alignment as the 'About' page. Put more
+  space between the user name and the buttons." Built.
+- "I don't see the staging household next to the avatar": a page learned its household only from a
+  household sign-in's hand-off, so one reached by a link, or from a session kept before, said
+  none. Built: the shell's first read carries the realm the server is found by (`household`), and
+  the navigation says it where the sign-in gave none. This shows the household at the local address
+  too, which amends the owner's answer of 12-15 (the name alone there): open with the owner.
+- "The phone is still showing extra things in the rail." Built: a phone's panel has no own rows
+  under Manage; its Manage opens the list of the person's own pages alone, as Server does, each
+  page with "‹ Manage" over it.
+- "On the phone, it only shows two favorites even if there's room." The panel is one component, but
+  a phone's was handed the tabs' places. Built: a phone's panel lists the favorites by the rail's
+  rule, as many as its own height has room for, five at most. The tabs keep their two.
+- "When the phone is sideways, the username widget is floating, not part of the rail." Built: who
+  is signed in is the panel's last row and scrolls with it; it no longer stays over the rows in a
+  short window. Not seen on a phone on its side.
+
+Closed the same day at the owner's word. What the close-out found:
+
+- **A short window is a phone's, whatever it is.** Manage's list stands alone in a window under
+  500 px tall (phone-width.ts), which is how a phone on its side is told from a tablet. A Fire TV's
+  page in Silk is 960 by 480, so it has the list alone too, with "‹ Manage" over each page, where
+  it had the list beside the first page. It works by a remote's keys
+  (input-pages.browser.test.tsx); whether a television's browser should have it is open with the
+  owner.
+- A television's Manage, which draws no frame, had stopped opening its first page in such a
+  window; it opens it again (app-shell.tsx, useAdminFramed).

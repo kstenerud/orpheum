@@ -101,8 +101,6 @@ export type NavigationPlace =
   | { readonly kind: "library"; readonly libraryId: number }
   /** The list of the person's libraries, which leads to those not shown. */
   | { readonly kind: "libraries" }
-  /** What needs an admin's attention, there only while something does (D722 §8). */
-  | { readonly kind: "attention" }
   /** The admin's pages, named Admin (D722 §9, D724 §3, D725 §1). */
   | { readonly kind: "admin" }
   /** The person's own pages, named Manage (D724 §4, D725 §1). */
@@ -111,15 +109,13 @@ export type NavigationPlace =
 /** Who the navigation is drawn for. */
 export interface NavigationAudience {
   readonly isAdmin: boolean;
-  /** Whether anything needs an admin's attention now, a waiting update included (D722 §8). */
-  readonly needsAttention: boolean;
 }
 
 /**
  * The places of a form's bar, in order (D722 §1, §8, §11): Home, the libraries shown
  * (shownLibraryIds, of libraries' order and the favorites there is room for), Libraries where the
- * form has it; then, on a rail, Attention for an admin while
- * something needs it, Admin for an admin and Manage, the person's own; on a television Manage
+ * form has it; then, on a rail, Admin for an admin, whose first page is what needs their attention
+ * (the owner, 2026-12-16), and Manage, the person's own; on a television Manage
  * alone, no admin's page being listed there. A phone's tabs end at the libraries: the rest is in
  * its drawer.
  */
@@ -139,9 +135,6 @@ export function navigationPlaces(
     return places;
   }
   if (form === "rail" && audience.isAdmin) {
-    if (audience.needsAttention) {
-      places.push({ kind: "attention" });
-    }
     places.push({ kind: "admin" });
   }
   places.push({ kind: "manage" });
@@ -149,7 +142,8 @@ export function navigationPlaces(
 }
 
 /** A row of the person's own, in the list of their pages and a phone's panel (D722 §9, D724 §4). */
-export type AccountRow = "account" | "thisDevice" | "uiGallery" | "reportProblem";
+export type AccountRow =
+  "account" | "thisDevice" | "libraryOrdering" | "uiGallery" | "reportProblem";
 
 /** Who the account's rows are drawn for. */
 export interface AccountAudience {
@@ -166,9 +160,8 @@ export interface AccountAudience {
  * gallery stands after This device for a developer who does not administer, an admin finding it at
  * the foot of Manage (D722 §9). About is no row of these: it is a page of its own, reached by the
  * wordmark (the owner, 2026-12-16). Switch household and Sign out are on Switch user or sign out,
- * reached from who is signed in (D725 §2, D726 §2). A phone's panel is the rail's (the owner, 2026-12-15),
- * but a phone frames no list of own pages, so its rows are those its Manage and its wordmark cannot
- * lead to: Account is where its Manage goes.
+ * reached from who is signed in (D725 §2, D726 §2). A phone's panel is the rail's (the owner, 2026-12-15)
+ * and has none of them: its Manage opens their list alone (the owner, 2026-12-16).
  */
 export function accountRows(
   form: NavigationForm,
@@ -177,7 +170,11 @@ export function accountRows(
   if (form === "television") {
     return ["thisDevice", "account"];
   }
-  const rows: AccountRow[] = form === "tabs" ? ["thisDevice"] : ["account", "thisDevice"];
+  if (form === "tabs") {
+    return [];
+  }
+  // Library ordering has a row of its own (the owner, 2026-12-16).
+  const rows: AccountRow[] = ["account", "thisDevice", "libraryOrdering"];
   if (audience.showsDeveloperPages && !audience.isAdmin) {
     rows.push("uiGallery");
   }
@@ -193,6 +190,7 @@ export function accountRows(
  */
 const adminScreens: readonly Route["screen"][] = [
   "admin",
+  "needs-attention",
   "identify",
   "libraries",
   "library",
@@ -209,7 +207,7 @@ const adminScreens: readonly Route["screen"][] = [
 ];
 
 /** The first page of Admin's list, which Admin's own address opens in a window with room. */
-export const firstAdminPage: Route = { screen: "identify" };
+export const firstAdminPage: Route = { screen: "needs-attention" };
 
 /**
  * The first of the person's own pages, which Manage's own address opens in every form (D725 §1):
@@ -232,6 +230,7 @@ export function isAdminScreen(screen: Route["screen"], hasAdmin: boolean): boole
 
 /** The screens Admin's list names, each a page of its own. */
 const listedScreens: readonly Route["screen"][] = [
+  "needs-attention",
   "identify",
   "libraries",
   "users",
@@ -252,6 +251,11 @@ export function isListedByAdmin(route: Route): boolean {
     return route.page === undefined;
   }
   return listedScreens.includes(route.screen);
+}
+
+/** Whether route is a page Manage's list names: not the timing of sound, beneath This device. */
+export function isListedByManage(route: Route): boolean {
+  return route.screen !== "sound-timing" && route.screen !== "manage";
 }
 
 /**
@@ -286,9 +290,6 @@ export function currentPlace(
       (place) => place.kind === "library" && place.libraryId === route.library,
     );
     return own ?? ofKind("libraries");
-  }
-  if (route.screen === "needs-attention") {
-    return ofKind("attention") ?? ofKind("admin");
   }
   if (route.screen === "ui-gallery") {
     return ofKind("admin") ?? ofKind("manage");

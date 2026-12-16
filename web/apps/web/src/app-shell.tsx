@@ -23,6 +23,7 @@ import type { NavigationProps } from "./navigation-parts.tsx";
 import {
   firstAdminPage,
   firstOwnPage,
+  isListedByAdmin,
   isAdminScreen,
   isOwnScreen,
   navigationForm,
@@ -58,6 +59,7 @@ interface Destination {
     | "jobs"
     | "failedFiles"
     | "system"
+    | "needsAttention"
     | "network"
     | "update"
     | "uiGallery";
@@ -78,7 +80,14 @@ function isAt(destination: Destination, screen: Route["screen"]): boolean {
 }
 
 const destinations: readonly Destination[] = [
-  { route: firstAdminPage, labelKey: "identify", audience: "admin", group: "admin" },
+  // What needs the admin, first in Server's list (the owner, 2026-12-16).
+  {
+    route: firstAdminPage,
+    labelKey: "needsAttention",
+    audience: "admin",
+    group: "admin",
+  },
+  { route: { screen: "identify" }, labelKey: "identify", audience: "admin", group: "admin" },
   {
     route: { screen: "libraries" },
     labelKey: "libraries",
@@ -214,11 +223,12 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
     useLibrariesSorted().map((library) => library.id),
     props.onLibraryOrderChange ?? keepNoChange,
   );
+  const household = useHousehold(props.realm);
   const navigation: NavigationProps = {
     isAdmin: props.isAdmin,
     moving,
     signedInAs: props.signedInAs?.name,
-    realm: props.realm,
+    realm: household,
     showsDeveloperPages: props.showsDeveloperPages === true,
     hasAdmin: hasAdmin && props.form !== "television",
     partOpen,
@@ -260,8 +270,9 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
  * where they administer instead. A phone, upright or on its side, has Admin's list alone at
  * Admin's own address; a window with room opens the first page there, as does anyone the frame is
  * not drawn for, a television or someone with no Admin, whom the server answers. Manage's own
- * address opens its first page in every form, whose list never stands alone (D725 §1). Switch user
- * or sign out stands in no frame, the shell drawing it for the Sign out it asks (D725 §2).
+ * address is its list alone on a phone too, whose panel has no rows for its pages (the owner,
+ * 2026-12-16), and opens its first page elsewhere (D725 §1). Switch user or sign out stands in no
+ * frame, the shell drawing it for the Sign out it asks (D725 §2).
  */
 function FramedScreen(
   props: AppShellProps & {
@@ -272,30 +283,26 @@ function FramedScreen(
 ): JSX.Element {
   const { t } = useTranslation();
   const isListAlone = usePhoneWindow();
-  const isFramed =
-    props.hasAdmin &&
-    props.form !== "television" &&
-    isAdminScreen(props.currentScreen, props.hasAdmin);
-  const hasListToShow = isFramed && (isListAlone || !props.isAdmin);
-  useOpensFirstPage(firstPageOf(props.currentScreen, hasListToShow));
+  const isFramed = useAdminFramed(props, isListAlone);
   if (props.currentScreen === "switch-user") {
     return (
       <LaterScreen resetKey="switch-user">
         <SwitchUser
           name={props.signedInAs?.name}
-          realm={props.realm}
+          realm={props.navigation.realm}
           onSignOutAsked={props.navigation.onSignOutAsked}
           onSwitchHousehold={props.navigation.onSwitchHousehold}
         />
       </LaterScreen>
     );
   }
-  if (props.form === "rail" && isOwnScreen(props.currentScreen, props.hasAdmin)) {
+  if (props.form !== "television" && isOwnScreen(props.currentScreen, props.hasAdmin)) {
     return (
       <OwnFrame
         navigation={props.navigation}
         hasAdmin={props.hasAdmin}
         currentScreen={props.currentScreen}
+        isListAlone={isListAlone}
       >
         {props.children}
       </OwnFrame>
@@ -310,6 +317,7 @@ function FramedScreen(
       name={t("nav.admin")}
       places={[...adminPlaces(props, links("admin")), ...links("develop")]}
       isListAlone={isListAlone}
+      list={{ at: "admin", names: isListedByAdmin }}
     >
       {props.children}
     </ListedPagesFrame>
@@ -317,14 +325,37 @@ function FramedScreen(
 }
 
 /**
- * The page a frame's own address opens in its place, if it opens one: Admin's first where its list
- * is not shown alone, Manage's first always (D725 §1).
+ * Whether the screen stands in Admin's frame, and opens the page a frame's own address stands for
+ * where its list is not shown alone (firstPageOf).
+ */
+function useAdminFramed(
+  props: AppShellProps & { readonly form: NavigationForm; readonly hasAdmin: boolean },
+  isListAlone: boolean,
+): boolean {
+  const isFramed =
+    props.hasAdmin &&
+    props.form !== "television" &&
+    isAdminScreen(props.currentScreen, props.hasAdmin);
+  const hasListToShow = isFramed && (isListAlone || !props.isAdmin);
+  useOpensFirstPage(
+    firstPageOf(
+      props.currentScreen,
+      // A television draws no frame for Manage, however short its window.
+      props.currentScreen === "manage" ? isListAlone && props.form !== "television" : hasListToShow,
+    ),
+  );
+  return isFramed;
+}
+
+/**
+ * The page a frame's own address opens in its place, if it opens one: Admin's first, or Manage's
+ * (D725 §1), where the frame's list is not shown alone.
  */
 function firstPageOf(screen: Route["screen"], hasListToShow: boolean): Route | undefined {
   if (screen === "admin") {
     return hasListToShow ? undefined : firstAdminPage;
   }
-  return screen === "manage" ? firstOwnPage : undefined;
+  return screen === "manage" && !hasListToShow ? firstOwnPage : undefined;
 }
 
 /** The navigation in its form's shape; a television's with where an admin administers from. */
@@ -442,6 +473,19 @@ function ShellMain(props: {
       <InShellContext value={true}>{props.children}</InShellContext>
     </main>
   );
+}
+
+/**
+ * The household said beside who is signed in: the realm the person signed in by, else the one the
+ * server says it is found by in the shell's first read, so a page reached by a link or a kept
+ * session says it too (the owner, 2026-12-16).
+ */
+function useHousehold(signedInBy: string | undefined): string | undefined {
+  const fromShell = useShellPart((shell) => shell.household);
+  if (signedInBy !== undefined) {
+    return signedInBy;
+  }
+  return fromShell === undefined || fromShell === "waiting" ? undefined : fromShell.value;
 }
 
 /**

@@ -13,6 +13,7 @@ import { ButtonByRole } from "./button-by-role.tsx";
 import { RowArrowIcon, WarningIcon } from "./icons.tsx";
 import { Link } from "./link.tsx";
 import { useNeedsAttention } from "./needs-attention-read.ts";
+import { useAttentionCount } from "./attention-count.ts";
 import type { Route } from "./router.ts";
 import { isUpdateKnown, useUpdate } from "./update.tsx";
 
@@ -46,6 +47,9 @@ export function ListedPage(props: ListedPageTold): JSX.Element {
   const { route, name, isCurrent } = props;
   if (props.isAdmins && route.screen === "update") {
     return <UpdatePlace route={route} name={name} isCurrent={isCurrent} />;
+  }
+  if (props.isAdmins && route.screen === "needs-attention") {
+    return <AttentionPlace route={route} name={name} isCurrent={isCurrent} />;
   }
   const page = attentionPageOf(route, props.isAdmins);
   return page === undefined ? (
@@ -144,6 +148,30 @@ function MarkedPlace(
         <span className="listed-pages__mark">
           <WarningIcon />
         </span>
+      ) : null}
+    </ListedPageRow>
+  );
+}
+
+/**
+ * Needs attention in Server's list, its first row: while things need the admin it carries how many
+ * in a pill, and says so to a screen reader as Server's item on the rail does (the owner,
+ * 2026-12-16). The count is the shell's (useAttentionCount).
+ */
+function AttentionPlace(props: Omit<ListedPageTold, "isAdmins">): JSX.Element {
+  const { t } = useTranslation();
+  const count = useAttentionCount(true);
+  const said = count === 1 ? t("nav.attentionCountOne") : t("nav.attentionCount", { count });
+  return (
+    <ListedPageRow
+      does={{ to: props.route, isCurrent: props.isCurrent }}
+      name={props.name}
+      spoken={
+        count > 0 ? t("nav.menuWithAttention", { does: props.name, attention: said }) : undefined
+      }
+    >
+      {count > 0 ? (
+        <span className="listed-pages__pill listed-pages__pill--attention">{count}</span>
       ) : null}
     </ListedPageRow>
   );

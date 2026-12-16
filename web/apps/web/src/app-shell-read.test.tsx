@@ -154,7 +154,7 @@ describe("the shell's one read (D476, principles §30)", () => {
   });
 
   it("draws the navigation once it answers, an admin's places and signs in that draw, from it alone", async () => {
-    // An admin something needs, as the read says: the navigation's Attention is theirs (D722 §8).
+    // An admin something needs, as the read says: Server's sign is theirs (the owner, 2026-12-16).
     const needed = {
       ...admin,
       shell: { ...shell, attentionCount: 1 },
@@ -170,8 +170,9 @@ describe("the shell's one read (D476, principles §30)", () => {
     expect(nav()?.hasAttribute("inert")).toBe(true);
     answerMe();
     await settleUntil(() => nav()?.hasAttribute("inert") === false);
-    expect(mounted.container.querySelector('a[href="/needs-attention"]')).not.toBeNull();
-    expect(mounted.container.querySelector('.navigation a[href="/admin"]')).not.toBeNull();
+    expect(
+      mounted.container.querySelector('.navigation a[href="/admin"] .navigation__badge'),
+    ).not.toBeNull();
     expect(heard.filter((each) => /^GET \/me(\?|$)/u.test(each))).toEqual(["GET /me?shell=true"]);
     expect(
       heard.filter((each) => carriedApart.some((path) => each.startsWith(`GET ${path}`))),

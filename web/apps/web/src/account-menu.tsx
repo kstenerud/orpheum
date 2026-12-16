@@ -5,7 +5,7 @@ import "./account-menu.css";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AccountIcon, ThisDeviceIcon } from "./icons.tsx";
+import { AccountIcon, SortIcon, ThisDeviceIcon } from "./icons.tsx";
 import type { AccountRow } from "./navigation-places.ts";
 import type { Route } from "./router.ts";
 
@@ -28,12 +28,13 @@ export interface AccountRowDrawn {
 /** The pages among the account's rows, each with its icon where the handoff drew one (D722 §10). */
 const rowPages: Readonly<
   Record<
-    "account" | "thisDevice" | "uiGallery",
+    "account" | "thisDevice" | "libraryOrdering" | "uiGallery",
     { readonly to: Route; readonly icon: (() => JSX.Element) | undefined }
   >
 > = {
   account: { to: { screen: "account" }, icon: AccountIcon },
   thisDevice: { to: { screen: "this-device" }, icon: ThisDeviceIcon },
+  libraryOrdering: { to: { screen: "your-libraries" }, icon: SortIcon },
   uiGallery: { to: { screen: "ui-gallery" }, icon: undefined },
 };
 
@@ -49,6 +50,7 @@ export function useAccountRowsDrawn(
   const names: Readonly<Record<AccountRow, string>> = {
     account: t("nav.account"),
     thisDevice: t("nav.thisDevice"),
+    libraryOrdering: t("yourLibraries.heading"),
     uiGallery: t("nav.uiGallery"),
     reportProblem: t("problemReport.open"),
   };

@@ -45,14 +45,15 @@ const tallColumn = (
 );
 
 /** A small phone held upright, too short for the whole of an admin's open panel. */
-const shortPhone = { width: 320, height: 480 };
+const shortPhone = { width: 320, height: 280 };
 
 /** The shell at a library's page, its first read answered, the tall column its screen. */
-function shell(isAdmin = false): JSX.Element {
-  const libraries = [
-    { id: 1, name: "Films", kind: "film" },
-    { id: 2, name: "Series", kind: "series" },
-  ];
+function shell(isAdmin = false, favoriteCount = 2): JSX.Element {
+  const libraries = Array.from({ length: favoriteCount }, (_, index) => ({
+    id: index + 1,
+    name: index === 0 ? "Films" : `Library ${String(index + 1)}`,
+    kind: "film",
+  }));
   return withServices(
     <ShellReadContext value={{ state: "read", shell: { libraries } as unknown as ShellBody }}>
       <AppShell
@@ -62,7 +63,7 @@ function shell(isAdmin = false): JSX.Element {
         onSignOut={() => undefined}
         signedInAs={{ name: "partner", deviceName: undefined }}
         realm="lakehouse"
-        libraryOrder={{ libraryIds: [1, 2], favoriteCount: 2 }}
+        libraryOrder={{ libraryIds: libraries.map((library) => library.id), favoriteCount }}
       >
         {tallColumn}
       </AppShell>
@@ -153,7 +154,7 @@ describe("a phone's bar of tabs, laid out by a real browser (D722 §1)", () => {
     expect(pressed?.closest(".navigation__tabs")).not.toBeNull();
   });
 
-  it("scrolls its whole panel under its head where a phone held upright is too short for it, who is signed in staying at its foot", async () => {
+  it("scrolls its whole panel under its head where a phone held upright is too short for it, who is signed in its last row and scrolling with the others (the owner, 2026-12-16)", async () => {
     await page.viewport(shortPhone.width, shortPhone.height);
     mounted = await mount(shell(true));
     await expect.poll(() => document.querySelector(".navigation__tabs")).not.toBeNull();
@@ -166,14 +167,16 @@ describe("a phone's bar of tabs, laid out by a real browser (D722 §1)", () => {
     expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight);
     // Its places do not scroll on their own: the panel scrolls as one.
     expect(area.scrollHeight).toBe(area.clientHeight);
-    // Who is signed in stays at the panel's foot, and the head at its top, before it scrolls and after.
+    // Who is signed in is the panel's last row, under the window until the panel is scrolled to
+    // its end; the head stays at the panel's top before and after.
     const padding = Number.parseFloat(getComputedStyle(panel).paddingBlockEnd);
     const whoGap = (): number =>
       panel.getBoundingClientRect().bottom - boxOf(".navigation__who").bottom;
-    expect(whoGap()).toBeLessThanOrEqual(padding + 0.5);
+    expect(whoGap()).toBeLessThan(0);
     panel.scrollTop = panel.scrollHeight;
     await expect.poll(() => panel.scrollTop).toBeGreaterThan(0);
     expect(boxOf(".navigation__panel-head").top).toBe(panel.getBoundingClientRect().top);
+    expect(whoGap()).toBeGreaterThanOrEqual(0);
     expect(whoGap()).toBeLessThanOrEqual(padding + 0.5);
     // Scrolled back, the head stays over the first row, nothing under it.
     panel.scrollTop = 0;
@@ -181,6 +184,27 @@ describe("a phone's bar of tabs, laid out by a real browser (D722 §1)", () => {
     expect(boxOf(".navigation__panel-head").bottom).toBeLessThanOrEqual(
       boxOf('.navigation__panel a[href="/"]').top + 0.5,
     );
+  });
+
+  it("lists in its panel the favorites its height has room for, as the rail does, not the bar's two (the owner, 2026-12-16)", async () => {
+    const favoritesListed = (): number =>
+      document.querySelectorAll('.navigation__panel a[href^="/browse?library="]').length;
+    await page.viewport(phone.width, phone.height);
+    mounted = await mount(shell(false, 5));
+    await expect.poll(() => document.querySelector(".navigation__tabs")).not.toBeNull();
+    // The bar keeps to two favorites; the panel has room for all five.
+    expect(document.querySelectorAll('.navigation__tabs a[href^="/browse?library="]').length).toBe(
+      2,
+    );
+    await userEvent.click(page.getByRole("button", { name: "Open menu" }));
+    await expect.poll(favoritesListed).toBe(5);
+    const panel = document.querySelector<HTMLElement>(".navigation__panel");
+    expect(panel?.scrollHeight).toBe(panel?.clientHeight);
+    // A shorter window has room for fewer, and the panel still has nothing to scroll.
+    await page.viewport(phone.width, 420);
+    await expect.poll(favoritesListed).toBeLessThan(5);
+    expect(favoritesListed()).toBeGreaterThan(0);
+    expect(panel?.scrollHeight).toBe(panel?.clientHeight);
   });
 
   it("shows a poster an arrow moves down to whole above the bar, its focus ring too", async () => {

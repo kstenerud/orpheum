@@ -96,13 +96,6 @@
   white-space: nowrap;
 }
 
-/* Attention, an admin's while anything needs them (D722 §8): its word in the warning's colour,
-   under the warning's own icon, where it is the place the person is at too. */
-.navigation__item--attention,
-.navigation__item--attention.navigation__item--current {
-  color: var(--color-warning);
-}
-
 .navigation__divider {
   flex: none;
   height: 1px;
@@ -316,20 +309,10 @@
    household, both a size smaller so the two lines keep to a row's height, each cut short with an
    ellipsis. */
 .navigation__who {
-  position: sticky;
-  z-index: var(--layer-raised);
-  bottom: 0;
   flex: none;
   margin-block-start: var(--space-1);
   padding-block-start: var(--space-2);
   border-block-start: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-/* It stays at the foot, over the panel's padding there, as the rows scroll under it, and a row
-   scrolled to shows clear of it. */
-.navigation__panel--rail {
-  scroll-padding-block-end: calc(var(--size-control) + var(--space-2) + 1px + var(--space-3));
 }
 
 .navigation__row--who,
@@ -370,4 +353,28 @@
    item, so every name starts in one column. */
 .navigation__panel--rail .navigation__row > .warning-icon {
   margin-inline: 0.125rem;
+}
+
+/* Server's icon with its mark while anything needs the admin (the owner, 2026-12-16). */
+.navigation__badged {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.navigation__badge {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-warning);
+  color: var(--color-on-warning);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
 }

@@ -29,20 +29,18 @@ function word(place: NavigationPlace | undefined): string {
 /** Who a test draws for, and the favorites its rail has room for: five where it does not say. */
 interface Drawn {
   readonly isAdmin: boolean;
-  readonly needsAttention: boolean;
   readonly roomForFavorites?: number;
 }
 
-/** A form's places as words, for an admin or not, with something needing attention or not. */
+/** A form's places as words, for an admin or not. */
 function words(form: NavigationForm, order: LibraryOrder, drawn: Drawn): string {
   return navigationPlaces(form, drawn, { order, roomForFavorites: drawn.roomForFavorites ?? 5 })
     .map(word)
     .join(", ");
 }
 
-const viewer = { isAdmin: false, needsAttention: false };
-const admin = { isAdmin: true, needsAttention: false };
-const adminWarned = { isAdmin: true, needsAttention: true };
+const viewer = { isAdmin: false };
+const admin = { isAdmin: true };
 
 /** Seven libraries, the first six of them favorites. */
 const seven: LibraryOrder = { libraryIds: [4, 2, 9, 1, 7, 3, 8], favoriteCount: 6 };
@@ -92,14 +90,9 @@ describe("the places of a rail", () => {
     expect(words("rail", three, viewer)).toBe("home, library 4, libraries, manage");
   });
 
-  it("have Admin for an admin, then Manage, and Attention before it only while something needs it", () => {
+  it("have Admin for an admin, then Manage, and no place of their own for what needs attention (the owner, 2026-12-16)", () => {
     expect(words("rail", three, admin)).toBe("home, library 4, libraries, admin, manage");
-    expect(words("rail", three, adminWarned)).toBe(
-      "home, library 4, libraries, attention, admin, manage",
-    );
-    expect(words("rail", three, { isAdmin: false, needsAttention: true })).toBe(
-      "home, library 4, libraries, manage",
-    );
+    expect(words("rail", three, viewer)).toBe("home, library 4, libraries, manage");
   });
 
   it("are Home, Libraries and Manage with no favorite and with no library", () => {
@@ -112,7 +105,7 @@ describe("the places of a rail", () => {
 
 describe("the places of a television's rail", () => {
   it("are Home, the favorites that fit, Libraries and Manage, with no admin's place", () => {
-    expect(words("television", seven, { ...adminWarned, roomForFavorites: 3 })).toBe(
+    expect(words("television", seven, { ...admin, roomForFavorites: 3 })).toBe(
       "home, library 4, library 2, library 9, libraries, manage",
     );
     expect(words("television", seven, { ...viewer, roomForFavorites: 3 })).toBe(
@@ -144,7 +137,7 @@ describe("a phone's tabs", () => {
   });
 
   it("take no count of a rail's room, and hold no admin's place nor Manage: the drawer does", () => {
-    expect(words("tabs", three, { ...adminWarned, roomForFavorites: 0 })).toBe(
+    expect(words("tabs", three, { ...admin, roomForFavorites: 0 })).toBe(
       "home, library 4, library 2, library 9",
     );
   });
@@ -157,18 +150,26 @@ describe("the account's rows", () => {
     isSignedIn: true,
   };
 
-  it("are Account, This device, About and Report a problem, and on a phone's panel those its Manage and its wordmark cannot lead to (the owner, 2026-12-15)", () => {
-    expect(accountRows("rail", person)).toEqual(["account", "thisDevice", "reportProblem"]);
-    expect(accountRows("tabs", person)).toEqual(["thisDevice", "reportProblem"]);
-    expect(accountRows("tabs", { ...person, showsDeveloperPages: true })).toEqual([
+  it("are Account, This device, Library ordering and Report a problem, and none on a phone's panel, whose Manage lists them (the owner, 2026-12-16)", () => {
+    expect(accountRows("rail", person)).toEqual([
+      "account",
       "thisDevice",
+      "libraryOrdering",
+      "reportProblem",
+    ]);
+    expect(accountRows("rail", { ...person, showsDeveloperPages: true })).toEqual([
+      "account",
+      "thisDevice",
+      "libraryOrdering",
       "uiGallery",
       "reportProblem",
     ]);
+    expect(accountRows("tabs", { ...person, showsDeveloperPages: true })).toEqual([]);
+    expect(accountRows("television", person)).toEqual(["thisDevice", "account"]);
   });
 
   it("offer no report of a problem where no one is signed in, whom the server refuses (D524 §2)", () => {
-    expect(accountRows("tabs", { ...person, isSignedIn: false })).toEqual(["thisDevice"]);
+    expect(accountRows("rail", { ...person, isSignedIn: false })).not.toContain("reportProblem");
   });
 
   it("have the UI gallery for a developer who does not administer, and not for an admin", () => {
@@ -191,7 +192,7 @@ describe("the account's rows", () => {
 });
 
 describe("the place the person is at", () => {
-  const rail = navigationPlaces("rail", adminWarned, { order: seven, roomForFavorites: 2 });
+  const rail = navigationPlaces("rail", admin, { order: seven, roomForFavorites: 2 });
   const viewersRail = navigationPlaces("rail", viewer, { order: seven, roomForFavorites: 2 });
   const tabsOfThree = navigationPlaces("tabs", viewer, { order: three, roomForFavorites: 0 });
 
@@ -211,8 +212,9 @@ describe("the place the person is at", () => {
     expect(word(currentPlace(tabsOfThree, { screen: "browse", library: 77 }))).toBe("none");
   });
 
-  it("is Admin at each of the admin's pages, and Attention at what needs attention", () => {
+  it("is Admin at each of the admin's pages, what needs attention among them (the owner, 2026-12-16)", () => {
     for (const route of [
+      { screen: "needs-attention" },
       { screen: "identify" },
       { screen: "libraries" },
       { screen: "library", libraryId: 4 },
@@ -230,7 +232,6 @@ describe("the place the person is at", () => {
     ] as const) {
       expect(word(currentPlace(rail, route)), route.screen).toBe("admin");
     }
-    expect(word(currentPlace(rail, { screen: "needs-attention" }))).toBe("attention");
   });
 
   it("is Manage at the person's own pages, Manage's own address among them, and at the UI gallery for one without Admin", () => {
@@ -267,7 +268,7 @@ describe("Admin's pages (D722 §9, D725 §1)", () => {
     expect(
       word(
         currentPlace(
-          navigationPlaces("rail", adminWarned, {
+          navigationPlaces("rail", admin, {
             order: seven,
             roomForFavorites: 2,
           }),

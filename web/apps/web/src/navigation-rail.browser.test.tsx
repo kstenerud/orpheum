@@ -14,6 +14,7 @@ import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { About } from "./about.tsx";
 import { AppShell } from "./app-shell.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
@@ -69,8 +70,13 @@ function shell(
   library: number,
   isAdmin: boolean,
   more: {
-    readonly at?: { readonly screen: "system" | "account"; readonly path: string };
+    readonly at?: {
+      readonly screen: "system" | "account" | "switch-user" | "about";
+      readonly path: string;
+    };
     readonly needing?: object;
+    /** The screen drawn in the shell, where the shell draws none of its own there. */
+    readonly screen?: JSX.Element;
   } = {},
 ): JSX.Element {
   const { at, needing } = more;
@@ -88,7 +94,7 @@ function shell(
         realm="lakehouse"
         libraryOrder={{ libraryIds: [1, 2, 3, 4, 5, 6], favoriteCount: 5 }}
       >
-        <p>screen</p>
+        {more.screen ?? <p>screen</p>}
       </AppShell>
     </ShellReadContext>,
     testServices("token", at?.path ?? `/browse?library=${String(library)}`, answersLibraries),
@@ -216,7 +222,7 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     await expect.poll(() => isRailWhole(["Server", "Manage", "P"])).toBe(true);
   });
 
-  it("scrolls its rows as one between the panel's head and who is signed in, which stay, the place the person is at in view as it opens", async () => {
+  it("scrolls its rows as one under the panel's head, who is signed in the last of them and scrolling with them (the owner, 2026-12-16), the place the person is at in view as it opens", async () => {
     await page.viewport(shortWindow.width, shortWindow.height);
     mounted = await mount(shell(6, true));
     await expect.poll(() => document.querySelector(".navigation__rail")).not.toBeNull();
@@ -228,16 +234,25 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     // A library the rail does not show is not in the panel (D725 §4): Libraries is where they are.
     expect(current?.textContent).toBe("Libraries");
     await expect.poll(() => isInViewInPanel(current)).toBe(true);
-    // Its wordmark, where focus is, has stayed in view with it, and so has who is signed in.
+    // Its wordmark, where focus is, has stayed in view with it.
     expect(panel.contains(document.activeElement)).toBe(true);
     expect(isInViewInPanel(document.activeElement)).toBe(true);
-    expect(isInViewInPanel(panel.querySelector(".navigation__who"))).toBe(true);
+    // Who is signed in is a row as the others are: below the window until the panel is scrolled
+    // to its end, and at the panel's foot then.
+    const who = panel.querySelector(".navigation__who");
+    panel.scrollTop = 0;
+    await expect.poll(() => panel.scrollTop).toBe(0);
+    expect(isInViewInPanel(who)).toBe(false);
+    panel.scrollTop = panel.scrollHeight;
+    await expect.poll(() => isInViewInPanel(who)).toBe(true);
   });
 
-  it("opens for an admin with things to attend to with Home and Libraries in view, its rows scrolling three at once or more", async () => {
+  it("opens for an admin with things to attend to with Home and Libraries in view, Server's icon marked and no row of its own for them (the owner, 2026-12-16), its rows scrolling three at once or more", async () => {
     await page.viewport(800, 360);
     mounted = await mount(shell(1, true, { needing: needingFour }));
-    await expect.poll(() => document.querySelector(".navigation__item--attention")).not.toBeNull();
+    await expect
+      .poll(() => document.querySelector('.navigation__rail a[href="/admin"] .navigation__badge'))
+      .not.toBeNull();
     await userEvent.click(page.getByRole("button", { name: "Open menu" }));
     const rows = panelRows();
     // Home, the favorites the rail has room for (none here), Libraries, then the foot's rows and
@@ -245,8 +260,7 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     expect(rows.slice(0, -1).map((row) => row.textContent)).toEqual([
       "Home",
       "Libraries",
-      "4 issues",
-      "Server",
+      "!Server",
       "Manage",
     ]);
     expect(rows.at(-1)?.getAttribute("href")).toBe("/switch-user");
@@ -350,6 +364,26 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     expect(names.map((name) => columnOf(iconPlace(".navigation__panel", name)))).toEqual(onRail);
   });
 
+  it("starts Switch user or sign out where About starts, its buttons a section's space under who is signed in (the owner, 2026-12-16)", async () => {
+    const headingStart = async (): Promise<number> => {
+      await expect.poll(() => document.querySelector("main h1")).not.toBeNull();
+      return found(document.body, "main h1").getBoundingClientRect().left;
+    };
+    await page.viewport(desktop.width, desktop.height);
+    mounted = await mount(
+      shell(1, false, { at: { screen: "about", path: "/about" }, screen: <About /> }),
+    );
+    const aboutStart = await headingStart();
+    mounted.unmount();
+    mounted = await mount(shell(1, false, { at: { screen: "switch-user", path: "/switch-user" } }));
+    expect(await headingStart()).toBe(aboutStart);
+    const who = found(document.body, "main .account-menu__who").getBoundingClientRect();
+    const button = found(document.body, "main button").getBoundingClientRect();
+    expect(who.left).toBe(aboutStart);
+    // tokens.css, --space-6: 2rem.
+    expect(button.top - who.bottom).toBeGreaterThanOrEqual(32);
+  });
+
   it("is as narrow as its wordmark and its ordinary rows let it be, a long library name cut short (the owner, 2026-12-15)", async () => {
     await page.viewport(desktop.width, desktop.height);
     mounted = await mount(shell(1, true, { needing: needingFour }));
@@ -360,7 +394,7 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     const logo = found(panel, ".navigation__wordmark").getBoundingClientRect();
     expect(logo.right).toBeLessThanOrEqual(panel.getBoundingClientRect().right - 1 - 6);
     // No ordinary row's name is cut short.
-    for (const name of ["Home", "Libraries", "4 issues", "Server", "Manage"]) {
+    for (const name of ["Home", "Libraries", "Server", "Manage"]) {
       const row = Array.from(panel.querySelectorAll(".navigation__row-name")).find(
         (shown) => shown.textContent === name,
       );

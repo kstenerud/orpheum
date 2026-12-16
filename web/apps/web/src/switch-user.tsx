@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { AccountWho } from "./account-menu.tsx";
 import { Cluster } from "./layout.tsx";
-import { Page } from "./page.tsx";
+import "./switch-user.css";
 
 /**
  * Switch user or sign out (D725 §2): who is signed in, the name and the household, then Switch
@@ -24,7 +24,8 @@ export function SwitchUser(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <Page heading={t("switchUser.heading")}>
+    <section className="switch-user" aria-labelledby="switch-user-heading">
+      <h1 id="switch-user-heading">{t("switchUser.heading")}</h1>
       {props.name === undefined ? null : <AccountWho name={props.name} realm={props.realm} />}
       <Cluster space="2">
         {props.onSwitchHousehold === undefined ? null : (
@@ -36,6 +37,6 @@ export function SwitchUser(props: {
           {t("nav.signOut")}
         </button>
       </Cluster>
-    </Page>
+    </section>
   );
 }

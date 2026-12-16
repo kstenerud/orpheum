@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useAccountRowsDrawn, type AccountActions, type AccountRowDrawn } from "./account-menu.tsx";
 import { useAttentionCount } from "./attention-count.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
-import { ExpandIcon, MenuIcon, WarningIcon } from "./icons.tsx";
+import { ExpandIcon, MenuIcon, ServerIcon, WarningIcon } from "./icons.tsx";
 import { useLibrariesSorted, type LibraryBody } from "./libraries-reached.ts";
 import type { LibraryOrderMoving } from "./library-order-moving.ts";
 import type { NavigationPartOpen } from "./navigation-behaviour.ts";
@@ -37,6 +37,33 @@ export interface NavigationDrawn {
   readonly accountRows: readonly AccountRowDrawn[];
   /** How many things need the admin's attention; none for anyone else (D722 §8). */
   readonly attentionCount: number;
+}
+
+/**
+ * Server's icon, with a small exclamation mark at its top right while anything needs the admin
+ * (the owner, 2026-12-16): the mark is for the eye, the link says it in words.
+ */
+export function ServerPlaceIcon(props: { readonly attentionCount: number }): JSX.Element {
+  return (
+    <span className="navigation__badged">
+      <ServerIcon />
+      {props.attentionCount > 0 ? (
+        <span className="navigation__badge" aria-hidden="true">
+          !
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** Server's name, and after it how many things need the admin while any do. */
+export function serverSaid(t: TFunction, attentionCount: number): string {
+  return attentionCount > 0
+    ? t("nav.menuWithAttention", {
+        does: t("nav.admin"),
+        attention: attentionSaid(t, attentionCount),
+      })
+    : t("nav.admin");
 }
 
 /** What Attention says of count things: how many need attention, one in its own words. */
@@ -139,7 +166,7 @@ export function useNavigationDrawn(
   const attentionCount = useAttentionCount(props.isAdmin && hasAdmin);
   const places = navigationPlaces(
     form,
-    { isAdmin: hasAdmin, needsAttention: attentionCount > 0 },
+    { isAdmin: hasAdmin },
     { order: moving.order, roomForFavorites },
   );
   const rows = accountRows(form, {
