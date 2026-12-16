@@ -20,6 +20,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { focusTargetsIn } from "./focus-engine.ts";
+import { pageBesideMenuIn } from "./listed-pages-focus.ts";
 import { caretOf } from "./focus-own-arrows.ts";
 import { createNavigation } from "./navigation.ts";
 import { fakePlace, testServices } from "./test-services.tsx";
@@ -36,6 +37,7 @@ import {
   isFocusOnLinkTo,
   remoteWalk,
 } from "./test-walk.tsx";
+import { measuredAtRest } from "./test-at-rest.ts";
 import { reachedFrom } from "./test-reach.ts";
 import {
   filmDetail,
@@ -146,6 +148,32 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await press("{Enter}");
     await drawn(".listed-pages__list");
     await expect.poll(() => isFocusOnFirst(".listed-pages__list .listed-pages__row")).toBe(true);
+  });
+
+  it("keeps focus on Server's menu as its first page draws its line, the page's arrival, after it", async () => {
+    await page.viewport(width, height);
+    const system = {
+      isProblem: false,
+      itemCount: 1,
+      items: [{ kind: "failedFiles", isProblem: false, count: 3 }],
+    };
+    walking = await mountAfterTheOpening(
+      walkServices({ ...anAdmin, "GET /needs-attention": { pages: { system } } }),
+    );
+    await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
+    expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"))).toBe(true);
+    expect(await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/admin"))).toBe(true);
+    await press("{Enter}");
+    // A television shows the menu alone, no page beside it to draw a line.
+    await drawn(".listed-pages__list");
+    await expect
+      .poll(() => {
+        const beside = pageBesideMenuIn(document);
+        return beside === undefined || beside.textContent.includes("3 files failed");
+      })
+      .toBe(true);
+    await measuredAtRest(expect, () => ({ focused: focusedName() }));
+    expect(isFocusOnFirst(".listed-pages__list .listed-pages__row")).toBe(true);
   });
 
   it("closes a page's open menu by Back, keeping its icon, before going anywhere", async () => {

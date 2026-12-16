@@ -28,7 +28,7 @@ import {
 } from "./focus-navigation.ts";
 import { startInput, type Input } from "./input-commands.ts";
 import type { InputTold } from "./input-told.ts";
-import { isRowOfPageShown, menuRowOf, pageBesideMenuIn } from "./listed-pages-focus.ts";
+import { isRowOfPageShown, menuRowIn, menuRowOf, pageBesideMenuIn } from "./listed-pages-focus.ts";
 import type { Navigation } from "./navigation.ts";
 import { routeHref, type Route } from "./router.ts";
 import { scrollIntoViewGently } from "./scroll-into-view.ts";
@@ -184,14 +184,28 @@ function isOwedFromOutside(openedFrom: Element | null, root: ParentNode): boolea
  * The arrival of a page opened new with focus on openedFrom, and of one put in its place
  * (isReplacing: the rail's Server, whose address is replaced by its first page's,
  * listed-pages-start.ts, takes the arrival its address never gave; else arrivalFromNothing's).
+ *
+ * A frame's page owed focus answers by what opened it. A place of the navigation enters the frame,
+ * and focus goes to its menu's row (pageArrivalIn, D732 §1) and stays there whatever the page
+ * draws after: this is asked again at each thing drawn, focus then on the row and the page owed
+ * nothing, and it answered the page's marked arrival, so a line Needs attention drew after its menu
+ * took focus from the row (found 2026-12-16). Nothing having focus, the page opened by its address,
+ * focus goes to the page's marked arrival (D732 §4), and to the row only until that is drawn:
+ * which of the two it ended on had depended on whether both were drawn at once.
  */
-function arrivalOpenedFrom(
+export function arrivalOpenedFrom(
   openedFrom: Element | null,
   isReplacing: boolean,
 ): (root: ParentNode) => HTMLElement | undefined {
+  const isEntered = openedFrom !== null && openedFrom !== document.body;
   return (root) => {
+    const row = menuRowIn(root);
     if (isOwedFromOutside(openedFrom, root)) {
-      return pageArrivalIn(root);
+      const marked = isEntered || row === undefined ? undefined : arrivalIn(root);
+      return marked ?? pageArrivalIn(root);
+    }
+    if (isEntered && row !== undefined && document.activeElement === row) {
+      return row;
     }
     return isReplacing ? arrivalFromNothing(root) : arrivalIn(root);
   };

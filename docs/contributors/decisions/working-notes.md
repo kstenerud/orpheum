@@ -39979,6 +39979,7 @@ focus to the page for the pages that mark an arrival and left it on the row for 
 - 1: web/apps/web/src/listed-pages-focus.browser.test.tsx ("lands on the menu's first row as Manage is entered, not on the page it shows"); web/apps/web/src/input-pages.browser.test.tsx ("opens Server from the rail by OK with focus on its menu's first row, its address replaced by its first page's")
 - 2: web/apps/web/src/listed-pages-focus.browser.test.tsx ("moves to the page at Enter on the row already shown, and at Enter on another row")
 - 3: web/apps/web/src/listed-pages-focus.browser.test.tsx ("moves to the page at Right from a row of the menu, and back to it at Right again")
+- 1, 4, whatever the page had drawn when focus was given: web/apps/web/src/input-layer-run.browser.test.tsx ("is the menu's row, entered from a place of the navigation, and stays it as the page draws its line"; "is the page's marked arrival, opened by its address with focus on nothing, the line drawn with the menu")
 
 **Status:** decided. §1 to §3 have code. Not yet seen by the owner.
 
