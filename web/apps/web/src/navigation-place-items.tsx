@@ -26,6 +26,8 @@ import type { Route } from "./router.ts";
 interface PlaceLook {
   /** The item's class: a rail's item, or a tab of a phone's bar. */
   readonly itemClass: "navigation__item" | "navigation__tab";
+  /** The item's classes where it is the place the person is at, written whole (shell.spec.ts). */
+  readonly currentClass: string;
   /** Whether an item shows its name under its icon; where not, the name is its label alone. */
   readonly isNamed: boolean;
   /** Whether Home is where focus starts as the app opens (openingMark). */
@@ -38,15 +40,30 @@ interface PlaceLook {
  * would open the panel over the page the app opens on.
  */
 const placeLooks: Readonly<Record<NavigationForm, PlaceLook>> = {
-  rail: { itemClass: "navigation__item", isNamed: true, isHomeOpening: true },
-  tabs: { itemClass: "navigation__tab", isNamed: true, isHomeOpening: true },
-  television: { itemClass: "navigation__item", isNamed: false, isHomeOpening: false },
+  rail: {
+    itemClass: "navigation__item",
+    currentClass: "navigation__item navigation__item--current",
+    isNamed: true,
+    isHomeOpening: true,
+  },
+  tabs: {
+    itemClass: "navigation__tab",
+    currentClass: "navigation__tab navigation__tab--current",
+    isNamed: true,
+    isHomeOpening: true,
+  },
+  television: {
+    itemClass: "navigation__item",
+    currentClass: "navigation__item navigation__item--current",
+    isNamed: false,
+    isHomeOpening: false,
+  },
 };
 
 /** The class of a form's item, marked where it is the place the person is at. */
 function itemClassOf(form: NavigationForm, isCurrent: boolean): string {
-  const { itemClass } = placeLooks[form];
-  return isCurrent ? `${itemClass} ${itemClass}--current` : itemClass;
+  const look = placeLooks[form];
+  return isCurrent ? look.currentClass : look.itemClass;
 }
 
 /** What an item shows: its icon, over its name where the form names its items. */

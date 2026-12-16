@@ -241,12 +241,6 @@
   white-space: nowrap;
 }
 
-/* The person's own, quieter than the places above. */
-.navigation__rows--own .navigation__row {
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
-}
-
 /* ---- The rail's panel: each place where the rail has it ---- */
 
 /* The rail's own paddings, gaps and item heights, so an icon stands at the same place in both and

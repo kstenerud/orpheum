@@ -38,16 +38,3 @@
   font-size: var(--font-size-small);
   overflow-wrap: anywhere;
 }
-
-/* A row of the person's own: its icon, or one's room, then its name. */
-.account-menu__row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.account-menu__no-icon {
-  flex: none;
-  width: 1.5rem;
-}

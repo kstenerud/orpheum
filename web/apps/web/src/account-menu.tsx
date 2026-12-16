@@ -116,17 +116,3 @@ export function AccountWho(props: {
     </span>
   );
 }
-
-/**
- * What a row of the person's own shows, in the menu and the panel alike: its icon, or the room of
- * one where it has none, so the names stand in one column; then its name.
- */
-export function AccountRowContent(props: { readonly drawn: AccountRowDrawn }): JSX.Element {
-  const { drawn } = props;
-  return (
-    <span className="account-menu__row">
-      {drawn.icon ?? <span className="account-menu__no-icon" />}
-      <span>{drawn.name}</span>
-    </span>
-  );
-}
