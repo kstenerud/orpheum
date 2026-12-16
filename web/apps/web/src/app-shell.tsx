@@ -210,8 +210,7 @@ function hasBarOfWhatPlays(screen: Route["screen"]): boolean {
  * beside or over it, no bar over it. While the panel or the list of libraries is open the screen is
  * inert under it, so a key and a press stay in what is open. No Play page has any. Whoever has
  * Admin, an admin or one away from home, has its frame around each of its pages (FramedScreen,
- * D722 §9); a television has no Admin, and says where an admin administers under its note of an
- * update (D722 §11).
+ * D722 §9), on a television too.
  */
 function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm }): JSX.Element {
   const [partOpen, setPartOpen] = useState<NavigationPartOpen>(undefined);
@@ -230,7 +229,7 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
     signedInAs: props.signedInAs?.name,
     realm: household,
     showsDeveloperPages: props.showsDeveloperPages === true,
-    hasAdmin: hasAdmin && props.form !== "television",
+    hasAdmin,
     partOpen,
     onPartOpenChange: setPartOpen,
     onSignOutAsked: own.onSignOutAsked,
@@ -239,14 +238,11 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
   };
   return (
     <div className={hasNavigation ? shellClassOf[props.form] : "app-shell"}>
-      {hasNavigation ? (
-        <NavigationOf
-          form={props.form}
-          navigation={navigation}
-          administersFromHomeAt={props.administersFromHomeAt}
-        />
-      ) : null}
-      <ShellMain isAdmin={props.isAdmin} isInert={hasNavigation && partOpen !== undefined}>
+      {hasNavigation ? <NavigationOf form={props.form} navigation={navigation} /> : null}
+      <ShellMain
+        isAdmin={props.isAdmin}
+        under={hasNavigation && partOpen !== undefined ? underOf[props.form] : undefined}
+      >
         <CanStartTogetherContext value={props.canHostWatchTogether}>
           <PageHasTopBarContext value={false}>
             <LibraryOrderMovingContext value={moving}>
@@ -296,7 +292,7 @@ function FramedScreen(
       </LaterScreen>
     );
   }
-  if (props.form !== "television" && isOwnScreen(props.currentScreen, props.hasAdmin)) {
+  if (isOwnScreen(props.currentScreen, props.hasAdmin)) {
     return (
       <OwnFrame
         navigation={props.navigation}
@@ -332,16 +328,12 @@ function useAdminFramed(
   props: AppShellProps & { readonly form: NavigationForm; readonly hasAdmin: boolean },
   isListAlone: boolean,
 ): boolean {
-  const isFramed =
-    props.hasAdmin &&
-    props.form !== "television" &&
-    isAdminScreen(props.currentScreen, props.hasAdmin);
+  const isFramed = props.hasAdmin && isAdminScreen(props.currentScreen, props.hasAdmin);
   const hasListToShow = isFramed && (isListAlone || !props.isAdmin);
   useOpensFirstPage(
     firstPageOf(
       props.currentScreen,
-      // A television draws no frame for Manage, however short its window.
-      props.currentScreen === "manage" ? isListAlone && props.form !== "television" : hasListToShow,
+      props.currentScreen === "manage" ? isListAlone : hasListToShow,
     ),
   );
   return isFramed;
@@ -358,11 +350,10 @@ function firstPageOf(screen: Route["screen"], hasListToShow: boolean): Route | u
   return screen === "manage" && !hasListToShow ? firstOwnPage : undefined;
 }
 
-/** The navigation in its form's shape; a television's with where an admin administers from. */
+/** The navigation in its form's shape. */
 function NavigationOf(props: {
   readonly form: NavigationForm;
   readonly navigation: NavigationProps;
-  readonly administersFromHomeAt: string | undefined;
 }): JSX.Element {
   switch (props.form) {
     case "rail":
@@ -370,12 +361,7 @@ function NavigationOf(props: {
     case "tabs":
       return <NavigationTabs {...props.navigation} />;
     case "television":
-      return (
-        <NavigationTelevision
-          {...props.navigation}
-          updateNote={<AdministerFromHome address={props.administersFromHomeAt ?? ""} />}
-        />
-      );
+      return <NavigationTelevision {...props.navigation} />;
   }
 }
 
@@ -450,13 +436,29 @@ function isShownTo(audience: Destination["audience"], shell: AppShellProps): boo
 export const InShellContext: Context<boolean> = createContext(false);
 
 /**
+ * How the screen stands under the navigation's open panel: inert, or on a television hidden from
+ * what reads the page aloud and no more. Making a page inert restyles every element of it, which
+ * was near half of what opening the panel cost on a page of posters and more on a television's
+ * slow processor (the owner, 2026-12-16: "a longer delay when moving left opens the expanded
+ * rail"); and a television needs none of it, its panel holding the arrows and its backdrop taking
+ * a press (navigation-television.tsx).
+ */
+type UnderThePanel = "inert" | "hidden";
+
+const underOf: Readonly<Record<NavigationForm, UnderThePanel>> = {
+  rail: "inert",
+  tabs: "inert",
+  television: "hidden",
+};
+
+/**
  * The screen, under its banners (ShellBanners: what the browser is doing, an admin's security update
  * pending) and the tab's notice.
  */
 function ShellMain(props: {
   readonly isAdmin: boolean;
-  /** Whether the navigation's open panel stands over it, a key and a press kept out (D722 §1). */
-  readonly isInert: boolean;
+  /** How it stands under the navigation's open panel, a key and a press kept out (D722 §1). */
+  readonly under: UnderThePanel | undefined;
   readonly children: ReactNode;
 }): JSX.Element {
   // A press of a link to a title's or a series' page reads it as the link follows (read-on-press.ts).
@@ -465,7 +467,8 @@ function ShellMain(props: {
     <main
       className="app-shell__main"
       data-focus-memory=""
-      inert={props.isInert}
+      inert={props.under === "inert"}
+      aria-hidden={props.under === "hidden" ? true : undefined}
       onClickCapture={readsAhead}
     >
       <ShellBanners isAdmin={props.isAdmin} />

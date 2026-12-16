@@ -8803,3 +8803,81 @@ Closed the same day at the owner's word. What the close-out found:
   owner.
 - A television's Manage, which draws no frame, had stopped opening its first page in such a
   window; it opens it again (app-shell.tsx, useAdminFramed).
+
+## The direction-key cycle (opened 2026-12-16)
+
+The owner's answers to what the last cycle left open (2026-12-16): the household showing at the
+local address too is wanted; the Edit button's label and Needs attention's row, always listed and
+first, are fine; Manage's Library ordering row gets no icon of its own; the landscape phone is "as
+good as we can get it"; a window under 500 px tall counting as a phone, which a Fire TV's Silk page
+is, stays ("Leave it as is.").
+
+The cycle's first look (the owner, 2026-12-16: the television is "showing 'This device' and
+'Account' rather than the same things the other devices do", and its closed rail's items "look
+off-center because there's too much padding on the left"), built and on staging, uncommitted:
+
+- A television's rail and panel end as the other forms' do: Server for whoever has it, Manage, and
+  who is signed in, in the panel with the household. Server's and Manage's pages stand in their
+  frames on a television too. This amends D722 §11, which gave a television no Admin and no Manage
+  list; the decision is owed at the cycle's close.
+- The rail's items stand in its middle: 32 of 1920 from the left, where the handoff drew 48. The
+  panel's rows start there too.
+- Not walked with a remote yet: whether the direction keys move through a frame's list and page.
+- For the owner: the panel's Update note for an admin ("where they administer") still stands,
+  though Server's list now says the same on a television.
+
+The second look (the owner, 2026-12-16), built and on staging, uncommitted:
+
+- "A longer delay when moving left opens the expanded rail": making the page inert restyled every
+  element of it. Timed in the browser tier over a page of 1,500 cards, opening took 22 ms in
+  Chromium and 41 ms in Firefox, of which the inert mark alone was 10 and 27. A television's page
+  is now hidden from what reads it aloud and not inert, its panel holding the arrows and its
+  backdrop taking a press; opening then took one frame in both. Not timed on a television.
+- The panel's wordmark is a link to About, as the rail's panel's, and the household is no longer
+  under it, being beside who is signed in.
+- What has focus in a television's navigation is drawn as where the person is: the raised ground
+  and a bar at the left, white where the place's is the accent's, and no ring. Where the person is
+  has its bar on the closed rail too. Where the browser asks for more contrast the ring stays.
+- An icon is one size on the rail and in the panel: 24 of a Fire TV's 960.
+- The Update note showed only for an admin while an update waited, so none was seen with the
+  server current.
+
+The third look (the owner, 2026-12-16), built and on staging, uncommitted:
+
+- The panel's Update note is removed ("ok, remove the note"): Server's list says an update waits.
+- On the closed rail the bar is at both sides of an item, where the person is and at focus.
+- The panel's wordmark is as tall on a Fire TV's 960 as on any other device, 26, where the handoff
+  drew 26 of 1920 ("still smaller than the others").
+- The owner: "This feels a lot like there are different versions of the rail that don't share
+  code." They are: `navigation-television.tsx` draws its own rail, foot and panel beside
+  `navigation-rail.tsx`'s, sharing the panel's row, foot and wordmark and `navigation-rail.css`,
+  and its stylesheet sets each size again as a share of the width. Proposed to the owner: one
+  rail component for both, the television's differences being how it opens and its sizes' unit.
+
+The owner's answer (2026-12-16): "yes. We'll do the direction-key walk in the next round after
+this is closed", and, while it was built, "Also check the phone version of the rail. They all have
+similar behaviors, and somewhat different presentation methods". Built, and the cycle closed (D729):
+
+- `navigation-place-items.tsx` draws every form's items: Home, the favorites and Libraries for a
+  rail, a phone's tabs and a television's rail, and a rail's foot for a desktop and a television.
+  What differs between the forms is one table there: the item's class, whether its name shows, and
+  whether Home is where the app's focus starts.
+- `navigation-panel.tsx`'s places and foot are the panel's in all three; a television's panel keeps
+  only its own box, which hears its keys.
+- Each form's file keeps what is its own: how its parts open and close.
+- Two things changed that a person may see. A television's rail has the two dividers a desktop's
+  has, above Server and above who is signed in, as its panel had already. And a television's
+  Server is marked while the person is at one of its pages: its places had no Admin, so nothing
+  marked it.
+- `navigation-television.css` still sets a television's sizes one by one as shares of the width.
+  Not done: one set of size variables for both stylesheets.
+- Next round: the direction-key walk with the owner.
+
+### Next batch: whoever signs in as an admin administers, wherever they are (the owner, 2026-12-16)
+
+The owner: "I don't think there's any point in restricting administration based on where you are.
+It's just been a pain in the ass and I've always turned on the override. If someone logs in as
+admin, they are an administrator. If they don't want that, they make a regular user for
+themselves. Same security model as people logging in as root." Filed, not started: it ends the
+home-network condition on administration and its override, and needs a decision naming what it
+amends.

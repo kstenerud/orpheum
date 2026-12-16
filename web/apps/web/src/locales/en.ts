@@ -48,7 +48,6 @@ const enOwn = {
     leaveAsked: "Leave Orpheum?",
     leaveConsequence: "The browser goes back to what it showed before Orpheum.",
     leave: "Leave",
-    updateNew: "New",
     switchHousehold: "Switch household",
     atHousehold: "at {{household}}",
     whoLeadsTo: "{{name}}: switch user or sign out",

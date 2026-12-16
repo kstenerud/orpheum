@@ -114,10 +114,9 @@ export interface NavigationAudience {
 /**
  * The places of a form's bar, in order (D722 §1, §8, §11): Home, the libraries shown
  * (shownLibraryIds, of libraries' order and the favorites there is room for), Libraries where the
- * form has it; then, on a rail, Admin for an admin, whose first page is what needs their attention
- * (the owner, 2026-12-16), and Manage, the person's own; on a television Manage
- * alone, no admin's page being listed there. A phone's tabs end at the libraries: the rest is in
- * its drawer.
+ * form has it; then, on a rail and a television's, Admin for an admin, whose first page is what
+ * needs their attention (the owner, 2026-12-16), and Manage, the person's own. A phone's tabs end
+ * at the libraries: the rest is in its drawer.
  */
 export function navigationPlaces(
   form: NavigationForm,
@@ -134,7 +133,7 @@ export function navigationPlaces(
   if (form === "tabs") {
     return places;
   }
-  if (form === "rail" && audience.isAdmin) {
+  if (audience.isAdmin) {
     places.push({ kind: "admin" });
   }
   places.push({ kind: "manage" });
@@ -155,22 +154,18 @@ export interface AccountAudience {
 }
 
 /**
- * The account's rows, in order. A television's are This device and Account (the handoff's panel).
- * Elsewhere (D722 §10): Account, This device, Report a problem for someone signed in; the UI
+ * The account's rows, in order (D722 §10): Account, This device, Report a problem for someone signed in; the UI
  * gallery stands after This device for a developer who does not administer, an admin finding it at
  * the foot of Manage (D722 §9). About is no row of these: it is a page of its own, reached by the
  * wordmark (the owner, 2026-12-16). Switch household and Sign out are on Switch user or sign out,
- * reached from who is signed in (D725 §2, D726 §2). A phone's panel is the rail's (the owner, 2026-12-15)
- * and has none of them: its Manage opens their list alone (the owner, 2026-12-16).
+ * reached from who is signed in (D725 §2, D726 §2). A phone's panel and a television's are the
+ * rail's (the owner, 2026-12-15 and 2026-12-16) and have none of them: Manage lists them.
  */
 export function accountRows(
   form: NavigationForm,
   audience: AccountAudience,
 ): readonly AccountRow[] {
-  if (form === "television") {
-    return ["thisDevice", "account"];
-  }
-  if (form === "tabs") {
+  if (form !== "rail") {
     return [];
   }
   // Library ordering has a row of its own (the owner, 2026-12-16).

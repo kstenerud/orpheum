@@ -104,9 +104,9 @@ describe("the places of a rail", () => {
 });
 
 describe("the places of a television's rail", () => {
-  it("are Home, the favorites that fit, Libraries and Manage, with no admin's place", () => {
+  it("are a rail's: Home, the favorites that fit, Libraries, Admin for an admin, and Manage", () => {
     expect(words("television", seven, { ...admin, roomForFavorites: 3 })).toBe(
-      "home, library 4, library 2, library 9, libraries, manage",
+      "home, library 4, library 2, library 9, libraries, admin, manage",
     );
     expect(words("television", seven, { ...viewer, roomForFavorites: 3 })).toBe(
       "home, library 4, library 2, library 9, libraries, manage",
@@ -150,7 +150,7 @@ describe("the account's rows", () => {
     isSignedIn: true,
   };
 
-  it("are Account, This device, Library ordering and Report a problem, and none on a phone's panel, whose Manage lists them (the owner, 2026-12-16)", () => {
+  it("are Account, This device, Library ordering and Report a problem, and none on a phone's panel or a television's, whose Manage lists them (the owner, 2026-12-16)", () => {
     expect(accountRows("rail", person)).toEqual([
       "account",
       "thisDevice",
@@ -165,7 +165,7 @@ describe("the account's rows", () => {
       "reportProblem",
     ]);
     expect(accountRows("tabs", { ...person, showsDeveloperPages: true })).toEqual([]);
-    expect(accountRows("television", person)).toEqual(["thisDevice", "account"]);
+    expect(accountRows("television", person)).toEqual([]);
   });
 
   it("offer no report of a problem where no one is signed in, whom the server refuses (D524 §2)", () => {
@@ -178,16 +178,6 @@ describe("the account's rows", () => {
       accountRows("rail", { ...person, showsDeveloperPages: true, isAdmin: true }),
     ).not.toContain("uiGallery");
     expect(accountRows("rail", { ...person, isAdmin: true })).not.toContain("uiGallery");
-  });
-
-  it("are This device and Account on a television, whoever it is", () => {
-    expect(
-      accountRows("television", {
-        isAdmin: true,
-        showsDeveloperPages: true,
-        isSignedIn: true,
-      }),
-    ).toEqual(["thisDevice", "account"]);
   });
 });
 

@@ -25,8 +25,13 @@ describe("the focus ring where the browser asks for more contrast", () => {
         .filter((declaration) => declaration.text === "outline: none")
         .map(() => name),
     );
-    // The scrub bar keeps the ring every control has (D538 §6), so the overlay takes none away.
-    expect(removals.toSorted()).toEqual(["modal-dialog.css", "volume-row.css"]);
+    // The scrub bar keeps the ring every control has (D538 §6), so the overlay takes none away. A
+    // television's navigation marks focus with a bar, its ring cut off there (the owner, 2026-12-16).
+    expect(removals.toSorted()).toEqual([
+      "modal-dialog.css",
+      "navigation-television.css",
+      "volume-row.css",
+    ]);
     expect(ringsTakenAway(sheets)).toEqual([]);
   });
 

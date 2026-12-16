@@ -22,6 +22,7 @@ import {
   librariesShown,
   type NavigationDrawn,
 } from "./navigation-parts.tsx";
+import { librariesRoute } from "./navigation-place-items.tsx";
 import { isAdminScreen } from "./navigation-places.ts";
 import { productName } from "./product-name.ts";
 import type { Route } from "./router.ts";
@@ -38,10 +39,6 @@ interface NavigationPanelProps {
   readonly drawn: NavigationDrawn;
   /** Whether the person has Admin, a row to its page (D722 §9, D725 §1). */
   readonly hasAdmin: boolean;
-  /**
-   * A phone's alone: the person's own rows its Manage cannot lead to there, drawn after Manage,
-   * since a phone frames no list of own pages (app-shell.tsx).
-   */
   /** The panel's element, for one who measures it (a phone's tabs, usePanelFavoritesRoom). */
   readonly panelRef?: RefObject<HTMLDivElement | null> | undefined;
   /** Opens the list of the person's libraries, from its Libraries row (D725 §4). */
@@ -84,7 +81,7 @@ export function NavigationPanel(props: NavigationPanelProps): JSX.Element {
         <div className="navigation__panel-head">
           <PanelWordmark aboutRef={firstRef} />
         </div>
-        <RailPanelPlaces
+        <PanelPlaces
           drawn={props.drawn}
           hasAdmin={props.hasAdmin}
           who={props.who}
@@ -127,18 +124,20 @@ export function PanelWordmark(props: {
 }
 
 /**
- * The rail's panel's places, each where the rail has it, its name now beside its icon (the owner,
+ * A panel's places, a rail's, a phone's and a television's alike, each where the rail has it, its name now beside its icon (the owner,
  * 2026-12-15: "When I expand the rail, things jump to new places"): Home, the favorites the rail
  * shows and Libraries, in the area that scrolls; and at its foot, as at the rail's, Attention,
  * Admin and Manage, on a phone the own rows its Manage cannot lead to there, over who is signed
  * in. A library the rail does not show is not here either (D725 §4): Libraries leads to it, opening the list of them as the rail's does, or, for a person
  * who reaches fewer than two, going where the rail's goes.
  */
-function RailPanelPlaces(props: {
+export function PanelPlaces(props: {
   readonly drawn: NavigationDrawn;
   readonly hasAdmin: boolean;
   readonly who: AccountMenuWho;
   readonly onLibrariesOpen: () => void;
+  /** The Libraries row, for one who returns focus to it as the list closes (a television's). */
+  readonly librariesRowRef?: RefObject<HTMLDivElement | null> | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const { drawn } = props;
@@ -161,9 +160,32 @@ function RailPanelPlaces(props: {
               isCurrent={isAtLibrary(drawn, library)}
             />
           ))}
-          <RailPanelLibraries drawn={drawn} onOpen={props.onLibrariesOpen} />
+          <PanelLibraries
+            drawn={drawn}
+            onOpen={props.onLibrariesOpen}
+            rowRef={props.librariesRowRef}
+          />
         </ul>
       </div>
+      <PanelFoot drawn={drawn} hasAdmin={props.hasAdmin} who={props.who} />
+    </>
+  );
+}
+
+/**
+ * The panel's foot, the rail's and a television's alike (the owner, 2026-12-16: a television shows
+ * "the same things the other devices do"): Server for whoever has it, Manage, and who is signed in
+ * and to which household, a row to Switch user or sign out.
+ */
+function PanelFoot(props: {
+  readonly drawn: NavigationDrawn;
+  readonly hasAdmin: boolean;
+  readonly who: AccountMenuWho;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { drawn } = props;
+  return (
+    <>
       {props.hasAdmin ? (
         <>
           <div className="navigation__divider" aria-hidden="true" />
@@ -209,7 +231,7 @@ function PanelAdmin(props: { readonly attentionCount: number }): JSX.Element {
 }
 
 /** A place of the panel: its icon, then its name, marked where the person is at it. */
-export function PanelRow(props: {
+function PanelRow(props: {
   readonly to: Route;
   readonly icon: JSX.Element;
   readonly name: string;
@@ -230,25 +252,25 @@ export function PanelRow(props: {
 }
 
 /**
- * The rail's panel's Libraries (D725 §4), as the rail's: a row that opens the list of the
+ * A panel's Libraries (D725 §4), as the rail's: a row that opens the list of the
  * person's libraries, or, for a person who reaches fewer than two, a link to the one they reach or
  * to the page that says there is none. Marked while the person is in a library the rail does not
  * show.
  */
-function RailPanelLibraries(props: {
+function PanelLibraries(props: {
   readonly drawn: NavigationDrawn;
   readonly onOpen: () => void;
+  readonly rowRef: RefObject<HTMLDivElement | null> | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const { drawn } = props;
-  const [only] = drawn.libraries;
   const isCurrent = drawn.current?.kind === "libraries";
   if (drawn.libraries.length >= 2) {
-    return <LibrariesOpenerRow isCurrent={isCurrent} onOpen={props.onOpen} />;
+    return <LibrariesOpenerRow isCurrent={isCurrent} onOpen={props.onOpen} rowRef={props.rowRef} />;
   }
   return (
     <PanelRow
-      to={only === undefined ? { screen: "browse" } : { screen: "browse", library: only.id }}
+      to={librariesRoute(drawn.libraries)}
       icon={<LibrariesIcon className="navigation__icon" />}
       name={t("nav.libraries")}
       isCurrent={isCurrent}
@@ -264,11 +286,13 @@ function RailPanelLibraries(props: {
 function LibrariesOpenerRow(props: {
   readonly isCurrent: boolean;
   readonly onOpen: () => void;
+  readonly rowRef: RefObject<HTMLDivElement | null> | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   return (
     <li>
       <ButtonByRole
+        {...(props.rowRef === undefined ? {} : { ref: props.rowRef })}
         className={props.isCurrent ? "navigation__row navigation__row--current" : "navigation__row"}
         aria-haspopup="true"
         onClick={props.onOpen}

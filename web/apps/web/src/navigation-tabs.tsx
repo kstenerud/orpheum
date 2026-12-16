@@ -6,14 +6,9 @@ import "./navigation-tabs.css";
 import { use, useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ButtonByRole } from "./button-by-role.tsx";
 import { coversBottomAttribute, focusContainerAttribute } from "./focus-engine.ts";
-import { openingMark } from "./focus-navigation.ts";
-import { HomeIcon, LibrariesIcon } from "./icons.tsx";
 import { useCommands } from "./input-told.ts";
 import { LibrariesList } from "./libraries-list.tsx";
-import { LibraryKindGlyph } from "./library-kind.tsx";
-import { Link } from "./link.tsx";
 import {
   useLinkPressCloses,
   usePanelFavoritesRoom,
@@ -21,14 +16,13 @@ import {
 } from "./navigation-behaviour.ts";
 import { NavigationPanel } from "./navigation-panel.tsx";
 import {
-  isAtLibrary,
-  librariesShown,
   attentionSaid,
   MenuButton,
   type NavigationDrawn,
   useNavigationDrawn,
   type NavigationProps,
 } from "./navigation-parts.tsx";
+import { MainPlaces } from "./navigation-place-items.tsx";
 import { useRoute } from "./services.ts";
 import { ShellReadContext } from "./shell-read.ts";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
@@ -93,8 +87,7 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
       />
       <TabsBar
         drawn={drawn}
-        partOpen={partOpen}
-        onPartOpenChange={onPartOpenChange}
+        navigation={props}
         menuRef={menuRef}
         librariesRef={hasLibrariesTab ? librariesRef : undefined}
       />
@@ -103,21 +96,21 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
 }
 
 /**
- * The bar itself: the places, Libraries where the form has it (librariesRef), and last More,
- * marked while anything needs an admin (D722 §8). More and
- * Libraries each open their part and close it; a place's tab, or Back on the bar, closes whichever
+ * The bar itself: the places every form's bar starts with (navigation-place-items.tsx), Libraries
+ * among them where the form has it, and last More, marked while anything needs an admin (D722 §8).
+ * More and Libraries each open their part and close it; a place's tab, or Back on the bar, closes whichever
  * is open. What it covers of the page's bottom no control is left focused under
  * (coversBottomAttribute).
  */
 function TabsBar(props: {
   readonly drawn: NavigationDrawn;
-  readonly partOpen: NavigationPartOpen;
-  readonly onPartOpenChange: NavigationProps["onPartOpenChange"];
+  readonly navigation: NavigationProps;
   readonly menuRef: RefObject<HTMLDivElement | null>;
   readonly librariesRef: RefObject<HTMLDivElement | null> | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { drawn, partOpen, onPartOpenChange, menuRef, librariesRef } = props;
+  const { drawn, menuRef } = props;
+  const { partOpen, onPartOpenChange } = props.navigation;
   const barRef = useRef<HTMLDivElement>(null);
   const opensOrCloses = (part: NavigationPartOpen) => (): void => {
     onPartOpenChange((now) => (now === part ? undefined : part));
@@ -137,15 +130,12 @@ function TabsBar(props: {
       className="navigation__tabs"
       {...{ [focusContainerAttribute]: "", [coversBottomAttribute]: "" }}
     >
-      <PlaceTabs drawn={drawn} />
-      {librariesRef === undefined ? null : (
-        <LibrariesTab
-          ref={librariesRef}
-          isCurrent={drawn.current?.kind === "libraries"}
-          isListOpen={partOpen === "libraries"}
-          onPress={opensOrCloses("libraries")}
-        />
-      )}
+      <MainPlaces
+        form="tabs"
+        drawn={drawn}
+        navigation={props.navigation}
+        librariesRef={props.librariesRef}
+      />
       <MenuButton
         ref={menuRef}
         isOpen={partOpen === "panel"}
@@ -162,70 +152,4 @@ function TabsBar(props: {
 /** The class of a tab, marked where it is the place the person is at, or the drawer it has open. */
 function tabClass(isCurrent: boolean): string {
   return isCurrent ? "navigation__tab navigation__tab--current" : "navigation__tab";
-}
-
-/**
- * The tabs that are places, first: Home, where focus starts as the app opens (openingMark),
- * and the libraries the bar shows, each its kind's icon over its name.
- */
-function PlaceTabs(props: { readonly drawn: NavigationDrawn }): JSX.Element {
-  const { t } = useTranslation();
-  const { drawn } = props;
-  const isAtHome = drawn.current?.kind === "home";
-  return (
-    <>
-      <span className="navigation__place" {...openingMark}>
-        <Link to={{ screen: "home" }} className={tabClass(isAtHome)} isCurrent={isAtHome}>
-          <HomeIcon />
-          <span className="navigation__name">{t("nav.home")}</span>
-        </Link>
-      </span>
-      {librariesShown(drawn).map((library) => {
-        const isCurrent = isAtLibrary(drawn, library);
-        return (
-          <Link
-            key={library.id}
-            to={{ screen: "browse", library: library.id }}
-            className={tabClass(isCurrent)}
-            isCurrent={isCurrent}
-            label={library.name}
-          >
-            <LibraryKindGlyph kind={library.kind} className="navigation__icon" />
-            <span className="navigation__name">{library.name}</span>
-          </Link>
-        );
-      })}
-    </>
-  );
-}
-
-/**
- * The Libraries tab, before More where not every library is a tab: it opens the list of the
- * person's libraries as a sheet over the bar (libraries-list.tsx, D722 §5), and closes it again.
- * Marked while the person is in a library the bar does not show.
- */
-function LibrariesTab({
-  ref,
-  isCurrent,
-  isListOpen,
-  onPress,
-}: {
-  readonly ref: RefObject<HTMLDivElement | null>;
-  readonly isCurrent: boolean;
-  readonly isListOpen: boolean;
-  readonly onPress: () => void;
-}): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <ButtonByRole
-      ref={ref}
-      className={tabClass(isCurrent)}
-      aria-expanded={isListOpen}
-      aria-haspopup="true"
-      onClick={onPress}
-    >
-      <LibrariesIcon className="navigation__icon" />
-      <span className="navigation__name">{t("nav.libraries")}</span>
-    </ButtonByRole>
-  );
 }

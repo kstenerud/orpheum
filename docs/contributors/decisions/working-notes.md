@@ -39822,3 +39822,42 @@ Landscape mode on a phone is already awkward so we make do as best we can."
 - 1: web/apps/web/src/navigation-rail.browser.test.tsx ("opens for an admin with things to attend to with Home and Libraries in view, its rows scrolling three at once or more")
 
 **Status:** decided. §1 has code.
+
+## D729 — A television's navigation is the rail's and the panel's own drawing, with its foot and frames, and its focus is a bar, amending D722 §10 and §11
+
+**Decided** (2026-12-16), by the owner, over three looks on staging in the design cycle opened
+that day (docs/contributors/design/plans/navigation-and-widgets-answers-2026-10-27.md, "The
+direction-key cycle"). It amends D722 §10 and §11.
+
+The owner: a television shows "the same things the other devices do"; "Make it so that a
+highlighted item on the rail looks like the currently selected item, with a lightened background
+and a highlight marker on the left side (only white instead of salmon)"; "This feels a lot like
+there are different versions of the rail that don't share code."
+
+1. **A television has what a desktop's rail has.** Server for an admin, Manage and who is signed in
+   stand at the foot of its rail and of its panel, and Server's and Manage's pages open in their
+   frames, as on a desktop. Its panel's wordmark is a link to About, and the household is beside
+   who is signed in, not under the wordmark (amending D722 §10).
+2. **The panel carries no note of an update.** Server's list says that one waits.
+3. **What has focus in a television's navigation is drawn as where the person is:** the raised
+   ground and a bar at the item's edge, white where the place's is the accent's, and no ring; on
+   the closed rail, whose items are icons alone, the bar is at both sides. Where the browser asks
+   for more contrast the ring stays.
+4. **An icon and the wordmark are one size on the rail and in the panel,** 24 and 26 of a
+   Fire TV's 960.
+5. **While the panel is open the page behind it is hidden from a screen reader and not inert:**
+   `inert` restyled the whole page and delayed the panel; the panel keeps every arrow and the
+   backdrop every press.
+6. **The three forms are one drawing.** The items of a rail, of a phone's tabs and of a
+   television's rail are `navigation-place-items.tsx`'s, and every panel's places and foot are
+   `navigation-panel.tsx`'s. A form declares only how its items look (their class, whether they
+   are named, whether Home starts the app's focus) and how its parts open.
+
+**Proven by:**
+- 1: web/apps/web/src/navigation-television.test.tsx ("has the wordmark first, a link to About, the household not under it"); web/apps/web/src/navigation-places.test.ts ("are a rail's: Home, the favorites that fit, Libraries, Admin for an admin, and Manage")
+- 2: web/apps/web/src/navigation-television.test.tsx ("says nothing in the panel of an update that waits, Server's list saying it")
+- 5: web/apps/web/src/navigation-television.test.tsx ("opens as focus reaches the rail, on the place the person is at, the page behind it hidden")
+- 3, 4: web/apps/web/src/navigation-television.browser.test.tsx ("marks focus and where the person is with a bar at the left, on the rail as in the panel, the icons one size")
+
+**Status:** decided. §1 to §6 have code. Not yet seen on a television by the owner after the last
+look.

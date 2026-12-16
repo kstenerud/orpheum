@@ -241,12 +241,6 @@
   white-space: nowrap;
 }
 
-/* The space that sends the person's own rows to the panel's foot. */
-.navigation__gap {
-  flex: 1;
-  min-height: var(--space-3);
-}
-
 /* The person's own, quieter than the places above. */
 .navigation__rows--own .navigation__row {
   color: var(--color-muted);

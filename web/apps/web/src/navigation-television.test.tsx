@@ -132,45 +132,78 @@ function question(): string | undefined {
 }
 
 describe("a television's rail (D722 §11)", () => {
-  it("stands in place of the banner: Home, the favorites, Libraries and Account, each an icon named, and no Menu or Manage", async () => {
+  // The owner, 2026-12-16: a television's foot is "the same things the other devices do".
+  it("stands in place of the banner: Home, the favorites and Libraries, then Server, Manage and who is signed in, each an icon named, and no Menu", async () => {
     const { shown } = await shownAt("/browse?library=1", { isAdmin: true });
     expect(shown.container.querySelector("header")).toBeNull();
     expect(shown.container.querySelector("nav.navigation--television")).not.toBeNull();
     const items = shown.container.querySelectorAll(".navigation__rail .navigation__item");
     expect(
       Array.from(items, (item) => item.getAttribute("aria-label") ?? item.getAttribute("title")),
-    ).toEqual(["Home", "Series", "Films", "Libraries", "Account"]);
-    expect(Array.from(items, (item) => item.textContent)).toEqual(["", "", "", "", ""]);
+    ).toEqual([
+      "Home",
+      "Series",
+      "Films",
+      "Libraries",
+      "Server",
+      "Manage",
+      "partner: switch user or sign out",
+    ]);
+    expect(Array.from(items, (item) => item.textContent)).toEqual(["", "", "", "", "", "", "P"]);
     expect(buttonNamed(shown.container, "Open menu")).toBeUndefined();
-    expect(shown.container.querySelector('a[href="/admin"]')).toBeNull();
+  });
+
+  it("has no Server for someone who does not administer", async () => {
+    const { shown } = await shownAt("/browse?library=1");
+    expect(shown.container.querySelector('.navigation__rail a[href="/admin"]')).toBeNull();
+    expect(shown.container.querySelector('.navigation__rail a[href="/manage"]')).not.toBeNull();
   });
 });
 
 describe("a television's panel (D722 §11)", () => {
-  it("opens as focus reaches the rail, on the place the person is at, the page behind it inert", async () => {
+  it("opens as focus reaches the rail, on the place the person is at, the page behind it hidden", async () => {
     const { shown } = await shownAt("/browse?library=1");
     focusThePage(shown);
     expect(openPanel(shown)).toBeUndefined();
     focusRailItem(shown, "Home");
     const panel = openPanel(shown);
-    expect(panel?.textContent).toContain("lakehouse");
+    expect(panel?.querySelector(".navigation__row--who")?.textContent).toContain("lakehouse");
     expect(document.activeElement?.getAttribute("href")).toBe("/browse?library=1");
-    expect(shown.container.querySelector("main")?.hasAttribute("inert")).toBe(true);
+    // Hidden from what reads the page aloud, not inert: making a page inert restyles all of it,
+    // which was the wait as the panel opened (the owner, 2026-12-16).
+    const main = shown.container.querySelector("main");
+    expect(main?.getAttribute("aria-hidden")).toBe("true");
+    expect(main?.hasAttribute("inert")).toBe(false);
   });
 
-  it("names the places and the person's own, and offers no Manage, Sign out or report", async () => {
+  // The owner, 2026-12-16: the wordmark "still has staging written underneath, and can't be
+  // selected".
+  it("has the wordmark first, a link to About, the household not under it", async () => {
+    const { shown } = await shownAt("/");
+    focusRailItem(shown, "Home");
+    const head = openPanel(shown)?.querySelector(".navigation__panel-head");
+    expect(head?.querySelector("a")?.getAttribute("href")).toBe("/about");
+    expect(head?.querySelector("a")?.getAttribute("aria-label")).toBe("About Orpheum");
+    expect(head?.textContent).toBe("");
+  });
+
+  // The owner, 2026-12-16: the panel's foot is the rail's own, Server, Manage and who is signed in.
+  it("names the places, then Server, Manage and who is signed in to which household", async () => {
     const { shown } = await shownAt("/", { isAdmin: true, onSwitchHousehold: ignore });
     focusRailItem(shown, "Home");
     const panel = openPanel(shown);
     expect(Array.from(panel?.querySelectorAll("a") ?? [], (a) => a.getAttribute("href"))).toEqual([
+      "/about",
       "/",
       "/browse?library=2",
       "/browse?library=1",
-      "/this-device",
-      "/account",
+      "/admin",
+      "/manage",
+      "/switch-user",
     ]);
     expect(buttonWithText(shown.container, "Libraries")).toBeDefined();
-    expect(panel?.textContent).not.toMatch(/Manage|Sign out|Report a problem|About/u);
+    expect(panel?.querySelector(".navigation__row--who")?.textContent).toBe("Ppartnerat lakehouse");
+    expect(panel?.textContent).not.toMatch(/This device|Account|Sign out|Report a problem/u);
     expect(document.activeElement?.getAttribute("href")).toBe("/");
   });
 
@@ -182,7 +215,7 @@ describe("a television's panel (D722 §11)", () => {
     await press("ArrowRight");
     expect(openPanel(shown)).toBeUndefined();
     expect(document.activeElement).toBe(onPage);
-    expect(shown.container.querySelector("main")?.hasAttribute("inert")).toBe(false);
+    expect(shown.container.querySelector("main")?.hasAttribute("aria-hidden")).toBe(false);
   });
 
   it("closes at a choice of a place, which it goes to", async () => {
@@ -286,26 +319,17 @@ describe("a television's note of an update (D722 §11)", () => {
     unknownFailureAlertCount: 0,
   };
 
-  it("tells an admin in the panel that an update waits and where they administer, with no page of it to go to", async () => {
+  // The owner, 2026-12-16: "ok, remove the note". Server's list says an update waits.
+  it("says nothing in the panel of an update that waits, Server's list saying it", async () => {
     const services = servedBy({
       "GET /libraries": [200, { libraries }],
       "GET /needs-attention": [200, attention],
       "GET /system/update": [200, newer],
     });
-    mounted = await mount(
-      shellFor(services, { isAdmin: true, administersFromHomeAt: "https://home.example" }),
-    );
+    mounted = await mount(shellFor(services, { isAdmin: true }));
     const shown = mounted;
-    const note = (): Element | null => shown.container.querySelector(".navigation__notes");
-    await settleUntil(() => note() !== null);
-    expect(note()?.textContent).toContain("Update");
-    expect(note()?.textContent).toContain("New");
-    expect(note()?.textContent).toContain("https://home.example");
-    expect(shown.container.querySelector('a[href="/update"]')).toBeNull();
-  });
-
-  it("says nothing of one to someone who is not an admin", async () => {
-    const { shown } = await shownAt("/");
-    expect(shown.container.querySelector(".navigation__notes")).toBeNull();
+    await settleUntil(() => shown.container.querySelector(".navigation__rail a") !== null);
+    focusRailItem(shown, "Home");
+    expect(openPanel(shown)?.textContent).not.toMatch(/Update|New/u);
   });
 });

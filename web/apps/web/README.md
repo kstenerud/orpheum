@@ -262,7 +262,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   GET /needs-attention says `unknownFailureAlertCount` above 0 and the navigation's Attention
   counts it, leading to Needs attention, which lists them below. `src/cast-start-sign.test.tsx`.
 - **What needs an admin is said by the navigation, to an admin alone** (D722 §8;
-  `src/attention-count.ts`, `src/navigation-rail.tsx`, `src/navigation-panel.tsx`,
+  `src/attention-count.ts`, `src/navigation-place-items.tsx`, `src/navigation-panel.tsx`,
   `src/navigation-parts.tsx`): while anything does, a waiting update among it, the rail carries
   an amber Attention named "N issues" ("1 issue"), straight to the page of them; the open
   panel and a phone's drawer hold a row saying the same, and a phone's More tab carries the

@@ -271,15 +271,21 @@ describe("Admin on a phone on its side (D722 §9)", () => {
   });
 });
 
-describe("Admin on a television (D722 §9, §11)", () => {
+// The owner, 2026-12-16: a television shows "the same things the other devices do".
+describe("Server and Manage on a television", () => {
   onTelevision({ vi, beforeEach, afterEach });
 
-  it("is no page: an admin's page typed there opens as it is, and Admin's own address opens the first", async () => {
-    const typed = await mount(shellAt("/system", "system").tree);
-    expect(typed.container.querySelector(".listed-pages")).toBeNull();
-    expect(typed.container.querySelector("main .screen")).not.toBeNull();
-    expect(typed.container.querySelector('a[href="/admin"]')).toBeNull();
-    typed.unmount();
+  it("frames an admin's page in Server's list and a person's own in Manage's, as a rail does", async () => {
+    const admins = await mount(shellAt("/system", "system").tree);
+    expect(admins.container.querySelector("main .listed-pages__name")?.textContent).toBe("Server");
+    expect(admins.container.querySelector('.navigation__rail a[href="/admin"]')).not.toBeNull();
+    admins.unmount();
+    const own = await mount(shellAt("/this-device", "this-device").tree);
+    expect(own.container.querySelector("main .listed-pages__name")?.textContent).toBe("Manage");
+    own.unmount();
+  });
+
+  it("opens the first page at Server's own address", async () => {
     const { tree, services } = shellAt("/admin", "admin");
     const mounted = await mount(tree);
     expect(services.navigation.route()).toEqual({ screen: "needs-attention" });

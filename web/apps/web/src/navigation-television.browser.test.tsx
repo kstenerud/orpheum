@@ -38,7 +38,7 @@ function answering(reached: readonly unknown[]): (request: Request) => Promise<R
       : Promise.reject(new TypeError("Failed to fetch: a test has no network"));
 }
 
-/** How many things the shell says need an admin: one, of which a television's panel shows no sign. */
+/** How many things the shell says need an admin: one, so Server carries its mark. */
 const attentionCount = 1;
 
 let pagePresses = 0;
@@ -135,15 +135,16 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
       await page.viewport(width, height);
       // An admin, with something needing them.
       mounted = await mount(shell({ isAdmin: true }));
-      await expect.poll(() => railItems().length).toBe(5);
-      // Of a screen 1920 wide: the rail 128, its items 64 square 48 from the left.
+      await expect.poll(() => railItems().length).toBe(7);
+      // Of a screen 1920 wide: the rail 128, its items 64 square in its middle, 32 from the left
+      // (the owner, 2026-12-16: "too much padding on the left").
       const share = width / 1920;
       const rail = boxOf(".navigation__rail");
       expect(rail.left).toBe(0);
       expect(rail.width).toBeCloseTo(128 * share, 0);
       for (const item of railItems()) {
         const box = boxOf(item);
-        expect(box.left, item.title).toBeCloseTo(48 * share, 0);
+        expect(box.left, item.title).toBeCloseTo(32 * share, 0);
         expect(box.width, item.title).toBeCloseTo(64 * share, 0);
         expect(box.height, item.title).toBeCloseTo(64 * share, 0);
         // A twentieth of the height above and below is a set's to cut off.
@@ -167,8 +168,9 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
         "Series",
         "Films",
         "Libraries",
-        "This device",
-        "Account",
+        "!Server",
+        "Manage",
+        "Ppartnerat lakehouse",
       ]);
       // On the place the person is at, with nothing of the panel scrolled away.
       expect(document.activeElement).toBe(rows[0]);
@@ -178,15 +180,13 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
       let floor = head.bottom;
       for (const row of rows) {
         const box = boxOf(row);
-        expect(box.left, row.textContent).toBeCloseTo(48 * share, 0);
+        expect(box.left, row.textContent).toBeCloseTo(32 * share, 0);
         expect(box.right, row.textContent).toBeLessThanOrEqual(panel.right);
         expect(box.height, row.textContent).toBeGreaterThanOrEqual(64 * share - 0.5);
         expect(box.top, row.textContent).toBeGreaterThanOrEqual(floor - 0.5);
         expect(box.bottom, row.textContent).toBeLessThanOrEqual(height * 0.95 + 0.5);
         floor = box.bottom;
       }
-      // A television's panel carries no sign of what needs an admin (D722 §8, §11).
-      expect(document.querySelector(".navigation__panel .warning-icon")).toBeNull();
     },
   );
 
@@ -195,7 +195,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
   it("keeps the rail's room while the first read is waited on, drawing none of its places", async () => {
     await page.viewport(960, 480);
     mounted = await mount(shell());
-    await expect.poll(() => railItems().length).toBe(5);
+    await expect.poll(() => railItems().length).toBe(6);
     const drawnWidth = boxOf(".navigation__rail").width;
     const pageLeft = boxOf("main").left;
     mounted.unmount();
@@ -227,7 +227,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     expect(boxOf(button()).height).toBeCloseTo(linked.height, 0);
     // Not Home, the place the person is at, whose ground is raised at rest.
     const items = railItems().slice(1);
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(5);
     let raised: string | undefined;
     for (const item of items) {
       expect(getComputedStyle(item).backgroundColor, item.title).toBe("rgba(0, 0, 0, 0)");
@@ -245,10 +245,50 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     expect(isPanelOpen()).toBe(false);
   });
 
+  // The owner, 2026-12-16: the ring "gets cut off by the other UI items"; what has focus looks as
+  // where the person is does, "only white instead of salmon", and the icons are one size.
+  it("marks focus and where the person is with a bar at the left, on the rail as in the panel, the icons one size", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(shell({ isAdmin: true }));
+    await expect.poll(() => railItems().length).toBe(7);
+    const [home, series] = railItems();
+    const accent = getComputedStyle(document.documentElement)
+      .getPropertyValue("--color-accent")
+      .trim();
+    const probe = document.createElement("span");
+    probe.style.color = accent;
+    document.body.append(probe);
+    const salmon = getComputedStyle(probe).color;
+    probe.remove();
+    // Home is where the person is: its bar on the closed rail, 3 of 960 wide, in the accent.
+    // On the rail the bar is at both sides of the icon (the owner, 2026-12-16).
+    expect(getComputedStyle(home as Element).boxShadow).toBe(
+      `${salmon} 3px 0px 0px 0px inset, ${salmon} -3px 0px 0px 0px inset`,
+    );
+    expect(getComputedStyle(series as Element).boxShadow).toBe("none");
+    const railIcon = boxOf(series?.querySelector("svg"));
+    expect(railIcon.width).toBeCloseTo(24, 0);
+    await openPanel();
+    const focused = document.activeElement as HTMLElement;
+    expect(focused.matches(".navigation__row--current")).toBe(true);
+    await userEvent.keyboard("{ArrowDown}");
+    const row = document.activeElement as HTMLElement;
+    expect(row).not.toBe(focused);
+    expect(row.matches(".navigation__row:focus-visible")).toBe(true);
+    const drawn = getComputedStyle(row);
+    expect(drawn.outlineStyle).toBe("none");
+    expect(drawn.boxShadow).toBe("rgb(255, 255, 255) 3px 0px 0px 0px inset");
+    expect(drawn.backgroundColor).toBe(getComputedStyle(focused).backgroundColor);
+    expect(boxOf(".navigation__panel .navigation__wordmark").height).toBeCloseTo(26, 0);
+    const rowIcon = boxOf(row.querySelector("svg"));
+    expect(rowIcon.width).toBeCloseTo(railIcon.width, 1);
+    expect(rowIcon.height).toBeCloseTo(railIcon.height, 1);
+  });
+
   it("takes a press on the dimmed page itself, closing the panel and pressing nothing under it", async () => {
     await page.viewport(960, 480);
     mounted = await mount(shell());
-    await expect.poll(() => railItems().length).toBe(5);
+    await expect.poll(() => railItems().length).toBe(6);
     await openPanel();
     const far = { x: 900, y: 400 };
     const backdrop = document.querySelector(".navigation__backdrop");
