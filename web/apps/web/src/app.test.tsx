@@ -382,7 +382,7 @@ describe("App", () => {
       );
       const mounted = await mount(withServices(<App />, services));
       await click(mounted.container.querySelector('.navigation__rail a[href="/manage"]'));
-      expect(ownRowNamed(mounted.container, "About")).toBeDefined();
+      expect(ownRowNamed(mounted.container, "This device")).toBeDefined();
       const hasGallery = ownRowNamed(mounted.container, "UI gallery") !== undefined;
       mounted.unmount();
       return hasGallery;

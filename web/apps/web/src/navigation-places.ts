@@ -149,7 +149,7 @@ export function navigationPlaces(
 }
 
 /** A row of the person's own, in the list of their pages and a phone's panel (D722 §9, D724 §4). */
-export type AccountRow = "account" | "thisDevice" | "about" | "uiGallery" | "reportProblem";
+export type AccountRow = "account" | "thisDevice" | "uiGallery" | "reportProblem";
 
 /** Who the account's rows are drawn for. */
 export interface AccountAudience {
@@ -162,12 +162,13 @@ export interface AccountAudience {
 
 /**
  * The account's rows, in order. A television's are This device and Account (the handoff's panel).
- * Elsewhere (D722 §10): Account, This device, About, Report a problem for someone signed in; the UI
- * gallery stands after About for a developer who does not administer, an admin finding it at the
- * foot of Manage (D722 §9). Switch household and Sign out are on Switch user or sign out, reached
- * from who is signed in (D725 §2, D726 §2). A phone's panel is the rail's (the owner, 2026-12-15),
+ * Elsewhere (D722 §10): Account, This device, Report a problem for someone signed in; the UI
+ * gallery stands after This device for a developer who does not administer, an admin finding it at
+ * the foot of Manage (D722 §9). About is no row of these: it is a page of its own, reached by the
+ * wordmark (the owner, 2026-12-16). Switch household and Sign out are on Switch user or sign out,
+ * reached from who is signed in (D725 §2, D726 §2). A phone's panel is the rail's (the owner, 2026-12-15),
  * but a phone frames no list of own pages, so its rows are those its Manage and its wordmark cannot
- * lead to: Account is where its Manage goes, and About where its wordmark does.
+ * lead to: Account is where its Manage goes.
  */
 export function accountRows(
   form: NavigationForm,
@@ -176,7 +177,7 @@ export function accountRows(
   if (form === "television") {
     return ["thisDevice", "account"];
   }
-  const rows: AccountRow[] = form === "tabs" ? ["thisDevice"] : ["account", "thisDevice", "about"];
+  const rows: AccountRow[] = form === "tabs" ? ["thisDevice"] : ["account", "thisDevice"];
   if (audience.showsDeveloperPages && !audience.isAdmin) {
     rows.push("uiGallery");
   }
@@ -263,7 +264,6 @@ const ownScreens: readonly Route["screen"][] = [
   "this-device",
   "sound-timing",
   "your-libraries",
-  "about",
 ];
 
 /**

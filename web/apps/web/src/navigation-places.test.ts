@@ -8,6 +8,7 @@ import {
   favoritesRoom,
   hasLibrariesPlace,
   isListedByAdmin,
+  isOwnScreen,
   isAdminScreen,
   navigationForm,
   navigationPlaces,
@@ -157,12 +158,7 @@ describe("the account's rows", () => {
   };
 
   it("are Account, This device, About and Report a problem, and on a phone's panel those its Manage and its wordmark cannot lead to (the owner, 2026-12-15)", () => {
-    expect(accountRows("rail", person)).toEqual([
-      "account",
-      "thisDevice",
-      "about",
-      "reportProblem",
-    ]);
+    expect(accountRows("rail", person)).toEqual(["account", "thisDevice", "reportProblem"]);
     expect(accountRows("tabs", person)).toEqual(["thisDevice", "reportProblem"]);
     expect(accountRows("tabs", { ...person, showsDeveloperPages: true })).toEqual([
       "thisDevice",
@@ -243,11 +239,13 @@ describe("the place the person is at", () => {
       { screen: "account" },
       { screen: "this-device" },
       { screen: "sound-timing" },
-      { screen: "about" },
       { screen: "ui-gallery" },
     ] as const) {
       expect(word(currentPlace(viewersRail, route)), route.screen).toBe("manage");
     }
+    // About is a page of its own (the owner, 2026-12-16): no list beside it, and at no place.
+    expect(isOwnScreen("about", false)).toBe(false);
+    expect(word(currentPlace(viewersRail, { screen: "about" }))).toBe("none");
   });
 
   it("is none at a title's page, a person's and a page not found", () => {

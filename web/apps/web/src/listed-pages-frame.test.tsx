@@ -123,10 +123,14 @@ describe("Admin in a window with room (D722 §9)", () => {
     expect(mounted.container.querySelector("main .screen")).not.toBeNull();
     mounted.unmount();
     // One of the person's own stands in their frame (D724 §4), which lists none of the admin's.
-    const own = await mount(shellAt("/about", "about").tree);
+    const own = await mount(shellAt("/this-device", "this-device").tree);
     expect(own.container.querySelector(".listed-pages__name")?.textContent).toBe("Manage");
     expect(own.container.querySelector('.listed-pages__list a[href="/jobs"]')).toBeNull();
     own.unmount();
+    // About is a page of its own, in no frame (the owner, 2026-12-16).
+    const about = await mount(shellAt("/about", "about").tree);
+    expect(about.container.querySelector(".listed-pages")).toBeNull();
+    about.unmount();
   });
 
   it("leads to itself from the rail and the panel by one link, marked on any of its pages, its pages listed in neither", async () => {

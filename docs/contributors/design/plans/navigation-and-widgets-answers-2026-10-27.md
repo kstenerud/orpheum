@@ -8744,3 +8744,13 @@ the owner to overrule:
 **D723 measured on staging (the Pixel, through the public name, Home reloaded four times):** one
 start request of some 350 ms, and none for who is signed in, Home or the sessions; first content
 at about 0.4 s and Home's largest paint at about 1.3 s.
+
+### After the night (the owner, 2026-12-16)
+
+- "'About' should be its own page, not under manage." Built: About is no row of Manage's list and
+  stands in no frame; at it, no place of the rail is marked. It is reached by the open rail's
+  wordmark and a phone's panel's (item 2), and by its address. This amends D722 §10's list of the
+  person's own rows. A closed rail has no way to it but opening the rail first.
+- "under Manage, 'Account' should be 'Your account'". Built: the row of Manage's list says what
+  its page's heading does. A television's panel and tab still say Account: the words were of
+  Manage, and a television frames no Manage.

@@ -41,7 +41,6 @@ const enOwn = {
     users: "Users",
     thisDevice: "This device",
     account: "Your account",
-    about: "About",
     logoToAbout: "About {{product}}",
     signOut: "Sign out",
     signOutAsked: "Sign out of this device?",

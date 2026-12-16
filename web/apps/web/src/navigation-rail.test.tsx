@@ -428,12 +428,7 @@ describe("the person's own pages on the rail (D724 §4)", () => {
     const { tree, services } = atAccount();
     const mounted = await mount(tree);
     expect(mounted.container.querySelector(".listed-pages__name")?.textContent).toBe("Manage");
-    expect(frameRows(mounted)).toEqual([
-      "Account (here)",
-      "This device",
-      "About",
-      "Report a problem",
-    ]);
+    expect(frameRows(mounted)).toEqual(["Your account (here)", "This device", "Report a problem"]);
     expect(mounted.container.querySelector("main")?.textContent).toContain("screen");
     await click(mounted.container.querySelector('.listed-pages__row[href="/this-device"]'));
     expect(services.navigation.route()).toEqual({ screen: "this-device" });

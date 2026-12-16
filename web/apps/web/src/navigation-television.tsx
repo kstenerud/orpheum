@@ -371,7 +371,10 @@ function OwnRows(props: { readonly drawn: NavigationDrawn }): JSX.Element {
               to={row.does.to}
               className={ownRowClass(row.row === "account" && drawn.current?.kind === "manage")}
             >
-              <AccountRowContent drawn={row} />
+              {/* A television's row says Account, as its tab does: Your account is Manage's word. */}
+              <AccountRowContent
+                drawn={row.row === "account" ? { ...row, name: t("nav.accountMenu") } : row}
+              />
             </Link>
           </li>
         ) : null,

@@ -161,7 +161,7 @@ describe("Report a problem (D524 §2)", () => {
     on.unmount();
     mounted = undefined;
     const signedOut = await shell({}, [], false);
-    expect(ownRowNamed(signedOut.container, "About")).toBeDefined();
+    expect(ownRowNamed(signedOut.container, "This device")).toBeDefined();
     expect(ownRowNamed(signedOut.container, "Report a problem")).toBeUndefined();
   });
 });
