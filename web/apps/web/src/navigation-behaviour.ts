@@ -96,7 +96,7 @@ export function useLinkPressCloses(bar: RefObject<HTMLElement | null>, close: ()
  * owner, 2026-12-16: "It should default to the topmost poster"); else to where the page's first
  * arrow would start, where that is on the page.
  */
-export function focusThePage(nav: Element | null, cameFrom: Element | null): void {
+function focusThePage(nav: Element | null, cameFrom: Element | null): void {
   const isBack =
     cameFrom instanceof HTMLElement && nav?.contains(cameFrom) !== true && isFocusTarget(cameFrom);
   const region = focusRegion();
