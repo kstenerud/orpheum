@@ -13,12 +13,18 @@ import (
 	"github.com/pion/webrtc/v4"
 )
 
-// countedBytes is what the core sends over a link losing one full-size packet in lossEvery: enough
-// packets that some lost ones are resent fast.
-const countedBytes = 1 << 20
+// countedBytes is what the core sends over a link losing one full-size packet in sparseLossEvery,
+// and sparseLossEvery is sparse enough that the packets after each lost one arrive to report it and
+// have it resent fast. At lossEvery's rate most losses wait for a timeout instead: a run counted one
+// to five fast retransmissions, none in one run in six on a loaded machine, and the timeouts, each
+// twice the last, could outlast the wait.
+const (
+	countedBytes    = 1 << 20
+	sparseLossEvery = 50
+)
 
 // A connection's loggers count its association's T3 timeouts, over a link that goes quiet for
-// lossFor, and its fast-retransmitted chunks, over one that loses a packet in lossEvery: pion keeps
+// lossFor, and its fast-retransmitted chunks, over one that loses a packet in sparseLossEvery: pion keeps
 // both counts unexported, and the end line has them from the lines its log is handed (D737 §3). It
 // fails should pion reword the lines it counts by.
 // Not parallel, as the lossy link's tests.
@@ -37,7 +43,7 @@ func TestSCTPCounts_CountALossyLinksTimeoutsAndRetransmits(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		counts := &sctpCounts{}
 		link := newLossyLink(t, countedSettings(quiet, counts), lossyRoundTrip/2, func(count int64) bool {
-			return count%lossEvery == 0
+			return count%sparseLossEvery == 0
 		})
 		defer link.end(t)
 		link.core.OnDataChannel(func(channel *webrtc.DataChannel) {
@@ -65,7 +71,7 @@ func TestSCTPCounts_CountALossyLinksTimeoutsAndRetransmits(t *testing.T) {
 			t.Fatalf("the %d bytes did not arrive within %v", countedBytes, pageSilentAtMost)
 		}
 		if retransmits := counts.fastRetransmits.Load(); retransmits == 0 {
-			t.Errorf("a link losing a packet in %d counted no fast retransmission", lossEvery)
+			t.Errorf("a link losing a packet in %d counted no fast retransmission", sparseLossEvery)
 		}
 	})
 }
