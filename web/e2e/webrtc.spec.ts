@@ -86,7 +86,7 @@ test(
     const watchTogether = async (): Promise<void> => {
       await host.locator(".play-button__where").click();
       await host
-        .getByRole("dialog", { name: "Cast" })
+        .getByRole("dialog", { name: "Play on" })
         .getByRole("button", { name: /^Watch together/u })
         .click();
     };

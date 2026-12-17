@@ -78,7 +78,7 @@ async function setHidden(page: Page, isHidden: boolean): Promise<void> {
 function castSign(page: Page): ReturnType<Page["locator"]> {
   return page
     .locator(".remote-pad__menus, .player-overlay")
-    .locator("[role=button][aria-label='Cast to a device'], [role=button][aria-label^='Casting']");
+    .locator("[role=button][aria-label='Play on'], [role=button][aria-label^='Casting']");
 }
 
 /** The remote of a cast, by its heading, the receiver it plays on: "On: Chrome on Windows". */
@@ -134,18 +134,18 @@ async function castFromOneToTheOther(
   // The Play page draws neither rail nor bar, so Cast's sign is the overlay's, which opens its
   // dialog over the Play page, which stays where it is (D384 §2, D722 §12; the owner, 2026-11-04).
   const playAddress = sender.url();
-  const overTheFilm = await signOverTheFilm(sender, "Cast to a device");
+  const overTheFilm = await signOverTheFilm(sender, "Play on");
   await expect(overTheFilm).not.toHaveClass(/icon-button--running/u);
   await overTheFilm.click();
   await sender
-    .getByRole("dialog", { name: "Cast" })
+    .getByRole("dialog", { name: "Play on" })
     .locator(".cast-to__devices button")
     .first()
     .click();
   // The receiver asks nothing (D468): it takes the cast as it is handed, so the sender hands off at
   // once, and it plays, its page pressed at sign-in.
   await expect(castRemote(sender)).toBeVisible({ timeout: 10_000 });
-  await expect(sender.getByRole("dialog", { name: "Cast" })).toHaveCount(0); // closed once its receiver took the cast
+  await expect(sender.getByRole("dialog", { name: "Play on" })).toHaveCount(0); // closed once its receiver took the cast
   await expect(receiver.getByRole("dialog", { name: /wants to use this device/u })).toHaveCount(0);
   await expect(receiver.getByRole("button", { name: "Press OK to start" })).toHaveCount(0);
   expect(sender.url()).toBe(playAddress);
@@ -233,7 +233,7 @@ test(
           await openFilm(third, minuteFilm);
           await third.locator(".play-button__where").click();
           const listed = third
-            .getByRole("dialog", { name: "Cast" })
+            .getByRole("dialog", { name: "Play on" })
             .locator(".cast-to__devices li");
           await expect(listed).toHaveCount(1, { timeout: 10_000 });
           await expect(listed.getByRole("button")).toBeEnabled();

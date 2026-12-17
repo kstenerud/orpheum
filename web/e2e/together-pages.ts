@@ -60,7 +60,7 @@ async function openTogetherHere(host: Page): Promise<void> {
   await expect(where).toBeVisible({ timeout: 30_000 });
   await where.click();
   await host
-    .getByRole("dialog", { name: "Cast" })
+    .getByRole("dialog", { name: "Play on" })
     .getByRole("button", { name: /^Watch together/u })
     .click();
   await expect(host.getByRole("dialog", { name: "Watch Together" })).toBeVisible();
