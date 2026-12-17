@@ -105,7 +105,7 @@ func (hub *Hub) addLink(
 	}
 	hosted.touch(now)
 	hub.linksChanged()
-	return LinkMade{LinkID: hub.lastID, Secret: secret}, nil
+	return LinkMade{LinkID: hub.lastID, Secret: secret, ExpiresAt: hosted.links[hub.lastID].expiresAt}, nil
 }
 
 // AnotherLinkFor makes a new link for a guest's place, with their note and rights: they keep their
@@ -136,7 +136,7 @@ func (hub *Hub) AnotherLinkFor(ctx context.Context, sessionID, hostUserID, membe
 	}
 	hosted.touch(now)
 	hub.linksChanged()
-	return LinkMade{LinkID: hub.lastID, Secret: secret}, nil
+	return LinkMade{LinkID: hub.lastID, Secret: secret, ExpiresAt: hosted.links[hub.lastID].expiresAt}, nil
 }
 
 // RemoveLink withdraws a link: it admits no one from now on, and a member who joined by it stays.

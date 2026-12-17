@@ -6870,6 +6870,11 @@ export interface components {
             rights?: components["schemas"]["TogetherRightsBody"];
         };
         TogetherLinkOutputBody: {
+            /**
+             * Format: int64
+             * @description Unix milliseconds after which it admits no one (D346)
+             */
+            expiresAt: number;
             /** @description The link to pass on, while a discovery has claimed the server */
             link?: string;
             /** Format: int64 */

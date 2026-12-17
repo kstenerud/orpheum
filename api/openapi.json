@@ -10745,6 +10745,11 @@
       },
       "TogetherLinkOutputBody": {
         "properties": {
+          "expiresAt": {
+            "description": "Unix milliseconds after which it admits no one (D346)",
+            "format": "int64",
+            "type": "integer"
+          },
           "link": {
             "description": "The link to pass on, while a discovery has claimed the server",
             "type": "string"
@@ -10759,7 +10764,8 @@
         },
         "required": [
           "linkId",
-          "secret"
+          "secret",
+          "expiresAt"
         ],
         "type": "object"
       },

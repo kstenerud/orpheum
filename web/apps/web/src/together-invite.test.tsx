@@ -9,6 +9,8 @@
 import type { JSX, ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { timeText } from "./date-time-text.ts";
+import { i18n } from "./i18n.ts";
 import {
   buttonWithText,
   click,
@@ -35,6 +37,8 @@ function SignedIn(props: { readonly children: ReactNode }): JSX.Element {
 }
 
 const karl = { id: 1, name: "Karl", isHost: true };
+/** When a link made stops admitting anyone, in Unix milliseconds (D346). */
+const expiresAt = Date.UTC(2026, 11, 17, 20, 30);
 /** A link's rights, every one (D271 §4, D471 §2). */
 const allRights = { canPlayPause: true, canSeek: true, canNext: true };
 /** A link's rights with moving the position and the episode withheld. */
@@ -76,7 +80,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
             members: [karl],
           },
         ],
-        "POST /together/3/links": [201, { linkId: 4, secret: "s3cret" }],
+        "POST /together/3/links": [201, { linkId: 4, secret: "s3cret", expiresAt }],
       },
       heard,
       "token",
@@ -119,8 +123,9 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     expect(folded?.querySelector("output")?.textContent).toBe(
       "http://orpheum.test/together#s3cret",
     );
+    // It says until when it admits Grandma: an hour from its making, by the server's setting (D346).
     expect(document.body.textContent).toContain(
-      "It works once, for Grandma, while the session lasts.",
+      `It works once, for Grandma, until ${timeText(expiresAt, i18n.language)}.`,
     );
     // Done closes Watch Together's dialog, the host back to what they were doing: the session stays
     // on, and nothing more is asked (the owner, 2026-12-17).

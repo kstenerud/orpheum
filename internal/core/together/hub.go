@@ -374,10 +374,12 @@ func (hub *Hub) Open(ctx context.Context, host Person) (Opened, error) {
 	return Opened{SessionID: opened.id, MembershipCredential: credential}, nil
 }
 
-// LinkMade is a new link: its id, and its secret, which goes after # in the address (D243 §3).
+// LinkMade is a new link: its id, its secret, which goes after # in the address (D243 §3), and when
+// it stops admitting anyone (D346).
 type LinkMade struct {
-	LinkID int64
-	Secret string
+	LinkID    int64
+	Secret    string
+	ExpiresAt time.Time
 }
 
 // LinkView is a link as its host sees it.

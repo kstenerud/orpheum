@@ -28,6 +28,8 @@ export interface Issued {
   readonly secret: string;
   /** The link in the discovery's form, which the server names while a discovery has claimed it. */
   readonly link?: string | undefined;
+  /** When it stops admitting anyone (D346), in Unix milliseconds; absent for one already used. */
+  readonly expiresAt?: number | undefined;
 }
 
 /** How a refusal to host or to make a link is told: a role that may not host says so. */
@@ -129,7 +131,12 @@ export function useInviting(onIssued: (issued: Issued) => void): Inviting {
         if (rights !== undefined && me.state === "loaded") {
           keepMe({ ...me.value, nextLinkRights: rights });
         }
-        onIssued({ note: hostNote, secret: made.secret, link: made.link });
+        onIssued({
+          note: hostNote,
+          secret: made.secret,
+          link: made.link,
+          expiresAt: made.expiresAt,
+        });
       });
     },
   };

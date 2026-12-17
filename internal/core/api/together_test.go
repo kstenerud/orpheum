@@ -337,6 +337,9 @@ func TestTogether_ANewLinkForAGuestGivesTheirPlace(t *testing.T) {
 		again.Body.Secret == "" {
 		t.Fatalf("POST %s = %d %s; want a new link", forGuest, answered.status, answered.body)
 	}
+	if want := harness.clock.Now().Add(time.Hour).UnixMilli(); again.Body.ExpiresAt != want {
+		t.Errorf("the new link says it expires at %d; want %d, an hour on (D346)", again.Body.ExpiresAt, want)
+	}
 	if moved := join(again.Body.Secret, "Kim on Chrome"); moved.Body.MemberID != guest.Body.MemberID {
 		t.Errorf("the new link joined as member %d; want the guest's place, %d",
 			moved.Body.MemberID, guest.Body.MemberID)
@@ -679,8 +682,9 @@ func TestTogetherTuning_CarriesTheSnapSetting(t *testing.T) {
 	}
 }
 
-// The host sees when each waiting link stops admitting anyone, an hour after it was made, and once
-// that has passed it is gone from their links and its join is refused (D346).
+// The host sees when each waiting link stops admitting anyone, an hour after it was made, both as
+// it is made, which its dialog says, and among their links; once that has passed it is gone from
+// their links and its join is refused (D346).
 func TestTogether_AWaitingLinkSaysWhenItExpiresAndThenAdmitsNoOne(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -697,6 +701,9 @@ func TestTogether_AWaitingLinkSaysWhenItExpiresAndThenAdmitsNoOne(t *testing.T) 
 		t.Fatal(err)
 	}
 	want := harness.clock.Now().Add(time.Hour).UnixMilli()
+	if made.Body.ExpiresAt != want {
+		t.Errorf("the link made says it expires at %d; want %d", made.Body.ExpiresAt, want)
+	}
 	if len(details.Body.Links) != 1 || details.Body.Links[0].ExpiresAt != want {
 		t.Errorf("the host's links = %+v; want one, expiring at %d", details.Body.Links, want)
 	}

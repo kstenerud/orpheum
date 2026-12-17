@@ -243,7 +243,12 @@ async function relink(
     { sessionId: member.sessionId, memberId: member.id },
     idempotencyKey,
   );
-  return { note: member.hostNote ?? member.name, secret: made.secret, link: made.link };
+  return {
+    note: member.hostNote ?? member.name,
+    secret: made.secret,
+    link: made.link,
+    expiresAt: made.expiresAt,
+  };
 }
 
 /** A new link for a member's place, which takes it over once used (D311 §5, D312 §3). */
@@ -342,7 +347,12 @@ function LinkDialog(
         <button
           type="button"
           onClick={() => {
-            props.onIssued({ note: link.hostNote, secret: link.secret, link: link.link });
+            props.onIssued({
+              note: link.hostNote,
+              secret: link.secret,
+              link: link.link,
+              expiresAt: link.expiresAt,
+            });
           }}
         >
           {t("watchTogether.showLink")}

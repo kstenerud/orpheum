@@ -4,6 +4,7 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CopyButton } from "./copy-button.tsx";
+import { timeText } from "./date-time-text.ts";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { QrCode } from "./qr-code.tsx";
 import { useServices } from "./services.ts";
@@ -51,17 +52,17 @@ function LinkActions(props: { readonly url: string; readonly onRefused: () => vo
  * A link to pass on, just made or shown again (D740's slice 5): as a QR code a phone's camera opens,
  * Copy link, and Share… where the device can send it itself, the main one on a touch screen (CSS);
  * the text itself folded away, unfolded where the browser refuses the copy or the share so it can be
- * selected. Its foot: Invite someone else, which goes back to the invite, and Done.
+ * selected, and until when it admits whoever it is for (D346). Its foot: Invite someone else, which goes back to the invite, and Done.
  */
 export function IssuedLinkDialog(props: {
   readonly issued: Issued;
   readonly onInviteAnother: () => void;
   readonly onClose: () => void;
 }): JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { navigation } = useServices();
   const [isShown, setIsShown] = useState(false);
-  const { note } = props.issued;
+  const { note, expiresAt } = props.issued;
   const url = togetherUrl(navigation.origin(), props.issued);
   const heading = t("watchTogether.issued", { note });
   const show = (): void => {
@@ -96,7 +97,14 @@ export function IssuedLinkDialog(props: {
             <summary>{t("watchTogether.showTheLink")}</summary>
             <output className="watch-together__url">{url}</output>
           </details>
-          <p className="watch-together__aside">{t("watchTogether.worksOnce", { note })}</p>
+          <p className="watch-together__aside">
+            {expiresAt === undefined
+              ? t("watchTogether.worksOnce", { note })
+              : t("watchTogether.worksOnceUntil", {
+                  note,
+                  time: timeText(expiresAt, i18n.language),
+                })}
+          </p>
         </div>
       </div>
     </ModalDialog>

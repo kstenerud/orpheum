@@ -101,13 +101,14 @@ type TogetherLinkInput struct {
 	}
 }
 
-// TogetherLinkOutput is the new link: its id, and its secret, which goes after # in the link
-// (D243 §3).
+// TogetherLinkOutput is the new link: its id, its secret, which goes after # in the link (D243 §3),
+// and when it stops admitting anyone (D346).
 type TogetherLinkOutput struct {
 	Body struct {
-		LinkID int64  `json:"linkId"`
-		Secret string `json:"secret"`
-		Link   string `doc:"The link to pass on, while a discovery has claimed the server" json:"link,omitempty"`
+		LinkID    int64  `json:"linkId"`
+		Secret    string `json:"secret"`
+		Link      string `doc:"The link to pass on, while a discovery has claimed the server" json:"link,omitempty"`
+		ExpiresAt int64  `doc:"Unix milliseconds after which it admits no one (D346)" json:"expiresAt"`
 	}
 }
 
@@ -447,6 +448,7 @@ func (server *Server) addTogetherLink(ctx context.Context, input *TogetherLinkIn
 		"mayPlayPause", rights.CanPlayPause, "maySeek", rights.CanSeek, "mayNext", rights.CanNext)
 	output := &TogetherLinkOutput{}
 	output.Body.LinkID, output.Body.Secret = made.LinkID, made.Secret
+	output.Body.ExpiresAt = made.ExpiresAt.UnixMilli()
 	output.Body.Link = togetherLink(dependencies, made.Secret)
 	return output, nil
 }
@@ -465,6 +467,7 @@ func (server *Server) addTogetherLinkFor(ctx context.Context, input *TogetherMem
 		"sessionId", input.SessionID, "memberId", input.MemberID, "linkId", made.LinkID)
 	output := &TogetherLinkOutput{}
 	output.Body.LinkID, output.Body.Secret = made.LinkID, made.Secret
+	output.Body.ExpiresAt = made.ExpiresAt.UnixMilli()
 	output.Body.Link = togetherLink(dependencies, made.Secret)
 	return output, nil
 }

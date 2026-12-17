@@ -17,10 +17,14 @@ import { useServices } from "./services.ts";
 /** A session just started: its id, the host's membership credential, and its details. */
 type Opened = components["schemas"]["OpenTogetherOutputBody"];
 
-/** A link just made: its secret, and the discovery's form of it while a discovery has claimed the server. */
+/**
+ * A link just made: its secret, the discovery's form of it while a discovery has claimed the server,
+ * and when it stops admitting anyone (D346).
+ */
 interface MadeLink {
   readonly secret: string;
   readonly link?: string | undefined;
+  readonly expiresAt: number;
 }
 
 /** A member of a session: the session's id and the member's. */
