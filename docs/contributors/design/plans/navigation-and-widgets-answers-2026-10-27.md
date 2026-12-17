@@ -8958,3 +8958,13 @@ description, the privacy page, the attribution line, the users expected). A prod
 another client id, which ships in the source, so it reaches households only in a release; the lead
 offered, not ordered, to take the id at run time so the switch needs none. The development
 registration is deleted after 30 days unused (trakt.md: real use before 2027-01-03).
+
+### Later: a technical overview of how Orpheum is secured, for households (the owner, 2026-12-17)
+
+A beta tester asked for one: "I would need a technical overview how this works. And I think others
+would too. I need to feel I can trust that the technical implementation is secure." The owner: "This
+is for later, though." Filed, not started: a document for households, not contributors, saying
+what runs where, what the discovery at orpheum.dev holds and never sees (D297's away sign-in, whose
+password stays on the device), how the connection from away is made and encrypted, and what leaves the
+house and what does not. Its sources are the decisions and
+`docs/contributors/design/`, written for a reader who runs servers but has not read them.
