@@ -30,6 +30,7 @@ A period's length differs, so the rate is what compares.
 | 12-13 00:00 to 12-14 11:00 | 35 | 68M | 1.9M | 73% | 2,546 | 73 | 125k | 45 | 33% of the lead's cost |
 | 12-14 11:00 to 12-15 08:00 | 21 | 53M | 2.5M | 75% | 2,485 | 118 | 83k | 74 | 49% of the lead's calls |
 | 12-15 08:00 to 12-16 05:00 | 21 | 34M | 1.6M | 31% | 681 | 32 | 78k | 13 | not counted over the period |
+| 12-16 05:00 to 12-17 06:30 | 25.5 | 18M | 0.7M | 94% | 1,146 | 45 | 80k | 26 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -157,7 +158,20 @@ kept over a day.
 
 **Changed:** nothing.
 
-**Seen after (2026-12-17):** to be written.
+**Seen after (2026-12-17):** the period's three agents were read-only research, at 14 to 39 calls
+against budgets of 60, so agents were 6% of the use. The lead did the batch's last duplication
+checks, the check-pr fixes, vite and the Trakt filing itself, and the whole rate fell to 0.7M an
+hour. The lead's 26 compactions in 25 hours are the next cost to watch: each re-reads the summary
+and the files it names.
+
+## 2026-12-17
+
+**Found:** a lead working alone for a day costs less than a day of building agents, as 12-16 did,
+but compacts about once an hour at a mean context of 80k.
+
+**Changed:** nothing.
+
+**Seen after (2026-12-18):** to be written.
 
 ## Held back, to weigh against what is seen
 
