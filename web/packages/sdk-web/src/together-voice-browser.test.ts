@@ -5,12 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   browserVoiceDevices,
   microphoneConstraints,
-  playbackOf,
   playWaitingAtTaps,
   resumeAtTaps,
-  routeOf,
-  TapWaiting,
 } from "./together-voice-browser.ts";
+import { playbackOf, routeOf, TapWaiting } from "./voice-played.ts";
 
 describe("the microphone voice asks the browser for", () => {
   it("levels it without cancelling echo, which on Android would make a call of it", () => {
