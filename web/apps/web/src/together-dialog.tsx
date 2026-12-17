@@ -6,19 +6,19 @@ import type { TogetherEndReason } from "@orpheum/sdk";
 import { useCallback, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { resumes } from "./router.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
-import { Cluster } from "./layout.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { problemText } from "./problem.ts";
-import { useServices, useToken } from "./services.ts";
+import { useToken } from "./services.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
 import { InviteDialogs } from "./together-invite.tsx";
 import { useInviteShown } from "./together-inviting.ts";
+import { GuestsSessionPanel } from "./together-guest-panel.tsx";
 import { LeaveButton } from "./together-leave.tsx";
 import { useMembership } from "./together-membership.ts";
 import { useMoveHere, useHostedElsewhereHere } from "./together-mine.ts";
-import type { HostedElsewhere } from "./together-state.ts";
+import { useSessionState, type HostedElsewhere } from "./together-state.ts";
+import { useSessionVoice } from "./together-voice.tsx";
 import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
@@ -101,7 +101,6 @@ function GuestsSession(props: {
   readonly onEnded: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { navigation } = useServices();
   const { snapshot } = useTogether({
     credential: props.membership.credential,
     sessionToken: useToken(),
@@ -117,6 +116,8 @@ function GuestsSession(props: {
     [onEnded, over],
   );
   useOverWhenEnded(snapshot, ends, "gone");
+  const session = useSessionState(props.membership.credential);
+  const voice = useSessionVoice();
   if (snapshot?.status !== "connected") {
     return <StatusNote told={{ kind: "loading", text: t("common.loading") }} />;
   }
@@ -130,28 +131,7 @@ function GuestsSession(props: {
       }}
     />
   );
-  if (fileId === 0) {
-    return (
-      <>
-        <p>{t("watchTogether.nothingPlays")}</p>
-        {leave}
-      </>
-    );
-  }
-  return (
-    <Cluster space="3">
-      <button
-        type="button"
-        className="title__play"
-        onClick={() => {
-          navigation.go({ screen: "play", fileId, start: resumes });
-        }}
-      >
-        {t("watchTogether.backToTheFilm")}
-      </button>
-      {leave}
-    </Cluster>
-  );
+  return <GuestsSessionPanel session={session} fileId={fileId} voice={voice} leave={leave} />;
 }
 
 /**

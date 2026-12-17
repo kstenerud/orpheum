@@ -257,6 +257,15 @@ export const enTogether = {
       // Where they are, then what they may do: "Here · may play and pause".
       withRights: "{{presence}} · {{rights}}",
       options: "Options for {{name}}",
+      // A guest's word of whose session it is.
+      guestLead: "{{host}}'s session. They choose what plays.",
+      // What a guest's own row says they may do, by their link's rights.
+      youMay: {
+        both: "Can play, pause and move the position for everyone",
+        playPause: "Can play and pause for everyone",
+        seek: "Can move the position for everyone",
+        none: "Watches only",
+      },
     },
     end: "End session for everyone",
     endQuestion: "End the session for everyone?",

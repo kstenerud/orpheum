@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import type { PlaybackRights } from "@orpheum/sdk";
+import type { TFunction } from "i18next";
+import type { JSX, ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+
+import { FilmVolumeSlider } from "./film-volume-slider.tsx";
+import { Cluster } from "./layout.tsx";
+import { lettersOf } from "./person-chip.tsx";
+import { resumes } from "./router.ts";
+import { useServices } from "./services.ts";
+import { SessionPanel, type PanelPerson } from "./session-panel.tsx";
+import type { SessionPerson, SessionState } from "./together-state.ts";
+import { VoiceControls } from "./together-voice.tsx";
+import type { VoiceInUse } from "./use-voice.ts";
+
+/** What a guest may do for everyone, as their own row says it (GuestOverlay's board). */
+function youMayText(t: TFunction, rights: PlaybackRights | undefined): string {
+  if (rights?.canPlayPause === true && rights.canSeek) {
+    return t("watchTogether.panel.youMay.both");
+  }
+  if (rights?.canPlayPause === true) {
+    return t("watchTogether.panel.youMay.playPause");
+  }
+  if (rights?.canSeek === true) {
+    return t("watchTogether.panel.youMay.seek");
+  }
+  return t("watchTogether.panel.youMay.none");
+}
+
+/** A person's row as a guest sees it: the host, themselves with what they may do, or another. */
+function guestsRow(t: TFunction, person: SessionPerson, letters: string): PanelPerson {
+  const row = {
+    key: `member-${String(person.memberId)}`,
+    letters,
+    joinOrder: person.joinOrder,
+    isTalking: person.isTalking,
+  };
+  if (person.isYou) {
+    return { ...row, name: t("watchTogether.panel.you"), detail: youMayText(t, person.rights) };
+  }
+  const voiceOf = {
+    memberId: person.memberId,
+    label: t("together.voice.personVolume", { name: person.name }),
+  };
+  const detail = person.isHost
+    ? t("watchTogether.panel.host")
+    : t(person.isTalking === true ? "watchTogether.panel.hereTalking" : "watchTogether.panel.here");
+  return { ...row, name: person.name, detail, voiceOf };
+}
+
+/** The way back to the session's film, fileId, or that nothing plays yet (0). */
+function Onward(props: { readonly fileId: number }): JSX.Element {
+  const { t } = useTranslation();
+  const { navigation } = useServices();
+  const { fileId } = props;
+  if (fileId === 0) {
+    return <p>{t("watchTogether.nothingPlays")}</p>;
+  }
+  return (
+    <Cluster space="3">
+      <button
+        type="button"
+        className="title__play"
+        onClick={() => {
+          navigation.go({ screen: "play", fileId, start: resumes });
+        }}
+      >
+        {t("watchTogether.backToTheFilm")}
+      </button>
+    </Cluster>
+  );
+}
+
+/** The host first, then each in the order they joined. */
+function hostFirst(one: SessionPerson, other: SessionPerson): number {
+  if (one.isHost !== other.isHost) {
+    return one.isHost ? -1 : 1;
+  }
+  return one.joinOrder - other.joinOrder;
+}
+
+/**
+ * The session's panel as a guest has it (SessionPanel, D740's slice 6): whose session it is and that
+ * they choose what plays, then its people, the host first, the guest as You with what their link
+ * lets them do for everyone, each other's chip lit while they talk (D745 §2) and their voice's slider
+ * beside them; the guest's own sound; and Leave where the host's End stands. A guest invites no one.
+ */
+export function GuestsSessionPanel(props: {
+  readonly session: SessionState | undefined;
+  /** The film the session plays, 0 for none yet. */
+  readonly fileId: number;
+  readonly voice: VoiceInUse | undefined;
+  readonly leave: ReactNode;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const people = [...(props.session?.people ?? [])].sort(hostFirst);
+  const letters = lettersOf(people.map((person) => person.name));
+  const host = props.session?.host;
+  return (
+    <SessionPanel
+      layout="page"
+      lead={
+        <>
+          <p className="session-panel__hint">
+            {t("watchTogether.panel.guestLead", { host: host?.name ?? "" })}
+          </p>
+          <Onward fileId={props.fileId} />
+        </>
+      }
+      people={people.map((person, at) => guestsRow(t, person, letters[at] ?? "?"))}
+      voice={props.voice}
+      sound={
+        <>
+          {props.voice === undefined ? null : <VoiceControls {...props.voice} />}
+          <FilmVolumeSlider />
+        </>
+      }
+      end={props.leave}
+    />
+  );
+}
