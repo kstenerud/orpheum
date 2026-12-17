@@ -75,16 +75,22 @@ test(
     const sockets: string[] = [];
     host.on("websocket", (socket) => sockets.push(socket.url()));
 
-    // A film's page starts a session, its Watch together opening the dialog over it (D722 §6),
-    // reached with no load of a page, which would leave the WebRTC path.
+    // A film's page starts a session, its Play button's picker's Watch together opening the dialog
+    // over it (D740 §1), reached with no load of a page, which would leave the WebRTC path.
     await openFilmsFromTheNavigation(host);
     const card = host
       .locator(".poster-grid a.poster-card__link")
       .filter({ hasText: new RegExp(warmUpFilm, "u") });
     await expect(card).toBeVisible({ timeout: 60_000 });
     await card.click();
-    const watchTogether = host.getByRole("button", { name: "Watch together", exact: true });
-    await watchTogether.click();
+    const watchTogether = async (): Promise<void> => {
+      await host.locator(".play-button__where").click();
+      await host
+        .getByRole("dialog", { name: "Cast" })
+        .getByRole("button", { name: /^Watch together/u })
+        .click();
+    };
+    await watchTogether();
     const start = host.getByRole("button", { name: "Start a session" });
     const end = host.getByRole("button", { name: "End the session" });
     await expect(start.or(end)).toBeVisible();
@@ -92,7 +98,7 @@ test(
       await end.click();
       await host.getByRole("button", { name: "End it" }).click();
       // Ending it closes the dialog (D385's Also): the page's start opens it again to start one.
-      await watchTogether.click();
+      await watchTogether();
     }
     await start.click();
     // Inviting is a button that opens a dialog of its own (D281 §5).

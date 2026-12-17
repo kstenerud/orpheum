@@ -34,6 +34,42 @@
   list-style: none;
 }
 
+/* The Play button's picker's own choices around the devices (cast-dialog.tsx, D740 §1): This device
+   and Watch together, each its name over what it does, the current one marked. */
+.cast-picker {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cast-picker__choice {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  width: 100%;
+  min-height: var(--size-control);
+  text-align: start;
+}
+
+.cast-picker__name {
+  grid-column: 1;
+}
+
+.cast-picker__what {
+  grid-column: 1;
+  color: var(--color-muted);
+  font-weight: normal;
+}
+
+.cast-picker__mark {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  color: var(--color-accent);
+}
+
 /* Between the person's devices and Chromecast (cast-to.tsx's ChromecastEntry, D465 §3): a quiet rule,
    spaced as the list's entries are. */
 .cast-to__separator {

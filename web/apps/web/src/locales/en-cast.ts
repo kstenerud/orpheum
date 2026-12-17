@@ -10,6 +10,13 @@ export const enCast = {
   cast: {
     page: "Cast",
     heading: "Cast to",
+    // The Play button's picker (D740 §1; the handoff's boards 1 and 25).
+    thisDevice: "This device",
+    playsHere: "Plays here, in this window",
+    playingHere: "Playing here now",
+    andAlso: "And also",
+    watchTogether: "Watch together",
+    watchTogetherWhat: "Invite someone, then play as usual",
     notInFront:
       "{{name}} has no Orpheum tab in front. Bring an Orpheum tab to the front on it, then cast again.",
     receivingAnother: "{{name}} is showing another cast. Cast to it once that cast ends.",

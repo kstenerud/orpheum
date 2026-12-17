@@ -129,8 +129,9 @@ describe("a page's arrival", () => {
     walking = undefined;
   });
 
-  // Opened from a title's page, by its "Play on…" (D722 §7).
-  it("is Cast's first device, once its list is read, not its Close", async () => {
+  // Opened from a title's page, by its Play button's where (D740 §1): the picker's first choice,
+  // this device, the current one while nothing is cast.
+  it("is the Play button's picker's first choice, once its devices are read, not its Close", async () => {
     await page.viewport(1280, 800);
     const server = fakeTogetherServer();
     walking = await mountApp({
@@ -151,9 +152,7 @@ describe("a page's arrival", () => {
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1, 2, 3], inFrontDeviceIds: [1, 2, 3] });
     const playOn = (): HTMLElement | undefined =>
-      [...document.querySelectorAll<HTMLElement>("button.title__action")].find(
-        (button) => button.textContent === "Play on…",
-      );
+      document.querySelector<HTMLElement>("button.play-button__where") ?? undefined;
     await expect.poll(() => playOn() !== undefined).toBe(true);
     playOn()?.focus();
     await userEvent.keyboard("{Enter}");
@@ -161,8 +160,8 @@ describe("a page's arrival", () => {
     // The devices are listed once the live connection says what this device casts: nothing.
     await server.say({ type: "sending" });
     await expect.poll(() => isDrawn("dialog .cast-to__devices button")).toBe(true);
-    await expect.poll(() => isFocusOnFirst("dialog .cast-to__devices button")).toBe(true);
-    expect(focusedName()).toContain("Fire TV");
+    await expect.poll(() => isFocusOnFirst("dialog .cast-picker__choice")).toBe(true);
+    expect(focusedName()).toContain("This device");
   });
 
   it("is a list's first poster", async () => {
@@ -252,8 +251,8 @@ describe("a page's arrival", () => {
       ),
     );
     await arrivesIn(".title-head__actions");
-    // Past the starts of a cast and of a session, which stand after Play (D722 §7).
-    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
+    // Past the Play button's where, which stands after Play (D740 §1).
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
     expect(focusedName()).toBe("Next episode");
     await userEvent.keyboard("{Enter}");
     await expect

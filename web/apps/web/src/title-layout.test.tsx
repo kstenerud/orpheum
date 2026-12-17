@@ -66,10 +66,8 @@ describe("a film's and an episode's page", () => {
       ...markup.matchAll(
         /<(?:a [^>]*class="title__play"|button|div [^>]*role="button")[^>]*>(?:<svg[^]*?<\/svg>)?([^<]*)/gu,
       ),
-    ].map((control) =>
-      control[0].includes('aria-label="More actions"') ? "More actions" : control[1],
-    );
-    expect(controls).toEqual(["Play", "Play on…", "More actions"]);
+    ].map((control) => /aria-label="([^"]*)"/u.exec(control[0])?.[1] ?? control[1]);
+    expect(controls).toEqual(["Play", "Play on this device. Change", "More actions"]);
     expect(markup).not.toContain("Mark as watched");
     expect(markup).not.toContain("Identified incorrectly");
     expect(markup).not.toContain("Report this");
@@ -106,7 +104,12 @@ describe("a film's and an episode's page", () => {
         ?.querySelectorAll("a, :is(button, [role=button])") ?? []),
     ];
     const named = row.map((each) => each.getAttribute("aria-label") ?? each.textContent);
-    expect(named.slice(0, 4)).toEqual(["Previous episode", "Play", "Play on…", "Next episode"]);
+    expect(named.slice(0, 4)).toEqual([
+      "Previous episode",
+      "Play",
+      "Play on this device. Change",
+      "Next episode",
+    ]);
     expect(row[0]?.getAttribute("aria-disabled")).toBeNull();
     expect(row[3]?.getAttribute("aria-disabled")).toBe("true");
     expect(page.querySelector('[data-focus-start="arrival"] a')?.className).toBe("title__play");

@@ -7,7 +7,8 @@ import { use, useRef, useState, type JSX, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
-import { resumes } from "./router.ts";
+import { PlayButton } from "./play-button.tsx";
+import { useReadAgainAsCastEnds } from "./read-again-as-cast-ends.ts";
 import { useSeasonKeptInRow, useSeasonReturnedTo } from "./series-season-shown.ts";
 import { UpTrail, useLibraryContext } from "./up-trail.tsx";
 import { libraryCrumb } from "./upward.ts";
@@ -335,7 +336,8 @@ function useNextUpPlay(
  * The series' next episode for this person, as the server says it (D160): played at once by its
  * button, "Continue S1E3" where they are partway through it, which resumes where they were, else
  * "Play S1E4"; or, when it cannot be played now, why, as its own page says and hides its Play
- * (D241 §3). The owner, 2026-10-25: a series' page is its next episode's.
+ * (D241 §3). The owner, 2026-10-25: a series' page is its next episode's. Its Play is the one Play
+ * button (D740 §1), aimed at that episode.
  */
 export function NextUpPlay(props: {
   readonly nextUp: NextUp;
@@ -354,14 +356,14 @@ export function NextUpPlay(props: {
     );
   }
   return (
-    <Link
-      to={{ screen: "play", fileId: nextUp.fileId, itemId: nextUp.itemId, start: resumes }}
-      className="title__play"
-    >
-      {nextUp.isPartway
-        ? t("title.continueEpisode", { episode })
-        : t("title.playEpisode", { episode })}
-    </Link>
+    <PlayButton
+      film={{ fileId: nextUp.fileId, itemId: nextUp.itemId }}
+      words={
+        nextUp.isPartway
+          ? t("title.continueEpisode", { episode })
+          : t("title.playEpisode", { episode })
+      }
+    />
   );
 }
 
@@ -556,6 +558,8 @@ export function Series(props: {
     { seriesId: props.id, season },
     { poller: useBackgroundChangesPoller() },
   );
+  // Stop casting keeps the place, which its next episode's Play then says (D740 §5).
+  useReadAgainAsCastEnds(reload);
   const series = useRemembered(seriesKey(props.id), loaded, rememberedSeries);
   // A season chosen is that season's look; the default the series' own.
   usePageInterest(props.id, season);

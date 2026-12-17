@@ -100,7 +100,7 @@ export async function openFilmsFromTheNavigation(page: Page): Promise<void> {
 export function playFromTheStart(page: Page): Locator {
   return page
     .getByRole("link", {
-      name: /^(Play|Start over|Watch together|Play on .+|Watch together on .+)$/u,
+      name: /^(Play|Start over|Resume at .+|Open remote|Play for everyone|Start over for everyone)$/u,
     })
     .last();
 }

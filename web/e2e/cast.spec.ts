@@ -231,7 +231,7 @@ test(
           const third = await thirdContext.newPage();
           await signIn(third);
           await openFilm(third, minuteFilm);
-          await third.getByRole("button", { name: "Play on…", exact: true }).click();
+          await third.locator(".play-button__where").click();
           const listed = third
             .getByRole("dialog", { name: "Cast" })
             .locator(".cast-to__devices li");

@@ -4,7 +4,7 @@ import "./cast.css";
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk";
-import { useState, type JSX } from "react";
+import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Device } from "./accounts.ts";
@@ -34,6 +34,10 @@ interface CastTargetsProps {
    * connect from then, with Cancel (D570 §2), which Cast's dialog over it leaves to it, closed.
    */
   readonly onChromecastPicked?: (() => void) | undefined;
+  /** What the picker shows before the devices, its This device (cast-dialog.tsx, D740 §1). */
+  readonly here?: ReactNode;
+  /** What it shows after them, its Watch together (cast-dialog.tsx, D740 §1). */
+  readonly also?: ReactNode;
 }
 
 /**
@@ -65,7 +69,8 @@ export function CastTargets(props: CastTargetsProps): JSX.Element {
 export const reconnectingSaidForMs = 30_000;
 
 /**
- * Cast's menu with no AirPlay on: the devices, Chromecast and AirPlay (CastTargets). While the live
+ * Cast's menu with no AirPlay on: what it is given before them (here), the devices, Chromecast and
+ * AirPlay (CastTargets), and what it is given after them (also), neither while a cast is asked. While the live
  * connection is down it says it is reconnecting, offering nothing; for reconnectingSaidForMs of it
  * the devices it listed last stay in place, though a read of them fails meanwhile, and after it,
  * in their place, that the server could not be reached (D564 §4).
@@ -97,30 +102,34 @@ function CastTargetsOffered(props: CastTargetsProps): JSX.Element {
     );
   }
   return (
-    <section className="cast-to" aria-labelledby="cast-to-heading">
-      <h2 id="cast-to-heading">{t("cast.heading")}</h2>
-      <BusyGroup isBusy={isBusy}>
-        {isConnected ? null : <output>{t("cast.reconnecting")}</output>}
-        <Targets
-          devices={devices}
-          isStale={!isConnected}
-          isUnreached={isUnreachedLong}
-          states={{ inFrontDeviceIds, receivingDeviceIds }}
-          onCast={castTo}
-        />
-        {guest === undefined ? null : (
-          <ChromecastEntry
+    <>
+      {props.here}
+      <section className="cast-to" aria-labelledby="cast-to-heading">
+        <h2 id="cast-to-heading">{t("cast.heading")}</h2>
+        <BusyGroup isBusy={isBusy}>
+          {isConnected ? null : <output>{t("cast.reconnecting")}</output>}
+          <Targets
+            devices={devices}
             isStale={!isConnected}
-            onCast={(showsLog) => {
-              castToChromecast(guest, showsLog);
-            }}
+            isUnreached={isUnreachedLong}
+            states={{ inFrontDeviceIds, receivingDeviceIds }}
+            onCast={castTo}
           />
-        )}
-        <AirPlayEntry onPressed={props.onAirPlayPressed} />
-        {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
-        {answered === undefined ? null : <output>{answered}</output>}
-      </BusyGroup>
-    </section>
+          {guest === undefined ? null : (
+            <ChromecastEntry
+              isStale={!isConnected}
+              onCast={(showsLog) => {
+                castToChromecast(guest, showsLog);
+              }}
+            />
+          )}
+          <AirPlayEntry onPressed={props.onAirPlayPressed} />
+          {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
+          {answered === undefined ? null : <output>{answered}</output>}
+        </BusyGroup>
+      </section>
+      {props.also}
+    </>
   );
 }
 

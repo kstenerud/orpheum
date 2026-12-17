@@ -52,23 +52,17 @@ export function sessionSign(page: Page): ReturnType<Page["locator"]> {
 }
 
 /**
- * Opens Watch Together's dialog over a film's page as it is: by the page's Watch together while
- * this tab hosts no session, and by the bar's sign and its card's Invite while it hosts one, the
- * page's start gone then (D722 §6, §7).
+ * Opens Watch Together's dialog over a film's page by its Play button's picker, whose last choice
+ * is Watch together whether or not this tab hosts a session (D740 §1).
  */
 async function openTogetherHere(host: Page): Promise<void> {
-  const start = host.getByRole("button", { name: "Watch together", exact: true });
-  const sign = sessionSign(host);
-  await expect(start.or(sign)).toBeVisible({ timeout: 30_000 });
-  if (await sign.isVisible()) {
-    await sign.click();
-    await host
-      .getByRole("dialog", { name: "What is playing" })
-      .getByRole("button", { name: "Invite", exact: true })
-      .click();
-  } else {
-    await start.click();
-  }
+  const where = host.locator(".play-button__where");
+  await expect(where).toBeVisible({ timeout: 30_000 });
+  await where.click();
+  await host
+    .getByRole("dialog", { name: "Cast" })
+    .getByRole("button", { name: /^Watch together/u })
+    .click();
   await expect(host.getByRole("dialog", { name: "Watch Together" })).toBeVisible();
 }
 

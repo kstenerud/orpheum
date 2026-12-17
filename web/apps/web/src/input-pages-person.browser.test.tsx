@@ -16,6 +16,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { chooseOk, okChoice } from "./controller-choice.ts";
 import { createSession } from "./session.ts";
+import { fakeTogetherServer } from "./test-together.ts";
 import { screens, signedIn, devices, filmDetail, remoteWalk } from "./test-walk.tsx";
 import {
   focusedName,
@@ -134,12 +135,14 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
   it("starts Watch Together by OK in its dialog, opened from a title's page, reaches every control of its session, and Back closes its invitation (D384 §2, D722 §7)", async () => {
     window.sessionStorage.clear();
     await page.viewport(width, height);
-    walking = await mountApp(
-      walkServices(
+    const server = fakeTogetherServer();
+    walking = await mountApp({
+      ...walkServices(
         {
           ...signedIn,
           "GET /items/103": filmDetail(103, "Film 3"),
           "GET /me/together": { sessions: [] },
+          "GET /me/devices": { devices: [] },
           // POST /together answers the session's details, which GET /together/3 reads again (D478).
           "POST /together": {
             sessionId: 3,
@@ -151,13 +154,22 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
         },
         "/titles/103",
       ),
+      openTogetherSocket: server.openSocket,
+    });
+    // The live connection opens once the page knows who is signed in (D469 §4), and says what
+    // this device casts: nothing, so the Play button's picker lists its choices.
+    await expect.poll(() => server.openedCount()).toBeGreaterThan(0);
+    await server.accept();
+    await server.say({ type: "sending" });
+    // Watch together is the Play button's picker's last choice (D740 §1).
+    const where = (): HTMLElement | null => document.querySelector(".play-button__where");
+    await expect.poll(() => where() !== null).toBe(true);
+    where()?.focus();
+    await press("{Enter}");
+    await drawn('dialog[aria-label="Cast"][open]');
+    expect(await pressUntil("{ArrowDown}", () => focusedName().startsWith("Watch together"))).toBe(
+      true,
     );
-    const start = (): HTMLElement | undefined =>
-      [...document.querySelectorAll<HTMLElement>("button.title__action")].find(
-        (button) => button.textContent === "Watch together",
-      );
-    await expect.poll(() => start() !== undefined).toBe(true);
-    start()?.focus();
     await press("{Enter}");
     // Its code loads as the dialog is first shown (later-screens.tsx).
     await drawn('dialog[aria-label="Watch Together"][open]');

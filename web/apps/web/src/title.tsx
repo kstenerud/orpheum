@@ -29,7 +29,8 @@ import { isPictureAlone, Poster, WideArt } from "./poster.tsx";
 import { GenreLinks, TitleHead } from "./title-head.tsx";
 import { Link } from "./link.tsx";
 import { resumes, type Route } from "./router.ts";
-import { PlayActions } from "./title-starts.tsx";
+import { useReadAgainAsCastEnds } from "./read-again-as-cast-ends.ts";
+import { TitleStarts } from "./title-starts.tsx";
 import { useEpisodeReached } from "./episode-page-reached.ts";
 import { i18n } from "./i18n.ts";
 import { UpTrail, useLibraryContext } from "./up-trail.tsx";
@@ -146,7 +147,7 @@ export function TitleView(props: {
         actions={
           <>
             {fileId === undefined ? null : (
-              <PlayActions fileId={fileId} itemId={title.id} resumeMs={resumeMsOf(title)} />
+              <TitleStarts fileId={fileId} itemId={title.id} resumeMs={resumeMsOf(title)} />
             )}
             {isEpisode ? <SequenceMove to={nextEpisodeOf(title)} isForward /> : null}
           </>
@@ -559,6 +560,8 @@ function resumeMsOf(title: TitleDetail): number {
 /** A title's page, loaded by its id. Opening it warms up its first file (D258 §1). */
 export function Title(props: { readonly id: number }): JSX.Element {
   const [loaded, reload] = useTitleRead(props.id, { poller: useBackgroundChangesPoller() });
+  // Stop casting keeps the place, which Play then says (D740 §5).
+  useReadAgainAsCastEnds(reload);
   const title = useRemembered(titleKey(props.id), loaded, rememberedTitles);
   usePageInterest(props.id);
   const shown = title.state === "loaded" ? title.value : undefined;

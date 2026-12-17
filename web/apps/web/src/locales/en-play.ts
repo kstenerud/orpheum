@@ -231,4 +231,15 @@ export const enPlay = {
       },
     },
   },
+  // The one Play button (D740 §1, §5; the handoff's boards 1, 2, 4 and 7).
+  playButton: {
+    resumeAt: "Resume at {{at}}",
+    startOverForEveryone: "Start over for everyone",
+    openRemote: "Open remote",
+    playForEveryone: "Play for everyone",
+    onThisDevice: "on this device",
+    onDevice: "on {{name}}",
+    together: "{{where}} · together",
+    change: "Play {{where}}. Change",
+  },
 };

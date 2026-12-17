@@ -177,13 +177,15 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/navigation-rail.browser.test.tsx`.
 - **A cast and a Watch Together session start on a title's page, and what is on stands in the bar
   along the bottom** (D722 §6, §7, replacing the status tray's two signs of D364 §12–§14). A title's
-  page has, beside Play, "Play on…", which lists the devices and casts the title to the one picked
-  (`src/cast-dialog.tsx`), and, to a person who may host, "Watch together", which opens the session's
-  dialog (`src/together-dialog.tsx`); with either on, both starts are gone and Play says where and
-  with whom it plays: "Play on ‹device›", "Watch together", "Watch together on ‹device›"
-  (`src/title-starts.tsx`; `src/title-starts.test.tsx`). A start stays under its own open dialog
-  until that closes, so the dialog is not taken away by the session or cast started in it. **The bar
-  of what plays elsewhere** (`src/now-playing.tsx`, which places it; `src/now-playing-bar.tsx`) is
+  page, and a series' Next up, has one Play button (D740 §1, `src/play-button.tsx`): its left part
+  plays ("Play", "Resume at ‹position›", "Open remote" while a cast of its film is taken, "Play for everyone"
+  while this tab hosts), and its right part says where ("on this device", "on ‹device›", "· together")
+  and opens its picker, Cast's dialog (`src/cast-dialog.tsx`) with This device first and, to a
+  person who may host, Watch together last, which opens the session's dialog
+  (`src/together-dialog.tsx`) in its place (`src/title-starts.tsx`; `src/title-starts.test.tsx`). A
+  cast this device sends ending reads the page again, so Play says where it stood
+  (`src/read-again-as-cast-ends.ts`; `src/read-again-as-cast-ends.test.tsx`). A picker stays open
+  over the cast or session started in it until it closes. **The bar of what plays elsewhere** (`src/now-playing.tsx`, which places it; `src/now-playing-bar.tsx`) is
   drawn on every page but a Play page, a guest's `/together` and a television, while this device
   sends a cast a receiver has taken, or its tab hosts a session or its person is a guest in one: the
   film's poster and name, which lead to its Play page, where every control is; step back, play and
@@ -560,7 +562,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **Casting is a session with a device: whatever the person plays goes there while it lasts, and
   the receiver keeps a television's controls** (D364, revising D337, D338 and D358;
   plans/cast-to-device.md): every signed-in page holds a live connection (`src/live.tsx`) that says
-  whether its tab is in front and is told the cast its device sends. Cast's dialog (a title's "Play on…", the sign over a film and the card's Change device)
+  whether its tab is in front and is told the cast its device sends. Cast's dialog (a Play button's where, the sign over a film and the card's Change device)
   lists the person's other devices open now, by name and last use, saying of one with no Orpheum tab
   in front that one must be brought to the front, and showing one receiving a cast unavailable, its
   button disabled, a cast to it refused as "‹Device› is showing another cast" (D386 §1: no device

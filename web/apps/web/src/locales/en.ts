@@ -452,11 +452,6 @@ const enOwn = {
     none: "No report yet.",
   },
   title: {
-    // Its starts elsewhere, and Play's word while a cast or a session this tab hosts is on (D722 §8).
-    playOnADevice: "Play on…",
-    watchTogether: "Watch together",
-    playOn: "Play on {{name}}",
-    watchTogetherOn: "Watch together on {{name}}",
     runtime: "{{minutes}} min",
     season: "Season {{season}}",
     seasons: "Seasons",
@@ -488,7 +483,6 @@ const enOwn = {
     retireFileConfirm: "Retire the file",
     specials: "Specials",
     play: "Play",
-    resumeFrom: "Resume from {{at}}",
     previous: "Previous episode",
     next: "Next episode",
     fold: "Cast, crew and file details",

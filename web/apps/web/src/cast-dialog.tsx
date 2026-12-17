@@ -20,7 +20,8 @@ import { useClosesOnceTaken } from "./cast-dialog-closing.ts";
 import { useLive } from "./page-live.ts";
 
 /**
- * Cast's dialog, which a title's "Play on…", the sign over a film and the session card's Change
+ * Cast's dialog, the Play button's picker (play-button.tsx, D740 §1), with this device first and,
+ * given together, Watch together last; which the Play button's where, the sign over a film and the session card's Change
  * device open over whatever page is shown and which never moves it (D384 §2, D722 §6): with no cast, the devices to cast to, a cast started there moving the film of the Play
  * page it opened over to the receiver at its position (D364 §1), but a guest's group's film, which
  * goes with no film, the receiver following the group in the guest's part (D371 §4); with one, what
@@ -31,6 +32,8 @@ export function CastDialog(props: {
   readonly onClose: () => void;
   /** The film a cast started here moves, where the page that opened it names one: a title's page (D722 §7). */
   readonly film?: CastFilm | undefined;
+  /** Its Watch together, where it is the Play button's picker and its person may start a session. */
+  readonly together?: TogetherPick | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const route = useRoute();
@@ -57,6 +60,8 @@ export function CastDialog(props: {
       {isSendingKnown ? (
         <CastTargets
           film={film}
+          here={<ThisDevice isPlayingHere={fileId !== undefined} onPick={props.onClose} />}
+          also={props.together === undefined ? undefined : <WatchTogether {...props.together} />}
           onAirPlayPressed={props.onClose}
           // Over a film's page, which says the connect from the pick, with its Cancel (D570 §2).
           onChromecastPicked={fileId === undefined ? undefined : props.onClose}
@@ -65,6 +70,76 @@ export function CastDialog(props: {
         <p>{t("common.loading")}</p>
       )}
     </ModalDialog>
+  );
+}
+
+/**
+ * The picker's first choice, this device, the current one while no cast is taken: picked, the picker
+ * closes and every Play plays here as it did. Its line says the Play page's film plays here now, or
+ * that a Play elsewhere plays here (the handoff's boards 25 and 1).
+ */
+function ThisDevice(props: {
+  readonly isPlayingHere: boolean;
+  readonly onPick: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <ul className="cast-picker">
+      <li>
+        <button
+          type="button"
+          className="cast-picker__choice"
+          aria-current="true"
+          onClick={props.onPick}
+        >
+          <span className="cast-picker__name">{t("cast.thisDevice")}</span>
+          <span className="cast-picker__what">
+            {props.isPlayingHere ? t("cast.playingHere") : t("cast.playsHere")}
+          </span>
+          <span className="cast-picker__mark" aria-hidden="true">
+            ✓
+          </span>
+        </button>
+      </li>
+    </ul>
+  );
+}
+
+/** The picker's Watch together: whether this tab hosts a session (isOn), and what picking it does. */
+interface TogetherPick {
+  readonly isOn: boolean;
+  readonly onPick: () => void;
+}
+
+/**
+ * The picker's Watch together, after the devices under "And also", as it goes with any of them (the
+ * handoff's board 1): marked while this tab hosts a session; picked, Watch Together's dialog takes
+ * the picker's place (ui.md rule 6), where one is started and its people are invited.
+ */
+function WatchTogether(props: TogetherPick): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <section className="cast-picker__also" aria-labelledby="cast-picker-also">
+      <h2 id="cast-picker-also">{t("cast.andAlso")}</h2>
+      <ul className="cast-picker">
+        <li>
+          <button
+            type="button"
+            className="cast-picker__choice"
+            aria-pressed={props.isOn}
+            onClick={props.onPick}
+          >
+            <span className="cast-picker__name">{t("cast.watchTogether")}</span>
+            <span className="cast-picker__what">{t("cast.watchTogetherWhat")}</span>
+            {props.isOn ? (
+              <span className="cast-picker__mark" aria-hidden="true">
+                ✓
+              </span>
+            ) : null}
+          </button>
+        </li>
+      </ul>
+    </section>
   );
 }
 

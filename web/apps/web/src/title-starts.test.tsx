@@ -9,6 +9,7 @@ import { tabStorage } from "./browser-storage.ts";
 import { LiveProvider } from "./live.tsx";
 import { sending } from "./test-castee.tsx";
 import {
+  buttonNamed,
   buttonWithText,
   click,
   fire,
@@ -19,7 +20,7 @@ import {
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
-import { PlayActions } from "./title-starts.tsx";
+import { TitleStarts } from "./title-starts.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { keepMembership } from "./together-storage.ts";
 
@@ -32,7 +33,7 @@ const hosted = {
   fileId: 0,
 };
 
-describe("the starts on a title's page (D722 §7)", () => {
+describe("the starts on a title's page (D722 §7, D740 §1)", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
     mounted?.unmount();
@@ -63,7 +64,7 @@ describe("the starts on a title's page (D722 §7)", () => {
       withServices(
         <LiveProvider>
           <CanStartTogetherContext value={how.canStart ?? true}>
-            <PlayActions fileId={4} itemId={2} resumeMs={how.resumeMs ?? 0} />
+            <TitleStarts fileId={4} itemId={2} resumeMs={how.resumeMs ?? 0} />
           </CanStartTogetherContext>
         </LiveProvider>,
         { ...services, openTogetherSocket: server.openSocket },
@@ -71,67 +72,105 @@ describe("the starts on a title's page (D722 §7)", () => {
     );
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
+    // What this device casts: nothing, so the picker lists its devices.
+    await server.say({ type: "sending" });
     return server;
   }
 
-  /** The words of the row's links and buttons, in their order. */
+  /**
+   * The row's starts in their order: the Play button's left part by its words, its right part by its
+   * name, then the second start by its words.
+   */
   const words = (): string[] =>
-    [...(mounted?.container.querySelectorAll(":scope > a, :scope > button") ?? [])].map((each) =>
-      each.textContent.trim(),
-    );
+    [
+      ...(mounted?.container.querySelectorAll(
+        ":scope > .play-button > a, :scope > .play-button > button, :scope > a",
+      ) ?? []),
+    ].map((each) => each.getAttribute("aria-label") ?? each.textContent.trim());
+
+  /** The Play button's left part. */
+  const play = (): HTMLAnchorElement | null =>
+    mounted?.container.querySelector<HTMLAnchorElement>(".play-button > a") ?? null;
 
   const openDialog = (): HTMLDialogElement | null =>
     document.querySelector<HTMLDialogElement>("dialog[open]");
 
-  it("offers Play, then a cast and a session to start, while neither is on", async () => {
+  /** Opens the picker by the Play button's right part, named as it is while it plays here. */
+  async function openThePicker(name = "Play on this device. Change"): Promise<void> {
+    await click(buttonNamed(mounted?.container ?? document.body, name));
+    await settleUntil(
+      () =>
+        buttonWithText(openDialog() ?? document.body, "This devicePlays here, in this window✓") !==
+        undefined,
+    );
+  }
+
+  it("offers Play on this device, and nothing else, while nothing is cast or hosted", async () => {
     await starts();
-    expect(words()).toEqual(["Play", "Play on…", "Watch together"]);
+    expect(words()).toEqual(["Play", "Play on this device. Change"]);
+    expect(play()?.getAttribute("href")).toBe("/play/4?item=2");
   });
 
-  it("offers Resume with the point and Start over where its person stopped partway, the starts after them", async () => {
+  it("says Resume at the point, with Start over, where its person stopped partway", async () => {
     await starts({ resumeMs: 61_000 });
-    expect(words()).toEqual(["Resume from 1:01", "Start over", "Play on…", "Watch together"]);
+    expect(words()).toEqual(["Resume at 1:01", "Play on this device. Change", "Start over"]);
   });
 
-  it("offers no session to start to one who may not host", async () => {
-    await starts({ canStart: false });
-    expect(words()).toEqual(["Play", "Play on…"]);
-  });
-
-  it("says on Play the device a cast plays on, with no other cast to start, while a receiver has taken one", async () => {
+  it("says Open remote on Play and the cast's device as where it goes, while a receiver has taken a cast of it", async () => {
     const server = await starts({ resumeMs: 61_000 });
     await server.say({ type: "sending", sending });
-    await settleUntil(() => words()[0] !== "Resume from 1:01");
-    expect(words()).toEqual(["Play on Fire TV", "Start over", "Watch together"]);
+    await settleUntil(() => words()[0] !== "Resume at 1:01");
+    expect(words()).toEqual(["Open remote", "Play on Fire TV. Change", "Start over"]);
   });
 
-  it("says Watch together on Play, with no session to start, while this tab hosts one", async () => {
+  it("plays its own film on the cast's device, not its remote, while another film is cast", async () => {
+    const server = await starts();
+    await server.say({ type: "sending", sending: { ...sending, fileId: 8 } });
+    await settleUntil(() => words()[1] === "Play on Fire TV. Change");
+    expect(words()[0]).toBe("Play");
+    expect(play()?.getAttribute("href")).toBe("/play/4?item=2");
+  });
+
+  it("says Play for everyone, from the start, and Resume at the point beside it, while this tab hosts a session", async () => {
     keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
-    await starts();
-    expect(words()).toEqual(["Watch together", "Play on…"]);
-    expect(mounted?.container.querySelector("a.title__play")?.textContent.trim()).toBe(
-      "Watch together",
-    );
+    await starts({ resumeMs: 61_000 });
+    expect(words()).toEqual([
+      "Play for everyone",
+      "Play on this device · together. Change",
+      "Resume at 1:01",
+    ]);
+    expect(play()?.getAttribute("href")).toBe("/play/4?item=2&at=0");
   });
 
-  it("says both on Play, with nothing to start, while a hosted session is cast", async () => {
+  it("says Open remote and Start over for everyone while a hosted session is cast", async () => {
     keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
     const server = await starts();
     await server.say({ type: "sending", sending });
-    await settleUntil(() => words().length === 1);
-    expect(words()).toEqual(["Watch together on Fire TV"]);
+    await settleUntil(() => words()[0] === "Open remote");
+    expect(words()).toEqual([
+      "Open remote",
+      "Play on Fire TV · together. Change",
+      "Start over for everyone",
+    ]);
   });
 
-  it("opens the devices by Play on…, and the session's dialog by Watch together", async () => {
+  it("opens the picker by where Play goes: this device, current, and Watch together, whose dialog takes its place", async () => {
     await starts();
-    await click(buttonWithText(mounted?.container ?? document.body, "Play on…"));
-    await settleUntil(() => openDialog() !== null);
-    expect(openDialog()?.getAttribute("aria-label")).toBe("Cast");
-    openDialog()?.close();
-    await settleUntil(() => openDialog() === null);
-    await click(buttonWithText(mounted?.container ?? document.body, "Watch together"));
-    await settleUntil(() => openDialog() !== null);
-    expect(openDialog()?.getAttribute("aria-label")).toBe("Watch Together");
+    await openThePicker();
+    const together = buttonWithText(
+      openDialog() ?? document.body,
+      "Watch togetherInvite someone, then play as usual",
+    );
+    expect(together?.getAttribute("aria-pressed")).toBe("false");
+    await click(together);
+    await settleUntil(() => openDialog()?.getAttribute("aria-label") === "Watch Together");
+    expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
+  });
+
+  it("offers no Watch together in the picker to one who may not host", async () => {
+    await starts({ canStart: false });
+    await openThePicker();
+    expect(openDialog()?.textContent).not.toContain("Watch together");
   });
 
   /** Closes the dialog open, as Escape does. */
@@ -140,28 +179,45 @@ describe("the starts on a title's page (D722 §7)", () => {
     await settleUntil(() => openDialog() === null);
   }
 
-  it("keeps the devices open over a cast asked of one, its start gone only once they close", async () => {
-    const server = await starts();
-    await click(buttonWithText(mounted?.container ?? document.body, "Play on…"));
-    await settleUntil(() => openDialog() !== null);
-    await server.say({ type: "sending", sending: { ...sending, isAccepted: false } });
-    expect(openDialog()?.getAttribute("aria-label")).toBe("Cast");
-    expect(words()).toContain("Play on…");
-    await closeTheDialog();
-    expect(words()).toEqual(["Play", "Watch together"]);
+  it("closes the picker by this device, every Play still playing here", async () => {
+    await starts();
+    await openThePicker();
+    await click(
+      buttonWithText(openDialog() ?? document.body, "This devicePlays here, in this window✓"),
+    );
+    await settleUntil(() => openDialog() === null);
+    expect(words()).toEqual(["Play", "Play on this device. Change"]);
   });
 
-  it("keeps the session's dialog open over a session started in it, its start gone only once it closes", async () => {
+  it("keeps the picker open over a cast asked of a device, Play saying it once it is taken", async () => {
+    const server = await starts();
+    await openThePicker();
+    await server.say({ type: "sending", sending: { ...sending, isAccepted: false } });
+    expect(openDialog()?.getAttribute("aria-label")).toBe("Cast");
+    expect(words()[0]).toBe("Play");
+    await closeTheDialog();
+    await server.say({ type: "sending", sending });
+    await settleUntil(() => words()[0] === "Open remote");
+    expect(words()).toEqual(["Open remote", "Play on Fire TV. Change"]);
+  });
+
+  it("keeps Watch Together's dialog open over a session started in it, Play saying it is for everyone", async () => {
     await starts();
-    await click(buttonWithText(mounted?.container ?? document.body, "Watch together"));
+    await openThePicker();
+    await click(
+      buttonWithText(
+        openDialog() ?? document.body,
+        "Watch togetherInvite someone, then play as usual",
+      ),
+    );
     await settleUntil(
       () => buttonWithText(openDialog() ?? document.body, "Start a session") !== undefined,
     );
     await click(buttonWithText(openDialog() ?? document.body, "Start a session"));
-    await settleUntil(() => words()[0] === "Watch together");
+    await settleUntil(() => words()[0] === "Play for everyone");
     expect(openDialog()?.getAttribute("aria-label")).toBe("Watch Together");
-    expect(words()).toEqual(["Watch together", "Play on…", "Watch together"]);
     await closeTheDialog();
-    expect(words()).toEqual(["Watch together", "Play on…"]);
+    expect(openDialog()).toBeNull();
+    expect(words()).toEqual(["Play for everyone", "Play on this device · together. Change"]);
   });
 });

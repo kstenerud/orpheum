@@ -30,9 +30,10 @@ import {
 } from "./google-cast.ts";
 import { LiveProvider } from "./live.tsx";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
-import { PlayActions } from "./title-starts.tsx";
+import { TitleStarts } from "./title-starts.tsx";
 import {
   bodyField,
+  buttonNamed,
   buttonWithText,
   click,
   failOnUnexpectedRequests,
@@ -155,7 +156,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
       withServices(
         <LiveProvider>
           <CastsKeptOnEveryPage />
-          <PlayActions fileId={4} itemId={2} resumeMs={0} />
+          <TitleStarts fileId={4} itemId={2} resumeMs={0} />
         </LiveProvider>,
         services,
       ),
@@ -163,8 +164,8 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     await server.accept();
     await server.say({ type: "sending" });
     expect(senderScripts()).toBe(0);
-    // The menu is opened from a title's page, by its "Play on…" (D722 §7).
-    await click(buttonWithText(mounted.container, "Play on…"));
+    // The menu is opened from a title's page, by its Play button's where (D740 §1).
+    await click(buttonNamed(mounted.container, "Play on this device. Change"));
     await settleUntil(() => senderScripts() === 1);
     expect(senderScripts()).toBe(1);
   });

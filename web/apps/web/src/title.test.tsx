@@ -161,9 +161,10 @@ describe("TitleView", () => {
     expect(details).toContain("/m/Metropolis (1927).mkv");
     expect(details).toContain("Sound: truehd English 8 channels");
     expect(details).not.toContain("Play");
-    // Play is the actions row's first, above the synopsis, not a file's below the cast (R8).
+    // Play is the actions row's first, above the synopsis, not a file's below the cast (R8): the
+    // left part of its Play button (D740 §1).
     expect(markup).toMatch(
-      /<div class="page-actions title-head__actions"[^>]*><span class="title-head__main"[^>]*><a [^>]*class="title__play"[^>]*><svg[^]*?<\/svg>Play<\/a>/u,
+      /<div class="page-actions title-head__actions"[^>]*><span class="title-head__main"[^>]*><div class="play-button"[^>]*><a [^>]*class="title__play"[^>]*><svg[^]*?<\/svg>Play<\/a>/u,
     );
     expect(markup.indexOf('class="title__play"')).toBeLessThan(
       markup.indexOf('<details class="title__details">'),
@@ -647,7 +648,7 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     const mounted = await mount(withServices(<Title id={10} />, services));
     const page = mounted.container;
     const play = (): Element | null => page.querySelector("a.title__play");
-    await settleUntil(() => play()?.textContent === "Resume from 12:34");
+    await settleUntil(() => play()?.textContent === "Resume at 12:34");
     // Resume plays where the server says it left off, as Play always has; Start over, from 0.
     expect(play()?.getAttribute("href")).toBe("/play/1?item=10");
     const startOver = [...page.querySelectorAll(".title-head__actions a")].find(
