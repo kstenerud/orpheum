@@ -8947,3 +8947,14 @@ admin, they are an administrator. If they don't want that, they make a regular u
 themselves. Same security model as people logging in as root." Filed, not started: it ends the
 home-network condition on administration and its override, and needs a decision naming what it
 amends.
+
+### Next batch: Trakt's production access (the owner, 2026-12-17)
+
+A beta tester could not link Trakt: Trakt refused him, the app being in development, which serves
+its owner and 16 people invited. The owner adds him as a tester on trakt.tv for now, and files for
+later: "put in a task for later to get production access". Filed, not started: ask Trakt for
+production access (what it asks is in trakt.md and research/trakt-support-2026-12-02.md: a
+description, the privacy page, the attribution line, the users expected). A production app has
+another client id, which ships in the source, so it reaches households only in a release; the lead
+offered, not ordered, to take the id at run time so the switch needs none. The development
+registration is deleted after 30 days unused (trakt.md: real use before 2027-01-03).
