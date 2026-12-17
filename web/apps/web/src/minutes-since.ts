@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /** How often a "made N min ago" is said again: well inside its minute. */
-export const minutesSaidEveryMs = 15_000;
+const minutesSaidEveryMs = 15_000;
 
 /**
  * The page's clock, in Unix ms, read again every minutesSaidEveryMs: in an effect, never as the page
