@@ -24,6 +24,8 @@ import { noteTalking } from "./together-state.ts";
 
 /** A person's voice, and what it knows now. */
 export interface VoiceInUse {
+  /** The membership's credential, by which the one store of its session is read (together-state.ts). */
+  readonly credential: string;
   readonly voice: TogetherVoice;
   readonly snapshot: VoiceSnapshot;
   /**
@@ -97,7 +99,7 @@ export function useVoice(
     devices.isWaitingForATap,
     devices.isWaitingForATap,
   );
-  return { voice, snapshot, tap: { isWaiting, play: devices.playAtTap } };
+  return { credential, voice, snapshot, tap: { isWaiting, play: devices.playAtTap } };
 }
 
 /**

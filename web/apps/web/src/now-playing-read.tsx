@@ -58,15 +58,16 @@ export interface Playing {
 
 /** The session's part as the store has it (together-state.ts): nobody else until it is heard. */
 function togetherPartOf(
-  membership: Membership,
-  isHost: boolean,
+  t: TFunction,
+  part: { readonly membership: Membership; readonly isHost: boolean },
   session: SessionState | undefined,
 ): TogetherPart {
+  const { membership, isHost } = part;
   const people = session?.people ?? [];
   return {
     membership,
     isHost,
-    names: people.filter((person) => !person.isYou).map((person) => shownName(person)),
+    names: people.filter((person) => !person.isYou).map((person) => shownName(t, person, people)),
     count: Math.max(1, people.length),
   };
 }
@@ -116,20 +117,26 @@ export function useCastPlaying(
     source: withRights(source, workedSession),
     isLastHeard: !isSendingToldNow,
     cast: sent,
-    together: togetherOfACast(hosting, viewing, workedSession),
+    together: togetherOfACast(t, { hosting, viewing }, workedSession),
   };
 }
 
 /** The session's part beside a cast: the one hosted here, else the one the cast took a guest's part in. */
 function togetherOfACast(
-  hosting: Membership | undefined,
-  viewing: Membership | undefined,
+  t: TFunction,
+  memberships: {
+    readonly hosting: Membership | undefined;
+    readonly viewing: Membership | undefined;
+  },
   session: SessionState | undefined,
 ): TogetherPart | undefined {
+  const { hosting, viewing } = memberships;
   if (hosting !== undefined) {
-    return togetherPartOf(hosting, true, session);
+    return togetherPartOf(t, { membership: hosting, isHost: true }, session);
   }
-  return viewing === undefined ? undefined : togetherPartOf(viewing, false, session);
+  return viewing === undefined
+    ? undefined
+    : togetherPartOf(t, { membership: viewing, isHost: false }, session);
 }
 
 /** A cast's film's name: that nothing plays, the name it was sent with, else "A film". */
@@ -220,6 +227,7 @@ function useNamedByItsDetails(
  * (useHostLeavesAsTheSessionEnds): the membership forgotten, the bar goes.
  */
 export function useHostPlaying(membership: Membership): Playing {
+  const { t } = useTranslation();
   const hosted = useHostedPanel();
   const session = useSessionState(membership.credential);
   const film = useSessionFilm(
@@ -236,7 +244,7 @@ export function useHostPlaying(membership: Membership): Playing {
     source,
     isLastHeard: session?.status === "reconnecting",
     cast: undefined,
-    together: togetherPartOf(membership, true, session),
+    together: togetherPartOf(t, { membership, isHost: true }, session),
   };
 }
 
@@ -247,6 +255,7 @@ export function useHostPlaying(membership: Membership): Playing {
  * the page home and told why.
  */
 export function useGuestPlaying(membership: Membership): Playing {
+  const { t } = useTranslation();
   const { snapshot, connection } = useTogether({
     credential: membership.credential,
     sessionToken: useToken(),
@@ -262,6 +271,6 @@ export function useGuestPlaying(membership: Membership): Playing {
     source: withRights(source, session),
     isLastHeard: session?.status === "reconnecting",
     cast: undefined,
-    together: togetherPartOf(membership, false, session),
+    together: togetherPartOf(t, { membership, isHost: false }, session),
   };
 }

@@ -477,12 +477,14 @@ describe("who is away from the session's page (D372 §9)", () => {
       onIssued: () => undefined,
     };
     const unknown = await mount(withServices(<SessionPeople {...actions} />, servedBy({})));
-    expect(unknown.container.textContent).toBe("Gran (Mum)");
+    expect(unknown.container.querySelector(".person-row__name")?.textContent).toBe("Gran (Mum)");
     unknown.unmount();
     const known = await mount(
       withServices(<SessionPeople {...actions} roster={roster} />, servedBy({})),
     );
-    expect(known.container.textContent).toBe("Gran (Mum), away");
+    expect(known.container.querySelector(".person-row__name")?.textContent).toBe(
+      "Gran (Mum), away",
+    );
     known.unmount();
   });
 });

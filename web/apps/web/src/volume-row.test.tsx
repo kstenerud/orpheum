@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import type { TogetherVoice, VoiceSnapshot } from "@orpheum/sdk";
+import type { TogetherSnapshot, TogetherVoice, VoiceSnapshot } from "@orpheum/sdk";
 import { act, createRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -13,28 +13,42 @@ import { PlayerMenus } from "./player-menus.tsx";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { SessionVoiceContext } from "./together-voice.tsx";
-import { lettersOf, personColourCount, personColourOf } from "./volume-row.tsx";
+import { personColourOf } from "./person-chip.tsx";
+import { feedSession } from "./together-state.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 
 let mounted: Mounted | undefined;
+let detach: (() => void) | undefined;
 
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
+  detach?.();
+  detach = undefined;
 });
 
-describe("a person's letters and colour in 🔈's row (D440 §2)", () => {
-  it("gives each their first letter, and two where first letters collide", () => {
-    expect(lettersOf(["dan", "Karl", "Kim", "eve"])).toEqual(["D", "Ka", "Ki", "E"]);
+/**
+ * The store fed, for the test's voice's membership, a roster where Kim joined before Dan: their
+ * join orders, not their member ids, give their colours (D740 §2).
+ */
+function rosterHeard(): void {
+  const snapshot = {
+    status: "connected",
+    memberId: 1,
+    isHost: true,
+    roster: [
+      { id: 1, name: "Ann", joinOrder: 0, isHost: true, devices: [] },
+      { id: 2, name: "Dan", joinOrder: 4, isHost: false, devices: [] },
+      { id: 3, name: "Kim", joinOrder: 1, isHost: false, devices: [] },
+    ],
+  } as unknown as TogetherSnapshot;
+  detach = feedSession(voiceCredential, {
+    subscribe: () => () => undefined,
+    snapshot: () => snapshot,
   });
+}
 
-  it("gives each member a colour of the palette, the same each time, apart for six in a row", () => {
-    const colours = [1, 2, 3, 4, 5, 6].map(personColourOf);
-    expect(new Set(colours).size).toBe(personColourCount);
-    expect(personColourOf(7)).toBe(personColourOf(1));
-    expect(colours.every((colour) => colour >= 1 && colour <= personColourCount)).toBe(true);
-  });
-});
+const voiceCredential = "volume-row-test";
 
 /** A session's voice as a test holds it: two others, Dan and Kim, each gain set noted in set. */
 function voiceNoting(set: [number, number][]): VoiceInUse {
@@ -52,7 +66,12 @@ function voiceNoting(set: [number, number][]): VoiceInUse {
       set.push([memberId, gain]);
     },
   } as unknown as TogetherVoice;
-  return { voice, snapshot, tap: { isWaiting: false, play: () => undefined } };
+  return {
+    credential: voiceCredential,
+    voice,
+    snapshot,
+    tap: { isWaiting: false, play: () => undefined },
+  };
 }
 
 function soundNoting(set: (number | boolean)[]): PlayerSound {
@@ -126,8 +145,13 @@ describe("🔈's row of sliders (D440 §2)", () => {
     expect(mark?.getAttribute("title")).toBe("The film's volume");
   });
 
-  it("draws the film's, then one per other person, with their letters and colour", async () => {
+  it("draws the film's, then one per other person, with their letters and the colour of their join order", async () => {
     const on = await openedRow(soundNoting([]), voiceNoting([]));
+    // Heard once mounted: a mount starts the store afresh.
+    await act(async () => {
+      rosterHeard();
+      await Promise.resolve();
+    });
     const row = sliders(on);
     expect(row).toHaveLength(3);
     expect(row[0]?.classList.contains("volume-row__film")).toBe(true);
@@ -135,9 +159,14 @@ describe("🔈's row of sliders (D440 §2)", () => {
       row.slice(1).map((slider) => slider.querySelector(".volume-row__letters")?.textContent),
     ).toEqual(["D", "K"]);
     expect(row.slice(1).map((slider) => slider.dataset["colour"])).toEqual([
-      String(personColourOf(2)),
-      String(personColourOf(3)),
+      String(personColourOf(4)),
+      String(personColourOf(1)),
     ]);
+    expect(
+      row
+        .slice(1)
+        .map((slider) => slider.querySelector<HTMLElement>(".person-chip")?.dataset["colour"]),
+    ).toEqual([String(personColourOf(4)), String(personColourOf(1))]);
     const kims = row[2]?.querySelector<HTMLInputElement>("input[type=range]");
     expect(kims?.getAttribute("aria-label")).toBe("Kim's voice");
     expect(kims?.tabIndex).toBe(-1);

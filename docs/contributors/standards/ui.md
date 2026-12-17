@@ -306,6 +306,7 @@ named yet.
 | Stack, Cluster | `layout.tsx` | A column, or a row that wraps, its gap a step of the space scale |
 | GridList | `grid-list.tsx` | A list of rows whose columns line up, each row one target |
 | The trail | `up-trail.tsx` | Where a page sits and the way up; Page draws it |
+| PersonChip, PersonRow | `person-chip.tsx` | Every drawing of a person of a Watch Together session: the chip of their letters in the colour of their join order, ringed while they talk, dashed while invited and not here yet; the row of chip, name and what more is said (D740 §2) |
 | Copy | `copy-button.tsx` | Copying a text, and saying it was copied |
 | FoldedText | `folded-text.tsx` | A long text folded to its first lines, with a button that shows the rest where it runs past (a series' synopsis; a file's error is summed up in a line and shown whole in a ModalDialog instead) |
 | Switch, Checkbox, Field, PasswordField, HelpButton | batch 1 | The form controls (rule 14) |

@@ -1,0 +1,88 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* A person's chip (person-chip.tsx, D740 §2): their letters on their colour, a ring of it while they
+   talk, dashed and unfilled while they are invited and not here yet. */
+.person-chip {
+  --person-colour: var(--color-muted);
+
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: var(--radius-pill);
+  background: var(--person-colour);
+  color: var(--color-on-person);
+  font-size: var(--font-size-rail-label);
+  font-weight: var(--font-weight-title);
+  line-height: 1;
+}
+
+/* Talking: a ring of their colour, set off from the chip by the page's background. */
+.person-chip[data-talking] {
+  box-shadow:
+    0 0 0 2px var(--color-background),
+    0 0 0 4px var(--person-colour);
+}
+
+.person-chip[data-invited] {
+  border: 2px dashed var(--person-colour);
+  background: none;
+  color: var(--person-colour);
+}
+
+/* A person's colour, 1 to 8 (personColourOf), on their chip and on anything else drawn in it, such
+   as their slider (volume-row.css). After .person-chip, so it takes the place of its uncoloured grey. */
+[data-colour="1"] {
+  --person-colour: var(--color-person-1);
+}
+
+[data-colour="2"] {
+  --person-colour: var(--color-person-2);
+}
+
+[data-colour="3"] {
+  --person-colour: var(--color-person-3);
+}
+
+[data-colour="4"] {
+  --person-colour: var(--color-person-4);
+}
+
+[data-colour="5"] {
+  --person-colour: var(--color-person-5);
+}
+
+[data-colour="6"] {
+  --person-colour: var(--color-person-6);
+}
+
+[data-colour="7"] {
+  --person-colour: var(--color-person-7);
+}
+
+[data-colour="8"] {
+  --person-colour: var(--color-person-8);
+}
+
+/* A person's row: the chip, then their name and under it what more is said of them. */
+.person-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-control);
+}
+
+.person-row__text {
+  display: grid;
+  min-width: 0;
+}
+
+.person-row__name {
+  font-weight: var(--font-weight-strong);
+}
+
+.person-row__detail {
+  color: var(--color-muted);
+  font-size: var(--font-size-rail-label);
+}

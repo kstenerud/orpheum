@@ -75,7 +75,12 @@ function voiceWith(
       set.push([memberId, gain]);
     },
   } as unknown as TogetherVoice;
-  return { voice, snapshot, tap: { isWaiting: false, play: () => undefined } };
+  return {
+    credential: "menus-test",
+    voice,
+    snapshot,
+    tap: { isWaiting: false, play: () => undefined },
+  };
 }
 
 const castee: TargetChoices = {

@@ -16,6 +16,7 @@ import {
   type PlaybackRights,
   type TogetherSnapshot,
 } from "@orpheum/sdk";
+import type { TFunction } from "i18next";
 import { useSyncExternalStore } from "react";
 
 import { resetOnEachTestMount } from "./screen-code-load.ts";
@@ -110,12 +111,24 @@ const rightFor: Readonly<Record<SessionDeed, keyof PlaybackRights | undefined>> 
 };
 
 /**
- * The name person is shown by. Their name as it is for now; where two share a name,
- * D740 §7 tells them apart by "(you)" on this tab's person's and the device on the other's, which
- * comes here (the plan's slice 2), so every place showing a person gains it at once.
+ * The name person is shown by among people: their name, and, where another of them has the same
+ * name, "(you)" after this tab's person's (D740 §7). The device on the other's, which D740 §7 adds
+ * too, waits for the roster to name a person's devices; until then the other's is their name.
  */
-export function shownName(person: SessionPerson): string {
-  return person.name;
+export function shownName(
+  t: TFunction,
+  person: SessionPerson,
+  people: readonly SessionPerson[],
+): string {
+  const isShared = people.some(
+    (other) => other.memberId !== person.memberId && isSameName(other.name, person.name),
+  );
+  return isShared && person.isYou ? t("together.person.you", { name: person.name }) : person.name;
+}
+
+/** Whether two names read alike: the same letters, whatever their case or the spaces around them. */
+function isSameName(one: string, other: string): boolean {
+  return one.trim().toLocaleLowerCase() === other.trim().toLocaleLowerCase();
 }
 
 /** What a connection of a membership gives the store. */

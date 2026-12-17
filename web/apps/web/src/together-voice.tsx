@@ -158,9 +158,23 @@ function GuestSessionOf(props: {
       sessionId: membership.sessionId,
       connection,
       snapshot,
-      voice: { voice, snapshot: inUse.snapshot, tap: { isWaiting, play } },
+      voice: {
+        credential: membership.credential,
+        voice,
+        snapshot: inUse.snapshot,
+        tap: { isWaiting, play },
+      },
     }),
-    [membership.sessionId, connection, snapshot, voice, inUse.snapshot, isWaiting, play],
+    [
+      membership.sessionId,
+      membership.credential,
+      connection,
+      snapshot,
+      voice,
+      inUse.snapshot,
+      isWaiting,
+      play,
+    ],
   );
   useHandsUpWhileHeld(told, onSession);
   return null;
@@ -175,11 +189,11 @@ function HostVoiceOf(props: {
   // The tab's one connection to the session on every page: refused for its version, it reloads.
   useReloadsForProtocolVersion(inUse.snapshot.isConnected, inUse.snapshot.endReason);
   useHostLeavesAsTheSessionEnds(props.membership.sessionId, inUse.snapshot.endReason);
-  const { voice, snapshot, tap } = inUse;
+  const { credential, voice, snapshot, tap } = inUse;
   const { isWaiting, play } = tap;
   const told = useMemo(
-    () => ({ voice, snapshot, tap: { isWaiting, play } }),
-    [voice, snapshot, isWaiting, play],
+    () => ({ credential, voice, snapshot, tap: { isWaiting, play } }),
+    [credential, voice, snapshot, isWaiting, play],
   );
   const { onVoice } = props;
   useHandsUpWhileHeld(told, onVoice);
@@ -218,7 +232,7 @@ function isConnecting(snapshot: VoiceSnapshot): boolean {
 }
 
 /** Opens the microphone, processed as the session says, at Talk's press. */
-function startTalking(props: VoiceInUse): void {
+function startTalking(props: Omit<VoiceInUse, "credential">): void {
   void props.voice.start({
     shouldCancelEcho: props.snapshot.tuning.shouldCancelMicrophoneEcho,
     shouldLevel: props.snapshot.tuning.shouldBrowserLevelMicrophone,
@@ -257,7 +271,7 @@ function HeadphonesWarning(props: { readonly onRead: () => void }): JSX.Element 
  * everyone. Its name is for screen readers and a pointer's hover.
  */
 function TalkToggle(
-  props: VoiceInUse & {
+  props: Omit<VoiceInUse, "credential"> & {
     /** Whether the first press warns that only headphones carry the film and voice together. */
     readonly shouldWarnFirst: boolean;
     /** Whether it is drawn over the film, among the overlay's buttons (D440 §3). */
@@ -369,7 +383,7 @@ export function partnerGainAfter(gain: number, direction: -1 | 1): number {
  * row (volume-row.tsx).
  */
 export function PersonVoiceRange(
-  props: VoiceInUse & {
+  props: Omit<VoiceInUse, "credential"> & {
     readonly memberId: number;
     readonly label?: string | undefined;
     readonly isUpright?: boolean | undefined;

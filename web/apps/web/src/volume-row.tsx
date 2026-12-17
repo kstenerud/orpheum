@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 
 import { VolumeButtonsNote } from "./film-volume-slider.tsx";
 import { FilmStripIcon } from "./icons.tsx";
+import { lettersOf, PersonChip, personColourOf } from "./person-chip.tsx";
 import { useSliderFocusHeard } from "./volume-slider-focus.ts";
 import { stepSound } from "./volume-step.ts";
 import type { PlayerSound } from "./playback-target.ts";
@@ -20,41 +21,12 @@ import {
   PersonVoiceRange,
   type VoicePerson,
 } from "./together-voice.tsx";
+import { useSessionState, type SessionState } from "./together-state.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 
-/**
- * How many colours a person's slider may carry (volume-row.css, tokens.css's --color-person-1 to
- * --color-person-6), a small fixed palette.
- */
-export const personColourCount = 6;
-
-/**
- * The colour, 1 to personColourCount, a person's slider carries: by their member, whose id the
- * session gives in the order people join it, so the same on every device and for the whole session,
- * whoever comes or goes, and different for each of six people who joined one after another.
- */
-export function personColourOf(memberId: number): number {
-  return ((((memberId - 1) % personColourCount) + personColourCount) % personColourCount) + 1;
-}
-
-/** A name's first letters, as many as count, the first a capital: by what a reader sees as letters. */
-function firstLetters(name: string, count: number): string {
-  const letters = Array.from(name.trim()).slice(0, count);
-  const [first = "?", ...rest] = letters;
-  return first.toLocaleUpperCase() + rest.join("").toLocaleLowerCase();
-}
-
-/**
- * What each person's slider shows of their name, in the order of names: its first letter, or its
- * first two where another in the row starts with the same letter (D440 §2).
- */
-export function lettersOf(names: readonly string[]): readonly string[] {
-  const firsts = names.map((name) => firstLetters(name, 1));
-  return names.map((name, at) =>
-    firsts.filter((first) => first === firsts[at]).length > 1
-      ? firstLetters(name, 2)
-      : (firsts[at] ?? "?"),
-  );
+/** memberId's place in the session's join order, as the one store has it; undefined where it has not. */
+function joinOrderOf(session: SessionState | undefined, memberId: number): number | undefined {
+  return session?.people.find((each) => each.memberId === memberId)?.joinOrder;
 }
 
 /** 🔈's row as the overlay's menu holds it: which slider has focus, and what Up, Down, Left and Right do. */
@@ -127,6 +99,7 @@ export function VolumeRow(props: {
   readonly filmTitle?: string | undefined;
 }): JSX.Element {
   const { sound, voice, row } = props;
+  const session = useSessionState(voice?.credential);
   const letters = lettersOf(row.people.map((person) => person.name));
   return (
     <div className="volume-row">
@@ -145,6 +118,7 @@ export function VolumeRow(props: {
               voice={voice}
               person={person}
               letters={letters[index] ?? "?"}
+              joinOrder={joinOrderOf(session, person.memberId)}
               isFocused={row.focusedAt === index + 1}
               isFocusable={false}
             />
@@ -166,6 +140,7 @@ export function RemoteVolumeRow(props: {
   const { voice } = props;
   const [focusedId, setFocusedId] = useState<number | undefined>(undefined);
   const people = voice === undefined ? [] : peopleOf(voice.snapshot);
+  const session = useSessionState(voice?.credential);
   if (people.length === 0) {
     return null;
   }
@@ -180,6 +155,7 @@ export function RemoteVolumeRow(props: {
               voice={voice}
               person={person}
               letters={letters[index] ?? "?"}
+              joinOrder={joinOrderOf(session, person.memberId)}
               isFocused={focusedId === person.memberId}
               isFocusable
               onFocusChange={(isFocused) => {
@@ -237,13 +213,16 @@ function FilmSlider(props: {
 }
 
 /**
- * A person's slider in a row: their name above it while focused, their colour and letters under it.
+ * A person's slider in a row: their name above it while focused, their chip under it (PersonChip),
+ * its track and focus ring in their colour.
  * Where isFocusable, its slider takes the browser's focus, told onFocusChange.
  */
 function PersonSlider(props: {
   readonly voice: VoiceInUse;
   readonly person: VoicePerson;
   readonly letters: string;
+  /** Their place in the session's join order, which gives their colour (D740 §2). */
+  readonly joinOrder: number | undefined;
   readonly isFocused: boolean;
   readonly isFocusable: boolean;
   readonly onFocusChange?: ((isFocused: boolean) => void) | undefined;
@@ -258,7 +237,7 @@ function PersonSlider(props: {
       ref={sliderRef}
       className="volume-row__slider volume-row__person"
       data-volume-slider=""
-      data-colour={personColourOf(person.memberId)}
+      data-colour={props.joinOrder === undefined ? undefined : personColourOf(props.joinOrder)}
       data-focused={props.isFocused ? "" : undefined}
     >
       <span className="volume-row__name" aria-hidden="true">
@@ -274,7 +253,7 @@ function PersonSlider(props: {
         isFocusable={props.isFocusable}
       />
       <span className="volume-row__mark volume-row__letters" aria-hidden="true">
-        {props.letters}
+        <PersonChip letters={props.letters} joinOrder={props.joinOrder} />
       </span>
     </div>
   );

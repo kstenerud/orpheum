@@ -6,8 +6,14 @@ import "./poster.css";
 
 import "./gallery-words.ts";
 
-import { startingTuning, type TogetherVoice, type VoicePartner } from "@orpheum/sdk";
-import { useRef, useState, type JSX } from "react";
+import {
+  startingTuning,
+  noRight,
+  type TogetherSnapshot,
+  type TogetherVoice,
+  type VoicePartner,
+} from "@orpheum/sdk";
+import { useEffect, useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmButton } from "./confirm-button.tsx";
@@ -90,7 +96,9 @@ import { GallerySettings } from "./ui-gallery-settings.tsx";
 import { Stepper } from "./stepper.tsx";
 import { Timeline } from "./timeline.tsx";
 import { GalleryLayoutParts } from "./ui-gallery-layout.tsx";
+import { GalleryPeople } from "./ui-gallery-people.tsx";
 import { FormParts } from "./ui-gallery-forms.tsx";
+import { feedSession } from "./together-state.ts";
 import { SessionVoiceContext } from "./together-voice.tsx";
 import type { Upward } from "./upward.ts";
 import type { VoiceInUse } from "./use-voice.ts";
@@ -163,6 +171,7 @@ export function UiGallery(): JSX.Element {
       <GalleryFileBrowser />
       <GallerySettings />
       <OverlayParts />
+      <GalleryPeople />
       <PlayerWidgets />
     </article>
   );
@@ -614,12 +623,46 @@ const galleryPartners: readonly VoicePartner[] = [
   { deviceId: 13, memberId: 4, name: "Dan", state: "connected" },
 ];
 
+/** The gallery's membership of its made-up session, by which the one store holds its roster. */
+const galleryCredential = "ui-gallery";
+
+/** The gallery session's roster: this tab's person, then the others in the order they joined in. */
+const gallerySnapshot: TogetherSnapshot = {
+  status: "connected",
+  memberId: 1,
+  isHost: true,
+  rights: noRight,
+  group: undefined,
+  groupReceivedAtMs: 0,
+  groupPlacedByRttMs: undefined,
+  endReason: undefined,
+  endPlace: undefined,
+  minimumRttMs: undefined,
+  lastRejectionCode: undefined,
+  answersHeard: 0,
+  tuning: startingTuning,
+  roster: [
+    { id: 1, name: "Karl", joinOrder: 0, isHost: true, devices: [] },
+    { id: 2, name: "Gran", joinOrder: 1, isHost: false, devices: [] },
+    { id: 3, name: "Gail", joinOrder: 2, isHost: false, devices: [] },
+    { id: 4, name: "Dan", joinOrder: 3, isHost: false, devices: [] },
+  ],
+};
+
 /**
  * A Watch Together session's voice for the gallery's overlay: its people, whose volumes its 🔈 row
  * sets here alone, heard by no one; voice off, so Talk shows where the device has a microphone.
  */
 function useGalleryVoice(): VoiceInUse {
   const [partnerGains, setPartnerGains] = useState<Readonly<Record<number, number>>>({});
+  useEffect(
+    () =>
+      feedSession(galleryCredential, {
+        subscribe: () => () => undefined,
+        snapshot: () => gallerySnapshot,
+      }),
+    [],
+  );
   const snapshot = {
     status: "off" as const,
     failure: undefined,
@@ -645,7 +688,12 @@ function useGalleryVoice(): VoiceInUse {
     },
     readMicrophoneLevel: () => 0,
   };
-  return { voice, snapshot, tap: { isWaiting: false, play: nothing } };
+  return {
+    credential: galleryCredential,
+    voice,
+    snapshot,
+    tap: { isWaiting: false, play: nothing },
+  };
 }
 
 function GalleryOverlayRows(): JSX.Element {

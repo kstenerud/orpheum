@@ -6,6 +6,11 @@
  */
 export const enTogether = {
   together: {
+    // A person as every place in a session shows them (person-chip.tsx, together-state.ts's shownName).
+    person: {
+      // This tab's person, where another in the session has the same name (D740 §7).
+      you: "{{name}} (you)",
+    },
     joinHeading: "Watch together",
     joinExplain:
       "You were invited to watch together. Choose the name the others will see you by, then join.",

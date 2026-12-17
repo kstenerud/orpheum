@@ -10,6 +10,7 @@ import { TextField } from "./field.tsx";
 import { missingText, useFormFields } from "./form-fields.ts";
 import { submitWith } from "./form-row.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
+import { lettersOf, PersonChip, PersonRow } from "./person-chip.tsx";
 import { QrCode } from "./qr-code.tsx";
 import { useServices } from "./services.ts";
 import { Share } from "./share.tsx";
@@ -375,9 +376,47 @@ function isAway(roster: readonly RosterMember[] | undefined, member: SessionMemb
   return roster?.find((each) => each.id === member.id)?.devices.length === 0;
 }
 
+/** member's place in the session's join order, as the roster gives it; undefined until it does. */
+function joinOrderOf(
+  roster: readonly RosterMember[] | undefined,
+  member: SessionMember,
+): number | undefined {
+  return roster?.find((each) => each.id === member.id)?.joinOrder;
+}
+
+/** A member's row: their chip, their name and the host's note, their rights, and whether away. */
+function MemberRow(props: {
+  readonly member: SessionMember;
+  readonly letters: string;
+  readonly allLinks: readonly SessionLink[];
+  readonly roster: readonly RosterMember[] | undefined;
+  readonly onOpen: (opened: Opened) => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { member } = props;
+  const joinedBy = props.allLinks.find((link) => link.usedByMemberId === member.id);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        props.onOpen({ memberId: member.id });
+      }}
+    >
+      <PersonRow
+        chip={<PersonChip letters={props.letters} joinOrder={joinOrderOf(props.roster, member)} />}
+      >
+        {t("watchTogether.member", { name: member.name, note: member.hostNote ?? "" })}
+        {joinedBy === undefined ? null : `, ${rightsText(t, joinedBy.rights)}`}
+        {isAway(props.roster, member) ? `, ${t("watchTogether.memberAway")}` : null}
+      </PersonRow>
+    </button>
+  );
+}
+
 /**
- * The people's rows: each member, said away while they have no device on the session's page, then
- * each link not used yet, opening its dialog when pressed.
+ * The people's rows (PersonRow): each member, their chip in their colour, said away while they have
+ * no device on the session's page, then each link not used yet, its chip the dashed one of someone
+ * invited and not here yet (D740 §2), opening its dialog when pressed.
  */
 function PeopleList(props: {
   readonly members: readonly SessionMember[];
@@ -387,26 +426,18 @@ function PeopleList(props: {
   readonly onOpen: (opened: Opened) => void;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
+  const letters = lettersOf([
+    ...props.members.map((member) => member.name),
+    ...props.links.map((link) => link.hostNote),
+  ]);
   return (
     <ul className="watch-together__people">
-      {props.members.map((member) => {
-        const joinedBy = props.allLinks.find((link) => link.usedByMemberId === member.id);
-        return (
-          <li key={`member-${String(member.id)}`}>
-            <button
-              type="button"
-              onClick={() => {
-                props.onOpen({ memberId: member.id });
-              }}
-            >
-              {t("watchTogether.member", { name: member.name, note: member.hostNote ?? "" })}
-              {joinedBy === undefined ? null : `, ${rightsText(t, joinedBy.rights)}`}
-              {isAway(props.roster, member) ? `, ${t("watchTogether.memberAway")}` : null}
-            </button>
-          </li>
-        );
-      })}
-      {props.links.map((link) => (
+      {props.members.map((member, index) => (
+        <li key={`member-${String(member.id)}`}>
+          <MemberRow {...props} member={member} letters={letters[index] ?? "?"} />
+        </li>
+      ))}
+      {props.links.map((link, index) => (
         <li key={`link-${String(link.id)}`}>
           <button
             type="button"
@@ -414,10 +445,21 @@ function PeopleList(props: {
               props.onOpen({ linkId: link.id });
             }}
           >
-            {t("watchTogether.waitingLink", { note: link.hostNote })}, {rightsText(t, link.rights)}
-            {link.expiresAt === undefined
-              ? null
-              : `, ${t("watchTogether.linkUntil", { time: timeText(link.expiresAt, i18n.language) })}`}
+            <PersonRow
+              chip={
+                <PersonChip
+                  letters={letters[props.members.length + index] ?? "?"}
+                  joinOrder={undefined}
+                  isInvited
+                />
+              }
+            >
+              {t("watchTogether.waitingLink", { note: link.hostNote })},{" "}
+              {rightsText(t, link.rights)}
+              {link.expiresAt === undefined
+                ? null
+                : `, ${t("watchTogether.linkUntil", { time: timeText(link.expiresAt, i18n.language) })}`}
+            </PersonRow>
           </button>
         </li>
       ))}

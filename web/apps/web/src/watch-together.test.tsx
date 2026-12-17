@@ -55,10 +55,15 @@ function hostSession(): void {
   );
 }
 
+/** What a row of the people's list says beside its person's chip (PersonRow). */
+function rowWords(row: Element | undefined): string | undefined {
+  return row?.querySelector(".person-row__name")?.textContent;
+}
+
 /** The row of the people's list whose words start with words, which opens its dialog. */
 function rowStarting(container: Element, words: string): Element | undefined {
-  return [...container.querySelectorAll(".watch-together__people button")].find((button) =>
-    button.textContent.startsWith(words),
+  return [...container.querySelectorAll(".watch-together__people button")].find(
+    (button) => rowWords(button)?.startsWith(words) === true,
   );
 }
 
@@ -287,7 +292,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    expect(rowStarting(mounted.container, "A link for Grandma")?.textContent).toBe(
+    expect(rowWords(rowStarting(mounted.container, "A link for Grandma"))).toBe(
       `A link for Grandma, not used yet, may play and pause, good until ${timeText(expiresAt, i18n.language)}`,
     );
     mounted.unmount();
@@ -309,10 +314,10 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    expect(rowStarting(mounted.container, "A link for Grandma")?.textContent).toContain(
+    expect(rowWords(rowStarting(mounted.container, "A link for Grandma"))).toContain(
       "may play, pause and move the position; may put on the next or previous episode",
     );
-    expect(rowStarting(mounted.container, "A link for a cousin")?.textContent).toContain(
+    expect(rowWords(rowStarting(mounted.container, "A link for a cousin"))).toContain(
       "not used yet, may put on the next or previous episode",
     );
     mounted.unmount();

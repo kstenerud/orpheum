@@ -48,7 +48,7 @@ function voiceNoting(set: [number, number][], isWaiting = false): VoiceInUse {
       set.push([memberId, gain]);
     },
   } as unknown as TogetherVoice;
-  return { voice, snapshot, tap: { isWaiting, play: () => undefined } };
+  return { credential: "remote-test", voice, snapshot, tap: { isWaiting, play: () => undefined } };
 }
 
 /** The session this tab hosts, as the server tells it. */

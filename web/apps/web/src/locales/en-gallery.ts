@@ -112,6 +112,16 @@ export const enGallery = {
     statusSuccess: "Your password is changed.",
     stack: "A stack: its parts in a column",
     cluster: "A cluster: its parts in a row that wraps",
+    people: {
+      title: "People",
+      lead: "A person's chip in the colour of the order they joined in, ringed while they talk, dashed while invited and not here yet; and the rows a list of people draws them in.",
+      chips: "Eight colours, in join order",
+      talkingAndInvited: "Talking, invited, and with no join order known yet",
+      rows: "Rows, two with the same name",
+      sharedName: "Karl",
+      detail: "Can play and pause",
+      invited: "A link for Grandma",
+    },
     layoutParts: {
       title: "A page's parts",
       lead: "A page, its heading and its actions first, then what needs the person, then its sections; the buttons that end a form; and what shows over a film.",

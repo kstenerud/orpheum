@@ -11,6 +11,8 @@ import {
 } from "@orpheum/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { i18n } from "./i18n.ts";
+
 import {
   feedSession,
   mayDo,
@@ -302,9 +304,21 @@ describe("mayDo (D740 §1, §3)", () => {
   });
 });
 
-describe("shownName", () => {
+describe("shownName (D740 §7)", () => {
+  const t = i18n.t.bind(i18n);
+
   it("is the person's name", () => {
-    expect(shownName(person({ name: "Ann" }))).toBe("Ann");
+    const ann = person({ name: "Ann", isYou: true });
+    expect(shownName(t, ann, [ann, person({ memberId: 2, name: "Bo" })])).toBe("Ann");
+  });
+
+  it("says (you) after this tab's person's name where another has the same name, whatever its case", () => {
+    const yours = person({ name: "Ann", isYou: true });
+    const theirs = person({ memberId: 2, name: " ann" });
+    const people = [yours, theirs];
+
+    expect(shownName(t, yours, people)).toBe("Ann (you)");
+    expect(shownName(t, theirs, people)).toBe(" ann");
   });
 });
 

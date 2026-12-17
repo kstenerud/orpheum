@@ -46,16 +46,8 @@
   width: var(--size-control);
 }
 
-/* A person's colour and letters, at the foot of their slider, as the film's mute is at its. */
-.volume-row__letters {
-  border-radius: 50%;
-  background: var(--person-colour);
-  color: var(--color-on-person);
-  font-weight: var(--font-weight-strong);
-  transform: scale(0.8);
-}
-
-/* Their slider's track in their colour too. */
+/* A person's chip (person-chip.css) at the foot of their slider, as the film's mute is at its, and
+   the colour it gives (data-colour) on their slider's track. */
 .volume-row__person .volume-range {
   accent-color: var(--person-colour);
 }
@@ -77,29 +69,5 @@
 }
 
 .volume-row__person[data-focused] {
-  outline: var(--focus-ring-width) solid var(--person-colour);
-}
-
-.volume-row__person[data-colour="1"] {
-  --person-colour: var(--color-person-1);
-}
-
-.volume-row__person[data-colour="2"] {
-  --person-colour: var(--color-person-2);
-}
-
-.volume-row__person[data-colour="3"] {
-  --person-colour: var(--color-person-3);
-}
-
-.volume-row__person[data-colour="4"] {
-  --person-colour: var(--color-person-4);
-}
-
-.volume-row__person[data-colour="5"] {
-  --person-colour: var(--color-person-5);
-}
-
-.volume-row__person[data-colour="6"] {
-  --person-colour: var(--color-person-6);
+  outline: var(--focus-ring-width) solid var(--person-colour, var(--focus-ring-outer-color));
 }
