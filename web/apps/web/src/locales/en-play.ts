@@ -240,6 +240,8 @@ export const enPlay = {
     onThisDevice: "on this device",
     onDevice: "on {{name}}",
     together: "{{where}} · together",
+    // While this tab hosts a session someone has joined: who watches with its person (D740 §1, board 1).
+    with: "{{where}} · with {{names, list}}",
     change: "Play {{where}}. Change",
   },
 };

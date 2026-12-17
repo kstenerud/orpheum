@@ -3,6 +3,8 @@
 
 import "./i18n.ts";
 
+import type { TogetherSnapshot } from "@orpheum/sdk";
+import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { tabStorage } from "./browser-storage.ts";
@@ -22,6 +24,7 @@ import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 import { TitleStarts } from "./title-starts.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
+import { feedSession } from "./together-state.ts";
 import { keepMembership } from "./together-storage.ts";
 
 /** The session a start makes, as POST /together and GET /together/7 answer it. */
@@ -35,9 +38,12 @@ const hosted = {
 
 describe("the starts on a title's page (D722 §7, D740 §1)", () => {
   let mounted: Mounted | undefined;
+  let detach: (() => void) | undefined;
   afterEach(() => {
     mounted?.unmount();
     mounted = undefined;
+    detach?.();
+    detach = undefined;
     window.sessionStorage.clear();
     window.localStorage.clear();
     vi.unstubAllGlobals();
@@ -141,6 +147,58 @@ describe("the starts on a title's page (D722 §7, D740 §1)", () => {
       "Resume at 1:01",
     ]);
     expect(play()?.getAttribute("href")).toBe("/play/4?item=2&at=0");
+  });
+
+  /**
+   * The store fed, for the hosted session's membership, a roster of its host, this tab's person, and
+   * others, as its connection would say it once they have joined.
+   */
+  function joined(
+    others: readonly { readonly id: number; readonly name: string; readonly device?: string }[],
+  ): void {
+    const snapshot = {
+      status: "connected",
+      memberId: 2,
+      isHost: true,
+      roster: [
+        { id: 2, name: "owner", joinOrder: 0, isHost: true, devices: [] },
+        ...others.map((other, at) => ({ ...other, joinOrder: at + 1, isHost: false, devices: [] })),
+      ],
+    } as unknown as TogetherSnapshot;
+    act(() => {
+      detach = feedSession("host-credential", {
+        subscribe: () => () => undefined,
+        snapshot: () => snapshot,
+      });
+    });
+  }
+
+  it("names who watches with its person, in the order they joined, once someone has joined the hosted session", async () => {
+    keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
+    await starts();
+    expect(words()[1]).toBe("Play on this device · together. Change");
+    joined([
+      { id: 5, name: "Ana" },
+      { id: 3, name: "Ben" },
+    ]);
+    await settleUntil(() => words()[1] !== "Play on this device · together. Change");
+    expect(words()).toEqual([
+      "Play for everyone",
+      "Play on this device · with Ana and Ben. Change",
+    ]);
+  });
+
+  it("tells a shared name apart by the device each joined on, as every place in a session does", async () => {
+    keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
+    await starts();
+    joined([
+      { id: 3, name: "Ana", device: "Chrome on Android" },
+      { id: 4, name: "ana", device: "Safari on iPhone" },
+    ]);
+    await settleUntil(() => words()[1] !== "Play on this device · together. Change");
+    expect(words()[1]).toBe(
+      "Play on this device · with Ana (Chrome on Android) and ana (Safari on iPhone). Change",
+    );
   });
 
   it("says Open remote and Start over for everyone while a hosted session is cast", async () => {

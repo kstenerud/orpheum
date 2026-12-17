@@ -24,7 +24,7 @@ import { useToken } from "./services.ts";
 import { useTitleReadIfAny } from "./title-read.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
 import { useSessionEnd } from "./together-session-end.ts";
-import { mayDo, shownName, useSessionState, type SessionState } from "./together-state.ts";
+import { mayDo, othersShown, useSessionState, type SessionState } from "./together-state.ts";
 import type { Membership } from "./together-storage.ts";
 import { useTogether } from "./use-together.ts";
 
@@ -67,7 +67,7 @@ function togetherPartOf(
   return {
     membership,
     isHost,
-    names: people.filter((person) => !person.isYou).map((person) => shownName(t, person, people)),
+    names: othersShown(t, people),
     count: Math.max(1, people.length),
   };
 }

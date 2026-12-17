@@ -148,6 +148,14 @@ export function shownName(
 }
 
 /**
+ * Who watches with this tab's person: everyone in the session but them, in the order they joined, each
+ * by shownName; none until another has joined.
+ */
+export function othersShown(t: TFunction, everyone: readonly NamedPerson[]): string[] {
+  return everyone.filter((person) => !person.isYou).map((person) => shownName(t, person, everyone));
+}
+
+/**
  * shownName for each of everyone, by member id: what a place shows each person by, their own name for
  * one everyone does not hold.
  */

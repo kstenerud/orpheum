@@ -15,7 +15,8 @@ import { useTranslation } from "react-i18next";
 
 import { clockText } from "./date-time-text.ts";
 import { Link } from "./link.tsx";
-import { PlayButton, usePlayGoes } from "./play-button.tsx";
+import { PlayButton } from "./play-button.tsx";
+import { usePlayGoes } from "./play-goes.ts";
 import { fromTheStart, resumes } from "./router.ts";
 
 /** The title a page's starts play: its file, the title it plays as, and where its person stopped. */

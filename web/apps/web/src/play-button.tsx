@@ -11,11 +11,9 @@ import "./play-words.ts";
 
 import { use, useRef, useState, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 
-import { tabStorage } from "./browser-storage.ts";
 import { Link } from "./link.tsx";
-import { useLive } from "./page-live.ts";
+import { destinationText, usePlayGoes, type PlayGoes } from "./play-goes.ts";
 import { usePhoneWidth } from "./phone-width.ts";
 import { PlayIcon } from "./player-icons.tsx";
 import { GrownFromOpener } from "./popover.tsx";
@@ -24,7 +22,6 @@ import { LaterScreen } from "./screen-load.tsx";
 import { CastDialog } from "./start-dialog-code.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { TogetherDialog } from "./together-dialog-code.tsx";
-import { useMembership } from "./together-membership.ts";
 
 /**
  * The film a page's Play plays: its file, the title it plays as (B0 question 20), and where it
@@ -35,38 +32,6 @@ interface PlayedFilm {
   readonly fileId: number;
   readonly itemId?: number | undefined;
   readonly start?: PlayStart | undefined;
-}
-
-/**
- * Where a Play goes and what its left part does, from what is on now: a cast this device sends
- * (castTo), a Watch Together session this tab hosts, both, or neither.
- */
-interface PlayGoes {
-  /** The device a cast this device sends plays on, its receiver having taken it; undefined for none. */
-  readonly castTo: string | undefined;
-  /** The film that cast plays, 0 while its receiver is ready with none. */
-  readonly castFileId: number;
-  readonly isHosting: boolean;
-}
-
-/** Where a Play goes now (PlayGoes). */
-export function usePlayGoes(): PlayGoes {
-  const { sending } = useLive();
-  const isHosting = useMembership(tabStorage, "host") !== undefined;
-  const taken = sending?.isAccepted === true ? sending : undefined;
-  return { castTo: taken?.receiverName, castFileId: taken?.fileId ?? 0, isHosting };
-}
-
-/**
- * The right part's words, where every Play goes (the handoff's board 1): "on this device", or "on"
- * the cast's device, with " · together" while this tab hosts a session.
- */
-function destinationText(t: TFunction, goes: PlayGoes): string {
-  const where =
-    goes.castTo === undefined
-      ? t("playButton.onThisDevice")
-      : t("playButton.onDevice", { name: goes.castTo });
-  return goes.isHosting ? t("playButton.together", { where }) : where;
 }
 
 /**
