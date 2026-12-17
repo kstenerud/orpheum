@@ -12,7 +12,7 @@ import { Pill } from "./pill.tsx";
 const mostCornerNotes = 3;
 
 /** Whom a note is about, drawn as their chip before its words (PersonChip, D740 §2). */
-export interface NotedPerson {
+interface NotedPerson {
   readonly letters: string;
   readonly joinOrder: number | undefined;
 }
