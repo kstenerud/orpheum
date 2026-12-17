@@ -19,10 +19,10 @@ afterEach(() => {
   mounted = undefined;
 });
 
-/** The name of the bar's sign of the cast, or undefined with no bar. */
+/** The name of the bar's cast button, or undefined with no bar. */
 function castSign(): string | null | undefined {
   return mounted?.container
-    .querySelector(".now-playing .now-playing__sign")
+    .querySelector(".now-playing .now-playing__cast [role=button]")
     ?.getAttribute("aria-label");
 }
 
@@ -66,7 +66,7 @@ it("takes the cast's bar away once a page put away and shown again hears that th
     },
   });
   await settleUntil(() => castSign() !== undefined); // the bar's code loaded
-  expect(castSign()).toBe("Casting to Fire TV: the session card");
+  expect(castSign()).toBe("Playing on Fire TV");
   await pageEvent("pagehide", false); // the phone locked
   await act(async () => {
     document.dispatchEvent(new Event("visibilitychange")); // unlocked: the page visible again

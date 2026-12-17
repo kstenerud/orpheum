@@ -1,16 +1,16 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /*
- * The bar of what plays elsewhere (D722 §6) and its session card (§7). Wide, it runs along the
- * bottom of the window beside the rail; on a phone it stands just over the bar of tabs. The frame
- * keeps the page clear of it while it is there.
+ * The bar of what plays elsewhere (D722 §6, D740's slice 7). Wide, it runs along the bottom of the
+ * window beside the rail, in three zones; on a phone it is a card just over the bar of tabs. The
+ * frame keeps the page clear of it while it is there.
  */
 
-/* Wide, as tall as its buttons over its timeline, each a control's height, and a little over. What
+/* Wide, a control's height and a margin round it, under its line of how far along. What
    it takes of the window's foot is --now-playing-room, which the page and the alphabet rail
    (browse.css) keep clear of. */
 .app-shell--rail:has(.now-playing) {
-  --now-playing-height: calc(2 * var(--size-control) + var(--space-2));
+  --now-playing-height: calc(var(--size-control) + var(--space-4));
   --now-playing-room: var(--now-playing-height);
 
   padding-block-end: var(--now-playing-room);
@@ -29,7 +29,7 @@
   z-index: var(--layer-sticky);
   inset: auto 0 0 var(--navigation-rail-width);
   display: grid;
-  grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(10rem, 1fr) auto minmax(0, 1fr);
   gap: var(--space-4);
   align-items: center;
   box-sizing: border-box;
@@ -42,6 +42,7 @@
 .now-playing--compact {
   inset: auto var(--space-2) calc(var(--navigation-bottom-room) + var(--space-2));
   grid-template-columns: minmax(0, 1fr) auto;
+  height: var(--now-playing-height);
   gap: var(--space-2);
   padding: 0 var(--space-2);
   overflow: hidden;
@@ -50,7 +51,6 @@
   box-shadow: var(--shadow-raised);
 }
 
-.now-playing__film,
 .now-playing__open {
   display: flex;
   gap: var(--space-3);
@@ -58,9 +58,6 @@
   min-width: 0;
   color: var(--color-text);
   text-decoration: none;
-}
-
-.now-playing__open {
   height: 100%;
   padding: 0;
   border: 0;
@@ -69,9 +66,17 @@
   text-align: start;
 }
 
+/* A poster, two by three, as tall as the bar less a margin: never past its edges. */
 .now-playing__thumb {
   flex: none;
-  width: 2.5rem;
+  display: grid;
+  width: calc((var(--now-playing-height) - var(--space-2)) * 2 / 3);
+  height: calc(var(--now-playing-height) - var(--space-2));
+}
+
+.now-playing__thumb > * {
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   border-radius: var(--radius-control);
 }
@@ -88,58 +93,79 @@
   white-space: nowrap;
 }
 
+/* Where and with whom it plays, and how far: in the status blue, what is live (D740's colour roles). */
 .now-playing__state {
-  display: flex;
-  gap: var(--space-3);
-  min-width: 0;
-  color: var(--color-accent);
-  font-size: var(--font-size-small);
-  white-space: nowrap;
-}
-
-.now-playing__state-part {
-  display: inline-flex;
-  gap: var(--space-1);
-  align-items: center;
-  min-width: 0;
-}
-
-.now-playing__controls {
-  min-width: 0;
-}
-
-/* The buttons stand on the timeline with nothing between: each is as tall as a touch's target, and
-   the player's own gap between them would take the timeline past the bar's foot. */
-.now-playing__controls .player-controls {
-  gap: 0;
-}
-
-.now-playing__signs {
-  display: flex;
-  gap: var(--space-2);
-  justify-content: flex-end;
-  min-width: 0;
-}
-
-.now-playing__sign {
-  display: inline-flex;
-  gap: var(--space-2);
-  align-items: center;
-  min-width: 0;
-  color: var(--color-accent);
-}
-
-.now-playing__sign--last-heard {
-  color: var(--color-muted);
-}
-
-.now-playing__sign-text {
   overflow: hidden;
+  color: var(--color-status);
+  font-size: var(--font-size-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* The middle's transport, back 10, play or pause, forward 10, with no room kept for a previous or a
+   next: the bar moves to neither. */
+.now-playing__middle .player-controls__move-place {
+  display: none;
+}
+
+.now-playing__middle .player-controls {
+  gap: 0;
+}
+
+.now-playing__right {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.now-playing__people {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Blue while this device casts, the icon button's running mark: a cast is live (D740's colour roles). */
+.now-playing__cast {
+  display: inline-flex;
+}
+
+.now-playing__main {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-control);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--font-weight-strong);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+:where(:root:not([data-input="touch"])) .now-playing__main:hover {
+  background: var(--color-accent-hover);
+}
+
+/* Session ▴, in the blue's outline: the session is live (D740's colour roles). */
+.now-playing__session {
+  min-height: var(--size-control);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-status);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-status);
+  font: inherit;
+  white-space: nowrap;
+}
+
+/* Along the wide bar's top; along the phone card's foot, two pixels of the accent. */
 .now-playing__progress {
+  position: absolute;
+  inset: 0 0 auto;
   display: block;
   width: 100%;
   height: 0.1875rem;
@@ -150,8 +176,8 @@
 }
 
 .now-playing--compact > .now-playing__progress {
-  position: absolute;
   inset: auto 0 0;
+  height: 2px;
 }
 
 .now-playing__progress::-webkit-progress-bar {
@@ -164,60 +190,4 @@
 
 .now-playing__progress::-moz-progress-bar {
   background: var(--color-accent);
-}
-
-.session-card {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.session-card__head {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.session-card__poster {
-  flex: none;
-  width: 3.5rem;
-  overflow: hidden;
-  border-radius: var(--radius-control);
-}
-
-.session-card__film {
-  display: grid;
-  flex: 1;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.session-card__title {
-  margin: 0;
-  font-weight: var(--font-weight-strong);
-}
-
-.session-card__place,
-.session-card__note {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
-}
-
-.session-card__part {
-  display: grid;
-  gap: var(--space-3);
-  padding-block-start: var(--space-4);
-  border-block-start: 1px solid var(--color-border);
-}
-
-.session-card__where {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  margin: 0;
-  font-size: var(--font-size-body);
-}
-
-.session-card__back {
-  justify-self: start;
 }

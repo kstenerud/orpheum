@@ -27,7 +27,7 @@ import { WatchTogetherControls } from "./watch-together.tsx";
 import { StatusNote } from "./status-note.tsx";
 
 /**
- * Watch Together's dialog, which a title's Watch together, the session card's Invite and the sign over
+ * Watch Together's dialog, which a title's Watch together, the bar's Session and the sign over
  * a film open over whatever page is shown and which never moves it (D384 §2, D722 §6; the owner: "Watch together keeps track of the shared video being played
  * and offers a way to get back to it, but ultimately there is one playback page that everything goes
  * through"): for one who may host, starting a session and running it, what plays with the way back

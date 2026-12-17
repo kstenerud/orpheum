@@ -78,14 +78,14 @@ describe("the bar of what plays elsewhere, laid out (D722 §6)", () => {
 
   // Staging, 2026-12-15, a desktop's Chromium: the buttons and the timeline under them stood 100 px
   // tall in a bar of 80, the timeline's lower half and its times cut off at the window's foot.
-  it("holds its buttons, its timeline and the film's poster whole, none past its edges", async () => {
+  it("holds its buttons, its line of how far and the film's poster whole, none past its edges (D740's slice 7)", async () => {
     await page.viewport(1280, 800);
     const bar = await castingBar();
     const box = bar.getBoundingClientRect();
     expect(box.bottom).toBe(800);
     const parts = [
       ...bar.querySelectorAll<HTMLElement>(
-        ".icon-button, input[type=range], .timeline, .now-playing__thumb, .now-playing__sign",
+        ".icon-button, progress, .now-playing__thumb, .now-playing__cast, .now-playing__main",
       ),
     ];
     expect(parts.length).toBeGreaterThanOrEqual(6);

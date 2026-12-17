@@ -21,8 +21,8 @@ import { useLive } from "./page-live.ts";
 
 /**
  * Cast's dialog, the Play button's picker (play-button.tsx, D740 §1), with this device first and,
- * given together, Watch together last; which the Play button's where, the sign over a film and the session card's Change
- * device open over whatever page is shown and which never moves it (D384 §2, D722 §6): with no cast, the devices to cast to, a cast started there moving the film of the Play
+ * given together, Watch together last; which the Play button's where, the sign over a film and the bar's cast button
+ * open over whatever page is shown and which never moves it (D384 §2, D722 §6): with no cast, the devices to cast to, a cast started there moving the film of the Play
  * page it opened over to the receiver at its position (D364 §1), but a guest's group's film, which
  * goes with no film, the receiver following the group in the guest's part (D371 §4); with one, what
  * plays where, the way back to its film's page, whose video's area is the cast's remote, and Stop

@@ -7,17 +7,17 @@ import { describe, expect, it } from "vitest";
 import { mount } from "./test-dom.tsx";
 import * as togetherDialog from "./together-dialog-code.tsx";
 import * as startDialogs from "./start-dialog-code.tsx";
-import { closeSessionCard, openSessionCard, sessionCardShown } from "./session-card-open.ts";
+import { closeSessionPanel, openSessionPanel, isSessionPanelOpen } from "./session-panel-open.ts";
 
 describe("the starts' dialogs in a test (the shared module state note, test-architecture-2026-10-26.md)", () => {
   it("meet each mount cold and closed, never as an earlier test left them", async () => {
     const before = [startDialogs.CastDialog, togetherDialog.TogetherDialog];
-    openSessionCard();
+    openSessionPanel();
     const mounted = await mount(createElement("div"));
     expect([startDialogs.CastDialog, togetherDialog.TogetherDialog]).not.toContain(before[0]);
     expect(togetherDialog.TogetherDialog).not.toBe(before[1]);
-    expect(sessionCardShown()).toBeUndefined();
+    expect(isSessionPanelOpen()).toBe(false);
     mounted.unmount();
-    closeSessionCard();
+    closeSessionPanel();
   });
 });

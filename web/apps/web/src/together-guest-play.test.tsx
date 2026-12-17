@@ -20,7 +20,7 @@ import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts"
 import { WhoseFilm } from "./together-guest-play.tsx";
 import { forgetMembership } from "./together-storage.ts";
 import { GroupFilmPage } from "./together-viewer.tsx";
-import { sessionCardShown } from "./session-card-open.ts";
+import { isSessionPanelOpen } from "./session-panel-open.ts";
 
 /** The session's welcome to a device of member 2, the group playing fileId (0: nothing). */
 function welcomePlaying(fileId: number): Readonly<Record<string, unknown>> {
@@ -206,12 +206,12 @@ describe("an old address of Watch Together's page (D384 §2)", () => {
     const services = await leftAt(4);
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
     expect(services.navigation.behind()).toEqual([{ screen: "browse", library: 1 }]);
-    expect(sessionCardShown()).toBeUndefined();
+    expect(isSessionPanelOpen()).toBe(false);
   });
 
-  it("goes home, the session card open over it, while the group plays nothing", async () => {
+  it("goes home, the session's panel open over it, while the group plays nothing", async () => {
     const services = await leftAt(0);
     expect(services.navigation.route()).toEqual({ screen: "home" });
-    expect(sessionCardShown()).toEqual({ part: "card" });
+    expect(isSessionPanelOpen()).toBe(true);
   });
 });

@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { keepDeviceOnRoot } from "./device-on-root.ts";
 import type { Services } from "./services.ts";
 import { testServices } from "./test-services.tsx";
-import { closeSessionCard } from "./session-card-open.ts";
+import { closeSessionPanel } from "./session-panel-open.ts";
 import { resetLazyScreensOnMount } from "./screen-code-load.ts";
 
 /**
@@ -224,12 +224,12 @@ export interface Mounted {
  * screens of later-screens.tsx cold (resetLazyScreensOnMount), so a test never passes only
  * because an earlier one in its file already warmed the same lazy-loaded screen or start's dialog
  * (start-dialog-code.tsx), and with no start's dialog open, as an earlier one may have left one
- * (session-card-open.ts).
+ * (session-panel-open.ts).
  */
 export async function mount(tree: ReactNode): Promise<Mounted> {
   mountsSoFar += 1;
   resetLazyScreensOnMount();
-  closeSessionCard();
+  closeSessionPanel();
   // The device a test has named since the last mount, a television's agent or another viewport, is
   // on the root before the tree is drawn, as the app's own entry has it (device-on-root.ts).
   keepDeviceOnRoot();

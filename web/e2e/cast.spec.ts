@@ -191,7 +191,7 @@ test(
       // The remote is found again from any page by the bar of what plays elsewhere, whose film
       // goes to it, on the film's Play page (D364 §8, D722 §6).
       await sender.goto(new URL("/browse?library=1", sender.url()).href);
-      await sender.locator("a.now-playing__film").click();
+      await sender.locator("a.now-playing__open").click();
       await expect(castRemote(sender)).toBeVisible({ timeout: 10_000 });
       // The remote has joined its session again, which says how the receiver plays: "On: ‹device›"
       // comes first, from the live connection, and a cast ended as the remote said hello was

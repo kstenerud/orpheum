@@ -33,13 +33,13 @@ const ready = {
   isAccepted: true,
 };
 
-/** The bar's sign of the cast as a test reads it. */
+/** The bar's cast button as a test reads it. */
 interface SignRead {
   readonly name: string | null;
   readonly look: "lit" | "faint" | "none";
   readonly said: string | null;
 }
-const lit: SignRead = { name: "Casting to Fire TV: the session card", look: "lit", said: null };
+const lit: SignRead = { name: "Playing on Fire TV", look: "lit", said: null };
 const faint: SignRead = {
   ...lit,
   look: "faint",
@@ -47,15 +47,16 @@ const faint: SignRead = {
 };
 const none: SignRead = { name: null, look: "none", said: null };
 
-/** The bar's sign of the cast: its name, its look, lit or faint (as last heard), and what it says of it; none with no bar. */
+/** The bar's cast button: its name, its look, lit or faint (as last heard), and what it says of it; none with no bar. */
 function castSign(): SignRead {
-  const sign = mounted?.container.querySelector(".now-playing .now-playing__sign");
+  const sign = mounted?.container.querySelector(".now-playing .now-playing__cast");
   if (sign === null || sign === undefined) {
     return none;
   }
+  const button = sign.querySelector("[role=button]");
   return {
-    name: sign.getAttribute("aria-label"),
-    look: sign.classList.contains("now-playing__sign--last-heard") ? "faint" : "lit",
+    name: button?.getAttribute("aria-label") ?? null,
+    look: button?.classList.contains("icon-button--as-last-heard") === true ? "faint" : "lit",
     said: sign.getAttribute("title"),
   };
 }

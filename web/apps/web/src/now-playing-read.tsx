@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * What plays elsewhere, as the bar and its card show it (now-playing-bar.tsx): read from the cast's
+ * What plays elsewhere, as the bar shows it (now-playing-bar.tsx): read from the cast's
  * session and the Watch Together session as the Play page's remote reads them (castee-session.tsx,
  * remote-source.ts), one source of where the film stands and one way to command it.
  */
@@ -24,7 +24,13 @@ import { useToken } from "./services.ts";
 import { useTitleReadIfAny } from "./title-read.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
 import { useSessionEnd } from "./together-session-end.ts";
-import { mayDo, othersShown, useSessionState, type SessionState } from "./together-state.ts";
+import {
+  mayDo,
+  othersShown,
+  useSessionState,
+  type SessionPerson,
+  type SessionState,
+} from "./together-state.ts";
 import type { Membership } from "./together-storage.ts";
 import { useTogether } from "./use-together.ts";
 
@@ -40,6 +46,8 @@ export interface TogetherPart {
   readonly names: readonly string[];
   /** How many people are in it, this person among them. */
   readonly count: number;
+  /** Everyone in it, this person among them, as the store has them: the bar's chips. */
+  readonly people: readonly SessionPerson[];
 }
 
 /** What plays elsewhere: the film, where it stands and its commands, and the parts that are on. */
@@ -69,6 +77,7 @@ function togetherPartOf(
     isHost,
     names: othersShown(t, people),
     count: Math.max(1, people.length),
+    people,
   };
 }
 

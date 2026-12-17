@@ -558,7 +558,7 @@ describe("App", () => {
     mounted.unmount();
   });
 
-  it("shows the bar of what plays, with Watch Together's sign, while this tab hosts a session, and no sign in the tray (D722 §6)", async () => {
+  it("shows the bar of what plays, with Session, while this tab hosts a session, and no sign in the tray (D722 §6, D740's slice 7)", async () => {
     window.sessionStorage.clear();
     const services = servedBy(
       {
@@ -597,8 +597,7 @@ describe("App", () => {
     );
     const mounted = await mount(withServices(<App />, services));
     const bar = (): Element | null => mounted.container.querySelector(".now-playing");
-    const sign = (): Element | null =>
-      mounted.container.querySelector(".now-playing__sign[aria-label^='Watching together']");
+    const sign = (): Element | null => mounted.container.querySelector(".now-playing__session");
     expect(mounted.container.querySelector(".navigation a[href='/watch-together']")).toBeNull();
     expect(
       mounted.container.querySelector(".navigation [aria-label^='Watch Together']"),
@@ -609,10 +608,9 @@ describe("App", () => {
       await Promise.resolve();
     });
     await settleUntil(() => sign() !== null);
-    expect(bar()?.getAttribute("aria-label")).toBe("Now playing");
-    expect(sign()?.getAttribute("aria-label")).toBe(
-      "Watching together, 1 in the session: the session card",
-    );
+    // Nothing playing in it yet: the session's bar.
+    expect(bar()?.getAttribute("aria-label")).toBe("Watch together");
+    expect(sign()?.textContent).toBe("Session ▴");
     await act(async () => {
       forgetMembership(tabStorage(), "host");
       await Promise.resolve();

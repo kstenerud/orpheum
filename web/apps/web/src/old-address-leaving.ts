@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 import { resumes } from "./router.ts";
 import { useServices } from "./services.ts";
-import { openSessionCard } from "./session-card-open.ts";
+import { openSessionPanel } from "./session-panel-open.ts";
 
 /**
  * Where an old address leads once it is known (old-addresses.tsx, D384 §2): the page each replaces
@@ -38,8 +38,8 @@ export interface TogetherAddressSays {
 
 /**
  * Replaces Watch Together's old page address with the Play page of the group's film, once known;
- * with nothing playing, no session or one ended, with home, the session card open over it where a
- * session is on with nothing playing (D722 §7): with none there is no card, and a session starts
+ * with nothing playing, no session or one ended, with home, the session's panel open over it where a
+ * session is on with nothing playing (D722 §7, D740 §1): with none there is no panel, and a session starts
  * from a title's page (D722 §6).
  */
 export function useTogetherAddressLeft({ fileId, isEnded, hasNone }: TogetherAddressSays): void {
@@ -50,7 +50,7 @@ export function useTogetherAddressLeft({ fileId, isEnded, hasNone }: TogetherAdd
     } else if (hasNone || fileId === 0 || isEnded) {
       navigation.replace({ screen: "home" });
       if (!hasNone && !isEnded) {
-        openSessionCard();
+        openSessionPanel();
       }
     }
   }, [fileId, isEnded, hasNone, navigation]);

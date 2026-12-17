@@ -187,22 +187,22 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`src/read-again-as-cast-ends.ts`; `src/read-again-as-cast-ends.test.tsx`). A picker stays open
   over the cast or session started in it until it closes. **The bar of what plays elsewhere** (`src/now-playing.tsx`, which places it; `src/now-playing-bar.tsx`) is
   drawn on every page but a Play page, a guest's `/together` and a television, while this device
-  sends a cast a receiver has taken, or its tab hosts a session or its person is a guest in one: the
-  film's poster and name, which lead to its Play page, where every control is; step back, play and
-  step forward and the timeline, the same `PlayerControls` over the same source as the Play page's
-  remote (`src/now-playing-read.tsx`, `src/castee-film.tsx`, `remote-source.ts`), so a press there
-  is a press here; then the cast's sign, by its device's name, and the session's, by its count of
-  people. A phone's is one press with the film's name, "On ‹device›" and "With N", Pause, and a thin
-  line of how far the film is. A cast the live connection does not vouch for now (down, or not yet
+  sends a cast a receiver has taken, or its tab hosts a session or its person is a guest in one, in
+  three zones (D740's slice 7): on the left the film's poster, its name and a blue line of where, with
+  whom and how far ("On ‹device› · with ‹names› · ‹position›"), one press that leads to its Play
+  page, the player or the cast's remote; in the middle back 10, play and forward 10, the same
+  `PlayerControls` over the same source as the Play page's remote (`src/now-playing-read.tsx`,
+  `src/castee-film.tsx`, `remote-source.ts`), so a press there is a press here, and nothing for a
+  session playing nothing (the middle is chosen by medium; music's is designed for and not built);
+  on the right the session's people as chips, the voice, the cast button, blue while casting, which
+  opens Cast's dialog, the main button, unless the page has its own (`src/page-main-button.ts`),
+  and Session ▴, which opens the session's panel, Watch Together's dialog, over the page, which
+  never moves (`src/session-panel-open.ts`, one for the tab, closed as the page moves to another
+  address): Invite and Leave or End are there. A phone's is a card with the poster, the name, the
+  blue line and Play or Pause, one press to the player or the remote, over a thin accent line of how
+  far the film is. A cast the live connection does not vouch for now (down, or not yet
   told again on the socket open now, `useLive().isSendingToldNow`) is drawn faint after a second's
-  wait and named as last heard (VQ477; `src/now-playing-last-heard.test.tsx`). **Either sign opens
-  the session card over the page, which never moves** (`src/now-playing-card.tsx`,
-  `src/session-card-open.ts`, one for the tab, closed as the page moves to another address): what
-  plays and how far, with Pause; the cast's part, with Change device, which lists the devices and
-  moves the cast, and Stop casting; the session's part, who is in it, a host's Invite, which opens
-  Watch Together's dialog, where a session is run (what plays with the way back to its film's Play
-  page and Stop for everyone, voice and the volumes, the people and Invite, and ending it, which
-  closes the dialog, D385's Also), and a guest's Leave; and the way back to the player. The bar's
+  wait and named as last heard (VQ477; `src/now-playing-last-heard.test.tsx`). The bar's
   code and words are a chunk of their own, asked for only once a cast or a session is on
   (`src/now-playing-code.tsx`, `src/now-playing-words.ts`); the two start dialogs' code is loaded
   ahead once the first page has shown and the browser is idle (`src/start-dialog-code.tsx`, through

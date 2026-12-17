@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { act } from "react";
+import { act, useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
@@ -12,8 +12,9 @@ import { LiveProvider } from "./live.tsx";
 import type { NavigationForm } from "./navigation-places.ts";
 import { currentNotice } from "./notice.ts";
 import { NowPlayingPlace } from "./now-playing.tsx";
+import { PlayButton } from "./play-button.tsx";
 import { resumes } from "./router.ts";
-import { openSessionCard, sessionCardShown } from "./session-card-open.ts";
+import { isSessionPanelOpen, openSessionPanel } from "./session-panel-open.ts";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 import { cast, filmReads, sending, welcome } from "./test-castee.tsx";
 import {
@@ -50,7 +51,7 @@ const withAGuest = [
   { id: 3, name: "Ada", isHost: false, devices: [] },
 ] as const;
 
-describe("the bar of what plays elsewhere and its session card (D722 §6, §7)", () => {
+describe("the bar of what plays elsewhere, its three zones and the phone's card (D722 §6, D740's slice 7)", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
     mounted?.unmount();
@@ -63,6 +64,7 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
   async function place(
     answers: Answers = {},
     form: Exclude<NavigationForm, "television"> = "rail",
+    page: ReactNode = null,
   ): Promise<{
     readonly services: ReturnType<typeof servedBy>;
     readonly sockets: ReturnType<typeof liveAndSession>;
@@ -86,6 +88,7 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
         <LiveProvider>
           <CastsKeptOnEveryPage />
           <NowPlayingPlace form={form} />
+          {page}
         </LiveProvider>,
         { ...services, openTogetherSocket: sockets.openSocket },
       ),
@@ -98,18 +101,28 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
   const bar = (): HTMLElement | null =>
     mounted?.container.querySelector<HTMLElement>(".now-playing") ?? null;
 
-  /** The names of the bar's signs, in their order. */
-  const signs = (): (string | null)[] =>
-    [...(bar()?.querySelectorAll(".now-playing__sign") ?? [])].map((sign) =>
-      sign.getAttribute("aria-label"),
-    );
+  const within = (): HTMLElement => bar() ?? document.createElement("div");
+
+  /** The left zone's press: to the player, the remote, or the session's panel. */
+  const opener = (): HTMLElement | null => within().querySelector(".now-playing__open");
+  /** The words of the first element in container that selector matches, if any. */
+  const wordsOf = (container: Element, selector: string): string | null | undefined =>
+    container.querySelector(selector)?.textContent;
+
+  const castButton = (): HTMLElement | null =>
+    within().querySelector(".now-playing__cast [role=button]");
+
+  const sessionButton = (): HTMLElement | null => within().querySelector(".now-playing__session");
+
+  const mainButton = (): HTMLElement | null => within().querySelector(".now-playing__main");
 
   /** The bar once its code has loaded, a cast on: the live connection saying it, its session welcomed. */
   async function casting(
     answers: Answers = {},
     form: Exclude<NavigationForm, "television"> = "rail",
+    page: ReactNode = null,
   ): Promise<Awaited<ReturnType<typeof place>>> {
-    const placed = await place(answers, form);
+    const placed = await place(answers, form, page);
     await placed.sockets.live.say({ type: "sending", sending });
     await settleUntil(() => bar() !== null);
     await placed.sockets.session.accept();
@@ -120,24 +133,27 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
   /** The bar once its code has loaded, this tab hosting session 7, its panel welcomed with roster. */
   async function hosting(
     roster: typeof welcome.roster | typeof withAGuest = welcome.roster,
+    group: typeof welcome.group = welcome.group,
+    form: Exclude<NavigationForm, "television"> = "rail",
   ): Promise<Awaited<ReturnType<typeof place>>> {
     keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
-    const placed = await place();
+    const placed = await place({}, form);
     await settleUntil(() => bar() !== null);
     await placed.sockets.session.accept();
-    await placed.sockets.session.say({ ...welcome, sessionId: 7, roster });
+    await placed.sockets.session.say({ ...welcome, sessionId: 7, roster, group });
     return placed;
   }
 
-  /** The session card, opened by the bar's sign whose name starts with name. */
-  async function cardBy(name: string): Promise<HTMLDialogElement> {
-    const sign = [...(bar()?.querySelectorAll<HTMLElement>("button") ?? [])].find(
-      (each) => each.getAttribute("aria-label")?.startsWith(name) === true,
-    );
-    await click(sign);
+  /** What the session's group plays where nothing plays. */
+  const nothingPlays = { ...welcome.group, fileId: 0 };
+
+  /** The dialog a press of opener opened. */
+  async function opened(opener: HTMLElement | null): Promise<HTMLDialogElement> {
+    await click(opener ?? undefined);
+    await settleUntil(() => document.querySelector("dialog[open]") !== null);
     const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
     if (dialog === null) {
-      throw new Error(`no card opened by ${name}`);
+      throw new Error("no dialog opened");
     }
     return dialog;
   }
@@ -156,18 +172,29 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
     expect(sockets.session.openedCount()).toBe(0);
   });
 
-  it("shows a cast's bar: the film, leading to its player, its controls, and the cast's sign by its device's name alone", async () => {
+  it("shows a cast's bar in three zones: the film, where and how far, opening its remote; back 10, play and forward 10; the cast's button lit and the way to the remote", async () => {
     await casting();
-    const shown = bar() ?? document.createElement("div");
-    expect(shown.getAttribute("aria-label")).toBe("Now playing");
-    const film = shown.querySelector("a.now-playing__film") ?? document.createElement("a");
-    expect(film.getAttribute("aria-label")).toBe("Open the player: Metropolis");
-    expect(film.getAttribute("href")).toBe("/play/4");
-    expect(film.querySelector(".now-playing__title")?.textContent).toBe("Metropolis");
-    expect(signs()).toEqual(["Casting to Fire TV: the session card"]);
-    expect(shown.querySelector(".now-playing__sign-text")?.textContent).toBe("Fire TV");
-    expect(buttonNamed(shown, "Play")).toBeDefined();
-    expect(shown.querySelector("input[type=range]")).not.toBeNull();
+    expect(within().getAttribute("aria-label")).toBe("Now playing");
+    const left = opener() ?? document.body;
+    expect(left.tagName).toBe("A");
+    expect(left.getAttribute("aria-label")).toBe("Open the remote");
+    expect(left.getAttribute("href")).toBe("/play/4");
+    expect(wordsOf(left, ".now-playing__title")).toBe("Metropolis");
+    expect(wordsOf(left, ".now-playing__state")).toBe("On Fire TV · 1:01 / 10:00");
+    const middle = within().querySelector(".now-playing__middle") ?? document.body;
+    expect(
+      [...middle.querySelectorAll("[role=button]")].map((each) => each.getAttribute("aria-label")),
+    ).toEqual(["Back 10 s", "Play", "Forward 10 s"]);
+    expect(within().querySelector("input[type=range]")).toBeNull();
+    const cast = castButton() ?? document.body;
+    expect(cast.getAttribute("aria-label")).toBe("Playing on Fire TV");
+    expect(cast.classList.contains("icon-button--running")).toBe(true);
+    const main = mainButton() ?? document.body;
+    expect(main.textContent).toBe("Remote");
+    expect(main.getAttribute("href")).toBe("/play/4");
+    expect(sessionButton()).toBeNull();
+    const progress = within().querySelector<HTMLProgressElement>("progress.now-playing__progress");
+    expect([progress?.value, progress?.max]).toEqual([61_000, 600_000]);
   });
 
   it("goes as the cast ends, and comes back for the next", async () => {
@@ -176,29 +203,39 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
     expect(bar()).toBeNull();
     await sockets.live.say({ type: "sending", sending: { ...sending, castId: 10 } });
     await settleUntil(() => bar() !== null);
-    expect(signs()).toEqual(["Casting to Fire TV: the session card"]);
+    expect(castButton()?.getAttribute("aria-label")).toBe("Playing on Fire TV");
   });
 
-  it("shows a ready receiver's bar with nothing playing: no way to a player, no controls", async () => {
+  it("shows a ready receiver's bar with nothing playing: no way to a player, no transport, no main button", async () => {
     const { sockets } = await place();
     await sockets.live.say({
       type: "sending",
       sending: { ...sending, fileId: 0, itemName: "", durationMs: 0 },
     });
     await settleUntil(() => bar() !== null);
-    expect(bar()?.querySelector(".now-playing__title")?.textContent).toBe("Nothing playing");
-    expect(bar()?.querySelector("a")).toBeNull();
-    expect(buttonNamed(bar() ?? document.body, "Play")).toBeUndefined();
-    expect(signs()).toEqual(["Casting to Fire TV: the session card"]);
+    expect(within().querySelector(".now-playing__title")?.textContent).toBe("Nothing playing");
+    expect(within().querySelector(".now-playing__state")?.textContent).toBe("On Fire TV");
+    expect(within().querySelector("a")).toBeNull();
+    expect(buttonNamed(within(), "Play")).toBeUndefined();
+    expect(within().querySelector("progress")).toBeNull();
+    expect(castButton()?.getAttribute("aria-label")).toBe("Playing on Fire TV");
   });
 
-  it("shows a hosted session's bar: its film by the session's name for it, and Watch Together's sign by its count of people, no cast's", async () => {
+  it("shows a hosted session's bar: its film by the session's name for it, with whom, the others' chips, an unlit cast button and Session", async () => {
     await hosting(withAGuest);
-    await settleUntil(() => bar()?.querySelector("a.now-playing__film") !== null);
-    expect(bar()?.querySelector(".now-playing__title")?.textContent).toBe("Metropolis");
-    expect(bar()?.querySelector("a.now-playing__film")?.getAttribute("href")).toBe("/play/4");
-    expect(signs()).toEqual(["Watching together, 2 in the session: the session card"]);
-    expect(bar()?.querySelector(".now-playing__sign-text")?.textContent).toBe("2");
+    await settleUntil(() => opener()?.tagName === "A");
+    const left = opener() ?? document.body;
+    expect(left.getAttribute("aria-label")).toBe("Back to the video");
+    expect(left.getAttribute("href")).toBe("/play/4");
+    expect(wordsOf(left, ".now-playing__title")).toBe("Metropolis");
+    expect(wordsOf(left, ".now-playing__state")).toMatch(/^With Ada · /u);
+    const people = within().querySelector(".now-playing__people");
+    expect(people?.getAttribute("aria-label")).toBe("In the session: Ada");
+    expect(people?.querySelectorAll(".person-chip")).toHaveLength(1);
+    expect(castButton()?.getAttribute("aria-label")).toBe("Play on another device");
+    expect(castButton()?.classList.contains("icon-button--running")).toBe(false);
+    expect(mainButton()?.textContent).toBe("Back to video");
+    expect(sessionButton()?.textContent).toBe("Session ▴");
     // Gone with the session.
     act(() => {
       forgetMembership(tabStorage(), "host");
@@ -212,126 +249,117 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
     expect(heldAnswer<{ sessionId: number }>(hostedDetailsKey(7))?.sessionId).toBe(7);
   });
 
-  it("shows both signs, the cast's first, while this tab casts the session it hosts", async () => {
+  it("shows the cast and the session both while this tab casts the session it hosts: where it plays, the lit cast button and Session", async () => {
     keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
     const { sockets } = await place();
     await sockets.live.say({ type: "sending", sending });
-    await settleUntil(() => signs().length === 2);
-    expect(signs()).toEqual([
-      "Casting to Fire TV: the session card",
-      "Watching together, 1 in the session: the session card",
-    ]);
-    expect(bar()?.querySelector(".now-playing__title")?.textContent).toBe("Metropolis");
+    await settleUntil(() => sessionButton() !== null);
+    expect(castButton()?.getAttribute("aria-label")).toBe("Playing on Fire TV");
+    expect(within().querySelector(".now-playing__state")?.textContent).toMatch(/^On Fire TV/u);
+    expect(within().querySelector(".now-playing__title")?.textContent).toBe("Metropolis");
   });
 
-  it("shows a guest's bar for the session joined, by its sign, on a role that may not host", async () => {
+  it("opens a guest's session panel by Session, on a role that may not host: Leave, and no Invite", async () => {
     keepMembership(browserStorage(), "viewer", { sessionId: 8, credential: "guest-credential" });
     const { sockets } = await place();
     await settleUntil(() => bar() !== null);
     await sockets.session.accept();
-    await sockets.session.say({
+    const guestsWelcome = {
       ...welcome,
       sessionId: 8,
       memberId: 3,
       isHost: false,
       roster: withAGuest,
-    });
-    expect(signs()).toEqual(["Watching together, 2 in the session: the session card"]);
-    expect(bar()?.querySelector(".now-playing__title")?.textContent).toBe("A film");
-    const card = await cardBy("Watching together");
-    expect(card.querySelector("#session-card-together")?.textContent).toBe(
-      "Watching together with owner",
+    };
+    await sockets.session.say(guestsWelcome);
+    expect(within().querySelector(".now-playing__title")?.textContent).toBe("A film");
+    expect(within().querySelector(".now-playing__people")?.getAttribute("aria-label")).toBe(
+      "In the session: owner",
     );
-    expect(buttonWithText(card, "Invite")).toBeUndefined();
-    expect(buttonWithText(card, "Leave")).toBeDefined();
+    const panel = await opened(sessionButton());
+    expect(panel.querySelector("h2")?.textContent).toBe("Watch Together");
+    // The panel's own hold on the session, welcomed as the bar's was.
+    await sockets.session.accept();
+    await sockets.session.say(guestsWelcome);
+    expect(buttonWithText(panel, "Invite someone")).toBeUndefined();
+    expect(buttonWithText(panel, "Leave")).toBeDefined();
+    expect(isSessionPanelOpen()).toBe(true);
   });
 
   it("sends the bar's Play to the receiver, over the cast's session", async () => {
     const { sockets } = await casting();
     const before = sockets.session.heard.length;
-    await click(buttonNamed(bar() ?? document.body, "Play"));
+    await click(buttonNamed(within(), "Play"));
     expect(sockets.session.heard.slice(before)).toEqual([
       expect.objectContaining({ type: "command", command: "play" }),
     ]);
   });
 
-  it("opens the session card by the cast's sign, over the page, which stays: what plays and how far, where, Change device, Stop casting and the way back to the player", async () => {
+  it("opens Cast by the lit cast button, over the page, which stays: where it plays and Stop casting, which ends the cast and the bar", async () => {
     const { services, sockets, heard } = await casting({
       "POST /me/casts/9/end": [200, { positionMs: 61_000, isPlaying: false }],
     });
     services.navigation.go({ screen: "home" });
-    const card = await cardBy("Casting to");
-    expect(card.querySelector("h2")?.textContent).toBe("What is playing");
-    expect(card.querySelector(".session-card__title")?.textContent).toBe("Metropolis");
-    expect(card.querySelector(".session-card__place")?.textContent).toBe("1:01 of 10:00");
-    expect(card.querySelector("#session-card-cast")?.textContent).toBe("Playing on Fire TV");
-    expect(card.querySelector("#session-card-together")).toBeNull();
-    expect(card.querySelector("a.session-card__back")?.getAttribute("href")).toBe("/play/4");
-    expect(card.querySelector("a.session-card__back")?.textContent).toBe("Back to the player");
-    expect(buttonWithText(card, "Change device")).toBeDefined();
+    const dialog = await opened(castButton());
+    expect(dialog.querySelector("h2")?.textContent).toBe("Cast");
+    expect(dialog.textContent).toContain("Playing on Fire TV");
     expect(services.navigation.route()).toEqual({ screen: "home" });
-    await click(buttonWithText(card, "Stop casting"));
+    await click(buttonWithText(dialog, "Stop casting"));
     await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /me/casts/9/end"));
     expect(heard.find((each) => each.methodAndPath === "POST /me/casts/9/end")?.body).toEqual({
       reason: "stopped",
     });
-    // The cast over, the card closes with the bar.
     await sockets.live.say({ type: "sending" });
-    expect(sessionCardShown()).toBeUndefined();
     expect(document.querySelector("dialog[open]")).toBeNull();
     expect(bar()).toBeNull();
   });
 
-  it("closes the card as its way back to the player moves the page", async () => {
+  it("moves the page to the remote by the left zone and by the main button", async () => {
     const { services } = await casting();
-    const card = await cardBy("Casting to");
-    await click(card.querySelector<HTMLElement>("a.session-card__back"));
+    await click(opener() ?? undefined);
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
-    expect(document.querySelector("dialog[open]")).toBeNull();
+    services.navigation.go({ screen: "home" });
+    await click(mainButton() ?? undefined);
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
   });
 
-  it("shows the devices in the card's place by Change device, the film to move there from where it stands, and keeps them through the end of the cast they replace", async () => {
-    const { sockets } = await casting();
-    const card = await cardBy("Casting to");
-    await click(buttonWithText(card, "Change device"));
-    expect(sessionCardShown()).toEqual({
-      part: "devices",
-      film: { fileId: 4, start: { kind: "at", atMs: 61_000 }, isPaused: true },
+  it("draws no main button of its own where the page has its own Play, and draws it again as the page's goes", async () => {
+    let putAway: (() => void) | undefined;
+    function Page(): ReactNode {
+      const [isShown, setIsShown] = useState(true);
+      putAway = () => {
+        setIsShown(false);
+      };
+      return isShown ? <PlayButton film={{ fileId: 4 }} words="Play" /> : null;
+    }
+    await casting({}, "rail", <Page />);
+    await settleUntil(() => document.querySelector(".play-button") !== null);
+    expect(mainButton()).toBeNull();
+    act(() => {
+      putAway?.();
     });
-    const devices = document.querySelector<HTMLDialogElement>("dialog[open]");
-    expect(devices?.querySelector("h2")?.textContent).toBe("Play on another device");
-    await settleUntil(() => devices?.textContent.includes("None of your other devices") === true);
-    // The server ends the old cast as the new one is asked (D520 §1): the devices stay to say it.
-    await sockets.live.say({ type: "sending" });
-    expect(bar()).toBeNull();
-    expect(document.querySelector("dialog[open] h2")?.textContent).toBe("Play on another device");
-    // The new cast taken, they close, and its bar shows.
-    await sockets.live.say({
-      type: "sending",
-      sending: { ...sending, castId: 10, receiverDeviceId: 3, receiverName: "Attic TV" },
-    });
-    await settleUntil(() => bar() !== null);
-    expect(document.querySelector("dialog[open]")).toBeNull();
-    expect(signs()).toEqual(["Casting to Attic TV: the session card"]);
+    await settleUntil(() => mainButton() !== null);
+    expect(mainButton()?.textContent).toBe("Remote");
   });
 
-  it("shows the host's session in the card: who watches, and Invite, which shows the session's own dialog in the card's place", async () => {
+  it("opens the host's session panel by Session: Invite, which opens the invite's dialog, and no Leave", async () => {
     await hosting(withAGuest);
-    const card = await cardBy("Watching together");
-    expect(card.querySelector("#session-card-cast")).toBeNull();
-    expect(card.querySelector("#session-card-together")?.textContent).toBe(
-      "Watching together with Ada",
-    );
-    expect(buttonWithText(card, "Leave")).toBeUndefined();
-    await click(buttonWithText(card, "Invite"));
+    const panel = await opened(sessionButton());
+    expect(panel.querySelector("h2")?.textContent).toBe("Watch Together");
+    expect(buttonWithText(panel, "Leave")).toBeUndefined();
+    await click(buttonWithText(panel, "Invite someone"));
     await settleUntil(
-      () => document.querySelector("dialog[open]")?.textContent.includes("Invite someone") === true,
+      () =>
+        document.querySelector('dialog[open][aria-label="Invite someone to watch with you"]') !==
+        null,
     );
-    expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
+    expect(
+      document.querySelector('dialog[open][aria-label="Invite someone to watch with you"]'),
+    ).not.toBeNull();
   });
 
-  /** Ends the hosted session from the card's Invite, the server answering its end with answer. */
-  async function endFromTheCard(
+  /** Ends the hosted session from the panel Session opens, the server answering its end with answer. */
+  async function endFromThePanel(
     answer: Answers[string],
   ): Promise<Awaited<ReturnType<typeof place>>> {
     keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
@@ -340,7 +368,7 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
     await settleUntil(() => bar() !== null);
     await placed.sockets.session.accept();
     await placed.sockets.session.say({ ...welcome, sessionId: 7 });
-    await click(buttonWithText(await cardBy("Watching together"), "Invite"));
+    await opened(sessionButton());
     await settleUntil(
       () => buttonWithText(document.body, "End session for everyone") !== undefined,
     );
@@ -357,11 +385,11 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
 
   // The owner, 2026-10-30: the session ended from its dialog, Watch Together's dialog showed again; and
   // the host's film played on alone (D389 §1).
-  it("closes the session's dialog as the session is ended from it, nothing opening it again, the bar gone, and goes home with no word (D385's Also, D389 §1)", async () => {
-    const { services } = await endFromTheCard([204, undefined]);
+  it("closes the session's panel as the session is ended from it, nothing opening it again, the bar gone, and goes home with no word (D385's Also, D389 §1)", async () => {
+    const { services } = await endFromThePanel([204, undefined]);
     expect(document.querySelector("dialog[open]")).toBeNull();
     expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
-    expect(sessionCardShown()).toBeUndefined();
+    expect(isSessionPanelOpen()).toBe(false);
     expect(bar()).toBeNull();
     expect(services.navigation.route()).toEqual({ screen: "home" });
     expect(currentNotice()).toBeUndefined();
@@ -370,43 +398,68 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
   // Principles §28: the answer to an end that ended it lost, the second try is answered 404; it showed
   // a problem and said the session ended elsewhere.
   it("takes a session the server no longer has as ended, as its end is tried again, going home with no word", async () => {
-    const { services } = await endFromTheCard(refusal(404, "notFound"));
+    const { services } = await endFromThePanel(refusal(404, "notFound"));
     expect(document.querySelector("dialog[open]")).toBeNull();
     expect(services.navigation.route()).toEqual({ screen: "home" });
     expect(currentNotice()).toBeUndefined();
   });
 
-  it("says nobody else has joined a session of one", async () => {
-    await hosting();
-    const card = await cardBy("Watching together");
-    expect(card.querySelector("#session-card-together")?.textContent).toBe(
-      "Watching together: nobody else has joined yet",
+  it("draws a session with nothing playing as the session's bar: who waits, no transport, its left zone opening the panel", async () => {
+    await hosting(withAGuest, nothingPlays);
+    await settleUntil(() => within().getAttribute("aria-label") === "Watch together");
+    expect(within().querySelector(".now-playing__title")?.textContent).toBe(
+      "Watching together · nothing playing",
+    );
+    expect(within().querySelector(".now-playing__state")?.textContent).toBe("Ada is waiting");
+    expect(within().querySelector(".now-playing__middle")?.children).toHaveLength(0);
+    expect(mainButton()).toBeNull();
+    expect(opener()?.getAttribute("aria-label")).toBe("Open the session");
+    const panel = await opened(opener());
+    expect(panel.querySelector("h2")?.textContent).toBe("Watch Together");
+  });
+
+  it("says nobody else has joined a session of one with nothing playing", async () => {
+    await hosting(welcome.roster, nothingPlays);
+    await settleUntil(() => within().getAttribute("aria-label") === "Watch together");
+    expect(within().querySelector(".now-playing__state")?.textContent).toBe(
+      "Nobody else has joined yet",
     );
   });
 
-  it("draws a phone's bar as one press that opens the card, saying where it plays, with Play beside it and how far along", async () => {
-    await casting({}, "tabs");
-    expect(bar()?.classList.contains("now-playing--compact")).toBe(true);
-    expect(signs()).toEqual([]);
-    expect(bar()?.querySelector(".now-playing__state")?.textContent).toBe("On Fire TV");
-    expect(bar()?.querySelector("input[type=range]")).toBeNull();
-    const progress = bar()?.querySelector<HTMLProgressElement>("progress.now-playing__progress");
+  it("draws a phone's card as one press to the remote, saying where it plays, with play beside it and how far along its foot", async () => {
+    const { services } = await casting({}, "tabs");
+    expect(within().classList.contains("now-playing--compact")).toBe(true);
+    expect(castButton()).toBeNull();
+    expect(mainButton()).toBeNull();
+    expect(within().querySelector(".now-playing__state")?.textContent).toBe(
+      "On Fire TV · 1:01 / 10:00",
+    );
+    expect(within().querySelector("input[type=range]")).toBeNull();
+    const progress = within().querySelector<HTMLProgressElement>("progress.now-playing__progress");
     expect([progress?.value, progress?.max]).toEqual([61_000, 600_000]);
-    expect(buttonNamed(bar() ?? document.body, "Play")).toBeDefined();
-    const card = await cardBy("Metropolis: the session card");
-    expect(card.querySelector("#session-card-cast")?.textContent).toBe("Playing on Fire TV");
+    expect(buttonNamed(within(), "Play")).toBeDefined();
+    expect(buttonNamed(within(), "Back 10 s")).toBeUndefined();
+    await click(opener() ?? undefined);
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
   });
 
-  it("closes a card left open once nothing it shows is on", async () => {
+  it("opens the session's panel from a phone's card of a session where nothing plays", async () => {
+    await hosting(welcome.roster, nothingPlays, "tabs");
+    await settleUntil(() => opener()?.tagName === "BUTTON");
+    const panel = await opened(opener());
+    expect(panel.querySelector("h2")?.textContent).toBe("Watch Together");
+  });
+
+  it("closes a panel left open once nothing it shows is on", async () => {
     await hosting();
     act(() => {
-      openSessionCard();
+      openSessionPanel();
     });
-    expect(document.querySelector("dialog[open]")).not.toBeNull();
+    await settleUntil(() => document.querySelector("dialog[open]") !== null);
     act(() => {
       forgetMembership(tabStorage(), "host");
     });
-    expect(sessionCardShown()).toBeUndefined();
+    expect(isSessionPanelOpen()).toBe(false);
     expect(document.querySelector("dialog[open]")).toBeNull();
   });
 });

@@ -46,9 +46,9 @@ async function openTogether(host: Page): Promise<void> {
   await openTogetherHere(host);
 }
 
-/** The sign of the bar of what plays elsewhere that opens the session card of a session that is on. */
-export function sessionSign(page: Page): ReturnType<Page["locator"]> {
-  return page.locator(".now-playing__sign[aria-label^='Watching together']");
+/** The bar's Session, which opens the panel of a session that is on (D740's slice 7). */
+export function sessionButton(page: Page): ReturnType<Page["locator"]> {
+  return page.locator(".now-playing .now-playing__session");
 }
 
 /** The invite Watch Together opens on where no session is on, its Make link starting one (D740's slice 5). */
@@ -93,7 +93,7 @@ async function endFromTheDialog(host: Page): Promise<void> {
   await host.getByRole("button", { name: "End session for everyone" }).click();
   await host.getByRole("button", { name: "End it" }).click();
   await expect(host.getByRole("dialog", { name: "Watch Together" })).toHaveCount(0);
-  await expect(sessionSign(host)).toHaveCount(0);
+  await expect(sessionButton(host)).toHaveCount(0);
 }
 
 /**

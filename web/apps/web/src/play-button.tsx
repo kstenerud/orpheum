@@ -13,6 +13,7 @@ import { use, useRef, useState, type JSX, type ReactNode, type RefObject } from 
 import { useTranslation } from "react-i18next";
 
 import { Link } from "./link.tsx";
+import { useIsThePagesMainButton } from "./page-main-button.ts";
 import { destinationText, usePlayGoes, type PlayGoes } from "./play-goes.ts";
 import { usePhoneWidth } from "./phone-width.ts";
 import { PlayIcon } from "./player-icons.tsx";
@@ -89,6 +90,7 @@ export function PlayButton(props: {
   const [shown, setShown] = useState<Shown>(undefined);
   const whereRef = useRef<HTMLButtonElement>(null);
   const isPhone = usePhoneWidth();
+  useIsThePagesMainButton(); // the bar of what plays draws no main button of its own beside it
   const action = actionOf(goes, props.film);
   const where = destinationText(t, goes);
   const close = (): void => {
