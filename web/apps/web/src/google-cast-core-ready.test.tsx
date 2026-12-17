@@ -86,13 +86,13 @@ async function aCastingPage(): Promise<Casting> {
   await server.accept();
   await server.say({ type: "devices", deviceIds: [1] });
   const { container } = mounted;
-  await settleUntil(() => buttonWithText(container, "Chromecast") !== undefined);
+  await settleUntil(() => buttonWithText(container, "Chromecast or AirPlay…") !== undefined);
   return { heard, server, device, container };
 }
 
 /** Picks the Chromecast in the Cast menu and waits until its grant is handed over the Cast channel. */
 async function pickTheChromecast(page: Casting): Promise<void> {
-  await click(buttonWithText(page.container, "Chromecast"));
+  await click(buttonWithText(page.container, "Chromecast or AirPlay…"));
   await settleUntil(() => page.device.sent.length === 1);
 }
 

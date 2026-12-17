@@ -78,7 +78,7 @@ function AirPlayStart(props: {
         }}
       >
         <FindDevicesIcon />
-        {t("cast.airPlay")}
+        {t("cast.browserCast")}
       </button>
     </>
   );

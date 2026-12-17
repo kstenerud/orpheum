@@ -51,9 +51,10 @@ async function chromecastAnswering(said: unknown): Promise<HTMLElement> {
   await server.accept();
   await server.say({ type: "devices", deviceIds: [1] });
   await settleUntil(
-    () => buttonWithText(mounted?.container ?? document.body, "Chromecast") !== undefined,
+    () =>
+      buttonWithText(mounted?.container ?? document.body, "Chromecast or AirPlay…") !== undefined,
   );
-  await click(buttonWithText(mounted.container, "Chromecast"));
+  await click(buttonWithText(mounted.container, "Chromecast or AirPlay…"));
   await settleUntil(() => device.sent.length === 1);
   await act(async () => {
     device.say(said);

@@ -150,7 +150,7 @@ describe("a guest's Cast, by every way of pressing it", () => {
     expect(opened?.classList.contains("modal-dialog")).toBe(false);
     expect(opened?.getAttribute("aria-label")).toBe("Cast to");
     expect(button("Cast").getAttribute("aria-expanded")).toBe("true");
-    await userEvent.click(button("Chromecast"));
+    await userEvent.click(button("Chromecast or AirPlay…"));
     expect(casts.started).toBe(1);
     expect(popUp()).toBeNull();
     expect(document.activeElement).toBe(button("Cast"));
@@ -159,7 +159,7 @@ describe("a guest's Cast, by every way of pressing it", () => {
   // Chrome on Android cancels its Cast picker at a step in the history (idiosyncrasies.md).
   it("starts the cast once the pop-up's entry held for Back is stepped off, never before", async () => {
     await userEvent.click(button("Cast"));
-    await userEvent.click(button("Chromecast"));
+    await userEvent.click(button("Chromecast or AirPlay…"));
     await expect.poll(() => casts.started).toBe(1);
     expect(popUp()).toBeNull();
     expect(happened).toEqual(["step", "cast"]);
@@ -168,7 +168,7 @@ describe("a guest's Cast, by every way of pressing it", () => {
   it("opens and casts at a tap", async () => {
     tapOn(button("Cast"));
     await expect.poll(popUp).not.toBeNull();
-    tapOn(button("Chromecast"));
+    tapOn(button("Chromecast or AirPlay…"));
     await expect.poll(() => casts.started).toBe(1);
     expect(popUp()).toBeNull();
   });
@@ -177,7 +177,7 @@ describe("a guest's Cast, by every way of pressing it", () => {
     button("Cast").focus();
     await userEvent.keyboard("{Enter}");
     expect(popUp()).not.toBeNull();
-    expect(focusedName()).toBe("Chromecast");
+    expect(focusedName()).toBe("Chromecast or AirPlay…");
     await userEvent.keyboard("{Escape}");
     expect(popUp()).toBeNull();
     expect(casts.started).toBe(0);
@@ -190,7 +190,7 @@ describe("a guest's Cast, by every way of pressing it", () => {
     await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement).toBe(button("Cast"));
     await userEvent.keyboard("{Enter}");
-    expect(focusedName()).toBe("Chromecast");
+    expect(focusedName()).toBe("Chromecast or AirPlay…");
     expect(isRingShown()).toBe(true);
     await userEvent.keyboard("{Enter}");
     expect(casts.started).toBe(1);
@@ -205,7 +205,7 @@ describe("a guest's Cast, by every way of pressing it", () => {
     for (const width of partWidths) {
       await page.viewport(width, 800);
       await userEvent.click(button("Cast"));
-      const box = button("Chromecast").getBoundingClientRect();
+      const box = button("Chromecast or AirPlay…").getBoundingClientRect();
       expect(box.left, `${String(width)} px`).toBeGreaterThanOrEqual(0);
       expect(box.right, `${String(width)} px`).toBeLessThanOrEqual(width);
       expect(box.height, `${String(width)} px`).toBeGreaterThanOrEqual(44);

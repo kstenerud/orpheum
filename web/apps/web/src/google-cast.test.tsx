@@ -10,6 +10,8 @@ import { apiPrefix, createApi } from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { sessionAirPlayGrants } from "./airplay.ts";
+import { offerAirPlayHere } from "./airplay-here.ts";
 import { startAt } from "./router.ts";
 import { castSenderScript, type CastChannel } from "./cast-sdk.ts";
 import { isCastSessionLost } from "./cast-session-lost.ts";
@@ -52,6 +54,9 @@ import {
 } from "./test-google-cast.ts";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
+
+/** The picker's row of the browser's own list (D740 §1). */
+const browserCast = "Chromecast or AirPlay…";
 
 /** A device of the person's, as GET /me/devices lists it. */
 const thisLaptop = {
@@ -127,18 +132,57 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
     await settleUntil(() => mounted?.container.textContent.includes("None of your") === true);
-    expect(buttonWithText(mounted.container, "Chromecast")).toBeUndefined();
+    expect(buttonWithText(mounted.container, browserCast)).toBeUndefined();
     mounted.unmount();
     givenHints(chromeHints);
     mounted = await mount(menu);
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
     await settleUntil(
-      () => buttonWithText(mounted?.container ?? document.body, "Chromecast") !== undefined,
+      () => buttonWithText(mounted?.container ?? document.body, browserCast) !== undefined,
     );
-    const entry = buttonWithText(mounted.container, "Chromecast");
+    const entry = buttonWithText(mounted.container, browserCast);
     expect(entry?.previousElementSibling?.tagName.toLowerCase()).toBe("hr");
     expect(entry?.firstElementChild?.getAttribute("class")).toBe("icon cast-kind cast-kind--find");
+  });
+
+  it("is the one row of the browser's own list, Chromecast or AirPlay…, though AirPlay is offered too (D740 §1)", async () => {
+    const unoffer = offerAirPlayHere({
+      mediaToken: "media",
+      grants: sessionAirPlayGrants,
+      isPlaying: () => false,
+      start: () => undefined,
+      showControls: () => undefined,
+    });
+    try {
+      const server = fakeTogetherServer();
+      const grant = { masterPath: "/g/master.m3u8", expiresAt: "2026-11-14T12:00:00Z" };
+      const services = underTheLoader(
+        {
+          "GET /me/devices": [200, { devices: [thisLaptop] }],
+          "POST /airplay/grants": [201, grant],
+        },
+        [],
+        server,
+      );
+      givenCastSdk(vi.stubGlobal);
+      givenHints(chromeHints);
+      mounted = await mount(
+        withServices(
+          <LiveProvider>
+            <CastTargets film={() => undefined} />
+          </LiveProvider>,
+          services,
+        ),
+      );
+      await server.accept();
+      await server.say({ type: "devices", deviceIds: [1] });
+      await settleUntil(() => mounted?.container.textContent.includes("None of your") === true);
+      const buttons = [...mounted.container.querySelectorAll("button")];
+      expect(buttons.filter((each) => each.textContent === browserCast)).toHaveLength(1);
+    } finally {
+      unoffer();
+    }
   });
 
   it("loads Google's sender script only once the Cast menu is first opened (the owner, 2026-11-12)", async () => {
@@ -201,9 +245,9 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
     await settleUntil(
-      () => buttonWithText(mounted?.container ?? document.body, "Chromecast") !== undefined,
+      () => buttonWithText(mounted?.container ?? document.body, browserCast) !== undefined,
     );
-    await click(buttonWithText(mounted.container, "Chromecast"));
+    await click(buttonWithText(mounted.container, browserCast));
     await settleUntil(() => device.sent.length === 1);
     expect(services.asked).toEqual(["Living room TV"]);
     expect(device.sent).toEqual([
@@ -279,9 +323,9 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
     await settleUntil(
-      () => buttonWithText(mounted?.container ?? document.body, "Chromecast") !== undefined,
+      () => buttonWithText(mounted?.container ?? document.body, browserCast) !== undefined,
     );
-    await click(buttonWithText(mounted.container, "Chromecast"));
+    await click(buttonWithText(mounted.container, browserCast));
     await settleUntil(() => device.sent.length === 1);
     here.start = startAt(89_477); // it started, and played on as the device launched
     here.isPaused = false;
@@ -321,9 +365,9 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
     await settleUntil(
-      () => buttonWithText(mounted?.container ?? document.body, "Chromecast") !== undefined,
+      () => buttonWithText(mounted?.container ?? document.body, browserCast) !== undefined,
     );
-    await click(buttonWithText(mounted.container, "Chromecast"));
+    await click(buttonWithText(mounted.container, browserCast));
     await settleUntil(() => device.sent.length === 1);
     await act(async () => {
       device.say({ type: "ready", deviceId: 12 });
@@ -372,9 +416,9 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
     await settleUntil(
-      () => buttonWithText(mounted?.container ?? document.body, "Chromecast") !== undefined,
+      () => buttonWithText(mounted?.container ?? document.body, browserCast) !== undefined,
     );
-    await click(buttonWithText(mounted.container, "Chromecast"));
+    await click(buttonWithText(mounted.container, browserCast));
     await settleUntil(() => device.sent.length === 1);
     await act(async () => {
       device.say({ type: "ready", deviceId: 12 });
@@ -426,9 +470,9 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
       await server.accept();
       await server.say({ type: "devices", deviceIds: [1] });
       await settleUntil(
-        () => buttonWithText(mounted?.container ?? document.body, "Chromecast") !== undefined,
+        () => buttonWithText(mounted?.container ?? document.body, browserCast) !== undefined,
       );
-      await click(buttonWithText(mounted.container, "Chromecast"));
+      await click(buttonWithText(mounted.container, browserCast));
       await settleUntil(() => device.sent.length === 1);
       await act(async () => {
         device.say({ type: "ready", deviceId: 12 });
@@ -485,9 +529,9 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
     await settleUntil(
-      () => buttonWithText(mounted?.container ?? document.body, "Chromecast") !== undefined,
+      () => buttonWithText(mounted?.container ?? document.body, browserCast) !== undefined,
     );
-    await click(buttonWithText(mounted.container, "Chromecast"));
+    await click(buttonWithText(mounted.container, browserCast));
     await settleUntil(() => device.sent.length === 1);
     // The older page stopped, a second session launched it as it is now, which heard the grant.
     expect(device.endedWith()).toEqual([true]);
@@ -587,11 +631,11 @@ describe("the Cast menu's Show cast log (the owner, 2026-11-12)", () => {
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
     await settleUntil(
-      () => buttonWithText(mounted?.container ?? document.body, "Chromecast") !== undefined,
+      () => buttonWithText(mounted?.container ?? document.body, browserCast) !== undefined,
     );
     const box = mounted.container.querySelector<HTMLInputElement>('input[type="checkbox"]');
     await before(box);
-    await click(buttonWithText(mounted.container, "Chromecast"));
+    await click(buttonWithText(mounted.container, browserCast));
     await settleUntil(() => device.sent.length === 1);
     await act(async () => {
       device.say({ type: "failed", reason: "not wanted by the test" });

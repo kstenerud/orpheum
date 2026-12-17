@@ -127,7 +127,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
     await sockets.live.accept();
     await sockets.live.say({ type: "devices", deviceIds: [1] });
     await sockets.live.say({ type: "sending" });
-    await settleUntil(() => buttonWithText(page(), "Chromecast") !== undefined);
+    await settleUntil(() => buttonWithText(page(), "Chromecast or AirPlay…") !== undefined);
     return { device, heard, sockets, seen };
   }
 
@@ -143,7 +143,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
 
   it("says ‹TV› is being connected from the pick, with Cancel, over the film playing here (§2)", async () => {
     const { device } = await picked();
-    await click(buttonWithText(page(), "Chromecast"));
+    await click(buttonWithText(page(), "Chromecast or AirPlay…"));
     await settleUntil(() => device.sent.length === 1);
     expect(notice()).toBe("Connecting to Living room TV…");
     expect(cancel()).toBeDefined();
@@ -153,7 +153,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
   it("shows nothing where the picker is closed with no TV picked (§1)", async () => {
     const { device } = await picked();
     device.picksNone();
-    await click(buttonWithText(page(), "Chromecast"));
+    await click(buttonWithText(page(), "Chromecast or AirPlay…"));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1_000);
     });
@@ -169,7 +169,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
       },
       onPicked,
     );
-    await click(buttonWithText(page(), "Chromecast"));
+    await click(buttonWithText(page(), "Chromecast or AirPlay…"));
     await settleUntil(() => device.sent.length === 1);
     expect(onPicked).toHaveBeenCalledOnce();
     await act(async () => {
@@ -191,7 +191,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
     const { device, heard } = await picked({
       "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
     });
-    await click(buttonWithText(page(), "Chromecast"));
+    await click(buttonWithText(page(), "Chromecast or AirPlay…"));
     await settleUntil(() => device.sent.length === 1);
     const endingsBefore = device.endings();
     const mountsBefore = filmMounts.count;
@@ -213,7 +213,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
 
   it("clears the notice as the connect fails (§3)", async () => {
     const { device, heard } = await picked({ "POST /me/casts": [500, {}] });
-    await click(buttonWithText(page(), "Chromecast"));
+    await click(buttonWithText(page(), "Chromecast or AirPlay…"));
     await settleUntil(() => device.sent.length === 1);
     await act(async () => {
       device.say({ type: "ready", deviceId: 12 });
@@ -228,7 +228,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
     const { device, heard, sockets, seen } = await picked({
       "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
     });
-    await click(buttonWithText(page(), "Chromecast"));
+    await click(buttonWithText(page(), "Chromecast or AirPlay…"));
     await settleUntil(() => device.sent.length === 1);
     await act(async () => {
       device.say({ type: "ready", deviceId: 12 });

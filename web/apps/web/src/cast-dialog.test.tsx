@@ -164,7 +164,7 @@ describe("Cast's dialog (D384 §2)", () => {
       );
       await live.accept();
       await live.say({ type: "sending" });
-      await click(buttonWithText(mounted.container, "AirPlay"));
+      await click(buttonWithText(mounted.container, "Chromecast or AirPlay…"));
       expect(started).toHaveLength(1);
       expect(onClose).toHaveBeenCalledOnce();
     } finally {
@@ -184,7 +184,7 @@ describe("Cast's dialog (D384 §2)", () => {
       const grant = { masterPath: "/g/master.m3u8", expiresAt: "2026-11-14T12:00:00Z" };
       const { live } = await opened({ "POST /airplay/grants": [201, grant] });
       await live.say({ type: "sending" });
-      expect(document.querySelector("dialog")?.textContent).toContain("AirPlay");
+      expect(document.querySelector("dialog")?.textContent).toContain("Chromecast or AirPlay…");
       await live.say({ type: "sending", sending });
       expect(document.querySelector("dialog")?.textContent).toContain("Fire TV");
       expect(document.querySelector("dialog")?.textContent).not.toContain("AirPlay");

@@ -306,8 +306,8 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
   /** Cast, then AirPlay once its grant is had. */
   async function airPlays(): Promise<void> {
     await click(button("Cast"));
-    await settleUntil(() => button("AirPlay")?.hasAttribute("disabled") === false);
-    await click(button("AirPlay"));
+    await settleUntil(() => button("Chromecast or AirPlay…")?.hasAttribute("disabled") === false);
+    await click(button("Chromecast or AirPlay…"));
   }
 
   /** Makes the guest's player's target wireless or not, telling it as WebKit does (D523 §2). */
@@ -347,7 +347,7 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
     const [video] = pickers;
     expect(pickers).toHaveLength(1);
     expect(alternativeOf(video)).toBe(new URL(masterPath, globalThis.location.origin).href);
-    expect(button("AirPlay")).toBeUndefined(); // the dialog closed as the picker showed
+    expect(button("Chromecast or AirPlay…")).toBeUndefined(); // the dialog closed as the picker showed
     await goWireless(true);
     expect(airPlayHere()?.isPlaying()).toBe(true);
     expect(refused).toEqual([]);
@@ -434,7 +434,7 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
     await airPlays();
     // The dialog open as the film changes: it offers the new film's AirPlay.
     await click(button("Cast"));
-    await settleUntil(() => button("AirPlay") !== undefined);
+    await settleUntil(() => button("Chromecast or AirPlay…") !== undefined);
     isRevokeHeld = true;
     await playsTheGroupsFilm(6);
     await settleUntil(() => releaseRevoke !== undefined);
@@ -444,16 +444,16 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
       "POST /together/airplay-grants",
       "DELETE /together/airplay-grants",
     ]);
-    expect(button("AirPlay")?.hasAttribute("disabled")).toBe(true);
+    expect(button("Chromecast or AirPlay…")?.hasAttribute("disabled")).toBe(true);
     releaseRevoke?.();
-    await settleUntil(() => button("AirPlay")?.hasAttribute("disabled") === false);
+    await settleUntil(() => button("Chromecast or AirPlay…")?.hasAttribute("disabled") === false);
     expect(grantsAsked()[3]).toEqual({
       route: "POST /together/airplay-grants",
       authorization: "Bearer viewer-credential",
       hasKey: true,
       body: { mediaToken: "film-6", audioTrackIndex: 0 },
     });
-    await click(button("AirPlay"));
+    await click(button("Chromecast or AirPlay…"));
     expect(alternativeOf(pickers.at(-1))).toBe(
       new URL(masterPath, globalThis.location.origin).href,
     );

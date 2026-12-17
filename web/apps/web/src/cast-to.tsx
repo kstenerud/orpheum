@@ -11,14 +11,14 @@ import type { Device } from "./accounts.ts";
 import { useDevicesOpen } from "./cast-devices-open.ts";
 import { useIsOnAirPlay } from "./airplay-here.ts";
 import { AirPlayEntry } from "./airplay-entry.tsx";
+import { BrowserCastEntry } from "./browser-cast-entry.tsx";
 import { BusyGroup } from "./busy-group.tsx";
 import { castKindOf, CastKindMark } from "./cast-kind.tsx";
 import type { CastFilm } from "./cast.ts";
 import { useSettlesTheAsking } from "./cast-asking.ts";
 import { useCastEnding } from "./cast-ending.ts";
 import { useStartsCasts, type Asking } from "./cast-starts.ts";
-import { ChromecastEntry } from "./chromecast-entry.tsx";
-import { endCastSessionOf, useGuestCast } from "./google-cast.ts";
+import { endCastSessionOf, useGuestCast, type GuestCastWays } from "./google-cast.ts";
 import type { Resource } from "./use-resource.ts";
 import { StatusNote } from "./status-note.tsx";
 import { Loaded } from "./loaded.tsx";
@@ -51,7 +51,7 @@ interface CastTargetsProps {
  * (AskingWithCancel). A device with no Orpheum tab in front, or receiving a cast, is not listed,
  * and a cast to it, raced, is refused with what to do (D338 §2) or its name (D386 §1). The device casting to this one is not listed, and a cast
  * back to one casting here through others is refused with its name (casting_here; the owner's 11-20
- * batch, finding 6). After Chromecast, AirPlay, where this tab offers it (AirPlayEntry, D473). One
+ * batch, finding 6). After them, the browser's own list, Chromecast or AirPlay… (BrowserCastEntry, D740 §1). One
  * cast at a time (D523 §7): while the film plays on AirPlay, AirPlay alone is shown, no device and no
  * Chromecast; while a cast to a device is on, the dialog shows it instead of this (cast-dialog.tsx).
  */
@@ -68,9 +68,26 @@ export function CastTargets(props: CastTargetsProps): JSX.Element {
  */
 export const reconnectingSaidForMs = 30_000;
 
+/** Chrome's picker as BrowserCastEntry takes it, where this page offers it (ways); none where not. */
+function chromecastOf(
+  ways: GuestCastWays | undefined,
+  isStale: boolean,
+  cast: (ways: GuestCastWays, showsLog: boolean) => void,
+): { readonly isStale: boolean; readonly onCast: (showsLog: boolean) => void } | undefined {
+  if (ways === undefined) {
+    return undefined;
+  }
+  return {
+    isStale,
+    onCast: (showsLog) => {
+      cast(ways, showsLog);
+    },
+  };
+}
+
 /**
- * Cast's menu with no AirPlay on: what it is given before them (here), the devices, Chromecast and
- * AirPlay (CastTargets), and what it is given after them (also), neither while a cast is asked. While the live
+ * Cast's menu with no AirPlay on: what it is given before them (here), the devices, Chromecast or
+ * AirPlay… (BrowserCastEntry), and what it is given after them (also), neither while a cast is asked. While the live
  * connection is down it says it is reconnecting, offering nothing; for reconnectingSaidForMs of it
  * the devices it listed last stay in place, though a read of them fails meanwhile, and after it,
  * in their place, that the server could not be reached (D564 §4).
@@ -115,15 +132,10 @@ function CastTargetsOffered(props: CastTargetsProps): JSX.Element {
             states={{ inFrontDeviceIds, receivingDeviceIds }}
             onCast={castTo}
           />
-          {guest === undefined ? null : (
-            <ChromecastEntry
-              isStale={!isConnected}
-              onCast={(showsLog) => {
-                castToChromecast(guest, showsLog);
-              }}
-            />
-          )}
-          <AirPlayEntry onPressed={props.onAirPlayPressed} />
+          <BrowserCastEntry
+            chromecast={chromecastOf(guest, !isConnected, castToChromecast)}
+            airPlay={{ onPressed: props.onAirPlayPressed }}
+          />
           {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
           {answered === undefined ? null : <output>{answered}</output>}
         </BusyGroup>

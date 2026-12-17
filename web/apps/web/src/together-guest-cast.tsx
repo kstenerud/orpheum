@@ -9,8 +9,7 @@ import { useTranslation } from "react-i18next";
 
 import type { AirPlayGrants } from "./airplay-types.ts";
 import { useAirPlayHere, useIsOnAirPlay } from "./airplay-here.ts";
-import { AirPlayEntry } from "./airplay-entry.tsx";
-import { ChromecastEntry } from "./chromecast-entry.tsx";
+import { BrowserCastEntry } from "./browser-cast-entry.tsx";
 import { castFailedWords, tellsOfVersionStop } from "./cast-version-stop.ts";
 import {
   useTogetherCastGrantAsking,
@@ -206,13 +205,17 @@ function GuestsCastChoices(props: {
   return (
     <Popover label={t("cast.heading")} openerRef={props.openerRef} isFromItsTop onClose={close}>
       <div className="cast-to">
-        {cast.isOffered && !isOnAirPlay ? (
-          <ChromecastEntry
-            isStale={props.snapshot?.status !== "connected" || cast.isBusy}
-            onCast={castOnceClosed}
-          />
-        ) : null}
-        {props.isAirPlayOffered ? <AirPlayEntry onPressed={close} /> : null}
+        <BrowserCastEntry
+          chromecast={
+            cast.isOffered && !isOnAirPlay
+              ? {
+                  isStale: props.snapshot?.status !== "connected" || cast.isBusy,
+                  onCast: castOnceClosed,
+                }
+              : undefined
+          }
+          airPlay={props.isAirPlayOffered ? { onPressed: close } : undefined}
+        />
       </div>
     </Popover>
   );
