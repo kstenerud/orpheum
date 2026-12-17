@@ -20,3 +20,9 @@
 .film-player__stage:has(.player-overlay[data-shown="full"]) .corner-notes {
   inset-block-end: calc(var(--space-2) + var(--player-overlay-lift, 11rem));
 }
+
+/* A note about one person leads with their chip (corner-notes.tsx), whole, not in an icon's box. */
+.corner-notes .pill__icon:has(> .person-chip) {
+  width: auto;
+  height: auto;
+}

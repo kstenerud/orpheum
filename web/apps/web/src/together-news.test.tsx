@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
 import "./i18n.ts";
@@ -6,6 +7,7 @@ import { everyRight, startingTuning, type TogetherSnapshot } from "@orpheum/sdk"
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { mount, wordsWithoutChips } from "./test-dom.tsx";
 import { TogetherNews } from "./together-news.tsx";
 
 const snapshot: TogetherSnapshot = {
@@ -62,6 +64,28 @@ describe("what everyone in a session is told", () => {
       "Kim&#x27;s connection carries about 0.6 Mb/s, and even the lowest quality needs 0.8 Mb/s",
     );
     expect(shown).not.toContain("Karl&#x27;s connection");
+  });
+
+  it("draws who is here by their chips, each before their name, one away said so (D740 §2)", async () => {
+    const away = {
+      ...snapshot,
+      roster: snapshot.roster.map((member) =>
+        member.isHost ? member : { ...member, devices: [] },
+      ),
+    };
+    const mounted = await mount(<TogetherNews snapshot={away} />);
+    const here = [...mounted.container.querySelectorAll("p")].find((each) =>
+      each.textContent.startsWith("Here:"),
+    );
+    expect(wordsWithoutChips(here)).toBe("Here: Karl and Kim (away)");
+    // Each chip just before its name.
+    expect(here?.textContent).toBe("Here: Ka Karl and Ki Kim (away)");
+    expect(
+      [...(here?.querySelectorAll(".person-chip") ?? [])].map((chip) =>
+        chip.getAttribute("data-colour"),
+      ),
+    ).toEqual(["1", "2"]);
+    mounted.unmount();
   });
 
   it("says where each person's player stands, a line each (the owner's session, 2026-10-18)", () => {

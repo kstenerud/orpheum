@@ -48,7 +48,8 @@ export const enTogether = {
     cannotKeepUpUnmeasured:
       "Even the lowest quality, {{lowest}}, is too much for {{name}}'s connection: their film will keep pausing.",
     reconnecting: "Connection lost. Reconnecting…",
-    here: "Here: {{names, list}}",
+    // Before who is here, each drawn by their chip and name (together-news.tsx).
+    here: "Here:",
     // A member with no device on the session's page: wandered elsewhere in the app, or their page
     // closed or lost (D372 §9); the roster cannot tell which.
     away: "{{name}} (away)",

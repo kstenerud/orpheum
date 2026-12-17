@@ -19,6 +19,7 @@ import {
   submit,
   type Answers,
   type Heard,
+  wordsWithoutChips,
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import type { Services } from "./services.ts";
@@ -129,9 +130,9 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     expect(stage?.querySelector("video")).toBeNull();
     // A guest by link alone waits on their own page too, told for what (VQ193).
     expect(stage?.textContent).toContain("Waiting for the host to start a film.");
-    expect(mounted.container.textContent).toContain("Here: Karl and Gran");
+    expect(wordsWithoutChips(mounted.container)).toContain("Here: Karl and Gran");
     // Drawn as the session's panel, which the sign over the film moves over it (D423).
-    expect(mounted.container.querySelector(".together-panel")?.textContent).toContain(
+    expect(wordsWithoutChips(mounted.container.querySelector(".together-panel"))).toContain(
       "Here: Karl and Gran",
     );
     // No volume under the stage: the player's 🔈 holds the film's and the people's (the owner,
@@ -155,11 +156,15 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       await server.accept();
       await server.say(welcome);
       const note = (): string | undefined =>
-        mounted.container.querySelector(".corner-notes")?.textContent;
+        wordsWithoutChips(mounted.container.querySelector(".corner-notes"));
+      // Whom a note is about, by their chip before its words (D740 §2).
+      const chip = (): string | undefined =>
+        mounted.container.querySelector(".corner-notes .person-chip")?.textContent;
       expect(note()).toBeUndefined();
       const anna = { id: 4, name: "Anna", isHost: false, devices: [{ id: 9, role: "video" }] };
       await server.say({ type: "roster", roster: [...welcome.roster, anna] });
       expect(note()).toBe("Anna joined");
+      expect(chip()).toBe("A");
       await act(async () => {
         vi.advanceTimersByTime(cornerNoteShownMs);
         await Promise.resolve();
@@ -167,6 +172,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       expect(note()).toBeUndefined();
       await server.say({ type: "roster", roster: welcome.roster });
       expect(note()).toBe("Anna left");
+      expect(chip()).toBe("A");
       mounted.unmount();
     } finally {
       vi.useRealTimers();

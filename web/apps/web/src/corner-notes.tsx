@@ -5,15 +5,26 @@ import "./corner-notes.css";
 import { useCallback, useState, type JSX } from "react";
 
 import { useCornerNoteGoes } from "./corner-note-shown.ts";
+import { PersonChip } from "./person-chip.tsx";
 import { Pill } from "./pill.tsx";
 
 /** The most notes shown there at once; the oldest goes as one more comes. */
 const mostCornerNotes = 3;
 
+/** Whom a note is about, drawn as their chip before its words (PersonChip, D740 §2). */
+export interface NotedPerson {
+  readonly letters: string;
+  readonly joinOrder: number | undefined;
+}
+
+/** A note to tell: its words alone, or its words and the one person it is about. */
+export type NoteTold = string | { readonly text: string; readonly person: NotedPerson };
+
 /** One note at the film's bottom-left, its id telling it from another with the same words. */
 export interface CornerNote {
   readonly id: number;
   readonly text: string;
+  readonly person?: NotedPerson;
 }
 
 /** The notes shown, and the id the next one takes. */
@@ -28,13 +39,13 @@ interface Told {
  * mostCornerNotes; each goes cornerNoteShownMs after it came (CornerNotes). first are told as its
  * user is drawn; tell may be called as its user renders.
  */
-export function useCornerNotes(first: readonly string[] = []): {
+export function useCornerNotes(first: readonly NoteTold[] = []): {
   readonly notes: readonly CornerNote[];
-  readonly tell: (texts: readonly string[]) => void;
+  readonly tell: (texts: readonly NoteTold[]) => void;
   readonly forget: (id: number) => void;
 } {
   const [told, setTold] = useState<Told>(() => added({ nextId: 0, notes: [] }, first));
-  const tell = useCallback((texts: readonly string[]) => {
+  const tell = useCallback((texts: readonly NoteTold[]) => {
     setTold((was) => added(was, texts));
   }, []);
   const forget = useCallback((id: number) => {
@@ -44,8 +55,15 @@ export function useCornerNotes(first: readonly string[] = []): {
 }
 
 /** told with texts added after its notes, the oldest past mostCornerNotes gone. */
-function added(told: Told, texts: readonly string[]): Told {
-  const notes = [...told.notes, ...texts.map((text, index) => ({ id: told.nextId + index, text }))];
+function added(told: Told, texts: readonly NoteTold[]): Told {
+  const notes = [
+    ...told.notes,
+    ...texts.map((each, index): CornerNote =>
+      typeof each === "string"
+        ? { id: told.nextId + index, text: each }
+        : { id: told.nextId + index, ...each },
+    ),
+  ];
   return { nextId: told.nextId + texts.length, notes: notes.slice(-mostCornerNotes) };
 }
 
@@ -74,5 +92,16 @@ function CornerNotePill(props: {
 }): JSX.Element {
   const { note, onGone } = props;
   useCornerNoteGoes(note.id, onGone);
-  return <Pill>{note.text}</Pill>;
+  const { person } = note;
+  return (
+    <Pill
+      icon={
+        person === undefined ? undefined : (
+          <PersonChip letters={person.letters} joinOrder={person.joinOrder} />
+        )
+      }
+    >
+      {note.text}
+    </Pill>
+  );
 }

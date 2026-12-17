@@ -21,6 +21,7 @@ import {
   type Answers,
   type Heard,
   type Mounted,
+  wordsWithoutChips,
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
@@ -456,7 +457,7 @@ describe("who is away from the session's page (D372 §9)", () => {
   it("says, in who is here, a member with no device on the session's page is away", async () => {
     const snapshot = { status: "connected", roster } as unknown as TogetherSnapshot;
     const mounted = await mount(<TogetherNews snapshot={snapshot} />);
-    expect(mounted.container.textContent).toContain("Here: Karl and Gran (away)");
+    expect(wordsWithoutChips(mounted.container)).toContain("Here: Karl and Gran (away)");
     mounted.unmount();
   });
 

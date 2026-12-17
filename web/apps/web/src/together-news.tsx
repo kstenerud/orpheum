@@ -2,9 +2,10 @@
 
 import type { RosterMember, TogetherSnapshot } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
-import type { JSX } from "react";
+import { Fragment, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { lettersOf, PersonChip } from "./person-chip.tsx";
 import { rateText } from "./rate-text.ts";
 import { groupEventText } from "./together-events.ts";
 import { rosterNamesShown } from "./together-state.ts";
@@ -33,17 +34,7 @@ export function TogetherNews(props: {
         <output>{t(`together.${snapshot.status}`)}</output>
       ) : null}
       {event === undefined ? null : <output>{event}</output>}
-      {snapshot.roster.length === 0 ? null : (
-        <p>
-          {t("together.here", {
-            names: snapshot.roster.map((member) =>
-              member.devices.length === 0
-                ? t("together.away", { name: shown(member) })
-                : shown(member),
-            ),
-          })}
-        </p>
-      )}
+      {snapshot.roster.length === 0 ? null : <PeopleHere roster={snapshot.roster} shown={shown} />}
       <StatusLines roster={snapshot.roster} shown={shown} />
       {snapshot.roster.flatMap((member) => {
         const slow = member.devices.find(
@@ -66,6 +57,39 @@ export function TogetherNews(props: {
         ];
       })}
     </div>
+  );
+}
+
+/**
+ * Who is here, each by their chip (D740 §2) and the name they chose, one away said so, listed as the
+ * language lists names: "Here: Karl and Gran (away)".
+ */
+function PeopleHere(props: {
+  readonly roster: readonly RosterMember[];
+  /** The name each member is shown by (rosterNamesShown). */
+  readonly shown: (member: RosterMember) => string;
+}): JSX.Element {
+  const { t, i18n } = useTranslation();
+  const { roster, shown } = props;
+  const names = roster.map((member) =>
+    member.devices.length === 0 ? t("together.away", { name: shown(member) }) : shown(member),
+  );
+  // What stands between the names, as the language lists them: ", " and " and " in English.
+  const between = new Intl.ListFormat(i18n.language, { type: "conjunction" })
+    .formatToParts(names)
+    .filter((part) => part.type === "literal")
+    .map((part) => part.value);
+  const letters = lettersOf(roster.map((member) => member.name));
+  return (
+    <p>
+      {t("together.here")}{" "}
+      {roster.map((member, at) => (
+        <Fragment key={member.id}>
+          {at === 0 ? null : between[at - 1]}
+          <PersonChip letters={letters[at] ?? "?"} joinOrder={member.joinOrder} /> {names[at]}
+        </Fragment>
+      ))}
+    </p>
   );
 }
 

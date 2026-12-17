@@ -9,7 +9,8 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
-import { CornerNotes, useCornerNotes } from "./corner-notes.tsx";
+import { CornerNotes, useCornerNotes, type NoteTold } from "./corner-notes.tsx";
+import { lettersOf } from "./person-chip.tsx";
 import { useFilmsStageAround } from "./drawn-film-stage.ts";
 import { IconButton } from "./icon-button.tsx";
 import { TogetherIcon } from "./icons.tsx";
@@ -184,8 +185,11 @@ export function OnTheFilmsStage(props: {
   return stage === null ? props.children : createPortal(props.children, stage);
 }
 
-/** A person present, by their member id and the name they are shown by (shownName). */
-type Present = readonly [memberId: number, shown: string];
+/**
+ * A person present, by their member id, the name they are shown by (shownName), and their chip's
+ * letters and place in the join order, kept so one who has gone is still drawn by their chip.
+ */
+type Present = readonly [memberId: number, shown: string, letters: string, joinOrder: number];
 
 /**
  * Those in the session with a device in it now, each by their member id and shown name; undefined
@@ -199,14 +203,17 @@ function presentPeople(
     return undefined;
   }
   const shown = rosterNamesShown(t, snapshot.roster, snapshot.memberId);
-  return snapshot.roster
-    .filter((member) => member.devices.length > 0)
-    .map((member): Present => [member.id, shown(member)]);
+  const letters = lettersOf(snapshot.roster.map((member) => member.name));
+  return snapshot.roster.flatMap((member, at): Present[] =>
+    member.devices.length === 0
+      ? []
+      : [[member.id, shown(member), letters[at] ?? "?", member.joinOrder]],
+  );
 }
 
 /** The key a roster's people present are measured by (ComingAndGoing). */
 function keyOf(present: readonly Present[]): string {
-  return present.map(([memberId, shown]) => `${String(memberId)}\u0001${shown}`).join("\u0000");
+  return present.map((each) => each.map(String).join("\u0001")).join("\u0000");
 }
 
 /** Those present a roster's key holds (keyOf). */
@@ -215,16 +222,24 @@ function presentOf(key: string): readonly Present[] {
     .split("\u0000")
     .filter((each) => each !== "")
     .map((each): Present => {
-      const [memberId = "", shown = ""] = each.split("\u0001");
-      return [Number(memberId), shown];
+      const [memberId = "", shown = "", letters = "", joinOrder = ""] = each.split("\u0001");
+      return [Number(memberId), shown, letters, Number(joinOrder)];
     });
 }
 
-/** The shown names of those in some who are not in others, by member id. */
-function namesNotIn(some: readonly Present[], others: readonly Present[]): readonly string[] {
-  return some
-    .filter(([memberId]) => !others.some(([other]) => other === memberId))
-    .map(([, shown]) => shown);
+/** Those in some who are not in others, by member id. */
+function notIn(some: readonly Present[], others: readonly Present[]): readonly Present[] {
+  return some.filter(([memberId]) => !others.some(([other]) => other === memberId));
+}
+
+/** A note of what present did, key its words' key, drawn with their chip. */
+function noteOf(
+  t: TFunction,
+  key: "together.cameIn" | "together.wentOut",
+  present: Present,
+): NoteTold {
+  const [, name, letters, joinOrder] = present;
+  return { text: t(key, { name }), person: { letters, joinOrder } };
 }
 
 /**
@@ -250,8 +265,8 @@ export function ComingAndGoing(props: {
       const was = presentOf(measured);
       const now = presentOf(key);
       const lines = [
-        ...namesNotIn(now, was).map((name) => t("together.cameIn", { name })),
-        ...namesNotIn(was, now).map((name) => t("together.wentOut", { name })),
+        ...notIn(now, was).map((each) => noteOf(t, "together.cameIn", each)),
+        ...notIn(was, now).map((each) => noteOf(t, "together.wentOut", each)),
       ];
       if (lines.length > 0) {
         tell(lines);

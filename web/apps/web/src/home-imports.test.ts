@@ -522,6 +522,10 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // And the same day, System 379 to 380 kB: another's talking ring, read where their voice plays every
 // 100 ms and held lit 400 ms (voice-talking.ts and the store's noteOthersTalking, D742 §1), which took
 // the page, already at its edge, over. Meant: whoever talks is seen talking, with nothing sent.
+// And the same day, the page that plays 709 to 710 kB, by 291 bytes: the comings and goings over the
+// film and the session's "Here:" line draw each person by their chip (together-news.tsx, corner-notes,
+// D740's slice 6), the chip already in the page; its own stylesheet and wrapper were dropped first to
+// save 114 bytes. Meant: a person is the same colour wherever they are named.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
@@ -530,7 +534,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 380,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 709,
+  playing: 710,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

@@ -489,6 +489,25 @@ export function politeNotices(container: Element): string[] {
 }
 
 /**
+ * What element says in words, each person's chip left out (PersonChip): its letters only stand for
+ * the name drawn beside it, and a screen reader skips them.
+ */
+export function wordsWithoutChips(element: Element | null | undefined): string | undefined {
+  if (element === null || element === undefined) {
+    return undefined;
+  }
+  const copy = element.cloneNode(true);
+  if (!(copy instanceof Element)) {
+    return undefined;
+  }
+  for (const chip of copy.querySelectorAll(".person-chip")) {
+    chip.remove();
+  }
+  // The space that stood between a chip and its name is the chip's, gone with it.
+  return copy.textContent.replace(/\s+/g, " ");
+}
+
+/**
  * How long settleUntil and settleAnswers wait for real time before failing: a passing test never
  * reaches this, so it is set to the scale of Go's `testutil.ReceiveLimit` (a minute), not to a
  * guess at how long the work under test takes. A shorter bound that looked generous alone failed
