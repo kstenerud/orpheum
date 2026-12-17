@@ -7181,6 +7181,7 @@ export interface components {
             isAdmin: boolean;
             isGuestReceiver?: boolean;
             name: string;
+            nextLinkRights?: components["schemas"]["TogetherRightsBody"];
             preferences?: components["schemas"]["MyPreferencesBody"];
             role: string;
             shell?: components["schemas"]["ShellBody"];

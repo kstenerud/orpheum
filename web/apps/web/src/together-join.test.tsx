@@ -116,7 +116,11 @@ describe("joining by a link while signed in", () => {
     const mounted = await mount(
       withServices(
         <MeContext
-          value={{ me: { state: "loaded", value: partner }, readMeAgain: () => undefined }}
+          value={{
+            me: { state: "loaded", value: partner },
+            readMeAgain: () => undefined,
+            keepMe: () => undefined,
+          }}
         >
           <JoinForm
             secret="a-secret"
@@ -145,7 +149,13 @@ describe("joining by a link while signed in", () => {
     const services = servedBy({ "POST /together/join/check": [204, undefined] }, heard, "token");
     const mounted = await mount(
       withServices(
-        <MeContext value={{ me: { state: "loading" }, readMeAgain: () => undefined }}>
+        <MeContext
+          value={{
+            me: { state: "loading" },
+            readMeAgain: () => undefined,
+            keepMe: () => undefined,
+          }}
+        >
           <JoinForm secret="a-secret" onSubmitted={() => undefined} onJoined={() => undefined} />
         </MeContext>,
         services,
@@ -170,7 +180,11 @@ describe("joining by a link while signed in", () => {
     const mounted = await mount(
       withServices(
         <MeContext
-          value={{ me: { state: "loaded", value: partner }, readMeAgain: () => undefined }}
+          value={{
+            me: { state: "loaded", value: partner },
+            readMeAgain: () => undefined,
+            keepMe: () => undefined,
+          }}
         >
           <JoinForm secret="a-secret" onSubmitted={() => undefined} onJoined={() => undefined} />
         </MeContext>,

@@ -91,7 +91,9 @@ async function configured(
   mounted = await mount(
     withServices(
       isInShell ? (
-        <MeContext value={{ me, readMeAgain: () => undefined }}>{configure}</MeContext>
+        <MeContext value={{ me, readMeAgain: () => undefined, keepMe: () => undefined }}>
+          {configure}
+        </MeContext>
       ) : (
         configure
       ),

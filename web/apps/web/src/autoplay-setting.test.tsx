@@ -92,6 +92,7 @@ describe("the person's autoplay (plans/up-next.md)", () => {
             readMeAgain: () => {
               readsAgain += 1;
             },
+            keepMe: () => undefined,
           }}
         >
           <AutoplaySetting />

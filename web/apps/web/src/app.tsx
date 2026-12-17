@@ -72,7 +72,7 @@ import { ShellReadContext, useShellPart, type ShellRead } from "./shell-read.ts"
 import { WithKeptPage } from "./kept-page.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { StatusNote } from "./status-note.tsx";
-import { MeContext, useShellMeRead } from "./signed-in-me.ts";
+import { MeContext, useShellMeRead, type Me } from "./signed-in-me.ts";
 import {
   useClientSettingsRead,
   useReadyAheadOfTheServer,
@@ -80,7 +80,7 @@ import {
 } from "./client-settings-read.ts";
 import { useSignOut } from "./sign-out.ts";
 import { forgetTheSession } from "./session-forgetting.ts";
-import type { Resource } from "./use-resource.ts";
+import { rememberAnswer, type Resource } from "./use-resource.ts";
 import { IsAdminContext } from "./is-admin.ts";
 
 /**
@@ -183,6 +183,8 @@ function LeavingForSignIn(): JSX.Element {
 interface SignedInRead {
   readonly me: Resource<components["schemas"]["UserBody"]>;
   readonly readMeAgain: () => void;
+  /** Keeps a change the client made to who is signed in as the answer read, asking nothing. */
+  readonly keepMe: (me: Me) => void;
   readonly shellRead: ShellRead;
 }
 
@@ -225,7 +227,13 @@ function useSignedInRead(): SignedInRead {
   // Kept by this signed-in page alone, so another sign-in never starts from it.
   const [rememberedMe] = useState(() => new Remembered<components["schemas"]["UserBody"]>());
   const me = useRemembered("me", meNow, rememberedMe);
-  return { me, readMeAgain, shellRead };
+  const keepMe = useCallback(
+    (value: Me): void => {
+      rememberAnswer(meKey, value);
+    },
+    [meKey],
+  );
+  return { me, readMeAgain, keepMe, shellRead };
 }
 
 /**
@@ -236,7 +244,7 @@ function SignedIn(): JSX.Element {
   const { t } = useTranslation();
   const { session } = useServices();
   const route = useRoute();
-  const { me, readMeAgain, shellRead } = useSignedInRead();
+  const { me, readMeAgain, keepMe, shellRead } = useSignedInRead();
   // A person's shell and screen start reading alongside the read of who is signed in, not after it
   // (D476). A guest receiver, refused every read of a person's own, the client settings and the
   // person's Watch Together sessions among them (D469 §4, D465 §2), starts none: a session not yet
@@ -261,7 +269,7 @@ function SignedIn(): JSX.Element {
   }
   return (
     <ShellReadContext value={shellRead}>
-      <PersonSignedIn me={me} readMeAgain={readMeAgain} route={route} />
+      <PersonSignedIn me={me} readMeAgain={readMeAgain} keepMe={keepMe} route={route} />
     </ShellReadContext>
   );
 }
@@ -273,16 +281,17 @@ function SignedIn(): JSX.Element {
 function PersonSignedIn(props: {
   readonly me: Resource<components["schemas"]["UserBody"]>;
   readonly readMeAgain: () => void;
+  readonly keepMe: (me: Me) => void;
   readonly route: Route;
 }): JSX.Element {
   const { session, realm, switchHousehold } = useServices();
-  const { me, readMeAgain, route } = props;
+  const { me, readMeAgain, keepMe, route } = props;
   const signOut = useSignOut();
   // Until the read of who is signed in answers, an admin is who the session last knew as one.
   const wasAdmin = useMemo(() => session.isKnownAdmin(), [session]);
   const isAdmin = me.state === "loaded" ? me.value.isAdmin : wasAdmin;
   // Who is signed in, for every screen that needs to know, read once here (D478).
-  const signedInMe = useMemo(() => ({ me, readMeAgain }), [me, readMeAgain]);
+  const signedInMe = useMemo(() => ({ me, readMeAgain, keepMe }), [me, readMeAgain, keepMe]);
   const debugTools = useDebugToolsOf(me, readMeAgain);
   const writeLibraryOrder = useLibraryOrderWrite(readMeAgain);
   // This device's data caps, the core's, settled with this browser's copy at each read (D493).

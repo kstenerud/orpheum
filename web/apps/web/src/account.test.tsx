@@ -84,7 +84,7 @@ describe("your account", () => {
     } as const;
     mounted = await mount(
       withServices(
-        <MeContext value={{ me, readMeAgain: () => undefined }}>
+        <MeContext value={{ me, readMeAgain: () => undefined, keepMe: () => undefined }}>
           <Account />
         </MeContext>,
         servedBy(

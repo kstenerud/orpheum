@@ -11553,6 +11553,9 @@
           "name": {
             "type": "string"
           },
+          "nextLinkRights": {
+            "$ref": "#/components/schemas/TogetherRightsBody"
+          },
           "preferences": {
             "$ref": "#/components/schemas/MyPreferencesBody"
           },

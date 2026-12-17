@@ -89,7 +89,7 @@ function canDoText(t: (key: string) => string, rights: Rights): string[] {
  * made, the link to pass on replaces it.
  */
 export function MakeLinkDialog(props: {
-  /** What a new link gives at first; undefined before the session is on, the server's to give. */
+  /** What a new link gives at first, what the host's last gave (D740 §3); undefined, the server's. */
   readonly nextRights: Rights | undefined;
   readonly willStartSession: boolean;
   readonly isBusy: boolean;
@@ -135,7 +135,10 @@ function MakeLink(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const [hostNote, setHostNote] = useState("");
-  const [rights, setRights] = useState(props.nextRights);
+  // What the host chose, else what the next link starts with: known once /me is read, which may
+  // be after the invite is drawn.
+  const [chosenRights, setChosenRights] = useState<Rights | undefined>(undefined);
+  const rights = chosenRights ?? props.nextRights;
   const fields = useFormFields(undefined, []);
   return (
     <form
@@ -167,23 +170,22 @@ function MakeLink(props: {
             rights={rights}
             right="canPlayPause"
             label={t("watchTogether.mayPlayPause")}
-            onChange={setRights}
+            onChange={setChosenRights}
           />
           <RightBox
             rights={rights}
             right="canSeek"
             label={t("watchTogether.maySeek")}
-            onChange={setRights}
+            onChange={setChosenRights}
           />
           <RightBox
             rights={rights}
             right="canNext"
             label={t("watchTogether.mayNext")}
-            onChange={setRights}
+            onChange={setChosenRights}
           />
         </details>
       )}
-      <p className="watch-together__aside">{t("watchTogether.rightsKept")}</p>
     </form>
   );
 }

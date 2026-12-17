@@ -295,7 +295,7 @@ it("shows the sign over the film with no session, white, to one who may start a 
   expect(sign()).toBeNull();
 });
 
-it("starts a session from the sign over the film, as the tray does, the dialog staying open over the film as the host's, the new panel moved in (D440 §6)", async () => {
+it("starts a session from the sign over the film, as the tray does, the dialog opening again over the film as the host's, the new panel moved in (D440 §6)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(
     {
@@ -324,19 +324,27 @@ it("starts a session from the sign over the film, as the tray does, the dialog s
   await settleUntil(() => buttonWithText(document.body, "Invite someone") !== undefined);
   const opened = document.querySelector<HTMLDialogElement>(".player-overlay dialog[open]");
   expect(opened?.getAttribute("aria-label")).toBe("Watch Together");
-  // Invite's Make link starts the session (D740's slice 5), and Done on its link shows the host's.
+  // Invite's Make link starts the session (D740's slice 5); Done on its link closes the dialog, the
+  // session left on (the owner, 2026-12-17), and the sign opens it again as the host's.
   await click(buttonWithText(document.body, "Invite someone"));
   await enter(document.querySelector(".watch-together__make-link input"), "Grandma");
   await submit(document.querySelector(".watch-together__make-link")?.closest("form"));
   expect(heard.map((each) => each.methodAndPath)).toContain("POST /together");
   await click(buttonWithText(document.body, "Done"));
+  expect(document.querySelector(".player-overlay dialog[open]")).toBeNull();
+  await settleUntil(() => sign() !== null);
+  await act(async () => {
+    sign()?.click();
+    await Promise.resolve();
+  });
+  await settleUntil(() => document.querySelector(".player-overlay dialog[open]") !== null);
   const dialog = document.querySelector<HTMLDialogElement>(".player-overlay dialog[open]");
   if (dialog === null) {
     throw new Error("no dialog over the film");
   }
   expect(dialog.getAttribute("aria-label")).toBe("Watch Together");
   await settleUntil(() => buttonWithText(dialog, "End the session") !== undefined);
-  // The dialog stayed open, and the session's panel is in it, under the host's controls.
+  // The session's panel is in the dialog, under the host's controls.
   await settleUntil(() => dialog.querySelector(".hosts-panel") !== null);
   expect(dialog.open).toBe(true);
   expect(document.querySelector(".page .hosts-panel")).toBeNull();

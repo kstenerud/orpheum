@@ -58,7 +58,7 @@ export function TogetherDialog(props: {
   const inviteShown = useInviteShown({ isHosting, isGuest, isElsewhere, hasPanel });
   const invite = inviteShown.show;
   if (inviteShown.isShown) {
-    return <InviteDialogs onMaking={invite} onDone={inviteShown.hide} onClose={props.onClose} />;
+    return <InviteDialogs onMaking={invite} onClose={props.onClose} />;
   }
   return (
     <ModalDialog

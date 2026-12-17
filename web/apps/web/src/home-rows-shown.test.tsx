@@ -37,7 +37,7 @@ function homeOf(services: Services, account?: number): JSX.Element {
       ? { state: "loading" }
       : { state: "loaded", value: accountNumbered(account) };
   return withServices(
-    <MeContext value={{ me, readMeAgain: () => undefined }}>
+    <MeContext value={{ me, readMeAgain: () => undefined, keepMe: () => undefined }}>
       <Home />
     </MeContext>,
     services,

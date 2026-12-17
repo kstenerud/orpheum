@@ -112,7 +112,9 @@ async function groupFilm(
       isAlone || deviceId === undefined ? (
         page
       ) : (
-        <MeContext value={{ me, readMeAgain: () => undefined }}>{page}</MeContext>
+        <MeContext value={{ me, readMeAgain: () => undefined, keepMe: () => undefined }}>
+          {page}
+        </MeContext>
       ),
       { ...services, openTogetherSocket: sockets.openSocket },
     ),

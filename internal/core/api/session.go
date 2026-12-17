@@ -45,6 +45,10 @@ type UserBody struct {
 	// CanHostWatchTogether is whether the person's role may host Watch Together, so a client offers
 	// it only to them.
 	CanHostWatchTogether bool `json:"canHostWatchTogether"`
+	// NextLinkRights are what the next Watch Together link this person makes starts with: those
+	// their last gave, read where a session's nextRights are, so the invite shows them before any
+	// session is on (D740 §3; the owner, 2026-12-17). Absent for one who may not host.
+	NextLinkRights *TogetherRightsBody `json:"nextLinkRights,omitempty"`
 	// CanLinkTrakt is whether the person's role may link their own Trakt account, so a client shows
 	// the card only to them (plans/trakt.md, finding 11).
 	CanLinkTrakt bool `json:"canLinkTrakt"`
@@ -482,6 +486,22 @@ func (server *Server) getMe(ctx context.Context, input *GetMeInput) (*MeOutput, 
 	return &MeOutput{SetCookie: mediaCookies(bearerToken(input.Authorization), input.isOverTLS), Body: body}, nil
 }
 
+// nextLinkRightsBody is what the next link the person makes starts with, read from the preference
+// the hub's NextRights reads (D740 §3), or nil for one who may not host.
+func (server *Server) nextLinkRightsBody(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal,
+) (*TogetherRightsBody, error) {
+	if !principal.CanHostWatchTogether() {
+		return nil, nil //nolint:nilnil // absent, and no failure: one who may not host makes no link
+	}
+	rights, err := dependencies.Preferences.LinkRights(ctx, principal.UserID)
+	if err != nil {
+		return nil, server.logInternalError(ctx, "read the rights the person's last link gave", err)
+	}
+	body := TogetherRightsBody(rights)
+	return &body, nil
+}
+
 // shellBody is what a client's shell reads as it starts (D476), or nil, logged, when a part of it
 // cannot be read: the session's answer still comes, and the shell reads each part at its own endpoint.
 // Never for a guest receiver, whom every one of those endpoints refuses.
@@ -557,6 +577,9 @@ func (server *Server) userBody(
 		return UserBody{}, err
 	}
 	body.Preferences = &preferences
+	if body.NextLinkRights, err = server.nextLinkRightsBody(ctx, dependencies, principal); err != nil {
+		return UserBody{}, err
+	}
 	if dependencies.Discovery != nil {
 		if status := dependencies.Discovery.Status(); status.IsHomeAddressReady {
 			body.HomeAddresses = status.HomeAddresses

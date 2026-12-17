@@ -191,6 +191,17 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       await press("{ArrowRight}");
       expect(focusedName()).toBe("Done");
       await press("{Enter}");
+      // Done closes Watch Together, the host back on the title's page, the session left on (the
+      // owner, 2026-12-17); opened again, it is the session's own dialog.
+      await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(0);
+      expect(walking.services.navigation.route()).toMatchObject(title);
+      where()?.focus();
+      await press("{Enter}");
+      await drawn('dialog[aria-label="Cast"][open]');
+      expect(
+        await pressUntil("{ArrowDown}", () => focusedName().startsWith("Watch together")),
+      ).toBe(true);
+      await press("{Enter}");
       await drawn('dialog[aria-label="Watch Together"][open]');
       await expect.poll(() => document.body.textContent).toContain("Grandma");
       await press("{ArrowDown}");

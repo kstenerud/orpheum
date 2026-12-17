@@ -5,7 +5,7 @@ import { noRight, startingTuning } from "@orpheum/sdk";
 import { resumes } from "./router.ts";
 import { i18n } from "./i18n.ts";
 
-import { act, Profiler, type JSX } from "react";
+import { act, Profiler, useState, type JSX } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { timeText } from "./date-time-text.ts";
@@ -467,6 +467,8 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
      */
     function HostingTab(): JSX.Element {
       const membership = useMembership(tabStorage, "host");
+      // Each close opens Watch Together's dialog again, as the host would.
+      const [opening, setOpening] = useState(0);
       return (
         <SessionVoiceProvider hosting={membership}>
           <Profiler
@@ -478,7 +480,12 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
               }
             }}
           >
-            <WatchTogether />
+            <TogetherDialog
+              key={opening}
+              onClose={() => {
+                setOpening((count) => count + 1);
+              }}
+            />
           </Profiler>
         </SessionVoiceProvider>
       );
@@ -486,8 +493,8 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     const mounted = await mount(withServices(<HostingTab />, services));
     await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
     await submit(document.querySelector(".watch-together__dialog form"));
-    // Done on the link shows the session's controls (D440 §6); the details asked for again are
-    // never answered, so they draw from those its start gave.
+    // Done on the link closes the dialog; opened again, it shows the session's controls (D440 §6),
+    // the details asked for again never answered, so they draw from those its start gave.
     await click(buttonWithText(document.body, "Done"));
     expect(firstFrame).toHaveLength(1);
     expect(firstFrame[0]).toContain("Film volume");

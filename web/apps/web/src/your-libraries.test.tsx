@@ -110,7 +110,7 @@ async function pageShown(server: Server = "keeps"): Promise<{
   const me = { state: "loaded", value: signedIn } as const;
   const mounted = await mount(
     withServices(
-      <MeContext value={{ me, readMeAgain: ignore }}>
+      <MeContext value={{ me, readMeAgain: ignore, keepMe: ignore }}>
         <ShellReadContext value={{ state: "read", shell }}>
           <ShellWithServer
             server={server}

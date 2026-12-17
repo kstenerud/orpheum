@@ -285,7 +285,7 @@ describe("the starts on a title's page (D722 §7, D740 §1)", () => {
     expect(words()).toEqual(["Open remote", "Play on Fire TV. Change"]);
   });
 
-  it("keeps Watch Together's dialog open over a session started in it, Play saying it is for everyone", async () => {
+  it("closes Watch Together's dialog by Done on a session started in it, Play saying it is for everyone", async () => {
     await starts();
     await openThePicker();
     await click(
@@ -300,10 +300,10 @@ describe("the starts on a title's page (D722 §7, D740 §1)", () => {
     await submit(openDialog()?.querySelector("form"));
     await settleUntil(() => words()[0] === "Play for everyone");
     expect(openDialog()?.getAttribute("aria-label")).toBe("The link for Grandma");
+    // Done closes Watch Together's dialog, the session left on (the owner, 2026-12-17).
     await click(buttonWithText(openDialog() ?? document.body, "Done"));
-    expect(openDialog()?.getAttribute("aria-label")).toBe("Watch Together");
-    await closeTheDialog();
     expect(openDialog()).toBeNull();
+    expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("host-credential");
     expect(words()).toEqual(["Play for everyone", "Play on this device · together. Change"]);
   });
 });

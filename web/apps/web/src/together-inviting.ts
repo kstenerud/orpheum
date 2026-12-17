@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { tabStorage } from "./browser-storage.ts";
 import { fieldProblemText } from "./problem.ts";
 import { useServices } from "./services.ts";
+import { useMe } from "./signed-in-me.ts";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { useMembership } from "./together-membership.ts";
 import { hostedDetailsKey, type SessionDetails } from "./hosted-details.ts";
@@ -43,9 +44,12 @@ export interface Inviting {
   readonly problem: string | undefined;
   /** Whether this tab hosts no session, so making the link starts one. */
   readonly willStartSession: boolean;
+  /** What the next link gives at first: what the host's last gave, as GET /me says (D740 §3). */
+  readonly nextRights: Rights | undefined;
   /**
    * Makes the link for hostNote, starting the session first where none is on: rights undefined
-   * leaves the server to give what the host's last link gave (D740 §3).
+   * leaves the server to give what the host's last link gave (D740 §3). The rights it gives are kept
+   * as /me's, so the next link starts with them.
    */
   readonly make: (hostNote: string, rights: Rights | undefined) => void;
 }
@@ -69,14 +73,13 @@ async function started(requests: HostRequests, idempotencyKey: string): Promise<
 export interface InviteShown {
   readonly isShown: boolean;
   readonly show: () => void;
-  readonly hide: () => void;
 }
 
 /**
  * Opened with no session on, the invite shows at once (D740's slice 5), until a session is had back
  * from another device; a browser that cannot host is told so by the dialog instead. Once it makes a
- * link, or Invite someone is pressed, it stays through the session its link starts, until it is done
- * with, the session's own controls then shown.
+ * link, or Invite someone is pressed, it stays through the session its link starts, until Done or
+ * Cancel closes Watch Together's dialog, the session left on.
  */
 export function useInviteShown(on: {
   readonly isHosting: boolean;
@@ -93,9 +96,6 @@ export function useInviteShown(on: {
     show: () => {
       setIsInviting(true);
     },
-    hide: () => {
-      setIsInviting(false);
-    },
   };
 }
 
@@ -107,6 +107,8 @@ export function useInviting(onIssued: (issued: Issued) => void): Inviting {
   const { t } = useTranslation();
   const requests = useHostRequests();
   const membership = useMembership(tabStorage, "host");
+  // Asks nothing where no shell read who is signed in, as a dialog drawn alone (useMe).
+  const { me, keepMe } = useMe(false);
   const { isBusy, problem, runRequest } = useRequest((cause) =>
     fieldProblemText(t, cause, hostingWords(t)),
   );
@@ -114,6 +116,7 @@ export function useInviting(onIssued: (issued: Issued) => void): Inviting {
     isBusy,
     problem,
     willStartSession: membership === undefined,
+    nextRights: me.state === "loaded" ? me.value.nextLinkRights : undefined,
     make: (hostNote, rights) => {
       runRequest(async (idempotencyKey) => {
         // One key serves both: the server scopes a key by its method and path.
@@ -123,6 +126,9 @@ export function useInviting(onIssued: (issued: Issued) => void): Inviting {
           rights === undefined ? { hostNote } : { hostNote, rights },
           idempotencyKey,
         );
+        if (rights !== undefined && me.state === "loaded") {
+          keepMe({ ...me.value, nextLinkRights: rights });
+        }
         onIssued({ note: hostNote, secret: made.secret, link: made.link });
       });
     },

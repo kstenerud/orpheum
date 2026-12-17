@@ -199,7 +199,6 @@ export const enTogether = {
       next: "put on the next or previous episode",
       none: "only watch",
     },
-    rightsKept: "Same as you allowed last time. The first time, they can only watch.",
     // Said where no session is on yet, and making the link starts it.
     startsTheSession:
       "Your session starts when you make the link. Cancel leaves Watch together off.",

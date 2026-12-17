@@ -12,7 +12,12 @@ import { createContext, use, type Context } from "react";
 
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
-import { useResource, type Resource, type ResourceOptions } from "./use-resource.ts";
+import {
+  rememberAnswer,
+  useResource,
+  type Resource,
+  type ResourceOptions,
+} from "./use-resource.ts";
 
 /** The signed-in person, as GET /me answers. */
 export type Me = components["schemas"]["UserBody"];
@@ -21,6 +26,11 @@ export type Me = components["schemas"]["UserBody"];
 export interface SignedInMe {
   readonly me: Resource<Me>;
   readonly readMeAgain: () => void;
+  /**
+   * Keeps a change the client made to who is signed in as the answer read, asking nothing: the
+   * rights a link was just given, which the next link starts with (D740 §3).
+   */
+  readonly keepMe: (me: Me) => void;
 }
 
 /** The shell's read of who is signed in (app.tsx's SignedIn provides it). */
@@ -44,7 +54,15 @@ export function useMe(isAsked = true): SignedInMe {
     isOwnRead ? "me" : "me-not-read",
     isOwnRead ? async () => dataOrThrow(await api.GET("/me")) : readsNothing,
   );
-  return shared ?? { me, readMeAgain };
+  return (
+    shared ?? {
+      me,
+      readMeAgain,
+      keepMe: (value) => {
+        rememberAnswer("me", value);
+      },
+    }
+  );
 }
 
 /**

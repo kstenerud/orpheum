@@ -6,7 +6,7 @@
  * invite, whose Make link starts the session and makes the link; the link shown to pass on.
  */
 
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -16,15 +16,22 @@ import {
   mount,
   refusal,
   servedBy,
+  settleUntil,
   submit,
   type Heard,
 } from "./test-dom.tsx";
+import { MeContext, useMe } from "./signed-in-me.ts";
 import { withServices } from "./test-services.tsx";
 import { TogetherDialog } from "./together-dialog.tsx";
 
 /** Watch Together's dialog, open over the page, as the tray's sign opens it (D384 §2). */
-function WatchTogether(): JSX.Element {
-  return <TogetherDialog onClose={() => undefined} />;
+function WatchTogether(props: { readonly onClose?: () => void }): JSX.Element {
+  return <TogetherDialog onClose={props.onClose ?? (() => undefined)} />;
+}
+
+/** Who is signed in, read as the shell reads it and shared with what is under it (app.tsx). */
+function SignedIn(props: { readonly children: ReactNode }): JSX.Element {
+  return <MeContext value={useMe()}>{props.children}</MeContext>;
 }
 
 const karl = { id: 1, name: "Karl", isHost: true };
@@ -48,6 +55,7 @@ function hostSession(): void {
 describe("inviting someone to watch together (D740's slice 5)", () => {
   it("opens on the invite with no session on, and Make link starts the session and makes the link in one step (D740's slice 5)", async () => {
     const heard: Heard[] = [];
+    let closed = 0;
     const services = servedBy(
       {
         "POST /together": [
@@ -73,7 +81,16 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       heard,
       "token",
     );
-    const mounted = await mount(withServices(<WatchTogether />, services));
+    const mounted = await mount(
+      withServices(
+        <WatchTogether
+          onClose={() => {
+            closed += 1;
+          }}
+        />,
+        services,
+      ),
+    );
     expect(document.querySelector(".modal-dialog__head")?.textContent).toBe(
       "Invite someone to watch with you",
     );
@@ -105,17 +122,15 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     expect(document.body.textContent).toContain(
       "It works once, for Grandma, while the session lasts.",
     );
-    // Done goes to the session's page, whose details came with its start, read again as it opens
-    // since the link made after is not in them (D478): the link waits among its people.
+    // Done closes Watch Together's dialog, the host back to what they were doing: the session stays
+    // on, and nothing more is asked (the owner, 2026-12-17).
     await click(buttonWithText(document.body, "Done"));
+    expect(closed).toBe(1);
     expect(heard.map((each) => each.methodAndPath)).toEqual([
       "POST /together",
       "POST /together/3/links",
-      "GET /together/3",
     ]);
-    expect(mounted.container.textContent).toContain(
-      "A link for Grandma, not used yet, may play and pause",
-    );
+    expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("host-credential");
     mounted.unmount();
   });
 
@@ -184,6 +199,68 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     mounted.unmount();
   });
 
+  it("starts the invite's boxes from the rights the host's last link gave, as /me says, and from a link just made (D740 §3)", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "GET /me": [
+          200,
+          {
+            id: 1,
+            name: "Karl",
+            isAdmin: true,
+            canHostWatchTogether: true,
+            nextLinkRights: pauseOnly,
+          },
+        ],
+        "POST /together": [
+          200,
+          {
+            sessionId: 3,
+            membershipCredential: "host-credential",
+            isNew: true,
+            details: { sessionId: 3, nextRights: pauseOnly, links: [], members: [karl] },
+          },
+        ],
+        "POST /together/3/links": [
+          [201, { linkId: 4, secret: "s3cret" }],
+          [201, { linkId: 5, secret: "an0ther" }],
+        ],
+      },
+      heard,
+      "token",
+    );
+    const mounted = await mount(
+      withServices(
+        <SignedIn>
+          <WatchTogether />
+        </SignedIn>,
+        services,
+      ),
+    );
+    const boxes = (): HTMLInputElement[] => [
+      ...document.querySelectorAll<HTMLInputElement>(
+        '.watch-together__rights input[type="checkbox"]',
+      ),
+    ];
+    // Before any session is on, the boxes start from what /me says the last link gave.
+    await settleUntil(() => boxes().length > 0);
+    expect(boxes().map((box) => box.checked)).toEqual([true, false, false]);
+    await click(boxes()[1]);
+    await click(boxes()[2]);
+    await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
+    await submit(document.querySelector(".watch-together__dialog form"));
+    expect(heard.find((each) => each.methodAndPath === "POST /together/3/links")?.body).toEqual({
+      hostNote: "Grandma",
+      rights: allRights,
+    });
+    // The next link starts from the one just made, with nothing read again.
+    await click(buttonWithText(document.body, "Invite someone else"));
+    expect(boxes().map((box) => box.checked)).toEqual([true, true, true]);
+    expect(heard.filter((each) => each.methodAndPath === "GET /me")).toHaveLength(1);
+    mounted.unmount();
+  });
+
   it("folds what a link gives under a line saying it, the boxes inside it (D740 §3)", async () => {
     hostSession();
     const heard: Heard[] = [];
@@ -218,7 +295,9 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     await click(mayPause);
     expect(summary()).toBe("What they can do: only watch");
     await click(mayPause);
-    expect(document.body.textContent).toContain("Same as you allowed last time.");
+    // The boxes say what the link starts with; no line repeats where it came from (the owner,
+    // 2026-12-17).
+    expect(document.body.textContent).not.toContain("Same as you allowed last time.");
     await submit(document.querySelector(".watch-together__dialog form"));
     expect(heard.find((each) => each.methodAndPath === "POST /together/3/links")?.body).toEqual({
       hostNote: "Grandma",

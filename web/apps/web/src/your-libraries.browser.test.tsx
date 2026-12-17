@@ -60,7 +60,7 @@ async function pageShownAt(width: number): Promise<Mounted> {
   const me = { state: "loaded", value: signedIn } as const;
   return await mount(
     withServices(
-      <MeContext value={{ me, readMeAgain: ignore }}>
+      <MeContext value={{ me, readMeAgain: ignore, keepMe: ignore }}>
         <ShellReadContext value={{ state: "read", shell }}>
           <AppShell
             isAdmin={false}

@@ -374,7 +374,7 @@ it("a person's page asks once: its first read carries their devices and the role
   };
   mounted = await mount(
     withServices(
-      <MeContext value={{ me: signedIn, readMeAgain: ignore }}>
+      <MeContext value={{ me: signedIn, readMeAgain: ignore, keepMe: ignore }}>
         <UserPage userId={5} />
       </MeContext>,
       services,
