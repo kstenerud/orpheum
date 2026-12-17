@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { useState, type JSX } from "react";
+import { useTranslation } from "react-i18next";
+
+import { CopyButton } from "./copy-button.tsx";
+import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
+import { QrCode } from "./qr-code.tsx";
+import { useServices } from "./services.ts";
+import type { Issued } from "./together-people.tsx";
+import { canShareLinks, shareLink } from "./web-share.ts";
+
+/**
+ * The link a person joins by: the session's page, the secret after # so no request carries it (D243
+ * §3). While a discovery has claimed the server, the server names it in the discovery's form, which
+ * reaches it from anywhere (the discovery protocol's §3.1), and that one is passed on.
+ */
+function togetherUrl(origin: string, issued: Pick<Issued, "secret" | "link">): string {
+  return issued.link ?? `${origin}/together#${issued.secret}`;
+}
+
+/** Copy link, and Share… where the device can send it itself; onRefused told where either is refused. */
+function LinkActions(props: { readonly url: string; readonly onRefused: () => void }): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div className="watch-together__link-actions">
+      <CopyButton
+        text={props.url}
+        label={t("watchTogether.copyLink")}
+        copiedNote={t("share.copied")}
+        refusedNote={t("watchTogether.copyRefused")}
+        onRefused={props.onRefused}
+        className="watch-together__copy"
+      />
+      {canShareLinks() ? (
+        <button
+          type="button"
+          className="watch-together__share"
+          onClick={() => {
+            shareLink(props.url, props.onRefused);
+          }}
+        >
+          {t("watchTogether.share")}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * A link to pass on, just made or shown again (D740's slice 5): as a QR code a phone's camera opens,
+ * Copy link, and Share… where the device can send it itself, the main one on a touch screen (CSS);
+ * the text itself folded away, unfolded where the browser refuses the copy or the share so it can be
+ * selected. Its foot: Invite someone else, which goes back to the invite, and Done.
+ */
+export function IssuedLinkDialog(props: {
+  readonly issued: Issued;
+  readonly onInviteAnother: () => void;
+  readonly onClose: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { navigation } = useServices();
+  const [isShown, setIsShown] = useState(false);
+  const { note } = props.issued;
+  const url = togetherUrl(navigation.origin(), props.issued);
+  const heading = t("watchTogether.issued", { note });
+  const show = (): void => {
+    setIsShown(true);
+  };
+  return (
+    <ModalDialog
+      label={heading}
+      heading={heading}
+      onClose={props.onClose}
+      isWide
+      footer={
+        <>
+          <button type="button" onClick={props.onInviteAnother}>
+            {t("watchTogether.inviteAnother")}
+          </button>
+          <DialogClose onClose={props.onClose} />
+        </>
+      }
+    >
+      <div className="watch-together__link">
+        <QrCode text={url} label={t("watchTogether.qrLabel", { note })} />
+        <div className="watch-together__link-text">
+          <p>{t("watchTogether.scanOrSend")}</p>
+          <LinkActions url={url} onRefused={show} />
+          <details
+            open={isShown}
+            onToggle={(event) => {
+              setIsShown(event.currentTarget.open);
+            }}
+          >
+            <summary>{t("watchTogether.showTheLink")}</summary>
+            <output className="watch-together__url">{url}</output>
+          </details>
+          <p className="watch-together__aside">{t("watchTogether.worksOnce", { note })}</p>
+        </div>
+      </div>
+    </ModalDialog>
+  );
+}

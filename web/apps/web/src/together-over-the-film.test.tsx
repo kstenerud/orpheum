@@ -11,9 +11,11 @@ import {
   buttonNamed,
   buttonWithText,
   click,
+  enter,
   mount,
   servedBy,
   settleUntil,
+  submit,
   type Heard,
   type Mounted,
   pressToStartTheCast,
@@ -307,6 +309,7 @@ it("starts a session from the sign over the film, as the tray does, the dialog s
         },
       ],
       "GET /together/3": [200, hostedSession],
+      "POST /together/3/links": [201, { linkId: 4, secret: "s3cret" }],
     },
     heard,
     "token",
@@ -318,14 +321,20 @@ it("starts a session from the sign over the film, as the tray does, the dialog s
     startSign()?.click();
     await Promise.resolve();
   });
-  await settleUntil(() => buttonWithText(document.body, "Start a session") !== undefined);
+  await settleUntil(() => buttonWithText(document.body, "Invite someone") !== undefined);
+  const opened = document.querySelector<HTMLDialogElement>(".player-overlay dialog[open]");
+  expect(opened?.getAttribute("aria-label")).toBe("Watch Together");
+  // Invite's Make link starts the session (D740's slice 5), and Done on its link shows the host's.
+  await click(buttonWithText(document.body, "Invite someone"));
+  await enter(document.querySelector(".watch-together__make-link input"), "Grandma");
+  await submit(document.querySelector(".watch-together__make-link")?.closest("form"));
+  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together");
+  await click(buttonWithText(document.body, "Done"));
   const dialog = document.querySelector<HTMLDialogElement>(".player-overlay dialog[open]");
   if (dialog === null) {
     throw new Error("no dialog over the film");
   }
   expect(dialog.getAttribute("aria-label")).toBe("Watch Together");
-  await click(buttonWithText(dialog, "Start a session"));
-  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together");
   await settleUntil(() => buttonWithText(dialog, "End the session") !== undefined);
   // The dialog stayed open, and the session's panel is in it, under the host's controls.
   await settleUntil(() => dialog.querySelector(".hosts-panel") !== null);
@@ -398,7 +407,7 @@ it("says over the film that the session the person hosts is on another device, b
   }
   expect(dialog.textContent).toContain("Your session is on, on the Mac.");
   // Starting another would end the one on the Mac (D372 §8): it is not offered.
-  expect(buttonWithText(dialog, "Start a session")).toBeUndefined();
+  expect(buttonWithText(dialog, "Invite someone")).toBeUndefined();
   await click(buttonWithText(dialog, "Move it here"));
   expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/host-here");
   await settleUntil(() => buttonWithText(dialog, "End the session") !== undefined);
@@ -434,7 +443,7 @@ it("says over the film that the part the person has as a guest is on another dev
     throw new Error("no dialog over the film");
   }
   expect(dialog.textContent).toContain("You're watching together on the Mac.");
-  expect(buttonWithText(dialog, "Start a session")).toBeUndefined();
+  expect(buttonWithText(dialog, "Invite someone")).toBeUndefined();
   await click(buttonWithText(dialog, "Move it here"));
   expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/part-here");
   expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/3/host-here");
@@ -516,7 +525,7 @@ it("offers to move here the part the person took on another device while this pa
   await settleUntil(() => buttonWithText(document.body, "Move it here") !== undefined);
   const dialog = document.querySelector<HTMLDialogElement>(".player-overlay dialog[open]");
   expect(dialog?.textContent).toContain("You're watching together on the Mac.");
-  expect(dialog === null ? undefined : buttonWithText(dialog, "Start a session")).toBeUndefined();
+  expect(dialog === null ? undefined : buttonWithText(dialog, "Invite someone")).toBeUndefined();
 });
 
 it("stops offering to move a session here once the server says the person's part changed and lists it no more, its session ended, with no reload", async () => {

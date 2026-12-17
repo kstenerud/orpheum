@@ -13,6 +13,8 @@ import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { problemText } from "./problem.ts";
 import { useServices, useToken } from "./services.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
+import { InviteDialogs } from "./together-invite.tsx";
+import { useInviteShown } from "./together-inviting.ts";
 import { LeaveButton } from "./together-leave.tsx";
 import { useMembership } from "./together-membership.ts";
 import { useMoveHere, useHostedElsewhereHere } from "./together-mine.ts";
@@ -53,6 +55,11 @@ export function TogetherDialog(props: {
   const isGuest = viewing !== undefined && !isHosting;
   const elsewhere = useHostedElsewhereHere();
   const isElsewhere = elsewhere !== undefined;
+  const inviteShown = useInviteShown({ isHosting, isGuest, isElsewhere, hasPanel });
+  const invite = inviteShown.show;
+  if (inviteShown.isShown) {
+    return <InviteDialogs onMaking={invite} onDone={inviteShown.hide} onClose={props.onClose} />;
+  }
   return (
     <ModalDialog
       label={t("watchTogether.heading")}
@@ -68,6 +75,7 @@ export function TogetherDialog(props: {
         {isGuest || isElsewhere ? null : (
           <WatchTogetherControls
             onEnded={props.onClose}
+            onInvite={invite}
             panelPlace={isHosting ? props.panelPlace : undefined}
           />
         )}

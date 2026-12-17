@@ -151,6 +151,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
             details: hostedSession,
           },
           "GET /together/3": hostedSession,
+          "POST /together/3/links": { linkId: 4, secret: "s3cret" },
         },
         "/titles/103",
       ),
@@ -171,13 +172,26 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       true,
     );
     await press("{Enter}");
-    // Its code loads as the dialog is first shown (later-screens.tsx).
-    await drawn('dialog[aria-label="Watch Together"][open]');
+    // Its code loads as the dialog is first shown (later-screens.tsx). With no session on, it opens
+    // on the invite, whose Make link starts the session (D740's slice 5).
+    await drawn('dialog[aria-label="Invite someone to watch with you"][open]');
     const title = { screen: "title", itemId: 103 };
     expect(walking.services.navigation.route()).toMatchObject(title);
     try {
-      expect(await pressUntil("{ArrowDown}", () => focusedName() === "Start a session")).toBe(true);
+      expect(isFocusIn(".watch-together__make-link")).toBe(true);
+      await press("Grandma");
+      expect(await pressUntil("{ArrowDown}", () => focusedName() === "Cancel")).toBe(true);
+      await press("{ArrowRight}");
+      expect(focusedName()).toBe("Make link");
       await press("{Enter}");
+      await drawn('dialog[aria-label="The link for Grandma"][open]');
+      expect(await pressUntil("{ArrowDown}", () => focusedName() === "Invite someone else")).toBe(
+        true,
+      );
+      await press("{ArrowRight}");
+      expect(focusedName()).toBe("Done");
+      await press("{Enter}");
+      await drawn('dialog[aria-label="Watch Together"][open]');
       await expect.poll(() => document.body.textContent).toContain("Grandma");
       await press("{ArrowDown}");
       expect(await unreachedIn('dialog[aria-label="Watch Together"]')).toEqual([]);
@@ -187,8 +201,9 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       invite?.focus();
       await press("{Enter}");
       await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(2);
-      await press("{ArrowDown}{ArrowDown}");
-      expect(isFocusIn(".watch-together__dialog")).toBe(true);
+      // Down from its field reaches what the link gives, folded under its line (D740 §3).
+      await press("{ArrowDown}");
+      expect(isFocusIn(".watch-together__dialog details.watch-together__rights")).toBe(true);
       await press("{Escape}");
       await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(1);
       expect(walking.services.navigation.route()).toMatchObject(title);

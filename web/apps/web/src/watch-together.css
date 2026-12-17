@@ -15,16 +15,72 @@
   background: var(--color-accent-hover);
 }
 
-.watch-together__issued {
-  margin-block: var(--space-5);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
+/*
+ * A link to pass on (together-link.tsx): its QR code beside what to do with it, or above it where
+ * the dialog is narrow; Copy link the main button, and Share… on a touch screen, first (D740's
+ * slice 5).
+ */
+.watch-together__link {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-5);
 }
 
-.watch-together__issued h2 {
+.watch-together__link-text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.watch-together__link-text > p:first-child {
   margin-block-start: 0;
+}
+
+.watch-together__link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+}
+
+.watch-together__copy,
+:root[data-input="touch"] .watch-together__share {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+:where(:root:not([data-input="touch"])) .watch-together__copy:hover {
+  background: var(--color-accent-hover);
+}
+
+:root[data-input="touch"] .watch-together__share {
+  order: -1;
+}
+
+:root[data-input="touch"] .watch-together__copy:has(~ .watch-together__share) {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: inherit;
+}
+
+.watch-together__url {
+  display: block;
+  margin-block-start: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
+}
+
+/* A quieter line under a part: what a link gives, how long it works. */
+.watch-together__aside {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
 }
 
 /* The session's controls, on its page: each part apart (D281 §5). */

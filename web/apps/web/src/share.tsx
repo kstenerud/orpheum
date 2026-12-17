@@ -10,26 +10,23 @@ import { CopyButton } from "./copy-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 
 /**
- * A registration invitation or a Watch Together link to pass on: selectable to copy, with Copy, and
- * when it stops working; a Watch Together link, which has no expiry, works until it is used or the
- * session ends (D246 §3). A copy the browser refuses, as one that may not use the clipboard does,
- * says so, the link still there to select.
+ * A registration invitation to pass on: selectable to copy, with Copy, and when it stops working. A
+ * copy the browser refuses, as one that may not use the clipboard does, says so, the link still there
+ * to select. A Watch Together link has its own (together-link.tsx, D740's slice 5).
  */
 export function Share(props: {
   readonly text: string;
-  /** What was issued, with its expiry; undefined for a Watch Together link. */
-  readonly invitation: components["schemas"]["IssuedSecretBody"] | undefined;
+  /** What was issued, with its expiry. */
+  readonly invitation: components["schemas"]["IssuedSecretBody"];
 }): JSX.Element {
   const { t, i18n } = useTranslation();
   return (
     <div className="share">
       <output className="share__link">{props.text}</output>
       <p>
-        {props.invitation === undefined
-          ? t("share.togetherLink")
-          : t("share.link", {
-              expires: dateTimeText(props.invitation.expiresAt, i18n.language),
-            })}
+        {t("share.link", {
+          expires: dateTimeText(props.invitation.expiresAt, i18n.language),
+        })}
       </p>
       <p>
         <CopyButton

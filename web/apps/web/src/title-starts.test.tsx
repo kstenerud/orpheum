@@ -14,10 +14,12 @@ import {
   buttonNamed,
   buttonWithText,
   click,
+  enter,
   fire,
   mount,
   servedBy,
   settleUntil,
+  submit,
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
@@ -63,6 +65,7 @@ describe("the starts on a title's page (D722 §7, D740 §1)", () => {
           { sessionId: 7, membershipCredential: "host-credential", isNew: true, details: hosted },
         ],
         "GET /together/7": [200, hosted],
+        "POST /together/7/links": [201, { linkId: 4, secret: "s3cret" }],
       },
       [],
       "token",
@@ -222,7 +225,10 @@ describe("the starts on a title's page (D722 §7, D740 §1)", () => {
     );
     expect(together?.getAttribute("aria-pressed")).toBe("false");
     await click(together);
-    await settleUntil(() => openDialog()?.getAttribute("aria-label") === "Watch Together");
+    // With no session on, Watch Together opens on its invite (D740's slice 5).
+    await settleUntil(
+      () => openDialog()?.getAttribute("aria-label") === "Invite someone to watch with you",
+    );
     expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
   });
 
@@ -288,11 +294,13 @@ describe("the starts on a title's page (D722 §7, D740 §1)", () => {
         "Watch togetherInvite someone, then play as usual",
       ),
     );
-    await settleUntil(
-      () => buttonWithText(openDialog() ?? document.body, "Start a session") !== undefined,
-    );
-    await click(buttonWithText(openDialog() ?? document.body, "Start a session"));
+    // With no session on, the invite opens at once, and Make link starts the session (D740's slice 5).
+    await settleUntil(() => (openDialog()?.querySelector("form input") ?? null) !== null);
+    await enter(openDialog()?.querySelector("form input"), "Grandma");
+    await submit(openDialog()?.querySelector("form"));
     await settleUntil(() => words()[0] === "Play for everyone");
+    expect(openDialog()?.getAttribute("aria-label")).toBe("The link for Grandma");
+    await click(buttonWithText(openDialog() ?? document.body, "Done"));
     expect(openDialog()?.getAttribute("aria-label")).toBe("Watch Together");
     await closeTheDialog();
     expect(openDialog()).toBeNull();

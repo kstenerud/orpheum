@@ -4,6 +4,7 @@ import type { RosterMember } from "@orpheum/sdk";
 import { useId, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Checkbox } from "./checkbox.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { timeText } from "./date-time-text.ts";
 import { TextField } from "./field.tsx";
@@ -11,9 +12,7 @@ import { missingText, useFormFields } from "./form-fields.ts";
 import { submitWith } from "./form-row.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { lettersOf, PersonChip, PersonRow } from "./person-chip.tsx";
-import { QrCode } from "./qr-code.tsx";
-import { useServices } from "./services.ts";
-import { Share } from "./share.tsx";
+import { StatusNote } from "./status-note.tsx";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { PersonVoiceVolume, useHostVoice } from "./together-voice.tsx";
@@ -35,15 +34,6 @@ export interface Issued {
   readonly secret: string;
   /** The link in the discovery's form, which the server names while a discovery has claimed it. */
   readonly link?: string | undefined;
-}
-
-/**
- * The link a person joins by: the session's page, the secret after # so no request carries it (D243
- * §3). While a discovery has claimed the server, the server names it in the discovery's form, which
- * reaches it from anywhere (the discovery protocol's §3.1), and that one is passed on.
- */
-function togetherUrl(origin: string, issued: Pick<Issued, "secret" | "link">): string {
-  return issued.link ?? `${origin}/together#${issued.secret}`;
 }
 
 /** What rights give, in a few words for the host's list of people. */
@@ -73,7 +63,7 @@ function playbackRightsText(t: (key: string) => string, rights: Rights): string 
  * its top and its foot at its bottom while its body scrolls (D538 §2): Done, where it is not told
  * another foot, and no cross. One opened from the session's dialog replaces it (D538 §5).
  */
-export function ActionDialog(props: {
+function ActionDialog(props: {
   readonly heading: string;
   readonly onClose: () => void;
   /** Its foot's buttons, the main one last; Done where undefined. */
@@ -92,46 +82,66 @@ export function ActionDialog(props: {
   );
 }
 
+/** What rights let a guest do, as the invite's folded rights say it: "play and pause". */
+function canDoText(t: (key: string) => string, rights: Rights): string[] {
+  const can = [
+    rights.canPlayPause ? t("watchTogether.canDo.playPause") : undefined,
+    rights.canSeek ? t("watchTogether.canDo.seek") : undefined,
+    rights.canNext === true ? t("watchTogether.canDo.next") : undefined,
+  ].filter((each) => each !== undefined);
+  return can.length === 0 ? [t("watchTogether.canDo.none")] : can;
+}
+
 /**
- * Invite someone (dialogs-spec): one person's link made in a dialog of its own, its one field and
- * the rights in its body (MakeLink), Cancel and Make a link at its foot; once made, the link to
- * pass on replaces it (onMake).
+ * Invite someone (D740's slice 5): who the link is for, the one field, and what they may do, folded
+ * under a line saying it; Cancel and Make link at its foot. Making it starts the session where none
+ * is on, and the dialog says so (willStartSession); a failure keeps it open and says why. Once
+ * made, the link to pass on replaces it.
  */
 export function MakeLinkDialog(props: {
-  readonly heading: string;
-  readonly nextRights: Rights;
-  readonly onMake: (hostNote: string, rights: Rights) => void;
+  /** What a new link gives at first; undefined before the session is on, the server's to give. */
+  readonly nextRights: Rights | undefined;
+  readonly willStartSession: boolean;
+  readonly isBusy: boolean;
+  readonly problem: string | undefined;
+  readonly onMake: (hostNote: string, rights: Rights | undefined) => void;
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const formId = useId();
   return (
     <ActionDialog
-      heading={props.heading}
+      heading={t("watchTogether.inviteHeading")}
       onClose={props.onClose}
       footer={
         <>
           <button type="button" onClick={props.onClose}>
             {t("dialog.cancel")}
           </button>
-          <SubmitButton label={t("watchTogether.makeLink")} isBusy={false} form={formId} />
+          <SubmitButton label={t("watchTogether.makeLink")} isBusy={props.isBusy} form={formId} />
         </>
       }
     >
       <MakeLink formId={formId} nextRights={props.nextRights} onMake={props.onMake} />
+      {props.problem === undefined ? null : (
+        <StatusNote told={{ kind: "problem", text: props.problem }} />
+      )}
+      {props.willStartSession ? (
+        <p className="watch-together__aside">{t("watchTogether.startsTheSession")}</p>
+      ) : null}
     </ActionDialog>
   );
 }
 
 /**
  * Making one person's link: the host's note of who it is for, which only the host sees, and what
- * they may do to playback, starting with what the last link gave (D271 §4); sent by the button of
- * formId at its dialog's foot (MakeLinkDialog).
+ * they may do to playback, starting with what the last link gave (D740 §3), folded under a line
+ * saying it; sent by the button of formId at its dialog's foot (MakeLinkDialog).
  */
 function MakeLink(props: {
   readonly formId: string;
-  readonly nextRights: Rights;
-  readonly onMake: (hostNote: string, rights: Rights) => void;
+  readonly nextRights: Rights | undefined;
+  readonly onMake: (hostNote: string, rights: Rights | undefined) => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const [hostNote, setHostNote] = useState("");
@@ -144,7 +154,9 @@ function MakeLink(props: {
       noValidate
       onSubmit={submitWith(() => {
         if (
-          fields.check([["hostNote", missingText(t, t("watchTogether.note"), hostNote.trim())]])
+          fields.check([
+            ["hostNote", missingText(t, t("watchTogether.whoForName"), hostNote.trim())],
+          ])
         ) {
           props.onMake(hostNote, rights);
         }
@@ -152,30 +164,36 @@ function MakeLink(props: {
     >
       <TextField
         {...fields.fieldOf("hostNote")}
-        label={t("watchTogether.note")}
+        label={t("watchTogether.whoFor")}
         hint={t("watchTogether.noteHint")}
         maxLength={200}
         value={hostNote}
         onChange={fields.editing("hostNote", setHostNote)}
       />
-      <RightBox
-        rights={rights}
-        right="canPlayPause"
-        label={t("watchTogether.mayPlayPause")}
-        onChange={setRights}
-      />
-      <RightBox
-        rights={rights}
-        right="canSeek"
-        label={t("watchTogether.maySeek")}
-        onChange={setRights}
-      />
-      <RightBox
-        rights={rights}
-        right="canNext"
-        label={t("watchTogether.mayNext")}
-        onChange={setRights}
-      />
+      {rights === undefined ? null : (
+        <details className="watch-together__rights">
+          <summary>{t("watchTogether.whatTheyCanDo", { rights: canDoText(t, rights) })}</summary>
+          <RightBox
+            rights={rights}
+            right="canPlayPause"
+            label={t("watchTogether.mayPlayPause")}
+            onChange={setRights}
+          />
+          <RightBox
+            rights={rights}
+            right="canSeek"
+            label={t("watchTogether.maySeek")}
+            onChange={setRights}
+          />
+          <RightBox
+            rights={rights}
+            right="canNext"
+            label={t("watchTogether.mayNext")}
+            onChange={setRights}
+          />
+        </details>
+      )}
+      <p className="watch-together__aside">{t("watchTogether.rightsKept")}</p>
     </form>
   );
 }
@@ -188,29 +206,13 @@ function RightBox(props: {
   readonly onChange: (rights: Rights) => void;
 }): JSX.Element {
   return (
-    <label>
-      <input
-        type="checkbox"
-        checked={props.rights[props.right]}
-        onChange={(event) => {
-          props.onChange({ ...props.rights, [props.right]: event.target.checked });
-        }}
-      />{" "}
-      {props.label}
-    </label>
-  );
-}
-
-/** The link just made or shown again, to pass on: as text and as a QR code a phone's camera opens. */
-export function IssuedLink(props: Issued): JSX.Element {
-  const { t } = useTranslation();
-  const { navigation } = useServices();
-  const url = togetherUrl(navigation.origin(), props);
-  return (
-    <div className="watch-together__issued">
-      <QrCode text={url} label={t("watchTogether.qrLabel", { note: props.note })} />
-      <Share text={url} invitation={undefined} />
-    </div>
+    <Checkbox
+      label={props.label}
+      isChecked={props.rights[props.right] === true}
+      onChange={(isChecked) => {
+        props.onChange({ ...props.rights, [props.right]: isChecked });
+      }}
+    />
   );
 }
 

@@ -88,7 +88,7 @@ function isOnTheField(): boolean {
 describe("Watch Together's Invite someone, by every way of pressing it", () => {
   it("replaces Watch Together at a click, starting on its field, and Cancel gives focus back to Invite someone", async () => {
     await userEvent.click(button("Invite someone"));
-    expect(shownHeading()).toBe("Invite someone");
+    expect(shownHeading()).toBe("Invite someone to watch with you");
     expect(document.querySelectorAll("dialog[open]:not([data-replaced])")).toHaveLength(1);
     expect(isOnTheField()).toBe(true);
     await userEvent.click(button("Cancel"));
@@ -98,7 +98,7 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
 
   it("opens at a tap, and a press outside closes it, focus back on Invite someone", async () => {
     tapOn(button("Invite someone"));
-    await expect.poll(shownHeading).toBe("Invite someone");
+    await expect.poll(shownHeading).toBe("Invite someone to watch with you");
     pressOutside();
     await expect.poll(shownHeading).toBe("Watch Together");
     // A tap gives its button no focus, so focus goes back where it was, in the dialog under it.
@@ -115,7 +115,7 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
     expect(document.activeElement).toBe(button("Invite someone"));
   });
 
-  it("is reached by a remote's arrows and OK, its foot's Cancel by Down and Make a link by Right, focus never on nothing", async () => {
+  it("is reached by a remote's arrows and OK, its foot's Cancel by Down and Make link by Right, focus never on nothing", async () => {
     button("Invite someone").focus();
     await userEvent.keyboard("{Enter}");
     expect(isOnTheField()).toBe(true);
@@ -125,7 +125,7 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
     }
     expect(focusedName()).toBe("Cancel");
     await userEvent.keyboard("{ArrowRight}");
-    expect(focusedName()).toBe("Make a link");
+    expect(focusedName()).toBe("Make link");
     expect(isRingShown()).toBe(true);
   });
 
@@ -139,7 +139,7 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
         ?.getBoundingClientRect();
       expect(box?.left, `${String(width)} px`).toBeGreaterThanOrEqual(0);
       expect(box?.right, `${String(width)} px`).toBeLessThanOrEqual(width);
-      expect(button("Make a link").getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      expect(button("Make link").getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
       await userEvent.keyboard("{Escape}");
     }
   });

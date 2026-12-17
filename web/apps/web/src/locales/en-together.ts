@@ -166,8 +166,7 @@ export const enTogether = {
   watchTogether: {
     heading: "Watch Together",
     explain:
-      "Start a session, then make a link for each person you want to watch with. While it is on, what you play plays for them too.",
-    start: "Start a session",
+      "Invite someone, and your session starts as you make their link. While it is on, what you play plays for them too.",
     cannotHost:
       "This browser cannot keep in step with a group, so it cannot host one. On an iPhone or iPad, update to iOS 17.1 or later.",
     mayNotHost: "Your role may not host Watch Together. An administrator can change that.",
@@ -186,9 +185,24 @@ export const enTogether = {
     stopTheFilm: "Stop the film for everyone",
     castingTo: "Casting to {{name}}.",
     makeLinkHeading: "Invite someone",
+    // The invite's dialog (D740's slice 5): who the link is for, and what they may do, folded.
+    inviteHeading: "Invite someone to watch with you",
     filmVolume: "Film volume",
-    note: "Note",
-    noteHint: "Who it is for, for example Grandma. Only you see this.",
+    whoFor: "Who is it for?",
+    // The field's name inside a sentence, as "Enter who it is for".
+    whoForName: "who it is for",
+    noteHint: "Only you see this. It names their link, so you can tell links apart.",
+    whatTheyCanDo: "What they can do: {{rights, list}}",
+    canDo: {
+      playPause: "play and pause",
+      seek: "move the position",
+      next: "put on the next or previous episode",
+      none: "only watch",
+    },
+    rightsKept: "Same as you allowed last time. The first time, they can only watch.",
+    // Said where no session is on yet, and making the link starts it.
+    startsTheSession:
+      "Your session starts when you make the link. Cancel leaves Watch together off.",
     mayPlayPause: "They may play and pause for everyone",
     maySeek: "They may move the position for everyone",
     mayNext: "They may put on the next or previous episode for everyone",
@@ -199,9 +213,16 @@ export const enTogether = {
       next: "may put on the next or previous episode",
       none: "watches only",
     },
-    makeLink: "Make a link",
+    makeLink: "Make link",
     issued: "The link for {{note}}",
-    qrLabel: "The link for {{note}}, as a QR code",
+    qrLabel: "QR code for {{note}}'s link",
+    scanOrSend: "Scan the code with their phone, or send them the link any way you like.",
+    copyLink: "Copy link",
+    copyRefused: "This browser would not copy it; select the link below instead.",
+    share: "Share…",
+    showTheLink: "Show the link",
+    worksOnce: "It works once, for {{note}}, while the session lasts.",
+    inviteAnother: "Invite someone else",
     people: "People",
     nobody: "No one is invited yet.",
     member: "{{name}} ({{note}})",

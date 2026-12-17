@@ -15,22 +15,16 @@ import { ApiProblem, fieldProblemText } from "./problem.ts";
 import { useServices, useToken } from "./services.ts";
 import { Loaded } from "./loaded.tsx";
 import { useMembership } from "./together-membership.ts";
-import {
-  ActionDialog,
-  IssuedLink,
-  MakeLinkDialog,
-  SessionPeople,
-  type Issued,
-} from "./together-people.tsx";
+import { hostingWords, useInviting } from "./together-inviting.ts";
+import { IssuedLinkDialog } from "./together-link.tsx";
+import { MakeLinkDialog, SessionPeople, type Issued } from "./together-people.tsx";
 import { useHostRequests } from "./together-hosting.ts";
 import { noteEndingHere, useHostsSessionOver } from "./together-session-end.ts";
-import { keepMembership, type Membership } from "./together-storage.ts";
+import type { Membership } from "./together-storage.ts";
 import { HostVoiceControls } from "./together-voice.tsx";
 import { useRequest } from "./use-request.ts";
 import { useTogether } from "./use-together.ts";
-import { handAnswer } from "./use-resource.ts";
 import {
-  hostedDetailsKey,
   useClosedOnJoining,
   useHostedDetailsRead,
   useHostedSessionOver,
@@ -48,6 +42,8 @@ import { StatusNote } from "./status-note.tsx";
  */
 export function WatchTogetherControls(props: {
   readonly onEnded: () => void;
+  /** Opens the invite, which starts a session as it makes the first link (together-invite.tsx). */
+  readonly onInvite: () => void;
   /**
    * Where the session's panel is moved, under what plays, in the dialog over the film: it holds Talk
    * and the volumes, which these then leave to it (D433 §2); nothing from the tray.
@@ -60,17 +56,13 @@ export function WatchTogetherControls(props: {
   // A session the server says is over is forgotten, so nothing asks for it again; the screen says
   // it is over until a new one starts (staging, 2026-10-28: a page asked every 5 s for one gone).
   const [isOver, setIsOver] = useState(false);
-  const start = (started: Membership): void => {
-    setIsOver(false);
-    keepMembership(tabStorage(), "host", started);
-  };
   const over = useHostsSessionOver();
   return (
     <>
       {membership === undefined ? (
         <>
           {isOver ? <output>{t("watchTogether.over")}</output> : null}
-          <StartSession onStarted={start} />
+          <StartSession onInvite={props.onInvite} />
         </>
       ) : (
         <HostedSession
@@ -91,24 +83,13 @@ export function WatchTogetherControls(props: {
   );
 }
 
-/** How a refusal on this screen is told: a role that may not host says so. */
-function hostingWords(t: (key: string) => string): Parameters<typeof fieldProblemText>[2] {
-  return {
-    fields: { "body.hostNote": t("watchTogether.note") },
-    overrides: { forbidden: t("watchTogether.mayNotHost") },
-  };
-}
-
-/** Starting a session with nothing on, or having back the one the host has (D246 §5). */
-function StartSession(props: {
-  readonly onStarted: (membership: Membership) => void;
-}): JSX.Element {
+/**
+ * With no session on: what Watch Together does, and Invite someone, whose Make link starts the
+ * session (D740's slice 5). Shown where the invite did not open at once: a session just over.
+ */
+function StartSession(props: { readonly onInvite: () => void }): JSX.Element {
   const { t } = useTranslation();
   const { canFollowAGroup } = useServices();
-  const { start } = useHostRequests();
-  const { isBusy, problem, runRequest } = useRequest((cause) =>
-    fieldProblemText(t, cause, hostingWords(t)),
-  );
   if (!canFollowAGroup()) {
     // The host's player is a member's too (D250 §2), and must keep in step (D250 §7).
     return (
@@ -120,25 +101,9 @@ function StartSession(props: {
   return (
     <>
       <p>{t("watchTogether.explain")}</p>
-      <button
-        type="button"
-        className="watch-together__start"
-        disabled={isBusy}
-        onClick={() => {
-          runRequest(async (idempotencyKey) => {
-            const opened = await start(idempotencyKey);
-            // Its details come with it, so the session's page draws them asking nothing (D478).
-            handAnswer(hostedDetailsKey(opened.sessionId), opened.details);
-            props.onStarted({
-              sessionId: opened.sessionId,
-              credential: opened.membershipCredential,
-            });
-          });
-        }}
-      >
-        {t("watchTogether.start")}
+      <button type="button" className="watch-together__start" onClick={props.onInvite}>
+        {t("watchTogether.makeLinkHeading")}
       </button>
-      {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
     </>
   );
 }
@@ -237,40 +202,40 @@ function EndSession(props: {
 function SessionDialogs(props: {
   readonly dialog: SessionDialog;
   readonly details: SessionDetails;
-  readonly run: (request: (idempotencyKey: string) => Promise<void>) => void;
   readonly onChanged: () => void;
   readonly onIssued: (issued: Issued) => void;
+  readonly onInvite: () => void;
   readonly onClose: () => void;
 }): JSX.Element | null {
-  const { t } = useTranslation();
-  const { makeLink } = useHostRequests();
   const { dialog } = props;
-  const id = props.details.sessionId;
   if (dialog?.kind === "issued") {
     return (
-      <ActionDialog
-        heading={t("watchTogether.issued", { note: dialog.note })}
-        onClose={props.onClose}
-      >
-        <IssuedLink note={dialog.note} secret={dialog.secret} link={dialog.link} />
-      </ActionDialog>
+      <IssuedLinkDialog issued={dialog} onInviteAnother={props.onInvite} onClose={props.onClose} />
     );
   }
   if (dialog?.kind !== "makeLink") {
     return null;
   }
+  return <SessionInvite {...props} />;
+}
+
+/** Invite someone into the session on, its link then to pass on (onIssued). */
+function SessionInvite(props: {
+  readonly details: SessionDetails;
+  readonly onChanged: () => void;
+  readonly onIssued: (issued: Issued) => void;
+  readonly onClose: () => void;
+}): JSX.Element {
+  const inviting = useInviting((issued) => {
+    props.onIssued(issued);
+    props.onChanged();
+  });
   return (
     <MakeLinkDialog
-      heading={t("watchTogether.makeLinkHeading")}
-      onClose={props.onClose}
+      {...inviting}
       nextRights={props.details.nextRights}
-      onMake={(hostNote, rights) => {
-        props.run(async (idempotencyKey) => {
-          const made = await makeLink(id, { hostNote, rights }, idempotencyKey);
-          props.onIssued({ note: hostNote, secret: made.secret, link: made.link });
-          props.onChanged();
-        });
-      }}
+      onMake={inviting.make}
+      onClose={props.onClose}
     />
   );
 }
@@ -312,6 +277,9 @@ function SessionView(props: {
   const showIssued = (issued: Issued): void => {
     setDialog({ kind: "issued", ...issued, wasUsed: isUsed(props.details, issued.secret) });
   };
+  const invite = (): void => {
+    setDialog({ kind: "makeLink" });
+  };
   useClosedOnJoining(isJoinedBy(dialog, props.details), setDialog);
   return (
     <div className="watch-together__controls">
@@ -322,12 +290,7 @@ function SessionView(props: {
       <BusyGroup isBusy={isBusy}>
         <Cluster space="3" justify="space-between">
           <h2>{t("watchTogether.people")}</h2>
-          <button
-            type="button"
-            onClick={() => {
-              setDialog({ kind: "makeLink" });
-            }}
-          >
+          <button type="button" onClick={invite}>
             {t("watchTogether.makeLinkHeading")}
           </button>
         </Cluster>
@@ -342,9 +305,9 @@ function SessionView(props: {
         <SessionDialogs
           dialog={dialog}
           details={props.details}
-          run={runRequest}
           onChanged={props.onChanged}
           onIssued={showIssued}
+          onInvite={invite}
           onClose={() => {
             setDialog(undefined);
           }}
