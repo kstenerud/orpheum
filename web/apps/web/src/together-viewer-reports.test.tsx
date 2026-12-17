@@ -256,11 +256,16 @@ describe("a Watch Together viewer's stall, reported by the membership (D247 §2)
         vi.useRealTimers();
       }
     });
-    const report = heard.find(
-      (each) =>
-        each.methodAndPath === "POST /playback/t/report" &&
-        JSON.stringify(each.body).includes("stalls"),
-    );
+    // The report is a request the stall starts, heard a turn or more later on a busy machine (make
+    // check, 2026-12-17): waited for, not read at once.
+    const stallReport = (): Heard | undefined =>
+      heard.find(
+        (each) =>
+          each.methodAndPath === "POST /playback/t/report" &&
+          JSON.stringify(each.body).includes("stalls"),
+      );
+    await settleUntil(() => stallReport() !== undefined);
+    const report = stallReport();
     expect(report?.body).toMatchObject({ stalls: [{ positionMs: 0 }] });
     expect(mounted.container.textContent).toContain(
       "Your connection could not keep up, so this moves to a lower quality: 432p, 0.7 Mb/s.",
