@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The session's panel (session-panel.tsx): what plays, then each part apart (D740 §1). */
+.session-panel {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-5);
+}
+
+.session-panel__part {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+/* A part's name, small and in capitals, as the boards set it apart from what it holds. */
+.session-panel__heading {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.session-panel__hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+/* A row each: chip and name, then their voice's slider, then ⋮ at the end. */
+.session-panel__people {
+  display: grid;
+  justify-self: stretch;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session-panel .session-panel__person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+/* The slider takes the row's middle; on a narrow panel, the line under the name. */
+.session-panel__voice {
+  display: block;
+  width: 9rem;
+}
+
+@container (max-width: 24rem) {
+  .session-panel .session-panel__person:has(.session-panel__voice) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .session-panel__voice {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: auto;
+  }
+}
+
+/* Ending the session, or leaving it, stands apart under a line, so it is never pressed for another. */
+.session-panel__end {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}

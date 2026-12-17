@@ -56,15 +56,28 @@ function hostSession(): void {
   );
 }
 
-/** What a row of the people's list says beside its person's chip (PersonRow). */
+/** What a row of the people's list says beside its person's chip (PersonRow): their name. */
 function rowWords(row: Element | undefined): string | undefined {
   return row?.querySelector(".person-row__name")?.textContent;
 }
 
-/** The row of the people's list whose words start with words, which opens its dialog. */
+/** What a row of the people's list says under the name: where they are, until when a link admits. */
+function rowDetail(row: Element | undefined): string | undefined {
+  return row?.querySelector(".person-row__detail")?.textContent;
+}
+
+/** The row of the session panel's people whose name starts with words. */
 function rowStarting(container: Element, words: string): Element | undefined {
-  return [...container.querySelectorAll(".watch-together__people button")].find(
-    (button) => rowWords(button)?.startsWith(words) === true,
+  return [...container.querySelectorAll(".session-panel__person")].find(
+    (row) => rowWords(row)?.startsWith(words) === true,
+  );
+}
+
+/** The ⋮ of the row whose name starts with words, which opens its dialog. */
+function optionsOf(container: Element, words: string): Element | undefined {
+  return (
+    rowStarting(container, words)?.querySelector('[role="button"][aria-label^="Options for"]') ??
+    undefined
   );
 }
 
@@ -212,7 +225,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     expect(mounted.container.textContent).not.toContain("not used yet");
     // What is done with a person is in a dialog the row opens (D281 §5).
     expect(buttonWithText(mounted.container, "Remove")).toBeUndefined();
-    await click(rowStarting(mounted.container, "Gran (Grandma)"));
+    await click(optionsOf(mounted.container, "Gran (Grandma)"));
     await click(buttonWithText(mounted.container, "Remove"));
     // Removing someone cannot be undone: it is asked again (D278 §4).
     await click(buttonWithText(mounted.container, "Remove them"));
@@ -236,8 +249,8 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    expect(rowWords(rowStarting(mounted.container, "A link for Grandma"))).toBe(
-      `A link for Grandma, not used yet, may play and pause, good until ${timeText(expiresAt, i18n.language)}`,
+    expect(rowDetail(rowStarting(mounted.container, "Grandma"))).toBe(
+      `Not here yet · good until ${timeText(expiresAt, i18n.language)}`,
     );
     mounted.unmount();
   });
@@ -258,11 +271,15 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    expect(rowWords(rowStarting(mounted.container, "A link for Grandma"))).toContain(
+    // What each link gives is said in its dialog, which its row's ⋮ opens.
+    await click(optionsOf(mounted.container, "Grandma"));
+    expect(document.querySelector("dialog[open]")?.textContent).toContain(
       "may play, pause and move the position; may put on the next or previous episode",
     );
-    expect(rowWords(rowStarting(mounted.container, "A link for a cousin"))).toContain(
-      "not used yet, may put on the next or previous episode",
+    await click(buttonWithText(document.body, "Done"));
+    await click(optionsOf(mounted.container, "a cousin"));
+    expect(document.querySelector("dialog[open]")?.textContent).toContain(
+      "may put on the next or previous episode",
     );
     mounted.unmount();
   });
@@ -291,7 +308,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    await click(rowStarting(mounted.container, "Gran (Grandma)"));
+    await click(optionsOf(mounted.container, "Gran (Grandma)"));
     expect(mounted.container.textContent).toContain("Gran stays in until the new link is used.");
     await click(buttonWithText(mounted.container, "New link"));
     // No one is removed: the new link takes Gran's place only once it is used.
@@ -379,18 +396,18 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    await click(rowStarting(mounted.container, "Gran (Grandma)"));
+    await click(optionsOf(mounted.container, "Gran (Grandma)"));
     await click(buttonWithText(mounted.container, "Show link"));
     expect(mounted.container.querySelector("output")?.textContent).toBe(
       "http://orpheum.test/together#gran-s3cret",
     );
-    await click(rowStarting(mounted.container, "A link for a cousin"));
+    await click(optionsOf(mounted.container, "a cousin"));
     await click(buttonWithText(mounted.container, "Show link"));
     expect(mounted.container.querySelector("output")?.textContent).toBe(
       "http://orpheum.test/together#cousin-s3cret",
     );
     // While a discovery has claimed the server, the link it names in the discovery's form is passed on.
-    await click(rowStarting(mounted.container, "A link for a friend"));
+    await click(optionsOf(mounted.container, "a friend"));
     await click(buttonWithText(mounted.container, "Show link"));
     expect(mounted.container.querySelector("output")?.textContent).toBe(discoveryLink);
     mounted.unmount();
@@ -427,11 +444,17 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     );
     await enter(film?.querySelector("input"), "30");
     expect(filmVolume()).toBe(0.3);
-    await click(rowStarting(mounted.container, "Gran (Grandma)"));
+    // Each person's voice volume in their row, beside their name (D740's slice 6).
+    expect(
+      rowStarting(mounted.container, "Gran (Grandma)")?.querySelector(
+        '.session-panel__voice input[aria-label="Gran\'s voice"]',
+      ),
+    ).not.toBeNull();
+    await click(optionsOf(mounted.container, "Gran (Grandma)"));
     const dialog = mounted.container
       .querySelector(".watch-together__dialog")
       ?.closest<HTMLElement>('dialog[aria-label="Gran"]');
-    expect(dialog?.textContent).toContain("Gran's voice");
+    expect(dialog).not.toBeNull();
     // Closed as Escape closes it, the dialog having no cross (D538 §2).
     await act(async () => {
       dialog?.dispatchEvent(new Event("cancel", { cancelable: true }));
@@ -475,7 +498,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
             id="watch-together"
             onRender={() => {
               const shown = document.body.textContent;
-              if (firstFrame.length === 0 && shown.includes("End the session")) {
+              if (firstFrame.length === 0 && shown.includes("End session for everyone")) {
                 firstFrame.push(shown);
               }
             }}
@@ -527,10 +550,12 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
         services,
       ),
     );
-    await click(rowStarting(mounted.container, "Gran (Grandma)"));
+    await click(optionsOf(mounted.container, "Gran (Grandma)"));
     const dialog = mounted.container.querySelector<HTMLElement>('dialog[aria-label="Gran"]');
     expect(dialog?.textContent).toContain("Gran");
     expect(dialog?.textContent).not.toContain("Gran's voice");
+    // Nor in their row of the player's panel (D740's slice 6).
+    expect(mounted.container.querySelector(".session-panel__voice")).toBeNull();
     mounted.unmount();
   });
 
@@ -698,7 +723,7 @@ describe("what plays, in the host's Watch Together dialog (D364 §13, §15; D384
     // Folded, at the foot, under End (the owner, 2026-11-07).
     const fold = mounted.container.querySelector<HTMLDetailsElement>("details.together-debug-fold");
     expect(fold?.open).toBe(false);
-    const end = buttonWithText(mounted.container, "End the session");
+    const end = buttonWithText(mounted.container, "End session for everyone");
     if (fold === null || end === undefined) {
       throw new Error("no debug fold, or no End");
     }

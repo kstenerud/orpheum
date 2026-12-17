@@ -9,7 +9,6 @@ import { tabStorage } from "./browser-storage.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { FilmVolumeSlider } from "./film-volume-slider.tsx";
-import { Cluster } from "./layout.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { ApiProblem, fieldProblemText } from "./problem.ts";
 import { useServices, useToken } from "./services.ts";
@@ -18,11 +17,12 @@ import { useMembership } from "./together-membership.ts";
 import { hostingWords, useInviting } from "./together-inviting.ts";
 import { IssuedLinkDialog } from "./together-link.tsx";
 import type { Issued } from "./together-inviting.ts";
-import { MakeLinkDialog, SessionPeople } from "./together-people.tsx";
+import { HostsSessionPanel, MakeLinkDialog } from "./together-people.tsx";
+import { useSessionState } from "./together-state.ts";
 import { useHostRequests } from "./together-hosting.ts";
 import { noteEndingHere, useHostsSessionOver } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
-import { HostVoiceControls } from "./together-voice.tsx";
+import { HostVoiceControls, useHostVoice } from "./together-voice.tsx";
 import { useRequest } from "./use-request.ts";
 import { useTogether } from "./use-together.ts";
 import {
@@ -172,30 +172,28 @@ function EndSession(props: {
   const { end } = useHostRequests();
   const id = props.sessionId;
   return (
-    <div className="watch-together__end">
-      <ConfirmButton
-        label={t("watchTogether.end")}
-        question={t("watchTogether.endQuestion")}
-        consequence={t("watchTogether.endConsequence")}
-        confirmLabel={t("watchTogether.endConfirm")}
-        onConfirm={() => {
-          props.run(async () => {
-            noteEndingHere(id, true);
-            try {
-              await end(id);
-            } catch (cause) {
-              // A session the server no longer has is ended, as when the answer to an end that
-              // ended it was lost and this is its second try (principles §28): as Leave takes it.
-              if (!(cause instanceof ApiProblem && cause.code === "notFound")) {
-                noteEndingHere(id, false);
-                throw cause;
-              }
+    <ConfirmButton
+      label={t("watchTogether.end")}
+      question={t("watchTogether.endQuestion")}
+      consequence={t("watchTogether.endConsequence")}
+      confirmLabel={t("watchTogether.endConfirm")}
+      onConfirm={() => {
+        props.run(async () => {
+          noteEndingHere(id, true);
+          try {
+            await end(id);
+          } catch (cause) {
+            // A session the server no longer has is ended, as when the answer to an end that
+            // ended it was lost and this is its second try (principles §28): as Leave takes it.
+            if (!(cause instanceof ApiProblem && cause.code === "notFound")) {
+              noteEndingHere(id, false);
+              throw cause;
             }
-            props.onEnded();
-          });
-        }}
-      />
-    </div>
+          }
+          props.onEnded();
+        });
+      }}
+    />
   );
 }
 
@@ -258,6 +256,32 @@ function HostSound(): JSX.Element {
 }
 
 /**
+ * The dialog open over the host's session, the invite or a link to pass on, closed as the link's
+ * person joins (useClosedOnJoining).
+ */
+function useSessionDialog(details: SessionDetails): {
+  readonly dialog: SessionDialog;
+  readonly invite: () => void;
+  readonly showIssued: (issued: Issued) => void;
+  readonly close: () => void;
+} {
+  const [dialog, setDialog] = useState<SessionDialog>(undefined);
+  useClosedOnJoining(isJoinedBy(dialog, details), setDialog);
+  return {
+    dialog,
+    invite: () => {
+      setDialog({ kind: "makeLink" });
+    },
+    showIssued: (issued) => {
+      setDialog({ kind: "issued", ...issued, wasUsed: isUsed(details, issued.secret) });
+    },
+    close: () => {
+      setDialog(undefined);
+    },
+  };
+}
+
+/**
  * A session as its host runs it, in Watch Together's dialog (D281 §5, D364 §15, D384 §2): what plays,
  * the way back to it and Stop for everyone, voice and each person's volume, the film's volume, the
  * people with a dialog each, Invite, which opens a dialog of its own, and ending it.
@@ -271,49 +295,47 @@ function SessionView(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const session = usePanelConnection(props.membership);
-  const [dialog, setDialog] = useState<SessionDialog>(undefined);
+  const people = useSessionState(props.membership.credential);
+  const voice = useHostVoice();
+  const { dialog, invite, showIssued, close } = useSessionDialog(props.details);
   const { isBusy, problem, runRequest } = useRequest((cause) =>
     fieldProblemText(t, cause, hostingWords(t)),
   );
-  const showIssued = (issued: Issued): void => {
-    setDialog({ kind: "issued", ...issued, wasUsed: isUsed(props.details, issued.secret) });
-  };
-  const invite = (): void => {
-    setDialog({ kind: "makeLink" });
-  };
-  useClosedOnJoining(isJoinedBy(dialog, props.details), setDialog);
   return (
     <div className="watch-together__controls">
-      <p>{t("watchTogether.onExplain")}</p>
-      <TogetherPlays session={session} details={props.details} onChanged={props.onChanged} />
-      {props.panelPlace ?? <HostSound />}
-      {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
       <BusyGroup isBusy={isBusy}>
-        <Cluster space="3" justify="space-between">
-          <h2>{t("watchTogether.people")}</h2>
-          <button type="button" onClick={invite}>
-            {t("watchTogether.makeLinkHeading")}
-          </button>
-        </Cluster>
-        <SessionPeople
+        <HostsSessionPanel
+          layout={props.panelPlace === undefined ? "page" : "player"}
+          lead={
+            <TogetherPlays session={session} details={props.details} onChanged={props.onChanged} />
+          }
           details={props.details}
           roster={session.snapshot?.roster}
-          isOverTheFilm={props.panelPlace !== undefined}
+          session={people}
+          voice={voice}
           run={runRequest}
           onChanged={props.onChanged}
           onIssued={showIssued}
-        />
-        <SessionDialogs
-          dialog={dialog}
-          details={props.details}
-          onChanged={props.onChanged}
-          onIssued={showIssued}
           onInvite={invite}
-          onClose={() => {
-            setDialog(undefined);
-          }}
-        />
-        <EndSession sessionId={props.details.sessionId} run={runRequest} onEnded={props.onEnded} />
+          sound={props.panelPlace ?? <HostSound />}
+          end={
+            <EndSession
+              sessionId={props.details.sessionId}
+              run={runRequest}
+              onEnded={props.onEnded}
+            />
+          }
+        >
+          {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
+          <SessionDialogs
+            dialog={dialog}
+            details={props.details}
+            onChanged={props.onChanged}
+            onIssued={showIssued}
+            onInvite={invite}
+            onClose={close}
+          />
+        </HostsSessionPanel>
       </BusyGroup>
       <TogetherDebug snapshot={session.snapshot} />
     </div>

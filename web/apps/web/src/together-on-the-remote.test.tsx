@@ -131,7 +131,7 @@ it("opens the host's Watch Together dialog from the remote, the people, Invite a
   if (dialog === null) {
     throw new Error("no dialog");
   }
-  await settleUntil(() => buttonWithText(dialog, "End the session") !== undefined);
+  await settleUntil(() => buttonWithText(dialog, "End session for everyone") !== undefined);
   expect(dialog.textContent).toContain("People");
   // The row carries each person's volume and the film's: the dialog repeats neither.
   expect(dialog.querySelector("input[type=range]")).toBeNull();

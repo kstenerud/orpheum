@@ -45,6 +45,12 @@
   margin-block-end: var(--space-3);
 }
 
+/* On a phone, one over the other, each the column's width (the boards' PhoneFlowLink). */
+:where([data-form="phone"]) .watch-together__link-actions {
+  flex-direction: column;
+  align-items: stretch;
+}
+
 .watch-together__copy,
 :root[data-input="touch"] .watch-together__share {
   border-color: var(--color-accent);
@@ -87,31 +93,6 @@
 .watch-together__controls {
   display: grid;
   gap: var(--space-4);
-}
-
-.watch-together__controls h2 {
-  margin: 0;
-}
-
-/* Each person a row the width of the list, which opens what is done with them. */
-.watch-together__people {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.watch-together__people button {
-  width: 100%;
-  text-align: start;
-}
-
-/* Ending the session stands apart from the people above it, so it is never pressed for theirs. */
-.watch-together__end {
-  margin-block-start: var(--space-5);
-  padding-block-start: var(--space-4);
-  border-block-start: 1px solid var(--color-border);
 }
 
 /* Invite someone's field and its rights, one under another (MakeLink). */

@@ -90,7 +90,7 @@ export async function makeAnnasLink(host: Page): Promise<string> {
  * nothing opens it again (D385's Also).
  */
 async function endFromTheDialog(host: Page): Promise<void> {
-  await host.getByRole("button", { name: "End the session" }).click();
+  await host.getByRole("button", { name: "End session for everyone" }).click();
   await host.getByRole("button", { name: "End it" }).click();
   await expect(host.getByRole("dialog", { name: "Watch Together" })).toHaveCount(0);
   await expect(sessionSign(host)).toHaveCount(0);
@@ -104,7 +104,7 @@ export async function startSessionWithLink(host: Page): Promise<string> {
   await openTogether(host);
   // A session an earlier test left open, one failing before it ended it, is the host's on every
   // device signed in (D267 §2): the screen shows it, not the invite. It is ended first.
-  const end = host.getByRole("button", { name: "End the session" });
+  const end = host.getByRole("button", { name: "End session for everyone" });
   await expect(inviteDialog(host).or(end)).toBeVisible();
   if (await end.isVisible()) {
     await endFromTheDialog(host);

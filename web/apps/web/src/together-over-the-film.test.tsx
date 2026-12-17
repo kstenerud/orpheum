@@ -188,23 +188,26 @@ it("opens the tray's Watch Together dialog over the film, the host's controls wi
   );
   await settleUntil(() => sign() !== null);
   const dialog = await openOverTheFilm();
-  await settleUntil(() => buttonWithText(dialog, "End the session") !== undefined);
+  await settleUntil(() => buttonWithText(dialog, "End session for everyone") !== undefined);
   expect(dialog.getAttribute("aria-label")).toBe("Watch Together");
   expect(dialog.querySelector("header h2")?.textContent).toBe("Watch Together");
-  const controls = dialog.querySelector(".watch-together__controls");
+  const controls = dialog.querySelector<HTMLElement>(".watch-together__controls");
   const panel = dialog.querySelector(".counting");
   if (controls === null || panel === null) {
     throw new Error("the dialog lacks the host's controls or the panel");
   }
-  // The panel under what plays, above the people, End and the debug fold: it stood after them all,
-  // a second dialog under the first (the owner, staging, 2026-11-07).
+  // The panel under what plays and the people, as Your sound (D740's slice 6), above End and the
+  // debug fold: it stood after them all, a second dialog under the first (the owner, staging,
+  // 2026-11-07).
   const plays = controls.querySelector(".together-plays");
-  const people = [...controls.querySelectorAll("h2")].find((each) => each.textContent === "People");
-  if (plays === null || people === undefined) {
-    throw new Error("the controls lack what plays or the people");
+  const people = [...controls.querySelectorAll("h3")].find((each) => each.textContent === "People");
+  const end = buttonWithText(controls, "End session for everyone");
+  if (plays === null || people === undefined || end === undefined) {
+    throw new Error("the controls lack what plays, the people or End");
   }
   expect(plays.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-  expect(people.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_PRECEDING).not.toBe(0);
+  expect(people.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  expect(end.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_PRECEDING).not.toBe(0);
   // The panel's are Talk and the volumes: the controls draw no second film volume.
   const volumes = [...controls.querySelectorAll("label")].filter((label) =>
     label.textContent.startsWith("Film volume"),
@@ -221,8 +224,8 @@ it("ends the session from the dialog over the film, closing it, as the tray's do
   );
   await settleUntil(() => sign() !== null);
   const dialog = await openOverTheFilm();
-  await settleUntil(() => buttonWithText(dialog, "End the session") !== undefined);
-  await click(buttonWithText(dialog, "End the session"));
+  await settleUntil(() => buttonWithText(dialog, "End session for everyone") !== undefined);
+  await click(buttonWithText(dialog, "End session for everyone"));
   await click(buttonWithText(dialog, "End it"));
   await settleUntil(() => heard.some((each) => each.methodAndPath === "DELETE /together/3"));
   await settleUntil(() => document.querySelector("dialog[open]") === null);
@@ -241,7 +244,7 @@ it("opens the guest's dialog over the film with the panel and no way back to the
   expect(dialog.getAttribute("aria-label")).toBe("Watch Together");
   expect(dialog.textContent).not.toContain("Back to the film");
   expect(dialog.textContent).not.toContain("Loading");
-  expect(buttonWithText(dialog, "End the session")).toBeUndefined();
+  expect(buttonWithText(dialog, "End session for everyone")).toBeUndefined();
   await click(buttonWithText(dialog, "Leave"));
   await settleUntil(() => document.querySelector("dialog[open]") === null);
   expect(opens).toEqual([true, false]);
@@ -343,7 +346,7 @@ it("starts a session from the sign over the film, as the tray does, the dialog o
     throw new Error("no dialog over the film");
   }
   expect(dialog.getAttribute("aria-label")).toBe("Watch Together");
-  await settleUntil(() => buttonWithText(dialog, "End the session") !== undefined);
+  await settleUntil(() => buttonWithText(dialog, "End session for everyone") !== undefined);
   // The session's panel is in the dialog, under the host's controls.
   await settleUntil(() => dialog.querySelector(".hosts-panel") !== null);
   expect(dialog.open).toBe(true);
@@ -418,7 +421,7 @@ it("says over the film that the session the person hosts is on another device, b
   expect(buttonWithText(dialog, "Invite someone")).toBeUndefined();
   await click(buttonWithText(dialog, "Move it here"));
   expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/host-here");
-  await settleUntil(() => buttonWithText(dialog, "End the session") !== undefined);
+  await settleUntil(() => buttonWithText(dialog, "End session for everyone") !== undefined);
   expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("moved-here");
   await settleUntil(() => dialog.querySelector(".hosts-panel") !== null);
   expect(sign()?.classList.contains("icon-button--running")).toBe(true);

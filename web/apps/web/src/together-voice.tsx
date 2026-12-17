@@ -384,7 +384,7 @@ export function partnerGainAfter(gain: number, direction: -1 | 1): number {
 
 /**
  * The slider of one person's voice, from silent to partnerGainMost (D281 §4): the one way it is set,
- * beside its name in the Watch Together controls (PersonVoiceVolume) and upright in the overlay's
+ * in its person's row of the session's panel (session-panel.tsx) and upright in the overlay's
  * row (volume-row.tsx).
  */
 export function PersonVoiceRange(
@@ -410,29 +410,11 @@ export function PersonVoiceRange(
   );
 }
 
-/** How loud one person's voice plays, apart from the film's volume and everyone else's (D281 §4). */
-export function PersonVoiceVolume(
-  props: VoiceInUse & { readonly memberId: number; readonly name: string },
-): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <label className="together-voice__partner">
-      {t("together.voice.personVolume", { name: props.name })}{" "}
-      <PersonVoiceRange
-        voice={props.voice}
-        snapshot={props.snapshot}
-        tap={props.tap}
-        memberId={props.memberId}
-      />
-    </label>
-  );
-}
-
 /**
  * Voice in a Watch Together session, for the host and every viewer (watch-together.md, Voice;
  * D281): everyone is heard from the start; Talk, one toggle, opens the microphone and closes it
  * again; each person's volume, apart from the film's, is set in the player's 🔈 (D440 §2) and in
- * their dialog on Watch Together's page, not here. A call that fails is said, with a button to
+ * their row of the session's panel (session-panel.tsx), not here. A call that fails is said, with a button to
  * connect again. Headphones are the supported way to keep the film out of the microphone (D63), so
  * the controls say so, and an iPhone's first Talk warns that only they carry the film and the
  * voices together: no one is asked whether theirs are on (D336 §4). A microphone that cannot open

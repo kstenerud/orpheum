@@ -7,7 +7,7 @@
  */
 
 import type { JSX, ReactNode } from "react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { timeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
@@ -23,6 +23,7 @@ import {
   type Heard,
 } from "./test-dom.tsx";
 import { MeContext, useMe } from "./signed-in-me.ts";
+import { atPhoneWidth } from "./test-phone-width.ts";
 import { withServices } from "./test-services.tsx";
 import { TogetherDialog } from "./together-dialog.tsx";
 
@@ -98,9 +99,10 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     expect(document.querySelector(".modal-dialog__head")?.textContent).toBe(
       "Invite someone to watch with you",
     );
-    expect(document.body.textContent).toContain(
-      "Your session starts when you make the link. Cancel leaves Watch together off.",
-    );
+    // Under the buttons it speaks of, as the boards' FlowInvite places it.
+    expect(
+      document.querySelector(".modal-dialog__foot .action-row__buttons + p")?.textContent,
+    ).toBe("Your session starts when you make the link. Cancel leaves Watch together off.");
     // Nothing is started by opening it: Cancel leaves Watch Together off.
     expect(heard).toEqual([]);
     expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
@@ -418,6 +420,39 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     await submit(document.querySelector(".watch-together__dialog form"));
     expect(buttonWithText(document.body, "Copy link")).toBeDefined();
     expect(buttonWithText(document.body, "Share…")).toBeUndefined();
+    expect(document.querySelector(".watch-together__link-text > p")?.textContent).toBe(
+      "Scan the code with their phone, or send them the link any way you like.",
+    );
+    mounted.unmount();
+  });
+});
+
+describe("the link to pass on, on a phone (the boards' PhoneFlowLink)", () => {
+  atPhoneWidth({ vi, beforeEach, afterEach });
+
+  it("says the phone's own words: the person beside it scans, or the link is sent", async () => {
+    const services = servedBy(
+      {
+        "POST /together": [
+          200,
+          {
+            sessionId: 3,
+            membershipCredential: "host-credential",
+            isNew: true,
+            details: { sessionId: 3, nextRights: allRights, links: [], members: [karl] },
+          },
+        ],
+        "POST /together/3/links": [201, { linkId: 4, secret: "s3cret" }],
+      },
+      [],
+      "token",
+    );
+    const mounted = await mount(withServices(<WatchTogether />, services));
+    await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
+    await submit(document.querySelector(".watch-together__dialog form"));
+    expect(document.querySelector(".watch-together__link-text > p")?.textContent).toBe(
+      "Let them scan the code, or send them the link.",
+    );
     mounted.unmount();
   });
 });

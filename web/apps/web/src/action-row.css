@@ -14,6 +14,13 @@
   gap: var(--space-3);
 }
 
+/* Under the buttons, a quieter line on what pressing them does (the boards' FlowInvite). */
+.action-row__note {
+  margin: var(--space-3) 0 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
 /* Narrow: a column of full-width buttons in source order, the main one at the bottom, nearest the
    thumb, drawn in the order focus meets them. */
 @container (max-width: 36rem) {

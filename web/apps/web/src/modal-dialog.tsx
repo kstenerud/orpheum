@@ -30,6 +30,8 @@ interface ModalDialogProps {
    * main one, which carries arrivalMark (focus-navigation.ts), where focus arrives (D538 §4).
    */
   readonly footer?: ReactNode;
+  /** Said under its foot's buttons, of what pressing them does: the invite's "starts when". */
+  readonly footNote?: ReactNode;
   /**
    * Whether it is a confirm, at most 24rem wide at any width, read out as an alert with what it says
    * (D538 §4): a question before what cannot be undone (ConfirmDialog).
@@ -84,7 +86,12 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
   useGrownOutOf(ref, grownFrom, props.onClose);
   const isConfirm = props.isConfirm === true;
   const drawn = hasPartsIn(props) ? (
-    <DialogParts heading={props.heading} footer={props.footer} bodyId={bodyId}>
+    <DialogParts
+      heading={props.heading}
+      footer={props.footer}
+      footNote={props.footNote}
+      bodyId={bodyId}
+    >
       {props.children}
     </DialogParts>
   ) : (
@@ -141,6 +148,7 @@ function classesOf(props: ModalDialogProps, isGrown: boolean): string {
 function DialogParts(props: {
   readonly heading: string | undefined;
   readonly footer: ReactNode;
+  readonly footNote: ReactNode;
   readonly bodyId: string;
   readonly children: ReactNode;
 }): JSX.Element {
@@ -155,7 +163,7 @@ function DialogParts(props: {
         {props.children}
       </div>
       {props.footer === undefined ? null : (
-        <ActionRowFrame as="footer" className="modal-dialog__foot">
+        <ActionRowFrame as="footer" className="modal-dialog__foot" note={props.footNote}>
           {props.footer}
         </ActionRowFrame>
       )}

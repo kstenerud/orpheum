@@ -169,7 +169,8 @@ describe("the host's player in a session (D246 §5)", () => {
     );
     await settleUntil(
       () =>
-        document.querySelector("dialog[open]")?.textContent.includes("End the session") === true,
+        document.querySelector("dialog[open]")?.textContent.includes("End session for everyone") ===
+        true,
     );
     expect(document.querySelector("dialog[open] .film-volume")).toBeNull();
     // Nor the host's line that the session is on, which the controls above say: it read as a

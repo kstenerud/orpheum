@@ -325,9 +325,7 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
     expect(buttonWithText(card, "Leave")).toBeUndefined();
     await click(buttonWithText(card, "Invite"));
     await settleUntil(
-      () =>
-        document.querySelector("dialog[open]")?.textContent.includes("Your session is on.") ===
-        true,
+      () => document.querySelector("dialog[open]")?.textContent.includes("Invite someone") === true,
     );
     expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
   });
@@ -343,8 +341,10 @@ describe("the bar of what plays elsewhere and its session card (D722 §6, §7)",
     await placed.sockets.session.accept();
     await placed.sockets.session.say({ ...welcome, sessionId: 7 });
     await click(buttonWithText(await cardBy("Watching together"), "Invite"));
-    await settleUntil(() => buttonWithText(document.body, "End the session") !== undefined);
-    await click(buttonWithText(document.body, "End the session"));
+    await settleUntil(
+      () => buttonWithText(document.body, "End session for everyone") !== undefined,
+    );
+    await click(buttonWithText(document.body, "End session for everyone"));
     await click(buttonWithText(document.body, "End it"));
     await settleUntil(() =>
       placed.heard.some((each) => each.methodAndPath === "DELETE /together/7"),

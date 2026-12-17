@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { RosterMember } from "@orpheum/sdk";
+import type { TFunction } from "i18next";
 import { useId, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,14 +12,15 @@ import { TextField } from "./field.tsx";
 import { missingText, useFormFields } from "./form-fields.ts";
 import { submitWith } from "./form-row.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
-import { lettersOf, PersonChip, PersonRow } from "./person-chip.tsx";
+import { lettersOf } from "./person-chip.tsx";
+import { SessionPanel, type PanelLayout, type PanelPerson } from "./session-panel.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import type { Issued, Rights } from "./together-inviting.ts";
 import { SubmitButton } from "./submit-button.tsx";
-import { PersonVoiceVolume, useHostVoice } from "./together-voice.tsx";
 import type { SessionDetails } from "./hosted-details.ts";
-import { rosterNamesShown } from "./together-state.ts";
+import { rosterNamesShown, type SessionState } from "./together-state.ts";
+import type { VoiceInUse } from "./use-voice.ts";
 
 /** A member as the session's details list them. */
 type SessionMember = NonNullable<SessionDetails["members"]>[number];
@@ -58,6 +60,8 @@ function ActionDialog(props: {
   readonly onClose: () => void;
   /** Its foot's buttons, the main one last; Done where undefined. */
   readonly footer?: ReactNode;
+  /** Said under the foot's buttons, of what pressing them does. */
+  readonly footNote?: ReactNode;
   readonly children: ReactNode;
 }): JSX.Element {
   return (
@@ -66,6 +70,7 @@ function ActionDialog(props: {
       heading={props.heading}
       onClose={props.onClose}
       footer={props.footer ?? <DialogClose onClose={props.onClose} />}
+      footNote={props.footNote}
     >
       <div className="watch-together__dialog">{props.children}</div>
     </ModalDialog>
@@ -111,14 +116,13 @@ export function MakeLinkDialog(props: {
           <SubmitButton label={t("watchTogether.makeLink")} isBusy={props.isBusy} form={formId} />
         </>
       }
+      // Under the buttons it speaks of, as the boards' FlowInvite places it.
+      footNote={props.willStartSession ? t("watchTogether.startsTheSession") : undefined}
     >
       <MakeLink formId={formId} nextRights={props.nextRights} onMake={props.onMake} />
       {props.problem === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: props.problem }} />
       )}
-      {props.willStartSession ? (
-        <p className="watch-together__aside">{t("watchTogether.startsTheSession")}</p>
-      ) : null}
     </ActionDialog>
   );
 }
@@ -272,10 +276,9 @@ function RelinkButton(props: PeopleActions & { readonly member: SessionMember })
 }
 
 /**
- * What the host does with one member (D281 §5): how loud their voice plays, but over the film, whose
- * overlay's 🔈 holds each person's volume (D440 §2, amending D281 §5), the link they joined by to
- * show again, which brings them back on the browser that joined (D267 §5), a new link (§4),
- * or removing them.
+ * What the host does with one member, from ⋮ on their row (D281 §5): the link they joined by to
+ * show again, which brings them back on the browser that joined (D267 §5), a new link (§4), or
+ * removing them. How loud their voice plays is their row's slider (SessionPanel).
  */
 function PersonDialog(
   props: PeopleActions & {
@@ -283,13 +286,11 @@ function PersonDialog(
     /** The name the member is shown by (shownName). */
     readonly name: string;
     readonly joinedBy: SessionLink | undefined;
-    readonly isOverTheFilm: boolean;
     readonly onClose: () => void;
   },
 ): JSX.Element {
   const { t } = useTranslation();
   const { eject } = useHostRequests();
-  const voice = useHostVoice();
   const { member, joinedBy, sessionId } = props;
   return (
     <ActionDialog heading={props.name} onClose={props.onClose}>
@@ -297,9 +298,6 @@ function PersonDialog(
         {member.hostNote ?? ""}
         {joinedBy === undefined ? null : `, ${rightsText(t, joinedBy.rights)}`}
       </p>
-      {voice === undefined || props.isOverTheFilm ? null : (
-        <PersonVoiceVolume {...voice} memberId={member.id} name={props.name} />
-      )}
       <p>{t("watchTogether.relinkExplain", { name: props.name })}</p>
       <div className="watch-together__actions">
         {joinedBy === undefined ? null : (
@@ -391,113 +389,153 @@ function joinOrderOf(
   return roster?.find((each) => each.id === member.id)?.joinOrder;
 }
 
-/** A member's row: their chip, their name and the host's note, their rights, and whether away. */
-function MemberRow(props: {
-  readonly member: SessionMember;
-  /** The name the member is shown by (shownName). */
-  readonly name: string;
-  readonly letters: string;
-  readonly allLinks: readonly SessionLink[];
-  readonly roster: readonly RosterMember[] | undefined;
-  readonly onOpen: (opened: Opened) => void;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { member } = props;
-  const joinedBy = props.allLinks.find((link) => link.usedByMemberId === member.id);
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        props.onOpen({ memberId: member.id });
-      }}
-    >
-      <PersonRow
-        chip={<PersonChip letters={props.letters} joinOrder={joinOrderOf(props.roster, member)} />}
-      >
-        {t("watchTogether.member", { name: props.name, note: member.hostNote ?? "" })}
-        {joinedBy === undefined ? null : `, ${rightsText(t, joinedBy.rights)}`}
-        {isAway(props.roster, member) ? `, ${t("watchTogether.memberAway")}` : null}
-      </PersonRow>
-    </button>
-  );
+/** What the host's panel is told beside the session's details: as SessionPanel's, but its people. */
+export type HostsPanelProps = Omit<PeopleActions, "sessionId"> & {
+  readonly details: SessionDetails;
+  /** The session's roster as the host's connection knows it; undefined until it does. */
+  readonly roster?: readonly RosterMember[] | undefined;
+  /** The session as its one store has it: who talks now (D742 §1); undefined until known. */
+  readonly session?: SessionState | undefined;
+  readonly layout?: PanelLayout | undefined;
+  readonly voice?: VoiceInUse | undefined;
+  readonly lead?: ReactNode;
+  readonly onInvite?: (() => void) | undefined;
+  readonly sound?: ReactNode;
+  readonly end?: ReactNode;
+  readonly children?: ReactNode;
+};
+
+/** Whether the session's one store has memberId talking now (D742 §1). */
+function isTalkingIn(session: SessionState | undefined, memberId: number): boolean | undefined {
+  return session?.people.find((each) => each.memberId === memberId)?.isTalking;
 }
 
-/**
- * The people's rows (PersonRow): each member, their chip in their colour, said away while they have
- * no device on the session's page, then each link not used yet, its chip the dashed one of someone
- * invited and not here yet (D740 §2), opening its dialog when pressed.
- */
-function PeopleList(props: {
+/** What the rows of the host's panel are made from, beside the panel's own props. */
+interface RowsMade {
+  readonly t: TFunction;
+  readonly language: string;
+  readonly props: HostsPanelProps;
+  /** Each member's name as the host's list shows it (rosterNamesShown). */
+  readonly shown: (member: SessionMember) => string;
+  readonly open: (opened: Opened) => void;
+}
+
+/** Where a member is: "Here · talking", "Away"; with what they may do, in the player's panel. */
+function presenceOf(made: RowsMade, member: SessionMember): string {
+  const { t, props } = made;
+  const presence = isAway(props.roster, member)
+    ? t("watchTogether.panel.away")
+    : t(
+        isTalkingIn(props.session, member.id) === true
+          ? "watchTogether.panel.hereTalking"
+          : "watchTogether.panel.here",
+      );
+  const joinedBy = props.details.links?.find((link) => link.usedByMemberId === member.id);
+  if (props.layout !== "player" || joinedBy === undefined) {
+    return presence;
+  }
+  return t("watchTogether.panel.withRights", { presence, rights: rightsText(t, joinedBy.rights) });
+}
+
+/** The host's own row, first: "You", the host, their chip lit while they talk. */
+function hostsRow(made: RowsMade, host: SessionMember, letters: string): PanelPerson {
+  return {
+    key: `member-${String(host.id)}`,
+    name: made.t("watchTogether.panel.you"),
+    detail: made.t("watchTogether.panel.host"),
+    letters,
+    joinOrder: joinOrderOf(made.props.roster, host),
+    isTalking: isTalkingIn(made.props.session, host.id),
+  };
+}
+
+/** A member's row: their name and the host's note, where they are, their voice's slider, and ⋮. */
+function membersRow(made: RowsMade, member: SessionMember, letters: string): PanelPerson {
+  const { t } = made;
+  const name = made.shown(member);
+  return {
+    key: `member-${String(member.id)}`,
+    name: t("watchTogether.member", { name, note: member.hostNote ?? "" }),
+    detail: presenceOf(made, member),
+    letters,
+    joinOrder: joinOrderOf(made.props.roster, member),
+    isTalking: isTalkingIn(made.props.session, member.id),
+    voiceOf: { memberId: member.id, label: t("together.voice.personVolume", { name }) },
+    options: {
+      label: t("watchTogether.panel.options", { name }),
+      onOpen: () => {
+        made.open({ memberId: member.id });
+      },
+    },
+  };
+}
+
+/** A link not used yet: who it is for, dashed, until when it admits (D346), and ⋮. */
+function linksRow(made: RowsMade, link: SessionLink, letters: string): PanelPerson {
+  const { t } = made;
+  return {
+    key: `link-${String(link.id)}`,
+    name: link.hostNote,
+    detail:
+      link.expiresAt === undefined
+        ? t("watchTogether.panel.notHereYet")
+        : t("watchTogether.panel.notHereYetUntil", {
+            time: timeText(link.expiresAt, made.language),
+          }),
+    letters,
+    joinOrder: link.joinOrder,
+    isInvited: true,
+    options: {
+      label: t("watchTogether.panel.options", { name: link.hostNote }),
+      onOpen: () => {
+        made.open({ linkId: link.id });
+      },
+    },
+  };
+}
+
+/** The session's people: who joined, the host first, and who a link waits for. */
+function peopleIn(details: SessionDetails): {
+  readonly host: SessionMember | undefined;
   readonly members: readonly SessionMember[];
   readonly links: readonly SessionLink[];
-  readonly allLinks: readonly SessionLink[];
-  readonly roster: readonly RosterMember[] | undefined;
-  /** The name each member is shown by (rosterNamesShown). */
-  readonly shown: (member: SessionMember) => string;
-  readonly onOpen: (opened: Opened) => void;
-}): JSX.Element {
-  const { t, i18n } = useTranslation();
+} {
+  const everyMember = details.members ?? [];
+  return {
+    host: everyMember.find((member) => member.isHost),
+    members: everyMember.filter((member) => !member.isHost),
+    links: (details.links ?? []).filter((link) => link.usedByMemberId === undefined),
+  };
+}
+
+/** The panel's rows: you first, then each member, then each link, lettered as one list. */
+function rowsOf(made: RowsMade): PanelPerson[] {
+  const { host, members, links } = peopleIn(made.props.details);
+  const everyone = [...(host === undefined ? [] : [host]), ...members];
   const letters = lettersOf([
-    ...props.members.map((member) => member.name),
-    ...props.links.map((link) => link.hostNote),
+    ...everyone.map((member) => member.name),
+    ...links.map((link) => link.hostNote),
   ]);
-  return (
-    <ul className="watch-together__people">
-      {props.members.map((member, index) => (
-        <li key={`member-${String(member.id)}`}>
-          <MemberRow
-            {...props}
-            member={member}
-            name={props.shown(member)}
-            letters={letters[index] ?? "?"}
-          />
-        </li>
-      ))}
-      {props.links.map((link, index) => (
-        <li key={`link-${String(link.id)}`}>
-          <button
-            type="button"
-            onClick={() => {
-              props.onOpen({ linkId: link.id });
-            }}
-          >
-            <PersonRow
-              chip={
-                <PersonChip
-                  letters={letters[props.members.length + index] ?? "?"}
-                  joinOrder={link.joinOrder}
-                  isInvited
-                />
-              }
-            >
-              {t("watchTogether.waitingLink", { note: link.hostNote })},{" "}
-              {rightsText(t, link.rights)}
-              {link.expiresAt === undefined
-                ? null
-                : `, ${t("watchTogether.linkUntil", { time: timeText(link.expiresAt, i18n.language) })}`}
-            </PersonRow>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
+  const lettersAt = (at: number): string => letters[at] ?? "?";
+  return [
+    ...everyone.map((member, index) =>
+      member.isHost
+        ? hostsRow(made, member, lettersAt(index))
+        : membersRow(made, member, lettersAt(index)),
+    ),
+    ...links.map((link, index) => linksRow(made, link, lettersAt(everyone.length + index))),
+  ];
 }
 
 /**
- * Each member who joined and each link not used yet, with the host's note of who each is and what
- * they may do, each a row that opens its own dialog (D281 §5); a member the session's roster has
- * with no device on its page is said away (D372 §9).
+ * The session's panel as its host has it (SessionPanel, D740's slice 6): you, the host, first; each
+ * member who joined, their chip lit while they talk (D745 §2), said away while they have no device
+ * on the session's page (D372 §9), their voice's slider beside them; each link not used yet, its
+ * chip the dashed one of someone not here yet (D740 §2); each with ⋮, which opens its own dialog
+ * (D281 §5).
  */
-export function SessionPeople(
-  props: Omit<PeopleActions, "sessionId"> & {
-    readonly details: SessionDetails;
-    /** The session's roster as the host's connection knows it; undefined until it does. */
-    readonly roster?: readonly RosterMember[] | undefined;
-    /** Whether the film plays under them, its overlay's 🔈 holding each person's volume (D440 §2). */
-    readonly isOverTheFilm?: boolean | undefined;
-  },
-): JSX.Element {
-  const { t } = useTranslation();
+export function HostsSessionPanel(props: HostsPanelProps): JSX.Element {
+  const { t, i18n } = useTranslation();
   const [opened, setOpened] = useState<Opened>(undefined);
   const close = (): void => {
     setOpened(undefined);
@@ -511,44 +549,44 @@ export function SessionPeople(
       props.onIssued(issued);
     },
   };
-  const allLinks = props.details.links ?? [];
-  const links = allLinks.filter((link) => link.usedByMemberId === undefined);
-  const everyMember = props.details.members ?? [];
-  const members = everyMember.filter((member) => !member.isHost);
+  const { host, members, links } = peopleIn(props.details);
   // The host's list: the host is this tab's person.
-  const shown = rosterNamesShown(
-    t,
-    props.roster ?? [],
-    everyMember.find((member) => member.isHost)?.id,
-  );
-  const openMember = members.find(
-    (member) => opened !== undefined && "memberId" in opened && opened.memberId === member.id,
-  );
-  const openLink = links.find(
-    (link) => opened !== undefined && "linkId" in opened && opened.linkId === link.id,
-  );
+  const shown = rosterNamesShown(t, props.roster ?? [], host?.id);
+  const people = rowsOf({ t, language: i18n.language, props, shown, open: setOpened });
+  const openMember = members.find((member) => isOpened(opened, { memberId: member.id }));
+  const openLink = links.find((link) => isOpened(opened, { linkId: link.id }));
   return (
-    <>
-      {links.length === 0 && members.length === 0 ? <p>{t("watchTogether.nobody")}</p> : null}
-      <PeopleList
-        members={members}
-        links={links}
-        allLinks={allLinks}
-        roster={props.roster}
-        shown={shown}
-        onOpen={setOpened}
-      />
+    <SessionPanel
+      layout={props.layout ?? "page"}
+      lead={props.lead}
+      people={people}
+      nobody={links.length === 0 && members.length === 0 ? t("watchTogether.nobody") : undefined}
+      voice={props.voice}
+      onInvite={props.onInvite}
+      sound={props.sound}
+      end={props.end}
+    >
+      {props.children}
       {openMember === undefined ? null : (
         <PersonDialog
           {...actions}
           member={openMember}
           name={shown(openMember)}
-          joinedBy={allLinks.find((link) => link.usedByMemberId === openMember.id)}
-          isOverTheFilm={props.isOverTheFilm === true}
+          joinedBy={props.details.links?.find((link) => link.usedByMemberId === openMember.id)}
           onClose={close}
         />
       )}
       {openLink === undefined ? null : <LinkDialog {...actions} link={openLink} onClose={close} />}
-    </>
+    </SessionPanel>
   );
+}
+
+/** Whether row is the one whose dialog is open. */
+function isOpened(opened: Opened, row: NonNullable<Opened>): boolean {
+  if (opened === undefined) {
+    return false;
+  }
+  return "memberId" in opened && "memberId" in row
+    ? opened.memberId === row.memberId
+    : "linkId" in opened && "linkId" in row && opened.linkId === row.linkId;
 }

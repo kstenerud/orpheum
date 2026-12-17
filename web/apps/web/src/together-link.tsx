@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { CopyButton } from "./copy-button.tsx";
 import { timeText } from "./date-time-text.ts";
+import { useDeviceForm } from "./device-on-root.ts";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { QrCode } from "./qr-code.tsx";
 import { useServices } from "./services.ts";
@@ -62,6 +63,8 @@ export function IssuedLinkDialog(props: {
   const { t, i18n } = useTranslation();
   const { navigation } = useServices();
   const [isShown, setIsShown] = useState(false);
+  // A phone is held out to the person beside it, or sends from where it is (the boards' PhoneFlowLink).
+  const form = useDeviceForm();
   const { note, expiresAt } = props.issued;
   const url = togetherUrl(navigation.origin(), props.issued);
   const heading = t("watchTogether.issued", { note });
@@ -86,7 +89,9 @@ export function IssuedLinkDialog(props: {
       <div className="watch-together__link">
         <QrCode text={url} label={t("watchTogether.qrLabel", { note })} />
         <div className="watch-together__link-text">
-          <p>{t("watchTogether.scanOrSend")}</p>
+          <p>
+            {t(form === "phone" ? "watchTogether.scanOrSendPhone" : "watchTogether.scanOrSend")}
+          </p>
           <LinkActions url={url} onRefused={show} />
           <details
             open={isShown}

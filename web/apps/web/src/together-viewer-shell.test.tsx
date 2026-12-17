@@ -26,7 +26,7 @@ import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
 import { TogetherNews } from "./together-news.tsx";
-import { SessionPeople } from "./together-people.tsx";
+import { HostsSessionPanel } from "./together-people.tsx";
 import { sessionCardShown } from "./session-card-open.ts";
 import type { SessionDetails } from "./hosted-details.ts";
 import { atPhoneWidth } from "./test-phone-width.ts";
@@ -476,15 +476,19 @@ describe("who is away from the session's page (D372 §9)", () => {
       onChanged: () => undefined,
       onIssued: () => undefined,
     };
-    const unknown = await mount(withServices(<SessionPeople {...actions} />, servedBy({})));
-    expect(unknown.container.querySelector(".person-row__name")?.textContent).toBe("Gran (Mum)");
+    /** What Gran's row says under her name: the host's own row is first. */
+    const gransDetail = (on: Element): string | undefined =>
+      on.querySelectorAll(".person-row__detail")[1]?.textContent;
+    const unknown = await mount(withServices(<HostsSessionPanel {...actions} />, servedBy({})));
+    expect(unknown.container.querySelectorAll(".person-row__name")[1]?.textContent).toBe(
+      "Gran (Mum)",
+    );
+    expect(gransDetail(unknown.container)).toBe("Here");
     unknown.unmount();
     const known = await mount(
-      withServices(<SessionPeople {...actions} roster={roster} />, servedBy({})),
+      withServices(<HostsSessionPanel {...actions} roster={roster} />, servedBy({})),
     );
-    expect(known.container.querySelector(".person-row__name")?.textContent).toBe(
-      "Gran (Mum), away",
-    );
+    expect(gransDetail(known.container)).toBe("Away");
     known.unmount();
   });
 });

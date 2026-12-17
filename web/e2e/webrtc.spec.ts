@@ -92,7 +92,7 @@ test(
     };
     await watchTogether();
     // With no session on it opens on the invite, whose Make link starts one (D740's slice 5).
-    const end = host.getByRole("button", { name: "End the session" });
+    const end = host.getByRole("button", { name: "End session for everyone" });
     await expect(inviteDialog(host).or(end)).toBeVisible();
     if (await end.isVisible()) {
       await end.click();

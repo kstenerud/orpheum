@@ -36,12 +36,15 @@ export function ActionRowFrame(props: {
   readonly as?: "div" | "footer";
   /** A class of its own beside the row's, as the dialog's foot's, for its padding and its edge. */
   readonly className?: string;
+  /** What is said under the buttons, of what pressing them does: the invite's "starts when". */
+  readonly note?: ReactNode;
 }): JSX.Element {
   const Frame = props.as ?? "div";
   const className = props.className === undefined ? "action-row" : `action-row ${props.className}`;
   return (
     <Frame className={className}>
       <div className="action-row__buttons">{props.children}</div>
+      {props.note === undefined ? null : <p className="action-row__note">{props.note}</p>}
     </Frame>
   );
 }

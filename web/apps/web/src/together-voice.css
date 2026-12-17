@@ -11,17 +11,6 @@
   justify-self: start;
 }
 
-.together-voice__partner {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.together-voice__partner input {
-  flex: 1;
-  min-width: 0;
-}
-
 .together-voice__hint,
 .together-voice__reason {
   margin: 0;
