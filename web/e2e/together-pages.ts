@@ -51,9 +51,15 @@ export function sessionSign(page: Page): ReturnType<Page["locator"]> {
   return page.locator(".now-playing__sign[aria-label^='Watching together']");
 }
 
+/** The invite Watch Together opens on where no session is on, its Make link starting one (D740's slice 5). */
+export function inviteDialog(page: Page): ReturnType<Page["locator"]> {
+  return page.getByRole("dialog", { name: "Invite someone to watch with you" });
+}
+
 /**
- * Opens Watch Together's dialog over a film's page by its Play button's picker, whose last choice
- * is Watch together whether or not this tab hosts a session (D740 §1).
+ * Opens Watch Together over a film's page by its Play button's picker, whose last choice is Watch
+ * together whether or not this tab hosts a session (D740 §1): its dialog where a session is on, the
+ * invite where none is.
  */
 async function openTogetherHere(host: Page): Promise<void> {
   const where = host.locator(".play-button__where");
@@ -63,7 +69,20 @@ async function openTogetherHere(host: Page): Promise<void> {
     .getByRole("dialog", { name: "Play on" })
     .getByRole("button", { name: /^Watch together/u })
     .click();
-  await expect(host.getByRole("dialog", { name: "Watch Together" })).toBeVisible();
+  await expect(
+    host.getByRole("dialog", { name: "Watch Together" }).or(inviteDialog(host)),
+  ).toBeVisible();
+}
+
+/** Makes Anna's link in the invite, open over the host's page, and reads it from the link's dialog. */
+export async function makeAnnasLink(host: Page): Promise<string> {
+  await inviteDialog(host).getByLabel("Who is it for?").fill("Anna");
+  await host.getByRole("button", { name: "Make link" }).click();
+  // The link's text is folded under Show the link, under its QR code and Copy link.
+  await host.getByRole("dialog", { name: "The link for Anna" }).getByText("Show the link").click();
+  const link = host.locator("output.share__link");
+  await expect(link).toContainText("#");
+  return (await link.textContent()) ?? "";
 }
 
 /**
@@ -77,26 +96,21 @@ async function endFromTheDialog(host: Page): Promise<void> {
   await expect(sessionSign(host)).toHaveCount(0);
 }
 
-/** The host's session, started in Watch Together's dialog, with one link made for Anna. */
+/**
+ * The host's session, started by making one link for Anna in the invite Watch Together opens on
+ * where none is on (D740's slice 5).
+ */
 export async function startSessionWithLink(host: Page): Promise<string> {
   await openTogether(host);
   // A session an earlier test left open, one failing before it ended it, is the host's on every
-  // device signed in (D267 §2): the screen shows it, not Start. It is ended first.
-  const start = host.getByRole("button", { name: "Start a session" });
+  // device signed in (D267 §2): the screen shows it, not the invite. It is ended first.
   const end = host.getByRole("button", { name: "End the session" });
-  await expect(start.or(end)).toBeVisible();
+  await expect(inviteDialog(host).or(end)).toBeVisible();
   if (await end.isVisible()) {
     await endFromTheDialog(host);
     await openTogetherHere(host);
   }
-  await start.click();
-  // Inviting is a button that opens a dialog of its own (D281 §5).
-  await host.getByRole("button", { name: "Invite someone" }).click();
-  await host.getByLabel("Note", { exact: true }).fill("Anna");
-  await host.getByRole("button", { name: "Make a link" }).click();
-  const link = host.locator("output.share__link");
-  await expect(link).toContainText("#");
-  return (await link.textContent()) ?? "";
+  return await makeAnnasLink(host);
 }
 
 /** Ends the host's session, so the next test, or the next browser's run, starts with none. */

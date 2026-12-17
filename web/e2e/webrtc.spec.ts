@@ -14,7 +14,7 @@ import {
   signIn,
 } from "./pages.ts";
 import { warmUpFilm } from "./server.ts";
-import { endSession, join } from "./together-pages.ts";
+import { endSession, inviteDialog, join, makeAnnasLink } from "./together-pages.ts";
 
 /**
  * A tab on the WebRTC path sends nothing of the API over HTTP, its own requests or the loads the
@@ -91,27 +91,18 @@ test(
         .click();
     };
     await watchTogether();
-    const start = host.getByRole("button", { name: "Start a session" });
+    // With no session on it opens on the invite, whose Make link starts one (D740's slice 5).
     const end = host.getByRole("button", { name: "End the session" });
-    await expect(start.or(end)).toBeVisible();
+    await expect(inviteDialog(host).or(end)).toBeVisible();
     if (await end.isVisible()) {
       await end.click();
       await host.getByRole("button", { name: "End it" }).click();
       // Ending it closes the dialog (D385's Also): the page's start opens it again to start one.
       await watchTogether();
     }
-    await start.click();
-    // Inviting is a button that opens a dialog of its own (D281 §5).
-    await host.getByRole("button", { name: "Invite someone" }).click();
-    await host.getByLabel("Note", { exact: true }).fill("Anna");
-    await host.getByRole("button", { name: "Make a link" }).click();
-    const shown = host.locator("output.share__link");
-    await expect(shown).toContainText("#");
-    const link = (await shown.textContent()) ?? "";
-    // The link's dialog is modal (D281 §5), drawn in Watch Together's: each is closed by Escape
-    // (D538 §2) before the page is used again, the link's first, showing Watch Together's again.
-    await host.keyboard.press("Escape");
-    await expect(shown).toBeHidden();
+    const link = await makeAnnasLink(host);
+    // Escape closes the link's dialog and Watch Together with it (D538 §2; the owner, 2026-12-17),
+    // the session left on, before the page is used again.
     await host.keyboard.press("Escape");
     await expect(host.getByRole("dialog")).toHaveCount(0);
 
