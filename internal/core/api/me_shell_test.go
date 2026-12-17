@@ -193,3 +193,30 @@ func TestMe_TheAdminsShellSaysWhereTheirAccountAtTheDiscoveryIs(t *testing.T) {
 		t.Errorf("the admin account = %s; want the discovery's, https://account.example", got)
 	}
 }
+
+// GET /me carries the rights the host's next link starts with, read where a session's nextRights
+// are, so the invite shows them before any session is on (D740 §3; the owner, 2026-12-17).
+func TestMe_CarriesTheRightsTheHostsLastLinkGave(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	readNext := func() *api.TogetherRightsBody {
+		var user api.UserBody
+		if err := json.Unmarshal([]byte(harness.do(t, http.MethodGet, "/me", admin, nil).body), &user); err != nil {
+			t.Fatal(err)
+		}
+		return user.NextLinkRights
+	}
+	if next := readNext(); next == nil || *next != (api.TogetherRightsBody{}) {
+		t.Errorf("before any link, /me's nextLinkRights = %+v; want none given", next)
+	}
+	path := "/together/" + strconv.FormatInt(harness.openTogether(t, admin).Body.SessionID, 10) + "/links"
+	body := map[string]any{"hostNote": "Grandma", "rights": map[string]bool{"canPlayPause": true, "canSeek": true}}
+	if made := harness.do(t, http.MethodPost, path, admin, body); made.status != http.StatusCreated {
+		t.Fatalf("POST %s = %d %s", path, made.status, made.body)
+	}
+	want := api.TogetherRightsBody{CanPlayPause: true, CanSeek: true}
+	if next := readNext(); next == nil || *next != want {
+		t.Errorf("after a link given play, pause and seek, /me's nextLinkRights = %+v; want %+v", next, want)
+	}
+}
