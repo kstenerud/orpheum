@@ -449,7 +449,7 @@ function PeopleList(props: {
               chip={
                 <PersonChip
                   letters={letters[props.members.length + index] ?? "?"}
-                  joinOrder={undefined}
+                  joinOrder={link.joinOrder}
                   isInvited
                 />
               }

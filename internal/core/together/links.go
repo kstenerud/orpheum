@@ -33,6 +33,10 @@ type link struct {
 	hostNote string
 	// rights are what the person who joins by it may do to playback (D271 §4).
 	rights Rights
+	// joinOrder is the place in the session's join order of whoever joins by it: taken as a link for a
+	// new person is made, so their chip has the colour they keep on joining; their own for a link to a
+	// guest's place (D742 §2).
+	joinOrder int
 	// usedBy is the member who joined by it, or 0 while it waits.
 	usedBy int64
 	// expiresAt is when it stops admitting anyone, unused: its lifetime after it was made (D346).
@@ -97,7 +101,7 @@ func (hub *Hub) addLink(
 	hosted.links[hub.lastID] = &link{
 		id: hub.lastID, placeID: hub.lastID, secretHash: sha256.Sum256([]byte(secret)),
 		locateHash: discoverylink.LocateHash(secret), secret: secret, hostNote: hostNote, rights: rights,
-		expiresAt: now.Add(hub.lifetimes.Link),
+		joinOrder: hosted.nextJoinOrder(), expiresAt: now.Add(hub.lifetimes.Link),
 	}
 	hosted.touch(now)
 	hub.linksChanged()
@@ -128,7 +132,7 @@ func (hub *Hub) AnotherLinkFor(ctx context.Context, sessionID, hostUserID, membe
 	hosted.links[hub.lastID] = &link{
 		id: hub.lastID, placeID: guest.placeID, forMember: guest.id, secretHash: sha256.Sum256([]byte(secret)),
 		locateHash: discoverylink.LocateHash(secret), secret: secret, hostNote: guest.hostNote, rights: guest.rights,
-		expiresAt: now.Add(hub.lifetimes.Link),
+		joinOrder: guest.joinOrder, expiresAt: now.Add(hub.lifetimes.Link),
 	}
 	hosted.touch(now)
 	hub.linksChanged()
@@ -193,7 +197,7 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 			id: hub.lastID, name: name, hostNote: used.hostNote, placeID: used.placeID, rights: used.rights,
 			person: person, devices: map[int64]*device{},
 		}
-		joined.admit(taking)
+		joined.admit(taking, used.joinOrder)
 	}
 	used.usedBy = taking.id
 	// The first of a place's links used ends the others (D318 §2).

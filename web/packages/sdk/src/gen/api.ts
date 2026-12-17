@@ -6849,6 +6849,11 @@ export interface components {
             hostNote: string;
             /** Format: int64 */
             id: number;
+            /**
+             * Format: int64
+             * @description The place in the session's join order whoever joins by it takes, from the link's making: their colour (D742 §2)
+             */
+            joinOrder: number;
             /** @description The link to pass on, while a discovery has claimed the server */
             link?: string;
             /** @description What the person who joins by it may do to playback */

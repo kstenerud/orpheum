@@ -25,7 +25,9 @@ const details = {
     { id: 1, name: "Karl", isHost: true },
     { id: 5, name: "Gran", isHost: false, hostNote: "Mum" },
   ],
-  links: [{ id: 4, rights: { canPlayPause: true, canSeek: false }, hostNote: "Grandma" }],
+  links: [
+    { id: 4, rights: { canPlayPause: true, canSeek: false }, hostNote: "Grandma", joinOrder: 4 },
+  ],
   nextRights: { canPlayPause: false, canSeek: false },
 } as unknown as SessionDetails;
 
@@ -42,7 +44,7 @@ function chips(on: Mounted): HTMLElement[] {
 }
 
 describe("the host's list of people, each with their chip (D740 §2)", () => {
-  it("colours a member by the join order the roster gives, and draws a waiting link's person dashed", async () => {
+  it("colours a member by the join order the roster gives, and draws a waiting link's person dashed in the colour its link keeps for them (D742 §2)", async () => {
     const roster = [
       { id: 1, name: "Karl", joinOrder: 0, isHost: true, devices: [] },
       { id: 5, name: "Gran", joinOrder: 3, isHost: false, devices: [] },
@@ -55,7 +57,7 @@ describe("the host's list of people, each with their chip (D740 §2)", () => {
     expect(gran?.dataset["colour"]).toBe(String(personColourOf(3)));
     expect(gran?.hasAttribute("data-invited")).toBe(false);
     expect(grandma?.hasAttribute("data-invited")).toBe(true);
-    expect(grandma?.hasAttribute("data-colour")).toBe(false);
+    expect(grandma?.dataset["colour"]).toBe(String(personColourOf(4)));
     // Two whose names start alike: two letters each.
     expect([gran?.textContent, grandma?.textContent]).toEqual(["Gr", "Gr"]);
   });

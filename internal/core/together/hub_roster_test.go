@@ -64,6 +64,72 @@ func TestHub_TheRosterKeepsEachMembersJoinOrder(t *testing.T) {
 	}
 }
 
+// A link for a new person takes the next join order as it is made, and whoever joins by it keeps that
+// one rather than a new one, so their invited chip already has the colour they keep; a link removed
+// unused leaves its place unused, and a new link for a guest's place carries the guest's (D742 §2).
+func TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	session, host := stage.opened.SessionID, stage.owner.UserID
+	add := func(note string) LinkMade {
+		t.Helper()
+		made, err := stage.hub.AddLink(t.Context(), session, host, note, OfferingEveryRight(Rights{}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return made
+	}
+	first, unused, last := add("first"), add("unused"), add("last")
+	if err := stage.hub.RemoveLink(t.Context(), session, host, unused.LinkID); err != nil {
+		t.Fatal(err)
+	}
+	joinedLast, err := stage.hub.Join(t.Context(), last.Secret, "last", nil, Leaving{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	joinedFirst, err := stage.hub.Join(t.Context(), first.Secret, "first", nil, Leaving{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := stage.hub.AnotherLinkFor(t.Context(), session, host, joinedFirst.MemberID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	details, err := stage.hub.DetailsOf(session, host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var links []string
+	for _, each := range details.Links {
+		switch each.ID {
+		case first.LinkID:
+			links = append(links, fmt.Sprintf("first's link %d", each.JoinOrder))
+		case again.LinkID:
+			links = append(links, fmt.Sprintf("first's new link %d", each.JoinOrder))
+		}
+	}
+	slices.Sort(links)
+	if want := []string{"first's link 1", "first's new link 1"}; !slices.Equal(links, want) {
+		t.Errorf("the links' join orders = %v; want %v", links, want)
+	}
+	_, hostPhone := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
+	var got []string
+	for _, each := range hostPhone.last(MessageRoster).Roster {
+		who := "host"
+		switch each.ID {
+		case joinedFirst.MemberID:
+			who = "first"
+		case joinedLast.MemberID:
+			who = "last"
+		}
+		got = append(got, fmt.Sprintf("%s %d", who, each.JoinOrder))
+	}
+	slices.Sort(got)
+	if want := []string{"first 1", "host 0", "last 3"}; !slices.Equal(got, want) {
+		t.Errorf("the roster's join orders = %v; want %v", got, want)
+	}
+}
+
 // A guest given a new link keeps their place on the devices they came in on until it is used; whoever
 // joins by it takes the place over, with its rights and the name they give, those devices cut off and
 // the place's other links ended; once they are removed, a new link for them admits no one (D311 §5,

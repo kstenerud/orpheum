@@ -37,12 +37,21 @@ func (current *session) roster() []MemberView {
 	return views
 }
 
-// admit makes joining a member of the session, giving them the next join order, and returns them.
-func (current *session) admit(joining *member) *member {
-	joining.joinOrder = current.admitted
-	current.admitted++
+// admit makes joining a member of the session in the place joinOrder, which nextJoinOrder gave, and
+// returns them.
+func (current *session) admit(joining *member, joinOrder int) *member {
+	joining.joinOrder = joinOrder
 	current.members[joining.id] = joining
 	return joining
+}
+
+// nextJoinOrder takes the next place in the order the session's people joined it: as its host opens
+// it, and as a link for a new person is made, so the invited person's chip has the colour they keep
+// on joining by it; a link that ends unused leaves its place unused (D742 §2).
+func (current *session) nextJoinOrder() int {
+	taken := current.admitted
+	current.admitted++
+	return taken
 }
 
 // sendRoster tells every device the roster.

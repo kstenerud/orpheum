@@ -128,6 +128,10 @@
 //   - The roster gives each member their place in the order the session's people joined it, the
 //     host's 0, given once as they are admitted and kept while they are in, whoever leaves, so every
 //     device colours each person alike (D740 §2). Enforced by TestHub_TheRosterKeepsEachMembersJoinOrder.
+//   - A link for a new person takes the next join order as it is made, and whoever joins by it is
+//     admitted in that place, not a new one, so their invited chip has the colour they keep; a link
+//     ended unused leaves its place unused (D742 §2). Enforced by
+//     TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt.
 //   - A member's choice of their film's sound made on a device of theirs (MessageSound), a cast's
 //     remote, is relayed to their own other devices that play it, which carry it out as their own
 //     press, and to no one else's; one no remote may make is refused. The server keeps nothing of

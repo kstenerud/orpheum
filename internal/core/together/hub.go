@@ -174,8 +174,8 @@ type session struct {
 	snapSeeksBeyond time.Duration
 	links           map[int64]*link
 	members         map[int64]*member
-	// admitted is how many members it has admitted, those since gone among them: the next's join
-	// order (admit).
+	// admitted is how many places in its join order it has given, to members and to links for new
+	// people, those since gone or ended unused among them: the next's (nextJoinOrder, D742 §2).
 	admitted int
 	// lastRoster is the roster every device was last told (sendRoster).
 	lastRoster []MemberView
@@ -225,7 +225,8 @@ type member struct {
 	id   int64
 	name string
 	// joinOrder is their place in the order the session's people joined it, from 0 for the host,
-	// given once by admit and kept while they are in, whoever leaves (D740 §2).
+	// given once by admit, the one their link took as it was made (D742 §2), and kept while they are
+	// in, whoever leaves (D740 §2).
 	joinOrder int
 	isHost    bool
 	// hostNote is the host's note of who the member is, from their link; only the host sees it.
@@ -364,7 +365,7 @@ func (hub *Hub) Open(ctx context.Context, host Person) (Opened, error) {
 	hostPerson := host
 	opened.admit(&member{
 		id: hub.lastID, name: host.Name, isHost: true, person: &hostPerson, devices: map[int64]*device{},
-	}).addCredential(madeCredential{credential: credential})
+	}, opened.nextJoinOrder()).addCredential(madeCredential{credential: credential})
 	hub.sessions[opened.id] = opened
 	return Opened{SessionID: opened.id, MembershipCredential: credential}, nil
 }
@@ -384,6 +385,9 @@ type LinkView struct {
 	// UsedBy is the member who joined by it, or 0 while it waits.
 	UsedBy int64
 	Rights Rights
+	// JoinOrder is the place in the session's join order whoever joins by it takes, kept for them from
+	// the link's making, so their invited chip has their colour (D742 §2).
+	JoinOrder int
 	// ExpiresAt is when it stops admitting anyone, while it waits (D346).
 	ExpiresAt time.Time
 }
@@ -443,7 +447,7 @@ func (hub *Hub) DetailsOf(sessionID, hostUserID int64) (Details, error) {
 		}
 		details.Links = append(details.Links, LinkView{
 			ID: each.id, HostNote: each.hostNote, Secret: each.secret, UsedBy: each.usedBy, Rights: each.rights,
-			ExpiresAt: each.expiresAt,
+			JoinOrder: each.joinOrder, ExpiresAt: each.expiresAt,
 		})
 	}
 	for _, each := range hosted.members {
