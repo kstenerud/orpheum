@@ -13,6 +13,7 @@ import {
 import { padPollEveryMs } from "./input-pad-poll.ts";
 import { answerPlayerCommand } from "./player-commands.ts";
 import { seekRestMs, seekStepMs } from "./seek-ahead.ts";
+import { keyEvent, type KeyEventInit } from "./test-dom.tsx";
 
 /**
  * A standard pad as navigator.getGamepads gives it, its left stick leaned and its buttons held as
@@ -64,8 +65,8 @@ function heardHolds(): { readonly heard: string[]; readonly stop: () => void } {
 }
 
 /** Sends a key's event of type at the body, as a remote's reaches the page. */
-function key(type: "keydown" | "keyup", init: KeyboardEventInit): KeyboardEvent {
-  const event = new KeyboardEvent(type, { ...init, bubbles: true, cancelable: true });
+function key(type: "keydown" | "keyup", init: KeyEventInit): KeyboardEvent {
+  const event = keyEvent(type, { ...init, bubbles: true, cancelable: true });
   document.body.dispatchEvent(event);
   return event;
 }

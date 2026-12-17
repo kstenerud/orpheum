@@ -17,6 +17,7 @@ import {
   settleUntil,
   type Heard,
   type Mounted,
+  keyEvent,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { IsAdminContext } from "./is-admin.ts";
@@ -213,7 +214,7 @@ describe("a library's Configure (the owner, 2026-10-27; D366 §5)", () => {
     const page = await configured(library(1, "Films", "film"));
     const box = page.querySelector<HTMLInputElement>('dialog input[type="checkbox"]');
     box?.focus();
-    const back = new KeyboardEvent("keydown", {
+    const back = keyEvent("keydown", {
       key: "XF86Back",
       keyCode: 10_009,
       bubbles: true,

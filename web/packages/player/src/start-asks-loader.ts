@@ -16,6 +16,7 @@ import type {
   LoaderStats,
 } from "hls.js";
 
+import { fragmentStatsOf } from "./fragment-stats.ts";
 import type { LoaderClass } from "./link-shaping.ts";
 import { freshStats } from "./loaded-playlists.ts";
 import { absoluteOf, startAsksOf, type AskedAhead } from "./start-asks.ts";
@@ -138,7 +139,7 @@ class AskedAheadLoader implements Loader<LoaderContext> {
     this.taken = asked;
     this.callbacks = callbacks;
     if (context.frag !== undefined) {
-      context.frag.stats = stats;
+      context.frag.stats = fragmentStatsOf(stats);
     }
     const ended = (): void => {
       if (this.letGo() !== asked) {
@@ -148,7 +149,7 @@ class AskedAheadLoader implements Loader<LoaderContext> {
       if (asked.ended === undefined || asked.ended === "failed") {
         this.takenStats = undefined;
         if (context.frag !== undefined) {
-          context.frag.stats = this.inner.stats;
+          context.frag.stats = fragmentStatsOf(this.inner.stats);
         }
         this.inner.load(context, ask.config, callbacks);
         return;

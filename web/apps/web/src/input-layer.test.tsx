@@ -14,7 +14,7 @@ import { Link } from "./link.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { Route } from "./router.ts";
 import { useRoute } from "./services.ts";
-import { mount, settleUntil, type Mounted } from "./test-dom.tsx";
+import { mount, settleUntil, type Mounted, keyEvent } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 
 /** Tells the input layer where the page's Back goes up to, as a page with an Up does (play-up.tsx). */
@@ -107,7 +107,7 @@ async function framesPass(count: number): Promise<void> {
 
 /** Presses key on what has focus, as a remote's press reaches the page. */
 function press(key: string, keyCode = 0): KeyboardEvent {
-  const event = new KeyboardEvent("keydown", { key, keyCode, bubbles: true, cancelable: true });
+  const event = keyEvent("keydown", { key, keyCode, bubbles: true, cancelable: true });
   act(() => {
     (document.activeElement ?? document.body).dispatchEvent(event);
   });

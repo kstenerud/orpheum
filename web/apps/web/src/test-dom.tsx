@@ -328,6 +328,27 @@ export async function fire(element: Element | null | undefined, event: Event): P
 }
 
 /**
+ * A key event's init with the keyCode an old television browser sends: a field of its own, not the
+ * DOM's deprecated one, which the tests set only as such a browser does.
+ */
+export type KeyEventInit = Omit<KeyboardEventInit, "keyCode"> & { readonly keyCode?: number };
+
+/**
+ * A KeyboardEvent of type carrying init's keyCode, as the press of an old television browser that
+ * names its key by keyCode alone does; the app reads it by `keyCodeOf` (input-buttons.ts). The
+ * keyCode is set on the event itself, so a test reads the same in every DOM, whatever its
+ * constructor does with a keyCode in the init.
+ */
+export function keyEvent(type: string, init: KeyEventInit): KeyboardEvent {
+  const { keyCode, ...rest } = init;
+  const event = new KeyboardEvent(type, rest);
+  if (keyCode !== undefined) {
+    Object.defineProperty(event, "keyCode", { value: keyCode });
+  }
+  return event;
+}
+
+/**
  * Chooses the choice whose text is text in the chooser (route-chooser.tsx) whose field is named field
  * in container, as a person does: opens its list and presses the choice; lets the requests it made
  * answer.

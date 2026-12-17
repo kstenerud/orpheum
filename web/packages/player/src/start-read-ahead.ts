@@ -24,6 +24,7 @@ import type {
   LoaderStats,
 } from "hls.js";
 
+import { fragmentStatsOf } from "./fragment-stats.ts";
 import type { LoaderClass } from "./link-shaping.ts";
 
 /** What hls.js tells a load's caller of its network, passed on as it is. */
@@ -169,7 +170,7 @@ class ReadingAheadLoader implements Loader<LoaderContext> {
     own.retry = this.inner.stats.retry;
     this.takenStats = own;
     if (context.frag !== undefined) {
-      context.frag.stats = own;
+      context.frag.stats = fragmentStatsOf(own);
     }
     this.taken = taken;
     this.takenCallbacks = callbacks;

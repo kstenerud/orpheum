@@ -18,7 +18,7 @@ import { cardHoldOpensAfterMs } from "./card-hold.ts";
 import { cardMenuHintCountedKey, cardMenuHintTimes } from "./card-menu-hint.ts";
 import { PosterCard } from "./poster-card.tsx";
 import type { Services } from "./services.ts";
-import { mount, type Mounted } from "./test-dom.tsx";
+import { mount, type Mounted, keyEvent, type KeyEventInit } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { isInArrowsOrder, tabOnlyAttribute } from "./focus-engine.ts";
 
@@ -60,10 +60,10 @@ function focusLink(container: HTMLElement): HTMLElement {
 }
 
 /** Sends a key's event at what has focus, as a keyboard's or a remote's reaches the page. */
-function key(type: "keydown" | "keyup", init: KeyboardEventInit): void {
+function key(type: "keydown" | "keyup", init: KeyEventInit): void {
   act(() => {
     (document.activeElement ?? document.body).dispatchEvent(
-      new KeyboardEvent(type, { ...init, bubbles: true, cancelable: true }),
+      keyEvent(type, { ...init, bubbles: true, cancelable: true }),
     );
   });
 }

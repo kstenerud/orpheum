@@ -25,6 +25,7 @@ import {
   servedBy,
   settleUntil,
   type Mounted,
+  keyEvent,
 } from "./test-dom.tsx";
 import { fakePlace, testServices, withServices, type FakePlace } from "./test-services.tsx";
 import { onTelevision } from "./test-television.ts";
@@ -122,8 +123,8 @@ function focusRailItem(shown: Mounted, name: string): void {
  */
 async function press(key: string, keyCode = 0): Promise<void> {
   const init = { key, keyCode, bubbles: true, cancelable: true };
-  await fire(document.activeElement, new KeyboardEvent("keydown", init));
-  await fire(document.activeElement, new KeyboardEvent("keyup", init));
+  await fire(document.activeElement, keyEvent("keydown", init));
+  await fire(document.activeElement, keyEvent("keyup", init));
 }
 
 /** The question asked now, or undefined where none is. */

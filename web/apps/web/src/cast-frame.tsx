@@ -28,8 +28,7 @@ interface Drawn {
 }
 
 const isSameDrawn = (a: Drawn, b: Drawn | null): boolean =>
-  b !== null &&
-  a.cell.url === b.cell.url &&
+  a.cell.url === b?.cell.url &&
   a.cell.leftPx === b.cell.leftPx &&
   a.cell.topPx === b.cell.topPx &&
   a.sheetWidth === b.sheetWidth;

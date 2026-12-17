@@ -184,10 +184,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
       expect(boxOf(".navigation__brand").top).toBeGreaterThanOrEqual(height * 0.05 - 0.5);
       // The wordmark's link is as wide as a row, what marks focus on it standing where a row's does.
       const logo = boxOf(".navigation__panel .navigation__logo");
-      expect([logo.left, logo.right]).toEqual([
-        boxOf(rows[0] as Element).left,
-        boxOf(rows[0] as Element).right,
-      ]);
+      expect([logo.left, logo.right]).toEqual([boxOf(rows[0]).left, boxOf(rows[0]).right]);
       let floor = head.bottom;
       for (const row of rows) {
         const box = boxOf(row);

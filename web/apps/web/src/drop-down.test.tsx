@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DropDown } from "./drop-down.tsx";
 import { ListEntry, ListOption, ListSubmenu } from "./list-box.tsx";
 import { createNavigation } from "./navigation.ts";
-import { buttonNamed, click, fire, mount } from "./test-dom.tsx";
+import { buttonNamed, click, fire, mount, keyEvent } from "./test-dom.tsx";
 import { fakePlace, testServices, withServices } from "./test-services.tsx";
 
 /** A drop-down of two places, around which tree is drawn. */
@@ -41,7 +41,7 @@ function aMenu(): ReactNode {
 async function pressLeft(): Promise<void> {
   await fire(
     document.activeElement,
-    new KeyboardEvent("keydown", { key: "ArrowLeft", code: "ArrowLeft", bubbles: true }),
+    keyEvent("keydown", { key: "ArrowLeft", code: "ArrowLeft", bubbles: true }),
   );
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -229,7 +229,7 @@ describe("a drop-down", () => {
     });
     await fire(
       place,
-      new KeyboardEvent("keydown", {
+      keyEvent("keydown", {
         key: "Unidentified",
         keyCode: 461,
         bubbles: true,
@@ -281,7 +281,7 @@ describe("a drop-down", () => {
       act(() => {
         first?.focus();
       });
-      const arrow = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      const arrow = keyEvent("keydown", { key, bubbles: true, cancelable: true });
       await fire(first, arrow);
       expect(mounted.container.querySelector("dialog"), key).toBeNull();
       expect(arrow.defaultPrevented, key).toBe(true);

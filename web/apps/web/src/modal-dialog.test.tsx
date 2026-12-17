@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { GrownFromOpener } from "./popover.tsx";
-import { fire, mount } from "./test-dom.tsx";
+import { fire, mount, keyEvent } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
 describe("a modal dialog (the owner, 2026-10-11)", () => {
@@ -26,7 +26,7 @@ describe("a modal dialog (the owner, 2026-10-11)", () => {
     expect(showModal).toHaveBeenCalledOnce();
     expect(dialog?.open).toBe(true);
     expect(dialog?.getAttribute("aria-label")).toBe("Gran");
-    await fire(dialog, new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await fire(dialog, keyEvent("keydown", { key: "Escape", bubbles: true }));
     expect(pageHeard).not.toHaveBeenCalled();
     await fire(dialog, new Event("cancel", { cancelable: true }));
     expect(onClose).toHaveBeenCalledOnce();
@@ -183,7 +183,7 @@ describe("a modal dialog (the owner, 2026-10-11)", () => {
     act(() => {
       inside?.focus();
     });
-    const back = new KeyboardEvent("keydown", {
+    const back = keyEvent("keydown", {
       key: "XF86Back",
       keyCode: 10_009,
       bubbles: true,

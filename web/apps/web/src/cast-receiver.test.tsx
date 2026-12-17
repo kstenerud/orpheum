@@ -14,7 +14,7 @@ import { playedMutedEvent, type CastToReceive, startingTuning } from "@orpheum/s
 import { fillsWindowClass, followFillsWindow } from "./film-fullscreen.ts";
 import { onCommand } from "./input-commands.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
-import { mount, refusal, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
+import { mount, refusal, servedBy, type Heard, type Mounted, keyEvent } from "./test-dom.tsx";
 import { hideTheDocument, playingVideo } from "./test-hidden.ts";
 import { testServices, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
@@ -22,11 +22,11 @@ import { leaveFullScreen, type CastAnswer } from "./cast-start-press.ts";
 
 /** Presses key on what has focus and lets it go, as a remote's press reaches the page. */
 function press(key: string, keyCode = 0): KeyboardEvent {
-  const event = new KeyboardEvent("keydown", { key, keyCode, bubbles: true, cancelable: true });
+  const event = keyEvent("keydown", { key, keyCode, bubbles: true, cancelable: true });
   act(() => {
     const target = document.activeElement ?? document.body;
     target.dispatchEvent(event);
-    target.dispatchEvent(new KeyboardEvent("keyup", { key, keyCode, bubbles: true }));
+    target.dispatchEvent(keyEvent("keyup", { key, keyCode, bubbles: true }));
   });
   return event;
 }

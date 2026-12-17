@@ -12,22 +12,9 @@ import type {
 import { LoaderContextType, PlaylistLevelType } from "hls.js";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { fragmentStatsOf } from "./fragment-stats.ts";
+import { freshStats } from "./loaded-playlists.ts";
 import { StartReadAhead } from "./start-read-ahead.ts";
-
-/** A load's stats, as hls.js's own loaders keep them. */
-function freshStats(): LoaderStats {
-  return {
-    aborted: false,
-    loaded: 0,
-    retry: 0,
-    total: 0,
-    chunkCount: 0,
-    bwEstimate: 0,
-    loading: { start: 0, first: 0, end: 0 },
-    parsing: { start: 0, end: 0 },
-    buffering: { start: 0, first: 0, end: 0 },
-  };
-}
 
 /** A load the stand-in was asked: its address, and its answer or failure when the test says. */
 interface Asked {
@@ -144,7 +131,7 @@ function ask(loaderClass: ReturnType<StartReadAhead["loaderOf"]>, frag: Fragment
   const { callbacks, answered } = told();
   const loader = new loaderClass({} as HlsConfig);
   // eslint-disable-next-line no-param-reassign -- as hls.js's fragment loader does
-  frag.stats = loader.stats;
+  frag.stats = fragmentStatsOf(loader.stats);
   loader.load(contextOf(frag), {} as LoaderConfiguration, callbacks);
   return answered;
 }

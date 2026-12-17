@@ -19,6 +19,7 @@ import type {
   PlaylistLoaderConstructor,
   PlaylistLoaderContext,
 } from "hls.js";
+import { LoadStats } from "hls.js";
 
 import { forItsContext } from "./audio-shift.ts";
 import type { LoaderClass } from "./link-shaping.ts";
@@ -37,19 +38,9 @@ export interface StartingPlaylists {
   readonly sound?: LoadedPlaylist | undefined;
 }
 
-/** A load's stats, as hls.js's own loaders begin them. */
-export function freshStats(): LoaderStats {
-  return {
-    aborted: false,
-    loaded: 0,
-    retry: 0,
-    total: 0,
-    chunkCount: 0,
-    bwEstimate: 0,
-    loading: { start: 0, first: 0, end: 0 },
-    parsing: { start: 0, end: 0 },
-    buffering: { start: 0, first: 0, end: 0 },
-  };
+/** A load's stats, as hls.js's own loaders begin them: its class's, which a fragment's stats are. */
+export function freshStats(): LoadStats {
+  return new LoadStats();
 }
 
 /** The texts of loaded, each at its absolute address, for hls.js's first ask for it. */

@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { onCommand, startInput, type CommandDetail, type Input } from "./input-commands.ts";
+import { keyEvent } from "./test-dom.tsx";
 
 /** A column of ten buttons in the page's content. */
 function columnOfButtons(): HTMLElement {
@@ -27,7 +28,7 @@ function columnOfButtons(): HTMLElement {
 
 /** A keydown of Down on what has focus, a repeat or the press. */
 function down(isRepeat: boolean): void {
-  const event = new KeyboardEvent("keydown", {
+  const event = keyEvent("keydown", {
     key: "ArrowDown",
     keyCode: 40,
     repeat: isRepeat,
@@ -39,9 +40,7 @@ function down(isRepeat: boolean): void {
 
 /** Down's keyup. */
 function released(): void {
-  document.dispatchEvent(
-    new KeyboardEvent("keyup", { key: "ArrowDown", keyCode: 40, bubbles: true }),
-  );
+  document.dispatchEvent(keyEvent("keyup", { key: "ArrowDown", keyCode: 40, bubbles: true }));
 }
 
 /** The animation frames asked for, which the test draws by hand. */

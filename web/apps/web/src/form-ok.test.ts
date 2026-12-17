@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { guardFormsOk } from "./form-ok.ts";
+import { keyEvent } from "./test-dom.tsx";
 
 /** A form with a name field, a checkbox and its submit, its submits counted; and the guard's notes. */
 function formGuarded(): {
@@ -35,7 +36,7 @@ function formGuarded(): {
 
 /** Sends a key event of type for Enter at what has focus; whether its default was prevented. */
 function enter(type: "keydown" | "keypress" | "keyup", keyCode = 13): boolean {
-  const event = new KeyboardEvent(type, { key: "Enter", keyCode, bubbles: true, cancelable: true });
+  const event = keyEvent(type, { key: "Enter", keyCode, bubbles: true, cancelable: true });
   (document.activeElement ?? document.body).dispatchEvent(event);
   return event.defaultPrevented;
 }

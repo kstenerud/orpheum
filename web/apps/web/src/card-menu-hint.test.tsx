@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { cardHoldOpensAfterMs } from "./card-hold.ts";
 import { useCardMenu, useCardPlace } from "./card-menu-hint.ts";
-import { mount, type Mounted } from "./test-dom.tsx";
+import { mount, type Mounted, keyEvent, type KeyEventInit } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 
 /** A Fire TV's Silk, whose remote's arrows move focus. */
@@ -38,10 +38,10 @@ function Card(): JSX.Element {
 }
 
 /** Sends a key's event at what has focus, as a remote's reaches the page. */
-function key(type: "keydown" | "keyup", init: KeyboardEventInit): void {
+function key(type: "keydown" | "keyup", init: KeyEventInit): void {
   act(() => {
     (document.activeElement ?? document.body).dispatchEvent(
-      new KeyboardEvent(type, { ...init, bubbles: true, cancelable: true }),
+      keyEvent(type, { ...init, bubbles: true, cancelable: true }),
     );
   });
 }

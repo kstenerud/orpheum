@@ -18,6 +18,7 @@ import {
   type Input,
 } from "./input-commands.ts";
 import { hearMediaPlayPause } from "./player-commands.ts";
+import { keyEvent, type KeyEventInit } from "./test-dom.tsx";
 
 /** A page of a banner with a link, and a main content of three buttons, and a field outside it. */
 function pageOfButtons(): { readonly main: HTMLElement; readonly field: HTMLInputElement } {
@@ -39,7 +40,7 @@ function pageOfButtons(): { readonly main: HTMLElement; readonly field: HTMLInpu
 
 /** Presses key on whatever has focus, as a remote's press reaches the page. */
 function press(key: string, keyCode = 0): KeyboardEvent {
-  const event = new KeyboardEvent("keydown", { key, keyCode, bubbles: true, cancelable: true });
+  const event = keyEvent("keydown", { key, keyCode, bubbles: true, cancelable: true });
   (document.activeElement ?? document.body).dispatchEvent(event);
   return event;
 }
@@ -130,7 +131,7 @@ describe("the input layer", () => {
     const field = document.createElement("input");
     main.append(field);
     field.focus();
-    const composing = new KeyboardEvent("keydown", {
+    const composing = keyEvent("keydown", {
       key: "ArrowLeft",
       isComposing: true,
       bubbles: true,
@@ -180,7 +181,7 @@ describe("the input layer", () => {
 
   it("leaves a shortcut with a modifier to the browser, as Alt+Left's back", () => {
     pageOfButtons();
-    const event = new KeyboardEvent("keydown", {
+    const event = keyEvent("keydown", {
       key: "ArrowLeft",
       altKey: true,
       bubbles: true,
@@ -260,15 +261,15 @@ describe("the input layer", () => {
 });
 
 /** A key pressed on whatever has focus, with init's code, modifiers and composing. */
-function pressWith(init: KeyboardEventInit): KeyboardEvent {
-  const event = new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true });
+function pressWith(init: KeyEventInit): KeyboardEvent {
+  const event = keyEvent("keydown", { ...init, bubbles: true, cancelable: true });
   (document.activeElement ?? document.body).dispatchEvent(event);
   return event;
 }
 
 /** A key pressed with AltGr alone held, as a Mac's browser may send it: no Ctrl, no Alt. */
-function pressWithAltGraph(init: KeyboardEventInit): KeyboardEvent {
-  const event = new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true });
+function pressWithAltGraph(init: KeyEventInit): KeyboardEvent {
+  const event = keyEvent("keydown", { ...init, bubbles: true, cancelable: true });
   Object.defineProperty(event, "getModifierState", {
     value: (modifier: string) => modifier === "AltGraph",
   });
@@ -304,7 +305,7 @@ describe("the volume keys, as the input layer takes them (D407 §10)", () => {
     expect(heard).toEqual(["volumeUp", "volumeUp", "volumeUp", "volumeDown", "volumeDown"]);
   });
 
-  it.each<[string, KeyboardEventInit]>([
+  it.each<[string, KeyEventInit]>([
     ["with Ctrl, the browser's zoom", { key: "+", code: "Equal", ctrlKey: true }],
     ["with Meta, a Mac's zoom", { key: "-", code: "Minus", metaKey: true }],
     ["with Alt", { key: "-", code: "Minus", altKey: true }],
