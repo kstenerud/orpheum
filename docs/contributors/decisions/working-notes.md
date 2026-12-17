@@ -40442,4 +40442,4 @@ D737 §3's count of fast retransmissions misses most recovered losses.
 chunk resent by either), `TestSCTPCounts_RACKsMarkedLostChunksAreCounted`,
 `TestEnded_AConnectionLogsItsSCTPFiguresAsItEnds`.
 
-**Status:** decided, built in the commit beside it; read back against the code in a later one.
+**Status:** decided.
