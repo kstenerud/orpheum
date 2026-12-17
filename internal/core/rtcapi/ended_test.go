@@ -21,7 +21,8 @@ import (
 // A connection that carried a 5 MiB response logs, once, as its client closes it: its number, that the
 // browser closed it, its path, how long it lived since it connected, how many requests it carried,
 // what SCTP sent and its window, round trip and packet size at the end (the throughput review's fix 5,
-// D397), and its T3 timeouts and fast retransmissions (D737 §3), on its one end line (the logging
+// D397), and its T3 timeouts, fast retransmissions and chunks RACK marked lost (D737 §3, D744), on
+// its one end line (the logging
 // audit of 2026-12-01, B5, C3).
 func TestEnded_AConnectionLogsItsSCTPFiguresAsItEnds(t *testing.T) {
 	t.Parallel()
@@ -36,7 +37,8 @@ func TestEnded_AConnectionLogsItsSCTPFiguresAsItEnds(t *testing.T) {
 	link.Close()
 	line := log.AwaitEvent(t, "connectionEnded", "connectionId=", "isSignedIn=false", "path=directIpv4",
 		`cause="the browser closed it"`, "durationMs=90000", "requests=1",
-		"bytesReceived=", "rwndBytes=", "mtu=1191", "t3Timeouts=", "fastRetransmits=")
+		"bytesReceived=", "rwndBytes=", "mtu=1191", "t3Timeouts=", "fastRetransmits=",
+		"rackLost=")
 	if ended := strings.Count(log.String(), "a connection ended"); ended != 0 {
 		t.Errorf("the connection's end is said on %d lines besides its end line", ended)
 	}

@@ -40420,3 +40420,26 @@ offer resume in addition to play-from-the-start from the info page."*
 **Proven by:** nothing yet; the slice names its tests as it lands.
 
 **Status:** decided, not built.
+
+## D744 — A connection's end line counts the chunks RACK marked lost beside its fast retransmissions, amending D737 §3
+
+**Decided** (2026-12-17), by the owner (*"go ahead with the RACK fix"*), on the lead's finding that
+D737 §3's count of fast retransmissions misses most recovered losses.
+
+1. **Pion's SCTP (v1.12.1) resends a lost chunk by whichever of two mechanisms sees the loss
+   first**: three reports of it missing (fast retransmission), or RACK, which marks it lost once a
+   chunk sent long enough after it is delivered, or as RACK's timer fires. Which one does depends
+   on how the peers' goroutines run: over the test's lossy link, fast retransmission most runs, and
+   RACK alone in one run in five on a loaded machine. `fastRetransmits` alone therefore read lower
+   than the losses recovered, and the test proving it failed unevenly.
+2. **The end line adds `rackLost`**, the chunks RACK marked lost, counted from pion's two "mark
+   lost" lines as the other counts are. `fastRetransmits` keeps its meaning; a loss recovered
+   without a timeout is in one of the two.
+3. RACK cannot be turned off through pion's webrtc settings, so the counts follow pion rather than
+   pion being made to follow them.
+
+**Proven by:** `TestSCTPCounts_CountALossyLinksTimeoutsAndRetransmits` (a lossy link counts a lost
+chunk resent by either), `TestSCTPCounts_RACKsMarkedLostChunksAreCounted`,
+`TestEnded_AConnectionLogsItsSCTPFiguresAsItEnds`.
+
+**Status:** decided, built in the commit beside it; read back against the code in a later one.

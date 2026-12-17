@@ -466,8 +466,8 @@ func (server *Server) answerWith(
 }
 
 // makeConnection makes and holds the next connection with servers, its loggers counting its
-// association's T3 timeouts and fast retransmissions for its end line (D737 §3). The caller holds the
-// mutex.
+// association's T3 timeouts, fast retransmissions and chunks RACK marked lost for its end line
+// (D737 §3, D744). The caller holds the mutex.
 func (server *Server) makeConnection(
 	engine webrtc.SettingEngine, servers []webrtc.ICEServer,
 ) (*webrtc.PeerConnection, *heldConnection, error) {

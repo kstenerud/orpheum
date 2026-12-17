@@ -66,8 +66,8 @@ func (end *connectionEnd) take() (Path, time.Time, bool) {
 
 // sctpFigures are the fields of the end line from a connection's SCTP transport: what it sent and
 // received, and its congestion window, smoothed round trip, receiver window and packet size at the
-// end; and, from counts, its T3 timeouts and fast-retransmitted chunks, which pion keeps unexported
-// and the core reads from its log (sctpCounts, D737 §3).
+// end; and, from counts, its T3 timeouts, fast-retransmitted chunks and chunks RACK marked lost,
+// which pion keeps unexported and the core reads from its log (sctpCounts, D737 §3, D744).
 func sctpFigures(stats webrtc.SCTPTransportStats, counts *sctpCounts) []any {
 	return []any{
 		"bytesSent", stats.BytesSent, "bytesReceived", stats.BytesReceived,
@@ -75,6 +75,7 @@ func sctpFigures(stats webrtc.SCTPTransportStats, counts *sctpCounts) []any {
 		"srttMs", float64(time.Duration(stats.SmoothedRoundTripTime*float64(time.Second)).Microseconds()) / 1000,
 		"rwndBytes", stats.ReceiverWindow, "mtu", stats.MTU,
 		"t3Timeouts", counts.t3Timeouts.Load(), "fastRetransmits", counts.fastRetransmits.Load(),
+		"rackLost", counts.rackLost.Load(),
 	}
 }
 

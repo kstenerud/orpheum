@@ -11,24 +11,28 @@ import (
 )
 
 // sctpCounts is what a connection's SCTP association counted that pion keeps to itself
-// (associationStats, unexported): its T3 timeouts and its fast-retransmitted chunks, read from the
-// lines its log is handed as it counts them, for the end line (D737 §3).
+// (associationStats, unexported): its T3 timeouts, its fast-retransmitted chunks and the chunks RACK
+// marked lost, read from the lines its log is handed as it counts them, for the end line (D737 §3,
+// D744). A lost chunk is resent by either of the last two, whichever sees the loss first.
 type sctpCounts struct {
 	t3Timeouts      atomic.Int64
 	fastRetransmits atomic.Int64
+	rackLost        atomic.Int64
 }
 
-// The formats pion's association writes as it counts a T3 timeout and a fast-retransmitted chunk
-// (sctp v1.12.1, association.go). TestSCTPCounts_CountALossyLinksTimeoutsAndRetransmits fails
-// should pion reword them.
+// The formats pion's association writes as it counts a T3 timeout and a fast-retransmitted chunk,
+// and as RACK marks a chunk lost, on a delivery or as its timer fires (sctp v1.12.1, association.go).
+// TestSCTPCounts_CountALossyLinksTimeoutsAndRetransmits fails should pion reword them.
 const (
 	sctpScope                = "sctp"
 	sctpT3TimeoutFormat      = "[%s] T3-rtx timed out:"
 	sctpFastRetransmitFormat = "[%s] fast-retransmit:"
+	sctpRackLostFormat       = "[%s] RACK: mark lost"
+	sctpRackTimerLostFormat  = "[%s] RACK timer: mark lost"
 )
 
-// countedSettings is engine with its loggers counting its associations' T3 timeouts and fast
-// retransmissions into counts; each line still goes where engine's loggers write.
+// countedSettings is engine with its loggers counting its associations' T3 timeouts, fast
+// retransmissions and chunks RACK marked lost into counts; each line still goes where engine's loggers write.
 func countedSettings(engine webrtc.SettingEngine, counts *sctpCounts) webrtc.SettingEngine {
 	base := engine.LoggerFactory
 	if base == nil {
@@ -68,10 +72,14 @@ func (logger countingLogger) Debugf(format string, args ...any) {
 	logger.LeveledLogger.Debugf(format, args...)
 }
 
-// Tracef counts a fast-retransmitted chunk, and logs the line as the logger it wraps does.
+// Tracef counts a fast-retransmitted chunk or one RACK marked lost, and logs the line as the logger
+// it wraps does.
 func (logger countingLogger) Tracef(format string, args ...any) {
-	if strings.HasPrefix(format, sctpFastRetransmitFormat) {
+	switch {
+	case strings.HasPrefix(format, sctpFastRetransmitFormat):
 		logger.counts.fastRetransmits.Add(1)
+	case strings.HasPrefix(format, sctpRackLostFormat), strings.HasPrefix(format, sctpRackTimerLostFormat):
+		logger.counts.rackLost.Add(1)
 	}
 	logger.LeveledLogger.Tracef(format, args...)
 }
