@@ -40395,9 +40395,11 @@ person invited and not yet joined, and no device's name.
 3. **A device names itself to the session on connecting**, and the roster passes each member's
    device on: a shared name is told apart by the device the person joined on.
 
-**Proven by:** nothing yet; each part names its tests as it lands.
+**Proven by:**
+- 2: TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt, web/apps/web/src/together-people.test.tsx ("draws a waiting link's person dashed in the colour its link keeps for them (D742 §2)")
+- 3: TestHub_TheRosterNamesTheDeviceEachMemberJoinedOn, web/packages/sdk/src/together-connection-hello.test.ts ("names its device in the hello, and reads the device each member joined on from the roster (D742 §3)"), web/apps/web/src/together-state.test.ts ("says the device another joined on after their name where another has the same name, and none where there is none"), web/apps/web/src/together-client-name.test.tsx
 
-**Status:** decided, not built.
+**Status:** built, but for point 1, not built.
 
 ## D743 — The Play button's open questions: Open remote on the cast film alone, no remembered device, start and resume in a session as alone, and Next up always from the start, filling D740 §1 and §5
 
