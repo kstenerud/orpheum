@@ -3,13 +3,13 @@
 
 import { noRight, startingTuning } from "@orpheum/sdk";
 import { resumes } from "./router.ts";
-import { i18n } from "./i18n.ts";
 
 import { act, Profiler, useState, type JSX } from "react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { timeText } from "./date-time-text.ts";
 import { DebugToolsContext } from "./debug-tools.tsx";
+import { i18n } from "./i18n.ts";
 import {
   buttonWithText,
   click,
@@ -249,10 +249,46 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    expect(rowDetail(rowStarting(mounted.container, "Grandma"))).toBe(
-      `Not here yet · good until ${timeText(expiresAt, i18n.language)}`,
+    // Its row says how long ago it was made (D740); its link, shown again, until when it admits.
+    await click(optionsOf(mounted.container, "Grandma"));
+    await click(buttonWithText(document.body, "Show link"));
+    expect(document.querySelector("dialog[open]")?.textContent).toContain(
+      timeText(expiresAt, i18n.language),
     );
     mounted.unmount();
+  });
+
+  it("says how long ago each waiting link was made, the time moving on as it shows (D740)", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(Date.UTC(2026, 9, 26, 20, 50));
+    try {
+      hostSession();
+      const createdAt = Date.UTC(2026, 9, 26, 20, 40);
+      const waiting = { id: 4, rights: pauseOnly, hostNote: "Grandma", createdAt };
+      const services = servedBy(
+        {
+          "GET /together/3": [
+            200,
+            { sessionId: 3, nextRights: allRights, links: [waiting], members: [karl] },
+          ],
+        },
+        [],
+        "token",
+      );
+      const mounted = await mount(withServices(<WatchTogether />, services));
+      expect(rowDetail(rowStarting(mounted.container, "Grandma"))).toBe(
+        "Not here yet · link made 10 min ago",
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(rowDetail(rowStarting(mounted.container, "Grandma"))).toBe(
+        "Not here yet · link made 11 min ago",
+      );
+      mounted.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("names the next or previous episode among what each waiting link gives (D471 §2)", async () => {

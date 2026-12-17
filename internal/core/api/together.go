@@ -50,6 +50,8 @@ type TogetherLinkBody struct {
 	Rights         TogetherRightsBody `doc:"What the person who joins by it may do to playback" json:"rights"`
 	// JoinOrder is the place in the session's join order whoever joins by it takes (D742 §2).
 	JoinOrder int `doc:"The place in the session's join order whoever joins by it takes, from the link's making: their colour (D742 §2)" json:"joinOrder"` //nolint:lll // one struct tag
+	// CreatedAt is when it was made, which the host's list says while it waits (D740).
+	CreatedAt int64 `doc:"Unix milliseconds when it was made" json:"createdAt"`
 	// ExpiresAt is when it stops admitting anyone, while it waits (D346).
 	ExpiresAt int64 `doc:"Unix milliseconds after which it admits no one; absent once used (D346)" json:"expiresAt,omitempty"` //nolint:lll // one struct tag
 }
@@ -404,7 +406,7 @@ func (server *Server) togetherDetails(
 		body.Links = append(body.Links, TogetherLinkBody{
 			ID: each.ID, HostNote: each.HostNote, Secret: each.Secret, UsedByMemberID: each.UsedBy,
 			Rights: TogetherRightsBody(each.Rights), Link: togetherLink(dependencies, each.Secret),
-			JoinOrder: each.JoinOrder, ExpiresAt: waitingUntil(each),
+			JoinOrder: each.JoinOrder, CreatedAt: each.MadeAt.UnixMilli(), ExpiresAt: waitingUntil(each),
 		})
 	}
 	body.Members = make([]TogetherMemberBody, 0, len(details.Members))

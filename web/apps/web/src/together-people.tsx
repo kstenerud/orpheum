@@ -7,11 +7,11 @@ import { useTranslation } from "react-i18next";
 
 import { Checkbox } from "./checkbox.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
-import { timeText } from "./date-time-text.ts";
 import { TextField } from "./field.tsx";
 import { missingText, useFormFields } from "./form-fields.ts";
 import { submitWith } from "./form-row.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
+import { minutesSince, useNowMs } from "./minutes-since.ts";
 import { lettersOf } from "./person-chip.tsx";
 import { SessionPanel, type PanelLayout, type PanelPerson } from "./session-panel.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -413,7 +413,8 @@ function isTalkingIn(session: SessionState | undefined, memberId: number): boole
 /** What the rows of the host's panel are made from, beside the panel's own props. */
 interface RowsMade {
   readonly t: TFunction;
-  readonly language: string;
+  /** The page's clock, in Unix ms, which says how long ago a link was made (useNowMs). */
+  readonly nowMs: number;
   readonly props: HostsPanelProps;
   /** Each member's name as the host's list shows it (rosterNamesShown). */
   readonly shown: (member: SessionMember) => string;
@@ -470,18 +471,23 @@ function membersRow(made: RowsMade, member: SessionMember, letters: string): Pan
   };
 }
 
-/** A link not used yet: who it is for, dashed, until when it admits (D346), and ⋮. */
+/** A waiting link's row's words: not here yet, and how long ago its link was made. */
+function madeAgo(made: RowsMade, link: SessionLink): string {
+  const minutes = minutesSince(link.createdAt, made.nowMs);
+  return minutes === 0
+    ? made.t("watchTogether.panel.notHereYetJustMade")
+    : made.t("watchTogether.panel.notHereYetMade", { minutes });
+}
+
+/** A link not used yet: who it is for, dashed, how long ago it was made (D740), and ⋮. */
 function linksRow(made: RowsMade, link: SessionLink, letters: string): PanelPerson {
   const { t } = made;
   return {
     key: `link-${String(link.id)}`,
     name: link.hostNote,
+    // The page's list says when it was made, as the boards do; the player's panel, narrower, not.
     detail:
-      link.expiresAt === undefined
-        ? t("watchTogether.panel.notHereYet")
-        : t("watchTogether.panel.notHereYetUntil", {
-            time: timeText(link.expiresAt, made.language),
-          }),
+      made.props.layout === "player" ? t("watchTogether.panel.notHereYet") : madeAgo(made, link),
     letters,
     joinOrder: link.joinOrder,
     isInvited: true,
@@ -535,7 +541,8 @@ function rowsOf(made: RowsMade): PanelPerson[] {
  * (D281 §5).
  */
 export function HostsSessionPanel(props: HostsPanelProps): JSX.Element {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const nowMs = useNowMs();
   const [opened, setOpened] = useState<Opened>(undefined);
   const close = (): void => {
     setOpened(undefined);
@@ -552,7 +559,7 @@ export function HostsSessionPanel(props: HostsPanelProps): JSX.Element {
   const { host, members, links } = peopleIn(props.details);
   // The host's list: the host is this tab's person.
   const shown = rosterNamesShown(t, props.roster ?? [], host?.id);
-  const people = rowsOf({ t, language: i18n.language, props, shown, open: setOpened });
+  const people = rowsOf({ t, nowMs, props, shown, open: setOpened });
   const openMember = members.find((member) => isOpened(opened, { memberId: member.id }));
   const openLink = links.find((link) => isOpened(opened, { linkId: link.id }));
   return (

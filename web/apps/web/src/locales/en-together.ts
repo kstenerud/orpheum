@@ -251,7 +251,9 @@ export const enTogether = {
       // A member with no device on the session's page (D372 §9).
       away: "Away",
       notHereYet: "Not here yet",
-      notHereYetUntil: "Not here yet · good until {{time}}",
+      // How long ago its link was made, in whole minutes.
+      notHereYetJustMade: "Not here yet · link made just now",
+      notHereYetMade: "Not here yet · link made {{minutes}} min ago",
       // Where they are, then what they may do: "Here · may play and pause".
       withRights: "{{presence}} · {{rights}}",
       options: "Options for {{name}}",

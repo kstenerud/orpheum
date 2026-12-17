@@ -394,6 +394,8 @@ type LinkView struct {
 	// JoinOrder is the place in the session's join order whoever joins by it takes, kept for them from
 	// the link's making, so their invited chip has their colour (D742 §2).
 	JoinOrder int
+	// MadeAt is when it was made (D740).
+	MadeAt time.Time
 	// ExpiresAt is when it stops admitting anyone, while it waits (D346).
 	ExpiresAt time.Time
 }
@@ -453,7 +455,7 @@ func (hub *Hub) DetailsOf(sessionID, hostUserID int64) (Details, error) {
 		}
 		details.Links = append(details.Links, LinkView{
 			ID: each.id, HostNote: each.hostNote, Secret: each.secret, UsedBy: each.usedBy, Rights: each.rights,
-			JoinOrder: each.joinOrder, ExpiresAt: each.expiresAt,
+			JoinOrder: each.joinOrder, MadeAt: each.madeAt, ExpiresAt: each.expiresAt,
 		})
 	}
 	for _, each := range hosted.members {

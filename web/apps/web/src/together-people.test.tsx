@@ -28,7 +28,13 @@ const details = {
     { id: 5, name: "Gran", isHost: false, hostNote: "Mum" },
   ],
   links: [
-    { id: 4, rights: { canPlayPause: true, canSeek: false }, hostNote: "Grandma", joinOrder: 4 },
+    {
+      id: 4,
+      rights: { canPlayPause: true, canSeek: false },
+      hostNote: "Grandma",
+      joinOrder: 4,
+      createdAt: Date.now(),
+    },
   ],
   nextRights: { canPlayPause: false, canSeek: false },
 } as unknown as SessionDetails;
@@ -105,7 +111,11 @@ describe("the session's panel as its host has it (D740's slice 6)", () => {
       withServices(<HostsSessionPanel {...actions} roster={roster} />, servedBy({})),
     );
 
-    expect(rows(mounted)).toEqual(["You | Host", "Gran (Mum) | Away", "Grandma | Not here yet"]);
+    expect(rows(mounted)).toEqual([
+      "You | Host",
+      "Gran (Mum) | Away",
+      "Grandma | Not here yet · link made just now",
+    ]);
   });
 
   it("lights the chip of whoever talks now, and says so under their name (D745 §2)", async () => {

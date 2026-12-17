@@ -39,6 +39,8 @@ type link struct {
 	joinOrder int
 	// usedBy is the member who joined by it, or 0 while it waits.
 	usedBy int64
+	// madeAt is when it was made, which the host's list says of it while it waits (D740).
+	madeAt time.Time
 	// expiresAt is when it stops admitting anyone, unused: its lifetime after it was made (D346).
 	expiresAt time.Time
 }
@@ -101,7 +103,7 @@ func (hub *Hub) addLink(
 	hosted.links[hub.lastID] = &link{
 		id: hub.lastID, placeID: hub.lastID, secretHash: sha256.Sum256([]byte(secret)),
 		locateHash: discoverylink.LocateHash(secret), secret: secret, hostNote: hostNote, rights: rights,
-		joinOrder: hosted.nextJoinOrder(), expiresAt: now.Add(hub.lifetimes.Link),
+		joinOrder: hosted.nextJoinOrder(), madeAt: now, expiresAt: now.Add(hub.lifetimes.Link),
 	}
 	hosted.touch(now)
 	hub.linksChanged()
@@ -132,7 +134,7 @@ func (hub *Hub) AnotherLinkFor(ctx context.Context, sessionID, hostUserID, membe
 	hosted.links[hub.lastID] = &link{
 		id: hub.lastID, placeID: guest.placeID, forMember: guest.id, secretHash: sha256.Sum256([]byte(secret)),
 		locateHash: discoverylink.LocateHash(secret), secret: secret, hostNote: guest.hostNote, rights: guest.rights,
-		joinOrder: guest.joinOrder, expiresAt: now.Add(hub.lifetimes.Link),
+		joinOrder: guest.joinOrder, madeAt: now, expiresAt: now.Add(hub.lifetimes.Link),
 	}
 	hosted.touch(now)
 	hub.linksChanged()

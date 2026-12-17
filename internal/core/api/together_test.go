@@ -707,6 +707,11 @@ func TestTogether_AWaitingLinkSaysWhenItExpiresAndThenAdmitsNoOne(t *testing.T) 
 	if len(details.Body.Links) != 1 || details.Body.Links[0].ExpiresAt != want {
 		t.Errorf("the host's links = %+v; want one, expiring at %d", details.Body.Links, want)
 	}
+	// It says when it was made, which the host's list says of it as it waits (D740).
+	madeAt := harness.clock.Now().UnixMilli()
+	if len(details.Body.Links) != 1 || details.Body.Links[0].CreatedAt != madeAt {
+		t.Errorf("the host's links = %+v; want one made at %d", details.Body.Links, madeAt)
+	}
 	harness.clock.Advance(time.Hour)
 	details.Body.Links = nil
 	if err := json.Unmarshal([]byte(harness.do(t, http.MethodGet, path, admin, nil).body), &details.Body); err != nil ||

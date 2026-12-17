@@ -10680,6 +10680,11 @@
       },
       "TogetherLinkBody": {
         "properties": {
+          "createdAt": {
+            "description": "Unix milliseconds when it was made",
+            "format": "int64",
+            "type": "integer"
+          },
           "expiresAt": {
             "description": "Unix milliseconds after which it admits no one; absent once used (D346)",
             "format": "int64",
@@ -10720,7 +10725,8 @@
           "hostNote",
           "secret",
           "rights",
-          "joinOrder"
+          "joinOrder",
+          "createdAt"
         ],
         "type": "object"
       },

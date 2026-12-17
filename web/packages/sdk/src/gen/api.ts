@@ -6842,6 +6842,11 @@ export interface components {
         TogetherLinkBody: {
             /**
              * Format: int64
+             * @description Unix milliseconds when it was made
+             */
+            createdAt: number;
+            /**
+             * Format: int64
              * @description Unix milliseconds after which it admits no one; absent once used (D346)
              */
             expiresAt?: number;
