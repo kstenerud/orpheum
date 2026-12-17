@@ -66,7 +66,7 @@ function togetherPartOf(
   return {
     membership,
     isHost,
-    names: people.filter((person) => !person.isYou).map((person) => shownName(person, people)),
+    names: people.filter((person) => !person.isYou).map((person) => shownName(person)),
     count: Math.max(1, people.length),
   };
 }

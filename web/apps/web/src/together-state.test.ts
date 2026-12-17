@@ -259,9 +259,7 @@ describe("mayDo (D740 §1, §3)", () => {
 
 describe("shownName", () => {
   it("is the person's name", () => {
-    const ann = person({ name: "Ann" });
-
-    expect(shownName(ann, [ann, person({ memberId: 2, name: "Bo" })])).toBe("Ann");
+    expect(shownName(person({ name: "Ann" }))).toBe("Ann");
   });
 });
 

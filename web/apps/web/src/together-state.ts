@@ -110,15 +110,11 @@ const rightFor: Readonly<Record<SessionDeed, keyof PlaybackRights | undefined>> 
 };
 
 /**
- * The name person is shown by among everyone. Their name as it is for now; where two share a name,
+ * The name person is shown by. Their name as it is for now; where two share a name,
  * D740 §7 tells them apart by "(you)" on this tab's person's and the device on the other's, which
  * comes here (the plan's slice 2), so every place showing a person gains it at once.
  */
-export function shownName(
-  person: SessionPerson,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- whose names D740 §7 tells apart: slice 2
-  _everyone: readonly SessionPerson[],
-): string {
+export function shownName(person: SessionPerson): string {
   return person.name;
 }
 
