@@ -124,13 +124,13 @@ describe.each(screens)("a title's first screen, on $name", ({ width, height }) =
     expect(top).toBeLessThan(window.innerHeight);
   });
 
-  it("has a series' Continue within the window, focused as it opens", async () => {
+  it("has a series' Next up Play within the window, focused as it opens (D743 §4)", async () => {
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(
       walkServices({ ...signedIn, "GET /items/20": series }, "/series/20"),
     );
     await expect.poll(() => isFocusIn(".title-head__actions")).toBe(true);
-    expect(focusedName()).toBe("Continue S1E2");
+    expect(focusedName()).toBe("Play S1E2");
     const top = mainAction()?.getBoundingClientRect().top ?? Infinity;
     expect(top).toBeGreaterThanOrEqual(0);
     expect(top).toBeLessThan(window.innerHeight);
