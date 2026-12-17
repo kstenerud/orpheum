@@ -17,6 +17,7 @@ import {
   feedSession,
   mayDo,
   noteHostedElsewhere,
+  noteOthersTalking,
   noteTalking,
   readHostedElsewhere,
   readSessionState,
@@ -106,6 +107,7 @@ afterEach(() => {
     detach();
   }
   noteTalking("guest", undefined);
+  noteOthersTalking("guest", undefined);
   noteHostedElsewhere(undefined);
 });
 
@@ -195,6 +197,41 @@ describe("the session's people (D740 §1)", () => {
     ]);
     noteTalking("guest", false);
     expect(readSessionState("guest")?.you?.isTalking).toBe(false);
+  });
+
+  it("say another talks as this tab hears them, and stops as it stops hearing them (D742 §1)", () => {
+    fed(
+      "guest",
+      fakeFeed(snapshotOf([member(1, "Ann", { isHost: true }), member(2, "Bo"), member(3, "Cy")])),
+    );
+
+    noteOthersTalking("guest", [3]);
+    expect(readSessionState("guest")?.people.map((each) => each.isTalking)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+
+    noteOthersTalking("guest", [1]);
+    expect(readSessionState("guest")?.people.map((each) => each.isTalking)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+
+    noteOthersTalking("guest", undefined);
+    expect(readSessionState("guest")?.people.map((each) => each.isTalking)).toEqual([
+      undefined,
+      false,
+      undefined,
+    ]);
+  });
+
+  it("keep the others heard talking while the session's connection is made again", () => {
+    noteOthersTalking("guest", [1]);
+    fed("guest", fakeFeed(snapshotOf([member(1, "Ann", { isHost: true }), member(2, "Bo")])));
+
+    expect(readSessionState("guest")?.people[0]?.isTalking).toBe(true);
   });
 });
 

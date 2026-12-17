@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
+  type HeardLevel,
   type MicrophoneMeasured,
   type MicrophoneProcessing,
   setPageAudio,
@@ -18,7 +19,13 @@ import {
 } from "@orpheum/sdk";
 
 import { followLoss, markHighPriority } from "./voice-sender.ts";
-import { type PlayedVoice, playbackOf, playVoice, TapWaiting } from "./voice-played.ts";
+import {
+  heardLevelOf,
+  type PlayedVoice,
+  playbackOf,
+  playVoice,
+  TapWaiting,
+} from "./voice-played.ts";
 
 import {
   appliedProcessingOf,
@@ -268,6 +275,15 @@ class BrowserCall implements VoiceCall<MediaStream> {
       this.#played?.playback() ?? playbackOf(this.#ways.context),
       this.#played?.playedLevel() ?? 0,
     );
+
+  readonly readLevel = async (): Promise<HeardLevel> => {
+    const reports = await this.#transceiver?.receiver.getStats();
+    const read: Record<string, unknown>[] = [];
+    reports?.forEach((report: Record<string, unknown>) => {
+      read.push(report);
+    });
+    return heardLevelOf(read, this.#played?.comingLevel() ?? 0);
+  };
 
   readonly diagnose = async (): Promise<VoiceCallReading> => {
     this.#diagnosing = diagnoseCall(this.#peer, this.#iceServers);

@@ -19,6 +19,7 @@ import { monotonicMs } from "./use-together.ts";
 import { thisDeviceName } from "./device.ts";
 import { pageClaims } from "./page-build.ts";
 import { noteTalking } from "./together-state.ts";
+import { useOthersTalkingNoted } from "./voice-talking.ts";
 
 // A person's voice in their Watch Together session (D281), made, heard and left by the page that
 // shows it: the behaviour together-voice.tsx's controls draw.
@@ -96,6 +97,7 @@ export function useVoice(
   }, [voice, isReady]);
   const snapshot = useSyncExternalStore(voice.subscribe, voice.snapshot);
   useTalkingNoted(credential, snapshot.status === "on");
+  useOthersTalkingNoted(credential, voice);
   const isWaiting = useSyncExternalStore(
     devices.subscribeToTapWaiting,
     devices.isWaitingForATap,

@@ -14,7 +14,7 @@ import { fire, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { SessionVoiceContext } from "./together-voice.tsx";
 import { personColourOf } from "./person-chip.tsx";
-import { feedSession } from "./together-state.ts";
+import { feedSession, noteOthersTalking } from "./together-state.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 
 let mounted: Mounted | undefined;
@@ -25,6 +25,7 @@ afterEach(() => {
   mounted = undefined;
   detach?.();
   detach = undefined;
+  noteOthersTalking(voiceCredential, undefined);
 });
 
 /**
@@ -170,6 +171,19 @@ describe("🔈's row of sliders (D440 §2)", () => {
     const kims = row[2]?.querySelector<HTMLInputElement>("input[type=range]");
     expect(kims?.getAttribute("aria-label")).toBe("Kim's voice");
     expect(kims?.tabIndex).toBe(-1);
+  });
+
+  it("rings the chip of another this tab hears talking, and only theirs (D742 §1)", async () => {
+    const on = await openedRow(soundNoting([]), voiceNoting([]));
+    await act(async () => {
+      rosterHeard();
+      noteOthersTalking(voiceCredential, [3]);
+      await Promise.resolve();
+    });
+    const chips = sliders(on)
+      .slice(1)
+      .map((slider) => slider.querySelector<HTMLElement>(".person-chip"));
+    expect(chips.map((chip) => chip?.hasAttribute("data-talking"))).toEqual([false, true]);
   });
 
   it("moves along the row at Left and Right, Up and Down stepping the focused slider, closing past its end", async () => {

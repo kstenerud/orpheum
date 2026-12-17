@@ -6186,3 +6186,20 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Safari. Open: the iPhone's steps by a finger (its touch runner did not answer that night), and a
   desk's mouse.
   (`web/apps/web/src/your-libraries.tsx`, `web/apps/web/src/library-order-input.ts`)
+- [ ] **VQ502** — Another's talking ring, measured where their voice plays (D742 §1), on a real call
+  between two devices. Its level is read from the call's received audio, and, where Web Audio
+  plays the voice, from Web Audio before the person's volume (Chrome reads the received level as 0
+  while Web Audio plays it); a level over 0.03 rings the chip, held 400 ms after it falls
+  (`heardTalking` in `voice-talking.ts`), first guesses to tune here. The lead, on staging, in a
+  Watch Together session with voice, one person on a desktop Chromium and one on the iPhone in
+  Safari, then the Pixel 3a in place of the desktop:
+  1. Each device opens 🔈. While the other talks, report whether the other's chip under their
+     slider is ringed, and whether it goes within about half a second of their stopping.
+  2. Report whether the ring stays lit between words in a sentence, or blinks.
+  3. Turn the other's slider to its lowest and talk again: report whether the ring still lights
+     (it should: the level is read before the volume).
+  4. On the iPhone, with its Web Audio stopped (a phone call taken and ended, the voices playing
+     after a tap), report whether the ring still lights.
+  5. Report whether background noise in a quiet room (no one talking) ever lights the ring.
+  (`web/apps/web/src/voice-talking.ts`, `web/packages/sdk-web/src/voice-played.ts`,
+  `web/packages/sdk/src/together-voice-call.ts`)

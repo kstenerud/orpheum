@@ -21,12 +21,20 @@ import {
   PersonVoiceRange,
   type VoicePerson,
 } from "./together-voice.tsx";
-import { useNamesShown, useSessionState, type SessionState } from "./together-state.ts";
+import {
+  useNamesShown,
+  useSessionState,
+  type SessionPerson,
+  type SessionState,
+} from "./together-state.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 
-/** memberId's place in the session's join order, as the one store has it; undefined where it has not. */
-function joinOrderOf(session: SessionState | undefined, memberId: number): number | undefined {
-  return session?.people.find((each) => each.memberId === memberId)?.joinOrder;
+/** memberId as the session's one store has them; undefined where it has not. */
+function sessionPersonOf(
+  session: SessionState | undefined,
+  memberId: number,
+): SessionPerson | undefined {
+  return session?.people.find((each) => each.memberId === memberId);
 }
 
 /** 🔈's row as the overlay's menu holds it: which slider has focus, and what Up, Down, Left and Right do. */
@@ -118,7 +126,7 @@ export function VolumeRow(props: {
               voice={voice}
               person={person}
               letters={letters[index] ?? "?"}
-              joinOrder={joinOrderOf(session, person.memberId)}
+              inSession={sessionPersonOf(session, person.memberId)}
               isFocused={row.focusedAt === index + 1}
               isFocusable={false}
             />
@@ -155,7 +163,7 @@ export function RemoteVolumeRow(props: {
               voice={voice}
               person={person}
               letters={letters[index] ?? "?"}
-              joinOrder={joinOrderOf(session, person.memberId)}
+              inSession={sessionPersonOf(session, person.memberId)}
               isFocused={focusedId === person.memberId}
               isFocusable
               onFocusChange={(isFocused) => {
@@ -221,14 +229,18 @@ function PersonSlider(props: {
   readonly voice: VoiceInUse;
   readonly person: VoicePerson;
   readonly letters: string;
-  /** Their place in the session's join order, which gives their colour (D740 §2). */
-  readonly joinOrder: number | undefined;
+  /**
+   * Them as the session's one store has them: their place in its join order, which gives their
+   * colour (D740 §2), and whether they talk, which rings their chip (D742 §1).
+   */
+  readonly inSession: SessionPerson | undefined;
   readonly isFocused: boolean;
   readonly isFocusable: boolean;
   readonly onFocusChange?: ((isFocused: boolean) => void) | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const { voice, person, onFocusChange } = props;
+  const joinOrder = props.inSession?.joinOrder;
   const name = useNamesShown(t, voice.credential)(person);
   const label = t("together.voice.personVolume", { name });
   const sliderRef = useRef<HTMLDivElement>(null);
@@ -238,7 +250,7 @@ function PersonSlider(props: {
       ref={sliderRef}
       className="volume-row__slider volume-row__person"
       data-volume-slider=""
-      data-colour={props.joinOrder === undefined ? undefined : personColourOf(props.joinOrder)}
+      data-colour={joinOrder === undefined ? undefined : personColourOf(joinOrder)}
       data-focused={props.isFocused ? "" : undefined}
     >
       <span className="volume-row__name" aria-hidden="true">
@@ -254,7 +266,11 @@ function PersonSlider(props: {
         isFocusable={props.isFocusable}
       />
       <span className="volume-row__mark volume-row__letters" aria-hidden="true">
-        <PersonChip letters={props.letters} joinOrder={props.joinOrder} />
+        <PersonChip
+          letters={props.letters}
+          joinOrder={joinOrder}
+          isTalking={props.inSession?.isTalking}
+        />
       </span>
     </div>
   );

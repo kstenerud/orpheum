@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
+  type HeardLevel,
   levelOf as levelOfSamples,
   loudestSinceTaken,
   refusedPlaybackOf,
   type VoicePlayback,
 } from "@orpheum/sdk";
 
+import { receivedLevelOf } from "./rtc-loopback.ts";
 import { mixToMono } from "./voice-web-audio.ts";
 
 // Where another person's voice plays in the browser: through Web Audio at the person's gain while it
@@ -85,6 +87,12 @@ export interface PlayedVoice {
   readonly playback: () => VoicePlayback;
   /** The loudest Web Audio played of it since last asked, 0 while its element plays it. */
   readonly playedLevel: () => number;
+  /**
+   * How loud it comes into Web Audio now, before the person's gain: Chrome's received level reads 0
+   * while Web Audio plays it, its element muted (VoiceCallStats.playedLevel). 0 while Web Audio does
+   * not run, where the element plays it and the received level is read.
+   */
+  readonly comingLevel: () => number;
   readonly stop: () => void;
 }
 
@@ -135,16 +143,21 @@ function meterPlayed(
   played: AudioNode,
   context: AudioContext,
 ): ReturnType<typeof loudestSinceTaken> {
+  return loudestSinceTaken(meterNow(played, context));
+}
+
+/** How loud what leaves node is now, a root-mean-square from 0 to 1; 0 while context does not run. */
+function meterNow(node: AudioNode, context: AudioContext): () => number {
   const analyser = context.createAnalyser();
-  played.connect(analyser);
+  node.connect(analyser);
   const samples = new Float32Array(analyser.fftSize);
-  return loudestSinceTaken(() => {
+  return () => {
     if (playbackOf(context) !== "webAudio") {
       return 0; // a context that does not run keeps its last samples
     }
     analyser.getFloatTimeDomainData(samples);
     return levelOfSamples(samples);
-  });
+  };
 }
 
 /**
@@ -179,6 +192,7 @@ export function playVoice(
   let gain = 1;
   let nodes: { readonly source: AudioNode; readonly gainNode: GainNode } | undefined;
   let played: ReturnType<typeof loudestSinceTaken> | undefined;
+  let coming: (() => number) | undefined;
   if (context !== undefined) {
     nodes = { source: context.createMediaStreamSource(stream), gainNode: context.createGain() };
     // One channel, which the destination plays in both ears: a voice sent as two, one of them
@@ -186,6 +200,7 @@ export function playVoice(
     mixToMono(nodes.gainNode);
     nodes.source.connect(nodes.gainNode).connect(context.destination);
     played = meterPlayed(nodes.gainNode, context);
+    coming = meterNow(nodes.source, context);
   }
   const route = (): void => {
     const routed = routeOf(playbackOf(context), gain);
@@ -204,6 +219,7 @@ export function playVoice(
     },
     playback: () => refusedPlaybackOf(playbackOf(context), waiting.isRefused(element)),
     playedLevel: () => played?.take() ?? 0,
+    comingLevel: () => coming?.() ?? 0,
     stop: () => {
       played?.close();
       waiting.forget(element);
@@ -212,5 +228,23 @@ export function playVoice(
       nodes?.gainNode.disconnect();
       element.srcObject = null;
     },
+  };
+}
+
+/**
+ * The other's voice as a call's receiver reports say it comes, beside comingLevel, how loud it comes
+ * into Web Audio (PlayedVoice.comingLevel): the louder of the two, as each reads 0 where the other
+ * plays it, and when its last packet came (inbound-rtp's lastPacketReceivedTimestamp).
+ */
+export function heardLevelOf(
+  reports: Iterable<Readonly<Record<string, unknown>>>,
+  comingLevel: number,
+): HeardLevel {
+  const all = [...reports];
+  const inbound = all.find((each) => each["type"] === "inbound-rtp" && each["kind"] === "audio");
+  const receivedAtMs = inbound?.["lastPacketReceivedTimestamp"];
+  return {
+    level: Math.max(receivedLevelOf(all) ?? 0, comingLevel),
+    receivedAtMs: typeof receivedAtMs === "number" ? receivedAtMs : undefined,
   };
 }

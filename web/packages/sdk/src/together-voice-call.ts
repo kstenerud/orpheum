@@ -116,12 +116,25 @@ export interface VoiceCall<Microphone extends VoiceMicrophone = VoiceMicrophone>
   readonly setGain: (gain: number) => void;
   /** The call as its receiver measured it so far (D262 §1). */
   readonly measure: () => Promise<VoiceCallStats>;
+  /** How loud the other's voice comes now, before the person's volume for it (D742 §1). */
+  readonly readLevel: () => Promise<HeardLevel>;
   /**
    * What the call reads of itself as it fails, or as it is given up for one through the relay, for
    * the core's log: asked before it is closed, and a close that follows waits for the reading.
    */
   readonly diagnose: () => Promise<VoiceCallReading>;
   readonly close: () => void;
+}
+
+/**
+ * The other's voice as a call receives it now: its level from 0 to 1, before the person's volume
+ * for it, and when its last audio came, on the browser's clock in ms, undefined where the browser
+ * does not say. A browser keeps reporting the last level of a sender for some 10 s after it stops
+ * sending, so a level whose time has not moved is no voice (heardLevelsOf).
+ */
+export interface HeardLevel {
+  readonly level: number;
+  readonly receivedAtMs: number | undefined;
 }
 
 /** What a call is made with. */
@@ -234,6 +247,8 @@ export class CallEntry<Microphone extends VoiceMicrophone = VoiceMicrophone> {
   #relayAsked: RelayAsked | undefined;
   readonly #onFailed: () => void;
   #work: Promise<void> = Promise.resolve();
+  /** When the call's audio last came, as its reading before said (readHeard). */
+  #heardAtMs: number | undefined;
 
   constructor(partner: PartnerDevice, isOffering: boolean, onFailed: () => void) {
     this.deviceId = partner.deviceId;
@@ -291,6 +306,20 @@ export class CallEntry<Microphone extends VoiceMicrophone = VoiceMicrophone> {
     this.#state = state;
   }
 
+  /**
+   * How loud the other's voice comes now, 0 where its audio has not come since the reading before
+   * (HeardLevel), the call is not made yet, or it cannot read itself.
+   */
+  async readHeard(): Promise<number> {
+    const heard = await this.call?.readLevel().catch(() => undefined);
+    if (heard === undefined) {
+      return 0;
+    }
+    const isStale = heard.receivedAtMs !== undefined && heard.receivedAtMs === this.#heardAtMs;
+    this.#heardAtMs = heard.receivedAtMs;
+    return isStale ? 0 : heard.level;
+  }
+
   partner(): VoicePartner {
     return {
       deviceId: this.deviceId,
@@ -299,4 +328,21 @@ export class CallEntry<Microphone extends VoiceMicrophone = VoiceMicrophone> {
       state: this.#state,
     };
   }
+}
+
+/**
+ * How loud each other person's voice comes now, by their member id: the loudest of their devices'
+ * calls (CallEntry.readHeard), each read at once.
+ */
+export async function heardLevelsOf<Microphone extends VoiceMicrophone>(
+  entries: Iterable<CallEntry<Microphone>>,
+): Promise<ReadonlyMap<number, number>> {
+  const read = await Promise.all(
+    [...entries].map(async (entry) => [entry.memberId, await entry.readHeard()] as const),
+  );
+  const levels = new Map<number, number>();
+  for (const [memberId, level] of read) {
+    levels.set(memberId, Math.max(levels.get(memberId) ?? 0, level));
+  }
+  return levels;
 }

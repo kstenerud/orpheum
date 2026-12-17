@@ -44,6 +44,7 @@ function fakeCall(setup: VoiceCallSetup<VoiceMicrophone>): FakeCall {
     accept: () => Promise.resolve(),
     addCandidate: () => Promise.resolve(),
     measure: () => Promise.reject(new Error("not measured here")),
+    readLevel: () => Promise.resolve({ level: 0, receivedAtMs: undefined }),
     // A reading with more in it than the account may carry: an address, as a browser's stats hold.
     diagnose: () =>
       Promise.resolve({

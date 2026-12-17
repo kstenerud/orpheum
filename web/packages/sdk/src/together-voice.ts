@@ -6,6 +6,7 @@ import { voiceFirstStatsAfterMs, voiceStatsEveryMs } from "./together-voice-stat
 import {
   CallEntry,
   browserReasonOf,
+  heardLevelsOf,
   microphoneFailureOf,
   partnersIn,
   stopTracks,
@@ -103,6 +104,11 @@ export interface TogetherVoice {
   readonly setPartnerGain: (memberId: number, gain: number) => void;
   /** This person's voice going out now, a root-mean-square from 0 to 1; 0 while not talking. */
   readonly readMicrophoneLevel: () => number;
+  /**
+   * How loud each other person's voice comes now, by member id, from 0 to 1, before this person's
+   * volume for it: what their talking ring reads where their voice plays (D742 §1).
+   */
+  readonly readHeardLevels: () => Promise<ReadonlyMap<number, number>>;
 }
 
 /**
@@ -338,6 +344,9 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     this.#microphone === undefined || this.#snapshot.isMuted
       ? 0
       : this.#options.devices.readMicrophoneLevel();
+
+  readonly readHeardLevels = async (): Promise<ReadonlyMap<number, number>> =>
+    await heardLevelsOf(this.#calls.values());
 
   /** How loud memberId's voice plays: as set, else as it came. */
   #gainOf(memberId: number): number {

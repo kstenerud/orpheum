@@ -50,7 +50,10 @@ export interface SessionPerson {
    * the roster names one (D742 §3).
    */
   readonly device: string | undefined;
-  /** Whether they talk now; undefined where the tab cannot know it (another's voice). */
+  /**
+   * Whether they talk now: this tab's person while their voice is on, another as their voice is heard
+   * here (D742 §1); undefined where the tab cannot know it, another's while this tab hears no voice.
+   */
   readonly isTalking: boolean | undefined;
   /** What they may do to playback; undefined where the tab is not told (another guest's). */
   readonly rights: PlaybackRights | undefined;
@@ -203,6 +206,8 @@ interface SessionEntry {
   readonly feeds: Set<SessionFeed>;
   from: TogetherSnapshot | undefined;
   isTalking: boolean | undefined;
+  /** The others heard talking here, by member id; undefined while this tab hears no voice. */
+  othersTalking: ReadonlySet<number> | undefined;
   state: SessionState | undefined;
 }
 
@@ -276,6 +281,7 @@ function entryOf(credential: string): SessionEntry {
       feeds: new Set(),
       from: undefined,
       isTalking: undefined,
+      othersTalking: undefined,
       state: undefined,
     };
     sessions.set(credential, entry);
@@ -303,7 +309,7 @@ export function feedSession(credential: string, feed: SessionFeed): () => void {
     const [other] = entry.feeds;
     if (other !== undefined) {
       rebuild(credential, other.snapshot());
-    } else if (entry.isTalking === undefined) {
+    } else if (isVoiceless(entry)) {
       dropEntry(credential, entry);
     }
   };
@@ -323,11 +329,53 @@ export function noteTalking(credential: string, isTalking: boolean | undefined):
     return;
   }
   kept.isTalking = isTalking;
-  if (isTalking === undefined && kept.feeds.size === 0) {
-    dropEntry(credential, kept);
+  keepOrDrop(credential, kept);
+}
+
+/**
+ * Notes which others this tab hears talking in the session of credential, by member id, or undefined
+ * as it stops hearing them (D742 §1).
+ */
+export function noteOthersTalking(
+  credential: string,
+  memberIds: readonly number[] | undefined,
+): void {
+  const entry = sessions.get(credential);
+  if (entry === undefined && memberIds === undefined) {
     return;
   }
-  rebuild(credential, kept.from, true);
+  const kept = entry ?? entryOf(credential);
+  const next = memberIds === undefined ? undefined : new Set(memberIds);
+  if (isSameTalking(kept.othersTalking, next)) {
+    return;
+  }
+  kept.othersTalking = next;
+  keepOrDrop(credential, kept);
+}
+
+/** Whether two notes of the others talking name the same people. */
+function isSameTalking(
+  one: ReadonlySet<number> | undefined,
+  other: ReadonlySet<number> | undefined,
+): boolean {
+  if (one === undefined || other === undefined) {
+    return one === other;
+  }
+  return one.size === other.size && [...one].every((memberId) => other.has(memberId));
+}
+
+/** Whether the entry holds nothing of a voice: neither this tab's person's talk nor others'. */
+function isVoiceless(entry: SessionEntry): boolean {
+  return entry.isTalking === undefined && entry.othersTalking === undefined;
+}
+
+/** Builds the entry's state again for a change of who talks, or drops it with no feed and no voice. */
+function keepOrDrop(credential: string, entry: SessionEntry): void {
+  if (isVoiceless(entry) && entry.feeds.size === 0) {
+    dropEntry(credential, entry);
+    return;
+  }
+  rebuild(credential, entry.from, true);
 }
 
 function dropEntry(credential: string, entry: SessionEntry): void {
@@ -368,12 +416,16 @@ function rebuild(
     return;
   }
   entry.from = snapshot;
-  entry.state = sessionStateOf(snapshot, entry.isTalking);
+  entry.state = sessionStateOf(snapshot, entry.isTalking, entry.othersTalking);
   tellTogetherChanged();
 }
 
 /** The session as snapshot says it. */
-function sessionStateOf(snapshot: TogetherSnapshot, isTalking: boolean | undefined): SessionState {
+function sessionStateOf(
+  snapshot: TogetherSnapshot,
+  isTalking: boolean | undefined,
+  othersTalking: ReadonlySet<number> | undefined,
+): SessionState {
   const people = snapshot.roster
     .map((member): SessionPerson => {
       const isYou = member.id === snapshot.memberId;
@@ -384,7 +436,7 @@ function sessionStateOf(snapshot: TogetherSnapshot, isTalking: boolean | undefin
         isYou,
         joinOrder: member.joinOrder,
         device: member.device,
-        isTalking: isYou ? (isTalking ?? false) : undefined,
+        isTalking: isYou ? (isTalking ?? false) : othersTalking?.has(member.id),
         rights: rightsOf(member.isHost, isYou, snapshot.rights),
       };
     })

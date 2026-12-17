@@ -648,6 +648,7 @@ function useGalleryVoice(): VoiceInUse {
       setPartnerGains((gains) => ({ ...gains, [memberId]: gain }));
     },
     readMicrophoneLevel: () => 0,
+    readHeardLevels: () => Promise.resolve(new Map()),
   };
   return {
     credential,

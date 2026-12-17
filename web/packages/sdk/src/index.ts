@@ -304,6 +304,7 @@ export type {
   MicrophoneFailure,
   MicrophoneProcessing,
   VoiceFailure,
+  HeardLevel,
   VoiceCall,
   VoiceCallEvents,
   VoiceCallSetup,

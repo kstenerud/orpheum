@@ -156,6 +156,7 @@ function fakeCall(setup: VoiceCallSetup<FakeMicrophone>): FakeCall {
       return Promise.resolve();
     },
     measure: () => Promise.resolve(measuredCall),
+    readLevel: () => Promise.resolve({ level: 0, receivedAtMs: undefined }),
     diagnose: () => {
       // Read before it closes, as a closed peer's statistics may be empty.
       steps.push(call.isClosed ? "diagnose closed" : "diagnose");
@@ -554,8 +555,7 @@ describe("voice in a Watch Together session (watch-together.md, Voice)", () => {
         },
       },
     ]);
-    // The note's declared shape carries them too: a field written out here is refused by the type
-    // check where the note does not declare it.
+    // The note's declared shape carries them too: the type check refuses a field it does not declare.
     const declared = {
       kind: "voiceStats",
       voice: {
