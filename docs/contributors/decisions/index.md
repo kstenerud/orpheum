@@ -334,7 +334,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D326](working-notes.md#d326--a-root-whose-disk-answers-again-as-its-last-complete-scan-read-it-is-available-at-once) A root whose disk answers again as its last complete scan read it is available at once
 - [D327](working-notes.md#d327--whoever-needs-to-know-whether-a-root-can-be-read-asks-and-the-node-answers-at-once-outside-every-queue) Whoever needs to know whether a root can be read asks, and the node answers at once, outside every queue
 - [D328](working-notes.md#d328--availability-is-kept-per-place-a-root-or-a-disk-mounted-inside-one-in-one-table-with-one-writer-and-one-reader) Availability is kept per place, a root or a disk mounted inside one, in one table with one writer and one reader
-- [D329](working-notes.md#d329--work-is-scheduled-from-wants-each-resource-is-decided-next-to-it-playback-is-admitted-and-long-work-is-cut-into-pieces) Work is scheduled from wants, each resource is decided next to it, playback is admitted, and long work is cut into pieces — *revisited by D330, D572, D573, D580, D582, D636*
+- [D329](working-notes.md#d329--work-is-scheduled-from-wants-each-resource-is-decided-next-to-it-playback-is-admitted-and-long-work-is-cut-into-pieces) Work is scheduled from wants, each resource is decided next to it, playback is admitted, and long work is cut into pieces — *revisited by D330, D572, D573, D580, D582, D636, D741*
 - [D330](working-notes.md#d330--ffmpeg-reads-its-input-through-the-node-over-a-protocol-of-our-own-patched-into-jellyfin-ffmpeg) FFmpeg reads its input through the node, over a protocol of our own patched into jellyfin-ffmpeg
 - [D331](working-notes.md#d331--the-node-proves-itself-on-both-sockets-so-a-gpu-encode-may-open-a-unix-socket) The node proves itself on both sockets, so a GPU encode may open a Unix socket — *revisited by D332*
 - [D332](working-notes.md#d332--the-node-encodes-on-an-amd-card-through-vaapi-tried-after-quick-sync-and-nvenc) The node encodes on an AMD card through VAAPI, tried after Quick Sync and NVENC — *revisited by D599, D663*
@@ -585,7 +585,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D577](working-notes.md#d577--a-sound-made-that-ends-before-its-film-is-silence-to-the-films-end-and-a-chunk-already-made-is-served-whatever-was-given-up-on-after-it) A sound made that ends before its film is silence to the film's end, and a chunk already made is served whatever was given up on after it — *revisited by D578*
 - [D578](working-notes.md#d578--a-film-lasts-to-the-real-end-of-its-longer-track-the-shorter-one-filled-to-there) A film lasts to the real end of its longer track, the shorter one filled to there
 - [D579](working-notes.md#d579--a-picture-is-stated-at-the-size-it-is-shown-its-pixels-made-square) A picture is stated at the size it is shown, its pixels made square
-- [D580](working-notes.md#d580--a-played-films-scrub-bar-pictures-are-a-part-of-its-playback) A played film's scrub-bar pictures are a part of its playback
+- [D580](working-notes.md#d580--a-played-films-scrub-bar-pictures-are-a-part-of-its-playback) A played film's scrub-bar pictures are a part of its playback — *revisited by D741*
 - [D581](working-notes.md#d581--a-play-gives-its-treatment-only-to-what-its-playback-needs-its-files-first-read-among-them) A play gives its treatment only to what its playback needs, its file's first read among them — *revisited by D582*
 - [D582](working-notes.md#d582--work-in-the-way-of-a-playback-or-of-quicker-work-is-paused-and-goes-on-from-where-it-was-a-look-gives-its-films-work-its-place-and-no-more) Work in the way of a playback, or of quicker work, is paused and goes on from where it was; a look gives its film's work its place and no more
 - [D583](working-notes.md#d583--an-admins-list-of-the-files-that-failed-quiet-until-looked-for) An admin's list of the files that failed, quiet until looked for
@@ -641,7 +641,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D633](working-notes.md#d633--a-persons-start-asks-a-window-by-what-caused-it) A person's start asks a window by what caused it
 - [D634](working-notes.md#d634--a-chrome-cast-session-of-no-cast-the-server-knows-is-ended-once-the-server-says-so) A Chrome Cast session of no cast the server knows is ended once the server says so — *revisited by D661*
 - [D635](working-notes.md#d635--a-device-registry-what-a-kind-of-device-has-needed-shipped-with-the-release-as-versioned-json) A device registry: what a kind of device has needed, shipped with the release as versioned JSON
-- [D636](working-notes.md#d636--the-architecture-audits-design-items-what-is-mended-and-in-what-order) The architecture audit's design items: what is mended, and in what order
+- [D636](working-notes.md#d636--the-architecture-audits-design-items-what-is-mended-and-in-what-order) The architecture audit's design items: what is mended, and in what order — *revisited by D741*
 - [D637](working-notes.md#d637--the-page-a-film-is-played-from-stays-under-its-play-page-hidden) The page a film is played from stays under its Play page, hidden
 - [D638](working-notes.md#d638--a-discovery-is-the-households-own-when-it-says-so-of-itself) A discovery is the household's own when it says so of itself
 - [D639](working-notes.md#d639--node-work-one-record-one-lease-one-preemption-one-limits-table-one-progress) Node work: one record, one lease, one preemption, one limits table, one progress — *revisited by D712*
@@ -744,8 +744,9 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D736](working-notes.md#d736--a-film-carried-over-webrtc-gives-way-to-voice-too-the-pace-its-player-asks-holds-the-connection) A film carried over WebRTC gives way to voice too: the pace its player asks holds the connection
 - [D737](working-notes.md#d737--voice-adapts-to-a-poor-link-60-ms-packets-and-a-bitrate-that-steps-down-as-the-partner-reports-loss) Voice adapts to a poor link: 60 ms packets, and a bitrate that steps down as the partner reports loss
 - [D738](working-notes.md#d738--sign-in-names-plain-characters-and-a-rename-keeps-the-away-from-home-key-true) Sign-in names: plain characters, and a rename keeps the away-from-home key true
-- [D739](working-notes.md#d739--work-its-node-runs-idle-is-a-tier-below-slow-work-amending-d255-1) Work its node runs idle is a tier below slow work, amending D255 §1
+- [D739](working-notes.md#d739--work-its-node-runs-idle-is-a-tier-below-slow-work-amending-d255-1) Work its node runs idle is a tier below slow work, amending D255 §1 — *revisited by D741*
 - [D740](working-notes.md#d740--playing-here-casting-and-watch-together-are-one-set-of-parts-a-guests-rights-start-at-none-and-then-at-the-hosts-last-and-host-from-here-keeps-the-guests-amending-d271-d471-and-d442) Playing here, casting and Watch Together are one set of parts, a guest's rights start at none and then at the host's last, and Host from here keeps the guests, amending D271, D471 and D442
+- [D741](working-notes.md#d741--a-played-films-pictures-get-the-processor-as-playbacks-work-does-and-the-whole-scheduler-is-built-after-the-next-release-amending-d580-2-d739-2-and-d636-5) A played film's pictures get the processor as playback's work does, and the whole scheduler is built after the next release, amending D580 §2, D739 §2 and D636 §5
 
 ## Archived
 

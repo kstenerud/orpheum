@@ -21464,6 +21464,8 @@ D326 and D327.
 
 ## D329 — Work is scheduled from wants, each resource is decided next to it, playback is admitted, and long work is cut into pieces
 
+> **To be built after the next release (the owner, 2026-12-17, D741 §4).**
+
 > **Not pursued (the owner, 2026-12-07, D636 §5):** no evidence of disk contention that D240, D255 and
 > D324 handle badly; phases 2 to 9 stay unbuilt until there is.
 >
@@ -32949,6 +32951,8 @@ next change that generates the API again; C, built: one `SquarePixels`, in `inte
 
 ## D580 — A played film's scrub-bar pictures are a part of its playback
 
+> **§2 amended by D741 §1** (2026-12-17): a played film's trickplay run leaves the idle class for a nice of 5.
+
 **Said by the owner, 2026-11-28**, three minutes into a cast on staging with the remote's picture
 still the film's art: "what if we did trickplay images at the same priority as the video playback
 work while a video is playing?"; to the lead's first recommendation, "yes do your recommendations,
@@ -40275,7 +40279,7 @@ every time; with the look out of the idle class it passed.
   still-reading tests pinned to two processors kept busy, which timed out before and pass in about
   nine seconds each
 
-**Status:** §1–§3 decided, with code. On main, not released.
+**Status:** §1–§3 decided, with code. On main, not released. §2 amended by D741 §2.
 
 ## D740 — Playing here, casting and Watch Together are one set of parts, a guest's rights start at none and then at the host's last, and Host from here keeps the guests, amending D271, D471 and D442
 
@@ -40328,5 +40332,44 @@ disagreed.
     see it from the weak signal mark."*
 
 Proven by: nothing yet; each slice names its tests as it lands.
+
+**Status:** decided, not built.
+
+## D741 — A played film's pictures get the processor as playback's work does, and the whole scheduler is built after the next release, amending D580 §2, D739 §2 and D636 §5
+
+**Decided** (2026-12-17), by the owner. On D739 §2 and §3, which the lead had put to the owner as
+its own: *"If a person is playing a film, trickplay for that film should have high enough priority
+that it gets done within a short period of time, like everything else that playback makes use
+of"*, and *"Every finite resource gets allocated according to the priority of the jobs that need
+it. This could be simultaneous connections to a remote server, readers for a disk, slots for CPU
+time, slots for GPU time, etc. When a higher priority task comes along, the scheduler makes way for
+the resources it needs, forcing lower priority tasks that hold those resources to give way until
+there's enough free resources for the higher priority task to run. Ideally the scheduler makes the
+lowest priority tasks give way first."* To the lead's proposal for the first: *"sounds good"*; for
+the second: *"right now apply the fix so that the priority inversion doesn't happen, then after
+release build the full scheduler"*.
+
+**Why.** A played film's trickplay run was held back for nothing on its way to its node (D580 §1),
+but ran in the idle scheduling class (D580 §2), where any other work wanting a processor, a
+read-through or a scan's examining in the background among it, comes first: work a play waits on
+was beneath work no one waits on, a priority inversion in the processor as D739 §3 found one in a
+disk's readers.
+
+1. **A played film's trickplay run is not in the idle class.** Its node starts it at a nice of 5,
+   below the film's own chunks, which run at the node's own, so a machine short of processors
+   gives the film's playback first and the pictures the rest, while any background work, in the
+   idle class, gives way to both. A trickplay run already running idle when its film is played is
+   stopped and started again from its next sheet, out of the idle class: an unprivileged process
+   cannot leave the idle class, and the sheets it has made are kept. Amends D580 §2.
+2. **A played film's trickplay run is in a person's tier** (amends D739 §2, which kept it slow), so
+   no faster work is given its room: it is playback's.
+3. **The inversion in a disk's readers is fixed by D739 §3**, which is D255 §2 and D582 §3 applied
+   to the readers the node holds, not new design (A133).
+4. **The whole scheduler, D329, is built after the next release**: every finite resource (a remote
+   service's connections, a disk's readers, processor and GPU slots) allocated by the priority of
+   the work that needs it, the lowest giving way first. Amends D636 §5, which left it unbuilt until
+   evidence of contention.
+
+Proven by: nothing yet; §1 and §2 name their tests as they land.
 
 **Status:** decided, not built.
