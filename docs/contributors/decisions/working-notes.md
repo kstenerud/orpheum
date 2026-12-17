@@ -40220,5 +40220,11 @@ found any more. The core's log said a sign-in was refused, not which case it was
   TestRenameUser_OfSomeoneElseDropsTheirKeyUnlessOnlyTheCaseChanges; internal/core/api
   TestPeople_AnAdminRenamesAPersonAndSeesTheirPage
 - 3: internal/core/auth TestTakeRealmSignIn_ARefusalSaysWhichCaseByIdsAlone
+- 4: web/apps/web/src/sign-in.test.tsx "says after a name with an @ that the server asks for its own
+  username, not an email address (D738 §4)"; realm-sign-in.test.tsx "says a wrong sign-in as one,
+  and after an email address that the server asks for its own username (D738 §4)";
+  person-rename.test.tsx (the name's rule, a self-rename's password, a dropped key's notice);
+  register.test.tsx and people-dialogs.test.tsx "marks the name invalid while a name taken shows,
+  described by the line" (the name's hint)
 
-**Status:** §1–§3 decided, with code. §4 decided, not built. On main, not released.
+**Status:** §1–§4 decided, with code. On main, not released.

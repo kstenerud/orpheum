@@ -138,18 +138,16 @@ function AccountFields(props: {
   const { account, set, marks } = props;
   return (
     <>
-      <label>
-        {t("people.name")}{" "}
-        <input
-          required
-          maxLength={100}
-          value={account.name}
-          {...marks.markOf("body.name")}
-          onChange={(event) => {
-            marks.editing("body.name", set)({ name: event.target.value });
-          }}
-        />
-      </label>
+      <TextField
+        {...marks.fieldOf("body.name")}
+        label={t("people.name")}
+        hint={t("people.nameRule")}
+        maxLength={100}
+        value={account.name}
+        onChange={(name) => {
+          marks.editing("body.name", set)({ name });
+        }}
+      />
       <label>
         {t("people.password")}{" "}
         <input

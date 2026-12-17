@@ -26,7 +26,7 @@ it("marks the name invalid while a name taken shows, described by the line, unti
   const line = mounted.container.ownerDocument.querySelector('dialog [role="alert"]');
   expect(line?.textContent).toBe("Someone already has that name. Choose another.");
   expect(name?.getAttribute("aria-invalid")).toBe("true");
-  expect(name?.getAttribute("aria-describedby")).toBe(line?.id);
+  expect(name?.getAttribute("aria-describedby")).toBe(`${name?.id ?? ""}-hint ${line?.id ?? ""}`);
   expect(password?.hasAttribute("aria-invalid")).toBe(false);
   await enter(name, "partner2");
   expect(name?.hasAttribute("aria-invalid")).toBe(false);

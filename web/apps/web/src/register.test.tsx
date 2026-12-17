@@ -231,7 +231,7 @@ it("marks the name invalid while a name taken shows, described by the line", asy
   const line = mounted.container.querySelector('[role="alert"]');
   expect(line?.textContent).toContain("already has that name");
   expect(name?.getAttribute("aria-invalid")).toBe("true");
-  expect(name?.getAttribute("aria-describedby")).toBe(line?.id);
+  expect(name?.getAttribute("aria-describedby")).toBe(`${name?.id ?? ""}-hint ${line?.id ?? ""}`);
   expect(password?.hasAttribute("aria-invalid")).toBe(false);
   mounted.unmount();
 });

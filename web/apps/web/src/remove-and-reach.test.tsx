@@ -243,9 +243,13 @@ const sevenDevices = Array.from({ length: 7 }, (_, at) => ({
 
 /** The text field labelled label on a page. */
 function fieldLabelled(page: Element, label: string): Element | null | undefined {
-  return [...page.querySelectorAll("label")]
-    .find((each) => each.textContent.startsWith(label))
-    ?.querySelector("input");
+  const found = [...page.querySelectorAll("label")].find((each) =>
+    each.textContent.startsWith(label),
+  );
+  // A TextField's label names its input by id; a SavedField's holds it.
+  return found !== undefined && found.htmlFor !== ""
+    ? page.querySelector(`#${CSS.escape(found.htmlFor)}`)
+    : found?.querySelector("input");
 }
 
 // ui-audit-2026-11-04.md §3, A person: as Your account, five devices and All devices, the actions
@@ -266,7 +270,7 @@ it("shows a person's five latest devices with All devices, their actions in a ro
           ],
           "GET /users/5/devices": [200, { devices: sevenDevices }],
           "GET /roles": [200, roles],
-          "PUT /users/5": [204, null],
+          "PUT /users/5": [200, { isAwayKeyDropped: false }],
           "PUT /users/5/admin-note": [204, null],
         },
         heard,

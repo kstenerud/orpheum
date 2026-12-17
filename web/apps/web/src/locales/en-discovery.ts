@@ -97,6 +97,8 @@ export const enDiscovery = {
       submit: "Sign in",
       wrong:
         "The household, username or password is wrong, or the server can't be reached right now.",
+      wrongEmail:
+        "The household, username or password is wrong. Your server asks for the username its admin gave you, not an email address.",
       unreached:
         "Your server was found, but can't be reached from this network right now. A VPN or a travel eSIM often can't reach a home server: turn it off, or try the phone's own mobile data or another Wi-Fi. If it keeps happening, copy what happened and send it to whoever runs your server.",
       unreachedNoIpv6:

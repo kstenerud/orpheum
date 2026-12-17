@@ -137,7 +137,13 @@ function CodeAndAdmin(props: {
         autoComplete="one-time-code"
         {...props.setupCode}
       />
-      <TextField label={t("signIn.name")} name="name" autoComplete="username" {...props.name} />
+      <TextField
+        label={t("signIn.name")}
+        hint={t("setUp.adminIsOwn")}
+        name="name"
+        autoComplete="username"
+        {...props.name}
+      />
       <PasswordField label={t("signIn.password")} autoComplete="new-password" {...props.password} />
     </>
   );

@@ -2,14 +2,16 @@
 
 import "./people-words.ts";
 
+import { realmName } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { Device, UserPageBody } from "./accounts.ts";
+import type { Device, Rename, UserPageBody } from "./accounts.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateText, dateTimeText } from "./date-time-text.ts";
 import { ActivateDevice } from "./device-activation.tsx";
+import { TextField } from "./field.tsx";
 import { FormRow } from "./form-row.tsx";
 import { IssuedInvitationView, type IssuedInvitation } from "./users.tsx";
 import { personWords, registrationText } from "./person-words.ts";
@@ -22,11 +24,13 @@ import { RoleChooser } from "./people-dialogs.tsx";
 import { usePersonChanges, type PersonChanges } from "./person-changes.ts";
 import { usePersonRead } from "./person-read.ts";
 import { NoLibraryNote } from "./roles-section.tsx";
+import { PasswordField } from "./password-field.tsx";
 import { useServices } from "./services.ts";
 import { Loaded } from "./loaded.tsx";
 import { useRequest } from "./use-request.ts";
 import { RecentDevices } from "./your-devices.tsx";
 import { StatusNote, useSaveState } from "./status-note.tsx";
+import { SubmitButton } from "./submit-button.tsx";
 
 /**
  * One person, for the admin: their name, which can be changed; a reset password link, one at a
@@ -38,7 +42,8 @@ import { StatusNote, useSaveState } from "./status-note.tsx";
 export function UserPage(props: { readonly userId: number }): JSX.Element {
   const { t } = useTranslation();
   const { me } = useMe();
-  const isRemovable = me.state === "loaded" && me.value.id !== props.userId;
+  const isSelf = me.state === "loaded" && me.value.id === props.userId;
+  const isRemovable = me.state === "loaded" && !isSelf;
   // The page's first read stands for the person's, their devices' and the roles' (person-read.ts).
   // Who is signed in is the shell's (D478).
   const { read, person, reloadUser, devices, reloadDevices } = usePersonRead(props.userId);
@@ -70,6 +75,7 @@ export function UserPage(props: { readonly userId: number }): JSX.Element {
                   person={value}
                   actions={actions}
                   isRemovable={isRemovable}
+                  isSelf={isSelf}
                   onActivated={reloadDevices}
                 />
                 <OwnLink person={value} onRevoke={actions.revokeOwnLink} />
@@ -97,7 +103,8 @@ export function UserPage(props: { readonly userId: number }): JSX.Element {
 
 /** What the admin does to a person. */
 interface PersonActions {
-  readonly rename: (name: string) => Promise<void>;
+  /** Renames them, with the admin's own password renaming themselves: whether their key was dropped. */
+  readonly rename: (rename: Rename) => Promise<boolean>;
   readonly setNote: (note: string) => Promise<void>;
   readonly giveRole: (role: string) => Promise<void>;
   readonly issueLink: (name: string, isReset: boolean) => void;
@@ -105,6 +112,26 @@ interface PersonActions {
   readonly remove: (device: Device) => void;
   readonly removeUser: () => void;
   readonly revokeOwnLink: () => void;
+}
+
+/**
+ * The person's settings saved at once: each field says how it went (StatusNote), and the page is
+ * read again.
+ */
+function savedSettings(
+  changes: PersonChanges,
+  reloadUser: () => void,
+): Pick<PersonActions, "rename" | "setNote" | "giveRole"> {
+  const saved = async <Answer,>(request: Promise<Answer>): Promise<Answer> => {
+    const answer = await request;
+    reloadUser();
+    return answer;
+  };
+  return {
+    rename: (rename: Rename) => saved(changes.rename(rename)),
+    setNote: (note: string) => saved(changes.setNote(note)),
+    giveRole: (role: string) => saved(changes.giveRole(role)),
+  };
 }
 
 /** What the admin does to a person, one request at a time, and what it issued and why one failed. */
@@ -130,15 +157,8 @@ function usePersonActions(
       reloads.reloadUser();
     });
   };
-  // A setting saved at once: its field says how it went (StatusNote), and the page is read again.
-  const saved = async (request: Promise<void>): Promise<void> => {
-    await request;
-    reloads.reloadUser();
-  };
   const actions = {
-    rename: (name: string) => saved(changes.rename(name)),
-    setNote: (note: string) => saved(changes.setNote(note)),
-    giveRole: (role: string) => saved(changes.giveRole(role)),
+    ...savedSettings(changes, reloads.reloadUser),
     // A reset link replaces the outstanding one (D466 §2); the page, read again, says until when.
     issueLink: (name: string, isReset: boolean): void => {
       runRequest(async (idempotencyKey) => {
@@ -292,6 +312,7 @@ function PersonHead(props: {
   readonly person: UserPageBody;
   readonly actions: PersonActions;
   readonly isRemovable: boolean;
+  readonly isSelf: boolean;
   readonly onActivated: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -311,7 +332,7 @@ function PersonHead(props: {
           />
         ) : null}
       </div>
-      <SavedField label={t("people.name")} initialValue={user.name} onSave={props.actions.rename} />
+      <NameField name={user.name} isSelf={props.isSelf} onRename={props.actions.rename} />
       <SavedField
         label={t("people.adminNote")}
         initialValue={user.adminNote ?? ""}
@@ -358,6 +379,90 @@ function RoleChoice(props: {
         roleName={role}
       />
     </div>
+  );
+}
+
+/**
+ * The person's name, saved at once as SavedField's field is, saying what a name may hold (D738 §4).
+ * A change beyond its case changes the name they sign in from away by (D738 §2): the admin renaming
+ * themselves gives their password too, and the name waits for it; renaming someone else drops their
+ * key, which the field then says, with how they make it again.
+ */
+function NameField(props: {
+  readonly name: string;
+  readonly isSelf: boolean;
+  readonly onRename: (rename: Rename) => Promise<boolean>;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const [value, setValue] = useState(props.name);
+  const [sent, setSent] = useState<string | undefined>(props.name);
+  // The name the server has, which a change of case alone keeps the key of.
+  const [saved, setSaved] = useState(props.name);
+  const [password, setPassword] = useState("");
+  const [droppedFor, setDroppedFor] = useState<string | undefined>(undefined);
+  const { told, save } = useSaveState();
+  const isPasswordNeeded = props.isSelf && realmName(value) !== realmName(saved);
+  const send = (): void => {
+    if (value === sent || value.trim() === "" || (isPasswordNeeded && password === "")) {
+      return;
+    }
+    setSent(value);
+    void save(async () => {
+      const isAwayKeyDropped = await props.onRename(
+        isPasswordNeeded ? { name: value, currentPassword: password } : { name: value },
+      );
+      setSaved(value);
+      setPassword("");
+      setDroppedFor(isAwayKeyDropped ? value : undefined);
+    }).then((isSaved) => {
+      if (!isSaved) {
+        setSent(undefined);
+      }
+    });
+  };
+  return (
+    <FormRow onSubmit={send}>
+      <TextField
+        label={t("people.name")}
+        hint={t("people.nameRule")}
+        maxLength={100}
+        isVerbatim
+        value={value}
+        onChange={setValue}
+        onBlur={send}
+      />
+      {isPasswordNeeded ? (
+        <RenamePassword
+          value={password}
+          onChange={(typed) => {
+            setPassword(typed);
+            setSent(undefined);
+          }}
+        />
+      ) : null}
+      <StatusNote told={told} />
+      {droppedFor === undefined ? null : <p>{t("person.awayKeyDropped", { name: droppedFor })}</p>}
+    </FormRow>
+  );
+}
+
+/** The admin's own password, which renaming themselves waits for, and the button that sends both. */
+function RenamePassword(props: {
+  readonly value: string;
+  readonly onChange: (password: string) => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <>
+      <PasswordField
+        label={t("person.renamePassword")}
+        hint={t("person.renamePasswordHint")}
+        autoComplete="current-password"
+        value={props.value}
+        onChange={props.onChange}
+      />
+      <SubmitButton label={t("person.rename")} isBusy={false} />
+    </>
   );
 }
 

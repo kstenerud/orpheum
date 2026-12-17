@@ -57,12 +57,15 @@ export function RealmSignIn(props: RealmSignInProps): JSX.Element {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [isRemembered, setIsRemembered] = useState(props.rememberedRealm !== undefined);
+  // The name last sent, which a refusal is told against: an email address gets words of its own.
+  const [sentName, setSentName] = useState("");
   const fields = useFormFields(undefined, []);
   return (
     <CredentialsForm
       heading={t("discovery.realm.heading")}
       onSubmit={() => {
         if (fields.check(missingOf(t, { realm, name, password }))) {
+          setSentName(name);
           props.onSubmit({ realm, name, password, isRemembered });
         }
       }}
@@ -100,12 +103,24 @@ export function RealmSignIn(props: RealmSignInProps): JSX.Element {
         onChange={setIsRemembered}
       />
       {props.problem === undefined ? null : (
-        <StatusNote told={{ kind: "problem", text: t(`discovery.realm.${props.problem}`) }} />
+        <StatusNote
+          told={{ kind: "problem", text: realmProblemText(t, props.problem, sentName) }}
+        />
       )}
       <SubmitButton label={t("discovery.realm.submit")} isBusy={props.isSending} />
       <OtherWays onUseCode={props.onUseCode} accountOrigin={props.accountOrigin} />
     </CredentialsForm>
   );
+}
+
+/**
+ * What a realm sign-in's problem says: a wrong part after a name with an "@" says too that the
+ * server asks for its own username, not an email address (D738 §4).
+ */
+function realmProblemText(t: TFunction, problem: RealmProblem, sentName: string): string {
+  return problem === "wrong" && sentName.includes("@")
+    ? t("discovery.realm.wrongEmail")
+    : t(`discovery.realm.${problem}`);
 }
 
 /** What a sign-in sent now would lack: each field left empty, to be said at that field. */

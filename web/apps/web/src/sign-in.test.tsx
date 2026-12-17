@@ -72,6 +72,22 @@ describe("sign-in", () => {
     expect(markup).toContain('autoComplete="current-password"');
   });
 
+  it("says after a name with an @ that the server asks for its own username, not an email address (D738 §4)", async () => {
+    const mounted = await mount(
+      withServices(
+        <SignIn />,
+        servedBy({ "GET /setup": setUpAlready, "POST /session": refusal(401, "authRequired") }),
+      ),
+    );
+    await enter(mounted.container.querySelector('input[name="name"]'), "dan@example.com");
+    await fillRequired(mounted.container);
+    await submit(mounted.container.querySelector("form"));
+    expect(mounted.container.querySelector('[role="alert"]')?.textContent).toBe(
+      "The username or password is wrong. This server asks for the username its admin gave you, not an email address.",
+    );
+    mounted.unmount();
+  });
+
   it("says a failure that is neither the server's nor the network's in general words, and writes its cause to the console", async () => {
     const written = vi.spyOn(console, "error").mockImplementation(() => undefined);
     // A 204 is an answer with nothing in it: the SDK has no session and no refusal to read.

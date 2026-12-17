@@ -84,6 +84,8 @@ const enOwn = {
     password: "Password",
     submit: "Sign in",
     wrongNameOrPassword: "The username or password is wrong.",
+    wrongEmail:
+      "The username or password is wrong. This server asks for the username its admin gave you, not an email address.",
     tooManyAttempts: "Too many failed sign-ins. Wait a few minutes and try again.",
     noAdminYet:
       "No one can sign in until the first admin is created with the setup code from the server's log.",
@@ -202,6 +204,7 @@ const enOwn = {
     invitedNoBookmark:
       "Please don't bookmark this page. Once you've created your account and see the main page, you can bookmark safely.",
     name: "Your name",
+    nameHint: "Letters, digits, - _ and . only. It's what you type to sign in.",
     nameTaken: "Someone already has that name. Choose another.",
     password: "Password",
     submit: "Set password and sign in",

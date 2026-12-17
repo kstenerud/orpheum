@@ -199,7 +199,13 @@ function NameField(
 ): JSX.Element {
   const { t } = useTranslation();
   return (
-    <TextField {...props} label={t("register.name")} maxLength={100} autoComplete="username" />
+    <TextField
+      {...props}
+      label={t("register.name")}
+      hint={t("register.nameHint")}
+      maxLength={100}
+      autoComplete="username"
+    />
   );
 }
 

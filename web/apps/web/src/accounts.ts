@@ -430,11 +430,22 @@ export function personOf(read: UserPageBody): UserPageBody {
   return person;
 }
 
-/** Renames a person. */
-export async function renameUser(api: Api, userId: number, name: string): Promise<void> {
-  throwIfRefused(
-    await api.PUT("/users/{id}", { params: { path: { id: userId } }, body: { name } }),
+/** A person's new name, and the admin's own password when they rename themselves (D738 §2). */
+export interface Rename {
+  readonly name: string;
+  readonly currentPassword?: string;
+}
+
+/**
+ * Renames a person, the admin renaming themselves giving their password (currentPassword), which
+ * keeps their sign-in from away working under the new name; whether the person's away-from-home key
+ * was dropped, renaming someone else beyond a change of case (D738 §2).
+ */
+export async function renameUser(api: Api, userId: number, rename: Rename): Promise<boolean> {
+  const answer = dataOrThrow(
+    await api.PUT("/users/{id}", { params: { path: { id: userId } }, body: rename }),
   );
+  return answer.isAwayKeyDropped;
 }
 
 /** Removes a person: they are signed out everywhere, and their own watching is deleted (S40). */

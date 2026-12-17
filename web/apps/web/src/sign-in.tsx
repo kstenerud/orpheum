@@ -36,13 +36,14 @@ export function SessionEndedNotice(props: {
 
 /**
  * How a refused sign-in is told: its fields, its codes in its own words, and a wrong name or
- * password marking both, since the server does not say which.
+ * password marking both, since the server does not say which; after a name with an "@", that the
+ * server asks for its own username, not an email address (D738 §4).
  */
-function signInWords(t: TFunction): FormWords {
+function signInWords(t: TFunction, name: string): FormWords {
   return {
     fields: { "body.name": t("signIn.name"), "body.password": t("signIn.password") },
     overrides: {
-      authRequired: t("signIn.wrongNameOrPassword"),
+      authRequired: name.includes("@") ? t("signIn.wrongEmail") : t("signIn.wrongNameOrPassword"),
       rateLimited: t("signIn.tooManyAttempts"),
       setupRequired: t("signIn.noAdminYet"),
     },
@@ -67,7 +68,10 @@ export function SignInForm(props: {
   readonly onUseCode: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const fields = useFormFields(props.failure, failedFields(props.failure, signInWords(t)));
+  const fields = useFormFields(
+    props.failure,
+    failedFields(props.failure, signInWords(t, props.name)),
+  );
   return (
     <CredentialsForm
       heading={t("signIn.heading")}
@@ -159,7 +163,7 @@ function SignInScreen(props: {
     problem,
     failure,
     runRequest,
-  } = useRequest((cause) => fieldProblemText(t, cause, signInWords(t)));
+  } = useRequest((cause) => fieldProblemText(t, cause, signInWords(t, name)));
   const [isUsingCode, setIsUsingCode] = useState(false);
   // A server no one can sign in to yet is set up here, rather than by a request typed by hand (A31).
   const [isSettingUp, setIsSettingUp] = useState(props.showsSetUpFirst);

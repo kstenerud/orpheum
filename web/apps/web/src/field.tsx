@@ -104,6 +104,7 @@ export interface TextFieldProps extends FieldWords {
   /** Whether it is typed as it is, never capitalised or corrected: a household, a name to sign in by. */
   readonly isVerbatim?: boolean | undefined;
   readonly onFocus?: (() => void) | undefined;
+  readonly onBlur?: (() => void) | undefined;
 }
 
 /** A Field whose control is a line of text: the one way to draw a text input on a form. */
@@ -123,6 +124,7 @@ export function TextField(props: TextFieldProps): JSX.Element {
           required={props.isOptional !== true}
           value={props.value}
           onFocus={props.onFocus}
+          onBlur={props.onBlur}
           onChange={(event) => {
             props.onChange(event.target.value);
           }}

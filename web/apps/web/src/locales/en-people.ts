@@ -15,6 +15,8 @@ export const enPeople = {
     explainLinked:
       "This server has no admin yet. The setup code is filled in from the link you opened: choose the first admin's name and password.",
     code: "Setup code",
+    adminIsOwn:
+      "The admin account is this server's own, separate from any Orpheum account. Its username holds letters, digits, - _ and . only.",
     addressAtHome: "Address at home",
     addressAtHomeHint:
       "The IP address devices at home use to reach this server, for example 192.168.1.20",
@@ -32,6 +34,7 @@ export const enPeople = {
     qrLabel: "{{name}}'s link as a QR code",
     add: "Add a person",
     name: "Name",
+    nameRule: "Letters, digits, - _ and . only: what they type to sign in.",
     role: "Role",
     roleUser: "Can watch",
     roleAdmin: "Administrator",
@@ -97,6 +100,12 @@ export const enPeople = {
     renewResetLinkConsequence:
       "The reset password link sent to {{name}} stops working, and a new one is made in its place to send them.",
     renewResetLinkConfirm: "Make a new link",
+    rename: "Rename",
+    renamePassword: "Your password",
+    renamePasswordHint:
+      "Your sign-in from away is made from your username and password, so a new username needs your password to keep it working.",
+    awayKeyDropped:
+      "{{name}} can't sign in from away until they sign in once at home, or set a new password from a reset password link.",
   },
   roles: {
     heading: "Roles",

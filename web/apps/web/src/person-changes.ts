@@ -15,6 +15,7 @@ import {
   removeUser,
   removeUserDevice,
   renameUser,
+  type Rename,
   revokeOwnLink,
   setAdminNote,
 } from "./accounts.ts";
@@ -23,7 +24,11 @@ import { useServices } from "./services.ts";
 
 /** The admin's changes to one person; each fails with why the server refused it. */
 export interface PersonChanges {
-  readonly rename: (name: string) => Promise<void>;
+  /**
+   * Renames the person, with the admin's own password when they rename themselves: whether the
+   * person's away-from-home key was dropped (D738 §2).
+   */
+  readonly rename: (rename: Rename) => Promise<boolean>;
   /** Changes the note of who the person is for; empty removes it. */
   readonly setNote: (note: string) => Promise<void>;
   readonly giveRole: (role: string) => Promise<void>;
@@ -45,7 +50,7 @@ export function usePersonChanges(userId: number): PersonChanges {
   const { api } = useServices();
   return useMemo(
     () => ({
-      rename: (name) => renameUser(api, userId, name),
+      rename: (rename) => renameUser(api, userId, rename),
       setNote: (note) => setAdminNote(api, userId, note),
       giveRole: (role) => setUserRole(api, userId, role),
       issueLink: (idempotencyKey) => issueRegistrationInvitation(api, userId, idempotencyKey),
