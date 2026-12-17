@@ -40446,3 +40446,28 @@ chunk resent by either), `TestSCTPCounts_RACKsMarkedLostChunksAreCounted`,
 `TestEnded_AConnectionLogsItsSCTPFiguresAsItEnds`.
 
 **Status:** decided.
+
+## D745 — Another's talking is read from the louder of two levels; the rights a host last gave come with the user's data; Done on a link closes, amending D742 §1
+
+**Decided** (2026-12-17), by the owner, on the questions the talking ring's and the invite's builds
+raised (D740 slices 2 and 5).
+
+1. **A voice's level is the louder of the call's received level and Web Audio's**, both read before
+   the person's volume (the owner: *"yes"*). Chrome reports the received level as 0 while Web Audio
+   plays the voice, the usual case on a desktop, so D742 §1's received level alone would never light
+   the ring there; on iOS, with Web Audio suspended, the voice plays through its element and the
+   received level is the one that moves.
+2. **The people list lights another's chip as the volume rows do** (the owner: *"ok fine"*), built
+   with the session panel (D740 slice 6), which draws that list.
+3. **The rights a host last gave are part of the user's data the page loads first** (`GET /me`), read
+   from the one row the hub's next rights come from (D740 slice 3), and the page's copy follows each
+   link made. The owner: *"why can't the last given rights be part of the user data that's sent on
+   first page load, and then updated on each invite?"* The invite therefore shows, and starts its
+   boxes from, those rights before a session exists, rather than saying only that they are the last
+   ones.
+4. **Done on a made link closes the whole dialog**, and so does Cancel once the session is on: the
+   host goes back to what they were doing and the session stays on (the lead's recommendation, the
+   owner asked for one). Done means finished; the session is reached from its own panel and the
+   now-playing bar (D740 slices 6 and 7), not by a dialog reopening another.
+
+**Status:** decided.
