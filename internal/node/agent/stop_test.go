@@ -33,7 +33,10 @@ func (maker lingeringChunkMaker) Make(
 	close(maker.started)
 	<-ctx.Done()
 	close(maker.stopping)
-	<-maker.release
+	select { // bounded, so a node that never waits does not hang the test
+	case <-maker.release:
+	case <-time.After(testutil.ReceiveLimit):
+	}
 	maker.returned.Store(true)
 	return command.FirstChunk, "", ctx.Err()
 }
