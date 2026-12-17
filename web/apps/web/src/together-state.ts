@@ -50,13 +50,13 @@ export interface SessionPerson {
 }
 
 /** What someone last did to the group, and who did it, where the server says who. */
-export interface SessionAction {
+interface SessionAction {
   readonly event: GroupEvent;
   readonly byMemberId: number | undefined;
 }
 
 /** Where the session's film stands, as the server last said it. */
-export interface SessionPosition {
+interface SessionPosition {
   readonly state: GroupState;
   readonly positionMs: number;
   readonly rate: number;
@@ -148,7 +148,7 @@ export function subscribeToTogether(listener: () => void): () => void {
 }
 
 /** Tells every listener the store changed: as it does, and as a membership is kept or forgotten. */
-export function tellTogetherChanged(): void {
+function tellTogetherChanged(): void {
   for (const listener of listeners) {
     listener();
   }
