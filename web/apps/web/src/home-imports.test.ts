@@ -519,13 +519,16 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // two people of one name in a session are told apart wherever either is named.
 // The same day, within the 379: Next up's Play, on Home and a
 // series' page, starts from the beginning (D743 §4), a few lines more. Meant: Next up never resumes.
+// And the same day, System 379 to 380 kB: another's talking ring, read where their voice plays every
+// 100 ms and held lit 400 ms (voice-talking.ts and the store's noteOthersTalking, D742 §1), which took
+// the page, already at its edge, over. Meant: whoever talks is seen talking, with nothing sent.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 308,
   /** Every other page that plays nothing. */
-  other: 379,
+  other: 380,
   /** A page that plays: it carries hls.js and the player. */
   playing: 709,
 } as const;
