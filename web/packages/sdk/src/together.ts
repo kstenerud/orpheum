@@ -207,6 +207,11 @@ export interface RosterMember {
    */
   readonly joinOrder: number;
   readonly isHost: boolean;
+  /**
+   * The name of the device they joined on, as it named itself, "Chrome on Android", by which two
+   * people of one name are told apart (D742 §3); absent until such a device of theirs attaches.
+   */
+  readonly device?: string | undefined;
   readonly devices: readonly RosterDevice[];
 }
 
@@ -511,6 +516,7 @@ const rosterSchema: GenericSchema<unknown, readonly RosterMember[]> = array(
     name: string(),
     joinOrder: optional(number(), 0),
     isHost: optional(boolean(), false),
+    device: optional(string()),
     devices: array(rosterDeviceSchema),
   }),
 );

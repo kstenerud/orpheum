@@ -20,6 +20,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { builtScriptOf } from "./app-update.ts";
 import { forgetRefusedHello, reloadsForRefusedHello } from "./newer-client.ts";
 import { useServices } from "./services.ts";
+import { thisDeviceName } from "./device.ts";
 import { pageClaims } from "./page-build.ts";
 import { feedSession } from "./together-state.ts";
 
@@ -75,6 +76,7 @@ export function useTogether(device: TogetherDevice): {
             // a device did to its build (a guest's AirPlay grant, VQ364, was logged with client="").
             clientScript: builtScriptOf(document),
             ...pageClaims(document),
+            deviceName: thisDeviceName(),
             sessionToken,
             role,
             stateEveryMs,

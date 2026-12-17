@@ -26,14 +26,16 @@ function group(event: GroupEvent | undefined, byMemberId?: number, seekedFromMs 
 
 describe("the group's changes as named events (D188)", () => {
   it("names who did it, and where, in the viewer's words", () => {
-    expect(groupEventText(i18n.t, group("paused", 1), roster)).toBe("Karl paused at 41:12");
-    expect(groupEventText(i18n.t, group("seeked", 1, 723_000), roster)).toBe(
+    expect(groupEventText(i18n.t, group("paused", 1), { roster, youId: undefined })).toBe(
+      "Karl paused at 41:12",
+    );
+    expect(groupEventText(i18n.t, group("seeked", 1, 723_000), { roster, youId: undefined })).toBe(
       "Karl jumped from 12:03 to 41:12",
     );
-    expect(groupEventText(i18n.t, group("everyoneLeft", 0), roster)).toBe(
+    expect(groupEventText(i18n.t, group("everyoneLeft", 0), { roster, youId: undefined })).toBe(
       "Everyone's screen left; paused at 41:12",
     );
-    expect(groupEventText(i18n.t, group("leaderPlays", 1), roster)).toBe(
+    expect(groupEventText(i18n.t, group("leaderPlays", 1), { roster, youId: undefined })).toBe(
       "Karl's screen plays from 41:12",
     );
   });
@@ -57,10 +59,10 @@ describe("the group's changes as named events (D188)", () => {
         ? parsed.message.group
         : undefined;
     expect(held?.isHeldPlaying).toBe(true);
-    expect(held && groupEventText(i18n.t, held, roster)).toBe(
+    expect(held && groupEventText(i18n.t, held, { roster, youId: undefined })).toBe(
       "Everyone's screen left; held at 41:12, and plays on when a screen is back",
     );
-    expect(groupEventText(i18n.t, group("resumedOnReturn", 1), roster)).toBe(
+    expect(groupEventText(i18n.t, group("resumedOnReturn", 1), { roster, youId: undefined })).toBe(
       "Karl's screen is back; playing on from 41:12",
     );
   });
@@ -83,7 +85,7 @@ describe("the group's changes as named events (D188)", () => {
       parsed.outcome === "read" && parsed.message.type === "group"
         ? parsed.message.group
         : undefined;
-    expect(waiting && groupEventText(i18n.t, waiting, roster)).toBe(
+    expect(waiting && groupEventText(i18n.t, waiting, { roster, youId: undefined })).toBe(
       "Waiting for Karl's player at 41:12",
     );
   });
@@ -108,9 +110,11 @@ describe("the group's changes as named events (D188)", () => {
         : undefined;
     expect(unknownGroup?.event).toBeUndefined();
     expect(
-      unknownGroup === undefined ? "none" : groupEventText(i18n.t, unknownGroup, roster),
+      unknownGroup === undefined
+        ? "none"
+        : groupEventText(i18n.t, unknownGroup, { roster, youId: undefined }),
     ).toBeUndefined();
-    expect(groupEventText(i18n.t, group(undefined), roster)).toBeUndefined();
+    expect(groupEventText(i18n.t, group(undefined), { roster, youId: undefined })).toBeUndefined();
   });
 
   it("reads a place past the first hour with its hours", () => {

@@ -115,6 +115,7 @@ export interface TogetherVoiceOptions<Microphone extends VoiceMicrophone> extend
   | "clientScript"
   | "name"
   | "release"
+  | "deviceName"
   | "sessionToken"
   | "openSocket"
   | "monotonicMs"
@@ -364,6 +365,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       clientScript: this.#options.clientScript,
       name: this.#options.name,
       release: this.#options.release,
+      deviceName: this.#options.deviceName,
       sessionToken: this.#options.sessionToken,
       role: "panel",
       openSocket: this.#options.openSocket,

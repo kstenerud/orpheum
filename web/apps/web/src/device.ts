@@ -56,6 +56,14 @@ export function deviceFrom(userAgent: string): NewDevice {
 }
 
 /**
+ * This browser's name for people to read, "Chrome on Android": the one it signs in by, which a
+ * session's hello says so that two people of one name are told apart (D742 §3).
+ */
+export function thisDeviceName(): string {
+  return deviceFrom(navigator.userAgent).name;
+}
+
+/**
  * This browser as a device to sign in on: named from its user agent, resuming the last (D221) with
  * the proof that it was it, without which the server makes a new device.
  */

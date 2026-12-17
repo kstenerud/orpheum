@@ -3,6 +3,7 @@
 import "./together-over-the-film.css";
 
 import type { TogetherSnapshot } from "@orpheum/sdk";
+import type { TFunction } from "i18next";
 import { use, useCallback, useRef, useState, type JSX, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -29,6 +30,7 @@ import {
   usePanelsBox,
 } from "./together-panel-move.ts";
 import { useLive } from "./page-live.ts";
+import { rosterNamesShown } from "./together-state.ts";
 
 /**
  * A session's panel: drawn where it stands, and moved into the dialog the sign over the film opens
@@ -182,19 +184,47 @@ export function OnTheFilmsStage(props: {
   return stage === null ? props.children : createPortal(props.children, stage);
 }
 
+/** A person present, by their member id and the name they are shown by (shownName). */
+type Present = readonly [memberId: number, shown: string];
+
 /**
- * The names of those in the session with a device in it now; undefined while this page is not
- * connected, its roster then not the session's.
+ * Those in the session with a device in it now, each by their member id and shown name; undefined
+ * while this page is not connected, its roster then not the session's.
  */
-function presentNames(snapshot: TogetherSnapshot | undefined): readonly string[] | undefined {
-  return snapshot?.status === "connected"
-    ? snapshot.roster.filter((member) => member.devices.length > 0).map((member) => member.name)
-    : undefined;
+function presentPeople(
+  t: TFunction,
+  snapshot: TogetherSnapshot | undefined,
+): readonly Present[] | undefined {
+  if (snapshot?.status !== "connected") {
+    return undefined;
+  }
+  const shown = rosterNamesShown(t, snapshot.roster, snapshot.memberId);
+  return snapshot.roster
+    .filter((member) => member.devices.length > 0)
+    .map((member): Present => [member.id, shown(member)]);
 }
 
-/** The names a roster's key holds (ComingAndGoing). */
-function namesOf(key: string): readonly string[] {
-  return key.split("\u0000").filter((name) => name !== "");
+/** The key a roster's people present are measured by (ComingAndGoing). */
+function keyOf(present: readonly Present[]): string {
+  return present.map(([memberId, shown]) => `${String(memberId)}\u0001${shown}`).join("\u0000");
+}
+
+/** Those present a roster's key holds (keyOf). */
+function presentOf(key: string): readonly Present[] {
+  return key
+    .split("\u0000")
+    .filter((each) => each !== "")
+    .map((each): Present => {
+      const [memberId = "", shown = ""] = each.split("\u0001");
+      return [Number(memberId), shown];
+    });
+}
+
+/** The shown names of those in some who are not in others, by member id. */
+function namesNotIn(some: readonly Present[], others: readonly Present[]): readonly string[] {
+  return some
+    .filter(([memberId]) => !others.some(([other]) => other === memberId))
+    .map(([, shown]) => shown);
 }
 
 /**
@@ -207,8 +237,8 @@ export function ComingAndGoing(props: {
   readonly video: HTMLVideoElement | null;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const names = presentNames(props.snapshot);
-  const key = names?.join("\u0000");
+  const present = presentPeople(t, props.snapshot);
+  const key = present === undefined ? undefined : keyOf(present);
   // Who was there as the page came is no news: the first connected roster is only the measure, and
   // who was there last stays it across a drop. Measured as the roster changes, during the render.
   const [measured, setMeasured] = useState<string | undefined>(undefined);
@@ -216,11 +246,12 @@ export function ComingAndGoing(props: {
   if (key !== undefined && key !== measured) {
     setMeasured(key);
     if (measured !== undefined) {
-      const was = namesOf(measured);
-      const now = namesOf(key);
+      // By member id, so a name shown anew as another of it comes is no one's coming or going.
+      const was = presentOf(measured);
+      const now = presentOf(key);
       const lines = [
-        ...now.filter((name) => !was.includes(name)).map((name) => t("together.cameIn", { name })),
-        ...was.filter((name) => !now.includes(name)).map((name) => t("together.wentOut", { name })),
+        ...namesNotIn(now, was).map((name) => t("together.cameIn", { name })),
+        ...namesNotIn(was, now).map((name) => t("together.wentOut", { name })),
       ];
       if (lines.length > 0) {
         tell(lines);

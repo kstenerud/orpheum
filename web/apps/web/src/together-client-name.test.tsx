@@ -6,6 +6,7 @@ import "./i18n.ts";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { deviceFrom } from "./device.ts";
 import { LiveProvider } from "./live.tsx";
 import { mount, servedBy } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
@@ -61,6 +62,23 @@ describe("the client a Watch Together device names in its hello, for the core's 
     await server.accept();
     expect(server.heard[0]).toMatchObject({ type: "hello", clientScript: "index-C0re22.js" });
     mounted.unmount();
+  });
+});
+
+describe("the device a Watch Together connection names in its hello, by which two people of one name are told apart (D742 §3)", () => {
+  it("is this browser's name, as it signs in by, on the page's connection and the voice's alike", async () => {
+    for (const Connection of [Device, Voice]) {
+      const server = fakeTogetherServer();
+      const mounted = await mount(
+        withServices(<Connection />, { ...servedBy({}), openTogetherSocket: server.openSocket }),
+      );
+      await server.accept();
+      expect(server.heard[0]).toMatchObject({
+        type: "hello",
+        deviceName: deviceFrom(navigator.userAgent).name,
+      });
+      mounted.unmount();
+    }
   });
 });
 

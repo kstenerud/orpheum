@@ -132,6 +132,10 @@
 //     admitted in that place, not a new one, so their invited chip has the colour they keep; a link
 //     ended unused leaves its place unused (D742 §2). Enforced by
 //     TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt.
+//   - The roster names each member's device by the first of theirs whose hello named itself, the one
+//     they joined on, one line capped at deviceNameMost characters, and no later device renames them,
+//     so every device tells two people of one name apart alike (D742 §3). Enforced by
+//     TestHub_TheRosterNamesTheDeviceEachMemberJoinedOn.
 //   - A member's choice of their film's sound made on a device of theirs (MessageSound), a cast's
 //     remote, is relayed to their own other devices that play it, which carry it out as their own
 //     press, and to no one else's; one no remote may make is refused. The server keeps nothing of

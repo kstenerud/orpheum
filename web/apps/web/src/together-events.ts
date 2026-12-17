@@ -5,6 +5,7 @@ import type { TFunction } from "i18next";
 
 import { clockText } from "./date-time-text.ts"; // the one way a film's clock is written
 import { i18n } from "./i18n.ts";
+import { rosterNamesShown } from "./together-state.ts";
 
 /** The catalogue key, under together.event, of each event the server names by its code. */
 const eventKeys: Readonly<Record<Exclude<GroupEvent, "seeked">, string>> = {
@@ -21,19 +22,21 @@ const eventKeys: Readonly<Record<Exclude<GroupEvent, "seeked">, string>> = {
 
 /**
  * The group's last change as a named event in the viewer's words, "Karl paused at 41:12" (D188,
- * watch-together.md), with the name its member chose; undefined for an event this client does not
+ * watch-together.md), by the name its member is shown by among the session's roster (shownName),
+ * this tab's member youId; undefined for an event this client does not
  * know.
  */
 export function groupEventText(
   t: TFunction,
   group: GroupView,
-  roster: readonly RosterMember[],
+  session: { readonly roster: readonly RosterMember[]; readonly youId: number | undefined },
 ): string | undefined {
+  const { roster, youId } = session;
   if (group.event === undefined) {
     return undefined;
   }
-  const name =
-    roster.find((member) => member.id === group.byMemberId)?.name ?? t("together.someone");
+  const by = roster.find((member) => member.id === group.byMemberId);
+  const name = by === undefined ? t("together.someone") : rosterNamesShown(t, roster, youId)(by);
   const at = clockText(group.positionMs, i18n.language);
   if (group.event === "seeked") {
     const from = clockText(group.seekedFromMs, i18n.language);

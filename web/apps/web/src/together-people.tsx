@@ -18,6 +18,7 @@ import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { PersonVoiceVolume, useHostVoice } from "./together-voice.tsx";
 import type { SessionDetails } from "./hosted-details.ts";
+import { rosterNamesShown } from "./together-state.ts";
 
 /** A member as the session's details list them. */
 type SessionMember = NonNullable<SessionDetails["members"]>[number];
@@ -280,6 +281,8 @@ function RelinkButton(props: PeopleActions & { readonly member: SessionMember })
 function PersonDialog(
   props: PeopleActions & {
     readonly member: SessionMember;
+    /** The name the member is shown by (shownName). */
+    readonly name: string;
     readonly joinedBy: SessionLink | undefined;
     readonly isOverTheFilm: boolean;
     readonly onClose: () => void;
@@ -290,15 +293,15 @@ function PersonDialog(
   const voice = useHostVoice();
   const { member, joinedBy, sessionId } = props;
   return (
-    <ActionDialog heading={member.name} onClose={props.onClose}>
+    <ActionDialog heading={props.name} onClose={props.onClose}>
       <p>
         {member.hostNote ?? ""}
         {joinedBy === undefined ? null : `, ${rightsText(t, joinedBy.rights)}`}
       </p>
       {voice === undefined || props.isOverTheFilm ? null : (
-        <PersonVoiceVolume {...voice} memberId={member.id} name={member.name} />
+        <PersonVoiceVolume {...voice} memberId={member.id} name={props.name} />
       )}
-      <p>{t("watchTogether.relinkExplain", { name: member.name })}</p>
+      <p>{t("watchTogether.relinkExplain", { name: props.name })}</p>
       <div className="watch-together__actions">
         {joinedBy === undefined ? null : (
           <button
@@ -313,8 +316,8 @@ function PersonDialog(
         <RelinkButton {...props} />
         <ConfirmButton
           label={t("watchTogether.eject")}
-          question={t("watchTogether.ejectQuestion", { name: member.name })}
-          consequence={t("watchTogether.ejectConsequence", { name: member.name })}
+          question={t("watchTogether.ejectQuestion", { name: props.name })}
+          consequence={t("watchTogether.ejectConsequence", { name: props.name })}
           confirmLabel={t("watchTogether.ejectConfirm")}
           onConfirm={() => {
             props.onClose();
@@ -387,6 +390,8 @@ function joinOrderOf(
 /** A member's row: their chip, their name and the host's note, their rights, and whether away. */
 function MemberRow(props: {
   readonly member: SessionMember;
+  /** The name the member is shown by (shownName). */
+  readonly name: string;
   readonly letters: string;
   readonly allLinks: readonly SessionLink[];
   readonly roster: readonly RosterMember[] | undefined;
@@ -405,7 +410,7 @@ function MemberRow(props: {
       <PersonRow
         chip={<PersonChip letters={props.letters} joinOrder={joinOrderOf(props.roster, member)} />}
       >
-        {t("watchTogether.member", { name: member.name, note: member.hostNote ?? "" })}
+        {t("watchTogether.member", { name: props.name, note: member.hostNote ?? "" })}
         {joinedBy === undefined ? null : `, ${rightsText(t, joinedBy.rights)}`}
         {isAway(props.roster, member) ? `, ${t("watchTogether.memberAway")}` : null}
       </PersonRow>
@@ -423,6 +428,8 @@ function PeopleList(props: {
   readonly links: readonly SessionLink[];
   readonly allLinks: readonly SessionLink[];
   readonly roster: readonly RosterMember[] | undefined;
+  /** The name each member is shown by (rosterNamesShown). */
+  readonly shown: (member: SessionMember) => string;
   readonly onOpen: (opened: Opened) => void;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
@@ -434,7 +441,12 @@ function PeopleList(props: {
     <ul className="watch-together__people">
       {props.members.map((member, index) => (
         <li key={`member-${String(member.id)}`}>
-          <MemberRow {...props} member={member} letters={letters[index] ?? "?"} />
+          <MemberRow
+            {...props}
+            member={member}
+            name={props.shown(member)}
+            letters={letters[index] ?? "?"}
+          />
         </li>
       ))}
       {props.links.map((link, index) => (
@@ -497,7 +509,14 @@ export function SessionPeople(
   };
   const allLinks = props.details.links ?? [];
   const links = allLinks.filter((link) => link.usedByMemberId === undefined);
-  const members = (props.details.members ?? []).filter((member) => !member.isHost);
+  const everyMember = props.details.members ?? [];
+  const members = everyMember.filter((member) => !member.isHost);
+  // The host's list: the host is this tab's person.
+  const shown = rosterNamesShown(
+    t,
+    props.roster ?? [],
+    everyMember.find((member) => member.isHost)?.id,
+  );
   const openMember = members.find(
     (member) => opened !== undefined && "memberId" in opened && opened.memberId === member.id,
   );
@@ -512,12 +531,14 @@ export function SessionPeople(
         links={links}
         allLinks={allLinks}
         roster={props.roster}
+        shown={shown}
         onOpen={setOpened}
       />
       {openMember === undefined ? null : (
         <PersonDialog
           {...actions}
           member={openMember}
+          name={shown(openMember)}
           joinedBy={allLinks.find((link) => link.usedByMemberId === openMember.id)}
           isOverTheFilm={props.isOverTheFilm === true}
           onClose={close}

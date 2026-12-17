@@ -21,7 +21,7 @@ import {
   PersonVoiceRange,
   type VoicePerson,
 } from "./together-voice.tsx";
-import { useSessionState, type SessionState } from "./together-state.ts";
+import { useNamesShown, useSessionState, type SessionState } from "./together-state.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 
 /** memberId's place in the session's join order, as the one store has it; undefined where it has not. */
@@ -229,7 +229,8 @@ function PersonSlider(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const { voice, person, onFocusChange } = props;
-  const label = t("together.voice.personVolume", { name: person.name });
+  const name = useNamesShown(t, voice.credential)(person);
+  const label = t("together.voice.personVolume", { name });
   const sliderRef = useRef<HTMLDivElement>(null);
   useSliderFocusHeard(sliderRef, onFocusChange);
   return (
@@ -241,7 +242,7 @@ function PersonSlider(props: {
       data-focused={props.isFocused ? "" : undefined}
     >
       <span className="volume-row__name" aria-hidden="true">
-        {props.isFocused ? person.name : ""}
+        {props.isFocused ? name : ""}
       </span>
       <PersonVoiceRange
         voice={voice.voice}

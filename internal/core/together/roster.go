@@ -6,6 +6,9 @@ import (
 	"cmp"
 	"reflect"
 	"slices"
+	"strings"
+
+	"github.com/kstenerud/orpheum/internal/platform/chars"
 )
 
 // roster is every member and their devices, as everyone sees them: never the host's notes.
@@ -13,7 +16,8 @@ func (current *session) roster() []MemberView {
 	views := make([]MemberView, 0, len(current.members))
 	for _, each := range current.members {
 		view := MemberView{
-			ID: each.id, Name: each.name, JoinOrder: each.joinOrder, IsHost: each.isHost, Devices: []DeviceView{},
+			ID: each.id, Name: each.name, JoinOrder: each.joinOrder, IsHost: each.isHost, Device: each.deviceName,
+			Devices: []DeviceView{},
 		}
 		for _, attached := range each.devices {
 			isLeader := attached.id == current.leaderID
@@ -76,5 +80,18 @@ func (current *session) broadcast(message Outbound) {
 		for _, attached := range each.devices {
 			attached.send(message)
 		}
+	}
+}
+
+// deviceNameMost is the most of a device's name a member keeps, in characters: "Chrome on Android"
+// is some 20, and anything far longer is not one.
+const deviceNameMost = 64
+
+// nameDevice keeps said, the name a device's hello gave itself, as the member's device, where they
+// have none yet: the first device that names itself, the one they joined on, names them for the
+// session (D742 §3). One line, the spaces around it trimmed, at most deviceNameMost characters.
+func (each *member) nameDevice(said string) {
+	if each.deviceName == "" {
+		each.deviceName = chars.First(strings.Join(strings.Fields(said), " "), deviceNameMost)
 	}
 }

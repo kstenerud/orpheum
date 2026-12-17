@@ -223,7 +223,7 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 // they came in on is told and cut off (cutOff).
 func (each *member) moveTo(name string, person *Person) {
 	each.cutOff()
-	each.name, each.person = name, person
+	each.name, each.person, each.deviceName = name, person, ""
 }
 
 // cutOff tells every device the member is on that their place moved away, and lets go of them: none

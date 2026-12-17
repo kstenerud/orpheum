@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DebugTool } from "./debug-tools.tsx";
+import { rosterNamesShown } from "./together-state.ts";
 
 /**
  * A Watch Together session's devices as its roster says them, a debug tool (the owner, 2026-10-29):
@@ -39,6 +40,7 @@ function SessionDevices(props: { readonly snapshot: TogetherSnapshot }): JSX.Ele
     member.devices.some((device) => device.id === leader?.id),
   );
   const none = t("together.debug.none");
+  const shown = rosterNamesShown(t, snapshot.roster, snapshot.memberId);
   return (
     <section className="together-debug" aria-label={t("together.debug.heading")}>
       <ul>
@@ -52,7 +54,7 @@ function SessionDevices(props: { readonly snapshot: TogetherSnapshot }): JSX.Ele
               <li key={device.id}>
                 {[
                   t("together.debug.device", {
-                    name: member.name,
+                    name: shown(member),
                     id: device.id,
                     role: device.role,
                   }),
@@ -69,7 +71,10 @@ function SessionDevices(props: { readonly snapshot: TogetherSnapshot }): JSX.Ele
           leader:
             leader === undefined
               ? none
-              : t("together.debug.leader", { id: leader.id, name: leaderMember?.name ?? none }),
+              : t("together.debug.leader", {
+                  id: leader.id,
+                  name: leaderMember === undefined ? none : shown(leaderMember),
+                }),
           why: leader?.leadsBecause ?? none,
           device: snapshot.deviceId ?? none,
         })}

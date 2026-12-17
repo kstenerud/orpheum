@@ -95,6 +95,12 @@ export interface TogetherConnectionOptions {
   readonly name?: string | undefined;
   /** The client's release, its build's git description, said in the hello (D675 §6). */
   readonly release?: string | undefined;
+  /**
+   * The device's name for people to read, "Chrome on Android", said in the hello: the first a
+   * member's devices say is theirs in the roster, by which two people of one name are told apart
+   * (D742 §3).
+   */
+  readonly deviceName?: string | undefined;
   /** A signed-in person's session token, which makes the membership theirs (D243 §2). */
   readonly sessionToken?: string | undefined;
   /**
@@ -395,6 +401,7 @@ export function helloText(options: TogetherConnectionOptions): string {
     ...(options.clientScript === undefined ? {} : { clientScript: options.clientScript }),
     ...(options.name === undefined ? {} : { name: options.name }),
     ...(options.release === undefined ? {} : { release: options.release }),
+    ...(options.deviceName === undefined ? {} : { deviceName: options.deviceName }),
     ...(role === "panel" ? {} : { canSetRate: true }),
   });
 }

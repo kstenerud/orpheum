@@ -20,6 +20,7 @@ import {
   noteTalking,
   readHostedElsewhere,
   readSessionState,
+  rosterNamesShown,
   shownName,
   subscribeToTogether,
   type SessionFeed,
@@ -115,6 +116,7 @@ function person(more: Partial<SessionPerson>): SessionPerson {
     isHost: false,
     isYou: false,
     joinOrder: 0,
+    device: undefined,
     isTalking: undefined,
     rights: undefined,
     ...more,
@@ -304,7 +306,7 @@ describe("mayDo (D740 §1, §3)", () => {
   });
 });
 
-describe("shownName (D740 §7)", () => {
+describe("shownName (D740 §7, D742 §3)", () => {
   const t = i18n.t.bind(i18n);
 
   it("is the person's name", () => {
@@ -319,6 +321,41 @@ describe("shownName (D740 §7)", () => {
 
     expect(shownName(t, yours, people)).toBe("Ann (you)");
     expect(shownName(t, theirs, people)).toBe(" ann");
+  });
+
+  it("says the device another joined on after their name where another has the same name, and none where there is none", () => {
+    const yours = person({ name: "Ann", isYou: true, device: "Safari on iPhone" });
+    const theirs = person({ memberId: 2, name: "Ann", device: "Chrome on Android" });
+    const third = person({ memberId: 3, name: "Bo", device: "Firefox on Linux" });
+    const people = [yours, theirs, third];
+
+    expect(shownName(t, yours, people)).toBe("Ann (you)");
+    expect(shownName(t, theirs, people)).toBe("Ann (Chrome on Android)");
+    expect(shownName(t, third, people)).toBe("Bo");
+  });
+
+  it("is what rosterNamesShown shows each roster member by, this tab's own told apart from another of its name", () => {
+    const shown = rosterNamesShown(
+      t,
+      [
+        { id: 1, name: "Ann", joinOrder: 0, isHost: true, device: "Safari on iPhone", devices: [] },
+        {
+          id: 2,
+          name: "Ann",
+          joinOrder: 1,
+          isHost: false,
+          device: "Chrome on Android",
+          devices: [],
+        },
+      ],
+      1,
+    );
+
+    expect([shown({ id: 1, name: "Ann" }), shown({ id: 2, name: "Ann" })]).toEqual([
+      "Ann (you)",
+      "Ann (Chrome on Android)",
+    ]);
+    expect(shown({ id: 9, name: "Cy" })).toBe("Cy");
   });
 });
 

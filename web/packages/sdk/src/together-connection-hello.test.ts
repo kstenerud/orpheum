@@ -81,6 +81,32 @@ describe("a device's hello and welcome (cut-a §5.1)", () => {
     });
   });
 
+  it("names its device in the hello, and reads the device each member joined on from the roster (D742 §3)", () => {
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "membership",
+      deviceName: "Chrome on Android",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    expect(sockets.sent[0]).toMatchObject({ type: "hello", deviceName: "Chrome on Android" });
+    sockets.opened[0]!.onMessage(
+      JSON.stringify({
+        ...welcome,
+        roster: [
+          { id: 7, name: "Gran", device: "Safari on iPhone", devices: [{ id: 9, role: "video" }] },
+          { id: 8, name: "Gran", devices: [] },
+        ],
+      }),
+    );
+    expect(connection.snapshot().roster.map((member) => member.device)).toEqual([
+      "Safari on iPhone",
+      undefined,
+    ]);
+  });
+
   it("keeps the rights its welcome gives its member, and none where it says none (D271 §4)", () => {
     const sockets = fakeSockets();
     const connection = createTogetherConnection({

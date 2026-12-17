@@ -16,6 +16,7 @@ import { useServices } from "./services.ts";
 import { useIceServersFetch } from "./together-ice.ts";
 import type { Membership } from "./together-storage.ts";
 import { monotonicMs } from "./use-together.ts";
+import { thisDeviceName } from "./device.ts";
 import { pageClaims } from "./page-build.ts";
 import { noteTalking } from "./together-state.ts";
 
@@ -61,6 +62,7 @@ export function useVoice(
         credential,
         clientScript: builtScriptOf(document),
         ...pageClaims(document),
+        deviceName: thisDeviceName(),
         sessionToken,
         openSocket: openTogetherSocket,
         monotonicMs,

@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { rateText } from "./rate-text.ts";
 import { groupEventText } from "./together-events.ts";
+import { rosterNamesShown } from "./together-state.ts";
 
 /**
  * What is happening in the session, for everyone in it: a drop as a state ("reconnecting"), the
@@ -22,7 +23,10 @@ export function TogetherNews(props: {
     return null;
   }
   const event =
-    snapshot.group === undefined ? undefined : groupEventText(t, snapshot.group, snapshot.roster);
+    snapshot.group === undefined
+      ? undefined
+      : groupEventText(t, snapshot.group, { roster: snapshot.roster, youId: snapshot.memberId });
+  const shown = rosterNamesShown(t, snapshot.roster, snapshot.memberId);
   return (
     <div className="together-news">
       {snapshot.status === "connecting" || snapshot.status === "reconnecting" ? (
@@ -33,12 +37,14 @@ export function TogetherNews(props: {
         <p>
           {t("together.here", {
             names: snapshot.roster.map((member) =>
-              member.devices.length === 0 ? t("together.away", { name: member.name }) : member.name,
+              member.devices.length === 0
+                ? t("together.away", { name: shown(member) })
+                : shown(member),
             ),
           })}
         </p>
       )}
-      <StatusLines roster={snapshot.roster} />
+      <StatusLines roster={snapshot.roster} shown={shown} />
       {snapshot.roster.flatMap((member) => {
         const slow = member.devices.find(
           (device) => device.cannotKeepUp !== undefined,
@@ -50,9 +56,9 @@ export function TogetherNews(props: {
         return [
           <output key={`slow-${String(member.id)}`}>
             {slow.linkKbps === undefined
-              ? t("together.cannotKeepUpUnmeasured", { name: member.name, lowest })
+              ? t("together.cannotKeepUpUnmeasured", { name: shown(member), lowest })
               : t("together.cannotKeepUp", {
-                  name: member.name,
+                  name: shown(member),
                   link: rateText(slow.linkKbps),
                   lowest,
                 })}
@@ -69,9 +75,13 @@ export function TogetherNews(props: {
  * Watch Together session, 2026-10-18: a guest still choosing her speakers showed as nothing at
  * all, and the host could not tell why her film did not play).
  */
-function StatusLines(props: { readonly roster: readonly RosterMember[] }): JSX.Element | null {
+function StatusLines(props: {
+  readonly roster: readonly RosterMember[];
+  /** The name each member is shown by (rosterNamesShown). */
+  readonly shown: (member: RosterMember) => string;
+}): JSX.Element | null {
   const { t } = useTranslation();
-  const lines = props.roster.flatMap((member) => statusText(t, member));
+  const lines = props.roster.flatMap((member) => statusText(t, member, props.shown(member)));
   return lines.length === 0 ? null : (
     <ul>
       {lines.map((line) => (
@@ -82,7 +92,7 @@ function StatusLines(props: { readonly roster: readonly RosterMember[] }): JSX.E
 }
 
 /** A member's status in words, by their first device with one; none for a member without. */
-function statusText(t: TFunction, member: RosterMember): string[] {
+function statusText(t: TFunction, member: RosterMember, name: string): string[] {
   const status = member.devices.find((device) => device.status !== undefined)?.status;
-  return status === undefined ? [] : [t(`together.status.${status}`, { name: member.name })];
+  return status === undefined ? [] : [t(`together.status.${status}`, { name })];
 }

@@ -236,6 +236,10 @@ type member struct {
 	// rights are a guest's, from their link, for as long as they are in; the host may do anything.
 	rights Rights
 	person *Person
+	// deviceName is the name of the device they joined on, as its hello said it, one line of at most
+	// deviceNameMost characters; empty until a device that names itself attaches. Every device tells
+	// two people of one name apart by it (D742 §3).
+	deviceName string
 	// credentials are the credentials its devices say hello with, the newest last: one per
 	// device that had the membership, so having it back on one cuts off no other (D267 §3).
 	credentials []credential
@@ -639,6 +643,7 @@ func (hub *Hub) Attach(
 		role: role, canSetRate: canSetRate, send: send,
 	}
 	attachedMember.devices[hub.lastID] = attachedDevice
+	attachedMember.nameDevice(hello.DeviceName)
 	hub.heardFrom(attachedMember, attachedDevice, now)
 	send(Outbound{
 		Type: MessageWelcome, Seq: attached.group.seq, SessionID: attached.id,

@@ -10,6 +10,9 @@ export const enTogether = {
     person: {
       // This tab's person, where another in the session has the same name (D740 §7).
       you: "{{name}} (you)",
+      // Another person, where another in the session has the same name: by the device they joined
+      // on, "Chrome on Android" (D742 §3).
+      onDevice: "{{name}} ({{device}})",
     },
     joinHeading: "Watch together",
     joinExplain:

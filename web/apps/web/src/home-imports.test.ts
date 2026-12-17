@@ -512,13 +512,18 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // 5 kB gzipped, in a chunk the libraries' pages already fetched). Measured: the rise is that chunk,
 // fetched once and shared by every page after. Meant: one component
 // draws every page's heading and way up, so the look and the focus order cannot differ by page.
+// And 2026-12-17, System 378 to 379 kB, the others still within theirs: a session's connection names
+// its device in its hello (device.ts's naming from the user agent, now in the session's connection,
+// D742 §3) and every name a session shows is told apart from another of it (shownName and its callers,
+// D740 §7), some hundred lines that took the page at its ceiling's edge over the next whole kB. Meant:
+// two people of one name in a session are told apart wherever either is named.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 308,
   /** Every other page that plays nothing. */
-  other: 378,
+  other: 379,
   /** A page that plays: it carries hls.js and the player. */
   playing: 709,
 } as const;

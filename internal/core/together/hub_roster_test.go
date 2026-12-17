@@ -5,6 +5,7 @@ package together
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -127,6 +128,48 @@ func TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt(t *testing.T) {
 	slices.Sort(got)
 	if want := []string{"first 1", "host 0", "last 3"}; !slices.Equal(got, want) {
 		t.Errorf("the roster's join orders = %v; want %v", got, want)
+	}
+}
+
+// The roster names each member's device as the first of theirs that named itself in its hello said it,
+// the one they joined on, one line and capped; a device of theirs that attaches after does not rename
+// them, and one that names none leaves them unnamed (D742 §3).
+func TestHub_TheRosterNamesTheDeviceEachMemberJoinedOn(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	guest := stage.join(t)
+	say := func(name string) {
+		t.Helper()
+		_, err := stage.hub.Attach(t.Context(),
+			Inbound{Credential: guest.MembershipCredential, Role: RolePanel, DeviceName: name},
+			nil, testTuning, (&inbox{}).send)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	say("")
+	say("  Chrome on\nAndroid  ")
+	say("Safari on iPhone")
+	_, hostPhone := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
+	got := map[bool]string{}
+	for _, each := range hostPhone.last(MessageRoster).Roster {
+		got[each.IsHost] = each.Device
+	}
+	if want := map[bool]string{true: "", false: "Chrome on Android"}; !maps.Equal(got, want) {
+		t.Errorf("the roster's devices = %v; want %v", got, want)
+	}
+
+	long := strings.Repeat("x", deviceNameMost+10)
+	_, err := stage.hub.Attach(t.Context(),
+		Inbound{Credential: stage.opened.MembershipCredential, Role: RolePanel, DeviceName: long},
+		nil, testTuning, (&inbox{}).send)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, each := range hostPhone.last(MessageRoster).Roster {
+		if each.IsHost && each.Device != long[:deviceNameMost] {
+			t.Errorf("the host's device = %q; want it capped at %d characters", each.Device, deviceNameMost)
+		}
 	}
 }
 

@@ -14,6 +14,7 @@ import {
   type GroupEvent,
   type GroupState,
   type PlaybackRights,
+  type RosterMember,
   type TogetherSnapshot,
 } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
@@ -44,6 +45,11 @@ export interface SessionPerson {
    * the session whoever leaves, so every device gives them the same colour (D740 §2).
    */
   readonly joinOrder: number;
+  /**
+   * The name of the device they joined on, as it named itself, "Chrome on Android"; undefined until
+   * the roster names one (D742 §3).
+   */
+  readonly device: string | undefined;
   /** Whether they talk now; undefined where the tab cannot know it (another's voice). */
   readonly isTalking: boolean | undefined;
   /** What they may do to playback; undefined where the tab is not told (another guest's). */
@@ -110,20 +116,75 @@ const rightFor: Readonly<Record<SessionDeed, keyof PlaybackRights | undefined>> 
   endForEveryone: undefined,
 };
 
+/** What shownName reads of a person: who they are, their name, and the device they joined on. */
+export type NamedPerson = Pick<SessionPerson, "memberId" | "name" | "isYou" | "device">;
+
 /**
- * The name person is shown by among people: their name, and, where another of them has the same
- * name, "(you)" after this tab's person's (D740 §7). The device on the other's, which D740 §7 adds
- * too, waits for the roster to name a person's devices; until then the other's is their name.
+ * The name person is shown by among everyone in the session: their name, and, where another of them
+ * has the same name, "(you)" after this tab's person's and the device they joined on after another's,
+ * where the roster names it (D740 §7, D742 §3). Every place that shows a person's name in a session
+ * shows this one.
  */
 export function shownName(
   t: TFunction,
-  person: SessionPerson,
-  people: readonly SessionPerson[],
+  person: NamedPerson,
+  everyone: readonly NamedPerson[],
 ): string {
-  const isShared = people.some(
+  const isShared = everyone.some(
     (other) => other.memberId !== person.memberId && isSameName(other.name, person.name),
   );
-  return isShared && person.isYou ? t("together.person.you", { name: person.name }) : person.name;
+  if (!isShared) {
+    return person.name;
+  }
+  if (person.isYou) {
+    return t("together.person.you", { name: person.name });
+  }
+  return person.device === undefined
+    ? person.name
+    : t("together.person.onDevice", { name: person.name, device: person.device });
+}
+
+/**
+ * shownName for each of everyone, by member id: what a place shows each person by, their own name for
+ * one everyone does not hold.
+ */
+export function namesShown(
+  t: TFunction,
+  everyone: readonly NamedPerson[],
+): (who: Pick<NamedPerson, "memberId" | "name">) => string {
+  const shown = new Map(
+    everyone.map((person) => [person.memberId, shownName(t, person, everyone)]),
+  );
+  return (who) => shown.get(who.memberId) ?? who.name;
+}
+
+/** namesShown for the people of the session of credential, re-rendering as they change. */
+export function useNamesShown(
+  t: TFunction,
+  credential: string | undefined,
+): (who: Pick<NamedPerson, "memberId" | "name">) => string {
+  return namesShown(t, useSessionState(credential)?.people ?? []);
+}
+
+/**
+ * namesShown for the members of roster, this tab's member youId among them, for a place that holds
+ * the roster itself.
+ */
+export function rosterNamesShown(
+  t: TFunction,
+  roster: readonly RosterMember[],
+  youId: number | undefined,
+): (member: Pick<RosterMember, "id" | "name">) => string {
+  const shown = namesShown(
+    t,
+    roster.map((member): NamedPerson => ({
+      memberId: member.id,
+      name: member.name,
+      isYou: member.id === youId,
+      device: member.device,
+    })),
+  );
+  return (member) => shown({ memberId: member.id, name: member.name });
 }
 
 /** Whether two names read alike: the same letters, whatever their case or the spaces around them. */
@@ -322,6 +383,7 @@ function sessionStateOf(snapshot: TogetherSnapshot, isTalking: boolean | undefin
         isHost: member.isHost,
         isYou,
         joinOrder: member.joinOrder,
+        device: member.device,
         isTalking: isYou ? (isTalking ?? false) : undefined,
         rights: rightsOf(member.isHost, isYou, snapshot.rights),
       };

@@ -31,6 +31,7 @@ import {
   type GuestClaim,
   type GuestSession,
 } from "./together-voice-hold.ts";
+import { useNamesShown } from "./together-state.ts";
 import type { Membership } from "./together-storage.ts";
 import { useVoice, type VoiceInUse } from "./use-voice.ts";
 import { useReloadsForProtocolVersion, useTogether } from "./use-together.ts";
@@ -204,7 +205,11 @@ function HostVoiceOf(props: {
  * Where voice stands, in a line: connecting, alone, or whom it hears (watch-together.md: What each
  * person sees).
  */
-function voiceStatusText(t: TFunction, snapshot: VoiceSnapshot): string {
+function voiceStatusText(
+  t: TFunction,
+  snapshot: VoiceSnapshot,
+  shown: (partner: VoiceSnapshot["partners"][number]) => string,
+): string {
   if (!snapshot.isConnected) {
     return t("together.voice.connecting");
   }
@@ -212,7 +217,7 @@ function voiceStatusText(t: TFunction, snapshot: VoiceSnapshot): string {
     return t("together.voice.alone");
   }
   const namesIn = (state: string): string[] =>
-    snapshot.partners.filter((partner) => partner.state === state).map((partner) => partner.name);
+    snapshot.partners.filter((partner) => partner.state === state).map(shown);
   const connected = namesIn("connected");
   if (connected.length > 0) {
     return t("together.voice.connectedTo", { names: connected });
@@ -436,6 +441,7 @@ export function PersonVoiceVolume(
 export function VoiceControls(props: VoiceInUse): JSX.Element {
   const { t } = useTranslation();
   const { voice, snapshot } = props;
+  const shown = useNamesShown(t, props.credential);
   const isTalking = snapshot.status === "on";
   return (
     <section className="together-voice" aria-label={t("together.voice.label")}>
@@ -444,7 +450,7 @@ export function VoiceControls(props: VoiceInUse): JSX.Element {
           className="together-voice__status"
           data-connecting={isConnecting(snapshot) ? "" : undefined}
         >
-          {voiceStatusText(t, snapshot)}
+          {voiceStatusText(t, snapshot, shown)}
         </output>
       ) : null}
       {snapshot.isHearing && props.tap.isWaiting ? (

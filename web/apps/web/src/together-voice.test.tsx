@@ -17,6 +17,7 @@ import {
 } from "@orpheum/sdk";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { createUpdateWatch } from "./app-update.ts";
+import { thisDeviceName } from "./device.ts";
 import { act, useEffect, useLayoutEffect, useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -230,6 +231,7 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
       channel: "together",
       credential: "viewer-credential",
       name: "orpheum-web",
+      deviceName: thisDeviceName(),
       role: "panel",
     });
     expect(devices.processedAsked).toEqual([]); // no microphone until Talk

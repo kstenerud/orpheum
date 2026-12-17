@@ -508,6 +508,10 @@ type Inbound struct {
 	// capped and escaped, and nothing decided by it.
 	Name    string `json:"name,omitempty"`
 	Release string `json:"release,omitempty"`
+	// DeviceName, in a hello, is the name the device gives itself for people to read, "Chrome on
+	// Android": the first a member's devices give, the one they joined on, is theirs in the roster, by
+	// which two people of one name are told apart (D742 §3). A claim, shown and nothing decided by it.
+	DeviceName string `json:"deviceName,omitempty"`
 	// TMono is the sender's monotonic time in milliseconds: a ping's, and a state's.
 	TMono       int64 `json:"tMono,omitempty"`
 	PositionMs  int64 `json:"positionMs,omitempty"`
@@ -760,9 +764,12 @@ type MemberView struct {
 	// JoinOrder is their place in the order the session's people joined it, from 0, the host's: kept
 	// while they are in, whoever leaves, so every device gives them the same colour (D740 §2); the
 	// host's 0 omitted.
-	JoinOrder int          `json:"joinOrder,omitempty"`
-	IsHost    bool         `json:"isHost,omitempty"`
-	Devices   []DeviceView `json:"devices"`
+	JoinOrder int  `json:"joinOrder,omitempty"`
+	IsHost    bool `json:"isHost,omitempty"`
+	// Device is the name of the device they joined on, as it named itself, by which every device tells
+	// two people of one name apart (D742 §3); absent until such a device attaches.
+	Device  string       `json:"device,omitempty"`
+	Devices []DeviceView `json:"devices"`
 }
 
 // DeviceView is one of a member's devices, its role and its health.
