@@ -40398,3 +40398,25 @@ person invited and not yet joined, and no device's name.
 **Proven by:** nothing yet; each part names its tests as it lands.
 
 **Status:** decided, not built.
+
+## D743 — The Play button's open questions: Open remote on the cast film alone, no remembered device, start and resume in a session as alone, and Next up always from the start, filling D740 §1 and §5
+
+**Decided** (2026-12-17), by the owner, on the lead's four questions from D740's fourth slice. To
+the first: *"agreed"*. To the second: *"don't remember the device after the cast stops"*. To the
+third: *"play and resume are orthogonal to watch alone and watch together. We support both
+play-from-the-start and resume in both situations."* To the fourth: *"Whenever next up is used, it
+always starts from the beginning. We only resume from the continue watching part of home, and we
+offer resume in addition to play-from-the-start from the info page."*
+
+1. **Play reads "Open remote" only on the page of the film being cast.** On another film's page,
+   Play keeps its words and sends that film to the cast's device.
+2. **A device chosen in the picker is not remembered** once its cast stops: Play goes back to this
+   device.
+3. **Starting over and resuming are offered alike alone and in a session**: a host is offered Play
+   for everyone from the start and from where the film stood, as a person alone is offered both.
+4. **Next up always starts from the beginning.** A film resumes only from Continue watching on Home,
+   and its page offers Resume beside Play from the start.
+
+**Proven by:** nothing yet; the slice names its tests as it lands.
+
+**Status:** decided, not built.
