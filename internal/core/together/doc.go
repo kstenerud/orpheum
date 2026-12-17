@@ -125,6 +125,9 @@
 //     mute, the film's alone so far (D440 §2), and the range its device plays sound at, one of the
 //     preferences package's (D598 §3). Enforced by
 //     TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm and TestHub_TheRosterSaysHowEachPlayersFilmSounds.
+//   - The roster gives each member their place in the order the session's people joined it, the
+//     host's 0, given once as they are admitted and kept while they are in, whoever leaves, so every
+//     device colours each person alike (D740 §2). Enforced by TestHub_TheRosterKeepsEachMembersJoinOrder.
 //   - A member's choice of their film's sound made on a device of theirs (MessageSound), a cast's
 //     remote, is relayed to their own other devices that play it, which carry it out as their own
 //     press, and to no one else's; one no remote may make is refused. The server keeps nothing of

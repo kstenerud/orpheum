@@ -9,7 +9,7 @@ import { i18n } from "./i18n.ts";
 import { clockText } from "./date-time-text.ts";
 import { groupEventText } from "./together-events.ts";
 
-const roster = [{ id: 1, name: "Karl", isHost: true, devices: [] }];
+const roster = [{ id: 1, name: "Karl", joinOrder: 0, isHost: true, devices: [] }];
 
 function group(event: GroupEvent | undefined, byMemberId?: number, seekedFromMs = 0): GroupView {
   return {

@@ -193,7 +193,7 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 			id: hub.lastID, name: name, hostNote: used.hostNote, placeID: used.placeID, rights: used.rights,
 			person: person, devices: map[int64]*device{},
 		}
-		joined.members[taking.id] = taking
+		joined.admit(taking)
 	}
 	used.usedBy = taking.id
 	// The first of a place's links used ends the others (D318 §2).

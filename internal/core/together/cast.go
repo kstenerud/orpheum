@@ -350,7 +350,7 @@ func (hub *Hub) openAlone(into *casting, host Person, id int64) {
 	caster := &member{
 		id: hub.lastID, name: host.Name, isHost: true, person: &hostPerson, devices: map[int64]*device{},
 	}
-	alone.members[caster.id] = caster
+	alone.admit(caster)
 	hub.sessions[alone.id] = alone
 	into.id, into.sessionID, into.memberID, into.isOwn = alone.id, alone.id, caster.id, true
 }

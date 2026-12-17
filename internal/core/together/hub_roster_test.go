@@ -4,6 +4,7 @@ package together
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -31,6 +32,35 @@ func TestHub_AnEjectedMemberIsGone(t *testing.T) {
 		nil, testTuning, (&inbox{}).send)
 	if !errors.Is(err, ErrNoSession) {
 		t.Errorf("the ejected member's credential = %v; want it to admit nothing", err)
+	}
+}
+
+// Each member keeps the place in the order they joined that the roster gives them, from the host's 0,
+// whoever leaves: a guest who joins after another left takes the next place, not the gone one's, so
+// every device gives each person the same colour for the whole session (D740 §2).
+func TestHub_TheRosterKeepsEachMembersJoinOrder(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	first := stage.join(t)
+	second := stage.join(t)
+	_, hostPhone := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
+	if err := stage.hub.Eject(t.Context(), stage.opened.SessionID, stage.owner.UserID, first.MemberID); err != nil {
+		t.Fatal(err)
+	}
+	third := stage.join(t)
+	var got []string
+	for _, each := range hostPhone.last(MessageRoster).Roster {
+		who := "host"
+		switch each.ID {
+		case second.MemberID:
+			who = "second"
+		case third.MemberID:
+			who = "third"
+		}
+		got = append(got, fmt.Sprintf("%s %d", who, each.JoinOrder))
+	}
+	if want := []string{"host 0", "second 2", "third 3"}; !slices.Equal(got, want) {
+		t.Errorf("the roster's join orders = %v; want %v", got, want)
 	}
 }
 

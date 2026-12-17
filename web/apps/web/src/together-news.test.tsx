@@ -20,6 +20,7 @@ const snapshot: TogetherSnapshot = {
     {
       id: 1,
       name: "Karl",
+      joinOrder: 0,
       isHost: true,
       devices: [
         {
@@ -34,6 +35,7 @@ const snapshot: TogetherSnapshot = {
     {
       id: 2,
       name: "Kim",
+      joinOrder: 1,
       isHost: false,
       devices: [
         {

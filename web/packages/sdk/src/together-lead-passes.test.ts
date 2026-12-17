@@ -53,8 +53,8 @@ function withMembers(
   isHost: boolean,
 ): TogetherConnection {
   const roster: RosterMember[] = [
-    { id: 1, name: "owner", isHost: true, devices: members.host },
-    { id: 2, name: "partner", isHost: false, devices: members.guest },
+    { id: 1, name: "owner", joinOrder: 0, isHost: true, devices: members.host },
+    { id: 2, name: "partner", joinOrder: 1, isHost: false, devices: members.guest },
   ];
   return {
     ...connection,
@@ -100,8 +100,20 @@ describe("the lead passing down the line (D372)", () => {
       snapshot: () => ({
         ...session.snapshot(),
         roster: [
-          { id: 1, name: "owner", isHost: true, devices: [player(thisDevice, isLeading)] },
-          { id: 2, name: "partner", isHost: false, devices: [player(40, !isLeading)] },
+          {
+            id: 1,
+            name: "owner",
+            joinOrder: 0,
+            isHost: true,
+            devices: [player(thisDevice, isLeading)],
+          },
+          {
+            id: 2,
+            name: "partner",
+            joinOrder: 1,
+            isHost: false,
+            devices: [player(40, !isLeading)],
+          },
         ],
       }),
     };

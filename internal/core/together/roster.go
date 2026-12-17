@@ -12,7 +12,9 @@ import (
 func (current *session) roster() []MemberView {
 	views := make([]MemberView, 0, len(current.members))
 	for _, each := range current.members {
-		view := MemberView{ID: each.id, Name: each.name, IsHost: each.isHost, Devices: []DeviceView{}}
+		view := MemberView{
+			ID: each.id, Name: each.name, JoinOrder: each.joinOrder, IsHost: each.isHost, Devices: []DeviceView{},
+		}
 		for _, attached := range each.devices {
 			isLeader := attached.id == current.leaderID
 			leadsBecause := ""
@@ -33,6 +35,14 @@ func (current *session) roster() []MemberView {
 	// chance, which swapped the names on everyone's screen (the owner's test, 2026-10-05).
 	slices.SortFunc(views, func(one, other MemberView) int { return cmp.Compare(one.ID, other.ID) })
 	return views
+}
+
+// admit makes joining a member of the session, giving them the next join order, and returns them.
+func (current *session) admit(joining *member) *member {
+	joining.joinOrder = current.admitted
+	current.admitted++
+	current.members[joining.id] = joining
+	return joining
 }
 
 // sendRoster tells every device the roster.

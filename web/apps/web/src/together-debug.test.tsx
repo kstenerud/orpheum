@@ -44,8 +44,8 @@ function sessionLedBy(leaderId: number, why: string): TogetherSnapshot {
     groupReceivedAtMs: 0,
     groupPlacedByRttMs: undefined,
     roster: [
-      { id: 1, name: "Karl", isHost: true, devices: [of(3)] },
-      { id: 2, name: "Kim", isHost: false, devices: [of(4), of(5)] },
+      { id: 1, name: "Karl", joinOrder: 0, isHost: true, devices: [of(3)] },
+      { id: 2, name: "Kim", joinOrder: 1, isHost: false, devices: [of(4), of(5)] },
     ],
     endReason: undefined,
     minimumRttMs: undefined,

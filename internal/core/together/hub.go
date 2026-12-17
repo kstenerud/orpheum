@@ -174,6 +174,9 @@ type session struct {
 	snapSeeksBeyond time.Duration
 	links           map[int64]*link
 	members         map[int64]*member
+	// admitted is how many members it has admitted, those since gone among them: the next's join
+	// order (admit).
+	admitted int
 	// lastRoster is the roster every device was last told (sendRoster).
 	lastRoster []MemberView
 	// logger is the hub's: each change of the group is logged with the session's id.
@@ -219,9 +222,12 @@ type group struct {
 
 // member is a person in the session, with their devices (D120).
 type member struct {
-	id     int64
-	name   string
-	isHost bool
+	id   int64
+	name string
+	// joinOrder is their place in the order the session's people joined it, from 0 for the host,
+	// given once by admit and kept while they are in, whoever leaves (D740 §2).
+	joinOrder int
+	isHost    bool
 	// hostNote is the host's note of who the member is, from their link; only the host sees it.
 	hostNote string
 	// placeID is the place their link gave, which a new link for them gives again.
@@ -356,10 +362,9 @@ func (hub *Hub) Open(ctx context.Context, host Person) (Opened, error) {
 	}
 	hub.lastID++
 	hostPerson := host
-	opened.members[hub.lastID] = &member{
+	opened.admit(&member{
 		id: hub.lastID, name: host.Name, isHost: true, person: &hostPerson, devices: map[int64]*device{},
-	}
-	opened.members[hub.lastID].addCredential(madeCredential{credential: credential})
+	}).addCredential(madeCredential{credential: credential})
 	hub.sessions[opened.id] = opened
 	return Opened{SessionID: opened.id, MembershipCredential: credential}, nil
 }

@@ -51,10 +51,17 @@ function asSeen(connection: TogetherConnection, seen: Seen): TogetherConnection 
       ...connection.snapshot(),
       deviceId: seen.deviceId,
       roster: [
-        { id: 1, name: "owner", isHost: true, devices: [player(40, seen.leaderId === 40)] },
+        {
+          id: 1,
+          name: "owner",
+          joinOrder: 0,
+          isHost: true,
+          devices: [player(40, seen.leaderId === 40)],
+        },
         {
           id: 2,
           name: "partner",
+          joinOrder: 1,
           isHost: false,
           devices: [player(seen.deviceId, seen.leaderId === seen.deviceId)],
         },

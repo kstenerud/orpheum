@@ -31,6 +31,7 @@ function leadingHost(connection: TogetherConnection): TogetherConnection {
   const member: RosterMember = {
     id: 1,
     name: "owner",
+    joinOrder: 0,
     isHost: true,
     devices: [device(1, "video", true), device(2, "panel")],
   };

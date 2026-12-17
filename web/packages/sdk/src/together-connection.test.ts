@@ -614,6 +614,7 @@ describe("reading the server's messages", () => {
           {
             id: 1,
             name: "A",
+            joinOrder: 0,
             isHost: false,
             devices: [
               {

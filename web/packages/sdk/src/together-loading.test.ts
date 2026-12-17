@@ -20,6 +20,7 @@ function memberWith(deviceId: number, isBuffering: boolean): RosterMember {
   return {
     id: deviceId,
     name: "someone",
+    joinOrder: 1,
     isHost: false,
     devices: [
       { id: deviceId, role: "video", isBuffering, cannotKeepUp: undefined, status: undefined },

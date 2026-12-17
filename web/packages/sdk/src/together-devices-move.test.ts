@@ -45,7 +45,7 @@ function asLeader(connection: TogetherConnection): TogetherConnection {
     snapshot: () => ({
       ...connection.snapshot(),
       deviceId: 8,
-      roster: [{ id: 1, name: "owner", isHost: true, devices: [leader] }],
+      roster: [{ id: 1, name: "owner", joinOrder: 0, isHost: true, devices: [leader] }],
     }),
   };
 }

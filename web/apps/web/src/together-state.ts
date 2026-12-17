@@ -39,8 +39,8 @@ export interface SessionPerson {
   /** Whether it is this tab's person. */
   readonly isYou: boolean;
   /**
-   * Their place in the order the session's people joined, from 0: as this tab first heard of them,
-   * the roster read in member order, until the server says the order itself (D740 §2).
+   * Their place in the order the session's people joined, from 0, the host's: the server's, kept for
+   * the session whoever leaves, so every device gives them the same colour (D740 §2).
    */
   readonly joinOrder: number;
   /** Whether they talk now; undefined where the tab cannot know it (another's voice). */
@@ -127,8 +127,6 @@ export interface SessionFeed {
 /** A session's entry: what feeds it, what it was built from and what it says. */
 interface SessionEntry {
   readonly feeds: Set<SessionFeed>;
-  /** Each member's join order, as first heard of. */
-  readonly joinOrders: Map<number, number>;
   from: TogetherSnapshot | undefined;
   isTalking: boolean | undefined;
   state: SessionState | undefined;
@@ -202,7 +200,6 @@ function entryOf(credential: string): SessionEntry {
   if (entry === undefined) {
     entry = {
       feeds: new Set(),
-      joinOrders: new Map(),
       from: undefined,
       isTalking: undefined,
       state: undefined,
@@ -297,23 +294,13 @@ function rebuild(
     return;
   }
   entry.from = snapshot;
-  entry.state = sessionStateOf(snapshot, entry.joinOrders, entry.isTalking);
+  entry.state = sessionStateOf(snapshot, entry.isTalking);
   tellTogetherChanged();
 }
 
-/** The session as snapshot says it, each member's join order kept in joinOrders. */
-function sessionStateOf(
-  snapshot: TogetherSnapshot,
-  joinOrders: Map<number, number>,
-  isTalking: boolean | undefined,
-): SessionState {
-  const roster = [...snapshot.roster].sort((one, other) => one.id - other.id);
-  for (const member of roster) {
-    if (!joinOrders.has(member.id)) {
-      joinOrders.set(member.id, joinOrders.size);
-    }
-  }
-  const people = roster
+/** The session as snapshot says it. */
+function sessionStateOf(snapshot: TogetherSnapshot, isTalking: boolean | undefined): SessionState {
+  const people = snapshot.roster
     .map((member): SessionPerson => {
       const isYou = member.id === snapshot.memberId;
       return {
@@ -321,7 +308,7 @@ function sessionStateOf(
         name: member.name,
         isHost: member.isHost,
         isYou,
-        joinOrder: joinOrders.get(member.id) ?? 0,
+        joinOrder: member.joinOrder,
         isTalking: isYou ? (isTalking ?? false) : undefined,
         rights: rightsOf(member.isHost, isYou, snapshot.rights),
       };

@@ -26,8 +26,19 @@ import {
 
 const guestRights: PlaybackRights = { canPlayPause: true, canSeek: false, canNext: false };
 
-function member(id: number, name: string, isHost = false): RosterMember {
-  return { id, name, isHost, devices: [] };
+/** A member, their join order by default the one their id gives where no one has left. */
+function member(
+  id: number,
+  name: string,
+  more: { readonly isHost?: boolean; readonly joinOrder?: number } = {},
+): RosterMember {
+  return {
+    id,
+    name,
+    joinOrder: more.joinOrder ?? id - 1,
+    isHost: more.isHost ?? false,
+    devices: [],
+  };
 }
 
 const group: GroupView = {
@@ -110,7 +121,10 @@ function person(more: Partial<SessionPerson>): SessionPerson {
 
 describe("the session's people (D740 §1)", () => {
   it("are everyone in the roster, in member order, this tab's person and the host named, with the rights each is known to have", () => {
-    fed("guest", fakeFeed(snapshotOf([member(3, "Cy"), member(1, "Ann", true), member(2, "Bo")])));
+    fed(
+      "guest",
+      fakeFeed(snapshotOf([member(3, "Cy"), member(1, "Ann", { isHost: true }), member(2, "Bo")])),
+    );
 
     const session = readSessionState("guest");
 
@@ -128,11 +142,34 @@ describe("the session's people (D740 §1)", () => {
     ]);
   });
 
-  it("keep the order they joined in as someone leaves and another joins, as first heard", () => {
-    const feed = fakeFeed(snapshotOf([member(1, "Ann", true), member(2, "Bo"), member(3, "Cy")]));
+  it("keep the order they joined in as someone leaves and another joins", () => {
+    const feed = fakeFeed(
+      snapshotOf([member(1, "Ann", { isHost: true }), member(2, "Bo"), member(3, "Cy")]),
+    );
     fed("guest", feed);
 
-    feed.say(snapshotOf([member(1, "Ann", true), member(3, "Cy"), member(4, "Di")]));
+    feed.say(snapshotOf([member(1, "Ann", { isHost: true }), member(3, "Cy"), member(4, "Di")]));
+
+    expect(
+      readSessionState("guest")?.people.map(({ name, joinOrder }) => [name, joinOrder]),
+    ).toEqual([
+      ["Ann", 0],
+      ["Cy", 2],
+      ["Di", 3],
+    ]);
+  });
+
+  it("are in the order the server says they joined, alike on a device that heard of those gone and one that did not (D740 §2)", () => {
+    fed(
+      "guest",
+      fakeFeed(
+        snapshotOf([
+          member(1, "Ann", { isHost: true }),
+          member(4, "Di", { joinOrder: 3 }),
+          member(3, "Cy"),
+        ]),
+      ),
+    );
 
     expect(
       readSessionState("guest")?.people.map(({ name, joinOrder }) => [name, joinOrder]),
@@ -144,7 +181,7 @@ describe("the session's people (D740 §1)", () => {
   });
 
   it("say this tab's person talks while their voice is on, and nobody else's talk, which the tab cannot hear", () => {
-    fed("guest", fakeFeed(snapshotOf([member(1, "Ann", true), member(2, "Bo")])));
+    fed("guest", fakeFeed(snapshotOf([member(1, "Ann", { isHost: true }), member(2, "Bo")])));
 
     noteTalking("guest", true);
 
@@ -159,7 +196,7 @@ describe("the session's people (D740 §1)", () => {
 
 describe("the session's film and its last action", () => {
   it("stand as the group last said, with who did what", () => {
-    fed("guest", fakeFeed(snapshotOf([member(1, "Ann", true), member(2, "Bo")])));
+    fed("guest", fakeFeed(snapshotOf([member(1, "Ann", { isHost: true }), member(2, "Bo")])));
 
     const session = readSessionState("guest");
 
@@ -184,7 +221,7 @@ describe("the session's film and its last action", () => {
 
 describe("feeding the store", () => {
   it("tells its listeners as what it reads changes, and not for a snapshot saying the same", () => {
-    const roster = [member(1, "Ann", true), member(2, "Bo")];
+    const roster = [member(1, "Ann", { isHost: true }), member(2, "Bo")];
     const feed = fakeFeed(snapshotOf(roster));
     fed("guest", feed);
     let told = 0;
@@ -200,8 +237,10 @@ describe("feeding the store", () => {
   });
 
   it("forgets the session as its last connection goes, and reads it from another while one stays", () => {
-    const first = fakeFeed(snapshotOf([member(1, "Ann", true), member(2, "Bo")]));
-    const second = fakeFeed(snapshotOf([member(1, "Ann", true), member(2, "Bo"), member(3, "Cy")]));
+    const first = fakeFeed(snapshotOf([member(1, "Ann", { isHost: true }), member(2, "Bo")]));
+    const second = fakeFeed(
+      snapshotOf([member(1, "Ann", { isHost: true }), member(2, "Bo"), member(3, "Cy")]),
+    );
     const detachFirst = feedSession("guest", first);
     const detachSecond = feedSession("guest", second);
 
@@ -212,10 +251,16 @@ describe("feeding the store", () => {
   });
 
   it("keeps each membership's session apart, by its credential", () => {
-    fed("guest", fakeFeed(snapshotOf([member(1, "Ann", true), member(2, "Bo")])));
+    fed("guest", fakeFeed(snapshotOf([member(1, "Ann", { isHost: true }), member(2, "Bo")])));
     fed(
       "host",
-      fakeFeed(snapshotOf([member(7, "Ed", true)], { memberId: 7, isHost: true, rights: noRight })),
+      fakeFeed(
+        snapshotOf([member(7, "Ed", { isHost: true })], {
+          memberId: 7,
+          isHost: true,
+          rights: noRight,
+        }),
+      ),
     );
 
     expect(readSessionState("host")?.isHost).toBe(true);

@@ -38,8 +38,8 @@ function asGuest(connection: TogetherConnection, isLeading: boolean): TogetherCo
       ...connection.snapshot(),
       deviceId: 8,
       roster: [
-        { id: 1, name: "owner", isHost: true, devices: [device(40, !isLeading)] },
-        { id: 2, name: "partner", isHost: false, devices: [device(8, isLeading)] },
+        { id: 1, name: "owner", joinOrder: 0, isHost: true, devices: [device(40, !isLeading)] },
+        { id: 2, name: "partner", joinOrder: 1, isHost: false, devices: [device(8, isLeading)] },
       ],
     }),
   };

@@ -52,7 +52,7 @@ function withRoster(
   connection: TogetherConnection,
   devices: readonly RosterDevice[],
 ): TogetherConnection {
-  const member: RosterMember = { id: 1, name: "owner", isHost: true, devices };
+  const member: RosterMember = { id: 1, name: "owner", joinOrder: 0, isHost: true, devices };
   return {
     ...connection,
     snapshot: () => ({ ...connection.snapshot(), deviceId: thisDevice, roster: [member] }),

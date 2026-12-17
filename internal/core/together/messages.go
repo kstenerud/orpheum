@@ -755,10 +755,14 @@ func everyRight() Rights { return Rights{CanPlayPause: true, CanSeek: true, CanN
 
 // MemberView is one member in the roster: a person, with their devices.
 type MemberView struct {
-	ID      int64        `json:"id"`
-	Name    string       `json:"name"`
-	IsHost  bool         `json:"isHost,omitempty"`
-	Devices []DeviceView `json:"devices"`
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	// JoinOrder is their place in the order the session's people joined it, from 0, the host's: kept
+	// while they are in, whoever leaves, so every device gives them the same colour (D740 §2); the
+	// host's 0 omitted.
+	JoinOrder int          `json:"joinOrder,omitempty"`
+	IsHost    bool         `json:"isHost,omitempty"`
+	Devices   []DeviceView `json:"devices"`
 }
 
 // DeviceView is one of a member's devices, its role and its health.

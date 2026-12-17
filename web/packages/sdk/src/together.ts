@@ -201,6 +201,11 @@ export interface RosterDevice {
 export interface RosterMember {
   readonly id: number;
   readonly name: string;
+  /**
+   * Their place in the order the session's people joined it, from 0, the host's: the server's, kept
+   * while they are in, whoever leaves, so every device colours them alike (D740 §2).
+   */
+  readonly joinOrder: number;
   readonly isHost: boolean;
   readonly devices: readonly RosterDevice[];
 }
@@ -496,11 +501,15 @@ const rosterDeviceSchema: GenericSchema<unknown, RosterDevice> = object({
   castState: optional(knownOrNone(castStates)),
 });
 
-/** A roster, as the server's MemberView sends each member: isHost omitted where false (omitempty). */
+/**
+ * A roster, as the server's MemberView sends each member: joinOrder omitted where 0 and isHost where
+ * false (omitempty).
+ */
 const rosterSchema: GenericSchema<unknown, readonly RosterMember[]> = array(
   object({
     id: number(),
     name: string(),
+    joinOrder: optional(number(), 0),
     isHost: optional(boolean(), false),
     devices: array(rosterDeviceSchema),
   }),
