@@ -65,6 +65,33 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   and a proposal is not made on a cause not yet confirmed.
 
 
+### A132 — Diagnosed a beta tester's failed sign-in on the owner's server without asking which household (2026-12-17)
+
+- **What happened:** the owner reported that a beta tester could not sign in ("The household,
+  username or password is wrong, or the server can't be reached right now"). The lead went straight
+  to the owner's production server, read its accounts and person keys, and reasoned about a cause
+  there. The tester's household was his own server, which the lead cannot reach; nothing on the
+  owner's server could bear on it. The owner then gave the household and the username, and the
+  cause was plain from them: the tester had typed his orpheum.dev email where his server's admin
+  username goes.
+- **Caught by:** the owner, giving the household and username.
+- **Gate:** none (A8). The rule: before diagnosing a report, establish whose server and which
+  account it concerns; a beta tester's household is his own server unless he says otherwise.
+
+### A131 — Named a film's download the cause of a broken-up call without reading what the film did (2026-12-17)
+
+- **What happened:** the owner's Watch Together call with a guest abroad broke up, the owner's voice
+  reaching her robotic. The lead saw her loss of the owner's voice jump four seconds after her player
+  asked for the film again, knew a film over WebRTC went unpaced, and concluded the film filled her
+  link; D736 was built and committed on that cause. Her player's reports of the same call, on the
+  same server, showed the film crawling at 150 to 200 kb/s with a chunk stuck for 26.5 s: starved
+  as the voice was, not crowding it. A test link modelled on hers then showed no loss with the film
+  unpaced. The belief came from a timing coincidence and a known gap that fitted it, taken as a
+  cause before the film's own numbers were read.
+- **Caught by:** the lead, reading the player's reports after the test link failed to reproduce it.
+- **Gate:** none can check a diagnosis. The lesson: before naming X the cause of Y, read X's own
+  record for the same moment; a cause that X's numbers do not show is a guess.
+
 ### A130 — Proposed a duplication be removed "as each file is next touched" (2026-12-16)
 
 - **What happened:** of the forms audit's sixth proposal, the duplications that show no symptom,
