@@ -111,6 +111,10 @@ type workList struct {
 	// which it holds work that is not play-driven (D582 §4). Guarded by mutex.
 	heldBackUntil time.Time
 	heldBelow     int64
+	// runs counts the work started and not yet returned, so that the node, told to stop, ends only
+	// after its runs have: an FFmpeg run still writing as the node's caller removes what it wrote
+	// into is a run outliving its node (endRuns).
+	runs sync.WaitGroup
 }
 
 func newWorkList(capacity nodeproto.Capacity, clockSource clock.Clock) *workList {
@@ -119,6 +123,11 @@ func newWorkList(capacity nodeproto.Capacity, clockSource clock.Clock) *workList
 		changed: make(chan struct{}),
 	}
 }
+
+// endRuns waits until every run started has returned. Each runs on the node's lifetime and returns
+// once that ends, a stalled read included, which a run leaves behind rather than waits for
+// (answerUnlessStalled), so the caller waits for it only after ending that lifetime.
+func (list *workList) endRuns() { list.runs.Wait() }
 
 // setReaderLimits takes the core's limits on each device's readers, and starts what they make room
 // for.
@@ -148,7 +157,9 @@ func (list *workList) hold(ctx context.Context, work heldWork) (isHeld, isWaitin
 		// A job is a unit of work of its own: a panic in its work, the node's own code reading what
 		// FFmpeg said or wrote, ends that job, said to the core as crashed, and not the node, which held
 		// everyone else's (the owner, 2026-10-05). Its finish and its report run guarded too.
+		list.runs.Add(1)
 		guard.GoCall(func() error {
+			defer list.runs.Done()
 			defer list.finish(added)
 			ran := guard.Call(func() error { added.run(runCtx); return nil })
 			if panicked, isPanic := guard.PanicOf(ran); isPanic && added.crashed != nil {

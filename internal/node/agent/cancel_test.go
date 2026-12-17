@@ -11,7 +11,9 @@ import (
 )
 
 // blockingArtworker re-encodes as fakeArtworker does, but holds an image whose bytes are "hold"
-// until its job is cancelled, and says when it starts holding and that it was stopped.
+// until its job is cancelled, and says when it starts holding and that it was stopped. A word no one
+// waits for is dropped, not waited on: a job the node started as it stopped, on a slot a stopped job
+// freed, holds nothing up, as the node waits for its runs to end.
 type blockingArtworker struct {
 	holding chan struct{}
 	stopped chan struct{}
@@ -21,10 +23,18 @@ func (artworker blockingArtworker) Derive(ctx context.Context, command nodeproto
 	if string(command.SourceImage) != "hold" {
 		return fakeArtworker{}.Derive(ctx, command)
 	}
-	artworker.holding <- struct{}{}
+	sayIfHeard(artworker.holding)
 	<-ctx.Done()
-	artworker.stopped <- struct{}{}
+	sayIfHeard(artworker.stopped)
 	return nodeproto.ArtworkResult{Refusal: "cancelled"}
+}
+
+// sayIfHeard sends on said when its buffer has room or someone waits, and drops the word otherwise.
+func sayIfHeard(said chan<- struct{}) {
+	select {
+	case said <- struct{}{}:
+	default:
+	}
 }
 
 // A cancel stops a running re-encode at once, and nothing is reported for it: the next answer the

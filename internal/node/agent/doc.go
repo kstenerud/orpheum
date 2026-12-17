@@ -111,6 +111,9 @@
 //     TestAgent_AnArtworkAnswerTheCoreRefusedOnceArrivesOnRetryAndStopsNoOtherWork,
 //     TestAgent_ASubtitleAnswerTheCoreRefusedOnceArrivesOnRetry,
 //     TestAgent_ARunsEndTheCoreRefusedArrivesOnRetry.
+//   - The node, told to stop, returns from Run only once the work it started has returned: no run
+//     outlives it to write into what its caller then removes.
+//     TestAgent_RunEndsOnlyAfterItsRunsHaveEnded.
 //   - A result whose JSON is larger than nodeproto.MaxPostedResultBytes is held in memory for the
 //     core to fetch from the byte socket, and posted as its job, attempt, work, size and hash; it is
 //     forgotten once acknowledged (D234 §5). TestAgent_AResultTooLargeToPostIsHeldUntilAcknowledged.

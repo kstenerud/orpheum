@@ -374,11 +374,13 @@ func cardNamedOtherThan(named, chosenBy string) error {
 // which it returns. Each tick sends a status record, and after a failed session the next tick
 // starts another. A core gone for a while is said as a lasting failure (slogx.Failing): as it begins,
 // at most once a minute while it lasts, and, at the hello that ends it, how long it lasted; every
-// tick's failed hello said a line before (the logging audit of 2026-12-01, B6).
+// tick's failed hello said a line before (the logging audit of 2026-12-01, B6). Once ctx ends it
+// returns only after the work it ran has: nothing the node started outlives it.
 func (agent *Agent) Run(ctx context.Context, tick <-chan time.Time) error {
 	for {
 		err := agent.session(ctx, tick)
 		if ctx.Err() != nil {
+			agent.work.endRuns()
 			return nil //nolint:nilerr // a session always fails when the node is told to stop
 		}
 		if named := (CardNamedError{}); errors.As(err, &named) {
@@ -393,6 +395,7 @@ func (agent *Agent) Run(ctx context.Context, tick <-chan time.Time) error {
 		}
 		select {
 		case <-ctx.Done():
+			agent.work.endRuns()
 			return nil
 		case <-tick:
 		}
