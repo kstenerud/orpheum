@@ -287,6 +287,32 @@ func TestWorkList_AReprioritizedJobTakesItsNewPlaceInLine(t *testing.T) {
 	}
 }
 
+// D741 §1: whether a play drives held work is what its idle FFmpeg leaves the idle class by, held
+// so and changed by a reprioritizing, so a film played after its pictures began is not left to the
+// background's pace.
+func TestWorkList_HeldWorkIsPlayedAsItsCommandsSayAPlayDrivesIt(t *testing.T) {
+	t.Parallel()
+	list := newWorkList(nodeproto.Capacity{}, heldAt())
+	blocking := newBlockingWork()
+	defer close(blocking.release)
+	list.hold(t.Context(), blocking.onDevice(1, nodeproto.SlotTrickplay, "", true))
+	list.hold(t.Context(), blocking.onDevice(2, nodeproto.SlotTrickplay, "", false))
+	playedOf := func(jobID int64) bool {
+		list.mutex.Lock()
+		defer list.mutex.Unlock()
+		return list.find(tokenOf(jobID)).playing.IsPlayed()
+	}
+	if !playedOf(1) || playedOf(2) {
+		t.Errorf("held play-driven and not, jobs 1 and 2 are played %v and %v; want true and false",
+			playedOf(1), playedOf(2))
+	}
+	list.reprioritize(tokenOf(2), 1000, true, nil)
+	list.reprioritize(tokenOf(1), 0, false, nil)
+	if playedOf(1) || !playedOf(2) {
+		t.Errorf("reprioritized, jobs 1 and 2 are played %v and %v; want false and true", playedOf(1), playedOf(2))
+	}
+}
+
 // Work that holds no slot, a listing or an examining, waits only for its device's reader: two on two
 // devices run side by side, and a second on one device waits for the first (D240 §5).
 func TestWorkList_WorkHoldingNoSlotWaitsOnlyForItsDevice(t *testing.T) {

@@ -151,6 +151,30 @@ func TestMake_AFilmFFmpegFailsByItsKeyframesIsMadeAgainDecodingEveryFrame(t *tes
 	}
 }
 
+// D741 §1: a run asks to leave the idle class once its film is played, and one stopped running idle
+// for that is resumed from the first sheet not given, decoding as it did, so that a played film's
+// pictures are not made at the background's pace.
+func TestMake_ARunStoppedForAPlayIsResumedFromTheFirstSheetNotGiven(t *testing.T) {
+	t.Parallel()
+	again := &fakeRunner{pieces: [][]byte{webpOf("twos"), webpOf("three!")}}
+	fake := &fakeRunner{pieces: [][]byte{webpOf("ones")}, err: execx.ErrPlayed, again: again}
+	var given []int
+	err := NewMaker(fake, 1<<20).Make(t.Context(), execx.Film{Path: "/films/a.mkv"}, testCommand(),
+		func(index int, _ []byte) error {
+			given = append(given, index)
+			return nil
+		})
+	if err != nil || !slices.Equal(given, []int{0, 1, 2}) {
+		t.Fatalf("gave sheets %v (%v); want 0 of the stopped run, then 1 and 2 of its resumption", given, err)
+	}
+	if !fake.ran.LeavesIdleWhenPlayed || !again.ran.LeavesIdleWhenPlayed {
+		t.Errorf("ran %+v, then %+v; want each to leave the idle class when played", fake.ran, again.ran)
+	}
+	if second := again.ran.Arguments; !slices.Contains(second, "-skip_frame") || !slices.Contains(second, "-ss") {
+		t.Errorf("then ran %v; want its keyframes alone decoded still, sought to sheet 1", second)
+	}
+}
+
 // A film FFmpeg makes no picture of by its keyframes is made again decoding every frame, and one it
 // makes none of so either fails: no run of nothing is a film's pictures made.
 func TestMake_AFilmNoPictureIsMadeOfIsTriedDecodingEveryFrameAndThenFails(t *testing.T) {

@@ -23,13 +23,14 @@ const (
 
 // tierOf is work's tier, at its priority on its node and play-driven there or not: a person's, by
 // that priority, which a person's own request and a play give and a look does not
-// (jobs.HasAPersonsClaim, D582 §2); else idle for work its node runs in the idle scheduling class
-// and no play drives, a look at a picture's pixels (D721) or a trickplay run no film's play raised,
-// looked at or not (D739); else slow when it reads whole films or encodes them, and fast otherwise,
-// as a scan's listing and examining are.
+// (jobs.HasAPersonsClaim, D582 §2), or for being play-driven, as a played film's trickplay run is
+// though its node is told a priority below a person's (priorityOnNode, D741 §2); else idle for
+// work its node runs in the idle scheduling class and no play drives, a look at a picture's pixels
+// (D721) or a trickplay run no film's play raised, looked at or not (D739); else slow when it reads
+// whole films or encodes them, and fast otherwise, as a scan's listing and examining are.
 func tierOf(work nodeproto.Work, priority int64, isPlayDriven bool) tier {
 	switch {
-	case jobs.HasAPersonsClaim(priority):
+	case jobs.HasAPersonsClaim(priority) || isPlayDriven:
 		return tierPersons
 	case isIdleWork(work, isPlayDriven):
 		return tierIdle

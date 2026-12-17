@@ -99,7 +99,7 @@ func TestTier_WorkTheNodeRunsIdleIsBelowSlowWorkUnlessPlayedOrAsked(t *testing.T
 		},
 		{
 			"a played film's trickplay run", trickplay,
-			priorityOnNode(trickplay, jobs.PriorityPlayNow), true, tierSlow,
+			priorityOnNode(trickplay, jobs.PriorityPlayNow), true, tierPersons,
 		},
 	} {
 		if got := tierOf(each.work, each.priority, each.isPlayDriven); got != each.want {

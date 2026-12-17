@@ -40370,6 +40370,10 @@ disk's readers.
    the work that needs it, the lowest giving way first. Amends D636 §5, which left it unbuilt until
    evidence of contention.
 
-Proven by: nothing yet; §1 and §2 name their tests as they land.
+**Proven by:**
+- 1: internal/node/execx TestRunWatched_AnIdleRunAPlayDrivesStartsBelowPlaybackAndOneStartedIdleIsStoppedWhenPlayed;
+  internal/node/agent TestWorkList_HeldWorkIsPlayedAsItsCommandsSayAPlayDrivesIt; internal/node/trickplay
+  TestMake_ARunStoppedForAPlayIsResumedFromTheFirstSheetNotGiven
+- 2: internal/core/nodes TestTier_WorkTheNodeRunsIdleIsBelowSlowWorkUnlessPlayedOrAsked
 
-**Status:** decided, not built.
+**Status:** §1–§3 decided, with code. On main, not released. §4 decided, not built.

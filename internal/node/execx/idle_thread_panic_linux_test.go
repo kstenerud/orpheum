@@ -15,7 +15,7 @@ import (
 // never end, goes on starting the next.
 func TestIdleThread_AStartThatPanicsFailsAloneAndTheThreadGoesOn(t *testing.T) {
 	t.Parallel()
-	var thread idleThread
+	var thread classThread
 	var before, after int
 	if err := thread.start(func() error { before = unix.Gettid(); return nil }); err != nil {
 		t.Fatal(err)

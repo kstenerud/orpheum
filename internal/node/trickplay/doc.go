@@ -19,6 +19,9 @@
 //     (integration tier), TestMake_GivesEachSheetAsItIsCutFromTheOutputAndNoneAlreadyMade.
 //   - The run is idle; one from the start seeks nowhere.
 //     TestMake_ARunFromTheStartSeeksNowhereAndIsIdle.
+//   - A run leaves the idle class once its film is played, and one stopped running idle for that is
+//     resumed from the first sheet not given, decoding as it did (D741 §1).
+//     TestMake_ARunStoppedForAPlayIsResumedFromTheFirstSheetNotGiven.
 //   - A sheet refused, output that is not a WebP and output that ends partway through one end the
 //     run with that error, never leaving FFmpeg blocked on its pipe.
 //     TestMake_ASheetRefusedOrOutputThatIsNotWholeSheetsEndsTheRun.

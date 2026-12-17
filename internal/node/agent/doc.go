@@ -30,6 +30,9 @@
 //     TestWorkList_PlayDrivenWorkPausesBackgroundWorkOnItsDeviceUntilItEnds,
 //     TestWorkList_ADeviceWithRoomForBothPausesNothing,
 //     TestWorkList_PausedWorkRaisedToPlayDrivenContinuesBesideAnothersPlay.
+//   - Whether a play drives held work, as its command and each reprioritizing say, is on its run's
+//     context for its idle FFmpeg to leave the idle class by (execx.Playing, D741 §1).
+//     TestWorkList_HeldWorkIsPlayedAsItsCommandsSayAPlayDrivesIt.
 //   - Work whose room another attempt takes (nodeproto.Command.TakesRoomOf) is paused, lets go of
 //     its slot and its reader, and goes on from where it was once the node no longer holds the
 //     taker; a hold-back (nodeproto.CommandHoldBack) pauses the work below its priority and starts

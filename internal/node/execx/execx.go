@@ -109,8 +109,9 @@ type Runner struct {
 	// quitGrace and termGrace are how long a stalled run has after SIGINT and after SIGTERM, and
 	// killGrace after SIGKILL, before it is left running.
 	quitGrace, termGrace, killGrace time.Duration
-	// idle is the thread every idle run's tool starts on (WatchedRun.IsIdle), made at the first.
-	idle idleThread
+	// idle is the thread every idle run's tool starts on (WatchedRun.IsIdle), made at the first;
+	// belowPlay is the one a played run that would be idle starts on (D741 §1).
+	idle, belowPlay classThread
 	// sampleGroup reads /proc for a watched run's process group; a test's says what it is told.
 	sampleGroup func(pgid int) groupSample
 	// signalRun sends a signal to a run's process and its group; a test's may ignore SIGKILL, as the
@@ -157,7 +158,7 @@ func NewConfinedRunner(directory, shim string) (*Runner, error) {
 		directory: directory, shim: shim, clock: clock.System{}, watchTicks: systemWatchTicks,
 		quitGrace: defaultQuitGrace, termGrace: defaultTermGrace, killGrace: defaultKillGrace,
 		sampleGroup: sampleGroup, signalRun: signalRun, cutDownFromBytes: cutDownMinMoovBytes,
-		stuck: stuckProcesses{byPID: map[int]StuckProcess{}},
+		stuck: stuckProcesses{byPID: map[int]StuckProcess{}}, belowPlay: classThread{isBelowPlay: true},
 	}, nil
 }
 
@@ -276,6 +277,11 @@ type WatchedRun struct {
 	// else wants one, it and every thread and process it starts (trickplay.md §3). An unprivileged
 	// process may lower itself into it, so it needs no capability. Elsewhere it is ignored.
 	IsIdle bool
+	// LeavesIdleWhenPlayed, for an idle run, starts it below playback, out of the idle class, when
+	// a play drives its work, by the Playing its context carries (WithPlaying); one started idle
+	// that a play comes to drive is stopped with ErrPlayed, for its caller to start it again from
+	// where it was (D741 §1).
+	LeavesIdleWhenPlayed bool
 }
 
 // Ran is what a watched run left: its stdout and the end of its log, as its WatchedRun asked.
@@ -292,8 +298,11 @@ type Ran struct {
 func (runner *Runner) RunWatched(ctx context.Context, run WatchedRun) (Ran, error) {
 	streams := pipes{
 		stdin: run.Input, stdout: io.Discard, stderrTailLimitBytes: stderrTailBytes, watch: &run.Watch,
-		pausing: pausingOf(ctx), moved: movedOf(ctx), film: run.Film, isIdle: run.IsIdle,
+		pausing: pausingOf(ctx), moved: movedOf(ctx), film: run.Film,
 	}
+	ctx, class, release := classFor(ctx, run)
+	defer release()
+	streams.class = class
 	var stdout *limitedBuffer
 	switch {
 	case run.StdoutTo != nil && run.StdoutLimitBytes > 0:
@@ -309,7 +318,7 @@ func (runner *Runner) RunWatched(ctx context.Context, run WatchedRun) (Ran, erro
 	}
 	logged, err := runner.runToExit(ctx, FFmpeg, run.Access, run.Arguments, streams)
 	if err != nil {
-		return Ran{}, err
+		return Ran{}, playedOr(ctx, err)
 	}
 	var ran Ran
 	if run.LogLimitBytes > 0 {
@@ -345,17 +354,22 @@ type pipes struct {
 	pausing              *Pausing
 	moved                func()
 	film                 *fdproxy.Config
-	// isIdle starts the run in the idle scheduling class (WatchedRun.IsIdle).
-	isIdle bool
+	// class is the scheduling class the run starts in (WatchedRun.IsIdle, classFor).
+	class runClass
 }
 
 // startOf is how a run's command starts: on the runner's idle thread when it is idle, so in the idle
-// scheduling class.
-func (runner *Runner) startOf(command *exec.Cmd, isIdle bool) func() error {
-	if !isIdle {
-		return command.Start
+// scheduling class, and on its thread below playback when it runs there (D741 §1); otherwise as
+// the node runs.
+func (runner *Runner) startOf(command *exec.Cmd, class runClass) func() error {
+	switch class {
+	case classIdle:
+		return func() error { return runner.idle.start(command.Start) }
+	case classBelowPlay:
+		return func() error { return runner.belowPlay.start(command.Start) }
+	case classNormal:
 	}
-	return func() error { return runner.idle.start(command.Start) }
+	return command.Start
 }
 
 // progressFlags has a watched FFmpeg report its progress on its own pipe, as often as watch says.
@@ -408,7 +422,7 @@ func (runner *Runner) runToExit(
 		}
 	}
 
-	start := runner.startOf(command, streams.isIdle)
+	start := runner.startOf(command, streams.class)
 	film, err := runner.startCommand(ctx, tool, command, start, progress, streams.film)
 	if err != nil {
 		return nil, err

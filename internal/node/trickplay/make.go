@@ -60,21 +60,23 @@ type SheetMade func(index int, webp []byte) error
 
 // Make makes the sheets of film the command asks for, from the first sheet not already made to the
 // video's end, giving each to sheetMade as FFmpeg finishes it, in order, and none of those already
-// made (trickplay.md §3). It is one FFmpeg run, sought only to resume, in the idle scheduling class,
-// decoding keyframes alone; a film FFmpeg fails so is made again from the first sheet not given,
-// decoding every frame (everyFrame), as is one it makes no picture of; one it makes none of either
-// way fails as ErrNoPicture. A run of FFmpeg that fails is an *execx.RunError, a stall an
-// *execx.StalledError.
+// made (trickplay.md §3). It is one FFmpeg run, sought only to resume, in the idle scheduling class
+// unless a play drives it, when it runs below playback, and stopped and resumed so when a play comes
+// to drive it running idle (D741 §1), decoding keyframes alone; a film FFmpeg fails so is made
+// again from the first sheet not given, decoding every frame (everyFrame), as is one it makes no
+// picture of; one it makes none of either way fails as ErrNoPicture. A run of FFmpeg that fails is
+// an *execx.RunError, a stall an *execx.StalledError.
 func (maker *Maker) Make(
 	ctx context.Context, film execx.Film, command nodeproto.MakeTrickplay, sheetMade SheetMade,
 ) error {
 	if err := check(command); err != nil {
 		return err
 	}
-	next, err := maker.run(ctx, film, command, sheetMade, firstNotMade(command.SheetsMade), keyframesAlone)
+	first := firstNotMade(command.SheetsMade)
+	next, err := maker.resumingWhenPlayed(ctx, film, command, sheetMade, first, keyframesAlone)
 	var failed *execx.RunError
 	if errors.As(err, &failed) || (err == nil && next == 0) {
-		next, err = maker.run(ctx, film, command, sheetMade, next, everyFrame)
+		next, err = maker.resumingWhenPlayed(ctx, film, command, sheetMade, next, everyFrame)
 	}
 	if err == nil && next == 0 {
 		return ErrNoPicture
@@ -101,6 +103,22 @@ const (
 	everyFrame
 )
 
+// resumingWhenPlayed runs from sheet first, and again from the first sheet not given each time a
+// run idle is stopped for a play that came to drive it, which starts below playback (D741 §1). It
+// answers as run does.
+func (maker *Maker) resumingWhenPlayed(
+	ctx context.Context, film execx.Film, command nodeproto.MakeTrickplay, sheetMade SheetMade, first int,
+	frames decoding,
+) (int, error) {
+	for {
+		next, err := maker.run(ctx, film, command, sheetMade, first, frames)
+		if !errors.Is(err, execx.ErrPlayed) {
+			return next, err
+		}
+		first = next
+	}
+}
+
 // run is one FFmpeg run from sheet first, and answers the first sheet it did not give.
 func (maker *Maker) run(
 	ctx context.Context, film execx.Film, command nodeproto.MakeTrickplay, sheetMade SheetMade, first int,
@@ -122,8 +140,9 @@ func (maker *Maker) run(
 			StartGrace: makeStartGrace + sheetWindow(command), StallWindow: sheetWindow(command),
 			Deadline: film.ReadingDeadline(maker.slowestReadBytesPerSecond),
 		},
-		Film:   film.Stream,
-		IsIdle: true,
+		Film:                 film.Stream,
+		IsIdle:               true,
+		LeavesIdleWhenPlayed: true,
 	})
 	// A sheet the splitter or its taker refused stopped the run, which says only that it was
 	// cancelled: the refusal is the answer.

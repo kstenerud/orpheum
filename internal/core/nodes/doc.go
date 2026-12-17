@@ -227,7 +227,8 @@
 //     the kept last reader, as a person's request and a play's do (jobs.HasAPersonsClaim, D582 §2).
 //     TestTier_ALookedAtFilmsWorkIsTieredByWhatItIs.
 //
-//   - Work is in one of four tiers (D255 §1, D739): a person's, by its job's priority; idle, work its
+//   - Work is in one of four tiers (D255 §1, D739): a person's, by its job's priority or for being
+//     play-driven, as a played film's trickplay run is (D741 §2); idle, work its
 //     node runs in the idle scheduling class and no play drives, a look at a picture's pixels and a
 //     trickplay run not played, raised by a look or not; slow, reading whole films or encoding them;
 //     and fast, the rest, as a scan's examining. Where a slot or device is

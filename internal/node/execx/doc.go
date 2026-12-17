@@ -18,6 +18,10 @@
 //   - A watched run asked to be idle (WatchedRun.IsIdle) starts its tool in the idle scheduling
 //     class on Linux; another starts in the normal class (trickplay.md §3).
 //     TestRunWatched_AnIdleRunStartsInTheIdleSchedulingClassAndAnotherDoesNot.
+//   - An idle run asking LeavesIdleWhenPlayed starts below playback, in the normal class at a nice
+//     of 5, when the Playing its context carries says a play drives its work; started idle, it is
+//     stopped with ErrPlayed once one does, and one not asking is idle whatever drives it (D741 §1).
+//     TestRunWatched_AnIdleRunAPlayDrivesStartsBelowPlaybackAndOneStartedIdleIsStoppedWhenPlayed.
 //   - Every idle run's tool starts on the runner's one idle thread, which never ends: a thread's end
 //     sends the parent-death signal to every tool started on it, another run's among them.
 //     TestIdleThread_StartsEveryToolOnOneThreadThatOutlivesThem.
@@ -146,6 +150,7 @@
 //     a run's stretch. filters.go: FFmpeg filters more than one kind of run begins with.
 //     proc_linux.go: reading a process group from /proc. stuck.go: the processes left running.
 //     process_linux.go and process_other.go: a tool's process group and parent-death signal, and
-//     idleThread, where an idle run starts.
+//     classThread, where an idle run, or one below playback, starts. played.go: whether a play
+//     drives a run's work, and the class that starts it in (D741 §1).
 //     The shim itself is internal/node/confine's.
 package execx

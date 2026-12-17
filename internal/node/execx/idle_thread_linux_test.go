@@ -15,7 +15,7 @@ import (
 // ended with its tool, killed whatever other run Go had started on it earlier (CI, 2026-12-03).
 func TestIdleThread_StartsEveryToolOnOneThreadThatOutlivesThem(t *testing.T) {
 	t.Parallel()
-	var thread idleThread
+	var thread classThread
 	var threads [3]int
 	for index := range threads {
 		if err := thread.start(func() error {

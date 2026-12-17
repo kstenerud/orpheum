@@ -74,6 +74,9 @@ type heldWork struct {
 	stop  context.CancelFunc
 	// pausing pauses its FFmpeg, which runs on a context carrying it (execx.WithPausing).
 	pausing *execx.Pausing
+	// playing is whether a play drives it, which its idle FFmpeg that asks leaves the idle class by,
+	// on a context carrying it (execx.WithPlaying; D741 §1).
+	playing *execx.Playing
 	// movement is when it last moved, which its run's context tells (execx.WithMoved).
 	movement *movement
 	// stalls, for work that reads in the node's own process, a listing or an examining, is told how
@@ -149,11 +152,13 @@ func (list *workList) hold(ctx context.Context, work heldWork) (isHeld, isWaitin
 	}
 	list.arrivals++
 	work.arrival = list.arrivals
-	work.pausing, work.movement = &execx.Pausing{}, newMovement(list.clock)
+	work.pausing, work.playing, work.movement = &execx.Pausing{}, &execx.Playing{}, newMovement(list.clock)
+	work.playing.Set(work.isPlayDriven)
 	added := &work
 	added.start = func() context.CancelFunc {
-		runCtx, stop := context.WithCancel(execx.WithMeasured(
-			execx.WithMoved(execx.WithPausing(ctx, added.pausing), added.movement.moved), added.movement.measured))
+		runCtx, stop := context.WithCancel(execx.WithPlaying(execx.WithMeasured(
+			execx.WithMoved(execx.WithPausing(ctx, added.pausing), added.movement.moved), added.movement.measured),
+			added.playing))
 		// A job is a unit of work of its own: a panic in its work, the node's own code reading what
 		// FFmpeg said or wrote, ends that job, said to the core as crashed, and not the node, which held
 		// everyone else's (the owner, 2026-10-05). Its finish and its report run guarded too.
@@ -403,6 +408,7 @@ func (list *workList) reprioritize(token string, priority int64, isPlayDriven bo
 	defer list.mutex.Unlock()
 	if work := list.find(token); work != nil {
 		work.priority, work.isPlayDriven = priority, isPlayDriven
+		work.playing.Set(isPlayDriven)
 		list.yieldTo(token, takesRoomOf)
 		list.startDue()
 	}
