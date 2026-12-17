@@ -123,7 +123,7 @@ export async function endSession(host: Page): Promise<void> {
 export async function join(guest: Page, link: string): Promise<void> {
   await guest.getByLabel("Your name").fill("Anna");
   await guest.getByRole("button", { name: "Join" }).click();
-  await expect(guest.getByText(/Here: /)).toBeVisible();
+  await expect(guest.getByText("Here:", { exact: true })).toBeVisible();
   expect(guest.url()).not.toContain(link.slice(link.indexOf("#") + 1));
 }
 
@@ -135,7 +135,7 @@ export async function joinSignedIn(guest: Page, link: string): Promise<void> {
   await expect(guest.getByText(/You'll join as /)).toBeVisible();
   await expect(guest.getByLabel("Your name")).toHaveCount(0);
   await guest.getByRole("button", { name: "Join" }).click();
-  await expect(guest.getByText(/Here: /)).toBeVisible();
+  await expect(guest.getByText("Here:", { exact: true })).toBeVisible();
   expect(guest.url()).not.toContain(link.slice(link.indexOf("#") + 1));
 }
 
