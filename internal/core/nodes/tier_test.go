@@ -20,11 +20,11 @@ func TestTierOf_AReadOfAVideosIndexAloneIsFastWork(t *testing.T) {
 		Type:        nodeproto.CommandReadThrough,
 		ReadThrough: &nodeproto.ReadThrough{VideoTimeline: &nodeproto.VideoTimelineAsk{}},
 	}
-	if got := tierOf(indexOnly, jobs.PriorityIndexFirst); got != tierFast || readsWholeFiles(indexOnly) {
+	if got := tierOf(indexOnly, jobs.PriorityIndexFirst, false); got != tierFast || readsWholeFiles(indexOnly) {
 		t.Errorf("a read of the index alone is tier %d, reading whole files %t; want fast, not", got,
 			readsWholeFiles(indexOnly))
 	}
-	if got := tierOf(whole, jobs.PriorityBackground); got != tierSlow || !readsWholeFiles(whole) {
+	if got := tierOf(whole, jobs.PriorityBackground, false); got != tierSlow || !readsWholeFiles(whole) {
 		t.Errorf("a read through is tier %d, reading whole files %t; want slow, reading them", got,
 			readsWholeFiles(whole))
 	}
@@ -61,11 +61,49 @@ func TestTier_ALookedAtFilmsWorkIsTieredByWhatItIs(t *testing.T) {
 		{jobs.PriorityPlayNow - 1, tierSlow, tierFast},
 		{jobs.PriorityPlayNow, tierPersons, tierPersons},
 	} {
-		if got := tierOf(whole, each.priority); got != each.ofWhole {
+		if got := tierOf(whole, each.priority, false); got != each.ofWhole {
 			t.Errorf("a read through at priority %d is tier %d; want %d", each.priority, got, each.ofWhole)
 		}
-		if got := tierOf(examine, each.priority); got != each.ofQuick {
+		if got := tierOf(examine, each.priority, false); got != each.ofQuick {
 			t.Errorf("an examining at priority %d is tier %d; want %d", each.priority, got, each.ofQuick)
+		}
+	}
+}
+
+// Work its node runs in the idle scheduling class and no play drives is in the lowest tier, below
+// slow work: a look at the pixels, and a trickplay run, in the background or raised by a look, which
+// gives it no tier (D582 §2). A play's sample of its fields, a played film's trickplay run and a
+// person's look are not (D739).
+func TestTier_WorkTheNodeRunsIdleIsBelowSlowWorkUnlessPlayedOrAsked(t *testing.T) {
+	t.Parallel()
+	look := nodeproto.Work{
+		Type: nodeproto.CommandSampleFields, SampleFields: &nodeproto.SampleFields{LooksAtPixels: true},
+	}
+	sample := nodeproto.Work{Type: nodeproto.CommandSampleFields, SampleFields: &nodeproto.SampleFields{AtMs: 1}}
+	trickplay := nodeproto.Work{Type: nodeproto.CommandMakeTrickplay, MakeTrickplay: &nodeproto.MakeTrickplay{}}
+	for _, each := range []struct {
+		what         string
+		work         nodeproto.Work
+		priority     int64
+		isPlayDriven bool
+		want         tier
+	}{
+		{"a look at the pixels", look, jobs.PriorityBackground, false, tierIdle},
+		{"a look at the pixels at the shown-interest rung", look, jobs.PriorityShownInterest, false, tierIdle},
+		{"a look at the pixels a person asked for", look, jobs.PriorityPersonsRequest, false, tierPersons},
+		{"a play's sample of its fields", sample, jobs.PriorityBackground, false, tierFast},
+		{"a trickplay run in the background", trickplay, jobs.PriorityBackground, false, tierIdle},
+		{
+			"a trickplay run a look raised", trickplay,
+			priorityOnNode(trickplay, jobs.PriorityLookedAt), false, tierIdle,
+		},
+		{
+			"a played film's trickplay run", trickplay,
+			priorityOnNode(trickplay, jobs.PriorityPlayNow), true, tierSlow,
+		},
+	} {
+		if got := tierOf(each.work, each.priority, each.isPlayDriven); got != each.want {
+			t.Errorf("%s is tier %d; want %d", each.what, got, each.want)
 		}
 	}
 }

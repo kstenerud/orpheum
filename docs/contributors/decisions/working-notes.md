@@ -40228,3 +40228,41 @@ found any more. The core's log said a sign-in was refused, not which case it was
   described by the line" (the name's hint)
 
 **Status:** §1–§4 decided, with code. On main, not released.
+
+## D739 — Work its node runs idle is a tier below slow work, amending D255 §1
+
+**Decided** (2026-12-17), by the owner, on the lead's reading of the integration tests timing out
+in CI: "Go with your recommendations". §2 and §3 are the lead's, found building §1, and are the
+owner's to confirm.
+
+**Why.** The look at a picture's pixels (D721) runs in the idle scheduling class on its node, and
+was tiered fast, as an examining is. On a machine whose processors are busy, as CI's are, it is
+given no CPU, yet it holds its disk's reader: the work behind it waits on a look that does not
+move, and the integration tests ran out of time. Pinned to two busy processors the failure came
+every time; with the look out of the idle class it passed.
+
+1. **A fourth tier, idle, below slow work** (amending D255 §1's three): work its node runs in the
+   idle scheduling class and no play drives. That is a look at a picture's pixels, and a trickplay
+   run whose film is not played, in the background or raised by a look, which gives work no tier
+   (D582 §2). Slow, fast and a person's work take its room as a higher tier's does (D255 §2,
+   D582 §3), and the last reader kept for faster work is kept from it as from slow work (D255 §4).
+2. **A played film's trickplay run is not idle work.** Its node runs it idle all the same
+   (priorityOnNode), but a play drives it (D580) and it keeps the slow tier it had; the core keeps
+   whether a play drives each attempt, as its node was told, and loads it again after a restart.
+   A look's raise displaces no trickplay run, as before (D573).
+3. **Work above idle takes an idle run's room as soon as its disk's readers are all held**, not only
+   once the core's window, a reader more, is full: a node holds work it is given waiting for a
+   reader, so given beside a starved idle run it would wait as before. The idle run its node holds
+   reading gives way, not one it says waits, which holds no reader.
+
+**Proven by:**
+- 1: internal/core/nodes TestTier_WorkTheNodeRunsIdleIsBelowSlowWorkUnlessPlayedOrAsked
+- 2: internal/core/nodes TestAssign_APlayedFilmsTrickplayKeepsItsReaderFromSlowWork,
+  TestAssign_AfterACoreRestartAPlayedFilmsTrickplayKeepsItsReader,
+  TestAssign_APlayedFilmsTrickplayDisplacesTheBackgroundTrickplayOnItsNode
+- 3: internal/core/nodes TestAssign_SlowWorkTakesTheRoomOfAnIdleRunHoldingADisksReaders,
+  TestAssign_AnIdleRunItsNodeSaysWaitsKeepsItsRoom; by hand, cmd/orpheum's playback and
+  still-reading tests pinned to two processors kept busy, which timed out before and pass in about
+  nine seconds each
+
+**Status:** §1–§3 decided, with code. On main, not released.

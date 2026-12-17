@@ -154,6 +154,72 @@ func TestAssign_WorkOfAHigherTierTakesTheRoomOfTheLowestWhichIsNotStopped(t *tes
 	bench.wantRoomTaken(2, 5, "the person's examining")
 }
 
+// lookOf is a look at the pixels of a film under /media (D721).
+func lookOf() nodeproto.Command {
+	return nodeproto.Command{Work: nodeproto.Work{
+		Type: nodeproto.CommandSampleFields, SampleFields: &nodeproto.SampleFields{
+			Video:         nodeproto.BytesFile{RootPath: "/media", Path: []byte("Film.mkv")},
+			LooksAtPixels: true, LengthMs: 600_000,
+		},
+	}}
+}
+
+// A look at the pixels, which its node runs in the idle scheduling class, holds a disk's reader only
+// until other work comes for it: a read-through in the background takes its room though the core's
+// window has room for both, where on its node it would wait for a look starved of the CPU on a busy
+// machine (D739 §1, §3). Another look, idle as it is, takes no one's room.
+func TestAssign_SlowWorkTakesTheRoomOfAnIdleRunHoldingADisksReaders(t *testing.T) {
+	t.Parallel()
+	bench := newBumpBench(t)
+	bench.exchanges.Handle(jobs.KindLookAtFields, assignedRun(bench.resolved, nil))
+	bench.mustAssign(1, jobs.KindLookAtFields, jobs.PriorityBackground, lookOf())
+	bench.now.Advance(time.Minute)
+	bench.mustAssign(2, jobs.KindReadThrough, jobs.PriorityBackground, readThroughOf("/media"))
+	bench.wantRoomTaken(1, 2, "the read-through")
+	bench.mustAssign(3, jobs.KindLookAtFields, jobs.PriorityBackground, lookOf())
+	if took := bench.sent[3].TakesRoomOf; len(took) != 0 {
+		t.Errorf("a look beside the read-through takes the room of %v; want none", took)
+	}
+}
+
+// An idle run its node says waits holds no reader there: work coming for the disk while the core's
+// window has room takes nothing of it (D739 §3).
+func TestAssign_AnIdleRunItsNodeSaysWaitsKeepsItsRoom(t *testing.T) {
+	t.Parallel()
+	bench := newBumpBench(t)
+	bench.exchanges.Handle(jobs.KindLookAtFields, assignedRun(bench.resolved, nil))
+	bench.mustAssign(1, jobs.KindLookAtFields, jobs.PriorityBackground, lookOf())
+	bench.exchanges.DeliverProgress(t.Context(), 1, nodeproto.Progress{
+		JobID: 1, AttemptToken: bench.sent[1].AttemptToken, State: nodeproto.ProgressWaiting,
+	})
+	bench.mustAssign(2, jobs.KindReadThrough, jobs.PriorityBackground, readThroughOf("/media"))
+	if took := bench.sent[2].TakesRoomOf; len(took) != 0 {
+		t.Errorf("a read-through beside a look its node says waits takes the room of %v; want none", took)
+	}
+}
+
+// A played film's trickplay run, which its node runs in the idle scheduling class too, is not idle
+// work: given played or raised to a play while held, it keeps its disk's reader from a read-through
+// in the background, which waits (D580, D739).
+func TestAssign_APlayedFilmsTrickplayKeepsItsReaderFromSlowWork(t *testing.T) {
+	t.Parallel()
+	bench := newBumpBench(t)
+	bench.exchanges.Handle(jobs.KindTrickplay, assignedRun(bench.resolved, nil))
+	// Tank's one reader and one more: a run given played, and one raised to a play once given.
+	bench.mustAssign(1, jobs.KindTrickplay, jobs.PriorityPlayNow, trickplayOf())
+	bench.mustAssign(2, jobs.KindTrickplay, jobs.PriorityBackground, trickplayOf())
+	bench.exchanges.Reprioritize(t.Context(), 2, jobs.PriorityPlayNow)
+	told := testutil.Receive(t, bench.sender.sent, "the played priority")
+	if told.Type != nodeproto.CommandReprioritize {
+		t.Fatalf("for the run raised to a play the node was told %+v; want its new priority", told)
+	}
+	answer := bench.assign(3, jobs.KindReadThrough, jobs.PriorityBackground, readThroughOf("/media"))
+	if parking, _ := jobqueue.ParkingOf(answer); parking.Destination != jobs.ReaderDestination(1, "zfs:tank") {
+		t.Errorf("a read-through on tank, its readers held by played films' trickplay, was answered %v; want it "+
+			"waiting on tank's readers", answer)
+	}
+}
+
 // Of the work held in one tier, the lowest priority gives its room before the newest: a read-through no
 // one showed interest in goes before a newer one at the shown-interest rung (D324 §4). A looked-at
 // film's read-through, slow work as they are, bumps neither and waits (D582 §2).

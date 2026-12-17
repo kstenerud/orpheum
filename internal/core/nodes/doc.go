@@ -227,8 +227,10 @@
 //     the kept last reader, as a person's request and a play's do (jobs.HasAPersonsClaim, D582 §2).
 //     TestTier_ALookedAtFilmsWorkIsTieredByWhatItIs.
 //
-//   - Work is in one of three tiers (D255 §1): a person's, by its job's priority; slow, reading whole
-//     films or encoding them; and fast, the rest, as a scan's examining. Where a slot or device is
+//   - Work is in one of four tiers (D255 §1, D739): a person's, by its job's priority; idle, work its
+//     node runs in the idle scheduling class and no play drives, a look at a picture's pixels and a
+//     trickplay run not played, raised by a look or not; slow, reading whole films or encoding them;
+//     and fast, the rest, as a scan's examining. Where a slot or device is
 //     full, work of a higher tier takes the room of the lowest held there, the lowest priority of it,
 //     then the newest (D255 §2, D324 §4): its command names that attempt (TakesRoomOf), which its
 //     node pauses while it holds the taker and which goes on from where it was after, and the
@@ -237,7 +239,17 @@
 //     tier or lower waits.
 //     TestAssign_WorkOfAHigherTierTakesTheRoomOfTheLowestWhichIsNotStopped,
 //     TestAssign_OfOneTierTheLowestPriorityIsBumpedFirst, TestAssign_TwoTakersTakeTheRoomOfTwoAttempts,
-//     TestReconcile_AJobWhoseRoomWasTakenIsHeldByItsNodeAndBreaksNothing.
+//     TestReconcile_AJobWhoseRoomWasTakenIsHeldByItsNodeAndBreaksNothing,
+//     TestTier_WorkTheNodeRunsIdleIsBelowSlowWorkUnlessPlayedOrAsked,
+//     TestAssign_APlayedFilmsTrickplayKeepsItsReaderFromSlowWork,
+//     TestAssign_AfterACoreRestartAPlayedFilmsTrickplayKeepsItsReader.
+//
+//   - Work above idle takes the room of an idle run its node holds reading a disk as soon as the
+//     disk's readers are all held, though the window has a reader more: its node would hold it
+//     waiting behind a run a busy machine gives no CPU. An idle run its node says waits keeps its
+//     room (D739 §3).
+//     TestAssign_SlowWorkTakesTheRoomOfAnIdleRunHoldingADisksReaders,
+//     TestAssign_AnIdleRunItsNodeSaysWaitsKeepsItsRoom.
 //
 //   - A played film's trickplay run, raised by its play, displaces every trickplay run on its node
 //     that no one plays the film of, running or waiting, whose room it takes as a higher tier's work
@@ -246,7 +258,7 @@
 //     TestAssign_APlayedFilmsTrickplayDisplacesTheBackgroundTrickplayOnItsNode,
 //     TestReprioritize_ATrickplayRaisedToAPlayedFilmsDisplacesTheBackgroundTrickplayOnItsNode.
 //
-//   - Slow work leaves a device's last reader to work of a higher tier that came for it within the
+//   - Slow or idle work leaves a device's last reader to work of a higher tier that came for it within the
 //     last five seconds, waiting on the device's last reader, its own destination, until then, so
 //     that work's next piece is not given the reader by bumping a read-through just started (D255
 //     §4). A person's work is never held for it.

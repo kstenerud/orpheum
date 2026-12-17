@@ -52,7 +52,7 @@ func (all *Exchanges) parkBehindQuickPass(
 	all.mutex.Lock()
 	passes := all.quickPasses
 	all.mutex.Unlock()
-	if passes == nil || device == "" || !readsWholeFiles(work) || tierOf(work, priority) == tierPersons {
+	if passes == nil || device == "" || !readsWholeFiles(work) || jobs.HasAPersonsClaim(priority) {
 		return nil
 	}
 	roots, err := passes.RootsOnQuickPass(ctx, nodeID)

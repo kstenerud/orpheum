@@ -33,6 +33,9 @@ type Attempt struct {
 	// Priority is its job's, as given and as told since (Reprioritize), and after a restart as its
 	// job's row says (Load): the one priority, kept nowhere else (D1 of node-work-design-2026-12-07).
 	Priority int64
+	// IsPlayDriven is whether its node was told a play drives it, as given and as told since: a
+	// play's own work, and its film's trickplay run, whose priority there stays background's (D580).
+	IsPlayDriven bool
 }
 
 // Resolver takes an assigned job's outcome as a handler's answer: jobs.Runner.
@@ -116,7 +119,7 @@ func (all *Exchanges) Assign(ctx context.Context, nodeID int64, job jobs.Job, co
 	now := all.clock.Now()
 	attempt := Attempt{
 		Token: token, JobID: job.ID, Kind: job.Kind, NodeID: nodeID, NodeStartID: all.sender.StartOf(nodeID),
-		Work: command.WithoutBytes(), SentAt: now, Priority: priority,
+		Work: command.WithoutBytes(), SentAt: now, Priority: priority, IsPlayDriven: command.IsPlayDriven,
 	}
 	holder, err := holderOf(attempt)
 	if err != nil {
@@ -192,7 +195,7 @@ func (all *Exchanges) parkIfWindowFull(
 	if isPlayedTrickplay {
 		return nil // a part of the playback: its node pauses the background work on its disk for it (D580)
 	}
-	incoming := tierOf(work, priority)
+	incoming := tierOf(work, priority, isPlayedTrickplay)
 	all.noteFasterWork(nodeID, device, incoming)
 	if inSlot, _ := all.heldOn(nodeID, resources, slot, ""); slot != "" &&
 		inSlot >= resources.limits().SlotCount(slot)+int(extra) {
@@ -203,11 +206,15 @@ func (all *Exchanges) parkIfWindowFull(
 	}
 	_, onDevice := all.heldOn(nodeID, resources, "", device)
 	readers := resources.limits().ReaderCount(device) + int(extra)
-	if device != "" && onDevice >= readers {
-		readsDevice := func(held Attempt) bool { return resources.deviceOf(held.Work) == device }
+	readsDevice := func(held Attempt) bool { return resources.deviceOf(held.Work) == device }
+	switch {
+	case device == "":
+	case onDevice >= readers:
 		if !all.takeRoomFor(nodeID, taker, incoming, readsDevice) {
 			return full(jobs.ReaderDestination(nodeID, device), "work reading the disk")
 		}
+	case onDevice >= resources.limits().ReaderCount(device):
+		all.takeRoomOfAnIdleReader(nodeID, taker, incoming, readsDevice)
 	}
 	if parked := all.parkForFasterWork(nodeID, device, incoming, onDevice, readers); parked != nil {
 		return parked
@@ -272,6 +279,7 @@ func (all *Exchanges) Reprioritize(_ context.Context, jobID, priority int64) {
 	for _, attempt := range all.attempts {
 		if attempt.JobID == jobID {
 			attempt.Priority = priorityOnNode(attempt.Work, priority)
+			attempt.IsPlayDriven = priority >= jobs.PriorityPlayNow // as ReprioritizeCommand tells, and below
 			held = append(held, attempt.Attempt)
 		}
 	}
@@ -344,7 +352,7 @@ func (all *Exchanges) Load(ctx context.Context) error {
 			Attempt: Attempt{
 				Token: row.AttemptToken, JobID: row.JobID, Kind: jobs.Kind(row.JobKind), NodeID: row.NodeID,
 				NodeStartID: row.NodeStartID, Work: work, SentAt: time.UnixMilli(row.SentAt),
-				Priority: priorityOnNode(work, row.JobPriority),
+				Priority: priorityOnNode(work, row.JobPriority), IsPlayDriven: row.JobPriority >= jobs.PriorityPlayNow,
 			},
 			lastHeard: now,
 		}

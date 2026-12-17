@@ -260,7 +260,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D252](working-notes.md#d252--m4s-acceptance-shapes-each-clients-network-with-the-kernels-netem-in-a-run-of-its-own-at-the-milestones-end) M4's acceptance shapes each client's network with the kernel's netem, in a run of its own at the milestone's end — *revisited by D261, D263*
 - [D253](working-notes.md#d253--a-stalled-player-is-told-of-its-lower-version-at-its-first-stall-and-moves-to-it-once-it-is-ready-if-it-still-cannot-keep-up) A stalled player is told of its lower version at its first stall, and moves to it once it is ready if it still cannot keep up
 - [D254](working-notes.md#d254--in-the-browsers-own-fullscreen-the-chosen-subtitle-track-is-shown-as-the-browsers-captions) In the browser's own fullscreen, the chosen subtitle track is shown as the browser's captions
-- [D255](working-notes.md#d255--work-has-three-priorities-a-persons-a-fast-operations-and-a-slow-ones-and-a-higher-one-bumps-the-lowest-when-nothing-is-free) Work has three priorities, a person's, a fast operation's and a slow one's, and a higher one bumps the lowest when nothing is free — *revisited by D329, D572, D573, D580, D582*
+- [D255](working-notes.md#d255--work-has-three-priorities-a-persons-a-fast-operations-and-a-slow-ones-and-a-higher-one-bumps-the-lowest-when-nothing-is-free) Work has three priorities, a person's, a fast operation's and a slow one's, and a higher one bumps the lowest when nothing is free — *revisited by D329, D572, D573, D580, D582, D739*
 - [D256](working-notes.md#d256--an-encode-is-made-no-heavier-than-its-picture-needs-or-its-original-is) An encode is made no heavier than its picture needs or its original is
 - [D257](working-notes.md#d257--a-player-starts-on-the-version-its-link-can-carry-chosen-before-play-from-the-speed-remembered-for-that-device-on-that-network) A player starts on the version its link can carry, chosen before play from the speed remembered for that device on that network — *revisited by D260, D381*
 - [D258](working-notes.md#d258--opening-a-films-page-warms-it-up-and-the-warm-ups-download-is-the-speed-test) Opening a film's page warms it up, and the warm-up's download is the speed test — *revisited by D260*
@@ -744,6 +744,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D736](working-notes.md#d736--a-film-carried-over-webrtc-gives-way-to-voice-too-the-pace-its-player-asks-holds-the-connection) A film carried over WebRTC gives way to voice too: the pace its player asks holds the connection
 - [D737](working-notes.md#d737--voice-adapts-to-a-poor-link-60-ms-packets-and-a-bitrate-that-steps-down-as-the-partner-reports-loss) Voice adapts to a poor link: 60 ms packets, and a bitrate that steps down as the partner reports loss
 - [D738](working-notes.md#d738--sign-in-names-plain-characters-and-a-rename-keeps-the-away-from-home-key-true) Sign-in names: plain characters, and a rename keeps the away-from-home key true
+- [D739](working-notes.md#d739--work-its-node-runs-idle-is-a-tier-below-slow-work-amending-d255-1) Work its node runs idle is a tier below slow work, amending D255 §1
 
 ## Archived
 

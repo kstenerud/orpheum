@@ -18,10 +18,10 @@ import (
 // longer than that once the faster work ends.
 const fasterWorkKeepsTheLastReader = 5 * time.Second
 
-// noteFasterWork records that work above the slow tier came for a device of a node's, so slow work
-// leaves it the device's last reader for a while (parkForFasterWork).
+// noteFasterWork records that work above the slow tier came for a device of a node's, so slow and
+// idle work leave it the device's last reader for a while (parkForFasterWork).
 func (all *Exchanges) noteFasterWork(nodeID int64, device string, incoming tier) {
-	if device == "" || incoming == tierSlow {
+	if device == "" || incoming <= tierSlow {
 		return
 	}
 	all.mutex.Lock()
@@ -29,14 +29,14 @@ func (all *Exchanges) noteFasterWork(nodeID int64, device string, incoming tier)
 	all.fasterWorkAt[deviceOfNode(nodeID, device)] = all.clock.Now()
 }
 
-// parkForFasterWork parks slow work that would take a device's last reader while faster work came
+// parkForFasterWork parks slow or idle work that would take a device's last reader while faster work came
 // for it within fasterWorkKeepsTheLastReader (D255 §4). Taken, it would be bumped by that work's next
 // piece moments after it started, its reading thrown away: on staging's first scan, 2,654 times in
 // half an hour (2026-10-23). It waits on a destination of its own, not the device's readers, which
 // free each time a piece of the faster work ends, and asks again once that work has been quiet. It is
 // nil for work above the slow tier, and while the device keeps a reader free after it.
 func (all *Exchanges) parkForFasterWork(nodeID int64, device string, incoming tier, onDevice, readers int) error {
-	if device == "" || incoming != tierSlow || onDevice+1 < readers {
+	if device == "" || incoming > tierSlow || onDevice+1 < readers {
 		return nil
 	}
 	all.mutex.Lock()

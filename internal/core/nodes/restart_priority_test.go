@@ -39,6 +39,7 @@ func (bench *bumpBench) restart() {
 	restarted.Handle(jobs.KindReadThrough, assignedRun(bench.resolved, nil))
 	restarted.Handle(jobs.KindExamine, assignedRun(bench.resolved, nil))
 	restarted.Handle(jobs.KindMakeChunks, assignedRun(bench.resolved, nil))
+	restarted.Handle(jobs.KindTrickplay, assignedRun(bench.resolved, nil))
 	if err := restarted.Load(bench.t.Context()); err != nil {
 		bench.t.Fatal(err)
 	}
@@ -87,5 +88,22 @@ func TestAssign_AfterACoreRestartAPlayedRunKeepsAPlaysPriority(t *testing.T) {
 	if took := after.sent[3].TakesRoomOf; !slices.Equal(took, []string{readThrough}) {
 		t.Errorf("after a restart the examining takes the room of %v; want the read-through's, %s, the played "+
 			"run kept at a play's priority (D1)", took, readThrough)
+	}
+}
+
+// A core that started again loads a played film's trickplay run as play-driven, as its node was told:
+// not idle work, it keeps its disk's reader from a read-through in the background (D580, D739).
+func TestAssign_AfterACoreRestartAPlayedFilmsTrickplayKeepsItsReader(t *testing.T) {
+	t.Parallel()
+	bench := newBumpBench(t)
+	bench.exchanges.Handle(jobs.KindTrickplay, assignedRun(bench.resolved, nil))
+	// Tank's one reader and one more: a played film's trickplay run and a read-through.
+	bench.mustAssign(1, jobs.KindTrickplay, jobs.PriorityPlayNow, trickplayOf())
+	bench.mustAssign(2, jobs.KindReadThrough, jobs.PriorityBackground, readThroughOf("/media"))
+	bench.restart()
+	answer := bench.assign(3, jobs.KindReadThrough, jobs.PriorityBackground, readThroughOf("/media"))
+	if parking, _ := jobqueue.ParkingOf(answer); parking.Destination != jobs.ReaderDestination(1, "zfs:tank") {
+		t.Errorf("after a restart a read-through on full tank was answered %v; want it waiting on tank's readers, "+
+			"the played film's trickplay kept play-driven", answer)
 	}
 }
