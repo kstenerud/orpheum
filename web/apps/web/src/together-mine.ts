@@ -1,69 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { Api, components } from "@orpheum/sdk";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { idempotent } from "./idempotent.ts";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
+import { noteHostedElsewhere, useHostedElsewhere, type HostedElsewhere } from "./together-state.ts";
 import { forgetMembership, keepMembership, readMembership } from "./together-storage.ts";
 
 /** One session the person is in, as GET /me/together lists it. */
 type MyTogether = components["schemas"]["MyTogetherBody"];
-
-/**
- * The session the person hosts on another device, as this tab hosts none, or, isGuest, the one they
- * joined signed in whose part is on another device, as this browser keeps none for it: its id, and the
- * name of the device it is on, where the server knows one (D442 §1; D555, the owner's point 3).
- */
-export interface HostedElsewhere {
-  readonly sessionId: number;
-  readonly deviceName: string | undefined;
-  readonly isGuest?: boolean;
-}
-
-let hostedElsewhere: HostedElsewhere | undefined;
-const elsewhereListeners = new Set<() => void>();
-
-/** Notes the session the person hosts on another device, or that there is none. */
-export function noteHostedElsewhere(next: HostedElsewhere | undefined): void {
-  if (isSameElsewhere(next, hostedElsewhere)) {
-    return;
-  }
-  hostedElsewhere = next;
-  for (const listener of elsewhereListeners) {
-    listener();
-  }
-}
-
-/** Whether two notes of a session elsewhere say the same. */
-function isSameElsewhere(
-  one: HostedElsewhere | undefined,
-  other: HostedElsewhere | undefined,
-): boolean {
-  return (
-    one?.sessionId === other?.sessionId &&
-    one?.deviceName === other?.deviceName &&
-    one?.isGuest === other?.isGuest
-  );
-}
-
-function subscribeToElsewhere(listener: () => void): () => void {
-  elsewhereListeners.add(listener);
-  return () => elsewhereListeners.delete(listener);
-}
-
-/** The session the person hosts on another device, as last learned. */
-export function readHostedElsewhere(): HostedElsewhere | undefined {
-  return hostedElsewhere;
-}
-
-/** The session the person hosts on another device, re-rendering as it is learned or goes. */
-function useHostedElsewhere(): HostedElsewhere | undefined {
-  return useSyncExternalStore(subscribeToElsewhere, readHostedElsewhere, readHostedElsewhere);
-}
 
 /**
  * The session the person hosts on another device, as useHostedElsewhere has it, while this tab

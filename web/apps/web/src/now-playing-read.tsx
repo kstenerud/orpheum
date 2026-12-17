@@ -9,7 +9,7 @@
 import "./now-playing-words.ts";
 import "./cast-words.ts";
 
-import type { components, CastSending, TogetherSnapshot } from "@orpheum/sdk";
+import type { components, CastSending } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -24,6 +24,7 @@ import { useToken } from "./services.ts";
 import { useTitleReadIfAny } from "./title-read.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
 import { useSessionEnd } from "./together-session-end.ts";
+import { mayDo, shownName, useSessionState, type SessionState } from "./together-state.ts";
 import type { Membership } from "./together-storage.ts";
 import { useTogether } from "./use-together.ts";
 
@@ -55,26 +56,30 @@ export interface Playing {
   readonly together: TogetherPart | undefined;
 }
 
-/** The session's part as its snapshot says it: nobody else until it is heard. */
+/** The session's part as the store has it (together-state.ts): nobody else until it is heard. */
 function togetherPartOf(
   membership: Membership,
   isHost: boolean,
-  snapshot: TogetherSnapshot | undefined,
+  session: SessionState | undefined,
 ): TogetherPart {
-  const roster = snapshot?.roster ?? [];
+  const people = session?.people ?? [];
   return {
     membership,
     isHost,
-    names: roster.filter((member) => member.id !== snapshot?.memberId).map((member) => member.name),
-    count: Math.max(1, roster.length),
+    names: people.filter((person) => !person.isYou).map((person) => shownName(person, people)),
+    count: Math.max(1, people.length),
   };
 }
 
 /** A guest's rights over the session's film, on its source: a link may give neither. */
-function withRights(source: PlayerSource, snapshot: TogetherSnapshot | undefined): PlayerSource {
-  return snapshot === undefined || snapshot.isHost
+function withRights(source: PlayerSource, session: SessionState | undefined): PlayerSource {
+  return session === undefined || session.isHost
     ? source
-    : { ...source, canSeek: snapshot.rights.canSeek, canPlayPause: snapshot.rights.canPlayPause };
+    : {
+        ...source,
+        canSeek: mayDo(session.you, "seek"),
+        canPlayPause: mayDo(session.you, "playPause"),
+      };
 }
 
 /**
@@ -94,6 +99,9 @@ export function useCastPlaying(
   const on = filmOn(sent, cast.snapshot, () => undefined);
   const isHeard = useReceiverHeard(sent, cast.snapshot);
   const worked = hosted ?? cast;
+  const workedSession = useSessionState(
+    hosted === undefined ? cast.credential : hosting?.credential,
+  );
   const source = useRemoteSource({
     snapshot: worked.snapshot,
     connection: worked.connection,
@@ -105,10 +113,10 @@ export function useCastPlaying(
     title: castTitle(t, on),
     fileId: on.fileId,
     posterSha256: art?.posterSha256 ?? undefined,
-    source: withRights(source, worked.snapshot),
+    source: withRights(source, workedSession),
     isLastHeard: !isSendingToldNow,
     cast: sent,
-    together: togetherOfACast(hosting, viewing, hosted?.snapshot ?? cast.snapshot),
+    together: togetherOfACast(hosting, viewing, workedSession),
   };
 }
 
@@ -116,12 +124,12 @@ export function useCastPlaying(
 function togetherOfACast(
   hosting: Membership | undefined,
   viewing: Membership | undefined,
-  snapshot: TogetherSnapshot | undefined,
+  session: SessionState | undefined,
 ): TogetherPart | undefined {
   if (hosting !== undefined) {
-    return togetherPartOf(hosting, true, snapshot);
+    return togetherPartOf(hosting, true, session);
   }
-  return viewing === undefined ? undefined : togetherPartOf(viewing, false, snapshot);
+  return viewing === undefined ? undefined : togetherPartOf(viewing, false, session);
 }
 
 /** A cast's film's name: that nothing plays, the name it was sent with, else "A film". */
@@ -139,13 +147,13 @@ type SessionFilm = Pick<Playing, "title" | "fileId" | "posterSha256"> & {
 
 /** What a session's film is known by: its name and length as given, and its poster where it names its title. */
 function useSessionFilm(
-  snapshot: TogetherSnapshot | undefined,
+  session: SessionState | undefined,
   named: { readonly name?: string | undefined; readonly durationMs?: number | undefined },
 ): SessionFilm {
   const { t } = useTranslation();
-  const group = snapshot?.group;
-  const fileId = group?.fileId ?? 0;
-  const read = useTitleReadIfAny(fileId === 0 ? undefined : group?.itemId);
+  const position = session?.position;
+  const fileId = position?.fileId ?? 0;
+  const read = useTitleReadIfAny(fileId === 0 ? undefined : position?.itemId);
   if (fileId === 0) {
     return { title: t("nowPlaying.nothing"), fileId, posterSha256: undefined, durationMs: 0 };
   }
@@ -213,22 +221,22 @@ function useNamedByItsDetails(
  */
 export function useHostPlaying(membership: Membership): Playing {
   const hosted = useHostedPanel();
-  const snapshot = hosted?.snapshot;
+  const session = useSessionState(membership.credential);
   const film = useSessionFilm(
-    snapshot,
-    useNamedByItsDetails(membership.sessionId, snapshot?.group?.fileId ?? 0),
+    session,
+    useNamedByItsDetails(membership.sessionId, session?.position?.fileId ?? 0),
   );
   const source = useRemoteSource({
-    snapshot,
+    snapshot: hosted?.snapshot,
     connection: hosted?.connection,
     durationMs: film.durationMs,
   });
   return {
     ...film,
     source,
-    isLastHeard: snapshot?.status === "reconnecting",
+    isLastHeard: session?.status === "reconnecting",
     cast: undefined,
-    together: togetherPartOf(membership, true, snapshot),
+    together: togetherPartOf(membership, true, session),
   };
 }
 
@@ -246,13 +254,14 @@ export function useGuestPlaying(membership: Membership): Playing {
   });
   const { over } = useSessionEnd(true, undefined);
   useOverWhenEnded(snapshot, over.end, "gone");
-  const film = useSessionFilm(snapshot, {});
+  const session = useSessionState(membership.credential);
+  const film = useSessionFilm(session, {});
   const source = useRemoteSource({ snapshot, connection, durationMs: film.durationMs });
   return {
     ...film,
-    source: withRights(source, snapshot),
-    isLastHeard: snapshot?.status === "reconnecting",
+    source: withRights(source, session),
+    isLastHeard: session?.status === "reconnecting",
     cast: undefined,
-    together: togetherPartOf(membership, false, snapshot),
+    together: togetherPartOf(membership, false, session),
   };
 }

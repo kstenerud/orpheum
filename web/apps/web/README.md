@@ -545,6 +545,13 @@ The web client: the browser and phone interface, served embedded by the core. MP
   person's sessions again each time its live connection says their part changed (`src/live.tsx`),
   so what it offers follows a start, a move or an end on another device with no reload.
   `src/together-mine.test.ts`, `src/together-over-the-film.test.tsx`, `src/together-voice.test.tsx`.
+- **What the tab knows of a Watch Together session is one store** (D740 §1;
+  `src/together-state.ts`): its people in join order, who talks, who did what last, each one's
+  rights, the host, where the film stands, and the session hosted on another device. The tab's
+  connections (`useTogether`) and its voice (`useVoice`) feed it; a reader reads it
+  (`useSessionState`), as the now-playing bar does, and the places still reading a connection's
+  roster move to it slice by slice (plans/playback-2026-12-17.md §4); what a person may do is
+  `mayDo`'s, and the name they are shown by `shownName`'s. `src/together-state.test.ts`, `src/now-playing.test.tsx`.
 - **A host's command is never held for a reconnect, and never dropped unsaid:**
   `TogetherConnection.command` says whether it went, and Stop the film (`src/together-plays.tsx`)
   and the remote's buttons (`src/session-remote.tsx`) wait, saying the connection reconnects, while

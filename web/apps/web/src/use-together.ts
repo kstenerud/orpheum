@@ -21,6 +21,7 @@ import { builtScriptOf } from "./app-update.ts";
 import { forgetRefusedHello, reloadsForRefusedHello } from "./newer-client.ts";
 import { useServices } from "./services.ts";
 import { pageClaims } from "./page-build.ts";
+import { feedSession } from "./together-state.ts";
 
 /**
  * The device's monotonic clock, in milliseconds: what a Watch Together player keeps time by, since
@@ -90,11 +91,17 @@ export function useTogether(device: TogetherDevice): {
     [credential, sessionToken, role, stateEveryMs, openTogetherSocket, onPathBack],
   );
   useEffect(() => {
-    connection?.open();
+    if (connection === undefined || credential === undefined) {
+      return undefined;
+    }
+    // What it hears of the session is the session's, in the one store of it (together-state.ts).
+    const detach = feedSession(credential, connection);
+    connection.open();
     return () => {
-      connection?.close(); // sending nothing: leaving stops no film for anyone (D364 §15)
+      connection.close(); // sending nothing: leaving stops no film for anyone (D364 §15)
+      detach();
     };
-  }, [connection]);
+  }, [connection, credential]);
   const snapshot = useSyncExternalStore(
     connection?.subscribe ?? subscribeToNothing,
     connection?.snapshot ?? noSnapshot,

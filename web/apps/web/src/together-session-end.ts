@@ -10,7 +10,8 @@ import type { Navigation } from "./navigation.ts";
 import { reloadsForRefusedHello } from "./newer-client.ts";
 import { homeTold } from "./notice.ts";
 import { useServices } from "./services.ts";
-import { haveBackMySessions, noteHostedElsewhere } from "./together-mine.ts";
+import { haveBackMySessions } from "./together-mine.ts";
+import { noteHostedElsewhere } from "./together-state.ts";
 import {
   forgetEndedHere,
   forgetMembership,

@@ -104,6 +104,8 @@ export interface CastEnd {
  * 2026-11-25: it said "Casting ended" while the receiver played on).
  */
 export function useCastSession(castId: number): {
+  /** The credential the remote joins the cast's session by; undefined until read. */
+  readonly credential: string | undefined;
   readonly connection: ReturnType<typeof useTogether>["connection"];
   readonly snapshot: ReturnType<typeof useTogether>["snapshot"];
   readonly over: CastEnd | undefined;
@@ -132,6 +134,7 @@ export function useCastSession(castId: number): {
   const isGone = casts.state === "loaded" && own === undefined;
   const place = endReason === undefined ? undefined : snapshot?.endPlace;
   return {
+    credential: own?.membershipCredential,
     connection,
     snapshot,
     casts,
