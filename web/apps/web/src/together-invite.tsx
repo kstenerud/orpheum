@@ -4,9 +4,9 @@ import "./watch-together.css";
 
 import { useState, type JSX } from "react";
 
-import { useInviting } from "./together-inviting.ts";
+import { useInviting, type Issued } from "./together-inviting.ts";
 import { IssuedLinkDialog } from "./together-link.tsx";
-import { MakeLinkDialog, type Issued } from "./together-people.tsx";
+import { MakeLinkDialog } from "./together-people.tsx";
 
 /**
  * Watch Together opened with no session on (D740's slice 5): the invite at once, whose Make link

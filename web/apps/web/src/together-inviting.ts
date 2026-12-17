@@ -13,11 +13,21 @@ import { fieldProblemText } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { useMembership } from "./together-membership.ts";
-import type { Issued, Rights } from "./together-people.tsx";
-import { hostedDetailsKey } from "./hosted-details.ts";
+import { hostedDetailsKey, type SessionDetails } from "./hosted-details.ts";
 import { keepMembership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
 import { rememberAnswer } from "./use-resource.ts";
+
+/** What a guest may do to playback, as a link gives it (D271 §4). */
+export type Rights = SessionDetails["nextRights"];
+
+/** A link to pass on, and the note of whom it is for. */
+export interface Issued {
+  readonly note: string;
+  readonly secret: string;
+  /** The link in the discovery's form, which the server names while a discovery has claimed it. */
+  readonly link?: string | undefined;
+}
 
 /** How a refusal to host or to make a link is told: a role that may not host says so. */
 export function hostingWords(t: (key: string) => string): Parameters<typeof fieldProblemText>[2] {

@@ -14,6 +14,7 @@ import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { lettersOf, PersonChip, PersonRow } from "./person-chip.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
+import type { Issued, Rights } from "./together-inviting.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { PersonVoiceVolume, useHostVoice } from "./together-voice.tsx";
 import type { SessionDetails } from "./hosted-details.ts";
@@ -24,17 +25,6 @@ type SessionMember = NonNullable<SessionDetails["members"]>[number];
 
 /** A session link as the host's view lists it. */
 type SessionLink = NonNullable<SessionDetails["links"]>[number];
-
-/** What a guest may do to playback, as a link gives it (D271 §4). */
-export type Rights = SessionDetails["nextRights"];
-
-/** A link to pass on, and the note of whom it is for. */
-export interface Issued {
-  readonly note: string;
-  readonly secret: string;
-  /** The link in the discovery's form, which the server names while a discovery has claimed it. */
-  readonly link?: string | undefined;
-}
 
 /** What rights give, in a few words for the host's list of people. */
 function rightsText(t: (key: string) => string, rights: Rights): string {

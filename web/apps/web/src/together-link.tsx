@@ -7,7 +7,7 @@ import { CopyButton } from "./copy-button.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { QrCode } from "./qr-code.tsx";
 import { useServices } from "./services.ts";
-import type { Issued } from "./together-people.tsx";
+import type { Issued } from "./together-inviting.ts";
 import { canShareLinks, shareLink } from "./web-share.ts";
 
 /**
