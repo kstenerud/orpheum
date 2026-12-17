@@ -76,12 +76,12 @@ describe("the player's overlay's signs over the film", () => {
   it("draws Cast's sign after the menus in its buttons row, before full screen, over the film", async () => {
     await drawn();
     const labels = trailingLabels();
-    const cast = labels.indexOf("Cast to a device");
+    const cast = labels.indexOf("Play on");
     expect(cast).not.toBe(-1);
     expect(labels[cast + 1]).toBe("Full screen");
     const top = mounted?.container.querySelector(".player-overlay__top");
-    expect(top?.querySelector('[aria-label="Cast to a device"]')).toBeNull();
-    const sign = mounted?.container.querySelector('[aria-label="Cast to a device"]');
+    expect(top?.querySelector('[aria-label="Play on"]')).toBeNull();
+    const sign = mounted?.container.querySelector('[aria-label="Play on"]');
     expect(sign?.classList.contains("icon-button--over-video")).toBe(true);
     expect(labels).not.toContain("Watch Together is on: its controls");
   });
@@ -90,15 +90,15 @@ describe("the player's overlay's signs over the film", () => {
     await drawn(false);
     const labels = trailingLabels();
     expect(labels).toContain("Full screen");
-    expect(labels).not.toContain("Cast to a device");
-    expect(mounted?.container.querySelector('[aria-label="Cast to a device"]')).toBeNull();
+    expect(labels).not.toContain("Play on");
+    expect(mounted?.container.querySelector('[aria-label="Play on"]')).toBeNull();
   });
 
   // D722 §12: a Play page beside the rail draws neither rail nor bar, so nothing else holds them.
   it("draws its signs in the page too where the page has no top bar to hold them", async () => {
     await drawn(false, false);
     const labels = trailingLabels();
-    const cast = labels.indexOf("Cast to a device");
+    const cast = labels.indexOf("Play on");
     expect(cast).not.toBe(-1);
     expect(labels[cast + 1]).toBe("Full screen");
   });
@@ -108,10 +108,10 @@ describe("the player's overlay's signs over the film", () => {
     const panel = await mount(<TogetherPanel>{null}</TogetherPanel>);
     try {
       const labels = trailingLabels();
-      const cast = labels.indexOf("Cast to a device");
+      const cast = labels.indexOf("Play on");
       expect(labels.slice(cast - 1, cast + 1)).toEqual([
         "Watch Together is on: its controls",
-        "Cast to a device",
+        "Play on",
       ]);
     } finally {
       panel.unmount();

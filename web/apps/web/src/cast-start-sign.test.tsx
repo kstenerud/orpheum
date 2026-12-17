@@ -134,7 +134,7 @@ it("has Cast's sign over the film open its dialog in the player, telling the ove
   await server.accept();
   await server.say({ type: "sending" });
   const button = mounted.container.querySelector<HTMLButtonElement>(
-    '.player-overlay [role=button][aria-label="Cast to a device"]',
+    '.player-overlay [role=button][aria-label="Play on"]',
   );
   expect(button?.classList.contains("icon-button--over-video")).toBe(true);
   await act(async () => {

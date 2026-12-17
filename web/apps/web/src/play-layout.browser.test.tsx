@@ -393,7 +393,7 @@ function overlayShown(): void {
 /** That Cast's sign and Watch Together's show once each, the overlay shown where there is one. */
 async function expectEachSignOnce(): Promise<void> {
   overlayShown();
-  await expect.poll(() => signsShown("Cast to a device")).toBe(1);
+  await expect.poll(() => signsShown("Play on")).toBe(1);
   await expect.poll(() => signsShown("Watch Together")).toBe(1);
 }
 
@@ -405,36 +405,28 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
   it("are the overlay's bottom row's in a computer's window as narrow as a phone's", async () => {
     const stage = await playPageAt(...narrowWindow);
     await expectEachSignOnce();
-    expect(
-      stage.querySelector(".player-overlay__buttons [aria-label='Cast to a device']"),
-    ).not.toBeNull();
+    expect(stage.querySelector(".player-overlay__buttons [aria-label='Play on']")).not.toBeNull();
   });
 
   // D722 §12: the Play page beside the rail has no bar and no rail, so the overlay's are the only.
   it("are the overlay's bottom row's on a computer whose navigation is the rail", async () => {
     const stage = await playPageAt(1280, 800);
     await expectEachSignOnce();
-    expect(
-      stage.querySelector(".player-overlay__buttons [aria-label='Cast to a device']"),
-    ).not.toBeNull();
+    expect(stage.querySelector(".player-overlay__buttons [aria-label='Play on']")).not.toBeNull();
   });
 
   it("are the overlay's bottom row's on a phone on its side, as wide as the rail's pages", async () => {
     heldByAFinger();
     const stage = await playPageAt(844, 390);
     await expectEachSignOnce();
-    expect(
-      stage.querySelector(".player-overlay__buttons [aria-label='Cast to a device']"),
-    ).not.toBeNull();
+    expect(stage.querySelector(".player-overlay__buttons [aria-label='Play on']")).not.toBeNull();
   });
 
   it("are the pad's menus' row's on a phone held upright", async () => {
     heldByAFinger();
     await playPageAt(390, 844);
     await expectEachSignOnce();
-    expect(
-      document.querySelector(".remote-pad__menus [aria-label='Cast to a device']"),
-    ).not.toBeNull();
+    expect(document.querySelector(".remote-pad__menus [aria-label='Play on']")).not.toBeNull();
   });
 
   it("are the overlay's bottom row's in full screen too", async () => {
@@ -443,9 +435,7 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
     toggleFullScreen(stage, document);
     await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(true);
     await expectEachSignOnce();
-    expect(
-      stage.querySelector(".player-overlay__buttons [aria-label='Cast to a device']"),
-    ).not.toBeNull();
+    expect(stage.querySelector(".player-overlay__buttons [aria-label='Play on']")).not.toBeNull();
   });
 
   it("are the overlay's bottom row's on a phone held upright once full screen", async () => {

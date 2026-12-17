@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { tabStorage } from "./browser-storage.ts";
 import { LiveProvider } from "./live.tsx";
@@ -40,6 +40,7 @@ describe("the starts on a title's page (D722 §7, D740 §1)", () => {
     mounted = undefined;
     window.sessionStorage.clear();
     window.localStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   /** A title's starts on a page whose live connection has opened, for one who may host or not. */
@@ -189,11 +190,30 @@ describe("the starts on a title's page (D722 §7, D740 §1)", () => {
     expect(words()).toEqual(["Play", "Play on this device. Change"]);
   });
 
+  it("opens its picker, Play on, as a pop-up grown out of the where, and on a phone as a sheet (D740 §1)", async () => {
+    await starts();
+    await openThePicker();
+    expect(openDialog()?.getAttribute("aria-label")).toBe("Play on");
+    expect(openDialog()?.classList.contains("modal-dialog--grown")).toBe(true);
+    await closeTheDialog();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(max-width: 599px)",
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    mounted?.unmount();
+    await starts();
+    await openThePicker();
+    expect(openDialog()?.getAttribute("aria-label")).toBe("Play on");
+    expect(openDialog()?.classList.contains("modal-dialog--grown")).toBe(false);
+  });
+
   it("keeps the picker open over a cast asked of a device, Play saying it once it is taken", async () => {
     const server = await starts();
     await openThePicker();
     await server.say({ type: "sending", sending: { ...sending, isAccepted: false } });
-    expect(openDialog()?.getAttribute("aria-label")).toBe("Cast");
+    expect(openDialog()?.getAttribute("aria-label")).toBe("Play on");
     expect(words()[0]).toBe("Play");
     await closeTheDialog();
     await server.say({ type: "sending", sending });

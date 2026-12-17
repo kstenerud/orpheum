@@ -166,7 +166,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await expect.poll(() => where() !== null).toBe(true);
     where()?.focus();
     await press("{Enter}");
-    await drawn('dialog[aria-label="Cast"][open]');
+    await drawn('dialog[aria-label="Play on"][open]');
     expect(await pressUntil("{ArrowDown}", () => focusedName().startsWith("Watch together"))).toBe(
       true,
     );

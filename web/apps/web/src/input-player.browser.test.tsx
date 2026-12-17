@@ -453,7 +453,7 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
       "Sound",
       "Settings",
       "Watch Together",
-      "Cast to a device",
+      "Play on",
       "Full screen",
     ]);
     expect(document.activeElement).toBe(fullScreen);

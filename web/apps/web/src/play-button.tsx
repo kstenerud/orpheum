@@ -9,14 +9,16 @@
 import "./play-button.css";
 import "./play-words.ts";
 
-import { use, useState, type JSX } from "react";
+import { use, useRef, useState, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
 import { tabStorage } from "./browser-storage.ts";
 import { Link } from "./link.tsx";
 import { useLive } from "./page-live.ts";
+import { usePhoneWidth } from "./phone-width.ts";
 import { PlayIcon } from "./player-icons.tsx";
+import { GrownFromOpener } from "./popover.tsx";
 import { fromTheStart, resumes, type PlayStart, type Route } from "./router.ts";
 import { LaterScreen } from "./screen-load.tsx";
 import { CastDialog } from "./start-dialog-code.tsx";
@@ -120,6 +122,8 @@ export function PlayButton(props: {
   const goes = usePlayGoes();
   const canStart = use(CanStartTogetherContext);
   const [shown, setShown] = useState<Shown>(undefined);
+  const whereRef = useRef<HTMLButtonElement>(null);
+  const isPhone = usePhoneWidth();
   const action = actionOf(goes, props.film);
   const where = destinationText(t, goes);
   const close = (): void => {
@@ -133,6 +137,7 @@ export function PlayButton(props: {
       </Link>
       <button
         type="button"
+        ref={whereRef}
         className="play-button__where"
         aria-haspopup="dialog"
         aria-expanded={shown !== undefined}
@@ -147,22 +152,13 @@ export function PlayButton(props: {
         </span>
       </button>
       {shown === "picker" ? (
-        <LaterScreen resetKey="cast-dialog">
-          <CastDialog
-            film={{ ...props.film, start: props.film.start ?? resumes }}
-            together={
-              canStart
-                ? {
-                    isOn: goes.isHosting,
-                    onPick: () => {
-                      setShown("together");
-                    },
-                  }
-                : undefined
-            }
-            onClose={close}
-          />
-        </LaterScreen>
+        <PlayOnPicker
+          film={props.film}
+          openerRef={isPhone ? undefined : whereRef}
+          tab={<span>{where} ▾</span>}
+          together={canStart ? { isOn: goes.isHosting, onPick: setShown } : undefined}
+          onClose={close}
+        />
       ) : null}
       {shown === "together" ? (
         <LaterScreen resetKey="together-dialog">
@@ -170,5 +166,41 @@ export function PlayButton(props: {
         </LaterScreen>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The picker, Play on, a pop-up grown out of openerRef's button, the where it changes; with none, as
+ * on a phone, a sheet from the screen's bottom, as every dialog is there (the handoff's boards 1 and 9).
+ */
+function PlayOnPicker(props: {
+  readonly film: PlayedFilm;
+  readonly openerRef: RefObject<HTMLButtonElement | null> | undefined;
+  readonly tab: ReactNode;
+  /** Its Watch together, for who may start a session: picked, shows (onPick) Watch Together's dialog. */
+  readonly together:
+    { readonly isOn: boolean; readonly onPick: (shown: "together") => void } | undefined;
+  readonly onClose: () => void;
+}): JSX.Element {
+  const { together } = props;
+  return (
+    <LaterScreen resetKey="cast-dialog">
+      <GrownFromOpener openerRef={props.openerRef} tab={props.tab}>
+        <CastDialog
+          film={{ ...props.film, start: props.film.start ?? resumes }}
+          together={
+            together === undefined
+              ? undefined
+              : {
+                  isOn: together.isOn,
+                  onPick: () => {
+                    together.onPick("together");
+                  },
+                }
+          }
+          onClose={props.onClose}
+        />
+      </GrownFromOpener>
+    </LaterScreen>
   );
 }

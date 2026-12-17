@@ -192,7 +192,7 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     const { video, videoRef } = stagedVideo(() => false);
     await drawn(video, videoRef);
     const names = buttonNames(bar()?.querySelector(".remote-pad__menus"));
-    expect(names).not.toContain("Cast to a device");
+    expect(names).not.toContain("Play on");
     expect(names).not.toContain("Watch Together");
   });
 
@@ -203,7 +203,7 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     await drawn(video, videoRef);
     expect(buttonNames(bar()?.querySelector(".remote-pad__menus")).slice(-3)).toEqual([
       "Watch Together",
-      "Cast to a device",
+      "Play on",
       "Full screen",
     ]);
   });

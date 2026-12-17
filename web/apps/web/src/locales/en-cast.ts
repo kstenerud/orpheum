@@ -10,6 +10,8 @@ export const enCast = {
   cast: {
     page: "Cast",
     heading: "Cast to",
+    // The picker's name and heading, where a Play plays: here or on a device (D740 §1, board 25).
+    playOn: "Play on",
     // The Play button's picker (D740 §1; the handoff's boards 1 and 25).
     thisDevice: "This device",
     playsHere: "Plays here, in this window",

@@ -98,7 +98,7 @@ describe("the player's buttons, icons in place of characters a television's font
       "Back 10 s",
       "Play",
       "Forward 10 s",
-      "Cast to a device",
+      "Play on",
       "Full screen",
     ]);
     for (const button of buttons) {

@@ -56,7 +56,7 @@ export function CastDialog(props: {
     return <CastOn sent={taken} isOnItsPage={fileId === taken.fileId} onClose={props.onClose} />;
   }
   return (
-    <ModalDialog label={t("cast.page")} heading={t("cast.page")} onClose={props.onClose}>
+    <ModalDialog label={t("cast.playOn")} heading={t("cast.playOn")} onClose={props.onClose}>
       {isSendingKnown ? (
         <CastTargets
           film={film}

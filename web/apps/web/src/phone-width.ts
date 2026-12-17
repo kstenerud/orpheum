@@ -22,7 +22,7 @@ export function watchPhoneWidth(changed: () => void): () => void {
 }
 
 /** Whether the page is as narrow as a phone's (isPhoneWidth), drawn again as its width crosses that. */
-function usePhoneWidth(): boolean {
+export function usePhoneWidth(): boolean {
   // Drawn to a string, as a test draws a page, it answers as it does in a window.
   return useSyncExternalStore(watchPhoneWidth, isPhoneWidth, isPhoneWidth);
 }
