@@ -23,5 +23,5 @@ ORDER BY person_key.user_id;
 SELECT EXISTS (SELECT 1 FROM person_key WHERE user_id = sqlc.arg(user_id));
 
 -- name: DeletePersonKeyOfUser :execrows
--- A removed person's key, or a renamed one's, which their new name no longer proves (D738 §2).
+-- A removed person's key, or a renamed one's, which their new name no longer proves (D738 point 2).
 DELETE FROM person_key WHERE user_id = sqlc.arg(user_id);

@@ -10,10 +10,10 @@ import (
 )
 
 const deletePersonKeyOfUser = `-- name: DeletePersonKeyOfUser :execrows
-DELETE FROM person_key WHERE user_id =?1
+DELETE FROM person_key WHERE user_id = ?1
 `
 
-// A removed person's key, or a renamed one's, which their new name no longer proves (D738 §2).
+// A removed person's key, or a renamed one's, which their new name no longer proves (D738 point 2).
 func (q *Queries) DeletePersonKeyOfUser(ctx context.Context, userID int64) (int64, error) {
 	result, err := q.db.ExecContext(ctx, deletePersonKeyOfUser, userID)
 	if err != nil {
