@@ -148,7 +148,7 @@ export function shownName(
  * shownName for each of everyone, by member id: what a place shows each person by, their own name for
  * one everyone does not hold.
  */
-export function namesShown(
+function namesShown(
   t: TFunction,
   everyone: readonly NamedPerson[],
 ): (who: Pick<NamedPerson, "memberId" | "name">) => string {
