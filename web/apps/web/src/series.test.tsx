@@ -151,7 +151,7 @@ describe("a series' next episode (the owner, 2026-10-25)", () => {
     isPartway: false,
   };
 
-  it("continues the one partway through, playing its file, which resumes where it was", () => {
+  it("plays the one partway through from its beginning, as Next up always does (D743 §4)", () => {
     const markup = renderToStaticMarkup(
       withServices(
         <SeriesView
@@ -159,9 +159,9 @@ describe("a series' next episode (the owner, 2026-10-25)", () => {
         />,
       ),
     );
-    expect(markup).toContain('href="/play/7?item=33"');
-    expect(markup).toContain(">Continue S1E3</a>");
-    expect(markup).not.toContain("Play S1E3");
+    expect(markup).toContain('href="/play/7?item=33&amp;at=0"');
+    expect(markup).toContain(">Play S1E3</a>");
+    expect(markup).not.toContain("Continue S1E3");
   });
 
   it("plays the one after the last finished, or the first of a series never watched", () => {
@@ -172,7 +172,7 @@ describe("a series' next episode (the owner, 2026-10-25)", () => {
         />,
       ),
     );
-    expect(after).toContain('href="/play/8?item=34"');
+    expect(after).toContain('href="/play/8?item=34&amp;at=0"');
     expect(after).toContain(">Play S1E4</a>");
     const first = renderToStaticMarkup(
       withServices(
@@ -189,7 +189,7 @@ describe("a series' next episode (the owner, 2026-10-25)", () => {
     const season = renderToStaticMarkup(
       withServices(<SeriesView series={{ ...series, nextUp: next }} season={2} />),
     );
-    expect(season).toContain('href="/play/7?item=33"');
+    expect(season).toContain('href="/play/7?item=33&amp;at=0"');
   });
 
   it("shows the season of the next episode where none is chosen", () => {

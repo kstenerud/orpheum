@@ -309,9 +309,14 @@ export class Watching {
        * (warm-on-press.ts), which comes once the press's code has loaded.
        */
       readonly pressedMs?: number | undefined;
+      /**
+       * Where the press's Play starts, where its link says one: Next up's from 0:00 (D743 §4).
+       * Undefined where the film resumes, as a film's page's warm-up does.
+       */
+      readonly startsAtMs?: number | undefined;
     } = {},
   ): void {
-    const { isOverWebrtc = () => false, itemId, pressedMs } = asked;
+    const { isOverWebrtc = () => false, itemId, pressedMs, startsAtMs } = asked;
     // A press's warm-up come after the Play page it opened asked its own: it would ask again, and
     // preload in a hidden video beside the film playing to its end (together.spec.ts's flake).
     if (this.isDecidedSince(fileId, pressedMs)) {
@@ -325,10 +330,10 @@ export class Watching {
     // A press's warm-up plays: its first chunks are asked as it is answered (D627). A page's may not.
     const decision = this.ask(
       fileId,
-      { playableFormats, cause: "filmPage", itemId },
+      { playableFormats, cause: "filmPage", itemId, startsAtMs },
       pressedMs !== undefined,
     );
-    const warm: Warm = { decision, askedMs: this.nowMs(), preload: undefined, itemId };
+    const warm: Warm = { decision, askedMs: this.nowMs(), preload: undefined, itemId, startsAtMs };
     this.warm = warm;
     decision.then(
       (decided) => {
@@ -341,7 +346,7 @@ export class Watching {
         ) {
           warm.preload = (this.starting.preload ?? preloadInHiddenVideo)(
             decided.onLadder,
-            decided.resumePositionMs,
+            startsAtMs ?? decided.resumePositionMs,
           );
         }
       },
@@ -554,7 +559,7 @@ export class Watching {
 /**
  * A film page's decision, until the Play page takes it, when it was asked for, its preload, the
  * title it was asked as (StartAsked's itemId), and where it was asked to start: undefined where the
- * film resumes, a film page's, nextStartsAtMs for the next episode's.
+ * film resumes, a film page's, nextStartsAtMs for the next episode's, or where a press's Play starts.
  */
 interface Warm extends WarmUp<PlaybackDecision> {
   preload: Preload | undefined;

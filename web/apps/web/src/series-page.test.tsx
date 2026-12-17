@@ -12,7 +12,7 @@ import "./i18n.ts";
 import { act, useEffect, useState, type JSX, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { resumes } from "./router.ts";
+import { fromTheStart } from "./router.ts";
 import {
   episodeReachedOf,
   noteEpisodeReached,
@@ -23,6 +23,7 @@ import { PlayTrail } from "./play-up.tsx";
 import { Series, type SeriesDetail } from "./series.tsx";
 import { useRoute } from "./services.ts";
 import {
+  bodyField,
   click,
   mount,
   playbackCauses,
@@ -203,10 +204,18 @@ describe("a series' next episode pressed", () => {
     const { navigation, play } = await seriesWithItsNext(heard);
     expect(heard.some((each) => each.methodAndPath === "POST /playback")).toBe(false);
     await click(play);
-    expect(navigation.route()).toEqual({ screen: "play", fileId: 7, itemId: 41, start: resumes });
+    expect(navigation.route()).toEqual({
+      screen: "play",
+      fileId: 7,
+      itemId: 41,
+      start: fromTheStart,
+    });
     // No Play page is drawn here: the press itself asked how the episode plays.
     await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /playback"));
-    expect(heard.filter((each) => each.methodAndPath === "POST /playback")).toHaveLength(1);
+    const asked = heard.filter((each) => each.methodAndPath === "POST /playback");
+    expect(asked).toHaveLength(1);
+    // Asked from where that Play starts, the episode's beginning (D743 §4).
+    expect(asked.map((each) => bodyField(each, "startsAtMs"))).toEqual([0]);
   });
 
   // The press's warm-up waits on its code's import, which the Play page's own can beat: a warm-up

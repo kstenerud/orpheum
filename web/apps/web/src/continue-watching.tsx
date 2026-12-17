@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { resumes } from "./router.ts";
+import { fromTheStart, resumes } from "./router.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import "./continue-watching.css";
 
@@ -129,7 +129,13 @@ export function ContinueWatchingView(props: {
       )}
       <PosterRow isArrival headingId={headingIds[kind]}>
         {rows.map((row) => (
-          <ContinueWatchingRowView key={row.id} row={row} name={nameOf(row)} onHide={hide} />
+          <ContinueWatchingRowView
+            key={row.id}
+            row={row}
+            name={nameOf(row)}
+            isResumed={kind === "continueWatching"}
+            onHide={hide}
+          />
         ))}
       </PosterRow>
     </section>
@@ -137,7 +143,8 @@ export function ContinueWatchingView(props: {
 }
 
 /**
- * One row: its file played at once when chosen, or, when it cannot be played now, its page, which
+ * One row: its file played at once when chosen, from where its person stopped in Continue Watching
+ * and from the beginning in Next Up (D743 §4), or, when it cannot be played now, its page, which
  * says why (D241 §3); and Hide in the card's own "…" (poster-card.tsx, D597): a badge over its
  * poster where a pointer or a finger presses, a long press of OK where a remote does, and no stop of
  * its own above the card, so Down leaves the row in one press (ui-audit-2026-11-04.md §3, Home).
@@ -145,6 +152,8 @@ export function ContinueWatchingView(props: {
 function ContinueWatchingRowView(props: {
   readonly row: ContinueWatchingRow;
   readonly name: string;
+  /** Whether it plays from where its person stopped, Continue Watching's, else from the beginning, Next Up's (D743 §4). */
+  readonly isResumed: boolean;
   readonly onHide: (row: ContinueWatchingRow) => void;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -154,7 +163,12 @@ function ContinueWatchingRowView(props: {
     <PosterCard
       to={
         row.unavailable === undefined
-          ? { screen: "play", fileId: row.fileId, itemId: row.id, start: resumes }
+          ? {
+              screen: "play",
+              fileId: row.fileId,
+              itemId: row.id,
+              start: props.isResumed ? resumes : fromTheStart,
+            }
           : { screen: "title", itemId: row.id }
       }
       posterSha256={row.posterSha256}

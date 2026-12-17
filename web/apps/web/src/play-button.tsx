@@ -17,17 +17,22 @@ import { tabStorage } from "./browser-storage.ts";
 import { Link } from "./link.tsx";
 import { useLive } from "./page-live.ts";
 import { PlayIcon } from "./player-icons.tsx";
-import { fromTheStart, resumes, type Route } from "./router.ts";
+import { fromTheStart, resumes, type PlayStart, type Route } from "./router.ts";
 import { LaterScreen } from "./screen-load.tsx";
 import { CastDialog } from "./start-dialog-code.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { TogetherDialog } from "./together-dialog-code.tsx";
 import { useMembership } from "./together-membership.ts";
 
-/** The film a page's Play plays: its file, and the title it plays as (B0 question 20). */
+/**
+ * The film a page's Play plays: its file, the title it plays as (B0 question 20), and where it
+ * starts while nothing else is on: where its person stopped unless start says otherwise (Next up's
+ * episode, from the beginning: D743 §4).
+ */
 interface PlayedFilm {
   readonly fileId: number;
   readonly itemId?: number | undefined;
+  readonly start?: PlayStart | undefined;
 }
 
 /**
@@ -67,7 +72,7 @@ function destinationText(t: TFunction, goes: PlayGoes): string {
  * to its play page, whose video's area is its remote; with another film cast, the page's own words,
  * whose play page sends this film there with no question (PlayOrSendOn); with a session hosted, Play for everyone,
  * from the start (board 4: "In a session, Play starts from the beginning for everyone"); else the
- * page's own words (said undefined), which resume where its person stopped.
+ * page's own words (said undefined), which start where the film's start says (PlayedFilm).
  */
 function actionOf(
   goes: PlayGoes,
@@ -85,7 +90,7 @@ function actionOf(
       to: { ...playRoute(film), start: fromTheStart },
     };
   }
-  return { to: { ...playRoute(film), start: resumes } };
+  return { to: { ...playRoute(film), start: film.start ?? resumes } };
 }
 
 /** The Play page of film, from where its person stopped. */
@@ -144,7 +149,7 @@ export function PlayButton(props: {
       {shown === "picker" ? (
         <LaterScreen resetKey="cast-dialog">
           <CastDialog
-            film={{ ...props.film, start: resumes }}
+            film={{ ...props.film, start: props.film.start ?? resumes }}
             together={
               canStart
                 ? {

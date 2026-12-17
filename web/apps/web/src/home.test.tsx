@@ -8,7 +8,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { rowHeadingAttribute } from "./focus-engine.ts";
-import { resumes } from "./router.ts";
+import { fromTheStart, resumes } from "./router.ts";
 import { AppShell } from "./app-shell.tsx";
 import { Home } from "./home.tsx";
 import { LibrariesReachedContext } from "./libraries-reached.ts";
@@ -127,12 +127,13 @@ describe("home (the owner, 2026-10-25)", () => {
     expect(card?.textContent).toMatch(/Test Show · .+ · Pilot/u);
     // It plays from the start: no part of it is watched.
     expect(card?.querySelector("progress")).toBeNull();
-    await click(nextUp?.querySelector('a[href="/play/4?item=23"]') ?? null);
+    await click(nextUp?.querySelector('a[href="/play/4?item=23&at=0"]') ?? null);
+    // From its beginning: Next up never resumes (D743 §4).
     expect(services.navigation.route()).toEqual({
       screen: "play",
       fileId: 4,
       itemId: 23,
-      start: resumes,
+      start: fromTheStart,
     });
   });
 

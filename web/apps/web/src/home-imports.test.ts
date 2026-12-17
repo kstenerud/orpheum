@@ -517,6 +517,8 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // D742 §3) and every name a session shows is told apart from another of it (shownName and its callers,
 // D740 §7), some hundred lines that took the page at its ceiling's edge over the next whole kB. Meant:
 // two people of one name in a session are told apart wherever either is named.
+// The same day, within the 379: Next up's Play, on Home and a
+// series' page, starts from the beginning (D743 §4), a few lines more. Meant: Next up never resumes.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,

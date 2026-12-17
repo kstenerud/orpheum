@@ -10,13 +10,13 @@
 
 import type { MouseEvent } from "react";
 
-import { routeOfHref, type Route } from "./router.ts";
+import { routeOfHref, startPositionMsOf, type Route } from "./router.ts";
 import { useServices } from "./services.ts";
 
 /**
  * A click handler for an element's capture phase: a plain press (one a link follows in this tab,
- * as Link does) of a link under it to a film's Play page, from where it resumes, warms that film up
- * before the link follows, where isWarmed says so of its file. The film's code is imported as it is
+ * as Link does) of a link under it to a film's Play page warms that film up, from where that Play
+ * starts (where it resumes, or Next up's from its beginning: D743 §4), before the link follows, where isWarmed says so of its file. The film's code is imported as it is
  * pressed, so a page that holds such links loads no player before it draws.
  */
 export function useWarmsUpOnPress(
@@ -28,27 +28,36 @@ export function useWarmsUpOnPress(
     if (played === undefined || !isWarmed(played.fileId)) {
       return;
     }
-    const { fileId, itemId } = played;
+    const { fileId, itemId, startsAtMs } = played;
     // The press's time, for the warm-up to stand aside where the Play page the press opened asked
     // first, its code loaded before this one's (Watching.warmUp).
     const pressedMs = performance.now();
     void import("./watching.ts").then(({ watchingOf }) => {
       const isOverWebrtc = (): boolean => pathMoves?.isOverWebrtc() === true;
-      watchingOf(api).warmUp(fileId, playableFormats(), { isOverWebrtc, itemId, pressedMs });
+      watchingOf(api).warmUp(fileId, playableFormats(), {
+        isOverWebrtc,
+        itemId,
+        pressedMs,
+        startsAtMs,
+      });
     });
   };
 }
 
 /**
- * The file a press plays from where it resumes, and the title it plays as, when it is a plain press
- * of a link to Play.
+ * The file a press plays, the title it plays as and where it starts (undefined: where it resumes),
+ * when it is a plain press of a link to Play from where it resumes or from its beginning.
  */
-function playedOnPress(
-  event: MouseEvent<HTMLElement>,
-): { readonly fileId: number; readonly itemId: number | undefined } | undefined {
+function playedOnPress(event: MouseEvent<HTMLElement>):
+  | {
+      readonly fileId: number;
+      readonly itemId: number | undefined;
+      readonly startsAtMs: number | undefined;
+    }
+  | undefined {
   const route = routeOnPress(event);
-  return route?.screen === "play" && route.start.kind === "resume"
-    ? { fileId: route.fileId, itemId: route.itemId }
+  return route?.screen === "play" && route.start.kind !== "at"
+    ? { fileId: route.fileId, itemId: route.itemId, startsAtMs: startPositionMsOf(route.start) }
     : undefined;
 }
 

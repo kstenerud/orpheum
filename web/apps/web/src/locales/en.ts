@@ -493,7 +493,6 @@ const enOwn = {
     synopsisMore: "More",
     synopsisLess: "Less",
     episodeCode: "S{{season}}E{{number}}",
-    continueEpisode: "Continue {{episode}}",
     playEpisode: "Play {{episode}}",
     nextUpUnavailable: "{{episode}}: {{why}}",
   },

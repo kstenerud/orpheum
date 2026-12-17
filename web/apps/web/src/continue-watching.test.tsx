@@ -68,6 +68,23 @@ describe("Continue Watching", () => {
     expect(markup).toContain('aria-label="More for Metropolis"');
   });
 
+  it("resumes a Continue Watching row and plays a Next Up row from its beginning (D743 §4)", () => {
+    const rowOf = (kind: "continueWatching" | "nextUp"): string =>
+      renderToStaticMarkup(
+        withServices(
+          <ContinueWatchingView
+            kind={kind}
+            rows={[metropolis]}
+            hiddenName={undefined}
+            onHide={nothing}
+            onUndo={nothing}
+          />,
+        ),
+      );
+    expect(rowOf("continueWatching")).toContain('href="/play/3?item=10"');
+    expect(rowOf("nextUp")).toContain('href="/play/3?item=10&amp;at=0"');
+  });
+
   it("offers to undo a hide, and shows nothing when there is nothing", () => {
     const hidden = renderToStaticMarkup(
       withServices(

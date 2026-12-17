@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
 import { PlayButton } from "./play-button.tsx";
+import { fromTheStart } from "./router.ts";
 import { useReadAgainAsCastEnds } from "./read-again-as-cast-ends.ts";
 import { useSeasonKeptInRow, useSeasonReturnedTo } from "./series-season-shown.ts";
 import { UpTrail, useLibraryContext } from "./up-trail.tsx";
@@ -334,8 +335,8 @@ function useNextUpPlay(
 
 /**
  * The series' next episode for this person, as the server says it (D160): played at once by its
- * button, "Continue S1E3" where they are partway through it, which resumes where they were, else
- * "Play S1E4"; or, when it cannot be played now, why, as its own page says and hides its Play
+ * button, "Play S1E4", from its beginning though they are partway through it (D743 §4: only
+ * Continue watching on Home resumes); or, when it cannot be played now, why, as its own page says and hides its Play
  * (D241 §3). The owner, 2026-10-25: a series' page is its next episode's. Its Play is the one Play
  * button (D740 §1), aimed at that episode.
  */
@@ -357,12 +358,8 @@ export function NextUpPlay(props: {
   }
   return (
     <PlayButton
-      film={{ fileId: nextUp.fileId, itemId: nextUp.itemId }}
-      words={
-        nextUp.isPartway
-          ? t("title.continueEpisode", { episode })
-          : t("title.playEpisode", { episode })
-      }
+      film={{ fileId: nextUp.fileId, itemId: nextUp.itemId, start: fromTheStart }}
+      words={t("title.playEpisode", { episode })}
     />
   );
 }
