@@ -213,7 +213,7 @@ function RightBox(props: {
 }
 
 /** What the people's list and its dialogs act with: the session, and how a change is sent and told. */
-export interface PeopleActions {
+interface PeopleActions {
   readonly sessionId: number;
   readonly run: (request: (idempotencyKey: string) => Promise<void>) => void;
   readonly onChanged: () => void;
