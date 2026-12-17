@@ -53,13 +53,17 @@
   --color-on-caution: #1c1d22;
   --color-irreversible: #b91c1c;
   --color-on-irreversible: #ffffff;
-  --color-irreversible-text: #ff4d4d;
+  /* Red only as words or an outline, for what ends something for others too (D740's colour roles). */
+  --color-irreversible-text: #ff5a5f;
   /*
-   * The edge of a field left wrong: a red, the same as the irreversible words' today only by chance,
-   * and free to change apart from them (the owner, 2026-11-11).
+   * The edge of a field left wrong: a red, near the irreversible words' only by chance, and free to
+   * change apart from them (the owner, 2026-11-11).
    */
   --color-invalid: #ff4d4d;
-  /* What is on, shown in the status tray (D280): a light blue, apart from the accent and both. */
+  /*
+   * What is live and reaches past this screen (D280, D740's colour roles): what is on in the status
+   * tray, a cast, a session's talk; a light blue, apart from the accent and both reds.
+   */
   --color-status: #7cc8ff;
   /* Words and icons on the status blue (D281 §7's Talk button, on). */
   --color-on-status: #04263d;
@@ -83,15 +87,17 @@
   /* The Talk button's level ring, the status blue (--color-status) seen through. */
   --color-status-ring: rgb(124 200 255 / 35%);
   --color-qr-background: #ffffff;
-  /* Each person's colour in Watch Together, their slider's in the overlay's row (D440 §2), a small
-     fixed palette told apart on the dark ground and from the status blue and the coral accent;
-     dark letters on each. */
+  /* Each person's colour in Watch Together, their slider's in the overlay's row (D440 §2), eight
+     given in join order and kept for the session (D740), told apart on the dark ground and from the
+     status blue and the coral accent; dark letters on each. */
   --color-person-1: #f6c445;
   --color-person-2: #8be28b;
-  --color-person-3: #c79bff;
-  --color-person-4: #ff9ec7;
+  --color-person-3: #f08ad8;
+  --color-person-4: #c79bff;
   --color-person-5: #5fd4cf;
   --color-person-6: #ffb26b;
+  --color-person-7: #c5e46a;
+  --color-person-8: #ff8fa3;
   --color-on-person: #111111;
   --shadow-raised: 0 2px 8px rgb(0 0 0 / 45%);
   --shadow-card-hover: 0 6px 18px rgb(0 0 0 / 55%);

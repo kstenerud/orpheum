@@ -164,9 +164,13 @@ poster sizes. A page's content stops at `--size-page` (72rem), its gutter includ
   token instead (WCAG 1.4.3, 1.4.11).
 - Colour never carries a meaning alone. A current choice has a ✓ as well as the accent, and an
   error has words and an icon as well as its colour.
+- Each colour has one role (D740): the accent for the one next thing and where you are; the status
+  blue for what is live and reaches past this screen (a cast, a session, talk); red only as words or
+  an outline, for what ends something for others; a person's colour, of eight given in join order
+  and kept for the session, for that person alone; grey and cream for the rest.
 
-*Enforced by:* `src/focus-ring-contrast.test.ts`, `src/colour-tokens.test.ts`; review for the
-rest.
+*Enforced by:* `src/focus-ring-contrast.test.ts`, `src/colour-tokens.test.ts`,
+`src/control-contrast.test.ts`; review for the rest.
 
 ### 11. Motion, layers and sizes are tokens
 

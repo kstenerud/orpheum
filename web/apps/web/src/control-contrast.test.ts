@@ -55,6 +55,25 @@ describe("the colours of a control's parts (D538)", () => {
     ).toBeGreaterThanOrEqual(3);
   });
 
+  it("gives a session eight person colours, apart from each other, each under readable letters (D740)", () => {
+    const people = ["1", "2", "3", "4", "5", "6", "7", "8"].map((at) =>
+      token(`color-person-${at}`),
+    );
+    expect(new Set(people).size).toBe(8);
+    for (const person of people) {
+      expect(contrast(token("color-on-person"), person)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("draws the words of what ends something for others readable on a surface and a raised one", () => {
+    expect(
+      contrast(token("color-irreversible-text"), token("color-surface")),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(token("color-irreversible-text"), token("color-surface-raised")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("measures contrast as WCAG does, so the checks above can fail", () => {
     expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
     expect(contrast("#6b6b75", "#1c1c20")).toBeLessThan(4.5);
