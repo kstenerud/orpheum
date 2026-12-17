@@ -80,7 +80,7 @@ export async function makeAnnasLink(host: Page): Promise<string> {
   await host.getByRole("button", { name: "Make link" }).click();
   // The link's text is folded under Show the link, under its QR code and Copy link.
   await host.getByRole("dialog", { name: "The link for Anna" }).getByText("Show the link").click();
-  const link = host.locator("output.share__link");
+  const link = host.locator("output.watch-together__url");
   await expect(link).toContainText("#");
   return (await link.textContent()) ?? "";
 }
