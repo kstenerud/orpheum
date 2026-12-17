@@ -19182,6 +19182,8 @@ run) wait for the owner.
 
 ## D271 — M5's first questions answered: four browsers, no user-facing theming or light palette, and guests who may pause and seek unless the host withholds it
 
+> **§4 amended by [D740](#d740--playing-here-casting-and-watch-together-are-one-set-of-parts-a-guests-rights-start-at-none-and-then-at-the-hosts-last-and-host-from-here-keeps-the-guests-amending-d271-d471-and-d442)** (2026-12-17): a guest's rights start at none, then at what the host last gave, kept for the host's account.
+
 **Decided** (2026-10-09), by the project owner, on M5's questions (design/plans/m5.md) and the
 research made for them (design/research/browser-support-2026-10-09.md, theming-2026-10-09.md):
 *"Browsers: Agree on the four with those floors."* *"Theming: Drop it. I'm also not sure that a
@@ -26963,6 +26965,8 @@ the production NAS: the ThinkPad's Firefox 158 never signed in to orpheum.cc. Am
 
 ## D442 — The session a person hosts stays on the device that started it; their other devices say where it is and may move it here
 
+> **§2 amended by [D740](#d740--playing-here-casting-and-watch-together-are-one-set-of-parts-a-guests-rights-start-at-none-and-then-at-the-hosts-last-and-host-from-here-keeps-the-guests-amending-d271-d471-and-d442)** (2026-12-17): Move it here is Host from here; the guests stay and are told, and the device moved from stays usable and says where the session is hosted now.
+
 > **§2 amended by [D443](#d443--the-device-the-session-a-person-hosts-is-cast-to-offers-to-move-it-here-which-ends-the-cast-first-and-makes-it-the-host)** (2026-11-07): the device the session is cast to offers Move it here too, which ends the cast first and then moves the session, the device that cast told its cast ended and the session moved.
 
 **Decided** (2026-11-07), by the project owner: *"a hosted session stays on the device that started
@@ -28243,6 +28247,8 @@ address (`router.ts`, `browse.tsx`'s `useBrowseCriteria` replacing the entry) an
 - 4: web/apps/web/src/upward.test.ts, web/apps/web/src/app-shell.test.tsx
 
 ## D471 — A client sends only what its rights allow; a guest's link may give next and previous
+
+> **§2's first link amended by [D740](#d740--playing-here-casting-and-watch-together-are-one-set-of-parts-a-guests-rights-start-at-none-and-then-at-the-hosts-last-and-host-from-here-keeps-the-guests-amending-d271-d471-and-d442)** (2026-12-17): it starts with no right, and each next one with what the host last gave, kept for their account.
 
 **Decided** (2026-11-13), by the owner, answering the 11-25 batch's report on Watch Together's Up
 next: *"Yes, we should add prev/next permission. Clients should only send and be allowed to send
@@ -40266,3 +40272,53 @@ every time; with the look out of the idle class it passed.
   nine seconds each
 
 **Status:** §1–§3 decided, with code. On main, not released.
+
+## D740 — Playing here, casting and Watch Together are one set of parts, a guest's rights start at none and then at the host's last, and Host from here keeps the guests, amending D271, D471 and D442
+
+**Date:** 2026-12-17. **Status:** the owner's decision (2026-12-17), on a design handoff the owner
+had made with another agent and the lead's
+[plan](../design/plans/playback-2026-12-17.md), whose first four questions the owner answered that
+day; the fifth, the look of "connection is poor", is open. Not yet built; the plan orders it in
+fourteen slices. The handoff
+([README](../design/research/playback-design-2026-12-17/README.md) and
+[answers](../design/research/playback-design-2026-12-17/ANSWERS.md)) is the specification of sizes
+and looks; this entry holds what was decided where it and the code or an earlier decision
+disagreed.
+
+1. **Each part is built once and used everywhere it appears**, the differences passed in as data:
+   one Play button and destination picker, one player overlay, one now-playing bar whose middle
+   slot alone changes with the medium, one session panel, one person chip and row, one volume
+   slider, one store of the session's state, one function for whether a person may do something
+   and one for how a name is shown. **The separate guest page goes:** a guest's overlay is the
+   overlay with their rights applied.
+2. **Colours have one job each** (the handoff's colour roles): salmon the next thing and where you
+   are, blue what is live beyond this screen, red as text or outline only for what ends something
+   for others, eight person colours in join order kept for the session. `color-irreversible-text`
+   becomes `#ff5a5f`, `person-3` `#f08ad8`, `person-4` `#c79bff`; `person-7` and `person-8` are
+   added.
+3. **A guest's rights start at none, then at the host's last. Amends D271 §4 and D471 §2's first
+   link**, which gave every right. The owner: *"every time you invite someone, the rights you
+   offered them become the default for the next time you invite someone. This would apply to
+   rights explicitly given, not to rights that couldn't be given due to the device not being able
+   to accept them. For anyone who hasn't invited someone, the initial state is all rights turned
+   off."* What a host last gave is kept on the server for their account, not for one session or
+   one device; a right an invite could not offer leaves the remembered one as it was. D471 §1 and
+   the right to the next episode stand.
+4. **Host from here. Amends D442 §2:** Move it here is renamed Host from here; the guests stay and
+   are told "‹host› moved to ‹device› · ‹position›", the position the film's; the device moved from
+   stays usable and says "Now hosting on ‹device›" in place of going home. The device the session
+   is cast to keeps it, ending the cast first (D443 stands). Only the host's account may.
+5. **No move buttons on a cast** (D388 stands): Stop casting keeps the place, and the page's Play
+   then reads "Resume at ‹position›" with its picker choosing where.
+6. **Someone else's action is told** in a short notice saying who and what, for about four
+   seconds, as a status, never for your own.
+7. **A shared name is told apart** by "(you)" on yours and the device on the other's.
+8. **A guest's own television** is reached as now, by casting from their phone (D469, D684, D722
+   §6); the phone stays their remote and keeps the mic. Only its look changes.
+9. **The television is a layout of the same parts**, at 960 × 540, as the handoff measures it.
+10. **"Connection is poor"** is built with this work (the owner, 2026-12-17), last, its look the
+    plan's question 5.
+
+Proven by: nothing yet; each slice names its tests as it lands.
+
+**Status:** decided, not built.
