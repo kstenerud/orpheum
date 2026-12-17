@@ -30,6 +30,8 @@ type heldConnection struct {
 	end connectionEnd
 	// pacedTo is the client's end the pacer follows for it, nil for none (paceTo).
 	pacedTo atomic.Pointer[netip.AddrPort]
+	// sctp is what its SCTP association counted that pion keeps to itself, for its end line.
+	sctp sctpCounts
 }
 
 // newHeldConnection is the record of the connection numbered number, opened at at.

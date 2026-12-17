@@ -122,11 +122,13 @@ type Server struct {
 	// ctx is the server's lifetime, which every request's context derives from.
 	ctx     context.Context //nolint:containedctx // the lifetime of the connections it holds
 	handler http.Handler
-	// api answers the core's own offer endpoint; relayedAPI, the offers a discovery passes on, whose
-	// connections check only remote addresses from outside the core's network.
-	api        atomic.Pointer[webrtc.API]
-	relayedAPI atomic.Pointer[webrtc.API]
-	logger     *slog.Logger
+	// engine is the settings of the connections answering the core's own offer endpoint;
+	// relayedEngine, of those answering the offers a discovery passes on, whose connections check
+	// only remote addresses from outside the core's network. Each connection gets its own API of
+	// them, its loggers counting its SCTP association's (countedSettings).
+	engine        atomic.Pointer[webrtc.SettingEngine]
+	relayedEngine atomic.Pointer[webrtc.SettingEngine]
+	logger        *slog.Logger
 	// clock times each connection from its offer to its connecting, for the log.
 	clock clock.Clock
 	// bounds are the bounds on each connection: the constants above, shorter in the tests.
@@ -257,8 +259,8 @@ func New(ctx context.Context, handler http.Handler, logger *slog.Logger) *Server
 		sources: map[*webrtc.PeerConnection]netip.Prefix{},
 		held:    map[*webrtc.PeerConnection]*heldConnection{},
 	}
-	server.api.Store(newAPI(settings(paced)))
-	server.relayedAPI.Store(newAPI(server.relayedSettings()))
+	server.engine.Store(new(settings(paced)))
+	server.relayedEngine.Store(new(server.relayedSettings()))
 	return server
 }
 
@@ -317,8 +319,8 @@ func (server *Server) SetLANAddresses(lanIPs []netip.Addr) error {
 	if err != nil {
 		return fmt.Errorf("offer the house's addresses: %w", err)
 	}
-	server.api.Store(newAPI(own))
-	server.relayedAPI.Store(newAPI(relayed))
+	server.engine.Store(&own)
+	server.relayedEngine.Store(&relayed)
 	server.lanIPs = slices.Clone(lanIPs)
 	return nil
 }
@@ -439,19 +441,19 @@ func (server *Server) Answer(ctx context.Context, offer Description) (Descriptio
 	if offer.Type != webrtc.SDPTypeOffer.String() {
 		return Description{}, fmt.Errorf("want an offer, not %q", offer.Type)
 	}
-	return server.answerWith(ctx, server.api.Load(), offer.SDP, nil)
+	return server.answerWith(ctx, *server.engine.Load(), offer.SDP, nil)
 }
 
-// answerWith answers an offer's SDP with a connection api makes, telling onProvenAtHome, unless nil,
-// when the connection proves itself from home.
+// answerWith answers an offer's SDP with a connection of engine's settings, telling onProvenAtHome,
+// unless nil, when the connection proves itself from home.
 func (server *Server) answerWith(
-	ctx context.Context, api *webrtc.API, offerSDP string, onProvenAtHome func(ProvenAtHome),
+	ctx context.Context, engine webrtc.SettingEngine, offerSDP string, onProvenAtHome func(ProvenAtHome),
 ) (Description, error) {
 	mayRelay := offersRelayed(offerSDP)
 	if mayRelay {
 		server.askForRelayCredential(ctx)
 	}
-	connection, asked, err := server.open(api, onProvenAtHome, mayRelay)
+	connection, asked, err := server.open(engine, onProvenAtHome, mayRelay)
 	if err != nil {
 		return Description{}, err
 	}
@@ -463,13 +465,32 @@ func (server *Server) answerWith(
 	return answer, nil
 }
 
-// open makes a peer connection with api, unless the core holds its most connections. One that has not
+// makeConnection makes and holds the next connection with servers, its loggers counting its
+// association's T3 timeouts and fast retransmissions for its end line (D737 §3). The caller holds the
+// mutex.
+func (server *Server) makeConnection(
+	engine webrtc.SettingEngine, servers []webrtc.ICEServer,
+) (*webrtc.PeerConnection, *heldConnection, error) {
+	held := newHeldConnection(server.numbered+1, server.clock.Now())
+	connection, err := newAPI(countedSettings(engine, &held.sctp)).NewPeerConnection(
+		webrtc.Configuration{ICEServers: servers})
+	if err != nil {
+		return nil, nil, fmt.Errorf("make a peer connection: %w", err)
+	}
+	server.connections[connection] = true
+	server.numbered++
+	server.held[connection] = held
+	return connection, held, nil
+}
+
+// open makes a peer connection of engine's settings, unless the core holds its most connections, its
+// loggers counting what its SCTP association counts for its end line. One that has not
 // connected within its bound is closed, and so is one past its network's share once it connects. Once
 // it connects, onProvenAtHome, unless nil, is told when it proved itself from home (D356 §1). It asks
 // a relay for an address only when mayRelay (D559 §2), and never one marked failed (D567 §3); asked
 // names the relays it asks.
 func (server *Server) open(
-	api *webrtc.API, onProvenAtHome func(ProvenAtHome), mayRelay bool,
+	engine webrtc.SettingEngine, onProvenAtHome func(ProvenAtHome), mayRelay bool,
 ) (connection *webrtc.PeerConnection, asked []string, err error) {
 	server.mutex.Lock()
 	defer server.mutex.Unlock()
@@ -477,15 +498,11 @@ func (server *Server) open(
 		return nil, nil, ErrTooManyConnections
 	}
 	servers, asked := server.serversFor(mayRelay)
-	connection, err = api.NewPeerConnection(webrtc.Configuration{ICEServers: servers})
+	connection, held, err := server.makeConnection(engine, servers)
 	if err != nil {
-		return nil, nil, fmt.Errorf("make a peer connection: %w", err)
+		return nil, nil, err
 	}
-	server.connections[connection] = true
-	openedAt := server.clock.Now()
-	server.numbered++
-	held := newHeldConnection(server.numbered, openedAt)
-	server.held[connection] = held
+	openedAt := held.openedAt
 	var isConnected atomic.Bool
 	own := &heldNetworks{}
 	verdict := &verdictTeller{ctx: server.ctx, logger: server.logger}
@@ -517,6 +534,7 @@ func (server *Server) open(
 	}))
 	server.endWithItsSCTP(connection, held)
 	inFlight := &atomic.Int32{}
+	turns := newSendTurns(connection)
 	connection.OnDataChannel(onEach(server, "rtcDataChannel", func(channel *webrtc.DataChannel) {
 		if channel.Label() == NegotiationLabel {
 			verdict.heard(channel)
@@ -540,6 +558,7 @@ func (server *Server) open(
 			fromHome: func() bool { return server.isDirectlyFromHome(selectedPair(connection), own.held()) },
 			held:     held,
 			paced:    connectionPace{pacer: server.pacer, held: held},
+			turns:    turns,
 			now:      server.clock.Now, answerLingers: server.bounds.answerLingers,
 		})
 	}))

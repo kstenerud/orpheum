@@ -55,7 +55,7 @@ func AnswerOnLoopback(server *Server) {
 	engine := settings(server.pacer)
 	engine.SetIncludeLoopbackCandidate(true)
 	engine.SetIPFilter(func(ip net.IP) bool { return ip.IsLoopback() })
-	server.api.Store(newAPI(engine))
+	server.engine.Store(&engine)
 }
 
 // ConnectionCount is how many connections server holds.
@@ -98,5 +98,5 @@ const (
 func AnswerOnNoAddress(server *Server) {
 	engine := settings(server.pacer)
 	engine.SetIPFilter(func(net.IP) bool { return false })
-	server.api.Store(newAPI(engine))
+	server.engine.Store(&engine)
 }

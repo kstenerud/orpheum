@@ -66,14 +66,15 @@ func (end *connectionEnd) take() (Path, time.Time, bool) {
 
 // sctpFigures are the fields of the end line from a connection's SCTP transport: what it sent and
 // received, and its congestion window, smoothed round trip, receiver window and packet size at the
-// end. Its retransmission and T3 timeout counts are pion's alone (sctp v1.12.0's associationStats,
-// unexported, written only to its debug log), so the line has none.
-func sctpFigures(stats webrtc.SCTPTransportStats) []any {
+// end; and, from counts, its T3 timeouts and fast-retransmitted chunks, which pion keeps unexported
+// and the core reads from its log (sctpCounts, D737 §3).
+func sctpFigures(stats webrtc.SCTPTransportStats, counts *sctpCounts) []any {
 	return []any{
 		"bytesSent", stats.BytesSent, "bytesReceived", stats.BytesReceived,
 		"cwndBytes", stats.CongestionWindow,
 		"srttMs", float64(time.Duration(stats.SmoothedRoundTripTime*float64(time.Second)).Microseconds()) / 1000,
 		"rwndBytes", stats.ReceiverWindow, "mtu", stats.MTU,
+		"t3Timeouts", counts.t3Timeouts.Load(), "fastRetransmits", counts.fastRetransmits.Load(),
 	}
 }
 
@@ -92,7 +93,7 @@ func (server *Server) logEnded(connection *webrtc.PeerConnection, held *heldConn
 	fields := append(held.fields(), pathField, string(path), "cause", cause,
 		"durationMs", server.clock.Now().Sub(connectedAt).Milliseconds(), "requests", held.requests.Load())
 	if sctp := connection.SCTP(); sctp != nil {
-		fields = append(fields, sctpFigures(sctp.Stats())...)
+		fields = append(fields, sctpFigures(sctp.Stats(), &held.sctp)...)
 	}
 	server.logger.Info(endedMessage, append(fields, slogx.EventKey, "connectionEnded")...)
 }

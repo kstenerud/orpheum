@@ -39,9 +39,10 @@
 //     browser closed it, ICE failed as the browser stopped answering, or the core closed it, stopped or
 //     turned it away), how long it lived since it connected, how many requests it carried,
 //     and SCTP's bytes sent and received, congestion window, smoothed round trip, receiver window and
-//     packet size at the end. pion keeps its retransmission and T3 timeout counts unexported, so the
-//     line has none (D397). TestEnded_AConnectionLogsItsSCTPFiguresAsItEnds,
-//     TestEnded_AConnectionTheCoreClosesAsItStopsSaysSo.
+//     packet size at the end (D397); and its T3 timeouts and fast-retransmitted chunks, which pion
+//     keeps unexported, counted from the lines its SCTP log is handed through each connection's own
+//     loggers (D737 §3). TestEnded_AConnectionLogsItsSCTPFiguresAsItEnds,
+//     TestEnded_AConnectionTheCoreClosesAsItStopsSaysSo, TestSCTPCounts_CountALossyLinksTimeoutsAndRetransmits.
 //   - Every line of a connection carries its number as connectionId and whether a request of it was
 //     signed in as isSignedIn, and, once one was (NoteClient), its userId and deviceId.
 //     TestHeld_AConnectionIsNamedByItsFirstSignedInRequest,
@@ -60,6 +61,12 @@
 //     (D736). TestPacer_HoldsAConnectionToThePaceItsRequestAsks.
 //   - A response's channel waits only past 8 MiB buffered, down to 4 MiB, so the client's whole
 //     credit can be in flight (D397). TestBuffered_LetsTheClientsWholeCreditBeInFlight.
+//   - A connection's responses hand SCTP their bodies one message at a time, in turns between its
+//     channels, in messages of at most a congestion window, while what SCTP holds for the whole
+//     connection stays within twice its window; a response whose channel closed hands it nothing more.
+//     A browser negotiates no message interleaving, so a request waits behind every byte handed
+//     before it: a given-up response leaves the connection within seconds, not after the client's
+//     whole credit (D737 §3). TestChannel_AGivenUpResponseLeavesTheConnectionWithinSeconds.
 //   - A client's video m-line, which it offers so Chrome grows its socket buffer from 64 KiB, is
 //     answered sendonly with VP8 alone, naming no source, and the core sends nothing on it (D397).
 //     TestVideo_AClientsVideoLineIsAnsweredAndNothingSentOnIt.
@@ -183,6 +190,7 @@
 //   - D273 §7, §8: why WebRTC, and the measurement behind ClientConnections and cwndStepBytes.
 //   - D397: the pacer, the buffered thresholds, the video m-line and the end line, for Chromium.
 //   - D262 §2, D736: a film's download paced while its person's voice is live, over WebRTC too.
+//   - D737 §3: responses handed SCTP in turns under twice its window, and the end line's counts.
 //   - docs/contributors/design/plans/webrtc-transport.md: the transport's shape and phases.
 //
 // # Where to change

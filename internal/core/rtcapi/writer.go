@@ -55,8 +55,9 @@ func (credit *credit) take(ctx context.Context) error {
 	}
 }
 
-// channelWriter is an http.ResponseWriter that sends a response over its request's channel, waiting
-// whenever the channel holds bufferedHighBytes until it drains to bufferedLowBytes.
+// channelWriter is an http.ResponseWriter that sends a response over its request's channel, its body
+// in turns with the connection's other responses (sendTurns), and waiting whenever the channel holds
+// bufferedHighBytes until it drains to bufferedLowBytes.
 type channelWriter struct {
 	ctx        context.Context //nolint:containedctx // one response's context, ended with its channel
 	channel    *webrtc.DataChannel
@@ -65,6 +66,7 @@ type channelWriter struct {
 	isHeadSent bool
 	drained    chan struct{}
 	credit     *credit
+	turns      *sendTurns
 	failed     error
 	// watch is told the bytes handed to SCTP and each wait for its buffer to drain.
 	watch *answerWatch
@@ -73,20 +75,27 @@ type channelWriter struct {
 }
 
 func newChannelWriter(
-	ctx context.Context, channel *webrtc.DataChannel, granted *credit, watch *answerWatch, logger *slog.Logger,
+	ctx context.Context, channel *webrtc.DataChannel, granted *credit, turns *sendTurns, watch *answerWatch,
+	logger *slog.Logger,
 ) *channelWriter {
 	writer := &channelWriter{
 		ctx: ctx, channel: channel, headers: http.Header{}, drained: make(chan struct{}, 1), credit: granted,
-		watch: watch,
+		turns: turns, watch: watch,
 	}
-	channel.SetBufferedAmountLowThreshold(bufferedLowBytes)
 	channel.OnBufferedAmountLow(guard.Callback(ctx, logger, "rtcBufferDrained", func() {
 		select {
 		case writer.drained <- struct{}{}:
 		default:
 		}
+		writer.turns.released()
+		writer.armDrained()
 	}))
 	return writer
+}
+
+// armDrained has the channel tell the writer when SCTP next releases any of what it holds for it.
+func (writer *channelWriter) armDrained() {
+	writer.channel.SetBufferedAmountLowThreshold(max(writer.channel.BufferedAmount(), 1) - 1)
 }
 
 // Header is the response's headers, sent with its head.
@@ -99,19 +108,19 @@ func (writer *channelWriter) WriteHeader(status int) {
 	}
 }
 
-// Write sends body, in messages of at most MaxMessageBytes, after the head.
+// Write sends body, in messages of at most a congestion window and MaxMessageBytes, after the head.
 func (writer *channelWriter) Write(body []byte) (int, error) {
 	if err := writer.sendHead(); err != nil {
 		return 0, err
 	}
 	written := 0
 	for len(body) > 0 {
-		size := min(len(body), MaxMessageBytes)
+		size := min(len(body), writer.turns.messageBytes())
 		if err := writer.credit.take(writer.ctx); err != nil {
 			writer.failed = err
 			return written, err
 		}
-		if err := writer.send(body[:size]); err != nil {
+		if err := writer.sendInTurn(body[:size]); err != nil {
 			return written, err
 		}
 		written += size
@@ -145,7 +154,22 @@ func (writer *channelWriter) sendHead() error {
 	return nil
 }
 
-// send sends one message of the body, waiting first while the channel holds too much.
+// sendInTurn sends one message of the body once it is the response's turn: a response whose channel
+// closed, its request given up, hands SCTP nothing more (D737 §3).
+func (writer *channelWriter) sendInTurn(message []byte) error {
+	if writer.failed != nil {
+		return writer.failed
+	}
+	done, err := writer.turns.take(writer.ctx, len(message))
+	if err != nil {
+		writer.failed = err
+		return err
+	}
+	defer done()
+	return writer.send(message)
+}
+
+// send sends one message, waiting first while the channel holds too much.
 func (writer *channelWriter) send(message []byte) error {
 	if writer.failed != nil {
 		return writer.failed
@@ -157,6 +181,7 @@ func (writer *channelWriter) send(message []byte) error {
 		writer.failed = fmt.Errorf("send the response: %w", err)
 		return writer.failed
 	}
+	writer.armDrained()
 	writer.watch.sent(len(message))
 	return nil
 }
@@ -185,14 +210,15 @@ func (writer *channelWriter) sendEnd() error {
 	return nil
 }
 
-// waitForRoom waits while the channel holds too much, telling the watch while it does.
+// waitForRoom waits while the channel holds more than bufferedHighBytes, until it holds
+// bufferedLowBytes, telling the watch while it does.
 func (writer *channelWriter) waitForRoom() error {
 	if writer.channel.BufferedAmount() <= bufferedHighBytes {
 		return nil
 	}
 	writer.watch.draining(true)
 	defer writer.watch.draining(false)
-	for writer.channel.BufferedAmount() > bufferedHighBytes {
+	for writer.channel.BufferedAmount() > bufferedLowBytes {
 		select {
 		case <-writer.drained:
 		case <-writer.ctx.Done():

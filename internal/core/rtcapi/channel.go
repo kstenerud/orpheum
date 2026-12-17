@@ -93,6 +93,9 @@ type servedChannel struct {
 	// paced is the channel's connection as its request's handler paces it (pacing.Pace), nil for one
 	// the core does not pace.
 	paced pacing.Paceable
+	// turns hands the response's body to SCTP in turns with the connection's other responses, capped
+	// by its window (D737 §3); nil hands each message at once.
+	turns *sendTurns
 	// now reads the clock a response's lingering channel is timed by, and answerLingers is how long
 	// after the core's last byte for it its channel may stay open before its close is logged
 	// (answerWatch); a nil now times none.
@@ -160,7 +163,7 @@ func serveChannel(
 		if reader.isUpgrade {
 			request = request.WithContext(context.WithValue(overWebRTC, messageConnKey{}, conn))
 		}
-		writer := newChannelWriter(ctx, channel, credit, watch, logger)
+		writer := newChannelWriter(ctx, channel, credit, served.turns, watch, logger)
 		writer.endsInText = reader.endsInText
 		if !serveGuarded(ctx, handler, writer, request, logger, served.held) {
 			_ = channel.Close() //nolint:errcheck // the response is cut short, and the client knows it so
