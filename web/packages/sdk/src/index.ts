@@ -449,7 +449,15 @@ export type { MediaProbe, PlayableFormats } from "./playable-formats.ts";
 export const sdkPackageName = "@orpheum/sdk";
 export { carrierText, carriesMediaOver, mediaPathNow } from "./media-carrier.ts";
 export { signMediaLoad } from "./media-credentials.ts";
-export { voiceCodecOrder, withOpusSettings } from "./together-voice-codec.ts";
+export {
+  type VoiceLossReport,
+  VoiceBitrateFollower,
+  voiceBitrates,
+  voiceCodecOrder,
+  voiceLossReportOf,
+  voicePacketMs,
+  withOpusSettings,
+} from "./together-voice-codec.ts";
 export {
   keepLast,
   levelOf,

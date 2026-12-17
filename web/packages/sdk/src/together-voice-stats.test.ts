@@ -33,6 +33,7 @@ describe("a voice call's statistics (D262 §1)", () => {
           totalSamplesDuration: 20,
         },
         { type: "media-source", kind: "audio", totalAudioEnergy: 0.02, totalSamplesDuration: 20 },
+        { type: "outbound-rtp", kind: "audio", targetBitrate: 24_000 },
         { type: "remote-inbound-rtp", kind: "audio", roundTripTime: 0.34 },
         { type: "candidate-pair", nominated: true, state: "succeeded", localCandidateId: "L1" },
         { type: "local-candidate", id: "L1", candidateType: "relay", relayProtocol: "tcp" },
@@ -51,6 +52,7 @@ describe("a voice call's statistics (D262 §1)", () => {
       path: "tcp",
       receivedLevel: 0.126,
       sentLevel: 0.032,
+      sentKbps: 24,
       playback: "elementInterrupted",
       playedLevel: 0.071,
     });
@@ -68,6 +70,7 @@ describe("a voice call's statistics (D262 §1)", () => {
       path: "direct",
       receivedLevel: 0,
       sentLevel: 0,
+      sentKbps: 0,
       playback: "webAudio",
       playedLevel: 0,
     });

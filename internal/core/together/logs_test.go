@@ -127,8 +127,9 @@ func TestHub_LogsWhyAPlayerSwitchedQuality(t *testing.T) {
 // up says whether its sound came late, was lost, or went through the relay over TCP (D262 §1, §4);
 // one without its statistics, or with an unknown path or playback, is refused. They say how loud what
 // it received and sent were, and how it plays: an iPhone and an Android phone connected and neither
-// heard the other, and nothing said which side was silent (the owner's test, 2026-10-08); and what
-// the Talk button's ring read, still on an Android phone hosting (the owner's test, 2026-10-11).
+// heard the other, and nothing said which side was silent (the owner's test, 2026-10-08); what the
+// Talk button's ring read, still on an Android phone hosting (the owner's test, 2026-10-11); and the
+// bitrate its own voice went at, which steps down on loss (D737 §1).
 func TestHub_LogsAVoiceCallsStatisticsAndRefusesThemWithoutAKnownPath(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
@@ -137,13 +138,13 @@ func TestHub_LogsAVoiceCallsStatisticsAndRefusesThemWithoutAKnownPath(t *testing
 		Kind: NoteVoiceStats, Voice: &VoiceStats{
 			PartnerDeviceID: 4, RoundTripMs: 340, JitterBufferMs: 905, JitterBufferTargetMs: 880,
 			ConcealedShare: 0.043, PacketsLost: 312, PacketsLate: 97, FECPackets: 40, Path: "udp",
-			ReceivedLevel: 0.126, SentLevel: 0.032, Playback: "elementInterrupted", PlayedLevel: 0.07, RingLevel: 0.4,
-			PartnerGain: new(0.0),
+			ReceivedLevel: 0.126, SentLevel: 0.032, SentKbps: 24, Playback: "elementInterrupted",
+			PlayedLevel: 0.07, RingLevel: 0.4, PartnerGain: new(0.0),
 		},
 	}})
 	fields := `logEvent=voiceMeasured partnerDeviceId=4 roundTripMs=340 jitterBufferMs=905 jitterBufferTargetMs=880 ` +
 		`concealedShare=0.043 packetsLost=312 packetsLate=97 fecPackets=40 path=udp receivedLevel=0.126 ` +
-		`sentLevel=0.032 playback=elementInterrupted playedLevel=0.07 ringLevel=0.4 partnerGain=0`
+		`sentLevel=0.032 sentKbps=24 playback=elementInterrupted playedLevel=0.07 ringLevel=0.4 partnerGain=0`
 	if line := testutil.LineWith(t, stage.logs.String(), "voiceMeasured"); !strings.Contains(line, "level=INFO") ||
 		!strings.Contains(line, fields) {
 		t.Errorf("the log does not say the call's statistics:\n%s", stage.logs.String())

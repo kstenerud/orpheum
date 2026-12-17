@@ -40103,5 +40103,65 @@ packets are lost, and the voice sharing the link lost them too.
 internal/core/rtcapi/pacer_test.go (TestPacer_HoldsAConnectionToThePaceItsRequestAsks). That the
 voice then holds on the guest's link is for the next call over it.
 
+**Correction (2026-12-17, the same day).** The film was not what took the link. The guest's
+player's own reports for the call show its chunks of 36,684 bytes each taking 1.5 to 2.5 s over
+WebRTC, with gaps of a second and more between them, at its lowest quality (696 kb/s), and its link
+out for 26.5 s with a chunk stuck on its way: the film came at about 150 to 200 kb/s, starved like
+the voice, not crowding it. A modelled link abroad (150 ms each way, 0.1% loss, 4 Mb/s) did not
+reproduce the loss with the film running, paced or not. The pace above stands, a WebRTC film then
+behaving as an HTTP one has since D262, but it is not the call's cure (agent-failures A131). What
+the call asks instead is voice that adapts to a poor link (D737) and the reason the data channel
+stalled (D737 §3).
+
 **Status:** decided, with code. On main, not released.
 
+
+## D737 — Voice adapts to a poor link: 60 ms packets, and a bitrate that steps down as the partner reports loss
+
+**Decided** (2026-12-17), by the owner, on the lead's reading of the call D736 began with: "Yes go
+ahead with 1 and 4". **Amends D262 §3**, whose Opus settings sent 20 ms packets at a fixed
+40 kbit/s whatever the link.
+
+**Why.** On the call D736 records, the owner's voice reached the guest robotic while WhatsApp, on
+the same link straight after, was fine. What a page can do for a call over a lossy link, and what
+it cannot, is in `design/research/voice-bad-links.md`.
+
+1. **The sender adapts.**
+   - Its description asks for 60 ms packets (`a=ptime:60`, which Chrome and Safari honour):
+     a third of the packets, so a third of the headers and of the chances to lose one.
+   - Its bitrate starts at 40 kbit/s and steps down a rung (40, 24, 16 kbit/s) at each report from
+     the partner, RTCP's `fractionLost` on the sender's `remote-inbound-rtp`, of 5% lost or more.
+     It steps up a rung once reports have stayed below 2% for 20 s. 16 kbit/s is the floor, close
+     to what Opus needs for its in-band FEC at 10% loss. The sender reads the reports every 2 s
+     and sets `encodings[].maxBitrate`. A change the browser refuses is tried at the next look.
+   - The bitrate Opus aimed at (`targetBitrate`) is logged with each call's statistics as
+     `sentKbps`, so the next call over a bad link shows whether it stepped down.
+2. **Not done:** more RED copies. Chrome sends one redundant copy and changes that only by a field
+   trial, which a page cannot set.
+3. **The data channel's stalls are proposed, not built.** On the call's link (300 ms round trip,
+   lossy), the film's data channel went out for 26.5 s and 38.1 s, and its chunks crawled. Reading
+   the logs and pion's SCTP found the following:
+   - A connection has one first-in-first-out send queue for all its channels, and a request the
+     player gave up keeps its queued data in it. The core hands each response to pion whole, up to
+     4 MiB. At the window's floor, about 16 KB/s at 300 ms, a 713 KB response holds the connection
+     for about 45 s, and the chunk the player asks for again waits behind it.
+   - Pion's least retransmission timeout is a fixed 1 s, which matches the 1.0–1.5 s gaps between
+     chunks. Each timeout drops the window to its floor.
+   - The proposal: cap what a connection's responses hand to pion together at about twice its
+     window, taking turns between channels, so a given-up chunk costs a round trip. A test on the
+     lossy-link harness asserts that a request asked after a large one is closed arrives within
+     about 3 s. It waits for the owner's word, as do logging pion's timeout and retransmission
+     counts when a connection ends, and whether D736's pace should count retransmissions.
+
+**Proven by:**
+- web/packages/sdk/src/together-voice-codec.test.ts: "asks for 60 ms packets after Opus's line,
+  or in place of the packet time it asked (D737 §1)", and the block "voice's bitrate as its partner
+  reports loss (D737 §1)";
+- web/packages/sdk-web/src/voice-sender.test.ts: "is held to a lower bitrate at each lossy report,
+  a refused change tried again, until stopped";
+- web/packages/sdk/src/together-voice-stats.test.ts and internal/core/together/logs_test.go
+  (TestHub_LogsAVoiceCallsStatisticsAndRefusesThemWithoutAKnownPath) for `sentKbps`.
+
+That the voice then holds is for the next call over a poor link.
+
+**Status:** §1 decided, with code. On main, not released. §3 proposed.

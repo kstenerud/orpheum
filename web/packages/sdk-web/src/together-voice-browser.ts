@@ -20,6 +20,8 @@ import {
   withOpusSettings,
 } from "@orpheum/sdk";
 
+import { followLoss, markHighPriority } from "./voice-sender.ts";
+
 import {
   appliedProcessingOf,
   type LevelledMicrophone,
@@ -306,21 +308,6 @@ function preferRed(peer: RTCPeerConnection): void {
   }
 }
 
-/**
- * Marks voice's packets high priority, and, where the browser can (Chrome, Safari), as expedited
- * for the network (DSCP EF), which a home router or Wi-Fi that honours it sends ahead of the film
- * (D262 §3). A browser that refuses the change sends voice as before.
- */
-function markHighPriority(senders: readonly RTCRtpSender[]): void {
-  for (const sender of senders) {
-    const parameters = sender.getParameters();
-    for (const encoding of parameters.encodings) {
-      Object.assign(encoding, { priority: "high", networkPriority: "high" });
-    }
-    void sender.setParameters(parameters).catch(() => undefined);
-  }
-}
-
 /** Takes a description peer made as its own, with voice's Opus settings, and returns what it took. */
 async function takeOwn(peer: RTCPeerConnection, made: RTCSessionDescriptionInit): Promise<string> {
   const sdp = withOpusSettings(made.sdp ?? "");
@@ -399,6 +386,8 @@ class BrowserCall implements VoiceCall<MediaStream> {
   readonly #iceServers: VoiceCallSetup<MediaStream>["iceServers"];
   /** The diagnosis being read, which the peer's close waits for: a closed peer's statistics may be empty. */
   #diagnosing: Promise<VoiceCallReading> | undefined;
+  /** Stops following the partner's reports of loss, once the call has connected and begun it. */
+  #stopFollowingLoss: (() => void) | undefined;
 
   constructor(setup: VoiceCallSetup<MediaStream>, ways: BrowserCallWays) {
     this.#ways = ways;
@@ -417,6 +406,7 @@ class BrowserCall implements VoiceCall<MediaStream> {
     peer.addEventListener("connectionstatechange", () => {
       if (peer.connectionState === "connected" && this.#transceiver !== undefined) {
         markHighPriority([this.#transceiver.sender]);
+        this.#stopFollowingLoss ??= followLoss(this.#transceiver.sender);
       }
       setup.events.onState(callStateOf(peer.connectionState));
     });
@@ -495,6 +485,7 @@ class BrowserCall implements VoiceCall<MediaStream> {
       this.#ways.sending.delete(this.#transceiver.sender);
     }
     this.#played?.stop();
+    this.#stopFollowingLoss?.();
     const peer = this.#peer;
     if (this.#diagnosing === undefined) {
       peer.close();

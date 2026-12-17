@@ -356,8 +356,8 @@ func (current *session) logVoice(ctx context.Context, who *member, from *device,
 		"jitterBufferMs", voice.JitterBufferMs, "jitterBufferTargetMs", voice.JitterBufferTargetMs,
 		"concealedShare", voice.ConcealedShare, "packetsLost", voice.PacketsLost, "packetsLate", voice.PacketsLate,
 		"fecPackets", voice.FECPackets, "path", voice.Path, "receivedLevel", voice.ReceivedLevel,
-		"sentLevel", voice.SentLevel, "playback", voice.Playback, "playedLevel", voice.PlayedLevel,
-		"ringLevel", voice.RingLevel)
+		"sentLevel", voice.SentLevel, "sentKbps", voice.SentKbps, "playback", voice.Playback,
+		"playedLevel", voice.PlayedLevel, "ringLevel", voice.RingLevel)
 	if voice.PartnerGain != nil {
 		attributes = append(attributes, "partnerGain", *voice.PartnerGain)
 	}

@@ -267,7 +267,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D259](working-notes.md#d259--a-films-cut-points-come-from-where-each-one-falls-from-the-files-own-index-or-from-reading-ahead-of-the-player-never-only-from-a-whole-read) A film's cut points come from where each one falls, from the file's own index, or from reading ahead of the player, never only from a whole read — *revisited by D269*
 - [D260](working-notes.md#d260--a-film-plays-from-its-ladder-of-qualities-from-the-start-filled-on-its-page-and-its-player-keeps-choosing-as-it-plays) A film plays from its ladder of qualities from the start, filled on its page, and its player keeps choosing as it plays — *revisited by D265, D344*
 - [D261](working-notes.md#d261--the-m4-audits-questions-answered) The M4 audit's questions, answered — *revisited by D263, D268, D270, D587*
-- [D262](working-notes.md#d262--voice-keeps-working-on-a-bad-link-measured-honestly-sent-to-survive-loss-and-the-film-gives-way-to-it) Voice keeps working on a bad link: measured honestly, sent to survive loss, and the film gives way to it — *revisited by D263, D265, D736*
+- [D262](working-notes.md#d262--voice-keeps-working-on-a-bad-link-measured-honestly-sent-to-survive-loss-and-the-film-gives-way-to-it) Voice keeps working on a bad link: measured honestly, sent to survive loss, and the film gives way to it — *revisited by D263, D265, D736, D737*
 - [D263](working-notes.md#d263--the-acceptances-networks-are-realistic-links-emulated-without-artefacts-its-bounds-are-per-client-pair-and-the-server-sends-media-with-bbr) The acceptance's networks are realistic links, emulated without artefacts, its bounds are per client pair, and the server sends media with BBR
 - [D264](working-notes.md#d264--a-follower-places-its-group-by-the-pong-with-the-shortest-round-trip-which-carries-where-the-group-is) A follower places its group by the pong with the shortest round trip, which carries where the group is — *revisited by D268, D587*
 - [D265](working-notes.md#d265--the-chunked-player-chooses-its-quality-with-a-bitrate-controller-of-its-own-inside-hlsjs) The chunked player chooses its quality with a bitrate controller of its own, inside hls.js — *revisited by D266, D352*
@@ -742,6 +742,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D734](working-notes.md#d734--one-answer-to-which-device-written-on-the-documents-root-for-the-stylesheets-amending-d722-1) One answer to which device, written on the document's root for the stylesheets, amending D722 §1
 - [D735](working-notes.md#d735--one-component-draws-a-pages-head-the-settings-pages-onto-page-and-the-one-link-up-sets-back) One component draws a page's head: the settings pages onto Page, and the one link up sets Back
 - [D736](working-notes.md#d736--a-film-carried-over-webrtc-gives-way-to-voice-too-the-pace-its-player-asks-holds-the-connection) A film carried over WebRTC gives way to voice too: the pace its player asks holds the connection
+- [D737](working-notes.md#d737--voice-adapts-to-a-poor-link-60-ms-packets-and-a-bitrate-that-steps-down-as-the-partner-reports-loss) Voice adapts to a poor link: 60 ms packets, and a bitrate that steps down as the partner reports loss
 
 ## Archived
 

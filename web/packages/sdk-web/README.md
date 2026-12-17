@@ -13,5 +13,5 @@ the same ports (docs/contributors/design/research/audit-shared-clients-2026-12-0
 - It implements the SDK's ports for a browser and holds what only a browser does: the WebRTC peer
   connection (`newBrowserPeer`) and the page (`browserPage`, `src/browser-peer.ts`), Web Audio's
   levelling and meter of a microphone (`src/voice-web-audio.ts`), a voice call's browser side
-  (`src/together-voice-browser.ts`), the device report and loopback, the service worker's control,
-  and the page's freezes. Each name has one home: it re-exports nothing of the SDK's.
+  (`src/together-voice-browser.ts`) and its sender's priority and bitrate (`src/voice-sender.ts`),
+  the device report and loopback, the service worker's control, and the page's freezes. Each name has one home: it re-exports nothing of the SDK's.

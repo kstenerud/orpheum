@@ -102,6 +102,7 @@ const measuredCall: VoiceCallStats = {
   path: "direct",
   receivedLevel: 0.12,
   sentLevel: 0.08,
+  sentKbps: 40,
   playback: "webAudio",
   playedLevel: 0.11,
 };

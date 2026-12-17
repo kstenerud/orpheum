@@ -56,6 +56,8 @@ export interface VoiceCallStats {
   readonly path: "direct" | "udp" | "tcp" | "tls";
   readonly receivedLevel: number;
   readonly sentLevel: number;
+  /** The bitrate its own voice is encoded at now, in kbit/s, where the browser says (Chrome); 0 where not. */
+  readonly sentKbps: number;
   readonly playback: VoicePlayback;
   readonly playedLevel: number;
 }
@@ -115,6 +117,7 @@ export function voiceCallStatsOf(
     path: local?.["candidateType"] === "relay" ? relayPathOf(local["relayProtocol"]) : "direct",
     receivedLevel: levelIn(inbound),
     sentLevel: levelIn(audio("media-source")),
+    sentKbps: Math.round(numberIn(audio("outbound-rtp"), "targetBitrate") / 1000),
     playback,
     playedLevel: Math.round(playedLevel * 1000) / 1000,
   };

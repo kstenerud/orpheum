@@ -444,7 +444,10 @@ type VoiceStats struct {
 	// iPhone and an Android phone connected and neither heard the other).
 	ReceivedLevel float64 `json:"receivedLevel"`
 	SentLevel     float64 `json:"sentLevel"`
-	Playback      string  `json:"playback"`
+	// SentKbps is the bitrate the receiver's own voice is encoded at as it says, in kbit/s, which
+	// steps down as its partner reports loss (D737 §1); 0 where the browser does not say (Firefox).
+	SentKbps int64  `json:"sentKbps"`
+	Playback string `json:"playback"`
 	// PlayedLevel is the loudest the receiver's Web Audio played of the voice since it last said, from
 	// 0 to 1, after its person's volume for it, and 0 while its element plays it: Chrome's received
 	// level reads 0 while Web Audio plays, so sound that arrived and went unheard said nothing of
