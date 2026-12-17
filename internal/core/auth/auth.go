@@ -281,6 +281,9 @@ func (service *Service) insertUser(ctx context.Context, queries *sqlcgen.Queries
 	if name == "" || user.Password == "" {
 		return 0, errors.New("a user needs a name and a password")
 	}
+	if err := checkNewName(name); err != nil {
+		return 0, err
+	}
 	if err := refuseTakenName(ctx, queries, name, 0); err != nil {
 		return 0, err
 	}

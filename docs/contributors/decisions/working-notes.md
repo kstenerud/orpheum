@@ -40165,3 +40165,47 @@ it cannot, is in `design/research/voice-bad-links.md`.
 That the voice then holds is for the next call over a poor link.
 
 **Status:** §1 decided, with code. On main, not released. §3 proposed.
+
+## D738 — Sign-in names: plain characters, and a rename keeps the away-from-home key true
+
+**Decided** (2026-12-17), by the owner, on the lead's reading of a beta tester's failed sign-ins:
+"Login issues, questions 1-4: Agreed", "sign-in bug: Fix it" and "Go with your recommendations".
+The owner on names: "I thought that usernames already didn't allow "@" or any symbols besides I
+think "-" and "_" (and maybe "."?). That's also good policy from a UX perspective since people
+will likely forget their usernames otherwise."
+
+**Why.** The tester signed in with an email address where the core asked for a name, and a person
+renamed by the admin could no longer sign in from away: their away-from-home key (D527 §2.2) is
+made from their name and password, so it went on proving the old name, under which no one was
+found any more. The core's log said a sign-in was refused, not which case it was.
+
+1. **A name made or changed holds ASCII letters, digits, `-`, `_` and `.` alone**, wherever it
+   enters: the admin making a person, an invitation accepted, a rename and `orpheum reset-admin`
+   making the admin. Names stay unique without regard to case. ASCII alone, as the core matches
+   names in any case of their ASCII letters, while a sign-in from away lower-cases them in the
+   browser and in Go, whose lower cases beyond ASCII do not always agree. A name kept from before
+   is never checked, so its sign-in goes on working. A name refused is answered 422 at `body.name`.
+2. **A rename beyond a change of case leaves no key proving the old name.** A change of case alone
+   keeps the key, since a sign-in from away lower-cases the name.
+   - The admin renaming themselves gives their password (`currentPassword`), refused as a wrong
+     current password otherwise, and their key is made again from the new name.
+   - The admin renaming someone else, whose password the core does not have, deletes that person's
+     keys, both versions, and the answer says so (`isAwayKeyDropped`). The person makes them again
+     by signing in at home, or by a reset password link (D466), which the interface offers.
+3. **A refused sign-in from away says which case it was**, in the core's existing
+   `realmSignInRefused` line, by ids alone: the core has no realm, no live person with a key has
+   that name, or the proof holds under none of person N's keys. The answer to the discovery is
+   unchanged, one refusal whatever was wrong (D297 §2).
+4. **The interface says what a name is.** The sign-in form labels the field Username; a sign-in
+   refused after a name with `@` says that the server asks for its own username, not an email
+   address; setup says the admin account is the server's own, separate from an orpheum.dev
+   account; and the forms that make or change a name say what it may hold.
+
+**Proven by:**
+- internal/core/auth: TestNames_ANewNameHoldsOnlyLettersDigitsAndThreeSymbols (§1),
+  TestRenameUser_OfThemselvesMakesTheirKeyFromTheNewName and
+  TestRenameUser_OfSomeoneElseDropsTheirKeyUnlessOnlyTheCaseChanges (§2),
+  TestTakeRealmSignIn_ARefusalSaysWhichCaseByIdsAlone (§3);
+- internal/core/api: TestPeople_AnAdminRenamesAPersonAndSeesTheirPage (§1, §2).
+
+**Status:** §1–§3 decided, with code. §4 decided, being built. On main, not released.

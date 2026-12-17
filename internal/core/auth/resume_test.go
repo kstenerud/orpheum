@@ -194,10 +194,10 @@ func TestRenameUser_KeepsNamesUnique(t *testing.T) {
 	ctx := t.Context()
 	id := fixture.createUser(t, "partner", "pw", RoleUser)
 	fixture.createUser(t, "owner", "pw", RoleAdmin)
-	if err := fixture.service.RenameUser(ctx, id, "Owner"); !errors.Is(err, ErrNameTaken) {
+	if _, err := fixture.service.RenameUser(ctx, anotherAdmin, id, "Owner", ""); !errors.Is(err, ErrNameTaken) {
 		t.Errorf("renaming to another's name: %v, want ErrNameTaken", err)
 	}
-	if err := fixture.service.RenameUser(ctx, id, "Sam"); err != nil {
+	if _, err := fixture.service.RenameUser(ctx, anotherAdmin, id, "Sam", ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := fixture.service.SignIn(ctx, "Sam", "pw", "192.0.2.1", laptop); err != nil {

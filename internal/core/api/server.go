@@ -656,6 +656,8 @@ func (server *Server) authError(ctx context.Context, action string, err error) e
 		return newError(http.StatusConflict, CodeConflict, "setup is already complete; sign in instead")
 	case errors.Is(err, auth.ErrNameTaken):
 		return newError(http.StatusConflict, CodeConflict, "someone already has that name")
+	case errors.Is(err, auth.ErrBadName):
+		return invalidRequestAt(http.StatusUnprocessableEntity, "body.name", auth.ErrBadName.Error())
 	case errors.Is(err, auth.ErrNoUser):
 		return newError(http.StatusNotFound, CodeNotFound, "no such person")
 	case errors.Is(err, auth.ErrNoOwnLink):

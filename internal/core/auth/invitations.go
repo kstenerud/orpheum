@@ -298,6 +298,9 @@ func (service *Service) acceptInvitation(
 	if name == "" {
 		return Issued{}, errors.New("a person needs a name")
 	}
+	if err := checkNewName(name); err != nil {
+		return Issued{}, err
+	}
 	hash, err := service.hashWithCurrentCosts(ctx, password)
 	if err != nil {
 		return Issued{}, err

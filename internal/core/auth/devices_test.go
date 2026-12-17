@@ -201,12 +201,12 @@ func TestNames_APersonsNameIsCleanedWhereItEntersAndSignsInAsTyped(t *testing.T)
 	if err != nil || len(accounts) != 1 || accounts[0].Name != "partner" {
 		t.Errorf("accounts = %+v, %v; want the name cleaned to %q", accounts, err, "partner")
 	}
-	if err = fixture.service.RenameUser(ctx, id, "\u202epartner 2 "); err != nil {
+	if _, err = fixture.service.RenameUser(ctx, anotherAdmin, id, "\u202epartner-2 ", ""); err != nil {
 		t.Fatal(err)
 	}
 	accounts, err = fixture.service.Accounts(ctx)
-	if err != nil || len(accounts) != 1 || accounts[0].Name != "partner 2" {
-		t.Errorf("renamed = %+v, %v; want the name cleaned to %q", accounts, err, "partner 2")
+	if err != nil || len(accounts) != 1 || accounts[0].Name != "partner-2" {
+		t.Errorf("renamed = %+v, %v; want the name cleaned to %q", accounts, err, "partner-2")
 	}
 }
 

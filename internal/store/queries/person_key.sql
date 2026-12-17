@@ -22,5 +22,6 @@ ORDER BY person_key.user_id;
 -- Whether the person has a key: a sign-in at home that finds one makes none again.
 SELECT EXISTS (SELECT 1 FROM person_key WHERE user_id = sqlc.arg(user_id));
 
--- name: DeletePersonKeyOfRemovedUser :exec
+-- name: DeletePersonKeyOfUser :execrows
+-- A removed person's key, or a renamed one's, which their new name no longer proves (D738 §2).
 DELETE FROM person_key WHERE user_id = sqlc.arg(user_id);

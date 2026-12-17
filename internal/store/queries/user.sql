@@ -104,7 +104,7 @@ RETURNING kind, secret_sha256, revoked_at;
 -- Their devices, once their plays, which name them, are deleted.
 DELETE FROM device WHERE user_id = sqlc.arg(user_id);
 
--- name: DeleteRealmKeyOfUser :exec
+-- name: DeleteRealmKeyOfUser :execrows
 -- The person's version-1 key: when they are removed, and once their version-2 key is made (D527 section 2.2).
 DELETE FROM realm_key WHERE user_id = sqlc.arg(user_id);
 

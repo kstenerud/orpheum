@@ -228,9 +228,20 @@ func TestPeople_AnAdminRenamesAPersonAndSeesTheirPage(t *testing.T) {
 	}
 	wantError(t, harness.do(t, http.MethodPut, "/users/2", admin, map[string]string{"name": "OWNER"}),
 		http.StatusConflict, api.CodeConflict)
+	wantError(t, harness.do(t, http.MethodPut, "/users/2", admin, map[string]string{"name": "sam@example.com"}),
+		http.StatusUnprocessableEntity, api.CodeInvalidRequest)
+	// Their away-from-home key proves the old name alone, so it goes, and the admin is told (D738 §2).
 	if renamed := harness.do(t, http.MethodPut, "/users/2", admin, map[string]string{"name": "Sam"}); renamed.status !=
-		http.StatusNoContent {
+		http.StatusOK || !strings.Contains(renamed.body, `"isAwayKeyDropped":true`) {
 		t.Fatalf("rename = %d %s", renamed.status, renamed.body)
+	}
+	// Renaming themselves, the admin gives their password, from which their key is made again.
+	wantError(t, harness.do(t, http.MethodPut, "/users/1", admin, map[string]string{"name": "keeper"}),
+		http.StatusForbidden, api.CodeForbidden)
+	if renamed := harness.do(t, http.MethodPut, "/users/1", admin, map[string]string{
+		"name": "keeper", "currentPassword": "owner-password",
+	}); renamed.status != http.StatusOK || !strings.Contains(renamed.body, `"isAwayKeyDropped":false`) {
+		t.Fatalf("renaming themselves = %d %s", renamed.status, renamed.body)
 	}
 	page := harness.do(t, http.MethodGet, "/users/2", admin, nil)
 	if !strings.Contains(page.body, `"name":"Sam"`) || !strings.Contains(page.body, `"adminNote":"Anna B."`) {

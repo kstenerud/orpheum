@@ -178,6 +178,20 @@
 //   - Names are unique without regard to the case of their ASCII letters, and nothing is keyed by
 //     them. Enforced by TestRenameUser_KeepsNamesUnique.
 //
+//   - A name made or changed, by the admin, an invitation, a rename or an operator's reset, holds
+//     ASCII letters, digits, '-', '_' and '.' alone; a name kept from before is never checked
+//     (D738 §1). Enforced by TestNames_ANewNameHoldsOnlyLettersDigitsAndThreeSymbols.
+//
+//   - A rename beyond the case of a name's letters leaves no away-from-home key proving the old
+//     name: renaming themselves, the admin gives their password and the key is made from the new
+//     name; renaming someone else deletes theirs and says so (D738 §2). Enforced by
+//     TestRenameUser_OfThemselvesMakesTheirKeyFromTheNewName and
+//     TestRenameUser_OfSomeoneElseDropsTheirKeyUnlessOnlyTheCaseChanges.
+//
+//   - A refused realm sign-in says whether its name found no one or its proof held under none of
+//     the person's keys, by ids alone (D738 §3). Enforced by
+//     TestTakeRealmSignIn_ARefusalSaysWhichCaseByIdsAlone.
+//
 //   - Changing a password needs the current one and ends every other session of the person's; a
 //     new password set by a registration link ends every session (D218 §6 as amended 2026-10-13); a
 //     wrong current one is ErrWrongPassword, not a failed sign-in's ErrBadCredentials. Enforced by
@@ -308,6 +322,8 @@
 //   - D218: accounts by one-time link; a device by a short code. D221: a device keeps its identity.
 //
 //   - D466: a registered person's reset link, one at a time, for its own setting's time.
+//
+//   - D738: what a new name may hold, and what a rename does to the away-from-home key.
 //
 //   - D168: entitlement is resolved at the point of use, never pushed.
 //

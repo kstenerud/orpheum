@@ -46,6 +46,9 @@ func (service *Service) ResetAdmin(ctx context.Context, name, password string) (
 		}
 		user, lookErr := store.OrNotFound(queries.GetLiveUserByName(ctx, name))
 		if errors.Is(lookErr, store.ErrNotFound) {
+			if nameErr := checkNewName(name); nameErr != nil {
+				return nameErr
+			}
 			reset.IsCreated = true
 			_, insertErr := queries.InsertUser(ctx, sqlcgen.InsertUserParams{
 				Name: name, RoleID: admin.ID, PasswordHash: hash, CreatedAt: service.clock.Now().UnixMilli(),

@@ -9,13 +9,17 @@ import (
 	"context"
 )
 
-const deletePersonKeyOfRemovedUser = `-- name: DeletePersonKeyOfRemovedUser :exec
-DELETE FROM person_key WHERE user_id = ?1
+const deletePersonKeyOfUser = `-- name: DeletePersonKeyOfUser :execrows
+DELETE FROM person_key WHERE user_id =?1
 `
 
-func (q *Queries) DeletePersonKeyOfRemovedUser(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, deletePersonKeyOfRemovedUser, userID)
-	return err
+// A removed person's key, or a renamed one's, which their new name no longer proves (D738 §2).
+func (q *Queries) DeletePersonKeyOfUser(ctx context.Context, userID int64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deletePersonKeyOfUser, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const hasPersonKey = `-- name: HasPersonKey :one

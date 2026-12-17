@@ -305,6 +305,16 @@ type RenameUserInput struct {
 	UserID int64 `minimum:"1" path:"id"`
 	Body   struct {
 		Name string `json:"name" maxLength:"100" minLength:"1"`
+		// CurrentPassword is the admin's own, renaming themselves to a name beyond a change of case:
+		// their away-from-home key is made again from it under the new name (D738 §2).
+		CurrentPassword string `json:"currentPassword,omitempty" required:"false"`
+	}
+}
+
+// RenameUserOutput is what a rename did besides renaming.
+type RenameUserOutput struct {
+	Body struct {
+		IsAwayKeyDropped bool `doc:"Whether the person's away-from-home key, which proved the old name alone, was deleted: they sign in at home, or by a reset password link, to make it again (D738 §2)" json:"isAwayKeyDropped"` //nolint:lll // one struct tag
 	}
 }
 
@@ -337,8 +347,7 @@ func (server *Server) registerUser() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "renameUser", Method: http.MethodPut, Path: pathUser,
 		Summary: "Rename a user; names are for display and sign-in, and stay unique", Tags: tags,
-		DefaultStatus: http.StatusNoContent,
-		Extensions:    callableBy(capabilityAdmin),
+		Extensions: callableBy(capabilityAdmin),
 	}, server.renameUser)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "removeUser", Method: http.MethodDelete, Path: pathUser,
@@ -405,16 +414,19 @@ func (server *Server) getUser(ctx context.Context, input *UserPageInput) (*UserP
 	return output, nil
 }
 
-func (server *Server) renameUser(ctx context.Context, input *RenameUserInput) (*struct{}, error) {
-	dependencies, _, err := server.requireAdmin(ctx, input.Authorization)
+func (server *Server) renameUser(ctx context.Context, input *RenameUserInput) (*RenameUserOutput, error) {
+	dependencies, principal, err := server.requireAdmin(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}
-	err = dependencies.Auth.RenameUser(ctx, input.UserID, input.Body.Name)
+	isAwayKeyDropped, err := dependencies.Auth.RenameUser(
+		ctx, principal.UserID, input.UserID, input.Body.Name, input.Body.CurrentPassword)
 	if err != nil {
 		return nil, server.authError(ctx, "rename a person", err)
 	}
-	return &struct{}{}, nil
+	output := &RenameUserOutput{}
+	output.Body.IsAwayKeyDropped = isAwayKeyDropped
+	return output, nil
 }
 
 func (server *Server) removeUser(ctx context.Context, input *UserInput) (*struct{}, error) {

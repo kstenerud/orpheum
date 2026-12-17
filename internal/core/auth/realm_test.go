@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/kstenerud/orpheum/discovery/proof"
@@ -145,6 +146,30 @@ func TestTakeRealmSignIn_TakesARightProofAndHoldsAGuesserToThePersonsLimit(t *te
 	}
 	if _, err = fixture.service.TakeRealmSignIn(ctx, person, right); !errors.Is(err, ErrRateLimited) {
 		t.Errorf("the right sign-in past the limit = %v; want ErrRateLimited until the window passes", err)
+	}
+}
+
+// A refused realm sign-in says, for the log, whether its name found no one or its proof held under
+// none of the person's keys, naming the person by id alone (D738 §3).
+func TestTakeRealmSignIn_ARefusalSaysWhichCaseByIdsAlone(t *testing.T) {
+	t.Parallel()
+	fixture := newFixture(t)
+	ctx := t.Context()
+	fixture.service.SetRealm("karlnas")
+	id := fixture.createUser(t, "karl", "a password", RoleUser)
+	person := proof.RealmPerson("karlnas", "karl")
+	right := proof.RealmAsk(karlsPersonKey("a password"), "karlnas", person)
+	_, err := fixture.service.TakeRealmSignIn(ctx, proof.RealmPerson("karlnas", "anna"), right)
+	if !errors.Is(err, ErrRealmRefused) || !strings.Contains(err.Error(), "no live person with a key has that name") {
+		t.Errorf("a sign-in for no one = %v; want it to say no one has the name", err)
+	}
+	wrong := proof.RealmAsk(karlsPersonKey("a guess"), "karlnas", person)
+	_, err = fixture.service.TakeRealmSignIn(ctx, person, wrong)
+	if !errors.Is(err, ErrRealmRefused) || !strings.Contains(err.Error(), fmt.Sprintf("none of person %d's", id)) {
+		t.Errorf("a wrong proof = %v; want it to name person %d", err, id)
+	}
+	if strings.Contains(err.Error(), "karl") {
+		t.Errorf("a refusal %q names the person; want their id alone", err)
 	}
 }
 

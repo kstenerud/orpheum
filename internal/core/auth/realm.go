@@ -79,7 +79,7 @@ func (service *Service) keepRealmKey(
 		}); err != nil {
 			return fmt.Errorf("keep person %d's key: %w", userID, err)
 		}
-		if err := queries.DeleteRealmKeyOfUser(ctx, userID); err != nil {
+		if _, err := queries.DeleteRealmKeyOfUser(ctx, userID); err != nil {
 			return fmt.Errorf("delete person %d's version-1 key: %w", userID, err)
 		}
 		return nil
@@ -145,34 +145,43 @@ func (service *Service) RealmKeyOfPerson(ctx context.Context, person string) ([]
 // version 1, or ErrRealmRefused when no one is. A household holds few people, so each is matched in
 // turn.
 func (service *Service) realmKeysOfPerson(ctx context.Context, person string) ([][]byte, error) {
+	keys, _, err := service.realmKeysAndPersonOf(ctx, person)
+	return keys, err
+}
+
+// realmKeysAndPersonOf is realmKeysOfPerson with the id of the person whose keys they are. Its
+// refusal says which case it is, by ids alone, for the log (D738 §3): a name that finds no one is
+// the commonest, a person with no key, renamed by an admin, say, among them.
+func (service *Service) realmKeysAndPersonOf(ctx context.Context, person string) ([][]byte, int64, error) {
 	realm := service.Realm()
 	if realm == "" {
-		return nil, ErrRealmRefused
+		return nil, 0, fmt.Errorf("%w: the core has no realm", ErrRealmRefused)
 	}
 	reader := service.database.Read()
 	personKeys, err := reader.ListLivePersonKeys(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list the person keys: %w", err)
+		return nil, 0, fmt.Errorf("list the person keys: %w", err)
 	}
 	var keys [][]byte
+	var userID int64
 	for _, each := range personKeys {
 		if proof.RealmPerson(realm, each.Name) == person {
-			keys = append(keys, each.Key)
+			keys, userID = append(keys, each.Key), each.UserID
 		}
 	}
 	realmKeys, err := reader.ListLiveRealmKeys(ctx, proof.MasterRealm(realm))
 	if err != nil {
-		return nil, fmt.Errorf("list the realm keys: %w", err)
+		return nil, 0, fmt.Errorf("list the realm keys: %w", err)
 	}
 	for _, each := range realmKeys {
 		if proof.RealmPerson(realm, each.Name) == person {
-			keys = append(keys, each.Key)
+			keys, userID = append(keys, each.Key), each.UserID
 		}
 	}
 	if len(keys) == 0 {
-		return nil, ErrRealmRefused
+		return nil, 0, fmt.Errorf("%w: no live person with a key has that name", ErrRealmRefused)
 	}
-	return keys, nil
+	return keys, userID, nil
 }
 
 // TakeRealmSignIn takes a realm sign-in a discovery passed on, and is the person's key its proof holds
@@ -196,7 +205,7 @@ func (service *Service) TakeRealmSignIn(ctx context.Context, person, ask string)
 	if !isAllowed {
 		return nil, ErrRateLimited
 	}
-	keys, err := service.realmKeysOfPerson(ctx, person)
+	keys, userID, err := service.realmKeysAndPersonOf(ctx, person)
 	if err != nil {
 		return nil, err
 	}
@@ -206,5 +215,5 @@ func (service *Service) TakeRealmSignIn(ctx context.Context, person, ask string)
 			return key, nil
 		}
 	}
-	return nil, ErrRealmRefused
+	return nil, fmt.Errorf("%w: the proof holds under none of person %d's %d keys", ErrRealmRefused, userID, len(keys))
 }

@@ -743,6 +743,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D735](working-notes.md#d735--one-component-draws-a-pages-head-the-settings-pages-onto-page-and-the-one-link-up-sets-back) One component draws a page's head: the settings pages onto Page, and the one link up sets Back
 - [D736](working-notes.md#d736--a-film-carried-over-webrtc-gives-way-to-voice-too-the-pace-its-player-asks-holds-the-connection) A film carried over WebRTC gives way to voice too: the pace its player asks holds the connection
 - [D737](working-notes.md#d737--voice-adapts-to-a-poor-link-60-ms-packets-and-a-bitrate-that-steps-down-as-the-partner-reports-loss) Voice adapts to a poor link: 60 ms packets, and a bitrate that steps down as the partner reports loss
+- [D738](working-notes.md#d738--sign-in-names-plain-characters-and-a-rename-keeps-the-away-from-home-key-true) Sign-in names: plain characters, and a rename keeps the away-from-home key true
 
 ## Archived
 

@@ -5672,7 +5672,12 @@ export interface components {
             rekeys: components["schemas"]["SignedRekey"][] | null;
         };
         RenameUserInputBody: {
+            currentPassword?: string;
             name: string;
+        };
+        RenameUserOutputBody: {
+            /** @description Whether the person's away-from-home key, which proved the old name alone, was deleted: they sign in at home, or by a reset password link, to make it again (D738 §2) */
+            isAwayKeyDropped: boolean;
         };
         RepointedOutputBody: {
             /** Format: int64 */
@@ -14204,12 +14209,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RenameUserOutputBody"];
+                };
             };
             /** @description Error */
             default: {

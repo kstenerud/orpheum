@@ -7273,6 +7273,9 @@
       "RenameUserInputBody": {
         "additionalProperties": false,
         "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
           "name": {
             "maxLength": 100,
             "minLength": 1,
@@ -7281,6 +7284,18 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "RenameUserOutputBody": {
+        "properties": {
+          "isAwayKeyDropped": {
+            "description": "Whether the person's away-from-home key, which proved the old name alone, was deleted: they sign in at home, or by a reset password link, to make it again (D738 §2)",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isAwayKeyDropped"
         ],
         "type": "object"
       },
@@ -22759,8 +22774,15 @@
           "required": true
         },
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenameUserOutputBody"
+                }
+              }
+            },
+            "description": "OK"
           },
           "default": {
             "content": {

@@ -110,14 +110,17 @@ func (q *Queries) DeleteLocatorsOfRemovedUser(ctx context.Context, userID *int64
 	return err
 }
 
-const deleteRealmKeyOfUser = `-- name: DeleteRealmKeyOfUser :exec
+const deleteRealmKeyOfUser = `-- name: DeleteRealmKeyOfUser :execrows
 DELETE FROM realm_key WHERE user_id = ?1
 `
 
 // The person's version-1 key: when they are removed, and once their version-2 key is made (D527 section 2.2).
-func (q *Queries) DeleteRealmKeyOfUser(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, deleteRealmKeyOfUser, userID)
-	return err
+func (q *Queries) DeleteRealmKeyOfUser(ctx context.Context, userID int64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteRealmKeyOfUser, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const demoteAdministrators = `-- name: DemoteAdministrators :many

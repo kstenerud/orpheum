@@ -9,6 +9,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/proof"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
@@ -339,22 +340,71 @@ func randomSecret(random io.Reader) (string, error) {
 	return secret, nil
 }
 
-// RenameUser renames a person. A name is what they are shown as and sign in with; nothing is
-// keyed by it, and it stays unique so a sign-in finds one person (the owner, 2026-09-27).
-func (service *Service) RenameUser(ctx context.Context, userID int64, name string) error {
+// RenameUser renames a person, for an admin, byUserID, who may be them. A name is what they are
+// shown as and sign in with, and stays unique so a sign-in finds one person (the owner, 2026-09-27).
+// A new name is checked by checkNewName (D738 §1). Their away-from-home keys are made from their name
+// and password, so a change beyond the case of its letters leaves them proving the old name, under
+// which a sign-in from away no longer finds them (D738 §2): renaming themselves, the admin gives
+// their password, ErrWrongPassword when it is not theirs, and their keys are made again from the
+// new name; renaming someone else, whose password the core does not have, deletes that person's
+// keys, and isAwayKeyDropped says it did, so the admin can tell them to sign in at home, or send a
+// reset password link, either of which makes them again.
+func (service *Service) RenameUser(
+	ctx context.Context, byUserID, userID int64, name, currentPassword string,
+) (isAwayKeyDropped bool, err error) {
 	name = textindex.Line(name)
 	if name == "" {
-		return errors.New("a person needs a name")
+		return false, errors.New("a person needs a name")
 	}
-	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		if _, err := liveUser(ctx, queries, userID); err != nil {
-			return err
+	if nameErr := checkNewName(name); nameErr != nil {
+		return false, nameErr
+	}
+	user, err := liveUser(ctx, service.database.Read(), userID)
+	if err != nil {
+		return false, err
+	}
+	isKeyChanged := proof.RealmName(user.Name) != proof.RealmName(name)
+	isSelf := byUserID == userID
+	if isKeyChanged && isSelf {
+		if passwordErr := service.CheckPassword(ctx, userID, currentPassword); passwordErr != nil {
+			return false, passwordErr
 		}
-		if err := refuseTakenName(ctx, queries, name, userID); err != nil {
-			return err
+	}
+	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		if _, liveErr := liveUser(ctx, queries, userID); liveErr != nil {
+			return liveErr
 		}
-		return queries.RenameUser(ctx, sqlcgen.RenameUserParams{Name: name, ID: userID})
+		if takenErr := refuseTakenName(ctx, queries, name, userID); takenErr != nil {
+			return takenErr
+		}
+		if renameErr := queries.RenameUser(ctx, sqlcgen.RenameUserParams{Name: name, ID: userID}); renameErr != nil {
+			return fmt.Errorf("rename person %d: %w", userID, renameErr)
+		}
+		if !isKeyChanged {
+			return nil
+		}
+		var deleteErr error
+		isAwayKeyDropped, deleteErr = deleteAwayKeys(ctx, queries, userID)
+		return deleteErr
 	})
+	if err != nil || !isKeyChanged || !isSelf {
+		return isAwayKeyDropped && !isSelf, err
+	}
+	return false, service.keepRealmKey(ctx, userID, name, currentPassword, true)
+}
+
+// deleteAwayKeys deletes the person's away-from-home keys, both versions, and says whether they had
+// one.
+func deleteAwayKeys(ctx context.Context, queries *sqlcgen.Queries, userID int64) (bool, error) {
+	realmKeys, err := queries.DeleteRealmKeyOfUser(ctx, userID)
+	if err != nil {
+		return false, fmt.Errorf("delete person %d's version-1 key: %w", userID, err)
+	}
+	personKeys, err := queries.DeletePersonKeyOfUser(ctx, userID)
+	if err != nil {
+		return false, fmt.Errorf("delete person %d's key: %w", userID, err)
+	}
+	return realmKeys+personKeys > 0, nil
 }
 
 // Forget deletes what was a removed person's alone from tables another package writes, through
@@ -404,13 +454,8 @@ func (service *Service) RemoveUser(ctx context.Context, byUserID, userID int64, 
 				return fmt.Errorf("delete user %d's %s: %w", userID, step.what, err)
 			}
 		}
-		if err = queries.DeleteRealmKeyOfUser(ctx, userID); err != nil {
-			return fmt.Errorf("delete user %d's realm key: %w", userID, err)
-		}
-		if err = queries.DeletePersonKeyOfRemovedUser(ctx, userID); err != nil {
-			return fmt.Errorf("delete user %d's person key: %w", userID, err)
-		}
-		return nil
+		_, err = deleteAwayKeys(ctx, queries, userID)
+		return err
 	})
 	if err != nil {
 		return err
