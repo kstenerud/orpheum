@@ -65,6 +65,20 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   and a proposal is not made on a cause not yet confirmed.
 
 
+### A133 — Presented the scheduler's existing rule, applied to one more resource, as a new decision of its own (2026-12-17)
+
+- **What happened:** building D739, the lead found that the core made higher work take a lower
+  run's room only once its own window was full, while the node already held every reader of the
+  disk; the higher work then waited on the node behind an idle run getting no CPU. The lead wrote
+  the fix up as D739 §3, "the lead's, for the owner to confirm", as though it were new design. It
+  was the rule the owner set long before (D255 §2, D582 §3, D329): every finite resource goes by
+  the priority of the work that needs it, and the lowest gives way first. The gap was a bug in
+  applying that rule (the core counted its window, not the disk's readers), not a question for the
+  owner.
+- **Caught by:** the owner: "I thought we'd already designed this before?"
+- **Gate:** none (A8). The rule: before asking the owner to confirm something as a decision, check
+  whether an existing decision already says it; if one does, it is a fix that cites that decision.
+
 ### A132 — Diagnosed a beta tester's failed sign-in on the owner's server without asking which household (2026-12-17)
 
 - **What happened:** the owner reported that a beta tester could not sign in ("The household,

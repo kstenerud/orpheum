@@ -40238,8 +40238,12 @@ found any more. The core's log said a sign-in was refused, not which case it was
 ## D739 — Work its node runs idle is a tier below slow work, amending D255 §1
 
 **Decided** (2026-12-17), by the owner, on the lead's reading of the integration tests timing out
-in CI: "Go with your recommendations". §2 and §3 are the lead's, found building §1, and are the
-owner's to confirm.
+in CI: "Go with your recommendations". §2 and §3 were the lead's, found building §1. §3 is no new
+design (the owner, 2026-12-17: *"Every finite resource gets allocated according to the priority of
+the jobs that need it"*): it is D255 §2 and D582 §3 applied to the resource the node really holds,
+a disk's readers, rather than the core's window (A133). §2 the owner restated: a played film's
+trickplay is part of its playback and must be done within a short time, as the rest of what a
+playback uses (D580); what that changes is open with the owner.
 
 **Why.** The look at a picture's pixels (D721) runs in the idle scheduling class on its node, and
 was tiered fast, as an examining is. On a machine whose processors are busy, as CI's are, it is
@@ -40278,7 +40282,7 @@ every time; with the look out of the idle class it passed.
 **Date:** 2026-12-17. **Status:** the owner's decision (2026-12-17), on a design handoff the owner
 had made with another agent and the lead's
 [plan](../design/plans/playback-2026-12-17.md), whose first four questions the owner answered that
-day; the fifth, the look of "connection is poor", is open. Not yet built; the plan orders it in
+day, and the fifth, the look of "connection is poor", the same evening. Not yet built; the plan orders it in
 fourteen slices. The handoff
 ([README](../design/research/playback-design-2026-12-17/README.md) and
 [answers](../design/research/playback-design-2026-12-17/ANSWERS.md)) is the specification of sizes
@@ -40316,8 +40320,12 @@ disagreed.
 8. **A guest's own television** is reached as now, by casting from their phone (D469, D684, D722
    §6); the phone stays their remote and keeps the mic. Only its look changes.
 9. **The television is a layout of the same parts**, at 960 × 540, as the handoff measures it.
-10. **"Connection is poor"** is built with this work (the owner, 2026-12-17), last, its look the
-    plan's question 5.
+10. **"Connection is poor"** is built with this work (the owner, 2026-12-17), last. Each device
+    judges its own link and tells the session only "poor" or "fine"; a poor link shows a weak-signal
+    mark on its person's chip and "Poor connection" in their row. **Only the person whose link is
+    poor is told**, once, "Your connection is poor", until it has been fine for a minute; the owner:
+    *"Only pop up a poor connection event to the user whose connection is poor. Everyone else can
+    see it from the weak signal mark."*
 
 Proven by: nothing yet; each slice names its tests as it lands.
 
