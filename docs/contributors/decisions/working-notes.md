@@ -40377,3 +40377,24 @@ disk's readers.
 - 2: internal/core/nodes TestTier_WorkTheNodeRunsIdleIsBelowSlowWorkUnlessPlayedOrAsked
 
 **Status:** §1–§3 decided, with code. On main, not released. §4 decided, not built.
+
+## D742 — Another's talking is heard where it plays, an invited person's colour is kept from the link, and a shared name is told apart by the device each joined on, filling D740 §2 and §7
+
+**Decided** (2026-12-17), by the owner, on the lead's three questions from D740's second slice:
+*"Agreed on the proposals"*.
+
+**Why.** D740 gives each person a talking ring, a colour in join order and, where two share a name,
+"(you)" and a device; the session's messages carried none of another's talking, no colour for a
+person invited and not yet joined, and no device's name.
+
+1. **Another's talking is measured where their voice is played**: each device reads the level of
+   each voice it receives and rings that person's chip while it is above speech. Nothing is sent
+   for it. Read idiosyncrasies.md on iOS Safari and Web Audio before building it.
+2. **An invite takes the next join order when the link is made**, so the invited person's dashed
+   chip has the colour they keep on joining; a link that ends unused leaves its place unused.
+3. **A device names itself to the session on connecting**, and the roster passes each member's
+   device on: a shared name is told apart by the device the person joined on.
+
+**Proven by:** nothing yet; each part names its tests as it lands.
+
+**Status:** decided, not built.

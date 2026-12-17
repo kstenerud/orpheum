@@ -747,6 +747,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D739](working-notes.md#d739--work-its-node-runs-idle-is-a-tier-below-slow-work-amending-d255-1) Work its node runs idle is a tier below slow work, amending D255 §1 — *revisited by D741*
 - [D740](working-notes.md#d740--playing-here-casting-and-watch-together-are-one-set-of-parts-a-guests-rights-start-at-none-and-then-at-the-hosts-last-and-host-from-here-keeps-the-guests-amending-d271-d471-and-d442) Playing here, casting and Watch Together are one set of parts, a guest's rights start at none and then at the host's last, and Host from here keeps the guests, amending D271, D471 and D442
 - [D741](working-notes.md#d741--a-played-films-pictures-get-the-processor-as-playbacks-work-does-and-the-whole-scheduler-is-built-after-the-next-release-amending-d580-2-d739-2-and-d636-5) A played film's pictures get the processor as playback's work does, and the whole scheduler is built after the next release, amending D580 §2, D739 §2 and D636 §5
+- [D742](working-notes.md#d742--anothers-talking-is-heard-where-it-plays-an-invited-persons-colour-is-kept-from-the-link-and-a-shared-name-is-told-apart-by-the-device-each-joined-on-filling-d740-2-and-7) Another's talking is heard where it plays, an invited person's colour is kept from the link, and a shared name is told apart by the device each joined on, filling D740 §2 and §7
 
 ## Archived
 
