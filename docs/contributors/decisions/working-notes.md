@@ -40147,11 +40147,20 @@ it cannot, is in `design/research/voice-bad-links.md`.
      for about 45 s, and the chunk the player asks for again waits behind it.
    - Pion's least retransmission timeout is a fixed 1 s, which matches the 1.0–1.5 s gaps between
      chunks. Each timeout drops the window to its floor.
-   - The proposal: cap what a connection's responses hand to pion together at about twice its
-     window, taking turns between channels, so a given-up chunk costs a round trip. A test on the
-     lossy-link harness asserts that a request asked after a large one is closed arrives within
-     about 3 s. It waits for the owner's word, as do logging pion's timeout and retransmission
-     counts when a connection ends, and whether D736's pace should count retransmissions.
+   - **Decided and built** (the owner, 2026-12-17: "Data channels: Go with your proposal"): a
+     connection's response bodies go to pion one message at a time, in turns between its channels,
+     while what pion holds stays within about twice its congestion window; a message is at most a
+     window (no less than 4764 bytes, no more than 64 KiB); a request closed or cancelled leaves
+     the line, so its remaining data is never handed on (`internal/core/rtcapi/turns.go`). Pion
+     never drops a closed stream's queued data itself, so closing the channel alone did not.
+   - Each connection's end is logged with pion's retransmission timeouts and fast retransmits
+     (`t3Timeouts`, `fastRetransmits`), counted from the lines pion logs, as it keeps the counts
+     private.
+   - D736's pace counts retransmissions: it paces UDP datagrams, so resends, acknowledgements and
+     heartbeats all count. Its 1.1 framing allowance leaves about 5% for them, so above about 5%
+     loss what the player receives falls below the pace it asked. Not changed.
+   - Not measured: whether twice the window holds back a fast link with a long round trip, where
+     the window grows slowly.
 
 **Proven by:**
 - web/packages/sdk/src/together-voice-codec.test.ts: "asks for 60 ms packets after Opus's line,
@@ -40160,11 +40169,14 @@ it cannot, is in `design/research/voice-bad-links.md`.
 - web/packages/sdk-web/src/voice-sender.test.ts: "is held to a lower bitrate at each lossy report,
   a refused change tried again, until stopped";
 - web/packages/sdk/src/together-voice-stats.test.ts and internal/core/together/logs_test.go
-  (TestHub_LogsAVoiceCallsStatisticsAndRefusesThemWithoutAKnownPath) for `sentKbps`.
+  (TestHub_LogsAVoiceCallsStatisticsAndRefusesThemWithoutAKnownPath) for `sentKbps`;
+- internal/core/rtcapi: TestChannel_AGivenUpResponseLeavesTheConnectionWithinSeconds, which took
+  1m41s before §3's change and 40 s with the cap but no turns, against 3 s, and
+  TestSCTPCounts_CountALossyLinksTimeoutsAndRetransmits (§3).
 
 That the voice then holds is for the next call over a poor link.
 
-**Status:** §1 decided, with code. On main, not released. §3 proposed.
+**Status:** §1 and §3 decided, with code. On main, not released.
 
 ## D738 — Sign-in names: plain characters, and a rename keeps the away-from-home key true
 
@@ -40202,10 +40214,11 @@ found any more. The core's log said a sign-in was refused, not which case it was
    account; and the forms that make or change a name say what it may hold.
 
 **Proven by:**
-- internal/core/auth: TestNames_ANewNameHoldsOnlyLettersDigitsAndThreeSymbols (§1),
-  TestRenameUser_OfThemselvesMakesTheirKeyFromTheNewName and
-  TestRenameUser_OfSomeoneElseDropsTheirKeyUnlessOnlyTheCaseChanges (§2),
-  TestTakeRealmSignIn_ARefusalSaysWhichCaseByIdsAlone (§3);
-- internal/core/api: TestPeople_AnAdminRenamesAPersonAndSeesTheirPage (§1, §2).
+- 1: internal/core/auth TestNames_ANewNameHoldsOnlyLettersDigitsAndThreeSymbols; internal/core/api
+  TestPeople_AnAdminRenamesAPersonAndSeesTheirPage
+- 2: internal/core/auth TestRenameUser_OfThemselvesMakesTheirKeyFromTheNewName and
+  TestRenameUser_OfSomeoneElseDropsTheirKeyUnlessOnlyTheCaseChanges; internal/core/api
+  TestPeople_AnAdminRenamesAPersonAndSeesTheirPage
+- 3: internal/core/auth TestTakeRealmSignIn_ARefusalSaysWhichCaseByIdsAlone
 
-**Status:** §1–§3 decided, with code. §4 decided, being built. On main, not released.
+**Status:** §1–§3 decided, with code. §4 decided, not built. On main, not released.
