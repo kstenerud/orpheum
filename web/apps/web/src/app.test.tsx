@@ -70,8 +70,14 @@ const backgroundAnswers: Answers = {
 async function signOutByMenu(container: HTMLElement): Promise<void> {
   await click(container.querySelector('.navigation__rail [aria-label="Open menu"]'));
   await click(container.querySelector('.navigation__who a[href="/switch-user"]'));
-  const main = container.querySelector("main");
-  await click(main === null ? undefined : buttonWithText(main, "Sign out"));
+  // Its page's code loads lazily, and cold at each mount (switch-user-code.tsx): on a busy machine it
+  // comes after the answers' quiet spell, which then finds the fallback and no Sign out (CI, 2026-12-17).
+  const signOut = (): HTMLElement | undefined => {
+    const main = container.querySelector<HTMLElement>("main");
+    return main === null ? undefined : buttonWithText(main, "Sign out");
+  };
+  await settleUntil(() => signOut() !== undefined);
+  await click(signOut());
   const asked = container.querySelector<HTMLElement>(
     'dialog[aria-label="Sign out of this device?"]',
   );
