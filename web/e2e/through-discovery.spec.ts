@@ -25,7 +25,7 @@ import {
   type Discovery,
 } from "./discovery-pages.ts";
 import { isPlaying, playerVideo, playFromTheStart, serverUrl, signIn } from "./pages.ts";
-import { secondFilm, warmUpFilm } from "./server.ts";
+import { minuteFilm, warmUpFilm } from "./server.ts";
 import {
   endSession,
   expectHeard,
@@ -128,8 +128,12 @@ function withDirectPath(body: unknown): Record<string, unknown> {
   return Object.fromEntries(entries);
 }
 
-/** Whether the page plays the second film, twice the warm-up's ten seconds. */
-async function isPlayingSecondFilm(page: Page): Promise<boolean> {
+/**
+ * Whether the page plays the minute film, six times the warm-up's ten seconds. A film of twenty ended
+ * on the host before a loaded guest's started, and its end stopped it for the session (check-browser,
+ * 2026-12-17, two runs in six of six at once).
+ */
+async function isPlayingTheMinuteFilm(page: Page): Promise<boolean> {
   return await playerVideo(page)
     .evaluate(
       (video: HTMLVideoElement) => video.duration > 15 && video.currentTime > 0 && !video.paused,
@@ -314,8 +318,8 @@ test("a guest signed in here joins Watch Together by its link on the discovery's
       const debugging = await joining.context.newCDPSession(guest);
       await debugging.send("ServiceWorker.enable");
       await debugging.send("ServiceWorker.stopAllWorkers");
-      await hostPlays(host, secondFilm);
-      await expect.poll(() => isPlayingSecondFilm(guest), { timeout: 60_000 }).toBe(true);
+      await hostPlays(host, minuteFilm);
+      await expect.poll(() => isPlayingTheMinuteFilm(guest), { timeout: 60_000 }).toBe(true);
     }
     await endSession(host);
   } finally {
@@ -396,8 +400,8 @@ test("a guest not signed in keeps reaching the core through the discovery after 
     // Wi-Fi goes off: every connection is gone, and the ones that replace them carry the next film.
     await cutTransport(guest);
     await expect.poll(() => transportConnected(guest), { timeout: 60_000 }).toBeGreaterThan(0);
-    await hostPlays(host, secondFilm);
-    await expect.poll(() => isPlayingSecondFilm(guest), { timeout: 60_000 }).toBe(true);
+    await hostPlays(host, minuteFilm);
+    await expect.poll(() => isPlayingTheMinuteFilm(guest), { timeout: 60_000 }).toBe(true);
     // Loaded again, with the link spent and gone from the address, the page finds the server.
     await guest.reload();
     await expect.poll(() => transportConnected(guest), { timeout: 60_000 }).toBeGreaterThan(0);
