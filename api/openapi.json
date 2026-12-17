@@ -10729,7 +10729,7 @@
           },
           "rights": {
             "$ref": "#/components/schemas/TogetherRightsBody",
-            "description": "What they may do to playback; absent, the last link's (D271 §4)"
+            "description": "What they may do to playback; absent, those the host's last link gave (D740 §3)"
           }
         },
         "required": [

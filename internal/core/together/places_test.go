@@ -19,7 +19,8 @@ func TestHub_StartingASessionEndsTheOneThePersonHostsAndLeavesTheOneTheyJoined(t
 	if err != nil {
 		t.Fatal(err)
 	}
-	made, err := stage.hub.AddLink(t.Context(), friends.SessionID, friend.UserID, "the owner", Rights{})
+	made, err := stage.hub.AddLink(t.Context(),
+		friends.SessionID, friend.UserID, "the owner", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +73,8 @@ func TestHub_JoiningAnotherSessionIsRefusedUntilThePersonSaysToLeaveTheirs(t *te
 		t.Fatal(err)
 	}
 	link := func(note string) string {
-		made, linkErr := stage.hub.AddLink(t.Context(), friends.SessionID, friend.UserID, note, Rights{})
+		made, linkErr := stage.hub.AddLink(t.Context(),
+			friends.SessionID, friend.UserID, note, OfferingEveryRight(Rights{}))
 		if linkErr != nil {
 			t.Fatal(linkErr)
 		}

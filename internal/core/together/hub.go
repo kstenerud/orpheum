@@ -67,6 +67,14 @@ type KeyframeAtOrBefore func(ctx context.Context, fileID, positionMs int64) (int
 // §2). It names no position: a next or a previous puts it on at 0:00 (the owner, 2026-12-04).
 type Neighbour func(ctx context.Context, userID int64, from Played, isNext bool) (neighbour Played, found bool)
 
+// KeptRights are the rights the last link hostUserID made gave, kept for their account, which their
+// next link starts with: none for a host who has made none (D740 §3).
+type KeptRights func(ctx context.Context, hostUserID int64) (Rights, error)
+
+// KeepRights keeps for hostUserID's account the rights a link they made gave: each right its invite
+// offered, as given; one it did not offer stays as it was kept (D740 §3).
+type KeepRights func(ctx context.Context, hostUserID int64, offer Offer) error
+
 // Played is a file as the title it plays as: one file filed both as a film and as an episode plays
 // as the one the host opened it from, whose Up next and end are the group's (B0 question 20).
 // ItemID 0 is the title the file is filed as first.
@@ -84,6 +92,10 @@ type Hub struct {
 	keyframeAtOrBefore KeyframeAtOrBefore
 	// neighbour finds the film a next or a previous puts on (MovesAlongBy); unset, findNoNeighbour.
 	neighbour Neighbour
+	// keptRights reads, and keepRights keeps, the rights a host's last link gave (KeepsRightsBy);
+	// unset, keptNoRights and keepNoRights.
+	keptRights KeptRights
+	keepRights KeepRights
 	// logger hears every change of each session's group (the owner, 2026-10-06).
 	logger *slog.Logger
 	// onLinksChanged is told when a link or a locator is made (OnLinksChanged); unset,
@@ -130,7 +142,8 @@ func NewHub(clockSource clock.Clock, random io.Reader, mayPlay MayPlay, logger *
 	return &Hub{
 		clock: clockSource, random: random, mayPlay: mayPlay, logger: logger, sessions: map[int64]*session{},
 		casts: map[int64]*casting{}, lifetimes: startingLifetimes(),
-		keyframeAtOrBefore: snapToNoKeyframe, neighbour: findNoNeighbour, onLinksChanged: tellNoLinksChanged,
+		keyframeAtOrBefore: snapToNoKeyframe, neighbour: findNoNeighbour, keptRights: keptNoRights,
+		keepRights: keepNoRights, onLinksChanged: tellNoLinksChanged,
 		onCastMoved: tellNoCastMoved, onCastMovedAlong: tellNoCastMovedAlong,
 		onPartChanged: tellNoPartChanged,
 	}
@@ -161,8 +174,6 @@ type session struct {
 	snapSeeksBeyond time.Duration
 	links           map[int64]*link
 	members         map[int64]*member
-	// lastRights are the rights of the last link made, which the next one starts with (D271 §4).
-	lastRights Rights
 	// lastRoster is the roster every device was last told (sendRoster).
 	lastRoster []MemberView
 	// logger is the hub's: each change of the group is logged with the session's id.
@@ -341,8 +352,7 @@ func (hub *Hub) Open(ctx context.Context, host Person) (Opened, error) {
 	opened := &session{
 		id: hub.lastID, hostUserID: host.UserID, links: map[int64]*link{}, members: map[int64]*member{},
 		group: group{state: GroupIdle, rate: 1, at: hub.clock.Now()}, logger: hub.logger,
-		snapSeeksBeyond: StartingSnapSeeksBeyond, lastRights: everyRight(),
-		lastActiveAt: hub.clock.Now(),
+		snapSeeksBeyond: StartingSnapSeeksBeyond, lastActiveAt: hub.clock.Now(),
 	}
 	hub.lastID++
 	hostPerson := host
@@ -388,9 +398,28 @@ type Details struct {
 	Links     []LinkView
 	Members   []MemberDetail
 	Group     GroupView
-	// NextRights are what the next link starts with: the last one's, or every right for the first
-	// (D271 §4).
-	NextRights Rights
+}
+
+// NextRights are what the next link the host of session sessionID makes starts with: those their
+// last link gave, kept for their account across sessions, or none before their first (D740 §3).
+func (hub *Hub) NextRights(ctx context.Context, sessionID, hostUserID int64) (Rights, error) {
+	if err := hub.checkHosts(ctx, sessionID, hostUserID); err != nil {
+		return Rights{}, err
+	}
+	// Read once the lock is let go: the hub waits on no database while it holds it.
+	rights, err := hub.keptRights(ctx, hostUserID)
+	if err != nil {
+		return Rights{}, fmt.Errorf("read the rights user %d's last link gave: %w", hostUserID, err)
+	}
+	return rights, nil
+}
+
+// checkHosts is whether hostUserID hosts the session sessionID: nil if so, else hostedSession's error.
+func (hub *Hub) checkHosts(ctx context.Context, sessionID, hostUserID int64) error {
+	hub.mutex.Lock()
+	defer hub.unlockTelling(ctx)
+	_, err := hub.hostedSession(sessionID, hostUserID)
+	return err
 }
 
 // DetailsOf is the session sessionID, for its host.
@@ -402,7 +431,7 @@ func (hub *Hub) DetailsOf(sessionID, hostUserID int64) (Details, error) {
 		return Details{}, err
 	}
 	now := hub.clock.Now()
-	details := Details{SessionID: hosted.id, Group: *hosted.groupView(now), NextRights: hosted.lastRights}
+	details := Details{SessionID: hosted.id, Group: *hosted.groupView(now)}
 	for _, each := range hosted.links {
 		if each.usedBy == 0 && !each.waits(now) {
 			continue // expired: EndStale has not yet removed it

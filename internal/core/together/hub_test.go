@@ -108,7 +108,8 @@ func (stage sessionStage) attach(t *testing.T, credential string, role DeviceRol
 // join admits the guest, "partner", by a link of their own.
 func (stage sessionStage) join(t *testing.T) Joined {
 	t.Helper()
-	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "my partner", Rights{})
+	made, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "my partner", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +303,8 @@ func TestHub_AGuestDoesToPlaybackWhatTheirLinkAllows(t *testing.T) {
 		stage := newStage(t)
 		host, _ := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 		stage.command(t, host, CommandChangeItem, 7)
-		made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "Grandma", rights)
+		made, err := stage.hub.AddLink(t.Context(),
+			stage.opened.SessionID, stage.owner.UserID, "Grandma", OfferingEveryRight(rights))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -422,7 +424,8 @@ const (
 // guestWith is a guest joined by a link giving rights, attached with its video.
 func (stage sessionStage) guestWith(t *testing.T, rights Rights) (Attachment, *inbox) {
 	t.Helper()
-	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin", rights)
+	made, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "a cousin", OfferingEveryRight(rights))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -443,28 +446,92 @@ func refusalSince(box *inbox, before int) string {
 	return ""
 }
 
-// Each link starts with the rights of the last one made, the first with every right (D271 §4).
-func TestHub_ANewLinkStartsWithTheLastOnesRights(t *testing.T) {
+// keptRightsFake keeps each host's rights as the store does: each right an invite offered as it was
+// given, one it did not offer as it was.
+type keptRightsFake map[int64]Rights
+
+func (kept keptRightsFake) read(_ context.Context, hostUserID int64) (Rights, error) {
+	return kept[hostUserID], nil
+}
+
+func (kept keptRightsFake) keep(_ context.Context, hostUserID int64, offer Offer) error {
+	rights := kept[hostUserID]
+	if offer.Offered.CanPlayPause {
+		rights.CanPlayPause = offer.Rights.CanPlayPause
+	}
+	if offer.Offered.CanSeek {
+		rights.CanSeek = offer.Rights.CanSeek
+	}
+	if offer.Offered.CanNext {
+		rights.CanNext = offer.Rights.CanNext
+	}
+	kept[hostUserID] = rights
+	return nil
+}
+
+// A host's first link starts with no right, and each next with the rights their last gave, each one
+// its invite offered; a right it did not offer stays as it was. They are kept for the host's account,
+// so a later session, on a hub started again, starts with them too (D740 §3).
+func TestHub_ALinkStartsWithTheRightsTheHostLastGaveAndNoneAtFirst(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	details, err := stage.hub.DetailsOf(stage.opened.SessionID, stage.owner.UserID)
+	kept := keptRightsFake{}
+	stage.hub.KeepsRightsBy(kept.read, kept.keep)
+	nextRights := func(hub *Hub, sessionID int64) Rights {
+		t.Helper()
+		rights, err := hub.NextRights(t.Context(), sessionID, stage.owner.UserID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rights
+	}
+	if got := nextRights(stage.hub, stage.opened.SessionID); got != (Rights{}) {
+		t.Errorf("the first link starts with %+v; want none", got)
+	}
+	_, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin",
+		OfferingEveryRight(Rights{CanSeek: true, CanNext: true}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if details.NextRights != everyRight() {
-		t.Errorf("the first link starts with %+v; want every right", details.NextRights)
+	if got := nextRights(stage.hub, stage.opened.SessionID); got != (Rights{CanSeek: true, CanNext: true}) {
+		t.Errorf("after a link given the position and the next episode, the next starts with %+v", got)
 	}
-	_, err = stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{CanSeek: true})
+	_, err = stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "an aunt",
+		Offer{Rights: Rights{CanPlayPause: true}, Offered: Rights{CanPlayPause: true, CanSeek: true}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if details, err = stage.hub.DetailsOf(stage.opened.SessionID, stage.owner.UserID); err != nil {
+	want := Rights{CanPlayPause: true, CanNext: true}
+	if got := nextRights(stage.hub, stage.opened.SessionID); got != want {
+		t.Errorf("after an invite that did not offer the next episode, the next starts with %+v; want %+v", got, want)
+	}
+	if err = stage.hub.End(t.Context(), stage.opened.SessionID, stage.owner.UserID); err != nil {
 		t.Fatal(err)
 	}
-	if details.NextRights != (Rights{CanSeek: true}) || details.Links[0].Rights != (Rights{CanSeek: true}) {
-		t.Errorf("after a link given the position alone: next %+v, link %+v; want both that", details.NextRights,
-			details.Links[0].Rights)
+	restarted := NewHub(stage.clock, rand.Reader, func(context.Context, int64, int64) bool { return true },
+		slog.New(slog.DiscardHandler))
+	restarted.KeepsRightsBy(kept.read, kept.keep)
+	later, err := restarted.Open(t.Context(), stage.owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := nextRights(restarted, later.SessionID); got != want {
+		t.Errorf("a later session's first link starts with %+v; want the last session's %+v", got, want)
+	}
+}
+
+// A link whose rights could not be kept stands, and the failure is logged (D740 §3).
+func TestHub_ALinkWhoseRightsCouldNotBeKeptStands(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	stage.hub.KeepsRightsBy(keptNoRights, func(context.Context, int64, Offer) error { return errors.New("disk full") })
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin",
+		OfferingEveryRight(Rights{CanSeek: true}))
+	if err != nil || made.Secret == "" {
+		t.Fatalf("a link whose rights could not be kept: %+v, %v; want it made", made, err)
+	}
+	if !strings.Contains(stage.logs.String(), "togetherRightsNotKept") {
+		t.Errorf("the rights not kept were not logged:\n%s", stage.logs.String())
 	}
 }
 
@@ -520,7 +587,7 @@ func TestHub_ACommandAboutTheFilmBeforeIsRefusedAsStale(t *testing.T) {
 	stage.command(t, host, CommandChangeItem, 7)
 	stage.ready(t, host, false)
 	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "Grandma",
-		Rights{CanPlayPause: true, CanSeek: true})
+		OfferingEveryRight(Rights{CanPlayPause: true, CanSeek: true}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -563,11 +630,13 @@ func TestHub_EachLinkAdmitsOnePersonOnce(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	_, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
-	_, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "", Rights{})
+	_, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "", OfferingEveryRight(Rights{}))
 	if !errors.Is(err, ErrNoNote) {
 		t.Errorf("a link with no note = %v; want ErrNoNote", err)
 	}
-	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "Grandma", Rights{})
+	made, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "Grandma", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -588,7 +657,8 @@ func TestHub_EachLinkAdmitsOnePersonOnce(t *testing.T) {
 		!slices.ContainsFunc(details.Members, func(each MemberDetail) bool { return each.HostNote == "Grandma" }) {
 		t.Errorf("the host's view = %+v (%v); want the link used by Gran, noted Grandma", details, err)
 	}
-	unused, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{})
+	unused, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "a cousin", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}

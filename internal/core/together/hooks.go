@@ -19,6 +19,12 @@ func snapToNoKeyframe(context.Context, int64, int64) (int64, bool) { return 0, f
 // findNoNeighbour finds no film after or before: a next or a previous is refused (MovesAlongBy).
 func findNoNeighbour(context.Context, int64, Played, bool) (Played, bool) { return Played{}, false }
 
+// keptNoRights reads no rights kept for a host: each link starts with none (KeepsRightsBy).
+func keptNoRights(context.Context, int64) (Rights, error) { return Rights{}, nil }
+
+// keepNoRights keeps nothing of the rights a link gave (KeepsRightsBy).
+func keepNoRights(context.Context, int64, Offer) error { return nil }
+
 // tellNoLinksChanged tells no one a link or a locator was made (OnLinksChanged).
 func tellNoLinksChanged() {}
 
@@ -42,6 +48,7 @@ func (hub *Hub) Unwired() []string {
 	}{
 		{"SnapSeeksBy", isNoOp(hub.keyframeAtOrBefore, snapToNoKeyframe)},
 		{"MovesAlongBy", isNoOp(hub.neighbour, findNoNeighbour)},
+		{"KeepsRightsBy", isNoOp(hub.keptRights, keptNoRights) || isNoOp(hub.keepRights, keepNoRights)},
 		{"OnCastMoved", isNoOp(hub.onCastMoved, tellNoCastMoved)},
 		{"OnCastMovedAlong", isNoOp(hub.onCastMovedAlong, tellNoCastMovedAlong)},
 		{"OnPartChanged", isNoOp(hub.onPartChanged, tellNoPartChanged)},

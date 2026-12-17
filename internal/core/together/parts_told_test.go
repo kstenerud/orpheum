@@ -62,7 +62,7 @@ func TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the owner's laptop attached", owner.UserID)
-	made, err := hub.AddLink(t.Context(), opened.SessionID, owner.UserID, "my partner", Rights{})
+	made, err := hub.AddLink(t.Context(), opened.SessionID, owner.UserID, "my partner", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, person := range []*Person{&partner, nil} {
-		made, linkErr := hub.AddLink(t.Context(), first.SessionID, owner.UserID, "a link", Rights{})
+		made, linkErr := hub.AddLink(t.Context(), first.SessionID, owner.UserID, "a link", OfferingEveryRight(Rights{}))
 		if linkErr != nil {
 			t.Fatal(linkErr)
 		}
@@ -135,7 +135,7 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the host starting another session", owner.UserID, partner.UserID)
-	made, err := hub.AddLink(t.Context(), second.SessionID, owner.UserID, "a link", Rights{})
+	made, err := hub.AddLink(t.Context(), second.SessionID, owner.UserID, "a link", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,8 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 func TestOnPartChanged_TellsNothingOfAPersonWithTwoPartsThatStayAsTheyAre(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "my phone", Rights{})
+	made, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "my phone", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}

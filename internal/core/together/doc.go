@@ -17,7 +17,8 @@
 //   - Opens no file and walks no directory; files are internal/core/instancedir's. Enforced by the
 //     forbidigo rule tagged [core-fs].
 //   - Imports no database/sql or SQLite driver; it keeps nothing past the process (sessions end
-//     with it). Enforced by the depguard rule sql-only-in-store and
+//     with it) but the rights a host's last link gave, which it reads and keeps through
+//     KeepsRightsBy's hooks, outside its lock (D740 §3). Enforced by the depguard rule sql-only-in-store and
 //     TestArch_OnlyStoreImportsDatabaseSQL.
 //   - Every switch over a message type or group state names every value. Enforced by exhaustive.
 //   - Starts no goroutine: a device's reading and writing are the API's, and the hub sends to a
@@ -137,15 +138,20 @@
 //     choice past the bounds is refused (D440 §5). Enforced by
 //     TestCast_TheRemoteChoosesTheReceiversPicture and TestHub_TheRosterSaysWhatEachPlayerShows.
 //   - A guest plays and pauses, changes the position, and puts on the episode after or before, only
-//     as their link allows; any other film, stopping it and its rate are the host's alone; each link
-//     starts with the last one's rights (D271 §4, D471 §2). A next or a previous names no film: the
+//     as their link allows; any other film, stopping it and its rate are the host's alone; a host's
+//     first link starts with no right, and each next with the rights their last gave, each one its
+//     invite offered, kept for their account across sessions; a right an invite did not offer stays
+//     as it was, and a link whose rights could not be kept stands (D740 §3, amending D271 §4 and
+//     D471 §2). A next or a previous names no film: the
 //     hub finds it in the host's ordering, one the host may play, and puts it on at 0:00, wherever
 //     the host left it (the owner, 2026-12-04, amending D471 §2), and refuses one found from a film
 //     since changed as stale. Stopping leaves nothing on; a seek made against a group another seek
 //     has changed is refused as stale (D246 §5, §8), and so is a play, pause, seek or rate made
 //     against the group before its film was put on, about the film before. Enforced by
 //     TestHub_OnlyTheHostControlsPlayback, TestHub_ACommandAboutTheFilmBeforeIsRefusedAsStale,
-//     TestHub_AGuestDoesToPlaybackWhatTheirLinkAllows, TestHub_ANewLinkStartsWithTheLastOnesRights,
+//     TestHub_AGuestDoesToPlaybackWhatTheirLinkAllows,
+//     TestHub_ALinkStartsWithTheRightsTheHostLastGaveAndNoneAtFirst,
+//     TestHub_ALinkWhoseRightsCouldNotBeKeptStands, TestTogether_ALinkCarriesTheRightsTheHostGaveIt,
 //     TestHub_AGuestPutsOnTheNextOrPreviousEpisodeOnlyWithTheRight,
 //     TestHub_TheHostStoppingLeavesNothingPlaying and TestHub_ASeekAgainstAnotherSeekIsRefusedAsStale.
 //   - The group's film played to its end on its leader's player, the host's or a guest's, with
@@ -193,7 +199,7 @@
 //     TestOnPartChanged_TellsEveryoneInASessionAsItEnds.
 //   - Every hook the hub asks or tells outside it is set by a setter, since what it calls is made after
 //     the hub, and starts as a named no-op (hooks.go), so no call site checks for an unset one. Those
-//     the server needs, SnapSeeksBy, MovesAlongBy, OnCastMoved, OnCastMovedAlong, OnPartChanged and
+//     the server needs, SnapSeeksBy, MovesAlongBy, KeepsRightsBy, OnCastMoved, OnCastMovedAlong, OnPartChanged and
 //     TellsCastsEndedTo, are named by Unwired while unset, and the server's wiring leaves none: enforced
 //     by TestBuild_WiresEveryHookTheServerNeeds in internal/core/assembly. One is optional:
 //     OnLinksChanged, set only where the core runs a discovery (cmd/orpheum).
@@ -350,6 +356,8 @@
 //     it: a guest's rights.
 //   - D471: who may take each action and where it is only shown: a guest's next and previous.
 //   - D516: a film ending on its leader's player with nothing next stops the group, for the host.
+//   - D740 §3: a link's rights start from those the host's last link gave, kept for their account,
+//     and none at first.
 //   - D371: a session's leader plays as a device plays alone; everyone else catches up to it, and a
 //     cast takes its sender's part. It revises D250 §2–§3 (no sync points but the leader's) and
 //     D247 §4 (no group waits for a stalled viewer).

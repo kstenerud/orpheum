@@ -750,7 +750,7 @@ type Rights struct {
 	CanNext      bool `json:"canNext"`
 }
 
-// everyRight is the host's rights, and what a session's first link starts with (D271 §4, D471 §2).
+// everyRight is the host's rights, and as a mask every right an invite offers (OfferingEveryRight).
 func everyRight() Rights { return Rights{CanPlayPause: true, CanSeek: true, CanNext: true} }
 
 // MemberView is one member in the roster: a person, with their devices.

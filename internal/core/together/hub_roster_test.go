@@ -42,7 +42,7 @@ func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	session, host := stage.opened.SessionID, stage.owner.UserID
-	first, err := stage.hub.AddLink(t.Context(), session, host, "my partner", Rights{CanSeek: true})
+	first, err := stage.hub.AddLink(t.Context(), session, host, "my partner", OfferingEveryRight(Rights{CanSeek: true}))
 	if err != nil {
 		t.Fatal(err)
 	}

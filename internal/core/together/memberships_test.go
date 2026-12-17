@@ -14,7 +14,8 @@ import (
 func TestMine_IsEverySessionAPersonIsInAsHostOrSignedInMember(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "my partner", Rights{})
+	made, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "my partner", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +43,8 @@ func TestMine_IsEverySessionAPersonIsInAsHostOrSignedInMember(t *testing.T) {
 // joinSignedIn admits partner, signed in, by a link of their own.
 func (stage sessionStage) joinSignedIn(t *testing.T, partner *Person) Joined {
 	t.Helper()
-	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "my partner", Rights{})
+	made, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "my partner", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,11 +252,13 @@ func TestHostHere_EndsTheHostsCast(t *testing.T) {
 func TestDetailsOf_ShowsTheHostEachLinkToPassOnAgain(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	waiting, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{})
+	waiting, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "a cousin", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	used, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "Grandma", Rights{})
+	used, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "Grandma", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}

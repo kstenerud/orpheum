@@ -84,7 +84,8 @@ type TogetherDetailsOutputBody struct {
 	// TitleName and DurationMs are what plays, for the remote on the session's page (D364 §15).
 	TitleName  string `doc:"The name of what plays; absent while nothing does" json:"titleName,omitempty"`
 	DurationMs int64  `doc:"How long what plays lasts, in ms; absent when unknown" json:"durationMs,omitempty"`
-	// NextRights are what a new link starts with: the last one's, every right for the first.
+	// NextRights are what a new link starts with: those the host's last link gave, kept for their
+	// account, and none before their first (D740 §3).
 	NextRights TogetherRightsBody `json:"nextRights"`
 }
 
@@ -93,8 +94,8 @@ type TogetherLinkInput struct {
 	AuthorizationHeader
 	SessionID int64 `minimum:"1" path:"id"`
 	Body      struct {
-		HostNote string              `doc:"Who it is for: \"Grandma\"; only the host sees it" json:"hostNote" maxLength:"200" minLength:"1"`          //nolint:lll // one struct tag
-		Rights   *TogetherRightsBody `doc:"What they may do to playback; absent, the last link's (D271 §4)" json:"rights,omitempty" required:"false"` //nolint:lll // one struct tag
+		HostNote string              `doc:"Who it is for: \"Grandma\"; only the host sees it" json:"hostNote" maxLength:"200" minLength:"1"`                          //nolint:lll // one struct tag
+		Rights   *TogetherRightsBody `doc:"What they may do to playback; absent, those the host's last link gave (D740 §3)" json:"rights,omitempty" required:"false"` //nolint:lll // one struct tag
 	}
 }
 
@@ -390,7 +391,11 @@ func (server *Server) togetherDetails(
 			body.TitleName, body.DurationMs = work.Name, work.DurationMs
 		}
 	}
-	body.NextRights = TogetherRightsBody(details.NextRights)
+	nextRights, err := dependencies.Together.NextRights(ctx, sessionID, principal.UserID)
+	if err != nil {
+		return body, server.togetherError(ctx, "read a session", err)
+	}
+	body.NextRights = TogetherRightsBody(nextRights)
 	body.Links = make([]TogetherLinkBody, 0, len(details.Links))
 	for _, each := range details.Links {
 		body.Links = append(body.Links, TogetherLinkBody{
@@ -423,16 +428,15 @@ func (server *Server) addTogetherLink(ctx context.Context, input *TogetherLinkIn
 	}
 	var rights together.Rights
 	if input.Body.Rights == nil {
-		details, detailsErr := dependencies.Together.DetailsOf(input.SessionID, principal.UserID)
-		if detailsErr != nil {
-			return nil, server.togetherError(ctx, "make a link", detailsErr)
+		rights, err = dependencies.Together.NextRights(ctx, input.SessionID, principal.UserID)
+		if err != nil {
+			return nil, server.togetherError(ctx, "make a link", err)
 		}
-		rights = details.NextRights
 	} else {
 		rights = together.Rights(*input.Body.Rights)
 	}
 	made, err := dependencies.Together.AddLink(ctx,
-		input.SessionID, principal.UserID, textindex.Line(input.Body.HostNote), rights)
+		input.SessionID, principal.UserID, textindex.Line(input.Body.HostNote), together.OfferingEveryRight(rights))
 	if err != nil {
 		return nil, server.togetherError(ctx, "make a link", err)
 	}

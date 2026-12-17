@@ -603,14 +603,15 @@ func TestTogether_AMemberIsHandedTheSTUNServersBeforeTheRelay(t *testing.T) {
 }
 
 // The host gives each link its rights, which the session's details show beside it; a link made
-// without saying starts with the last one's, the first with every right (D271 §4).
+// without saying starts with those the host's last link gave, kept for their account into their
+// next session, and the host's first with none (D740 §3).
 func TestTogether_ALinkCarriesTheRightsTheHostGaveIt(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	opened := harness.openTogether(t, admin)
 	path := fmt.Sprintf("/together/%d", opened.Body.SessionID)
-	readDetails := func() api.TogetherDetailsOutput {
+	readDetails := func(path string) api.TogetherDetailsOutput {
 		var details api.TogetherDetailsOutput
 		read := harness.do(t, http.MethodGet, path, admin, nil)
 		if err := json.Unmarshal([]byte(read.body), &details.Body); err != nil {
@@ -618,9 +619,8 @@ func TestTogether_ALinkCarriesTheRightsTheHostGaveIt(t *testing.T) {
 		}
 		return details
 	}
-	every := api.TogetherRightsBody{CanPlayPause: true, CanSeek: true, CanNext: true}
-	if next := readDetails().Body.NextRights; next != every {
-		t.Errorf("the first link starts with %+v; want every right", next)
+	if next := readDetails(path).Body.NextRights; next != (api.TogetherRightsBody{}) {
+		t.Errorf("the first link starts with %+v; want none", next)
 	}
 	for _, body := range []map[string]any{
 		{"hostNote": "Grandma", "rights": map[string]bool{"canPlayPause": true, "canSeek": false}},
@@ -630,7 +630,7 @@ func TestTogether_ALinkCarriesTheRightsTheHostGaveIt(t *testing.T) {
 			t.Fatalf("POST %s/links = %d %s", path, made.status, made.body)
 		}
 	}
-	details := readDetails()
+	details := readDetails(path)
 	pauseOnly := api.TogetherRightsBody{CanPlayPause: true}
 	if details.Body.NextRights != pauseOnly {
 		t.Errorf("after a link given play and pause alone, the next starts with %+v", details.Body.NextRights)
@@ -639,6 +639,13 @@ func TestTogether_ALinkCarriesTheRightsTheHostGaveIt(t *testing.T) {
 		if each.Rights != pauseOnly {
 			t.Errorf("the link for %s has %+v; want play and pause alone", each.HostNote, each.Rights)
 		}
+	}
+	if ended := harness.do(t, http.MethodDelete, path, admin, nil); ended.status != http.StatusNoContent {
+		t.Fatalf("DELETE %s = %d %s", path, ended.status, ended.body)
+	}
+	later := fmt.Sprintf("/together/%d", harness.openTogether(t, admin).Body.SessionID)
+	if next := readDetails(later).Body.NextRights; next != pauseOnly {
+		t.Errorf("the host's next session's first link starts with %+v; want the last link's %+v", next, pauseOnly)
 	}
 }
 

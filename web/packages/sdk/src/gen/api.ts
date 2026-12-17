@@ -6861,7 +6861,7 @@ export interface components {
         TogetherLinkInputBody: {
             /** @description Who it is for: "Grandma"; only the host sees it */
             hostNote: string;
-            /** @description What they may do to playback; absent, the last link's (D271 §4) */
+            /** @description What they may do to playback; absent, those the host's last link gave (D740 §3) */
             rights?: components["schemas"]["TogetherRightsBody"];
         };
         TogetherLinkOutputBody: {

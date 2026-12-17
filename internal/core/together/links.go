@@ -11,6 +11,7 @@ import (
 
 	discoverylink "github.com/kstenerud/orpheum/discovery/link"
 	"github.com/kstenerud/orpheum/internal/platform/randbytes"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // link is one person's way in (D246 §3): single use, with the host's note of who it is for. Several
@@ -38,9 +39,44 @@ type link struct {
 	expiresAt time.Time
 }
 
+// Offer is what an invite gives the person it is for: the rights their link gives, and which of
+// them the invite offered the host to give or withhold. Only the rights it offered are kept for the
+// host's next link; one it could not offer leaves the kept one as it was (D740 §3).
+type Offer struct {
+	Rights Rights
+	// Offered marks each right the invite offered.
+	Offered Rights
+}
+
+// OfferingEveryRight is an invite that offered every right, giving rights: each invite, today.
+func OfferingEveryRight(rights Rights) Offer { return Offer{Rights: rights, Offered: everyRight()} }
+
+// KeepsRightsBy has each link the host makes start with the rights kept reads, and keep keep, for
+// their account, the rights it gave (D740 §3).
+func (hub *Hub) KeepsRightsBy(kept KeptRights, keep KeepRights) {
+	hub.keptRights, hub.keepRights = kept, keep
+}
+
 // AddLink makes a link for one person to join by, once, with the host's note of who it is for,
-// which only the host sees (D246 §3), and what they may do to playback (D271 §4).
+// which only the host sees (D246 §3), and the rights offer gives them to playback (D271 §4), which
+// are kept for the host's next link (D740 §3). A link made whose rights could not be kept stands.
 func (hub *Hub) AddLink(
+	ctx context.Context, sessionID, hostUserID int64, hostNote string, offer Offer,
+) (LinkMade, error) {
+	made, err := hub.addLink(ctx, sessionID, hostUserID, hostNote, offer.Rights)
+	if err != nil {
+		return LinkMade{}, err
+	}
+	// Kept once the lock is let go: the hub waits on no database while it holds it.
+	if err := hub.keepRights(ctx, hostUserID, offer); err != nil {
+		hub.logger.WarnContext(ctx, "watch together: could not keep the rights a link gave for the host's next",
+			slogx.EventKey, "togetherRightsNotKept", "sessionId", sessionID, "linkId", made.LinkID, "err", err)
+	}
+	return made, nil
+}
+
+// addLink makes AddLink's link, giving rights.
+func (hub *Hub) addLink(
 	ctx context.Context, sessionID, hostUserID int64, hostNote string, rights Rights,
 ) (LinkMade, error) {
 	if hostNote == "" {
@@ -64,7 +100,6 @@ func (hub *Hub) AddLink(
 		expiresAt: now.Add(hub.lifetimes.Link),
 	}
 	hosted.touch(now)
-	hosted.lastRights = rights
 	hub.linksChanged()
 	return LinkMade{LinkID: hub.lastID, Secret: secret}, nil
 }

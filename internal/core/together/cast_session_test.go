@@ -21,7 +21,8 @@ func TestCast_ACastAloneIsInASessionByItsOwnID(t *testing.T) {
 		t.Errorf("a cast alone is in session %d (%v); want its own, %d", sessionID, isMember, opened.CastID)
 	}
 	friend := Person{UserID: 2, Name: "friend"}
-	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{})
+	made, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "a friend", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +74,8 @@ func TestCast_CastInNamesTheSessionTheCastIsIn(t *testing.T) {
 		t.Errorf("the host's cast is in %+v; want their session %d, leading it", in, stage.opened.SessionID)
 	}
 	friend := Person{UserID: 2, Name: "friend"}
-	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{})
+	made, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "a friend", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}

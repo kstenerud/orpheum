@@ -20,7 +20,8 @@ func TestLiveLinks_AreTheUnusedLinksAndEachMembershipDeviceIsFoundByItsLocator(t
 	stage := newStage(t)
 	changes := 0
 	stage.hub.OnLinksChanged(func() { changes++ })
-	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "my partner", Rights{})
+	made, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "my partner", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +81,8 @@ func TestLiveLocators_GoWithAMemberWhoLeaves(t *testing.T) {
 func TestLiveLocators_EndWithTheSessionAndEachDeviceHasItsOwn(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "my partner", Rights{})
+	made, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "my partner", OfferingEveryRight(Rights{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +92,7 @@ func TestLiveLocators_EndWithTheSessionAndEachDeviceHasItsOwn(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err = stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{}); err != nil {
+		stage.opened.SessionID, stage.owner.UserID, "a friend", OfferingEveryRight(Rights{})); err != nil {
 		t.Fatal(err)
 	}
 	other, _, err := stage.hub.GuestHere(t.Context(), stage.opened.SessionID, partner.UserID)

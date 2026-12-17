@@ -344,7 +344,6 @@ func (hub *Hub) openAlone(into *casting, host Person, id int64) {
 		id: id, hostUserID: host.UserID, isCast: true, links: map[int64]*link{},
 		members: map[int64]*member{}, group: group{state: GroupIdle, rate: 1, at: hub.clock.Now()},
 		logger: hub.logger, snapSeeksBeyond: StartingSnapSeeksBeyond,
-		lastRights: everyRight(),
 	}
 	hub.lastID++
 	hostPerson := host

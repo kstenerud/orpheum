@@ -263,7 +263,8 @@ func TestEndGoneCasts_ACastFromAPlaceTakenOverEndsAndItsSendersPagesAreTold(t *t
 		t.Fatal(err)
 	}
 	rights := together.Rights{CanPlayPause: true, CanSeek: true, CanNext: true}
-	link, err := stage.hub.AddLink(t.Context(), hosted.SessionID, 2, "for the owner", rights)
+	link, err := stage.hub.AddLink(t.Context(), hosted.SessionID, 2, "for the owner",
+		together.OfferingEveryRight(rights))
 	if err != nil {
 		t.Fatal(err)
 	}
