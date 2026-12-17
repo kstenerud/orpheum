@@ -18,6 +18,7 @@ import (
 
 	"github.com/pion/webrtc/v4"
 
+	"github.com/kstenerud/orpheum/internal/platform/pacing"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/guard"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
@@ -89,6 +90,9 @@ type servedChannel struct {
 	// held is the channel's connection's record, which counts its requests and learns whose it is
 	// (NoteClient); nil keeps none.
 	held *heldConnection
+	// paced is the channel's connection as its request's handler paces it (pacing.Pace), nil for one
+	// the core does not pace.
+	paced pacing.Paceable
 	// now reads the clock a response's lingering channel is timed by, and answerLingers is how long
 	// after the core's last byte for it its channel may stay open before its close is logged
 	// (answerWatch); a nil now times none.
@@ -142,6 +146,9 @@ func serveChannel(
 			overWebRTC = context.WithValue(overWebRTC, fromHomeKey{}, served.fromHome())
 		}
 		overWebRTC = withHeld(overWebRTC, served.held)
+		if served.paced != nil {
+			overWebRTC = pacing.WithPaceable(overWebRTC, served.paced)
+		}
 		request, err := reader.request(overWebRTC, remote())
 		if err != nil {
 			logger.WarnContext(ctx, "a request over WebRTC was not one",

@@ -6,7 +6,8 @@
 // film's download gives way to it, a few chunks at a steady rate instead of bursts that fill the
 // link's queue (D262 §2). The server keeps each
 // connection in its requests' context (ConnContext); a handler paces the request's connection
-// (Pace) or sets it back (Unpace).
+// (Pace) or sets it back (Unpace). A connection whose sends the server paces itself, a WebRTC one,
+// is kept as a Paceable (WithPaceable), and paced by it.
 //
 // # Invariants
 //
@@ -18,6 +19,9 @@
 //     too, and with the kernel's default otherwise, saying why. Enforced by
 //     TestListenConfig_AcceptsConnectionsThatSendWithBBRWhereTheKernelHasIt.
 //
+//   - A request kept with a Paceable, a connection that paces its own sends (a WebRTC one), is paced
+//     by it, and set back by it (D736). Enforced by TestPace_PacesAKeptPaceableAndUnpaceSetsItBack.
+//
 //   - A request whose connection was not kept, or is not a TCP socket, is left as it is, never an
 //     error to its handler. Enforced by TestPace_LeavesARequestWithNoKeptConnectionAlone.
 //
@@ -26,7 +30,7 @@
 //
 // # Read before changing
 //
-//   - D262 §2: the film gives way to voice. D263 §3: BBR for media.
+//   - D262 §2: the film gives way to voice. D263 §3: BBR for media. D736: over WebRTC too.
 //
 // # Where to change
 //

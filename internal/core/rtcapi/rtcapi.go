@@ -539,6 +539,7 @@ func (server *Server) open(
 			deadline: server.bounds.requestDeadline, ended: func() { inFlight.Add(-1) },
 			fromHome: func() bool { return server.isDirectlyFromHome(selectedPair(connection), own.held()) },
 			held:     held,
+			paced:    connectionPace{pacer: server.pacer, held: held},
 			now:      server.clock.Now, answerLingers: server.bounds.answerLingers,
 		})
 	}))

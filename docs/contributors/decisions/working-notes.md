@@ -40067,3 +40067,41 @@ Four pages that could be on `Page` and are not yet are in docs/contributors/code
 - 3: web/apps/web/src/up-trail.test.tsx ("tells the input layer where Back goes while it is drawn, and lets go as it leaves")
 
 **Status:** decided. §1 to §4 have code. Not yet seen by the owner.
+
+---
+
+## D736 — A film carried over WebRTC gives way to voice too: the pace its player asks holds the connection
+
+**Decided** (2026-12-17), by the owner, on the lead's reading of a production Watch Together call
+that broke up: "yes". **Amends D262 §2**, which paced a film's download only on a TCP socket.
+
+**What was seen.** The owner and a guest in another country, voice direct between their browsers at
+a round trip of 300 ms, the guest's film carried over WebRTC from the owner's house. The owner's
+voice reached the guest robotic; the guest's reached the owner whole. Four seconds after the guest's
+player asked the core for the film again (07:38:30 UTC), the guest's receiver went from 6 packets of
+the owner's voice lost to 597, then to 3,786 in five minutes, with 8,403 more recovered by FEC and RED;
+the other way, 97 lost. The guest's video stalled throughout. WhatsApp, on the same link straight
+after, was fine. Both the film and the owner's voice to the guest leave by the owner's upload and
+arrive by the guest's download.
+
+**Why the film did not give way.** D262 §2 has a player whose voice is live ask each chunk's download
+paced to a little above its quality's rate (`Orpheum-Pace-Kbps`), and the server sets that pace on
+the request's socket. A request over WebRTC (D273) has no socket of the kernel's: `pacing.Pace` found
+none and left it as it was, so the film went at the rate its SCTP window allowed, which grows until
+packets are lost, and the voice sharing the link lost them too.
+
+1. **The pace a request asks holds its WebRTC connection.** Each request's context carries its
+   connection as a `pacing.Paceable`; the core's pacer (D397), which already paces each direct
+   connection's packets from its window, holds that connection to the rate asked, a tenth more for
+   DTLS's and SCTP's framing and acknowledgements, below its window's rate, until a request without
+   the pace sets it back.
+2. **Not done:** a relayed connection, whose packets go to the core's TURN server and are not paced
+   (D397), stays unpaced; the WebRTC connection's packets are not marked lower effort (DSCP LE),
+   their socket being shared by every connection on the LAN port.
+
+**Proven by:** internal/platform/pacing/pacing_test.go (TestPace_PacesAKeptPaceableAndUnpaceSetsItBack);
+internal/core/rtcapi/pacer_test.go (TestPacer_HoldsAConnectionToThePaceItsRequestAsks). That the
+voice then holds on the guest's link is for the next call over it.
+
+**Status:** decided, with code. On main, not released.
+

@@ -84,6 +84,9 @@ func SetPacerClock(server *Server, set clock.Clock) {
 	server.pacer.clock = set
 }
 
+// AskedFraming is askedFraming.
+const AskedFraming = askedFraming
+
 // RelayWait and RelayLeftOutFor are relayWait and relayLeftOutFor.
 const (
 	RelayWait       = relayWait

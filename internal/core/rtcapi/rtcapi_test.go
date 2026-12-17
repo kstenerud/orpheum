@@ -16,6 +16,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi/rtcapitest"
+	"github.com/kstenerud/orpheum/internal/platform/pacing"
 )
 
 // echo answers each request with what it was asked: its method, path, header, body and address.
@@ -28,7 +29,10 @@ var echo = http.HandlerFunc(func(writer http.ResponseWriter, request *http.Reque
 	if request.URL.Path == "/panic" {
 		panic("a handler that cannot write its response, as huma's")
 	}
-	if request.URL.Path == "/big" {
+	if request.URL.Path == "/paced" {
+		_ = pacing.Pace(request.Context(), pacedBytesPerSecond) //nolint:errcheck // a Paceable's is nil
+	}
+	if request.URL.Path == "/big" || request.URL.Path == "/paced" {
 		writer.Header().Set("Content-Type", "application/octet-stream")
 		_, _ = writer.Write(bytes.Repeat([]byte("orpheum!"), 5<<20/8)) //nolint:errcheck // the test reads it
 		return

@@ -34,9 +34,30 @@ func socketOf(ctx context.Context) (syscall.RawConn, bool) {
 	return raw, err == nil
 }
 
-// Pace makes the connection ctx's request arrived on send at most bytesPerSecond, its packets
-// marked lower than best effort; a connection not kept is left as it is.
+// Paceable is a connection that paces its own sends, as no socket of the kernel's does: a WebRTC
+// connection, whose packets the core sends from user space (D736).
+type Paceable interface {
+	// PaceAt has the connection send its responses at most bytesPerSecond.
+	PaceAt(bytesPerSecond uint32)
+	// Unpace sets the connection back to the rate it chooses itself.
+	Unpace()
+}
+
+type paceableKey struct{}
+
+// WithPaceable keeps connection in ctx, its requests' context, as the connection Pace paces.
+func WithPaceable(ctx context.Context, connection Paceable) context.Context {
+	return context.WithValue(ctx, paceableKey{}, connection)
+}
+
+// Pace makes the connection ctx's request arrived on send at most bytesPerSecond: a kept socket, its
+// packets marked lower than best effort too, or a kept Paceable; a connection not kept is left as it
+// is.
 func Pace(ctx context.Context, bytesPerSecond uint32) error {
+	if paceable, isPaceable := ctx.Value(paceableKey{}).(Paceable); isPaceable {
+		paceable.PaceAt(bytesPerSecond)
+		return nil
+	}
 	raw, isSocket := socketOf(ctx)
 	if !isSocket {
 		return nil
@@ -46,6 +67,10 @@ func Pace(ctx context.Context, bytesPerSecond uint32) error {
 
 // Unpace sets the connection ctx's request arrived on back to unpaced and best effort.
 func Unpace(ctx context.Context) error {
+	if paceable, isPaceable := ctx.Value(paceableKey{}).(Paceable); isPaceable {
+		paceable.Unpace()
+		return nil
+	}
 	raw, isSocket := socketOf(ctx)
 	if !isSocket {
 		return nil

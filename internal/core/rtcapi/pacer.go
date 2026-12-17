@@ -28,12 +28,17 @@ import (
 //     Chrome's receive path to keep up with (§4.1, "Paced 300");
 //   - paceBurstBytes: what may go back to back, 16 KiB, a fraction of the 64 KiB buffer;
 //   - paceRefresh: how often the rate is read again from the window and the round trip, apart from
-//     the sends: SCTP sends holding its association's lock, which reading its window takes.
+//     the sends: SCTP sends holding its association's lock, which reading its window takes;
+//   - askedFraming: a connection whose request asks a pace (pacing.Pace) goes at most that rate times
+//     askedFraming, its responses' bytes asked for, their packets sent: DTLS's record and SCTP's
+//     headers are about 5% of a full packet, and the rest is room for SCTP's acknowledgements and
+//     resends, so the film still arrives at the pace its player asked (D736).
 const (
 	paceGain         = 2
 	paceCeilingBytes = 300_000_000 / 8
 	paceBurstBytes   = 16 << 10
 	paceRefresh      = 10 * time.Millisecond
+	askedFraming     = 1.1
 )
 
 // window is a connection's congestion window and smoothed round trip, as its SCTP reports them.
@@ -74,7 +79,7 @@ func (pacer *pacer) refresh() {
 	for _, end := range ends {
 		rate := paceRate(end.window())
 		end.mutex.Lock()
-		end.rate = rate
+		end.rate = end.heldTo(rate)
 		end.mutex.Unlock()
 	}
 }
@@ -94,6 +99,22 @@ func (pacer *pacer) run() {
 			timer.Reset(paceRefresh)
 		}
 	}
+}
+
+// ask holds what goes to address to bytesPerSecond of its responses, packets' framing aside, below
+// what its window allows: a request's pace (D736); 0 lets it go at its window's rate again. An
+// address not followed, a relayed connection's, is left as it is.
+func (pacer *pacer) ask(address netip.AddrPort, bytesPerSecond uint32) {
+	pacer.mutex.Lock()
+	end := pacer.ends[unmapped(address)]
+	pacer.mutex.Unlock()
+	if end == nil {
+		return
+	}
+	end.mutex.Lock()
+	defer end.mutex.Unlock()
+	end.asked = float64(bytesPerSecond) * askedFraming
+	end.rate = end.heldTo(end.rate)
 }
 
 // forget stops pacing what goes to address.
@@ -136,14 +157,24 @@ func paceRate(cwndBytes uint32, srtt time.Duration) float64 {
 }
 
 // pacedEnd is a token bucket for one far end: tokens are the bytes that may go now, at most
-// paceBurstBytes, refilled at rate; below zero, what was sent ahead of the rate.
+// paceBurstBytes, refilled at rate; below zero, what was sent ahead of the rate. Its asked
+// is the rate a request asked it held to, framing included (ask), 0 for none.
 type pacedEnd struct {
 	window window
 
 	mutex    sync.Mutex
 	rate     float64
+	asked    float64
 	tokens   float64
 	filledAt time.Time
+}
+
+// heldTo is rate, held to the rate asked where one is; the caller holds the end's mutex.
+func (end *pacedEnd) heldTo(rate float64) float64 {
+	if end.asked > 0 {
+		return min(rate, end.asked)
+	}
+	return rate
 }
 
 // take takes size bytes at now, and is how long their sender waits before they go.
@@ -277,3 +308,24 @@ func (server *Server) noteConnected(connection *webrtc.PeerConnection, pair *web
 	held.end.connected(server.recordSelectedPath(held, pair, took, report), server.clock.Now())
 	server.paceTo(connection, pair, held)
 }
+
+// connectionPace is a connection as its requests' handler paces it (pacing.Paceable): the pace a
+// request asks holds what the pacer sends to the client's end of it (ask); a connection the pacer
+// does not follow, a relayed one, is left as it is.
+type connectionPace struct {
+	pacer *pacer
+	held  *heldConnection
+}
+
+// PaceAt holds the connection's sends to bytesPerSecond of its responses.
+func (pace connectionPace) PaceAt(bytesPerSecond uint32) {
+	if pace.held == nil {
+		return
+	}
+	if to := pace.held.pacedTo.Load(); to != nil {
+		pace.pacer.ask(*to, bytesPerSecond)
+	}
+}
+
+// Unpace lets the connection's sends go at its window's rate again.
+func (pace connectionPace) Unpace() { pace.PaceAt(0) }

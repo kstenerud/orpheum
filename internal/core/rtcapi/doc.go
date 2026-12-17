@@ -53,6 +53,11 @@
 //     kernel paces UDP only under fq, so this is not internal/platform/pacing's job (D397).
 //     TestPacer_PacesWhatAConnectionSends, TestPacer_HoldsAFollowedAddressToItsRateAndBurst,
 //     TestPaceRate_IsTwiceTheWindowARoundTripUnderTheCeiling, TestPacer_LetsAnUnfollowedAddressGoAtOnce.
+//   - A request's context carries its connection as a pacing.Paceable: a pace its handler asks
+//     (pacing.Pace, a film's download while its person's voice is live) holds what the pacer sends to
+//     the client's end to that rate, a tenth more for the packets' framing, below its window's, until
+//     a request sets it back; a relayed connection, which the pacer does not follow, is left as it is
+//     (D736). TestPacer_HoldsAConnectionToThePaceItsRequestAsks.
 //   - A response's channel waits only past 8 MiB buffered, down to 4 MiB, so the client's whole
 //     credit can be in flight (D397). TestBuffered_LetsTheClientsWholeCreditBeInFlight.
 //   - A client's video m-line, which it offers so Chrome grows its socket buffer from 64 KiB, is
@@ -177,6 +182,7 @@
 //
 //   - D273 §7, §8: why WebRTC, and the measurement behind ClientConnections and cwndStepBytes.
 //   - D397: the pacer, the buffered thresholds, the video m-line and the end line, for Chromium.
+//   - D262 §2, D736: a film's download paced while its person's voice is live, over WebRTC too.
 //   - docs/contributors/design/plans/webrtc-transport.md: the transport's shape and phases.
 //
 // # Where to change
