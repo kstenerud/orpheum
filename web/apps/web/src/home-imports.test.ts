@@ -542,7 +542,8 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // The pop-up itself, its chip, title read and icon, was moved behind an import() first
 // (together-ended-code.tsx): in the entry it took it 2 kB over. Meant: a guest whose host ends the
 // session is told by whom and where to pick it up.
-// Connection is poor (D740's slice 13) then fits under those: each device judging its own link
+// Then the entry 310 to 311 kB, System 381 to 382 kB and the page that plays 713 to 714 kB, each by
+// under 1 kB at its edge: Connection is poor (D740's slice 13), each device judging its own link
 // from its film's stalls and its voice calls (together-link.ts, in the SDK the entry carries), the
 // chip's weak-signal icon and the panel's words, and the person's own notice. Meant: a person whose
 // link fails is seen, and told, as their connection, not the server, is the fault.
@@ -550,11 +551,11 @@ const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 310,
+  "apps/web/src/client-main.tsx": 311,
   /** Every other page that plays nothing. */
-  other: 381,
+  other: 382,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 713,
+  playing: 714,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */
