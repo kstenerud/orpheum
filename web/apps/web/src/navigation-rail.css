@@ -301,11 +301,20 @@
   background: var(--color-surface-raised);
 }
 
-/* Where the person is: the accent, and a bar of it at the row's inside edge. */
+/* Where the person is: the accent, and a bar of it at the row's inside edge. The bar replaces the
+   focus ring's shadow, its white part, and the dark outline left read as nothing over the lighter
+   ground; so a focused row keeps the ring's shadow beside the bar (D751 §3). */
 .navigation__row--current,
 .listed-pages__row--current {
-  box-shadow: inset var(--marked-row-bar, 3px) 0 0 var(--color-accent);
+  box-shadow:
+    inset var(--marked-row-bar, 3px) 0 0 var(--color-accent),
+    var(--marked-row-ring, 0 0 transparent);
   color: var(--color-accent);
+}
+
+.navigation__row:focus-visible,
+.listed-pages__row:focus-visible {
+  --marked-row-ring: 0 0 0 calc(var(--focus-ring-width) * 2) var(--focus-ring-outer-color);
 }
 
 .navigation__row-name,

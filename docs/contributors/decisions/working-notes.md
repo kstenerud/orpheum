@@ -40625,5 +40625,6 @@ the page "finds the menu as before".
 - 1: web/apps/web/src/listed-pages-focus.browser.test.tsx ("lands on the menu's row of the page shown at Left from the page's lowest control (D751 §1)")
 - 2: web/apps/web/src/listed-pages-focus.browser.test.tsx ("goes nowhere at Up from the page's top control, the menu beside it (D751 §2)")
 - The same walk's Down from the rail's last row, Switch user, going nowhere (the owner, 2026-12-18): web/apps/web/src/navigation-rail.browser.test.tsx ("goes nowhere at Down from its last item, Switch user, with the page running on below it (the owner, 2026-12-18)")
+- 3: web/apps/web/src/listed-pages-focus.browser.test.tsx ("draws the focus ring's white edge on the row of the page shown, over its lighter ground, as on any other row")
 
-**Status:** decided. §1 and §2 have code. Not yet seen by the owner.
+**Status:** decided. §1 to §3 have code. Not yet seen by the owner.

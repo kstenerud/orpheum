@@ -170,4 +170,20 @@ describe("focus in Manage's frame", () => {
       })
       .toBe(true);
   });
+
+  it("draws the focus ring's white edge on the row of the page shown, over its lighter ground, as on any other row", async () => {
+    walking = await enterManage();
+    await arrivesIn(menu);
+    const ringsEdge = "rgb(255, 255, 255) 0px 0px 0px 6px";
+    // Down to another row and Up back, the ring a key's in either browser.
+    await userEvent.keyboard("{ArrowDown}");
+    const other = document.activeElement as HTMLElement;
+    expect(other.getAttribute("aria-current"), focused()).toBeNull();
+    expect(getComputedStyle(other).boxShadow).toContain(ringsEdge);
+    await userEvent.keyboard("{ArrowUp}");
+    const shown = document.activeElement as HTMLElement;
+    expect(shown.getAttribute("aria-current"), focused()).toBe("page");
+    expect(shown.matches(":focus-visible"), focused()).toBe(true);
+    expect(getComputedStyle(shown).boxShadow).toContain(ringsEdge);
+  });
 });
