@@ -39,6 +39,15 @@
   color: var(--color-on-video);
 }
 
+/* On a television what has focus is filled lighter under its ring (base.css), over a film too. */
+:where([data-form="television"]) .icon-button:focus-visible {
+  background: var(--color-focus-fill);
+}
+
+:where([data-form="television"]) .icon-button--over-video:focus-visible {
+  background: var(--color-video-control-focus);
+}
+
 /* On a card over a film (the up-next offer's ×): the card's ground, not the film's control ground. */
 .icon-button--over-video.icon-button--on-card,
 :where([data-input="mouse"])

@@ -72,6 +72,11 @@
   background: var(--color-surface);
 }
 
+/* On a television what has focus is filled lighter under its ring (base.css). */
+:where([data-form="television"]) .list-box__option:focus-visible {
+  background: var(--color-focus-fill);
+}
+
 /* The current place, a menu's (app-shell.tsx), in the accent as well. */
 .list-box__option[aria-current="page"] {
   color: var(--color-accent);

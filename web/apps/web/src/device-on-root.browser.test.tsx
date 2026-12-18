@@ -2,6 +2,7 @@
 
 import "./tokens.css";
 import "./base.css";
+import "./icon-button.css";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -46,6 +47,61 @@ describe("the device on the document's root (D734)", () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(televisionAgent);
     keepDeviceOnRoot();
     expect(onRoot()).toEqual({ input: "remote", form: "television" });
+  });
+
+  it("fills what has focus lighter on a television alone, a coloured button keeping its colour (D740's boards 41–46)", async () => {
+    const plain = document.createElement("button");
+    plain.textContent = "Plain";
+    const overFilm = document.createElement("button");
+    overFilm.className = "icon-button icon-button--over-video";
+    overFilm.ariaLabel = "Pause";
+    const main = document.createElement("button");
+    main.type = "submit";
+    main.textContent = "Main";
+    document.body.append(plain, overFilm, main);
+    const fillOf = (button: HTMLElement): string => getComputedStyle(button).backgroundColor;
+    const focusedFill = async (button: HTMLElement): Promise<string> => {
+      button.focus({ focusVisible: true });
+      await expect.poll(() => button.matches(":focus-visible")).toBe(true);
+      // The fill eases in (base.css's transition): read it once it has.
+      await Promise.all(button.getAnimations().map(async (easing) => await easing.finished));
+      return fillOf(button);
+    };
+    try {
+      await page.viewport(1024, 768);
+      keepDeviceOnRoot();
+      const atRest = [fillOf(plain), fillOf(overFilm), fillOf(main)];
+      expect([
+        await focusedFill(plain),
+        await focusedFill(overFilm),
+        await focusedFill(main),
+      ]).toEqual(atRest);
+
+      vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(televisionAgent);
+      keepDeviceOnRoot();
+      const tokens = getComputedStyle(document.documentElement);
+      const probe = document.createElement("span");
+      document.body.append(probe);
+      const colourOf = (token: string): string => {
+        probe.style.backgroundColor = tokens.getPropertyValue(token);
+        return getComputedStyle(probe).backgroundColor;
+      };
+      const focused = [
+        await focusedFill(plain),
+        await focusedFill(overFilm),
+        await focusedFill(main),
+      ];
+      const tokenFills = [colourOf("--color-focus-fill"), colourOf("--color-video-control-focus")];
+      probe.remove();
+      expect(focused).toEqual([...tokenFills, atRest[2]]);
+      expect(focused[0]).not.toBe(atRest[0]);
+    } finally {
+      plain.remove();
+      overFilm.remove();
+      main.remove();
+      vi.restoreAllMocks();
+      keepDeviceOnRoot();
+    }
   });
 
   it("gives a button its look under a mouse, and none under a finger, which leaves it behind (D734 §3)", async () => {

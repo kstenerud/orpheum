@@ -35,6 +35,12 @@
    * checkbox's box, a radio's ring, a stepper's frame (D538). 3:1 on a surface (WCAG 1.4.11).
    */
   --color-control-edge: #76767f;
+  /*
+   * A television's focused control's ground, lighter than any other grey, under the ring: from
+   * across a room the ring alone was too thin to find (D740's boards 41–46). A coloured control
+   * keeps its own colour.
+   */
+  --color-focus-fill: #4a4a54;
   --color-accent: #ffa891;
   --color-accent-hover: #ffc2b2;
   --color-on-accent: #2e0e06;
@@ -77,6 +83,8 @@
   --color-video-scrim: rgb(0 0 0 / 85%);
   --color-video-card: rgb(0 0 0 / 80%);
   --color-video-control: rgb(255 255 255 / 12%);
+  /* A television's focused control over a film: lighter than the rest, under the ring (D740's board 43). */
+  --color-video-control-focus: rgb(255 255 255 / 30%);
   /* The line between the overlay's two groups of buttons, the film's and where and with whom (D740). */
   --color-video-divider: rgb(255 255 255 / 25%);
   /* The check of what a person watched, white on the shade below (D370 §2: less intrusive than a colour). */

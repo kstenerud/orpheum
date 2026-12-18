@@ -121,6 +121,13 @@ button,
   background: var(--color-border);
 }
 
+/* On a television what has focus is filled lighter under its ring (D740's boards 41–46), as low in
+   weight as :focus-visible alone, so that a button filled with a colour of its own keeps it (the
+   boards' salmon Play). */
+:where([data-form="television"]) :where(button, [role="button"]):focus-visible {
+  background: var(--color-focus-fill);
+}
+
 button[type="submit"] {
   border-color: var(--color-accent);
   background: var(--color-accent);
