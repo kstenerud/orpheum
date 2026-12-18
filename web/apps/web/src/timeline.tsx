@@ -87,6 +87,8 @@ export function Timeline(props: {
   readonly hasTimes?: boolean | undefined;
   /** The film's scrub-bar pictures made so far; none, the time alone. */
   readonly pictures?: ScrubPictures | undefined;
+  /** Whether the knob is drawn; false where its viewer may not seek, a guest (D740's slice 8). */
+  readonly hasKnob?: boolean | undefined;
 }): JSX.Element {
   const { label, atMs, durationMs, onSeek, isDisabled, hasArrowsAsCommands } = props;
   const { language } = useTranslation().i18n;
@@ -106,7 +108,7 @@ export function Timeline(props: {
         <input
           ref={inputRef}
           type="range"
-          className="timeline__range"
+          className={rangeClassOf(props.hasKnob)}
           aria-label={label}
           aria-valuetext={clockText(shownMs, language)}
           min={0}
@@ -119,12 +121,7 @@ export function Timeline(props: {
             stepped.note();
             onSeek(Number(event.currentTarget.value));
           }}
-          onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-            // A television's arrows are the player's seeks (player-commands.ts), heard here too.
-            if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-              stepped.note();
-            }
-          }}
+          onKeyDown={notingArrows(stepped.note)}
           onPointerMove={notePointer}
           onPointerLeave={() => {
             setPointed(undefined);
@@ -197,4 +194,21 @@ function pictureCentrePx(place: Place, pictureWidthPx: number): number {
 /** Where a film stands as its times show it: never past its end, once its length is known. */
 export function shownAtMsOf(atMs: number, durationMs: number): number {
   return durationMs > 0 ? Math.min(atMs, durationMs) : atMs;
+}
+
+/**
+ * A slider's key handler noting a step at Left and Right: a television's arrows are the player's
+ * seeks (player-commands.ts), heard here too.
+ */
+function notingArrows(note: () => void): (event: KeyboardEvent<HTMLInputElement>) => void {
+  return (event) => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      note();
+    }
+  };
+}
+
+/** The slider's class: knobless where its viewer may not seek (Timeline's hasKnob). */
+function rangeClassOf(hasKnob: boolean | undefined): string {
+  return hasKnob === false ? "timeline__range timeline__range--knobless" : "timeline__range";
 }

@@ -42,6 +42,7 @@ export function TargetTimeline(props: {
         onSeek={target.seekTo}
         hasTimes={!isApart}
         pictures={pictures}
+        hasKnob={target.canSeek !== false}
       />
       {isApart ? (
         <span className={`timeline__times timeline__times--under ${timesClassName}`}>

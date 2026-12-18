@@ -3,14 +3,16 @@
 
 import "./i18n.ts";
 
+import type { TogetherSnapshot } from "@orpheum/sdk";
 import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PlayerSource } from "./playback-target.ts";
 import { PlayerControls, type SequenceMoves } from "./player-controls.tsx";
 import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
-import { buttonNamed, click, mount, type Mounted } from "./test-dom.tsx";
+import { buttonNamed, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { feedSession } from "./together-state.ts";
 
 /** A source standing at atMs of a ten-minute film, paused, its commands noted. */
 function noted(atMs: number): { readonly source: PlayerSource; readonly heard: string[] } {
@@ -74,6 +76,76 @@ describe("the player's bar (D369 §1)", () => {
     );
     expect(buttonNamed(mounted.container, "Play")?.matches('[aria-disabled="true"]')).toBe(true);
     expect(mounted.container.querySelector("input")?.disabled).toBe(true);
+  });
+
+  // D740's slice 8 (plans/playback-2026-12-17.md, Guests): "Controls they may not use are greyed
+  // and say whose they are, the seek knob is removed".
+  it("greys a guest's play and steps their link does not give, saying whose they are, and draws the timeline without its knob", async () => {
+    window.localStorage.setItem(
+      "orpheum.together.viewer",
+      JSON.stringify({ sessionId: 8, credential: "guest-credential" }),
+    );
+    const { source, heard } = noted(5000);
+    try {
+      mounted = await mount(
+        withServices(
+          <PlayerControls
+            source={{ ...source, canPlayPause: false, canSeek: false }}
+            controls={["play", "steps", "timeline"]}
+          />,
+        ),
+      );
+      // Until the session is heard, its host unnamed.
+      expect(names(mounted.container)).toEqual([
+        "Play (the host only)",
+        "Back 10 s (the host only)",
+        "Forward 10 s (the host only)",
+      ]);
+      const snapshot = {
+        status: "connected",
+        memberId: 2,
+        isHost: false,
+        roster: [
+          { id: 1, name: "Ann", joinOrder: 0, isHost: true, devices: [] },
+          { id: 2, name: "Dan", joinOrder: 1, isHost: false, devices: [] },
+        ],
+      } as unknown as TogetherSnapshot;
+      const detach = feedSession("guest-credential", {
+        subscribe: () => () => undefined,
+        snapshot: () => snapshot,
+      });
+      try {
+        await settleUntil(() => names(document.body).includes("Play (Ann only)"));
+        expect(names(mounted.container)).toEqual([
+          "Play (Ann only)",
+          "Back 10 s (Ann only)",
+          "Forward 10 s (Ann only)",
+        ]);
+        for (const button of mounted.container.querySelectorAll<HTMLElement>(
+          ":is(button, [role=button])",
+        )) {
+          expect(button.getAttribute("aria-disabled")).toBe("true");
+          await click(button);
+        }
+        expect(heard).toEqual([]);
+        const range = mounted.container.querySelector(".timeline__range");
+        expect(range?.classList.contains("timeline__range--knobless")).toBe(true);
+      } finally {
+        detach();
+      }
+    } finally {
+      window.localStorage.clear();
+    }
+  });
+
+  it("draws its own controls as the viewer's, the timeline with its knob, where the source takes them", async () => {
+    const { source } = noted(0);
+    mounted = await mount(
+      withServices(<PlayerControls source={source} controls={["play", "steps", "timeline"]} />),
+    );
+    expect(buttonNamed(mounted.container, "Play")?.getAttribute("aria-disabled")).toBeNull();
+    const range = mounted.container.querySelector(".timeline__range");
+    expect(range?.classList.contains("timeline__range--knobless")).toBe(false);
   });
 
   it("mutes and sets the volume of a video on this page, and turns its sound on again", async () => {

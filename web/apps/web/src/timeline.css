@@ -98,6 +98,18 @@
   opacity: 0.5;
 }
 
+/* No knob where its viewer may not seek (Timeline's hasKnob): the line, filled to where the film
+   stands, alone (D740's slice 8). */
+.timeline__range--knobless::-webkit-slider-thumb {
+  width: 0;
+  height: 0;
+}
+
+.timeline__range--knobless::-moz-range-thumb {
+  width: 0;
+  height: 0;
+}
+
 /* Focus shows as the ring's two colours round the thumb, not the ring every control has round its
    whole box (the owner, 2026-11-28: a rectangle the screen's width across the film "looks ugly"). */
 .timeline__range:focus-visible {

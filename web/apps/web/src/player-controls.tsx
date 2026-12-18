@@ -21,6 +21,8 @@ import {
 import type { PlayerSound, PlayerSource } from "./playback-target.ts";
 import { seekStepMs } from "./seek-ahead.ts";
 import { TargetTimeline } from "./target-timeline.tsx";
+import { useSessionHere } from "./together-membership.ts";
+import { shownName } from "./together-state.ts";
 import { VolumeRange } from "./volume-range.tsx";
 import { useSideTapsOf } from "./side-taps.ts";
 
@@ -69,8 +71,13 @@ export function PlayerControls(props: {
   readonly isPlayLarger?: boolean | undefined;
   /** What previous and next play, where the controls hold them. */
   readonly moves?: SequenceMoves | undefined;
-  /** The overlay row's menus' openers, 💬 🎧 ⁝ (player-menus.tsx), before full screen. */
+  /** The overlay row's menus' openers, 💬 🎧 ⁝ (player-menus.tsx), the film's group. */
   readonly menus?: ReactNode | undefined;
+  /**
+   * The overlay row's where and with whom, Watch together and Play on, after a line that parts them
+   * from the film's group, full screen last (D740's two groups).
+   */
+  readonly places?: ReactNode | undefined;
   /** The film's video, whose stage full screen puts full screen; none, the stage the bar is in. */
   readonly videoRef?: RefObject<HTMLVideoElement | null> | undefined;
 }): JSX.Element {
@@ -87,6 +94,7 @@ export function PlayerControls(props: {
         isPlayLarger={props.isPlayLarger}
         moves={moves}
         menus={menus}
+        places={props.places}
         videoRef={props.videoRef}
       />
       {controls.includes("timeline") ? (
@@ -111,6 +119,7 @@ interface ButtonsParts {
   readonly isPlayLarger: boolean | undefined;
   readonly moves: SequenceMoves | undefined;
   readonly menus: ReactNode;
+  readonly places: ReactNode;
   readonly videoRef: RefObject<HTMLVideoElement | null> | undefined;
 }
 
@@ -145,10 +154,11 @@ function MoveOrPlace(props: {
 /**
  * The bar's buttons among the controls given (PlayerControls): in the bar's order, or as the
  * overlay's row, previous, the steps with play between them and next in a leading group (a move
- * there is none of keeping its place), and full screen and the sound trailing.
+ * there is none of keeping its place), and trailing the film's menus, a line, then where and with
+ * whom it plays (places) and full screen (D740's two groups).
  */
 function ControlButtons(props: ButtonsParts): JSX.Element {
-  const { source, controls, isOverVideo, aside, isOverlayRow, moves, menus } = props;
+  const { source, controls, isOverVideo, aside, isOverlayRow, moves } = props;
   const has = (control: PlayerControl): boolean => controls.includes(control);
   const move = (isForward: boolean): JSX.Element | null => {
     const go = isForward ? moves?.next : moves?.previous;
@@ -188,10 +198,7 @@ function ControlButtons(props: ButtonsParts): JSX.Element {
         {move(true)}
       </span>
       {asideSpan}
-      <span className="player-controls__trailing">
-        {menus}
-        {ending}
-      </span>
+      <TrailingGroups {...props}>{ending}</TrailingGroups>
     </div>
   ) : (
     <div className="player-controls__buttons">
@@ -207,12 +214,51 @@ function ControlButtons(props: ButtonsParts): JSX.Element {
 }
 
 /**
+ * The overlay row's trailing groups (D740's two groups, board 22): the film's menus, a line, then
+ * where and with whom it plays (places) and what ends the row (children), full screen.
+ */
+function TrailingGroups(
+  props: Pick<ButtonsParts, "menus" | "places" | "controls"> & { readonly children: ReactNode },
+): JSX.Element {
+  const hasLine = props.places !== undefined || props.controls.includes("fullScreen");
+  return (
+    <span className="player-controls__trailing">
+      {props.menus}
+      {hasLine ? <span className="player-controls__divider" aria-hidden="true" /> : null}
+      {props.places}
+      {props.children}
+    </span>
+  );
+}
+
+/**
  * The overlay's play and pause, in px: the round size a step above the phone's centre buttons (56 px,
  * player-overlay.css), larger than every other button (D555 §8). A justified constant, a size.
  */
 const largerPlayPx = 64;
 
-/** Play or pause, as the film stands. */
+/**
+ * A control's label where its source takes it (isAllowed), or, greyed for a Watch Together guest whose
+ * link does not give it, the label saying whose it is: "(Ann only)", the host's shown name (D740's
+ * slice 8; plans/playback-2026-12-17.md, Guests).
+ */
+function useLabelOfMay(): (control: string, isAllowed: boolean | undefined) => string {
+  const { t } = useTranslation();
+  const session = useSessionHere();
+  return (control, isAllowed) => {
+    if (isAllowed !== false) {
+      return control;
+    }
+    const host = session?.host;
+    return host === undefined
+      ? t("playerControls.onlyTheHosts", { control })
+      : t("playerControls.onlyTheirs", {
+          control,
+          name: shownName(t, host, session?.people ?? []),
+        });
+  };
+}
+
 /** Play or pause, larger than the other buttons where isPlayLarger, the overlay's (D555 §8). */
 function PlayButton({
   source,
@@ -221,13 +267,18 @@ function PlayButton({
   isPlayLarger,
 }: Pick<ButtonsParts, "source" | "isOverVideo" | "playRef" | "isPlayLarger">): JSX.Element {
   const { t } = useTranslation();
+  const labelOf = useLabelOfMay();
   return (
     <IconButton
       ref={playRef}
       isOverVideo={isOverVideo}
-      label={source.isPaused ? t("playerControls.play") : t("playerControls.pause")}
+      label={labelOf(
+        source.isPaused ? t("playerControls.play") : t("playerControls.pause"),
+        source.canPlayPause,
+      )}
       icon={source.isPaused ? <PlayIcon /> : <PauseIcon />}
       isDisabled={!source.isReady}
+      isUnavailable={source.canPlayPause === false}
       size={isPlayLarger === true ? largerPlayPx : undefined}
       onClick={source.playOrPause}
     />
@@ -245,13 +296,18 @@ function StepButton(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const { source, isForward } = props;
+  const labelOf = useLabelOfMay();
   const byMs = isForward ? seekStepMs : -seekStepMs;
   return (
     <IconButton
       isOverVideo={props.isOverVideo}
-      label={isForward ? t("playerControls.forward") : t("playerControls.back")}
+      label={labelOf(
+        isForward ? t("playerControls.forward") : t("playerControls.back"),
+        source.canSeek,
+      )}
       icon={isForward ? <SeekForwardIcon /> : <SeekBackIcon />}
       isDisabled={!source.isReady}
+      isUnavailable={source.canSeek === false}
       onClick={() => {
         seekStepped(source, byMs);
       }}

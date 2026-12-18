@@ -429,19 +429,14 @@ describe("which controls show (D407 §2)", () => {
     expect(shown).not.toContain("more");
   });
 
-  it("shows play only where it may play and pause, and the steps only where it may seek (D555 §10)", () => {
-    const watching = controlsShown({ ...computer, canPlayPause: false, canSeek: false });
-    expect(watching).not.toContain("play");
-    expect(watching).not.toContain("seekBack");
-    expect(watching).not.toContain("seekForward");
+  // D740's slice 8 (plans/playback-2026-12-17.md, Guests): a guest's controls they may not use are
+  // greyed (player-controls.test.tsx), no longer gone (D555 §10).
+  it("shows play and the steps whatever a guest's link gives, which greys them, not hides them", () => {
+    const watching = controlsShown(computer);
+    expect(watching).toContain("play");
+    expect(watching).toContain("seekBack");
+    expect(watching).toContain("seekForward");
     expect(watching).toContain("fullScreen");
-    const pausing = controlsShown({ ...computer, canPlayPause: true, canSeek: false });
-    expect(pausing).toContain("play");
-    expect(pausing).not.toContain("seekBack");
-    const seeking = controlsShown({ ...computer, canPlayPause: false, canSeek: true });
-    expect(seeking).not.toContain("play");
-    expect(seeking).toContain("seekBack");
-    expect(seeking).toContain("seekForward");
   });
 });
 

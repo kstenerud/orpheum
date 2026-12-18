@@ -110,7 +110,7 @@ describe("a Watch Together guest's keys, as its buttons (D557 §6)", () => {
     expect(video.currentTime).toBe(seekStepMs / 1000);
   });
 
-  it("neither plays nor steps at a key where the guest's link gives neither, as neither button is drawn", async () => {
+  it("neither plays nor steps at a key where the guest's link gives neither, as neither button takes a press", async () => {
     const { video, isPaused } = await guestsFilm({ canPlayPause: false, canSeek: false });
     press(" ");
     press("ArrowRight");

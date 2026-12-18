@@ -29,6 +29,16 @@
   gap: var(--space-3);
 }
 
+/* The line in the overlay's trailing group between the film's controls and where and with whom it
+   plays, Watch together, Play on and full screen (D740's two groups, board 22). */
+.player-controls__divider {
+  flex: none;
+  width: 1px;
+  height: calc(var(--size-control) * 0.6);
+  margin-inline: var(--space-1);
+  background: var(--color-video-divider);
+}
+
 /* The place of a move the overlay's row has none of (ControlButtons), as wide as its button. */
 .player-controls__move-place {
   flex: none;

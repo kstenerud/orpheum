@@ -103,6 +103,32 @@ describe("the player's overlay's signs over the film", () => {
     expect(labels[cast + 1]).toBe("Full screen");
   });
 
+  // D740's two groups (board 22): the film's controls, then a line, then where and with whom.
+  it("parts the film's menus from Watch together, Play on and full screen by a line", async () => {
+    await drawn();
+    const panel = await mount(<TogetherPanel>{null}</TogetherPanel>);
+    try {
+      const trailing = mounted?.container.querySelector(
+        ".player-overlay__buttons .player-controls__trailing",
+      );
+      const parts = [
+        ...(trailing?.querySelectorAll(":is(button, [role=button], .player-controls__divider)") ??
+          []),
+      ].map((part) => part.getAttribute("aria-label") ?? "line");
+      // No film's tracks are given here, so the film's group ends at 🔈.
+      expect(parts.slice(parts.indexOf("line") - 1)).toEqual([
+        "Volume",
+        "line",
+        "Watch Together is on: its controls",
+        "Play on",
+        "Full screen",
+      ]);
+      expect(parts.filter((part) => part === "line")).toHaveLength(1);
+    } finally {
+      panel.unmount();
+    }
+  });
+
   it("draws Watch Together's sign just before Cast's while a session's panel is drawn (D423)", async () => {
     await drawn();
     const panel = await mount(<TogetherPanel>{null}</TogetherPanel>);

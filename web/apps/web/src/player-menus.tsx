@@ -69,9 +69,10 @@ export const PlayerMenusContext: Context<PlayerMenusWays | undefined> = createCo
 >(undefined);
 
 /**
- * The full-screen overlay's menus, in row 2's trailing group before full screen (D407 §1, §8): 🔈,
- * the row of volume sliders, where the overlay shows it (D407 §10, D440 §2); Talk beside it in a
- * Watch Together session, on a device with a microphone (SessionTalk, D440 §3); Subtitles, Off, the film's
+ * The full-screen overlay's menus, the film's group of row 2's trailing one (D407 §1, §8; D740's two
+ * groups): Talk first in a Watch Together session, on a device with a microphone (SessionTalk, D440
+ * §3; board 22); 🔈, the film's volume and each voice's, where the overlay shows it (D407 §10, D440
+ * §2); Subtitles, Off, the film's
  * subtitle tracks and Find subtitles; Sound track, the audio tracks, where there are more than one; ⁝
  * (Settings), the rest of what lies under the film on a device held upright out of full screen, hidden
  * there wherever these menus are drawn (overlay-held.tsx). Subtitles and Sound track are two
@@ -109,10 +110,10 @@ export function PlayerMenus(props: {
   const { reportProblem, tellTheAdmin } = useReportOpeners(ways, props.videoRef, setOpen);
   return (
     <>
+      <SessionTalk isOverVideo />
       {props.shown.includes("sound") && sound !== undefined ? (
         <VolumeMenu sound={sound} onOpenChange={toldOf("volume")} />
       ) : null}
-      <SessionTalk isOverVideo />
       {tracks === undefined ? null : (
         <TrackMenus
           tracks={tracks}

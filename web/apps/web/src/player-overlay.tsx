@@ -23,7 +23,6 @@ import { GuestsMenusContext } from "./guest-page.ts";
 import { OverlayUp, PlayUpwardContext } from "./play-up.tsx";
 import type { PlaybackTarget, PlayerSource } from "./playback-target.ts";
 import { PlayerControls, type PlayerControl, type SequenceMoves } from "./player-controls.tsx";
-import { CommandRightsContext } from "./video-target.ts";
 import {
   controlsShown,
   shownWith,
@@ -235,12 +234,8 @@ export function OverlayRows({
       refs={refs}
       controls={barControlsOf(shown)}
       moves={moves}
-      menus={
-        <>
-          <TargetMenus target={source} shown={shown} onOpenChange={onMenuOpenChange} />
-          <SignsOverTheFilm onOpenChange={onMenuOpenChange} />
-        </>
-      }
+      menus={<TargetMenus target={source} shown={shown} onOpenChange={onMenuOpenChange} />}
+      places={<SignsOverTheFilm onOpenChange={onMenuOpenChange} />}
       isOverTheFilm
     />
   );
@@ -264,6 +259,8 @@ function OverlayRowsOf(props: {
   readonly controls: readonly PlayerControl[];
   readonly moves: SequenceMoves | undefined;
   readonly menus: ReactNode;
+  /** Where and with whom it plays, after the menus and a line (PlayerControls' places). */
+  readonly places: ReactNode;
   readonly isOverTheFilm: boolean;
 }): JSX.Element {
   const { source } = props;
@@ -297,6 +294,7 @@ function OverlayRowsOf(props: {
           playRef={playRef}
           moves={props.moves}
           menus={props.menus}
+          places={props.places}
           videoRef={videoRef}
         />
       </div>
@@ -312,11 +310,9 @@ export function useControlsShown(
   const upward = use(PlayUpwardContext);
   const isVolumeSettable = useIsVolumeSettable();
   const voice = useSessionVoice();
-  const rights = use(CommandRightsContext);
   // A Watch Together guest's own page has no Up but draws the menus that hold its tracks.
   const isGuestsMenus = use(GuestsMenusContext);
   return controlsShown({
-    ...rights,
     isTelevision: isTv,
     isTouch: isThisHandheld(),
     isVolumeSettable,

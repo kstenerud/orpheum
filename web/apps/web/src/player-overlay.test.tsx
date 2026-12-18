@@ -367,7 +367,7 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(shown()).toBe("full");
   });
 
-  it("neither pauses at OK nor seeks at Left for a Watch Together guest whose link gives neither, as neither button is drawn (D557 §6)", async () => {
+  it("neither pauses at OK nor seeks at Left for a Watch Together guest whose link gives neither, as neither button takes a press (D557 §6)", async () => {
     const video = playingVideo();
     Object.defineProperty(video, "duration", { value: 600 });
     video.currentTime = 100;

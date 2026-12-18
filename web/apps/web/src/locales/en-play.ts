@@ -53,6 +53,9 @@ export const enPlay = {
     leaveFullScreen: "Leave full screen",
     settings: "Settings",
     pressPlayToStart: "Paused — press Play to start.",
+    // A control a Watch Together guest may not use, greyed, saying whose it is (D740's slice 8).
+    onlyTheirs: "{{control}} ({{name}} only)",
+    onlyTheHosts: "{{control}} (the host only)",
   },
   play: {
     directFailed: "This browser could not play the original file: {{reason}}.",

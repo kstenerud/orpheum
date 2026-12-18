@@ -526,6 +526,11 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // film and the session's "Here:" line draw each person by their chip (together-news.tsx, corner-notes,
 // D740's slice 6), the chip already in the page; its own stylesheet and wrapper were dropped first to
 // save 114 bytes. Meant: a person is the same colour wherever they are named.
+// And 2026-12-18, the page that plays 710 to 711 kB, the others still within theirs: the overlay's
+// two groups and their line, 👥's count of who is in the session, and a guest's play and steps
+// greyed saying whose they are, the timeline without its knob (D740's slice 8), some fifty lines that
+// took the page at its edge over the next whole kB. Meant: a guest sees what they may not use, and
+// whose it is, rather than a bar with holes in it.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
@@ -534,7 +539,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 380,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 710,
+  playing: 711,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

@@ -267,6 +267,39 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
     }
   });
 
+  // D740 board 22: the film's group opens with Talk, then 🔈 with the film and each voice.
+  it("stands first in the film's group, before 🔈", async () => {
+    const restore = withMicrophone(true);
+    try {
+      mounted = await mount(
+        withServices(
+          <SessionVoiceContext value={voiceNoting([])}>
+            <PlayerMenus
+              videoRef={createRef()}
+              shown={["sound"]}
+              sound={soundNoting([])}
+              onOpenChange={() => undefined}
+            />
+          </SessionVoiceContext>,
+        ),
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      const talk = mounted.container.querySelector(".together-voice__talk--over-video");
+      const volume = mounted.container.querySelector('[aria-label="Volume"]');
+      expect(talk).not.toBeNull();
+      expect(volume).not.toBeNull();
+      expect(
+        talk === null || volume === null
+          ? 0
+          : talk.compareDocumentPosition(volume) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).not.toBe(0);
+    } finally {
+      restore();
+    }
+  });
+
   it("does not show without a microphone, nor outside a session", async () => {
     const restore = withMicrophone(false);
     try {
