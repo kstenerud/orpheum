@@ -37,6 +37,8 @@ export const enCast = {
     showCastLog: "Show cast log",
     none: "None of your other devices can take a cast now. Open Orpheum on the device you want to watch on, signed in as you, with its tab in front, and it shows here.",
     controlledFrom: "Controlled from {{name}}",
+    // Beside a receiver's Stop casting here over its film, the device that cast (D740's board 45).
+    fromSender: "From {{name}}",
     asking: "Asking {{name}}…",
     cancelRequest: "Cancel casting request",
     answered: {

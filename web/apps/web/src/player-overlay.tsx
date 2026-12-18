@@ -221,7 +221,7 @@ export function OverlayRows({
     <OverlayRowsOf
       top={
         <>
-          <StopCastingHere />
+          <StopCastingHere isSenderNamed />
           <div className="player-overlay__heading">
             <OverlayUp />
             <EndsAt leftMs={leftMsOf(source)} isShown={convenience.isOverlayFull} />

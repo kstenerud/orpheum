@@ -8,25 +8,32 @@ import { useTranslation } from "react-i18next";
 
 import type { CastEnd } from "./cast.ts";
 import { useCastEnding } from "./cast-ending.ts";
+import { CastIcon } from "./icons.tsx";
+import { Cluster } from "./layout.tsx";
 import { ActionPill } from "./pill.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useLive } from "./page-live.ts";
 
 /**
  * A cast's end as an action Pill (D538 §1), dangerous, disabled while its end is asked for, why it
- * failed under it: the receiver's Stop casting here (StopCastingHere).
+ * failed under it, what the sender is (from) before it: the receiver's Stop casting here
+ * (StopCastingHere).
  */
 function StopCastingPill(props: {
   readonly castId: number;
   readonly reason: CastEnd;
+  readonly from: ReactNode;
   readonly children: ReactNode;
 }): JSX.Element {
   const ending = useCastEnding(props.castId, props.reason);
   return (
     <div className="stop-casting-here">
-      <ActionPill isDangerous isDisabled={ending.isBusy} onPress={ending.end}>
-        {props.children}
-      </ActionPill>
+      <Cluster space="2">
+        {props.from}
+        <ActionPill isDangerous isDisabled={ending.isBusy} onPress={ending.end}>
+          {props.children}
+        </ActionPill>
+      </Cluster>
       {ending.problem === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: ending.problem }} />
       )}
@@ -38,16 +45,30 @@ function StopCastingPill(props: {
  * A cast's receiver's own end of it, Stop casting here (D446 §1, §3): it heads the ready page and the
  * player's overlay, the first row, reached by Up, and focus never starts on it. Pressed, the cast ends
  * as takenBack: its end, told to both devices, sends this one home and has the device that cast take
- * on the film as it stood here (D446 §2). Nothing on a page that receives no cast.
+ * on the film as it stood here (D446 §2). Nothing on a page that receives no cast. Over the film
+ * (isSenderNamed) the device that cast is named before it, in the status blue, for as long as the
+ * cast lasts (D740's board 45); the ready page's own line names it there.
  */
-export function StopCastingHere(): JSX.Element | null {
+export function StopCastingHere(props: { readonly isSenderNamed?: boolean }): JSX.Element | null {
   const { t } = useTranslation();
   const { receiving } = useLive();
   if (receiving === undefined) {
     return null;
   }
+  const isNamed = props.isSenderNamed === true && receiving.fromDeviceName !== "";
   return (
-    <StopCastingPill castId={receiving.castId} reason="takenBack">
+    <StopCastingPill
+      castId={receiving.castId}
+      reason="takenBack"
+      from={
+        isNamed ? (
+          <span className="stop-casting-here__from">
+            <CastIcon />
+            {t("cast.fromSender", { name: receiving.fromDeviceName })}
+          </span>
+        ) : null
+      }
+    >
       {t("cast.stopHere")}
     </StopCastingPill>
   );

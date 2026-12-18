@@ -202,6 +202,29 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
     expect(buttonWithText(overlay(), "Stop casting here")).toBeDefined();
   });
 
+  it("names the device that cast before its overlay's Stop casting here, for as long as the cast lasts (D740's board 45)", async () => {
+    const services = servedBy({ "POST /me/casts/5/accept": [200, { castId: 5 }] }, [], "token");
+    const sockets = liveAndSession();
+    const videoRef = createRef<HTMLVideoElement>();
+    Reflect.set(videoRef, "current", document.createElement("video"));
+    mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <div className="film-player__stage">
+            <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
+          </div>
+        </LiveProvider>,
+        { ...services, openTogetherSocket: sockets.openSocket },
+      ),
+    );
+    await sockets.live.accept();
+    await sockets.live.say({ type: "receive", receive: handed });
+    await pressToStartTheCast();
+    const stop = buttonWithText(document.body, "Stop casting here");
+    const row = stop?.closest(".stop-casting-here");
+    expect(row?.querySelector(".stop-casting-here__from")?.textContent).toBe("From Pixel");
+  });
+
   it("goes full screen and ready between videos, then plays the next with no question (D364 §3, §5)", async () => {
     const services = servedBy({ "POST /me/casts/5/accept": [200, { castId: 5 }] }, [], "token");
     const sockets = liveAndSession();

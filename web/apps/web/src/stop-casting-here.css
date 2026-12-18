@@ -10,3 +10,13 @@
   flex-direction: column;
   align-items: center;
 }
+
+/* Over the film, the device that cast, before the Pill in its row, in the status blue (D740's board
+   45). */
+.stop-casting-here__from {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-status);
+  font-weight: var(--font-weight-strong);
+}
