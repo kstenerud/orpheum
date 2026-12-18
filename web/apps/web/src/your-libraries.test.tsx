@@ -213,12 +213,19 @@ async function closeRowMenu(): Promise<void> {
   await fire(document.querySelector("dialog[open]"), new Event("cancel", { cancelable: true }));
 }
 
-/** Chooses the action named label in the menu of the row named name. */
+/**
+ * Chooses the action named label in the menu of the row named name, once the menu shows it: read at
+ * once, a loaded machine's menu had not drawn its options yet (check-pr-time-2026-12-18.md §3, item 5).
+ */
 async function chooseAction(mounted: Mounted, name: string, label: string): Promise<void> {
   const shown = row(mounted, name);
   await click(buttonNamed(shown, `Move ${name}`));
-  const options = Array.from(shown.querySelectorAll<HTMLElement>(".list-box li > *"));
-  await click(options.find((option) => option.textContent === label));
+  const option = (): HTMLElement | undefined =>
+    Array.from(shown.querySelectorAll<HTMLElement>(".list-box li > *")).find(
+      (each) => each.textContent === label,
+    );
+  await settleUntil(() => option() !== undefined);
+  await click(option());
 }
 
 /** The names of the actions the menu of the row named name offers. */
