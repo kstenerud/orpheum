@@ -8499,6 +8499,13 @@ navigation keeps the last libraries it read while a later read fails. Whether th
 navigation alone is to be looked at first. It hides nothing a person cannot reach again in
 seconds, so it is filed, not started (the batching rule).
 
+Seen again 2026-12-18, likely the same cause: Your libraries draws its rows from
+`useLibrariesSorted` (`libraries-reached.ts`), which also answers an empty list for any state but
+`loaded`. Under `make check`'s load, `your-libraries.test.tsx`'s "moves a row by its menu's named
+actions…" once found every row gone and only the line left ("|"), passing five runs of five
+alone. So the fix is wider than the navigation: a page of the libraries empties too, and that test
+fails now and then until it is made.
+
 ## Next batch: what a phone's walk of the new navigation showed that stops nobody (found 2026-12-15)
 
 Found walking VQ495, VQ496 and VQ499 on the Pixel 3a's Chrome on staging (touches injected by
