@@ -39988,6 +39988,7 @@ focus to the page for the pages that mark an arrival and left it on the row for 
 **Proven by:**
 - 1: web/apps/web/src/listed-pages-focus.browser.test.tsx ("lands on the menu's first row as Manage is entered, not on the page it shows"); web/apps/web/src/input-pages.browser.test.tsx ("opens Server from the rail by OK with focus on its menu's first row, its address replaced by its first page's")
 - 2: web/apps/web/src/listed-pages-focus.browser.test.tsx ("moves to the page at Enter on the row already shown, and at Enter on another row")
+- 2, a page opened from a link in the page beside the menu: web/apps/web/src/listed-pages-focus.browser.test.tsx ("lands in the page opened from a link in the page shown, not on nothing (D732 §2)")
 - 3: web/apps/web/src/listed-pages-focus.browser.test.tsx ("moves to the page at Right from a row of the menu, and back to it at Right again")
 - 1, 4, whatever the page had drawn when focus was given: web/apps/web/src/input-layer-run.browser.test.tsx ("is the menu's row, entered from a place of the navigation, and stays it as the page draws its line"; "is the page's marked arrival, opened by its address with focus on nothing, the line drawn with the menu")
 
@@ -40620,4 +40621,9 @@ the page "finds the menu as before".
 3. **Focus on the row of the page shown is drawn with the focus ring**, over its lighter background,
    as on any other row.
 
-**Status:** decided.
+**Proven by:**
+- 1: web/apps/web/src/listed-pages-focus.browser.test.tsx ("lands on the menu's row of the page shown at Left from the page's lowest control (D751 §1)")
+- 2: web/apps/web/src/listed-pages-focus.browser.test.tsx ("goes nowhere at Up from the page's top control, the menu beside it (D751 §2)")
+- The same walk's Down from the rail's last row, Switch user, going nowhere (the owner, 2026-12-18): web/apps/web/src/navigation-rail.browser.test.tsx ("goes nowhere at Down from its last item, Switch user, with the page running on below it (the owner, 2026-12-18)")
+
+**Status:** decided. §1 and §2 have code. Not yet seen by the owner.

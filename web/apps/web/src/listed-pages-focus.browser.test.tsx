@@ -27,6 +27,15 @@ import {
   type WalkAnswers,
 } from "./test-walk.tsx";
 
+/** The clip Sound timing plays, made. */
+const soundTiming = {
+  codec: "h264-aac",
+  fileId: 7,
+  fileName: "sound-timing.mp4",
+  isReady: true,
+  purpose: "soundTiming",
+};
+
 const signedIn: WalkAnswers = {
   "GET /me": viewer,
   "GET /client-settings": {},
@@ -34,6 +43,7 @@ const signedIn: WalkAnswers = {
   "GET /libraries": { libraries: [filmsLibrary(1, "Films")] },
   "GET /items": { items: films(6) },
   "GET /me/devices": { devices: [] },
+  "GET /system-videos/soundTiming/h264-aac": soundTiming,
 };
 
 const menu = ".listed-pages__list";
@@ -106,5 +116,58 @@ describe("focus in Manage's frame", () => {
     await arrivesIn(menu);
     await userEvent.keyboard("{ArrowRight}");
     await expect.poll(() => document.activeElement, { message: focused() }).toBe(onThePage);
+  });
+
+  it("lands on the menu's row of the page shown at Left from the page's lowest control (D751 §1)", async () => {
+    walking = await enterManage();
+    await arrivesIn(menu);
+    await userEvent.keyboard("{Enter}");
+    await arrivesIn(beside);
+    await expect.poll(() => document.querySelector(`${beside} [data-still-loading]`)).toBeNull();
+    const rows = [...document.querySelectorAll<HTMLElement>(`${menu} .listed-pages__row`)];
+    const shown = rows.find((row) => row.getAttribute("aria-current") === "page");
+    const lastRow = rows[rows.length - 1];
+    const controls = [...document.querySelectorAll<HTMLElement>(`${beside} :is(input, button, a)`)];
+    const lowest = controls[controls.length - 1];
+    // Level with the menu's last row or below it, where the nearest row to the left is not the shown one.
+    expect(shown).not.toBe(lastRow);
+    expect(lowest?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      (lastRow?.getBoundingClientRect().top ?? 0) - 1,
+    );
+    lowest?.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect.poll(() => document.activeElement, { message: focused() }).toBe(shown);
+  });
+
+  it("goes nowhere at Up from the page's top control, the menu beside it (D751 §2)", async () => {
+    walking = await enterManage();
+    await arrivesIn(menu);
+    await userEvent.keyboard("{Enter}");
+    await arrivesIn(beside);
+    await expect.poll(() => document.querySelector(`${beside} [data-still-loading]`)).toBeNull();
+    const top = document.querySelector<HTMLElement>(`${beside} :is(input, button, a)`);
+    top?.focus();
+    await userEvent.keyboard("{ArrowUp}");
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement, focused()).toBe(top);
+  });
+
+  it("lands in the page opened from a link in the page shown, not on nothing (D732 §2)", async () => {
+    walking = await enterManage();
+    await arrivesIn(menu);
+    document.querySelector<HTMLElement>(`${menu} a[href="/this-device"]`)?.focus();
+    await userEvent.keyboard("{Enter}");
+    await arrivesIn(beside);
+    const link = `${beside} a[href="/this-device/sound-timing"]`;
+    await expect.poll(() => isDrawn(link)).toBe(true);
+    document.querySelector<HTMLElement>(link)?.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => walking?.services.navigation.route().screen).toBe("sound-timing");
+    // Sound timing marks no arrival: its first control after the way up, its Play.
+    await expect
+      .poll(() => document.activeElement?.matches(`${beside} a[href^="/play"]`), {
+        message: focused(),
+      })
+      .toBe(true);
   });
 });

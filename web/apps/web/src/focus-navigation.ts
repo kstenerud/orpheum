@@ -9,6 +9,7 @@
 
 import { alongsideWay, firstAlongside, noteCameAlongside } from "./focus-alongside.ts";
 import {
+  awayFrom,
   entryAttribute,
   firstFocusTargetIn,
   geometricFocus,
@@ -27,7 +28,7 @@ import {
   type ContainerMemory,
 } from "./focus-memory.ts";
 import type { Direction } from "./input-buttons.ts";
-import { menuRowIn, menuRowOf, pageBesideMenuOf } from "./listed-pages-focus.ts";
+import { leavingThePage, menuRowIn, menuRowOf, pageBesideMenuOf } from "./listed-pages-focus.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { scrollIntoViewGently } from "./scroll-into-view.ts";
 
@@ -405,7 +406,8 @@ export interface FocusMoving {
  * arrival, the topmost poster of Home and of a library, not to the controls over it that are nearer
  * (the owner, 2026-12-16: "It should default to the topmost poster"); one who came to the rail from
  * those controls goes back to them, the page remembering them. An arrow between a list and what
- * stands alongside it, the alphabet rail, is focus-alongside.ts's, before any of this.
+ * stands alongside it, the alphabet rail, is focus-alongside.ts's, before any of this. An arrow
+ * that leaves the page beside a frame's menu is leavingThePage's.
  */
 function destinationOf(
   from: HTMLElement,
@@ -418,7 +420,11 @@ function destinationOf(
   if (alongside !== undefined) {
     return alongside;
   }
-  const next = nextInContainers(from, direction, { root: region, engine });
+  const next = leavingThePage(
+    from,
+    direction,
+    nextInContainers(from, direction, { root: region, engine }),
+  );
   if (next === undefined) {
     return acrossFromTheSide(from, direction, { region, moving });
   }
@@ -437,8 +443,8 @@ function destinationOf(
   if (entered === undefined) {
     return next;
   }
-  const kept = keptIn(entered, from, { region, moving });
-  return kept !== undefined && liesThatWay(from, kept, direction) ? kept : next;
+  const remembered = keptIn(entered, from, { region, moving });
+  return remembered !== undefined && liesThatWay(from, remembered, direction) ? remembered : next;
 }
 
 /**
@@ -457,14 +463,6 @@ function offTheMenu(
     ? undefined
     : (moving.memory.rememberedIn(page) ?? pageOwnArrivalIn(page));
 }
-
-/** The direction that leads away from each side of the screen, into the page. */
-const awayFrom: Readonly<Record<string, Direction>> = {
-  left: "right",
-  right: "left",
-  up: "down",
-  down: "up",
-};
 
 /**
  * Where an arrow goes that leaves what stands at a side of the screen and finds nothing level with

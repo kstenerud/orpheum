@@ -547,13 +547,17 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // from its film's stalls and its voice calls (together-link.ts, in the SDK the entry carries), the
 // chip's weak-signal icon and the panel's words, and the person's own notice. Meant: a person whose
 // link fails is seen, and told, as their connection, not the server, is the fault.
+// And the same day, System 382 to 383 kB, at its edge: an arrow out of a frame's page, Left to the
+// menu's row of the page shown and Up and Down nowhere (D751 §1, §2), Down from the rail's last row
+// going nowhere, and a page opened from a frame's page arriving in it (D732 §2), a few dozen lines
+// of the focus code every page carries. Meant: the arrows go where the owner walked them to.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 311,
   /** Every other page that plays nothing. */
-  other: 382,
+  other: 383,
   /** A page that plays: it carries hls.js and the player. */
   playing: 714,
 } as const;

@@ -28,7 +28,13 @@ import {
 } from "./focus-navigation.ts";
 import { startInput, type Input } from "./input-commands.ts";
 import type { InputTold } from "./input-told.ts";
-import { isRowOfPageShown, menuRowIn, menuRowOf, pageBesideMenuIn } from "./listed-pages-focus.ts";
+import {
+  isRowOfPageShown,
+  menuRowIn,
+  menuRowOf,
+  pageBesideMenuAround,
+  pageBesideMenuIn,
+} from "./listed-pages-focus.ts";
 import type { Navigation } from "./navigation.ts";
 import { routeHref, type Route } from "./router.ts";
 import { scrollIntoViewGently } from "./scroll-into-view.ts";
@@ -226,7 +232,9 @@ function arrivalBesideTheMenu(root: ParentNode): HTMLElement | undefined {
  * Watches for a row of a frame's menu being chosen, by a press, a key or a controller, each a
  * click: tells onShownChosen where the row is of the page already shown, which opens nothing ("even
  * if already selected", the owner, 2026-12-16), and answers the arrival of a page opened new with
- * focus on openedFrom: the page's beside the menu where the last thing chosen was a row of one, else
+ * focus on openedFrom: the page's beside the menu where the last thing chosen was a row of one, or
+ * where openedFrom stood in the page beside a menu, a link of This device's opening Sound timing
+ * (D732 §2: it had taken a marked arrival alone, and Sound timing marks none); else
  * arrivalOpenedFrom's. Returns that answer and the stopping.
  */
 function watchMenuChoices(onShownChosen: () => void): {
@@ -246,7 +254,9 @@ function watchMenuChoices(onShownChosen: () => void): {
   document.addEventListener("click", chose, true);
   return {
     arrivalOpenedFrom: (openedFrom) =>
-      wasRow ? arrivalBesideTheMenu : arrivalOpenedFrom(openedFrom, false),
+      wasRow || (openedFrom !== null && pageBesideMenuAround(openedFrom) !== undefined)
+        ? arrivalBesideTheMenu
+        : arrivalOpenedFrom(openedFrom, false),
     stop: () => {
       document.removeEventListener("click", chose, true);
     },

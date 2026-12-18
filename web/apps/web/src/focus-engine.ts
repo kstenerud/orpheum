@@ -361,7 +361,7 @@ export const geometricFocus: FocusEngine = {
   name: "geometric",
   next: (from, direction, { region, searched }) => {
     const candidates = candidatesFor(from, region, searched).filter(
-      ({ item }) => !isAtAnotherSide(item, from, direction),
+      ({ item }) => !isAcrossASide(item, from, direction),
     );
     const box = searchBoxOf(from);
     const inLine = nearestThatCanTakeFocus(candidates, (pool) =>
@@ -723,14 +723,29 @@ function inNextRow(
  */
 export const sideAttribute = "data-focus-side";
 
+/** The direction that leads away from each side of the screen, into the page. */
+export const awayFrom: Readonly<Record<string, Direction>> = {
+  left: "right",
+  right: "left",
+  up: "down",
+  down: "up",
+};
+
 /**
- * Whether control is in what stands at a side of the screen that direction does not point to, and
- * from outside it: a rail at the left takes Left alone, never Up from a page's control under one of
- * its icons (the owner, 2026-12-16: "Up from a control should not expand the rail").
+ * Whether control lies across the edge of what stands at a side of the screen, from from, in a
+ * direction that does not cross it: a rail at the left is entered by Left alone, never by Up from a
+ * page's control under one of its icons (the owner, 2026-12-16: "Up from a control should not expand
+ * the rail"), and left by Right alone, never by Down from its last row to the page's nearest control
+ * below its foot (the owner, 2026-12-18: Down from Switch user "should go nowhere").
  */
-function isAtAnotherSide(control: Element, from: Element, direction: Direction): boolean {
-  const side = control.closest(`[${sideAttribute}]`);
-  return side !== null && side.getAttribute(sideAttribute) !== direction && !side.contains(from);
+function isAcrossASide(control: Element, from: Element, direction: Direction): boolean {
+  const into = control.closest(`[${sideAttribute}]`);
+  if (into !== null && !into.contains(from)) {
+    return into.getAttribute(sideAttribute) !== direction;
+  }
+  const outOf = from.closest(`[${sideAttribute}]`);
+  const away = awayFrom[outOf?.getAttribute(sideAttribute) ?? ""];
+  return outOf !== null && !outOf.contains(control) && away !== direction;
 }
 
 /** The first control of what stands at the side direction points to in root, from outside it. */

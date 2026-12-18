@@ -577,6 +577,29 @@ describe("the rail under a keyboard's arrows, in a real browser", () => {
     expect(document.activeElement?.textContent).toBe("Sort");
   });
 
+  it("goes nowhere at Down from its last item, Switch user, with the page running on below it (the owner, 2026-12-18)", async () => {
+    await page.viewport(1280, 800);
+    const longPage = (
+      <div>
+        <a href="#top">top</a>
+        <p style={{ height: "800px" }}>text</p>
+        <a href="#below">below the rail's foot</a>
+      </div>
+    );
+    mounted = await mount(shell(2, false, { screen: longPage }));
+    await expect.poll(() => document.querySelector(".navigation__item--current")).not.toBeNull();
+    const last = railItem("/switch-user");
+    const below = found(document.body, 'a[href="#below"]');
+    // The page's control lies wholly below the rail's last item, the nearest Down found, and near
+    // enough for an arrow to move to it, not scroll the page towards it first.
+    const gap = below.getBoundingClientRect().top - last.getBoundingClientRect().bottom;
+    expect(gap).toBeGreaterThan(0);
+    expect(gap).toBeLessThan(window.innerHeight / 2);
+    last.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(last);
+  });
+
   it("closes its open panel at Right, focus on the topmost poster, or on what had it on the page", async () => {
     await shown();
     const panel = (): HTMLElement | null => document.querySelector(".navigation__panel");

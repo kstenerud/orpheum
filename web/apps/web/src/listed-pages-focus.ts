@@ -10,6 +10,7 @@
  */
 
 import { firstFocusTargetIn, isFocusTarget } from "./focus-engine.ts";
+import type { Direction } from "./input-buttons.ts";
 
 const menuAttribute = "data-listed-pages-menu";
 const pageAttribute = "data-listed-pages-page";
@@ -56,6 +57,33 @@ export function isRowOfPageShown(row: Element): boolean {
 /** The page shown beside the frame's menu in root, where the frame shows one beside it. */
 export function pageBesideMenuIn(root: ParentNode): HTMLElement | undefined {
   return root.querySelector<HTMLElement>(`[${pageAttribute}]`) ?? undefined;
+}
+
+/** The page shown beside a frame's menu that element is within, where it is in one. */
+export function pageBesideMenuAround(element: Element): HTMLElement | undefined {
+  return element.closest<HTMLElement>(`[${pageAttribute}]`) ?? undefined;
+}
+
+/**
+ * Where an arrow in direction from from goes that the engine sends to next, out of the page shown
+ * beside a frame's menu from within it (D751): Left to the menu's row of the page shown, whatever
+ * lies level with from, where the engine had found the row nearest across, the menu's last beside a
+ * page's lower controls; Up and Down nowhere, the menu reached by Left alone, where Up from the
+ * page's top control had found the menu's row over it. Anything else, next.
+ */
+export function leavingThePage(
+  from: HTMLElement,
+  direction: Direction,
+  next: HTMLElement | undefined,
+): HTMLElement | undefined {
+  const page = pageBesideMenuAround(from);
+  if (next === undefined || page === undefined || page.contains(next)) {
+    return next;
+  }
+  if (direction === "left") {
+    return (page.parentElement === null ? undefined : menuRowIn(page.parentElement)) ?? next;
+  }
+  return direction === "up" || direction === "down" ? undefined : next;
 }
 
 /** The page shown beside the menu element stands in, where there is one. */
