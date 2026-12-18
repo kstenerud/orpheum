@@ -719,7 +719,12 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherInput
 	if err != nil {
 		return nil, err
 	}
-	credential, ended, err := dependencies.Together.HostHere(ctx, input.SessionID, principal.UserID)
+	// The device's name, by its sign-in, which the guests and the host's old device are told (D740 §4).
+	toDevice, err := server.deviceNamed(ctx, dependencies, principal.UserID, []int64{principal.DeviceID})
+	if err != nil {
+		return nil, err
+	}
+	credential, ended, err := dependencies.Together.HostHere(ctx, input.SessionID, principal.UserID, toDevice)
 	if err != nil {
 		return nil, server.togetherError(ctx, "move a session here", err)
 	}

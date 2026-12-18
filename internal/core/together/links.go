@@ -224,27 +224,20 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 // moveTo hands the member's place to whoever joined by a new link for it, as name: every device
 // they came in on is told and cut off (cutOff).
 func (each *member) moveTo(name string, person *Person) {
-	each.cutOff()
+	each.cutOff("")
 	each.name, each.person, each.deviceName = name, person, ""
 }
 
-// cutOff tells every device the member is on that their place moved away, and lets go of them: none
-// of their credentials admits anything more. A guest's place taken by a new link (moveTo), or the
-// host's session moved to another device of theirs (HostHere).
-func (each *member) cutOff() {
-	each.cutOffDevices(func(*device) bool { return true })
-	each.credentials = nil
-}
-
-// cutOffDevices tells each of the member's devices isCut picks that its place moved away, and lets
-// go of it.
-func (each *member) cutOffDevices(isCut func(*device) bool) {
+// cutOff tells every device the member is on that their place moved away, to the device named
+// toDevice where it is known (D740 §4), and lets go of them: none of their credentials admits
+// anything more. A guest's place taken by a new link (moveTo), or a part moved to another device of
+// its person's (HostHere, GuestHere).
+func (each *member) cutOff(toDevice string) {
 	for id, attached := range each.devices {
-		if isCut(attached) {
-			attached.send(Outbound{Type: MessageEnded, Reason: "movedAway"})
-			delete(each.devices, id)
-		}
+		attached.send(Outbound{Type: MessageEnded, Reason: "movedAway", Device: toDevice})
+		delete(each.devices, id)
 	}
+	each.credentials = nil
 }
 
 // endLinksOf ends every link of a member's place, theirs and any new one made for it, as they leave

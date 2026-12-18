@@ -134,8 +134,12 @@
 //     TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt.
 //   - The roster names each member's device by the first of theirs whose hello named itself, the one
 //     they joined on, one line capped at deviceNameMost characters, and no later device renames them,
-//     so every device tells two people of one name apart alike (D742 §3). Enforced by
-//     TestHub_TheRosterNamesTheDeviceEachMemberJoinedOn.
+//     so every device tells two people of one name apart alike (D742 §3); a session the host moves
+//     to another device of theirs (HostHere) names it by that device's sign-in, and its guests are told
+//     the move (MessageHostMoved) before the roster showing the host on no device, and its old device
+//     where it went (D740 §4). Enforced by
+//     TestHub_TheRosterNamesTheDeviceEachMemberJoinedOn and
+//     TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved.
 //   - A member's choice of their film's sound made on a device of theirs (MessageSound), a cast's
 //     remote, is relayed to their own other devices that play it, which carry it out as their own
 //     press, and to no one else's; one no remote may make is refused. The server keeps nothing of
@@ -329,9 +333,12 @@
 //     TestTogether_AGuestsOtherDeviceIsToldWhereTheirPartIsAndTakesItHere.
 //   - The session a person hosts stays on the device that started it: their other devices are told
 //     which devices it is on and given no credential; moved to one (HostHere), that device is the
-//     host's one, every other told it moved away and cut off (D442, amending D267 §2). Enforced by
-//     TestMine_TheHostsSessionStaysOnTheDeviceThatStartedIt, TestHostHere_MakesTheAskingDeviceTheHostsOne
-//     and, through the API, TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndMovesItHere.
+//     host's one, every other told it moved away, to that device by its sign-in's name, and cut off,
+//     and every guest staying, told the host moved there (MessageHostMoved) (D442, amending D267 §2;
+//     D740 §4). Enforced by TestMine_TheHostsSessionStaysOnTheDeviceThatStartedIt,
+//     TestHostHere_MakesTheAskingDeviceTheHostsOne,
+//     TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved and, through the API,
+//     TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndMovesItHere.
 //   - The host puts on only a film their role reaches (D243 §4), and a viewer plays only what is on,
 //     while they are in. Enforced by TestHub_TheHostChangesWhatPlaysOnlyToAFilmTheyMayPlay,
 //     TestHub_AViewerPlaysWhatTheSessionPlaysWhileTheyAreIn and, through the API,

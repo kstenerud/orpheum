@@ -89,9 +89,15 @@ const deviceNameMost = 64
 
 // nameDevice keeps said, the name a device's hello gave itself, as the member's device, where they
 // have none yet: the first device that names itself, the one they joined on, names them for the
-// session (D742 §3). One line, the spaces around it trimmed, at most deviceNameMost characters.
+// session (D742 §3), until the host moves it to another (HostHere, D740 §4).
 func (each *member) nameDevice(said string) {
 	if each.deviceName == "" {
-		each.deviceName = chars.First(strings.Join(strings.Fields(said), " "), deviceNameMost)
+		each.deviceName = deviceNameOf(said)
 	}
+}
+
+// deviceNameOf is said as a device's name: one line, the spaces around it trimmed, at most
+// deviceNameMost characters.
+func deviceNameOf(said string) string {
+	return chars.First(strings.Join(strings.Fields(said), " "), deviceNameMost)
 }

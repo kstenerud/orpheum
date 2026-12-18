@@ -255,6 +255,35 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     expect(moved.opened).toHaveLength(1);
   });
 
+  it("tells a guest each move of the host's to another device, and keeps where the host's own part moved with its end (D740 §4)", () => {
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "c",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    sockets.opened[0]!.onMessage(
+      JSON.stringify({ type: "hostMoved", memberId: 1, device: "Living room TV" }),
+    );
+    const first = connection.snapshot().hostMoved;
+    expect(first).toMatchObject({ memberId: 1, device: "Living room TV" });
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "hostMoved", memberId: 1 }));
+    expect(connection.snapshot().hostMoved).toMatchObject({ memberId: 1, device: "" });
+    expect(connection.snapshot().hostMoved).not.toBe(first);
+    expect(connection.snapshot().status).toBe("connected");
+    sockets.opened[0]!.onMessage(
+      JSON.stringify({ type: "ended", reason: "movedAway", device: "Living room TV" }),
+    );
+    expect(connection.snapshot()).toMatchObject({
+      status: "ended",
+      endReason: "movedAway",
+      endMovedTo: "Living room TV",
+    });
+  });
+
   it("ends, without connecting again, when the server ends it or refuses the hello", () => {
     const ended = fakeSockets();
     const endedConnection = createTogetherConnection({

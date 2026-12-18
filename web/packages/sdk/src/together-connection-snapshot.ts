@@ -35,6 +35,16 @@ const assumedClockSkewPpm = 50;
  */
 export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "ended";
 
+/** The host moving the session to another device of theirs, as a guest is told it (D740 §4). */
+export interface HostMoved {
+  /** The host's member. */
+  readonly memberId: number;
+  /** The device's name, by its sign-in; "" where the server did not know it. */
+  readonly device: string;
+  /** When it was heard, on the monotonic clock: where the film stood then is the group's then. */
+  readonly heardAtMs: number;
+}
+
 /** What the connection knows of the session now. */
 export interface TogetherSnapshot {
   readonly status: ConnectionStatus;
@@ -69,6 +79,16 @@ export interface TogetherSnapshot {
    * where it said not, or the session goes on.
    */
   readonly endPlace?: CastEndPlace | undefined;
+  /**
+   * For an end movedAway, the name of the device the part moved to, by its sign-in, where the server
+   * said it (D740 §4); undefined where it said not, or the session goes on.
+   */
+  readonly endMovedTo?: string | undefined;
+  /**
+   * The last time the host moved the session to another device of theirs, as a guest is told (D740
+   * §4): undefined until they do, a new one each time.
+   */
+  readonly hostMoved?: HostMoved | undefined;
   /** The shortest round trip a ping has measured on this connection, in ms. */
   readonly minimumRttMs: number | undefined;
   /** The last command the server refused, by its code (cut-a §5.2). */
@@ -303,6 +323,9 @@ export function afterMessage(
   message: TogetherServerMessage,
   nowMs: number,
 ): TogetherSnapshot {
+  if (isNews(message)) {
+    return afterNews(current, message, nowMs);
+  }
   switch (message.type) {
     case "welcome":
       return {
@@ -334,13 +357,50 @@ export function afterMessage(
     case "pong":
       return afterPong(current, message, nowMs);
     case "ended":
-      return { ...current, status: "ended", endReason: message.reason, endPlace: message.place };
-    case "rtc":
-    case "sound":
-    case "picture":
-      // voice signalling and sound and picture choices go to their listeners, changing nothing here
-      return current;
+      return {
+        ...current,
+        status: "ended",
+        endReason: message.reason,
+        endPlace: message.place,
+        endMovedTo: message.reason === "movedAway" ? message.device : undefined,
+      };
   }
+}
+
+/**
+ * A message that leaves the session's state as it was: the host's move to another device, the
+ * guest's news (D740 §4); voice signalling and sound and picture choices, which go to their
+ * listeners.
+ */
+type NewsMessage = Extract<
+  TogetherServerMessage,
+  { type: "hostMoved" | "rtc" | "sound" | "picture" }
+>;
+
+const newsTypes: ReadonlySet<TogetherServerMessage["type"]> = new Set<NewsMessage["type"]>([
+  "hostMoved",
+  "rtc",
+  "sound",
+  "picture",
+]);
+
+function isNews(message: TogetherServerMessage): message is NewsMessage {
+  return newsTypes.has(message.type);
+}
+
+/** The snapshot after news: the host's move kept, a new one each time; anything else, unchanged. */
+function afterNews(
+  current: TogetherSnapshot,
+  message: NewsMessage,
+  nowMs: number,
+): TogetherSnapshot {
+  if (message.type !== "hostMoved") {
+    return current;
+  }
+  return {
+    ...current,
+    hostMoved: { memberId: message.memberId, device: message.device, heardAtMs: nowMs },
+  };
 }
 
 /**

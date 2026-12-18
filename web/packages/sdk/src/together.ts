@@ -412,7 +412,17 @@ export type TogetherServerMessage =
       readonly reason: TogetherEndReason;
       /** Where a castee that ended its cast itself said its film stood; undefined where it said not. */
       readonly place?: CastEndPlace | undefined;
+      /**
+       * For movedAway, the name of the device the part moved to, by its sign-in; undefined where it
+       * is not known (D740 §4).
+       */
+      readonly device?: string | undefined;
     }
+  /**
+   * The host, memberId, moved the session to another device of theirs, named device ("" where it is
+   * not known): told to the guests, who stay (D740 §4).
+   */
+  | { readonly type: "hostMoved"; readonly memberId: number; readonly device: string }
   | { readonly type: "rtc"; readonly fromDeviceId: number; readonly signal: VoiceSignal }
   | { readonly type: "sound"; readonly fromDeviceId: number; readonly choice: SoundChoice }
   | { readonly type: "picture"; readonly fromDeviceId: number; readonly choice: PictureChoice };
@@ -597,7 +607,12 @@ const togetherSchemas: MessageSchemas<TogetherServerMessage> = new Map<
         transform((reason) => endReasons.find((each) => each === reason) ?? "gone"),
       ),
       place: optional(object({ positionMs: number(), isPaused: optional(boolean(), false) })),
+      device: optional(string()),
     }),
+  ],
+  [
+    "hostMoved",
+    object({ type: literal("hostMoved"), memberId: number(), device: optional(string(), "") }),
   ],
   ["rtc", rtcSchema],
   [

@@ -189,8 +189,9 @@ func TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndMovesItHere(t *te
 		here.Body.SessionID != opened.Body.SessionID || here.Body.MembershipCredential == "" {
 		t.Fatalf("POST %s = %d %s; want the session and a credential for this device", path, moved.status, moved.body)
 	}
-	if reason := laptop.awaitEnded(); reason != "movedAway" {
-		t.Errorf("the device the session was on was told %q; want movedAway", reason)
+	// Told where it moved, by the asking device's sign-in, to say so (D740 §4).
+	if ended := laptop.awaitEndedMessage(); ended.Reason != "movedAway" || ended.Device != testDevice.Name {
+		t.Errorf("the device the session was on was told %+v; want movedAway, to %q", ended, testDevice.Name)
 	}
 }
 

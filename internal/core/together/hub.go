@@ -334,7 +334,7 @@ func (each *device) takeState(message Inbound) {
 		}
 	case MessageHello, MessagePing, MessageCommand, MessageRTC, MessageNote, MessageStanding, MessageSound,
 		MessagePicture, MessageCastState, MessageWelcome, MessagePong, MessageGroup,
-		MessageRoster, MessageError, MessageEnded:
+		MessageRoster, MessageError, MessageEnded, MessageHostMoved:
 	}
 }
 

@@ -56,6 +56,27 @@ func (box *inbox) count(kind MessageType) int {
 	return count
 }
 
+// kinds are the types of the messages the device was sent, in the order sent.
+func (box *inbox) kinds() []MessageType {
+	box.mutex.Lock()
+	defer box.mutex.Unlock()
+	kinds := make([]MessageType, 0, len(box.messages))
+	for _, message := range box.messages {
+		kinds = append(kinds, message.Type)
+	}
+	return kinds
+}
+
+// lastIndex is where kind last is in kinds, or -1.
+func lastIndex(kinds []MessageType, kind MessageType) int {
+	for at, each := range slices.Backward(kinds) {
+		if each == kind {
+			return at
+		}
+	}
+	return -1
+}
+
 // testTuning is how the tests' devices are welcomed to follow their group.
 var testTuning = Tuning{
 	LeaveDriftUpToMs: 500, NudgeMostPercent: 10, SeekDriftBeyondMs: 3000, CatchUpBufferPercent: 80,

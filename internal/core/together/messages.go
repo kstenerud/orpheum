@@ -55,6 +55,9 @@ const (
 	// going on (Refusal), or the connection ended, its close next (Ending).
 	MessageError MessageType = "error"
 	MessageEnded MessageType = "ended"
+	// MessageHostMoved tells the guests the host, member MemberID, moved the session to another device
+	// of theirs, named Device where it is known: the guests stay, and are told (D740 §4).
+	MessageHostMoved MessageType = "hostMoved"
 )
 
 // Versions is the range of versions of the protocol a side speaks, its lowest and its highest, both
@@ -596,7 +599,7 @@ type Outbound struct {
 	ProtocolVersions *Versions `json:"protocolVersions,omitempty"`
 	Name             string    `json:"name,omitempty"`
 	Release          string    `json:"release,omitempty"`
-	// Welcome's: the session, the device's own member, whether it is the host's, who alone
+	// Welcome's: the session, the device's own member (hostMoved's: the host's), whether it is the host's, who alone
 	// controls playback (D246 §8), and the roster; every group message's group; and each pong's,
 	// where the group is as the server answers (D264).
 	SessionID int64 `json:"sessionId,omitempty"`
@@ -623,6 +626,9 @@ type Outbound struct {
 	// cast itself (EndCastAt), absent where it said not.
 	Reason string     `json:"reason,omitempty"`
 	Place  *CastPlace `json:"place,omitempty"`
+	// Device is, for an end movedAway and a hostMoved, the name of the device the part moved to, by
+	// its sign-in; absent where it is not known (D740 §4).
+	Device string `json:"device,omitempty"`
 	// Sound is a sound message's choice, relayed from FromDeviceID.
 	Sound *SoundChoice `json:"sound,omitempty"`
 	// Picture is a picture message's choice, relayed from FromDeviceID.

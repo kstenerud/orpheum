@@ -70,7 +70,8 @@ func (hub *Hub) handleHeld(ctx context.Context, attachment Attachment, message I
 		handled.takeAside(ctx, now, sender, from, message)
 	case MessageCastState:
 		handled.takeCastState(ctx, sender, from, message.CastState)
-	case MessageHello, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded:
+	case MessageHello, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded,
+		MessageHostMoved:
 		from.send(Refusal(codeInvalid, "a message only the server sends", 0))
 	default:
 		// A type this server does not know, from a page of another build: refused, so the sender is

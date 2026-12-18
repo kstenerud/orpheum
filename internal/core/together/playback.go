@@ -249,7 +249,8 @@ func (current *session) takeAside(ctx context.Context, now time.Time, who *membe
 		from.takeState(message)
 		current.sendRosterIfChanged()
 	case MessageHello, MessagePing, MessageState, MessageCommand, MessageSuspend, MessageResume, MessageCastState,
-		MessageRTC, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded:
+		MessageRTC, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded,
+		MessageHostMoved:
 		// Handle takes these itself, never here.
 	}
 }

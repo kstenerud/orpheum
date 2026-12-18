@@ -197,10 +197,10 @@ func TestHostHere_MakesTheAskingDeviceTheHostsOne(t *testing.T) {
 	_, laptop := stage.attach(t, stage.opened.MembershipCredential, RoleBoth)
 	guest := stage.join(t)
 	_, guestsBox := stage.attach(t, guest.MembershipCredential, RoleVideo)
-	if _, _, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, 99); !errors.Is(err, ErrNotHost) {
+	if _, _, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, 99, ""); !errors.Is(err, ErrNotHost) {
 		t.Errorf("someone else moving the session = %v; want ErrNotHost", err)
 	}
-	phone, _, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, stage.owner.UserID)
+	phone, _, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, stage.owner.UserID, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,6 +218,52 @@ func TestHostHere_MakesTheAskingDeviceTheHostsOne(t *testing.T) {
 	}
 }
 
+// Hosting from here names the device the session moved to (D740 §4): the host's old device is told
+// it as it is cut off, to say where the session is hosted now; every guest, who stays, is told the
+// host moved there; and the roster names the host's device by it, no later hello renaming it.
+func TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	_, hostID, _ := stage.hub.MemberOf(stage.opened.MembershipCredential)
+	_, laptop := stage.attach(t, stage.opened.MembershipCredential, RoleBoth)
+	guest := stage.join(t)
+	_, guestsBox := stage.attach(t, guest.MembershipCredential, RoleVideo)
+	television, _, err := stage.hub.HostHere(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "  Living\nroom TV ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ended := laptop.last(MessageEnded); ended.Reason != "movedAway" || ended.Device != "Living room TV" {
+		t.Errorf("the laptop was told %+v; want ended, movedAway, to the Living room TV", ended)
+	}
+	if laptop.count(MessageHostMoved) != 0 {
+		t.Error("the host's old device was told the host moved, as a guest is")
+	}
+	moved := guestsBox.last(MessageHostMoved)
+	if guestsBox.count(MessageHostMoved) != 1 || moved.MemberID != hostID || moved.Device != "Living room TV" {
+		t.Errorf("the guest was told %d moves, the last %+v; want one, the host's, to the Living room TV",
+			guestsBox.count(MessageHostMoved), moved)
+	}
+	if guestsBox.count(MessageEnded) != 0 {
+		t.Errorf("the guest was told %+v; want them still in", guestsBox.last(MessageEnded))
+	}
+	// The move comes before the roster with the host on no device, so the guest's page hears no leaving.
+	if kinds := guestsBox.kinds(); slices.Index(kinds, MessageHostMoved) > lastIndex(kinds, MessageRoster) {
+		t.Errorf("the guest was told %v; want the host's move before the roster without them", kinds)
+	}
+	if _, err = stage.hub.Attach(t.Context(), Inbound{
+		Credential: television, Role: RoleBoth, CanSetRate: true,
+		DeviceName: "Chrome on Android",
+	}, nil, testTuning, (&inbox{}).send); err != nil {
+		t.Fatal(err)
+	}
+	for _, each := range guestsBox.last(MessageRoster).Roster {
+		if each.ID == hostID && each.Device != "Living room TV" {
+			t.Errorf("the roster names the host's device %q; want the Living room TV", each.Device)
+		}
+	}
+}
+
 // Moving the session here ends the host's cast: a castee carried over could be left with no remote
 // that works it, as a Chromecast cast from Chrome is from Firefox, so the seat runs on the new device
 // alone, the cast ended on the one end path, movedAway, its castee told and its credential taken
@@ -231,7 +277,7 @@ func TestHostHere_EndsTheHostsCast(t *testing.T) {
 	}
 	_, castee := stage.attach(t, cast.ReceiverCredential, RoleVideo)
 	_, laptop := stage.attach(t, stage.opened.MembershipCredential, RoleBoth)
-	_, ended, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, stage.owner.UserID)
+	_, ended, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, stage.owner.UserID, "")
 	if err != nil {
 		t.Fatal(err)
 	}
