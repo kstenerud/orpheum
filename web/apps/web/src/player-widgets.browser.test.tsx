@@ -36,7 +36,7 @@ import { PlayUpwardContext } from "./play-up.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { doubleTapWaitMs } from "./player-overlay-state.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { isRingShown } from "./test-parts.ts";
+import { computedAs, isRingShown } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
 import { UiGallery } from "./ui-gallery.tsx";
 import type { Upward } from "./upward.ts";
@@ -252,6 +252,50 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
           expect(style.backgroundColor).toBe(videoCard);
           expect(style.color).toBe("rgb(255, 255, 255)");
         }
+      },
+    );
+  });
+
+  // D740's two groups (board 22): the film's controls, then a line, then where and with whom it plays.
+  it("draws a thin line between the overlay's two groups of buttons, shorter than they are", async () => {
+    await page.viewport(1280, 720);
+    await drawn(<UiGallery />, ({ container }) => {
+      const line = found(container, ".player-overlay .player-controls__divider");
+      const box = line.getBoundingClientRect();
+      const before = line.previousElementSibling?.getBoundingClientRect();
+      const after = line.nextElementSibling?.getBoundingClientRect();
+      expect(box.width).toBe(1);
+      expect(box.height).toBeGreaterThan(0);
+      expect(box.height).toBeLessThan(after?.height ?? 0);
+      expect(box.left).toBeGreaterThan(before?.right ?? Infinity);
+      expect(box.right).toBeLessThan(after?.left ?? -Infinity);
+      expect(getComputedStyle(line).backgroundColor).toBe(
+        computedAs("background-color", "var(--color-video-divider)"),
+      );
+    });
+  });
+
+  // A note about one person leads with their chip (D740 §2), the chip as it is drawn anywhere.
+  it("draws a note's person's chip whole before its words, not cut to an icon's box", async () => {
+    await drawn(
+      <>
+        <CornerNotes
+          notes={[{ id: 0, text: "Sam joined", person: { letters: "S", joinOrder: 1 } }]}
+          onGone={() => undefined}
+        />
+        <span className="person-chip">S</span>
+      </>,
+      ({ container }) => {
+        const chip = found(container, ".corner-notes .person-chip").getBoundingClientRect();
+        const alone = found(container, ".person-chip:not(.corner-notes *)").getBoundingClientRect();
+        const place = found(container, ".corner-notes .pill__icon").getBoundingClientRect();
+        const words = found(container, ".corner-notes .pill__words").getBoundingClientRect();
+        expect([chip.width, chip.height]).toEqual([alone.width, alone.height]);
+        expect(chip.left).toBeGreaterThanOrEqual(place.left);
+        expect(chip.right).toBeLessThanOrEqual(place.right);
+        expect(chip.top).toBeGreaterThanOrEqual(place.top);
+        expect(chip.bottom).toBeLessThanOrEqual(place.bottom);
+        expect(words.left).toBeGreaterThanOrEqual(chip.right);
       },
     );
   });

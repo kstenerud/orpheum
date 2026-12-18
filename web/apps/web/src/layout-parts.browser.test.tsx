@@ -17,13 +17,14 @@ import { act, useState, type JSX, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { ActionRow } from "./action-row.tsx";
+import { ActionRow, ActionRowFrame } from "./action-row.tsx";
 import { startInput, type Input } from "./input-commands.ts";
 import { OfferCard } from "./offer-card.tsx";
 import { Page } from "./page.tsx";
 import { ActionPill, Pill } from "./pill.tsx";
 import { Section } from "./section.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
+import { computedAs } from "./test-parts.ts";
 
 /** The widths the checklist walks: a phone's, a computer's and a TV's page. */
 const widths = [360, 1280, 1920] as const;
@@ -339,6 +340,31 @@ describe.each(widths)("the layout parts at %ipx (D538 §1)", (width) => {
     }
     await userEvent.keyboard("{Enter}");
     expect(presses).toEqual(["Sound on"]);
+  });
+});
+
+describe("an action row's note (the boards' FlowInvite)", () => {
+  // Under the buttons, a quieter line on what pressing them does: the invite's "starts when".
+  it("stands under the buttons, set apart from them, smaller and in the muted colour", async () => {
+    await page.viewport(1280, 800);
+    mounted = await mount(
+      <ActionRowFrame note="It starts when you press Play">
+        <button type="button">Cancel</button>
+        <button type="submit">Make link</button>
+      </ActionRowFrame>,
+    );
+    const note = found(".action-row__note");
+    const words = getComputedStyle(note);
+    const buttons = found(".action-row__buttons").getBoundingClientRect();
+    expect(note.getBoundingClientRect().top - buttons.bottom).toBeCloseTo(
+      Number.parseFloat(computedAs("margin-top", "var(--space-3)")),
+      0,
+    );
+    expect(words.color).toBe(computedAs("color", "var(--color-muted)"));
+    expect(words.fontSize).toBe(computedAs("font-size", "var(--font-size-small)"));
+    expect(Number.parseFloat(words.fontSize)).toBeLessThan(
+      Number.parseFloat(getComputedStyle(button("Cancel")).fontSize),
+    );
   });
 });
 

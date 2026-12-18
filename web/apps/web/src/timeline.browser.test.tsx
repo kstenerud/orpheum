@@ -91,3 +91,70 @@ describe("the scrub bar's focus (the owner, 2026-11-28)", () => {
     ).toBeLessThan(roundingPx);
   });
 });
+
+/**
+ * The most pixels drawn one above another in any column of element's screenshot, against its
+ * top-left pixel's colour, the ground: how tall what the slider draws stands, its knob or its line.
+ */
+async function tallestDrawn(element: Element): Promise<number> {
+  const png = await page.screenshot({ element, save: false });
+  const bytes = Uint8Array.from(atob(png), (letter) => letter.charCodeAt(0));
+  const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+  const canvas = new OffscreenCanvas(image.width, image.height);
+  const context = canvas.getContext("2d");
+  if (context === null) {
+    throw new Error("no canvas to read the screenshot on");
+  }
+  context.drawImage(image, 0, 0);
+  const { data } = context.getImageData(0, 0, image.width, image.height);
+  const isGround = (at: number): boolean =>
+    [0, 1, 2].every((channel) => Math.abs((data[at + channel] ?? 0) - (data[channel] ?? 0)) < 24);
+  let tallest = 0;
+  for (let x = 0; x < image.width; x += 1) {
+    let drawn = 0;
+    for (let y = 0; y < image.height; y += 1) {
+      drawn += isGround((y * image.width + x) * 4) ? 0 : 1;
+    }
+    tallest = Math.max(tallest, drawn);
+  }
+  // In CSS pixels, whatever the screen's pixel ratio.
+  return (tallest * element.getBoundingClientRect().height) / image.height;
+}
+
+describe("the scrub bar where its viewer may not seek (D740's slice 8)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("draws the line alone, no knob standing above it, where a seekable one has its knob", async () => {
+    await page.viewport(1280, 800);
+    const drawnTall = async (hasKnob: boolean): Promise<number> => {
+      mounted?.unmount();
+      mounted = await mount(
+        <div style={{ padding: "4rem 2rem", width: "40rem" }}>
+          <Timeline
+            label="Where"
+            atMs={300_000}
+            durationMs={600_000}
+            hasKnob={hasKnob}
+            onSeek={() => undefined}
+          />
+        </div>,
+      );
+      const track = mounted.container.querySelector(".timeline__track");
+      if (track === null) {
+        throw new Error("no slider drawn");
+      }
+      return await tallestDrawn(track);
+    };
+    // The line's thickness, --timeline-line: a quarter of the root's font.
+    const line = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 4;
+    const knobbed = await drawnTall(true);
+    const knobless = await drawnTall(false);
+    expect(knobbed).toBeGreaterThan(line * 3);
+    expect(knobless).toBeGreaterThan(0);
+    expect(knobless).toBeLessThanOrEqual(line + roundingPx);
+  });
+});

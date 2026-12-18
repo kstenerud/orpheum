@@ -3,7 +3,8 @@
 /**
  * Cast's menu's marks and its separator as a real browser lays them out (cast.css, D465 §3): each
  * mark the size of a list's tool icon with a space before its name, and between the person's devices
- * and Chromecast a quiet rule, spaced as the list's entries are.
+ * and Chromecast a quiet rule, spaced as the list's entries are; and the Play button's picker's own
+ * choices around the devices (D740 §1).
  */
 
 import "./tokens.css";
@@ -13,9 +14,15 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { CastDialog } from "./cast-dialog.tsx";
 import { CastKindMark } from "./cast-kind.tsx";
 import { FindDevicesIcon } from "./icons.tsx";
-import { mount, type Mounted } from "./test-dom.tsx";
+import { LiveProvider } from "./live.tsx";
+import { resumes } from "./router.ts";
+import { mount, servedBy, type Mounted } from "./test-dom.tsx";
+import { computedAs } from "./test-parts.ts";
+import { withServices } from "./test-services.tsx";
+import { fakeTogetherServer } from "./test-together.ts";
 
 /** A mark's side: 1.125rem at the browser's 16 px root. */
 const markSidePx = 18;
@@ -76,5 +83,54 @@ describe("Cast's menu's marks", () => {
     expect(style.borderLeftWidth).toBe("0px");
     expect(Number.parseFloat(style.marginTop)).toBe(separatorRoomPx);
     expect(Number.parseFloat(style.marginBottom)).toBe(separatorRoomPx);
+  });
+});
+
+describe("the Play button's picker's own choices (D740 §1)", () => {
+  // This device and Watch together, each its name over what it does, the current one marked at the
+  // row's end.
+  it("draws each choice its name over what it does, in the muted colour, its mark at the end beside both", async () => {
+    const live = fakeTogetherServer();
+    const services = servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token");
+    services.navigation.go({ screen: "play", fileId: 4, start: resumes });
+    mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <CastDialog
+            onClose={() => undefined}
+            together={{ isOn: true, onPick: () => undefined }}
+          />
+        </LiveProvider>,
+        { ...services, openTogetherSocket: live.openSocket },
+      ),
+    );
+    await live.accept();
+    await live.say({ type: "sending" });
+    const choices = [...document.querySelectorAll<HTMLElement>("dialog .cast-picker__choice")];
+    expect(choices).toHaveLength(2);
+    for (const choice of choices) {
+      const partOf = (name: string): Element | null =>
+        choice.querySelector(`.cast-picker__${name}`);
+      const row = boxOf(choice);
+      const name = boxOf(partOf("name"));
+      const what = boxOf(partOf("what"));
+      const mark = boxOf(partOf("mark"));
+      expect(Math.abs(row.width - boxOf(choice.closest(".cast-picker")).width)).toBeLessThanOrEqual(
+        roundingPx,
+      );
+      expect(what.top).toBeGreaterThanOrEqual(name.bottom - roundingPx);
+      expect(Math.abs(what.left - name.left)).toBeLessThanOrEqual(roundingPx);
+      expect(mark.left).toBeGreaterThan(Math.max(name.right, what.right));
+      const besideBoth = (name.top + what.bottom) / 2;
+      expect(Math.abs(mark.top + mark.height / 2 - besideBoth)).toBeLessThanOrEqual(roundingPx + 1);
+      const whatSays = getComputedStyle(partOf("what") ?? choice);
+      expect([whatSays.color, whatSays.fontWeight]).toEqual([
+        computedAs("color", "var(--color-muted)"),
+        "400",
+      ]);
+      expect(getComputedStyle(partOf("mark") ?? choice).color).toBe(
+        computedAs("color", "var(--color-accent)"),
+      );
+    }
   });
 });

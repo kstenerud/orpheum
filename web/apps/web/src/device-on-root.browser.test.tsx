@@ -3,6 +3,7 @@
 import "./tokens.css";
 import "./base.css";
 import "./icon-button.css";
+import "./list-box.css";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -49,7 +50,7 @@ describe("the device on the document's root (D734)", () => {
     expect(onRoot()).toEqual({ input: "remote", form: "television" });
   });
 
-  it("fills what has focus lighter on a television alone, a coloured button keeping its colour (D740's boards 41–46)", async () => {
+  it("fills what has focus lighter on a television alone, a coloured button keeping its colour and a list's choice filled as any (D740's boards 41–46)", async () => {
     const plain = document.createElement("button");
     plain.textContent = "Plain";
     const overFilm = document.createElement("button");
@@ -58,11 +59,15 @@ describe("the device on the document's root (D734)", () => {
     const main = document.createElement("button");
     main.type = "submit";
     main.textContent = "Main";
+    // A list's choice (ListOption), unfilled at rest by its own rule.
+    const choice = document.createElement("button");
+    choice.className = "list-box__option";
+    choice.textContent = "Choice";
     // Out of the pointer's reach, so an earlier test's pointer resting where they land cannot
     // :hover them: hover follows hit testing, which skips them, and focus still reaches them.
     const outOfReach = document.createElement("div");
     outOfReach.style.pointerEvents = "none";
-    outOfReach.append(plain, overFilm, main);
+    outOfReach.append(plain, overFilm, main, choice);
     document.body.append(outOfReach);
     const fillOf = (button: HTMLElement): string => getComputedStyle(button).backgroundColor;
     const focusedFill = async (button: HTMLElement): Promise<string> => {
@@ -75,11 +80,12 @@ describe("the device on the document's root (D734)", () => {
     try {
       await page.viewport(1024, 768);
       keepDeviceOnRoot();
-      const atRest = [fillOf(plain), fillOf(overFilm), fillOf(main)];
+      const atRest = [fillOf(plain), fillOf(overFilm), fillOf(main), fillOf(choice)];
       expect([
         await focusedFill(plain),
         await focusedFill(overFilm),
         await focusedFill(main),
+        await focusedFill(choice),
       ]).toEqual(atRest);
 
       vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(televisionAgent);
@@ -95,10 +101,11 @@ describe("the device on the document's root (D734)", () => {
         await focusedFill(plain),
         await focusedFill(overFilm),
         await focusedFill(main),
+        await focusedFill(choice),
       ];
       const tokenFills = [colourOf("--color-focus-fill"), colourOf("--color-video-control-focus")];
       probe.remove();
-      expect(focused).toEqual([...tokenFills, atRest[2]]);
+      expect(focused).toEqual([...tokenFills, atRest[2], tokenFills[0]]);
       expect(focused[0]).not.toBe(atRest[0]);
     } finally {
       outOfReach.remove();

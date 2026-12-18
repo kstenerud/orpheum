@@ -56,6 +56,23 @@ export function isRingShown(): boolean {
   );
 }
 
+/**
+ * What the browser computes for property set to value inside within, its tokens resolved: the look a
+ * part's stylesheet is held to (tokens.css), as a probe drawn there and taken away.
+ */
+export function computedAs(
+  property: string,
+  value: string,
+  within: Element = document.body,
+): string {
+  const probe = document.createElement("span");
+  probe.style.setProperty(property, value);
+  within.append(probe);
+  const computed = getComputedStyle(probe).getPropertyValue(property);
+  probe.remove();
+  return computed;
+}
+
 /** The accessible name of what has focus, its label or its text. */
 export function focusedName(): string | null | undefined {
   const focused = document.activeElement;
