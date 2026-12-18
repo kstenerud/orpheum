@@ -19,7 +19,6 @@ import { useIsVolumeSettable } from "./film-volume.ts";
 import { levelRowAttribute } from "./focus-engine.ts";
 import { holdsArrowsAttribute } from "./focus-own-arrows.ts";
 import { isThisHandheld } from "./handheld.ts";
-import { GuestsMenusContext } from "./guest-page.ts";
 import { OverlayUp, PlayUpwardContext } from "./play-up.tsx";
 import type { PlaybackTarget, PlayerSource } from "./playback-target.ts";
 import { PlayerControls, type PlayerControl, type SequenceMoves } from "./player-controls.tsx";
@@ -307,11 +306,11 @@ export function useControlsShown(
   isTv: boolean,
   moves: SequenceMoves | undefined,
 ): readonly OverlayControl[] {
+  // Undefined on a cast's receiver alone: a Watch Together guest's own film has one with no page
+  // above it, so no Up, but the menus that hold its tracks (play-group-film.tsx's GuestsPage).
   const upward = use(PlayUpwardContext);
   const isVolumeSettable = useIsVolumeSettable();
   const voice = useSessionVoice();
-  // A Watch Together guest's own page has no Up but draws the menus that hold its tracks.
-  const isGuestsMenus = use(GuestsMenusContext);
   return controlsShown({
     isTelevision: isTv,
     isTouch: isThisHandheld(),
@@ -319,7 +318,7 @@ export function useControlsShown(
     hasVoicesToMix: voice !== undefined && peopleOf(voice.snapshot).length > 0,
     hasPrevious: moves?.previous !== undefined,
     hasNext: moves?.next !== undefined,
-    isReceiver: upward === undefined && isGuestsMenus !== true,
+    isReceiver: upward === undefined,
   });
 }
 

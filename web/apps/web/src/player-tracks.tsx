@@ -20,7 +20,7 @@ import { useMeasuredLevel } from "./levelling.tsx";
 import { useOwnChoice, useSoundRangeChoice, type OwnChoiceWays } from "./sound.tsx";
 import { usePlayedSoundTiming } from "./sound-delay.tsx";
 import { useSoundPart } from "./sound-panel.ts";
-import { useIsGuest } from "./guest-page.ts";
+import { useIsGuest } from "./play-guest.ts";
 import { playsOwnFile, type PlaybackDecision } from "./watching.ts";
 import { useSubtitleChoice } from "./subtitle-choice.ts";
 import type { AudioTrack } from "./audio-track.ts";

@@ -533,8 +533,9 @@ function LadderHeard(
  * its receiver instead (D364 §3), unless shouldPlayHere, the page staying where it is, its video's
  * area the cast's remote, until the cast is stopped and the film plays here again (D384 §2). It
  * starts where start says (PlayStart), as a cast's film played here from where its receiver stood.
- * For a signed-in guest in a Watch Together session that plays the film, the page is the group's
- * film, followed (WhoseFilm): the one page every film plays on (D384 §2).
+ * For a guest in a Watch Together session that plays the film, signed in or by their link alone
+ * (D740's slice 8), the page is the group's film, followed (WhoseFilm): the one page every film plays
+ * on (D384 §2).
  */
 export function Play(props: {
   readonly fileId: number;

@@ -17,7 +17,7 @@ import { Link } from "./link.tsx";
 import { FullScreenIcon, LeaveFullScreenIcon } from "./player-icons.tsx";
 import { useToken } from "./services.ts";
 import { StopCastingHere } from "./stop-casting-here.tsx";
-import { FollowsTheGroupHere } from "./together-viewer.tsx";
+import { FollowsTheGroupHere } from "./play-group.tsx";
 import { useTogether } from "./use-together.ts";
 import { useWarmsPlay } from "./warm-play.ts";
 import { useLive } from "./page-live.ts";

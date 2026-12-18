@@ -5,7 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { IsGuestContext } from "./guest-page.ts";
+import { IsGuestContext } from "./play-guest.ts";
 import { click, failOnUnexpectedRequests, mount, servedBy, type Heard } from "./test-dom.tsx";
 import { SubtitlesChosen } from "./test-player-menus.tsx";
 import { withServices } from "./test-services.tsx";

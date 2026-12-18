@@ -337,7 +337,7 @@ describe("what each page loads before it runs, as built", () => {
   it("is hls.js only where a film plays: the Play page, Watch Together's viewer and a cast's receiver", async () => {
     expect(await builtPagesHoldingHls()).toEqual([
       // A cast's receiver between videos: a guest's cast follows its session's film here
-      // (FollowsTheGroupHere, together-viewer.tsx), and the cast's next video plays here at once.
+      // (FollowsTheGroupHere, play-group.tsx), and the cast's next video plays here at once.
       "apps/web/src/cast-ready.tsx",
       // A guest by link's way in, around the Play page of their group's film (D740's slice 8).
       "apps/web/src/play-join.tsx",

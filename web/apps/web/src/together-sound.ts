@@ -159,7 +159,7 @@ export interface GuestSoundOf {
 }
 
 /**
- * Where the guest's sound is kept where the group's film plays (together-viewer.tsx's GroupFilm):
+ * Where the guest's sound is kept where the group's film plays (play-group-film.tsx's GroupFilm):
  * as their preferences where the page is signed in, else in this browser.
  */
 export function useGuestSound(): GuestSoundKeeper {

@@ -8,7 +8,7 @@ import { useEffect, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { useKeptByTheSender, type ReceiverChoices } from "./cast-remote-keep.ts";
-import { IsGuestContext } from "./guest-page.ts";
+import { IsGuestContext } from "./play-guest.ts";
 import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 

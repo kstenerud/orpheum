@@ -7,7 +7,7 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useFileWaits, waitText, type FileWait } from "./file-waits.ts";
-import { useIsGuest } from "./guest-page.ts";
+import { useIsGuest } from "./play-guest.ts";
 import { useIsVolumeSettable } from "./film-volume.ts";
 import { addedGainDb, type Levelling, type SoundLevel } from "./level-gain.ts";
 import { signedTenthsText } from "./number-text.ts";

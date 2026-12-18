@@ -38,7 +38,7 @@ import { useGroupFilmPlayback } from "./together-film-session.ts";
 
 /**
  * A guest's page's reporting of the group's film, decided as the playback "m", on its kept video, as
- * together-viewer.tsx's (useGroupFilmPlayback): its player a slot the video is placed in, remounted
+ * play-group-film.tsx's (useGroupFilmPlayback): its player a slot the video is placed in, remounted
  * at the press of Remount, and its state shown on the slot.
  */
 function GuestsReports(): JSX.Element {

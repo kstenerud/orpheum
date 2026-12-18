@@ -10,7 +10,7 @@ import { useLibraryOrderWrite } from "./library-order-moving.ts";
 import type { LibraryOrder } from "./navigation-places.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { Home } from "./home.tsx";
-import { IsGuestContext } from "./guest-page.ts";
+import { IsGuestContext } from "./play-guest.ts";
 import { InputLayer } from "./input-layer.tsx";
 import { LiveProvider } from "./live.tsx";
 import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";

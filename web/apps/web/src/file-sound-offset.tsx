@@ -8,7 +8,7 @@ import { use, useState, useSyncExternalStore, type JSX, type RefObject } from "r
 import { useTranslation } from "react-i18next";
 
 import { useFilePreferenceWrites, type FilePreferenceWrites } from "./file-preferences.ts";
-import { useIsGuest } from "./guest-page.ts";
+import { useIsGuest } from "./play-guest.ts";
 import { latestWrite, useSendsWhatWaitsAsItCloses } from "./latest-write.ts";
 import { KeptOpen } from "./over-video-menu.tsx";
 import { ListOption } from "./list-box.tsx";

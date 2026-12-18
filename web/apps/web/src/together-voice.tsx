@@ -54,7 +54,7 @@ export function useHostVoice(): VoiceInUse | undefined {
 
 /**
  * This page's voice in the Watch Together session it is in, the host's (SessionVoiceProvider) or a
- * guest's (together-viewer.tsx): what the player's overlay reaches the people's volumes and Talk
+ * guest's (play-group.tsx): what the player's overlay reaches the people's volumes and Talk
  * from (D440 §2, §3); undefined outside a session.
  */
 export const SessionVoiceContext: Context<VoiceInUse | undefined> = createContext<

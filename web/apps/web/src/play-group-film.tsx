@@ -1,0 +1,350 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import "./together-viewer.css";
+
+import {
+  type CannotKeepUp,
+  type TellsCannotKeepUp,
+  type TogetherConnection,
+  creditsStartOf,
+} from "@orpheum/sdk";
+import type { PlayerSeen } from "@orpheum/player";
+import { createContext, use, useMemo, type JSX, type ReactNode } from "react";
+
+import { EndsUnderTheHeading } from "./ends-place.tsx";
+import type { FilmParts } from "./film-parts.ts";
+import { FilmPlayer, type FilmComposition } from "./film-player.tsx";
+import { useStageFillingFromTheVideo } from "./film-fullscreen.ts";
+import { useShowsAFilm } from "./film-showing.ts";
+import { isOnTelevision } from "./input-mode.ts";
+import { ownTrackPlaying } from "./ladder-sound.ts";
+import { Loaded } from "./loaded.tsx";
+import { OverTheFilm, PageControls } from "./page-controls.tsx";
+import { IsGuestContext } from "./play-guest.ts";
+import { PlayUpwardContext } from "./play-up.tsx";
+import { SoundOnPill } from "./sound-on-pill.tsx";
+import { startNeededMemory } from "./start-needed.ts";
+import {
+  useGroupFilmPlayback,
+  useToldThePlayersLink,
+  type GroupFilmShown,
+} from "./together-film-session.ts";
+import {
+  GuestsCommands,
+  GuestsUpNext,
+  useGuestsKeys,
+  useGuestsMoves,
+} from "./together-guest-controls.tsx";
+import { GuestTracksProvider } from "./together-guest-tracks.tsx";
+import { useGuestSound, type GuestSoundOf } from "./together-sound.ts";
+import { viewersStartOf, viewersStartPlace } from "./together-start.ts";
+import { membershipHeaders } from "./together-storage.ts";
+import { useFollowing, type Following } from "./together-viewer-following.ts";
+import { CommandRightsContext } from "./video-target.ts";
+import type { PlaybackDecision } from "./watching.ts";
+import { monotonicMs, useToldCannotKeepUp } from "./use-together.ts";
+
+// The group's film as a guest's Play page plays it (D384 §2, D555 §8): following the group, its
+// sound and subtitles the guest's own (D471), on their own device or a cast's receiver taking their
+// part (play-group.tsx's FollowsTheGroupHere).
+
+/**
+ * The group's film, asked for afresh each time it changes, playing as the server decided, in the one
+ * player every page composes: following the group, with the Play page's controls as far as the
+ * guest's rights give them (D271 §4, D555 §8), when it ends under its name as the Play page's is
+ * (EndsUnderTheHeading; the owner, 2026-11-26), Tap for sound over it, its play reported by the
+ * membership, its sound and subtitles the guest's own (D471, IsGuestContext). A guest may not ask
+ * why the host's file cannot be read: the player's own words are told. Its playback is its playback
+ * session's (useGroupFilmPlayback), asked for again as the guest keeps a sound that needs one of its
+ * own (D598 §2), each ask starting a point ahead of a playing group, or where a paused one is
+ * (viewersStartOf, D628 §4).
+ */
+export function GroupFilm(props: GroupFilmOf): JSX.Element {
+  const keeper = useGuestSound();
+  const { connection } = props.following;
+  const playback = useGroupFilmPlayback({
+    credential: props.credential,
+    keptVideo: props.keptVideo,
+    sound: keeper,
+    // Ahead of a playing group by what this device's last starts needed (D631 §3).
+    startOf: () =>
+      viewersStartOf(connection.snapshot(), monotonicMs(), startNeededMemory().recall()),
+    movedTo: (mediaToken, offer) => ({
+      mediaToken,
+      offer,
+      positionMs: connection.snapshot().group?.positionMs ?? 0,
+      audioTrackIndex: ownTrackPlaying(props.keptVideo),
+    }),
+  });
+  const sound = useMemo(
+    () => ({ keeper, onKept: playback.chooseSound }),
+    [keeper, playback.chooseSound],
+  );
+  // An update waits while the film shows, and reloads the page as soon as it stops.
+  useShowsAFilm();
+  return (
+    <Loaded
+      resource={playback.shown}
+      render={(shown) => (
+        <GroupFilmPlays
+          key={shown.decision.mediaToken}
+          {...props}
+          shown={shown}
+          sound={sound}
+          player={playback.player}
+        />
+      )}
+    />
+  );
+}
+
+/** What the group's film plays for: the session's video, the film and the membership. */
+export interface GroupFilmOf {
+  readonly keptVideo: HTMLVideoElement;
+  readonly isVoiceWaiting: boolean;
+  readonly fileId: number;
+  readonly credential: string;
+  readonly following: Following;
+  /** Whether the guest's player is offered to AirPlay whatever its controls (D519 §1). */
+  readonly isOfferedToAirPlay?: boolean | undefined;
+  /** Whether a cast's receiver plays it, taking the guest's part (FollowsTheGroupHere). */
+  readonly isOnAReceiver?: boolean | undefined;
+}
+
+/** One playback of the group's film, as its session attached it (GroupFilm), in the guest's page. */
+function GroupFilmPlays(
+  props: GroupFilmOf & {
+    readonly shown: GroupFilmShown;
+    readonly sound: GuestFilm["sound"];
+    readonly player: PlayerSeen;
+  },
+): JSX.Element {
+  const { connection } = props.following;
+  const { decision, start, moved } = props.shown;
+  const headers = useMemo(() => membershipHeaders(props.credential), [props.credential]);
+  const composition = guestsComposition(props.keptVideo, connection, props.isOfferedToAirPlay);
+  const place = viewersStartPlace(start, decision.resumePositionMs);
+  const { startsAheadAtMs } = place;
+  const { keptVideo, fileId, following, isVoiceWaiting, player, sound } = props;
+  const film = useMemo<GuestFilm>(
+    () => ({
+      keptVideo,
+      fileId,
+      following,
+      isVoiceWaiting,
+      decision,
+      startsAheadAtMs,
+      headers,
+      player,
+      sound,
+    }),
+    [
+      keptVideo,
+      fileId,
+      following,
+      isVoiceWaiting,
+      decision,
+      startsAheadAtMs,
+      headers,
+      player,
+      sound,
+    ],
+  );
+  return (
+    <GuestFilmContext value={film}>
+      <GuestsPage titleName={decision.titleName} isOnAReceiver={props.isOnAReceiver === true}>
+        <GuestsCommands
+          connection={connection}
+          fileId={props.fileId}
+          headers={headers}
+          creditsStartMs={creditsStartOf(decision.segments ?? [])}
+        >
+          <FilmPlayer
+            decision={decision}
+            moved={moved}
+            ladderStartMs={place.ladderStartMs}
+            composition={composition}
+          />
+        </GuestsCommands>
+      </GuestsPage>
+    </GuestFilmContext>
+  );
+}
+
+/**
+ * The guest's player, composed as the Play page's (D555 §8): its own controls, never the browser's
+ * (D369 §2), following the group. AirPlay is offered where the guest's rights give any control, as
+ * a player's with controls is (D473), or whatever they give where isOfferedToAirPlay (D519 §1).
+ */
+function guestsComposition(
+  keptVideo: HTMLVideoElement,
+  connection: TogetherConnection,
+  isOfferedToAirPlay: boolean | undefined,
+): FilmComposition {
+  const { canPlayPause, canSeek } = connection.snapshot().rights;
+  return {
+    hasControls: false,
+    isAutoPlay: false,
+    askAbout: undefined,
+    over: FollowingGroup,
+    under: UnderTheGuestsFilm,
+    around: GuestsTracks,
+    keptVideo,
+    isOfferedToAirPlay: isOfferedToAirPlay ?? (canPlayPause || canSeek),
+  };
+}
+
+/**
+ * The guest's page: the film's name over its player, when it ends directly under the name as the
+ * Play page's is (EndsUnderTheHeading); its sound and subtitles the guest's own (IsGuestContext), and
+ * its menus drawn (the owner, 2026-11-26: "put in their relative submenus") as the page's own, with no
+ * page above it and so no Up (PlayUpwardContext), unless a cast's receiver takes the guest's part,
+ * whose remote holds its choices (D407 §12): a receiver's page has no upward.
+ */
+function GuestsPage(props: {
+  readonly titleName: string | undefined;
+  readonly isOnAReceiver: boolean;
+  readonly children: ReactNode;
+}): JSX.Element {
+  const { titleName, isOnAReceiver } = props;
+  const upward = useMemo(
+    () => (isOnAReceiver ? undefined : { crumbs: [], here: titleName ?? "" }),
+    [isOnAReceiver, titleName],
+  );
+  const name =
+    props.titleName === undefined ? null : (
+      <p className="together-viewer__title">{props.titleName}</p>
+    );
+  return (
+    <EndsUnderTheHeading heading={name}>
+      <IsGuestContext value={true}>
+        <PlayUpwardContext value={upward}>{props.children}</PlayUpwardContext>
+      </IsGuestContext>
+    </EndsUnderTheHeading>
+  );
+}
+
+/** What the guest's pieces of the player need of its page: the film, the group, the membership. */
+interface GuestFilm {
+  /** The session's kept video, the one the film plays in (useKeptVideo). */
+  readonly keptVideo: HTMLVideoElement;
+  readonly fileId: number;
+  readonly following: Following;
+  /** Whether the voices wait for a tap, which is asked for over the film with its own. */
+  readonly isVoiceWaiting: boolean;
+  readonly decision: PlaybackDecision;
+  /** Where its start began ahead of the playing group, to wait there for it (D628 §4). */
+  readonly startsAheadAtMs: number | undefined;
+  /** The membership's authorization, by which the guest's menus tell the playback its sound. */
+  readonly headers: Readonly<Record<string, string>>;
+  /** What the player tells its playback session: its link and its failure (PlayerSeen). */
+  readonly player: PlayerSeen;
+  readonly sound: GuestSoundOf; // the guest's range and boost (D598 §2)
+}
+
+const GuestFilmContext = createContext<GuestFilm | undefined>(undefined);
+
+/** The guest's page, as GroupFilm gives it to the player's pieces. */
+function useGuestFilm(): GuestFilm {
+  const film = use(GuestFilmContext);
+  if (film === undefined) {
+    throw new Error("a guest's piece of the player outside its GroupFilm");
+  }
+  return film;
+}
+
+/** Around the guest's stage: the guest's own tracks and timing, for its menus (GuestTracksProvider). */
+function GuestsTracks(props: FilmParts & { readonly children: ReactNode }): JSX.Element {
+  const film = useGuestFilm();
+  return <GuestTracksProvider {...props} {...film} />;
+}
+
+/**
+ * Under the guest's film: its player told its playback session, which reports its play by the
+ * membership (useGroupFilmPlayback; D191 §2), on a ladder too, there with its word that its lowest
+ * cannot keep up (D247 §8). Its sound, subtitles and timing are its menus' (GuestsTracks), none under
+ * the film (the owner, 2026-11-26).
+ */
+function GuestStalls(props: FilmParts): JSX.Element {
+  const film = useGuestFilm();
+  const { ladder } = props;
+  return (
+    <>
+      <ToldTheSession {...props} player={film.player} />
+      {ladder === undefined ? null : (
+        <TellsCannotKeepUp
+          connection={film.following.connection}
+          cannotKeepUp={ladder.cannotKeepUp}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * The guest's player as its playback session reads it: its link's speed, and whether it failed, a
+ * failed player's page reporting no stall (D533 §3).
+ */
+function ToldTheSession(
+  props: Pick<FilmParts, "readLinkKbps" | "failure"> & { readonly player: PlayerSeen },
+): null {
+  useToldThePlayersLink(props.player, props.readLinkKbps, props.failure);
+  return null;
+}
+
+/**
+ * Over the guest's film: the video following the group, Tap for sound, and the Play page's own
+ * overlay (OverTheFilm, D555 §8) on its side, full screen and on a computer, drawing only the
+ * controls the guest's link gives (CommandRightsContext, D555 §10): play and pause, the steps and
+ * the timeline's seeks where it may, ⏮ and ⏭ and Up next where it may put on the episode before or
+ * after (D471 §2, §3), full screen and the sound always. Upright, the same controls lie under the
+ * picture (UnderTheGuestsFilm). The stage fills the window only in full screen, under the guest's
+ * top bar out of it (D555 §9).
+ */
+function FollowingGroup(props: FilmParts): JSX.Element {
+  const film = useGuestFilm();
+  const { isVoiceWaiting, keptVideo } = film;
+  const muted = useFollowing(props.videoRef, film);
+  const isTv = isOnTelevision();
+  useStageFillingFromTheVideo(props.videoRef, isTv);
+  const { canPlayPause } = use(CommandRightsContext);
+  const moves = useGuestsMoves();
+  useGuestsKeys(keptVideo, moves);
+  return (
+    <>
+      {muted.isMuted || isVoiceWaiting ? (
+        <SoundOnPill isForVoices={isVoiceWaiting} onPress={muted.turnSoundOn} />
+      ) : null}
+      <OverTheFilm
+        {...props}
+        offer={GuestsUpNext}
+        moves={moves}
+        shouldOpenFullScreen={isTv}
+        hasPressesOnTheFilm={!isTv && canPlayPause}
+      />
+    </>
+  );
+}
+
+/**
+ * Under the guest's film: the Play page's bar on a device held upright out of full screen
+ * (PageControls, D555 §8), with what the guest's link gives; then its stalls and its own tracks.
+ */
+function UnderTheGuestsFilm(props: FilmParts): JSX.Element {
+  const moves = useGuestsMoves();
+  return (
+    <>
+      <PageControls {...props} offer={GuestsUpNext} moves={moves} />
+      <GuestStalls {...props} />
+    </>
+  );
+}
+
+/** A ladder's word that even its lowest quality cannot keep up, told the group (D247 §8). */
+function TellsCannotKeepUp(props: {
+  readonly connection: TogetherConnection & TellsCannotKeepUp;
+  readonly cannotKeepUp: CannotKeepUp | undefined;
+}): null {
+  useToldCannotKeepUp(props.connection, props.cannotKeepUp);
+  return null;
+}

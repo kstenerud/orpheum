@@ -19,7 +19,7 @@ import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
 import { WhoseFilm } from "./together-guest-play.tsx";
 import { forgetMembership } from "./together-storage.ts";
-import { GroupFilmPage } from "./together-viewer.tsx";
+import { GroupFilmPage } from "./play-group.tsx";
 import { isSessionPanelOpen } from "./session-panel-open.ts";
 
 /** The session's welcome to a device of member 2, the group playing fileId (0: nothing). */

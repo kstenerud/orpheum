@@ -23,7 +23,7 @@ import type { Services } from "./services.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 import { GuestsWayIn } from "./play-join.tsx";
-import { GroupFilmPage } from "./together-viewer.tsx";
+import { GroupFilmPage } from "./play-group.tsx";
 
 /** The guest's membership of session 1, as their browser keeps it. */
 const viewer = { membership: { sessionId: 1, credential: "viewer-credential" } };

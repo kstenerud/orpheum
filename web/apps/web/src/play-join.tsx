@@ -20,7 +20,7 @@ import {
   usePastedLinks,
 } from "./together-viewer-address.ts";
 import { NoSessionHere, SessionOver } from "./together-viewer-outside.tsx";
-import { GroupFilmPage } from "./together-viewer.tsx";
+import { GroupFilmPage } from "./play-group.tsx";
 import { GuestSessionHolder } from "./together-voice.tsx";
 import { useHeldGuestSession } from "./together-voice-hold.ts";
 import { AsksWhatPlays } from "./together-what-plays.tsx";

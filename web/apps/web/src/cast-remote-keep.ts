@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { setMyDeviceSoundRange } from "./accounts.ts";
 import { keepAudioChoice } from "./file-preferences.ts";
 import { keepOffset, keepSubtitleChoice } from "./file-subtitle-keeping.ts";
-import { useIsGuest } from "./guest-page.ts";
+import { useIsGuest } from "./play-guest.ts";
 import { keepOwnChoice } from "./own-sound-keeping.ts";
 import { problemText } from "./problem.ts";
 import { useServices } from "./services.ts";

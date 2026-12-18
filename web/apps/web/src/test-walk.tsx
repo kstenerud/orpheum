@@ -25,7 +25,7 @@ import "./play.tsx";
 import "./series.tsx";
 import "./settings.tsx";
 import "./title.tsx";
-import "./together-viewer.tsx";
+import "./play-join.tsx";
 import "./ui-gallery.tsx";
 import "./watch-together.tsx";
 import { routeOfHref } from "./router.ts";

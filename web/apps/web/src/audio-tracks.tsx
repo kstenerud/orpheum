@@ -6,7 +6,7 @@ import { languageName, type components, type SoundTrack } from "@orpheum/sdk";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useIsGuest } from "./guest-page.ts";
+import { useIsGuest } from "./play-guest.ts";
 import { useFilePreferenceWrites } from "./file-preferences.ts";
 import { problemText } from "./problem.ts";
 import type { ActionChoice } from "./route-chooser.tsx";

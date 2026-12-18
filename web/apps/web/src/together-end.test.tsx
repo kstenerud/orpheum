@@ -14,7 +14,7 @@ import { buttonWithText, click, mount, servedBy } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
-import { GroupFilmPage } from "./together-viewer.tsx";
+import { GroupFilmPage } from "./play-group.tsx";
 
 beforeEach(() => {
   window.sessionStorage.clear();

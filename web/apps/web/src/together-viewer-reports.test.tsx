@@ -24,7 +24,7 @@ import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 import { playingVideo } from "./test-hidden.ts";
 import { GuestsWayIn } from "./play-join.tsx";
-import { GroupFilmPage } from "./together-viewer.tsx";
+import { GroupFilmPage } from "./play-group.tsx";
 
 /** The session's welcome to a device of member 2, the group playing nothing yet. */
 const welcome = {

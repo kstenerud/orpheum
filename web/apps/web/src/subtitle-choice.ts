@@ -21,7 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { useTranslation } from "react-i18next";
 
 import { useSubtitlesShownToARemote } from "./picture-panel.ts";
-import { useIsGuest } from "./guest-page.ts";
+import { useIsGuest } from "./play-guest.ts";
 import { useFileSubtitleKeeping } from "./file-subtitle-keeping.ts";
 import { problemText } from "./problem.ts";
 import { useServices } from "./services.ts";

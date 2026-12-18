@@ -24,7 +24,7 @@ import { fakePlace, withServices } from "./test-services.tsx";
 import { heldUpright } from "./test-castee.tsx";
 import { opened } from "./test-player-menus.tsx";
 import { liveAndSession } from "./test-together.ts";
-import { GroupFilmPage } from "./together-viewer.tsx";
+import { GroupFilmPage } from "./play-group.tsx";
 
 /** The guest's membership of session 1, as their browser keeps it. */
 const viewer = { membership: { sessionId: 1, credential: "viewer-credential" } };

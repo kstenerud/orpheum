@@ -6,7 +6,7 @@ import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { useLinkGuest } from "./play-guest.ts";
 import { useServices } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
-import { GroupFilmPage } from "./together-viewer.tsx";
+import { GroupFilmPage } from "./play-group.tsx";
 import { useHeldGuestSession } from "./together-voice-hold.ts";
 import { groupPlaysOf, type GroupPlays } from "./together-group-plays.ts";
 import { AsksWhatPlays } from "./together-what-plays.tsx";

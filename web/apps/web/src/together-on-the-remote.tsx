@@ -116,7 +116,7 @@ function trayKeepsRange(
 }
 
 /**
- * A guest's stage while their device casts the group's film (together-viewer.tsx's ViewingArea): the
+ * A guest's stage while their device casts the group's film (play-group.tsx's ViewingArea): the
  * device it plays on, the cast's controls, Watch Together's among them, the phone the control centre
  * (D440 §5), and, where onStop is given, Stop casting: a guest by link's, whose cast is not the
  * tray's (D518). Its 💬 and 🎧 are the device's subtitles and its dynamic range, each where it says them.
@@ -204,7 +204,7 @@ function CastingSound(props: {
 /**
  * What of Watch Together lies behind a remote: the voices' tap, where they wait for one, on the
  * page, and, for a host, the session's panel. The voice is the page's, the host's tab-wide
- * (SessionVoiceProvider) or the guest's page's (together-viewer.tsx), so it plays on as the page turns
+ * (SessionVoiceProvider) or the guest's page's (play-group.tsx), so it plays on as the page turns
  * from the player to the remote and back: nothing here holds it. The host's player, whose panel
  * Watch Together's button moves into its dialog (the host's people, grants and End), is not drawn
  * while casting, so the host's panel is drawn here (hostedSnapshot, the session this tab hosts as
@@ -237,7 +237,7 @@ export function TogetherBehindTheRemote(props: {
 
 /**
  * Whether this device casts while its session plays a film: the device it casts to plays the film
- * in its place (together-viewer.tsx's ViewingArea), and the page is the cast's controls. A guest by
+ * in its place (play-group.tsx's ViewingArea), and the page is the cast's controls. A guest by
  * link casts with no cast made (isTheGuestsPartCast): a Chromecast takes their part (D518).
  */
 export function useIsCastingTheGroupsFilm(

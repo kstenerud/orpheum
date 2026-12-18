@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { ForTestersContext, ForTestersShown } from "./for-testers.tsx";
 import { QualityChoices, useIsWithinCap } from "./data-cap-choices.tsx";
 import { DebugTool, useShowsDebugTools } from "./debug-tools.tsx";
-import { useIsGuest } from "./guest-page.ts";
+import { useIsGuest } from "./play-guest.ts";
 import { HowItPlays } from "./how-it-plays.tsx";
 import { ListNote, ListOption } from "./list-box.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";

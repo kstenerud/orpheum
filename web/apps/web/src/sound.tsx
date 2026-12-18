@@ -5,7 +5,7 @@ import "./play-words.ts";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useIsGuest } from "./guest-page.ts";
+import { useIsGuest } from "./play-guest.ts";
 import { useOwnChoiceKeeping, useSoundRangeKeeping, type OwnChoice } from "./own-sound-keeping.ts";
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
