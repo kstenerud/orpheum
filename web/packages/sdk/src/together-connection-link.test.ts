@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { noRight, startingTuning } from "./together.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createTogetherConnection, reconnectWaitMs } from "./together-connection.ts";
+import { linkLookEveryMs } from "./together-link.ts";
+import type { PlayerState } from "./together-notes.ts";
+import type { TogetherSocketListeners } from "./together.ts";
+
+/** A stand-in for the server's end of each socket: what was opened, and every message sent, parsed. */
+function fakeSockets(): {
+  readonly opened: TogetherSocketListeners[];
+  readonly sent: Record<string, unknown>[];
+  readonly open: (listeners: TogetherSocketListeners) => {
+    send: (text: string) => void;
+    close: () => void;
+  };
+} {
+  const opened: TogetherSocketListeners[] = [];
+  const sent: Record<string, unknown>[] = [];
+  return {
+    opened,
+    sent,
+    open: (listeners) => {
+      opened.push(listeners);
+      return {
+        send: (text) => {
+          sent.push(JSON.parse(text) as Record<string, unknown>);
+        },
+        close: () => undefined,
+      };
+    },
+  };
+}
+
+const monotonicMs = (): number => 1000;
+
+/** A welcome of member 7's device 9, its session playing film 3. */
+const welcome = {
+  type: "welcome",
+  rights: noRight,
+  tuning: startingTuning,
+  seq: 4,
+  sessionId: 1,
+  memberId: 7,
+  deviceId: 9,
+  group: { state: "playing", positionMs: 1000, rate: 1, fileId: 3 },
+  roster: [{ id: 7, name: "Gran", devices: [{ id: 9, role: "video" }] }],
+};
+
+const playing: PlayerState = { fileId: 3, positionMs: 1000, isPlaying: true, isBuffering: false };
+const stalled: PlayerState = { ...playing, isPlaying: false, isBuffering: true };
+
+/**
+ * A connection welcomed into a playing session, its player read from player(); the links it said; and
+ * looks(n), n of its looks at its link going by, each answered by a pong, so its socket lives on.
+ */
+function welcomed(player: () => PlayerState): {
+  readonly links: () => unknown[];
+  readonly looks: (count: number) => void;
+  readonly sockets: ReturnType<typeof fakeSockets>;
+  readonly connection: ReturnType<typeof createTogetherConnection>;
+} {
+  const sockets = fakeSockets();
+  const connection = createTogetherConnection({
+    credential: "c",
+    openSocket: sockets.open,
+    monotonicMs,
+  });
+  connection.open();
+  connection.setPlayer(player);
+  sockets.opened[0]!.onOpen();
+  sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+  const links = (): unknown[] =>
+    sockets.sent.filter((each) => each["type"] === "link").map((each) => each["link"]);
+  const looks = (count: number): void => {
+    for (let look = 0; look < count; look += 1) {
+      vi.advanceTimersByTime(linkLookEveryMs);
+      sockets.opened.at(-1)!.onMessage(JSON.stringify({ type: "pong", tMono: 1000 }));
+    }
+  };
+  return { links, looks, sockets, connection };
+}
+
+describe("a device's own judgement of its link (D740 §10)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("says its link is poor once its film has stalled through two looks, and fine after four clear ones", () => {
+    let player = playing;
+    const { links, looks } = welcomed(() => player);
+    looks(1);
+    player = stalled;
+    looks(1);
+    expect(links()).toEqual([]); // one look stalled is a moment's burst
+    looks(1);
+    expect(links()).toEqual(["poor"]);
+    looks(3);
+    expect(links()).toEqual(["poor"]); // said once, not at each look
+    player = playing;
+    looks(3);
+    expect(links()).toEqual(["poor"]);
+    looks(1);
+    expect(links()).toEqual(["poor", "fine"]);
+  });
+
+  it("counts no stall before its film has played, nor while its group does not play", () => {
+    let player = stalled; // its first load
+    const { links, looks, sockets } = welcomed(() => player);
+    looks(4);
+    expect(links()).toEqual([]);
+    player = playing;
+    looks(1);
+    sockets.opened[0]!.onMessage(
+      JSON.stringify({ type: "group", seq: 5, group: { ...welcome.group, state: "waiting" } }),
+    );
+    player = stalled;
+    looks(4);
+    expect(links()).toEqual([]);
+  });
+
+  it("says poor where another measure, its voice's, judges it so, and again on each new connection", () => {
+    const { links, sockets, connection } = welcomed(() => playing);
+    connection.setLink("poor");
+    connection.setLink("poor");
+    expect(links()).toEqual(["poor"]);
+    sockets.opened[0]!.onClose(1006);
+    vi.advanceTimersByTime(reconnectWaitMs(0));
+    sockets.opened[1]!.onOpen();
+    sockets.opened[1]!.onMessage(JSON.stringify(welcome));
+    expect(links()).toEqual(["poor", "poor"]);
+    connection.setLink("fine");
+    expect(links()).toEqual(["poor", "poor", "fine"]);
+  });
+});

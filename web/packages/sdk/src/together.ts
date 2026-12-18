@@ -195,6 +195,8 @@ export interface RosterDevice {
   readonly playback?: PlaybackReport | undefined;
   /** For a cast's castee, what state its cast is in (D555 §4); absent for every other device. */
   readonly castState?: CastState | undefined;
+  /** Its own word that its link is poor (together-link.ts, D740 §10); false until it says. */
+  readonly isLinkPoor?: boolean;
 }
 
 /** One member in the roster: the name they chose, whether they host, and their devices. */
@@ -500,8 +502,8 @@ const playbackSchema: GenericSchema<unknown, PlaybackReport> = object({
 });
 
 /**
- * A roster device, as the server's DeviceView sends it: id and role always; isBuffering and isLeader
- * omitted where false, cannotKeepUp, status, leadsBecause, playback and castState where none
+ * A roster device, as the server's DeviceView sends it: id and role always; isBuffering, isLeader and
+ * isLinkPoor omitted where false, cannotKeepUp, status, leadsBecause, playback and castState where none
  * (omitempty).
  */
 const rosterDeviceSchema: GenericSchema<unknown, RosterDevice> = object({
@@ -514,6 +516,7 @@ const rosterDeviceSchema: GenericSchema<unknown, RosterDevice> = object({
   leadsBecause: optional(string()),
   playback: optional(playbackSchema),
   castState: optional(knownOrNone(castStates)),
+  isLinkPoor: optional(boolean(), false),
 });
 
 /**

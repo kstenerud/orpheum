@@ -232,9 +232,9 @@ func (playback Playback) isKnown() bool {
 		playback.Sound.isKnown() && playback.Picture.isKnown()
 }
 
-// takeAside takes what a device says that moves no one's place: a note logged, its standing, a sound
-// chosen for its person's player, or how it plays said alone, as a cast's receiver says it in the
-// cast's session while it leads its person's Watch Together session (D434 §1).
+// takeAside takes what a device says that moves no one's place: a note logged, its standing, its
+// link, a sound chosen for its person's player, or how it plays said alone, as a cast's receiver says
+// it in the cast's session while it leads its person's Watch Together session (D434 §1).
 func (current *session) takeAside(ctx context.Context, now time.Time, who *member, from *device, message Inbound) {
 	switch message.Type {
 	case MessageNote:
@@ -248,6 +248,8 @@ func (current *session) takeAside(ctx context.Context, now time.Time, who *membe
 	case MessagePlayback:
 		from.takeState(message)
 		current.sendRosterIfChanged()
+	case MessageLink:
+		current.takeLink(ctx, who, from, message.Link)
 	case MessageHello, MessagePing, MessageState, MessageCommand, MessageSuspend, MessageResume, MessageCastState,
 		MessageRTC, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded,
 		MessageHostMoved:

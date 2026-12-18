@@ -7,6 +7,7 @@ import { ShownCheck } from "./shown-check.ts";
 import { whenPageChanges } from "./shown-page.ts";
 import { expectedPositionMs } from "./together-drift.ts";
 import { stateFlagsOf, type PlayerNote, type PlayerState } from "./together-notes.ts";
+import { LinkSaying, stallSeenEveryMs, type TellsLink } from "./together-link.ts";
 import { isLeaderOf } from "./together-roster.ts";
 import { heardUnknownKey } from "./together-unknown-key.ts";
 import {
@@ -253,6 +254,7 @@ class SessionConnection
     TogetherConnection,
     TellsCannotKeepUp,
     TellsStanding,
+    TellsLink,
     TellsCastState,
     RelaysVoiceSignals,
     CarriesSoundChoices,
@@ -275,6 +277,10 @@ class SessionConnection
   #cannotKeepUp: CannotKeepUp | undefined;
   #standing: Standing = "";
   #castState: CastState | undefined;
+  readonly #link = new LinkSaying(
+    (link) => this.#send({ type: "link", link }),
+    () => ({ player: this.#readPlayer?.(), group: this.#snapshot.group }),
+  );
   #timers: ReturnType<typeof setInterval>[] = [];
   #reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   /** Which socket is the current one: each open and reconnect makes a new one. */
@@ -331,6 +337,8 @@ class SessionConnection
       this.#send({ type: "standing", standing });
     }
   };
+
+  readonly setLink = this.#link.tell;
 
   readonly setCastState = (state: CastState): void => {
     if (state !== this.#castState) {
@@ -633,6 +641,7 @@ class SessionConnection
     if (this.#castState !== undefined) {
       this.#send({ type: "castState", castState: this.#castState });
     }
+    this.#link.welcomed();
     const lost = this.#lost;
     this.#lost = undefined;
     if (lost !== undefined) {
@@ -644,6 +653,7 @@ class SessionConnection
       setInterval(this.#pingYoung, youngPingEveryMs),
       setInterval(this.reportState, this.#options.stateEveryMs ?? stateEveryMs),
       setInterval(this.#reportLeading, leaderStateEveryMs),
+      setInterval(this.#link.seeStall, stallSeenEveryMs),
     ];
   }
 
@@ -780,6 +790,7 @@ export function createTogetherConnection(
 ): TogetherConnection &
   TellsCannotKeepUp &
   TellsStanding &
+  TellsLink &
   TellsCastState &
   RelaysVoiceSignals &
   CarriesSoundChoices &

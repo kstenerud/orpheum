@@ -140,6 +140,10 @@
 //     where it went (D740 §4). Enforced by
 //     TestHub_TheRosterNamesTheDeviceEachMemberJoinedOn and
 //     TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved.
+//   - Each device judges its own link and says only poor or fine (MessageLink); the roster carries
+//     it per device (IsLinkPoor) and sends a roster only as it changes; any other word is refused. The
+//     server measures nothing of a link itself (D740 §10). Enforced by
+//     TestHub_TheRosterSaysWhoseLinkIsPoor.
 //   - A member's choice of their film's sound made on a device of theirs (MessageSound), a cast's
 //     remote, is relayed to their own other devices that play it, which carry it out as their own
 //     press, and to no one else's; one no remote may make is refused. The server keeps nothing of

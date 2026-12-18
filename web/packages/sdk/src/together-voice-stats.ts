@@ -51,6 +51,13 @@ export interface VoiceCallStats {
   readonly jitterBufferTargetMs: number;
   readonly concealedShare: number;
   readonly packetsLost: number;
+  /** Packets received, beside packetsLost the share lost (together-link.ts). */
+  readonly packetsReceived: number;
+  /**
+   * The share of its own voice's packets the partner last reported lost, 0 to 1 (RTCP's fraction
+   * lost): its link's sending side, which what it receives does not show.
+   */
+  readonly sentLossShare: number;
   readonly packetsLate: number;
   readonly fecPackets: number;
   readonly path: "direct" | "udp" | "tcp" | "tls";
@@ -112,6 +119,8 @@ export function voiceCallStatsOf(
       emitted > 0 ? Math.round((numberIn(inbound, "jitterBufferTargetDelay") / emitted) * 1000) : 0,
     concealedShare: received > 0 ? Math.max(0, audible) / received : 0,
     packetsLost: numberIn(inbound, "packetsLost"),
+    packetsReceived: numberIn(inbound, "packetsReceived"),
+    sentLossShare: numberIn(audio("remote-inbound-rtp"), "fractionLost"),
     packetsLate: numberIn(inbound, "packetsDiscarded"),
     fecPackets: numberIn(inbound, "fecPacketsReceived"),
     path: local?.["candidateType"] === "relay" ? relayPathOf(local["relayProtocol"]) : "direct",

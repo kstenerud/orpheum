@@ -517,3 +517,45 @@ func TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm(t *testing.T) {
 		t.Errorf("after a delivery no player says, the receiver plays %+v; want the last known", got)
 	}
 }
+
+// A device's own judgement of its link reaches everyone's roster, on its device alone, a change
+// at a time, logged, and one no device says is refused (D740 §10).
+func TestHub_TheRosterSaysWhoseLinkIsPoor(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	_, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
+	guest := stage.join(t)
+	guestDevice, guestBox := stage.attach(t, guest.MembershipCredential, RolePanel)
+	guestIsPoor := func() bool {
+		for _, each := range hostBox.last(MessageRoster).Roster {
+			if each.ID == guest.MemberID && len(each.Devices) == 1 {
+				return each.Devices[0].IsLinkPoor
+			}
+		}
+		t.Fatal("the host's roster has no guest with one device")
+		return false
+	}
+	if guestIsPoor() {
+		t.Error("a device that has said nothing of its link is poor; want fine")
+	}
+	stage.hub.Handle(t.Context(), guestDevice, Inbound{Type: MessageLink, Link: LinkPoor})
+	if !guestIsPoor() {
+		t.Error("a device that said its link is poor is not poor in the host's roster")
+	}
+	if !strings.Contains(stage.logs.String(), "link=poor") {
+		t.Error("a device's link turning poor was not logged")
+	}
+	rosters := hostBox.count(MessageRoster)
+	stage.hub.Handle(t.Context(), guestDevice, Inbound{Type: MessageLink, Link: LinkPoor})
+	if hostBox.count(MessageRoster) != rosters {
+		t.Error("a device saying again that its link is poor sent the roster again; want nothing new")
+	}
+	stage.hub.Handle(t.Context(), guestDevice, Inbound{Type: MessageLink, Link: LinkFine})
+	if guestIsPoor() {
+		t.Error("a device that said its link is fine again is still poor")
+	}
+	stage.hub.Handle(t.Context(), guestDevice, Inbound{Type: MessageLink, Link: "dreadful"})
+	if got := guestBox.last(MessageError).ErrorCode(); got != codeInvalid {
+		t.Errorf("a judgement no device says was answered %q; want it refused", got)
+	}
+}

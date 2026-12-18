@@ -106,10 +106,10 @@ function withPacketTime(lines: readonly string[], payloadType: string): string[]
 export const voiceBitrates: readonly number[] = [40_000, 24_000, 16_000];
 
 /** The share of voice's packets the partner reports lost, before FEC and RED, that steps it down. */
-const voiceLossStepsDown = 0.05;
+export const voiceLossStepsDown = 0.05;
 
 /** The share lost below which reports count as clear, and how long they must stay so to step up. */
-const voiceLossClear = 0.02;
+export const voiceLossClear = 0.02;
 export const voiceClearForMs = 20_000;
 
 /**

@@ -3,6 +3,7 @@
 import { setVoiceLive } from "./voice-live.ts";
 import { waitMs } from "./wait-ms.ts";
 import { voiceFirstStatsAfterMs, voiceStatsEveryMs } from "./together-voice-stats.ts";
+import { watchCallsLink, type MeasuredCall, type TellsLink } from "./together-link.ts";
 import {
   CallEntry,
   browserReasonOf,
@@ -192,7 +193,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   /** Which start is the current one: a microphone that opens after a stop is closed at once. */
   #generation = 0;
   #microphone: Microphone | undefined;
-  #connection: (TogetherConnection & RelaysVoiceSignals) | undefined;
+  #connection: (TogetherConnection & RelaysVoiceSignals & TellsLink) | undefined;
   #unsubscribes: (() => void)[] = [];
   /** This device's id on the voice connection now: a new one on each welcome. */
   #ownDeviceId: number | undefined;
@@ -201,6 +202,8 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   #iceServersAskedAtMs = 0;
   #lastIceServers: readonly IceServer[] = [];
   #measuring: ReturnType<typeof setInterval> | undefined;
+  /** Stops this connection's looks at voice's link (watchCallsLink). */
+  #stopLookingAtLink: (() => void) | undefined;
   /** How many times in a row each partner device's call has failed (D281 §6). */
   readonly #failures = new Map<number, number>();
   /**
@@ -312,6 +315,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     this.#unsubscribes = [];
     clearInterval(this.#measuring);
     this.#measuring = undefined;
+    this.#stopLookingAtLink?.();
     this.#connection?.close();
     this.#connection = undefined;
     this.#ownDeviceId = undefined;
@@ -397,6 +401,14 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     this.#measuring = setInterval(() => {
       this.#reportCalls(connection);
     }, voiceStatsEveryMs);
+    this.#stopLookingAtLink = watchCallsLink(() => this.#connectedCalls(), connection);
+  }
+
+  /** The calls connected now, whose measures judge this device's link (D740 §10). */
+  #connectedCalls(): MeasuredCall[] {
+    return [...this.#calls.values()]
+      .filter((entry) => !entry.isClosed && entry.partner().state === "connected")
+      .flatMap((entry) => entry.call ?? []);
   }
 
   /** Tells the core's log how each connected call is going (D262 §1). */

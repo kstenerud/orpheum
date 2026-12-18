@@ -291,6 +291,7 @@ export type {
   TogetherSnapshot,
   VoiceCallStep,
 } from "./together-connection.ts";
+export type { TellsLink } from "./together-link.ts";
 export type { CastState } from "./cast-state.ts";
 export { createTogetherVoice, partnerGainMost } from "./together-voice.ts";
 export type {

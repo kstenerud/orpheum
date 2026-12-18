@@ -43,6 +43,9 @@ const (
 	// MessageCastState is a cast's castee saying what state the cast is in (CastState, D555 §4),
 	// which the hub keeps with the cast and its remote is told in the roster.
 	MessageCastState MessageType = "castState"
+	// MessageLink is a device's own judgement of its link, poor or fine (Link, D740 §10): shown to
+	// everyone in the roster, it changes nothing of whom the group waits for.
+	MessageLink MessageType = "link"
 )
 
 // The messages the server sends.
@@ -135,6 +138,28 @@ const (
 func (standing Standing) isKnown() bool {
 	switch standing {
 	case StandingNone, StandingNeedsTap:
+		return true
+	}
+	return false
+}
+
+// Link is a device's own judgement of its link, from its call's loss and round trip and its film's
+// stalls, which only the device can measure: said on a change, with its own hysteresis, so the roster
+// changes seldom (D740 §10).
+type Link string
+
+// The judgements a device says of its link.
+const (
+	// LinkFine is a link that carries the call and the film, what a device that says nothing has.
+	LinkFine Link = "fine"
+	// LinkPoor is a link that drops the call or stalls the film.
+	LinkPoor Link = "poor"
+)
+
+// isKnown is whether link is a judgement a device may say.
+func (link Link) isKnown() bool {
+	switch link {
+	case LinkFine, LinkPoor:
 		return true
 	}
 	return false
@@ -434,9 +459,14 @@ type VoiceStats struct {
 	JitterBufferTargetMs int64   `json:"jitterBufferTargetMs"`
 	ConcealedShare       float64 `json:"concealedShare"`
 	PacketsLost          int64   `json:"packetsLost"`
-	PacketsLate          int64   `json:"packetsLate"`
-	FECPackets           int64   `json:"fecPackets"`
-	Path                 string  `json:"path"`
+	// PacketsReceived, beside PacketsLost, is the share lost; SentLossShare, the share of its own
+	// voice's packets its partner last reported lost, 0 to 1: its link's sending side, which it judges
+	// its link by with the round trip (D740 §10).
+	PacketsReceived int64   `json:"packetsReceived"`
+	SentLossShare   float64 `json:"sentLossShare"`
+	PacketsLate     int64   `json:"packetsLate"`
+	FECPackets      int64   `json:"fecPackets"`
+	Path            string  `json:"path"`
 	// ReceivedLevel and SentLevel are how loud, on average from 0 to 1, what the receiver got and
 	// what its microphone sent were; Playback, how it plays what it gets: "webAudio", or its audio
 	// element while Web Audio is "elementSuspended", "elementInterrupted", "elementClosed", or absent
@@ -530,6 +560,8 @@ type Inbound struct {
 	Standing Standing `json:"standing,omitempty"`
 	// CastState, in a castState, is what state the castee's cast is in (D555 §4).
 	CastState CastState `json:"castState,omitempty"`
+	// Link, in a link, is the device's own judgement of its link (D740 §10).
+	Link Link `json:"link,omitempty"`
 	// ReadyOnMs and LoadsFaster, in a state, are how much film loaded ahead the player is ready on
 	// now, 3 s after a seek on a link that keeps up well, else 10 s (D283 §1), and how many times
 	// faster than it plays its last chunk of picture loaded: whether the shorter rule applied.
@@ -772,6 +804,9 @@ type DeviceView struct {
 	// CastState is, for a cast's castee, what state its cast is in, which its remote shows (D555
 	// §4); empty for every other device.
 	CastState CastState `json:"castState,omitempty"`
+	// IsLinkPoor is the device's own word that its link is poor (Link, D740 §10), which marks its
+	// person's chip on every device.
+	IsLinkPoor bool `json:"isLinkPoor,omitempty"`
 }
 
 // CannotKeepUp is a device whose link carries less than its lowest quality needs, with both

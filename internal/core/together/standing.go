@@ -75,3 +75,21 @@ func (current *session) takeStanding(ctx context.Context, who *member, from *dev
 			append(current.deviceAttributes(who, from), "standing", string(standing))...)...)
 	current.sendRoster()
 }
+
+// takeLink keeps a device's own judgement of its link, logs each change, and tells everyone, whose
+// devices mark its person's chip while it is poor (D740 §10); a judgement no device says is refused.
+func (current *session) takeLink(ctx context.Context, who *member, from *device, link Link) {
+	if !link.isKnown() {
+		from.send(Refusal(codeInvalid, "no judgement of a link a device says", 0))
+		return
+	}
+	isPoor := link == LinkPoor
+	if isPoor == from.isLinkPoor {
+		return
+	}
+	from.isLinkPoor = isPoor
+	current.logger.InfoContext(ctx, "watch together: a device judged its link",
+		append([]any{slogx.EventKey, "togetherDeviceLink"},
+			append(current.deviceAttributes(who, from), "link", string(link))...)...)
+	current.sendRoster()
+}

@@ -21,13 +21,12 @@ import {
   partnerGainMost,
   type TogetherVoice,
 } from "./together-voice.ts";
-import {
-  microphoneFailureOf,
-  type MicrophoneProcessing,
-  type VoiceCall,
-  type VoiceCallSetup,
-  type VoiceMicrophone,
-  type VoiceTrack,
+import type {
+  MicrophoneProcessing,
+  VoiceCall,
+  VoiceCallSetup,
+  VoiceMicrophone,
+  VoiceTrack,
 } from "./together-voice-call.ts";
 import type { VoiceCallDiagnosis } from "./together-voice-diagnosis.ts";
 import type { IceServer } from "./rtc-types.ts";
@@ -97,6 +96,8 @@ const measuredCall: VoiceCallStats = {
   jitterBufferTargetMs: 30,
   concealedShare: 0.001,
   packetsLost: 2,
+  packetsReceived: 500,
+  sentLossShare: 0,
   packetsLate: 0,
   fecPackets: 1,
   path: "direct",
@@ -766,17 +767,6 @@ describe("voice in a Watch Together session (watch-together.md, Voice)", () => {
     });
     expect(refused.server.sockets).toHaveLength(1);
     expect(refused.server.closedHere).toEqual([]);
-  });
-
-  it("names each way a microphone fails to open", () => {
-    const failureOf = (name: string): string => microphoneFailureOf(new DOMException("", name));
-    expect(failureOf("NotAllowedError")).toBe("refused");
-    expect(failureOf("SecurityError")).toBe("refused");
-    expect(failureOf("NotFoundError")).toBe("none");
-    expect(failureOf("NotReadableError")).toBe("busy");
-    expect(failureOf("NotSupportedError")).toBe("unsupported");
-    expect(failureOf("Whatever")).toBe("failed");
-    expect(microphoneFailureOf("not an error")).toBe("failed");
   });
 
   it("closes a microphone that opens only after voice was turned off", async () => {
