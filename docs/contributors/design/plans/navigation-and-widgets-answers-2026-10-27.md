@@ -8999,6 +8999,10 @@ The owner: fix these now. D751 records the three answers on the menu's focus.
    mouse, as decided (D734 §3).
 7. Phone: Account opened by its address, with nothing behind it, leaves the app at Back (D735 §3:
    it should go to the settings list).
+   *Not a failure (the owner, 2026-12-18):* D367 §1 and §6 leave a phone's and a computer's Back to
+   the browser's history, and only a television lays a page beneath one opened by its address.
+   Asked whether phones should get it too, the owner kept D367. D735 §3 is a remote's and a
+   keyboard's Back.
 8. TV: Manage entered draws no focus; Down then draws it on the first row (D732 §1).
 9. TV: Switch user draws no focus on arrival; the first arrow, whichever, draws it on "Switch
    household" (D733 §1).
