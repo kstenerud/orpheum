@@ -151,6 +151,20 @@ class DecisionBuiltOnArrival(unittest.TestCase):
             self.assertEqual(cd.check_branch(built), 0)
         self.assertIn(f"{built[:12]} {cd.LIVE_LOG}: D2 is recorded with a Status saying it is built", out.getvalue())
 
+    def test_a_later_commit_setting_it_decided_cures_it_and_one_leaving_it_built_does_not(self):
+        repo = Repo({cd.LIVE_LOG: self.LOG})
+        base = repo.commit("docs: base")
+        built = self.LOG + self.entry("Decided; built in M3.")
+        repo.commit("docs: D2", {cd.LIVE_LOG: built})
+        repo.commit("docs: D2's text", {cd.LIVE_LOG: built.replace("Text.\n", "Text, longer.\n")})
+        with mock.patch.object(cd, "ROOT", repo.root), contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cd.check_branch(base), 1)
+            repo.commit("docs: D2 is decided", {cd.LIVE_LOG: self.LOG + self.entry("Decided.")})
+            self.assertEqual(cd.check_branch(base), 0)
+            repo.commit("docs: D2 is built", {cd.LIVE_LOG: self.LOG + self.entry("Decided; built in M4.")})
+            self.assertEqual(cd.check_branch(base), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -361,15 +361,16 @@ def claims_built(status: str) -> bool:
     return False
 
 
+def says_built(entry: str) -> bool:
+    """Whether a decision's entry has a Status saying it is built."""
+    m = STATUS_RE.search(entry)
+    return bool(m and claims_built(m.group(1)))
+
+
 def built_on_arrival(before_log: str, after_log: str) -> list[int]:
     """Decisions the after log adds whose Status already says they are built."""
     before, after = entries(before_log), entries(after_log)
-    found = []
-    for n in sorted(set(after) - set(before)):
-        m = STATUS_RE.search(after[n])
-        if m and claims_built(m.group(1)):
-            found.append(n)
-    return found
+    return [n for n in sorted(set(after) - set(before)) if says_built(after[n])]
 
 
 def built_on_arrival_message(n: int, where: str) -> str:
@@ -382,17 +383,24 @@ def _git(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def check_branch(base: str) -> int:
-    """Check 6 over every commit in base..HEAD that changed the live log."""
+    """Check 6 over every commit in base..HEAD that changed the live log. A decision recorded as built
+    is cured by a later commit in the range that sets its Status to one not saying built (D749): a
+    failure on a commit already on main is fixed forward, never by rewriting that commit."""
     listed = _git("rev-list", "--reverse", f"{base}..HEAD", "--", LIVE_LOG)
     if listed.returncode != 0:
         print(f"check_docs: {base}..HEAD is not a range git can list: {listed.stderr.strip()}")
         return 1
-    errors = []
+    # Each decision recorded as built and saying so since, with the commit that recorded it.
+    recorded_built: dict[int, str] = {}
     for commit in listed.stdout.split():
         after = _git("show", f"{commit}:{LIVE_LOG}").stdout
         parent = _git("show", f"{commit}^:{LIVE_LOG}")
         before = parent.stdout if parent.returncode == 0 else ""
-        errors += [built_on_arrival_message(n, f"{commit[:12]} {LIVE_LOG}") for n in built_on_arrival(before, after)]
+        now = entries(after)
+        for n in [n for n in recorded_built if n in now and not says_built(now[n])]:
+            del recorded_built[n]
+        recorded_built.update((n, commit) for n in built_on_arrival(before, after))
+    errors = [built_on_arrival_message(n, f"{commit[:12]} {LIVE_LOG}") for n, commit in recorded_built.items()]
     for e in errors:
         print(e)
     print(f"check_docs: no decision recorded as built in {base}..HEAD" if not errors

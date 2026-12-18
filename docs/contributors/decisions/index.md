@@ -754,6 +754,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D746](working-notes.md#d746--an-episode-is-matched-by-the-id-it-follows-a-changed-matcher-or-library-reads-a-linked-persons-trakt-again-a-show-matched-to-nothing-keeps-no-line-amending-d622-7-and-the-matcher) An episode is matched by the id it follows; a changed matcher or library reads a linked person's Trakt again; a show matched to nothing keeps no line, amending D622 §7 and the matcher — *revisited by D748*
 - [D747](working-notes.md#d747--the-browser-levels-a-watch-together-persons-microphone-by-default-as-without-it-firefox-on-android-sends-almost-nothing) The browser levels a Watch Together person's microphone by default, as without it Firefox on Android sends almost nothing
 - [D748](working-notes.md#d748--a-persons-trakt-is-read-at-the-least-its-api-needs-a-show-is-matched-by-its-own-ids-a-library-change-reads-only-the-titles-it-touched-and-the-shows-list-comes-without-episodes-amending-d746-24) A person's Trakt is read at the least its API needs: a show is matched by its own ids, a library change reads only the titles it touched, and the shows' list comes without episodes, amending D746 §2–4
+- [D749](working-notes.md#d749--a-decision-recorded-as-built-is-cured-by-a-later-commit-that-sets-its-status-to-decided-never-by-rewriting-history) A decision recorded as built is cured by a later commit that sets its Status to decided, never by rewriting history
 
 ## Archived
 

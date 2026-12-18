@@ -40556,3 +40556,20 @@ reads a person each five minutes).
    nothing, as before, its ids being its series'.
 
 **Status:** decided.
+
+## D749 — A decision recorded as built is cured by a later commit that sets its Status to decided, never by rewriting history
+
+**Decided** (2026-12-18), by the owner (*"I'd rather not rewrite history in this kind of situation. We
+need a way to fix without doing that"*; the lead's "cured later" proposal taken), on
+`check-decision-status` failing the D740 batch's `make check-pr` on the commit that recorded D744
+with a Status saying it was built, which a later commit had already corrected.
+
+1. **The branch check forgives a decision recorded as built once a later commit in the range sets its
+   Status to one that does not say built.** The rule it enforces stands (P31): a decision is not built
+   when it is recorded; a later commit says built, once its clauses are read back against the code.
+2. **A gate that reads past commits has a way to be satisfied by a new commit.** A failure on a commit
+   already on `main` is fixed forward; history is not rewritten to clear a gate.
+3. A decision still saying built at the range's end, from its recording on, fails as before, naming
+   the commit that recorded it.
+
+**Status:** decided.
