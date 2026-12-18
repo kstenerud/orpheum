@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 
 import { CastTargets } from "./cast-to.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
+import { isOnTelevision } from "./input-mode.ts";
 import type { CastFilm } from "./cast.ts";
 import { resumes, startAtOrResume } from "./router.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
@@ -74,7 +75,7 @@ export function CastDialog(props: {
 }
 
 /**
- * The picker's first choice, this device, the current one while no cast is taken: picked, the picker
+ * The picker's first choice, this device ("This TV" on a television, D740's board 44), the current one while no cast is taken: picked, the picker
  * closes and every Play plays here as it did. Its line says the Play page's film plays here now, or
  * that a Play elsewhere plays here (the handoff's boards 25 and 1).
  */
@@ -92,7 +93,9 @@ function ThisDevice(props: {
           aria-current="true"
           onClick={props.onPick}
         >
-          <span className="cast-picker__name">{t("cast.thisDevice")}</span>
+          <span className="cast-picker__name">
+            {t(isOnTelevision() ? "cast.thisTelevision" : "cast.thisDevice")}
+          </span>
           <span className="cast-picker__what">
             {props.isPlayingHere ? t("cast.playingHere") : t("cast.playsHere")}
           </span>

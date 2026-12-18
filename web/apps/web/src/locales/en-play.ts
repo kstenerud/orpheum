@@ -241,6 +241,8 @@ export const enPlay = {
     openRemote: "Open remote",
     playForEveryone: "Play for everyone",
     onThisDevice: "on this device",
+    // On a television (D740's boards 41 and 44).
+    onThisTelevision: "on this TV",
     onDevice: "on {{name}}",
     together: "{{where}} · together",
     // While this tab hosts a session someone has joined: who watches with its person (D740 §1, board 1).

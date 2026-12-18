@@ -91,6 +91,25 @@ describe("Cast's dialog (D384 §2)", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("names its first choice This device, and This TV on a television (D740's board 44)", async () => {
+    const { live } = await opened();
+    await live.say({ type: "sending" });
+    const firstName = (): string | null | undefined =>
+      document.querySelector(".cast-picker__name")?.textContent;
+    expect(firstName()).toBe("This device");
+    mounted?.unmount();
+    vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/87.0.4280.88 Safari/537.36",
+    );
+    try {
+      const again = await opened();
+      await again.live.say({ type: "sending" });
+      expect(firstName()).toBe("This TV");
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   // One file's bytes filed as a film and as an episode play as the title they were opened from
   // (B0 question 20): the cast the dialog starts plays the Play page's file as its route's title.
   it("starts a cast of the Play page's film as the title it was opened from", async () => {

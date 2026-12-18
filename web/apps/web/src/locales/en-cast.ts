@@ -14,6 +14,8 @@ export const enCast = {
     playOn: "Play on",
     // The Play button's picker (D740 §1; the handoff's boards 1 and 25).
     thisDevice: "This device",
+    // On a television (D740's board 44).
+    thisTelevision: "This TV",
     playsHere: "Plays here, in this window",
     playingHere: "Playing here now",
     andAlso: "And also",

@@ -11,6 +11,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
+import { isOnTelevision } from "./input-mode.ts";
 import { useLive } from "./page-live.ts";
 import { useMembership } from "./together-membership.ts";
 import { othersShown, useSessionState } from "./together-state.ts";
@@ -48,14 +49,15 @@ export function usePlayGoes(): PlayGoes {
 }
 
 /**
- * The right part's words, where every Play goes (the handoff's board 1): "on this device", or "on"
+ * The right part's words, where every Play goes (the handoff's board 1): "on this device", on a
+ * television "on this TV" (D740's board 41), or "on"
  * the cast's device; while this tab hosts a session, " · with" who watches with its person, or
  * " · together" until someone has joined.
  */
 export function destinationText(t: TFunction, goes: PlayGoes): string {
   const where =
     goes.castTo === undefined
-      ? t("playButton.onThisDevice")
+      ? t(isOnTelevision() ? "playButton.onThisTelevision" : "playButton.onThisDevice")
       : t("playButton.onDevice", { name: goes.castTo });
   if (!goes.isHosting) {
     return where;
