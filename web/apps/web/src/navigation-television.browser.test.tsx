@@ -233,6 +233,14 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     await expect.poll(button).not.toBeNull();
     expect(boxOf(button()).width).toBeCloseTo(linked.width, 0);
     expect(boxOf(button()).height).toBeCloseTo(linked.height, 0);
+    // The pointer on the page, away from the rail: one a test before left where an item is now
+    // drawn raises it a frame or so after (idiosyncrasies.md, "A pointer left still hovers what is
+    // drawn under it later").
+    const main = document.querySelector("main");
+    if (main === null) {
+      throw new Error("the shell draws no page");
+    }
+    await userEvent.hover(main);
     // Not Home, the place the person is at, whose ground is raised at rest.
     const items = railItems().slice(1);
     expect(items).toHaveLength(5);
