@@ -91,7 +91,10 @@ check, and the browser steps were run in the background, the merge needs `check-
 ## 3. The tests that fail under load
 
 These are diagnosed from their code and the logs. Only the first was reproduced, under 36 busy
-processes at a load of about 32. None is fixed yet.
+processes at a load of about 32. What came of each, 2026-12-18: 1 is D750, 2 and 4–6 are built (the
+commits "test(web): a page is at rest once three readings agree over frames drawn, …", "test(web): the
+settle gives up inside a test's 15 s, …" and "test(web): a row's menu's named action is waited for
+before it is clicked"), and 3's cause is still open.
 
 1. **`TestServe_AConfirmedFilmCopiedElsewhereAndDeletedKeepsItsTitleAndNoOther`** (`cmd/orpheum`):
    **a real priority inversion, not a slow test.**
@@ -104,6 +107,8 @@ processes at a load of about 32. None is fixed yet.
    - **Proposed:** a waiting listing or look pauses idle work on its device, as play does. That is
      the owner's call, beside D741 §4. The test could also wait for the background work to end
      before deleting the film.
+   - **Built:** D750. Spinning and unknown disks start at two readers, idle work never holds a
+     device's last one, and a waiting job that is not idle work pauses the idle work.
 2. **kept-page-rows "finds Home as tall as it left it on Back"** (Firefox).
    - **Cause:** `test-at-rest.ts`'s `measuredAtRest` takes two equal readings 50 ms apart as rest,
      with nothing to prove a frame was drawn between them. A loaded browser can be measured before
@@ -115,6 +120,9 @@ processes at a load of about 32. None is fixed yet.
      `holdBack` closes the panel without the key. The earlier guess, moving `isClosedByKeyRef`'s
      reset into a layout effect, is unlikely to be it: a click's effects run at once.
    - **Proposed:** wait for the panel to be hidden before checking the ring.
+   - **Found when building it:** the test already waits for the panel to be hidden, so this is not
+     the cause. A late Back from `holdBack` (`isClosedByKeyRef`, `navigation-behaviour.ts`) is the
+     likeliest one left. Not fixed.
 4. **`app.test.tsx`, ~25 tests timing out together.**
    - **Cause:** the unit tests' 15 s timeout (`web/vitest.config.ts`) is shorter than the helpers'
      own 60 s settle (`test-dom.tsx`). A test abandoned at 15 s is not stopped, and its work runs
@@ -122,6 +130,9 @@ processes at a load of about 32. None is fixed yet.
      screen's code arrives.
    - **Proposed:** make the two limits agree, and have the settle wait on pending lazy loads. The
      timeout is in a gate file.
+   - **Built:** the settle gives up at 12 s, inside the 15 s, and waits for a lazy screen's code.
+     `play-group-reports.test.tsx`'s stall report still timed out once at 15 s in check-pr's
+     third run, with nothing reverted. Not yet diagnosed.
 5. **your-libraries "moves a row by its menu's named actions".**
    - **Cause:** the same 15 s limit, over some 14 click-and-settle rounds; or it reads the menu
      before its options are drawn.
