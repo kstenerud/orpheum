@@ -9,7 +9,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";
 import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { NewsOfOthers, poorLinkToldAgainAfterFineMs } from "./together-over-the-film.tsx";
+import { NewsOfOthers } from "./together-over-the-film.tsx";
+import { poorLinkToldAgainAfterFineMs } from "./together-poor-link.ts";
 import { feedSession } from "./together-state.ts";
 
 let mounted: Mounted | undefined;
