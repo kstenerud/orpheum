@@ -2,6 +2,7 @@
 # ABOUTME: Tests for the Stop hook's gate at a turn's end: what it runs for what changed, when it waits or
 # ABOUTME: defers, and that a gate which cannot run blocks once. Split from test_hooks.py by concern.
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -509,6 +510,49 @@ class StopNamesTheUntestedFiles(StopLeavesTheBrowserStepsToTheBackground):
         (pending / on_stop.UNTESTED_FOUND).write_text("a note\n")
         targets, out = self.ended_saying(on_stop, pending, None)
         self.assertEqual((targets, out), (["check-turn"], ""), "it could not be asked: the gate runs")
+
+
+class StopSaysTheProbeIsOff(StopLeavesTheBrowserStepsToTheBackground):
+    """A switch holding the background probe off is said at the turn's end, once while it stands."""
+
+    def ended_with(self, on_stop, pending, switches):
+        import contextlib
+        import io
+        from unittest import mock
+
+        with mock.patch.object(on_stop, "probe_switches", lambda: switches), \
+                mock.patch.object(on_stop, "untested_standing", lambda: None), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            targets, _started, _blocked = self.ended(on_stop, pending, ["true"])
+        return targets, out.getvalue()
+
+    def test_a_switch_holding_the_probe_off_blocks_the_turns_end_once_and_again_once_set_again(self):
+        on_stop, pending = self.hook()
+        off = "The background revert-red probe is off: .git/revert-red/background-off since 2026-11-30\n"
+        targets, out = self.ended_with(on_stop, pending, off)
+        self.assertEqual(targets, [], "said before any gate runs")
+        self.assertEqual(json.loads(out)["decision"], "block")
+        self.assertIn("background-off", json.loads(out)["reason"])
+        self.assertEqual(self.ended_with(on_stop, pending, off), (["check-turn"], ""), "said once")
+        self.assertEqual(self.ended_with(on_stop, pending, ""), (["check-turn"], ""), "none: nothing said")
+        _targets, out = self.ended_with(on_stop, pending, off)
+        self.assertIn("background-off", json.loads(out)["reason"], "set again, said again")
+
+    def test_the_switches_are_read_from_the_probes_folder_with_when_each_was_set(self):
+        import tempfile
+        from unittest import mock
+
+        on_stop, _pending = self.hook()
+        import background_probe  # noqa: PLC0415 (on the path the hook gives)
+
+        here = Path(tempfile.mkdtemp())
+        with mock.patch.object(background_probe, "folder", lambda _root: here):
+            self.assertEqual(on_stop.probe_switches(), "")
+            (here / background_probe.OFF).touch()
+            os.utime(here / background_probe.OFF, (1796000000, 1796000000))
+            said = on_stop.probe_switches()
+        self.assertIn(f"{here / background_probe.OFF} since 2026-11-30 00:53", said)
+        self.assertIn("remove it once they are done", said)
 
 
 class StopBehindTheTestLock(unittest.TestCase):

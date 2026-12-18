@@ -28,6 +28,11 @@ runs `background_probe.py launch`; it starts this, detached, and returns at once
   own (2026-11-03). `stop` writes `stop` in the shared git directory, which both see; the run,
   watching for it, ends its revert-red (SIGTERM, which ends every test run going and records none
   of them: revert_red_run), and `stop` says how long it waited.
+- **A stop outlives no asker.** The asker holds `stop.lock` from before it writes `stop` until it has
+  removed it, and a `stop` whose lock nobody holds is a dead asker's: the run removes it and goes on
+  (stop_asked). The kernel lets a flock go when its holder dies, in whichever namespace. An asker
+  killed while it waited had left `stop` behind, and every run since saw it and probed nothing,
+  from 2026-11-30 to 2026-12-18, D740's whole batch (research/check-pr-time-2026-12-18.md).
 - **Its log says when.** Each run's start and end, and a stop, are in the log with the clock time.
 - **Never while check-pr runs**, and never in check-pr's own tree.
 - **Off** while `<git-common-dir>/revert-red/background-off` exists: `touch` it while the owner
@@ -63,6 +68,8 @@ SWEEP_OFF = "sweep-off"
 AGAIN = "again"
 LOCK = "background.lock"
 STOP = "stop"
+# Held by whoever asked for the stop, for as long as it asks (stop_asked).
+STOP_LOCK = "stop.lock"
 # How often a run looks for the stop file, in seconds.
 STOP_POLL_SECONDS = 1.0
 LOG = "background-probe.log"
@@ -120,12 +127,13 @@ def stop(root: Path | None = None) -> float:
     if here is None or os.environ.get(IN_BACKGROUND) == "1":
         return 0.0
     here.mkdir(parents=True, exist_ok=True)
-    with open(here / LOCK, "a", encoding="utf-8") as lock:
+    with open(here / LOCK, "a", encoding="utf-8") as lock, open(here / STOP_LOCK, "a", encoding="utf-8") as asking:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             return 0.0  # none was going
         except BlockingIOError:
             pass
+        fcntl.flock(asking, fcntl.LOCK_SH)  # held until the stop file is gone, or this process is
         (here / STOP).touch()
         asked = time.monotonic()
         print(f"background probe: asked the run going to stop at {clock_text()} UTC; waiting for it to end",
@@ -139,6 +147,22 @@ def stop(root: Path | None = None) -> float:
         return waited
 
 
+def stop_asked(here: Path) -> bool:
+    """Whether a stop is asked by an asker still waiting for it. A stop file whose lock no asker holds
+    was left by one that died while it waited: it is removed, said in the log, and not obeyed."""
+    if not (here / STOP).exists():
+        return False
+    with open(here / STOP_LOCK, "a", encoding="utf-8") as asking:
+        try:
+            fcntl.flock(asking, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        (here / STOP).unlink(missing_ok=True)
+        fcntl.flock(asking, fcntl.LOCK_UN)
+    print(f"background probe: removed a stop file its asker left behind, at {clock_text()} UTC", flush=True)
+    return False
+
+
 def clock_text() -> str:
     """The clock time now, HH:MM:SS in UTC, as the log prints it."""
     return datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M:%S")
@@ -147,7 +171,7 @@ def clock_text() -> str:
 def await_turn(here: Path) -> bool:
     """Waits while a run the probe gives way to (gate_lock.STOPS_THE_PROBE) holds the repository's
     test lock; False once the run is asked to stop or is no longer wanted."""
-    while is_wanted(here) and not (here / STOP).exists():
+    while is_wanted(here) and not stop_asked(here):
         if gate_lock.holder_kind(gate_lock.holder()) not in gate_lock.STOPS_THE_PROBE:
             return True
         time.sleep(STOP_POLL_SECONDS)
@@ -173,7 +197,7 @@ def probe_until_stopped(here: Path, command: list[str]) -> int:
     env = {**os.environ, gate_lock.GATE_LOCK_HELD: "1"}
     with subprocess.Popen(command, env=env) as running:  # noqa: S603
         while running.poll() is None:
-            if (here / STOP).exists():
+            if stop_asked(here):
                 print(f"background probe: stopped at {clock_text()} UTC, for a run of the gate's own", flush=True)
                 running.send_signal(signal.SIGTERM)
                 return running.wait()
@@ -199,7 +223,7 @@ def run() -> int:
         except BlockingIOError:
             (here / AGAIN).touch()
             return 0
-        while is_wanted(here) and not (here / STOP).exists():
+        while is_wanted(here) and not stop_asked(here):
             (here / AGAIN).unlink(missing_ok=True)
             start = base()
             if start is None:

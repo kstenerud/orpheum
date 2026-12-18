@@ -55,6 +55,8 @@ PUT_OFF_POLL_SECONDS = 15
 # the session was last told.
 UNTESTED_FOUND = "untested-found"
 UNTESTED_SAID = "untested-said"
+# What the session was last told of the background probe's off switches (says_probe_off).
+PROBE_OFF_SAID = "probe-off-said"
 # A waiter gives up after this: a check-pr is an hour or two, and the next turn's end puts off another.
 PUT_OFF_GIVE_UP_SECONDS = 6 * 3600
 
@@ -80,6 +82,8 @@ def main() -> None:
         # deferred"). The marks stay; removing the file brings the gate back at the next turn's end.
         return
     if says_untested():
+        return
+    if says_probe_off():
         return
     put_off = read_put_off()
     if put_off is not None:
@@ -404,6 +408,48 @@ def says_untested() -> bool:
     json.dump({"decision": "block", "reason": f"{standing}\nSaid once for this list; the next stop goes "
                "on to the turn's gate."}, sys.stdout)
     return True
+
+
+def says_probe_off() -> bool:
+    """Blocks the turn's end once for each switch that holds the background probe off
+    (scripts/background_probe.py): while one stands, a file no test notices is found at check-pr's
+    end alone, as the 14 of D740's batch were (research/check-pr-time-2026-12-18.md). The next stop
+    goes on to the gate; a switch removed is forgotten, and said again if set again."""
+    told = PENDING / PROBE_OFF_SAID
+    standing = probe_switches()
+    if not standing:
+        told.unlink(missing_ok=True)
+        return False
+    if told.exists() and told.read_text(encoding="utf-8") == standing:
+        return False
+    told.write_text(standing, encoding="utf-8")
+    json.dump({"decision": "block", "reason": f"{standing}Said once while it stands; the next stop goes "
+               "on to the turn's gate."}, sys.stdout)
+    return True
+
+
+def probe_switches() -> str:
+    """A line for each switch holding the background probe off, with when it was set; empty for none."""
+    import background_probe  # noqa: PLC0415 (on the path hooklib gives; only the turn's end needs it)
+
+    # The checkout PENDING is in: a test's PENDING, in no checkout, reads no repository's switches.
+    checkout = PENDING.parent.parent
+    here = background_probe.folder(checkout) if (checkout / ".git").exists() else None
+    if here is None:
+        return ""
+    why = {
+        background_probe.OFF: "set while the owner tests on staging; remove it once they are done",
+        background_probe.SWEEP_OFF: "left by a failed `make inventory` for its fix sweep; a passing "
+        "check-pr removes it",
+    }
+    lines = []
+    for name, reason in why.items():
+        switch = here / name
+        with contextlib.suppress(OSError):
+            since = time.strftime("%Y-%m-%d %H:%M", time.gmtime(switch.stat().st_mtime))
+            lines.append(f"The background revert-red probe is off: {switch} since {since} UTC ({reason}). "
+                         "Until it goes, a file no test notices is found only at check-pr's end.\n")
+    return "".join(lines)
 
 
 def untested_standing() -> str | None:

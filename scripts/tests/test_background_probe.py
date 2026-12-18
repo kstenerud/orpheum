@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: Tests that the background probe runs one at a time, again for a commit made meanwhile,
 # ABOUTME: never while switched off or while check-pr runs, and gives the trees up to the gate's own.
+import contextlib
 import fcntl
 import os
+import signal
 import subprocess
 import sys
 import unittest
@@ -29,6 +31,20 @@ with open(here / "background.lock", "a") as lock:
         if time.monotonic() > given_up_at:
             sys.exit(1)
         time.sleep(0.05)
+"""
+
+
+# An asker as another process is one: it holds the stop's lock, writes the stop file, says so, and
+# waits to be killed, which lets the lock go and leaves the file, as an asker killed while it waited did.
+ASKS_AND_IS_KILLED = """
+import fcntl, sys, time
+from pathlib import Path
+here = Path(sys.argv[1])
+asking = open(here / "stop.lock", "a")
+fcntl.flock(asking, fcntl.LOCK_SH)
+(here / "stop").touch()
+print("asked", flush=True)
+time.sleep(60)
 """
 
 
@@ -60,6 +76,14 @@ class BackgroundProbe(unittest.TestCase):
                 mock.patch.object(bp, "probe_until_stopped", side_effect=fake):
             bp.run()
         return made
+
+    @contextlib.contextmanager
+    def stop_asked(self):
+        """A stop asked by an asker that waits for it, as stop() does, while the block runs."""
+        with open(self.here / bp.STOP_LOCK, "a", encoding="utf-8") as asking:
+            fcntl.flock(asking, fcntl.LOCK_SH)
+            (self.here / bp.STOP).touch()
+            yield
 
     def test_a_run_probes_the_code_part_niced_on_two_trees_recording_no_failures(self):
         made = self.probes()
@@ -137,15 +161,44 @@ class BackgroundProbe(unittest.TestCase):
         self.assertFalse((self.here / bp.STOP).exists())
 
     def test_a_probe_going_ends_when_the_stop_file_appears(self):
-        (self.here / bp.STOP).touch()
-        with self.repo.cwd() as out, mock.patch.object(bp, "STOP_POLL_SECONDS", 0.05):
+        with self.stop_asked(), self.repo.cwd() as out, mock.patch.object(bp, "STOP_POLL_SECONDS", 0.05):
             status = bp.probe_until_stopped(self.here, [sys.executable, "-c", "import time; time.sleep(60)"])
         self.assertEqual(status, -bp.signal.SIGTERM)
         self.assertIn("background probe: stopped at", out.getvalue())
 
     def test_a_run_starts_no_probe_while_a_stop_is_asked(self):
-        (self.here / bp.STOP).touch()
-        self.assertEqual(self.probes(), [])
+        with self.stop_asked():
+            self.assertEqual(self.probes(), [])
+
+    def left_by_a_killed_asker(self):
+        """The stop file an asker killed while it waited leaves behind."""
+        asker = subprocess.Popen([sys.executable, "-c", ASKS_AND_IS_KILLED, str(self.here)],
+                                 stdout=subprocess.PIPE, text=True)
+        self.addCleanup(asker.kill)
+        self.assertEqual(asker.stdout.readline().strip(), "asked")
+        asker.send_signal(signal.SIGKILL)
+        asker.wait(timeout=10)
+        asker.stdout.close()
+        self.assertTrue((self.here / bp.STOP).exists(), "the killed asker left its stop file")
+
+    def test_a_stop_its_asker_left_behind_dying_is_not_obeyed_and_the_run_probes(self):
+        # 2026-11-30 to 2026-12-18: an asker killed while it waited left the stop file, and every run
+        # since saw it and probed nothing, through a whole batch, saying nothing.
+        self.left_by_a_killed_asker()
+        self.assertEqual(len(self.probes()), 1, "the run probed, the dead asker's stop not obeyed")
+        self.assertFalse((self.here / bp.STOP).exists(), "the left stop file is gone")
+
+    def test_a_stop_left_behind_is_removed_and_said_in_the_log(self):
+        self.left_by_a_killed_asker()
+        with self.repo.cwd() as out:
+            self.assertFalse(bp.stop_asked(self.here))
+        self.assertFalse((self.here / bp.STOP).exists())
+        self.assertIn("background probe: removed a stop file its asker left behind", out.getvalue())
+
+    def test_a_stop_whose_asker_still_waits_is_obeyed_and_kept(self):
+        with self.stop_asked():
+            self.assertTrue(bp.stop_asked(self.here))
+            self.assertTrue((self.here / bp.STOP).exists())
 
     def test_its_log_says_when_each_run_started_and_ended(self):
         with self.repo.cwd() as out, mock.patch.object(bp, "base", return_value="abc"), \
@@ -184,8 +237,10 @@ class BackgroundProbe(unittest.TestCase):
         with self.repo.cwd(), open(bp.gate_lock.lock_path(), "a+", encoding="utf-8") as other:
             fcntl.flock(other, fcntl.LOCK_EX)
             bp.gate_lock.mark(other, "check-pr")
-            with mock.patch.object(bp.time, "sleep", side_effect=lambda _s: (self.here / bp.STOP).touch()):
-                self.assertEqual(self.probes(), [])
+            with open(self.here / bp.STOP_LOCK, "a", encoding="utf-8") as asking:
+                fcntl.flock(asking, fcntl.LOCK_SH)
+                with mock.patch.object(bp.time, "sleep", side_effect=lambda _s: (self.here / bp.STOP).touch()):
+                    self.assertEqual(self.probes(), [])
 
     def test_it_says_whether_a_run_is_going(self):
         self.assertFalse(bp.is_running(self.repo.root))
