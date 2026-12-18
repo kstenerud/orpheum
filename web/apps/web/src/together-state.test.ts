@@ -121,6 +121,7 @@ function person(more: Partial<SessionPerson>): SessionPerson {
     joinOrder: 0,
     device: undefined,
     isTalking: undefined,
+    isLinkPoor: false,
     rights: undefined,
     ...more,
   };
@@ -185,6 +186,28 @@ describe("the session's people (D740 §1)", () => {
       ["Cy", 2],
       ["Di", 3],
     ]);
+  });
+
+  it("say a person's connection is poor where any of their devices judges its link so (D740 §10)", () => {
+    const poorOn = (devices: RosterMember["devices"]): RosterMember => ({
+      ...member(2, "Bo"),
+      devices,
+    });
+    fed(
+      "guest",
+      fakeFeed(
+        snapshotOf([
+          member(1, "Ann", { isHost: true }),
+          poorOn([
+            { id: 4, role: "video", isBuffering: false, isLinkPoor: false },
+            { id: 5, role: "panel", isBuffering: false, isLinkPoor: true },
+          ]),
+        ]),
+      ),
+    );
+
+    expect(readSessionState("guest")?.people.map((each) => each.isLinkPoor)).toEqual([false, true]);
+    expect(readSessionState("guest")?.you?.isLinkPoor).toBe(true);
   });
 
   it("say this tab's person talks while their voice is on, and nobody else's talk, which the tab cannot hear", () => {

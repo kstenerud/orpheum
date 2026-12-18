@@ -4,6 +4,8 @@ import "./person-chip.css";
 
 import type { JSX, ReactNode } from "react";
 
+import { WeakSignalIcon } from "./icons.tsx";
+
 /** How many colours a person may carry (person-chip.css, tokens.css's --color-person-1 to 8, D740 §2). */
 export const personColourCount = 8;
 
@@ -39,7 +41,9 @@ export function lettersOf(names: readonly string[]): readonly string[] {
 /**
  * A person as a round chip of their letters, filled with their colour (D740 §2), ringed in it while
  * they talk; one invited and not here yet is drawn dashed and unfilled, in the colour they will have
- * where it is known. Hidden from a screen reader: the name beside it, or its row's label, says who.
+ * where it is known; one whose connection is poor carries a weak-signal mark, one bar of three, at its
+ * corner (D740 §10), a shape, not a colour. Hidden from a screen reader: the name beside it, or its
+ * row's label, says who, and its row's words say the connection is poor.
  */
 export function PersonChip(props: {
   readonly letters: string;
@@ -48,6 +52,8 @@ export function PersonChip(props: {
   readonly isTalking?: boolean | undefined;
   /** Whether they are invited and not here yet: the dashed chip. */
   readonly isInvited?: boolean | undefined;
+  /** Whether their connection is poor: the weak-signal mark. */
+  readonly isLinkPoor?: boolean | undefined;
 }): JSX.Element {
   return (
     <span
@@ -58,6 +64,7 @@ export function PersonChip(props: {
       data-invited={props.isInvited === true ? "" : undefined}
     >
       {props.letters}
+      {props.isLinkPoor === true ? <WeakSignalIcon /> : null}
     </span>
   );
 }

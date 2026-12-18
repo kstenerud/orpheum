@@ -82,6 +82,15 @@ export const enTogether = {
     hostMovedAt: "{{name}} moved to {{device}} · {{position}}",
     hostMovedUnnamed: "{{name}} moved to another device",
     hostMovedUnnamedAt: "{{name}} moved to another device · {{position}}",
+    // A connection one of a person's devices judges poor: its voice breaking up or its film stalling
+    // (D740 §10).
+    link: {
+      // Under their name in the session's panel, after what more is said of them: "Here · Poor connection".
+      poorDetail: "{{detail}} · Poor connection",
+      // Told once, over the film, to the person whose connection it is alone; again only after it was
+      // fine for a minute.
+      yoursPoor: "Your connection is poor",
+    },
     voice: {
       label: "Voice",
       talk: "Talk",

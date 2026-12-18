@@ -38,6 +38,7 @@ export function GalleryPeople(): JSX.Element {
         <PersonChip letters="Ka" joinOrder={0} isTalking />
         <PersonChip letters="Gr" joinOrder={2} isInvited />
         <PersonChip letters="?" joinOrder={undefined} />
+        <PersonChip letters="S" joinOrder={3} isLinkPoor />
       </Cluster>
       <h3>{t("gallery.people.rows")}</h3>
       <Stack space="2">
@@ -52,6 +53,12 @@ export function GalleryPeople(): JSX.Element {
         </PersonRow>
         <PersonRow chip={<PersonChip letters="Gr" joinOrder={2} isInvited />}>
           {t("gallery.people.invited")}
+        </PersonRow>
+        <PersonRow
+          chip={<PersonChip letters="S" joinOrder={3} isLinkPoor />}
+          detail={t("together.link.poorDetail", { detail: t("gallery.people.here") })}
+        >
+          {t("gallery.people.poorName")}
         </PersonRow>
       </Stack>
     </section>

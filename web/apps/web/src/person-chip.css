@@ -31,6 +31,22 @@
   color: var(--person-colour);
 }
 
+/* A poor connection (D740 §10): the weak-signal icon, in the text's colour on a disc of the page's
+   background at the chip's lower right, so it reads on any person's colour. */
+.person-chip:has(.weak-signal-icon) {
+  position: relative;
+}
+
+.person-chip .weak-signal-icon {
+  position: absolute;
+  right: -0.3125rem;
+  bottom: -0.3125rem;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
 /* A person's colour, 1 to 8 (personColourOf), on their chip and on anything else drawn in it, such
    as their slider (volume-row.css). After .person-chip, so it takes the place of its uncoloured grey. */
 [data-colour="1"] {

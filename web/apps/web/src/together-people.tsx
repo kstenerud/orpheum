@@ -418,6 +418,11 @@ function isTalkingIn(session: SessionState | undefined, memberId: number): boole
   return session?.people.find((each) => each.memberId === memberId)?.isTalking;
 }
 
+/** Whether the session's one store says memberId's connection is poor (D740 §10). */
+function isLinkPoorIn(session: SessionState | undefined, memberId: number): boolean | undefined {
+  return session?.people.find((each) => each.memberId === memberId)?.isLinkPoor;
+}
+
 /** What the rows of the host's panel are made from, beside the panel's own props. */
 interface RowsMade {
   readonly t: TFunction;
@@ -455,6 +460,7 @@ function hostsRow(made: RowsMade, host: SessionMember, letters: string): PanelPe
     letters,
     joinOrder: joinOrderOf(made.props.roster, host),
     isTalking: isTalkingIn(made.props.session, host.id),
+    isLinkPoor: isLinkPoorIn(made.props.session, host.id),
   };
 }
 
@@ -469,6 +475,7 @@ function membersRow(made: RowsMade, member: SessionMember, letters: string): Pan
     letters,
     joinOrder: joinOrderOf(made.props.roster, member),
     isTalking: isTalkingIn(made.props.session, member.id),
+    isLinkPoor: isLinkPoorIn(made.props.session, member.id),
     voiceOf: { memberId: member.id, label: t("together.voice.personVolume", { name }) },
     options: {
       label: t("watchTogether.panel.options", { name }),

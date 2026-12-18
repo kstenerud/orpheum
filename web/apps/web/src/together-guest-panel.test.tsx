@@ -32,9 +32,13 @@ describe("a guest's Watch Together dialog (D740's slice 6)", () => {
     );
   }
 
-  /** The dialog of a guest of session 5, welcomed with rights, the host and one other in it. */
+  /**
+   * The dialog of a guest of session 5, welcomed with rights, the host and one other in it, Gran,
+   * whose devices are gransDevices.
+   */
   async function guestsDialog(
     rights: typeof pauseOnly,
+    gransDevices: readonly unknown[] = [],
   ): Promise<Awaited<ReturnType<typeof mount>>> {
     keepMembership(browserStorage(), "viewer", { sessionId: 5, credential: "guest-credential" });
     // The session's own socket opens first: a guest's dialog reads nothing before it.
@@ -59,7 +63,7 @@ describe("a guest's Watch Together dialog (D740's slice 6)", () => {
       isHost: false,
       group: { state: "paused", positionMs: 0, rate: 1, fileId: 0 },
       roster: [
-        { id: 2, name: "Gran", isHost: false, devices: [] },
+        { id: 2, name: "Gran", isHost: false, devices: gransDevices },
         { id: 1, name: "Karl", isHost: true, devices: [] },
         { id: 3, name: "Ada", isHost: false, devices: [] },
       ],
@@ -89,6 +93,22 @@ describe("a guest's Watch Together dialog (D740's slice 6)", () => {
     ).toBeDefined();
     expect(buttonWithText(document.body, "Invite someone")).toBeUndefined();
     expect(buttonWithText(document.body, "End session for everyone")).toBeUndefined();
+    mounted.unmount();
+  });
+
+  it("marks the chip of one whose connection is poor and says so in their row, in words (D740 §10)", async () => {
+    const mounted = await guestsDialog(pauseOnly, [{ id: 8, role: "both", isLinkPoor: true }]);
+    expect(panelRows(document.body)).toEqual([
+      "Karl | Host",
+      "Gran | Here · Poor connection",
+      "You | Can play and pause for everyone",
+    ]);
+    const chips = [...document.querySelectorAll(".session-panel__person .person-chip")];
+    expect(chips.map((chip) => chip.querySelector(".weak-signal-icon") !== null)).toEqual([
+      false,
+      true,
+      false,
+    ]);
     mounted.unmount();
   });
 

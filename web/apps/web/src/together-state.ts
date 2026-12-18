@@ -55,6 +55,11 @@ export interface SessionPerson {
    * here (D742 §1); undefined where the tab cannot know it, another's while this tab hears no voice.
    */
   readonly isTalking: boolean | undefined;
+  /**
+   * Whether their connection is poor: one of their devices judges its own link so (D740 §10), its
+   * voice breaking up or its film stalling.
+   */
+  readonly isLinkPoor: boolean;
   /** What they may do to playback; undefined where the tab is not told (another guest's). */
   readonly rights: PlaybackRights | undefined;
 }
@@ -461,6 +466,7 @@ function sessionStateOf(
         joinOrder: member.joinOrder,
         device: member.device,
         isTalking: isYou ? (isTalking ?? false) : othersTalking?.has(member.id),
+        isLinkPoor: member.devices.some((device) => device.isLinkPoor === true),
         rights: rightsOf(member.isHost, isYou, snapshot.rights),
       };
     })

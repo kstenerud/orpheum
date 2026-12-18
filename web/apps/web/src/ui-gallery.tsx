@@ -52,6 +52,7 @@ import {
   WaitingIcon,
   WarningIcon,
   WatchedIcon,
+  WeakSignalIcon,
 } from "./icons.tsx";
 import { FilmWaitsLook } from "./film-waits.tsx";
 import { linkWaitBarAfterMs, linkWaitShare } from "./link-wait-bar.ts";
@@ -272,7 +273,7 @@ function Icons(): JSX.Element {
 
 /**
  * The icons of the navigation's places, a listing's tools, a row's arrows, a stepper's signs,
- * Cast's menu and a poster.
+ * Cast's menu, a person's poor connection and a poster.
  */
 function PlacesAndToolsIcons(): JSX.Element {
   return (
@@ -308,6 +309,7 @@ function PlacesAndToolsIcons(): JSX.Element {
       <GoogleCastIcon />
       <FindDevicesIcon />
       <FilmStripIcon />
+      <WeakSignalIcon />
       <span className="ui-gallery__blank-mark">
         <PosterClock />
       </span>

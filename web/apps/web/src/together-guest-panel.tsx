@@ -36,6 +36,7 @@ function guestsRow(t: TFunction, person: SessionPerson, letters: string): PanelP
     letters,
     joinOrder: person.joinOrder,
     isTalking: person.isTalking,
+    isLinkPoor: person.isLinkPoor,
   };
   if (person.isYou) {
     return { ...row, name: t("watchTogether.panel.you"), detail: youMayText(t, person.rights) };

@@ -50,6 +50,15 @@ describe("PersonChip", () => {
     expect(chip?.hasAttribute("data-invited")).toBe(false);
   });
 
+  it("carries the weak-signal mark while the person's connection is poor, and not otherwise (D740 §10)", async () => {
+    const poor = await chipOf({ letters: "A", joinOrder: 0, isLinkPoor: true });
+    expect(poor?.querySelector(".weak-signal-icon")).not.toBeNull();
+    expect(poor?.textContent).toBe("A");
+    mounted?.unmount();
+    const fine = await chipOf({ letters: "A", joinOrder: 0 });
+    expect(fine?.querySelector(".weak-signal-icon")).toBeNull();
+  });
+
   it("is ringed while the person talks", async () => {
     const chip = await chipOf({ letters: "A", joinOrder: 0, isTalking: true });
     expect(chip?.hasAttribute("data-talking")).toBe(true);

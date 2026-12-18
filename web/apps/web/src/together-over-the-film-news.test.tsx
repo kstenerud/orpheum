@@ -9,7 +9,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";
 import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { NewsOfOthers } from "./together-over-the-film.tsx";
+import { NewsOfOthers, poorLinkToldAgainAfterFineMs } from "./together-over-the-film.tsx";
 import { feedSession } from "./together-state.ts";
 
 let mounted: Mounted | undefined;
@@ -120,6 +120,56 @@ it("tells another's action for about four seconds as a status, not the one stand
   act(() => {
     vi.advanceTimersByTime(1);
   });
+  expect(notices()).toEqual([]);
+});
+
+/** The snapshot standing, with member memberId's one device judging its link poor or not. */
+function linkOf(memberId: number, isLinkPoor: boolean): TogetherSnapshot {
+  const snapshot = snapshotOf(standing);
+  return {
+    ...snapshot,
+    roster: snapshot.roster.map((member) =>
+      member.id === memberId
+        ? { ...member, devices: [{ id: 5, role: "both", isLinkPoor }] }
+        : member,
+    ),
+  } as unknown as TogetherSnapshot;
+}
+
+it("tells this person their connection is poor once, and again only after it was fine for a minute (D740 §10)", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+  const say = await hostedNews(linkOf(1, false));
+  await settleUntil(() => true);
+  expect(notices()).toEqual([]);
+  say(linkOf(1, true));
+  await settleUntil(() => notices().length > 0);
+  expect(notices()).toEqual([": Your connection is poor"]);
+  act(() => {
+    vi.advanceTimersByTime(10_000); // the note's time over the film has gone by
+  });
+  expect(notices()).toEqual([]);
+  // Fine, then poor again within the minute: not told again.
+  say(linkOf(1, false));
+  act(() => {
+    vi.advanceTimersByTime(poorLinkToldAgainAfterFineMs - 1);
+  });
+  say(linkOf(1, true));
+  await settleUntil(() => true);
+  expect(notices()).toEqual([]);
+  // Fine for a whole minute: told again as it turns poor.
+  say(linkOf(1, false));
+  act(() => {
+    vi.advanceTimersByTime(poorLinkToldAgainAfterFineMs);
+  });
+  say(linkOf(1, true));
+  await settleUntil(() => notices().length > 0);
+  expect(notices()).toEqual([": Your connection is poor"]);
+});
+
+it("tells no one else that another person's connection is poor (D740 §10)", async () => {
+  const say = await hostedNews(linkOf(2, false));
+  say(linkOf(2, true));
+  await settleUntil(() => true);
   expect(notices()).toEqual([]);
 });
 

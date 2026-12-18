@@ -24,6 +24,8 @@ export interface PanelPerson {
   readonly joinOrder: number | undefined;
   /** Whether they talk now, which rings their chip (D742 §1, D745 §2). */
   readonly isTalking?: boolean | undefined;
+  /** Whether their connection is poor: their chip's weak-signal mark, and the words (D740 §10). */
+  readonly isLinkPoor?: boolean | undefined;
   /** Whether it is a link not used yet: its chip the dashed one of someone not here yet (D740 §2). */
   readonly isInvited?: boolean | undefined;
   /** The member whose voice the row's slider sets; none for you, nor for a link. */
@@ -105,11 +107,15 @@ export function SessionPanel(props: {
   );
 }
 
-/** One person's row: their chip and name, what more is said of them, their voice's slider, and ⋮. */
+/**
+ * One person's row: their chip and name, what more is said of them, "Poor connection" where it is
+ * (D740 §10), their voice's slider, and ⋮.
+ */
 function PanelRow(props: {
   readonly person: PanelPerson;
   readonly voice: VoiceInUse | undefined;
 }): JSX.Element {
+  const { t } = useTranslation();
   const { person, voice } = props;
   return (
     <li className="session-panel__person">
@@ -120,9 +126,14 @@ function PanelRow(props: {
             joinOrder={person.joinOrder}
             isTalking={person.isTalking}
             isInvited={person.isInvited}
+            isLinkPoor={person.isLinkPoor}
           />
         }
-        detail={person.detail}
+        detail={
+          person.isLinkPoor === true
+            ? t("together.link.poorDetail", { detail: person.detail })
+            : person.detail
+        }
       >
         {person.name}
       </PersonRow>

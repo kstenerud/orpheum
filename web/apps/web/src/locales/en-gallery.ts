@@ -114,13 +114,16 @@ export const enGallery = {
     cluster: "A cluster: its parts in a row that wraps",
     people: {
       title: "People",
-      lead: "A person's chip in the colour of the order they joined in, ringed while they talk, dashed while invited and not here yet; and the rows a list of people draws them in.",
+      lead: "A person's chip in the colour of the order they joined in, ringed while they talk, dashed while invited and not here yet, marked while their connection is poor; and the rows a list of people draws them in.",
       chips: "Eight colours, in join order",
-      talkingAndInvited: "Talking, invited, and with no join order known yet",
+      talkingAndInvited:
+        "Talking, invited, with no join order known yet, and with a poor connection",
       rows: "Rows, two with the same name",
       sharedName: "Karl",
       detail: "Can play and pause",
       invited: "A link for Grandma",
+      poorName: "Sam",
+      here: "Here",
     },
     layoutParts: {
       title: "A page's parts",

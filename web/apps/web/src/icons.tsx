@@ -522,6 +522,22 @@ export function MicrophoneIcon(props: { readonly isOn: boolean }): JSX.Element {
   );
 }
 
+/**
+ * A weak signal: three bars rising, the first filled and the other two only outlined, so it reads by
+ * shape and not by colour alone; the mark of a poor connection on a person's chip (D740 §10).
+ */
+export function WeakSignalIcon(): JSX.Element {
+  return (
+    <Icon className="weak-signal-icon">
+      <rect x="2" y="15" width="5.5" height="7" rx="1" />
+      <g fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="10.25" y="9" width="3.5" height="12" rx="0.5" />
+        <rect x="17.5" y="3" width="3.5" height="18" rx="0.5" />
+      </g>
+    </Icon>
+  );
+}
+
 // ---- Settings ----
 
 /** A circled i: the mark of the button that shows what a setting is for. */
