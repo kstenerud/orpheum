@@ -64,6 +64,7 @@ function snapshotOf(roster: readonly RosterMember[], more: Partial<TogetherSnaps
     isHost: false,
     rights: guestRights,
     group,
+    groupSeq: 7,
     groupReceivedAtMs: 400,
     groupPlacedByRttMs: undefined,
     roster,
@@ -249,7 +250,42 @@ describe("the session's film and its last action", () => {
       itemId: 12,
       receivedAtMs: 400,
     });
-    expect(session?.lastAction).toEqual({ event: "seeked", byMemberId: 1 });
+    expect(session?.lastAction).toEqual({
+      event: "seeked",
+      byMemberId: 1,
+      seq: 7,
+      positionMs: 61_000,
+      seekedFromMs: 5_000,
+      isHeldPlaying: false,
+    });
+  });
+
+  it("keep the action where it was done as a pong moves the film on, and take the next by its number", () => {
+    const feed = fakeFeed(
+      snapshotOf([member(1, "Ann", { isHost: true }), member(2, "Bo")], { groupSeq: 7 }),
+    );
+    fed("guest", feed);
+
+    feed.say(
+      snapshotOf([member(1, "Ann", { isHost: true }), member(2, "Bo")], {
+        groupSeq: 7,
+        group: { ...group, positionMs: 63_000 },
+      }),
+    );
+    expect(readSessionState("guest")?.position?.positionMs).toBe(63_000);
+    expect(readSessionState("guest")?.lastAction?.positionMs).toBe(61_000);
+
+    feed.say(
+      snapshotOf([member(1, "Ann", { isHost: true }), member(2, "Bo")], {
+        groupSeq: 8,
+        group: { ...group, event: "paused", positionMs: 64_000, seekedFromMs: 0 },
+      }),
+    );
+    expect(readSessionState("guest")?.lastAction).toMatchObject({
+      event: "paused",
+      seq: 8,
+      positionMs: 64_000,
+    });
   });
 
   it("are unknown until the server says the group", () => {

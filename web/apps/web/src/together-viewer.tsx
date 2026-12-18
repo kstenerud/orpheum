@@ -79,7 +79,7 @@ import {
   useViewerVoiceDevices,
   type KeptVideo,
 } from "./together-tap.ts";
-import { ComingAndGoing, TogetherPanel } from "./together-over-the-film.tsx";
+import { NewsOfOthers, TogetherPanel } from "./together-over-the-film.tsx";
 import {
   CastingStage,
   useCastingTheGroupsFilm,
@@ -315,7 +315,7 @@ function ViewerSession(props: {
           isVoiceWaiting={voice.tap.isWaiting}
           credential={props.membership.credential}
         />
-        <ComingAndGoing snapshot={snapshot} video={kept.video} />
+        <NewsOfOthers snapshot={snapshot} video={kept.video} />
         <TogetherPanel isHomeHidden={isCasting}>
           <TogetherNews snapshot={snapshot} />
           <TogetherDebug snapshot={snapshot} />

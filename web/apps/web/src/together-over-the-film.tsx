@@ -2,7 +2,7 @@
 
 import "./together-over-the-film.css";
 
-import type { TogetherSnapshot } from "@orpheum/sdk";
+import type { GroupEvent, TogetherSnapshot } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { use, useCallback, useRef, useState, type JSX, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -31,7 +31,8 @@ import {
   usePanelsBox,
 } from "./together-panel-move.ts";
 import { useLive } from "./page-live.ts";
-import { rosterNamesShown } from "./together-state.ts";
+import { eventText } from "./together-events.ts";
+import { rosterNamesShown, shownName, type SessionState } from "./together-state.ts";
 
 /**
  * A session's panel: drawn where it stands, and moved into the dialog the sign over the film opens
@@ -225,7 +226,7 @@ function presentPeople(
   );
 }
 
-/** The key a roster's people present are measured by (ComingAndGoing). */
+/** The key a roster's people present are measured by (NewsOfOthers). */
 function keyOf(present: readonly Present[]): string {
   return present.map((each) => each.map(String).join("\u0001")).join("\u0000");
 }
@@ -257,11 +258,13 @@ function noteOf(
 }
 
 /**
- * A short note over the film as someone joins the session or leaves it (D423), so a person watching
- * learns it without opening the panel, a Pill each at the film's bottom-left (CornerNotes, D538 §1);
- * who was there as this page came is no news.
+ * The news of the others in the session over the film, so a person watching learns it without
+ * opening the panel, a Pill each at the film's bottom-left (CornerNotes, D538 §1): a short note as
+ * someone joins or leaves (D423), who was there as this page came no news; and a notice of what
+ * someone else did, for about four seconds, the newest replacing the one before it
+ * (useTellsOthersActions, D740 §6).
  */
-export function ComingAndGoing(props: {
+export function NewsOfOthers(props: {
   readonly snapshot: TogetherSnapshot | undefined;
   readonly video: HTMLVideoElement | null;
 }): JSX.Element | null {
@@ -272,6 +275,7 @@ export function ComingAndGoing(props: {
   // who was there last stays it across a drop. Measured as the roster changes, during the render.
   const [measured, setMeasured] = useState<string | undefined>(undefined);
   const { notes, tell, forget } = useCornerNotes();
+  useTellsOthersActions(tell);
   if (key !== undefined && key !== measured) {
     setMeasured(key);
     if (measured !== undefined) {
@@ -292,4 +296,71 @@ export function ComingAndGoing(props: {
       <CornerNotes notes={notes} onGone={forget} />
     </OnTheFilmsStage>
   );
+}
+
+/**
+ * The group's events that are a person's deed, told as a notice when someone else does one: what
+ * moves the picture under the viewer (D740 §6). Not a player's own coming and going, waiting for it
+ * or playing on as it returns, which are no one's doing, nor the screens all gone.
+ */
+const deeds: ReadonlySet<GroupEvent> = new Set<GroupEvent>([
+  "played",
+  "paused",
+  "seeked",
+  "changedItem",
+  "changedRate",
+  "stopped",
+]);
+
+/**
+ * Tells, by tell, a notice of each action someone else takes in the session this page is in, as the
+ * store's "who did what last" says it (D740 §6, plans/playback-2026-12-17.md §4, slice 9): who and
+ * what, "Ben paused at 33:45", with their chip; never one of this page's person's own, on whichever
+ * of their devices. The action standing as the page came is the measure, no news; one after it, by
+ * the group's change number, is, the last done while a drop kept the page away among them. Called as
+ * its user renders.
+ */
+function useTellsOthersActions(tell: (notes: readonly NoteTold[]) => void): void {
+  const { t } = useTranslation();
+  const session = useSessionHere();
+  const [measured, setMeasured] = useState<number | undefined>(undefined);
+  if (session?.status !== "connected") {
+    return;
+  }
+  const seq = session.lastAction?.seq ?? 0;
+  if (seq === measured) {
+    return;
+  }
+  setMeasured(seq);
+  if (measured === undefined || seq < measured) {
+    return;
+  }
+  const notice = noticeOf(t, session);
+  if (notice !== undefined) {
+    tell([notice]);
+  }
+}
+
+/** The notice of session's last action, where it is someone else's deed; undefined otherwise. */
+function noticeOf(t: TFunction, session: SessionState): NoteTold | undefined {
+  const action = session.lastAction;
+  if (
+    action?.byMemberId === undefined ||
+    !deeds.has(action.event) ||
+    action.byMemberId === session.you?.memberId
+  ) {
+    return undefined;
+  }
+  const { people } = session;
+  const at = people.findIndex((person) => person.memberId === action.byMemberId);
+  const by = people[at];
+  if (by === undefined) {
+    return { text: eventText(t, action, t("together.someone")), isAction: true };
+  }
+  const letters = lettersOf(people.map((person) => person.name));
+  return {
+    text: eventText(t, action, shownName(t, by, people)),
+    person: { letters: letters[at] ?? "?", joinOrder: by.joinOrder },
+    isAction: true,
+  };
 }

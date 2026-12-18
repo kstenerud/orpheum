@@ -59,10 +59,22 @@ export interface SessionPerson {
   readonly rights: PlaybackRights | undefined;
 }
 
-/** What someone last did to the group, and who did it, where the server says who. */
+/**
+ * What someone last did to the group, and who did it, where the server says who: the group's change
+ * numbered seq, as the server counts them, and where the film stood as it was done, kept while later
+ * word of where the group stands (a pong's) moves its position on.
+ */
 interface SessionAction {
   readonly event: GroupEvent;
   readonly byMemberId: number | undefined;
+  /** The group's change it is, by the server's count: a new action is a new number. */
+  readonly seq: number;
+  /** Where the film stood as it was done; for a seek, where it went. */
+  readonly positionMs: number;
+  /** Where a seek went from; 0 for any other event. */
+  readonly seekedFromMs: number;
+  /** Whether everyone's screen left while it played, the group held to play on (D375). */
+  readonly isHeldPlaying: boolean;
 }
 
 /** Where the session's film stands, as the server last said it. */
@@ -424,7 +436,11 @@ function rebuild(
     return;
   }
   entry.from = snapshot;
-  entry.state = sessionStateOf(snapshot, entry.isTalking, entry.othersTalking);
+  const was = entry.state?.lastAction;
+  const next = sessionStateOf(snapshot, entry.isTalking, entry.othersTalking);
+  // The same change heard again, by a pong, is the action it was, where it was done.
+  entry.state =
+    was !== undefined && was.seq === next.lastAction?.seq ? { ...next, lastAction: was } : next;
   tellTogetherChanged();
 }
 
@@ -457,7 +473,16 @@ function sessionStateOf(
     you: people.find((person) => person.isYou),
     host: people.find((person) => person.isHost),
     lastAction:
-      group?.event === undefined ? undefined : { event: group.event, byMemberId: group.byMemberId },
+      group?.event === undefined
+        ? undefined
+        : {
+            event: group.event,
+            byMemberId: group.byMemberId,
+            seq: snapshot.groupSeq ?? 0,
+            positionMs: group.positionMs,
+            seekedFromMs: group.seekedFromMs,
+            isHeldPlaying: group.isHeldPlaying,
+          },
     position:
       group === undefined
         ? undefined

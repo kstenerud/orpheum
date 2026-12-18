@@ -32,18 +32,32 @@ export function groupEventText(
   session: { readonly roster: readonly RosterMember[]; readonly youId: number | undefined },
 ): string | undefined {
   const { roster, youId } = session;
-  if (group.event === undefined) {
+  const { event } = group;
+  if (event === undefined) {
     return undefined;
   }
   const by = roster.find((member) => member.id === group.byMemberId);
   const name = by === undefined ? t("together.someone") : rosterNamesShown(t, roster, youId)(by);
-  const at = clockText(group.positionMs, i18n.language);
-  if (group.event === "seeked") {
-    const from = clockText(group.seekedFromMs, i18n.language);
+  return eventText(t, { ...group, event }, name);
+}
+
+/** What eventText words of a group's change: the event, and where the film stood as it came. */
+export type WordedEvent = Pick<GroupView, "positionMs" | "seekedFromMs" | "isHeldPlaying"> & {
+  readonly event: GroupEvent;
+};
+
+/**
+ * A group's change in the viewer's words, done by the person shown as name: "Karl paused at 41:12"
+ * (D188). The one wording of an event, the session's news's and an action's notice's (D740 §6).
+ */
+export function eventText(t: TFunction, change: WordedEvent, name: string): string {
+  const at = clockText(change.positionMs, i18n.language);
+  if (change.event === "seeked") {
+    const from = clockText(change.seekedFromMs, i18n.language);
     return t("together.event.seeked", { name, from, to: at });
   }
-  if (group.event === "everyoneLeft" && group.isHeldPlaying) {
+  if (change.event === "everyoneLeft" && change.isHeldPlaying) {
     return t("together.event.everyoneLeftWhilePlaying", { at }); // held, to play on (D375)
   }
-  return t(`together.event.${eventKeys[group.event]}`, { name, at });
+  return t(`together.event.${eventKeys[change.event]}`, { name, at });
 }
