@@ -31,6 +31,7 @@ A period's length differs, so the rate is what compares.
 | 12-14 11:00 to 12-15 08:00 | 21 | 53M | 2.5M | 75% | 2,485 | 118 | 83k | 74 | 49% of the lead's calls |
 | 12-15 08:00 to 12-16 05:00 | 21 | 34M | 1.6M | 31% | 681 | 32 | 78k | 13 | not counted over the period |
 | 12-16 05:00 to 12-17 06:30 | 25.5 | 18M | 0.7M | 94% | 1,146 | 45 | 80k | 26 | not counted over the period |
+| 12-17 06:30 to 12-18 08:00 | 25.5 | 54.5M | 2.1M | 32% | 1,522 | 60 | 78k | 24 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -171,7 +172,21 @@ but compacts about once an hour at a mean context of 80k.
 
 **Changed:** nothing.
 
-**Seen after (2026-12-18):** to be written.
+**Seen after (2026-12-18):** the D740 batch's building agents came back, and the rate rose to
+2.1M an hour, the agents 68% of it. The lead's compactions fell a little, to 24 in 25.5 hours.
+
+## 2026-12-18
+
+**Found:** 9 of 22 agents ran past the call budget their brief stated. The worst were slice 6's
+(430 against 250) and slice 5's (402 against 150). The hook warns at four fifths of the budget and
+says to stop past it, but a building agent carries on to finish its slice. So the budgets the lead
+writes are below what a slice of D740 costs, and the overrun is not the agents' waste: each sat at
+a peak context of 116k, as every agent does.
+
+**Changed:** nothing. A slice's brief should state a budget near what slices 4 to 7 took (about
+250 to 430 calls), so that the warning means something.
+
+**Seen after (2026-12-19):** to be written.
 
 ## Held back, to weigh against what is seen
 
