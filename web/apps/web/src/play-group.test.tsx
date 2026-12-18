@@ -186,7 +186,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
         "POST /together/join/check": [204, undefined],
         "POST /together/join": [200, joined],
       });
-      const mounted = await mount(withServices(<TogetherViewer />, services));
+      const mounted = await mount(withServices(<GuestsWayIn />, services));
       await enter(mounted.container.querySelector("input"), "Gran");
       await click(buttonWithText(mounted.container, "Join"));
       await server.accept();
