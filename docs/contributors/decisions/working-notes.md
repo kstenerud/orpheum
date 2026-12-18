@@ -40605,3 +40605,19 @@ waited all the same.
   TestServe_AConfirmedFilmCopiedElsewhereAndDeletedKeepsItsTitleAndNoOther
 
 **Status:** decided.
+
+## D751 — Left from a frame's page lands on its own row of the menu, Up and Down stay in the page, and focus on the shown row is drawn, amending D732 §3
+
+**Decided** (2026-12-18), by the owner, walking D732–D735 on staging. Left from a Manage or Server
+page went to the menu's bottom row, Up from the page's top control left it for the menu, and focus on
+the row of the page shown drew nothing over its lighter background. Asked, the owner chose the
+current page's row, nowhere, and the ring over the lighter row. It amends D732 §3, by which Left from
+the page "finds the menu as before".
+
+1. **Left from a frame's page lands on the menu's row of the page shown**, whatever lies level with
+   the focus.
+2. **Up from a page's top control and Down from its bottom go nowhere.** Only Left reaches the menu.
+3. **Focus on the row of the page shown is drawn with the focus ring**, over its lighter background,
+   as on any other row.
+
+**Status:** decided.

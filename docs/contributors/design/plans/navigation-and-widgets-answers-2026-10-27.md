@@ -8981,6 +8981,28 @@ maker moved out of the idle class would still be treated as idle by the core. On
 (AGENTS.md rule 11): one list, which the other reads or is told over the wire. The owner: file it
 for the next batch. Filed, not started.
 
+### The walk of D732–D735 on staging (the owner, 2026-12-18): what failed, fixed now
+
+The owner walked D732–D735 on a desktop, a phone and the TV. Everything not listed behaved as decided.
+The owner: fix these now. D751 records the three answers on the menu's focus.
+
+1. Desktop: Left from a Manage or Server page goes to the menu's bottom row (D751 §1: to the row of
+   the page shown).
+2. Desktop: Down from Switch user, the rail's last row, jumps into the open page, onto a control that
+   looks random. It should go nowhere.
+3. Desktop: Up from a page's top control goes to the menu (D751 §2: nowhere); Down at the bottom
+   already goes nowhere.
+4. Desktop: focus on the menu's row of the page shown, the lighter one, is not drawn (D751 §3).
+5. Desktop: Enter on "Sound timing test" in This device opens Sound timing with focus on the
+   menu's "This device" row, not in the page (D732 §2).
+6. Desktop: Continue watching's row arrows always show; Next up's and New films' show only under the
+   mouse, as decided (D734 §3).
+7. Phone: Account opened by its address, with nothing behind it, leaves the app at Back (D735 §3:
+   it should go to the settings list).
+8. TV: Manage entered draws no focus; Down then draws it on the first row (D732 §1).
+9. TV: Switch user draws no focus on arrival; the first arrow, whichever, draws it on "Switch
+   household" (D733 §1).
+
 ### Later: a technical overview of how Orpheum is secured, for households (the owner, 2026-12-17)
 
 A beta tester asked for one: "I would need a technical overview how this works. And I think others
