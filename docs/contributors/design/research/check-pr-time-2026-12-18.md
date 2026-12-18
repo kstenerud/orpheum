@@ -41,7 +41,16 @@ Revert-red is 91% of the run. Three things made it long:
    probes run one at a time, and the browser step spent 1038 s of its 1745 s of probing waiting for
    that tier.
 
-**What would cut it**, for the owner:
+**The cause under all three: the background probe was dead.** The post-commit probe should have
+found each unheld file within minutes of its commit. Its log ends at 2026-11-30 04:55 UTC: an asker
+killed while it waited had left `.git/revert-red/stop` behind, and every run since obeyed it and
+probed nothing. "fix(scripts): a stop its asker left behind dying no longer holds the background
+probe off, …" makes a stop count only while its asker holds a lock the kernel frees when it dies,
+and the turn's end now says while `background-off` or `sweep-off` holds the probe off.
+
+**What would cut it**, for the owner. The owner's answers, 2026-12-18: (a) is dropped, because a file
+changed in several slices would be reverted once per run; (b) waits until the living probe is seen
+still to miss files; (c) and the browser tier's parallelism are queued, to be measured first.
 
 - (a) **Smaller batches.** Revert-red's time grows with the number of files it reverts, so a
   check-pr per slice, or per two or three, would spread these 3158 s into runs near the 630 s
@@ -52,6 +61,9 @@ Revert-red is 91% of the run. Three things made it long:
 - (c) **Stop an unheld file's ladder sooner.** When the browser tier will run anyway, the second
   `vitest related` (202 s and then 445 s for `together-group-plays.ts`) could be skipped. This is to
   be measured before it is proposed as a gate change.
+- (d) **The browser tier, one probe at a time, waited 1038 s.** Two ways to measure, queued: two
+  browser-tier probes at once, each worktree's servers on its own ports; or a revert's browser
+  probe run in one engine (Chromium), with all three engines kept for the unreverted tree.
 
 **The run after the 14 were held** (17:36 UTC, 1467 s, failed) found two more files unheld, both
 behaviour-free in any state a browser reaches: `player-overlay-state.ts` still sets controls from
