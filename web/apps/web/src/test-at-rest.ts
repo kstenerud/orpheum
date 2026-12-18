@@ -8,25 +8,61 @@
 import type { expect as vitestExpect } from "vitest";
 
 /**
- * What `read` measures once two readings in a row agree: the page's layout at rest, however many
- * frames this machine took to reach it. The test file passes vitest's own expect, to poll by.
+ * How many readings in a row, each in the next drawn frame's callback, must agree for the page to be
+ * at rest: two frames drawn between the first and the last.
+ */
+const READINGS_AT_REST = 3;
+
+/**
+ * What `read` measures once READINGS_AT_REST readings, each taken in the next
+ * `requestAnimationFrame` callback, agree: the page's layout at rest over frames actually drawn,
+ * however many this machine took to reach it. Two readings a timer apart were taken as rest with no
+ * frame drawn between them: a loaded Firefox was measured before the rows near the view were laid
+ * out (check-pr-time-2026-12-18.md §3, item 2). The test file passes vitest's own expect, to poll by.
  */
 export async function measuredAtRest<Measures>(
   expect: typeof vitestExpect,
   read: () => Measures,
 ): Promise<Measures> {
-  let last = read();
-  // The poll reads once at once, of the same moment as the reading above, no frame drawn between:
-  // that one is not compared. Each later reading is the poll's interval after the one before.
-  let isFirst = true;
-  await expect
-    .poll(() => {
-      const now = read();
-      const isUnchanged = !isFirst && JSON.stringify(now) === JSON.stringify(last);
-      isFirst = false;
-      last = now;
-      return isUnchanged;
-    })
-    .toBe(true);
-  return last;
+  // One object the frame callbacks write, so what they wrote is not narrowed away where it is read.
+  const seen: {
+    last: { readonly measures: Measures; readonly key: string } | undefined;
+    failure: { readonly error: unknown } | undefined;
+  } = { last: undefined, failure: undefined };
+  let readingsAgreeing = 0;
+  let isStopped = false;
+  const onFrame = (): void => {
+    if (isStopped) {
+      return;
+    }
+    try {
+      const measures = read();
+      const key = JSON.stringify(measures);
+      readingsAgreeing = key === seen.last?.key ? readingsAgreeing + 1 : 1;
+      seen.last = { measures, key };
+    } catch (error: unknown) {
+      seen.failure = { error };
+      return;
+    }
+    if (readingsAgreeing < READINGS_AT_REST) {
+      requestAnimationFrame(onFrame);
+    }
+  };
+  requestAnimationFrame(onFrame);
+  try {
+    await expect
+      .poll(() => {
+        if (seen.failure !== undefined) {
+          throw seen.failure.error;
+        }
+        return readingsAgreeing;
+      })
+      .toBeGreaterThanOrEqual(READINGS_AT_REST);
+  } finally {
+    isStopped = true;
+  }
+  if (seen.last === undefined) {
+    throw new Error("measuredAtRest: no reading was taken");
+  }
+  return seen.last.measures;
 }

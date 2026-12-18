@@ -11,12 +11,19 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { measuredAtRest } from "./test-at-rest.ts";
 import { films, isDrawn, isFocusIn, mountApp, viewer, walkServices } from "./test-walk.tsx";
 import type { Walking, WalkAnswers } from "./test-walk.tsx";
+
+/**
+ * How long a focus check made straight after a key press is retried: as long as this tier's polls
+ * (vitest.browser.config.ts). A loaded browser had not moved the focus yet when it was read at once
+ * (check-pr-time-2026-12-18.md §3, item 2).
+ */
+const FOCUS_MOVES = { timeout: 10_000 };
 
 /** Films partway watched, for Continue Watching: films(count), each half seen. */
 function partway(count: number): Record<string, unknown>[] {
@@ -114,11 +121,15 @@ async function focusSeventhOf(selector: string): Promise<void> {
     throw new Error(`no poster in ${selector}`);
   }
   first.focus();
-  for (let press = 0; press < 6; press += 1) {
+  // Each Right is pressed once the one before has moved the focus: a press the page took before
+  // then, under load, would leave from the poster before.
+  for (let press = 1; press <= 6; press += 1) {
     await userEvent.keyboard("{ArrowRight}");
-  }
-  if (document.activeElement !== postersOf(selector)[6]) {
-    throw new Error(`Right six times did not reach the 7th poster of ${selector}`);
+    await expect
+      .poll(() => document.activeElement === postersOf(selector)[press], {
+        message: `Right ${String(press)} times did not reach poster ${String(press + 1)} of ${selector}`,
+      })
+      .toBe(true);
   }
 }
 
@@ -149,13 +160,21 @@ describe("Down and Up between Home's rows of posters, on a Fire TV's page in Sil
     await focusSeventhOf(CONTINUE_WATCHING);
     await firstRowAtTheTop();
     await userEvent.keyboard("{ArrowDown}");
-    expect(isFocusIn(NEXT_UP)).toBe(true);
+    await vi.waitFor(() => {
+      expect(isFocusIn(NEXT_UP)).toBe(true);
+    }, FOCUS_MOVES);
     await userEvent.keyboard("{ArrowDown}");
-    expect(isFocusIn(NEWEST_FILMS)).toBe(true);
+    await vi.waitFor(() => {
+      expect(isFocusIn(NEWEST_FILMS)).toBe(true);
+    }, FOCUS_MOVES);
     await userEvent.keyboard("{ArrowUp}");
-    expect(isFocusIn(NEXT_UP)).toBe(true);
+    await vi.waitFor(() => {
+      expect(isFocusIn(NEXT_UP)).toBe(true);
+    }, FOCUS_MOVES);
     await userEvent.keyboard("{ArrowUp}");
-    expect(isFocusIn(CONTINUE_WATCHING)).toBe(true);
+    await vi.waitFor(() => {
+      expect(isFocusIn(CONTINUE_WATCHING)).toBe(true);
+    }, FOCUS_MOVES);
   });
 
   it("goes Up from a long row's 7th poster to the row of one over it, not the longer row past it", async () => {
@@ -166,9 +185,13 @@ describe("Down and Up between Home's rows of posters, on a Fire TV's page in Sil
     await focusSeventhOf(NEXT_UP);
     await firstRowAtTheTop();
     await userEvent.keyboard("{ArrowUp}");
-    expect(isFocusIn(CONTINUE_WATCHING)).toBe(true);
+    await vi.waitFor(() => {
+      expect(isFocusIn(CONTINUE_WATCHING)).toBe(true);
+    }, FOCUS_MOVES);
     await userEvent.keyboard("{ArrowUp}");
-    expect(isFocusIn(".home__bar")).toBe(true);
+    await vi.waitFor(() => {
+      expect(isFocusIn(".home__bar")).toBe(true);
+    }, FOCUS_MOVES);
   });
 });
 
@@ -184,14 +207,20 @@ describe("Down and Up between Home's rows of posters, on a Fire TV's page in Sil
     await inTheWindow(NEWEST_FILMS);
     await focusSeventhOf(NEWEST_FILMS);
     await userEvent.keyboard("{ArrowUp}");
-    expect(isFocusIn(NEXT_UP)).toBe(true);
+    await vi.waitFor(() => {
+      expect(isFocusIn(NEXT_UP)).toBe(true);
+    }, FOCUS_MOVES);
     await inTheWindow(NEWEST_FILMS);
     await focusSeventhOf(NEWEST_FILMS);
     await userEvent.keyboard("{ArrowDown}");
-    expect(isFocusIn(NEWEST_SERIES)).toBe(true);
+    await vi.waitFor(() => {
+      expect(isFocusIn(NEWEST_SERIES)).toBe(true);
+    }, FOCUS_MOVES);
     expect(document.activeElement).not.toBe(postersOf(NEWEST_SERIES)[0]);
     await userEvent.keyboard("{ArrowUp}");
-    expect(isFocusIn(NEWEST_FILMS)).toBe(true);
+    await vi.waitFor(() => {
+      expect(isFocusIn(NEWEST_FILMS)).toBe(true);
+    }, FOCUS_MOVES);
   });
 
   it("goes Down from a row's 7th poster to the poster under it of a row under the window that the browser has not drawn yet", async () => {
@@ -203,7 +232,9 @@ describe("Down and Up between Home's rows of posters, on a Fire TV's page in Sil
     expect(isDrawn(`${NEWEST_SERIES} .poster-card__link`)).toBe(false);
     const left = focusedBox();
     await userEvent.keyboard("{ArrowDown}");
-    expect(isFocusIn(NEWEST_SERIES)).toBe(true);
+    await vi.waitFor(() => {
+      expect(isFocusIn(NEWEST_SERIES)).toBe(true);
+    }, FOCUS_MOVES);
     const landed = focusedBox();
     expect(landed.left).toBeLessThan(left.right);
     expect(landed.right).toBeGreaterThan(left.left);
