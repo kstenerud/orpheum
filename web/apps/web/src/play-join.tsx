@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { TogetherEndReason } from "@orpheum/sdk";
-import { useCallback, useMemo, useRef, useState, type JSX } from "react";
+import { useCallback, useState, type JSX } from "react";
 
 import { secretFromHash } from "./accounts.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
-import { LinkGuestContext, type LinkGuest } from "./play-guest.ts";
+import { LinkGuestContext } from "./play-guest.ts";
+import { useHeldLinkGuest } from "./play-join-guest.ts";
 import { Play } from "./play.tsx";
 import { useRoute, useServices, useToken } from "./services.ts";
 import { groupPlaysOf, type GroupPlays } from "./together-group-plays.ts";
 import { JoinForm } from "./together-join.tsx";
 import { useMembership } from "./together-membership.ts";
-import { useGoneFromUnder, useSessionEnd, type SessionEndWays } from "./together-session-end.ts";
+import { useGoneFromUnder, useSessionEnd } from "./together-session-end.ts";
 import { forgetEndedHere, keepMembership, type Membership } from "./together-storage.ts";
-import { useKeptVideo, useViewerVoiceDevices, type KeptVideo } from "./together-tap.ts";
+import { useKeptVideo, useViewerVoiceDevices } from "./together-tap.ts";
 import {
   useGoesToTheGroupsFilm,
   useJoinedLinkLeavesTheAddress,
@@ -94,35 +94,6 @@ export function GuestsWayIn(): JSX.Element {
         <LinkGuestsPage membership={membership} />
       </LinkGuestContext>
     </GuestSessionHolder>
-  );
-}
-
-/**
- * What the Play page of a guest by link's film has of the page around it (LinkGuest): ended there,
- * the address comes back to this page's (/together) first, so the page that says why is this one,
- * the app keeping it as the membership is forgotten.
- */
-function useHeldLinkGuest(
-  kept: KeptVideo,
-  hasJoinedHere: boolean,
-  over: SessionEndWays,
-): LinkGuest {
-  const { navigation } = useServices();
-  const { end } = over;
-  const onOver = useCallback(
-    (reason: TogetherEndReason) => {
-      if (navigation.route().screen !== "together") {
-        navigation.replace({ screen: "together" });
-      }
-      end(reason);
-    },
-    [navigation, end],
-  );
-  const actionSeqCameRef = useRef<number | undefined>(undefined);
-  const actionSeqAsCame = useCallback((seq: number) => (actionSeqCameRef.current ??= seq), []);
-  return useMemo(
-    () => ({ kept, hasJoinedHere, onOver, actionSeqAsCame }),
-    [kept, hasJoinedHere, onOver, actionSeqAsCame],
   );
 }
 
