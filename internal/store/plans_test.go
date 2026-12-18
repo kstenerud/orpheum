@@ -263,8 +263,6 @@ func wholeReadsAllowed() map[string]string {
 			"through both of item_source_id's indexes (D746)",
 		"MatchTraktShows": "it reads the shows a person's watched list names, as given, each found by its ids " +
 			"through item_source_id's indexes, and the episodes of the series matched by their order (D748)",
-		"ListTraktTitleIDs": "it reads the few ids of one title, which item_source_id's two arms find by " +
-			"index, from where they are gathered (D746)",
 		"ListTraktLinksToRead": few + "people with a Trakt link; whose watching is read, a tick at a time " +
 			"(D610, stage c)",
 		"ListTraktWriters": few + "people with a Trakt link; whose writes are sent, one each a second " +

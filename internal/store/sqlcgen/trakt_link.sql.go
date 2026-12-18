@@ -361,7 +361,7 @@ func (q *Queries) ListTraktResumeFiles(ctx context.Context, arg ListTraktResumeF
 }
 
 const listTraktTitleIDs = `-- name: ListTraktTitleIDs :many
-SELECT DISTINCT CAST(source.provider AS TEXT) AS provider, CAST(source.provider_id AS TEXT) AS provider_id
+SELECT CAST(source.provider AS TEXT) AS provider, CAST(source.provider_id AS TEXT) AS provider_id
 FROM item_source_id AS source
 WHERE source.item_id = ?1 AND source.provider IN ('tmdb', 'imdb', 'tvdb')
 ORDER BY 1, 2
@@ -373,7 +373,9 @@ type ListTraktTitleIDsRow struct {
 }
 
 // A title's own ids at the sources Trakt accepts (rule 4): the one it follows and those it was
-// found with (item_source_id, D746). An episode's are its own, never its series'.
+// found with (item_source_id, D746). An episode's are its own, never its series'. An id both of the
+// view's arms hold is two rows, read as one; a DISTINCT would make SQLite gather the view whole
+// before reading it, not seek each arm for the title.
 func (q *Queries) ListTraktTitleIDs(ctx context.Context, workID int64) ([]ListTraktTitleIDsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listTraktTitleIDs, workID)
 	if err != nil {
