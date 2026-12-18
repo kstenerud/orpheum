@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"github.com/kstenerud/orpheum/internal/node/execx"
+	"github.com/kstenerud/orpheum/internal/node/probe"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
@@ -22,7 +23,7 @@ type FieldSampler interface {
 func (agent *Agent) sampleFieldsWork(
 	ctx context.Context, nodeID int64, held attempt, command nodeproto.SampleFields,
 ) heldWork {
-	return agent.answeringWork(ctx, nodeID, answeringJob{
+	work := agent.answeringWork(ctx, nodeID, answeringJob{
 		attempt: held, jobKind: "a sample of a picture's fields", reading: agent.gateRootOf(command.Video.RootPath),
 		stalledAnswer: func(stall nodeproto.Stall) nodeproto.Result {
 			return nodeproto.Result{FieldsSampled: &nodeproto.FieldsSampled{Stall: &stall}}
@@ -32,6 +33,9 @@ func (agent *Agent) sampleFieldsWork(
 			return nodeproto.Result{FieldsSampled: &answer}, answer.Refusal + answer.Failure + stallDetail(answer.Stall)
 		},
 	})
+	// A look at its pixels runs as the prober's look does; a sample at one place does not.
+	work.isIdle = command.LooksAtPixels && probe.LookRunsIdle
+	return work
 }
 
 // sampleFields opens the video named, checked to be the one the core named (D100), and samples its

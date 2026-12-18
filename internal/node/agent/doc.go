@@ -30,6 +30,16 @@
 //     TestWorkList_PlayDrivenWorkPausesBackgroundWorkOnItsDeviceUntilItEnds,
 //     TestWorkList_ADeviceWithRoomForBothPausesNothing,
 //     TestWorkList_PausedWorkRaisedToPlayDrivenContinuesBesideAnothersPlay.
+//   - Idle background work, a trickplay run or a look at a picture's pixels no play drives (idle as
+//     its maker starts it: trickplay.RunsIdle, probe.LookRunsIdle), never holds its device's last
+//     free reader: at most its limit less one, unless the limit is one (D750 §2). On a device of one
+//     reader, other waiting work that is not idle background (a listing, an examining) pauses it as
+//     play does, and it goes on once that ends; play still pauses it and all background work, and
+//     idle work a play drives is not paused for a listing (D750 §3).
+//     TestWorkList_IdleBackgroundWorkLeavesItsDevicesLastReaderFree,
+//     TestWorkList_AListingPausesIdleWorkOnADeviceOfOneReaderUntilItEnds,
+//     TestWorkList_PlayPausesIdleWorkAndPlayedIdleWorkIsNotPausedForAListing,
+//     TestAgent_HoldsTrickplayAndALookAtThePixelsAsIdleWork.
 //   - Whether a play drives held work, as its command and each reprioritizing say, is on its run's
 //     context for its idle FFmpeg to leave the idle class by (execx.Playing, D741 §1).
 //     TestWorkList_HeldWorkIsPlayedAsItsCommandsSayAPlayDrivesIt.

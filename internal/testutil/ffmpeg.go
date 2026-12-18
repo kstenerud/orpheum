@@ -98,6 +98,9 @@ type FakeReply struct {
 	// Hang, when set, makes each run hang after its progress, as a stalled FFmpeg does
 	// (FakeFFmpeg.HungPID).
 	Hang FakeHang
+	// HangsWhenIdle, when set, makes each run started in the idle scheduling class hang until it is
+	// killed, as one does on a machine too busy to give it a processor; the others reply (Linux only).
+	HangsWhenIdle bool
 }
 
 // FakeHang is how a hanging fake ends.
@@ -165,6 +168,9 @@ func InstallFakeFFmpeg(tb testing.TB, reply FakeReply) FakeFFmpeg {
 	if reply.Hang != "" {
 		writeFile(tb, filepath.Join(directory, "reply.hang"), []byte(reply.Hang), 0o600)
 	}
+	if reply.HangsWhenIdle {
+		writeFile(tb, filepath.Join(directory, "reply.hang-when-idle"), nil, 0o600)
+	}
 	if reply.HoldFIFOPath != "" {
 		err := os.Symlink(reply.HoldFIFOPath, filepath.Join(directory, "reply.hold"))
 		if err != nil {
@@ -227,6 +233,16 @@ func (fake FakeFFmpeg) recordedPID(tb testing.TB, name string) int {
 func (fake FakeFFmpeg) HungPID(tb testing.TB) int {
 	tb.Helper()
 	return fake.recordedPID(tb, "hung.pid")
+}
+
+// IdleHungPID returns the pid of the last idle run that hung (FakeReply.HangsWhenIdle), and false
+// while none has, killing it when the test ends in case the code under test did not.
+func (fake FakeFFmpeg) IdleHungPID(tb testing.TB) (int, bool) {
+	tb.Helper()
+	if _, err := os.Stat(filepath.Join(fake.Directory, "idle-hung.pid")); err != nil {
+		return 0, false
+	}
+	return fake.recordedPID(tb, "idle-hung.pid"), true
 }
 
 // OnlyCall returns the one recorded run, failing the test unless there was exactly one.

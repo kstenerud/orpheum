@@ -27,7 +27,7 @@ type Trickplayer interface {
 func (agent *Agent) trickplayWork(
 	ctx context.Context, nodeID int64, held attempt, command nodeproto.MakeTrickplay,
 ) heldWork {
-	return agent.answeringWork(ctx, nodeID, answeringJob{
+	work := agent.answeringWork(ctx, nodeID, answeringJob{
 		attempt: held, jobKind: "a trickplay run",
 		stalledAnswer: func(stall nodeproto.Stall) nodeproto.Result {
 			return nodeproto.Result{Trickplay: &nodeproto.TrickplayResult{Stall: &stall}}
@@ -41,6 +41,8 @@ func (agent *Agent) trickplayWork(
 			return nodeproto.Result{Trickplay: &answer}, answer.Refusal + answer.Failure + stallDetail(answer.Stall)
 		},
 	})
+	work.isIdle = trickplay.RunsIdle
+	return work
 }
 
 // sheetNotTakenError is a sheet the core did not take: the run ends, and the node's word on it is a

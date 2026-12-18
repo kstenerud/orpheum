@@ -147,7 +147,7 @@ export const enSettingsCatalogue = {
     readerLimitNetworkShare:
       "A folder mounted from another machine reads over the network, which a few readers share well.",
     readerLimitSpinningDisk:
-      "A spinning disk reads fastest one thing at a time: a second reader makes its head move back and forth between them, and both slow down. This includes a pool or array that has a spinning disk among its data disks.",
+      "A spinning disk reads fastest one thing at a time: a second reader makes its head move back and forth between them, and both slow down. It starts at two so that slow background work, such as making a film's scrubbing pictures, never keeps a scan waiting. This includes a pool or array that has a spinning disk among its data disks.",
     readerLimitSsd:
       "A solid-state disk has no head to move, so several can read it at once without slowing each other much.",
     readerLimitUnknownDisk:

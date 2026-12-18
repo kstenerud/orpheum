@@ -52,6 +52,10 @@ type heldWork struct {
 	// isPlayDriven is work a person waits for, to play: it pauses background work on its device to
 	// have a reader there (D240 §6).
 	isPlayDriven bool
+	// isIdle is work whose FFmpeg starts in the idle scheduling class, as its maker says
+	// (trickplay.RunsIdle, probe.LookRunsIdle): a busy machine gives it no processor, so while no play
+	// drives it, it is idle background work (isIdleBackground, D750).
+	isIdle bool
 	// takesRoomOf are the tokens of the attempts whose room it takes (nodeproto.Command.TakesRoomOf).
 	takesRoomOf []string
 	// yieldsTo are the tokens of the attempts that took its room: while the node holds one, it does
@@ -87,14 +91,30 @@ type heldWork struct {
 
 func (work *heldWork) isRunning() bool { return work.stop != nil }
 
+// isIdleBackground is idle work no play drives. It never holds its device's last free reader, unless
+// the device has but the one, and other work waiting for a reader there pauses it (D750 §2, §3).
+func (work *heldWork) isIdleBackground() bool { return work.isIdle && !work.isPlayDriven }
+
+// pauses is whether waiting work, finding its device's readers taken, pauses other work reading it:
+// play-driven work pauses background work (D240 §6), and work that is not idle background pauses
+// idle background work (D750 §3).
+func (work *heldWork) pauses(reading *heldWork) bool {
+	if work.isPlayDriven {
+		return !reading.isPlayDriven
+	}
+	return !work.isIdleBackground() && reading.isIdleBackground()
+}
+
 // isReading is whether it holds a reader of its device: running, not paused.
 func (work *heldWork) isReading() bool { return work.isRunning() && !work.pausing.IsPaused() }
 
 // workList is the work the node holds, in memory (D238 §3): each job waits until a slot of its kind
 // is free and a reader of its device, and starts before the others waiting at a lower priority and,
-// at one priority, before those that came after it (D234 §3). Play-driven work that finds its
-// device's readers taken pauses background work reading it, which continues once there is room
-// again (D240 §6). A cancel stops a running job, or drops a waiting one before it starts.
+// at one priority, before those that came after it (D234 §3). Idle background work leaves its
+// device's last reader free (D750 §2). Play-driven work that finds its device's readers taken pauses
+// background work reading it, and other work that is not idle background pauses the idle background
+// work, which continues once there is room again (D240 §6, D750 §3). A cancel stops a running job, or
+// drops a waiting one before it starts.
 type workList struct {
 	clock clock.Clock
 	mutex sync.Mutex
@@ -250,11 +270,13 @@ func byPriority(first, second *heldWork) int {
 
 // startDue pauses the running work that must give way, continues the paused work there is room for
 // again, then starts each waiting job that need not give way, whose
-// kind has a free slot and whose device a free reader, the highest priority first. Play-driven
-// work pauses background work on its device for a reader, and starts even when another's
-// play-driven work still reads there or fills its slot: one person's watching never waits for
-// another's (the owner's choice, 2026-10-05 and 06, D240 §6), as a lower quality made for one
-// viewer did for the whole of another's run. The caller holds the mutex.
+// kind has a free slot and whose device a free reader, the highest priority first. Waiting work
+// pauses the work it outranks on its device for a reader (heldWork.pauses): play-driven work the
+// background work, and work that is not idle background the idle background work (D750 §3).
+// Play-driven work starts even when another's play-driven work still reads there or fills its slot:
+// one person's watching never waits for another's (the owner's choice, 2026-10-05 and 06, D240 §6),
+// as a lower quality made for one viewer did for the whole of another's run. The caller holds the
+// mutex.
 func (list *workList) startDue() {
 	ordered := slices.Clone(list.held)
 	slices.SortFunc(ordered, byPriority)
@@ -264,10 +286,10 @@ func (list *workList) startDue() {
 		if work.isRunning() || list.mustGiveWay(work) || (!list.hasFreeSlot(work) && !work.isPlayDriven) {
 			continue
 		}
-		if !list.hasFreeReader(work.device) && work.isPlayDriven {
-			list.pauseBackgroundFor(work.device, ordered)
+		if !list.hasFreeReader(work) {
+			list.pauseFor(work, ordered)
 		}
-		if !list.hasFreeReader(work.device) && !work.isPlayDriven {
+		if !list.hasFreeReader(work) && !work.isPlayDriven {
 			continue
 		}
 		list.running[work.slot]++
@@ -277,23 +299,22 @@ func (list *workList) startDue() {
 	list.changed = make(chan struct{})
 }
 
-// continuePaused continues the paused work, by priority, whose device has a reader free again and no
-// play-driven work waiting for one there, and paused work raised to play-driven since at once: one
-// person's watching never waits for another's (D240 §6), and background work a second person came
-// to play waited paused for the first person's play to end. Work that gave way goes on once it need
-// not, and its slot is free again besides. The caller holds the mutex.
+// continuePaused continues the paused work, by priority, whose device has a reader free again for it
+// and no work waiting for one there that would pause it (heldWork.pauses), and paused work raised to
+// play-driven since at once: one person's watching never waits for another's (D240 §6), and
+// background work a second person came to play waited paused for the first person's play to end.
+// Work that gave way goes on once it need not, and its slot is free again besides. The caller holds
+// the mutex.
 func (list *workList) continuePaused(ordered []*heldWork) {
-	wantedForPlay := map[string]bool{}
-	for _, work := range ordered {
-		if !work.isRunning() && work.isPlayDriven && work.device != "" && list.hasFreeSlot(work) {
-			wantedForPlay[work.device] = true
-		}
-	}
+	waiting := list.waitingForAReader(ordered)
 	for _, work := range ordered {
 		if !work.isRunning() || !work.pausing.IsPaused() || list.mustGiveWay(work) {
 			continue
 		}
-		hasRoom := !wantedForPlay[work.device] && list.hasFreeReader(work.device)
+		isWanted := slices.ContainsFunc(waiting, func(waiter *heldWork) bool {
+			return waiter.device == work.device && waiter.pauses(work)
+		})
+		hasRoom := !isWanted && list.hasFreeReader(work)
 		if work.hasGivenWay {
 			hasRoom = hasRoom && list.hasFreeSlot(work)
 		}
@@ -303,6 +324,22 @@ func (list *workList) continuePaused(ordered []*heldWork) {
 			work.movement.resume()
 		}
 	}
+}
+
+// waitingForAReader is the work not yet started, its slot free, that may pause work on its device for a
+// reader: play-driven work, and work not idle background that need not give way (D750 §3). The caller
+// holds the mutex.
+func (list *workList) waitingForAReader(ordered []*heldWork) []*heldWork {
+	var waiting []*heldWork
+	for _, work := range ordered {
+		if work.isRunning() || work.device == "" || !list.hasFreeSlot(work) {
+			continue
+		}
+		if work.isPlayDriven || (!work.isIdleBackground() && !list.mustGiveWay(work)) {
+			waiting = append(waiting, work)
+		}
+	}
+	return waiting
 }
 
 // hasFreeSlot is whether a slot of the work's kind is free: always, for work that holds none, a listing
@@ -321,30 +358,35 @@ func (list *workList) hasFreeSlot(work *heldWork) bool {
 	return inSlot < list.limits.SlotCount(work.slot)
 }
 
-// hasFreeReader is whether a device has a reader free: always, for work that reads none. The caller
-// holds the mutex.
-func (list *workList) hasFreeReader(device string) bool {
-	if device == "" {
+// hasFreeReader is whether work's device has a reader free for it: always, for work that reads none.
+// Idle background work leaves the last one free, for a scan, a look or a play, unless the device has
+// but the one, which it may take until other work waits for it (D750 §2, §3). The caller holds the
+// mutex.
+func (list *workList) hasFreeReader(work *heldWork) bool {
+	if work.device == "" {
 		return true
 	}
-	limit := list.limits.ReaderCount(device)
+	limit := list.limits.ReaderCount(work.device)
+	if work.isIdleBackground() && limit > 1 {
+		limit--
+	}
 	reading := 0
-	for _, work := range list.held {
-		if work.device == device && work.isReading() {
+	for _, other := range list.held {
+		if other.device == work.device && other.isReading() {
 			reading++
 		}
 	}
 	return reading < limit
 }
 
-// pauseBackgroundFor pauses the background work reading a device, the lowest priority first, until
-// it has a reader free. The caller holds the mutex.
-func (list *workList) pauseBackgroundFor(device string, ordered []*heldWork) {
+// pauseFor pauses the work reading waiting's device that it outranks there (heldWork.pauses), the
+// lowest priority first, until there is a reader free for it. The caller holds the mutex.
+func (list *workList) pauseFor(waiting *heldWork, ordered []*heldWork) {
 	for _, work := range slices.Backward(ordered) {
-		if list.hasFreeReader(device) {
+		if list.hasFreeReader(waiting) {
 			return
 		}
-		if work.device == device && !work.isPlayDriven && work.isReading() {
+		if work.device == waiting.device && work.isReading() && waiting.pauses(work) {
 			work.pausing.Pause()
 			work.movement.pause()
 		}

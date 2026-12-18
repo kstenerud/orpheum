@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/store/storetest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // chromeMKV is a start-playback body for fileID that a browser playing Matroska directly sends.
@@ -46,11 +47,27 @@ func TestServe_APlayOfAFilmStillBeingReadHasItReadAndThenPlays(t *testing.T) {
 // inode, stored unread and filed from its new path; its read shows the film stored before, which
 // keeps its row, its confirmed title and its history, and the title the unread row was filed in is
 // merged into it rather than left live with no file. The server wires the ingest to identification
-// for it (D304 §5).
+// for it (D304 §5). Its disk has one reader, and the idle work the film's read queues, a trickplay
+// run or a look at its pixels, never ends, as on a machine too busy to give it a processor: the scan's
+// listing pauses it, rather than waiting behind it (D750 §3), as it waited 28.7 s.
 func TestServe_AConfirmedFilmCopiedElsewhereAndDeletedKeepsItsTitleAndNoOther(t *testing.T) {
 	t.Parallel()
-	shelved := filmOnNode(t, "nfo")
+	shelved := filmAnswered(t, "nfo", testutil.FakeReply{Stdout: `{"format":{"format_name":"matroska",` +
+		`"duration":"1.000"},"streams":[{"index":0,"codec_type":"video","codec_name":"h264","profile":"High",` +
+		`"pix_fmt":"yuv420p"}]}`, HangsWhenIdle: true})
+	for _, kind := range []string{
+		"readerLimitSpinningDisk", "readerLimitSsd", "readerLimitNetworkShare",
+		"readerLimitUnknownDisk",
+	} {
+		storetest.ExecRaw(t, filepath.Join(shelved.config.Instance.PersistentDir, "persistent.db"),
+			"INSERT INTO setting (key, value_json, set_at, is_modified) VALUES ('"+kind+"', '1', 1, 1) "+
+				"ON CONFLICT (key) DO UPDATE SET value_json = '1', is_modified = 1")
+	}
 	server, token, filmFileID := playableFilm(t, shelved)
+	pollUntil(t, "an idle run hung on the film's disk", func() bool {
+		_, isHung := testutil.FakeFFmpeg{Directory: shelved.config.Node.FFmpegDir}.IdleHungPID(t)
+		return isHung
+	})
 	database := openDatabase(t, shelved.config)
 	libraries, err := database.Read().ListLiveLibraryIDs(t.Context())
 	if err != nil || len(libraries) != 1 {

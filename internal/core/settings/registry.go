@@ -414,18 +414,18 @@ func deviceDefinitions() []Definition {
 			"how many more jobs than its free slots and readers allow the core gives a node of each kind, "+
 				"so the next starts without waiting for the core (D240 §5)"),
 			"D234 §3: a window a little beyond its free slots"),
-		sourced(integerSetting(ReaderLimitSpinningDisk, "1", 1, 64,
-			"how many may read a spinning disk at once, or a pool or array with one among its disks (D240 §5)"),
-			"D240 §5: a second reader makes a spinning disk seek between them"),
+		sourced(integerSetting(ReaderLimitSpinningDisk, "2", 1, 64,
+			"how many may read a spinning disk at once, or a pool or array with one among its disks (D240 §5, D750)"),
+			"D750 §1: one reader held by idle work on a busy machine made a scan's listing wait 28.7 s"),
 		sourced(integerSetting(ReaderLimitSSD, "4", 1, 64,
 			"how many may read a solid-state disk at once, or a pool or array of them only (D240 §5)"),
 			"best guess (D240 §5): an SSD serves several readers without seeking"),
 		sourced(integerSetting(ReaderLimitNetworkShare, "2", 1, 64,
 			"how many may read a filesystem mounted over the network at once (D240 §5)"),
 			"best guess (D240 §5): one reading while another waits on the network"),
-		sourced(integerSetting(ReaderLimitUnknownDisk, "1", 1, 64,
-			"how many may read a device whose disks the node cannot see at once (D240 §5)"),
-			"D240 §5: as for a spinning disk, which it may be"),
+		sourced(integerSetting(ReaderLimitUnknownDisk, "2", 1, 64,
+			"how many may read a device whose disks the node cannot see at once (D240 §5, D750)"),
+			"D750 §1: as for a spinning disk, which it may be"),
 	}
 }
 

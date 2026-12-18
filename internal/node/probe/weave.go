@@ -41,6 +41,11 @@ const lookStallWindow = 3 * time.Minute
 // multiple (execx.DeadlineFor): decoding fifty pictures takes seconds even of 4K.
 const lookExpected = time.Minute
 
+// LookRunsIdle is whether a look at a picture's pixels starts in the idle scheduling class
+// (execx.WatchedRun.IsIdle), as every one does: a background check no one waits for (D721). The
+// node's work list reads it too, to keep a device's last free reader from it (D750 §2).
+const LookRunsIdle = true
+
 // maxLookLogBytes is how much of the end of FFmpeg's log a look keeps: idet writes its summary there
 // as it ends.
 const maxLookLogBytes = 16 << 10
@@ -144,7 +149,7 @@ func (prober *Prober) LookAtFields(
 				StartGrace: lookStartGrace, StallWindow: lookStallWindow, Deadline: execx.DeadlineFor(lookExpected),
 			},
 			Film:   film.Stream,
-			IsIdle: true,
+			IsIdle: LookRunsIdle,
 		})
 		if err != nil {
 			return nodeproto.FieldsSampled{}, fmt.Errorf("look at the picture's fields at %d ms: %w", atMs, err)

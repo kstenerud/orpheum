@@ -569,7 +569,7 @@ func TestWithdraw_WorkCarriedToTheNodeIsNotWithdrawnAsNeverSent(t *testing.T) {
 }
 
 // The reply to a hello gives each of its devices the reader limit its kind's setting says, and a
-// kind the core does not know the unknown kind's (D240 §5).
+// kind the core does not know the unknown kind's (D240 §5; D750: spinning and unknown start at 2).
 func TestHello_RepliesWithEachDevicesReaderLimitByItsKind(t *testing.T) {
 	t.Parallel()
 	harness := newFixture(t, time.Millisecond)
@@ -580,7 +580,7 @@ func TestHello_RepliesWithEachDevicesReaderLimitByItsKind(t *testing.T) {
 		{Key: "network:nas:/films", Kind: nodeproto.DeviceNetwork},
 		{Key: "unknown:0:30", Kind: "tape"},
 	}})
-	want := map[string]int{"zfs:tank": 1, "disk:sda": 6, "network:nas:/films": 2, "unknown:0:30": 1}
+	want := map[string]int{"zfs:tank": 2, "disk:sda": 6, "network:nas:/films": 2, "unknown:0:30": 2}
 	if !maps.Equal(reply.DeviceReaderLimits, want) {
 		t.Errorf("the reply's reader limits are %v, want %v", reply.DeviceReaderLimits, want)
 	}
@@ -755,20 +755,20 @@ func TestSetReaderLimit_ADevicesSetLimitWinsOverItsKindsUntilCleared(t *testing.
 		t.Fatal(err)
 	}
 	if commands, _ := harness.pollThroughHold(t, reply.NodeID, 0); commands.DeviceReaderLimits["disk:sdc"] != 4 ||
-		commands.DeviceReaderLimits["zfs:tank"] != 1 {
-		t.Errorf("the poll's limits are %v, want sdc's set 4 and tank's kind's 1", commands.DeviceReaderLimits)
+		commands.DeviceReaderLimits["zfs:tank"] != 2 {
+		t.Errorf("the poll's limits are %v, want sdc's set 4 and tank's kind's 2", commands.DeviceReaderLimits)
 	}
 	states, err := harness.service.DeviceStates(t.Context(), reply.NodeID)
 	if err != nil || len(states) != 2 || states[0].ReaderLimit != 4 || !states[0].IsReaderLimitSet ||
-		states[1].ReaderLimit != 1 || states[1].IsReaderLimitSet {
-		t.Errorf("the device states are %+v (%v), want sdc at its set 4 and tank at its kind's 1", states, err)
+		states[1].ReaderLimit != 2 || states[1].IsReaderLimitSet {
+		t.Errorf("the device states are %+v (%v), want sdc at its set 4 and tank at its kind's 2", states, err)
 	}
 	if err := harness.service.SetReaderLimit(t.Context(), "local", "disk:sdc", nil); err != nil {
 		t.Fatal(err)
 	}
 	again := harness.hello(t, nodeproto.Hello{Name: "local", Devices: devices})
-	if again.DeviceReaderLimits["disk:sdc"] != 1 {
-		t.Errorf("once cleared, sdc's limit is %d, want its kind's 1", again.DeviceReaderLimits["disk:sdc"])
+	if again.DeviceReaderLimits["disk:sdc"] != 2 {
+		t.Errorf("once cleared, sdc's limit is %d, want its kind's 2", again.DeviceReaderLimits["disk:sdc"])
 	}
 	if err := harness.service.SetReaderLimit(t.Context(), "attic", "disk:sdc", &four); !errors.Is(err, ErrNoNode) {
 		t.Errorf("setting a limit on attic, no node, answered %v; want ErrNoNode", err)

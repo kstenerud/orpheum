@@ -585,6 +585,23 @@ func TestRegistry_TheWebPlayersShareBeforeAnOfferSaysIsTheLinkShareSettingsStart
 	}
 }
 
+// A spinning disk and a disk of an unknown kind start with two readers, so idle background work
+// holding one on a busy machine leaves the other to a listing (D750 §1); a solid-state disk's four and
+// a network share's two are as they were (D240 §5).
+func TestRegistry_ASpinningOrUnknownDiskStartsWithTwoReaders(t *testing.T) {
+	t.Parallel()
+	for _, disk := range []struct {
+		key  Key
+		want int64
+	}{
+		{ReaderLimitSpinningDisk, 2}, {ReaderLimitUnknownDisk, 2}, {ReaderLimitSSD, 4}, {ReaderLimitNetworkShare, 2},
+	} {
+		if got := StartingInt(disk.key); got != disk.want {
+			t.Errorf("%s starts at %d readers, want %d", disk.key, got, disk.want)
+		}
+	}
+}
+
 // Every setting is listed in one of the settings page's sections (the owner, 2026-10-21).
 func TestRegistry_EverySettingIsInASection(t *testing.T) {
 	t.Parallel()

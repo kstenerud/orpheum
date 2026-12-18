@@ -15,7 +15,8 @@
 # writes it to descriptor 3, a watched run's -progress pipe, first. With reply.hang present it then
 # hangs, as a stalled FFmpeg does, with its pid in hung.pid: until SIGINT, FFmpeg's graceful quit,
 # when reply.hang says "until-quit", or until SIGKILL, ignoring SIGINT and SIGTERM, when it says
-# "until-killed".
+# "until-killed". With reply.hang-when-idle present, a run in the idle scheduling class hangs, with
+# its pid in idle-hung.pid.
 #
 # It names every command by absolute path: execx runs it with an empty environment.
 set -eu
@@ -48,6 +49,18 @@ if [ -e "$directory/reply.progress" ]; then
 fi
 
 if [ -e "$directory/reply.hang" ]; then
+	exec /bin/sleep 600
+fi
+
+# With reply.hang-when-idle present, a run started in the idle scheduling class (SCHED_IDLE, 5: the
+# 41st field of /proc/<pid>/stat) hangs until it is killed, as one does on a machine too busy to give
+# it a processor, with its pid in idle-hung.pid; any other replies. The stat line is split into its
+# fields on purpose (a process name with a space would shift them; the fake's is ffmpeg or ffprobe).
+# shellcheck disable=SC2046
+if [ -e "$directory/reply.hang-when-idle" ] &&
+	[ "$(set -- $(/bin/cat "/proc/$$/stat"); shift 40; printf '%s' "$1")" = 5 ]; then
+	printf '%s\n' "$$" >"$directory/idle-hung.pid.$$"
+	/bin/mv "$directory/idle-hung.pid.$$" "$directory/idle-hung.pid"
 	exec /bin/sleep 600
 fi
 

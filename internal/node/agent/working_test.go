@@ -518,3 +518,133 @@ func TestWorkList_AHoldBackPausesWhatIsNotPlayedAndItGoesOnAtItsEnd(t *testing.T
 	close(play.release)
 	close(later.release)
 }
+
+// idleOnDevice is blocking work of the idle scheduling class, a look at a picture's pixels or a
+// trickplay run, that reads device, play-driven or not.
+func (blocking blockingWork) idleOnDevice(jobID int64, device string, isPlayDriven bool) heldWork {
+	work := blocking.onDevice(jobID, nodeproto.SlotTrickplay, device, isPlayDriven)
+	work.isIdle = true
+	return work
+}
+
+// Idle background work never holds its device's last free reader, so a listing held while it runs
+// starts at once beside it, pausing nothing (D750 §2): a scan's listing waited 28.7 s behind a busy
+// machine's idle run, against 0.36 s unloaded.
+func TestWorkList_IdleBackgroundWorkLeavesItsDevicesLastReaderFree(t *testing.T) {
+	t.Parallel()
+	list := newWorkList(nodeproto.Capacity{EncodeSlotCount: 1, RemuxSlotCount: 1}, heldAt())
+	list.setReaderLimits(map[string]int{"disk:sda": 2})
+	idle, measuring, listing := newBlockingWork(), newBlockingWork(), newBlockingWork()
+	list.hold(t.Context(), measuring.onDevice(1, nodeproto.SlotReadThrough, "disk:sda", false))
+	testutil.Receive(t, measuring.started, "the read-through's start")
+	list.hold(t.Context(), idle.idleOnDevice(2, "disk:sda", false))
+	if state := stateOf(list, 2); state != "waiting" {
+		t.Errorf("an idle run beside a read-through on a device of two readers is %s, want waiting: "+
+			"it would take the last reader", state)
+	}
+	close(measuring.release)
+	testutil.Receive(t, idle.started, "the idle run's start once the read-through ended")
+	if _, isWaiting := list.hold(t.Context(), listing.onDevice(3, "", "disk:sda", false)); isWaiting {
+		t.Fatal("a listing beside an idle run on a device of two readers waited; want it started at once")
+	}
+	testutil.Receive(t, listing.started, "the listing's start")
+	if state := stateOf(list, 2); state != "running" {
+		t.Errorf("the idle run beside the listing is %s, want running: the listing had a reader free", state)
+	}
+	close(listing.release)
+	close(idle.release)
+}
+
+// On a device of one reader idle background work may take it, and a listing that comes to wait for
+// it pauses the idle work, which goes on once the listing ends (D750 §3). Background work that is not
+// idle is not paused for a listing: it waits its turn, as it did (D240 §6).
+func TestWorkList_AListingPausesIdleWorkOnADeviceOfOneReaderUntilItEnds(t *testing.T) {
+	t.Parallel()
+	list := newWorkList(nodeproto.Capacity{EncodeSlotCount: 1, RemuxSlotCount: 1}, heldAt())
+	list.setReaderLimits(map[string]int{"disk:sda": 1, "disk:sdb": 1})
+	idle, listing := newBlockingWork(), newBlockingWork()
+	list.hold(t.Context(), idle.idleOnDevice(1, "disk:sda", false))
+	testutil.Receive(t, idle.started, "the trickplay run's start on the device's one reader")
+	list.hold(t.Context(), listing.onDevice(2, "", "disk:sda", false))
+	testutil.Receive(t, listing.started, "the listing's start")
+	if state := stateOf(list, 1); state != "paused" {
+		t.Errorf("the idle run on the listing's device is %s, want paused", state)
+	}
+	close(listing.release)
+	if err := testutil.Receive(t, listing.ended, "the listing's end"); err != nil {
+		t.Errorf("the listing ended %v, want released", err)
+	}
+	if state := stateOf(list, 1); state != "running" {
+		t.Errorf("once the listing ended the idle run is %s, want running again", state)
+	}
+	close(idle.release)
+
+	measuring, second := newBlockingWork(), newBlockingWork()
+	list.hold(t.Context(), measuring.onDevice(3, nodeproto.SlotReadThrough, "disk:sdb", false))
+	testutil.Receive(t, measuring.started, "the read-through's start")
+	list.hold(t.Context(), second.onDevice(4, "", "disk:sdb", false))
+	if first, waiting := stateOf(list, 3), stateOf(list, 4); first != "running" || waiting != "waiting" {
+		t.Errorf("a read-through and a listing after it on one reader are %s and %s; want running, waiting",
+			first, waiting)
+	}
+	close(measuring.release)
+	testutil.Receive(t, second.started, "the listing's start once the read-through ended")
+	close(second.release)
+}
+
+// Play still pauses everything not played on its device, idle work too (D240 §6), and idle work a
+// play drives is not idle background: it may take the last reader, and a listing waiting for one does
+// not pause it (D750 §2, §3).
+func TestWorkList_PlayPausesIdleWorkAndPlayedIdleWorkIsNotPausedForAListing(t *testing.T) {
+	t.Parallel()
+	list := newWorkList(nodeproto.Capacity{EncodeSlotCount: 1, RemuxSlotCount: 1}, heldAt())
+	list.setReaderLimits(map[string]int{"disk:sda": 1, "disk:sdb": 2})
+	idle, play := newBlockingWork(), newBlockingWork()
+	list.hold(t.Context(), idle.idleOnDevice(1, "disk:sda", false))
+	testutil.Receive(t, idle.started, "the trickplay run's start")
+	list.hold(t.Context(), play.onDevice(2, nodeproto.SlotRemux, "disk:sda", true))
+	testutil.Receive(t, play.started, "the play-driven prepare's start")
+	if state := stateOf(list, 1); state != "paused" {
+		t.Errorf("the idle run on the play's device is %s, want paused", state)
+	}
+	close(play.release)
+	if err := testutil.Receive(t, play.ended, "the play-driven prepare's end"); err != nil {
+		t.Fatalf("the play-driven prepare ended with %v", err)
+	}
+	if state := stateOf(list, 1); state != "running" {
+		t.Errorf("once the play ended the idle run is %s, want running again", state)
+	}
+	close(idle.release)
+
+	examining, played, listing := newBlockingWork(), newBlockingWork(), newBlockingWork()
+	list.hold(t.Context(), examining.onDevice(3, "", "disk:sdb", false))
+	testutil.Receive(t, examining.started, "the examining's start")
+	list.hold(t.Context(), played.idleOnDevice(4, "disk:sdb", true))
+	testutil.Receive(t, played.started, "the played trickplay run's start on the device's last reader")
+	list.hold(t.Context(), listing.onDevice(5, "", "disk:sdb", false))
+	if first, second := stateOf(list, 4), stateOf(list, 5); first != "running" || second != "waiting" {
+		t.Errorf("a played trickplay run and a listing after it are %s and %s; want running, waiting",
+			first, second)
+	}
+	close(examining.release)
+	testutil.Receive(t, listing.started, "the listing's start once the examining ended")
+	close(played.release)
+	close(listing.release)
+}
+
+// The agent holds a trickplay run and a look at a picture's pixels as idle, as their makers start
+// them, and a sample of a picture's fields at one place, which a play waits on, as not (D750 §2).
+func TestAgent_HoldsTrickplayAndALookAtThePixelsAsIdleWork(t *testing.T) {
+	t.Parallel()
+	agent, held := &Agent{}, attempt{jobID: 1, token: tokenOf(1)}
+	if work := agent.trickplayWork(t.Context(), 1, held, nodeproto.MakeTrickplay{}); !work.isIdle {
+		t.Error("a trickplay run is not held as idle work")
+	}
+	look := nodeproto.SampleFields{LooksAtPixels: true}
+	if work := agent.sampleFieldsWork(t.Context(), 1, held, look); !work.isIdle {
+		t.Error("a look at a picture's pixels is not held as idle work")
+	}
+	if work := agent.sampleFieldsWork(t.Context(), 1, held, nodeproto.SampleFields{}); work.isIdle {
+		t.Error("a sample of a picture's fields at one place is held as idle work; a play waits on it")
+	}
+}

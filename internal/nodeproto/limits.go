@@ -16,7 +16,9 @@ type Limits struct {
 
 // unnamedDeviceReaders is how many may read at once a device the core named no limit for: one, so
 // two whole-file reads never seek one disk against each other (D240 §5). A justified constant: the
-// core names every device of a hello, and this is only the gap before it has.
+// core names every device of a hello, and this is only the gap before it has. It stays one where a
+// spinning or unknown disk's setting starts at two (D750 §1): in that gap, idle work on one reader
+// is paused for the listing that waits for it (D750 §3), so the 28.7 s wait does not come back.
 const unnamedDeviceReaders = 1
 
 // SlotCount is how many of a slot's work run at once: the encodes and remuxes the capacity says, and
