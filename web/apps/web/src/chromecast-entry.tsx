@@ -38,7 +38,7 @@ function useCastLogChoice(): CastLogChoice {
 }
 
 /**
- * After the person's devices, a separator, then a magnifying glass and Chromecast or AirPlay… (D465
+ * After the person's devices, a separator, then a magnifying glass and Chromecast… (D465
  * §3; D740 §1, BrowserCastEntry), which opens Chrome's own picker of the Google Cast devices on the network; none is offered while the live
  * connection is down, as no device is. While the person shows debug tools, Show cast log follows it
  * (CastLogChoice); onCast is told whether the device shows its log.
@@ -60,7 +60,7 @@ export function ChromecastEntry(props: {
         }}
       >
         <FindDevicesIcon />
-        {t("cast.browserCast")}
+        {t("cast.chromecastSearch")}
       </button>
       {castLog.isOffered ? (
         <label>

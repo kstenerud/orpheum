@@ -91,7 +91,9 @@ describe("AirPlay in Cast's menu (D473, D523)", () => {
     const { heard, closed } = await openMenu();
     const asked = heard.filter((each) => each.methodAndPath === "POST /airplay/grants");
     expect(asked.map((each) => each.body)).toEqual([{ mediaToken: "media" }]);
-    await click(buttonWithText(mounted?.container ?? document.body, "Chromecast or AirPlay…"));
+    // Safari offers AirPlay alone, so the row names it alone (the owner, 2026-12-18).
+    expect((mounted?.container ?? document.body).textContent).not.toContain("Chromecast");
+    await click(buttonWithText(mounted?.container ?? document.body, "AirPlay…"));
     expect(here.did).toEqual([`start ${new URL(grantPath, globalThis.location.origin).href}`]);
     expect(closed).toEqual(["closed"]);
   });
@@ -103,7 +105,7 @@ describe("AirPlay in Cast's menu (D473, D523)", () => {
     const menu = mounted?.container ?? document.body;
     expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /airplay/grants");
     expect(menu.querySelector("output")?.textContent).toBe("Playing on AirPlay");
-    expect(buttonWithText(menu, "Chromecast or AirPlay…")).toBeUndefined();
+    expect(buttonWithText(menu, "AirPlay…")).toBeUndefined();
     expect(menu.textContent).not.toContain("Stop");
     await click(buttonWithText(menu, "AirPlay controls"));
     expect(here.did).toEqual(["controls"]);
@@ -156,7 +158,7 @@ describe("AirPlay in Cast's menu (D473, D523)", () => {
       return menu;
     });
     const airPlay = (): HTMLElement | undefined =>
-      buttonWithText(mounted?.container ?? document.body, "Chromecast or AirPlay…");
+      buttonWithText(mounted?.container ?? document.body, "AirPlay…");
     expect(airPlay()?.hasAttribute("disabled")).toBe(false);
     await menu?.leave();
     await menu?.comeBack();

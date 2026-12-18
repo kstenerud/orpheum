@@ -51,7 +51,7 @@ interface CastTargetsProps {
  * (AskingWithCancel). A device with no Orpheum tab in front, or receiving a cast, is not listed,
  * and a cast to it, raced, is refused with what to do (D338 §2) or its name (D386 §1). The device casting to this one is not listed, and a cast
  * back to one casting here through others is refused with its name (casting_here; the owner's 11-20
- * batch, finding 6). After them, the browser's own list, Chromecast or AirPlay… (BrowserCastEntry, D740 §1). One
+ * batch, finding 6). After them, the browser's own list, Chromecast… or AirPlay… (BrowserCastEntry, D740 §1). One
  * cast at a time (D523 §7): while the film plays on AirPlay, AirPlay alone is shown, no device and no
  * Chromecast; while a cast to a device is on, the dialog shows it instead of this (cast-dialog.tsx).
  */
