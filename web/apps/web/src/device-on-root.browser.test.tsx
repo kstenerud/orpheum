@@ -58,7 +58,12 @@ describe("the device on the document's root (D734)", () => {
     const main = document.createElement("button");
     main.type = "submit";
     main.textContent = "Main";
-    document.body.append(plain, overFilm, main);
+    // Out of the pointer's reach, so an earlier test's pointer resting where they land cannot
+    // :hover them: hover follows hit testing, which skips them, and focus still reaches them.
+    const outOfReach = document.createElement("div");
+    outOfReach.style.pointerEvents = "none";
+    outOfReach.append(plain, overFilm, main);
+    document.body.append(outOfReach);
     const fillOf = (button: HTMLElement): string => getComputedStyle(button).backgroundColor;
     const focusedFill = async (button: HTMLElement): Promise<string> => {
       button.focus({ focusVisible: true });
@@ -96,9 +101,7 @@ describe("the device on the document's root (D734)", () => {
       expect(focused).toEqual([...tokenFills, atRest[2]]);
       expect(focused[0]).not.toBe(atRest[0]);
     } finally {
-      plain.remove();
-      overFilm.remove();
-      main.remove();
+      outOfReach.remove();
       vi.restoreAllMocks();
       keepDeviceOnRoot();
     }
