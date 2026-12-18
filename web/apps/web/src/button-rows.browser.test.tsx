@@ -4,7 +4,7 @@
  * Each row of buttons that stood 8 px apart, as a real browser lays it out with its stylesheets:
  * 12 px apart, the space scale's step 3, the gap the owner found a device activation's buttons
  * needed (D716 §3). A guest by link's top bar's Cast and Leave are measured with the bar
- * (together-viewer-bar.browser.test.tsx), a device activation's answers in
+ * (play-group-bar.browser.test.tsx), a device activation's answers in
  * device-activation.browser.test.tsx. The remote pad's menus stay 8 px apart: at 12 a Watch
  * Together session's six no longer fit one line on a phone held upright (play-layout.browser.test.tsx).
  */

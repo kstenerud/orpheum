@@ -300,7 +300,7 @@ describe("a guest's page's reports answered, in its playback session (playback-a
   });
 
   it("reports the stall of a player that has not failed (§1.2 item 4, §4 B8)", async () => {
-    // The guest page's player that failed reports none (together-viewer-reports.test.tsx).
+    // The guest page's player that failed reports none (play-group-reports.test.tsx).
     const { heard, video } = await mountedGuest([204, undefined]);
     await dispatched(video, "playing");
     await settleUntil(() => reportNumbers(heard).length === 1);

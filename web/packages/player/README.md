@@ -101,7 +101,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   loads (`shouldSeekToTheStart`). The Google Cast receiver, the web guest's page (3b) and the Play
   page (3c) play in it, each by its own `PlaybackRules`. `playback-session.test.ts`, `load-failed-asks.test.ts`,
   `persons-pause.test.ts`, the receiver's `device-answers.test.ts` and `guest-part.test.ts`, and
-  the web's `play-reports-today.test.tsx` and `together-viewer-reports.test.tsx`.
+  the web's `play-reports-today.test.tsx` and `play-group-reports.test.tsx`.
 - **Says no words.** A failure is a code (`PlaybackFailure`, `src/failure.ts`), never English or
   the browser's or hls.js's text; the app puts each in the viewer's words. Beside it goes what
   failed, for the core's log alone, never the viewer (`PlaybackFailed`): hls.js's error type,

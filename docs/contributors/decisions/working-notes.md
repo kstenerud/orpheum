@@ -24182,7 +24182,7 @@ Resolved in the build, where the decision left it open (say if any should go oth
 - 1: TestHub_TheGroupIsWhereItsLeaderIsAndAFollowersStallChangesNothing, TestHub_AFilmPutOnStandsForItsLeaderAloneAndPlaysAsTheLeaderPlays, TestHub_ACommandOfAnotherDeviceStandsForTheLeaderToCarryItOut, web/packages/sdk/src/together-leader.test.ts ("is never nudged, skipped or sought", "plays the film it put on as soon as the group stands for it"), web/apps/web/src/cast-receiver.test.tsx ("plays as the device plays a film alone while its roster says it leads"); VQ101
 - 2: TestHub_AJoiningViewerHoldsNoOneUp, TestHub_ADroppedPlayerStopsNoOne, TestHub_AGroupWithNoLeaderPlaysAtOnceFromWhereItStands, TestHub_LogsEachFollowersCatchUpAndHowFarBehindItsLeader, web/packages/sdk/src/together-leader.test.ts ("is nudged to the leader's place", "is held where the group stands for its leader, plays at once as the leader plays", "after a seek, holds where the leader went", "after a stall, jumps ahead to catch up to the leader"); VQ102
 - 3: TestHub_TheHostsPlayerLeadsAndAnotherTakesTheLeadAsItLeaves, TestHub_NoPanelLeadsAndAGuestsLeadsWhileNoneOfTheHostsCan (a guest leading revisited by D372)
-- 4: TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm, TestHub_ACommandOfAnotherDeviceStandsForTheLeaderToCarryItOut, TestCast_AHostsReceiverHasACredentialForTheirSession, TestCast_AGuestsReceiverTakesTheirPartAsAFollower, TestRegistry_AGuestsReceiverIsHandedTheirPartToFollow, web/packages/sdk/src/together-leader.test.ts ("carries out another device's pause, play and seek once each", "tells its session how it plays the film"), web/apps/web/src/play-castee-controls.test.tsx ("shows how the receiver plays the film", "leaves a guest's cast with nothing of its own to their session's page"), web/apps/web/src/cast-ready.test.tsx ("follows its person's Watch Together session as just another follower"), web/apps/web/src/together-viewer-cast.test.tsx ("leaves the film to the device it casts to"); VQ101, VQ103 (the cast remote's tests moved to the Play page over the castee or ended by D555 §5, §8)
+- 4: TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm, TestHub_ACommandOfAnotherDeviceStandsForTheLeaderToCarryItOut, TestCast_AHostsReceiverHasACredentialForTheirSession, TestCast_AGuestsReceiverTakesTheirPartAsAFollower, TestRegistry_AGuestsReceiverIsHandedTheirPartToFollow, web/packages/sdk/src/together-leader.test.ts ("carries out another device's pause, play and seek once each", "tells its session how it plays the film"), web/apps/web/src/play-castee-controls.test.tsx ("shows how the receiver plays the film", "leaves a guest's cast with nothing of its own to their session's page"), web/apps/web/src/cast-ready.test.tsx ("follows its person's Watch Together session as just another follower"), web/apps/web/src/play-group-cast.test.tsx ("leaves the film to the device it casts to"); VQ101, VQ103 (the cast remote's tests moved to the Play page over the castee or ended by D555 §5, §8)
 - 5: web/apps/web/src/cast-receiver.test.tsx ("plays as the device plays a film alone while its roster says it leads"), TestHub_ACommandOfAnotherDeviceStandsForTheLeaderToCarryItOut; VQ101
 - 6: TestHub_AFilmPutOnStandsForItsLeaderAloneAndPlaysAsTheLeaderPlays (no lead, the guest loading), TestHub_AGroupWithNoLeaderPlaysAtOnceFromWhereItStands, web/packages/sdk/src/together-leader.test.ts ("plays the film it put on as soon as the group stands for it", "is held where the group stands for its leader, plays at once as the leader plays"); VQ102
 
@@ -24364,8 +24364,8 @@ Resolved in the build, where §9–§10 left it open (say if any should go other
 - 6: TestHub_NoPanelLeadsAndAGuestsLeadsWhileNoneOfTheHostsCan, TestHub_ALeaderHiddenOrSilentIsGoneAndAStalledOneIsNot, web/packages/sdk/src/together-lead-passes.test.ts ("says nothing of a hidden page where hiding pauses nothing")
 - 7: TestHub_WithEveryoneGoneTheGroupPausesWhereItStandsThenEndsIdle, TestHub_AGroupPlayingToNoPlayerIsIdle; VQ104
 - 8: TestHub_StartingASessionEndsTheOneThePersonHostsAndLeavesTheOneTheyJoined, TestHub_JoiningAnotherSessionIsRefusedUntilThePersonSaysToLeaveTheirs, TestTogether_JoiningAnotherSessionAsksToLeaveTheOneYouAreIn, TestTogether_OnlyAHostOpensMakesLinksAndEnds, web/apps/web/src/together-join.test.tsx ("asks first whether to leave the other, and joins, leaving it, only when told to"); VQ106
-- 9: web/apps/web/src/together-viewer-shell.test.tsx ("is a screen in the shell: …", "goes elsewhere in the app a member still, and comes back by the tray's sign …", "who is away from the session's page"); VQ172
-- 10: web/apps/web/src/together-viewer-session.test.tsx ("comes back as the same member by the link it joined by, after the page was closed (D267 §1)"), web/apps/web/src/together-viewer-shell.test.tsx ("stays a page of its own for a guest by link alone: no banner"); VQ172
+- 9: web/apps/web/src/play-group-shell.test.tsx ("is a screen in the shell: …", "goes elsewhere in the app a member still, and comes back by the tray's sign …", "who is away from the session's page"); VQ172
+- 10: web/apps/web/src/play-group-session.test.tsx ("comes back as the same member by the link it joined by, after the page was closed (D267 §1)"), web/apps/web/src/play-group-shell.test.tsx ("stays a page of its own for a guest by link alone: no banner"); VQ172
 
 ## D373 — No one's stall holds a Watch Together group: a leader stalled past a short grace passes the lead
 
@@ -24493,7 +24493,7 @@ Resolved in the build, where the decision left it open (say if any should go oth
 - **A lone contender catching up**: none, since its group waited for it.
 
 **Proven by:**
-- 1: TestHub_ACastingSenderNeverLeadsAndItsReceiverDoes, TestHub_APlayerNotPlayingTheFilmIsPassedOverForTheLead, TestHub_TheHostsPlayerPuttingAFilmOnLeadsItWhileItLoads, TestHub_NoPanelLeadsAndAGuestsLeadsWhileNoneOfTheHostsCan, web/apps/web/src/together-viewer-cast.test.tsx ("leaves the film to the device it casts to"), web/packages/sdk/src/together-connection.test.ts ("reports the player's state …"); VQ129
+- 1: TestHub_ACastingSenderNeverLeadsAndItsReceiverDoes, TestHub_APlayerNotPlayingTheFilmIsPassedOverForTheLead, TestHub_TheHostsPlayerPuttingAFilmOnLeadsItWhileItLoads, TestHub_NoPanelLeadsAndAGuestsLeadsWhileNoneOfTheHostsCan, web/apps/web/src/play-group-cast.test.tsx ("leaves the film to the device it casts to"), web/packages/sdk/src/together-connection.test.ts ("reports the player's state …"); VQ129
 - 2: TestHub_ACastingSenderNeverLeadsAndItsReceiverDoes, TestHub_TheHostsPlayerLeadsAndAnotherTakesTheLeadAsItLeaves; VQ129
 - 3: TestHub_TheOnlyContendersStallIsWaitedFor, TestCast_AReceiversStallStandsItsGroupForIt; VQ129
 - The catch-up: TestHub_ALeadersStallWithinItsGraceKeepsTheLead, TestHub_TheGroupIsWhereItsLeaderIsAndAFollowersStallChangesNothing, web/packages/sdk/src/together-leader.test.ts ("catches up to its group after a stall the group played on through, nudged forward, then leads from there (D374)"); VQ129
@@ -24877,7 +24877,7 @@ own Back takes control back.
 
 **Proven by:**
 - 1: web/apps/web/src/cast-to.test.tsx ("goes to its home page in the page's place as a cast ends there, through the cast handed again with another film (D384 §1)", "goes home as casting ends, and Back from there never plays the cast's film (D384 §1, D383 §1)"), web/apps/web/src/cast-receiver.test.tsx ("goes home when the remote stops casting (D384 §1)", "goes home, its receiving over, when its cast ended unseen with no one controlling it (D384 §1)"), web/apps/web/src/cast-ready.test.tsx, web/apps/web/src/cast-uncontrolled.test.tsx, web/apps/web/src/cast-receiving-mark.test.ts, web/e2e/cast.spec.ts; on a device, VQ190
-- 2: web/apps/web/src/cast-to.test.tsx ("a film played on a device that casts"), web/apps/web/src/play-castee-controls.test.tsx, web/apps/web/src/cast-dialog.test.tsx, web/apps/web/src/cast-start-sign.test.tsx, web/apps/web/src/watch-together.test.tsx, web/apps/web/src/together-guest-play.test.tsx, web/apps/web/src/together-viewer-shell.test.tsx, web/apps/web/src/together-viewer-cast.test.tsx, web/apps/web/src/input-pages.browser.test.tsx, web/e2e/cast.spec.ts, web/e2e/together.spec.ts; on devices, VQ190 (the cast remote's tests moved to the Play page over the castee or ended by D555 §5, §8)
+- 2: web/apps/web/src/cast-to.test.tsx ("a film played on a device that casts"), web/apps/web/src/play-castee-controls.test.tsx, web/apps/web/src/cast-dialog.test.tsx, web/apps/web/src/cast-start-sign.test.tsx, web/apps/web/src/watch-together.test.tsx, web/apps/web/src/together-guest-play.test.tsx, web/apps/web/src/play-group-shell.test.tsx, web/apps/web/src/play-group-cast.test.tsx, web/apps/web/src/input-pages.browser.test.tsx, web/e2e/cast.spec.ts, web/e2e/together.spec.ts; on devices, VQ190 (the cast remote's tests moved to the Play page over the castee or ended by D555 §5, §8)
 - Also: web/apps/web/src/cast-receiver-steps.test.tsx ("keeps control through the step the Use question's close makes, and leaves at the Back after"), web/apps/web/src/navigation.test.ts ("the person's own steps through the history"); on a device, VQ190
 - 3: internal/core/api/casts_test.go (TestCast_ADeviceInTheCastersWatchTogetherSessionIsSaidSo), web/apps/web/src/cast-to.test.tsx ("lists no device in the Watch Together session its person is in (D384 §3)")
 
@@ -24925,10 +24925,10 @@ film follows to the next. The dialog opens from the tray's sign alone; the host'
 `/watch-together` address keeps going home with it open. A guest by link alone's page says it waits
 too. Built (2026-10-30) in `together-viewer.tsx` (`ToTheGroupsFilm`, `GroupFilmPage` moving on from
 `/together`, `NothingPlays`), asking the session by `together-what-plays.tsx` (`AsksWhatPlays`, which
-`WhoseFilm` shares). Proven by web/apps/web/src/together-viewer-shell.test.tsx ("waits on their page,
+`WhoseFilm` shares). Proven by web/apps/web/src/play-group-shell.test.tsx ("waits on their page,
 in the shell, while the group plays nothing, no dialog opened, and moves to the Play page of the film
 the host starts (VQ193)", "lands on the Play page of the group's film from the join, no dialog opened
-(VQ193)"), web/apps/web/src/together-viewer.test.tsx; on devices, VQ193.
+(VQ193)"), web/apps/web/src/play-group.test.tsx; on devices, VQ193.
 
 **Fixed the same day** (2026-10-30), a guest's cast, which §2 broke: with the group's film on its
 Play page, Cast's dialog took it for the person's own film and cast it as a cast of one, which its
@@ -24942,7 +24942,7 @@ says it (`togetherCredential` on `POST /me/casts`), the core taking that part (`
 not as their host's player. Built in `cast-dialog.tsx`, `playing-here.ts`
 (`useNotesTheGroupsFilmShown`), `cast.ts` (`startCast`), `internal/core/api/casts.go`,
 `internal/core/live/registry.go` (`Cast.SendersMembership`) and `internal/core/together/cast.go`.
-Proven by web/apps/web/src/together-viewer-cast.test.tsx ("carries no film of its own, and says the
+Proven by web/apps/web/src/play-group-cast.test.tsx ("carries no film of its own, and says the
 guest's membership, so its receiver follows the group in the guest's part"),
 TestCast_AHostsGuestDeviceCastsAsTheirGuest, TestRegistry_AReceiverTakesThePartItsSendersPageHolds,
 TestCast_AReceiverTakesTheGuestsPartTheSendingPageHolds; on devices, VQ193.
@@ -28342,8 +28342,8 @@ above marked not built, and the questions, are not built.
   (TestHub_AGuestPutsOnTheNextOrPreviousEpisodeOnlyWithTheRight), internal/core/api/together_test.go
   (TestTogether_ALinkCarriesTheRightsTheHostGaveIt), web/apps/web/src/watch-together.test.tsx
 - 3: internal/core/api/together_next_test.go (TestTogether_AGuestWithTheRightSeesUpNextAndPutsItOn),
-  web/apps/web/src/together-viewer.test.tsx
-- A guest's ⏮ and ⏭: web/apps/web/src/together-viewer.test.tsx ("draws ⏮ and ⏭ beside Full screen
+  web/apps/web/src/play-group.test.tsx
+- A guest's ⏮ and ⏭: web/apps/web/src/play-group.test.tsx ("draws ⏮ and ⏭ beside Full screen
   for a viewer whose link lets them …")
 - A guest's sound and subtitles: web/apps/web/src/together-guest-tracks.test.tsx
 
@@ -28767,7 +28767,7 @@ or come from outside. The rows the audit found justified stand.
   for none on opening (D480 §4)")
 - 5: internal/core/api/sound_test.go (`TestMe_TheSessionsDeviceSaysItsSoundOffset`, the core
   keeping it again since D492's revert, D493 §1);
-  web/apps/web/src/together-viewer-sound.test.tsx ("starts from the offset kept with the device the
+  web/apps/web/src/play-group-sound.test.tsx ("starts from the offset kept with the device the
   viewer is signed in on, as the server gives a guest's playback none")
 
 ## D481 — An admin page's first read carries what its other sections read
@@ -29314,7 +29314,7 @@ for the old one is lost exactly when the browser's is.
 kept, bounded, carried over only where none is kept); the App's carry-over test
 (web/apps/web/src/app.test.tsx); "this device's sound timing" (web/apps/web/src/sound-delay.test.tsx:
 kept by the browser, asking the core nothing, a remote's choice kept by the receiver); "a Watch
-Together viewer's sound timing" (web/apps/web/src/together-viewer-sound.test.tsx);
+Together viewer's sound timing" (web/apps/web/src/play-group-sound.test.tsx);
 TestPlayback_ADevicesSoundOffsetIsItsOwnAndItsPlaybacksLogIt and
 TestMe_TheSessionsDeviceSaysTheSoundOffsetKeptForItBefore (internal/core/api/sound_test.go); "the
 films whose own picture this device gave up (D492 §3)" and "a start of a film whose own picture this
@@ -30341,7 +30341,7 @@ rights, the controls will do nothing." Amends D519 §2.
 - 1: TestGuestReceiver_AWatchTogetherGuestsCastDeviceIsRefusedACastOfItsOwn (internal/core/api/guest_receivers_test.go)
 - 2: TestHub_AGuestWhoseLinkGivesNoControlsChangesNothing (internal/core/together/guest_controls_test.go)
 - 2: "a guest's player whose link gives no controls (D520 §2)" (web/packages/sdk/src/together-follow-no-controls.test.ts)
-- 2: "a Watch Together guest's page, its player moved from outside it (D520 §2)" (web/apps/web/src/together-viewer-no-controls.test.tsx)
+- 2: "a Watch Together guest's page, its player moved from outside it (D520 §2)" (web/apps/web/src/play-group-no-controls.test.tsx)
 
 **Status:** decided (2026-11-18). §1 is in "feat(together): a guest's cast is their sending device's
 one cast, and a device cast to casts nothing" (`castOf` on a member's credential,
@@ -30398,7 +30398,7 @@ that pause to the group as a pause the guest had made (`leaderCommand command=pa
 
 **Proven by:**
 - 1: TestAirPlay_AGrantsMasterDefaultsToTheTrackThePagePlays, TestTogetherAirPlay_AGuestsGrantsMasterDefaultsToTheTrackTheirPagePlays (internal/core/api/airplay_sound_test.go), VQ364
-- 2: web/packages/sdk/src/together-follow-receiver.test.ts ("leaves a receiver a second behind its group alone: no nudge and no seek"; "still nudges a local player a second behind, as before"; "corrects a receiver once it is further than about 2 s behind"; "holds a receiver 280 ms off its paused group where it is, and seeks a local player there"; "sends no pause for the receiver's answer to its own play, and the guest's own pause later"; "takes a pause or play after its own seek on a receiver for the receiver's, never on a local player"), web/apps/web/src/together-viewer-receiver.test.tsx ("leaves the receiver 280 ms off its paused group where it is"), VQ364
+- 2: web/packages/sdk/src/together-follow-receiver.test.ts ("leaves a receiver a second behind its group alone: no nudge and no seek"; "still nudges a local player a second behind, as before"; "corrects a receiver once it is further than about 2 s behind"; "holds a receiver 280 ms off its paused group where it is, and seeks a local player there"; "sends no pause for the receiver's answer to its own play, and the guest's own pause later"; "takes a pause or play after its own seek on a receiver for the receiver's, never on a local player"), web/apps/web/src/play-group-receiver.test.tsx ("leaves the receiver 280 ms off its paused group where it is"), VQ364
 
 **Status:** decided (2026-11-18); built (2026-11-18).
 
@@ -32179,8 +32179,8 @@ main, each walked on staging as the plan records, and each point below cites its
 - 5: `TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn`, `TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds`, `TestCast_ADeclinedOrUnansweredCastTellsItsSenderWhy`, `web/apps/web/src/play-castee.test.tsx`, `web/apps/web/src/play-castee-stop.test.tsx`, `web/apps/web/src/play-castee-ends.test.tsx`
 - 6: `TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds`, `TestCast_NoSenderEndsACastAsItsReceiverGone`, `TestRegistry_AReceiverComingBackKeepsItsCast`, `web/apps/web/src/play-castee-reaching.test.tsx`
 - 7: `TestCast_ACastPlaysOnAloneAsTheSessionItTookAPartInEnds`, `TestCast_AGuestsCastOfTheHostsFilmEndsWithTheSession`, `TestHub_LeavingASessionMovesTheGuestsCastToPlayAlone`, `TestGuestCastPart_EndsAsEveryCastEnds`, `web/apps/web/src/play-castee-ends.test.tsx`
-- 8: `web/apps/web/src/play-layout.browser.test.tsx`, `web/apps/web/src/play-castee-overlay.test.tsx`, `web/apps/web/src/play-castee-layout.browser.test.tsx`, `web/apps/web/src/player-overlay-layout.browser.test.tsx`, `web/apps/web/src/together-viewer.test.tsx`, VQ405
-- 9: `web/apps/web/src/play-layout.browser.test.tsx`, `web/apps/web/src/together-viewer-bar.test.tsx`, `web/apps/web/src/together-viewer-bar.browser.test.tsx`, `web/apps/web/src/player-overlay-signs.test.tsx`, VQ405
+- 8: `web/apps/web/src/play-layout.browser.test.tsx`, `web/apps/web/src/play-castee-overlay.test.tsx`, `web/apps/web/src/play-castee-layout.browser.test.tsx`, `web/apps/web/src/player-overlay-layout.browser.test.tsx`, `web/apps/web/src/play-group.test.tsx`, VQ405
+- 9: `web/apps/web/src/play-layout.browser.test.tsx`, `web/apps/web/src/play-group-bar.test.tsx`, `web/apps/web/src/play-group-bar.browser.test.tsx`, `web/apps/web/src/player-overlay-signs.test.tsx`, VQ405
 - 10: `web/apps/web/src/player-overlay-state.test.ts`, `web/apps/web/src/play-castee-controls.test.tsx`, `web/apps/web/src/target-menus.test.tsx`
 - 11: `web/apps/web/src/player-overlay-layout.browser.test.tsx`, `web/apps/web/src/input-player.browser.test.tsx`
 - 12: `web/apps/web/src/router.test.ts`, `web/apps/web/src/this-device.test.tsx`
@@ -32258,11 +32258,11 @@ its own ([the rework plan](../design/plans/playing-casting-together-rework.md), 
 
 **Proof:**
 
-- 1: `web/apps/web/src/play-castee-ends.test.tsx`, `web/apps/web/src/together-viewer.test.tsx`
+- 1: `web/apps/web/src/play-castee-ends.test.tsx`, `web/apps/web/src/play-group.test.tsx`
 - 2, 3: `web/apps/web/src/play-castee-layout.browser.test.tsx`
 - 4: `web/apps/web/src/together-voice.test.tsx`, `web/apps/web/src/together-guest-tracks.test.tsx`, `web/apps/web/src/play-layout.browser.test.tsx`
 - 5: `web/apps/web/src/target-menus.test.tsx`, `web/apps/cast-receiver/src/sound-panel.test.ts`, `web/apps/web/src/cast-sdk.test.ts`, `web/apps/cast-receiver/src/device-follow.test.ts` (the device's volume through the cast's session, 2026-11-27), `web/apps/web/src/play-castee-volume.test.tsx`; VQ414
-- 6: `web/apps/web/src/together-viewer-keys.test.tsx`, `web/apps/web/src/player-overlay.test.tsx`; VQ410
+- 6: `web/apps/web/src/play-group-keys.test.tsx`, `web/apps/web/src/player-overlay.test.tsx`; VQ410
 
 ## D558 — The paid discovery relays the connections that fail, capped at 3 Mb/s a household; a household's own relay, registered with it, is uncapped and used first
 
@@ -39221,11 +39221,11 @@ recommendations", then "yes" to what moving one row of 46 showed was still missi
   child in the column where asked", "is a div unless told otherwise, and the element asked for
   where it is", in both "Cluster" and "Stack's alignment and element")
 - 2: `web/apps/web/src/settings.browser.test.tsx`, `web/apps/web/src/together-over-the-film.test.tsx`,
-  `web/apps/web/src/together-viewer-bar.test.tsx`, which find the moved rows by role or name;
+  `web/apps/web/src/play-group-bar.test.tsx`, which find the moved rows by role or name;
   what moved and what stays, in
   [layout-sweep-2026-12-14.md](../design/research/layout-sweep-2026-12-14.md)
 - 3: `web/apps/web/src/button-rows.browser.test.tsx` ("stands a banner's actions 12 px apart" and
-  the four rows after it), `web/apps/web/src/together-viewer-bar.browser.test.tsx`
+  the four rows after it), `web/apps/web/src/play-group-bar.browser.test.tsx`
 - 4: `scripts/tests/test_check_layout_repeats.py`
   (`test_a_rule_that_sets_a_parts_declarations_and_no_others_is_the_part_again`,
   `test_the_list_round_trips_and_admits_no_new_rule_and_keeps_no_line_of_a_rule_that_is_gone`)

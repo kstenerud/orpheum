@@ -209,7 +209,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `screen-load.tsx`'s `preloadableScreen`), so a first press opens one at once, never "Loading…"
   (the owner, 2026-11-03; VQ254). A cast started on a guest's Play page of the group's film leaves
   the film to the group: it carries no film and says the guest's membership, the receiver following
-  the group in the guest's part (D371 §4; `src/together-viewer-cast.test.tsx`; VQ193). There is no
+  the group in the guest's part (D371 §4; `src/play-group-cast.test.tsx`; VQ193). There is no
   Watch Together page nor casting page: an old `/watch-together` address goes to the Play page of
   the group's film, else home (a guest's `/together` waits for the group's film), and `/casting` to
   the Play page of the cast's film, else home (`src/old-addresses.tsx`).
@@ -318,7 +318,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   screen the whole time it is on ("Throttled to 1 Mb/s"), shown or not. `src/link-debug.test.ts`,
   `src/link-debug-tools.test.tsx`, `src/debug-tools.test.tsx`,
   `src/play-original.test.tsx`, `src/together-debug.test.tsx`, `src/watch-together.test.tsx`,
-  `src/together-viewer-cast.test.tsx`.
+  `src/play-group-cast.test.tsx`.
 - **Nothing of the page is drawn under a player's stage that fills the window** (a cast's receiver, a
   refused full screen), but the receiver's lines over the film and a dialog: the rest is hidden, not
   removed, and shows as it was when the stage closes (the efficiency audit's finding 3).
@@ -512,7 +512,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   film, then moves to its Play page; no dialog opens there (`ToTheGroupsFilm`;
   the owner, 2026-10-30; VQ193). A member with no device on the session's page is said away, in
   who is here and on the host's list of people. A guest by link alone comes back by the same link in
-  the same browser (D267 §1). `src/together-viewer-shell.test.tsx`; on devices, VQ172. Their session ended, a guest by link alone is told so on that page; a
+  the same browser (D267 §1). `src/play-group-shell.test.tsx`; on devices, VQ172. Their session ended, a guest by link alone is told so on that page; a
   signed-in guest is taken home and told why there, in the shell's one notice (`src/notice.ts`, a
   pop-up, the shared modal dialog, closed by its OK, a press outside it or Back, or gone at the next
   screen; the owner, 2026-10-29), but for one sent away for the host's connection, who
@@ -534,8 +534,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   page reporting no stall (D533 §3, B8). A sound the guest keeps is the session's to carry out
   (`chooseSound`): a dynamic range other than the one playing, or the boost turned on over a film
   off its ladder, asks for the film again.
-  `src/together-viewer.test.tsx`, `src/together-guest-play.test.tsx`, `src/together-viewer-shell.test.tsx`,
-  `src/together-viewer-over.test.tsx`, `src/together-viewer-reports.test.tsx`,
+  `src/play-group.test.tsx`, `src/together-guest-play.test.tsx`, `src/play-group-shell.test.tsx`,
+  `src/play-group-over.test.tsx`, `src/play-group-reports.test.tsx`,
   `src/notice-note.test.tsx`.
 - **The session a person hosts stays on the device that started it** (D442, amending D267 §2;
   `src/together-mine.ts`): a reload there keeps hosting by the tab's membership; the person's
@@ -597,7 +597,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   holding the group's controls its rights give (D371 §4); a guest's cast's controls offer, besides,
   the subtitles the device playing in their part says, Off and each track, the choice sent through
   the session to that device and kept nowhere, as a guest keeps no choice (playback-assembled-once.md
-  §4 B4, D469 §4; `src/together-viewer-cast.test.tsx`). The remote shows how the receiver plays
+  §4 B4, D469 §4; `src/play-group-cast.test.tsx`). The remote shows how the receiver plays
   the film: the file as it is or converted, its quality and its link (D371 §4); and its sound, the
   dialogue boost where the film has a boosted mix, levelling, the audio track, and the dynamic range
   where the receiver's page offers it, kept as the receiver's own device's and its film asked for
@@ -675,7 +675,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/cast-ready.test.tsx`,
   `src/cast-receiving-mark.test.ts`, `src/play-castee-controls.test.tsx`,
   `src/play-castee-ends.test.tsx`, `src/play-castee-stop.test.tsx`, `src/player-overlay.test.tsx`,
-  `src/watching.test.ts`, `src/together-viewer-cast.test.tsx`, `src/together-on-the-remote.test.tsx`;
+  `src/watching.test.ts`, `src/play-group-cast.test.tsx`, `src/together-on-the-remote.test.tsx`;
   on devices, VQ282, VQ64–VQ66, VQ68, VQ71, VQ76,
   VQ77, VQ90, VQ99, VQ101 and VQ103.
 - **A Chrome Cast session of the page's receiver application lasts no longer than the cast the
@@ -1148,7 +1148,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   film comes to it, once in the playback, so a seek back into it plays it. A cast's receiver offers no
   skip, and a Watch Together guest neither skips nor sees one: the host's player leads (D246 §8).
   `src/segments.test.tsx`, `src/segments.browser.test.tsx`, `src/up-next.test.tsx`,
-  `src/together-viewer.test.tsx`.
+  `src/play-group.test.tsx`.
 - **Every way into a film says where it starts** (architecture audit 2026-12-05, item 6): the Play
   route's `start`, the Play page's and a cast's film's, is a `PlayStart` (`src/router.ts`), required,
   so no way in starts at the person's place by leaving a position out: `resumes` (where the person
@@ -1178,7 +1178,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   asks first whether its link admits (`POST /together/join/check`, which tells the link's holder
   nothing a join's refusal would not), and one refused, as a link used already in another browser,
   is said in the form's place (the owner, 2026-10-30, VQ172(3)).
-  `src/watch-together.test.tsx`, `src/together-join.test.tsx`, `src/together-viewer.test.tsx`.
+  `src/watch-together.test.tsx`, `src/together-join.test.tsx`, `src/play-group.test.tsx`.
 - **Lists have no pagination to click through** (web-client.md): the next page loads as the
   end comes into view, with a button that always asks too. `src/end-of-list.tsx`.
 - **A button a key moves onto over a long list is a button by role** (the 11-25 batch's item 12):
@@ -1423,7 +1423,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   (`PlayerStage`, D555 §8), and on a Watch Together guest's page, each key doing what its button
   does for the guest: play and pause and the seeks only where the link gives them, as only then
   are those buttons drawn, ⏮ and ⏭ where it puts on another episode, the volume, M and F always
-  (`CommandRights`, D557 §6; `src/together-viewer-keys.test.tsx`); every control over and under the video is
+  (`CommandRights`, D557 §6; `src/play-group-keys.test.tsx`); every control over and under the video is
   reached by arrows. A seek is shown before it is made (`src/seek-ahead.ts`): each press of an
   arrow or seeking button moves the timeline's marker and time alone 10 s, a held one, a remote's
   key and a controller's stick alike, by the time held, faster each 2 s, and the film seeks once,
@@ -1695,7 +1695,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   keeps nothing and fails no start. A viewer's start asks the measure and 500 ms ahead, between 1 s
   and 8 s, and 2 s where nothing is kept (`startLeadOf`, `src/together-start.ts`); a catch-up seek's
   lead is its link's and no start's. `src/start-needed.test.ts`, `src/together-start.test.ts`,
-  `src/together-viewer-start.test.tsx`, `src/together-playback.test.tsx`.
+  `src/play-group-start.test.tsx`, `src/together-playback.test.tsx`.
 - **A person's start asks its window by what caused it, by the sdk's one rule** (D633, D628 §5):
   the page's every ask states its cause (`StartCause`) and, where it knows it, its place, and the
   sdk's `windowAskedFor` gives the window (the sdk's README). A start at the page's own place sends

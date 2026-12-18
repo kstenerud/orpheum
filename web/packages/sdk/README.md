@@ -209,7 +209,7 @@ events, streams and `WebSocket`.
   contender for its session's lead; a page whose film went to a cast's receiver, its connection
   kept, says it has none (`tellsNoFilmHere`), so it never leads in its receiver's place (D374 §1).
   `src/together-connection.test.ts`, `src/together-follow.test.ts`; the guest's page,
-  `apps/web/src/together-viewer-cast.test.tsx`.
+  `apps/web/src/play-group-cast.test.tsx`.
 - **Where a following player is in correcting its drift is one phase**: following, nudging,
   returning to the group's rate, skipping, or waiting ahead, moved only by `nextPhase`; what holds
   beside any phase (refilling, a command awaiting the group, settling, correcting by seeks alone)
