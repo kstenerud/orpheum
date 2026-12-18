@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { useLinkGuest } from "./play-guest.ts";
-import { useServices } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
+import { useToTheGuestsPage } from "./together-viewer-address.ts";
 import { GroupFilmPage } from "./play-group.tsx";
 import { useHeldGuestSession } from "./together-voice-hold.ts";
 import { groupPlaysOf, type GroupPlays } from "./together-group-plays.ts";
@@ -72,9 +72,6 @@ function whoseOf(plays: GroupPlays, fileId: number): Whose {
 
 /** Takes a guest by link from a film the group does not play to their page (/together). */
 function ToTheGuestsPage(): null {
-  const { navigation } = useServices();
-  useEffect(() => {
-    navigation.replace({ screen: "together" });
-  }, [navigation]);
+  useToTheGuestsPage();
   return null;
 }

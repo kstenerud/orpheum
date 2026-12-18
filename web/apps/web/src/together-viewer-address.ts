@@ -62,3 +62,14 @@ export function useGoesToTheGroupsFilm(fileId: number): void {
     }
   }, [fileId, navigation]);
 }
+
+/**
+ * Replaces a guest by link's way in with their page (/together) when the film asked for is not the
+ * one the group plays: a link guest plays only the group's film (D740's slice 8).
+ */
+export function useToTheGuestsPage(): void {
+  const { navigation } = useServices();
+  useEffect(() => {
+    navigation.replace({ screen: "together" });
+  }, [navigation]);
+}
