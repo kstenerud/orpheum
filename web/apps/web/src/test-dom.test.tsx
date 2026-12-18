@@ -3,6 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { loadScreenCode } from "./screen-code-load.ts";
 import {
   failOnUnexpectedRequests,
   mount,
@@ -65,9 +66,11 @@ describe("settleUntil, the wait for what outlasts a page's answers", () => {
     // Attached before advancing: a rejection with no handler yet is reported unhandled even once
     // one is attached later, which failed the suite here though this very assertion caught it.
     const rejected = expect(settled).rejects.toThrow(
-      /settleUntil: this never held within about 60 s: .*isShown/,
+      /settleUntil: this never held within about 12 s: .*isShown/,
     );
-    await advanceByChunks(60_000);
+    // 12 s, under the unit tests' 15 s timeout, so this fails the test and not the timeout
+    // (check-pr-time-2026-12-18.md §3, item 4).
+    await advanceByChunks(12_000);
     await rejected;
   });
 
@@ -131,13 +134,25 @@ describe("settleAnswers, the wait after a request answers (finding 3, test-archi
     try {
       const settled = settleAnswers();
       const rejected = expect(settled).rejects.toThrow(
-        /settleAnswers: still waiting after about 60 s: the DOM kept changing/,
+        /settleAnswers: still waiting after about 12 s: the DOM kept changing/,
       );
-      await advanceByChunks(60_000);
+      await advanceByChunks(12_000);
       await rejected;
     } finally {
       clearInterval(spinning);
       spinner.remove();
     }
+  });
+
+  it("waits for a lazily loaded screen's code, which outlasts its quiet ticks (check-pr-time-2026-12-18.md §3, item 4)", async () => {
+    let hasCodeCome = false;
+    const loading = loadScreenCode("title", async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      hasCodeCome = true;
+      return "the code";
+    });
+    await settleAnswers();
+    expect(hasCodeCome).toBe(true);
+    await expect(loading).resolves.toBe("the code");
   });
 });

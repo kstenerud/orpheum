@@ -8,7 +8,7 @@ import { keepDeviceOnRoot } from "./device-on-root.ts";
 import type { Services } from "./services.ts";
 import { testServices } from "./test-services.tsx";
 import { closeSessionPanel } from "./session-panel-open.ts";
-import { resetLazyScreensOnMount } from "./screen-code-load.ts";
+import { isScreenCodeLoading, resetLazyScreensOnMount } from "./screen-code-load.ts";
 
 /**
  * Requests a stand-in server made by `servedBy` had no answer for, or that reached outside the
@@ -509,12 +509,14 @@ export function wordsWithoutChips(element: Element | null | undefined): string |
 
 /**
  * How long settleUntil and settleAnswers wait for real time before failing: a passing test never
- * reaches this, so it is set to the scale of Go's `testutil.ReceiveLimit` (a minute), not to a
- * guess at how long the work under test takes. A shorter bound that looked generous alone failed
- * under the gate's own load (test-architecture-2026-10-26.md, finding 3; the load reproduction of
- * 7655c7d0 at ~10x oversubscription).
+ * reaches this. It is under the unit tests' own 15 s timeout (web/vitest.config.ts), so a wait that
+ * never ends fails its test with its own message, naming what it waited on. A minute, past that
+ * timeout, left its test abandoned at 15 s, not stopped, its work running on into the tests after it:
+ * some 25 of app.test.tsx's timed out together under load (check-pr-time-2026-12-18.md §3, item 4).
+ * A bound shorter still, 2 s, failed under the gate's own load (test-architecture-2026-10-26.md,
+ * finding 3).
  */
-const SETTLE_FAILURE_LIMIT_MS = 60_000;
+const SETTLE_FAILURE_LIMIT_MS = 12_000;
 
 /**
  * The trees mount has rendered in this test file: each test mounts its own, so a wait that sees the
@@ -537,7 +539,7 @@ function endOfTheRunningTest(): () => boolean {
 /**
  * Lets work outside the page's requests settle until condition holds, for what waits on more than
  * answers (WebCrypto, which runs off the main thread and may take longer than a few turns on a busy
- * machine). It fails the test after about a minute, naming the condition that never held: a wait
+ * machine). It fails the test after about 12 s, naming the condition that never held: a wait
  * that gave up silently let a test pass that never saw what it waited for (account.test.tsx held a
  * checkbox the page had replaced, the audit of 2026-10-25, W11).
  */
@@ -569,11 +571,25 @@ export async function settleUntil(condition: () => boolean): Promise<void> {
 const QUIET_TICKS_NEEDED = 3;
 
 /**
+ * What settleAnswers was still waiting on as it gave up: the requests in flight, a lazily loaded
+ * screen's code, or else the DOM's changes.
+ */
+function stillWaitingOn(inFlight: readonly string[]): string {
+  if (inFlight.length > 0) {
+    return `in flight: ${inFlight.join(", ")}`;
+  }
+  return isScreenCodeLoading() ? "a screen's code was still coming" : "the DOM kept changing";
+}
+
+/**
  * Lets pending answers and the renders they cause finish: waits until no request servedBy is
- * holding is in flight and the DOM has stopped changing, for QUIET_TICKS_NEEDED ticks running, so
- * it settles as soon as the page does rather than after a fixed guess at how many ticks that takes
- * (test-architecture-2026-10-26.md, finding 3). A page that never quiets fails after about a
- * minute, naming what was still in flight.
+ * holding is in flight, no lazily loaded screen's code is still coming (isScreenCodeLoading: the code
+ * itself, not its Loading…, which inside mount's act stays until the act ends) and the DOM
+ * has stopped changing, for QUIET_TICKS_NEEDED ticks running, so it settles as soon as the page does
+ * rather than after a fixed guess at how many ticks that takes (test-architecture-2026-10-26.md,
+ * finding 3). The quiet ticks alone ended before a screen's code came on a loaded machine
+ * (check-pr-time-2026-12-18.md §3, item 4). A page that never quiets fails after about 12 s, naming
+ * what was still in flight.
  */
 export async function settleAnswers(): Promise<void> {
   const start = Date.now();
@@ -598,7 +614,7 @@ export async function settleAnswers(): Promise<void> {
         const inFlight = [...inFlightRequests.values()];
         throw new Error(
           `settleAnswers: still waiting after about ${String(SETTLE_FAILURE_LIMIT_MS / 1000)} s: ` +
-            (inFlight.length > 0 ? `in flight: ${inFlight.join(", ")}` : "the DOM kept changing"),
+            stillWaitingOn(inFlight),
         );
       }
       hasMutated = false;
@@ -608,7 +624,8 @@ export async function settleAnswers(): Promise<void> {
       if (observer.takeRecords().length > 0) {
         hasMutated = true;
       }
-      quietTicks = inFlightRequests.size === 0 && !hasMutated ? quietTicks + 1 : 0;
+      quietTicks =
+        inFlightRequests.size === 0 && !hasMutated && !isScreenCodeLoading() ? quietTicks + 1 : 0;
     }
   } finally {
     observer.disconnect();

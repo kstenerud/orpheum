@@ -152,6 +152,12 @@ function attemptLines(attempts: readonly LoadAttempt[]): string {
 }
 
 /**
+ * The screens' code loads under way in this tab, for a test's wait (isScreenCodeLoading); a test's
+ * mount starts a new set (resetLazyScreensOnMount), so a load an earlier test left holds no later one.
+ */
+let loadsUnderWay = new Set<object>();
+
+/**
  * Loads a screen's code, asking again once after retryAfterMs when it fails; failing again for a
  * newer client served, the page reloads into it, once (newer-client.ts); else it tells the core's log
  * which screen, why and whether a worker controlled the page, and throws ScreenCodeNotLoaded for
@@ -164,6 +170,38 @@ export async function loadScreenCode<T>(
   load: () => Promise<T>,
   retryAfterMs: number = screenRetryMs,
 ): Promise<T> {
+  const underWay = loadsUnderWay;
+  const thisLoad = {};
+  underWay.add(thisLoad);
+  try {
+    return await loadOrSayWhy({ screen, load, retryAfterMs }, () => {
+      underWay.delete(thisLoad);
+    });
+  } finally {
+    underWay.delete(thisLoad);
+  }
+}
+
+/**
+ * Test-only: whether a screen's code is still coming, its Loading… due to give way to the screen.
+ * test-dom's settleAnswers waits on it: a few quiet ticks ended before a lazily loaded screen's code
+ * arrived on a loaded machine (check-pr-time-2026-12-18.md §3, item 4). A page waiting only to reload
+ * into a newer client has no code coming. Never called by runtime code.
+ */
+export function isScreenCodeLoading(): boolean {
+  return loadsUnderWay.size > 0;
+}
+
+/** loadScreenCode's work; markEnded ends the load under way where the page only awaits its reload. */
+async function loadOrSayWhy<T>(
+  asked: {
+    readonly screen: string;
+    readonly load: () => Promise<T>;
+    readonly retryAfterMs: number;
+  },
+  markEnded: () => void,
+): Promise<T> {
+  const { screen, load, retryAfterMs } = asked;
   const nowMs = (): number => performance.now();
   const startedMs = nowMs();
   const attempts: LoadAttempt[] = [];
@@ -199,6 +237,7 @@ export async function loadScreenCode<T>(
     const worker = pageWorkerOf(window);
     if (await reloadsForNewerClient(failed, worker)) {
       // Loading… until the page goes: the newer client it reloads into shows the screen.
+      markEnded();
       return await new Promise<never>(() => undefined);
     }
     reportFailure(
@@ -229,8 +268,12 @@ export function resetOnEachTestMount(reset: () => void): void {
   lazyResets.add(reset);
 }
 
-/** Test-only: runs every reset given to resetOnEachTestMount. Never called by runtime code. */
+/**
+ * Test-only: runs every reset given to resetOnEachTestMount, and forgets the loads under way. Never
+ * called by runtime code.
+ */
 export function resetLazyScreensOnMount(): void {
+  loadsUnderWay = new Set<object>();
   for (const reset of lazyResets) {
     reset();
   }
