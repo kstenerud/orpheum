@@ -20,6 +20,7 @@ import { arrivalMark } from "./focus-navigation.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
+import { computedAs } from "./test-parts.ts";
 
 /** The open panel and the area of its places, Home to Libraries (D724 §2). */
 function openedPanel(): { readonly panel: HTMLElement; readonly area: HTMLElement } {
@@ -462,13 +463,10 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
       .poll(() => document.querySelector(".listed-pages__pill--attention"))
       .not.toBeNull();
     const pill = getComputedStyle(found(document.body, ".listed-pages__pill--attention"));
-    const probe = document.createElement("span");
-    probe.style.background = "var(--color-warning)";
-    probe.style.color = "var(--color-on-warning)";
-    document.body.append(probe);
-    const warning = getComputedStyle(probe);
-    expect([pill.backgroundColor, pill.color]).toEqual([warning.backgroundColor, warning.color]);
-    probe.remove();
+    expect([pill.backgroundColor, pill.color]).toEqual([
+      computedAs("background-color", "var(--color-warning)"),
+      computedAs("color", "var(--color-on-warning)"),
+    ]);
     expect(pill.textAlign).toBe("center");
   });
 
@@ -521,12 +519,7 @@ function railItem(href: string): HTMLElement {
 
 /** The colour the browser makes of a token. */
 function colourOf(token: string): string {
-  const probe = document.createElement("span");
-  probe.style.color = `var(${token})`;
-  document.body.append(probe);
-  const { color } = getComputedStyle(probe);
-  probe.remove();
-  return color;
+  return computedAs("color", `var(${token})`);
 }
 
 /** A bar of colour at each side of an item, as the browser reports the shadows that draw it. */

@@ -18,6 +18,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { createSession } from "./session.ts";
 import { directDecision } from "./test-fixtures.ts";
+import { computedAs } from "./test-parts.ts";
 import { fakeTogetherServer } from "./test-together.ts";
 import {
   filmDetail,
@@ -406,12 +407,7 @@ const watchingOne: WalkAnswers = {
 
 /** The colour the browser makes of the accent, which marks the place the person is at. */
 function accentColour(): string {
-  const probe = document.createElement("span");
-  probe.style.color = "var(--color-accent)";
-  document.body.append(probe);
-  const { color } = getComputedStyle(probe);
-  probe.remove();
-  return color;
+  return computedAs("color", "var(--color-accent)");
 }
 
 /**

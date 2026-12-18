@@ -19,6 +19,7 @@ import { AppShell, type AppShellProps } from "./app-shell.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
+import { computedAs } from "./test-parts.ts";
 import { onTelevision } from "./test-television.ts";
 
 onTelevision({ vi, beforeEach, afterEach });
@@ -268,14 +269,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     mounted = await mount(shell({ isAdmin: true }));
     await expect.poll(() => railItems().length).toBe(7);
     const [home, series] = railItems();
-    const accent = getComputedStyle(document.documentElement)
-      .getPropertyValue("--color-accent")
-      .trim();
-    const probe = document.createElement("span");
-    probe.style.color = accent;
-    document.body.append(probe);
-    const salmon = getComputedStyle(probe).color;
-    probe.remove();
+    const salmon = computedAs("color", "var(--color-accent)");
     // Home is where the person is: its bar on the closed rail, 3 of 960 wide, in the accent.
     // On the rail the bar is at both sides of the icon (the owner, 2026-12-16).
     expect(getComputedStyle(home as Element).boxShadow).toBe(

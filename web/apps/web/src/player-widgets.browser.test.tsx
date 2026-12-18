@@ -189,14 +189,8 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
   });
 
   it("draws a running icon button in the status blue, pulsing, and an applied one in the accent, still", async () => {
-    const colourOf = (container: ParentNode, token: string): string => {
-      const probe = document.createElement("span");
-      probe.style.color = `var(${token})`;
-      container.appendChild(probe);
-      const colour = getComputedStyle(probe).color;
-      probe.remove();
-      return colour;
-    };
+    const colourOf = (container: Element, token: string): string =>
+      computedAs("color", `var(${token})`, container);
     await drawn(
       <>
         <IconButton label="Plain" icon={<CloseIcon />} onClick={() => undefined} />

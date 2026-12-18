@@ -10,6 +10,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { formAttribute, inputAttribute, keepDeviceOnRoot } from "./device-on-root.ts";
 import { inputModeNow } from "./input-mode.ts";
+import { computedAs } from "./test-parts.ts";
 
 /** What the root says of the device now. */
 function onRoot(): { readonly input: string | null; readonly form: string | null } {
@@ -90,13 +91,7 @@ describe("the device on the document's root (D734)", () => {
 
       vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(televisionAgent);
       keepDeviceOnRoot();
-      const tokens = getComputedStyle(document.documentElement);
-      const probe = document.createElement("span");
-      document.body.append(probe);
-      const colourOf = (token: string): string => {
-        probe.style.backgroundColor = tokens.getPropertyValue(token);
-        return getComputedStyle(probe).backgroundColor;
-      };
+      const colourOf = (token: string): string => computedAs("background-color", `var(${token})`);
       const focused = [
         await focusedFill(plain),
         await focusedFill(overFilm),
@@ -104,7 +99,6 @@ describe("the device on the document's root (D734)", () => {
         await focusedFill(choice),
       ];
       const tokenFills = [colourOf("--color-focus-fill"), colourOf("--color-video-control-focus")];
-      probe.remove();
       expect(focused).toEqual([...tokenFills, atRest[2], tokenFills[0]]);
       expect(focused[0]).not.toBe(atRest[0]);
     } finally {
