@@ -6207,3 +6207,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
   5. Report whether background noise in a quiet room (no one talking) ever lights the ring.
   (`web/apps/web/src/voice-talking.ts`, `web/packages/sdk-web/src/voice-played.ts`,
   `web/packages/sdk/src/together-voice-call.ts`)
+- [ ] **VQ503** — On a television every focus the app gives is drawn (D732 §3, D751 §3): the
+  owner's walk of 2026-12-18 saw nothing ringed on entering Manage or Switch user until an arrow
+  was pressed, which tests in a browser could not reproduce. `focusAndShow` now always asks for the
+  ring on a TV. The owner, on staging, on the TCL TV in TV Bro and then a Fire TV in Silk:
+  1. Open the panel and enter Manage: report whether its first row shows the ring at once, before
+     any key.
+  2. Open the panel and enter Switch user: report whether Switch household shows the ring at once.
+  3. If either shows nothing, press Down in Manage or Right in Switch user, and report where the
+     ring appears. On the page's first control rather than one step on means focus was on nothing,
+     not hidden: a separate failure.
+  (`web/apps/web/src/focus-navigation.ts`,
+  `web/apps/web/src/television-arrival-ring.browser.test.tsx`)
