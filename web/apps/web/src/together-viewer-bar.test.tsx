@@ -12,7 +12,7 @@ import { buttonWithText, click, mount, servedBy } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
-import { TogetherViewer } from "./together-viewer.tsx";
+import { GuestsWayIn } from "./play-join.tsx";
 
 const welcome = {
   type: "welcome",
@@ -49,7 +49,7 @@ describe("a Watch Together guest by link's top bar (D555 §9)", () => {
       navigation: createNavigation(fakePlace("/together")),
       openTogetherSocket: server.openSocket,
     };
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     await server.say(welcome);

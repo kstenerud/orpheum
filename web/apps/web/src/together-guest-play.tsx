@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { useLinkGuest } from "./play-guest.ts";
+import { useServices } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
 import { GroupFilmPage } from "./together-viewer.tsx";
 import { useHeldGuestSession } from "./together-voice-hold.ts";
@@ -21,12 +23,15 @@ import { useStartMounted } from "./start-marks.ts";
  * own (the owner's S23, staging, 2026-10-30), as did the page of a device that hosts it too, the
  * person's own, once the session ended under it. Moved to by the page before it as the group went
  * on to this film, the session that page held (useHeldGuestSession) says so at once: the page goes
- * on with the session's connection and voice, never asking again.
+ * on with the session's connection and voice, never asking again. A guest by link alone, whom the
+ * core gives no film of their own (D740's slice 8), is taken from a film the group does not play to
+ * their page (/together), which takes them on to the group's.
  */
 export function WhoseFilm(props: { readonly fileId: number; readonly own: ReactNode }): ReactNode {
   useStartMounted(); // the Play page mounted, for its start's report
   const isHosting = useMembership(tabStorage, "host") !== undefined;
   const viewing = useMembership(browserStorage, "viewer");
+  const isByLink = useLinkGuest() !== undefined;
   const { fileId } = props;
   const held = groupPlaysOf(useHeldGuestSession(viewing)?.snapshot);
   const [whose, setWhose] = useState<Whose | undefined>(() =>
@@ -41,6 +46,9 @@ export function WhoseFilm(props: { readonly fileId: number; readonly own: ReactN
   if (whose === "over") {
     // Its session ended: the page goes home (useSessionEnd), and plays nothing meanwhile.
     return null;
+  }
+  if (whose === "own" && isByLink) {
+    return <ToTheGuestsPage />;
   }
   if (viewing === undefined || isHosting || whose === "own") {
     return props.own;
@@ -60,4 +68,13 @@ function whoseOf(plays: GroupPlays, fileId: number): Whose {
     return "over";
   }
   return plays.kind === "film" && plays.fileId === fileId ? "group" : "own";
+}
+
+/** Takes a guest by link from a film the group does not play to their page (/together). */
+function ToTheGuestsPage(): null {
+  const { navigation } = useServices();
+  useEffect(() => {
+    navigation.replace({ screen: "together" });
+  }, [navigation]);
+  return null;
 }

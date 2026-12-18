@@ -23,7 +23,8 @@ import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 import { playingVideo } from "./test-hidden.ts";
-import { GroupFilmPage, TogetherViewer } from "./together-viewer.tsx";
+import { GuestsWayIn } from "./play-join.tsx";
+import { GroupFilmPage } from "./together-viewer.tsx";
 
 /** The session's welcome to a device of member 2, the group playing nothing yet. */
 const welcome = {
@@ -171,13 +172,13 @@ describe("a Watch Together viewer's play, reported as a person's own is (D191 §
   });
 
   it("is reported by a guest's by link alone too, whose membership may be a person's by another device: the server decides", async () => {
-    expectReportedAsOwnPlay(await watchedAlong(<TogetherViewer />, undefined));
+    expectReportedAsOwnPlay(await watchedAlong(<GuestsWayIn />, undefined));
   });
 });
 
 describe("a Watch Together guest's page whose player failed (playback-assembled-once.md §1.2 item 4, §4 B8)", () => {
   it("a failed guest page reports no stall", async () => {
-    const { heard, mounted, video } = await playingTheGroupsFilm(<TogetherViewer />, undefined);
+    const { heard, mounted, video } = await playingTheGroupsFilm(<GuestsWayIn />, undefined);
     await act(async () => {
       video.dispatchEvent(new Event("error"));
       await Promise.resolve();
@@ -229,7 +230,7 @@ describe("a Watch Together viewer's stall, reported by the membership (D247 §2)
       navigation: createNavigation(fakePlace("/together")),
       openTogetherSocket: server.openSocket,
     };
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();

@@ -12,23 +12,13 @@ import {
   type TogetherSnapshot,
   creditsStartOf,
 } from "@orpheum/sdk";
-import {
-  createContext,
-  use,
-  useCallback,
-  useMemo,
-  useState,
-  type JSX,
-  type ReactNode,
-} from "react";
+import { createContext, use, useCallback, useMemo, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { resumes } from "./router.ts";
-import { secretFromHash } from "./accounts.ts";
 import { AirPlayGrantsContext, sessionAirPlayGrants } from "./airplay.ts";
-import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { GuestsMenusContext, IsGuestContext } from "./guest-page.ts";
-import { JoinForm } from "./together-join.tsx";
+import { useLinkGuest } from "./play-guest.ts";
 import { useStageFillingFromTheVideo } from "./film-fullscreen.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { EndsUnderTheHeading } from "./ends-place.tsx";
@@ -40,16 +30,10 @@ import { ownTrackPlaying } from "./ladder-sound.ts";
 import { CommandRightsContext } from "./video-target.ts";
 import { GuestTracksProvider } from "./together-guest-tracks.tsx";
 import { useShowsAFilm } from "./film-showing.ts";
-import { useMembership } from "./together-membership.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
-import { useGoneFromUnder, useSessionEnd } from "./together-session-end.ts";
+import { useSessionEnd } from "./together-session-end.ts";
 import { useServices, useToken } from "./services.ts";
-import { NoSessionHere, SessionOver } from "./together-viewer-outside.tsx";
-import {
-  useGoesToTheGroupsFilm,
-  useJoinedLinkLeavesTheAddress,
-  usePastedLinks,
-} from "./together-viewer-address.ts";
+import { SessionOver } from "./together-viewer-outside.tsx";
 import { Loaded } from "./loaded.tsx";
 import { TogetherDebug } from "./together-debug.tsx";
 import { TogetherNews } from "./together-news.tsx";
@@ -65,20 +49,9 @@ import { viewersStartOf, viewersStartPlace } from "./together-start.ts";
 import { startNeededMemory } from "./start-needed.ts";
 import { useFollowing, type Following } from "./together-viewer-following.ts";
 import { useGuestSound, type GuestSoundOf } from "./together-sound.ts";
-import { AsksWhatPlays } from "./together-what-plays.tsx";
-import {
-  groupPlaysOf,
-  useFollowsTheGroupsFilm,
-  useOverWhenEnded,
-  type GroupPlays,
-} from "./together-group-plays.ts";
+import { useFollowsTheGroupsFilm, useOverWhenEnded } from "./together-group-plays.ts";
 import { TapToContinue, ViewerPage } from "./together-viewer-tap.tsx";
-import {
-  hasBeenPressed,
-  useKeptVideo,
-  useViewerVoiceDevices,
-  type KeptVideo,
-} from "./together-tap.ts";
+import { hasBeenPressed, useKeptVideo, type KeptVideo } from "./together-tap.ts";
 import { NewsOfOthers, TogetherPanel } from "./together-over-the-film.tsx";
 import {
   CastingStage,
@@ -95,110 +68,24 @@ import {
   useGuestsMoves,
 } from "./together-guest-controls.tsx";
 import { GuestSessionHolder, SessionVoiceContext, VoiceControls } from "./together-voice.tsx";
-import {
-  useGuestSession,
-  useHasGuestSessionHolder,
-  useHeldGuestSession,
-} from "./together-voice-hold.ts";
-import {
-  forgetEndedHere,
-  keepMembership,
-  membershipHeaders,
-  type Membership,
-} from "./together-storage.ts";
+import { useGuestSession, useHasGuestSessionHolder } from "./together-voice-hold.ts";
+import { membershipHeaders, type Membership } from "./together-storage.ts";
 import { monotonicMs, useTogether, useToldCannotKeepUp, useToldStanding } from "./use-together.ts";
 import type { FilmParts } from "./film-parts.ts";
 
 /**
- * A Watch Together viewer's page (D246 §3, §5, §6), for someone who need not be signed in: they
- * join by their link with a name everyone sees, asked nothing of how their device makes sound
- * (D336 §4), and then see only the host's playback, black while nothing plays, with their own
- * volume and Leave. The link's secret is after #, and leaves the address once used.
- */
-export function TogetherViewer(): JSX.Element {
-  const { navigation } = useServices();
-  const token = useToken();
-  const [secret, setSecret] = useState(() => secretFromHash(navigation.fragment()));
-  const kept = useMembership(browserStorage, "viewer");
-  // The membership this browser keeps, unless a link other than the one it joined by was opened:
-  // the same link opened again comes back as the same member (D267 §1).
-  const membership = secret === undefined || kept?.link === secret ? kept : undefined;
-  const isSignedIn = token !== undefined;
-  const { endReason, endWords, over } = useSessionEnd(isSignedIn, secret);
-  // Made before the Join, so its tap, and any tap after, lets the film and the voices play with
-  // sound: one tap gives a guest both, whichever starts first (the owner, 2026-10-13).
-  const keptVideo = useKeptVideo();
-  const [hasJoinedHere, setHasJoinedHere] = useState(false);
-  const devices = useViewerVoiceDevices();
-  const hasMembership = membership !== undefined;
-  const sessionsAsked = useGoneFromUnder({ isSignedIn, secret, hasMembership, over });
-  // Come back by the link already joined by: it leaves the address, as at the join.
-  useJoinedLinkLeavesTheAddress(membership, secret);
-  usePastedLinks(setSecret, over.again);
-  if (endReason !== undefined) {
-    return <SessionOver reason={endReason} words={endWords} onAgain={over.again} />;
-  }
-  if (membership === undefined) {
-    if (secret === undefined) {
-      return <NoSessionHere isSignedIn={isSignedIn} asked={sessionsAsked} />;
-    }
-    return (
-      <JoinForm
-        secret={secret}
-        heldCredential={kept?.credential}
-        onSubmitted={() => {
-          setHasJoinedHere(true);
-          // The Join's tap, however the browser submitted it: an iPhone's guest who had just joined
-          // was asked to Tap to continue (the owner's test, 2026-10-13).
-          keptVideo.tapped();
-          devices.prepareToHear();
-        }}
-        onJoined={(joined) => {
-          // Kept with its link in this browser: closing the page does not lose it (D267 §1).
-          keepMembership(browserStorage(), "viewer", { ...joined, link: secret });
-          forgetEndedHere(tabStorage());
-          // The secret is spent: it stays in neither the address nor the history (D243 §3).
-          navigation.replace({ screen: "together" });
-          setSecret(undefined);
-        }}
-      />
-    );
-  }
-  if (isSignedIn) {
-    // A signed-in guest's film plays on its Play page, the one page every film plays on (D384 §2);
-    // with nothing playing yet, this page waits for it (ToTheGroupsFilm).
-    return <ToTheGroupsFilm membership={membership} />;
-  }
-  return (
-    <GuestSessionHolder devices={devices}>
-      <ViewerSession
-        membership={membership}
-        canCastAsTheMembership
-        hasJoinedHere={hasJoinedHere}
-        kept={keptVideo}
-        onOver={over.end}
-      />
-    </GuestSessionHolder>
-  );
-}
-
-/**
- * The group's film on its Play page, for a signed-in guest in a session that plays it (D384 §2): the
- * one page every film plays on, here as a guest's, the film following the group, with who is here,
- * voice, their own volume and Leave; it moves to the Play page of the next film the group plays, as it
- * does from the guest's own page (/together), where it waits while the group plays nothing, and goes
- * as the group's film stops (the owner, 2026-11-17). Ended, they are taken home and told why
- * (useSessionEnd); sent away for the host's connection, the page says so, with Join again. A page
- * shown by a press needs no tap to continue: the press was it. The session's connection and voice
- * are held above the page (GuestSessionHolder, in the app's SessionVoiceProvider), so the next
- * film's page goes on with them; a page with no holder above it holds its own.
+ * The group's film on its Play page, for a guest in a session that plays it (D384 §2): the one page
+ * every film plays on, here as a guest's, the film following the group, with who is here, voice,
+ * their own volume and Leave; it moves to the Play page of the next film the group plays, as it does
+ * from the guest's own page (/together), where it waits while the group plays nothing, and goes as the
+ * group's film stops (the owner, 2026-11-17). A guest by link's is the bare page (D372 §10), casting
+ * as the membership (D518), its end and tap the page's around it (useLinkGuest); a signed-in
+ * guest's is MembersFilmPage.
  */
 export function GroupFilmPage(props: { readonly membership: Membership }): JSX.Element {
   const { navigation } = useServices();
-  const { endReason, endWords, over } = useSessionEnd(true, undefined);
-  const keptVideo = useKeptVideo(hasBeenPressed());
+  const linkGuest = useLinkGuest();
   useNotesTheGroupsFilmShown(); // a cast from over it follows the group (D371 §4)
-  const hasHolder = useHasGuestSessionHolder();
   const toFilm = useCallback(
     (fileId: number) => {
       const shown = navigation.route();
@@ -214,46 +101,48 @@ export function GroupFilmPage(props: { readonly membership: Membership }): JSX.E
     },
     [navigation],
   );
+  if (linkGuest === undefined) {
+    return <MembersFilmPage membership={props.membership} toFilm={toFilm} />;
+  }
+  return (
+    <ViewerSession
+      membership={props.membership}
+      canCastAsTheMembership
+      hasJoinedHere={linkGuest.hasJoinedHere}
+      kept={linkGuest.kept}
+      onOver={linkGuest.onOver}
+      onGroupFilm={toFilm}
+    />
+  );
+}
+
+/**
+ * The group's film on its Play page for a signed-in guest (GroupFilmPage). Ended, they are taken home
+ * and told why (useSessionEnd); sent away for the host's connection, the page says so, with Join
+ * again. A page shown by a press needs no tap to continue: the press was it. The session's connection
+ * and voice are held above the page (GuestSessionHolder, in the app's SessionVoiceProvider), so the
+ * next film's page goes on with them; a page with no holder above it holds its own.
+ */
+function MembersFilmPage(props: {
+  readonly membership: Membership;
+  readonly toFilm: (fileId: number) => void;
+}): JSX.Element {
+  const { endReason, endWords, over } = useSessionEnd(true, undefined);
+  const keptVideo = useKeptVideo(hasBeenPressed());
+  const hasHolder = useHasGuestSessionHolder();
   if (endReason !== undefined) {
     return <SessionOver reason={endReason} words={endWords} onAgain={over.again} />;
   }
-
   const session = (
     <ViewerSession
       membership={props.membership}
       hasJoinedHere={false}
       kept={keptVideo}
       onOver={over.end}
-      onGroupFilm={toFilm}
+      onGroupFilm={props.toFilm}
     />
   );
   return hasHolder ? session : <GuestSessionHolder>{session}</GuestSessionHolder>;
-}
-
-/**
- * A signed-in guest's way into their session, where their join lands and their page's address
- * (/together) leads: the Play page of the group's film in its place, at once where the group plays
- * one (D384 §2); else this page, waiting for the host to start one (GroupFilmPage), which moves to its
- * Play page as one starts. No dialog opens: Watch Together's opens from the tray's sign alone (the
- * owner, 2026-10-30: a guest who joined saw the dialog over home, "Nothing is playing", no video).
- */
-function ToTheGroupsFilm(props: { readonly membership: Membership }): JSX.Element | null {
-  // Known at once where the session is held already, as from the Play page of a film it stopped.
-  const held = useHeldGuestSession(props.membership);
-  const [plays, setPlays] = useState<GroupPlays | undefined>(() => groupPlaysOf(held?.snapshot));
-  // The first answer holds: the session's own later news is the group film page's to follow.
-  const answered = useCallback((first: GroupPlays) => {
-    setPlays((now) => now ?? first);
-  }, []);
-  const fileId = plays?.kind === "film" ? plays.fileId : 0;
-  useGoesToTheGroupsFilm(fileId);
-  if (plays?.kind === "nothing") {
-    return <GroupFilmPage membership={props.membership} />;
-  }
-  // Asked still while the film's Play page comes, so the session it holds goes on there.
-  return plays?.kind === "over" ? null : (
-    <AsksWhatPlays membership={props.membership} onAnswered={answered} />
-  );
 }
 
 /** What a viewer's page waits on before its film can play: its tap. */

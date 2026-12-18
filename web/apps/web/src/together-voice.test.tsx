@@ -39,7 +39,7 @@ import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
 import { HostPlaysTogether } from "./together-host.tsx";
 import { noteHostedElsewhere, readHostedElsewhere } from "./together-state.ts";
-import { TogetherViewer } from "./together-viewer.tsx";
+import { GuestsWayIn } from "./play-join.tsx";
 import {
   HostVoiceControls,
   SessionVoiceProvider,
@@ -473,7 +473,7 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     const hostMembership = { sessionId: 1, credential: "host-credential" };
     window.sessionStorage.setItem("orpheum.together.host", JSON.stringify(hostMembership));
     const { services } = voiceServices(fakeDevices());
-    const viewer = await mount(withServices(<TogetherViewer />, services));
+    const viewer = await mount(withServices(<GuestsWayIn />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(viewer.container, "Tap to continue"));
     expect(

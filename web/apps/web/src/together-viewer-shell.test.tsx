@@ -25,7 +25,7 @@ import {
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { liveAndSession } from "./test-together.ts";
+import { fakeTogetherServer, liveAndSession } from "./test-together.ts";
 import { TogetherNews } from "./together-news.tsx";
 import { HostsSessionPanel } from "./together-people.tsx";
 import { isSessionPanelOpen } from "./session-panel-open.ts";
@@ -449,6 +449,60 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     await settleUntil(() => mounted.container.textContent.includes("Tap to continue"));
     expect(mounted.container.querySelector("nav")).toBeNull();
     expect(mounted.container.querySelectorAll("main")).toHaveLength(1);
+    mounted.unmount();
+  });
+});
+
+describe("a guest by link alone on the Play page of the group's film (D740's slice 8)", () => {
+  /** A guest by link alone's App at address, keeping their membership of session 1. */
+  function linkGuest(address: string): {
+    readonly services: ReturnType<typeof servedBy>;
+    readonly server: ReturnType<typeof fakeTogetherServer>;
+  } {
+    window.localStorage.setItem(
+      "orpheum.together.viewer",
+      JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
+    );
+    const server = fakeTogetherServer(); // signed in to nothing: no live connection of the app's
+    return {
+      services: {
+        ...servedBy({ "POST /together/playback": [200, directDecision({})] }),
+        navigation: createNavigation(fakePlace(address)),
+        openTogetherSocket: server.openSocket,
+      },
+      server,
+    };
+  }
+
+  const playing = { ...welcome, group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 } };
+
+  it("goes from their page to the Play page of the film the group plays, bare, a member still", async () => {
+    const { services, server } = linkGuest("/together");
+    const mounted = await mount(withServices(<App />, services));
+    await settleUntil(() => server.openedCount() > 0);
+    await server.acceptEach();
+    await server.say(playing);
+    await settleUntil(() => services.navigation.route().screen === "play");
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
+    const { container } = mounted;
+    await settleUntil(() => buttonWithText(container, "Tap to continue") !== undefined);
+    expect(container.querySelector("nav")).toBeNull();
+    expect(container.textContent).not.toContain("Sign in");
+    expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("viewer-credential");
+    mounted.unmount();
+  });
+
+  it("has the Play page of a film opened at its address, not the sign-in, while the browser keeps their membership", async () => {
+    const { services, server } = linkGuest("/play/5");
+    const mounted = await mount(withServices(<App />, services));
+    await settleUntil(() => server.openedCount() > 0); // whose the film is
+    await server.acceptEach();
+    await server.say(playing);
+    const { container } = mounted;
+    await settleUntil(() => buttonWithText(container, "Tap to continue") !== undefined);
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
+    expect(container.querySelector("nav")).toBeNull();
+    expect(container.textContent).not.toContain("Sign in");
     mounted.unmount();
   });
 });

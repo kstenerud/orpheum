@@ -3,6 +3,7 @@
 import type { TogetherEndReason, TogetherSnapshot } from "@orpheum/sdk";
 import { useCallback, useEffect, useRef } from "react";
 
+import { useLinkGuest } from "./play-guest.ts";
 import { useSessionEnd } from "./together-session-end.ts";
 
 // What a guest's session plays, and its end, as the session tells a guest's page: the behaviour
@@ -41,6 +42,8 @@ export function useToldWhatPlays(
   onAnswered: (plays: GroupPlays) => void,
 ): void {
   const { over } = useSessionEnd(true, undefined);
+  // A guest by link's session ends as the page around their Play page ends it (GuestsWayIn).
+  const end = useLinkGuest()?.onOver ?? over.end;
   const plays = groupPlaysOf(snapshot);
   const fileId = plays?.kind === "film" ? plays.fileId : 0;
   const isAnswered = plays !== undefined;
@@ -52,9 +55,9 @@ export function useToldWhatPlays(
   const ends = useCallback(
     (reason: TogetherEndReason) => {
       onAnswered({ kind: "over" });
-      over.end(reason);
+      end(reason);
     },
-    [over, onAnswered],
+    [end, onAnswered],
   );
   useOverWhenEnded(snapshot, ends, "gone");
   useEffect(() => {

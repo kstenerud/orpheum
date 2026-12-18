@@ -15,7 +15,7 @@ import { directDecision, unmeasuredSound } from "./test-fixtures.ts";
 import { heldUpright } from "./test-castee.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
-import { TogetherViewer } from "./together-viewer.tsx";
+import { GuestsWayIn } from "./play-join.tsx";
 import type { SubtitleTrack } from "./subtitle-choice.ts";
 
 // A Watch Together guest's sound and subtitles are their own (D471): chosen on their page, they play
@@ -181,7 +181,7 @@ describe("a Watch Together guest's sound and subtitles (D471)", () => {
       ...testServices(undefined, "/together", guestsServer(kept)),
       openTogetherSocket: server.openSocket,
     };
-    mounted = await mount(withServices(<TogetherViewer />, services));
+    mounted = await mount(withServices(<GuestsWayIn />, services));
     const { container } = mounted;
     await click(buttonWithText(container, "Tap to continue"));
     await server.accept();
@@ -219,7 +219,7 @@ describe("a Watch Together guest's sound and subtitles (D471)", () => {
       ...testServices(undefined, "/together", guestsServer(kept)),
       openTogetherSocket: server.openSocket,
     };
-    mounted = await mount(withServices(<TogetherViewer />, services));
+    mounted = await mount(withServices(<GuestsWayIn />, services));
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     await server.say(welcome);
@@ -258,7 +258,7 @@ describe("a Watch Together guest's sound and subtitles (D471)", () => {
       ...testServices(undefined, "/together", guestsServer(kept)),
       openTogetherSocket: server.openSocket,
     };
-    mounted = await mount(withServices(<TogetherViewer />, services));
+    mounted = await mount(withServices(<GuestsWayIn />, services));
     const { container } = mounted;
     await click(buttonWithText(container, "Tap to continue"));
     await server.accept();
@@ -299,7 +299,7 @@ describe("a Watch Together guest's film held upright, laid out as local playback
     const kept: Asked = { asked: [], refused: [], wants: [] };
     const server = fakeTogetherServer();
     mounted = await mount(
-      withServices(<TogetherViewer />, {
+      withServices(<GuestsWayIn />, {
         ...testServices(undefined, "/together", guestsServer(kept)),
         openTogetherSocket: server.openSocket,
       }),

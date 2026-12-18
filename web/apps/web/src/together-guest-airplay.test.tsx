@@ -18,7 +18,7 @@ import { directDecision, unmeasuredSound } from "./test-fixtures.ts";
 import { choosing, opened, openedSubmenu } from "./test-player-menus.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
-import { TogetherViewer } from "./together-viewer.tsx";
+import { GuestsWayIn } from "./play-join.tsx";
 
 // A Watch Together guest by link, signed in to nothing, AirPlays the group's film from their page's
 // Cast (D519 §1), in Safari, against a server that refuses the guest every route its membership
@@ -279,7 +279,7 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
       ...testServices(undefined, "/together", guestsServer()),
       openTogetherSocket: server.openSocket,
     };
-    mounted = await mount(withServices(<TogetherViewer />, services));
+    mounted = await mount(withServices(<GuestsWayIn />, services));
     const { container } = mounted;
     await click(buttonWithText(container, "Tap to continue"));
     await server.accept();

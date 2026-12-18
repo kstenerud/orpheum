@@ -339,9 +339,9 @@ describe("what each page loads before it runs, as built", () => {
       // A cast's receiver between videos: a guest's cast follows its session's film here
       // (FollowsTheGroupHere, together-viewer.tsx), and the cast's next video plays here at once.
       "apps/web/src/cast-ready.tsx",
+      // A guest by link's way in, around the Play page of their group's film (D740's slice 8).
+      "apps/web/src/play-join.tsx",
       "apps/web/src/play.tsx",
-      // Watch Together's viewer plays the session's film (film-player.tsx).
-      "apps/web/src/together-viewer.tsx",
       // The UI gallery draws the player's own controls (player-tracks.tsx); its menu entry is a
       // developer's alone (app-shell.tsx).
       "apps/web/src/ui-gallery.tsx",

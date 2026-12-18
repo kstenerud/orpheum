@@ -14,7 +14,7 @@ import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 import { playingVideo } from "./test-hidden.ts";
-import { TogetherViewer } from "./together-viewer.tsx";
+import { GuestsWayIn } from "./play-join.tsx";
 
 const welcome = {
   type: "welcome",
@@ -81,7 +81,7 @@ async function guestsFilm(rights: {
     navigation: createNavigation(fakePlace("/together")),
     openTogetherSocket: server.openSocket,
   };
-  mounted = await mount(withServices(<TogetherViewer />, services));
+  mounted = await mount(withServices(<GuestsWayIn />, services));
   await click(buttonWithText(mounted.container, "Tap to continue"));
   await server.accept();
   await server.say({ ...welcome, rights: { canNext: false, ...rights } });

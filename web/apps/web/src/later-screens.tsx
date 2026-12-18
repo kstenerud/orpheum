@@ -5,7 +5,7 @@ import type { Play as PlayComponent } from "./play.tsx";
 import type { Series as SeriesComponent } from "./series.tsx";
 import type { Settings as SettingsComponent } from "./settings.tsx";
 import type { Title as TitleComponent } from "./title.tsx";
-import type { TogetherViewer as TogetherViewerComponent } from "./together-viewer.tsx";
+import type { GuestsWayIn as GuestsWayInComponent } from "./play-join.tsx";
 import type { UiGallery as UiGalleryComponent } from "./ui-gallery.tsx";
 import type { Identify as IdentifyComponent } from "./identify.tsx";
 import type { FailedFiles as FailedFilesComponent } from "./failed-files.tsx";
@@ -53,8 +53,8 @@ const loadSeries = async (): Promise<{ default: typeof SeriesComponent }> => ({
 const loadPlay = async (): Promise<{ default: typeof PlayComponent }> => ({
   default: (await import("./play.tsx")).Play,
 });
-const loadTogetherViewer = async (): Promise<{ default: typeof TogetherViewerComponent }> => ({
-  default: (await import("./together-viewer.tsx")).TogetherViewer,
+const loadGuestsWayIn = async (): Promise<{ default: typeof GuestsWayInComponent }> => ({
+  default: (await import("./play-join.tsx")).GuestsWayIn,
 });
 const loadCastReady = async (): Promise<{ default: typeof CastReadyComponent }> => ({
   default: (await import("./cast-ready.tsx")).CastReady,
@@ -174,9 +174,9 @@ let series = preloadableScreen("series", loadSeries);
 export let Series: ScreenOf<typeof SeriesComponent> = series.component;
 let play = preloadableScreen("play", loadPlay);
 export let Play: ScreenOf<typeof PlayComponent> = play.component;
-export let TogetherViewer: LazyScreenOf<typeof TogetherViewerComponent> = lazyScreen(
-  "together-viewer",
-  loadTogetherViewer,
+export let GuestsWayIn: LazyScreenOf<typeof GuestsWayInComponent> = lazyScreen(
+  "guests-way-in",
+  loadGuestsWayIn,
 );
 export let CastReady: LazyScreenOf<typeof CastReadyComponent> = lazyScreen(
   "cast-ready",
@@ -348,7 +348,7 @@ export function resetLazyScreensForTests(): void {
   Series = series.component;
   play = preloadableScreen("play", loadPlay);
   Play = play.component;
-  TogetherViewer = lazyScreen("together-viewer", loadTogetherViewer);
+  GuestsWayIn = lazyScreen("guests-way-in", loadGuestsWayIn);
   CastReady = lazyScreen("cast-ready", loadCastReady);
   Settings = lazyScreen("settings", loadSettings);
   UiGallery = lazyScreen("ui-gallery", loadUiGallery);

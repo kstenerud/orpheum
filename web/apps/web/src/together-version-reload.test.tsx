@@ -16,7 +16,7 @@ import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
 import { buttonWithText, click, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
-import { TogetherViewer } from "./together-viewer.tsx";
+import { GuestsWayIn } from "./play-join.tsx";
 
 const welcome = {
   type: "welcome",
@@ -128,7 +128,7 @@ async function guestAnswered(
           }}
           watch={watch}
         />
-        <TogetherViewer />
+        <GuestsWayIn />
       </>,
       services,
     ),

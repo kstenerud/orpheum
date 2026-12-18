@@ -27,7 +27,7 @@ import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
 import { hideTheDocument, playingVideo } from "./test-hidden.ts";
 import { cornerNoteShownMs } from "./corner-note-shown.ts";
-import { TogetherViewer } from "./together-viewer.tsx";
+import { GuestsWayIn } from "./play-join.tsx";
 
 const joined = {
   sessionId: 1,
@@ -97,7 +97,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       "POST /together/join/check": [204, undefined],
       "POST /together/join": [200, joined],
     });
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     // The product's wordmark heads the join card, and then the session's page.
     const wordmark = (): Element | null =>
       mounted.container.querySelector('img[alt="Orpheum"][src$="orpheum-logo.svg"]');
@@ -150,7 +150,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
         "POST /together/join/check": [204, undefined],
         "POST /together/join": [200, joined],
       });
-      const mounted = await mount(withServices(<TogetherViewer />, services));
+      const mounted = await mount(withServices(<GuestsWayIn />, services));
       await enter(mounted.container.querySelector("input"), "Gran");
       await click(buttonWithText(mounted.container, "Join"));
       await server.accept();
@@ -215,7 +215,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       "POST /together/join/check": [204, undefined],
       "POST /together/join": [200, joined],
     });
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     await enter(mounted.container.querySelector("input"), "Gran");
     await click(buttonWithText(mounted.container, "Join"));
     await server.accept();
@@ -234,7 +234,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     const { services, server } = viewerServices("/together", {
       "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
     });
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
@@ -259,7 +259,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     const { services, server } = viewerServices("/together", {
       "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
     });
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     await server.say(welcome);
@@ -289,7 +289,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     const { services, heard, server } = viewerServices("/together", {
       "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
     });
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     // Nothing is asked of how it makes sound (D336 §4).
@@ -347,7 +347,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       const { services, server } = viewerServices("/together", {
         "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
       });
-      const mounted = await mount(withServices(<TogetherViewer />, services));
+      const mounted = await mount(withServices(<GuestsWayIn />, services));
       // A guest back in the session taps through its first page (TapToContinue).
       await click(buttonWithText(mounted.container, "Tap to continue"));
       await server.accept();
@@ -409,7 +409,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
         "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
         "GET /together/up-next": [200, { upNext }],
       });
-      const mounted = await mount(withServices(<TogetherViewer />, services));
+      const mounted = await mount(withServices(<GuestsWayIn />, services));
       await click(buttonWithText(mounted.container, "Tap to continue"));
       await server.accept();
       await server.say({ ...welcome, rights: { canPlayPause: true, canSeek: true, canNext } });
@@ -472,7 +472,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       "POST /together/playback": [200, directDecision({ titleName: "Metropolis", segments })],
       "GET /together/up-next": [200, { upNext }],
     });
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     await server.say({
@@ -534,7 +534,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
         "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
         "GET /together/up-next": [200, around],
       });
-      const mounted = await mount(withServices(<TogetherViewer />, services));
+      const mounted = await mount(withServices(<GuestsWayIn />, services));
       await click(buttonWithText(mounted.container, "Tap to continue"));
       await server.accept();
       await server.say({ ...welcome, rights: { canPlayPause: true, canSeek: true, canNext } });
@@ -580,7 +580,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     const { services, server } = viewerServices("/together", {
       "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
     });
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
@@ -611,7 +611,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     const { services, server } = viewerServices("/together", {
       "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
     });
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
@@ -649,7 +649,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
         return viewer.services.openTogetherSocket(...opening);
       },
     };
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     await server.accept();
     await server.say(welcome);
     const overlay = (): Element | null =>
@@ -705,7 +705,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       "POST /together/join/check": [204, undefined],
       "POST /together/join": [200, joined],
     });
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     await enter(mounted.container.querySelector("input"), "Gran");
     await click(buttonWithText(mounted.container, "Join"));
     await server.accept();
@@ -719,7 +719,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       "POST /together/join/check": [204, undefined],
       "POST /together/join": [200, joined],
     });
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     await enter(mounted.container.querySelector("input"), "Gran");
     await submit(mounted.container.querySelector("form"));
     await server.accept();
@@ -739,7 +739,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       ...viewer.services,
       voiceDevices: () => ({ ...devices, isWaitingForATap: () => true }),
     };
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await viewer.server.accept();
@@ -765,7 +765,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       "POST /together/playback": [200, directDecision()],
       "GET /files/5/availability": [200, {}],
     });
-    const mounted = await mount(withServices(<TogetherViewer />, services));
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();

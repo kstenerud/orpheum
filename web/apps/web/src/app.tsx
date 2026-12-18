@@ -8,7 +8,7 @@ import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
 import { AppShell } from "./app-shell.tsx";
 import { useLibraryOrderWrite } from "./library-order-moving.ts";
 import type { LibraryOrder } from "./navigation-places.ts";
-import { tabStorage } from "./browser-storage.ts";
+import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { Home } from "./home.tsx";
 import { IsGuestContext } from "./guest-page.ts";
 import { InputLayer } from "./input-layer.tsx";
@@ -49,7 +49,7 @@ import {
   YourLibraries,
   Title,
   TogetherLeft,
-  TogetherViewer,
+  GuestsWayIn,
   UiGallery,
   UserPage,
   Users,
@@ -66,6 +66,7 @@ import { useDataCapsSettledWithTheCore } from "./data-cap-core.ts";
 import { usePathMoveCount, useRoute, useServices, useToken } from "./services.ts";
 import { useHasBackMySessions } from "./together-mine.ts";
 import { useMembership } from "./together-membership.ts";
+import type { Membership } from "./together-storage.ts";
 import { SessionVoiceProvider } from "./together-voice.tsx";
 import { Remembered, useRemembered } from "./remembered.ts";
 import { ShellReadContext, useShellPart, type ShellRead } from "./shell-read.ts";
@@ -106,6 +107,7 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
   useTheSessionForgottenAsItChanges(token);
   const isLeavingForTheDiscovery = useIsLeavingForTheDiscovery(token);
   usePreloadsSignIn(token === undefined);
+  const viewing = useMembership(browserStorage, "viewer");
   if (props.route.screen === "register") {
     return (
       <LaterScreen resetKey={props.route.screen}>
@@ -113,13 +115,14 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
       </LaterScreen>
     );
   }
-  if (props.route.screen === "together" && token === undefined) {
-    // A guest by link alone sees none of the app (D246 §3): a page of its own, no debug tools. A
-    // signed-in guest's is a screen in the shell (D372 §9; Screen).
+  if (isLinkGuestsPage(props.route, token, viewing)) {
+    // A guest by link alone sees none of the app (D246 §3): a page of its own, no debug tools, around
+    // their Play page too (D740's slice 8), kept as they go between the two. A signed-in guest's is a
+    // screen in the shell (D372 §9; Screen).
     return (
-      <LaterScreen resetKey={props.route.screen}>
+      <LaterScreen resetKey="together">
         <LiveProvider>
-          <TogetherViewer />
+          <GuestsWayIn />
         </LiveProvider>
       </LaterScreen>
     );
@@ -142,6 +145,22 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
       <SignIn />
     </LaterScreen>
   );
+}
+
+/**
+ * Whether the route is a guest by link's, signed in to nothing (GuestsWayIn): their page
+ * (/together), or, kept a membership by this browser, a film's Play page, the group's film played
+ * there (D740's slice 8).
+ */
+function isLinkGuestsPage(
+  route: Route,
+  token: string | undefined,
+  viewing: Membership | undefined,
+): boolean {
+  if (token !== undefined) {
+    return false;
+  }
+  return route.screen === "together" || (route.screen === "play" && viewing !== undefined);
 }
 
 /**
@@ -469,7 +488,7 @@ function nonLibraryScreen(route: Route): JSX.Element | undefined {
     // A signed-in guest's page, in the shell: the navigation and Your account stay theirs while they
     // are in a session, and they may go anywhere and come back by the bar (D372 §9, D722 §6). Its live
     // connection, the shell's, says whether this device casts the film to another (D371 §4).
-    return <TogetherViewer />;
+    return <GuestsWayIn />;
   }
   const casting = castingScreen(route);
   if (casting !== undefined) {
