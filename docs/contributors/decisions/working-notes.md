@@ -40471,3 +40471,31 @@ raised (D740 slices 2 and 5).
    now-playing bar (D740 slices 6 and 7), not by a dialog reopening another.
 
 **Status:** decided.
+
+## D746 — An episode is matched by the id it follows; a changed matcher or library reads a linked person's Trakt again; a show matched to nothing keeps no line, amending D622 §7 and the matcher
+
+**Decided** (2026-12-18), by the owner, on a tester's report that shows watched at Trakt still
+said Mark as watched here.
+
+1. **An episode is matched, and sent, by every id it has at TMDB, IMDb and TVDB, the one it follows
+   included.** An episode found in its series' listing follows its TMDB id and has no row of
+   `item_provider_id`, which was all the matcher (`MatchTraktTitles`) read, so none of the episodes
+   named at Trakt matched. The view `item_source_id` is the one place a title's ids come from: the matcher,
+   the scrobbler's ids (`ListTraktTitleIDs`) and the library's mark read it.
+2. **What a pass keeps carries the matcher's version and the library's mark** (`trakt_link.read_mark`:
+   `matcherVersion`, then the count and sums of the matchable titles' ids). A kept mark unlike the
+   current one is read as never read: the person's watched list, every title's entries and their
+   resume points are read again at their next hourly ask, though nothing changed at Trakt. Raising
+   the version, as this fix does, applies a corrected matcher to everyone linked within the hour.
+3. **A title identified or added here reads each linked person's Trakt again,** by the same mark,
+   so a play at Trakt of a title not yet here is taken within the hour of its arrival rather than
+   at the person's next change at Trakt (amending D622 §7, which read again only on a change).
+4. **A show none of whose entries matched a title here keeps no line,** so the next read of the
+   watched list reads its entries again rather than skip it as read with nothing taken from it.
+
+**Proven by:** `TestImport_AnEpisodeIsMatchedAndSentByTheTMDBIDItFollows`,
+`TestPull_ARaisedMatcherVersionReadsAShowKeptUnmatchedAgain`,
+`TestImport_ATitleAddedLaterIsWatchedWithinTheHour`,
+`TestPull_AShowNoneOfWhoseEpisodesMatchedKeepsNoLine`.
+
+**Status:** decided.
