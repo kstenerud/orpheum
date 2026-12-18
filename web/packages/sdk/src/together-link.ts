@@ -26,38 +26,38 @@ export const stallSeenEveryMs = 1000;
  * How many bad looks in a row turn a fine link poor: two, ~10 s, so a moment's burst (a microwave, a
  * lift) is never said, and a link that keeps breaking up is said while the person still wonders why.
  */
-export const linkTurnsPoorAfterLooks = 2;
+const linkTurnsPoorAfterLooks = 2;
 
 /**
  * How many clear looks in a row turn a poor link fine again: four, ~20 s, twice as long as turning
  * poor, as voice's bitrate waits voiceClearForMs before it steps up again on a link that cleared.
  */
-export const linkTurnsFineAfterLooks = 4;
+const linkTurnsFineAfterLooks = 4;
 
 /**
  * The share of a call's packets lost that is bad: 5%, where voice steps its bitrate down (D737 §1),
  * as Opus's in-band FEC and RED hide less than that and no more.
  */
-export const linkLossBad: number = voiceLossStepsDown;
+const linkLossBad: number = voiceLossStepsDown;
 
 /** The share of packets lost that is clear: 2%, where voice's bitrate counts a link clear again. */
-export const linkLossClear: number = voiceLossClear;
+const linkLossClear: number = voiceLossClear;
 
 /**
  * The round trip that is bad: 500 ms, a mouth-to-ear delay of ~250 ms each way, past the 150 ms that
  * ITU-T G.114 keeps a conversation comfortable within, where two people start to talk over each other.
  */
-export const linkRoundTripBadMs = 500;
+const linkRoundTripBadMs = 500;
 
 /** The round trip that is clear: 300 ms, ~150 ms each way, G.114's comfortable conversation. */
-export const linkRoundTripClearMs = 300;
+const linkRoundTripClearMs = 300;
 
 /**
  * How many seconds of a look's five the film must have stalled for the look to be bad: two, so the
  * moment a follower takes to seek back onto its group's position is never a stall, and a film that
  * stops again and again, or for long, is.
  */
-export const linkStalledSecondsBad = 2;
+const linkStalledSecondsBad = 2;
 
 /** How a call looks: its share of packets lost, either way, and its round trip; 0 where unmeasured. */
 export function callLookOf(lossShare: number, roundTripMs: number): LinkLook {
@@ -143,7 +143,7 @@ export interface FilmSeen {
  * player buffers the film its group plays, once it has played it, so its first load and a group that
  * waits are no stall. Each linkLookEveryMs of seconds makes one look, by filmLookOf.
  */
-export class FilmLinkWatch {
+class FilmLinkWatch {
   readonly #judge = new LinkJudge();
   #stalledSeconds = 0;
   #secondsSeen = 0;
@@ -238,7 +238,7 @@ export class LinkSaying {
 }
 
 /** What a look at a call measures: its packets, its partner's report of its own lost, its round trip. */
-export interface CallMeasure extends CallPackets {
+interface CallMeasure extends CallPackets {
   readonly sentLossShare: number;
   readonly roundTripMs: number;
 }
