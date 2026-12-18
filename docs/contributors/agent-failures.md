@@ -49,6 +49,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A134 — Told the owner a gate edit needed a session started with ORPHEUM_ALLOW_GATE_EDIT, without checking whether this one was (2026-12-18)
+
+- **What happened:** with a fix to `scripts/check_docs.py` ready (D749), the lead wrote it as a patch
+  for the owner to apply, saying the gate path refused its edits. It had never tried the edit nor
+  read the variable: the session had `ORPHEUM_ALLOW_GATE_EDIT=1`. The false belief came from the
+  rule's text ("the gates are the owner's", rule 2) and from an earlier session's restart, when the
+  variable was lost (memory: yoloAI --env lost on restart), taken as still true.
+- **Caught by:** the owner: "You should already have ORPHEUM_ALLOW_GATE_EDIT".
+- **Gate:** none, by the owner's choice: an unchecked environment variable is a common slip, and
+  not worth the machinery a mechanical guard would take (the owner, 2026-12-18). The rule: a claim
+  that a hook refuses something is made from its refusal, or from
+  `echo ${ORPHEUM_ALLOW_GATE_EDIT-unset}`, never from the rule alone.
+
 ### A122 — Told the owner a stopped cast's receiver idles for five minutes, without reading what it does (2026-12-12)
 
 - **What happened:** after a cast stopped from Orpheum's page, Chrome on the owner's Mac still
