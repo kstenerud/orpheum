@@ -611,6 +611,30 @@ describe("the rail under a keyboard's arrows, in a real browser", () => {
     expect(document.activeElement?.textContent).toBe("Sort");
   });
 
+  // A key that closes the panel moves focus in the change that hides it: an effect a task later left
+  // the hidden row focused between the two, where the next key went (a test that read focus as the
+  // panel hid found its row, 2026-12-18).
+  it("has focus on the page as the panel hides at a key, never on its hidden row", async () => {
+    await shown();
+    const panel = found(document.body, ".navigation__panel") as HTMLElement;
+    const menu = found(document.body, '.navigation__rail [aria-label="Open menu"]');
+    const focusedAsItHid: (string | undefined)[] = [];
+    const watch = new MutationObserver(() => {
+      if (panel.hidden === true) {
+        focusedAsItHid.push(document.activeElement?.textContent);
+      }
+    });
+    watch.observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+    for (const key of ["{ArrowRight}", "{Escape}"]) {
+      await userEvent.click(menu);
+      await expect.poll(() => panel.hidden).toBe(false);
+      await userEvent.keyboard(key);
+      await expect.poll(() => panel.hidden).toBe(true);
+    }
+    watch.disconnect();
+    expect(focusedAsItHid).toEqual(["first", "first"]);
+  });
+
   // The owner, 2026-12-16: the panel behaves as the television's everywhere. What a pointer demands:
   // a press that closes it moves nothing on the page.
   it("opens on the place the person is at and closes at Escape onto the page as at Right, and at a press on its backdrop with the page not scrolled and no ring drawn", async () => {

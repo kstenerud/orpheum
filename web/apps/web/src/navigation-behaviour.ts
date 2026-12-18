@@ -8,6 +8,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type Dispatch,
@@ -165,7 +166,10 @@ export function usePanelFocus(
   const href = routeHref(useRoute());
   const wasOpenRef = useRef<NavigationPartOpen>(undefined);
   const openedAtRef = useRef("");
-  useEffect(() => {
+  // In the commit that shows or hides the panel, not an effect a task later: between the two the
+  // hidden panel's row kept focus, and a key then reached it, not the page (a held arrow's repeat on
+  // a slow set; a test reading focus as the panel hid, 2026-12-18).
+  useLayoutEffect(() => {
     const was = wasOpenRef.current;
     wasOpenRef.current = partOpen;
     if (was === undefined) {

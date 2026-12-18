@@ -2559,6 +2559,48 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   when switching away from Firefox) and [vitest#5036](https://github.com/vitest-dev/vitest/pull/5036)'s
   note that parallel tests move focus between frames.
 
+### A pointer left still hovers what is drawn under it later
+
+- **Technology:** Chromium and Firefox (Playwright's, headless), vitest 5's browser mode, where the
+  test files a browser runs share its pages and so its pointer; measured 2026-12-18.
+- **Symptom:** a television's rail drawn by `navigation-television.browser.test.tsx` found Series's
+  ground already raised, `rgb(38, 38, 44)`, where it is at rest, in a full Firefox run on a loaded
+  machine; it passed alone.
+- **Cause:** a pointer that has not moved still hovers whatever is drawn under it later, a test's
+  mount included: the browser updates `:hover` for it without any move. Where a test before left
+  the pointer is where an item of the next test's mount may stand. Firefox matched the item's
+  `:hover` already as the mount ended; Chromium did a frame after it. The page's own behaviour is
+  right: an item under a pointer is hovered.
+- **What we do:** a test that reads an item at rest first moves the pointer onto the page, away
+  from it (`userEvent.hover(main)` in `navigation-television.browser.test.tsx`), keeping every
+  assertion.
+- **Evidence:** **[measured]** a probe test hovered a spot where the rail's second item would stand,
+  removed the spot and mounted the shell: Firefox read the item `:hover`, its ground raised, as
+  the mount ended, a frame later and 300 ms later; Chromium read it unraised as the mount ended and
+  raised a frame later.
+
+### React renders a custom event's update later, and runs its effects a task after the change shows
+
+- **Technology:** React 19, in any browser; measured 2026-12-18 in Chromium and Firefox (vitest's
+  browser mode).
+- **Symptom:** in `navigation-rail.browser.test.tsx`, focus read the moment the rail's panel hid at
+  Right was still on the hidden panel's row ("Series"), not on the page ("Sort", "first"); it came
+  right 3–5 ms later. Under load a test read it in that gap and failed.
+- **Cause:** the input layer turns a key into a command `CustomEvent` (`input-commands.ts`), and
+  React gives an update made in a listener of an event it does not know the default priority, not
+  a discrete event's: it renders later, and its `useEffect`s run in a task after the commit that
+  hid the panel. A browser leaves focus on an element inside a subtree just made `hidden` until
+  something moves it, so between the two the hidden row kept focus, and a key arriving then went
+  to it.
+- **What we do:** focus that must move with what is shown or hidden moves in a `useLayoutEffect`,
+  in the commit itself (`navigation-behaviour.ts` `usePanelFocus`; `modal-layer.ts` likewise). The
+  rail's test "has focus on the page as the panel hides at a key, never on its hidden row" reads
+  focus in a `MutationObserver` of the panel's `hidden` and fails with `useEffect`.
+- **Evidence:** **[measured]** a probe logging `focusin`, the `MutationObserver` callback and a task
+  after it: with `useEffect`, at both the observer and the task after it the hidden row had focus,
+  and the page's poster took it 3–5 ms later; with `useLayoutEffect`, the poster had it at the
+  observer, in both browsers.
+
 ### Firefox now and then drops the click of an Enter on a button
 
 - **Technology:** Firefox (Playwright's, headless, in vitest's browser mode), a key press on a focused
