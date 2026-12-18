@@ -151,7 +151,10 @@ async function castFromOneToTheOther(
   expect(sender.url()).toBe(playAddress);
   await expect(sender.locator("video")).toHaveCount(0);
   await expect(castSign(sender)).toHaveClass(/icon-button--running/u);
-  await expect(receiver.getByText(/^Controlled from /u)).toBeVisible({ timeout: 10_000 });
+  // The device that cast, named beside Stop casting here in the overlay, shown or not (D740's board 45).
+  await expect(receiver.locator(".stop-casting-here__from")).toHaveText(/^From \S/u, {
+    timeout: 10_000,
+  });
   await expect.poll(async () => await isPlaying(receiver), { timeout: 30_000 }).toBe(true);
   return { sender, receiver };
 }

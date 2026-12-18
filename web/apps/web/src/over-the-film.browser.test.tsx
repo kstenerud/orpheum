@@ -2,7 +2,7 @@
 
 // What is drawn over the film, laid out and driven as each device drives it (D538 §1; player-spec's
 // three places; brief-common's browser tests): the notes at the bottom-left stack there without
-// covering a control or each other, on a cast's receiver too; the sound-on Pill stands at the film's
+// covering a control or each other; the sound-on Pill stands at the film's
 // top centre and takes every press; and the offers in the top-right corner, Skip, Up next and Still
 // watching, are reached and taken by a mouse, a finger, the keyboard and a remote; none has a ✕.
 
@@ -15,23 +15,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import type { UpNext } from "./around-file.ts";
-import { tabStorage } from "./browser-storage.ts";
-import { CastReady } from "./cast-ready.tsx";
-import { forgetReceiving, wasReceiving } from "./cast-receiving-mark.ts";
-import { ControlledMode } from "./cast-receiver.tsx";
 import type { OfferPiece } from "./convenience-area.tsx";
 import { CornerNotes, type CornerNote } from "./corner-notes.tsx";
 import { commandEventName, startInput } from "./input-commands.ts";
-import { LiveProvider } from "./live.tsx";
 import { OfferCard } from "./offer-card.tsx";
 import { PlayUpwardContext } from "./play-up.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { StillWatching } from "./still-watching.tsx";
-import { mount, pressToStartTheCast, servedBy, type Mounted } from "./test-dom.tsx";
+import { mount, type Mounted } from "./test-dom.tsx";
 import { focusedName, isOverlapping, isRingShown, tapOn } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
-import { liveAndSession } from "./test-together.ts";
 import type { Upward } from "./upward.ts";
 import { useTellsOffered } from "./offer-place.ts";
 import { UpNextCard } from "./up-next-card.tsx";
@@ -70,9 +64,6 @@ afterEach(() => {
   }
   mounted = [];
   vi.restoreAllMocks();
-  // A cast received marks the tab (D383 §2), and a tab's storage is every test file's frame's: a
-  // mark left would hold each later file's Play page in doubt, drawing nothing.
-  forgetReceiving(tabStorage());
 });
 
 /** What was pressed, by the words of each press, in order. */
@@ -249,68 +240,7 @@ describe("the notes at the film's bottom-left (D538 §1, player-spec's three pla
       expect(coveredBy(noteBoxes(), overlay())).toEqual([]);
       expectsTheCorner(noteBoxes());
     });
-
-    it(`stack on a cast's receiver as its film plays, over the overlay's rows, covering nothing, at ${at}`, async () => {
-      const video = await drawnOn(screen);
-      mounted.push(
-        await mount(withServices(<ControlledMode fromName="the living room's TV" video={video} />)),
-      );
-      // Back stays the receiver's own (useBackStaysHere), so the overlay is looked at hidden first,
-      // as it opens, then shown.
-      await expect
-        .poll(() => stage().querySelector(".corner-notes .pill")?.textContent)
-        .toBe("Controlled from the living room's TV");
-      expect(overlay().getAttribute("data-shown")).not.toBe("full");
-      expect(coveredBy(noteBoxes(), overlay())).toEqual([]);
-      expect(Math.round(window.innerHeight - noteBoxes()[0]!.bottom)).toBe(8);
-      await shown();
-      await expect.poll(() => coveredBy(noteBoxes(), overlay())).toEqual([]);
-      expect(Math.round(noteBoxes()[0]!.left)).toBe(8);
-    });
   }
-  // One mount for every width: the receiver's start press is asked once a page (pressToStartTheCast).
-  it("stand clear of a cast's receiver's ready screen and its Full screen, at 360, 1280 and 1920 wide", async () => {
-    await page.viewport(screens[0].width, screens[0].height);
-    const sockets = liveAndSession();
-    const services = servedBy({ "POST /me/casts/5/accept": [200, { castId: 5 }] }, [], "token");
-    mounted.push(
-      await mount(
-        withServices(
-          <LiveProvider>
-            <CastReady />
-          </LiveProvider>,
-          { ...services, openTogetherSocket: sockets.openSocket },
-        ),
-      ),
-    );
-    await sockets.live.accept();
-    await sockets.live.say({
-      type: "receive",
-      receive: {
-        castId: 5,
-        membershipCredential: "cast",
-        fileId: 0,
-        itemName: "",
-        fromDeviceId: 2,
-        fromDeviceName: "the living room's television upstairs",
-      },
-    });
-    await pressToStartTheCast();
-    for (const screen of screens) {
-      await page.viewport(screen.width, screen.height);
-      await expect.poll(() => noteBoxes()).toHaveLength(1);
-      const ready = document.querySelector(".cast-ready");
-      expect(controlsIn(ready!).map(({ name }) => name)).toEqual(
-        expect.arrayContaining(["Stop casting here", "Full screen"]),
-      );
-      expect(coveredBy(noteBoxes(), ready!)).toEqual([]);
-      expect(Math.round(noteBoxes()[0]!.left)).toBe(8);
-    }
-  });
-  // The test before this one received a cast, marking the tab; the mark is gone with it.
-  it("leave no cast marked as received for the test files after them", () => {
-    expect(wasReceiving(tabStorage())).toBe(false);
-  });
 });
 
 /** A film's stage drawn with the sound-on Pill on it, each of its presses written down. */

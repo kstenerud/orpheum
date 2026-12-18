@@ -239,7 +239,7 @@ it("draws the player's new Pills and every shell Banner in each state (D538 §1)
   expect(overFilm).toContain("Tap to hear everyone&#x27;s voices");
   // The corner's stack of three.
   expect(overFilm).toMatch(
-    /class="corner-notes"(?:(?!<\/div>).)*Sam joined(?:(?!<\/div>).)*Alex left(?:(?!<\/div>).)*Controlled from/u,
+    /class="corner-notes"(?:(?!<\/div>).)*Sam joined(?:(?!<\/div>).)*Alex left(?:(?!<\/div>).)*Sam paused at 41:12/u,
   );
   const overlays = markup.slice(markup.indexOf('id="gallery-overlays"'));
   for (const words of [

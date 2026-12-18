@@ -47,7 +47,7 @@ interface Told {
 
 /**
  * The notes at the film's bottom-left (D538 §1; standards/ui.md, over the film): news of other
- * people, "Sam joined", "Controlled from Living room TV", "Sam paused at 41:12". tell adds them,
+ * people, "Sam joined", "Alex left", "Sam paused at 41:12". tell adds them,
  * newest last, keeping mostCornerNotes, an action's notice replacing the one before it; each goes
  * cornerNoteShownMs after it came, an action's notice sooner (CornerNotes). first are told as its
  * user is drawn; tell may be called as its user renders.

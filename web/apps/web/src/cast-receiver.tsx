@@ -13,9 +13,7 @@ import {
   type TogetherSnapshot,
 } from "@orpheum/sdk";
 import { use, useMemo, type JSX } from "react";
-import { useTranslation } from "react-i18next";
 
-import { CornerNotes, useCornerNotes } from "./corner-notes.tsx";
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { useReadyAtTheEnd, type Receiving } from "./cast-receiver-moves.ts";
 import {
@@ -93,7 +91,7 @@ export function PlaysAlong(props: {
 /**
  * The receiver of a cast (D337 §3–§7, D338; plans/cast-to-device.md §4, §6): its video leads the
  * cast's session of one, from where the sender stood, filling the window, with a television's player
- * controls over it (the Play page's composition) and a "Controlled from" line that fades; its own
+ * controls over it (the Play page's composition), "From ‹sender›" beside its Stop casting here; its own
  * controls and media keys go on working, and every change of theirs reaches the remote as the
  * session's. While its person hosts Watch Together, its video leads that session instead, as their
  * player, so what they play plays for the group, the cast's session told only how it ends (D364 §11).
@@ -149,7 +147,7 @@ export function CastReceiver(props: {
   return (
     <>
       <SoundAtAnyPress video={video} connection={connection} />
-      <ControlledMode fromName={cast.fromDeviceName} video={video} />
+      <ControlledMode />
     </>
   );
 }
@@ -218,42 +216,19 @@ function SoundAtAnyPress(props: {
 }
 
 /**
- * The receiver's controlled mode: a "Controlled from" line, which goes after cornerNoteShownMs, says
- * who controls it. Nothing pressed here ends the cast, and neither does leaving full screen, a film
- * playing or not: ending it stays with the device that cast (the owner, 2026-11-07, the 11-20
- * batch's answer 4, amending D385 §1 and D338 §6, by which Back, Escape, OK twice and full screen
- * left took control back: Escape on a receiver with nothing playing ended the cast). Back leaves full
- * screen where the page is in it, as a Fire TV's Back and a desktop's Escape do there unheard, and is
- * the receiver's own otherwise, so it stays on its page; a click on the video pauses or plays it.
+ * The receiver's controlled mode, which draws nothing: who controls it is said by "From ‹sender›"
+ * beside Stop casting here for the whole cast, so no "Controlled from" note fades from the corner
+ * (the owner, 2026-12-18, D740's slice 12). Nothing pressed here ends the cast, and neither does
+ * leaving full screen, a film playing or not: ending it stays with the device that cast (the owner,
+ * 2026-11-07, the 11-20 batch's answer 4, amending D385 §1 and D338 §6, by which Back, Escape, OK
+ * twice and full screen left took control back: Escape on a receiver with nothing playing ended the
+ * cast). Back leaves full screen where the page is in it, as a Fire TV's Back and a desktop's Escape
+ * do there unheard, and is the receiver's own otherwise, so it stays on its page; a click on the
+ * video pauses or plays it.
  */
-export function ControlledMode(props: {
-  readonly fromName: string;
-  /** The film whose stage holds its line; none, the line stands in its own place. */
-  readonly video?: HTMLVideoElement | null | undefined;
-}): JSX.Element {
+export function ControlledMode(): null {
   const { navigation } = useServices();
   useBackStaysHere(navigation);
   useClicksPauseOrPlay();
-  return (
-    <div className="cast-receiver">
-      <ControlledFrom name={props.fromName} video={props.video ?? null} />
-    </div>
-  );
-}
-
-/**
- * "Controlled from" the sender, a Pill at the film's bottom-left (CornerNotes, D538 §1) that goes
- * after cornerNoteShownMs.
- */
-function ControlledFrom(props: {
-  readonly name: string;
-  readonly video: HTMLVideoElement | null;
-}): JSX.Element | null {
-  const { t } = useTranslation();
-  const { notes, forget } = useCornerNotes([t("cast.controlledFrom", { name: props.name })]);
-  return notes.length === 0 ? null : (
-    <OnTheFilmsStage video={props.video}>
-      <CornerNotes notes={notes} onGone={forget} />
-    </OnTheFilmsStage>
-  );
+  return null;
 }

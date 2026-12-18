@@ -9,7 +9,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";
 import { CastReceiver, ControlledMode } from "./cast-receiver.tsx";
 import { moveOnOrReady } from "./cast-receiver-moves.ts";
-import { cornerNoteShownMs } from "./corner-note-shown.ts";
 import { playedMutedEvent, type CastToReceive, startingTuning } from "@orpheum/sdk";
 import { fillsWindowClass, followFillsWindow } from "./film-fullscreen.ts";
 import { onCommand } from "./input-commands.ts";
@@ -52,19 +51,14 @@ describe("the receiver's controlled mode (D338 §6; the owner, 2026-11-07)", () 
 
   /** A receiver's controlled mode, over services. */
   async function controlled(services = testServices("token", "/play/3")): Promise<Mounted> {
-    mounted = await mount(withServices(<ControlledMode fromName="Pixel" />, services));
+    mounted = await mount(withServices(<ControlledMode />, services));
     return mounted;
   }
 
-  it("says who controls it, and lets the line fade", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+  it("draws nothing, its sender named beside Stop casting here instead (the owner, 2026-12-18)", async () => {
     const shown = await controlled();
-    expect(shown.container.textContent).toContain("Controlled from Pixel");
-    expect(shown.container.textContent).not.toContain("take control here");
-    act(() => {
-      vi.advanceTimersByTime(cornerNoteShownMs);
-    });
-    expect(shown.container.textContent).not.toContain("Controlled from Pixel");
+    expect(shown.container.textContent).toBe("");
+    expect(shown.container.querySelector(".corner-notes")).toBeNull();
   });
 
   it("keeps Back for itself out of full screen, before anything else on the page hears it, staying on its page", async () => {

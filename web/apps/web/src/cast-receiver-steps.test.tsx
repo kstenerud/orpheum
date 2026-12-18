@@ -57,7 +57,7 @@ describe("the receiver's controlled mode at a step through the history", () => {
 
   /** A receiver's controlled mode over services. */
   async function controlled(services: Services): Promise<void> {
-    mounted = await mount(withServices(<ControlledMode fromName="Pixel" />, services));
+    mounted = await mount(withServices(<ControlledMode />, services));
   }
 
   /** How many held entries the history stands above the page's own. */

@@ -614,8 +614,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/play-castee-choices.test.tsx`; D440 §5). The castee's bar leads with ⏮ where an episode plays
   before the film, handed to the receiver as Up next is (D440 §5; VQ279–281). It fills the window and
   shows a television's player controls, which a mouse's move, a click or a tap opens as well as a
-  remote's keys, a mouse's click on its video pausing or playing it as on an ordinary page, and a
-  fading _Controlled from_ line; its controls, media keys and seeks stay its own. **Nothing on the
+  remote's keys, a mouse's click on its video pausing or playing it as on an ordinary page, and
+  _From ‹sender›_ beside its Stop casting here for the whole cast; its controls, media keys and seeks stay its own. **Nothing on the
   receiver ends its cast**, a film playing or not: not Back or Escape, which leave full screen where
   it is in it and otherwise keep it on its page (a Fire TV's Back, a history step, takes an entry it
   holds over the page again each time, `src/cast-receiver-steps.test.tsx`), not OK or a tap twice,

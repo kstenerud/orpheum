@@ -140,7 +140,7 @@ export const enGallery = {
       seeked: "Seeked to 21:41",
       joined: "Sam joined",
       left: "Alex left",
-      device: "Pixel 7",
+      paused: "Sam paused at 41:12",
       soundOn: "Tap to turn the sound on",
       episodeName: "Cat",
       stillWatching: "Still watching?",

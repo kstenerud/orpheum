@@ -3991,8 +3991,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   11. On the phone, with the session playing, have two people join and leave. Report whether each
       shows as its own pill at the bottom left, newest lowest, at most three, each gone after about
       five seconds, and whether the pills rise above the bottom rows while the controls show.
-  12. Cast a film to the Fire TV. Report whether "Controlled from" shows as a pill at the bottom
-      left for about five seconds, and whether Stop casting here, pressed with OK, ends the cast.
+  12. Cast a film to the Fire TV. Report whether "From ‹the phone›" shows beside Stop casting here
+      while the controls show, and whether Stop casting here, pressed with OK, ends the cast.
   13. On the Fire TV, show the controls, press Right along the bottom row to full screen, then press
       Up twice and Down twice. Report whether focus goes to the scrub bar, then to the top row's
       back link, then back down to the scrub bar and the bottom row, its ring showing each time.

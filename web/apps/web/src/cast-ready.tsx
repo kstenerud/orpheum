@@ -74,7 +74,7 @@ function ReadyFor(props: { readonly cast: CastToReceive }): JSX.Element {
       ) : (
         <p className="cast-ready__line">{t("cast.ready", { name: cast.fromDeviceName })}</p>
       )}
-      <ControlledMode fromName={cast.fromDeviceName} />
+      <ControlledMode />
       <ReadyFullScreen />
     </div>
   );

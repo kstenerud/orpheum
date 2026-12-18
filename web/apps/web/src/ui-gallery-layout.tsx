@@ -141,7 +141,7 @@ function GalleryPlaces(props: { readonly press: Press }): JSX.Element {
         notes={[
           { id: 0, text: t("gallery.layoutParts.joined") },
           { id: 1, text: t("gallery.layoutParts.left") },
-          { id: 2, text: t("cast.controlledFrom", { name: t("gallery.layoutParts.device") }) },
+          { id: 2, text: t("gallery.layoutParts.paused") },
         ]}
         onGone={() => undefined}
       />
