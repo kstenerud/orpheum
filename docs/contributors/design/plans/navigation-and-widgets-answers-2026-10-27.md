@@ -8966,6 +8966,12 @@ another client id, which ships in the source, so it reaches households only in a
 offered, not ordered, to take the id at run time so the switch needs none. The development
 registration is deleted after 30 days unused (trakt.md: real use before 2027-01-03).
 
+### Next batch: a signed-in guest moved to the next film is not told by whom (the owner, 2026-12-18)
+
+Found by D740's slice 8b: when an action moves a Watch Together session on to the next film, a
+signed-in guest's page follows without the action notice (slice 9) saying who did it; a link guest's
+does. Older than the batch. The owner: file it. Filed, not started.
+
 ### Later: a technical overview of how Orpheum is secured, for households (the owner, 2026-12-17)
 
 A beta tester asked for one: "I would need a technical overview how this works. And I think others
