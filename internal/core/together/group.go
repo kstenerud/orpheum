@@ -50,7 +50,7 @@ func (current *session) command(now time.Time, sender *member, from *device, mes
 }
 
 // stop leaves nothing on, no one leading (D374 §1), every device told byMember stopped it: the
-// host's Stop, and its leader's player at the end of a film nothing plays after, for the host (D516).
+// host's Stop; 0, no one, for its leader's player at the end of a film nothing plays after (D516).
 func (current *session) stop(now time.Time, byMember int64) {
 	current.group.fileID, current.group.itemID, current.group.position = 0, 0, 0
 	current.filmChanged(now)

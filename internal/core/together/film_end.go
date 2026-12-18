@@ -37,21 +37,17 @@ func (hub *Hub) isLeadersEnd(ctx context.Context, attachment Attachment, message
 }
 
 // stopsAtItsLeadersEnd stops a Watch Together group whose leader's player, host's or guest's, played
-// its film to its end with nothing after it in the host's ordering, as the host's Stop does, for the
-// host: the guests go back to what they had before the host put a film on (D516 §1). The leader's
-// player says only that it reached the end; what plays next the hub found (findNothingNext), and no
-// guest's command is taken for it (D516 §2). Whether it stopped.
+// its film to its end with nothing after it in the host's ordering, as the host's Stop does: the
+// guests go back to what they had before the host put a film on (D516 §1). No one stopped it, so no
+// member is told as having done it, and no one's notice says so (the owner, 2026-12-18, D740's
+// slice 9). The leader's player says only that it reached the end; what plays next the hub found
+// (findNothingNext), and no guest's command is taken for it (D516 §2). Whether it stopped.
 func (current *session) stopsAtItsLeadersEnd(now time.Time, from *device, message Inbound) bool {
 	if !message.isNothingNext || !current.atItsLeadersEnd(from.id, message) {
 		return false
 	}
-	for _, each := range current.members {
-		if each.isHost {
-			current.stop(now, each.id)
-			return true
-		}
-	}
-	return false
+	current.stop(now, 0)
+	return true
 }
 
 // atItsLeadersEnd is whether message is the state of deviceID, the Watch Together session's leader,

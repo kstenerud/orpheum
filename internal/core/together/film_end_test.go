@@ -45,9 +45,9 @@ func (stage sessionStage) atTheEnd(t *testing.T, attachment Attachment) {
 }
 
 // A group's film that ends on its leader's player with nothing next stops the group as the host's
-// Stop does, for the host, each guest told so and sent back to what they had before the film: a
-// guest's leading player's as the host's own, its group playing or paused by the end (D516 §1, §2).
-// Where an episode plays next, its end stops nothing.
+// Stop does, by no member (D740's slice 9), each guest told so and sent back to what they had before
+// the film: a guest's leading player's as the host's own, its group playing or paused by the end
+// (D516 §1, §2). Where an episode plays next, its end stops nothing.
 func TestHub_AFilmEndingOnItsLeadersPlayerWithNothingNextStopsTheGroup(t *testing.T) {
 	t.Parallel()
 	for _, isGuestLeading := range []bool{false, true} {
@@ -62,9 +62,9 @@ func TestHub_AFilmEndingOnItsLeadersPlayerWithNothingNextStopsTheGroup(t *testin
 		stage.atTheEnd(t, leader)
 		group := stage.guestBox.last(MessageGroup).Group
 		if group.State != GroupIdle || group.FileID != 0 || group.Event != EventStopped ||
-			group.ByMemberID != stage.host.MemberID {
+			group.ByMemberID != 0 {
 			t.Errorf("guest leading %v, the guest after its leader's end: %+v; want Idle, nothing on, "+
-				"stopped by the host, member %d", isGuestLeading, group, stage.host.MemberID)
+				"stopped by no member", isGuestLeading, group)
 		}
 		if viewer, isViewer := stage.hub.ViewerOf(stage.guestCredential); !isViewer || viewer.FileID != 0 {
 			t.Errorf("guest leading %v, the viewer after the end = %+v (%v); want nothing to play",
