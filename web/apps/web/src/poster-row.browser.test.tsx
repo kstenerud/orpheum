@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { EntryPoster } from "./browse.tsx";
+import { focusWithNoRing } from "./focus-navigation.ts";
 import { PosterRow } from "./poster-row.tsx";
 import { scrollIntoViewGently } from "./scroll-into-view.ts";
 import { useSeasonKeptInRow } from "./series-season-shown.ts";
@@ -126,6 +127,21 @@ describe("a poster row's arrows, for a mouse", () => {
     await expect.poll(arrowsShown).toEqual(["Scroll right"]);
     // Out of Tab's order and a remote's.
     expect(shownArrow("Scroll right")?.tabIndex).toBe(-1);
+  });
+
+  it("shows none for focus given with no ring, as Home's arrival in Continue watching is, the pointer elsewhere (D734 §3)", async () => {
+    mounted = await rowOf(20);
+    await userEvent.hover(drawnAt(".elsewhere"));
+    await expect
+      .poll(() => document.querySelector(':is(button, [role=button])[aria-label="Scroll right"]'))
+      .not.toBeNull();
+    focusWithNoRing(drawnAt(".poster-row a"));
+    expect(document.activeElement?.closest(".poster-row")).not.toBeNull();
+    // eslint-disable-next-line no-restricted-syntax -- proves no arrow appears in the frame after
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(arrowsShown()).toEqual([]);
+    await userEvent.hover(drawnAt(".poster-row"));
+    await expect.poll(arrowsShown).toEqual(["Scroll right"]);
   });
 
   it("moves the row about its width less one poster onto a poster's edge, and back", async () => {

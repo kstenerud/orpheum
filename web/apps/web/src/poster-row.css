@@ -112,8 +112,10 @@
   right: var(--space-1);
 }
 
+/* Focus shown in it, a key's, not the page's own arrival given with no ring: Home's lands in Continue
+   watching, whose arrows then showed with the pointer nowhere near (the owner, 2026-12-18; D734 §3). */
 :where([data-input="mouse"]) .poster-row__frame:hover > .poster-row__arrow,
-:where([data-input="mouse"]) .poster-row__frame:focus-within > .poster-row__arrow {
+:where([data-input="mouse"]) .poster-row__frame:has(:focus-visible) > .poster-row__arrow {
   display: block;
 }
 
