@@ -41,6 +41,8 @@
   position: absolute;
   right: -0.3125rem;
   bottom: -0.3125rem;
+  width: 0.875rem;
+  height: 0.875rem;
   padding: 2px;
   border-radius: var(--radius-pill);
   background: var(--color-background);
