@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pion/webrtc/v4"
+
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 )
 
@@ -131,5 +133,29 @@ func TestPacer_ASendNeverReadsTheWindow(t *testing.T) {
 	case <-sent:
 	case <-time.After(5 * time.Second):
 		t.Fatal("a send holding the association's lock waited on it")
+	}
+}
+
+// A pace a request asks before its connection's state says it connected holds the connection once
+// the pacer follows it: a film's download asked its pace first and went at the ceiling, starving
+// Watch Together's voice (D736).
+func TestPaceTo_HoldsAConnectionToThePaceAskedBeforeItConnected(t *testing.T) {
+	t.Parallel()
+	server := &Server{pacer: newPacer(t.Context(), clocktest.NewFake(time.Unix(1_800_000_000, 0)))}
+	held := newHeldConnection(1, time.Unix(1_800_000_000, 0))
+	connectionPace{pacer: server.pacer, held: held}.PaceAt(4_000_000)
+	pair := &webrtc.ICECandidatePair{
+		Local:  &webrtc.ICECandidate{Typ: webrtc.ICECandidateTypeHost, Address: "192.0.2.1", Port: 40000},
+		Remote: &webrtc.ICECandidate{Typ: webrtc.ICECandidateTypeHost, Address: "192.0.2.7", Port: 50000},
+	}
+	server.paceTo(nil, pair, held)
+
+	end := server.pacer.ends[netip.MustParseAddrPort("192.0.2.7:50000")]
+	if end == nil {
+		t.Fatal("the pacer does not follow the connection that connected")
+	}
+	if want := 4_000_000 * askedFraming; end.asked != want || end.rate != want {
+		t.Errorf("the connection is held to %.0f B/s, asked %.0f; want both %.0f, the pace asked before it connected",
+			end.rate, end.asked, want)
 	}
 }

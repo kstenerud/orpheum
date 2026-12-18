@@ -296,8 +296,13 @@ func (server *Server) paceTo(connection *webrtc.PeerConnection, pair *webrtc.ICE
 		return
 	}
 	to := netip.AddrPortFrom(address, pair.Remote.Port)
+	held.paceMutex.Lock()
+	defer held.paceMutex.Unlock()
 	held.pacedTo.Store(&to)
 	server.pacer.follow(to, sctpWindow(connection))
+	if held.asked != 0 {
+		server.pacer.ask(to, held.asked)
+	}
 }
 
 // noteConnected notes that connection connected over pair, took after it opened: for its end line,
@@ -317,11 +322,15 @@ type connectionPace struct {
 	held  *heldConnection
 }
 
-// PaceAt holds the connection's sends to bytesPerSecond of its responses.
+// PaceAt holds the connection's sends to bytesPerSecond of its responses, from when the pacer
+// follows the connection if it does not yet (paceTo).
 func (pace connectionPace) PaceAt(bytesPerSecond uint32) {
 	if pace.held == nil {
 		return
 	}
+	pace.held.paceMutex.Lock()
+	defer pace.held.paceMutex.Unlock()
+	pace.held.asked = bytesPerSecond
 	if to := pace.held.pacedTo.Load(); to != nil {
 		pace.pacer.ask(*to, bytesPerSecond)
 	}

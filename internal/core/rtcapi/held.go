@@ -28,8 +28,12 @@ type heldConnection struct {
 	streamClosedAt map[uint16]time.Time
 	// end is what its end line needs, and whether it was said (logEnded).
 	end connectionEnd
-	// pacedTo is the client's end the pacer follows for it, nil for none (paceTo).
-	pacedTo atomic.Pointer[netip.AddrPort]
+	// pacedTo is the client's end the pacer follows for it, nil for none (paceTo). It is set, and
+	// asked is, holding paceMutex: asked is the pace its requests last asked (PaceAt), which paceTo
+	// applies, since a request can ask before the connection's state says it connected.
+	paceMutex sync.Mutex
+	pacedTo   atomic.Pointer[netip.AddrPort]
+	asked     uint32
 	// sctp is what its SCTP association counted that pion keeps to itself, for its end line.
 	sctp sctpCounts
 }
