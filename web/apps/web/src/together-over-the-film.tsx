@@ -19,7 +19,7 @@ import { LaterScreen } from "./screen-load.tsx";
 import { signMark } from "./sign-mark.tsx";
 import { TogetherDialog } from "./together-dialog-code.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
-import { useMembership } from "./together-membership.ts";
+import { useMembership, useSessionHere } from "./together-membership.ts";
 import { useHostedElsewhereHere } from "./together-mine.ts";
 import { PanelInTheDialogContext } from "./together-panel-place.tsx";
 import {
@@ -83,20 +83,28 @@ export function TogetherSignOverTheFilm(props: {
 function useWhatTheButtonOffers(canStart: boolean): {
   readonly showsStart: boolean;
   readonly showsElsewhere: boolean;
+  /** How many are in the session this page is in, this page's person among them; 0 in none. */
+  readonly count: number;
 } {
-  const isHosting = useMembership(tabStorage, "host") !== undefined;
-  const isViewing = useMembership(browserStorage, "viewer") !== undefined;
+  const hosting = useMembership(tabStorage, "host");
+  const viewing = useMembership(browserStorage, "viewer");
+  const session = useSessionHere();
   const isReceiving = useLive().receiving !== undefined;
   const elsewhere = useHostedElsewhereHere();
-  const isFree = !isHosting && !isViewing && !isReceiving;
+  const isFree = hosting === undefined && viewing === undefined && !isReceiving;
   const showsElsewhere = isFree && elsewhere !== undefined;
-  return { showsStart: canStart && isFree && !showsElsewhere, showsElsewhere };
+  return {
+    showsStart: canStart && isFree && !showsElsewhere,
+    showsElsewhere,
+    count: session?.people.length ?? 0,
+  };
 }
 
 /**
  * Watch Together's one button (D440 §6), over the film (TogetherSignOverTheFilm) or on the cast's
  * remote (together-on-the-remote.tsx), as TogetherSignOverTheFilm says: the session's panel moved
- * into the dialog it opens, or, with no session, the start to one who may host.
+ * into the dialog it opens, or, with no session, the start to one who may host. In a session it
+ * carries how many are in it, you among them (D740, board 22).
  */
 export function TogetherButton(props: {
   readonly isOverVideo: boolean;
@@ -105,7 +113,7 @@ export function TogetherButton(props: {
   const { t } = useTranslation();
   const isOn = useHasPanel();
   const canStart = use(CanStartTogetherContext);
-  const { showsStart, showsElsewhere } = useWhatTheButtonOffers(canStart);
+  const { showsStart, showsElsewhere, count } = useWhatTheButtonOffers(canStart);
   const [isOpen, setIsOpen] = useState(false);
   const openerRef = useRef<HTMLDivElement>(null);
   const { onOpenChange } = props;
@@ -137,6 +145,12 @@ export function TogetherButton(props: {
           openOrClose(true);
         }}
       />
+      {isOn && count > 0 ? (
+        // How many watch, you among them, on the button (D740, board 22); the panel names them.
+        <span className="together-button__count" aria-hidden="true">
+          {count}
+        </span>
+      ) : null}
       {isOpen ? (
         <GrownFromOpener
           openerRef={props.isOverVideo ? openerRef : undefined}

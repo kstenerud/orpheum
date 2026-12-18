@@ -2,7 +2,8 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 
-import type { StringStorage } from "./browser-storage.ts";
+import { browserStorage, tabStorage, type StringStorage } from "./browser-storage.ts";
+import { useSessionState, type SessionState } from "./together-state.ts";
 import {
   membershipText,
   readMembership,
@@ -29,4 +30,14 @@ export function useMembership(
     () => (text === null ? undefined : readMembership(storage(), role)),
     [text, role, storage],
   );
+}
+
+/**
+ * The session this page is in, as the store holds it (useSessionState): the one this tab hosts, or
+ * the one this browser is a guest in; undefined in none, or until the store is fed.
+ */
+export function useSessionHere(): SessionState | undefined {
+  const hosting = useMembership(tabStorage, "host");
+  const viewing = useMembership(browserStorage, "viewer");
+  return useSessionState((hosting ?? viewing)?.credential);
 }

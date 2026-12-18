@@ -77,6 +77,8 @@
   --color-video-scrim: rgb(0 0 0 / 85%);
   --color-video-card: rgb(0 0 0 / 80%);
   --color-video-control: rgb(255 255 255 / 12%);
+  /* The line between the overlay's two groups of buttons, the film's and where and with whom (D740). */
+  --color-video-divider: rgb(255 255 255 / 25%);
   /* The check of what a person watched, white on the shade below (D370 §2: less intrusive than a colour). */
   --color-watched: #ffffff;
   /* A small shade over a poster's art, under a cue or a progress bar, so it reads on any art. */
@@ -108,6 +110,8 @@
   /* The name under an icon of the navigation's rail (D722 §2): the smallest text the app draws. */
   --font-size-rail-label: 0.75rem;
   --font-size-small: 0.875rem;
+  /* A count on a button, as Watch Together's how many watch (D740, board 22). */
+  --font-size-badge: 0.6875rem;
   --font-size-body: 1rem;
   --font-size-h3: 1.0625rem;
   --font-size-h2: 1.25rem;
@@ -135,6 +139,8 @@
 
   /* A control is at least a fingertip tall (44 pixels). */
   --size-control: 2.75rem;
+  /* A count's pill on a button, its height and least width (--font-size-badge). */
+  --size-badge: 1.125rem;
 
   /* The least a film's box is squeezed to where its page fits the screen (play.css). */
   --size-film-least: 7.5rem;

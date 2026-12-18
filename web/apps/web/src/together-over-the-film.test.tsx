@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import "./i18n.ts";
+import type { TogetherSnapshot } from "@orpheum/sdk";
 import { act, useState, type JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 
@@ -26,7 +27,7 @@ import { withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { useMembership } from "./together-membership.ts";
-import { noteHostedElsewhere } from "./together-state.ts";
+import { feedSession, noteHostedElsewhere } from "./together-state.ts";
 import { TogetherPanel, TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 
 let mounted: Mounted | undefined;
@@ -152,6 +153,35 @@ it("shows Watch Together's sign over the film only while a session's panel is dr
   await settleUntil(() => sign() !== null);
   expect(sign()?.classList.contains("icon-button--over-video")).toBe(true);
   expect(sign()?.classList.contains("icon-button--running")).toBe(true);
+});
+
+// D740's two groups (board 22): 👥 over the film carries how many are in the session.
+it("counts the session's people on Watch Together's sign over the film", async () => {
+  const snapshot = {
+    status: "connected",
+    memberId: 1,
+    isHost: true,
+    roster: [
+      { id: 1, name: "Ann", joinOrder: 0, isHost: true, devices: [] },
+      { id: 2, name: "Dan", joinOrder: 1, isHost: false, devices: [] },
+      { id: 3, name: "Kim", joinOrder: 2, isHost: false, devices: [] },
+    ],
+  } as unknown as TogetherSnapshot;
+  mounted = await mount(
+    withServices(<Player hasPanel onOpenChange={() => undefined} />, hosting()),
+  );
+  await settleUntil(() => sign() !== null);
+  // Fed after the mount, which forgets the store's sessions as a page loaded anew.
+  const detach = feedSession("host-credential", {
+    subscribe: () => () => undefined,
+    snapshot: () => snapshot,
+  });
+  try {
+    await settleUntil(() => document.querySelector(".together-button__count") !== null);
+    expect(document.querySelector(".together-button__count")?.textContent).toBe("3");
+  } finally {
+    detach();
+  }
 });
 
 it("moves the session's panel, its state kept, into the dialog the sign opens over the film, and back to its page as it closes", async () => {

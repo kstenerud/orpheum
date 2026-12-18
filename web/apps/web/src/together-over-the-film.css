@@ -5,3 +5,31 @@
 /* The sound the page had, lost, asked back by a tap: the sound-on Pill (sound-on-pill.css). */
 
 /* Someone joined or left: a Pill at the film's bottom-left (corner-notes.css). */
+
+/* How many are in the session, you among them, on Watch Together's button (D740, board 22): a small
+   status-blue pill at the button's top end corner, over its edge. */
+.player-overlay__together,
+.together-button {
+  position: relative;
+  display: inline-flex;
+}
+
+.together-button__count {
+  position: absolute;
+  inset-block-start: calc(var(--space-1) * -0.5);
+  inset-inline-end: calc(var(--space-1) * -0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--size-badge);
+  height: var(--size-badge);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-status);
+  color: var(--color-on-status);
+  font-size: var(--font-size-badge);
+  font-weight: var(--font-weight-title);
+  line-height: 1;
+  pointer-events: none;
+}
