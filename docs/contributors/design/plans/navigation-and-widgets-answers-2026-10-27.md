@@ -8972,6 +8972,15 @@ Found by D740's slice 8b: when an action moves a Watch Together session on to th
 signed-in guest's page follows without the action notice (slice 9) saying who did it; a link guest's
 does. Older than the batch. The owner: file it. Filed, not started.
 
+### Next batch: the core and the node each keep their own list of idle work (the owner, 2026-12-18)
+
+Found while making idle work give way to a waiting listing: the core's `isIdleWork` (`internal/core/nodes/bump.go`, D739) names a look at
+pixels and a trickplay that play did not ask for as idle work. The node decides the same thing again
+from its makers' own constants (`probe.LookRunsIdle`, `trickplay.RunsIdle`). The two can drift: a
+maker moved out of the idle class would still be treated as idle by the core. One way to do each job
+(AGENTS.md rule 11): one list, which the other reads or is told over the wire. The owner: file it
+for the next batch. Filed, not started.
+
 ### Later: a technical overview of how Orpheum is secured, for households (the owner, 2026-12-17)
 
 A beta tester asked for one: "I would need a technical overview how this works. And I think others
