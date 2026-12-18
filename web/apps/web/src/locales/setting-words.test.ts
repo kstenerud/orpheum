@@ -65,4 +65,17 @@ describe("the settings' words", () => {
       /kept with everything it said.*warning sign/su,
     );
   });
+
+  // D747: the browser's levelling is what lets Firefox on Android send a voice at all, and on its
+  // own it neither turns the film down nor takes the volume buttons, which echo cancelling does.
+  it("say the browser's levelling of a microphone is what lets Firefox on Android send a voice, not what turns the film down", () => {
+    const details: Record<string, string> = enSettingsCatalogue.details;
+    const descriptions: Record<string, string> = enSettingsCatalogue.descriptions;
+    const key = "shouldTogetherVoiceBrowserLevelMicrophone";
+    expect(details[key]).toMatch(/Without it.*Firefox on Android sends almost nothing/su);
+    expect(descriptions[key]).toMatch(/Without it, Firefox on Android sends almost no voice/u);
+    expect(`${details[key] ?? ""} ${descriptions[key] ?? ""}`).not.toMatch(
+      /turn(s|ing) the film down/u,
+    );
+  });
 });

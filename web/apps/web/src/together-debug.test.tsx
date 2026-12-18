@@ -88,6 +88,39 @@ describe("Watch Together's leader debug view (the owner, 2026-10-29)", () => {
     );
   });
 
+  // D742 §3: two of one name are told apart here as everywhere in a session, this tab's own by
+  // "(you)" and the other by the device they joined on.
+  it("tells apart two of one name, this tab's own and the other by their device", () => {
+    const session = sessionLedBy(3, "putOn");
+    const shared: TogetherSnapshot = {
+      ...session,
+      roster: [
+        {
+          id: 1,
+          name: "Kim",
+          joinOrder: 0,
+          isHost: true,
+          device: "Safari on iPhone",
+          devices: [device(3, "putOn")],
+        },
+        {
+          id: 2,
+          name: "Kim",
+          joinOrder: 1,
+          isHost: false,
+          device: "Chrome on Android",
+          devices: [device(4)],
+        },
+      ],
+    };
+
+    expect(linesOf(shared, true)).toEqual([
+      "Kim (Safari on iPhone): device 3 (video) · ▶ leading",
+      "Kim (you): device 4 (video) · this device",
+      "playing · leader device 3 (Kim (Safari on iPhone)) · why putOn · this device 4",
+    ]);
+  });
+
   it("is hidden while the person's Show debug tools is off", () => {
     expect(linesOf(sessionLedBy(3, "putOn"), false)).toEqual([]);
   });

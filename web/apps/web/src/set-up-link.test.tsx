@@ -77,3 +77,20 @@ describe("the setup code in a magic link (D527 §1.2)", () => {
     mounted.unmount();
   });
 });
+
+// D738 §4: testers took a server's name for their Orpheum account's, so the first admin's name says,
+// as its hint, that the account is the server's own and what a username holds.
+describe("the first admin's name at setup (D738 §4)", () => {
+  it("says under it that the account is the server's own, and what its username holds", async () => {
+    const mounted = await mount(
+      withServices(<SetUp onBack={() => undefined} />, openedAt("/", {})),
+    );
+    const name = mounted.container.querySelector('input[name="name"]');
+    const hint = mounted.container.querySelector(`#${CSS.escape(`${name?.id ?? ""}-hint`)}`);
+    expect(name?.getAttribute("aria-describedby")).toBe(hint?.id);
+    expect(hint?.textContent).toBe(
+      "The admin account is this server's own, separate from any Orpheum account. Its username holds letters, digits, - _ and . only.",
+    );
+    mounted.unmount();
+  });
+});

@@ -539,6 +539,21 @@ describe("a guest by link alone on the Play page of the group's film (D740's sli
     expect(container.textContent).not.toContain("Sign in");
     mounted.unmount();
   });
+
+  it("is told on their page why, the address back at it, as the session ends before it says what it plays", async () => {
+    const { services, server } = linkGuest("/play/5");
+    const mounted = await mount(withServices(<App />, services));
+    await settleUntil(() => server.openedCount() > 0); // whose the film is
+    await server.acceptEach();
+    await server.say({ type: "ended", reason: "ejected" });
+    const { container } = mounted;
+    await settleUntil(() => services.navigation.route().screen !== "play");
+    const words = container.textContent;
+    mounted.unmount();
+    expect(services.navigation.route()).toEqual({ screen: "together" });
+    expect(currentNotice()).toBeUndefined();
+    expect(words).toContain("The host removed you from the session. You can close this page.");
+  });
 });
 
 describe("who is away from the session's page (D372 §9)", () => {
