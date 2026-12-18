@@ -12,6 +12,7 @@ import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { CornerNotes, useCornerNotes, type NoteTold } from "./corner-notes.tsx";
 import { clockText } from "./date-time-text.ts";
 import { lettersOf } from "./person-chip.tsx";
+import { useLinkGuest } from "./play-guest.ts";
 import { useFilmsStageAround } from "./drawn-film-stage.ts";
 import { IconButton } from "./icon-button.tsx";
 import { TogetherIcon } from "./icons.tsx";
@@ -418,7 +419,8 @@ export function NewsOfOthers(props: {
  * Tells, by tell, a notice of each action someone else takes in the session this page is in, as the
  * store's "who did what last" says it (D740 §6, plans/playback-2026-12-17.md §4, slice 9): who and
  * what, "Ben paused at 33:45", with their chip; never one of this page's person's own, on whichever
- * of their devices. The action standing as the page came is the measure, no news; one after it, by
+ * of their devices. The action standing as the page came is the measure, no news (a guest by link's
+ * page the one around their Play page, which they keep across its films, D740's slice 8); one after it, by
  * the group's change number, is, the last done while a drop kept the page away among them. Called as
  * its user renders.
  */
@@ -426,6 +428,7 @@ function useTellsOthersActions(tell: (notes: readonly NoteTold[]) => void): void
   const { t } = useTranslation();
   const session = useSessionHere();
   const [measured, setMeasured] = useState<number | undefined>(undefined);
+  const asCame = useActionSeqAsCame();
   if (session?.status !== "connected") {
     return;
   }
@@ -434,13 +437,27 @@ function useTellsOthersActions(tell: (notes: readonly NoteTold[]) => void): void
     return;
   }
   setMeasured(seq);
-  if (measured === undefined || seq < measured) {
+  if (seq <= (measured ?? asCame(seq))) {
     return;
   }
   const notice = noticeOf(t, session);
   if (notice !== undefined) {
     tell([notice]);
   }
+}
+
+/**
+ * The change number of the action standing as the page came, given the one standing now: a guest by
+ * link's page came before the Play page it moves to (LinkGuest's actionSeqAsCame); any other page
+ * came now.
+ */
+function useActionSeqAsCame(): (seq: number) => number {
+  return useLinkGuest()?.actionSeqAsCame ?? cameNow;
+}
+
+/** The action standing now, as the action standing as a page that comes now came. */
+function cameNow(seq: number): number {
+  return seq;
 }
 
 /** The notice of session's last action, where it is someone else's deed; undefined otherwise. */

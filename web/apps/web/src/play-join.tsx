@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { TogetherEndReason } from "@orpheum/sdk";
-import { useCallback, useMemo, useState, type JSX } from "react";
+import { useCallback, useMemo, useRef, useState, type JSX } from "react";
 
 import { secretFromHash } from "./accounts.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
@@ -118,7 +118,12 @@ function useHeldLinkGuest(
     },
     [navigation, end],
   );
-  return useMemo(() => ({ kept, hasJoinedHere, onOver }), [kept, hasJoinedHere, onOver]);
+  const actionSeqCameRef = useRef<number | undefined>(undefined);
+  const actionSeqAsCame = useCallback((seq: number) => (actionSeqCameRef.current ??= seq), []);
+  return useMemo(
+    () => ({ kept, hasJoinedHere, onOver, actionSeqAsCame }),
+    [kept, hasJoinedHere, onOver, actionSeqAsCame],
+  );
 }
 
 /**

@@ -10,13 +10,21 @@ import type { KeptVideo } from "./together-tap.ts";
 /**
  * What a guest by link, signed in to nothing, brings to the Play page of their group's film from the
  * page around it (play-join.tsx's GuestsWayIn), which holds it across the films the group plays: the
- * session's kept video, whether they joined on this page, and how their session ends there.
+ * session's kept video, whether they joined on this page, how their session ends there, and the
+ * session's action standing as that page came.
  */
 export interface LinkGuest {
   readonly kept: KeptVideo;
   /** Whether the page joined by the link itself, rather than came back to the membership. */
   readonly hasJoinedHere: boolean;
   readonly onOver: (reason: TogetherEndReason) => void;
+  /**
+   * The change number of the session's action standing as the page around came, which no notice
+   * tells (useTellsOthersActions): the first seq asked of it, kept, so the Play page its page moves
+   * to as the group's film starts tells the action that started it, told on the page it left as it
+   * went.
+   */
+  readonly actionSeqAsCame: (seq: number) => number;
 }
 
 /** The guest by link a Play page shows the group's film to; undefined for anyone signed in. */
