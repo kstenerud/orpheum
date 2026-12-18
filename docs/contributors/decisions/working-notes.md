@@ -40498,7 +40498,7 @@ said Mark as watched here.
 `TestImport_ATitleAddedLaterIsWatchedWithinTheHour`,
 `TestPull_AShowNoneOfWhoseEpisodesMatchedKeepsNoLine`.
 
-**Status:** decided.
+**Status:** decided; §2–4 amended by D748.
 
 ## D747 — The browser levels a Watch Together person's microphone by default, as without it Firefox on Android sends almost nothing
 
@@ -40523,3 +40523,33 @@ said Mark as watched here.
    touch it.
 
 **Status:** decided; the owner may reverse it.
+
+## D748 — A person's Trakt is read at the least its API needs: a show is matched by its own ids, a library change reads only the titles it touched, and the shows' list comes without episodes, amending D746 §2–4
+
+**Decided** (2026-12-18), by the owner, on the lead's review of the pull against Trakt's own API
+documentation (the sync guide, `/sync/watched`, `/sync/history`, the rate limits of 2026-10-13: 500
+reads a person each five minutes).
+
+1. **A show at Trakt is matched by its own ids (TMDB, IMDb, TVDB) to a series here,** as a film is
+   matched to a film, and its entries are read only when it matches one, or held titles here when last
+   read. A show matched to nothing is passed over, as a film is; D746 §4 (a show matched to nothing
+   keeps no line, so its entries are read again at every change at Trakt) is withdrawn.
+2. **A library change reads only what it touched** (amending D746 §2–3): the library's mark moving
+   reads the watched list again, and a title's entries only where its line changed, or where what it
+   matches here grew: a film now matching a title it held none of, a show whose series here gained an
+   episode since its entries were read. The matcher's version moving still reads every title again,
+   once (D746 §2): that is rare, and the matcher's answers are all in doubt.
+3. **The shows' watched list is read without episodes** (`/sync/watched/shows?extended=noseasons`),
+   and a title's line is its plays, its last watch and Trakt's `last_updated_at`, the stamp Trakt's
+   documentation names for this ("only re-process the movies and shows if you see a newer
+   timestamp"). The list with every episode was the largest answer read, and its episodes were used
+   only to see a change.
+4. **What stays:** `last_activities` first, hourly or on opening Home (D622 §7); each changed title's
+   entries read by its Trakt id, a page at a time; the resume points read when their stamps move; a
+   request a second a person. Trakt's `start_at` cannot replace the reads by title: it filters by the
+   time watched, so a play dated in the past and a removal never show in it.
+5. **Accepted:** a play this server sends moves Trakt's stamps, so the next pass reads the list and
+   that title again (some three requests a write); an episode under a series with no ids here matches
+   nothing, as before, its ids being its series'.
+
+**Status:** decided.
