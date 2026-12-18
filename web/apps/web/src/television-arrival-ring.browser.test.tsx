@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * A page's arrival on a television is drawn at once, whatever the browser's own rule for a script's
- * focus says (focus-navigation.ts focusAndShow; the owner's walk of D732–D735, 2026-12-18: Manage and
- * Switch user, entered from the panel, drew no focus until an arrow). The browser's rule is made to
- * say "no ring" here as a television's browser can: the panel's row holding focus unshown, and OK
- * given as a press on it.
+ * A page's arrival on a television asks for the ring at once, whatever the browser's own rule for a
+ * script's focus would say (focus-navigation.ts focusAndShow; the owner's walk of D732–D735,
+ * 2026-12-18: Manage and Switch user, entered from the panel, drew no focus until an arrow). The
+ * browser's rule is made to say "no ring" here as a television's browser can: the panel's row
+ * holding focus unshown, and OK given as a press on it.
+ *
+ * What is read is the arrival's focus call, `focusVisible: true` asked, not `:focus-visible`: in the
+ * full Firefox run this file's frame began without the window's focus (`document.hasFocus()` false
+ * before the test did anything), a frame without it draws no ring for any script's focus, and
+ * neither `window.focus()` from the frame nor the page brought to the front gave it back
+ * (2026-12-18; idiosyncrasies.md, "A page opening in Firefox takes the focus from the test frame
+ * opened before it"). Whether a television then draws it is VQ503's.
  */
 
 // Every page's ground, as the client's entry lays it (client-main.tsx): its tokens and base rules.
@@ -13,7 +20,7 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { focusWithNoRing } from "./focus-navigation.ts";
@@ -39,6 +46,23 @@ const signedIn: WalkAnswers = {
   "GET /items": { items: films(6) },
   "GET /me/devices": { devices: [] },
 };
+
+/** Every focus given by script, by element and the options asked. */
+let focusCalls: MockInstance<HTMLElement["focus"]> | undefined;
+beforeEach(() => {
+  focusCalls = vi.spyOn(HTMLElement.prototype, "focus");
+});
+afterEach(() => {
+  focusCalls?.mockRestore();
+});
+
+/** Whether the last focus element was given asked for the ring. */
+function wasLastFocusShown(element: HTMLElement): boolean {
+  const calls = focusCalls?.mock.calls ?? [];
+  const contexts = focusCalls?.mock.contexts ?? [];
+  const last = contexts.findLastIndex((context) => context === element);
+  return last >= 0 && calls[last]?.[0]?.focusVisible === true;
+}
 
 /** What has focus, as a failure shows it. */
 function focused(): string {
@@ -74,16 +98,16 @@ describe("a page's arrival on a television", () => {
     walking = undefined;
   });
 
-  it("draws the ring on Manage's first row at once, entered from the panel", async () => {
+  it("asks for the ring on Manage's first row at once, entered from the panel", async () => {
     walking = await chooseFromThePanel("/manage");
     await expect.poll(() => isFocusIn(".listed-pages__list"), { message: focused() }).toBe(true);
     const row = document.activeElement as HTMLElement;
     expect(row.getAttribute("aria-current"), focused()).toBe("page");
-    expect(row.matches(":focus-visible"), focused()).toBe(true);
-    expect(getComputedStyle(row).outlineStyle).toBe("solid");
+    expect(row.getAttribute("href"), focused()).toBe("/account");
+    expect(wasLastFocusShown(row), focused()).toBe(true);
   });
 
-  it("draws the ring on Switch household at once, Switch user entered from the panel", async () => {
+  it("asks for the ring on Switch household at once, Switch user entered from the panel", async () => {
     walking = await chooseFromThePanel("/switch-user");
     const switchHousehold = (): HTMLElement | undefined =>
       [...document.querySelectorAll<HTMLElement>("main button")].find(
@@ -93,7 +117,7 @@ describe("a page's arrival on a television", () => {
       .poll(() => document.activeElement === switchHousehold(), { message: focused() })
       .toBe(true);
     const button = document.activeElement as HTMLElement;
-    expect(button.matches(":focus-visible"), focused()).toBe(true);
-    expect(getComputedStyle(button).outlineStyle).toBe("solid");
+    expect(button.hasAttribute("data-dangerous-action"), focused()).toBe(false);
+    expect(wasLastFocusShown(button), focused()).toBe(true);
   });
 });

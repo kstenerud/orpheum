@@ -2548,7 +2548,14 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   at the window when no element takes the focus (`relatedTarget` null) and `document.hasFocus()` is
   already false, which is the window's loss alone: a Tab or a click within the page keeps the
   document's focus. `frame-focus.browser.test.ts` counts the blurs a kept field hears: one, the move
-  to its button, not the page opening before it.
+  to its button, not the page opening before it. The keeper acts on a blur, so a frame that begins
+  without the window's focus is not kept: in the full Firefox run of 2026-12-18,
+  `television-arrival-ring`'s frame had `document.hasFocus()` false before its test did anything,
+  in about half the runs. Its focused row matched `:focus` but never `:focus-visible`, even with
+  `focusVisible: true` asked. Neither `window.focus()` from the frame, nor Playwright's
+  `page.bringToFront()`, nor focusing the frame's `<iframe>` from its page gave the focus back. A
+  test there that needs the ring a script's focus asks for reads the focus call's options (that
+  file's `wasLastFocusShown`) and leaves the drawing to a device.
 - **Evidence:** **[measured]** a Playwright probe of two contexts, each a page with a frame: a new
   page made the older frame's focused button lose `:focus` and `:focus-visible` and its Enter's
   click, every time; a blur listener calling `window.focus()` kept all three over three opens. Vitest's
