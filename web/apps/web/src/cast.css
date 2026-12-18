@@ -1,13 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* A cast's receiver (cast-receiver.tsx): its "Controlled from" line over the film filling the window. */
-.cast-receiver {
-  position: fixed;
-  z-index: var(--layer-video-note);
-  inset: 0;
-  pointer-events: none;
-}
-
 /* The castee's picture where the video would be (cast-remote-offer.tsx, D548 §2), at full
    brightness, filling its stage. */
 .cast-remote__picture {

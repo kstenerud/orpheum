@@ -236,10 +236,10 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
 
   it("draws the cast receiver's lines on the card's ground, in the colour over a film", async () => {
     await drawn(
-      <div className="cast-receiver">
+      <>
         <CornerNotes notes={[{ id: 0, text: "·" }]} onGone={() => undefined} />
         <SoundOnPill />
-      </div>,
+      </>,
       (mounted) => {
         for (const selector of [".corner-notes .pill", ".sound-on-pill .pill"]) {
           const style = getComputedStyle(found(mounted.container, selector));
@@ -618,11 +618,9 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
           <input aria-label="kept" defaultValue="typed" />
           <div className="film-player__stage">
             <div className="film-player__video" />
+            <output className="corner-notes">{"·"}</output>
           </div>
         </main>
-        <div className="cast-receiver">
-          <output className="corner-notes">{"·"}</output>
-        </div>
       </>,
       (mounted) => {
         const visibilityOf = (selector: string): string =>
