@@ -230,7 +230,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   (D250 §7; safari-versions.md §3, §4). (`web/packages/sdk/src/together-follow.ts`)
 - [ ] **VQ23** — The host on an Android phone with headphones plays a film in a session against
   staging in **Chrome** and presses **Talk**, with **shouldTogetherVoiceCancelEcho** off and
-  **shouldTogetherVoiceBrowserLevelMicrophone** set on (it starts off). Passes when the film stays at
+  **shouldTogetherVoiceBrowserLevelMicrophone** on (it starts on since D747). Passes when the film stays at
   its usual loudness, the phone's volume buttons still change it while voice is on, and the other
   person hears the host clearly over their film with their Partner slider at 100%. Firefox on
   Android failed this (the owner's test, 2026-10-07: the volume buttons stopped working), which is
@@ -257,6 +257,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   is back on the speaker within a few seconds, not some 20 s later. Only real phones show a
   microphone's level, Android's call mode and iOS's earpiece (the owner's test, 2026-10-08).
   (`web/packages/sdk/src/together-voice-level.ts`, `together-voice-browser.ts`)
+  **Amended by D747 (2026-12-18):** with the setting off, the Android phone in Firefox sent almost
+  nothing, so the walk is now with it on, as it starts. Its Android half passed with a Mac in Chrome
+  as the partner (the owner, staging): each heard the other, the film was not turned down and the
+  volume buttons still worked. The iPhone half is still to walk.
 - [ ] **VQ27** — Against staging, a host on a computer and a guest on an iPhone in Safari, both
   with sound, play a film for 5 minutes. Passes when the log shows the iPhone's `a player corrects
   by seeks alone` within its first minute, with `returnCostMs` above 150, and no `nudged` note

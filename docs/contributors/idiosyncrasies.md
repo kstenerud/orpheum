@@ -723,7 +723,10 @@ User-Agent (D263; the User-Agent is logged only).
 - **Symptom:** with voice on, the film was turned down and the volume buttons stopped changing its volume.
   Chrome on Android does this only for echo cancelling (see 3.1).
 - **Cause:** presumably the audio session switches to communication mode. Unverified for Firefox.
-- **What we do:** `shouldTogetherVoiceBrowserLevelMicrophone` (`shouldBrowserLevelMicrophone`) is off by default.
+- **What we do:** `shouldTogetherVoiceBrowserLevelMicrophone` (`shouldBrowserLevelMicrophone`) was off by default
+  until D747 turned it on: with all three switches off, Firefox 162 on Android 17 sent almost nothing of
+  the owner's voice (microphone level about 0.0001), and with it on the film was not turned down and the
+  volume buttons still worked (the owner, 2026-12-18).
   `web/packages/sdk/src/together-voice-browser.ts:13-18`; `web/packages/sdk/src/together.ts:109,121`;
   `internal/core/settings/registry.go:296-301`; `internal/core/together/messages.go:262-267`.
 - **Evidence:** [owner] 2026-10-07, Firefox 157 on Android 16; VQ23.

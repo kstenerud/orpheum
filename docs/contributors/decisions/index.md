@@ -752,6 +752,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D744](working-notes.md#d744--a-connections-end-line-counts-the-chunks-rack-marked-lost-beside-its-fast-retransmissions-amending-d737-3) A connection's end line counts the chunks RACK marked lost beside its fast retransmissions, amending D737 §3
 - [D745](working-notes.md#d745--anothers-talking-is-read-from-the-louder-of-two-levels-the-rights-a-host-last-gave-come-with-the-users-data-done-on-a-link-closes-amending-d742-1) Another's talking is read from the louder of two levels; the rights a host last gave come with the user's data; Done on a link closes, amending D742 §1
 - [D746](working-notes.md#d746--an-episode-is-matched-by-the-id-it-follows-a-changed-matcher-or-library-reads-a-linked-persons-trakt-again-a-show-matched-to-nothing-keeps-no-line-amending-d622-7-and-the-matcher) An episode is matched by the id it follows; a changed matcher or library reads a linked person's Trakt again; a show matched to nothing keeps no line, amending D622 §7 and the matcher
+- [D747](working-notes.md#d747--the-browser-levels-a-watch-together-persons-microphone-by-default-as-without-it-firefox-on-android-sends-almost-nothing) The browser levels a Watch Together person's microphone by default, as without it Firefox on Android sends almost nothing
 
 ## Archived
 

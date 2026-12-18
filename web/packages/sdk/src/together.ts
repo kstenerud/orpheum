@@ -351,7 +351,7 @@ export const startingTuning: SyncTuning = {
   settleAfterChangeMs: 300,
   shouldNudgeKeepPitch: true,
   shouldCancelMicrophoneEcho: false,
-  shouldBrowserLevelMicrophone: false,
+  shouldBrowserLevelMicrophone: true,
 };
 
 /**

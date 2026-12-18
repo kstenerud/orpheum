@@ -165,7 +165,7 @@ export const enSettingsCatalogue = {
     shouldMapPorts:
       "Most home routers let a device inside ask for a port to be opened (UPnP, NAT-PMP or PCP). When on, the server asks for its HTTPS port while it is published to the internet, so it can be reached from outside without you changing the router yourself. Turn it off if you open the port yourself or don't want the router asked.",
     shouldTogetherVoiceBrowserLevelMicrophone:
-      "The browser can even out how loud your voice is and clean up background noise. Without it, a quiet partner can be hard to hear over the film. Firefox on Android treats it as a call, turning the film down and taking over its volume buttons.",
+      "The browser can even out how loud your voice is and clean up background noise. Without it, a quiet partner can be hard to hear over the film, and Firefox on Android sends almost nothing of your voice.",
     shouldTogetherVoiceCancelEcho:
       "Echo cancellation stops your film's sound, coming out of your speakers, from going back through your microphone to the others. With headphones there is none to cancel. On Android, turning it on makes the phone treat Watch Together as a call, which turns the film down and takes over its volume buttons.",
     signinFailureLimit:
@@ -398,7 +398,7 @@ export const enSettingsCatalogue = {
     shouldTogetherNudgeKeepPitch:
       "Whether sound keeps its pitch while a Watch Together player is sped up or slowed down.",
     shouldTogetherVoiceBrowserLevelMicrophone:
-      "Whether the browser evens out and cleans up the microphone. On Android with Firefox it turns the film down.",
+      "Whether the browser evens out and cleans up the microphone. Without it, Firefox on Android sends almost no voice.",
     shouldTogetherVoiceCancelEcho:
       "Whether the browser cancels echo on the microphone. Not needed with headphones; on Android it turns the film down.",
     shouldUseTrakt:

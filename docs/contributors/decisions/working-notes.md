@@ -40499,3 +40499,27 @@ said Mark as watched here.
 `TestPull_AShowNoneOfWhoseEpisodesMatchedKeepsNoLine`.
 
 **Status:** decided.
+
+## D747 — The browser levels a Watch Together person's microphone by default, as without it Firefox on Android sends almost nothing
+
+**Decided** (2026-12-18), by the lead on the owner's test, reversing the owner's default of
+2026-10-07 ("Default off for the microphone leveling"), which no decision recorded.
+
+1. **`shouldTogetherVoiceBrowserLevelMicrophone` starts on.** In a session between a Mac in Chrome
+   (host) and the owner's phone in Firefox 162 on Android 17 (guest), the phone heard the Mac and the
+   Mac heard nothing of the phone (the owner: *"I can hear on the phone when I talk into the mac, but
+   not vice versa"*). The call was connected and the phone sent 40 kbit/s, but its `a voice call
+   measured` lines read a microphone level of about 0.0001 against a room's 0.00006 while it talked,
+   and a sent level of 0.002 to 0.004. With the setting on, the same phone sent 0.4 to 0.7, the Mac
+   heard it, and the owner saw what October's test had seen go wrong put right: *"I didn't notice any
+   audio ducking"*, and the volume buttons still change the volume (*"Volume buttons seem to be
+   adjusting master volume only"*).
+2. **Why:** Firefox on Android opens its voice input only when one of echo cancelling, gain control
+   and noise suppression is on (idiosyncrasies.md, "Firefox on Android makes a call of gain control
+   and noise suppression"); with all three off it reads an unprocessed input, which on this phone
+   hears almost nothing. A default that leaves one supported browser's voice silent is the worse
+   failure of the two.
+3. **Echo cancelling stays off by default** (`shouldTogetherVoiceCancelEcho`): this test did not
+   touch it.
+
+**Status:** decided; the owner may reverse it.

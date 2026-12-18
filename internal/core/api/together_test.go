@@ -474,7 +474,7 @@ func TestTogether_ADeviceIsWelcomedWithTheSettingsDriftNumbers(t *testing.T) {
 		LeaveDriftUpToMs: 150, NudgeMostPercent: 10, SeekDriftBeyondMs: 3000, SeekOnlyLeaveDriftUpToMs: 400,
 		CatchUpBufferPercent: 80, SettleAfterChangeMs: 300,
 		ShouldNudgeKeepPitch:       true,
-		ShouldCancelMicrophoneEcho: false, ShouldBrowserLevelMicrophone: false,
+		ShouldCancelMicrophoneEcho: false, ShouldBrowserLevelMicrophone: true,
 	}
 	if welcome := harness.dialTogether(t, opened.Body.MembershipCredential).awaitWelcome(); welcome.Tuning == nil ||
 		*welcome.Tuning != want {
@@ -485,13 +485,13 @@ func TestTogether_ADeviceIsWelcomedWithTheSettingsDriftNumbers(t *testing.T) {
 			"togetherDriftLeftAloneMs": 750, "togetherSettleAfterChangeMs": 400,
 			"togetherSeekOnlyDriftLeftAloneMs": 600,
 			"shouldTogetherNudgeKeepPitch":     false, "shouldTogetherVoiceCancelEcho": true,
-			"shouldTogetherVoiceBrowserLevelMicrophone": true,
+			"shouldTogetherVoiceBrowserLevelMicrophone": false,
 		}})
 	if changed.status != http.StatusOK {
 		t.Fatalf("PUT /config = %d %s", changed.status, changed.body)
 	}
 	want.LeaveDriftUpToMs, want.SettleAfterChangeMs, want.SeekOnlyLeaveDriftUpToMs = 750, 400, 600
-	want.ShouldNudgeKeepPitch, want.ShouldCancelMicrophoneEcho, want.ShouldBrowserLevelMicrophone = false, true, true
+	want.ShouldNudgeKeepPitch, want.ShouldCancelMicrophoneEcho, want.ShouldBrowserLevelMicrophone = false, true, false
 	if welcome := harness.dialTogether(t, opened.Body.MembershipCredential).awaitWelcome(); welcome.Tuning == nil ||
 		*welcome.Tuning != want {
 		t.Errorf("after the setting changed, the welcome's tuning = %+v; want %+v", welcome.Tuning, want)

@@ -351,13 +351,12 @@ func togetherDefinitions() []Definition {
 				"while talk was enabled\"",
 		},
 		{
-			Key: ShouldTogetherVoiceBrowserLevelMicrophone, Kind: KindBool, StartJSON: json.RawMessage("false"),
+			Key: ShouldTogetherVoiceBrowserLevelMicrophone, Kind: KindBool, StartJSON: json.RawMessage("true"),
 			Description: "whether the browser's gain control and noise suppression work on a Watch Together " +
-				"person's microphone: a partner with neither is quiet beside the film, but Firefox on Android " +
-				"makes a call of them, turning the film down and taking its volume buttons",
-			StartSource: "the owner's test, 2026-10-07, Firefox 157 on Android 16 with it on: \"I couldn't " +
-				"control the volume anymore with talk on\"; the owner: \"Default off for the microphone " +
-				"leveling\"",
+				"person's microphone: with neither, Firefox on Android records from an input that hears almost " +
+				"nothing, and a partner is quiet beside the film (D747)",
+			StartSource: "D747: the owner's test, 2026-12-18, Firefox 162 on Android 17: off, the Mac heard nothing " +
+				"of the phone; on, it did, the film was not turned down and the volume buttons still worked",
 		},
 	}
 }

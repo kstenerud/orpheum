@@ -237,9 +237,11 @@ the status line moving meanwhile (D281 §6).
 it has no reference for. **Headphones on at least one side are the supported setup**
 ([D63](../../decisions/working-notes.md#d63--voice-chat-is-webrtc-and-headphones-are-the-supported-configuration)),
 and the voice controls say so. Content-referenced echo cancellation was deleted (D193 §4). The
-browser's echo cancellation, gain control and noise suppression on the microphone are settings,
-off by default (`shouldTogetherVoiceCancelEcho`, `shouldTogetherVoiceBrowserLevelMicrophone`):
-on Android they made a call of it, turning the film down and taking the volume buttons.
+browser's echo cancellation, gain control and noise suppression on the microphone are settings
+(`shouldTogetherVoiceCancelEcho`, `shouldTogetherVoiceBrowserLevelMicrophone`). Echo cancelling is
+off by default: on Android it made a call of it, turning the film down and taking the volume
+buttons. Gain control and noise suppression are on by default (D747): without them, Firefox on
+Android sends almost nothing of a person's voice.
 
 **Voice is held to its bounds on every link the acceptance emulates**, the congested one too
 (D263 §2, which revised D261 §7's best effort; D270 §3).
