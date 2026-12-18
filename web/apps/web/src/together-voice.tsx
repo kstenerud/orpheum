@@ -189,7 +189,11 @@ function HostVoiceOf(props: {
   const inUse = useVoice(props.membership, useToken());
   // The tab's one connection to the session on every page: refused for its version, it reloads.
   useReloadsForProtocolVersion(inUse.snapshot.isConnected, inUse.snapshot.endReason);
-  useHostLeavesAsTheSessionEnds(props.membership.sessionId, inUse.snapshot.endReason);
+  useHostLeavesAsTheSessionEnds(
+    props.membership.sessionId,
+    inUse.snapshot.endReason,
+    inUse.snapshot.endMovedTo,
+  );
   const { credential, voice, snapshot, tap } = inUse;
   const { isWaiting, play } = tap;
   const told = useMemo(

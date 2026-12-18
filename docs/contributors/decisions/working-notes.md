@@ -40331,7 +40331,10 @@ disagreed.
     *"Only pop up a poor connection event to the user whose connection is poor. Everyone else can
     see it from the weak signal mark."*
 
-Proven by: nothing yet; each slice names its tests as it lands.
+Proven by: slice 10's `TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved` (the guests
+told the move before the roster without the host, the old device its name), the web's "stays on its
+page, told where the session is hosted now…" (together-voice.test.tsx) and "notes over the film
+where the host moved…" (together-viewer.test.tsx); each other slice names its tests as it lands.
 
 **Status:** decided, not built.
 

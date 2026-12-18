@@ -652,15 +652,15 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
     expect(noticeShown()).toBe("The Watch Together session was ended on another of your devices.");
   });
 
-  it("goes home, told, as the session is moved to another of the host's devices, noted as hosted there so no new one is offered over it (D442 §2)", async () => {
+  it("stays on its page, told where the session is hosted now, as it is moved to another of the host's devices, noted as hosted there so no new one is offered over it (D442 §2, D740 §4)", async () => {
     const { services, server } = await hostingOnAPlayPage();
-    await server.say({ type: "ended", reason: "movedAway" });
-    expect(services.navigation.route()).toEqual({ screen: "home" });
+    await server.say({ type: "ended", reason: "movedAway", device: "the television" });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
     expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
-    expect(noticeShown()).toBe("You moved the Watch Together session to another of your devices.");
+    expect(noticeShown()).toBe("Now hosting on the television.");
     expect(readHostedElsewhere()).toEqual({
       sessionId: hostMembership.sessionId,
-      deviceName: undefined,
+      deviceName: "the television",
     });
     noteHostedElsewhere(undefined);
   });

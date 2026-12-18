@@ -2,16 +2,16 @@
 
 import { overReason, type TogetherEndReason } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import type { Navigation } from "./navigation.ts";
 import { reloadsForRefusedHello } from "./newer-client.ts";
-import { homeTold } from "./notice.ts";
+import { homeTold, showNotice } from "./notice.ts";
 import { useServices } from "./services.ts";
 import { haveBackMySessions } from "./together-mine.ts";
-import { noteHostedElsewhere } from "./together-state.ts";
+import { noteHostedElsewhere, useHostedElsewhere } from "./together-state.ts";
 import {
   forgetEndedHere,
   forgetMembership,
@@ -150,15 +150,18 @@ export function noteEndingHere(sessionId: number, isEnding: boolean): void {
  * connections heard it first (D389 §1, the owner: "when a watch together session ends, ALL
  * associated devices go back home (including the host)"): its membership forgotten, and the page
  * home, its film played on alone no more; told why there, unless this tab ended it (noteEndingHere).
- * Moved to another device of theirs, it is noted as hosted there, so Watch Together offers to move
- * it back rather than to start another, which would end it (D442 §2). Once: a session that is no
- * longer this tab's to host is left as it is.
+ * Moved to another device of theirs, movedTo by its name where the server told it, the page stays
+ * (staysAsTheSessionMoves). Once: a session that is no longer this tab's to host is left as it is.
  */
-export function useHostsSessionOver(): (sessionId: number, reason: TogetherEndReason) => void {
+export function useHostsSessionOver(): (
+  sessionId: number,
+  reason: TogetherEndReason,
+  movedTo?: string,
+) => void {
   const { t } = useTranslation();
   const { navigation } = useServices();
   return useCallback(
-    (sessionId: number, reason: TogetherEndReason) => {
+    (sessionId: number, reason: TogetherEndReason, movedTo?: string) => {
       if (readMembership(tabStorage(), "host")?.sessionId !== sessionId) {
         return;
       }
@@ -180,7 +183,8 @@ export function useHostsSessionOver(): (sessionId: number, reason: TogetherEndRe
       }
       forgetMembership(tabStorage(), "host");
       if (reason === "movedAway") {
-        noteHostedElsewhere({ sessionId, deviceName: undefined });
+        staysAsTheSessionMoves(t, sessionId, movedTo);
+        return;
       }
       if (endingHere.delete(sessionId)) {
         navigation.replace({ screen: "home" });
@@ -192,13 +196,29 @@ export function useHostsSessionOver(): (sessionId: number, reason: TogetherEndRe
   );
 }
 
+/**
+ * The page stays where it is as the session it hosted moves to another device of the person's,
+ * movedTo, rather than going home (D740 §4, amending D442 §2): noted as hosted there, so Watch
+ * Together offers Host from here and not a start, which would end it, and told where it is hosted now.
+ */
+function staysAsTheSessionMoves(
+  t: TFunction,
+  sessionId: number,
+  movedTo: string | undefined,
+): void {
+  const deviceName = movedTo === "" ? undefined : movedTo;
+  noteHostedElsewhere({ sessionId, deviceName });
+  showNotice(
+    deviceName === undefined
+      ? t("together.overNotice.movedElsewhere")
+      : t("together.overNotice.nowHostingOn", { device: deviceName }),
+  );
+}
+
 /** What the host is told at home of their session's end, which they did not make on this tab. */
 function hostsOverNotice(reason: TogetherEndReason): string {
   if (reason === "hostEnded") {
     return "together.overNotice.endedElsewhere"; // on another of their devices, or one started there
-  }
-  if (reason === "movedAway") {
-    return "together.overNotice.movedElsewhere"; // to another of their devices (D442 §2)
   }
   if (reason === "unknownKey") {
     return "together.overNotice.unknownKey"; // a bug in this page's hello, reported (D675 §10)
@@ -275,16 +295,52 @@ export function useGoneFromUnder(page: {
 /**
  * Takes the host's page home as the session it hosts ends, whatever page it shows (D389 §1): the
  * tab's voice is its one connection to the session on every page, a film's Play page or none, so
- * its end, as that connection is told, is heard here.
+ * its end, as that connection is told, is heard here, with the device it moved to where it moved
+ * (D740 §4).
  */
 export function useHostLeavesAsTheSessionEnds(
   sessionId: number,
   endReason: TogetherEndReason | undefined,
+  endMovedTo: string | undefined,
 ): void {
   const over = useHostsSessionOver();
   useEffect(() => {
     if (endReason !== undefined) {
-      over(sessionId, endReason);
+      over(sessionId, endReason, endMovedTo);
     }
-  }, [endReason, over, sessionId]);
+  }, [endReason, endMovedTo, over, sessionId]);
+}
+
+/**
+ * Pauses video as the session this tab hosted, hostedId while it hosts one, moves to another of the
+ * host's devices: the page stays, and the film plays on there, not here too (D740 §4).
+ */
+export function usePausesAsTheSessionMovesAway(
+  video: HTMLVideoElement | null,
+  hostedId: number | undefined,
+): void {
+  const elsewhere = useHostedElsewhere();
+  const [lastHosted, setLastHosted] = useState(hostedId);
+  const [movedAway, setMovedAway] = useState<number | undefined>(undefined);
+  if (hostedId !== undefined && hostedId !== lastHosted) {
+    setLastHosted(hostedId);
+    setMovedAway(undefined);
+  }
+  if (
+    hostedId === undefined &&
+    lastHosted !== undefined &&
+    elsewhere?.sessionId === lastHosted &&
+    elsewhere.isGuest !== true
+  ) {
+    setLastHosted(undefined);
+    setMovedAway(lastHosted);
+  }
+  // Paused once for each move, not again as the video changes and the person plays it alone.
+  const pausedForRef = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (movedAway !== undefined && video !== null && pausedForRef.current !== movedAway) {
+      pausedForRef.current = movedAway;
+      video.pause();
+    }
+  }, [movedAway, video]);
 }

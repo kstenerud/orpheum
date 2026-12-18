@@ -422,7 +422,7 @@ function elsewhereSign(): HTMLButtonElement | null {
   );
 }
 
-it("says over the film that the session the person hosts is on another device, by its name, and moves it here, this tab its host then (D442 §2)", async () => {
+it("says over the film that the session the person hosts is on another device, by its name, and hosts it from here, this tab its host then (D442 §2, D740 §4)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(
     {
@@ -441,15 +441,15 @@ it("says over the film that the session the person hosts is on another device, b
     elsewhereSign()?.click();
     await Promise.resolve();
   });
-  await settleUntil(() => buttonWithText(document.body, "Move it here") !== undefined);
+  await settleUntil(() => buttonWithText(document.body, "Host from here") !== undefined);
   const dialog = document.querySelector<HTMLDialogElement>(".player-overlay dialog[open]");
   if (dialog === null) {
     throw new Error("no dialog over the film");
   }
-  expect(dialog.textContent).toContain("Your session is on, on the Mac.");
+  expect(dialog.textContent).toContain("Now hosting on the Mac.");
   // Starting another would end the one on the Mac (D372 §8): it is not offered.
   expect(buttonWithText(dialog, "Invite someone")).toBeUndefined();
-  await click(buttonWithText(dialog, "Move it here"));
+  await click(buttonWithText(dialog, "Host from here"));
   expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/host-here");
   await settleUntil(() => buttonWithText(dialog, "End session for everyone") !== undefined);
   expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("moved-here");
@@ -530,6 +530,7 @@ it("shows no Watch Together sign over the film on the device the session its per
   await pressToStartTheCast();
   await settleUntil(() => startSign() === null);
   expect(document.querySelector(".player-overlay__together")).toBeNull();
+  expect(buttonWithText(document.body, "Host from here")).toBeUndefined();
   expect(buttonWithText(document.body, "Move it here")).toBeUndefined();
 });
 

@@ -74,6 +74,12 @@ export const enTogether = {
     hostPlaying: "Watch Together is on: this plays for everyone in your session.",
     cameIn: "{{name}} joined",
     wentOut: "{{name}} left",
+    // Said to the guests as the host moves the session to another of their devices (D740 §4), the
+    // film's place as it moved after the dot, where a film is on.
+    hostMoved: "{{name}} moved to {{device}}",
+    hostMovedAt: "{{name}} moved to {{device}} · {{position}}",
+    hostMovedUnnamed: "{{name}} moved to another device",
+    hostMovedUnnamedAt: "{{name}} moved to another device · {{position}}",
     voice: {
       label: "Voice",
       talk: "Talk",
@@ -143,6 +149,8 @@ export const enTogether = {
       endedElsewhere: "The Watch Together session was ended on another of your devices.",
       // Said to the host's page as they move the session to another of their devices (D442 §2).
       movedElsewhere: "You moved the Watch Together session to another of your devices.",
+      // The same, by the device's name, the page staying where it is (D740 §4).
+      nowHostingOn: "Now hosting on {{device}}.",
       takenBack: "Control was taken back, so the Watch Together session ended here.",
       replaced: "Another device took over the Watch Together session.",
       stopped: "Casting stopped, so the Watch Together session ended here.",
@@ -174,11 +182,14 @@ export const enTogether = {
     over: "That session is over.",
     // The session the person hosts on another of their devices (D442).
     onElsewhere: "Your session is on, on another of your devices.",
-    onElsewhereNamed: "Your session is on, on {{device}}.",
+    onElsewhereNamed: "Now hosting on {{device}}.",
     // The session the person joined as a guest, their part in it on another of their devices (D555).
     joinedElsewhere: "You're watching together on another of your devices.",
     joinedElsewhereNamed: "You're watching together on {{device}}.",
+    // Takes the person's part as a guest from their other device to this one (D555).
     moveHere: "Move it here",
+    // Makes this device the host's of the session hosted on another of theirs (D740 §4).
+    hostHere: "Host from here",
     nothingPlays: "Nothing is playing",
     backToTheFilm: "Back to the film",
     stopTheFilm: "Stop the film for everyone",

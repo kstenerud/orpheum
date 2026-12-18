@@ -34,7 +34,7 @@ import { StatusNote } from "./status-note.tsx";
  * to its film's Play page and Stop for everyone, voice and the volumes, the people and Invite, and
  * ending it (watch-together.tsx), which closes the dialog, nothing opening it again (D385's Also); for
  * a signed-in guest, the way back to the group's film and Leave; for a host whose session is on another of
- * their devices, where it is, and Move it here (D442 §2), which a device receiving its cast never
+ * their devices, where it is, and Host from here (D442 §2, D740 §4), which a device receiving its cast never
  * offers (D446 §4). The sign over the playing film opens the
  * same dialog, the session's panel moved in under its controls (D433).
  */
@@ -136,10 +136,10 @@ function GuestsSession(props: {
 
 /**
  * The session the person hosts on another of their devices, in Watch Together's dialog: that it is
- * on, there, and Move it here, which makes this tab its host's one device, the other told it moved
- * (D442 §2). Starting another is not offered: it would end this one (D372 §8). A part they have as a
- * guest on another device is said and moved here the same way, in a guest's words (D555, the owner's
- * point 3).
+ * on, there ("Now hosting on ‹device›"), and Host from here, which makes this tab its host's one
+ * device, the other told it moved and staying (D442 §2, D740 §4). Starting another is not offered: it
+ * would end this one (D372 §8). A part they have as a guest on another device is said and moved here
+ * the same way, in a guest's words, Move it here (D555, the owner's point 3).
  */
 function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Element {
   const { t } = useTranslation();
@@ -165,7 +165,7 @@ function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Elemen
           });
         }}
       >
-        {t("watchTogether.moveHere")}
+        {t(isGuest ? "watchTogether.moveHere" : "watchTogether.hostHere")}
       </button>
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
     </>

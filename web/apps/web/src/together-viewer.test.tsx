@@ -179,6 +179,37 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     }
   });
 
+  it("notes over the film where the host moved, their leaving and coming back on the device moved to no one's going or coming (D740 §4)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+    try {
+      const { services, server } = viewerServices("/together#link-secret", {
+        "POST /together/join/check": [204, undefined],
+        "POST /together/join": [200, joined],
+      });
+      const mounted = await mount(withServices(<TogetherViewer />, services));
+      await enter(mounted.container.querySelector("input"), "Gran");
+      await click(buttonWithText(mounted.container, "Join"));
+      await server.accept();
+      await server.say(welcome);
+      const note = (): string | undefined =>
+        wordsWithoutChips(mounted.container.querySelector(".corner-notes"));
+      const [karl, gran] = welcome.roster;
+      await server.say({ type: "hostMoved", memberId: 1, device: "the television" });
+      await server.say({ type: "roster", roster: [{ ...karl, devices: [] }, gran] });
+      expect(note()).toBe("Karl moved to the television");
+      expect(mounted.container.querySelector(".corner-notes .person-chip")?.textContent).toBe("K");
+      await act(async () => {
+        vi.advanceTimersByTime(cornerNoteShownMs);
+        await Promise.resolve();
+      });
+      await server.say({ type: "roster", roster: welcome.roster });
+      expect(note()).toBeUndefined();
+      mounted.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("tells the session its page waits on nothing once it has had its tap: there are no speakers to choose (D336 §4)", async () => {
     const { services, server } = viewerServices("/together#link-secret", {
       "POST /together/join/check": [204, undefined],

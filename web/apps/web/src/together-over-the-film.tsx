@@ -2,7 +2,7 @@
 
 import "./together-over-the-film.css";
 
-import type { TogetherSnapshot } from "@orpheum/sdk";
+import { expectedGroupPositionMs, type TogetherSnapshot } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { use, useCallback, useRef, useState, type JSX, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { CornerNotes, useCornerNotes, type NoteTold } from "./corner-notes.tsx";
+import { clockText } from "./date-time-text.ts";
 import { lettersOf } from "./person-chip.tsx";
 import { useFilmsStageAround } from "./drawn-film-stage.ts";
 import { IconButton } from "./icon-button.tsx";
@@ -257,40 +258,155 @@ function noteOf(
   return { text: t(key, { name }), person: { letters, joinOrder } };
 }
 
+/** A move of the host's to another of their devices, as the session told it (D740 §4). */
+type HostMoved = NonNullable<TogetherSnapshot["hostMoved"]>;
+
+/**
+ * The notes a change of those present from was to now tells, by member id, so a name shown anew as
+ * another of it comes is no one's coming or going; none where was is undefined, the first roster
+ * only the measure. The member movingId, the host moving to another device, neither leaves nor comes
+ * back: their move was told (hostMovedNote), and their coming back ends it.
+ */
+function rosterNews(
+  t: TFunction,
+  change: { readonly was: string | undefined; readonly now: string },
+  movingId: number | undefined,
+): { readonly lines: readonly NoteTold[]; readonly movingId: number | undefined } {
+  if (change.was === undefined) {
+    return { lines: [], movingId };
+  }
+  const was = presentOf(change.was);
+  const now = presentOf(change.now);
+  const isMoving = ([memberId]: Present): boolean => memberId === movingId;
+  const came = notIn(now, was);
+  return {
+    lines: [
+      ...came.filter((each) => !isMoving(each)).map((each) => noteOf(t, "together.cameIn", each)),
+      ...notIn(was, now)
+        .filter((each) => !isMoving(each))
+        .map((each) => noteOf(t, "together.wentOut", each)),
+    ],
+    movingId: came.some(isMoving) ? undefined : movingId,
+  };
+}
+
+/** Whether a group has a film on, which has a place to tell. */
+function isFilmOn(snapshot: TogetherSnapshot): boolean {
+  const state = snapshot.group?.state;
+  return state === "playing" || state === "paused";
+}
+
+/**
+ * The note telling a guest the host moved to another of their devices, "Karl moved to the Living
+ * room TV · 12:34", the film's place as the move was heard, where one is on (D740 §4).
+ */
+function hostMovedNote(
+  said: { readonly t: TFunction; readonly language: string },
+  snapshot: TogetherSnapshot,
+  move: HostMoved,
+): NoteTold {
+  const { t } = said;
+  const { roster } = snapshot;
+  const at = roster.findIndex((member) => member.id === move.memberId);
+  const host = roster[at];
+  const name = host === undefined ? "" : rosterNamesShown(t, roster, snapshot.memberId)(host);
+  const positionMs = isFilmOn(snapshot)
+    ? expectedGroupPositionMs(snapshot, move.heardAtMs)
+    : undefined;
+  const isNamed = move.device !== "";
+  const words = { name, device: move.device };
+  const text =
+    positionMs === undefined
+      ? t(isNamed ? "together.hostMoved" : "together.hostMovedUnnamed", words)
+      : t(isNamed ? "together.hostMovedAt" : "together.hostMovedUnnamedAt", {
+          ...words,
+          position: clockText(positionMs, said.language),
+        });
+  const letters = lettersOf(roster.map((member) => member.name))[at] ?? "?";
+  return host === undefined ? text : { text, person: { letters, joinOrder: host.joinOrder } };
+}
+
+/** The note of a move told, none where there is none. */
+function movedNotes(
+  said: { readonly t: TFunction; readonly language: string },
+  snapshot: TogetherSnapshot | undefined,
+  move: HostMoved | undefined,
+): readonly NoteTold[] {
+  return move === undefined || snapshot === undefined ? [] : [hostMovedNote(said, snapshot, move)];
+}
+
+/**
+ * The host's move to another device the session told since the last render, measured during the
+ * render; one told before the page came is no news (D740 §4).
+ */
+function useMoveNews(snapshot: TogetherSnapshot | undefined): HostMoved | undefined {
+  const move = snapshot?.status === "connected" ? snapshot.hostMoved : undefined;
+  const [heard, setHeard] = useState(move);
+  if (move === heard) {
+    return undefined;
+  }
+  setHeard(move);
+  return move;
+}
+
+/**
+ * The change of those present, by their key, since the last render, measured during the render: the
+ * first connected roster is only the measure, its was undefined, and who was there last stays it
+ * across a drop.
+ */
+function useRosterChange(
+  key: string | undefined,
+): { readonly was: string | undefined; readonly now: string } | undefined {
+  const [measured, setMeasured] = useState<string | undefined>(undefined);
+  if (key === undefined || key === measured) {
+    return undefined;
+  }
+  setMeasured(key);
+  return { was: measured, now: key };
+}
+
+/**
+ * Tells, during the render, the notes of who comes and goes and of the host's moves to another device
+ * since the last render; who was there as the page came, and a move told before it, are no news.
+ */
+function useToldComingAndGoing(
+  snapshot: TogetherSnapshot | undefined,
+  tell: (lines: readonly NoteTold[]) => void,
+): void {
+  const { t, i18n } = useTranslation();
+  const present = presentPeople(t, snapshot);
+  const move = useMoveNews(snapshot);
+  const change = useRosterChange(present === undefined ? undefined : keyOf(present));
+  const [movingId, setMovingId] = useState<number | undefined>(undefined);
+  if (move === undefined && change === undefined) {
+    return;
+  }
+  const moving = move?.memberId ?? movingId;
+  const roster =
+    change === undefined ? { lines: [], movingId: moving } : rosterNews(t, change, moving);
+  if (roster.movingId !== movingId) {
+    setMovingId(roster.movingId);
+  }
+  const lines = [...movedNotes({ t, language: i18n.language }, snapshot, move), ...roster.lines];
+  if (lines.length > 0) {
+    tell(lines);
+  }
+}
+
 /**
  * The news of the others in the session over the film, so a person watching learns it without
  * opening the panel, a Pill each at the film's bottom-left (CornerNotes, D538 §1): a short note as
- * someone joins or leaves (D423), who was there as this page came no news; and a notice of what
- * someone else did, for about four seconds, the newest replacing the one before it
- * (useTellsOthersActions, D740 §6).
+ * someone joins or leaves (D423), who was there as this page came no news, and, to a guest, as the
+ * host moves to another of their devices (D740 §4); and a notice of what someone else did, for about
+ * four seconds, the newest replacing the one before it (useTellsOthersActions, D740 §6).
  */
 export function NewsOfOthers(props: {
   readonly snapshot: TogetherSnapshot | undefined;
   readonly video: HTMLVideoElement | null;
 }): JSX.Element | null {
-  const { t } = useTranslation();
-  const present = presentPeople(t, props.snapshot);
-  const key = present === undefined ? undefined : keyOf(present);
-  // Who was there as the page came is no news: the first connected roster is only the measure, and
-  // who was there last stays it across a drop. Measured as the roster changes, during the render.
-  const [measured, setMeasured] = useState<string | undefined>(undefined);
   const { notes, tell, forget } = useCornerNotes();
   useTellsOthersActions(tell);
-  if (key !== undefined && key !== measured) {
-    setMeasured(key);
-    if (measured !== undefined) {
-      // By member id, so a name shown anew as another of it comes is no one's coming or going.
-      const was = presentOf(measured);
-      const now = presentOf(key);
-      const lines = [
-        ...notIn(now, was).map((each) => noteOf(t, "together.cameIn", each)),
-        ...notIn(was, now).map((each) => noteOf(t, "together.wentOut", each)),
-      ];
-      if (lines.length > 0) {
-        tell(lines);
-      }
-    }
-  }
+  useToldComingAndGoing(props.snapshot, tell);
   return notes.length === 0 ? null : (
     <OnTheFilmsStage video={props.video}>
       <CornerNotes notes={notes} onGone={forget} />

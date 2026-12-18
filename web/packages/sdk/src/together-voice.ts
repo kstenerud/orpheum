@@ -78,6 +78,8 @@ export interface VoiceSnapshot {
    * a page's one connection to the session while it plays nothing (D389 §1).
    */
   readonly endReason?: TogetherEndReason | undefined;
+  /** The device the person's part moved to, by its name, where it ended movedAway (D740 §4). */
+  readonly endMovedTo?: string | undefined;
 }
 
 /** A person's voice in their Watch Together session (watch-together.md, Voice). */
@@ -451,6 +453,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       partners: this.#partners(),
       tuning: session.tuning,
       endReason: session.status === "ended" ? session.endReason : undefined,
+      endMovedTo: session.status === "ended" ? session.endMovedTo : undefined,
     });
   }
 

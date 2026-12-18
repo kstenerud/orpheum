@@ -531,15 +531,19 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // greyed saying whose they are, the timeline without its knob (D740's slice 8), some fifty lines that
 // took the page at its edge over the next whole kB. Meant: a guest sees what they may not use, and
 // whose it is, rather than a bar with holes in it.
+// And the same day, the entry 308 to 309 kB and the page that plays 711 to 712 kB: Host from here
+// (D740's slice 10), the protocol's hostMoved parsed in the SDK the entry carries, and over the film a
+// guest's note of where the host moved, with the film's place, and the old device staying on its
+// page, paused, told where the session is hosted now. Meant: a host's move is no one's leaving.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 308,
+  "apps/web/src/client-main.tsx": 309,
   /** Every other page that plays nothing. */
   other: 380,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 711,
+  playing: 712,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

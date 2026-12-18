@@ -36,7 +36,7 @@ const assumedClockSkewPpm = 50;
 export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "ended";
 
 /** The host moving the session to another device of theirs, as a guest is told it (D740 §4). */
-export interface HostMoved {
+interface HostMoved {
   /** The host's member. */
   readonly memberId: number;
   /** The device's name, by its sign-in; "" where the server did not know it. */
