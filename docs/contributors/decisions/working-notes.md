@@ -40573,3 +40573,35 @@ with a Status saying it was built, which a later commit had already corrected.
    the commit that recorded it.
 
 **Status:** decided.
+
+## D750 — A slow disk starts at two readers, idle work never holds a device's last one, and work waiting for a reader pauses idle work, amending D240 §5 and §6
+
+**Decided** (2026-12-18), by the owner, on the lead's reading of check-pr's time on D740's batch
+(design/research/check-pr-time-2026-12-18.md §3).
+
+**Why.** Work its node runs in the idle scheduling class, a look at a picture's pixels (D721) or a
+trickplay run (D741), is given no processor on a busy machine, yet it held its disk's only reader: a
+spinning or unknown disk started at one (D240 §5). A scan's listing behind it waited 28.7 s, against
+0.36 s on an idle machine, and only play paused background work (D240 §6). D739 §3 has the core take
+such a run's room, but a node holds the work it is given until a reader is free, so the listing
+waited all the same.
+
+1. **A spinning disk and an unknown one start at two readers** (amending D240 §5's one). An admin's
+   limit for a device, and a kind's setting once changed, still win.
+2. **Idle work never holds a device's last free reader**: on a device of more than one reader it
+   takes at most all but one. Idle is what decides the idle scheduling class, carried on the work the
+   node holds, not a second list of kinds (rule 11). On a device of one reader it may take it, under §3.
+3. **Work waiting for a reader that is not idle pauses idle work on its device** (amending D240 §6,
+   which paused background work only for play): a listing, an examining, a look that does not run
+   idle. It continues when a reader is free. Play-driven work still outranks all of it, and idle work
+   a play drives is not paused for a listing.
+
+**Proven by:**
+- 1: internal/core/settings TestRegistry_ASpinningOrUnknownDiskStartsWithTwoReaders
+- 2: internal/node/agent TestWorkList_IdleBackgroundWorkLeavesItsDevicesLastReaderFree,
+  TestAgent_HoldsTrickplayAndALookAtThePixelsAsIdleWork
+- 3: internal/node/agent TestWorkList_AListingPausesIdleWorkOnADeviceOfOneReaderUntilItEnds,
+  TestWorkList_PlayPausesIdleWorkAndPlayedIdleWorkIsNotPausedForAListing; cmd/orpheum
+  TestServe_AConfirmedFilmCopiedElsewhereAndDeletedKeepsItsTitleAndNoOther
+
+**Status:** decided.
