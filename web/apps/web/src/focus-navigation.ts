@@ -383,11 +383,16 @@ export function focusAPlace(place: HTMLElement | null | undefined): void {
  * Focuses element and scrolls it into view gently. Where a controller moved it, the focus is shown as
  * a key's is: a browser draws :focus-visible only after a key, and a gamepad's press is none (the
  * owner, Firefox on a Mac, 2026-10-25: the D-pad moved focus, the log said, and the page showed
- * nothing move); a pointer's never is.
+ * nothing move); a pointer's never is. On a television it is always shown: the remote is the only
+ * input, and the browser's own rule, which follows what had focus before or the last press, left
+ * Manage's and Switch user's arrivals unshown on the owner's television until an arrow (the walk of
+ * D732–D735, 2026-12-18).
  */
 export function focusAndShow(element: HTMLElement, isShownAsAKeys: boolean): void {
   element.focus(
-    isShownAsAKeys ? { preventScroll: true, focusVisible: true } : { preventScroll: true },
+    isShownAsAKeys || isOnTelevision()
+      ? { preventScroll: true, focusVisible: true }
+      : { preventScroll: true },
   );
   scrollIntoViewGently(element, true);
 }
