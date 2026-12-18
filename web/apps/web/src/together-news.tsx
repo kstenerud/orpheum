@@ -7,12 +7,13 @@ import { useTranslation } from "react-i18next";
 
 import { lettersOf, PersonChip } from "./person-chip.tsx";
 import { rateText } from "./rate-text.ts";
-import { groupEventText } from "./together-events.ts";
+import { groupEventText, isAction } from "./together-events.ts";
 import { rosterNamesShown } from "./together-state.ts";
 
 /**
  * What is happening in the session, for everyone in it: a drop as a state ("reconnecting"), the
- * group's last change as a named event, and who is here, by the names they chose (D188,
+ * group's last change as a named event where it is no one's deed, as waiting for a player (a deed
+ * someone did is an action's notice, isAction), and who is here, by the names they chose (D188,
  * watch-together.md: What each person sees). Never the host's notes.
  */
 export function TogetherNews(props: {
@@ -23,10 +24,11 @@ export function TogetherNews(props: {
   if (snapshot === undefined) {
     return null;
   }
+  const group = snapshot.group;
   const event =
-    snapshot.group === undefined
+    group?.event === undefined || isAction(group.event)
       ? undefined
-      : groupEventText(t, snapshot.group, { roster: snapshot.roster, youId: snapshot.memberId });
+      : groupEventText(t, group, { roster: snapshot.roster, youId: snapshot.memberId });
   const shown = rosterNamesShown(t, snapshot.roster, snapshot.memberId);
   return (
     <div className="together-news">

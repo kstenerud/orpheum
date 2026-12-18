@@ -2,7 +2,7 @@
 
 import "./together-over-the-film.css";
 
-import type { GroupEvent, TogetherSnapshot } from "@orpheum/sdk";
+import type { TogetherSnapshot } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { use, useCallback, useRef, useState, type JSX, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -31,7 +31,7 @@ import {
   usePanelsBox,
 } from "./together-panel-move.ts";
 import { useLive } from "./page-live.ts";
-import { eventText } from "./together-events.ts";
+import { eventText, isAction } from "./together-events.ts";
 import { rosterNamesShown, shownName, type SessionState } from "./together-state.ts";
 
 /**
@@ -299,20 +299,6 @@ export function NewsOfOthers(props: {
 }
 
 /**
- * The group's events that are a person's deed, told as a notice when someone else does one: what
- * moves the picture under the viewer (D740 §6). Not a player's own coming and going, waiting for it
- * or playing on as it returns, which are no one's doing, nor the screens all gone.
- */
-const deeds: ReadonlySet<GroupEvent> = new Set<GroupEvent>([
-  "played",
-  "paused",
-  "seeked",
-  "changedItem",
-  "changedRate",
-  "stopped",
-]);
-
-/**
  * Tells, by tell, a notice of each action someone else takes in the session this page is in, as the
  * store's "who did what last" says it (D740 §6, plans/playback-2026-12-17.md §4, slice 9): who and
  * what, "Ben paused at 33:45", with their chip; never one of this page's person's own, on whichever
@@ -346,7 +332,7 @@ function noticeOf(t: TFunction, session: SessionState): NoteTold | undefined {
   const action = session.lastAction;
   if (
     action?.byMemberId === undefined ||
-    !deeds.has(action.event) ||
+    !isAction(action.event) ||
     action.byMemberId === session.you?.memberId
   ) {
     return undefined;

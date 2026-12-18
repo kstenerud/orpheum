@@ -58,6 +58,30 @@ const snapshot: TogetherSnapshot = {
 };
 
 describe("what everyone in a session is told", () => {
+  it("keeps saying what no one did, as waiting for a player, and leaves a person's deed to its notice (the owner, 2026-12-18)", () => {
+    const at = (event: "paused" | "waitingFor"): string =>
+      renderToStaticMarkup(
+        <TogetherNews
+          snapshot={{
+            ...snapshot,
+            group: {
+              state: event === "paused" ? "paused" : "waiting",
+              positionMs: 2_472_000,
+              rate: 1,
+              fileId: 7,
+              event,
+              byMemberId: 2,
+              seekedFromMs: 0,
+              isHeldPlaying: false,
+            },
+          }}
+        />,
+      );
+    expect(at("waitingFor")).toContain("Waiting for Kim&#x27;s player at 41:12");
+    expect(at("paused")).not.toContain("paused at");
+    expect(at("paused")).toContain("Kim");
+  });
+
   it("names who cannot keep up even at the lowest quality, with both numbers (D247 §8)", () => {
     const shown = renderToStaticMarkup(<TogetherNews snapshot={snapshot} />);
     expect(shown).toContain(
