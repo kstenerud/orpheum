@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { currentNotice, dismissNotice, showNotice } from "./notice.ts";
 import { NoticeNote } from "./notice-note.tsx";
-import { buttonWithText, click, mount, type Mounted } from "./test-dom.tsx";
+import { startAt } from "./router.ts";
+import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
@@ -65,6 +66,49 @@ describe("NoticeNote", () => {
     expect(mounted.container.querySelector("dialog")?.textContent).toContain(
       "You left the Watch Together session.",
     );
+  });
+
+  // The playback batch's board 38, to a guest signed in, who has the film in their own library.
+  it("tells a session its host ended by who, how far the group watched, and keeps watching from there", async () => {
+    const services = testServices("token", "/");
+    showNotice("The host ended the Watch Together session.", {
+      hostName: "Karl",
+      hostJoinOrder: 0,
+      film: { fileId: 5, itemId: undefined, positionMs: 2_025_000 },
+    });
+    mounted = await mount(withServices(<NoticeNote />, services));
+    // Its code loads as it is first shown (together-ended-code.tsx).
+    await settleUntil(() => mounted?.container.querySelector("dialog") !== null);
+    const dialog = mounted.container.querySelector('dialog[role="alertdialog"]');
+    expect(dialog?.getAttribute("aria-label")).toBe("Karl ended the session");
+    expect(dialog?.querySelector("h2")?.textContent).toBe("Karl ended the session");
+    expect(dialog?.querySelector(".person-chip")?.textContent).toBe("K");
+    expect(dialog?.textContent).toContain("You watched the film together up to 33:45.");
+    expect(buttonWithText(mounted.container, "Close")).toBeDefined();
+    await click(buttonWithText(mounted.container, "Keep watching on your own"));
+    expect(services.navigation.route()).toEqual({
+      screen: "play",
+      fileId: 5,
+      start: startAt(2_025_000),
+    });
+    expect(currentNotice()).toBeUndefined();
+  });
+
+  it("tells a session ended with no film playing by who ended it alone, and offers only Close", async () => {
+    showNotice("The host ended the Watch Together session.", {
+      hostName: "Karl",
+      hostJoinOrder: 0,
+      film: undefined,
+    });
+    mounted = await mount(withServices(<NoticeNote />, testServices("token", "/")));
+    await settleUntil(() => mounted?.container.querySelector("dialog") !== null);
+    expect(mounted.container.querySelector("dialog")?.textContent).toContain(
+      "Karl ended the session",
+    );
+    expect(mounted.container.querySelector("dialog")?.textContent).not.toContain("You watched");
+    expect(buttonWithText(mounted.container, "Keep watching on your own")).toBeUndefined();
+    await click(buttonWithText(mounted.container, "Close"));
+    expect(currentNotice()).toBeUndefined();
   });
 
   it("goes once the screen changes", async () => {

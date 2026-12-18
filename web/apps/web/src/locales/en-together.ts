@@ -32,6 +32,8 @@ export const enTogether = {
     leaveOwnToJoin: "Leave your own session to join this one? It ends for everyone in it.",
     leaveAndJoin: "Leave and join",
     stayInOther: "Don't join",
+    // The heading over badLink, as a link opened can no longer be used (board 39).
+    usedUpHeading: "This invite can't be used any more",
     badLink:
       "This link does not work: invitations are short-lived, and this one has expired, was used already or was withdrawn, or the session is over. Ask the person who sent it for a new one.",
     viewerHeading: "Watching together",
@@ -130,6 +132,15 @@ export const enTogether = {
       stopped: "Casting stopped. You can close this page.",
       receiverGone: "The device that played was gone too long. You can close this page.",
       joinAgain: "Join again",
+    },
+    // A guest's pop-up as their host ends the session (together-ended.tsx, the playback batch's
+    // board 38); theFilm names a film whose title the guest cannot read, signed in to nothing.
+    ended: {
+      heading: "{{host}} ended the session",
+      watchedUpTo: "You watched {{film}} together up to {{position}}.",
+      theFilm: "the film",
+      keepWatching: "Keep watching on your own",
+      close: "Close",
     },
     // Said on the home page a signed-in guest is taken to as their session ends (notice.ts); sent
     // away for the host's connection (uploadFull), they stay on the session's page with Join again.

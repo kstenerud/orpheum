@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { Navigation } from "./navigation.ts";
+import type { EndedSession } from "./together-ended-session.ts";
 
 /**
  * A word for the person on the page they are taken to, such as why what they were in ended (the
@@ -14,6 +15,11 @@ import type { Navigation } from "./navigation.ts";
 export interface Notice {
   /** What it says, in the person's words. */
   readonly text: string;
+  /**
+   * The Watch Together session its host ended, where that is what it tells, drawn as that session's
+   * own pop-up (together-ended.tsx's SessionEndedDialog), which says it by its host's name.
+   */
+  readonly ended?: EndedSession | undefined;
 }
 
 let shown: Notice | undefined;
@@ -25,9 +31,9 @@ function tellChanged(): void {
   }
 }
 
-/** Shows text as the notice, in place of any before it. */
-export function showNotice(text: string): void {
-  shown = { text };
+/** Shows text as the notice, in place of any before it, of the session ended where it tells one. */
+export function showNotice(text: string, ended?: EndedSession): void {
+  shown = ended === undefined ? { text } : { text, ended };
   tellChanged();
 }
 
@@ -36,9 +42,13 @@ export function showNotice(text: string): void {
  * pops up on the screen it stays on (notice-note.tsx). What ended under the page has nowhere better
  * to go: a signed-in guest's Watch Together session, a cast the server no longer knows (D386 §2).
  */
-export function homeTold(navigation: Pick<Navigation, "replace">, text: string): void {
+export function homeTold(
+  navigation: Pick<Navigation, "replace">,
+  text: string,
+  ended?: EndedSession,
+): void {
   navigation.replace({ screen: "home" });
-  showNotice(text);
+  showNotice(text, ended);
 }
 
 /** Takes notice away, when it is still the one shown. */

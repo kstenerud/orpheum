@@ -16,6 +16,7 @@ import {
   mount,
   politeNotices,
   servedBy,
+  settleUntil,
   submit,
   type Answers,
   type Heard,
@@ -150,6 +151,29 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     await server.accept();
     await server.say(welcome);
     await server.say({ type: "ended", reason: "hostEnded" });
+    expect(mounted.container.textContent).toContain("The host ended the session.");
+    mounted.unmount();
+  });
+
+  // The playback batch's board 38: a guest by link alone has no library to keep watching from.
+  it("tells a guest by link who ended the session, offering Close alone, over the page that it is over", async () => {
+    window.localStorage.setItem(
+      "orpheum.together.viewer",
+      JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
+    );
+    const { services, server } = viewerServices("/together", {});
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    await click(buttonWithText(mounted.container, "Tap to continue"));
+    await server.accept();
+    await server.say(welcome);
+    await server.say({ type: "ended", reason: "hostEnded" });
+    // Its code loads as it is first shown (together-ended-code.tsx).
+    await settleUntil(() => mounted.container.querySelector("dialog") !== null);
+    const dialog = mounted.container.querySelector('dialog[role="alertdialog"]');
+    expect(dialog?.querySelector("h2")?.textContent).toBe("Karl ended the session");
+    expect(buttonWithText(mounted.container, "Keep watching on your own")).toBeUndefined();
+    await click(buttonWithText(mounted.container, "Close"));
+    expect(mounted.container.querySelector("dialog")).toBeNull();
     expect(mounted.container.textContent).toContain("The host ended the session.");
     mounted.unmount();
   });

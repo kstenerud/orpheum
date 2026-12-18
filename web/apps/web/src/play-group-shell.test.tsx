@@ -8,7 +8,7 @@ import type { OpenTogetherSocket, RosterMember, TogetherSnapshot } from "@orpheu
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { resumes } from "./router.ts";
+import { resumes, startAt } from "./router.ts";
 import { App } from "./app.tsx";
 import { createNavigation } from "./navigation.ts";
 import { dismissNotice, currentNotice } from "./notice.ts";
@@ -298,6 +298,40 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     expect(container.querySelectorAll("main")).toHaveLength(1);
     expect(container.querySelector(".together-viewer")).toBeNull();
     expect(container.querySelector("video")).toBeNull();
+    mounted.unmount();
+  });
+
+  // The playback batch's board 38.
+  it("tells a signed-in guest at home who ended the session and how far the group watched, and keeps watching the film on their own from there", async () => {
+    const { services, sockets } = signedInGuest("/play/5");
+    const mounted = await mount(withServices(<App />, services));
+    const atTheEnd = {
+      ...welcome,
+      group: { state: "paused", positionMs: 2_025_000, rate: 1, fileId: 5 },
+    };
+    await sockets.live.accept();
+    await settleUntil(() => sockets.session.openedCount() > 0); // whose the film is
+    await sockets.session.acceptEach();
+    await sockets.session.say(atTheEnd);
+    const { container } = mounted;
+    await settleUntil(() => buttonWithText(container, "Tap to continue") !== undefined);
+    await click(buttonWithText(container, "Tap to continue"));
+    await sockets.session.acceptEach();
+    await sockets.session.say(atTheEnd);
+    await sockets.session.say({ type: "ended", reason: "hostEnded" });
+    await settleUntil(() => services.navigation.route().screen === "home");
+    const dialog = container.querySelector('dialog[role="alertdialog"]');
+    expect(dialog?.querySelector("h2")?.textContent).toBe("Karl ended the session");
+    expect(dialog?.textContent).toContain("together up to 33:45.");
+    await click(buttonWithText(container, "Keep watching on your own"));
+    expect(services.navigation.route()).toEqual({
+      screen: "play",
+      fileId: 5,
+      start: startAt(2_025_000),
+    });
+    // Played as their own: the membership is gone, and with it the group's page.
+    expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
+    expect(currentNotice()).toBeUndefined();
     mounted.unmount();
   });
 

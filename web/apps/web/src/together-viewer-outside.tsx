@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { overReason, type TogetherEndReason } from "@orpheum/sdk";
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { problemText } from "./problem.ts";
+import { SessionEndedDialog } from "./together-ended-code.tsx";
+import type { EndedSession } from "./together-ended-session.ts";
 import { NoLink } from "./together-join.tsx";
 import type { SessionsAsked } from "./together-session-end.ts";
 import { ViewerPage } from "./together-viewer-tap.tsx";
@@ -42,17 +44,30 @@ export function NoSessionHere(props: {
 /**
  * Why the session is over for this viewer, and that the page has nothing more to show; or, sent away
  * because the host's connection could not carry everyone, a way back in (D286 §5). Words, where
- * given, say why in place of the reason's own sentence (D675 §10).
+ * given, say why in place of the reason's own sentence (D675 §10). Ended by its host, as read when it
+ * ended, the guest by link alone is told so first by the session's pop-up (board 38), Close alone in
+ * it, over this page.
  */
 export function SessionOver(props: {
   readonly reason: TogetherEndReason;
   readonly words?: string | undefined;
+  readonly ended?: EndedSession | undefined;
   readonly onAgain: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
+  const [isEndedShown, setIsEndedShown] = useState(true);
   return (
     <ViewerPage className="together-viewer" inShellClassName="together-viewer--in-shell">
       <output>{props.words ?? t(`together.over.${overReason(props.reason)}`)}</output>
+      {props.ended === undefined || !isEndedShown ? null : (
+        <SessionEndedDialog
+          ended={props.ended}
+          isSignedIn={false}
+          onClose={() => {
+            setIsEndedShown(false);
+          }}
+        />
+      )}
 
       {props.reason === "uploadFull" ? (
         <button type="button" onClick={props.onAgain}>

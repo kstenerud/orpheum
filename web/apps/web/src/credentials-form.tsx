@@ -44,16 +44,21 @@ export function CredentialsForm(props: {
 
 /**
  * The same page with nothing to fill in: a link that brought no secret says so, and offers no
- * field or button that could not work.
+ * field or button that could not work. A sign, where given, is drawn above its heading, in a dashed
+ * ring: an invite that can no longer be used (the playback batch's board 39).
  */
 export function CredentialsNotice(props: {
   readonly heading: string;
+  readonly sign?: ReactNode;
   readonly children: ReactNode;
 }): JSX.Element {
   return (
     <main className="credentials-form">
       <img className="credentials-form__logo" {...wordmark} alt={productName} />
       <section className="credentials-form__form" {...arrivalMark}>
+        {props.sign === undefined ? null : (
+          <span className="credentials-form__sign">{props.sign}</span>
+        )}
         <h1>{props.heading}</h1>
         {props.children}
       </section>

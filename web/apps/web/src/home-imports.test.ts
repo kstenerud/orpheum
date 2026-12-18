@@ -535,15 +535,22 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // (D740's slice 10), the protocol's hostMoved parsed in the SDK the entry carries, and over the film a
 // guest's note of where the host moved, with the film's place, and the old device staying on its
 // page, paused, told where the session is hosted now. Meant: a host's move is no one's leaving.
+// And the same day, the entry 309 to 310 kB, System 380 to 381 kB and the page that plays 712 to
+// 713 kB, each by under 1 kB at its edge: a guest is told who ended their session and how far the
+// group watched (D740's slice 11, board 38), read as it ends (together-ended-session.ts, in the
+// session's ending, which the entry carries), and an invite used up says so in a heading (board 39).
+// The pop-up itself, its chip, title read and icon, was moved behind an import() first
+// (together-ended-code.tsx): in the entry it took it 2 kB over. Meant: a guest whose host ends the
+// session is told by whom and where to pick it up.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 309,
+  "apps/web/src/client-main.tsx": 310,
   /** Every other page that plays nothing. */
-  other: 380,
+  other: 381,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 712,
+  playing: 713,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

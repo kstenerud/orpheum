@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { CredentialsForm, CredentialsNotice } from "./credentials-form.tsx";
 import { TextField } from "./field.tsx";
+import { TogetherIcon } from "./icons.tsx";
 import { missingText, useFormFields, type FormFields } from "./form-fields.ts";
 import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import { useServices, useToken } from "./services.ts";
@@ -129,15 +130,20 @@ function NoFormYet(props: {
       </CredentialsNotice>
     );
   }
-  return (
-    <CredentialsNotice heading={t("together.joinHeading")}>
-      {props.linkState === "refused" ? (
+  if (props.linkState === "refused") {
+    // The playback batch's board 39. The server says nothing of a refused link's session (VQ172),
+    // so whose it was is not said.
+    return (
+      <CredentialsNotice heading={t("together.usedUpHeading")} sign={<TogetherIcon />}>
         <p className="needs-fixing">
           <output>{t("together.badLink")}</output>
         </p>
-      ) : (
-        <p>{t("together.checkingLink")}</p>
-      )}
+      </CredentialsNotice>
+    );
+  }
+  return (
+    <CredentialsNotice heading={t("together.joinHeading")}>
+      <p>{t("together.checkingLink")}</p>
     </CredentialsNotice>
   );
 }

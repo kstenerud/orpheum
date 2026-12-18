@@ -217,6 +217,11 @@ describe("a link refused before its form (VQ172(3))", () => {
     expect(mounted.container.querySelector(".needs-fixing output")?.textContent).toContain(
       "invitations are short-lived, and this one has expired, was used already",
     );
+    // Board 39: headed by what happened, not by the join it can no longer be, its sign ringed.
+    expect(mounted.container.querySelector("h1")?.textContent).toBe(
+      "This invite can't be used any more",
+    );
+    expect(mounted.container.querySelector(".credentials-form__sign svg")).not.toBeNull();
     expect(heard).toEqual([
       { methodAndPath: "POST /together/join/check", body: { secret: "used-secret" } },
     ]);

@@ -11,7 +11,8 @@ import { reloadsForRefusedHello } from "./newer-client.ts";
 import { homeTold, showNotice } from "./notice.ts";
 import { useServices } from "./services.ts";
 import { haveBackMySessions } from "./together-mine.ts";
-import { noteHostedElsewhere, useHostedElsewhere } from "./together-state.ts";
+import { endedSessionOf, type EndedSession } from "./together-ended-session.ts";
+import { noteHostedElsewhere, readSessionState, useHostedElsewhere } from "./together-state.ts";
 import {
   forgetEndedHere,
   forgetMembership,
@@ -19,6 +20,7 @@ import {
   noteEndedHere,
   readMembership,
 } from "./together-storage.ts";
+import { monotonicMs } from "./use-together.ts";
 import { versionRefusalWords, withNowhereToGo } from "./version-words.ts";
 
 /** Why the page reloads, for the core's log, as the core refuses its Watch Together hello's version. */
@@ -32,6 +34,15 @@ export interface SessionEndWays {
   readonly again: () => void;
 }
 
+/** Why the session is over for this viewer, if it is, and the ways it ends (useSessionEnd). */
+export interface SessionEnd {
+  readonly endReason: TogetherEndReason | undefined;
+  readonly endWords: string | undefined;
+  /** The session as its host ended it, for a guest by link alone, told so here (board 38). */
+  readonly ended: EndedSession | undefined;
+  readonly over: SessionEndWays;
+}
+
 /**
  * Why the session is over for this viewer, if it is, and how it ends and starts again: ended, the
  * membership is forgotten, but for a viewer sent away for the host's upload, who is still a member
@@ -42,20 +53,14 @@ export interface SessionEndWays {
  * the page reloads once, as an out-of-date page does (D675 §9), going home with no word where its
  * person has one, and is not over; where no reload mends it, it says why in endWords (D675 §10–11).
  */
-export function useSessionEnd(
-  isSignedIn: boolean,
-  secret: string | undefined,
-): {
-  readonly endReason: TogetherEndReason | undefined;
-  readonly endWords: string | undefined;
-  readonly over: SessionEndWays;
-} {
+export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): SessionEnd {
   const { t } = useTranslation();
   const { navigation } = useServices();
   const [endReason, setEndReason] = useState<TogetherEndReason | undefined>(() =>
     !isSignedIn && secret === undefined && isEndedHere(tabStorage()) ? "gone" : undefined,
   );
   const [endWords, setEndWords] = useState<string | undefined>(undefined);
+  const [ended, setEnded] = useState<EndedSession | undefined>(undefined);
   const over = useMemo(() => {
     const endAsked = (reason: TogetherEndReason): void => {
       if (reason === "uploadFull") {
@@ -78,12 +83,15 @@ export function useSessionEnd(
         setEndReason(reason);
         return;
       }
+      // Read before the membership goes: who ended it, and how far the group watched (board 38).
+      const ended = reason === "hostEnded" ? endedHereOf() : undefined;
       forgetMembership(browserStorage(), "viewer");
       if (isSignedIn) {
-        homeTold(navigation, t(`together.overNotice.${overReason(reason)}`));
+        homeTold(navigation, t(`together.overNotice.${overReason(reason)}`), ended);
         return;
       }
       noteEndedHere(tabStorage());
+      setEnded(ended);
       setEndReason(reason);
     };
     return {
@@ -94,11 +102,18 @@ export function useSessionEnd(
       again: () => {
         forgetEndedHere(tabStorage());
         setEndWords(undefined);
+        setEnded(undefined);
         setEndReason(undefined);
       },
     };
   }, [isSignedIn, navigation, t]);
-  return { endReason, endWords, over };
+  return { endReason, endWords, ended, over };
+}
+
+/** The session this browser's guest is in, read as its host ends it (EndedSession), where it is known. */
+function endedHereOf(): EndedSession | undefined {
+  const credential = readMembership(browserStorage(), "viewer")?.credential;
+  return endedSessionOf(readSessionState(credential), monotonicMs());
 }
 
 /**

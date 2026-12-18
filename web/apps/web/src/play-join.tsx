@@ -43,7 +43,7 @@ export function GuestsWayIn(): JSX.Element {
   // the same link opened again comes back as the same member (D267 §1).
   const membership = secret === undefined || kept?.link === secret ? kept : undefined;
   const isSignedIn = token !== undefined;
-  const { endReason, endWords, over } = useSessionEnd(isSignedIn, secret);
+  const { endReason, endWords, ended, over } = useSessionEnd(isSignedIn, secret);
   // Made before the Join, so its tap, and any tap after, lets the film and the voices play with
   // sound: one tap gives a guest both, whichever starts first (the owner, 2026-10-13).
   const keptVideo = useKeptVideo();
@@ -56,7 +56,7 @@ export function GuestsWayIn(): JSX.Element {
   usePastedLinks(setSecret, over.again);
   const linkGuest = useHeldLinkGuest(keptVideo, hasJoinedHere, over);
   if (endReason !== undefined) {
-    return <SessionOver reason={endReason} words={endWords} onAgain={over.again} />;
+    return <SessionOver reason={endReason} words={endWords} ended={ended} onAgain={over.again} />;
   }
   if (membership === undefined) {
     if (secret === undefined) {
