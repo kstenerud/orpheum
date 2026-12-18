@@ -110,6 +110,36 @@ describe("Cast's dialog (D384 §2)", () => {
     }
   });
 
+  it("says its first choice plays in this window, and on this TV on a television, where nothing plays yet (D740's slice 12)", async () => {
+    const firstWhat = async (): Promise<string | null | undefined> => {
+      const live = fakeTogetherServer();
+      const services = servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token");
+      services.navigation.go({ screen: "home" });
+      mounted = await mount(
+        withServices(
+          <LiveProvider>
+            <CastDialog onClose={vi.fn()} />
+          </LiveProvider>,
+          { ...services, openTogetherSocket: live.openSocket },
+        ),
+      );
+      await live.accept();
+      await live.say({ type: "sending" });
+      const what = document.querySelector(".cast-picker__what")?.textContent;
+      mounted.unmount();
+      return what;
+    };
+    expect(await firstWhat()).toBe("Plays here, in this window");
+    vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/87.0.4280.88 Safari/537.36",
+    );
+    try {
+      expect(await firstWhat()).toBe("Plays here, on this TV");
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   // One file's bytes filed as a film and as an episode play as the title they were opened from
   // (B0 question 20): the cast the dialog starts plays the Play page's file as its route's title.
   it("starts a cast of the Play page's film as the title it was opened from", async () => {

@@ -17,6 +17,7 @@ export const enCast = {
     // On a television (D740's board 44).
     thisTelevision: "This TV",
     playsHere: "Plays here, in this window",
+    playsOnTelevision: "Plays here, on this TV",
     playingHere: "Playing here now",
     andAlso: "And also",
     watchTogether: "Watch together",

@@ -97,7 +97,9 @@ function ThisDevice(props: {
             {t(isOnTelevision() ? "cast.thisTelevision" : "cast.thisDevice")}
           </span>
           <span className="cast-picker__what">
-            {props.isPlayingHere ? t("cast.playingHere") : t("cast.playsHere")}
+            {props.isPlayingHere
+              ? t("cast.playingHere")
+              : t(isOnTelevision() ? "cast.playsOnTelevision" : "cast.playsHere")}
           </span>
           <span className="cast-picker__mark" aria-hidden="true">
             ✓
