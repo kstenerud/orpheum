@@ -102,6 +102,14 @@
   gap: var(--space-3);
 }
 
+/* A television's: side by side, its 540 rows too few for one under another (D740's slice 12,
+   board 46); its dialog drawn wide for it (MakeLinkDialog). */
+:where([data-form="television"]) .watch-together__make-link {
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: var(--space-5);
+}
+
 .watch-together__actions {
   display: flex;
   flex-wrap: wrap;

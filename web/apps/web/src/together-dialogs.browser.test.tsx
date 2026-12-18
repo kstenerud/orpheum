@@ -12,13 +12,15 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { keepDeviceOnRoot } from "./device-on-root.ts";
 import { startInput, type Input } from "./input-commands.ts";
 import { mount, servedBy, settleAnswers, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, partWidths, tapOn } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
+import { onTelevision } from "./test-television.ts";
 import { TogetherDialog } from "./together-dialog.tsx";
 
 const karl = { id: 1, name: "Karl", isHost: true };
@@ -142,5 +144,74 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
       expect(button("Make link").getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
       await userEvent.keyboard("{Escape}");
     }
+  });
+});
+
+describe("Watch Together's invite on a television (D740's slice 12, board 46)", () => {
+  afterEach(() => {
+    // Run after the television's agent is restored (the last registered runs first), so the root
+    // names this machine again for the next file.
+    keepDeviceOnRoot();
+  });
+  onTelevision({ vi, beforeEach, afterEach });
+
+  /** Whether element lies whole inside a 960×540 screen. */
+  function isOnScreen(element: Element | null | undefined): boolean {
+    const box = element?.getBoundingClientRect();
+    return (
+      box !== undefined && box.left >= 0 && box.top >= 0 && box.right <= 960 && box.bottom <= 540
+    );
+  }
+
+  /** Whether the shown dialog is on the screen with its body whole, none of it scrolled away. */
+  function isShownWhole(): boolean {
+    const shown = document.querySelector("dialog[open]:not([data-replaced])");
+    const body = shown?.querySelector(".modal-dialog__body");
+    return (
+      isOnScreen(shown) &&
+      body !== null &&
+      body !== undefined &&
+      body.scrollHeight <= body.clientHeight
+    );
+  }
+
+  it("is slice 5's invite whole on 960×540: its rights boxes, then the QR, its until line, Copy and the foot", async () => {
+    mounted?.unmount();
+    keepDeviceOnRoot();
+    await page.viewport(960, 540);
+    const services = servedBy(
+      {
+        "GET /together/3": [
+          200,
+          { sessionId: 3, nextRights: allRights, links: [], members: [karl] },
+        ],
+        "POST /together/3/links": [
+          201,
+          { linkId: 4, secret: "s3cret", expiresAt: Date.UTC(2026, 11, 18, 21, 0) },
+        ],
+      },
+      [],
+      "token",
+    );
+    mounted = await mount(withServices(<TogetherDialog onClose={() => undefined} />, services));
+    await settleAnswers();
+    await userEvent.click(button("Invite someone"));
+    await userEvent.keyboard("Grandma");
+    const rights = document.querySelector<HTMLDetailsElement>(".watch-together__rights");
+    if (rights !== null) {
+      rights.open = true;
+    }
+    expect(rights?.querySelectorAll("input[type=checkbox]")).toHaveLength(3);
+    expect(isShownWhole(), "the invite, its rights unfolded").toBe(true);
+    expect(isOnScreen(button("Make link")), "Make link").toBe(true);
+    await userEvent.click(button("Make link"));
+    await expect.poll(() => document.querySelector(".watch-together__link")).not.toBeNull();
+    expect(isShownWhole(), "the link").toBe(true);
+    expect(isOnScreen(document.querySelector(".qr-code")), "the QR").toBe(true);
+    expect(isOnScreen(document.querySelector(".watch-together__aside")), "until").toBe(true);
+    expect(isOnScreen(button("Copy link")), "Copy").toBe(true);
+    expect(isOnScreen(button("Invite someone else")), "Invite someone else").toBe(true);
+    const foot = document.querySelector("dialog[open]:not([data-replaced]) .modal-dialog__foot");
+    expect(isOnScreen(foot), "its foot, Done").toBe(true);
   });
 });

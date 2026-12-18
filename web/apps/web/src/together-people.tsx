@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { Checkbox } from "./checkbox.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
+import { useDeviceForm } from "./device-on-root.ts";
 import { TextField } from "./field.tsx";
 import { missingText, useFormFields } from "./form-fields.ts";
 import { submitWith } from "./form-row.tsx";
@@ -62,12 +63,15 @@ function ActionDialog(props: {
   readonly footer?: ReactNode;
   /** Said under the foot's buttons, of what pressing them does. */
   readonly footNote?: ReactNode;
+  /** Whether it is drawn wide, for what lies side by side in it. */
+  readonly isWide?: boolean;
   readonly children: ReactNode;
 }): JSX.Element {
   return (
     <ModalDialog
       label={props.heading}
       heading={props.heading}
+      isWide={props.isWide === true}
       onClose={props.onClose}
       footer={props.footer ?? <DialogClose onClose={props.onClose} />}
       footNote={props.footNote}
@@ -104,10 +108,14 @@ export function MakeLinkDialog(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const formId = useId();
+  // A television's 540 rows hold the field and the rights side by side, not one under another
+  // (D740's slice 12, board 46).
+  const isOnTelevision = useDeviceForm() === "television";
   return (
     <ActionDialog
       heading={t("watchTogether.inviteHeading")}
       onClose={props.onClose}
+      isWide={isOnTelevision}
       footer={
         <>
           <button type="button" onClick={props.onClose}>
