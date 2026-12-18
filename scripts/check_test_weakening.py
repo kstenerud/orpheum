@@ -27,7 +27,8 @@ see a test that got weaker in the same branch. This gate lists the weakening its
   hold is listed;
 * a new `t.Skip`/`t.SkipNow`/`.skip(`/`.todo(`/`.only(` line, or in Python `self.skipTest(`,
   `@unittest.skip…` or `@unittest.expectedFailure`;
-* a test file whose assertion count went down (`t.Error*`, `t.Fatal*`, `expect(`, Python's
+* a test file whose assertion count went down (`t.Error*`, `t.Fatal*`, `expect(`, `expect.poll(`,
+  `expect.element(`, Python's
   `self.assert…(`, `self.fail(` and `assert`), where each
   row of a Go test table a `for … range` ranges over inline (`range []struct{…}{…}`,
   `range map[…]…{…}`) counts as one: a row is a check, so turning one assertion per case into a
@@ -70,7 +71,7 @@ TS_TEST_CASE = re.compile(r"""\b(?:it|test)\(\s*(["'`])(.+?)\1""")
 PY_TEST_FUNC = re.compile(r"^\s*def (test_\w+)\(", re.M)
 NEW_SKIP = re.compile(r"\bt\.Skip(?:Now|f)?\(|\.(?:skip|todo|only)\(")
 PY_SKIP = re.compile(r"\bself\.skipTest\(|@(?:unittest\.)?(?:skip\w*|expectedFailure)\b")
-ASSERTION = re.compile(r"\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\(|\bexpect\(")
+ASSERTION = re.compile(r"\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\(|\bexpect(?:\.poll|\.element)?\(")
 PY_ASSERTION = re.compile(r"\bself\.(?:assert\w*|fail)\(|^\s*assert\b", re.M)
 # A `for … range` over a literal slice or map: a Go test table written inline.
 INLINE_TABLE = re.compile(r"\brange\s+(?=\[\]|map\[)")

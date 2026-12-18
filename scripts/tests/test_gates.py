@@ -325,6 +325,12 @@ class TestWeakening(unittest.TestCase):
                   '\t\tif k == "" { t.Error(v) }\n\t}\n}\n')
         self.assertEqual(tw.table_rows("x_test.go", mapped), 2)
 
+    def test_a_dropped_polled_or_element_expectation_is_weakening(self):
+        before = ('it("a", async () => {\n  await expect.poll(() => f()).toBe(1);\n'
+                  '  await expect.element(row).toBeVisible();\n});\n')
+        whats = [w.what for w in tw.compare("a.test.ts", before, 'it("a", async () => {\n});\n')]
+        self.assertIn("assertions went from 2 to 0", whats)
+
     def test_dropping_a_table_row_is_weakening(self):
         table = 'func TestA(t *testing.T) {\n\tfor _, c := range []string{"a", "b"} {\n\t\tt.Error(c)\n\t}\n}\n'
         fewer = table.replace('"a", "b"', '"a"')
