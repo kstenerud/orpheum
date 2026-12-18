@@ -53,6 +53,13 @@ Revert-red is 91% of the run. Three things made it long:
   `vitest related` (202 s and then 445 s for `together-group-plays.ts`) could be skipped. This is to
   be measured before it is proposed as a gate change.
 
+**The run after the 14 were held** (17:36 UTC, 1467 s, failed) found two more files unheld, both
+behaviour-free in any state a browser reaches: `player-overlay-state.ts` still sets controls from
+fields no caller passes any more, and `together-guest-cast.tsx` moved onto `BrowserCastEntry`, which
+differs from the two entries it replaced only where Chrome's picker and AirPlay are offered together,
+which no browser does. Both are claimed `Refactor-Only:`. Its one other failure was
+`play-group-reports.test.tsx` timing out at 15 s with nothing reverted, finding 4's class below.
+
 ## 2. make check: 400–600 s
 
 `runs.jsonl` for 2026-12-18 shows these passing run times:
