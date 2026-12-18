@@ -53,14 +53,15 @@ WHERE user_id = sqlc.arg(user_id)
   AND (watched_stamp, read_mark) IS NOT (sqlc.arg(watched_stamp), sqlc.arg(read_mark));
 
 -- name: GetTraktLibraryMark :one
--- The mark of the titles here a person's Trakt can be matched to (D746): how many ids the live films
--- and episodes have at the sources Trakt names, and the sums of their titles and of the ids. A title
--- identified, or matched anew, changes it, and the next pass of each linked person reads whole.
+-- The mark of the titles here a person's Trakt can be matched to (D746): how many ids the live films,
+-- series and episodes have at the sources Trakt names, and the sums of their titles and of the ids. A
+-- title identified, or matched anew, changes it, and the next pass of each linked person reads their
+-- watched list again, and the entries of the titles it touched (D748 section 2).
 SELECT CAST(count(*) AS INTEGER) AS id_count, CAST(coalesce(sum(source.item_id), 0) AS INTEGER) AS title_sum,
   CAST(coalesce(sum(CAST(ltrim(source.provider_id, 't') AS INTEGER)), 0) AS INTEGER) AS id_sum
 FROM item_source_id AS source
-CROSS JOIN work ON work.id = source.item_id AND work.kind IN ('movie', 'episode')
 CROSS JOIN item ON item.id = source.item_id AND item.removed_at IS NULL
+  AND item.kind IN ('movie', 'series', 'episode')
 WHERE source.provider IN ('tmdb', 'imdb', 'tvdb');
 
 -- name: MatchTraktTitles :many
@@ -87,6 +88,46 @@ CROSS JOIN work ON work.kind = sought.kind AND work.id IN (SELECT source.item_id
 WHERE sought.provider_id IS NOT NULL
 GROUP BY 1, 2
 ORDER BY 1, 2;
+
+-- name: MatchTraktShows :many
+-- The series here each show of a person's Trakt matches (D748 section 1): each named show, as [its
+-- key, its TMDB, IMDb and TVDB ids], matches every live series with one of the same ids, the one it
+-- follows or one it was found with (item_source_id), and is answered with the mark of the episodes
+-- here of what it matched: how many ids they have at the sources Trakt names, and the sums of their
+-- titles and of the ids. A show that matches no series is not answered. Each named id is a row of its
+-- own, so each is found by an index.
+WITH named AS (
+  SELECT CAST(json_extract(listed.value, '$[0]') AS INTEGER) AS named_key, json(listed.value) AS ids
+  FROM json_each(CAST(sqlc.arg(named_json) AS TEXT)) AS listed
+), sought AS (
+  SELECT named_key, 'tmdb' AS provider, json_extract(ids, '$[1]') AS provider_id FROM named
+  UNION ALL
+  SELECT named_key, 'imdb', json_extract(ids, '$[2]') FROM named
+  UNION ALL
+  SELECT named_key, 'tvdb', json_extract(ids, '$[3]') FROM named
+), matched AS (
+  SELECT DISTINCT sought.named_key, item.id AS series_id
+  FROM sought
+  CROSS JOIN item ON +item.kind = 'series' AND +item.removed_at IS NULL AND item.id IN (
+    SELECT source.item_id FROM item_source_id AS source
+    WHERE source.provider = sought.provider AND source.provider_id = sought.provider_id)
+  WHERE sought.provider_id IS NOT NULL
+), member_id AS (
+  SELECT matched.named_key, NULL AS item_id, NULL AS provider_id FROM matched
+  UNION ALL
+  SELECT matched.named_key, source.item_id, source.provider_id
+  FROM matched
+  CROSS JOIN ordering ON ordering.sequence_id = matched.series_id AND ordering.name = 'aired'
+  CROSS JOIN position ON position.ordering_id = ordering.id
+  CROSS JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at IS NULL
+  CROSS JOIN item_source_id AS source ON source.item_id = episode.id AND source.provider IN ('tmdb', 'imdb', 'tvdb')
+)
+SELECT named_key, CAST(count(item_id) AS INTEGER) AS id_count,
+  CAST(coalesce(sum(item_id), 0) AS INTEGER) AS title_sum,
+  CAST(coalesce(sum(CAST(ltrim(provider_id, 't') AS INTEGER)), 0) AS INTEGER) AS id_sum
+FROM member_id
+GROUP BY named_key
+ORDER BY named_key;
 
 -- name: ListTraktResumeFiles :many
 -- The files of some titles a resume point from the person's Trakt may be taken into: each live file

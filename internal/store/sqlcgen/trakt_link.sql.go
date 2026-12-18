@@ -58,8 +58,8 @@ const getTraktLibraryMark = `-- name: GetTraktLibraryMark :one
 SELECT CAST(count(*) AS INTEGER) AS id_count, CAST(coalesce(sum(source.item_id), 0) AS INTEGER) AS title_sum,
   CAST(coalesce(sum(CAST(ltrim(source.provider_id, 't') AS INTEGER)), 0) AS INTEGER) AS id_sum
 FROM item_source_id AS source
-CROSS JOIN work ON work.id = source.item_id AND work.kind IN ('movie', 'episode')
 CROSS JOIN item ON item.id = source.item_id AND item.removed_at IS NULL
+  AND item.kind IN ('movie', 'series', 'episode')
 WHERE source.provider IN ('tmdb', 'imdb', 'tvdb')
 `
 
@@ -69,9 +69,10 @@ type GetTraktLibraryMarkRow struct {
 	IDSum    int64
 }
 
-// The mark of the titles here a person's Trakt can be matched to (D746): how many ids the live films
-// and episodes have at the sources Trakt names, and the sums of their titles and of the ids. A title
-// identified, or matched anew, changes it, and the next pass of each linked person reads whole.
+// The mark of the titles here a person's Trakt can be matched to (D746): how many ids the live films,
+// series and episodes have at the sources Trakt names, and the sums of their titles and of the ids. A
+// title identified, or matched anew, changes it, and the next pass of each linked person reads their
+// watched list again, and the entries of the titles it touched (D748 section 2).
 func (q *Queries) GetTraktLibraryMark(ctx context.Context) (GetTraktLibraryMarkRow, error) {
 	row := q.db.QueryRowContext(ctx, getTraktLibraryMark)
 	var i GetTraktLibraryMarkRow
@@ -404,6 +405,82 @@ UPDATE trakt_link SET needs_link_again = 1 WHERE user_id = ?1 AND needs_link_aga
 func (q *Queries) MarkTraktLinkNeedsLinkAgain(ctx context.Context, userID int64) error {
 	_, err := q.db.ExecContext(ctx, markTraktLinkNeedsLinkAgain, userID)
 	return err
+}
+
+const matchTraktShows = `-- name: MatchTraktShows :many
+WITH named AS (
+  SELECT CAST(json_extract(listed.value, '$[0]') AS INTEGER) AS named_key, json(listed.value) AS ids
+  FROM json_each(CAST(?1 AS TEXT)) AS listed
+), sought AS (
+  SELECT named_key, 'tmdb' AS provider, json_extract(ids, '$[1]') AS provider_id FROM named
+  UNION ALL
+  SELECT named_key, 'imdb', json_extract(ids, '$[2]') FROM named
+  UNION ALL
+  SELECT named_key, 'tvdb', json_extract(ids, '$[3]') FROM named
+), matched AS (
+  SELECT DISTINCT sought.named_key, item.id AS series_id
+  FROM sought
+  CROSS JOIN item ON +item.kind = 'series' AND +item.removed_at IS NULL AND item.id IN (
+    SELECT source.item_id FROM item_source_id AS source
+    WHERE source.provider = sought.provider AND source.provider_id = sought.provider_id)
+  WHERE sought.provider_id IS NOT NULL
+), member_id AS (
+  SELECT matched.named_key, NULL AS item_id, NULL AS provider_id FROM matched
+  UNION ALL
+  SELECT matched.named_key, source.item_id, source.provider_id
+  FROM matched
+  CROSS JOIN ordering ON ordering.sequence_id = matched.series_id AND ordering.name = 'aired'
+  CROSS JOIN position ON position.ordering_id = ordering.id
+  CROSS JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at IS NULL
+  CROSS JOIN item_source_id AS source ON source.item_id = episode.id AND source.provider IN ('tmdb', 'imdb', 'tvdb')
+)
+SELECT named_key, CAST(count(item_id) AS INTEGER) AS id_count,
+  CAST(coalesce(sum(item_id), 0) AS INTEGER) AS title_sum,
+  CAST(coalesce(sum(CAST(ltrim(provider_id, 't') AS INTEGER)), 0) AS INTEGER) AS id_sum
+FROM member_id
+GROUP BY named_key
+ORDER BY named_key
+`
+
+type MatchTraktShowsRow struct {
+	NamedKey int64
+	IDCount  int64
+	TitleSum int64
+	IDSum    int64
+}
+
+// The series here each show of a person's Trakt matches (D748 section 1): each named show, as [its
+// key, its TMDB, IMDb and TVDB ids], matches every live series with one of the same ids, the one it
+// follows or one it was found with (item_source_id), and is answered with the mark of the episodes
+// here of what it matched: how many ids they have at the sources Trakt names, and the sums of their
+// titles and of the ids. A show that matches no series is not answered. Each named id is a row of its
+// own, so each is found by an index.
+func (q *Queries) MatchTraktShows(ctx context.Context, namedJson string) ([]MatchTraktShowsRow, error) {
+	rows, err := q.db.QueryContext(ctx, matchTraktShows, namedJson)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MatchTraktShowsRow{}
+	for rows.Next() {
+		var i MatchTraktShowsRow
+		if err := rows.Scan(
+			&i.NamedKey,
+			&i.IDCount,
+			&i.TitleSum,
+			&i.IDSum,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const matchTraktTitles = `-- name: MatchTraktTitles :many

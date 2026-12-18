@@ -135,9 +135,10 @@ func TestClient_ARemoveTakesIDsAndTitles(t *testing.T) {
 	}
 }
 
-// The watched list reads a line a film and a line a show, a show Trakt gives without its seasons
-// as one with none (measured 2026-12-05).
-func TestClient_TheWatchedListReadsAShowWithoutSeasons(t *testing.T) {
+// The watched list reads a line a film and a line a show, each with when it was last played and
+// last changed, and asks for the shows without their seasons, which the pass never reads (D748
+// section 3).
+func TestClient_TheWatchedListReadsShowsWithoutSeasons(t *testing.T) {
 	t.Parallel()
 	fake := newFakeTrakt(t)
 	client := fake.client(t)
@@ -145,30 +146,29 @@ func TestClient_TheWatchedListReadsAShowWithoutSeasons(t *testing.T) {
 		t.Fatal(err)
 	}
 	fake.answerWith("/sync/watched/shows", http.StatusOK, `[
-		{"plays": 1, "last_watched_at": "2026-12-05T17:15:00.000Z", "show": {"ids": {"trakt": 7, "tvdb": 70}}},
-		{"plays": 2, "last_watched_at": "2026-12-04T10:00:00.000Z", "show": {"ids": {"trakt": 8, "tmdb": 80}},
-		 "seasons": [{"number": 2, "episodes": [
-			{"number": 3, "plays": 2, "last_watched_at": "2026-12-04T10:00:00.000Z"}]}]}
+		{"plays": 1, "last_watched_at": "2026-12-05T17:15:00.000Z", "last_updated_at": "2026-12-06T08:00:00.000Z",
+		 "show": {"ids": {"trakt": 7, "tvdb": 70}}}
 	]`, nil)
 	films, shows, err := client.WatchedList(t.Context(), fakeAccess())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(films) != 1 || films[0].TMDB != "101" || films[0].TraktID == 0 || films[0].Plays != 1 {
-		t.Errorf("the films = %+v; want film 101 once, with Trakt's id", films)
+	if len(films) != 1 || films[0].TMDB != "101" || films[0].TraktID == 0 || films[0].Plays != 1 ||
+		films[0].LastUpdatedAt.IsZero() {
+		t.Errorf("the films = %+v; want film 101 once, with Trakt's id and when it last changed", films)
 	}
-	want := []WatchedShow{
-		{TraktID: 7, TVDB: "70", Plays: 1, LastWatchedAt: time.Date(2026, 12, 5, 17, 15, 0, 0, time.UTC)},
-		{
-			TraktID: 8, TMDB: "80", Plays: 2, LastWatchedAt: time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC),
-			Episodes: []WatchedEpisode{
-				{Season: 2, Number: 3, Plays: 2, LastWatchedAt: time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)},
-			},
-		},
+	want := WatchedShow{
+		Named: Named{TraktID: 7, TVDB: "70"}, Plays: 1,
+		LastWatchedAt: time.Date(2026, 12, 5, 17, 15, 0, 0, time.UTC),
+		LastUpdatedAt: time.Date(2026, 12, 6, 8, 0, 0, 0, time.UTC),
 	}
-	if len(shows) != 2 || shows[0].TraktID != 7 || len(shows[0].Episodes) != 0 || shows[1].TraktID != 8 ||
-		!slices.Equal(shows[1].Episodes, want[1].Episodes) {
+	if len(shows) != 1 || shows[0] != want {
 		t.Errorf("the shows = %+v; want %+v", shows, want)
+	}
+	for _, request := range fake.requestsTo("/sync/watched/shows") {
+		if request.Extended != "noseasons" {
+			t.Errorf("the shows were asked for with extended=%q; want noseasons", request.Extended)
+		}
 	}
 }
 

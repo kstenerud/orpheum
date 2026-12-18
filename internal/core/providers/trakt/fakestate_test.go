@@ -28,11 +28,12 @@ const (
 )
 
 // The lengths a title the fake learns of by its first request is given, and the show an episode it
-// learns of so is in.
+// learns of so is in, by Trakt's own id and its TVDB id.
 const (
 	fakeFilmRuntime    = 2 * time.Hour
 	fakeEpisodeRuntime = 45 * time.Minute
 	fakeShow           = 500
+	fakeShowTVDB       = 5000
 )
 
 // fakeTitle is a film or an episode the fake Trakt knows: its ids, Trakt's own among them, its
@@ -68,12 +69,44 @@ type fakeState struct {
 	lastID  int64
 	// searches is how many searches of a title's ids the fake was sent.
 	searches int
+	// updated is when each film and each show of an account last had an entry added, moved or
+	// removed, as the watched list's last_updated_at says it: never earlier than the last.
+	updated map[string]map[fakeLine]time.Time
+}
+
+// fakeLine is a line of the watched list: a film by Trakt's own id, or a show by its own.
+type fakeLine struct {
+	isShow bool
+	id     int64
+}
+
+// lineOf is the line of the watched list an entry of title is counted in.
+func (title fakeTitle) lineOf() fakeLine {
+	if title.isEpisode {
+		return fakeLine{isShow: true, id: title.show}
+	}
+	return fakeLine{id: title.trakt}
+}
+
+// touched says an entry of title's line was added, moved or removed now. Called with the mutex
+// held.
+func (fake *fakeTrakt) touched(token string, title fakeTitle) {
+	if fake.state.updated[token] == nil {
+		fake.state.updated[token] = map[fakeLine]time.Time{}
+	}
+	line := title.lineOf()
+	updatedAt := fake.now()
+	if last := fake.state.updated[token][line]; !updatedAt.After(last) {
+		updatedAt = last.Add(time.Second)
+	}
+	fake.state.updated[token][line] = updatedAt
 }
 
 func newFakeState() fakeState {
 	return fakeState{
 		clock:   clocktest.NewFake(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)),
 		unknown: map[int64]bool{}, entries: map[string][]fakeEntry{}, lastID: 3_000_000_000,
+		updated: map[string]map[fakeLine]time.Time{},
 	}
 }
 
@@ -83,6 +116,20 @@ func newFakeState() fakeState {
 // held.
 func (fake *fakeTrakt) hold(kind string, plays []map[string]any) {
 	isEpisode := kind == "episodes"
+	was := fake.lineEntries(fakeAccessToken)
+	defer func() {
+		now := fake.lineEntries(fakeAccessToken)
+		for line, entries := range now {
+			if was[line] != entries {
+				fake.touched(fakeAccessToken, fakeTitleOfLine(line))
+			}
+		}
+		for line := range was {
+			if _, has := now[line]; !has {
+				fake.touched(fakeAccessToken, fakeTitleOfLine(line))
+			}
+		}
+	}()
 	kept := slices.DeleteFunc(slices.Clone(fake.state.entries[fakeAccessToken]),
 		func(entry fakeEntry) bool { return entry.title.isEpisode == isEpisode })
 	for _, play := range plays {
@@ -97,6 +144,23 @@ func (fake *fakeTrakt) hold(kind string, plays []map[string]any) {
 		kept = append(kept, entry)
 	}
 	fake.state.entries[fakeAccessToken] = kept
+}
+
+// lineEntries is each line of an account's watched list with its entries, as text to compare.
+func (fake *fakeTrakt) lineEntries(token string) map[fakeLine]string {
+	lines := map[fakeLine]string{}
+	for _, entry := range fake.state.entries[token] {
+		lines[entry.title.lineOf()] += fmt.Sprintf("%d@%s ", entry.id, entry.watchedAt.Format(time.RFC3339))
+	}
+	return lines
+}
+
+// fakeTitleOfLine is a title whose entries are counted in line.
+func fakeTitleOfLine(line fakeLine) fakeTitle {
+	if line.isShow {
+		return fakeTitle{isEpisode: true, show: line.id}
+	}
+	return fakeTitle{trakt: line.id}
 }
 
 // playEntry is the entry a play in Trakt's history names, as filmPlay and episodePlay make one.
@@ -192,7 +256,8 @@ func (fake *fakeTrakt) serveState(request *http.Request, raw []byte) (fakeAnswer
 	case path == "/sync/watched/movies":
 		return fakeAnswer{status: http.StatusOK, body: fake.watchedFilms(token)}, true
 	case path == "/sync/watched/shows":
-		return fakeAnswer{status: http.StatusOK, body: fake.watchedShows(token)}, true
+		noSeasons := request.URL.Query().Get("extended") == "noseasons"
+		return fakeAnswer{status: http.StatusOK, body: fake.watchedShows(token, noSeasons)}, true
 	case strings.Count(path, "/") == 4 && strings.HasPrefix(path, "/sync/history/"):
 		return fake.titleEntries(token, request), true
 	case strings.Count(path, "/") == 3 && strings.HasPrefix(path, "/search/"):
@@ -271,6 +336,7 @@ func (fake *fakeTrakt) last(token string, title fakeTitle) (int, bool) {
 // with its date moved. It answers the entry's id and whether it was moved.
 func (fake *fakeTrakt) record(token string, title fakeTitle, watchedAt time.Time) (int64, bool) {
 	defer fake.moved()
+	defer fake.touched(token, title)
 	if index, has := fake.last(token, title); has && fake.state.mode == fakeOnePlay {
 		fake.state.entries[token][index].watchedAt = watchedAt
 		return fake.state.entries[token][index].id, true
@@ -414,6 +480,7 @@ func (fake *fakeTrakt) remove(token string, raw []byte) fakeAnswer {
 			if isGone(entry) {
 				deleted[entry.title.kind()]++
 				dropped = true
+				fake.touched(token, entry.title)
 				continue
 			}
 			kept = append(kept, entry)
@@ -467,16 +534,19 @@ func (fake *fakeTrakt) newestFirst(token string) []fakeEntry {
 func (fake *fakeTrakt) watchedFilms(token string) []map[string]any {
 	lines := []map[string]any{}
 	for _, entries := range fake.plays(token, false) {
+		title := entries[0].title
 		lines = append(lines, map[string]any{
 			"plays": len(entries), "last_watched_at": entries[0].watchedAt.Format(traktTime),
-			"last_updated_at": entries[0].watchedAt.Format(traktTime),
-			"movie":           map[string]any{"ids": entries[0].title.ids()},
+			"last_updated_at": fake.state.updated[token][title.lineOf()].Format(traktTime),
+			"movie":           map[string]any{"ids": title.ids()},
 		})
 	}
 	return lines
 }
 
-func (fake *fakeTrakt) watchedShows(token string) []map[string]any {
+// watchedShows is the account's watched shows, a line each, with every season's episodes watched
+// unless noSeasons, as Trakt's ?extended=noseasons asks.
+func (fake *fakeTrakt) watchedShows(token string, noSeasons bool) []map[string]any {
 	type showLine struct {
 		plays   int
 		last    time.Time
@@ -500,15 +570,20 @@ func (fake *fakeTrakt) watchedShows(token string) []map[string]any {
 	}
 	lines := []map[string]any{}
 	for id, show := range shows {
-		seasons := []map[string]any{}
-		for number, episodes := range show.seasons {
-			seasons = append(seasons, map[string]any{"number": number, "episodes": episodes})
+		ids := map[string]any{"trakt": id}
+		if id == fakeShow {
+			ids["tvdb"] = fakeShowTVDB
 		}
 		line := map[string]any{
 			"plays": show.plays, "last_watched_at": show.last.Format(traktTime), "reset_at": nil,
-			"show": map[string]any{"ids": map[string]any{"trakt": id}},
+			"last_updated_at": fake.state.updated[token][fakeLine{isShow: true, id: id}].Format(traktTime),
+			"show":            map[string]any{"ids": ids},
 		}
-		if !fake.noSeasons {
+		if !noSeasons {
+			seasons := []map[string]any{}
+			for number, episodes := range show.seasons {
+				seasons = append(seasons, map[string]any{"number": number, "episodes": episodes})
+			}
 			line["seasons"] = seasons
 		}
 		lines = append(lines, line)

@@ -48,11 +48,9 @@ type fakeTrakt struct {
 	activities string
 	history    map[string][]map[string]any
 	pauses     []map[string]any
-	// pausedAt is what /sync/last_activities says of when they last paused, and noSeasons whether
-	// the watched list gives a show's seasons.
-	pausedAt  string
-	noSeasons bool
-	requests  []fakeRequest
+	// pausedAt is what /sync/last_activities says of when they last paused.
+	pausedAt string
+	requests []fakeRequest
 	// failures holds what the fake could not write, for the test to fail on.
 	failures []error
 	state    fakeState
@@ -60,10 +58,11 @@ type fakeTrakt struct {
 
 type fakeRequest struct {
 	Path string
-	// Page is the page asked for, "" where none is.
-	Page   string
-	Header http.Header
-	Body   map[string]string
+	// Page is the page asked for, and Extended what more or less of it, "" where none is.
+	Page     string
+	Extended string
+	Header   http.Header
+	Body     map[string]string
 	// Raw is the body as sent: a scrobble's is nested.
 	Raw []byte
 }
@@ -180,14 +179,6 @@ func (fake *fakeTrakt) paused(pauses ...map[string]any) {
 	fake.pausedAt = time.Unix(int64(len(fake.pausedAt)), 0).UTC().Format(time.RFC3339) + fake.pausedAt
 }
 
-// givesNoSeasons makes the watched list give each show without its seasons, as the real Trakt was
-// measured to.
-func (fake *fakeTrakt) givesNoSeasons() {
-	fake.mutex.Lock()
-	defer fake.mutex.Unlock()
-	fake.noSeasons = true
-}
-
 func (fake *fakeTrakt) count() int {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
@@ -245,8 +236,8 @@ func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) 
 	}
 	fake.mutex.Lock()
 	fake.requests = append(fake.requests, fakeRequest{
-		Path: request.URL.Path, Page: request.URL.Query().Get("page"), Header: request.Header.Clone(), Body: body,
-		Raw: text,
+		Path: request.URL.Path, Page: request.URL.Query().Get("page"), Extended: request.URL.Query().Get("extended"),
+		Header: request.Header.Clone(), Body: body, Raw: text,
 	})
 	overridden, isOverridden := fake.override(request.URL.Path)
 	// No Date but one a test sets: the server's own would be the real clock's (D622, the clock

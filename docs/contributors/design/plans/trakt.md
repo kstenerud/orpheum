@@ -326,6 +326,15 @@ real Trakt of stage 7 still owed:
    `work_play` in the step after the queue's, readers over the live plays alone, Undo that
    un-retires, the 30-day removal of plays an unwatch retired.
 4. **Reads come in** (§5, §7): `last_activities`, the watched list, the changed titles' entries.
+   What stays and what differs since D748 (2026-12-18): `last_activities` is still asked first,
+   hourly or on opening Home, and a changed title's entries are still read by its Trakt id, a page
+   at a time, with the resume points when their stamps move. The shows' list comes without
+   episodes (`?extended=noseasons`), and a title's line is its plays, last watch and
+   `last_updated_at`. A show is matched by its own ids to a series here (`MatchTraktShows`) and is
+   read only when it matches one or held titles here; its line keeps the mark of that series'
+   episodes (`trakt_show.series_mark`, migration 0120). The library's mark moving reads the list,
+   and a title's entries only where its line changed, a film now matches a title it held none of,
+   or a show's series mark moved; the matcher's version moving reads every title again.
 5. **Resume by Trakt's own times** (§11).
 6. **Linking and unlinking** (§9, §12, §13) and the web: the offer to send earlier plays, the
    unwatch confirmation, a waiting write, the privacy wording.

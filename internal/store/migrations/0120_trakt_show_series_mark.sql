@@ -1,0 +1,12 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- A show at a person's Trakt is read only when it matches a series here, and read again when its
+-- line moves or the series it matches gains an episode (D748 section 2).
+--
+-- series_mark is the mark of the episodes here of the series the show matched, as of its entries'
+-- last read: how many ids they have at the sources Trakt names, and the sums of their titles and of
+-- the ids. A pass whose own mark of the show differs reads its entries again; '' is a show that
+-- matched no series.
+--
+-- Nothing older reads it: the step does not raise the compatible version (migrations.md, Additive
+-- changes).
+ALTER TABLE trakt_show ADD COLUMN series_mark TEXT NOT NULL DEFAULT '';

@@ -14,16 +14,33 @@ import (
 )
 
 // newImportFixture is a linked person and the scrobble tests' titles, the episode found by its own
-// TVDB id as well as following it, as a matched title is. The library is whole before linking, so
-// the first pass's mark of it is the one kept (D746).
+// TVDB id as well as following it, as a matched title is, in the series the fake's show matches.
+// The library is whole before linking, so the first pass's mark of it is the one kept (D746).
 func newImportFixture(t *testing.T) linksFixture {
 	t.Helper()
 	fixture := newLinksFixture(t)
 	fixture.seedTitles(t)
+	fixture.seedSeries(t)
 	storetest.ExecRaw(t, fixture.database.Path(),
 		`INSERT INTO item_provider_id (item_id, provider, provider_id) VALUES (11, 'tvdb', '2002')`)
 	fixture.link(t)
 	return fixture
+}
+
+// seriesTitle is the series the fixture's episode is in, following the TVDB id the fake gives
+// fakeShow: the show a person's Trakt holds the episode's entries under matches it (D748 section 1).
+const seriesTitle = 20
+
+// seedSeries makes seriesTitle, the episode its first, in its first season.
+func (fixture linksFixture) seedSeries(t *testing.T) {
+	t.Helper()
+	storetest.ExecRaw(t, fixture.database.Path(),
+		fmt.Sprintf(`INSERT INTO item
+		  (id, kind, filing_library_id, added_at, followed_source, followed_source_id, identification_state)
+		  VALUES (%d, 'series', 1, 1, 'tvdb', '%d', 'identified')`, seriesTitle, fakeShowTVDB),
+		fmt.Sprintf(`INSERT INTO sequence (id, kind, created_by) VALUES (%d, 'series', 'scanner')`, seriesTitle),
+		fmt.Sprintf(`INSERT INTO ordering (id, sequence_id, name) VALUES (1, %d, 'aired')`, seriesTitle),
+		storetest.Positions(fmt.Sprintf("(1, %d, 1, 1, 10001)", episodeTitle)))
 }
 
 // filmPlay and episodePlay are a play in a person's history at Trakt, as Trakt gives it.
@@ -36,9 +53,14 @@ func filmPlay(historyID int64, watchedAt time.Time, tmdb int64) map[string]any {
 
 // episodePlay is a play of the episode with TVDB id 2002, the one episode the fixture holds.
 func episodePlay(historyID int64, watchedAt time.Time) map[string]any {
+	return episodePlayByTVDB(historyID, watchedAt, 2002)
+}
+
+// episodePlayByTVDB is a play of an episode named at Trakt by its TVDB id alone.
+func episodePlayByTVDB(historyID int64, watchedAt time.Time, tvdb int64) map[string]any {
 	return map[string]any{
 		"id": historyID, "watched_at": watchedAt.UTC().Format(time.RFC3339), "action": "scrobble", "type": "episode",
-		"episode": map[string]any{"ids": map[string]any{"trakt": historyID + 2000, "tvdb": int64(2002), "tmdb": nil}},
+		"episode": map[string]any{"ids": map[string]any{"trakt": historyID + 2000, "tvdb": tvdb, "tmdb": nil}},
 	}
 }
 
@@ -104,6 +126,7 @@ func TestImport_AnEpisodeIsMatchedAndSentByTheTMDBIDItFollows(t *testing.T) {
 	t.Parallel()
 	fixture := newLinksFixture(t)
 	fixture.seedTitles(t)
+	fixture.seedSeries(t)
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
 		`UPDATE item SET followed_source = 'tmdb', followed_source_id = '3003' WHERE id = %d`, episodeTitle))
 	fixture.link(t)

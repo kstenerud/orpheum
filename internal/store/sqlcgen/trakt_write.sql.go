@@ -497,7 +497,7 @@ func (q *Queries) ListTraktFilmLines(ctx context.Context, userID int64) ([]ListT
 }
 
 const listTraktShowLines = `-- name: ListTraktShowLines :many
-SELECT trakt_show_id, line
+SELECT trakt_show_id, line, series_mark
 FROM trakt_show
 WHERE user_id = ?1
 ORDER BY trakt_show_id
@@ -506,9 +506,11 @@ ORDER BY trakt_show_id
 type ListTraktShowLinesRow struct {
 	TraktShowID int64
 	Line        string
+	SeriesMark  string
 }
 
-// The shows at a person's Trakt and their lines in the watched list as last read (D622 section 7).
+// The shows at a person's Trakt, their lines in the watched list as last read (D622 section 7) and
+// the mark of the series here each matched then (D748 section 2).
 func (q *Queries) ListTraktShowLines(ctx context.Context, userID int64) ([]ListTraktShowLinesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listTraktShowLines, userID)
 	if err != nil {
@@ -518,7 +520,7 @@ func (q *Queries) ListTraktShowLines(ctx context.Context, userID int64) ([]ListT
 	items := []ListTraktShowLinesRow{}
 	for rows.Next() {
 		var i ListTraktShowLinesRow
-		if err := rows.Scan(&i.TraktShowID, &i.Line); err != nil {
+		if err := rows.Scan(&i.TraktShowID, &i.Line, &i.SeriesMark); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -643,22 +645,29 @@ func (q *Queries) ListTraktWriters(ctx context.Context) ([]int64, error) {
 }
 
 const setTraktShowLine = `-- name: SetTraktShowLine :exec
-INSERT INTO trakt_show (user_id, trakt_show_id, line)
-VALUES (?1, ?2, ?3)
-ON CONFLICT (user_id, trakt_show_id) DO UPDATE SET line = excluded.line
-WHERE trakt_show.line IS NOT excluded.line
+INSERT INTO trakt_show (user_id, trakt_show_id, line, series_mark)
+VALUES (?1, ?2, ?3, ?4)
+ON CONFLICT (user_id, trakt_show_id) DO UPDATE SET line = excluded.line, series_mark = excluded.series_mark
+WHERE (trakt_show.line, trakt_show.series_mark) IS NOT (excluded.line, excluded.series_mark)
 `
 
 type SetTraktShowLineParams struct {
 	UserID      int64
 	TraktShowID int64
 	Line        string
+	SeriesMark  string
 }
 
-// A show's line in the watched list of a person's Trakt, as read.
+// A show's line in the watched list of a person's Trakt, as read, and the mark of the series here it
+// matched when its entries were (D748 section 2).
 // Only when it changes something (D303, DL9).
 func (q *Queries) SetTraktShowLine(ctx context.Context, arg SetTraktShowLineParams) error {
-	_, err := q.db.ExecContext(ctx, setTraktShowLine, arg.UserID, arg.TraktShowID, arg.Line)
+	_, err := q.db.ExecContext(ctx, setTraktShowLine,
+		arg.UserID,
+		arg.TraktShowID,
+		arg.Line,
+		arg.SeriesMark,
+	)
 	return err
 }
 

@@ -163,12 +163,11 @@ func TestPull_APlayWaitingToBeSentIsLeftAlone(t *testing.T) {
 	}
 }
 
-// A show the watched list gives without its seasons, as the real Trakt was measured to, is read:
-// its episodes' entries become plays (D622 §7).
+// A show the watched list gives without its seasons, as the pass asks for it, is read: its
+// episodes' entries become plays (D622 §7, D748 section 3).
 func TestPull_AShowWithoutSeasonsIsRead(t *testing.T) {
 	t.Parallel()
 	fixture := newImportFixture(t)
-	fixture.fake.givesNoSeasons()
 	at := fixture.clock.Now().Add(-time.Hour).Truncate(time.Second)
 	fixture.fake.watched("episodes", episodePlay(4, at))
 	fixture.clock.Advance(checkInterval)
@@ -212,16 +211,111 @@ func TestPull_ARaisedMatcherVersionReadsAShowKeptUnmatchedAgain(t *testing.T) {
 	}
 }
 
-// A show none of whose entries matched a title here keeps no line, so the next read of the watched
-// list reads its entries again rather than skip it as read (D746).
-func TestPull_AShowNoneOfWhoseEpisodesMatchedKeepsNoLine(t *testing.T) {
+// A show of a person's Trakt that matches no series here is never read, however often its line
+// moves: its entries could match no episode here (D748 section 1).
+func TestPull_AShowMatchingNoSeriesHereIsNeverRead(t *testing.T) {
+	t.Parallel()
+	fixture := newLinksFixture(t)
+	fixture.seedTitles(t)
+	storetest.ExecRaw(t, fixture.database.Path(),
+		`INSERT INTO item_provider_id (item_id, provider, provider_id) VALUES (11, 'tvdb', '2002')`)
+	fixture.link(t)
+	at := fixture.clock.Now().Add(-time.Hour).Truncate(time.Second)
+	fixture.fake.watched("episodes", episodePlay(1, at))
+	fixture.clock.Advance(checkInterval)
+	fixture.ticks(t, 8)
+	fixture.fake.watched("episodes", episodePlay(1, at), episodePlay(2, at.Add(time.Minute)))
+	fixture.clock.Advance(checkInterval)
+	fixture.ticks(t, 8)
+	if got := len(fixture.fake.requestsTo("/sync/watched/shows")); got < 2 {
+		t.Fatalf("the watched list was read %d times; want at least twice", got)
+	}
+	if got := len(fixture.fake.requestsTo(fmt.Sprintf("/sync/history/shows/%d", fakeShow))); got != 0 {
+		t.Errorf("a show matching no series here had its entries read %d times; want never", got)
+	}
+}
+
+// A film added to the library, Trakt unchanged, has its entries read at the next pass, and no
+// other title's are read again: the library's mark moving reads the watched list, and the entries
+// of the titles whose matches grew (D748 section 2).
+func TestPull_ATitleAddedToTheLibraryReadsItsEntriesAlone(t *testing.T) {
 	t.Parallel()
 	fixture := newImportFixture(t)
 	at := fixture.clock.Now().Add(-time.Hour).Truncate(time.Second)
-	fixture.fake.watched("episodes", episodePlayByTMDB(1, at, 3999)) // no title here has TMDB 3999
+	fixture.fake.watched("movies", filmPlay(1, at, 101), filmPlay(2, at, 113))
+	fixture.fake.watched("episodes", episodePlay(3, at))
+	fixture.clock.Advance(checkInterval)
 	fixture.ticks(t, 8)
-	if rows := storetest.QueryRaw(t, fixture.database.Path(), `SELECT trakt_show_id FROM trakt_show`); len(rows) != 0 {
-		t.Errorf("the shows' lines kept = %v; want none, none of the show's episodes matched", rows)
+	reads := func(path string) int { return len(fixture.fake.requestsTo(path)) }
+	showPath := fmt.Sprintf("/sync/history/shows/%d", fakeShow)
+	filmReads, showReads := reads("/sync/history/movies/1101"), reads(showPath)
+	if filmReads != 1 || showReads != 1 || reads("/sync/history/movies/1113") != 0 {
+		t.Fatalf("the first pass read film 101 %d times, the show %d and film 113 %d; want 1, 1 and 0",
+			filmReads, showReads, reads("/sync/history/movies/1113"))
+	}
+	storetest.ExecRaw(t, fixture.database.Path(),
+		`INSERT INTO item_provider_id (item_id, provider, provider_id) VALUES (13, 'tmdb', '113')`)
+	fixture.clock.Advance(checkInterval)
+	fixture.ticks(t, 8)
+	if got := reads("/sync/history/movies/1113"); got != 1 {
+		t.Errorf("the film added had its entries read %d times; want once", got)
+	}
+	if got := reads("/sync/history/movies/1101") - filmReads; got != 0 {
+		t.Errorf("a film the change left alone had its entries read again %d times; want never", got)
+	}
+	if got := reads(showPath) - showReads; got != 0 {
+		t.Errorf("a show the change left alone had its entries read again %d times; want never", got)
+	}
+}
+
+// A series here gaining an episode, Trakt unchanged, has its show read again at the next pass, and
+// the episode is watched by its entry (D748 section 2).
+func TestPull_ASeriesGainingAnEpisodeReadsItsShowAgain(t *testing.T) {
+	t.Parallel()
+	fixture := newImportFixture(t)
+	playedAt := fixture.clock.Now().Add(-time.Hour).Truncate(time.Second)
+	fixture.fake.watched("episodes", episodePlay(1, playedAt), episodePlayByTVDB(2, playedAt, 2003))
+	fixture.clock.Advance(checkInterval)
+	fixture.ticks(t, 8)
+	showPath := fmt.Sprintf("/sync/history/shows/%d", fakeShow)
+	reads := len(fixture.fake.requestsTo(showPath))
+	storetest.ExecRaw(t, fixture.database.Path(),
+		`INSERT INTO item
+		  (id, kind, filing_library_id, added_at, followed_source, followed_source_id, identification_state)
+		  VALUES (16, 'episode', 1, 1, 'tvdb', '2003', 'identified')`,
+		`INSERT INTO work (id, kind) VALUES (16, 'episode')`,
+		`INSERT INTO version (id, work_id, created_at) VALUES (16, 16, 1)`,
+		storetest.Positions("(1, 16, 1, 2, 10002)"))
+	fixture.clock.Advance(checkInterval)
+	fixture.ticks(t, 8)
+	if got := len(fixture.fake.requestsTo(showPath)) - reads; got != 1 {
+		t.Errorf("after its series gained an episode, the show's entries were read %d times; want once", got)
+	}
+	want := fmt.Sprintf("1 by trakt at %d", playedAt.UnixMilli())
+	if got := fixture.watchedHere(t, 16); got != want {
+		t.Errorf("the episode added is %s; want %s", got, want)
+	}
+}
+
+// An entry at Trakt swapped for another of the same time is read: its line's plays and last play
+// are as they were, and when it last changed moves (D748 section 3).
+func TestPull_AnEntrySwappedForAnotherIsRead(t *testing.T) {
+	t.Parallel()
+	fixture := newImportFixture(t)
+	at := fixture.clock.Now().Add(-time.Hour).Truncate(time.Second)
+	fixture.fake.watched("movies", filmPlay(1, at, 101))
+	fixture.clock.Advance(checkInterval)
+	fixture.ticks(t, 8)
+	fixture.fake.watched("movies", filmPlay(2, at, 101))
+	fixture.clock.Advance(checkInterval)
+	fixture.ticks(t, 8)
+	if got := len(fixture.fake.requestsTo("/sync/history/movies/1101")); got != 2 {
+		t.Errorf("the film's entries were read %d times; want twice, once for each entry", got)
+	}
+	rows := storetest.QueryRaw(t, fixture.database.Path(), fmt.Sprintf(
+		`SELECT trakt_history_id FROM live_work_play WHERE user_id = %d AND work_id = %d`, person, film))
+	if len(rows) != 1 || rows[0] != "2" {
+		t.Errorf("the film's live plays reference the entries %v; want the second alone", rows)
 	}
 }
 

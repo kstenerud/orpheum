@@ -231,19 +231,21 @@ WHERE user_id = sqlc.arg(user_id) AND trakt_show_id = sqlc.arg(trakt_show_id)
 ORDER BY work_id;
 
 -- name: ListTraktShowLines :many
--- The shows at a person's Trakt and their lines in the watched list as last read (D622 section 7).
-SELECT trakt_show_id, line
+-- The shows at a person's Trakt, their lines in the watched list as last read (D622 section 7) and
+-- the mark of the series here each matched then (D748 section 2).
+SELECT trakt_show_id, line, series_mark
 FROM trakt_show
 WHERE user_id = sqlc.arg(user_id)
 ORDER BY trakt_show_id;
 
 -- name: SetTraktShowLine :exec
--- A show's line in the watched list of a person's Trakt, as read.
-INSERT INTO trakt_show (user_id, trakt_show_id, line)
-VALUES (sqlc.arg(user_id), sqlc.arg(trakt_show_id), sqlc.arg(line))
-ON CONFLICT (user_id, trakt_show_id) DO UPDATE SET line = excluded.line
+-- A show's line in the watched list of a person's Trakt, as read, and the mark of the series here it
+-- matched when its entries were (D748 section 2).
+INSERT INTO trakt_show (user_id, trakt_show_id, line, series_mark)
+VALUES (sqlc.arg(user_id), sqlc.arg(trakt_show_id), sqlc.arg(line), sqlc.arg(series_mark))
+ON CONFLICT (user_id, trakt_show_id) DO UPDATE SET line = excluded.line, series_mark = excluded.series_mark
 -- Only when it changes something (D303, DL9).
-WHERE trakt_show.line IS NOT excluded.line;
+WHERE (trakt_show.line, trakt_show.series_mark) IS NOT (excluded.line, excluded.series_mark);
 
 -- name: DeleteTraktShowLine :exec
 -- A show gone from the watched list of a person's Trakt.

@@ -15,11 +15,12 @@ import (
 )
 
 // watchedListMaxBytes bounds an answer of the watched list, the one answer this client reads whole
-// that grows with the person's history: Trakt gives it in no pages, a show's line holds every
-// episode watched (some 70 bytes each), and a long history passes maxResponseBytes. Past this
-// bound the list is an error, never a truncation, which would read as titles unwatched at Trakt
-// (D622 §5, gone).
-const watchedListMaxBytes = 16 << 20
+// that grows with the person's history: Trakt gives it in no pages, a line a title, and a long
+// history passes maxResponseBytes. Asked without its seasons (D748 section 3), a line is some 300
+// bytes however many plays the title has, so the bound holds some 28,000 titles a list, past any
+// person's. Past it the list is an error, never a truncation, which would read as titles unwatched
+// at Trakt (D622 §5, gone).
+const watchedListMaxBytes = 8 << 20
 
 // traktTime is a time as Trakt is sent one; Trakt keeps it to the whole minute.
 const traktTime = "2006-01-02T15:04:05.000Z"
@@ -175,103 +176,81 @@ func (ids traktIDs) title(isEpisode bool) Title {
 }
 
 // WatchedFilm is a film in the person's watched list at Trakt: its ids, Trakt's own among them,
-// the number of its plays at Trakt and when the last was.
+// the number of its plays at Trakt, when the last was, and when Trakt last changed any of its
+// entries.
 type WatchedFilm struct {
 	Named
 
 	Plays         int
 	LastWatchedAt time.Time
+	LastUpdatedAt time.Time
 }
 
 // WatchedShow is a show in the person's watched list at Trakt: its ids (a show's, never an
-// episode's), and each episode watched, by its numbers alone, as Trakt's list gives them.
+// episode's), the number of its episodes' plays, when the last was, and when Trakt last changed any
+// of its entries. The list is read without the show's seasons (D748 section 3): what changed among
+// its episodes is read from its entries.
 type WatchedShow struct {
-	TraktID       int64
-	TMDB          string
-	IMDb          string
-	TVDB          string
+	Named
+
 	Plays         int
 	LastWatchedAt time.Time
-	Episodes      []WatchedEpisode
+	LastUpdatedAt time.Time
 }
 
-// WatchedEpisode is an episode watched of a WatchedShow, by its season's number and its own.
-type WatchedEpisode struct {
-	Season        int
-	Number        int
-	Plays         int
-	LastWatchedAt time.Time
+// watchedLine is a line of Trakt's watched list, a film's or a show's.
+//
+//nolint:tagliatelle // Trakt's field names
+type watchedLine struct {
+	Plays         int       `json:"plays"`
+	LastWatchedAt time.Time `json:"last_watched_at"`
+	LastUpdatedAt time.Time `json:"last_updated_at"`
+	Movie         *struct {
+		IDs traktIDs `json:"ids"`
+	} `json:"movie"`
+	Show *struct {
+		IDs traktIDs `json:"ids"`
+	} `json:"show"`
 }
 
 // WatchedList is the person's watched list at Trakt, a line a film and a line a show (GET
-// /sync/watched/movies and /sync/watched/shows): what D622 §7 compares to find the titles changed.
-// ErrRefused when Trakt no longer takes the token; a list past watchedListMaxBytes is an error.
+// /sync/watched/movies and /sync/watched/shows?extended=noseasons): what D622 §7 compares to find
+// the titles changed. ErrRefused when Trakt no longer takes the token; a list past
+// watchedListMaxBytes is an error.
 func (client *Client) WatchedList(ctx context.Context, access secrets.Value) ([]WatchedFilm, []WatchedShow, error) {
-	//nolint:tagliatelle // Trakt's field names
-	var films []struct {
-		Plays         int       `json:"plays"`
-		LastWatchedAt time.Time `json:"last_watched_at"`
-		Movie         *struct {
-			IDs traktIDs `json:"ids"`
-		} `json:"movie"`
-	}
-	if err := client.readWatched(ctx, access, "/sync/watched/movies", &films); err != nil {
+	var films, shows []watchedLine
+	if err := client.readWatched(ctx, access, "/sync/watched/movies", nil, &films); err != nil {
 		return nil, nil, err
 	}
-	//nolint:tagliatelle // Trakt's field names
-	var shows []struct {
-		Plays         int       `json:"plays"`
-		LastWatchedAt time.Time `json:"last_watched_at"`
-		Show          *struct {
-			IDs traktIDs `json:"ids"`
-		} `json:"show"`
-		// Seasons can be absent, as the real Trakt gave one show (measured 2026-12-05): none.
-		Seasons []struct {
-			Number   int `json:"number"`
-			Episodes []struct {
-				Number        int       `json:"number"`
-				Plays         int       `json:"plays"`
-				LastWatchedAt time.Time `json:"last_watched_at"`
-			} `json:"episodes"`
-		} `json:"seasons"`
-	}
-	if err := client.readWatched(ctx, access, "/sync/watched/shows", &shows); err != nil {
+	noSeasons := map[string]string{"extended": "noseasons"}
+	if err := client.readWatched(ctx, access, "/sync/watched/shows", noSeasons, &shows); err != nil {
 		return nil, nil, err
 	}
 	watchedFilms := make([]WatchedFilm, 0, len(films))
 	for _, film := range films {
-		if film.Movie == nil {
-			continue
+		if film.Movie != nil {
+			watchedFilms = append(watchedFilms, WatchedFilm{
+				Named: film.Movie.IDs.named(false), Plays: film.Plays, LastWatchedAt: film.LastWatchedAt,
+				LastUpdatedAt: film.LastUpdatedAt,
+			})
 		}
-		watchedFilms = append(watchedFilms, WatchedFilm{
-			Named: film.Movie.IDs.named(false), Plays: film.Plays, LastWatchedAt: film.LastWatchedAt,
-		})
 	}
 	watchedShows := make([]WatchedShow, 0, len(shows))
 	for _, show := range shows {
-		if show.Show == nil {
-			continue
+		if show.Show != nil {
+			watchedShows = append(watchedShows, WatchedShow{
+				Named: show.Show.IDs.named(false), Plays: show.Plays, LastWatchedAt: show.LastWatchedAt,
+				LastUpdatedAt: show.LastUpdatedAt,
+			})
 		}
-		ids := show.Show.IDs.named(false)
-		line := WatchedShow{
-			TraktID: ids.TraktID, TMDB: ids.TMDB, IMDb: ids.IMDb, TVDB: ids.TVDB, Plays: show.Plays,
-			LastWatchedAt: show.LastWatchedAt,
-		}
-		for _, season := range show.Seasons {
-			for _, episode := range season.Episodes {
-				line.Episodes = append(line.Episodes, WatchedEpisode{
-					Season: season.Number, Number: episode.Number, Plays: episode.Plays,
-					LastWatchedAt: episode.LastWatchedAt,
-				})
-			}
-		}
-		watchedShows = append(watchedShows, line)
 	}
 	return watchedFilms, watchedShows, nil
 }
 
-func (client *Client) readWatched(ctx context.Context, access secrets.Value, path string, lines any) error {
-	answer, err := client.getUpTo(ctx, access, path, nil, watchedListMaxBytes)
+func (client *Client) readWatched(
+	ctx context.Context, access secrets.Value, path string, query map[string]string, lines any,
+) error {
+	answer, err := client.getUpTo(ctx, access, path, query, watchedListMaxBytes)
 	if err != nil {
 		return fmt.Errorf("trakt: the watched list: %w", err)
 	}

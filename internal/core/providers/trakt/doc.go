@@ -118,11 +118,13 @@
 //     TestClient_TheOAuthRoutesAreAskedAtTraktsSignInHostAndTheRestAtItsAPI.
 //   - What a person changes at their own Trakt comes here in two steps (D622 §7): last_activities
 //     at most hourly, or at the next tick after they open Home, at most once a minute
-//     (homeAskInterval); the watched list only when its watched stamps are unequal to the kept ones;
-//     and a title's entries only where its line in the list is new, changed or gone. The stamps are
+//     (homeAskInterval); the watched list only when its watched stamps are unequal to the kept ones,
+//     its shows without their seasons; and a title's entries only where its line in the list (its
+//     plays, last watch and Trakt's last_updated_at) is new, changed or gone (D748). The stamps are
 //     kept only once the whole pass is, so a failed pass is made again; the admin's switch off reads
 //     nothing. TestPull_NothingIsReadWhenLastActivitiesIsUnchanged,
 //     TestPull_OnlyChangedTitlesEntriesAreRead, TestPull_AShowWithoutSeasonsIsRead,
+//     TestClient_TheWatchedListReadsShowsWithoutSeasons, TestPull_AnEntrySwappedForAnotherIsRead,
 //     TestPull_AFailedPassRepeats, TestPull_OpeningHomeAsksAtMostOnceAMinute,
 //     TestPull_TheSwitchOffReadsNothing, TestImport_AnUnchangedTraktIsAskedHourlyAndItsHistoryNotReadAgain.
 //   - Each changed title is applied by D622 §5: an entry no live play references becomes a play
@@ -137,13 +139,17 @@
 //     and TVDB: the one it follows as well as those it was found with (item_source_id), an
 //     episode's own and never its series' (D746). TestImport_AnEpisodeIsMatchedAndSentByTheTMDBIDItFollows.
 //   - A pass is kept with the matcher's version (matcherVersion) and the mark of the library's
-//     matchable titles (GetTraktLibraryMark); a person whose kept differs from the current has the
-//     watched list and every title's entries read again on their next hourly ask, though nothing
-//     changed at Trakt, so a matcher fixed or a title identified since is applied within the hour
-//     (D746). TestPull_ARaisedMatcherVersionReadsAShowKeptUnmatchedAgain,
-//     TestImport_ATitleAddedLaterIsWatchedWithinTheHour.
-//   - A show none of whose entries matched a title here keeps no line, so the next read of the
-//     watched list reads its entries again (D746). TestPull_AShowNoneOfWhoseEpisodesMatchedKeepsNoLine.
+//     matchable titles (GetTraktLibraryMark), each read again on the next hourly ask though nothing
+//     changed at Trakt, so a matcher fixed or a title identified since is applied within the hour: a
+//     raised version reads every title's entries again (D746); a moved mark reads the watched list,
+//     and a title's entries only where what it matches here grew, a film matching a title it held
+//     none of, a show whose series' mark (MatchTraktShows, kept on its line) moved (D748).
+//     TestPull_ARaisedMatcherVersionReadsAShowKeptUnmatchedAgain,
+//     TestImport_ATitleAddedLaterIsWatchedWithinTheHour, TestPull_ATitleAddedToTheLibraryReadsItsEntriesAlone,
+//     TestPull_ASeriesGainingAnEpisodeReadsItsShowAgain.
+//   - A show is matched by its own ids to a series here, and its entries are read only when it
+//     matches one or held titles here when last read: one matching nothing is never read (D748).
+//     TestPull_AShowMatchingNoSeriesHereIsNeverRead.
 //   - Unlinking forgets what was read (the lines and entries kept); what it marked watched stays; a
 //     refused token on a read ends the link. TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink.
 //   - A resume point at Trakt is read with the history it changes with, matched by the same one

@@ -147,8 +147,8 @@ func (links *Links) retireGone(
 
 // keepListing keeps title's line and the titles here it holds: a film's line on each, none once
 // it is gone from the list; an episode's own id at Trakt and its show's; a show's line by its id,
-// none when none of its entries matched a title here, so the show is read again by the next list
-// read rather than kept as read with nothing taken from it (D746).
+// with the mark of the series here it matched, whether or not any of its entries matched a title
+// here: it is read again when either moves (D748 section 2).
 func keepListing(
 	ctx context.Context, queries *sqlcgen.Queries, userID int64, title *pullTitle, held []int64,
 	isHeld map[int64]Play,
@@ -172,13 +172,13 @@ func keepListing(
 		return nil
 	}
 	var err error
-	if title.line == "" || len(isHeld) == 0 {
+	if title.line == "" {
 		err = queries.DeleteTraktShowLine(ctx, sqlcgen.DeleteTraktShowLineParams{
 			UserID: userID, TraktShowID: title.traktID,
 		})
 	} else {
 		err = queries.SetTraktShowLine(ctx, sqlcgen.SetTraktShowLineParams{
-			UserID: userID, TraktShowID: title.traktID, Line: title.line,
+			UserID: userID, TraktShowID: title.traktID, Line: title.line, SeriesMark: title.seriesMark,
 		})
 	}
 	if err != nil {
