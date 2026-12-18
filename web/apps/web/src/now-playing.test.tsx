@@ -439,8 +439,21 @@ describe("the bar of what plays elsewhere, its three zones and the phone's card 
     expect([progress?.value, progress?.max]).toEqual([61_000, 600_000]);
     expect(buttonNamed(within(), "Play")).toBeDefined();
     expect(buttonNamed(within(), "Back 10 s")).toBeUndefined();
+    expect(sessionButton()).toBeNull();
     await click(opener() ?? undefined);
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
+  });
+
+  it("opens the session's panel as a sheet from Session beside play on a phone's card of a session that plays", async () => {
+    await hosting(withAGuest, welcome.group, "tabs");
+    await settleUntil(() => sessionButton() !== null);
+    expect(within().classList.contains("now-playing--compact")).toBe(true);
+    expect(opener()?.tagName).toBe("A");
+    expect(buttonNamed(within(), "Play")).toBeDefined();
+    const panel = await opened(sessionButton());
+    expect(panel.querySelector("h2")?.textContent).toBe("Watch Together");
+    expect(panel.classList.contains("modal-dialog--grown")).toBe(false);
+    expect(isSessionPanelOpen()).toBe(true);
   });
 
   it("opens the session's panel from a phone's card of a session where nothing plays", async () => {

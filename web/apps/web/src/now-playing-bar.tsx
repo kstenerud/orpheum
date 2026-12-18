@@ -127,7 +127,7 @@ function Bar(props: { readonly playing: Playing; readonly form: BarForm }): JSX.
         aria-label={t(isIdleSession ? "nowPlaying.sessionBar" : "nowPlaying.bar")}
       >
         {form === "tabs" ? (
-          <CompactBar playing={playing} />
+          <CompactBar playing={playing} sessionRef={sessionRef} isPanelOpen={isPanelOpen} />
         ) : (
           <WideBar playing={playing} sessionRef={sessionRef} isPanelOpen={isPanelOpen} />
         )}
@@ -438,9 +438,14 @@ function SessionButton({
 /**
  * The phone's card, over its tabs (D740's slice 7): its press the left zone's, to the player or the
  * remote, or to the session's sheet where nothing plays, whose controls the player and the sheet
- * hold; play or pause beside it; a thin line of how far it is along its foot.
+ * hold; play or pause beside it, and while a session is on Session ▴, which opens the session's panel
+ * as a sheet (the owner, 2026-12-18); a thin line of how far it is along its foot.
  */
-function CompactBar(props: { readonly playing: Playing }): JSX.Element {
+function CompactBar(props: {
+  readonly playing: Playing;
+  readonly sessionRef: RefObject<HTMLButtonElement | null>;
+  readonly isPanelOpen: boolean;
+}): JSX.Element {
   const { playing } = props;
   return (
     <>
@@ -449,6 +454,9 @@ function CompactBar(props: { readonly playing: Playing }): JSX.Element {
         <div className="now-playing__middle">
           <PlayerControls source={playing.source} controls={["play"]} />
         </div>
+      )}
+      {playing.together === undefined ? null : (
+        <SessionButton sessionRef={props.sessionRef} isOpen={props.isPanelOpen} />
       )}
       <Progress playing={playing} />
     </>

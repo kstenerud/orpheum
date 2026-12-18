@@ -28,7 +28,7 @@ import { fakePlace, withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
 import { TogetherNews } from "./together-news.tsx";
 import { HostsSessionPanel } from "./together-people.tsx";
-import { isSessionPanelOpen, openSessionPanel } from "./session-panel-open.ts";
+import { isSessionPanelOpen } from "./session-panel-open.ts";
 import type { SessionDetails } from "./hosted-details.ts";
 import { atPhoneWidth } from "./test-phone-width.ts";
 
@@ -236,12 +236,10 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
-  it("leaves from the session's panel, opened as the phone's card has no Session of its own: home, told so, the membership forgotten, the panel closed (the owner's 11-20 finding 2, 2026-11-07)", async () => {
+  it("leaves from the session's panel, opened by the phone's card's Session: home, told so, the membership forgotten, the panel closed (the owner's 11-20 finding 2, 2026-11-07)", async () => {
     const { made, mounted } = await guestElsewhere({ "POST /together/leave": [204, undefined] });
     const { services, heard, sockets } = made;
-    act(() => {
-      openSessionPanel();
-    });
+    await click(mounted.container.querySelector(".now-playing .now-playing__session"));
     await settleUntil(() => sockets.session.openedCount() > 1); // the panel's own
     await sockets.session.acceptEach();
     await sockets.session.say({
