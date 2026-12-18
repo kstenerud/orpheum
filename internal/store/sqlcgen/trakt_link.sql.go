@@ -54,15 +54,52 @@ func (q *Queries) GetTraktLastPlayEventID(ctx context.Context) (int64, error) {
 	return column_1, err
 }
 
+const getTraktLibraryMark = `-- name: GetTraktLibraryMark :one
+SELECT CAST(count(*) AS INTEGER) AS id_count, CAST(coalesce(sum(source.item_id), 0) AS INTEGER) AS title_sum,
+  CAST(coalesce(sum(CAST(ltrim(source.provider_id, 't') AS INTEGER)), 0) AS INTEGER) AS id_sum
+FROM item_source_id AS source
+CROSS JOIN work ON work.id = source.item_id AND work.kind IN ('movie', 'episode')
+CROSS JOIN item ON item.id = source.item_id AND item.removed_at IS NULL
+WHERE source.provider IN ('tmdb', 'imdb', 'tvdb')
+`
+
+type GetTraktLibraryMarkRow struct {
+	IDCount  int64
+	TitleSum int64
+	IDSum    int64
+}
+
+// The mark of the titles here a person's Trakt can be matched to (D746): how many ids the live films
+// and episodes have at the sources Trakt names, and the sums of their titles and of the ids. A title
+// identified, or matched anew, changes it, and the next pass of each linked person reads whole.
+func (q *Queries) GetTraktLibraryMark(ctx context.Context) (GetTraktLibraryMarkRow, error) {
+	row := q.db.QueryRowContext(ctx, getTraktLibraryMark)
+	var i GetTraktLibraryMarkRow
+	err := row.Scan(&i.IDCount, &i.TitleSum, &i.IDSum)
+	return i, err
+}
+
 const getTraktLink = `-- name: GetTraktLink :one
 SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again, watched_stamp,
   history_offer
 FROM trakt_link WHERE user_id = ?1
 `
 
-func (q *Queries) GetTraktLink(ctx context.Context, userID int64) (TraktLink, error) {
+type GetTraktLinkRow struct {
+	UserID         int64
+	AccessToken    []byte
+	RefreshToken   []byte
+	ExpiresAt      int64
+	AccountName    string
+	LinkedAt       int64
+	NeedsLinkAgain int64
+	WatchedStamp   *string
+	HistoryOffer   string
+}
+
+func (q *Queries) GetTraktLink(ctx context.Context, userID int64) (GetTraktLinkRow, error) {
 	row := q.db.QueryRowContext(ctx, getTraktLink, userID)
-	var i TraktLink
+	var i GetTraktLinkRow
 	err := row.Scan(
 		&i.UserID,
 		&i.AccessToken,
@@ -149,7 +186,7 @@ func (q *Queries) ListTraktLinksDueForRefresh(ctx context.Context, expiresBefore
 }
 
 const listTraktLinksToRead = `-- name: ListTraktLinksToRead :many
-SELECT user_id, linked_at, watched_stamp FROM trakt_link
+SELECT user_id, linked_at, watched_stamp, read_mark FROM trakt_link
 WHERE needs_link_again = 0 AND expires_at > ?1
 ORDER BY user_id
 `
@@ -158,6 +195,7 @@ type ListTraktLinksToReadRow struct {
 	UserID       int64
 	LinkedAt     int64
 	WatchedStamp *string
+	ReadMark     *string
 }
 
 // The links whose history may be read: those that work and whose access token has not expired.
@@ -170,7 +208,12 @@ func (q *Queries) ListTraktLinksToRead(ctx context.Context, now int64) ([]ListTr
 	items := []ListTraktLinksToReadRow{}
 	for rows.Next() {
 		var i ListTraktLinksToReadRow
-		if err := rows.Scan(&i.UserID, &i.LinkedAt, &i.WatchedStamp); err != nil {
+		if err := rows.Scan(
+			&i.UserID,
+			&i.LinkedAt,
+			&i.WatchedStamp,
+			&i.ReadMark,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -317,14 +360,9 @@ func (q *Queries) ListTraktResumeFiles(ctx context.Context, arg ListTraktResumeF
 }
 
 const listTraktTitleIDs = `-- name: ListTraktTitleIDs :many
-SELECT CAST(item.followed_source AS TEXT) AS provider, CAST(item.followed_source_id AS TEXT) AS provider_id
-FROM item
-WHERE item.id = ?1 AND item.followed_source IN ('tmdb', 'imdb', 'tvdb')
-  AND item.followed_source_id IS NOT NULL
-UNION
-SELECT item_provider_id.provider, item_provider_id.provider_id
-FROM item_provider_id
-WHERE item_provider_id.item_id = ?1 AND item_provider_id.provider IN ('tmdb', 'imdb', 'tvdb')
+SELECT DISTINCT CAST(source.provider AS TEXT) AS provider, CAST(source.provider_id AS TEXT) AS provider_id
+FROM item_source_id AS source
+WHERE source.item_id = ?1 AND source.provider IN ('tmdb', 'imdb', 'tvdb')
 ORDER BY 1, 2
 `
 
@@ -334,7 +372,7 @@ type ListTraktTitleIDsRow struct {
 }
 
 // A title's own ids at the sources Trakt accepts (rule 4): the one it follows and those it was
-// found with. An episode's are its own, never its series'.
+// found with (item_source_id, D746). An episode's are its own, never its series'.
 func (q *Queries) ListTraktTitleIDs(ctx context.Context, workID int64) ([]ListTraktTitleIDsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listTraktTitleIDs, workID)
 	if err != nil {
@@ -369,13 +407,22 @@ func (q *Queries) MarkTraktLinkNeedsLinkAgain(ctx context.Context, userID int64)
 }
 
 const matchTraktTitles = `-- name: MatchTraktTitles :many
-SELECT CAST(json_extract(named.value, '$[0]') AS INTEGER) AS named_key, work.id AS work_id
-FROM json_each(CAST(?1 AS TEXT)) AS named
-CROSS JOIN item_provider_id
-  ON (item_provider_id.provider = 'tmdb' AND item_provider_id.provider_id = json_extract(named.value, '$[2]'))
-  OR (item_provider_id.provider = 'imdb' AND item_provider_id.provider_id = json_extract(named.value, '$[3]'))
-  OR (item_provider_id.provider = 'tvdb' AND item_provider_id.provider_id = json_extract(named.value, '$[4]'))
-CROSS JOIN work ON work.id = item_provider_id.item_id AND work.kind = json_extract(named.value, '$[1]')
+WITH named AS (
+  SELECT CAST(json_extract(listed.value, '$[0]') AS INTEGER) AS named_key,
+    json_extract(listed.value, '$[1]') AS kind, json(listed.value) AS ids
+  FROM json_each(CAST(?1 AS TEXT)) AS listed
+), sought AS (
+  SELECT named_key, kind, 'tmdb' AS provider, json_extract(ids, '$[2]') AS provider_id FROM named
+  UNION ALL
+  SELECT named_key, kind, 'imdb', json_extract(ids, '$[3]') FROM named
+  UNION ALL
+  SELECT named_key, kind, 'tvdb', json_extract(ids, '$[4]') FROM named
+)
+SELECT sought.named_key, work.id AS work_id
+FROM sought
+CROSS JOIN work ON work.kind = sought.kind AND work.id IN (SELECT source.item_id FROM item_source_id AS source
+  WHERE source.provider = sought.provider AND source.provider_id = sought.provider_id)
+WHERE sought.provider_id IS NOT NULL
 GROUP BY 1, 2
 ORDER BY 1, 2
 `
@@ -387,8 +434,9 @@ type MatchTraktTitlesRow struct {
 
 // The one matcher of what a person's Trakt names to the titles here (rule 4): each named film or
 // episode, as [its key, its kind, its TMDB, IMDb and TVDB ids], matches every title of the same
-// kind with one of the same ids, its own (an episode's, never its series'). A play of the history
-// and a resume point are matched by it alike.
+// kind with one of the same ids, its own (an episode's, never its series'): the one it follows or
+// one it was found with (item_source_id, D746). A play of the history and a resume point are
+// matched by it alike. Each named id is a row of its own, so each is found by an index.
 func (q *Queries) MatchTraktTitles(ctx context.Context, namedJson string) ([]MatchTraktTitlesRow, error) {
 	rows, err := q.db.QueryContext(ctx, matchTraktTitles, namedJson)
 	if err != nil {
@@ -472,17 +520,20 @@ func (q *Queries) SetTraktLink(ctx context.Context, arg SetTraktLinkParams) erro
 }
 
 const setTraktWatchedStamp = `-- name: SetTraktWatchedStamp :exec
-UPDATE trakt_link SET watched_stamp = ?1
-WHERE user_id = ?2 AND watched_stamp IS NOT ?1
+UPDATE trakt_link SET watched_stamp = ?1, read_mark = ?2
+WHERE user_id = ?3
+  AND (watched_stamp, read_mark) IS NOT (?1, ?2)
 `
 
 type SetTraktWatchedStampParams struct {
 	WatchedStamp *string
+	ReadMark     *string
 	UserID       int64
 }
 
-// What Trakt said of when the person's watching last changed, once their history so read is kept.
+// What Trakt said of when the person's watching last changed, and the matcher's version and the
+// library's mark it was read with (D746), once their history so read is kept.
 func (q *Queries) SetTraktWatchedStamp(ctx context.Context, arg SetTraktWatchedStampParams) error {
-	_, err := q.db.ExecContext(ctx, setTraktWatchedStamp, arg.WatchedStamp, arg.UserID)
+	_, err := q.db.ExecContext(ctx, setTraktWatchedStamp, arg.WatchedStamp, arg.ReadMark, arg.UserID)
 	return err
 }

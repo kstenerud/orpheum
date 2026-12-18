@@ -58,6 +58,13 @@ func (client *Client) PausedPage(ctx context.Context, access secrets.Value, page
 	return pauses, len(entries) > 0, nil
 }
 
+// matcherVersion is the version of how what a person's Trakt names is matched to the titles here.
+// Raised by any change to matchTitles or MatchTraktTitles that matches what they did not, it makes
+// each linked person's next pass read their whole Trakt again, so what the old matcher missed is
+// found without anyone acting (D746).
+// 2: an episode is matched, and sent, by the id it follows (D746).
+const matcherVersion = 2
+
 // matchTitles is the titles here each of what a person's Trakt names matches, by its index: the
 // one matcher (MatchTraktTitles, rule 4), for a play of the history and a resume point alike.
 func matchTitles(ctx context.Context, queries *sqlcgen.Queries, named []Named) (map[int][]int64, error) {

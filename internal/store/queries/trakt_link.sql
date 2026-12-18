@@ -41,27 +41,50 @@ UPDATE trakt_link SET history_offer = 'done' WHERE history_offer = 'send';
 
 -- name: ListTraktLinksToRead :many
 -- The links whose history may be read: those that work and whose access token has not expired.
-SELECT user_id, linked_at, watched_stamp FROM trakt_link
+SELECT user_id, linked_at, watched_stamp, read_mark FROM trakt_link
 WHERE needs_link_again = 0 AND expires_at > sqlc.arg(now)
 ORDER BY user_id;
 
 -- name: SetTraktWatchedStamp :exec
--- What Trakt said of when the person's watching last changed, once their history so read is kept.
-UPDATE trakt_link SET watched_stamp = sqlc.arg(watched_stamp)
-WHERE user_id = sqlc.arg(user_id) AND watched_stamp IS NOT sqlc.arg(watched_stamp);
+-- What Trakt said of when the person's watching last changed, and the matcher's version and the
+-- library's mark it was read with (D746), once their history so read is kept.
+UPDATE trakt_link SET watched_stamp = sqlc.arg(watched_stamp), read_mark = sqlc.arg(read_mark)
+WHERE user_id = sqlc.arg(user_id)
+  AND (watched_stamp, read_mark) IS NOT (sqlc.arg(watched_stamp), sqlc.arg(read_mark));
+
+-- name: GetTraktLibraryMark :one
+-- The mark of the titles here a person's Trakt can be matched to (D746): how many ids the live films
+-- and episodes have at the sources Trakt names, and the sums of their titles and of the ids. A title
+-- identified, or matched anew, changes it, and the next pass of each linked person reads whole.
+SELECT CAST(count(*) AS INTEGER) AS id_count, CAST(coalesce(sum(source.item_id), 0) AS INTEGER) AS title_sum,
+  CAST(coalesce(sum(CAST(ltrim(source.provider_id, 't') AS INTEGER)), 0) AS INTEGER) AS id_sum
+FROM item_source_id AS source
+CROSS JOIN work ON work.id = source.item_id AND work.kind IN ('movie', 'episode')
+CROSS JOIN item ON item.id = source.item_id AND item.removed_at IS NULL
+WHERE source.provider IN ('tmdb', 'imdb', 'tvdb');
 
 -- name: MatchTraktTitles :many
 -- The one matcher of what a person's Trakt names to the titles here (rule 4): each named film or
 -- episode, as [its key, its kind, its TMDB, IMDb and TVDB ids], matches every title of the same
--- kind with one of the same ids, its own (an episode's, never its series'). A play of the history
--- and a resume point are matched by it alike.
-SELECT CAST(json_extract(named.value, '$[0]') AS INTEGER) AS named_key, work.id AS work_id
-FROM json_each(CAST(sqlc.arg(named_json) AS TEXT)) AS named
-CROSS JOIN item_provider_id
-  ON (item_provider_id.provider = 'tmdb' AND item_provider_id.provider_id = json_extract(named.value, '$[2]'))
-  OR (item_provider_id.provider = 'imdb' AND item_provider_id.provider_id = json_extract(named.value, '$[3]'))
-  OR (item_provider_id.provider = 'tvdb' AND item_provider_id.provider_id = json_extract(named.value, '$[4]'))
-CROSS JOIN work ON work.id = item_provider_id.item_id AND work.kind = json_extract(named.value, '$[1]')
+-- kind with one of the same ids, its own (an episode's, never its series'): the one it follows or
+-- one it was found with (item_source_id, D746). A play of the history and a resume point are
+-- matched by it alike. Each named id is a row of its own, so each is found by an index.
+WITH named AS (
+  SELECT CAST(json_extract(listed.value, '$[0]') AS INTEGER) AS named_key,
+    json_extract(listed.value, '$[1]') AS kind, json(listed.value) AS ids
+  FROM json_each(CAST(sqlc.arg(named_json) AS TEXT)) AS listed
+), sought AS (
+  SELECT named_key, kind, 'tmdb' AS provider, json_extract(ids, '$[2]') AS provider_id FROM named
+  UNION ALL
+  SELECT named_key, kind, 'imdb', json_extract(ids, '$[3]') FROM named
+  UNION ALL
+  SELECT named_key, kind, 'tvdb', json_extract(ids, '$[4]') FROM named
+)
+SELECT sought.named_key, work.id AS work_id
+FROM sought
+CROSS JOIN work ON work.kind = sought.kind AND work.id IN (SELECT source.item_id FROM item_source_id AS source
+  WHERE source.provider = sought.provider AND source.provider_id = sought.provider_id)
+WHERE sought.provider_id IS NOT NULL
 GROUP BY 1, 2
 ORDER BY 1, 2;
 
@@ -136,13 +159,8 @@ ORDER BY work.id;
 
 -- name: ListTraktTitleIDs :many
 -- A title's own ids at the sources Trakt accepts (rule 4): the one it follows and those it was
--- found with. An episode's are its own, never its series'.
-SELECT CAST(item.followed_source AS TEXT) AS provider, CAST(item.followed_source_id AS TEXT) AS provider_id
-FROM item
-WHERE item.id = sqlc.arg(work_id) AND item.followed_source IN ('tmdb', 'imdb', 'tvdb')
-  AND item.followed_source_id IS NOT NULL
-UNION
-SELECT item_provider_id.provider, item_provider_id.provider_id
-FROM item_provider_id
-WHERE item_provider_id.item_id = sqlc.arg(work_id) AND item_provider_id.provider IN ('tmdb', 'imdb', 'tvdb')
+-- found with (item_source_id, D746). An episode's are its own, never its series'.
+SELECT DISTINCT CAST(source.provider AS TEXT) AS provider, CAST(source.provider_id AS TEXT) AS provider_id
+FROM item_source_id AS source
+WHERE source.item_id = sqlc.arg(work_id) AND source.provider IN ('tmdb', 'imdb', 'tvdb')
 ORDER BY 1, 2;

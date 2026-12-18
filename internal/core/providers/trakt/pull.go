@@ -18,10 +18,14 @@ import (
 // stamps moved, then the entries of each title whose line differs, then the resume points when
 // theirs moved. It is applied, and its stamps kept, only once read whole.
 type pullPass struct {
-	userID      int64
-	linkedAt    int64
-	read        Activities
-	hasKept     bool
+	userID   int64
+	linkedAt int64
+	read     Activities
+	hasKept  bool
+	// mark is the matcher's version and the library's mark the pass reads with, kept with its stamps;
+	// isStale a pass whose person's last was kept with another, which reads every title again (D746).
+	mark        string
+	isStale     bool
 	needsList   bool
 	isListed    bool
 	titles      []pullTitle
@@ -55,14 +59,22 @@ type passKept struct {
 	titles, entries, resumePoints int
 }
 
-func newPullPass(row sqlcgen.ListTraktLinksToReadRow, read Activities) *pullPass {
+// readMark is the matcher's version and the mark of the library's matchable titles a pass reads
+// with: a pass whose own differs from the one kept with the person's stamps reads whole (D746).
+func readMark(library sqlcgen.GetTraktLibraryMarkRow) string {
+	return fmt.Sprintf("%d|%d.%d.%d", matcherVersion, library.IDCount, library.TitleSum, library.IDSum)
+}
+
+func newPullPass(row sqlcgen.ListTraktLinksToReadRow, read Activities, mark string) *pullPass {
 	kept, hasKept := keptActivities(row.WatchedStamp)
+	isStale := hasKept && (row.ReadMark == nil || *row.ReadMark != mark)
 	return &pullPass{
-		userID: row.UserID, linkedAt: row.LinkedAt, read: read, hasKept: hasKept,
-		needsList: !hasKept || kept.FilmsWatched != read.FilmsWatched ||
+		userID: row.UserID, linkedAt: row.LinkedAt, read: read, hasKept: hasKept, mark: mark, isStale: isStale,
+		needsList: !hasKept || isStale || kept.FilmsWatched != read.FilmsWatched ||
 			kept.EpisodesWatched != read.EpisodesWatched,
-		needsPauses: !hasKept || kept.FilmsPaused != read.FilmsPaused || kept.EpisodesPaused != read.EpisodesPaused,
-		pausePage:   1, seenPaused: map[int64]bool{},
+		needsPauses: !hasKept || isStale || kept.FilmsPaused != read.FilmsPaused ||
+			kept.EpisodesPaused != read.EpisodesPaused,
+		pausePage: 1, seenPaused: map[int64]bool{},
 	}
 }
 
@@ -136,8 +148,9 @@ func (pass *pullPass) readPauses(ctx context.Context, links *Links, access secre
 	return nil
 }
 
-// plan finds the titles of the watched list whose lines differ from those kept, and those kept that
-// are gone from it. A film none of whose ids is a title here, and that holds none, is passed over.
+// plan finds the titles of the watched list whose lines differ from those kept, every one of them on
+// a stale pass (D746), and those kept that are gone from it. A film none of whose ids is a title
+// here, and that holds none, is passed over.
 func (pass *pullPass) plan(ctx context.Context, links *Links, films []WatchedFilm, shows []WatchedShow) error {
 	queries := links.database.Read()
 	filmsKept, showsKept, err := pass.keptLines(ctx, queries, pass.userID)
@@ -210,7 +223,7 @@ func (pass *pullPass) planFilms(
 		line := filmLine(film)
 		was, isKept := kept[film.TraktID]
 		held := union(matched[index], was.held)
-		if (isKept && was.line == line) || len(held) == 0 {
+		if (isKept && was.line == line && !pass.isStale) || len(held) == 0 {
 			continue
 		}
 		pass.titles = append(pass.titles, pullTitle{traktID: film.TraktID, line: line, held: held})
@@ -233,7 +246,7 @@ func (pass *pullPass) planShows(
 		}
 		listed[show.TraktID] = true
 		line := showLine(show)
-		if was, isKept := kept[show.TraktID]; isKept && was == line {
+		if was, isKept := kept[show.TraktID]; isKept && was == line && !pass.isStale {
 			continue
 		}
 		held, err := heldOfShow(ctx, queries, userID, show.TraktID)

@@ -257,6 +257,12 @@ func wholeReadsAllowed() map[string]string {
 		"ListOfflinePlaces": few + "roots and disks in them; the System page lists those offline (D328)",
 		"ListWithheldRoots": few + "roots; the System page lists those whose scans wait for the admin",
 		"ListLiveNodes":     few + "nodes",
+		"GetTraktLibraryMark": "the mark of every film's and episode's ids, read once at each linked person's " +
+			"hourly ask, so a title identified since their last read reads their Trakt again (D746)",
+		"MatchTraktTitles": "it reads the titles a page of Trakt names, as given, each found by its ids " +
+			"through both of item_source_id's indexes (D746)",
+		"ListTraktTitleIDs": "it reads the few ids of one title, which item_source_id's two arms find by " +
+			"index, from where they are gathered (D746)",
 		"ListTraktLinksToRead": few + "people with a Trakt link; whose watching is read, a tick at a time " +
 			"(D610, stage c)",
 		"ListTraktWriters": few + "people with a Trakt link; whose writes are sent, one each a second " +
@@ -472,7 +478,9 @@ func weakSearchesAllowed() map[string]string {
 			"sends (D622 section 9)",
 		"ListOwnersOfFilesUnder": node + "a folder change's preview reads every place under the folder " +
 			"(D671 section 6)",
-		"DeleteWorkPlaysOfUser":    person + "a person's removal takes every play of theirs (D173 section 4.6)",
+		"DeleteWorkPlaysOfUser": person + "a person's removal takes every play of theirs (D173 section 4.6)",
+		"GetTraktLibraryMark": library + "the mark of every film's and episode's ids at TMDB, IMDb and TVDB, " +
+			"read at each linked person's hourly ask (D746)",
 		"ForgetTraktEntriesOfUser": person + "unlinking forgets the entry of every play of theirs (D622 section 12)",
 		"GetWorkPlayByTraktHistoryID": "the reference library links no one to Trakt, so every play's entry " +
 			"is null there; the index is unique, and an entry's id names one live play of a person",

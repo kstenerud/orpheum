@@ -55,8 +55,6 @@ func TestPull_NothingIsReadWhenLastActivitiesIsUnchanged(t *testing.T) {
 func TestPull_OnlyChangedTitlesEntriesAreRead(t *testing.T) {
 	t.Parallel()
 	fixture := newImportFixture(t)
-	storetest.ExecRaw(t, fixture.database.Path(),
-		`INSERT INTO item_provider_id (item_id, provider, provider_id) VALUES (15, 'tmdb', '105')`)
 	day := fixture.clock.Now().Add(-24 * time.Hour).Truncate(time.Second)
 	fixture.fake.watched("movies", filmPlay(1, day, 101), filmPlay(2, day, 105))
 	fixture.ticks(t, 8)
@@ -180,6 +178,50 @@ func TestPull_AShowWithoutSeasonsIsRead(t *testing.T) {
 	}
 	if got := fixture.watchedHere(t, episodeTitle); !strings.HasPrefix(got, "1 by trakt") {
 		t.Errorf("watched at Trakt in a show without seasons, the episode is %s; want watched", got)
+	}
+}
+
+// A show kept by a pass of an older matcher, none of its episodes matched, is read again once the
+// matcher's version is raised, though nothing changed at Trakt: its episode is watched within the
+// hour, with no one acting (D746).
+func TestPull_ARaisedMatcherVersionReadsAShowKeptUnmatchedAgain(t *testing.T) {
+	t.Parallel()
+	fixture := newImportFixture(t)
+	playedAt := fixture.clock.Now().Add(-time.Hour).Truncate(time.Second)
+	fixture.fake.watched("episodes", episodePlay(4, playedAt))
+	fixture.ticks(t, 8)
+	// As the older matcher left it: the show's line kept, its episode matched to nothing.
+	storetest.ExecRaw(t, fixture.database.Path(),
+		fmt.Sprintf(`DELETE FROM work_play WHERE work_id = %d`, episodeTitle),
+		fmt.Sprintf(`DELETE FROM work_watched WHERE work_id = %d`, episodeTitle),
+		fmt.Sprintf(`DELETE FROM trakt_work WHERE work_id = %d`, episodeTitle),
+		fmt.Sprintf(`UPDATE trakt_link SET read_mark = '%d' || substr(read_mark, instr(read_mark, '|'))`,
+			matcherVersion-1))
+	if rows := storetest.QueryRaw(t, fixture.database.Path(), `SELECT trakt_show_id FROM trakt_show`); len(rows) != 1 {
+		t.Fatalf("the shows' lines kept = %v; want the show's", rows)
+	}
+	reads := len(fixture.fake.requestsTo(fmt.Sprintf("/sync/history/shows/%d", fakeShow)))
+	fixture.clock.Advance(checkInterval)
+	fixture.ticks(t, 8)
+	if got := len(fixture.fake.requestsTo(fmt.Sprintf("/sync/history/shows/%d", fakeShow))) - reads; got != 1 {
+		t.Errorf("after the matcher's version was raised, the show's entries were read %d times; want once", got)
+	}
+	want := fmt.Sprintf("1 by trakt at %d", playedAt.UnixMilli())
+	if got := fixture.watchedHere(t, episodeTitle); got != want {
+		t.Errorf("after the matcher's version was raised, the episode is %s; want %s", got, want)
+	}
+}
+
+// A show none of whose entries matched a title here keeps no line, so the next read of the watched
+// list reads its entries again rather than skip it as read (D746).
+func TestPull_AShowNoneOfWhoseEpisodesMatchedKeepsNoLine(t *testing.T) {
+	t.Parallel()
+	fixture := newImportFixture(t)
+	at := fixture.clock.Now().Add(-time.Hour).Truncate(time.Second)
+	fixture.fake.watched("episodes", episodePlayByTMDB(1, at, 3999)) // no title here has TMDB 3999
+	fixture.ticks(t, 8)
+	if rows := storetest.QueryRaw(t, fixture.database.Path(), `SELECT trakt_show_id FROM trakt_show`); len(rows) != 0 {
+		t.Errorf("the shows' lines kept = %v; want none, none of the show's episodes matched", rows)
 	}
 }
 

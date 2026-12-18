@@ -13,13 +13,16 @@ import (
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
-// newImportFixture is a linked person and the scrobble tests' titles, the episode findable by its
-// own TVDB id as a matched title is.
+// newImportFixture is a linked person and the scrobble tests' titles, the episode found by its own
+// TVDB id as well as following it, as a matched title is. The library is whole before linking, so
+// the first pass's mark of it is the one kept (D746).
 func newImportFixture(t *testing.T) linksFixture {
 	t.Helper()
-	fixture := newScrobbleFixture(t)
+	fixture := newLinksFixture(t)
+	fixture.seedTitles(t)
 	storetest.ExecRaw(t, fixture.database.Path(),
 		`INSERT INTO item_provider_id (item_id, provider, provider_id) VALUES (11, 'tvdb', '2002')`)
+	fixture.link(t)
 	return fixture
 }
 
@@ -36,6 +39,14 @@ func episodePlay(historyID int64, watchedAt time.Time) map[string]any {
 	return map[string]any{
 		"id": historyID, "watched_at": watchedAt.UTC().Format(time.RFC3339), "action": "scrobble", "type": "episode",
 		"episode": map[string]any{"ids": map[string]any{"trakt": historyID + 2000, "tvdb": int64(2002), "tmdb": nil}},
+	}
+}
+
+// episodePlayByTMDB is a play of an episode named at Trakt by its TMDB id alone.
+func episodePlayByTMDB(historyID int64, watchedAt time.Time, tmdb int64) map[string]any {
+	return map[string]any{
+		"id": historyID, "watched_at": watchedAt.UTC().Format(time.RFC3339), "action": "scrobble", "type": "episode",
+		"episode": map[string]any{"ids": map[string]any{"trakt": historyID + 2000, "tmdb": tmdb, "tvdb": nil}},
 	}
 }
 
@@ -87,6 +98,27 @@ func TestImport_WhatThePersonWatchedAtTraktIsMarkedWatchedHereAndNotSentBack(t *
 	fixture.wantScrobbles(t)
 }
 
+// An episode is matched, and sent, by the TMDB id it follows, which is all an episode found in its
+// series' listing has: its play at Trakt watches it here, and its own play is sent by that id (D746).
+func TestImport_AnEpisodeIsMatchedAndSentByTheTMDBIDItFollows(t *testing.T) {
+	t.Parallel()
+	fixture := newLinksFixture(t)
+	fixture.seedTitles(t)
+	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
+		`UPDATE item SET followed_source = 'tmdb', followed_source_id = '3003' WHERE id = %d`, episodeTitle))
+	fixture.link(t)
+	at := fixture.clock.Now().Add(-time.Hour).Truncate(time.Second)
+	fixture.fake.watched("episodes", episodePlayByTMDB(1, at, 3003))
+	fixture.ticks(t, 8)
+	want := fmt.Sprintf("1 by trakt at %d", at.UnixMilli())
+	if got := fixture.watchedHere(t, episodeTitle); got != want {
+		t.Errorf("watched at Trakt, the episode following TMDB 3003 is %s here; want %s", got, want)
+	}
+	fixture.play(t, "started", episodeFile, 0)
+	fixture.ticks(t, 2)
+	fixture.wantScrobbles(t, "start episode map[tmdb:3003] at 0")
+}
+
 // Trakt's history is read again only once Trakt says the person's watching changed, asked within
 // the hour (rule 3): a Trakt where nothing changed costs one request an hour.
 func TestImport_AnUnchangedTraktIsAskedHourlyAndItsHistoryNotReadAgain(t *testing.T) {
@@ -118,24 +150,25 @@ func TestImport_AnUnchangedTraktIsAskedHourlyAndItsHistoryNotReadAgain(t *testin
 	}
 }
 
-// A title added to the library after its play was read is watched once the person's watching at
-// Trakt next changes: its line was never kept, so it is read then (D622 §7).
-func TestImport_ATitleAddedLaterIsWatchedWhenTraktNextChanges(t *testing.T) {
+// A title identified after its play was read is watched within the hour, though nothing changed at
+// Trakt: the library's mark moved, so the person's next pass reads their whole Trakt again (D746).
+func TestImport_ATitleAddedLaterIsWatchedWithinTheHour(t *testing.T) {
 	t.Parallel()
 	fixture := newImportFixture(t)
-	fixture.fake.watched("movies", filmPlay(1, fixture.clock.Now().Add(-time.Hour), 104))
+	fixture.fake.watched("movies", filmPlay(1, fixture.clock.Now().Add(-time.Hour), 113))
+	// Linking asked once, before the film was watched; an hour on, Trakt says it changed.
 	fixture.ticks(t, 8)
-	if got := fixture.watchedHere(t, 14); got != "none" {
+	fixture.clock.Advance(checkInterval)
+	fixture.ticks(t, 8)
+	if got := fixture.watchedHere(t, filmWithNoIDs); got != "none" {
 		t.Fatalf("a film with no id Trakt names is %s; want none", got)
 	}
 	storetest.ExecRaw(t, fixture.database.Path(),
-		`INSERT INTO item_provider_id (item_id, provider, provider_id) VALUES (14, 'tmdb', '104')`)
-	fixture.fake.watched("movies", filmPlay(2, fixture.clock.Now(), 101),
-		filmPlay(1, fixture.clock.Now().Add(-time.Hour), 104))
+		`INSERT INTO item_provider_id (item_id, provider, provider_id) VALUES (13, 'tmdb', '113')`)
 	fixture.clock.Advance(checkInterval)
 	fixture.ticks(t, 8)
-	if got := fixture.watchedHere(t, 14); !strings.HasPrefix(got, "1 by trak") {
-		t.Errorf("after its id was found and Trakt changed, the film is %s; want watched from Trakt", got)
+	if got := fixture.watchedHere(t, filmWithNoIDs); !strings.HasPrefix(got, "1 by trak") {
+		t.Errorf("an hour after its id was found, Trakt unchanged, the film is %s; want watched from Trakt", got)
 	}
 }
 

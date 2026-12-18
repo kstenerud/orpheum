@@ -132,8 +132,18 @@
 //     TestPull_AnEntryAddedElsewhereBecomesAPlay, TestPull_AnEntryGoneRetiresItsPlay,
 //     TestPull_ATitleGoneFromTraktRetiresItsReferencedPlaysAlone, TestPull_APlayWaitingToBeSentIsLeftAlone,
 //     TestImport_WhatThePersonWatchedAtTraktIsMarkedWatchedHereAndNotSentBack,
-//     TestImport_AnEntryAtTraktWatchesATitleMarkedUnwatchedHereSince,
-//     TestImport_ATitleAddedLaterIsWatchedWhenTraktNextChanges.
+//     TestImport_AnEntryAtTraktWatchesATitleMarkedUnwatchedHereSince.
+//   - What a person's Trakt names is matched, and a play sent, by every id a title has at TMDB, IMDb
+//     and TVDB: the one it follows as well as those it was found with (item_source_id), an
+//     episode's own and never its series' (D746). TestImport_AnEpisodeIsMatchedAndSentByTheTMDBIDItFollows.
+//   - A pass is kept with the matcher's version (matcherVersion) and the mark of the library's
+//     matchable titles (GetTraktLibraryMark); a person whose kept differs from the current has the
+//     watched list and every title's entries read again on their next hourly ask, though nothing
+//     changed at Trakt, so a matcher fixed or a title identified since is applied within the hour
+//     (D746). TestPull_ARaisedMatcherVersionReadsAShowKeptUnmatchedAgain,
+//     TestImport_ATitleAddedLaterIsWatchedWithinTheHour.
+//   - A show none of whose entries matched a title here keeps no line, so the next read of the
+//     watched list reads its entries again (D746). TestPull_AShowNoneOfWhoseEpisodesMatchedKeepsNoLine.
 //   - Unlinking forgets what was read (the lines and entries kept); what it marked watched stays; a
 //     refused token on a read ends the link. TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink.
 //   - A resume point at Trakt is read with the history it changes with, matched by the same one

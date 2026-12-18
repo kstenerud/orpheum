@@ -55,7 +55,8 @@ func (links *Links) keepPass(
 	return kept, keepStamps(ctx, queries, userID, pass)
 }
 
-// keepStamps keeps a whole pass's stamps of the person's Trakt. The first since linking, each of
+// keepStamps keeps a whole pass's stamps of the person's Trakt, and the mark it read with (D746).
+// The first since linking, each of
 // their plays now referencing the entry their Trakt held of it, queues the plays from before linking
 // when they answered the offer yes: none is sent that Trakt holds (2026-12-11).
 func keepStamps(ctx context.Context, queries *sqlcgen.Queries, userID int64, pass *pullPass) error {
@@ -68,7 +69,7 @@ func keepStamps(ctx context.Context, queries *sqlcgen.Queries, userID int64, pas
 		return err
 	}
 	if err := queries.SetTraktWatchedStamp(ctx, sqlcgen.SetTraktWatchedStampParams{
-		WatchedStamp: &stamp, UserID: userID,
+		WatchedStamp: &stamp, ReadMark: &pass.mark, UserID: userID,
 	}); err != nil {
 		return fmt.Errorf("keep the last activities at Trakt: %w", err)
 	}
@@ -145,7 +146,9 @@ func (links *Links) retireGone(
 }
 
 // keepListing keeps title's line and the titles here it holds: a film's line on each, none once
-// it is gone from the list; an episode's own id at Trakt and its show's; a show's line by its id.
+// it is gone from the list; an episode's own id at Trakt and its show's; a show's line by its id,
+// none when none of its entries matched a title here, so the show is read again by the next list
+// read rather than kept as read with nothing taken from it (D746).
 func keepListing(
 	ctx context.Context, queries *sqlcgen.Queries, userID int64, title *pullTitle, held []int64,
 	isHeld map[int64]Play,
@@ -169,7 +172,7 @@ func keepListing(
 		return nil
 	}
 	var err error
-	if title.line == "" {
+	if title.line == "" || len(isHeld) == 0 {
 		err = queries.DeleteTraktShowLine(ctx, sqlcgen.DeleteTraktShowLineParams{
 			UserID: userID, TraktShowID: title.traktID,
 		})

@@ -211,15 +211,22 @@ func (links *Links) pullNext(ctx context.Context, row sqlcgen.ListTraktLinksToRe
 }
 
 // askWhatChanged asks Trakt's last activities and starts a pass when its stamps differ from those
-// kept; when none do, the person is asked again in checkInterval.
+// kept, or the matcher or the library changed since they were (D746); when none did, the person is
+// asked again in checkInterval.
 func (links *Links) askWhatChanged(ctx context.Context, row sqlcgen.ListTraktLinksToReadRow, access secrets.Value) {
+	library, err := links.database.Read().GetTraktLibraryMark(ctx)
+	if err != nil {
+		links.logger.ErrorContext(ctx, "the titles Trakt can be matched to cannot be read",
+			slogx.EventKey, "traktLibraryMarkFailed", "err", err)
+		return
+	}
 	stamps, err := links.client.LastActivities(ctx, access)
 	links.afterRead(ctx, row.UserID, err)
 	if err != nil {
 		return
 	}
 	links.importing.checks[row.UserID] = check{linkedAt: row.LinkedAt, at: links.clock.Now().Add(checkInterval)}
-	if pass := newPullPass(row, stamps); pass.needsList || pass.needsPauses {
+	if pass := newPullPass(row, stamps, readMark(library)); pass.needsList || pass.needsPauses {
 		links.importing.passes[row.UserID] = pass
 	}
 }

@@ -119,8 +119,13 @@ func playEntry(isEpisode bool, play map[string]any) (fakeEntry, error) {
 	title := fakeTitle{isEpisode: isEpisode, runtime: fakeFilmRuntime}
 	if isEpisode {
 		tvdb, _ := ids["tvdb"].(int64) //nolint:errcheck // absent is 0
-		title.tvdb, title.trakt, title.runtime = tvdb, 2000+tvdb, fakeEpisodeRuntime
-		title.show, title.season, title.number = fakeShow, 1, int(tvdb)
+		tmdb, _ := ids["tmdb"].(int64) //nolint:errcheck // absent is 0
+		own := tvdb
+		if own == 0 {
+			own = tmdb // an episode named by its TMDB id alone
+		}
+		title.tvdb, title.tmdb, title.trakt, title.runtime = tvdb, tmdb, 2000+own, fakeEpisodeRuntime
+		title.show, title.season, title.number = fakeShow, 1, int(own)
 	} else {
 		tmdb, _ := ids["tmdb"].(int64) //nolint:errcheck // absent is 0
 		title.tmdb, title.trakt = tmdb, 1000+tmdb
