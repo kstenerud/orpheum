@@ -56,8 +56,10 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
       ),
     );
     // Opened as the mouse that would press it comes to rest on it (R53); its mute is then laid over
-    // the button, so a click after would press the mute.
-    await userEvent.hover(page.getByRole("button", { name: "Volume" }));
+    // the button, so a click after would press the mute. Forced, as popover.browser.test.tsx's:
+    // once it opens under the mouse, the mute over the button fails the hover's check that nothing
+    // covers its target, and the hover retries until it times out (Firefox, 2026-12-19).
+    await userEvent.hover(page.getByRole("button", { name: "Volume" }), { force: true });
     await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
     const popUp = document.querySelector("dialog");
     const controls = popUp?.querySelector(".player-controls__sound") ?? null;
