@@ -118,6 +118,9 @@ describe("Home's rows, laid out only near the screen (D637)", () => {
     await page.viewport(960, 480);
     walking = await mountApp(walkServices(answers, "/"));
     await expect.poll(() => isDrawn(NEXT_UP_CARD)).toBe(true);
+    // The bar of what plays, loaded apart from the page, adds its room to the page's foot as it
+    // lands: the page is at rest only once it has.
+    await expect.poll(() => isDrawn(".now-playing")).toBe(true);
     const card = document.querySelector<HTMLElement>(NEXT_UP_CARD);
     card?.focus();
     // Every row drawn once, then the window with Next up's row in its middle, clear of the banner.
