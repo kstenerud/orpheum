@@ -115,7 +115,12 @@ const config: ViteUserConfig = defineConfig({
     include: ["{packages,apps}/*/src/**/*.browser.test.{ts,tsx}", "e2e/*.browser.test.ts"],
     // Each test file's frame keeps its focus while other pages open (e2e/frame-focus.ts), and has a
     // sessionStorage of its own, so a mark one file leaves holds no other (e2e/frame-storage.ts).
-    setupFiles: ["./e2e/frame-focus-setup.ts", "./e2e/frame-storage-setup.ts"],
+    setupFiles: [
+      "./e2e/frame-focus-setup.ts",
+      "./e2e/frame-storage-setup.ts",
+      // A tree a failed test left drawn is taken down before the next test (test-mounts.ts).
+      "./apps/web/src/test-mounts.setup.ts",
+    ],
     allowOnly: false,
     passWithNoTests: false,
     // The repository's test lock, taken however the run was started (e2e/test-lock.ts).

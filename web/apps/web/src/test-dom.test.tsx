@@ -156,3 +156,16 @@ describe("settleAnswers, the wait after a request answers (finding 3, test-archi
     await expect(loading).resolves.toBe("the code");
   });
 });
+
+describe("a tree a test left drawn (test-mounts.ts)", () => {
+  // The two run in order: the first leaves its tree up, as a test that fails before its own
+  // takedown does, and the second finds it gone.
+  it("is left up by a test that never takes it down", async () => {
+    const mounted = await mount(<p data-left-up="">left up</p>);
+    expect(mounted.container.isConnected).toBe(true);
+  });
+
+  it("is down before the next test starts", () => {
+    expect(document.querySelector("[data-left-up]")).toBeNull();
+  });
+});

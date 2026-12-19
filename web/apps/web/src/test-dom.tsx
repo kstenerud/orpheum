@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 
 import { keepDeviceOnRoot } from "./device-on-root.ts";
 import type { Services } from "./services.ts";
+import { heldUntilTakenDown } from "./test-mounts.ts";
 import { testServices } from "./test-services.tsx";
 import { closeSessionPanel } from "./session-panel-open.ts";
 import { isScreenCodeLoading, resetLazyScreensOnMount } from "./screen-code-load.ts";
@@ -243,13 +244,13 @@ export async function mount(tree: ReactNode): Promise<Mounted> {
   });
   return {
     container,
-    unmount: () => {
+    unmount: heldUntilTakenDown(() => {
       act(() => {
         root.unmount();
       });
       container.remove();
       failOnUnexpectedRequests();
-    },
+    }),
   };
 }
 

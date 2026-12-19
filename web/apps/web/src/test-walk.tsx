@@ -31,6 +31,7 @@ import "./watch-together.tsx";
 import { routeOfHref } from "./router.ts";
 import { ServicesContext, type Services } from "./services.ts";
 import type { ShellBody } from "./shell-read.ts";
+import { heldUntilTakenDown } from "./test-mounts.ts";
 import { testServices } from "./test-services.tsx";
 import { closeSessionPanel } from "./session-panel-open.ts";
 import { resetLazyScreensOnMount } from "./screen-code-load.ts";
@@ -241,11 +242,11 @@ export async function mountApp(services: Services): Promise<Walking> {
       const video = document.querySelector("video");
       return video !== null && failedVideos.has(video);
     },
-    unmount: () => {
+    unmount: heldUntilTakenDown(() => {
       document.removeEventListener("error", hear, true);
       root.unmount();
       container.remove();
-    },
+    }),
   };
 }
 

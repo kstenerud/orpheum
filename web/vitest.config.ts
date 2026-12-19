@@ -90,6 +90,8 @@ const config: ViteUserConfig = defineConfig({
           include: ["{packages,apps}/*/src/**/*.test.tsx", "e2e/**/*.test.ts", ...domTestFiles],
           exclude: EXCLUDE,
           isolate: true,
+          // A tree a failed test left drawn is taken down before the next test (test-mounts.ts).
+          setupFiles: ["./apps/web/src/test-mounts.setup.ts"],
           ...SHARED,
         },
       },

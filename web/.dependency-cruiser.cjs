@@ -5,6 +5,8 @@
 
 const testFile = String.raw`\.test\.tsx?$`;
 const configFile = String.raw`(^|/)(vite|vitest)\.config\.ts$`;
+// A test run's setup (vitest.config.ts's setupFiles), which registers hooks from vitest itself.
+const setupFile = String.raw`\.setup\.ts$`;
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -132,7 +134,7 @@ module.exports = {
       name: "not-to-dev-dep",
       severity: "error",
       comment: "Production code may not import a devDependency; it would be missing from a build.",
-      from: { path: "^(packages|apps)/", pathNot: [testFile, configFile] },
+      from: { path: "^(packages|apps)/", pathNot: [testFile, configFile, setupFile] },
       to: {
         dependencyTypes: ["npm-dev"],
         dependencyTypesNot: ["type-only"],
