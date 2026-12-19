@@ -8,49 +8,11 @@
  * leave the film playing here where it is: the store keeps its round and its place (outputAfter).
  */
 
-import { useEffect, useState, type JSX, type ReactNode } from "react";
+import { useState, type JSX, type ReactNode } from "react";
 
-import type { HandOverPhase } from "./cast-hand-over-note.tsx";
-import { monotonicMs } from "./monotonic-clock.ts";
 import { HandOverCard } from "./player-hand-over-card.tsx";
-import { castTakenWithinMs, type SessionOutput } from "./session-output.ts";
-import { useSessionOutput } from "./session-store.ts";
+import { useHandOverPhase } from "./player-hand-over-phase.ts";
 import { CastDialog } from "./start-dialog-code.tsx";
-
-/** How often the countdown is read again: each second it shows. */
-const countedEveryMs = 1_000;
-
-/**
- * Where the hand-over stands for its card at nowMs (the device's monotonic clock), and its cast;
- * undefined where none is asked and none ended unanswered or refused: a cancelled one, one the screen
- * took, the session's other end and a lost one say nothing here (the asking's line says the last).
- */
-export function handOverPhaseOf(
-  output: SessionOutput,
-  nowMs: number,
-): { readonly castId: number; readonly phase: HandOverPhase } | undefined {
-  const { where, ended } = output;
-  if (where.kind === "handingOver") {
-    // a clock read before the asking reads as its start
-    const leftMs = castTakenWithinMs - Math.max(0, nowMs - where.startedAt);
-    return {
-      castId: where.castId,
-      phase: { phase: "waiting", screen: where.name, leftMs, atMs: where.atMs },
-    };
-  }
-  if (where.kind !== "here" || ended === undefined) {
-    return undefined;
-  }
-  switch (ended.reason) {
-    case "unanswered":
-      return { castId: ended.castId, phase: { phase: "noAnswer", screen: ended.name } };
-    case "declined":
-      return { castId: ended.castId, phase: { phase: "declined", screen: ended.name } };
-    case "ended":
-    case "lost":
-      return undefined;
-  }
-}
 
 /**
  * The hand-over's phases a card shows: every one, over the film; the asking's alone (waiting), the
@@ -70,11 +32,9 @@ export function PlayerHandOver(props: {
   readonly otherwise?: ReactNode;
 }): JSX.Element | null {
   const { shows, otherwise = null } = props;
-  const output = useSessionOutput();
-  const nowMs = useCountedNow(output.where.kind === "handingOver");
   const [putAwayCastId, setPutAwayCastId] = useState<number | undefined>(undefined);
   const [isPicking, setIsPicking] = useState(false);
-  const shown = handOverPhaseOf(output, nowMs);
+  const shown = useHandOverPhase();
   if (isPicking) {
     return (
       <CastDialog
@@ -98,21 +58,4 @@ export function PlayerHandOver(props: {
   return (
     <HandOverCard key={shown.castId} castId={shown.castId} phase={shown.phase} onPick={pick} />
   );
-}
-
-/** The device's monotonic clock, read again each second while isCounting. */
-function useCountedNow(isCounting: boolean): number {
-  const [nowMs, setNowMs] = useState(monotonicMs);
-  useEffect(() => {
-    if (!isCounting) {
-      return undefined;
-    }
-    const timer = setInterval(() => {
-      setNowMs(monotonicMs());
-    }, countedEveryMs);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [isCounting]);
-  return nowMs;
 }
