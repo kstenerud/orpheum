@@ -336,7 +336,7 @@ the frame itself is non-interactive." Built: casting, *Ends: ‹time›* sits di
 up at its start, *On: ‹TV›* after it on that line, in every layout (on a phone on its side the
 bar is now two lines, as upright); the Play page held upright has its trail and the film's name
 instead of a way up, so Ends sits directly under the name, over the picture
-(`src/ends-place.tsx`), and a Watch Together guest's keeps it among the offers. The time sits
+(Ends was dropped by the UI revamp's slices 2+4, ui-revamp-2026-12-19.md), and a Watch Together guest's keeps it among the offers. The time sits
 under the scrub bar's track at its end, as the overlay's does: a half step under the track's
 middle and a half step in from its end, clear of the thumb (`src/remote-pad.css`). Upright, the
 track's middle sits one step (1 rem) under the picture or the key frame, the slider's touch box
