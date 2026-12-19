@@ -95,6 +95,43 @@ func TestTogether_TheHostSeesEachLinkToPassOnAgain(t *testing.T) {
 	}
 }
 
+// A link's making answers with the place in the join order its person takes, the host 0, so the
+// host's page shows the person invited at once in their colour, as the details say it (D742 §2).
+func TestTogether_ALinkMadeSaysTheJoinOrderItsPersonTakes(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	opened := harness.openTogether(t, admin)
+	path := fmt.Sprintf("/together/%d", opened.Body.SessionID)
+	var orders []int
+	madeOrder := map[int64]int{}
+	for _, note := range []string{"Grandma", "a neighbour"} {
+		made := harness.do(t, http.MethodPost, path+"/links", admin, map[string]string{"hostNote": note})
+		var link api.TogetherLinkOutput
+		if err := json.Unmarshal([]byte(made.body), &link.Body); err != nil || made.status != http.StatusCreated {
+			t.Fatalf("POST %s/links = %d %s", path, made.status, made.body)
+		}
+		orders = append(orders, link.Body.JoinOrder)
+		madeOrder[link.Body.LinkID] = link.Body.JoinOrder
+	}
+	if orders[0] != 1 || orders[1] != 2 {
+		t.Errorf("the links made say join orders %v; want [1 2], after the host's 0", orders)
+	}
+	read := harness.do(t, http.MethodGet, path, admin, nil)
+	var details api.TogetherDetailsOutput
+	if err := json.Unmarshal([]byte(read.body), &details.Body); err != nil || read.status != http.StatusOK {
+		t.Fatalf("GET %s = %d %s", path, read.status, read.body)
+	}
+	if len(details.Body.Links) != len(madeOrder) {
+		t.Fatalf("the details list %d links; want the %d made", len(details.Body.Links), len(madeOrder))
+	}
+	for _, each := range details.Body.Links {
+		if want, isMade := madeOrder[each.ID]; !isMade || each.JoinOrder != want {
+			t.Errorf("link %d's details say join order %d; its making said %d", each.ID, each.JoinOrder, want)
+		}
+	}
+}
+
 // A join whose sign-in cannot be checked, the database failing, is the server's failure, not a join
 // as nobody, after which the session would not follow its person; a lapsed sign-in joins as nobody
 // (D267 §2; the M4 closing audit, 2026-10-08).
