@@ -9016,3 +9016,11 @@ what runs where, what the discovery at orpheum.dev holds and never sees (D297's 
 password stays on the device), how the connection from away is made and encrypted, and what leaves the
 house and what does not. Its sources are the decisions and
 `docs/contributors/design/`, written for a reader who runs servers but has not read them.
+
+### Later: a whole OS for a dedicated Orpheum device (the owner, 2026-12-19)
+
+The owner: *"Have a look at https://libreelec.tv/ . It might be worthwhile to offer a complete OS for
+low-powered devices to use them as dedicated Orpheum systems."* For the future. What was read and the
+questions it leaves (the television's player or a server appliance; which hardware; a kiosk browser
+or the native client): [libreelec-appliance-2026-12-19.md](../research/libreelec-appliance-2026-12-19.md).
+Filed, not started.
