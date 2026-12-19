@@ -9020,7 +9020,8 @@ house and what does not. Its sources are the decisions and
 ### Later: a whole OS for a dedicated Orpheum device (the owner, 2026-12-19)
 
 The owner: *"Have a look at https://libreelec.tv/ . It might be worthwhile to offer a complete OS for
-low-powered devices to use them as dedicated Orpheum systems."* For the future. What was read and the
-questions it leaves (which hardware first). The owner, the same day: *"I'm only interested in it as a
-server appliance"*, an image carrying the core and the media node: [libreelec-appliance-2026-12-19.md](../research/libreelec-appliance-2026-12-19.md).
-Filed, not started.
+low-powered devices to use them as dedicated Orpheum systems."* The owner, the same day: *"I'm only
+interested in it as a server appliance"*, and *"this is a distant plan, long after native clients.
+I'm not even sure I'll go through with it."* What it would take and the devices people might use,
+honestly assessed: [libreelec-appliance-2026-12-19.md](../research/libreelec-appliance-2026-12-19.md).
+Information only; not ordered.
