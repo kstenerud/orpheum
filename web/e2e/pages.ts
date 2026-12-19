@@ -94,13 +94,14 @@ export async function openFilmsFromTheNavigation(page: Page): Promise<void> {
  * The film page's link that plays the film from its start: Play, or Start over beside Resume where
  * the film was played before. The tests share one server and its films, so a film another test
  * played shows Resume and Start over in Play's place (check-pr, 2026-11-04). While a session or a
- * cast is on Play says so in its own words (D722 §8), Start over still after it where there is one:
- * so the last of them.
+ * cast is on Play says so in its own words (D722 §8; "Play on ‹screen›", R31), Start over still after
+ * it where there is one: so the last of them in the page's main, never the bar's own Play.
  */
 export function playFromTheStart(page: Page): Locator {
   return page
+    .locator("main")
     .getByRole("link", {
-      name: /^(Play|Start over|Resume at .+|Open remote|Play for everyone|Start over for everyone)$/u,
+      name: /^(Play|Play on .+|Start over|Resume at .+|Open remote|Play for everyone|Start over for everyone)$/u,
     })
     .last();
 }
@@ -171,20 +172,28 @@ export async function shownOverTheFilm(
 }
 
 /**
- * A sign over the film by its name, Watch Together's or Cast's, once it shows, within timeout: a
- * Play page beside the navigation's rail draws neither rail nor bar, so the signs are the overlay's
- * (D722 §12), which hides while the film plays; the pointer moves over the film until the sign is
- * seen, as a person's would.
+ * A chip of the bar of what plays, by the start of its name: "Playing on", Cast's, or "Watching
+ * with", Watch Together's. In the window the bar carries both on every route, the Play page's too
+ * (R13, D752 §2); the overlay draws them only in full screen, which hides the bar.
  */
-export async function signOverTheFilm(
+export function barChip(
   page: Page,
-  name: string | RegExp,
+  which: "Playing on" | "Watching with",
+): ReturnType<Page["locator"]> {
+  return page
+    .locator(".now-playing .now-playing__chips")
+    .getByRole("button", { name: new RegExp(`^${which}: `, "u") });
+}
+
+/** The chip lit, within timeout: Cast's while a cast is on, Watch Together's while a session is. */
+export async function litChip(
+  page: Page,
+  which: "Playing on" | "Watching with",
   timeout = 30_000,
 ): Promise<ReturnType<Page["locator"]>> {
-  await expect(async () => {
-    await expect(await shownOverTheFilm(page, name)).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout });
-  return page.locator(".player-overlay").getByRole("button", { name });
+  const chip = barChip(page, which);
+  await expect(chip).toHaveClass(/session-chip--lit/u, { timeout });
+  return chip;
 }
 
 /**
@@ -216,11 +225,16 @@ async function shownOver(
 }
 
 /**
- * Opens the overlay's Subtitles menu and its list of tracks, a submenu ("Subtitles: Off ›", D538),
- * and returns the menu, its tracks' buttons in it.
+ * Opens the player's Subtitles menu and its list of tracks, a submenu ("Subtitles: Off ›", D538),
+ * and returns the menu, its tracks' buttons in it. The menu's button is the overlay's, shown by the
+ * pointer over the film, or on a phone's narrow window the pad's under the picture (R42).
  */
 export async function subtitlesChoices(page: Page): Promise<ReturnType<Page["getByRole"]>> {
-  await (await shownOverTheFilm(page, "Subtitles")).click();
+  await shownOverTheFilm(page, "Subtitles");
+  await page
+    .locator(".player-overlay, .page-controls")
+    .getByRole("button", { name: "Subtitles", exact: true })
+    .click();
   const menu = page.getByRole("dialog", { name: "Subtitles" });
   await menu.getByRole("button", { name: /^Subtitles: /u }).click();
   return menu;

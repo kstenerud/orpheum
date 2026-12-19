@@ -22,7 +22,7 @@ import {
   openFilm,
   playFromTheStart,
   shownOverTheFilm,
-  signOverTheFilm,
+  barChip,
   signIn,
   shownOverTheCastee,
 } from "./pages.ts";
@@ -70,15 +70,12 @@ async function setHidden(page: Page, isHidden: boolean): Promise<void> {
 }
 
 /**
- * The page's Cast sign, white while nothing is cast and blue while a cast is on, a button that opens
- * Cast's dialog (D384 §2): the remote's in its menus' row, or the overlay's on the Play page, which
- * draws neither rail nor bar (D722 §12) and keeps its overlay in the page while hidden. Off the Play
- * page a cast is started from a title's page and found again by the bar (D722 §6).
+ * The page's Cast sign, the bar's output chip, lit while a cast is on, a button that opens Cast's
+ * dialog (D384 §2): the bar carries it in the window on every route, the Play page's too (R13,
+ * D752 §2).
  */
 function castSign(page: Page): ReturnType<Page["locator"]> {
-  return page
-    .locator(".remote-pad__menus, .player-overlay")
-    .locator("[role=button][aria-label='Play on'], [role=button][aria-label^='Casting']");
+  return barChip(page, "Playing on");
 }
 
 /** The remote of a cast, by its heading, the receiver it plays on: "On: Chrome on Windows". */
@@ -86,11 +83,11 @@ function castRemote(sender: Page): ReturnType<Page["getByRole"]> {
   return sender.getByRole("heading", { name: /^On: /u });
 }
 
-/** The film the remote's cast plays, named over its heading as a link to the film's page. */
+/** The film the remote's cast plays, named by the ← over its heading: "Back to ‹film›". */
 function castRemoteFilm(sender: Page, film: string): ReturnType<Page["getByRole"]> {
   return sender
     .getByRole("region", { name: /^On: /u })
-    .getByRole("link", { name: film, exact: true });
+    .getByRole("link", { name: `Back to ${film}`, exact: true });
 }
 
 /**
@@ -131,12 +128,11 @@ async function castFromOneToTheOther(
   await openFilm(sender, film);
   await playFromTheStart(sender).click();
   await expect.poll(async () => await isPlaying(sender), { timeout: 30_000 }).toBe(true);
-  // The Play page draws neither rail nor bar, so Cast's sign is the overlay's, which opens its
-  // dialog over the Play page, which stays where it is (D384 §2, D722 §12; the owner, 2026-11-04).
+  // Cast's sign is the bar's output chip in the window (R13, D752 §2), which opens its dialog over
+  // the Play page, which stays where it is (D384 §2; the owner, 2026-11-04).
   const playAddress = sender.url();
-  const overTheFilm = await signOverTheFilm(sender, "Play on");
-  await expect(overTheFilm).not.toHaveClass(/icon-button--running/u);
-  await overTheFilm.click();
+  await expect(castSign(sender)).not.toHaveClass(/session-chip--lit/u, { timeout: 30_000 });
+  await castSign(sender).click();
   await sender
     .getByRole("dialog", { name: "Play on" })
     .locator(".cast-to__devices button")
@@ -150,7 +146,7 @@ async function castFromOneToTheOther(
   await expect(receiver.getByRole("button", { name: "Press OK to start" })).toHaveCount(0);
   expect(sender.url()).toBe(playAddress);
   await expect(sender.locator("video")).toHaveCount(0);
-  await expect(castSign(sender)).toHaveClass(/icon-button--running/u);
+  await expect(castSign(sender)).toHaveClass(/session-chip--lit/u);
   // The device that cast, named beside Stop casting here in the overlay, shown or not (D740's board 45).
   await expect(receiver.locator(".stop-casting-here__from")).toHaveText(/^From \S/u, {
     timeout: 10_000,
@@ -199,11 +195,13 @@ test(
       // The remote has joined its session again, which says how the receiver plays: "On: ‹device›"
       // comes first, from the live connection, and a cast ended as the remote said hello was
       // only "over" to it, the server knowing the session no more (check-pr, 2026-10-29).
-      // How it plays is a read-only entry of the remote's ⁝ (D444).
+      // The remote's ⁝ is drawn once the receiver has said how it plays, its Report a problem
+      // taking that playback (D524 §2); How it plays itself is no longer shown there (R44).
       await (await shownOverTheCastee(sender, "Settings")).click();
-      await expect(sender.getByText(/^Playing: /u)).toBeVisible({
+      await expect(sender.getByRole("button", { name: "Report a problem" })).toBeVisible({
         timeout: 10_000,
       });
+      await expect(sender.getByText(/^Playing: /u)).toHaveCount(0);
       await sender.keyboard.press("Escape");
 
       // Escape on the receiver ends nothing: the film plays on there, the cast still the sender's to
@@ -213,7 +211,7 @@ test(
       await receiver.waitForTimeout(1_000); // the end it once caused came within this
       expect(receiver.url()).toBe(receiverAddress);
       await expect.poll(async () => await isPlaying(receiver), { timeout: 10_000 }).toBe(true);
-      await expect(castSign(sender)).toHaveClass(/icon-button--running/u);
+      await expect(castSign(sender)).toHaveClass(/session-chip--lit/u);
       await expect(castRemote(sender)).toBeVisible();
     });
   },
@@ -258,7 +256,7 @@ test(
             .toBeGreaterThan(4);
           const receiverWasAt = await secondsIntoTheFilm(receiver);
           await stop.click();
-          await expect(castSign(sender)).not.toHaveClass(/icon-button--running/u, {
+          await expect(castSign(sender)).not.toHaveClass(/session-chip--lit/u, {
             timeout: 10_000,
           });
           await expect.poll(() => new URL(receiver.url()).pathname, { timeout: 10_000 }).toBe("/");
@@ -291,7 +289,7 @@ test(
       const stopHere = await shownOverTheFilm(receiver, "Stop casting here");
       await stopHere.click();
       await expect.poll(() => new URL(receiver.url()).pathname, { timeout: 10_000 }).toBe("/");
-      await expect(castSign(sender)).not.toHaveClass(/icon-button--running/u, {
+      await expect(castSign(sender)).not.toHaveClass(/session-chip--lit/u, {
         timeout: 10_000,
       });
       // The sender's page swaps the film back to the video here, paused, the person alone, with no

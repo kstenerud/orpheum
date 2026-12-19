@@ -10,7 +10,7 @@ import {
   playerVideo,
   playFromTheStart,
   serverUrl,
-  signOverTheFilm,
+  litChip,
   signIn,
 } from "./pages.ts";
 import { warmUpFilm } from "./server.ts";
@@ -112,7 +112,7 @@ test(
 
     await playFromTheStart(host).click();
     await expect(playerVideo(host)).toHaveCount(1, { timeout: 30_000 });
-    await signOverTheFilm(host, "Watch Together is on: its controls");
+    await litChip(host, "Watching with");
     await expect.poll(() => isPlaying(guest), { timeout: 30_000 }).toBe(true);
     expect(sockets).toEqual([]);
     await endSession(host);

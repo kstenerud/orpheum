@@ -8,7 +8,7 @@
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 import { test } from "./browser-map.ts";
-import { openAnyFilm, openFilm, playerVideo, playFromTheStart, signOverTheFilm } from "./pages.ts";
+import { barChip, litChip, openAnyFilm, openFilm, playerVideo, playFromTheStart } from "./pages.ts";
 
 /** D243 §9: voice one-way under 300 ms, and audible loss under 2%. */
 const voiceOneWayAtMostMs = 300;
@@ -46,9 +46,12 @@ async function openTogether(host: Page): Promise<void> {
   await openTogetherHere(host);
 }
 
-/** The bar's Session, which opens the panel of a session that is on (D740's slice 7). */
+/**
+ * The bar's company chip, "Watching with", lit while a session is on, which opens the session's
+ * panel (R13, D752 §3).
+ */
 export function sessionButton(page: Page): ReturnType<Page["locator"]> {
-  return page.locator(".now-playing .now-playing__session");
+  return barChip(page, "Watching with");
 }
 
 /** The invite Watch Together opens on where no session is on, its Make link starting one (D740's slice 5). */
@@ -93,7 +96,7 @@ async function endFromTheDialog(host: Page): Promise<void> {
   await host.getByRole("button", { name: "End session for everyone" }).click();
   await host.getByRole("button", { name: "End it" }).click();
   await expect(host.getByRole("dialog", { name: "Watch Together" })).toHaveCount(0);
-  await expect(sessionButton(host)).toHaveCount(0);
+  await expect(sessionButton(host)).not.toHaveClass(/session-chip--lit/u);
 }
 
 /**
@@ -144,16 +147,13 @@ export async function hostPlays(host: Page, film: string): Promise<void> {
   await openFilm(host, film);
   await playFromTheStart(host).click();
   await expect(playerVideo(host)).toHaveCount(1, { timeout: 30_000 });
-  await signOverTheFilm(host, togetherSign);
+  await litChip(host, "Watching with");
 }
 
-/** The label of Watch Together's sign over the film, shown while a session is on (D423, D722 §12). */
-const togetherSign = "Watch Together is on: its controls";
-
 /**
- * Opens Watch Together's dialog over the film by its sign there, the session's panel moved in under
- * its controls, the film filling the window over the page that holds it (D418 §1, D423, D433); a page
- * whose film does not fill it shows the panel where it stands.
+ * Opens Watch Together's dialog over the film by the bar's company chip (R13, D752 §3), the film
+ * filling the window over the page that holds it (D418 §1, D433); a page whose film does not fill it
+ * shows the panel where it stands.
  */
 async function openPanelOverTheFilm(page: Page): Promise<void> {
   const dialog = page.getByRole("dialog", { name: "Watch Together" });
@@ -163,7 +163,7 @@ async function openPanelOverTheFilm(page: Page): Promise<void> {
   ) {
     return;
   }
-  await (await signOverTheFilm(page, togetherSign)).click();
+  await (await litChip(page, "Watching with")).click();
   await expect(dialog).toBeVisible();
 }
 
