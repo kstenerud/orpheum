@@ -3,6 +3,7 @@
 import type { ComponentProps, JSX, ReactNode, RefObject } from "react";
 
 import type { PlayerSource } from "./playback-target.ts";
+import { PlayerHandOver } from "./player-hand-over-code.tsx";
 import { PadMenus, PadTimeline, RemotePad } from "./remote-pad.tsx";
 
 /** The pad's own props beside its target and whether it takes a press (RemotePad). */
@@ -12,7 +13,8 @@ type PadOf = Omit<ComponentProps<typeof RemotePad>, "source" | "isDisabled">;
  * The phone's player, one fixed layout with a mouse or a finger (R42): what the page draws above
  * (above: a remote's top and its picture of the screen's place; the local player's picture is the
  * page's own, just before it), then the timeline, the pad (R43, RemotePad), the chip row (PadMenus)
- * and what the page draws after it (children). One layout for the local player held upright or as
+ * and what the page draws after it (children). While a screen is asked to take the film, the
+ * hand-over's card is in the pad's place, the picture playing on above it (R44). One layout for the local player held upright or as
  * narrow as a phone (PageControls) and the sender's remote (play-castee.tsx): only target, the pad's,
  * tells them apart. isDisabled has the timeline and the pad take no press; rootRef is its root,
  * the player's own controls (data-player-controls), and a focus container where isFocusContainer.
@@ -47,7 +49,10 @@ export function PhonePlayer(props: {
         isDisabled={isDisabled}
         hasArrowsAsCommands={hasArrowsAsCommands}
       />
-      <RemotePad source={target} isDisabled={isDisabled} {...pad} />
+      <PlayerHandOver
+        shows="waiting"
+        otherwise={<RemotePad source={target} isDisabled={isDisabled} {...pad} />}
+      />
       <PadMenus menus={chips} fullScreenOf={fullScreenOf} />
       {children}
     </div>

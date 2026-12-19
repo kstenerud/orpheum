@@ -35,6 +35,7 @@ import { withServices } from "./test-services.tsx";
 import type { Upward } from "./upward.ts";
 import type { OfferPlace } from "./offer-place.ts";
 import { skippedShownMs } from "./skipped-stretches.ts";
+import { cancelHandOver, playHereFrom, startHandOver } from "./session-store.ts";
 
 /** A Fire TV's Silk, which the player takes for a television's remote. */
 const silk =
@@ -186,6 +187,26 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     expect(timeline?.hasAttribute(arrowsAreCommandsAttribute)).toBe(true);
     expect(video.tabIndex).toBe(0);
     expect(bar()?.querySelector(".player-overlay__up")).toBeNull(); // a computer's trail is the page's
+  });
+
+  it("puts the hand-over's card in the pad's place while a screen is asked, and the pad back after it, the timeline and the menus' row kept (R44)", async () => {
+    const { video, videoRef } = stagedVideo(() => false);
+    await drawn(video, videoRef);
+    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    act(() => {
+      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+    });
+    await expect
+      .poll(() => bar()?.querySelector(".cast-hand-over-note__title")?.textContent)
+      .toMatch(/^Waiting for Den TV/);
+    expect(bar()?.querySelector(".remote-pad")).toBeNull();
+    expect(bar()?.querySelector('input[aria-label="Where the film stands"]')).not.toBeNull();
+    expect(bar()?.querySelector(".remote-pad__menus")).not.toBeNull();
+    act(() => {
+      cancelHandOver(7);
+    });
+    expect(bar()?.querySelector(".cast-hand-over-note")).toBeNull();
+    expect(buttonNames(bar()?.querySelector(".remote-pad"))).toContain("Play");
   });
 
   it("draws neither Cast's sign nor Watch Together's under a top bar, which holds them", async () => {

@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { playbackFailures } from "@orpheum/player";
-import { afterEach, describe, expect, it } from "vitest";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { uprightQuery } from "./input-mode.ts";
+import { cancelHandOver, playHereFrom, startHandOver } from "./session-store.ts";
 
 import { i18n } from "./i18n.ts";
 import { playbackFailureText } from "./film-player.tsx";
@@ -151,6 +155,54 @@ describe("playing a file", () => {
     );
     expect(markup).not.toContain("up-trail");
     expect(markup).not.toContain("back-button");
+  });
+
+  it("shows the asking's card once, in the pad's place, where the controls lie under the picture (R44)", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === uprightQuery,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    try {
+      const mounted = await mount(
+        withServices(
+          <Play fileId={2} start={resumes} />,
+          servedBy({
+            "POST /playback": [200, directDecision()],
+            "GET /files/2/waits": [200, {}],
+            "GET /files/2/up-next": [200, {}],
+            "GET /files/2/trickplay": [404, {}],
+            "GET /files/2/availability": [200, {}],
+            "PUT /playback/t/wants": [204, null],
+            "POST /playback/t/report": [200, {}],
+            "DELETE /playback/t": [204, null],
+          }),
+        ),
+      );
+      const cards = (): number => mounted.container.querySelectorAll(".cast-hand-over-note").length;
+      await vi.waitFor(() => {
+        expect(mounted.container.querySelector(".page-controls")).not.toBeNull();
+      });
+      // The page's own start here goes first; the screen is asked once the film plays here.
+      act(() => {
+        playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+        startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+      });
+      await vi.waitFor(
+        () => {
+          expect(cards()).toBeGreaterThan(0);
+        },
+        { timeout: 5_000 },
+      );
+      await new Promise((settled) => setTimeout(settled, 50)); // a second card's code too
+      expect(cards()).toBe(1);
+      expect(mounted.container.querySelector(".page-controls .cast-hand-over-note")).not.toBeNull();
+      mounted.unmount();
+    } finally {
+      cancelHandOver(7);
+      vi.unstubAllGlobals();
+    }
   });
 
   it("goes up to what plays' own page, a press up (the owner, 2026-10-28)", async () => {

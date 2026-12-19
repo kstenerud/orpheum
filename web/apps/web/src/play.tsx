@@ -11,7 +11,6 @@ import {
   useCallback,
   useMemo,
   useState,
-  Suspense,
   type JSX,
   type ReactNode,
   type RefObject,
@@ -61,8 +60,8 @@ import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
 import { PlaysAlong, useReceiving } from "./cast-receiver.tsx";
 import type { Receiving } from "./cast-receiver-moves.ts";
 import { PlayOrSendOn } from "./play-or-send-on.tsx";
-import type { PlayerHandOver as PlayerHandOverComponent } from "./player-hand-over.tsx";
-import { lazyScreen, type LazyScreenOf } from "./screen-load.tsx";
+import { PlayerHandOver } from "./player-hand-over-code.tsx";
+import { useHasControlsOverThePicture } from "./upright.ts";
 import type { PlayStart } from "./router.ts";
 import { WhoseFilm } from "./together-guest-play.tsx";
 import { WindowHeldForTheFilm } from "./play-window-held.tsx";
@@ -634,23 +633,19 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
   );
 }
 
-/** What the Play page says over what it shows: its problem (ShownProblem), and the hand-over's card. */
+/**
+ * What the Play page says over what it shows: its problem (ShownProblem), and the hand-over's card,
+ * the asking's not where the controls lie under the picture, whose pad it takes the place of (R44).
+ */
 function ShownNote(props: Parameters<typeof ShownProblem>[0]): JSX.Element {
+  const isOver = useHasControlsOverThePicture();
   return (
     <>
       <ShownProblem {...props} />
-      <Suspense fallback={null}>
-        <PlayerHandOver />
-      </Suspense>
+      <PlayerHandOver shows={isOver ? "every" : "outcomes"} />
     </>
   );
 }
-
-/** The hand-over's card, its code loaded after the player's: the page stays under its ceiling. */
-const PlayerHandOver: LazyScreenOf<typeof PlayerHandOverComponent> = lazyScreen(
-  "player-hand-over",
-  async () => ({ default: (await import("./player-hand-over.tsx")).PlayerHandOver }),
-);
 
 /**
  * What the Play page says of a problem over what it shows: while what plays on screen is asked for

@@ -8,7 +8,7 @@
  * leave the film playing here where it is: the store keeps its round and its place (outputAfter).
  */
 
-import { useEffect, useState, type JSX } from "react";
+import { useEffect, useState, type JSX, type ReactNode } from "react";
 
 import type { HandOverPhase } from "./cast-hand-over-note.tsx";
 import { monotonicMs } from "./monotonic-clock.ts";
@@ -53,11 +53,23 @@ export function handOverPhaseOf(
 }
 
 /**
- * The hand-over's card in the player, and on the remote in place of its pad: nothing while no
- * hand-over is asked or just ended unanswered or refused. Try again and Pick another put the card
- * away and open Cast's dialog, the film as it plays here.
+ * The hand-over's phases a card shows: every one, over the film; the asking's alone (waiting), the
+ * phone's player's in its pad's place (R44); or the ones after it (outcomes), the phone's player
+ * then showing the asking's card in its pad's place, not a second over the film.
  */
-export function PlayerHandOver(): JSX.Element | null {
+export type HandOverPhasesShown = "every" | "waiting" | "outcomes";
+
+/**
+ * The hand-over's card in the player, and on the phone's player in place of its pad: in the phases
+ * shows names, otherwise (nothing where not given) while no hand-over is asked or just ended
+ * unanswered or refused, or while it stands in a phase not shown. Try again and Pick another put the
+ * card away and open Cast's dialog, the film as it plays here.
+ */
+export function PlayerHandOver(props: {
+  readonly shows: HandOverPhasesShown;
+  readonly otherwise?: ReactNode;
+}): JSX.Element | null {
+  const { shows, otherwise = null } = props;
   const output = useSessionOutput();
   const nowMs = useCountedNow(output.where.kind === "handingOver");
   const [putAwayCastId, setPutAwayCastId] = useState<number | undefined>(undefined);
@@ -72,8 +84,12 @@ export function PlayerHandOver(): JSX.Element | null {
       />
     );
   }
-  if (shown === undefined || shown.castId === putAwayCastId) {
-    return null;
+  if (
+    shown === undefined ||
+    shown.castId === putAwayCastId ||
+    (shows !== "every" && (shown.phase.phase === "waiting") !== (shows === "waiting"))
+  ) {
+    return <>{otherwise}</>;
   }
   const pick = (): void => {
     setPutAwayCastId(shown.castId);

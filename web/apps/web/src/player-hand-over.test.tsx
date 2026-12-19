@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { act } from "react";
+import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PlayerHandOver } from "./player-hand-over.tsx";
@@ -25,11 +25,12 @@ afterEach(() => {
  * The card mounted in a player whose server answers a cast's end, what it hears kept in heard; the
  * clock the test's from then on, the mount having settled on the real one.
  */
-async function cardOf(heard: Heard[] = []): Promise<HTMLElement> {
+async function cardOf(
+  heard: Heard[] = [],
+  card: JSX.Element = <PlayerHandOver shows="every" />,
+): Promise<HTMLElement> {
   vi.spyOn(performance, "now").mockImplementation(() => Date.now());
-  mounted = await mount(
-    withServices(<PlayerHandOver />, servedBy({ "POST /me/casts/7/end": [200, {}] }, heard)),
-  );
+  mounted = await mount(withServices(card, servedBy({ "POST /me/casts/7/end": [200, {}] }, heard)));
   vi.useFakeTimers({
     toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
   });
@@ -114,5 +115,43 @@ describe("the hand-over's card in the player (R33, R34, D752 §12)", () => {
     expect(titleOf(card)).toBeUndefined();
     expect(readSessionOutput()).toMatchObject({ where: { kind: "here" }, ended: undefined });
     expect(heard.map((each) => each.methodAndPath)).toEqual(["POST /me/casts/7/end"]);
+  });
+});
+
+describe("the hand-over's card split between the phone's pad and the film (R44)", () => {
+  /** What is drawn: the card's title, else what stands in its place. */
+  function drawnIn(card: HTMLElement): string {
+    return titleOf(card) ?? card.textContent;
+  }
+
+  it("in the pad's place, the asking's card alone, the pad before and after it", async () => {
+    const card = await cardOf([], <PlayerHandOver shows="waiting" otherwise="the pad" />);
+    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    expect(drawnIn(card)).toBe("the pad");
+    act(() => {
+      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+    });
+    await waitMs(0);
+    expect(drawnIn(card)).toBe("Waiting for Den TV · 30 s");
+    act(() => {
+      endHandOver(7, "declined");
+    });
+    await waitMs(0);
+    expect(drawnIn(card)).toBe("the pad");
+  });
+
+  it("over the film beside the phone's pad, the outcome's card alone, not a second asking's", async () => {
+    const card = await cardOf([], <PlayerHandOver shows="outcomes" />);
+    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    act(() => {
+      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+    });
+    await waitMs(0);
+    expect(drawnIn(card)).toBe("");
+    act(() => {
+      endHandOver(7, "declined");
+    });
+    await waitMs(0);
+    expect(drawnIn(card)).toBe("Den TV said no.");
   });
 });
