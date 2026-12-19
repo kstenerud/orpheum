@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * The talking face over the film as a real browser lays it out over the player's overlay (R57): top
+ * right of the stage, outside the overlay, so its hiding never hides the face, and fading as the
+ * talk ends.
+ */
+
+import "./tokens.css";
+import "./base.css";
+import "./film-player.css";
+import "./i18n.ts";
+
+import type { TogetherSnapshot } from "@orpheum/sdk";
+import { act, createRef } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
+
+import { browserStorage } from "./browser-storage.ts";
+import { fillsWindowClass } from "./film-fullscreen.ts";
+import { PlayerOverlay } from "./player-overlay.tsx";
+import { feedSession, noteOthersTalking } from "./session-store.ts";
+import { mount, type Mounted } from "./test-dom.tsx";
+import { withServices } from "./test-services.tsx";
+import { forgetMembership, keepMembership } from "./together-storage.ts";
+
+const credential = "talking-face-browser-test";
+
+let mounted: Mounted | undefined;
+let detach: (() => void) | undefined;
+
+afterEach(() => {
+  mounted?.unmount();
+  mounted = undefined;
+  detach?.();
+  detach = undefined;
+  noteOthersTalking(credential, undefined);
+  forgetMembership(browserStorage(), "viewer");
+});
+
+/** The overlay over a stage filling the window, drawn for a guest in a session with Kim; the stage. */
+async function overlayInASession(): Promise<HTMLElement> {
+  await page.viewport(1280, 800);
+  keepMembership(browserStorage(), "viewer", { sessionId: 5, credential });
+  const video = document.createElement("video");
+  const videoRef = createRef<HTMLVideoElement>();
+  Reflect.set(videoRef, "current", video);
+  mounted = await mount(
+    withServices(
+      <div className={`film-player__stage ${fillsWindowClass}`}>
+        <PlayerOverlay
+          videoRef={videoRef}
+          readLinkKbps={() => undefined}
+          failure={undefined}
+          offer={undefined}
+          moves={undefined}
+        />
+      </div>,
+    ),
+  );
+  const stage = mounted.container.querySelector<HTMLElement>(".film-player__stage");
+  if (stage === null) {
+    throw new Error("no stage drawn");
+  }
+  stage.prepend(video);
+  const snapshot = {
+    status: "connected",
+    memberId: 1,
+    isHost: false,
+    roster: [
+      { id: 1, name: "Ann", joinOrder: 0, isHost: false, devices: [] },
+      { id: 3, name: "Kim", joinOrder: 1, isHost: true, devices: [] },
+    ],
+  } as unknown as TogetherSnapshot;
+  // Fed once drawn: each test mount forgets the store (session-store.ts, resetOnEachTestMount).
+  act(() => {
+    detach = feedSession(credential, {
+      subscribe: () => () => undefined,
+      snapshot: () => snapshot,
+    });
+  });
+  return stage;
+}
+
+/** The face drawn over the film; it fails the test when there is none. */
+function face(): HTMLElement {
+  const drawn = document.querySelector<HTMLElement>(".talking-face");
+  if (drawn === null) {
+    throw new Error("no talking face drawn");
+  }
+  return drawn;
+}
+
+describe("the talking face over the film (R57)", () => {
+  it("shows top right of the stage, outside the overlay whose hiding would hide it, then fades", async () => {
+    const stage = await overlayInASession();
+    expect(document.querySelector(".talking-face")).toBeNull();
+    act(() => {
+      noteOthersTalking(credential, [3]);
+    });
+    await expect.poll(() => document.querySelector(".talking-face")).not.toBeNull();
+    expect(face().closest(".player-overlay")).toBeNull();
+    expect(stage.contains(face())).toBe(true);
+    const [box, stageBox] = [face().getBoundingClientRect(), stage.getBoundingClientRect()];
+    expect(box.right).toBeGreaterThan(stageBox.right - 40);
+    expect(box.top).toBeLessThan(stageBox.top + 40);
+    expect(getComputedStyle(face()).opacity).toBe("1");
+    act(() => {
+      noteOthersTalking(credential, []);
+    });
+    await expect.poll(() => Number(getComputedStyle(face()).opacity), { timeout: 3000 }).toBe(0);
+  });
+});

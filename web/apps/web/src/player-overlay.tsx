@@ -30,6 +30,7 @@ import type { OverlayRefs } from "./overlay-presses.ts";
 import { StopCastingHere } from "./stop-casting-here.tsx";
 import { TargetMenus } from "./target-menus.tsx";
 import { TargetTimeline } from "./target-timeline.tsx";
+import { TalkingFace } from "./talking-face-shown.tsx";
 import { isOnTelevision, useIsTouchPointer } from "./input-mode.ts";
 import { NowPlayingChips } from "./now-playing-chips.tsx";
 import { useIsFullScreen } from "./full-screen.ts";
@@ -140,6 +141,7 @@ function OverlayOver(props: {
   return (
     <>
       <OverThePicture source={source} {...overlay.signs} />
+      <TalkingFace />
       <div
         ref={overlayRef}
         className="player-overlay"
