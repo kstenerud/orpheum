@@ -40984,6 +40984,11 @@ The gaps are listed in plans/bug-reports.md, "Before the next release".
 A report still goes from the admin to the developers by the admin's own hand: the owner declined a
 send-to-the-developers button (2026-12-19).
 
+**The server's choices, agreed by the owner** (2026-12-19): a chunk is slow at 2 s or more; a
+playback's lines are kept up to 40,000; the household's relay is told by its IP address, so one that
+answers from another address is logged as the paid relay; lines at debug still last 30 minutes, only a
+playback's info lines a week; core and node deploy together, the node protocol being at 97.
+
 **Proven by:** none yet: being built.
 
 **Status:** decided.
