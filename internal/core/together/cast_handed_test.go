@@ -327,3 +327,44 @@ func TestCast_AGuestsNextMovesTheHostsCastAlongWithTheSession(t *testing.T) {
 		t.Errorf("a guest's next and previous moved casts %v; want the host's cast twice", moved)
 	}
 }
+
+// A cast's place, where its sender takes the film back from as it ends, is never 0:00 for a place
+// unknown (D752 §13): just handed, where it was handed; played on, where its group stands; stopped,
+// where the stop left it, though the stop took the film off the group.
+func TestCast_ACastStandsWhereItWasHandedOrWhereItsStopLeftIt(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	film := CastFilm{FileID: 7, ItemID: 70, ItemName: "synthetic film", DurationMs: 3_600_000}
+	startMs := int64(5_000)
+	if err = stage.hub.CastPuts(t.Context(), cast.CastID, stage.owner.UserID, film, &startMs, false); err != nil {
+		t.Fatal(err)
+	}
+	stage.wantStands(t, cast.CastID, "a cast just handed", 5_000)
+	castee, _ := stage.attach(t, cast.ReceiverCredential, RoleVideo)
+	stage.command(t, castee, CommandChangeItem, film.FileID)
+	stage.ready(t, castee, false)
+	stage.clock.Advance(12 * time.Second)
+	played := stage.groupPositionMs(cast.TogetherSessionID)
+	stage.wantStands(t, cast.CastID, "a cast played on", played)
+	stage.command(t, castee, CommandStop, 0)
+	stage.wantStands(t, cast.CastID, "a cast stopped", played)
+}
+
+// wantStands fails the test, saying what, unless the owner's cast castID stands at wantMs now.
+func (stage sessionStage) wantStands(t *testing.T, castID int64, what string, wantMs int64) {
+	t.Helper()
+	stands, _, err := stage.hub.CastPosition(castID, stage.owner.UserID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stands == nil {
+		t.Fatalf("%s stands nowhere; want %d", what, wantMs)
+	}
+	if *stands != wantMs {
+		t.Fatalf("%s stands at %d; want %d", what, *stands, wantMs)
+	}
+}

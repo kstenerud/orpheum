@@ -196,6 +196,15 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
     expect(onPlayHere).toHaveBeenCalledWith(61_000, true, true); // taken back (D633)
   });
 
+  it("opens the film here where the receiver had it, not from the person's own place, as the core's answer to the Stop says the cast stood nowhere (D752 §13)", async () => {
+    const { services, sockets, onPlayHere } = await casting({
+      "POST /me/casts/9/end": [200, { isPlaying: false }],
+    });
+    await endCast(services.api, 9, "stopped");
+    await sockets.session.say({ type: "ended", reason: "stopped" });
+    expect(onPlayHere).toHaveBeenCalledWith(61_000, true, true);
+  });
+
   it("plays the film here, where the receiver played it, as the cast is stopped from Cast's dialog with the person alone (D446 §2, D555 §5, D564 §1)", async () => {
     const { services, sockets, onPlayHere } = await casting(failedEnd);
     const playing = { state: "playing", positionMs: 61_000, rate: 1, fileId: 4 };

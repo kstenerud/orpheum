@@ -87,6 +87,34 @@ func (kept *handed) playsOn(where *session) bool {
 	return kept.video.FileID != 0 && where.group.fileID == kept.video.FileID && where.group.seq != kept.putSeq
 }
 
+// standsIn is where the cast whose film kept handed stands in where, its group, at now, and whether it
+// plays (CastPosition): where the group plays a film, other than the one handed or moved on since it
+// was put, the group's place; where a stop took the film handed off since, where it stood then; else
+// where it was handed, playing unless put paused; nil where its group plays nothing and nothing was
+// handed.
+func (kept *handed) standsIn(where *session, now time.Time) (*int64, bool) {
+	joined := where.group
+	groupStands := func() (*int64, bool) {
+		positionMs := where.positionAt(now).Milliseconds()
+		return &positionMs, joined.state == GroupPlaying || joined.state == GroupWaiting
+	}
+	switch {
+	case kept.playsOn(where), joined.fileID != 0 && joined.fileID != kept.video.FileID:
+		return groupStands()
+	case kept.video.FileID == 0:
+		return nil, false
+	case joined.fileID == 0 && joined.stoppedFileID == kept.video.FileID && joined.seq != kept.putSeq:
+		positionMs := joined.stoppedPosition.Milliseconds()
+		return &positionMs, false
+	case kept.startMs != nil:
+		positionMs := *kept.startMs
+		return &positionMs, !kept.isPaused
+	case joined.fileID != 0:
+		return groupStands()
+	}
+	return nil, false
+}
+
 // anchor has the film handed start where it stood in from, as the cast moves into its caster's part
 // in into (D555 §7): the castee plays on from there, into's group not yet its.
 func (kept *handed) anchor(from, into *session, now time.Time) {

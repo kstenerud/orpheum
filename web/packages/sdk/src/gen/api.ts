@@ -3936,8 +3936,11 @@ export interface components {
         };
         EndCastOutputBody: {
             isPlaying: boolean;
-            /** Format: int64 */
-            positionMs: number;
+            /**
+             * Format: int64
+             * @description Where its film stood, in ms; absent where the cast played nothing and was handed nothing, never 0 for unknown (D752 §13)
+             */
+            positionMs?: number;
         };
         EpisodeBody: {
             /** Format: int64 */

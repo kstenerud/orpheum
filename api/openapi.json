@@ -2214,12 +2214,12 @@
             "type": "boolean"
           },
           "positionMs": {
+            "description": "Where its film stood, in ms; absent where the cast played nothing and was handed nothing, never 0 for unknown (D752 §13)",
             "format": "int64",
             "type": "integer"
           }
         },
         "required": [
-          "positionMs",
           "isPlaying"
         ],
         "type": "object"

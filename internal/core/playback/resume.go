@@ -12,9 +12,9 @@ import (
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
-// resumePositionMs is where the person's playback of a file starts (play-state.md), by the rule a
+// ResumePositionMs is where the person's playback of a file starts (play-state.md), by the rule a
 // title's page names its Play by (library's ResumeAtMs).
-func (service *Service) resumePositionMs(ctx context.Context, userID, fileID, durationMs int64) (int64, error) {
+func (service *Service) ResumePositionMs(ctx context.Context, userID, fileID, durationMs int64) (int64, error) {
 	stored, err := store.OrNotFound(service.database.Read().GetPlayPosition(ctx, sqlcgen.GetPlayPositionParams{
 		UserID: userID, FileID: fileID,
 	}))
@@ -45,7 +45,7 @@ func (service *Service) startPositionMs(ctx context.Context, userID, fileID, dur
 	if pointMs != nil {
 		return *pointMs, nil
 	}
-	return service.resumePositionMs(ctx, userID, fileID, durationMs)
+	return service.ResumePositionMs(ctx, userID, fileID, durationMs)
 }
 
 // startOnLadderInto starts the playback on its film's ladder where startOnLadder does, and says so in

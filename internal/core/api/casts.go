@@ -98,8 +98,8 @@ type EndCastInput struct {
 // (plans/cast-to-device.md §9 Q5).
 type EndCastOutput struct {
 	Body struct {
-		PositionMs int64 `json:"positionMs"`
-		IsPlaying  bool  `json:"isPlaying"`
+		PositionMs *int64 `doc:"Where its film stood, in ms; absent where the cast played nothing and was handed nothing, never 0 for unknown (D752 §13)" json:"positionMs,omitempty" required:"false"` //nolint:lll // one struct tag
+		IsPlaying  bool   `json:"isPlaying"`
 	}
 }
 
@@ -289,9 +289,12 @@ func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*St
 	if film.FileID == 0 && opened.TogetherSessionID != 0 {
 		film = server.sessionsFilm(ctx, dependencies, principal, opened.CastID)
 	}
+	startMs, err := server.castStartOf(ctx, dependencies, principal, film, input.Body.PositionMs)
+	if err != nil {
+		return nil, err
+	}
 	//nolint:errcheck // just opened: one ended meanwhile is gone from the hub, its body empty
-	_ = dependencies.Together.CastPuts(ctx, opened.CastID, principal.UserID, film, input.Body.PositionMs,
-		input.Body.IsPaused)
+	_ = dependencies.Together.CastPuts(ctx, opened.CastID, principal.UserID, film, startMs, input.Body.IsPaused)
 	cast := live.Cast{
 		ID: opened.CastID, UserID: principal.UserID, SenderDeviceID: principal.DeviceID,
 		ReceiverDeviceID: input.Body.ToDeviceID, SenderName: senderName, ReceiverName: receiverName,
@@ -341,6 +344,23 @@ func (server *Server) sessionsFilm(
 		return together.CastFilm{FileID: played.FileID, ItemID: played.ItemID}
 	}
 	return film
+}
+
+// castStartOf is where a cast starts film: positionMs, where the sender asked; absent, a Resume, where
+// the person left it, read here, so the cast and its sender's way back stand there from the start, not
+// at 0 until the castee says (D752 §13); none for no film.
+func (server *Server) castStartOf(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, film together.CastFilm,
+	positionMs *int64,
+) (*int64, error) {
+	if positionMs != nil || film.FileID == 0 {
+		return positionMs, nil
+	}
+	resumeMs, err := dependencies.Playback.ResumePositionMs(ctx, principal.UserID, film.FileID, film.DurationMs)
+	if err != nil {
+		return nil, server.logInternalError(ctx, "read where a cast's film resumes", err)
+	}
+	return &resumeMs, nil
 }
 
 // castFilmOf is the opened file as a cast plays it, as the title it was opened from, which the
@@ -406,7 +426,11 @@ func (server *Server) playInCast(ctx context.Context, input *PlayInCastInput) (*
 			return nil, server.castRefused(ctx, principal, "play", live.ErrNoCast, "castId", input.CastID)
 		}
 	}
-	err = dependencies.Together.CastPuts(ctx, input.CastID, principal.UserID, film, input.Body.PositionMs, false)
+	startMs, err := server.castStartOf(ctx, dependencies, principal, film, input.Body.PositionMs)
+	if err != nil {
+		return nil, err
+	}
+	err = dependencies.Together.CastPuts(ctx, input.CastID, principal.UserID, film, startMs, false)
 	if err != nil {
 		return nil, server.castRefused(ctx, principal, "play", live.ErrNoCast, "castId", input.CastID)
 	}
@@ -534,7 +558,12 @@ func (server *Server) listMyCasts(ctx context.Context, input *ListMyCastsInput) 
 			return nil, server.logInternalError(ctx, "make a cast's credential", err)
 		}
 		// A caster coming back is told where its cast stands (D555 §4), its remote drawn from there.
-		body.PositionMs, body.IsPlaying, _ = dependencies.Together.CastPosition(cast.ID, principal.UserID) //nolint:errcheck,lll // none ended as it was read
+		//nolint:errcheck // a cast ended as it was read stands nowhere
+		stands, isPlaying, _ := dependencies.Together.CastPosition(cast.ID, principal.UserID)
+		if stands != nil {
+			body.PositionMs = *stands
+		}
+		body.IsPlaying = isPlaying
 		body.CastState = string(dependencies.Together.CastStateOf(cast.ID, principal.UserID))
 		output.Body.Casts = append(output.Body.Casts, body)
 	}

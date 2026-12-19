@@ -6,6 +6,7 @@ package api_test
 // is told.
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"testing"
@@ -223,4 +224,37 @@ func TestCast_OfTwoStopsAtOnceTheFirstEndsItAndTheSecondFindsItGone(t *testing.T
 		t.Errorf("the two Stops were answered %v; want one 200 and one 404", statuses)
 	}
 	startedCast(t, harness.startCast(t, phoneToken, television, 0)) // the TV is free again
+}
+
+// A Resume cast, sent no place, starts where the person left the film, and its sender's Stop before
+// the castee says anything answers that place, never 0:00 (D752 §13): the core reads the resume point
+// as the cast starts, and a cast its castee never reported stands where it was handed.
+func TestCast_AResumeCastStoppedBeforeItsCasteeSaysAnythingAnswersTheResumePoint(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phoneToken := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	decided := harness.play(t, phoneToken, chrome(1))
+	if reported := harness.report(t, phoneToken, decided, reportBody(1, 90_000, 0)); reported.status >= 300 {
+		t.Fatalf("the phone's report = %d %s", reported.status, reported.body)
+	}
+	tvToken := harness.signIn(t, "owner", "owner-password")
+	tv := harness.thisDevice(t, tvToken)
+	harness.dialLive(t, tvToken).awaitDevices(tv)
+	started := startedCast(t, harness.do(t, http.MethodPost, "/me/casts", phoneToken,
+		map[string]any{"toDeviceId": tv, "fileId": 1}))
+	ended := harness.do(t, http.MethodPost, fmt.Sprintf("/me/casts/%d/end", started.CastID), phoneToken,
+		map[string]string{"reason": together.CastStopped})
+	if ended.status != http.StatusOK {
+		t.Fatalf("the phone's Stop = %d %s", ended.status, ended.body)
+	}
+	var stood struct {
+		PositionMs *int64 `json:"positionMs"`
+	}
+	if err := json.Unmarshal([]byte(ended.body), &stood); err != nil {
+		t.Fatalf("the Stop's answer %s: %v", ended.body, err)
+	}
+	if stood.PositionMs == nil || *stood.PositionMs != 90_000 {
+		t.Errorf("the Stop answered %s; want positionMs 90000, where the person left the film", ended.body)
+	}
 }

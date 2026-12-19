@@ -52,9 +52,17 @@ func (current *session) command(now time.Time, sender *member, from *device, mes
 // stop leaves nothing on, no one leading (D374 §1), every device told byMember stopped it: the
 // host's Stop; 0, no one, for its leader's player at the end of a film nothing plays after (D516).
 func (current *session) stop(now time.Time, byMember int64) {
+	current.takeOff(now)
+	current.change(now, GroupIdle, EventStopped, byMember)
+}
+
+// takeOff leaves nothing on, keeping the film it takes off and where it stood (stoppedFileID).
+func (current *session) takeOff(now time.Time) {
+	if current.group.fileID != 0 {
+		current.group.stoppedFileID, current.group.stoppedPosition = current.group.fileID, current.positionAt(now)
+	}
 	current.group.fileID, current.group.itemID, current.group.position = 0, 0, 0
 	current.filmChanged(now)
-	current.change(now, GroupIdle, EventStopped, byMember)
 }
 
 // may is whether the member may give command: the host any, a guest what their link allows, a command

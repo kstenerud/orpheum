@@ -664,17 +664,18 @@ func (hub *Hub) noSessionFor(credential string) error {
 // play from once the cast ends (§9 Q5). A cast standing to play for its receiver (Waiting, as a
 // Google Cast receiver that put the film on stands until its first picture) plays: Cancel during the
 // start brought the film back here paused, though it was playing as it was cast (the lead's walk on
-// a Chromecast, 2026-11-27).
-func (hub *Hub) CastPosition(castID, userID int64) (positionMs int64, isPlaying bool, err error) {
+// a Chromecast, 2026-11-27). Never 0 for a place unknown (D752 §13): before the cast's group has
+// moved on with the film handed, it stands where it was handed, playing as it was put; after a stop
+// took it off, where the stop left it; nil where the cast plays nothing and was handed nothing.
+func (hub *Hub) CastPosition(castID, userID int64) (positionMs *int64, isPlaying bool, err error) {
 	hub.mutex.Lock()
 	defer hub.unlockNothingToTell()
 	place, err := hub.castOf(castID, userID)
 	if err != nil {
-		return 0, false, err
+		return nil, false, err
 	}
-	state := place.where.group.state
-	isPlaying = state == GroupPlaying || state == GroupWaiting
-	return place.where.positionAt(hub.clock.Now()).Milliseconds(), isPlaying, nil
+	stands, isPlaying := place.cast.handed.standsIn(place.where, hub.clock.Now())
+	return stands, isPlaying, nil
 }
 
 // CastStateOf is what state the cast castID that userID cast is in, as its castee last said, for a
@@ -733,8 +734,7 @@ func (hub *Hub) CastReady(castID, userID int64) error {
 	if !place.cast.isOwn || where.group.fileID == 0 {
 		return nil
 	}
-	where.group.fileID, where.group.itemID, where.group.position = 0, 0, 0
-	where.filmChanged(hub.clock.Now()) // nothing on, no one leads (D374 §1)
+	where.takeOff(hub.clock.Now()) // nothing on, no one leads (D374 §1)
 	where.change(hub.clock.Now(), GroupIdle, EventStopped, 0)
 	return nil
 }

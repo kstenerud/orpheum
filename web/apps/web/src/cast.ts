@@ -247,7 +247,11 @@ export async function endCast(api: Api, castId: number, reason: CastEnd): Promis
   endAnswers.set(
     castId,
     asked.then(
-      (ended) => ({ positionMs: ended.positionMs, isPaused: !ended.isPlaying }),
+      // A cast that played nothing stands nowhere: the film opens where the person left it (D752 §13).
+      (ended) =>
+        ended.positionMs === undefined
+          ? undefined
+          : { positionMs: ended.positionMs, isPaused: !ended.isPlaying },
       () => undefined,
     ),
   );

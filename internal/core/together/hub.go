@@ -218,6 +218,11 @@ type group struct {
 	// hold is no person's pause. Only a Paused group has it; a person's pause, play, film put on or
 	// stop ends it.
 	isHeldPlaying bool
+	// stoppedFileID and stoppedPosition are the film the last stop took off and where it stood then,
+	// for a cast ended after it to hand its sender the film back there, not at 0 (D752 §13); 0 for no
+	// stop with a film on.
+	stoppedFileID   int64
+	stoppedPosition time.Duration
 }
 
 // member is a person in the session, with their devices (D120).
