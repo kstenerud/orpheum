@@ -6070,7 +6070,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. The stick played at once, the dialog closed, the page stayed the film's, and Play read "Play
      on Silk on Fire TV". "Play on…" was gone; **"Watch together" stayed**, as
      `title-starts.test.tsx` holds it, where this step expects it gone. For the owner: which is
-     meant.
+     meant. **Answered (the owner, 2026-12-19): gone while a cast is on.** The Play button of
+     D740 §1 already had it so, "Watch together" being only in its picker, which shows the cast
+     in place of its choices while one is on; pinned in "test(web): a title's page offers no
+     Watch together while a cast is on, the owner's answer to VQ498".
   3. Passed in what it shows: the poster, the name, the three buttons, a moving timeline and the
      sign. **But the timeline ran past the window's foot:** the controls stood 100 px tall in a
      bar of 80. Fixed in "fix(web): the wide bar of what plays elsewhere holds its timeline, which

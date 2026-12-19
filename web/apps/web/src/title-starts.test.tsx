@@ -238,6 +238,17 @@ describe("the starts on a title's page (D722 §7, D740 §1)", () => {
     expect(openDialog()?.textContent).not.toContain("Watch together");
   });
 
+  // VQ498 step 2 (the owner, 2026-12-19): while a cast is on, Watch together is not offered.
+  it("offers no Watch together while a cast is on, its row nor its picker", async () => {
+    const server = await starts();
+    await server.say({ type: "sending", sending });
+    await settleUntil(() => words()[0] === "Open remote");
+    expect(mounted?.container.textContent).not.toContain("Watch together");
+    await click(buttonNamed(mounted?.container ?? document.body, "Play on Fire TV. Change"));
+    await settleUntil(() => openDialog() !== null);
+    expect(openDialog()?.textContent).not.toContain("Watch together");
+  });
+
   /** Closes the dialog open, as Escape does. */
   async function closeTheDialog(): Promise<void> {
     await fire(openDialog(), new Event("cancel", { cancelable: true }));
