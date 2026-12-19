@@ -96,10 +96,10 @@ function expectSixteenByNine(container: HTMLElement): void {
   expect(box.width / box.height).toBeCloseTo(16 / 9, 1);
 }
 
-/** A pad button's ground, by its name. */
-function groundOf(container: HTMLElement, name: string): string {
+/** A pad button's icon's colour, by its name: the pad's buttons are bare icons (R43). */
+function inkOf(container: HTMLElement, name: string): string {
   const button = container.querySelector(`${pad} [aria-label="${name}"]`);
-  return button === null ? "" : getComputedStyle(button).backgroundColor;
+  return button === null ? "" : getComputedStyle(button).color;
 }
 
 /** That the menus' row's last button ends at the row's end, inside its edge alone: the row is end-aligned. */
@@ -167,7 +167,7 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     expectTimeCloseUnderAtItsEnd(await casteeAt(780, 360));
   });
 
-  it("lays a phone upright out as one column, the pad at the bottom under the offer area, Play 96 px, the others 72 and 64 px, Mute pressed on the status ground", async () => {
+  it("lays a phone upright out as one column, the pad at the bottom under the offer area, Play 60 px and the others 48 px (R43), Mute pressed in the status blue", async () => {
     const upright = await casteeAt(360, 780);
     expectAllInside(upright, 360, 780);
     expectFits(upright, 780);
@@ -183,18 +183,16 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     // The room left over goes above the pad: the menus end at the bottom of the screen.
     expect(780 - buttonsBox.bottom).toBeLessThan(2);
     expect(offerBox.left).toBeCloseTo(16, 0);
-    expect(padSize(upright, "Play")).toBeCloseTo(96, 0);
-    expect(padSize(upright, "Back 10 s")).toBeCloseTo(72, 0);
-    expect(padSize(upright, "Volume up")).toBeCloseTo(64, 0);
-    // Polled: the row waited, drawn, until the castee said its sound, and its ground eases over.
-    await expect
-      .poll(() => groundOf(upright, "Mute") === groundOf(upright, "Volume up"))
-      .toBe(false);
-    expect(groundOf(upright, "Mute")).not.toBe(groundOf(upright, "Volume up"));
+    expect(padSize(upright, "Play")).toBeCloseTo(60, 0);
+    expect(padSize(upright, "Back 10 s")).toBeCloseTo(48, 0);
+    expect(padSize(upright, "Volume up")).toBeCloseTo(48, 0);
+    // Polled: the row waited, drawn, until the castee said its sound, and its colour eases over.
+    await expect.poll(() => inkOf(upright, "Mute") === inkOf(upright, "Volume up")).toBe(false);
+    expect(inkOf(upright, "Mute")).not.toBe(inkOf(upright, "Volume up"));
     expectMenusAtTheEnd(upright);
   });
 
-  it("lays a phone on its side out as two columns, the pad's 15rem at the end, Play 72 px and the others 56 px, all within its height", async () => {
+  it("lays a phone on its side out as two columns, the pad's 15rem at the end, Play 60 px and the others 48 px (R43), all within its height", async () => {
     const side = await casteeAt(780, 360);
     expectAllInside(side, 780, 360);
     expectFits(side, 360);
@@ -204,12 +202,12 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     expect(padBox.left).toBeGreaterThanOrEqual(offerBox.right);
     expect(padBox.width).toBeCloseTo(240, 0);
     expect(boxOf(side, bar).bottom).toBeLessThanOrEqual(Math.min(offerBox.top, padBox.top) + 0.5);
-    expect(padSize(side, "Play")).toBeCloseTo(72, 0);
-    expect(padSize(side, "Back 10 s")).toBeCloseTo(56, 0);
-    expect(padSize(side, "Volume up")).toBeCloseTo(56, 0);
+    expect(padSize(side, "Play")).toBeCloseTo(60, 0);
+    expect(padSize(side, "Back 10 s")).toBeCloseTo(48, 0);
+    expect(padSize(side, "Volume up")).toBeCloseTo(48, 0);
   });
 
-  it("lays a computer out as two columns, the pad's 22rem at the end, Play 96 px", async () => {
+  it("lays a computer out as two columns, the pad's 22rem at the end, Play 60 px (R43)", async () => {
     const wide = await casteeAt(1280, 800);
     expectAllInside(wide, 1280, 800);
     expectFits(wide, 800);
@@ -218,7 +216,7 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     const padBox = boxOf(wide, pad);
     expect(padBox.left).toBeGreaterThanOrEqual(offerBox.right);
     expect(padBox.width).toBeCloseTo(352, 0);
-    expect(padSize(wide, "Play")).toBeCloseTo(96, 0);
+    expect(padSize(wide, "Play")).toBeCloseTo(60, 0);
     expectMenusAtTheEnd(wide);
   });
 
@@ -252,7 +250,7 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     expectAllInside(bars, 390, 660);
     expectFits(bars, 660);
     expectSixteenByNine(bars);
-    expect(padSize(bars, "Play")).toBeCloseTo(72, 0);
+    expect(padSize(bars, "Play")).toBeCloseTo(60, 0);
     expect(boxOf(bars, offer).width).toBeCloseTo(390 - 32, 0);
   });
 
