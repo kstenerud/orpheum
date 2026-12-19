@@ -322,6 +322,23 @@ describe("🔈 under a mouse (R53)", () => {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(isOpen()).toBe(false);
   });
+
+  // The owner, 2026-12-19: 🔈 keeps opening under a resting mouse where a press or a tap opens it too.
+  it("opens its slider at a finger's tap, which no resting opened first", async () => {
+    await speakerDrawn();
+    const button = page.getByRole("button", { name: "Volume" }).element();
+    act(() => {
+      button.dispatchEvent(
+        new PointerEvent("pointerover", { bubbles: true, pointerType: "touch" }),
+      );
+      button.dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }),
+      );
+      button.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "touch" }));
+      button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    await expect.poll(isOpen).toBe(true);
+  });
 });
 
 // The owner, 2026-11-04: Sound track and Subtitles are two menus, not one panel, "each opens on its current
