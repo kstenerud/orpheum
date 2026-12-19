@@ -159,10 +159,11 @@ describe("the list of a person's libraries (D722 §5)", () => {
     expect(rowLink(mounted, "Films").textContent).toBe("Films");
     const here = list.querySelector('a[aria-current="page"]');
     expect(here?.getAttribute("href")).toBe("/browse?library=3");
-    // Focus opens on the library the person is in; the page is out of reach and the rail is not.
+    // Focus opens on the library the person is in; the page and the rail are out of reach, as a
+    // television's (the audit of the forms' differences, N4).
     expect(document.activeElement).toBe(here);
     expect(mounted.container.querySelector("main")?.hasAttribute("inert")).toBe(true);
-    expect(mounted.container.querySelector(".navigation__rail")?.hasAttribute("inert")).toBe(false);
+    expect(mounted.container.querySelector(".navigation__rail")?.hasAttribute("inert")).toBe(true);
     mounted.unmount();
   });
 

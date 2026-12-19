@@ -63,7 +63,7 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
 
 /**
  * The rail itself: its Menu button, which opens the panel, over its places. Inert while the panel
- * is open over it, so focus stays in the panel.
+ * or the list of libraries is open over it, so focus stays in what is open, as a television's.
  */
 function Rail({
   navigation,
@@ -81,7 +81,7 @@ function Rail({
   return (
     <div
       className="navigation__rail"
-      inert={navigation.partOpen === "panel"}
+      inert={navigation.partOpen !== undefined}
       ref={keepingFocusedItemWhole}
       {...{ [focusContainerAttribute]: "", [sideAttribute]: "left" }}
     >
