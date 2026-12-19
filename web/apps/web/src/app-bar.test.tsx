@@ -8,30 +8,29 @@ import { describe, expect, it } from "vitest";
 import { App } from "./app.tsx";
 import { signedInMarkupAt } from "./test-app.tsx";
 
-describe("the bar of what plays", () => {
-  it("draws on every page of the shell, its code come after the page's (D752 §2)", async () => {
-    const pages = [
-      "/",
-      "/about",
-      "/browse",
-      "/libraries",
-      "/libraries/3",
-      "/libraries/3/files",
-      "/identify",
-      "/jobs",
-      "/system",
-      "/remote-access",
-      "/privacy",
-      "/title/4",
-      "/series/5",
-      "/play/4",
-    ];
-    const without: string[] = [];
-    for (const path of pages) {
-      if (!(await signedInMarkupAt(<App />, path)).includes('class="now-playing')) {
-        without.push(path);
-      }
-    }
-    expect(without).toEqual([]);
-  });
+// Every page of the shell. Each is a test of its own: the whole app drawn fourteen times in one
+// test outran the 15 s a test has on a loaded machine (the pre-commit spot, 2026-12-19).
+const pages = [
+  "/",
+  "/about",
+  "/browse",
+  "/libraries",
+  "/libraries/3",
+  "/libraries/3/files",
+  "/identify",
+  "/jobs",
+  "/system",
+  "/remote-access",
+  "/privacy",
+  "/title/4",
+  "/series/5",
+  "/play/4",
+];
+
+describe("the bar of what plays draws on every page of the shell, its code come after the page's (D752 §2)", () => {
+  for (const path of pages) {
+    it(`at ${path}`, async () => {
+      expect(await signedInMarkupAt(<App />, path)).toContain('class="now-playing');
+    });
+  }
 });
