@@ -60,6 +60,8 @@ TS_TEST = re.compile(r"(\.test\.tsx?|(^|/)test-[^/]*\.tsx?)$")
 # A shell script is run by the Python tests that name it, as the install script and build.sh are;
 # with no such kind, a fix to one alone was a blind spot (01827a66, 2026-10-18).
 SHELL_SOURCE = re.compile(r"\.sh$")
+# A vitest test file, browser-mode or not: what a batch's own tests are (changed_web_tests).
+WEB_TEST_FILE = re.compile(r"\.test\.tsx?$")
 
 
 @functools.cache
@@ -120,6 +122,15 @@ def changed_sources(base: str, head: str) -> list[Change]:
         if is_probed_kind(path):
             changes.append(Change(path=path, status=status))
     return changes
+
+
+@functools.cache
+def changed_web_tests(base: str, head: str) -> tuple[str, ...]:
+    """The web test files base..head added or changed, relative to web/: the tests the batch wrote
+    for what it changed (revert_red_web.batch_tests_first)."""
+    out = _git("diff", "--name-only", "--diff-filter=AM", f"{base}...{head}", "--", "web/").stdout
+    return tuple(path.removeprefix("web/") for path in out.splitlines()
+                 if TS_SOURCE.search(path) and WEB_TEST_FILE.search(path))
 
 
 def is_test_file(path: str) -> bool:

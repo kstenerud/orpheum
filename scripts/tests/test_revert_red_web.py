@@ -54,6 +54,30 @@ class ChangedFileOrder(unittest.TestCase):
                                     rr.scope_for(path)][:3])
         self.assertEqual(runs.count(rr.TYPECHECK), 1, "the type check once, early")
 
+    def test_the_tests_its_batch_wrote_that_reach_it_run_before_all_others_browser_mode_after(self):
+        # revert-red-cost-2026-12-19.md, proposal 2: `vitest related` was 69% of a run's probing.
+        repo = Repo(FILES)
+        base = repo.commit("chore: base")
+        path = f"{SRC}/sign.tsx"
+        repo.commit("feat(web): a sign that says more\n\nIt said nothing.", {
+            path: "export function Sign() { return 'more'; }\n",
+            f"{SRC}/sign-more.test.tsx": 'import { Row } from "./row.tsx";\nRow;\n',
+            f"{SRC}/sign.browser.test.tsx": 'import { Sign } from "./sign.tsx";\nSign;\n',
+            f"{SRC}/other.test.tsx": 'import "./other.tsx";\n// changed\n',
+        })
+        with repo.cwd():
+            runs = [attempt.command for attempt in rr.attempts_for(rr.Change(path, "M"), rr.scope_for(path),
+                                                                   base, "HEAD")]
+            unrelated = [attempt.command for attempt in rr.attempts_for(rr.Change(f"{SRC}/list.tsx", "M"),
+                                                                        rr.scope_for(f"{SRC}/list.tsx"), base, "HEAD")]
+        self.assertEqual(runs[:2], [[*web.PROBE_RUN, "apps/web/src/sign-more.test.tsx"],
+                                    [*web.BROWSER_PROBE_RUN, "apps/web/src/sign.browser.test.tsx"]])
+        self.assertLess(runs.index(rr.TYPECHECK), runs.index(rr.scope_for(path)), "related still after")
+        self.assertFalse(any("apps/web/src/other.test.tsx" in run for run in runs),
+                         "a test of the batch that does not reach it is not its")
+        # list.tsx reaches none of the batch's tests' imports: its runs begin as before.
+        self.assertEqual(unrelated[0], [*web.PROBE_RUN, "apps/web/src/list.test.tsx"])
+
 
 class ShippedSourceReaders(unittest.TestCase):
     """The Go tests that read every shipped source as text run for a web or shell file's revert:
