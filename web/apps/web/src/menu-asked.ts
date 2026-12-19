@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /** Whether a key is a keyboard's own for a context menu: the Menu key, or Shift+F10 (D597 §1). */
-export function isMenuKey(event: KeyboardEvent): boolean {
+function isMenuKey(event: KeyboardEvent): boolean {
   return event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey);
 }
 

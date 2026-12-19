@@ -47,7 +47,7 @@ export const historyKeptMs = 600_000;
 export const historyMomentsMost = 600;
 
 /** The longest a switch's why may be, as the core takes it. */
-export const historyWhyMost = 300;
+const historyWhyMost = 300;
 
 /** A moment as a history keeps it: when it was, by the history's clock. */
 type KeptMoment = Omit<PlayerMoment, "agoMs"> & { readonly atMs: number };
