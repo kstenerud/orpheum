@@ -114,7 +114,7 @@ function madeFor(of: ConnectionOf): PageConnection {
  * The role of a device whose parts are parts: "video" while one plays, "both" while one plays and
  * one talks (the others call only "panel" and "both" devices), else "panel".
  */
-export function roleOf(parts: Iterable<ConnectionPart>): DeviceRole {
+function roleOf(parts: Iterable<ConnectionPart>): DeviceRole {
   let hasPlayer = false;
   let hasVoice = false;
   for (const part of parts) {

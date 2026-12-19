@@ -116,7 +116,7 @@ export interface TogetherVoice {
  * The page's one connection of the membership, held for voice until released (D759): voice rides it, as a
  * page is one device to its session whatever it shows, and is no second device of its own.
  */
-export interface HeldVoiceConnection {
+interface HeldVoiceConnection {
   readonly connection: TogetherConnection & RelaysVoiceSignals & TellsLink;
   /** Lets the connection go: the page closes it once nothing else holds it. */
   readonly release: () => void;
