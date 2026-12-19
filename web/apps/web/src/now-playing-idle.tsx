@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 
 import { useRowNamer, type ContinueWatchingRow } from "./continue-watching.tsx";
 import { clockText } from "./date-time-text.ts";
+import { coversBottomAttribute } from "./focus-engine.ts";
 import type { HomeRows } from "./home-read.ts";
 import { Link } from "./link.tsx";
 import type { NavigationForm } from "./navigation-places.ts";
@@ -42,6 +43,16 @@ export function barClassOf(form: BarForm, isIdle: boolean): string {
 }
 
 /**
+ * What the bar's element carries in both its forms: it stands fixed over the page's foot, and a
+ * control focused under it is scrolled clear of it (coversBottomAttribute), so the page's last
+ * controls never sit behind it, level with its chips: Down from the last of them reaches the chips,
+ * and Right at a row's end there stays in the row.
+ */
+export const barCoversThePagesFoot: Readonly<Record<typeof coversBottomAttribute, "">> = {
+  [coversBottomAttribute]: "",
+};
+
+/**
  * The idle bar: its film row, the last played where hasLastPlayed (none on the Play page, whose film
  * it is, nor for a guest by link, who has no history to read), and its chips.
  */
@@ -52,7 +63,11 @@ export function IdleBar(props: {
   const { t } = useTranslation();
   const isGuest = useCompany().kind === "guest";
   return (
-    <section className={barClassOf(props.form, true)} aria-label={t("nowPlaying.bar")}>
+    <section
+      className={barClassOf(props.form, true)}
+      aria-label={t("nowPlaying.bar")}
+      {...barCoversThePagesFoot}
+    >
       <div className="now-playing__film-row">
         {props.hasLastPlayed && !isGuest ? <LastPlayed /> : null}
       </div>

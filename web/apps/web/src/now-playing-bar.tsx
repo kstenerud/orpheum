@@ -23,7 +23,7 @@ import { useControlSet } from "./control-set-here.ts";
 import { clockText } from "./date-time-text.ts";
 import { Link } from "./link.tsx";
 import { NowPlayingChips } from "./now-playing-chips.tsx";
-import { barClassOf, IdleBar, type BarForm } from "./now-playing-idle.tsx";
+import { barClassOf, barCoversThePagesFoot, IdleBar, type BarForm } from "./now-playing-idle.tsx";
 import {
   useCastPlaying,
   useGuestPlaying,
@@ -120,7 +120,11 @@ function Bar(props: { readonly playing: Playing; readonly place: BarPlace }): JS
   }
   const isPhone = place.form === "tabs";
   return (
-    <section className={barClassOf(place.form, false)} aria-label={t("nowPlaying.bar")}>
+    <section
+      className={barClassOf(place.form, false)}
+      aria-label={t("nowPlaying.bar")}
+      {...barCoversThePagesFoot}
+    >
       <Progress playing={playing} />
       <div className="now-playing__film-row">
         <Opener playing={playing} />

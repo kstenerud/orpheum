@@ -8,30 +8,46 @@
  * page, Admin's frame and the alphabet rail (listed-pages-frame.css, browse.css) keep clear of.
  */
 
-/* The frame round the bar: the shell, the Play page's own, and a guest by link's page (app.tsx). */
-:is(.app-shell, .now-playing-frame):has(> .now-playing) {
+/* What the bar takes of the window's foot, set on the root so the frame and the root's scroll
+   padding below read the one value. */
+:root:has(.now-playing) {
   --now-playing-chip-row: 2.75rem;
   --now-playing-room: var(--size-bar-desktop);
-
-  box-sizing: border-box;
-  padding-block-end: calc(var(--navigation-bottom-room, 0px) + var(--now-playing-room));
 }
 
-:is(.app-shell, .now-playing-frame):has(> .now-playing--idle) {
+:root:has(.now-playing--idle) {
   --now-playing-room: var(--size-bar-idle);
 }
 
-:is(.app-shell, .now-playing-frame):has(> .now-playing--phone) {
+:root:has(.now-playing--phone) {
   --now-playing-room: calc(var(--size-bar-phone-film) + var(--now-playing-chip-row));
 }
 
-:is(.app-shell, .now-playing-frame):has(> .now-playing--phone.now-playing--idle) {
+:root:has(.now-playing--phone.now-playing--idle) {
   --now-playing-room: calc(var(--size-bar-idle) + var(--now-playing-chip-row));
 }
 
 /* A phone's idle bar with no last played is its chip row alone. */
-:is(.app-shell, .now-playing-frame):has(> .now-playing--phone > .now-playing__film-row:empty) {
+:root:has(.now-playing--phone > .now-playing__film-row:empty) {
   --now-playing-room: var(--now-playing-chip-row);
+}
+
+/* The frame round the bar: the shell, the Play page's own, and a guest by link's page (app.tsx). */
+:is(.app-shell, .now-playing-frame):has(> .now-playing) {
+  box-sizing: border-box;
+  padding-block-end: calc(var(--navigation-bottom-room, 0px) + var(--now-playing-room));
+}
+
+/* A control the browser itself scrolls to, as at Tab or a script's focus, stops above the bar too,
+   as above a phone's bar of tabs (app-shell.css), not behind it level with the chips. */
+:root:has(.now-playing) {
+  scroll-padding-block-end: var(--now-playing-room);
+}
+
+:root:has(.app-shell--tabs):has(.now-playing) {
+  scroll-padding-block-end: calc(
+    var(--navigation-tabs-height) + env(safe-area-inset-bottom, 0px) + var(--now-playing-room)
+  );
 }
 
 .now-playing {

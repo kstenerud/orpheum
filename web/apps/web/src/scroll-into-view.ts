@@ -27,13 +27,14 @@ export function clearOfTheBannerPx(
 }
 
 /**
- * How far down the window the page shows, in CSS pixels: to the top of what is fixed over the
- * page's bottom (coversBottomAttribute, a phone's bar of tabs), else to the window's bottom edge.
+ * How far down the window the page shows, in CSS pixels: to the top of the highest of what is fixed
+ * over the page's bottom (coversBottomAttribute: a phone's bar of tabs, the bar of what plays over
+ * them), else to the window's bottom edge.
  */
 function shownToThePx(): number {
   const height = document.documentElement.clientHeight;
-  const cover = document.querySelector(`[${coversBottomAttribute}]`);
-  return cover === null ? height : Math.min(height, cover.getBoundingClientRect().top);
+  const covers = document.querySelectorAll(`[${coversBottomAttribute}]`);
+  return Math.min(height, ...[...covers].map((cover) => cover.getBoundingClientRect().top));
 }
 
 /**
