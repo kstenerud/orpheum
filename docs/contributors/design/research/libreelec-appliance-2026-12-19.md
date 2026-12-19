@@ -49,8 +49,12 @@ A fork of LibreELEC's build system (as Lakka is) would give the image, the updat
 support; the cost is a from-source distribution to keep current, and its GPLv2 parts beside
 Orpheum's own licences.
 
+## The owner's answer (2026-12-19)
+
+*"I'm only interested in it as a server appliance."* The television player (1 above) is out; the
+image would carry the core and the media node.
+
 ## Open for the owner
 
-- Which device is meant: the television's player, the server, or one box doing both?
-- Which hardware first (a Raspberry Pi 5, an Intel N100 mini PC, an Amlogic TV box)?
-- For a player: a browser in kiosk form now, or wait for the native client?
+- Which hardware first (a Raspberry Pi 5, whose transcodes would all be software; an Intel N100
+  mini PC with Quick Sync)? arm64 would need D205's route built and tested first.

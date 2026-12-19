@@ -9021,6 +9021,6 @@ house and what does not. Its sources are the decisions and
 
 The owner: *"Have a look at https://libreelec.tv/ . It might be worthwhile to offer a complete OS for
 low-powered devices to use them as dedicated Orpheum systems."* For the future. What was read and the
-questions it leaves (the television's player or a server appliance; which hardware; a kiosk browser
-or the native client): [libreelec-appliance-2026-12-19.md](../research/libreelec-appliance-2026-12-19.md).
+questions it leaves (which hardware first). The owner, the same day: *"I'm only interested in it as a
+server appliance"*, an image carrying the core and the media node: [libreelec-appliance-2026-12-19.md](../research/libreelec-appliance-2026-12-19.md).
 Filed, not started.
