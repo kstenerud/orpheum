@@ -167,9 +167,8 @@
 //     against the group before its film was put on, about the film before. Enforced by
 //     TestHub_OnlyTheHostControlsPlayback, TestHub_ACommandAboutTheFilmBeforeIsRefusedAsStale,
 //     TestHub_AGuestStartsWithNoControlAtEveryJoin, TestHub_TheHostGivesAndTakesAGuestsControlAtOnce,
-//     TestHub_AGuestDoesToPlaybackWhatTheirLinkAllows,
-//     TestHub_ALinkStartsWithTheRightsTheHostLastGaveAndNoneAtFirst,
-//     TestHub_ALinkWhoseRightsCouldNotBeKeptStands, TestTogether_ALinkCarriesTheRightsTheHostGaveIt,
+//     TestHub_AGuestDoesToPlaybackWhatTheHostGives,
+//     TestHub_OnlyTheHostGivesRightsAndOnlyToAGuestWhoIsIn, TestTogether_TheHostGivesAGuestTheirRights,
 //     TestHub_AGuestPutsOnTheNextOrPreviousEpisodeOnlyWithTheRight,
 //     TestHub_TheHostStoppingLeavesNothingPlaying and TestHub_ASeekAgainstAnotherSeekIsRefusedAsStale.
 //   - The group's film played to its end on its leader's player, the host's or a guest's, with
